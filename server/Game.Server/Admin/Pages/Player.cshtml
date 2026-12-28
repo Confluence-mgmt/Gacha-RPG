@@ -15,6 +15,10 @@
     <input type="hidden" name="player" value="@player"><p><button>Send this player a gift</button></p>
     @Html.AntiForgeryToken()
   </form>
+  <form method="post" action="/Logins">
+    <input type="hidden" name="player" value="@player"><p><button>Logins at Apple and Google</button></p>
+    @Html.AntiForgeryToken()
+  </form>
   @if (Model.NameMark is { } mark)
   {
     <form method="post" action="/Names?handler=reset">

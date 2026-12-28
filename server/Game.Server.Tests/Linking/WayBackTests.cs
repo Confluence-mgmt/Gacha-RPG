@@ -317,6 +317,23 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
                 await phone.LinkAsync(provider, subject, confirm is { } proof ? await phone.ProveAsync(proof.Provider, proof.Subject) : null));
     }
 
+    /// <summary>With three kept logins the page names the day on which all but one have run out: from then on the last one can be proven.</summary>
+    [Fact]
+    public async Task WithThreeKeptTheDayIsThatOfTheSecondLast()
+    {
+        var (first, apple) = await world.LinkedAsync();
+        using var phone = first;
+        var (google, next) = (LinkServer.NewSubject(), LinkServer.NewSubject());
+        await phone.LinkAsync(Google, google, await phone.ProveAsync(Apple, apple));
+        await phone.UnlinkAsync(Google, await phone.ProveAsync(Google, google));
+        await phone.LinkAsync(Google, next, await phone.ProveAsync(Google, google));
+        await phone.UnlinkAsync(Google, await phone.ProveAsync(Google, next));
+        await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, apple));
+        foreach (var (subject, days) in new[] { (google, "9 days"), (next, "3 days"), (apple, "5 days") }) await EndsInAsync(subject, days);
+        var info = await phone.LookAsync();
+        Assert.Equal((3, KeptOf(info, Apple)), (info.Logins.Count(one => !one.IsLinked), info.LinkWaitsUntilMs));
+    }
+
     /// <summary>The page shows one login, and another one is linked by the time of the tap. And only a link confirms, not a kept one.</summary>
     [Fact]
     public async Task TakesOffOnlyWhatWasShown()

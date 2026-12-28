@@ -128,6 +128,12 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
         var (phone, isNew) = await AddPhoneAsync(change, secretHash);
         await JoinAgeOfNewPhoneAsync(change, phoneSays);
         if (!await ComeBackAsync(change, phone, login)) return null;
+        await using (var by = change.Command("INSERT INTO link_phones (login_id, link_id, player_id) SELECT @phone, id, @me FROM account_links WHERE player_id = @me AND provider = @provider AND subject = @subject ON CONFLICT DO NOTHING"))
+        {
+            by.Parameters.AddWithValue("phone", phone); // so that support can sign it out with the login (LoginDesk/)
+            Name(by, login);
+            await by.ExecuteNonQueryAsync(change.Cancel);
+        }
         if (!isNew) return [];
         var ended = await SignOutForgottenAsync(change, phone);
         await TellOthersAsync(change, phone, LinkNewsKind.PhoneAdded, login.Provider);

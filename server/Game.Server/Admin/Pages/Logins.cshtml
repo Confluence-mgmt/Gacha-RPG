@@ -1,0 +1,117 @@
+@page
+@using Game.Server.LoginDesk
+@model LoginsModel
+@{ ViewData["Title"] = Model.Asked == null ? "Logins at Apple and Google" : "End a login for good?"; }
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem Nothing was ended.</p>
+}
+@if (Model.Account is { } account)
+{
+  @if (Model.SignedOut is { } signedOut)
+  {
+    <div class="box" role="status">
+      <p><strong>The login was ended for good.</strong> It does not open this account any more. @(signedOut == 0 ? "No phone had come in by it." : $"{LoginWords.Phones(signedOut)} that came in by it: signed out.")</p>
+      <p>The phones that are still in were told of it. Now tell the owner to sign in on their own phone, open the page of their logins in the app and sign out all other phones. A thief may still have one that came in another way.</p>
+    </div>
+  }
+  @if (Model.Asked is { } asked)
+  {
+    <p>Player: @account.Player</p>
+    <div class="table"><table>
+      <tr><th>Login</th><td>@asked.Provider</td></tr>
+      <tr><th>Now</th><td>@LoginWords.State(asked)</td></tr>
+      <tr><th>Linked (UTC)</th><td>@LoginWords.Linked(asked)</td></tr>
+      <tr><th>Since then (UTC)</th><td>@LoginWords.Since(asked)</td></tr>
+      <tr><th>What stays</th><td>@string.Join(", ", account.Logins.Where(one => one.IsLinked && one.Id != asked.Id).Select(one => $"{one.Provider}, linked {LoginWords.Linked(one)}"))</td></tr>
+    </table></div>
+    @if (asked.IsFirst)
+    {
+      <p class="box stop"><strong>Stop: this is the first login that this account ever had.</strong> Most likely it is the owner's. A thief who wants the account for good would ask you to end exactly this one. Go on only with a receipt of the store in your hands.</p>
+    }
+    <p><strong>What happens:</strong> this login never opens the account again, and there is no way back. @(asked.Phones == 0 ? "No phone that is in the account came in by it." : $"{LoginWords.Phones(asked.Phones)} of {account.Phones} came in by it and will be signed out.") Whoever has "What stays" above keeps the account.</p>
+    <form method="post" action="/Logins">
+      <input type="hidden" name="player" value="@account.Player">
+      <p><button>Go back and end nothing</button></p>
+      @Html.AntiForgeryToken()
+    </form>
+    <form method="post" action="/Logins?handler=end" class="box stop">
+      <input type="hidden" name="player" value="@account.Player"><input type="hidden" name="login" value="@asked.Id"><input type="hidden" name="form" value="@Model.Form">
+      <p><label>How do you know that the caller is the owner?<br>
+        <select name="reason" required>
+          <option value="">Choose</option>
+          @foreach (var reason in SupportLogins.Reasons.Where(reason => SupportLogins.IsEnough(reason, asked.IsFirst)))
+          {
+            <option value="@reason">@AdminWords.Reason(reason)</option>
+          }
+        </select></label></p>
+      <p><label><input type="checkbox" name="sure" value="true" required> I have compared what the caller told me with this page, and I told the caller nothing from it.</label></p>
+      <p class="quiet">Your answer is written into the log, with the time and your session.</p>
+      <p><button>End this @asked.Provider login for good</button></p>
+      @Html.AntiForgeryToken()
+    </form>
+  }
+  else
+  {
+    <div class="box">
+      <h2>Read this before you end a login</h2>
+      <p>This is for one case only: a thief keeps coming back into an account, although the owner took the thief's login off. The person who writes to you can also <strong>be</strong> the thief.</p>
+      <ol>
+        <li><strong>Let them tell you first.</strong> Read nothing from this page to them, not even which logins there are.</li>
+        <li><strong>Ask for a receipt:</strong> the mail from Apple or Google about a purchase in this account. Compare the day, the store and the thing with the list below. This counts most.</li>
+        <li><strong>Ask which login was linked first, and when the account began.</strong> That alone is weak: whoever has the phone can find some of it out.</li>
+        <li><strong>The first login is most likely the owner's.</strong> Be careful with anybody who wants that one ended.</li>
+        <li><strong>In doubt, end nothing.</strong> The owner still gets in with their own login. A wrong end cannot be taken back.</li>
+      </ol>
+    </div>
+    <p>Player: @account.Player<br>The account began on @LoginWords.Day(account.Began) (UTC). @LoginWords.Phones(account.Phones) can open it without any login.</p>
+    @if (account.Logins.Count == 0)
+    {
+      <p>No login at Apple or Google was ever linked.</p>
+    }
+    @foreach (var login in account.Logins)
+    {
+      <h2>@login.Provider@(login.IsFirst ? ", the first login of this account" : "")</h2>
+      <div class="table"><table>
+        <tr><th>Now</th><td>@LoginWords.State(login)</td></tr>
+        <tr><th>Linked (UTC)</th><td>@LoginWords.Linked(login)</td></tr>
+        <tr><th>Since then (UTC)</th><td>@LoginWords.Since(login)</td></tr>
+        @if (login.Opens)
+        {
+          <tr><th>Phones that came in by it</th><td>@login.Phones</td></tr>
+        }
+      </table></div>
+      @if (login.CanEnd)
+      {
+        <form method="post" action="/Logins?handler=ask">
+          <input type="hidden" name="player" value="@account.Player"><input type="hidden" name="login" value="@login.Id">
+          <p><button>Look at ending this login</button> <span class="quiet">Ends nothing yet.</span></p>
+          @Html.AntiForgeryToken()
+        </form>
+      }
+      else if (login.Opens)
+      {
+        <p><strong>This one cannot be ended.</strong> @AdminWords.Reason("link_last")</p>
+      }
+    }
+    <h2>Purchases, to compare with a receipt</h2>
+    @if (account.Payments.Count == 0)
+    {
+      <p>Nothing was bought in this account, so nobody can have a receipt for it.</p>
+    }
+    else
+    {
+      <div class="table"><table>
+        <tr><th>Paid (UTC)</th><th>Store</th><th>What</th></tr>
+        @foreach (var payment in account.Payments)
+        {
+          <tr><td>@LoginWords.Day(payment.Day)</td><td>@payment.Store</td><td>@payment.What</td></tr>
+        }
+      </table></div>
+      @if (account.Payments.Count == SupportLogins.MostPayments)
+      {
+        <p>Only the newest @SupportLogins.MostPayments are shown.</p>
+      }
+    }
+  }
+}
