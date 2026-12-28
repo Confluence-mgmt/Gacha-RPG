@@ -29,3 +29,5 @@
 **Notes:** Rewritten for R79. The table "Clearly best, clearly weak" in `first-ten.md` comes from a trial in a copy, where the effects of T-129 to T-133 were stood in for by the test program: expect it to move by some points. Two parts if it grows: first the five in config today, then the five new ones.
 
 **From the review of T-131:** in the Arena a defender set to Arts or Super Arts never gets the True Arts that light her, an attacker on auto lights first: decide. Kaeda's passive 2 comes to about 90 characters in its box: look at it in Unity.
+
+**From the review of T-129:** the unit page does not say an effect's question yet; needed before the kits. Missing tests: `SuperCritical` among the allowed bonuses, order of late critical effects, first use counted after the chance roll. **From the review of T-041, for the art of the thirteen:** the ten outlines have wobblier edges, stray specks of light in Veska and Halden, Orsk's front hand is a mitten, Kip's drawing hand cannot be seen, Pell and Garrick are the closest pair when small: colour must part them; Maren's brief has a garbled line.
