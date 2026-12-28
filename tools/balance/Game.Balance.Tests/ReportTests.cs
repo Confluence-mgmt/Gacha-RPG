@@ -291,4 +291,18 @@ public sealed class ReportTests
         var played = Report.Play(Kit.Config, Party.Shipped, 8, which: stage => stage.Id is "raid_dawn_herald_1" or "fire_giant_advanced").Reports;
         Assert.Equal([("fire_giant_advanced", 8), ("raid_dawn_herald_1", 2)], played.Select(r => (r.Stage.Id, r.Fights.Count)).Distinct().Order());
     }
+
+    /// <summary>
+    /// Whoever falls loses all effects in the same tick. A blow that killed somebody through his protection is still one through a protection: 30% less,
+    /// and without this it stood in the table as an open one. The big attack has no chance in it, so all open blows on one unit are the same.
+    /// </summary>
+    [Fact]
+    public void ABlowThatKillsThroughAProtectionIsNotAnOpenOne()
+    {
+        const string Big = "en_dawn_herald_l70_daybreak";
+        var fights = new Bench(Kit.Config, Party.Shipped).Play(Kit.Config.Tables.StageTable.FindById("raid_dawn_herald_5"), Style.NewUnits, 60, Report.Lower).Fights;
+        var units = fights.SelectMany(f => f.Taken).Where(t => t.Key.Skill == Big && t.Value.Count > 0).GroupBy(t => t.Key.Unit, t => t.Value).ToList();
+        Assert.Equal(4, units.Count);
+        Assert.All(units, unit => Assert.Single(unit.Select(t => t.ShareBp / t.Count).Distinct()));
+    }
 }

@@ -69,6 +69,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     private static (string File, string Id)? Place(string text) => text.Split(' ', 2) switch
     {
         ["effect", var id] => ("effects", id),
+        ["skill", var id] => ("skills", id),
         ["unit", var id] => ("units", id),
         ["item", var id] => ("equipment", id),
         ["enemy", var id] => ("enemies", id),
@@ -118,7 +119,11 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
             Range($"actions.{key}.powerBp", action.PowerBp);
             Range($"actions.{key}.cooldownMs", action.CooldownMs);
             Range($"actions.{key}.breakValue", action.BreakValue);
+            Range($"actions.{key}.durationTicks", action.DurationTicks);
+            Range($"actions.{key}.hits", action.Hits);
         }
+        Range("actions.basic.durationTicks", c.Actions.Basic?.DurationTicks);
+        Range("actions.basic.hits", c.Actions.Basic?.Hits);
         Range("gauge.targetMilliPerSecond.newTeam", c.Gauge.TargetMilliPerSecond.NewTeam);
         Range("gauge.targetMilliPerSecond.endOfStory", c.Gauge.TargetMilliPerSecond.EndOfStory);
         Range("gauge.targetMilliPerSecond.raidReady", c.Gauge.TargetMilliPerSecond.RaidReady);
@@ -247,6 +252,20 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         if (s.PowerBp is > 0 and var power) Within(s.Id, "powerBp", power, limits?.PowerBp);
         if (s.BreakValue > 0) Within(s.Id, "breakValue", s.BreakValue, limits?.BreakValue);
         Within(s.Id, "cooldownMs", s.CooldownMs, limits?.CooldownMs);
+        CheckTimes(s, s.Kind == ActionKind.Basic ? a.Basic : limits);
+    }
+
+    /// <summary>Ruling R92. Items and enemies have no such spans.</summary>
+    private void CheckTimes(Skill s, ActionRules? limits)
+    {
+        Within(s.Id, "durationTicks", s.DurationTicks, limits?.DurationTicks);
+        if (s.Hits.Count > 0) Within(s.Id, "the number of hits", s.Hits.Count, limits?.Hits);
+        else if (limits?.EffectsAtTick is { } tick)
+        {
+            if (tick >= s.DurationTicks) Bad("skills", s.Id, $"it ends before tick {tick}, at which one without hits brings its effects (combat.json, effectsAtTick)");
+        }
+        else if (limits?.Hits != null) Bad("skills", s.Id, $"it has no hits, and {s.Kind} always has");
+        if (s.Hits.Zip(s.Hits.Skip(1)).Any(two => two.First.AtTick >= two.Second.AtTick)) Bad("skills", s.Id, "its hits do not stand in the order of their ticks");
     }
 
     private void Within(string id, string key, int value, IntRange? range)
@@ -307,8 +326,9 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     {
         if (e.DurationMs < 1000) Bad("effects", e.Id, $"a heal for {e.DurationMs} ms ends before its first second, so it never pays");
         if (e.AmountBp is not { } heal) return;
-        var kinds = tables.SkillTable.All.Where(s => s.Effects.Any(a => a.Effect == e.Id)).Select(s => s.Kind).ToHashSet();
-        if ((e.DurationMs != null || kinds.Contains(ActionKind.Passive)) && config.Combat.Actions.HealPerSecondBp is { } each && (heal < each.Min || heal > each.Max))
+        // True: on a passive that is always there, so for ever. One with a moment gives it at once.
+        var always = tables.SkillTable.All.Where(s => s.Effects.Any(a => a.Effect == e.Id)).Select(s => s.Kind == ActionKind.Passive && s.When == null).ToHashSet();
+        if ((e.DurationMs != null || always.Contains(true)) && config.Combat.Actions.HealPerSecondBp is { } each && (heal < each.Min || heal > each.Max))
             Bad("effects", e.Id, $"a heal of {heal} each second is outside {each.Min} to {each.Max}, combat.actions.healPerSecondBp");
         if (config.Combat.Actions.HealBp is not { } span) return;
         if (e.DurationMs is { } time)
@@ -316,7 +336,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
             var all = (long)heal * (time / 1000);
             if (all > span.Max) Bad("effects", e.Id, $"a heal of {heal} each second for {time} ms is {all} in all, more than the {span.Max} of combat.actions.healBp");
         }
-        else if (!kinds.SetEquals([ActionKind.Passive]) && (heal < span.Min || heal > span.Max)) Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
+        else if (!always.SetEquals([true]) && (heal < span.Min || heal > span.Max)) Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
     }
 
     private void Enemies()

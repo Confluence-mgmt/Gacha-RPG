@@ -202,6 +202,8 @@ namespace Game.Impact
             }
             // The pause button and an open text stop a cut-in too.
             if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
+            // Whoever wants no flashes sees the cut-in and nothing that shines beside it. The fight stands still, so the star of the blow before it would stay in sight.
+            if (ReducedFlashes && _isOn && (_fight.Clock.Holds & Hold.CutIn) != 0) _hits.NoStars();
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
             _effects?.Draw(_time, ReducedFlashes, _layout);
             if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
@@ -277,14 +279,16 @@ namespace Game.Impact
                 var isAll = kind == StrikeKind.Last;
                 var brings = Brings(what);
                 var isRefused = false;
+                if (_effects != null) _effects.Keeps = kind < StrikeKind.Arts && TheHeaviestComes(1, what.Source) ? RoomForTheHeaviest : 0;
                 // Where too much changed already, there is no effect, and the hit has what a plain one has.
-                if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time)) isRefused = true;
+                if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time, SlotOf(what).Weight)) isRefused = true;
                 // A plain hit has a few pieces of its element in place of the plain sparks.
                 var flies = (brings.OnTarget && !isRefused) || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
                 if (isWhole && brings.Screen) _shoneAt = _time;
             }
+            if (_effects != null) _effects.Keeps = TheHeaviestComes(1) ? RoomForTheHeaviest : 0; // for what is gathered in the next pictures
         }
 
         /// <summary>The plain star of a hit covers as much as an effect does.</summary>
@@ -299,11 +303,17 @@ namespace Game.Impact
         private (bool OnTarget, bool Floor, bool Screen) Brings(in BattleEvent what) =>
             _effects == null || _layout == null || what.Type != BattleEventType.Hit ? default : _effects.Of(what.Source, SlotOf(what).Slot, what.HitIndex);
 
-        private (ActionSlot Slot, bool IsLast) SlotOf(in BattleEvent hit)
+        /// <summary>Of which ability, how heavy it is beside the heaviest blow of it, and whether it is that one: of equals the last.</summary>
+        private (ActionSlot Slot, float Weight, bool IsHeaviest) SlotOf(in BattleEvent hit)
         {
             foreach (var action in _fight.Figures[hit.Source].Unit.Config.Actions)
-                if (action.Id == hit.ActionId) return (action.Slot, hit.HitIndex == action.Hits.Length - 1);
-            return (ActionSlot.Basic, false);
+            {
+                if (action.Id != hit.ActionId) continue;
+                var heaviest = HeaviestOf(action);
+                var most = hit.HitIndex < action.Hits.Length ? action.Hits[heaviest].RateBp : 0;
+                return (action.Slot, most > 0 ? action.Hits[hit.HitIndex].RateBp / (float)most : 1, hit.HitIndex == heaviest);
+            }
+            return (ActionSlot.Basic, 1, false);
         }
 
         private StrikeKind? KindOf(in BattleEvent what)
@@ -311,8 +321,8 @@ namespace Game.Impact
             if (what.Type == BattleEventType.Broken) return StrikeKind.Break;
             if (what.Type == BattleEventType.BattleEnded) return (BattleOutcome)what.Kind == BattleOutcome.Victory ? StrikeKind.Last : (StrikeKind?)null;
             if (what.Type != BattleEventType.Hit || what.Source < 0 || what.Target < 0 || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) return null;
-            var (slot, isLast) = SlotOf(what);
-            if (isLast && (IsArts(slot) || slot == ActionSlot.BossAttack)) return StrikeKind.Arts;
+            var (slot, _, isHeaviest) = SlotOf(what);
+            if (isHeaviest && (IsArts(slot) || slot == ActionSlot.BossAttack)) return StrikeKind.Arts;
             return (what.Flags & HitFlags.Critical) != 0 ? StrikeKind.Critical : slot == ActionSlot.Basic ? StrikeKind.Basic : StrikeKind.Skill;
         }
 
@@ -323,8 +333,46 @@ namespace Game.Impact
             var row = _rules.Strikes.Of(kind);
             if (row.FlashMs == 0) return default;
             if (!ReducedFlashes && row.ScreenBp + row.EdgeBp > 0 && _guard.AskWhole(Math.Max(row.FlashMs / Ms, longer), 1)) return (true, true);
+            if ((kind == StrikeKind.Basic || kind == StrikeKind.Skill || kind == StrikeKind.Critical) && TheHeaviestComes(HeaviestAlone)) return default;
             return (row.FlashSize > 0 && _guard.Ask(kind == StrikeKind.Basic ? _rules.Flashes.BasicMost : kind == StrikeKind.Skill || kind == StrikeKind.Critical ? _rules.Flashes.SkillMost : _rules.Flashes.PerSecond), false);
         }
+
+        /// <summary>
+        /// Within so many seconds somebody of the party strikes the heaviest blow of his Arts. Whatever is lighter leaves him room for the light over the field,
+        /// and just before him it comes softly: a core may burn only so often (LightLimits.CoreRests), and he shall have it.
+        /// </summary>
+        /// <param name="but">His own do not count: the blows before his heaviest one belong to it.</param>
+        private bool TheHeaviestComes(float within, int but = -1)
+        {
+            var figures = _fight.Figures;
+            for (var i = 0; i < figures.Count && !figures[i].IsEnemy; i++)
+            {
+                var action = figures[i].Unit.Action;
+                if (i == but || action.Phase != ActionPhase.Performing || !IsArts(action.Slot)) continue;
+                foreach (var config in figures[i].Unit.Config.Actions)
+                {
+                    if (config.Slot != action.Slot || config.Hits.Length == 0) continue;
+                    var left = config.Hits[HeaviestOf(config)].AtTick - (_fight.State.Tick - action.StartTick);
+                    if (left > 0 && left <= within * SimInfo.TicksPerSecond * _fight.Clock.Speed) return true;
+                }
+            }
+            return false;
+        }
+
+        // In seconds: what a core burns, and then the rest before the next one.
+        private const float HeaviestAlone = LightLimits.CoreSeconds + LightLimits.CoreRests;
+
+        /// <summary>Its hit with the most power, and of equals the last.</summary>
+        private static int HeaviestOf(ActionConfig action)
+        {
+            var heaviest = 0;
+            for (var i = 1; i < action.Hits.Length; i++)
+                if (action.Hits[i].RateBp >= action.Hits[heaviest].RateBp) heaviest = i;
+            return heaviest;
+        }
+
+        // It comes and goes, and a cut-in after it still has room, as for each light over the field.
+        private const int RoomForTheHeaviest = ComesAndGoes + 1;
 
         private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, (bool OnTarget, bool Floor, bool Sparks) has, bool sounds)
         {
@@ -728,8 +776,22 @@ namespace Game.Impact
         private void Keep(LightSheet sheet)
         {
             var (pieces, from, to) = Of(sheet);
-            Array.Copy(pieces == _over ? _overBefore : _fieldBefore, from, pieces, from, to - from + 1);
+            var before = pieces == _over ? _overBefore : _fieldBefore;
+            // A light that was held goes on from there bit by bit, and does not jump to what it would be by now: that would be one more flash.
+            if (sheet == LightSheet.Flash)
+            {
+                float held = Brightest(before, from, to), wanted = Brightest(pieces, from, to);
+                if (held > 0 && held < wanted) _may[(int)sheet] *= held / wanted;
+            }
+            Array.Copy(before, from, pieces, from, to - from + 1);
             if (sheet == LightSheet.Element || sheet == LightSheet.Target) _effects?.Keep(sheet == LightSheet.Element, sheet == LightSheet.Target);
+        }
+
+        private static float Brightest(Piece[] pieces, int from, int to)
+        {
+            var most = 0f;
+            for (var i = from; i <= to; i++) most = Math.Max(most, pieces[i].Alpha);
+            return most;
         }
 
         private (Piece[] Pieces, int From, int To) Of(LightSheet sheet) => sheet switch

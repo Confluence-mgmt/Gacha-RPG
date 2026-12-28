@@ -123,6 +123,54 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.Empty(_report.Problems());
     }
 
+    /// <summary>
+    /// Ruling R92: abilities last longer and strike several times, and a fight takes as long as before, within a tenth. The times before are of
+    /// 27 December 2026, the shipped config of that day with 1,000 fights; 200 fights are off by about 1 s.
+    /// </summary>
+    [Theory]
+    [InlineData(Style.NewUnits, 98)]
+    [InlineData(Style.Careful, 85)]
+    public void PaceStays(Style style, int secondsBefore) =>
+        Assert.InRange(_report.Reports.Single(r => r.Style == style && Report.Counts(r)).Ticks / 30 / secondsBefore, 0.9, 1.1);
+
+    /// <summary>
+    /// The same for parties with u06, whom the shipped party lacks. They win less often since abilities last
+    /// longer: on auto 91.0% and 89.4% before, 87.7% and 78.0% now. This is what 1,000 fights gave on 28 December 2026, and no goal: whoever changes it on
+    /// purpose writes the new numbers here. 600 fights are off by less than 7.7 points 9,999 times out of 10,000.
+    /// </summary>
+    [Theory]
+    [InlineData("u04", Style.NewUnits, 73.3, 87.7)]
+    [InlineData("u04", Style.Careful, 54.3, 96.4)]
+    [InlineData("u02", Style.NewUnits, 91.9, 78.0)]
+    [InlineData("u02", Style.Careful, 56.0, 99.2)]
+    public void PaceStaysWithU06(string insteadOf, Style style, double seconds, double wins)
+    {
+        var u06 = new Member("u06", ["eq_yoke_hammer", "eq_tuning_fork", "eq_warding_bell"]);
+        var others = Party.Shipped.Units.Where(m => m.Unit != insteadOf).ToArray();
+        var party = Party.Shipped with { Units = [others[0], u06, .. others[1..]] };
+        Assert.Equal(4, party.Units.Length);
+        Assert.Empty(party.Problems(Kit.Config));
+        var r = new Bench(Kit.Config, party).Play(Kit.Config.Tables.StageTable.All.Single(Kit.Giant), style, 600);
+        Assert.InRange(r.Ticks / 30 / seconds, 0.9, 1.1);
+        Assert.InRange(r.WinBp / 100, wins - 7.7, wins + 7.7);
+    }
+
+    /// <summary>What the numbers of `--uses` are made of: nobody loses more hits than there were, and few uses of a boss fight bring nothing.</summary>
+    [Fact]
+    public void UsesAreCounted()
+    {
+        foreach (var r in _report.Reports.Where(Report.Counts))
+        {
+            var uses = r.Fights.SelectMany(f => f.Uses.Values).ToList();
+            Assert.All(uses, u => Assert.InRange(u.LostHits, 0, u.Hits));
+            Assert.All(uses, u => Assert.InRange(u.LostToFall + u.LostToStun + u.LostToNobody, 0, Math.Min(u.Begun, u.WithEffects)));
+            Assert.True(uses.Sum(u => u.Hits) > uses.Sum(u => u.Begun));
+            // Heroes fall in the middle of an ability now and then, but in fewer than one of ten.
+            Assert.InRange((double)uses.Sum(u => u.LostToFall + u.LostToStun + u.LostToNobody) / uses.Sum(u => u.WithEffects), 0.0001, 0.1);
+            Assert.All(r.Fights, f => Assert.True(f.Damage.Sum() > 0 && f.Damage.Length == 4));
+        }
+    }
+
     [Fact]
     public void HitShares()
     {

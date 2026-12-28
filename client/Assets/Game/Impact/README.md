@@ -13,7 +13,8 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | What | How |
 |---|---|
 | Pause | Only the picture of the two lags (`Figure.Late`), at most 200 ms, and catches up at double speed. The fight, everybody else and the clock go on, together too |
-| Which row | Last enemy falls, Break, last hit of an Arts or of a boss attack, critical, skill or item, basic. The strongest one of a tick gives the light, the shake and the sound |
+| Which row | Last enemy falls, Break, heaviest hit of an Arts or of a boss attack (of equals the last), critical, skill or item, basic. The strongest one of a tick gives the light, the shake and the sound |
+| Many blows | Within a second before the heaviest blow of an Arts of the party, whatever others begin leaves room for its light over the field (`EffectShow.Keeps`), and in the last .4 s lighter hits come without light: a core may burn only so often, and that one shall have it |
 | 2x | Pause, shake, sparks and floor light twice as fast. Light, dark and cut-ins on a real clock: eyes do not care about 2x |
 | At most 3 flashes in a second | Everything asks `Fight.Flashes`, the words LAST BATTLE and Victory too. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
 | At most 2 of them over a large part of the glass | Counted as WCAG 2.3.1 does it: a flash is brighter and darker again, whatever the reason. So a panel or a band that comes and goes is one too, and so is the dark between two battles. Light over the field leaves room for a cut-in that comes. `ImpactTests.OneLimitForTheWholeScreen` measures how bright each place of the glass is, through whole fights with the overlay |
@@ -24,7 +25,7 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | The dark behind an Arts | Asks the guard too. It comes together with the panel of the cut-in, or with a light over the field, for that is one change for the eye. Not any more when the way to the next battle has begun: that one is dark by itself. Otherwise it needs room for its coming and its going, and it stays dark until there is room to go. Half dark and then black is one change. `EffectsTests.OneGuardForAllLight` taps one Arts after the other for that, on four grounds |
 | Effects of the elements | `Effects/README.md`. Where a hit has one, it takes the place of the star, the sparks and the light on the floor, and its light over the field that of the white one |
 | At most 2 layers over the whole field | The cut-in first, then the dark, then light. Light that had to give way does not come back: that would be one more flash |
-| Reduced flashes | No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
+| Reduced flashes | While a cut-in holds the clock, no star of the blow before it. No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
 | Reduced shake | No shake, no camera move |
 | Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole and begins with its Arts, whatever name is there. Of somebody else's only the name, after the own ones. The pause button and an open text stop it |
 | Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands |

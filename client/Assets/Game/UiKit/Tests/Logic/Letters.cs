@@ -20,6 +20,9 @@ namespace Game.UiKit.Tests
             return words.Sum(one) * role.Size;
         }
 
+        /// <summary>The font has a picture of this sign.</summary>
+        public static bool Has(char sign, Role role) => Glyphs(Bytes(role.FontFile + ".ttf"))(sign) != 0;
+
         /// <summary>How far a letter reaches out of its own width, to the left and to the right, in units of the screen. Most do not: 0 or less.</summary>
         public static (float Left, float Right) Lean(char letter, Role role)
         {

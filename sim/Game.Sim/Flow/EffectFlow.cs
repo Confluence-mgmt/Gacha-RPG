@@ -17,15 +17,27 @@ namespace Game.Sim
                     break;
                 default:
                     foreach (UnitState unit in ctx.State.Units)
-                    {
-                        bool sameSide = unit.Side == source.Side;
-                        bool chosen = effect.Target == EffectTarget.AllEnemies ? !sameSide : sameSide;
-                        if (effect.Target == EffectTarget.OtherAllies && unit == source) chosen = false;
-                        if (chosen) Give(ctx, source, unit, effect);
-                    }
-
+                        if (IsMeant(effect.Target, source, unit)) Give(ctx, source, unit, effect);
                     break;
             }
+        }
+
+        private static bool IsMeant(EffectTarget target, UnitState source, UnitState unit) => target switch
+        {
+            EffectTarget.HitTarget => false, // only whoever strikes knows him
+            EffectTarget.Self => unit == source,
+            EffectTarget.OtherAllies => unit.Side == source.Side && unit != source,
+            EffectTarget.AllEnemies => unit.Side != source.Side,
+            _ => unit.Side == source.Side,
+        };
+
+        /// <summary>Would anybody get it now? A call for one ally is for this very one, if there is one.</summary>
+        internal static bool Reaches(BattleContext ctx, UnitState source, EffectConfig effect, UnitState? ally)
+        {
+            if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
+            foreach (UnitState unit in ctx.State.Units)
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect)) return true;
+            return false;
         }
 
         private static void Give(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
@@ -75,7 +87,7 @@ namespace Game.Sim
             return false;
         }
 
-        /// <summary>It can only bring somebody back, and there is nobody. Auto play waits then.</summary>
+        /// <summary>It can only bring somebody back, and there is nobody, or somebody else is about to do it. Auto play waits then.</summary>
         internal static bool IsForNobody(BattleContext ctx, UnitState source, ActionConfig action)
         {
             if (!action.OnlyRevives || FindsSomebody(ctx, source, action.Effects)) return false;
@@ -89,11 +101,75 @@ namespace Game.Sim
             foreach (EffectConfig effect in effects)
             {
                 if (effect.Kind != EffectKind.Revive) continue;
+                int waiting = 0;
                 foreach (UnitState unit in ctx.State.Units)
-                    if (unit.Side == source.Side && CanGet(unit, effect)) return true;
+                    if (unit.Side == source.Side && CanGet(unit, effect) && !IsComingBack(ctx, unit)) waiting++;
+                if (waiting > 0 && waiting > OnesChosenLater(ctx, source, effect)) return true;
             }
 
             return false;
+        }
+
+        /// <summary>Somebody's revive for exactly this one is on its way: for the whole team, or for the ally the player chose.</summary>
+        private static bool IsComingBack(BattleContext ctx, UnitState fallen)
+        {
+            foreach (UnitState helper in ctx.State.Units)
+            {
+                if (helper.Side != fallen.Side) continue;
+                for (int i = 0; ReviveUnderWay(helper, i, out EffectConfig? revive); i++)
+                {
+                    if (revive == null || !CanGet(fallen, revive)) continue;
+                    if (revive.Target == EffectTarget.LowestHealthAlly && helper.Action.Ally != fallen.Index) continue;
+                    return true; // also one for all others: whoever does something stands, so he is not the fallen one himself
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>How many revives for one ally are on their way that choose him only when they land.</summary>
+        private static int OnesChosenLater(BattleContext ctx, UnitState source, EffectConfig wanted)
+        {
+            int ones = 0;
+            foreach (UnitState helper in ctx.State.Units)
+            {
+                if (helper.Side != source.Side) continue;
+                for (int i = 0; ReviveUnderWay(helper, i, out EffectConfig? revive); i++)
+                {
+                    if (revive == null || revive.Target != EffectTarget.LowestHealthAlly) continue;
+                    if (helper.Action.Ally != ActionState.NoTarget && CanGet(ctx.State.Units[helper.Action.Ally], revive)) continue;
+                    foreach (UnitState unit in ctx.State.Units)
+                    {
+                        if (unit.Side != source.Side || !CanGet(unit, wanted) || !CanGet(unit, revive) || IsComingBack(ctx, unit)) continue;
+                        ones++;
+                        break;
+                    }
+                }
+            }
+
+            return ones;
+        }
+
+        /// <summary>
+        /// Goes through the effects that a running action still has to bring, those of the action first. False: there are no more.
+        /// Null: this one brings nobody back. Whoever is stunned has already lost his action.
+        /// </summary>
+        private static bool ReviveUnderWay(UnitState helper, int place, out EffectConfig? revive)
+        {
+            revive = null;
+            ActionState action = helper.Action;
+            if (action.Phase == ActionPhase.None || !helper.CanAct || !(helper.Config.ActionIn(action.Slot) is { } config)) return false;
+            EffectConfig[] effects = config.Effects;
+            for (int hit = 0; place >= effects.Length; hit++)
+            {
+                if (hit >= config.Hits.Length) return false;
+                place -= effects.Length;
+                effects = config.Hits[hit].Effects;
+                if (hit < action.NextHit && place < effects.Length) return true;
+            }
+
+            if ((effects != config.Effects || !action.EffectsDone) && effects[place].Kind == EffectKind.Revive) revive = effects[place];
+            return true;
         }
 
         private static void SpendHealth(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
@@ -116,6 +192,8 @@ namespace Game.Sim
             foreach (UnitState unit in ctx.State.Units)
             {
                 if (unit.Side != source.Side || !CanGet(unit, effect)) continue;
+                // Another revive of this very tick has him already. The next one is for the next one.
+                if (effect.Kind == EffectKind.Revive && unit.ReviveHealth > 0) continue;
                 if (lowest == null || unit.Health * lowest.MaxHealth < lowest.Health * unit.MaxHealth) lowest = unit;
             }
 

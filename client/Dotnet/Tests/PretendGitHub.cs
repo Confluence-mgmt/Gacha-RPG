@@ -7,13 +7,14 @@ using System.Text.Json;
 namespace Game.Client.Tests
 {
     /// <summary>
-    /// What GitHub remembers of the runs of client.yml, and a pretend `gh` that answers with it. The fields are those that the real
+    /// What GitHub remembers of the runs of client.yml and phone.yml, and a pretend `gh` that answers with it. The fields are those that the real
     /// answers had on 25 December 2026: a run that was stopped while it waited has no job, or a job without a machine.
     /// </summary>
     public sealed class PretendGitHub : IDisposable
     {
         public const string Guard = "Was the last sign-in refused", Take = "Take the licence", Back = "Give the licence back";
         private readonly List<Dictionary<string, object?>> runs = new();
+        private readonly HashSet<int> phone = new();
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("client-github-").FullName;
 
@@ -32,6 +33,8 @@ case $2 in
   'repos/o/r/actions/workflows/client.yml/runs?branch=main&per_page=100&page='*) name=runs ;;
   'repos/o/r/actions/workflows/client.yml/runs?branch=main&event=push&per_page=100&page='*) name=runs-push ;;
   'repos/o/r/actions/workflows/client.yml/runs?branch=main&event=workflow_dispatch&per_page=100&page='*) name=runs-workflow_dispatch ;;
+  'repos/o/r/actions/workflows/phone.yml/runs?branch=main&event=push&per_page=100&page='*) name=phone-push ;;
+  'repos/o/r/actions/workflows/phone.yml/runs?branch=main&event=workflow_dispatch&per_page=100&page='*) name=phone-workflow_dispatch ;;
   repos/o/r/actions/runs/*/jobs'?filter='*'&per_page=100&page=1') name=${{2#repos/o/r/actions/runs/}}; name=jobs-${{name%%/*}} ;;
   *) echo ""HTTP 404: $2"" >&2; exit 1 ;;
 esac
@@ -65,6 +68,13 @@ case $name in *.first) mv {Folder}/answers/$name {Folder}/answers/$name.used ;; 
             return this;
         }
 
+        /// <summary>This run was one of phone.yml. All others are of client.yml.</summary>
+        public PretendGitHub OfPhone(int id)
+        {
+            phone.Add(id);
+            return this;
+        }
+
         /// <summary>For a run that did not come as far as a machine: no job, or one without steps.</summary>
         public PretendGitHub Jobs(int id, params object[] jobs)
         {
@@ -95,12 +105,12 @@ case $name in *.first) mv {Folder}/answers/$name {Folder}/answers/$name.used ;; 
         /// <summary>Writes the lists, whole and by event, a page for each hundred runs, the newest first. As GitHub does, never more than 1,000.</summary>
         public void Write()
         {
-            foreach (var list in new[] { "", "push", "workflow_dispatch" })
+            foreach (var (file, list) in new[] { ("runs", ""), ("runs-push", "push"), ("runs-workflow_dispatch", "workflow_dispatch"), ("phone-push", "push"), ("phone-workflow_dispatch", "workflow_dispatch") })
             {
-                var all = Enumerable.Reverse(runs).Where(r => list == "" || (string?)r["event"] == list).ToArray();
+                var all = Enumerable.Reverse(runs).Where(r => (list == "" || (string?)r["event"] == list) && phone.Contains((int)r["id"]!) == file.StartsWith("phone", StringComparison.Ordinal)).ToArray();
                 for (var page = 0; page == 0 || (page < 10 && page * 100 < all.Length); page++)
                 {
-                    var name = Folder + "/answers/runs" + (list == "" ? "" : "-" + list) + (page == 0 ? "" : "." + (page + 1));
+                    var name = Folder + "/answers/" + file + (page == 0 ? "" : "." + (page + 1));
                     File.WriteAllText(name, JsonSerializer.Serialize(new { total_count = all.Length, workflow_runs = all.Skip(page * 100).Take(100) }));
                 }
             }

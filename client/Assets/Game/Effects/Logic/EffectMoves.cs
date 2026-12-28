@@ -77,15 +77,16 @@ namespace Game.Effects
                     }
                     break;
                 case EffectLayer.Impact:
-                    // It goes up in flames: they stand on the ground round him, uneven, and lean away from the blow.
+                    // It goes up in flames: they stand on the ground round him, uneven, and lean away from the blow. Beside a giant and not on his edge.
+                    var apart = Math.Max(1, Math.Min(Widest, at.ToHigh / FullHeight));
                     Glow(pen, at.ToX, at.ToY, its * 2.1f, .4f * Fall(t, .1f));
                     for (var i = 0; i < 7; i++)
                     {
                         var side = Spread[i];
                         pen.IsUnder = i < 3;
                         var high = (i < 3 ? Math.Min(at.ToHigh * at.Scale, 400) * .8f : its) * (1.75f - (.75f * Math.Abs(side)) + (.4f * pen.Dice(i))) * (.4f + (.6f * Settle((t * 2.4f) - (.12f * pen.Dice(i + 9)))));
-                        var x = at.ToX + (side * its * .62f);
-                        if (i < 3) pen.Up(EffectCell.Flame, x, at.ToFeet + 12 - (its * .5f * t), 90 - (side * 16), high, high * .62f, .85f * Fall(t, .45f), .6f, i % 2 == 0);
+                        var x = at.ToX + (side * its * .62f * (i < 3 ? 1 : apart));
+                        if (i < 3) pen.Up(EffectCell.Flame, x, at.ToFeet + 12 - (its * .5f * t), 90 - (side * 16), high, high * .62f, .2f * Fall(t, .45f), Behind, i % 2 == 0);
                         else pen.Up(Tongue(0, i), x, at.ToFeet + 16 - (its * .7f * t), 90 - (side * 26), high * .66f, high * .48f, .8f * Fall(t, .2f), .8f, side < 0);
                     }
                     pen.IsUnder = false;
@@ -121,6 +122,12 @@ namespace Game.Effects
                     break;
             }
         }
+
+        /// <summary>
+        /// How white the flames and the crown of water behind him are: deep in color and faint. With white hearts they were as bright as he is, and his outline was
+        /// gone in them. And the ones before a giant stand up to so many times further apart.
+        /// </summary>
+        private const float Behind = .15f, Widest = 1.8f;
 
         /// <summary>From left to right, but never in even steps. The first three stand behind him.</summary>
         private static readonly float[] Spread = { -.38f, .5f, .06f, -.95f, .98f, -.62f, .3f };
@@ -194,7 +201,7 @@ namespace Game.Effects
                         var wide = tall * (1.1f + (.3f * Settle(t * 1.8f)));
                         var high = tall * 1.25f * (.6f + (.4f * Settle(t * 3.2f))) * (1 - (.45f * t * t));
                         pen.IsUnder = true;
-                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .1f), 90, high * 1.25f, wide * 1.15f, Fall(t, .5f), .5f, true, .5f);
+                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .1f), 90, high * 1.25f, wide * 1.15f, .5f * Fall(t, .5f), Behind, true, .5f);
                         pen.IsUnder = false;
                         pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .18f), 90, high * .72f, wide, .9f * Fall(t, .5f), .6f, false, .5f);
                         Splash(pen, EffectCell.Drop, at.ToX, at.ToFeet - (its * .5f), its * 1.2f, t, 5, .24f, true);

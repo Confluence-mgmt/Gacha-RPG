@@ -78,7 +78,10 @@ namespace Game.Impact.Tests
             Assert.AreEqual(whole[EffectLayer.Travel] + (3 / 24f), later[EffectLayer.Travel], .04f);
         }
 
-        /// <returns>When each layer was seen first, in seconds since the hit.</returns>
+        /// <returns>
+        /// When each layer was seen first, in seconds since the hit. An Arts has many, one after the other: the first one brings its layers, and light over
+        /// the whole field belongs to the heaviest, so that one is counted from there.
+        /// </returns>
         private static Dictionary<EffectLayer, float> Watch(Element element, string json)
         {
             var fight = Fights.Start(2, setup => Attacks.OnlyOneArts(Attacks.Endless(Attacks.All(setup, element))));
@@ -86,7 +89,8 @@ namespace Game.Impact.Tests
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
             show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
             var setup = fight.Figures[0].Unit.Setup;
-            var (hitAt, isMine) = (-1, false);
+            var end = Heaviest(fight.Figures[0].Unit.Config.Actions.Single(a => a.Slot == ActionSlot.Arts));
+            var (hitAt, lastAt, isMine) = (-1, -1, false);
             fight.Ticked += () =>
             {
                 for (var i = 0; i < fight.Events.Count; i++)
@@ -94,15 +98,17 @@ namespace Game.Impact.Tests
                     var what = fight.Events[i];
                     if (what.Type == BattleEventType.ActionStarted && what.Source == 0) isMine = (ActionSlot)what.Kind == ActionSlot.Arts;
                     if (what.Type == BattleEventType.Hit && what.Source == 0 && isMine && hitAt < 0) hitAt = -2;
+                    if (what.Type == BattleEventType.Hit && what.Source == 0 && isMine && what.HitIndex == end && lastAt < 0) lastAt = -2;
                 }
             };
             var seen = new Dictionary<EffectLayer, int>();
-            for (var picture = 0; picture < 600 && (hitAt < 0 || picture < hitAt + 40); picture++)
+            for (var picture = 0; picture < 600 && (lastAt < 0 || picture < lastAt + 40); picture++)
             {
                 if (picture >= 60 && !isMine) fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputAction.Arts));
                 fight.Pass(Stage.Picture);
                 show.Draw(Stage.Picture);
                 if (hitAt == -2) hitAt = picture;
+                if (lastAt == -2) lastAt = picture;
                 if (!isMine) continue;
                 foreach (var sheet in new[] { effects.Under, effects.Over })
                     for (var i = 0; i < sheet.Count; i++)
@@ -114,7 +120,146 @@ namespace Game.Impact.Tests
                     }
             }
             Assert.Greater(hitAt, 0, "it hit");
-            return seen.ToDictionary(s => s.Key, s => (s.Value - hitAt) * Stage.Picture);
+            Assert.Greater(lastAt, 0, "with its heaviest blow too");
+            return seen.ToDictionary(s => s.Key, s => (s.Value - (s.Key == EffectLayer.Screen ? lastAt : hitAt)) * Stage.Picture);
+        }
+
+        /// <summary>By its power in the config, and of equals the last.</summary>
+        private static int Heaviest(ActionConfig action) => Array.FindLastIndex(action.Hits, h => h.RateBp == action.Hits.Max(o => o.RateBp));
+
+        /// <summary>
+        /// An ability has up to twelve blows (ruling R92), and the pictures of a stand-in know one hit. What is gathered lasts until the first blow, each
+        /// blow is as large as it is heavy, the ground is not lit anew by each of them, and light over the field comes once, with the heaviest.
+        /// </summary>
+        [TestCase(ActionSlot.Arts)]
+        [TestCase(ActionSlot.TrueArts)]
+        [TestCase(ActionSlot.SuperArts)]
+        public void EachBlowIsAsLargeAsItIsHeavy(ActionSlot slot)
+        {
+            var (action, halos, screens, floors, gap) = Blows(slot);
+            var heaviest = Heaviest(action);
+            Assert.Greater(action.Hits.Length, 3);
+            CollectionAssert.AreEqual(new[] { heaviest }, screens, "light over the field");
+            Assert.LessOrEqual(floors, 2 * 3, "a floor is one light and two rings: at most two of them burn, the last one and a new one");
+            Assert.LessOrEqual(gap, 2, "pictures between what is gathered and the first blow");
+            var lightest = Array.FindIndex(action.Hits, h => h.RateBp == action.Hits.Min(o => o.RateBp));
+            Assert.That(halos[lightest] / halos[heaviest], Is.InRange(.3f, .75f), "the lightest beside the heaviest");
+            Assert.Greater(halos.Min(), 60, "and yet every blow is seen");
+        }
+
+        /// <summary>
+        /// The whole party strikes with Arts as fast as a finger can, so there is never room for all the light. The heaviest blows come first: whatever else
+        /// begins in the second before leaves them the room (TheHeaviestComes). On 28 December 2026 they had it 30 of 63 times, at 2x 56 of 123; without
+        /// that room 17 to 29 and 5 to 33. And lighter hits come softly just before them, so that theirs has the white core: 1.01 and .87, without it .71 and .44.
+        /// </summary>
+        [TestCase(1, .85f)]
+        [TestCase(2, .65f)]
+        public void TheHeaviestBlowsHaveTheLightOverTheField(int speed, float leastCore)
+        {
+            foreach (var element in Attacks.Elements)
+            {
+                var (heavy, lit, core) = (0, 0, 0f);
+                foreach (var seed in new ulong[] { 2, 3, 5 })
+                {
+                    var fight = Attacks.AgainstTheBoss(seed, setup => Attacks.Endless(Attacks.All(setup, element)));
+                    if (speed == 2) fight.Clock.NextSpeed();
+                    Assert.AreEqual(speed, fight.Clock.Speed);
+                    var effects = Attacks.Of(fight);
+                    var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+                    show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+                    var since = 0;
+                    show.Struck += (kind, source, _) =>
+                    {
+                        if (kind != StrikeKind.Arts || source >= 4) return;
+                        heavy++;
+                        since = 0;
+                    };
+                    var tap = Attacks.Tapping(fight);
+                    var had = false;
+                    for (var picture = 0; picture < 60 * 25; picture++)
+                    {
+                        tap();
+                        fight.Pass(Stage.Picture);
+                        show.Draw(Stage.Picture);
+                        while (show.TakeSound(out _)) { }
+                        if (effects.HasScreen && !had) lit++;
+                        had = effects.HasScreen;
+                        if (heavy == 0 || since++ >= 8) continue;
+                        foreach (var sheet in new[] { effects.Under, effects.Over })
+                            foreach (var quad in sheet.Quads.Take(sheet.Count).Where(q => q.Layer == EffectLayer.Impact)) core += quad.Core * quad.Light * quad.Width * quad.Height / 1e6f;
+                    }
+                }
+                TestContext.Out.WriteLine($"{element} at {speed}x: light over the field with {lit} of {heavy} heaviest blows, white {core / heavy:0.00}");
+                Assert.Greater(lit, .4f * heavy, element.ToString());
+                if (element == Element.Light) Assert.Greater(core / heavy, leastCore, "the white core, at the element that has the most of it");
+            }
+        }
+
+        /// <summary>Whoever draws all blows of an ability says by himself how large each of them is.</summary>
+        [Test]
+        public void ArtWithAllItsBlowsIsNotMadeSmaller()
+        {
+            var json = Attacks.StandIn(Element.Light).Replace("\"hits\": [14]", "\"hits\": [8, 9, 10, 11, 12, 13, 14]").Replace("{ \"frame\": 9, \"id\": \"fx_light_travel_m\"", "{ \"frame\": 8, \"id\": \"fx_light_impact_m\", \"at\": \"pivot\" }, { \"frame\": 9, \"id\": \"fx_light_travel_m\"");
+            StringAssert.Contains("\"frame\": 8", json);
+            Assert.AreEqual(1, Halo(json) / Halo(null, 1), .01f, "as it is drawn");
+            Assert.AreEqual(.66f, Halo(null) / Halo(null, 1), .01f, "a stand-in has one hit for all blows");
+
+            static float Halo(string? art, float weight = .06f)
+            {
+                var fight = Fights.Start(2, setup => Attacks.All(setup, Element.Light));
+                var drawn = art == null ? null : FramePlayer.Figure.Read("drawn", null, _ => art);
+                var effects = new EffectShow(fight, new EffectBook(fight, _ => drawn, Attacks.StandIn, text => Assert.Fail(text)));
+                var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+                effects.Draw(0, false, layout);
+                Assert.IsTrue(effects.Hit(0, fight.Figures.First(f => f.IsEnemy && f.Unit.Present).Unit.Index, ActionSlot.Arts, 0, true, true, false, 0, weight));
+                effects.Draw(0, false, layout);
+                return effects.Over.Quads.Take(effects.Over.Count).Single(q => q.Layer == EffectLayer.Impact && q.Cell == EffectCell.Halo).Width;
+            }
+        }
+
+        /// <summary>One ability of the first one of the party on the boss, and nobody else does more than his basic attack.</summary>
+        private static (ActionConfig Action, float[] Halos, int[] Screens, int Floors, int Gap) Blows(ActionSlot slot)
+        {
+            var fight = Attacks.AgainstTheBoss(2, setup =>
+            {
+                var all = Attacks.Endless(Attacks.All(setup, Element.Light));
+                return all with { Players = all.Players.Select((p, i) => p with { Unit = p.Unit with { Actions = p.Unit.Actions.Where(a => a.Slot == ActionSlot.Basic || (i == 0 && a.Slot == slot)).ToArray() } }).ToArray() };
+            });
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+            show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            var unit = fight.Figures[0].Unit;
+            var action = unit.Config.Actions.Single(a => a.Slot == slot);
+            var (halos, screens) = (new float[action.Hits.Length], new List<int>());
+            var (hit, last, floors, gap, isMine, isOver, hadScreen) = (-1, -1, 0, 0, false, false, false);
+            fight.Ticked += () =>
+            {
+                for (var i = 0; i < fight.Events.Count; i++)
+                {
+                    var what = fight.Events[i];
+                    if (what.Source != 0) continue;
+                    if (what.Type == BattleEventType.ActionStarted) (isOver, isMine) = (isMine, (ActionSlot)what.Kind == slot);
+                    if (what.Type == BattleEventType.Hit && isMine) hit = last = what.HitIndex;
+                }
+            };
+            for (var picture = 0; picture < 60 * 20 && !isOver; picture++)
+            {
+                if (picture > 60 && !isMine) fight.Press(new BattleInput(0, unit.Setup.PlayerSlot, unit.Setup.UnitSlot, slot == ActionSlot.Arts ? InputAction.Arts : slot == ActionSlot.TrueArts ? InputAction.TrueArts : InputAction.SuperArts));
+                fight.Pass(Stage.Picture);
+                show.Draw(Stage.Picture);
+                if (!isMine) continue;
+                var quads = new[] { effects.Under, effects.Over }.SelectMany(s => s.Quads.Take(s.Count)).ToArray();
+                // Of the halos that are there the last one that was laid is the one of this blow.
+                if (hit >= 0) halos[hit] = quads.Last(q => q.Layer == EffectLayer.Impact && q.Cell == EffectCell.Halo).Width;
+                hit = -1;
+                if (effects.HasScreen && !hadScreen) screens.Add(last);
+                hadScreen = effects.HasScreen;
+                floors = Math.Max(floors, quads.Count(q => q.Layer == EffectLayer.Floor));
+                if (last >= 0 || quads.Any(q => q.Layer == EffectLayer.Charge || q.Layer == EffectLayer.Travel)) gap = last >= 0 ? gap : 0;
+                else gap++;
+            }
+            Assert.IsTrue(isOver, "it came to its end");
+            return (action, halos, screens.ToArray(), floors, gap);
         }
 
         /// <summary>The one who was hit is pushed or walks on. If the light over the field went with him, its edges would flash over the same places.</summary>
@@ -173,6 +318,8 @@ namespace Game.Impact.Tests
         /// What the phone has to do for each picture, in the worst fight there can be. The limits are half of what a cheap phone fills in a
         /// picture of a 60th of a second beside the rest of the game: the glass eight times over.
         /// </summary>
+        // The counter of bytes also counts what a thread loses when another one makes the runtime collect. So nobody runs beside it.
+        [Parallelizable(ParallelScope.None)] // the same as NonParallelizable, which the NUnit of Unity does not have
         [Test]
         public void ItStaysCheapAndMakesNoGarbage()
         {

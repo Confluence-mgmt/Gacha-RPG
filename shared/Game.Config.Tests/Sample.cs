@@ -84,11 +84,11 @@ internal static class Sample
                 """)
             .With("skills", $$"""
                 { "skills": [
-                  { "id": "s_f01", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 12000, {{Hit}},
+                  { "id": "s_f01", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 12000, "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 4000 }, { "atTick": 14, "shareBp": 6000 }],
                     "effects": [{ "effect": "ef_burn", "chanceBp": 5000, "target": "hit" }], {{Art}} },
-                  { "id": "a_f01", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "breakValue": 2000, {{Hit}}, {{Art}} },
-                  { "id": "t_f01", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 5000000, "breakValue": 3000, {{Hit}}, {{Art}} },
-                  { "id": "x_f01", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 15000000, "breakValue": 3000, {{Hit}}, "art": { "id": "u_fire_attacker_01_super_arts" } },
+                  { "id": "a_f01", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "breakValue": 2000, "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 4000 }, { "atTick": 14, "shareBp": 2000 }, { "atTick": 18, "shareBp": 4000 }], {{Art}} },
+                  { "id": "t_f01", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 5000000, "breakValue": 3000, "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 4000 }, { "atTick": 14, "shareBp": 6000 }], {{Art}} },
+                  { "id": "x_f01", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 15000000, "breakValue": 3000, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 4000 }, { "atTick": 14, "shareBp": 1000 }, { "atTick": 18, "shareBp": 1000 }, { "atTick": 22, "shareBp": 1000 }, { "atTick": 26, "shareBp": 1000 }, { "atTick": 30, "shareBp": 2000 }], "art": { "id": "u_fire_attacker_01_super_arts" } },
                   { "id": "p_f01a", "kind": "passive" },
                   { "id": "p_gen", "kind": "passive", "effects": [{ "effect": "ef_gauge", "chanceBp": 10000, "target": "allies" }] },
                   { "id": "p_f01b", "kind": "passive" },

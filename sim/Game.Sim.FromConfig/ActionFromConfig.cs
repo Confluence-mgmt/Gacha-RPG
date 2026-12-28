@@ -21,8 +21,11 @@ namespace Game.Sim.FromConfig
         public ActionConfig Make(string id, ActionSlot slot, ItemPower? item = null)
         {
             C.Skill row = Row(id, out int number);
+            if (row.When != null || row.OncePerFight) throw new ConfigToSimException("skill " + id, "only a passive has a moment");
             int duration = row.DurationTicks;
-            HitConfig[] hits = Hits(row, duration / 2, item);
+            // Without hits: at the moment that its kind has, so that a longer one heals no later. Else halfway through.
+            int withoutHits = RulesOf(row.Kind)?.EffectsAtTick ?? duration / 2;
+            HitConfig[] hits = Hits(row, withoutHits, item);
             var others = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
                 if (applied.Target != C.EffectTarget.Hit) others.Add(Sized(Effect(applied, row), item));
@@ -45,8 +48,8 @@ namespace Game.Sim.FromConfig
                 },
                 Hits = hits,
                 Effects = others.ToArray(),
-                // With the first hit, or without hits halfway through.
-                EffectsAtTick = hits.Length > 0 ? hits[0].AtTick : duration / 2,
+                // With the last hit, so that nothing strengthens its own later hits.
+                EffectsAtTick = hits.Length > 0 ? hits[hits.Length - 1].AtTick : withoutHits,
                 OnlyRevives = OnlyRevives(hits, others),
             };
         }
@@ -77,10 +80,33 @@ namespace Game.Sim.FromConfig
             return _config.Tables.SkillTable.FindById(id);
         }
 
-        public void AddPassives(string id, List<EffectConfig> to)
+        /// <summary>One that is always there gives its effects, one with a moment is a thing of its own.</summary>
+        public void AddPassives(string id, List<EffectConfig> to, List<MomentConfig> moments)
         {
             C.Skill row = Row(id, out _);
-            foreach (C.AppliedEffect applied in row.Effects) to.Add(Effect(applied, row, isPassive: true));
+            if (row.When is { } when) moments.Add(MakeMoment(row, (Moment)when));
+            else if (row.OncePerFight) throw new ConfigToSimException("skill " + id, "\"oncePerFight\" needs \"when\"");
+            else foreach (C.AppliedEffect applied in row.Effects) to.Add(Effect(applied, row, isPassive: true));
+        }
+
+        /// <summary>What would do nothing is refused, and so is a team that never falls.</summary>
+        private MomentConfig MakeMoment(C.Skill row, Moment when)
+        {
+            string where = "skill " + row.Id;
+            if (row.Effects.Count == 0) throw new ConfigToSimException(where, "its moment brings nothing");
+            var effects = new List<EffectConfig>();
+            foreach (C.AppliedEffect applied in row.Effects)
+            {
+                EffectConfig effect = Effect(applied, row);
+                bool revives = effect.Kind == EffectKind.Revive;
+                if (effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException(where, "a passive hits nobody");
+                if (revives && !row.OncePerFight) throw new ConfigToSimException(where, "without \"oncePerFight\" a team that calls back would never fall");
+                if (when == Moment.SelfFell && revives && effect.Target != EffectTarget.OtherAllies) throw new ConfigToSimException(where, "nobody calls himself back: \"other_allies\"");
+                if (when == Moment.SelfFell && (effect.Target == EffectTarget.Self || effect.Kind == EffectKind.Cover)) throw new ConfigToSimException(where, "who fell gets nothing and covers nobody");
+                effects.Add(effect);
+            }
+
+            return new MomentConfig { When = when, OncePerFight = row.OncePerFight, Effects = effects.ToArray() };
         }
 
         private EffectConfig Effect(C.AppliedEffect applied, C.Skill of, bool isPassive = false)
@@ -100,9 +126,9 @@ namespace Game.Sim.FromConfig
 
         /// <summary>
         /// Shares out power and break. Each hit gets what the shares up to it are worth less what is given already, so the sum is
-        /// exact whatever is rounded. Effects on whoever is hit come with the first hit, once for each target.
+        /// exact whatever is rounded. Effects on whoever is hit come with the last hit, once for each target.
         /// </summary>
-        private HitConfig[] Hits(C.Skill row, int middle, ItemPower? item)
+        private HitConfig[] Hits(C.Skill row, int withoutHits, ItemPower? item)
         {
             long wholePower = item?.PowerBp ?? row.PowerBp ?? 0, wholeBreak = Of(row.BreakValue, item);
             var effects = new List<EffectConfig>();
@@ -113,7 +139,7 @@ namespace Game.Sim.FromConfig
             if (row.Hits.Count == 0)
             {
                 if (effects.Count == 0 && wholeBreak == 0) return Array.Empty<HitConfig>();
-                return new[] { new HitConfig { AtTick = middle, BreakDamage = (int)wholeBreak, Effects = effects.ToArray() } };
+                return new[] { new HitConfig { AtTick = withoutHits, BreakDamage = (int)wholeBreak, Effects = effects.ToArray() } };
             }
 
             var hits = new HitConfig[row.Hits.Count];
@@ -127,7 +153,7 @@ namespace Game.Sim.FromConfig
                     AtTick = row.Hits[i].AtTick,
                     RateBp = powerSoFar - power,
                     BreakDamage = (int)(brokenSoFar - broken),
-                    Effects = i == 0 ? effects.ToArray() : Array.Empty<EffectConfig>(),
+                    Effects = i == hits.Length - 1 ? effects.ToArray() : Array.Empty<EffectConfig>(),
                 };
                 power = powerSoFar;
                 broken = brokenSoFar;
@@ -135,6 +161,14 @@ namespace Game.Sim.FromConfig
 
             return hits;
         }
+
+        /// <summary>What the config says about all actions of a kind. Null: nothing.</summary>
+        private C.ActionRules? RulesOf(C.ActionKind kind) => kind switch
+        {
+            C.ActionKind.Skill => _config.Combat.Actions.Skill,
+            C.ActionKind.Arts => _config.Combat.Actions.Arts,
+            _ => null,
+        };
 
         private int CostOf(ActionSlot slot)
         {

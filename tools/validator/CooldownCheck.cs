@@ -11,12 +11,12 @@ internal sealed partial class LinkCheck
     /// <summary>
     /// For every unit the worst team there is: whatever it does itself, and as often as there are others, whoever cuts most for others. In the
     /// time of one skill each does its skill, one kind of Arts and three items once. All that together may be half of the cooldown: then no
-    /// skill comes more than twice as often as written, also when the cuts bring the next cuts sooner.
+    /// skill comes more than twice as often as written on average, also when the cuts bring the next cuts sooner.
     /// </summary>
     [Check]
     private void Cooldowns()
     {
-        foreach (var skill in tables.SkillTable.All.Where(s => s.Kind is ActionKind.Basic or ActionKind.Enemy && Cut(s, own: true) + Cut(s, own: false) > 0))
+        foreach (var skill in tables.SkillTable.All.Where(s => s.Kind is ActionKind.Basic or ActionKind.Enemy or ActionKind.Passive && Cut(s, own: true) + Cut(s, own: false) > 0))
             Bad("skills", skill.Id, "cooldown_cut is for a skill, Arts or an item. This comes so often, or from so many at once, that nobody could say what is too much");
 
         var items = tables.EquipmentTable.All.Select(e => Find(e.Skill)).OfType<Skill>().ToList();
