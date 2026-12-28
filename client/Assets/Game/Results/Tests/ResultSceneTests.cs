@@ -24,21 +24,22 @@ namespace Game.Results.Tests
         private QuestCalls? _quests;
         private ResultCalls _calls = null!;
         private ResultKeeper _keeper = null!;
+        private ByItselfKeeper _runs = null!;
 
         [SetUp]
         public void NewPhone()
         {
             _phone = new TestPhone();
             _phone.Player.Energy.Points = 100;
-            _keeper = AfterTheFight.Keeper;
-            AfterTheFight.Keeper = new ResultKeeper(null, _ => { }); // nothing of a test stays on this machine
+            (_keeper, _runs) = (AfterTheFight.Keeper, ByItself.Keeper);
+            (AfterTheFight.Keeper, ByItself.Keeper) = (new ResultKeeper(null, _ => { }), new ByItselfKeeper(null, _ => { })); // nothing of a test stays on this machine
         }
 
         [TearDown]
         public void RealPhoneAgain()
         {
             _quests = null;
-            AfterTheFight.Keeper = _keeper;
+            (AfterTheFight.Keeper, ByItself.Keeper) = (_keeper, _runs);
             _phone.Dispose();
         }
 
@@ -67,6 +68,17 @@ namespace Game.Results.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator DetailsPicture() => Captures.Of("result-details", () => Then(Result(), Drops(), Go("Details", () => Finger.Part("Unit 1") != null), RunUp()));
 
+        /// <summary>One of many: the button lies over the real fight, one tap on it, and after the fight the sum stands there instead of the next fight.</summary>
+        [UnityTest]
+        public IEnumerator OneTapOverTheFight()
+        {
+            yield return Result(many: true);
+            Assert.AreEqual(1, _quests!.Started.Count);
+            Assert.AreEqual("1", Finger.Part("Won")!.Text);
+            yield return Go("Ok", () => Finger.Part("Stage/" + QuestCalls.Next) != null);
+            Assert.IsNull(ByItself.Now);
+        }
+
         private static IEnumerator RunUp()
         {
             yield return new WaitForSecondsRealtime(DetailsPopUp.RunMs / 1000 + .5f);
@@ -81,7 +93,7 @@ namespace Game.Results.Tests
             Go(EndPage.Anywhere, () => Finger.Part("Drop") != null), Until(() => Finger.Part("Drop/0") != null, "open chests"));
 
         /// <summary>Through a whole fight, once for each glass.</summary>
-        private IEnumerator Result(bool wins = true)
+        private IEnumerator Result(bool wins = true, bool many = false)
         {
             var config = GameConfigText.LoadAsync();
             yield return Until(() => config.IsCompleted, "the config");
@@ -99,16 +111,23 @@ namespace Game.Results.Tests
             {
                 if (Finger.Part("title") != null) return false;
                 // The page before stands there for one more frame while it goes.
-                if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold") != null && new[] { "Stage/" + QuestCalls.Next, "Band", "Head", "Gold", "Drop", "Ok" }.All(id => Finger.Part(id) == null);
+                if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold") != null && new[] { "Stage/" + QuestCalls.Next, "Band", "Head", "Gold", "Drop", "Why", "Ok" }.All(id => Finger.Part(id) == null);
                 if (Time.realtimeSinceStartup >= again && (Finger.Tap("Close") || Finger.Tap("Ok") || Finger.Tap(EndPage.Anywhere) || Finger.Tap("Tabs/Home") || Finger.Tap("Places/Home"))) again = Time.realtimeSinceStartup + 1;
                 return false;
             }, "home");
             yield return Go("Quests", () => Finger.Part("Stage/" + QuestCalls.Next) != null);
             yield return Go("Stage/" + QuestCalls.Next, () => Finger.Part("Band") != null);
-            yield return Go(MenuFrame.Main, () => SceneManager.GetActiveScene().name == SceneNames.Battle);
+            if (many) yield return Go("Keep", () => Finger.Part("Start") != null);
+            yield return Go(many ? "Start" : MenuFrame.Main, () => SceneManager.GetActiveScene().name == SceneNames.Battle);
             BattleScreen? screen = null;
             OverlayScreen? overlay = null;
             yield return Until(() => (screen = One<BattleScreen>()) != null && (overlay = One<OverlayScreen>()) != null && screen!.Fight != null && overlay!.Overlay != null, "the fight");
+            if (many)
+            {
+                yield return Until(() => Finger.Part(StopSign.Id) != null, "the button over the fight");
+                var before = Finger.Part(StopSign.Id)!.Text;
+                yield return Go(StopSign.Id, () => Finger.Part(StopSign.Id)!.Text != before);
+            }
             screen!.Fight!.SkipMoment();
             for (var i = 0; i < 5000 && !screen.Fight.IsOver; i++)
             {
@@ -121,7 +140,8 @@ namespace Game.Results.Tests
                 overlay!.Overlay!.End.Skip();
                 return SceneManager.GetActiveScene().name == SceneNames.Home;
             }, "out of the fight");
-            yield return Until(() => Finger.Part("Head") != null && (wins ? Finger.Part("Gold") != null : Finger.Part("Ok") != null), "the result");
+            if (many) yield return Until(() => Finger.Part("Won") != null && Finger.Part("Ok") != null, "the sum");
+            else yield return Until(() => Finger.Part("Head") != null && (wins ? Finger.Part("Gold") != null : Finger.Part("Ok") != null), "the result");
         }
 
         private static T? One<T>() where T : MonoBehaviour => UnityEngine.Object.FindObjectsByType<T>(FindObjectsSortMode.None).SingleOrDefault();

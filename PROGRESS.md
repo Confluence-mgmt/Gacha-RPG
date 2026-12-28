@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T15:42Z | T-202 and T-203 start, three repairs asked
+Heartbeat: 2026-12-28T16:33Z | States at 16:36
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,18 +25,19 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
-| T-189 | PR 248 at `3e7d83bd`: review session_018x5PzhCJ19tw7P5RxB5gkw, builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
-| T-190, T-191 | PR 250 at `9b1ec6cd`: review session_018x5PzgYryz4KFwXSr38TjM, builder session_018x5PzdBoci13zyvUysCjBd. PR 252 at `6fba2b33`: review session_018x5PzhFEc5Ptb9QBeW68bp, builder session_018x5PzhY58VYnSHZbVD8QJV (must join T-074: SimVersion in StrangerSearch) | claude/T-190-by-itself, claude/T-191-strangers |
-| T-192 | PR 251 at `bd4d2794`: review session_018x5Pzg1PPXCjmRgewxWdXm, builder session_018x5PzetAHYgkatwURwbAVZ | claude/T-192-auto-settings |
-| T-194, T-195 | PR 249 at `f429086c`: review session_018x5Pze4NAnSQfLjhQaYMX4, builder session_018x5PzfbescjC3QvxaQyfgu. PR 256 at `744812c5`: review session_018x5PzeN1pQbGeEeBf1HTmD, builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
-| Merge | Group away-12 (PR 261, since 15:40): PR 253, 242, 254, 255 at the approved commits. Next name away-13 | main |
-| Unity is red | PR 253 APPROVED at `f8737d60`: group away-12, first in it. Only a Unity run can prove it | claude/unity-green-1 |
-| T-183, T-186, T-199 | T-183 (strict): builder session_018x5PzhbtLBmc18LSrii1jm. PR 254 APPROVED at `dd97ff49`, PR 255 APPROVED at `e89cefb3`: group away-12 | claude/T-183-loose-ends, claude/T-186-apple-ends, claude/T-199-rules-noticed |
-| T-187 | PR 242 APPROVED at `aa5dcbb9` (look 10 of 14, accepted by R106, rest in T-200): next group away-12 | claude/T-187-ranking-page |
-| T-198 | PR 260 at `32479240`: builder session_018x5PzefX2axZRcoA1YMrTy, then a review | claude/T-198-chain-counted |
-| T-185 | PR 239 at `7400700b`: last look session_018x5PzhKPeDUXrH1N846pSf, builder session_018x5Pzg2jzxcfZnLB7kg12g. Then T-134 | claude/T-185-power-counts |
+| T-189 | PR 248 at `4ae72c85`, green: last look by session_018x5PzhCJ19tw7P5RxB5gkw, builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
+| T-191 | PR 252 at `499a20cf`: last look by session_018x5PzhFEc5Ptb9QBeW68bp, builder session_018x5PzhY58VYnSHZbVD8QJV; must join main after T-205 (server-4 ran into its 15 minutes) | claude/T-191-strangers |
+| T-192 | PR 251 at `0748f498`, green: last look by session_018x5Pzg1PPXCjmRgewxWdXm, builder session_018x5PzetAHYgkatwURwbAVZ | claude/T-192-auto-settings |
+| T-194, T-195 | PR 249: one repair asked 16:12 (DropStore compares the hash with news), builder session_018x5PzfbescjC3QvxaQyfgu; then a short look by session_018x5Pze4NAnSQfLjhQaYMX4. PR 256: old pictures come back, builder session_018x5PzfLEw6rsRbcKRt6XiQ; then last look by session_018x5PzeN1pQbGeEeBf1HTmD | claude/T-194-news, claude/T-195-options |
+| Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
+| Unity | PR 253 is on main since away-12: the next client run must prove it | main |
+| T-183 | Strict. PR 258 at `509c284c`: attacker APPROVED; completeness session_018x5PzdQCzaHq5N38jdpTwB still runs; builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
+| T-198 | PR 260 at `fe9533b2`, green: review session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
+| T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
+| T-200 | Builder session_018x5PzgTgw7zTqDjXJQdUX3 | claude/T-200-ranking-look |
+| T-205 | Builder session_018x5PzhDvDyCyWtyKZ1Dmtj; urgent, other merges wait for it | claude/T-205-server-check-room |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
-| T-202, T-203 | T-202: builder session_018x5Pzf7e9Uar3LCyau6mCF. T-203: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
+| T-202, T-203 | T-202 PR 263 at `df68b2b8`, green: last look by session_018x5PzftLV83bakcERbvjmi, builder session_018x5Pzf7e9Uar3LCyau6mCF. T-203 PR 262: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -65,7 +66,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 157 | Three red things in Unity (handoff, part 4) |
+| 162 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
