@@ -70,8 +70,11 @@ namespace Game.RoomScreens.Tests
                 menu.Start();
                 void Pass(float milliseconds)
                 {
-                    rooms.Pass(milliseconds);
-                    menu.Pass(milliseconds);
+                    for (; milliseconds > 0; milliseconds -= 100)
+                    {
+                        rooms.Pass(Math.Min(100, milliseconds));
+                        menu.Pass(Math.Min(100, milliseconds));
+                    }
                 }
                 void Look(string page, string? step = null, float wait = 1000)
                 {
@@ -140,7 +143,49 @@ namespace Game.RoomScreens.Tests
                 rooms.Open(QuestCalls.Giant, RoomKind.Guild, 555_555, 666_666);
                 rooms.Friend(222_222);
                 rooms.Friend(333_333);
+                rooms.Friend(444_444, hosts: rooms.Open(QuestCalls.Giant, RoomKind.Friends, 444_444));
                 Look("join", null, JoinPage.EveryMs + 100);
+                Strangers();
+
+                void Strangers()
+                {
+                    var line = rooms.Strangers;
+                    menu.Desk.Go(MenuFrame.Home);
+                    Pass(900);
+                    menu.Desk.Go(RoomPlaces.Room, QuestCalls.Giant);
+                    Pass(900);
+                    Look("search", "Kind/anyone", 7600);
+                    Look("offer", null, 13_000);
+                    line.Cut();
+                    rooms.Offline = true;
+                    Look("search-line", null, 1500);
+                    rooms.Offline = false;
+                    Assert.IsTrue(menu.Tap(MenuFrame.Main));
+                    Pass(21_000);
+                    Assert.IsTrue(menu.Tap(MenuFrame.Main));
+                    Look("group", null, 1700);
+                    Pass(3000);
+                    Look("borrowed");
+                    var group = rooms.Mine!;
+                    foreach (var tag in new[] { 222_222, 333_333, 444_444 }) group.Sit(tag);
+                    var win = Samples.Win(menu.Player);
+                    win.Praises = Samples.Praises();
+                    group.End(RoomOutcome.Won, win);
+                    Look("praise");
+                    menu.Tap("Close");
+                    Pass(500);
+                    rooms.Close(RoomsErrorCodes.NoRoom);
+                    Pass(900);
+                    menu.Tap(MenuFrame.Main);
+                    Look("once-more", null, 1200);
+                    menu.Tap(MenuFrame.Main);
+                    Pass(500);
+                    rooms.Offline = true;
+                    line.Find(222_222);
+                    Pass(FakeStrangers.GatherMs + 500);
+                    rooms.Offline = false;
+                    Look("too-late", null, 9000);
+                }
             }
         }
 

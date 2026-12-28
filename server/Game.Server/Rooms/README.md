@@ -18,6 +18,8 @@ for which fight, how it ended, and who still gets something for it.
 | `LiveRoom` | One room with its phones: plays the ticks, tells everybody. Holds only its own gate, waits for nothing |
 | `RoomDoor` | Who may be together: age, blocks, friends, guild. Which raids are open, and for whom |
 | `RoomsOfGuild` | The list of open rooms on the page of a guild |
+| `RoomsOfFriends` | The open room of each friend, for the list of friends: only `RoomKind.Friends`, only of the host, and only if the one who looks could sit down |
+| `Praises` | What each player did best |
 | `RoomSeams.cs` | What other features can bring: the door of the stages, raids of their own |
 | `RoomSwitch.cs` | Whether the admin page has switched it off |
 | `RoomStarter`, `RoomEnder` | The changes: pay and begin, end, give the rewards |
@@ -102,12 +104,18 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 - A new room is refused with `rooms_server_full` past `Loops` x `RoomsPerLoop`, and while a round takes longer than `BusyFromMs`. Open rooms go on.
 - Phones hear of the ticks ten times a second and at once of every input, and get a hash once a second.
 
+## Praise
+
+"The result screen praises one thing each player did best" (13.2). `RaidFight` counts for each seat, out of the events of the sim: damage, healing, break bars, blows taken for others, links of the Arts
+Chain, health lost. `Praises` gives each player one of them: the one of which their part of the whole team's work is the largest, and not one that somebody did better, as long as there is another. No number of balance.
+Whoever left gets none, a borrowed unit none, a cancelled fight has none. It is saved with the end (0048), so it is the same for all, also in `GetLastRoomFight`.
+
 ## Energy and rewards
 
 | Step | One change of | What is in it |
 |---|---|---|
 | `Rooms.Start.<fight>` | The host | Stage gate, the raid's own `BeginAsync`, energy, `EventEarnings.BeginAsync` for everybody in the room, `room_fights` with team, seed and config, all `room_fighters` as "fighting", who is in which guild |
-| The end | Nobody: `RoomJob.EndAsync` | How it ended, who is owed something, and the damage of each seat (`RaidFight.DamageOf`). Then each `IRoomEnds`, such as the best damage of a week: if one fails, only its own part is undone and logged |
+| The end | Nobody: `RoomJob.EndAsync` | How it ended, who is owed something, and the damage of each seat (`RaidFight.DamageOf`) and its praise. Then each `IRoomEnds`, such as the best damage of a week: if one fails, only its own part is undone and logged |
 | `Rooms.Back.<fight>` | The host | The energy back if it was not won, and how much that really was |
 | `Rooms.Win.<fight>` | Each player, for themselves | Drops, placed by `AutoSeller` of `Selling/` with the choice of this player, currency of events, missions, the XP of their own units (`stages.unitXp`, half and rounded down for a halved win, R50), rank XP (`IPlayerRanks`, for all the energy of the stage, half for a halved win), the guild's goal, the raid's own `WonAsync`, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
 

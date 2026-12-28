@@ -20,6 +20,41 @@ namespace Game.RoomScreens
         public const string NoOpenAbout = "rooms.none_about";
         public const string GuildRoom = "rooms.guild_room";
         public const string FriendOnline = "rooms.friend_online";
+        public const string FriendRoom = "rooms.friend_room";
+        public const string Seats = "rooms.seats";
+        public const string OrAnyone = "rooms.or_anyone";
+        public const string Anyone = "rooms.anyone";
+        public const string AnyoneAbout = "rooms.anyone_about";
+
+        // The search for strangers.
+        public const string Searching = "rooms.searching";
+        public const string SearchingAbout = "rooms.searching_about";
+        public const string SearchCost = "rooms.search_cost";
+        public const string StopSearch = "rooms.stop_search";
+        public const string NobodyYet = "rooms.nobody_yet";
+        public const string NobodyYetAbout = "rooms.nobody_yet_about";
+        public const string StartBorrowed = "rooms.start_borrowed";
+        public const string KeepLooking = "rooms.keep_looking";
+        public const string BorrowedComes = "rooms.borrowed_comes";
+        public const string SearchLost = "rooms.search_lost";
+        public const string SearchFound = "rooms.search_found";
+        public const string SearchFoundAbout = "rooms.search_found_about";
+        public const string FoundLost = "rooms.found_lost";
+        public const string TooLate = "rooms.too_late";
+        public const string TooLateAbout = "rooms.too_late_about";
+        public const string SearchOver = "rooms.search_over";
+        public const string SearchPause = "rooms.search_pause";
+        public const string OnceMore = "rooms.once_more";
+        public const string OnceMoreAbout = "rooms.once_more_about";
+        public const string LookAgain = "rooms.look_again";
+        public const string SeatFree = "rooms.seat_free";
+        public const string SeatLooks = "rooms.seat_looks";
+        public const string SeatFound = "rooms.seat_found";
+        public const string Borrowed = "rooms.borrowed";
+        public const string SeatBorrowed = "rooms.seat_borrowed";
+        public const string Gathers = "rooms.gathers";
+        public const string Coming = "rooms.coming";
+        public const string LeaveGroup = "rooms.leave_group";
 
         // The room.
         public const string YouPay = "rooms.you_pay";
@@ -28,7 +63,6 @@ namespace Game.RoomScreens
         public const string InviteFriends = "rooms.invite_friends";
         public const string InviteGuild = "rooms.invite_guild";
         public const string InviteCode = "rooms.invite_code";
-        public const string InvitePublic = "rooms.invite_public";
         public const string Copy = "rooms.copy";
         public const string Copied = "rooms.copied";
         public const string Host = "rooms.host";
@@ -119,6 +153,10 @@ namespace Game.RoomScreens
         public const string Asked = "rooms.asked";
         public const string IsFriend = "rooms.is_friend";
         public const string Again = "rooms.again";
+
+        /// <summary>With the name of a RoomPraiseKind behind it: what somebody did best, and how much of it.</summary>
+        public const string Praise = "rooms.praise.";
+        public const string PraiseAbout = "rooms.praise_about.";
         public const string Done = "rooms.done";
     }
 }

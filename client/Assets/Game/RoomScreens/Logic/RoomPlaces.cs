@@ -6,6 +6,7 @@ using Game.Contracts;
 using Game.Menu;
 using Game.Quests;
 using Game.Units;
+using Element = Game.UiKit.Element;
 
 namespace Game.RoomScreens
 {
@@ -13,7 +14,7 @@ namespace Game.RoomScreens
     public static class RoomPlaces
     {
         /// <summary>From the button "Together" of a stage, whose id comes along, and from Home.</summary>
-        public const string Room = QuestPlaces.Room, Join = "Join";
+        public const string Room = QuestPlaces.Room, Join = "Join", Strangers = "Strangers";
 
         /// <summary>The colors of 1P to 4P, wherever somebody is meant.</summary>
         public static readonly string[] Colors = { "danger", "element_water", "heal", "main" };
@@ -43,10 +44,19 @@ namespace Game.RoomScreens
         public static IEnumerable<MenuPlace> All()
         {
             yield return new MenuPlace(Room, () => new OpenPage()) { Feature = "Rooms", Needs = Contracts.Unlock.Coop };
+            yield return new MenuPlace(Strangers, () => new StrangerPage()) { Feature = "Matching", Needs = Contracts.Unlock.Coop };
             yield return new MenuPlace(Join, () => new JoinPage()) { Feature = "Rooms", Needs = Contracts.Unlock.Coop };
         }
 
         public static (string Icon, string Tint) Sticker(int phrase) => Pictures[phrase];
+
+        /// <summary>A seat on which nobody sits yet, as wide as the card of a player. It takes no tap: there is nothing to do about it.</summary>
+        public static IEnumerable<Element> FreeSeat(string id, float x, string? icon, string? words)
+        {
+            yield return Make.Part(id, "panel", "top", x, 386, 257, 339);
+            if (icon != null) yield return Make.Part(id + "/Sign", "art", "top", x + 58, 440, 141, 141, e => e.Art = "icon_" + icon);
+            if (words != null) yield return Make.Text(id + "/Is", "top", x + 8, icon != null ? 610 : 514, 241, 84, words, "label", "center", true);
+        }
 
         /// <summary>1P</summary>
         public static string Seat(MenuDesk desk, int number) => desk.Words.Text(TextIds.Seat, ("seat", number + 1));
@@ -105,7 +115,13 @@ namespace Game.RoomScreens
             var chosen = QuestPlaces.ChoiceOf(desk).Team;
             var team = teams.FirstOrDefault(t => t.Number == chosen && t.Units.Any(u => u != 0)) ?? teams.OrderBy(t => t.Number).FirstOrDefault(t => t.Units.Any(u => u != 0));
             var units = (team?.Units ?? Array.Empty<long>()).Select(desk.Player.Unit).Where(u => u != null).Select(u => u!);
-            return units.Concat(UnitCards.Strongest(desk.Player.Units)).GroupBy(u => u.Unit).Select(g => g.First().Id).Take(most).ToArray();
+            return Full(desk, units, most);
         }
+
+        /// <summary>These first, in their order, and then the strongest others.</summary>
+        public static long[] Full(MenuDesk desk, IEnumerable<long> chosen, int most) => Full(desk, chosen.Select(desk.Player.Unit).Where(u => u != null).Select(u => u!), most);
+
+        private static long[] Full(MenuDesk desk, IEnumerable<UnitInfo> chosen, int most) =>
+            chosen.Concat(UnitCards.Strongest(desk.Player.Units)).GroupBy(u => u.Unit).Select(g => g.First().Id).Take(most).ToArray();
     }
 }

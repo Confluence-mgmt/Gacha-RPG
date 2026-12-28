@@ -78,11 +78,13 @@ result-details
 result-drops
 result-lost
 room
+room-borrowed
 room-host
 room-join
 room-kicked
 room-open
 room-result
+room-search
 room-stickers
 sample-battle
 sample-exploring

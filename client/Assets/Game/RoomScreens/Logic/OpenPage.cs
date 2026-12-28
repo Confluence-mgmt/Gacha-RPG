@@ -7,11 +7,12 @@ using Game.UiKit;
 
 namespace Game.RoomScreens
 {
-    /// <summary>Whom the room is for: friends, the guild, or whoever has the code. One tap opens it. The stage comes along as With.</summary>
+    /// <summary>Whom he wants to play with: anyone, friends, the guild, or whoever has the code. One tap opens the room, or begins the search. The stage comes along as With.</summary>
     public sealed class OpenPage : DoorPage
     {
         private static readonly (string Id, RoomKind Kind, string Text, string About, string Art)[] Kinds =
         {
+            ("Kind/anyone", RoomKind.Public, TextIds.Anyone, TextIds.AnyoneAbout, "place"),
             ("Kind/friends", RoomKind.Friends, TextIds.Friends, TextIds.FriendsAbout, "land"),
             ("Kind/guild", RoomKind.Guild, TextIds.Guild, TextIds.GuildAbout, "land2"),
             ("Kind/code", RoomKind.Code, TextIds.Code, TextIds.CodeAbout, "land3"),
@@ -27,17 +28,17 @@ namespace Game.RoomScreens
             for (var i = 0; i < Kinds.Length; i++)
             {
                 var (id, _, text, about, art) = Kinds[i];
-                var y = 520f + 273 * i;
-                yield return Make.Part(id, "banner-card", "top", 57, y, 971, 234, e =>
+                var y = 508f + 226 * i;
+                yield return Make.Part(id, "banner-card", "top", 57, y, 971, 212, e =>
                 {
                     (e.Text, e.Art) = (words.Text(text), art);
                     if (Asks) e.State = State.Loading;
                 });
-                yield return Make.Text(id + "/About", "top", 81, y + 98, 700, 56, words.Text(about), "label");
+                yield return Make.Text(id + "/About", "top", 81, y + 80, 700, 56, words.Text(about), "label");
             }
             if (Stages.Row(Desk, Stage) is not { } stage) yield break;
-            yield return Make.Part("Ground", "panel", "top", 57, 1326, 971, 160); // the words below lie on it
-            yield return Make.Text("About", "top", 81, 1348, 920, 120, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
+            yield return Make.Part("Ground", "panel", "top", 57, 1418, 971, 150); // the words below lie on it
+            yield return Make.Text("About", "top", 81, 1434, 920, 118, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
         }
 
         public override void Tapped(string id)
@@ -46,7 +47,9 @@ namespace Game.RoomScreens
             {
                 if (kind.Id != id || !Desk.Player.Loaded || QuestPlaces.IsShut(Desk, Stage)) continue;
                 if (!(RoomPlaces.RaidOf(Desk, Stage) is { } raid)) Desk.Say(RoomsErrorCodes.RaidClosed);
-                else if (!QuestPlaces.IsShort(Desk, Stage)) Enter(session => session.CreateAsync(raid.Id, kind.Kind));
+                else if (QuestPlaces.IsShort(Desk, Stage)) return;
+                else if (kind.Kind == RoomKind.Public) GoToStrangers(Stage);
+                else Enter(session => session.CreateAsync(raid.Id, kind.Kind));
             }
         }
     }
