@@ -245,8 +245,14 @@ namespace Game.Motion.Tests
             var whole = Scene.Make(Scene.FromAfar, enemies: new[] { 2 });
             var strike = whole.Setup.Players[0].Unit.ActionIn(ActionSlot.Skill)!;
             var wave = whole.Setup.Waves[0].Enemies.ToArray();
-            wave[0] = wave[0] with { Unit = wave[0].Unit with { Actions = new[] { strike with { Id = 9003, Slot = ActionSlot.Basic, ReachMilli = 20_000, DurationTicks = 110, CooldownTicks = 9_000,
-                Hits = new[] { strike.Hits[0] with { AtTick = 100, RateBp = 1, Effects = new[] { Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90) } } } } } } };
+            wave[0] = wave[0] with
+            {
+                Unit = wave[0].Unit with
+                {
+                    Actions = new[] { strike with { Id = 9003, Slot = ActionSlot.Basic, ReachMilli = 20_000, DurationTicks = 110, CooldownTicks = 9_000,
+                Hits = new[] { strike.Hits[0] with { AtTick = 100, RateBp = 1, Effects = new[] { Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90) } } } } }
+                }
+            };
             var fight = new Fight(whole.Rules, whole.Setup with { Waves = new[] { whole.Setup.Waves[0] with { Enemies = wave } } }, 1, new[] { "u01", "en_x", "en_x" }, new[] { 1, 2 });
             fight.SkipMoment();
             var (scene, enemies) = Of(fight);

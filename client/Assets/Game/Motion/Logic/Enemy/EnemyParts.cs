@@ -12,7 +12,7 @@ namespace Game.Motion
 
         private readonly EnemyPart[] _drawings;
 
-        private EnemyParts(IReadOnlyList<(string, int, int)> atlases, EnemyPart[] drawings, float soles, float pixel) => 
+        private EnemyParts(IReadOnlyList<(string, int, int)> atlases, EnemyPart[] drawings, float soles, float pixel) =>
             (Atlases, _drawings, Soles, Pixel, Tallest) = (atlases, drawings, soles, pixel, drawings.Max(d => d.WholeHeight) * soles * pixel);
 
         /// <summary>Their names without ".png", their widths and heights.</summary>
