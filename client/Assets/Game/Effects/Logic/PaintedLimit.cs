@@ -34,7 +34,7 @@ namespace Game.Effects
         /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Kept"/> of them the fire does not
         /// give away by itself, for what turns whatever it does. And <see cref="Others"/> are never used: Impact lays other things there too.
         /// </summary>
-        private const int Kept = 7, Others = 5, OfACrowd = 11, Spare = 2;
+        private const int Kept = 7, Others = 5, OfACrowd = 11, Spare = 3;
 
         /// <summary>A place that would lose less than this needs none of them.</summary>
         private const float WorthOne = .3f;
@@ -130,13 +130,14 @@ namespace Game.Effects
         /// <param name="cover">How much of the piece is covered when all of it is there, and what light it brings as Impact counts it.</param>
         /// <param name="there">So much of all that is there without this limit.</param>
         /// <param name="isWhole">All of it, in each corner: then it can burn away from an edge.</param>
+        /// <param name="isWorn">It stayed before, and its edge has gone out toward what burns beside it. Once more in each picture would wear it away.</param>
         /// <returns>As for a spark.</returns>
-        public bool Wants(in EffectQuad quad, float cover, float light, float there, bool isWhole, bool isKept = false)
+        public bool Wants(in EffectQuad quad, float cover, float light, float there, bool isWhole, bool isKept = false, bool isWorn = false)
         {
             if (!HasRoom()) return false;
             Find(quad);
             if (_finds != 1) return false;
-            _items[_count++] = new Item { IsSmall = true, IsKept = isKept, IsBetween = quad.IsBetween, IsWhole = isWhole, First = _end, End = _end + 1, Own = there };
+            _items[_count++] = new Item { IsSmall = true, IsKept = isKept, IsWorn = isWorn, IsBetween = quad.IsBetween, IsWhole = isWhole, First = _end, End = _end + 1, Own = there };
             _entries[_end++] = new Entry { At = _found[0].At, Cover = _found[0].There * cover, Light = _found[0].There * light };
             return true;
         }
@@ -172,6 +173,9 @@ namespace Game.Effects
             }
             { int us = 0, on = 0, ow = 0, df = 0; for (var i = 0; i < 324; i++) { if (IsUsed(i)) { us++; continue; } float l = _held.Light[i], c = 1 - _held.Stays[i]; if (!IsWell(i, l, c, _behind.Light[i], _behind.Stays[i], _behind.IsLess(i), 0)) on++; if (!IsWell(i, l, c, _behind.LightWas[i], _behind.StaysWas[i], true, 0)) { ow++; } if (Math.Abs(l - _on.LightWas[i]) > .02f || Math.Abs(1 - c - _on.StaysWas[i]) > .02f) df++; }
             DBG = $"F{FullForTheGate(_map)}/{_allowed}/{FullForTheGate(_held)}-us{us}-now{on}-was{ow}-differs{df}"; }
+            // It is more than was asked for, but the gate lets it through, or would find it no better if all of it stood still.
+            Lay(_map, true, true);
+            if (!IsCrowd && FullForTheGate(_map) <= Math.Max(_most, FullForTheGate(_held))) return;
             // Nothing helps: then nothing new comes.
             for (var i = 0; i < _share.Length; i++) (_isHeld[i], _share[i]) = (true, 0);
         }
@@ -399,6 +403,14 @@ namespace Game.Effects
 
         private static int TurnOf(in Eye eye, float light) => eye.Way >= 0 && light < eye.Far - Step ? -1 : eye.Way <= 0 && light > eye.Far + Step ? 1 : 0;
 
+        /// <summary>The gate has said yes to this, though nobody has seen it yet: whether something gets less it now asks against this.</summary>
+        /// <param name="behind">Nothing: what lies behind the fire is not settled yet.</param>
+        public void IsLetThrough(LightMap on, LightMap? behind)
+        {
+            _on.Was(on);
+            if (behind != null) _behind.Was(behind);
+        }
+
         /// <summary>This picture is on the glass, whatever the gate or the limits did to it.</summary>
         public void See(LightMap behind, LightMap on, LightMap over)
         {
@@ -577,7 +589,7 @@ namespace Game.Effects
         private float Part(in Item item)
         {
             var place = _entries[item.First].At;
-            if (item.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] ? 1 : _oldWhole[place];
+            if (item.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] || item.IsWorn ? 1 : _oldWhole[place];
             if (_isHeld[place]) return 0;
             return _isSharp[place] ? Math.Min(1, Math.Max(0, _share[place])) : item.IsWhole ? _newWhole[place] : _newThin[place];
         }
@@ -591,7 +603,7 @@ namespace Game.Effects
             ref var it = ref _items[item];
             var place = _entries[it.First].At;
             var (right, low) = Within(place, (x - _left) / _wide, (y - _top) / _high);
-            if (it.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] ? 1 : Math.Min(1, Between(_old, place, right, low, false)); // it is as large as it was
+            if (it.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] || it.IsWorn ? 1 : Math.Min(1, Between(_old, place, right, low, false)); // it is as large as it was
             if (_isHeld[place]) return 0;
             return _isSharp[place] ? Math.Min(1, Math.Max(0, _share[place])) : Between(_new, place, right, low, !it.IsWhole);
         }
@@ -623,6 +635,9 @@ namespace Game.Effects
         /// </summary>
         /// <param name="item">Counted from <see cref="Begin"/> on.</param>
         public float Share(int item, float x, float y) => _items[item].Own * Of(_items[item], SpotAt(x, y));
+
+        /// <summary>The gate counts all of it in one place, however large it is there.</summary>
+        public bool IsInOnePlace(int item) => _items[item].IsSmall;
 
         /// <summary>The place that the last one was found in, or was the first of.</summary>
         private Spot Found()
@@ -690,7 +705,7 @@ namespace Game.Effects
         private struct Item
         {
             public Spot A, Middle;
-            public bool IsSpark, IsKept, IsBetween, IsSmall, IsWhole, IsCut;
+            public bool IsSpark, IsKept, IsBetween, IsSmall, IsWhole, IsCut, IsWorn;
             public int First, End;
             public float Own;
         }

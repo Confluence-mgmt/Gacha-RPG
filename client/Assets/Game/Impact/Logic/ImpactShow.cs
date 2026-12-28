@@ -904,6 +904,12 @@ namespace Game.Impact
                 Array.Copy(_heldBefore, HeldBack, HeldBack.Length);
                 // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
                 var wanted = _view;
+                if (isThere && _effects is { Painted: { } })
+                {
+                    // The gate has let this fire through already, so that is what it compares the next question with.
+                    ShowThePainted();
+                    _effects.IsLetThrough(_with, null);
+                }
                 See(_viewBefore);
                 _camera?.StayAt(_viewBefore - _frameBefore - ByAHit);
                 if (isThere && _effects is { Painted: { } }) _effects.StayOnTheGlass(wanted, _view);
@@ -941,6 +947,7 @@ namespace Game.Impact
             {
                 Paint(sheet);
                 if (_fight.Gate.Shows(sheet == LightSheet.CutIn && IsLeaving)) continue;
+                if (sheet == LightSheet.Target && IsFireOverWhatIsThere()) continue;
                 HeldBack[(int)sheet]++;
                 isLate |= sheet == LightSheet.Target;
                 if (ComesWithLess(sheet)) continue;
@@ -950,6 +957,24 @@ namespace Game.Impact
                 isFree &= sheet == LightSheet.CutIn || sheet == LightSheet.Dark;
             }
             return isFree;
+        }
+
+        /// <summary>
+        /// The painted fire was laid over what wanted to be behind it. If the gate decided otherwise about that, the fire is laid once more, over what is really there. The gate counts
+        /// only what it lets through, so the question costs no flash.
+        /// </summary>
+        private bool IsFireOverWhatIsThere()
+        {
+            if (_effects is not { Painted: { } }) return false;
+            var isElementKept = Kept[(int)LightSheet.Element] > _keptBefore[(int)LightSheet.Element];
+            Keep(LightSheet.Target);
+            _shapes?.Keep(); // it is asked after the fire, and lies behind it: for this one picture it waits
+            ShowThePainted();
+            _effects.IsLetThrough(_with, _behind);
+            PaintAgain();
+            if (isElementKept) Keep(LightSheet.Element);
+            Paint(LightSheet.Target);
+            return _fight.Gate.Shows();
         }
 
         /// <summary>The cut-in fades, or is over.</summary>

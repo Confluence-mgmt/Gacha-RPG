@@ -68,6 +68,8 @@ namespace Game.Effects
             return action != null && _motion.Of(source) is { } now && now.Action == action && now.Sheet.Effects.Length > 0;
         }
 
+        internal void IsLetThrough(LightMap on, LightMap? behind) => _limit.IsLetThrough(on, behind);
+
         internal void Forget()
         {
             _limit.Forget();
@@ -95,7 +97,7 @@ namespace Game.Effects
                 var piece = _shown[i];
                 if (piece.Quad.Cell == EffectCell.Leaf) continue; // it goes at once: one that stood still beside the next would be a cross
                 piece.Quad.StayOnTheGlass(_viewOfShown, _fight.Gate.View); // the camera moves on, and what stays does not go with it: else it would be somewhere else
-                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true))) break;
+                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true, piece.IsWorn))) break;
                 _wanted[_count++] = piece;
             }
             _stoodNow = _count;
@@ -124,7 +126,9 @@ namespace Game.Effects
                 (quad.IsBetween ? over : under).Add(quad);
                 ref var next = ref _next[_coming++];
                 (next, next.Quad) = (_wanted[i], quad);
-                if (quad.Painted.Page > 0) next.There *= _limit.Part(i);
+                if (quad.Painted.Page == 0) continue;
+                next.IsWorn = i < _stoodNow && (next.IsWorn || _limit.Part(i) < 1);
+                next.There *= _limit.Part(i);
             }
             (_isShown, _viewOfNext) = (true, _fight.Gate.View);
         }
@@ -890,8 +894,8 @@ namespace Game.Effects
                 var share = _limit.Share(item, quad.X, quad.Y);
                 if (share == 1) return true;
                 if (share <= .004f) return false;
-                // A line gets thinner, not paler.
-                if (quad.Cell == EffectCell.Ember)
+                // A line gets thinner, not paler. But one that crosses several places does get paler: the gate looks at the middle of each, and there a thin line is as bright as a wide one.
+                if (quad.Cell == EffectCell.Ember && _limit.IsInOnePlace(item))
                 {
                     var thin = Math.Max(Thinnest, share);
                     quad.Width *= thin;
@@ -953,7 +957,7 @@ namespace Game.Effects
 
             /// <summary>How much of the burning rim is there, on the whole, and how much there is of the rest for each part of that.</summary>
             public float There, Hot;
-            public bool IsWhole;
+            public bool IsWhole, IsWorn;
         }
     }
 }

@@ -214,6 +214,9 @@ namespace Game.Effects
             HasScreen = Under.Screens + Over.Screens > 0;
         }
 
+        /// <summary>The last gate said yes to these, but another picture is asked for before anybody sees them.</summary>
+        public void IsLetThrough(LightMap on, LightMap? behind) => Painted?.IsLetThrough(on, behind);
+
         /// <summary>The camera had to stay after all, and the last gate has let these through for the one that wanted to come: there they are on the glass.</summary>
         public void StayOnTheGlass(in FieldView was, in FieldView view)
         {
