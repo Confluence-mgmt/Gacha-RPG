@@ -148,11 +148,7 @@ namespace Game.Sim
                 // Who is at 0 health falls in the next step, and OnDeath ends what has to end.
                 if (!unit.Targetable) continue;
                 RefList<Generator> list = unit.Gauge.Generators;
-                if (list.Count == 0)
-                {
-                    unit.Gauge.PerSecondMilli = 0;
-                    continue;
-                }
+                if (list.Count == 0) continue; // whoever took the last one out has shown the 0
 
                 for (int i = 0; i < list.Count; i++)
                 {

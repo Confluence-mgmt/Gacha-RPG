@@ -45,6 +45,16 @@ namespace Game.Sim.Tests
             Assert.True(others > 100, $"only {others} actions of a state were looked at");
         }
 
+        /// <summary>Nobody makes a unit with two in one slot. If somebody does, the first one counts, as it always did.</summary>
+        [Fact]
+        public void OfTwoInOneSlotTheFirstCounts()
+        {
+            UnitConfig unit = Kit.Unit with { Actions = new[] { Kit.Action(ActionSlot.Skill, 1), Kit.Action(ActionSlot.Skill, 2), Kit.Action(ActionSlot.Skill, 3) with { InStance = true }, Kit.Action(ActionSlot.Skill, 4) with { InStance = true } } };
+            var table = new ActionTable(unit);
+            Assert.Equal((1, 3), (table.In(ActionSlot.Skill)!.Id, table.In(ActionSlot.Skill, true)!.Id));
+            Assert.Equal((1, 3), (unit.ActionIn(ActionSlot.Skill)!.Id, unit.ActionIn(ActionSlot.Skill, true)!.Id));
+        }
+
         [Fact]
         public void TheRootIsRoundedDown()
         {
