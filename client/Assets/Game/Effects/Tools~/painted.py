@@ -1,5 +1,5 @@
 """Brings the painted effects of the film into the app: python3 painted.py <a whole pack of tools/art/post/run.sh motion>
-Copies the atlases of the effects as they are and writes painted.json: where each picture lies, and how much there is in each of 16 x 16 parts
+Copies the atlases of the effects, with the color of the edge under the clear pixels beside it (else the edge gets dark), and writes painted.json: where each picture lies, and how much there is in each of 16 x 16 parts
 of it, for the limits of light (a texture cannot be read on the phone). Run it in the environment of tools/art/post."""
 import base64
 import json
@@ -26,6 +26,18 @@ def coarse(p):
     return np.ceil(np.float32([[cell(r, k) for k in range(FINE)] for r in range(FINE)]) * 255 - .001).astype("u1")
 
 
+def bleed(p):
+    """The color of what is beside them for clear pixels, four pixels wide: the phone mixes them with it, and packs 6 x 6 of them together."""
+    c, there = p[..., :3].astype("f4"), p[..., 3] > 0
+    for _ in range(4):
+        n, s = np.zeros(there.shape, "f4"), np.zeros_like(c)
+        for y, x in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            t = np.roll(there, (y, x), (0, 1)); n += t; s += np.roll(c, (y, x), (0, 1)) * t[..., None]
+        new = ~there & (n > 0)
+        c[new] = s[new] / n[new][:, None]; there = there | new
+    return Image.fromarray(np.dstack([c.round().astype("u1"), p[..., 3]]))
+
+
 def main(pack):
     parts = json.loads((pack / "motion_parts.json").read_text())
     names = [n for n in parts["atlases"] if n.startswith("motion_effects_")]
@@ -37,7 +49,7 @@ def main(pack):
             text = base64.b64encode(coarse(atlases[p["atlas"]][y:y + h, x:x + w]).tobytes()).decode()
             rows.append("  " + json.dumps({"name": name, "at": i, "page": p["atlas"], "rect": p["rect"], "offset": p["offset"], "size": p["size"], "parts": text}))
     OUT.mkdir(parents=True, exist_ok=True)
-    for i, n in enumerate(names): (OUT / f"painted_{i}.png").write_bytes((pack / n).read_bytes())
+    for i, n in enumerate(names): bleed(atlases[i]).save(OUT / f"painted_{i}.png", optimize=True)
     pages = [[a.shape[1], a.shape[0]] for a in atlases]
     (OUT / "painted.json").write_text('{\n "pages": ' + json.dumps(pages) + ',\n "pictures": [\n' + ",\n".join(rows) + "\n ]\n}\n")
     print(f"painted: {len(rows)} pictures, {len(names)} atlases, {parts['mb']['effects']} MB on the phone")

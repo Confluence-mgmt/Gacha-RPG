@@ -385,10 +385,12 @@ namespace Game.Effects
         {
             if (wide < 1 || high < 1 || _count == MostPieces) return;
             ref var wanted = ref _wanted[_count++];
+            var isGold = _element == Element.Fire;
+            if (isGold) (light, core) = (light * EffectSheet.GoldLight, core * EffectSheet.GoldCore);
             wanted.Quad = new EffectQuad
             {
                 Cell = cell, Element = _element, X = x, Y = y, Width = wide, Height = high, Turn = degrees, Flat = flat, Light = light * _strength, Core = core * _strength, Cover = cover * _strength,
-                Layer = EffectLayer.Impact, IsBetween = _isBetween,
+                Layer = EffectLayer.Impact, IsBetween = _isBetween, IsGold = isGold,
             };
             _limit.Sparks(wanted.Quad);
         }

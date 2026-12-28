@@ -69,6 +69,8 @@ namespace Game.Effects
         /// <summary>What lies over them.</summary>
         public EffectSheet Over { get; } = new EffectSheet(MostOver);
 
+        internal Fight Fight => _fight;
+
         /// <summary>The painted effects of whoever plays a score sheet. Null: nobody does, or not yet.</summary>
         public PaintedShow? Painted { get; set; }
 

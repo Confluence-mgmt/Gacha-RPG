@@ -28,6 +28,9 @@ namespace Game.Effects
         /// <summary>It lies before whoever is struck and behind the one who strikes: of the painted effects only.</summary>
         public bool IsBetween;
 
+        /// <summary>A light of the painted fire: gold as in the picture, and not the red of the element. Impact counts its light with the red, so <see cref="EffectSheet.GoldLight"/> goes in first.</summary>
+        public bool IsGold;
+
         /// <summary>A piece of a painted picture, if it is one.</summary>
         public PaintedQuad Painted;
     }
@@ -62,6 +65,9 @@ namespace Game.Effects
         /// the same number.
         /// </summary>
         public const float HidesAtMost = .85f;
+
+        /// <summary>The gold of the painted fire, linear, and how much brighter it is than the red of the element as Impact counts it: its light and its white part.</summary>
+        public const float GoldRed = 1, GoldGreen = .42f, GoldBlue = .08f, GoldLight = .519f / .22f, GoldCore = .85f / .727f;
 
         private EffectQuad[] _quads, _before, _spare;
         private int _countBefore, _screensBefore;
@@ -157,8 +163,8 @@ namespace Game.Effects
                     corner.X = (quad.X - middleX + (x * cos) - (y * sin)) / UnitsForOne;
                     corner.Y = (middleY - quad.Y + (((x * sin) + (y * cos)) * quad.Flat)) / UnitsForOne;
                     corner.Z = 0;
-                    (corner.Red, corner.Green, corner.Blue, corner.Light) = (colors[tint], colors[tint + 1], colors[tint + 2], quad.Light);
-                    (corner.U, corner.V, corner.Core, corner.Cover) = (c < 2 ? left : right, c == 0 || c == 3 ? bottom : top, quad.Core, quad.Cover);
+                    (corner.Red, corner.Green, corner.Blue, corner.Light) = quad.IsGold ? (GoldRed, GoldGreen, GoldBlue, quad.Light / GoldLight) : (colors[tint], colors[tint + 1], colors[tint + 2], quad.Light);
+                    (corner.U, corner.V, corner.Core, corner.Cover) = (c < 2 ? left : right, c == 0 || c == 3 ? bottom : top, quad.IsGold ? quad.Core / GoldCore : quad.Core, quad.Cover);
                     (corner.Page, corner.Tone) = (0, 0);
                 }
             }
