@@ -25,13 +25,6 @@ namespace Game.Motion
         /// <summary>What was cut off goes in this time, like all that flies: SheetPlay.BurnsOutTicks.</summary>
         private const float Burns = SheetPlay.BurnsOutTicks / SimInfo.TicksPerSecond;
 
-        /// <summary>He stays dark so long after a light and a heavy blow, and then it goes. Many blows are one dark, that takes in no more after <see cref="DarkLongest"/>.</summary>
-        private const float DarkLight = .12f, DarkHeavy = .3f, DarkOut = .25f, DarkLongest = 1.5f;
-
-        /// <summary>So long he is light again at least, before a light blow, before a heavy one, and before a heavy one that follows a light one: when four strike him he would flicker or be dark
-        /// all the time, and the gate needs room for the light of the great blows.</summary>
-        private const float RestLight = 1.6f, RestHeavy = .6f, RestBetween = .2f;
-
         /// <summary>He leans so far back while he warns, deeper from second to second, and trembles at the end.</summary>
         private const float WarnRot = -4, WarnX = -.05f, WarnDeeper = -3, StrikeRot = 3, StrikeX = .13f;
 
@@ -43,8 +36,6 @@ namespace Game.Motion
         /// with so much to spare for a stretch, but never by more than this.
         /// </summary>
         private const float Spare = 30, MostLower = 160;
-
-        private const double Far = 1e6;
 
         private readonly Fight _fight;
         private readonly MotionShow _show;
@@ -63,9 +54,6 @@ namespace Game.Motion
             fight.Ticked += Tick;
             fight.Passed += Pass;
         }
-
-        /// <summary>He wants fewer flashes (Comfort): no blow makes him dark.</summary>
-        public bool ReducedFlashes { get; set; }
 
         /// <summary>He wants less shaking: a blow does not throw him, he only leans and shows it. And he does not tremble.</summary>
         public bool ReducedShake { get; set; }
@@ -88,7 +76,6 @@ namespace Game.Motion
             _fight.Passed -= Pass;
             foreach (var seat in _seats)
                 if (seat != null) seat.Figure.Drawn = 0;
-            _fight.Gate.Drop(LightSheet.Enemies);
         }
 
         private void Pass() => _isOld = true;
@@ -112,7 +99,7 @@ namespace Game.Motion
                 var isHeavy = !isBasic && (share >= Heavy || (play != null && HasLean(play.Sheet, what.HitIndex)));
                 if (play != null) seat.Remember(what.Source, play, what.HitIndex);
                 else if (isHeavy) (seat.ReelsAge, seat.IsReeling) = (0, true);
-                seat.Throw(play != null, isHeavy ? .08f : isBasic ? .03f : share >= Counts ? .05f : what.HitIndex % 2 == 0 ? .02f : -.02f, isHeavy);
+                seat.Throw(isHeavy ? .08f : isBasic ? .03f : share >= Counts ? .05f : what.HitIndex % 2 == 0 ? .02f : -.02f);
             }
         }
 
@@ -144,7 +131,6 @@ namespace Game.Motion
                 seat.Shot = Draw(seat, seat.Passed);
                 seat.Figure.Drawn = seat.Onto; // numbers and light go along when he winds up elsewhere, but not with each jolt: README
             }
-            Darken();
         }
 
         private void Move(Seat seat)
@@ -255,31 +241,6 @@ namespace Game.Motion
             if (taken.CutFor >= Burns || taken.Seconds >= taken.Until) taken = default;
         }
 
-        /// <summary>A place that gets dark and light again is one flash, so the last gate hears of it. When it says no he stays as he was.</summary>
-        private void Darken()
-        {
-            if (_layout == null) return;
-            var isAny = false;
-            foreach (var seat in _seats) isAny |= seat != null && (seat.Dark > 0 || seat.WantsDark(ReducedFlashes) > 0);
-            if (!isAny) return;
-            var sheet = _fight.Gate.Paint(LightSheet.Enemies);
-            foreach (var seat in _seats)
-            {
-                if (seat == null || !(seat.WantsDark(ReducedFlashes) is var dark && dark > 0) || !seat.Figure.Unit.Present) continue;
-                var place = _fight.Place(_layout, seat.Figure);
-                var part = seat.Parts.Of(seat.Shown);
-                var ground = place.FeetY + LowerBy(seat);
-                float wide = part.WholeWidth * seat.Parts.Pixel / 2, high = part.WholeHeight * seat.Parts.Pixel;
-                var middle = place.X + seat.Onto; // where he stands: with each jolt it would move over places of the gate, a change each
-                var ((left, right), (top, bottom)) = (sheet.Across(middle - wide, middle + wide), sheet.Down(ground - high, ground));
-                for (var row = top; row <= bottom; row++)
-                    for (var column = left; column <= right; column++) sheet.Lay(column, row, BodyLight.Shadow(dark), 0);
-            }
-            if (!_fight.Gate.Shows()) return;
-            foreach (var seat in _seats)
-                if (seat != null) (seat.Dark, seat.Shot) = (seat.WantsDark(ReducedFlashes), seat.Shot.With(seat.WantsDark(ReducedFlashes)));
-        }
-
         private EnemyShot Draw(Seat seat, float passed)
         {
             var seconds = seat.Time / SimInfo.TicksPerSecond;
@@ -297,7 +258,7 @@ namespace Game.Motion
             x += seat.Onto;
             // He breathes, a new drawing comes a little stretched, and what sinks gets broader.
             var tall = (.006f * (float)Math.Sin(seconds * 2.1)) + (.03f * (float)Math.Exp(-seat.ShownFor * 16)) - seat.Sink - (.09f * Smooth(seat.Slump));
-            return new EnemyShot(seat.Shown, x, TreadHigh * seat.Walks * (float)Math.Abs(Math.Sin(walk)), rot, 1 - tall, 1 + tall, seat.Dark, LowerBy(seat));
+            return new EnemyShot(seat.Shown, x, TreadHigh * seat.Walks * (float)Math.Abs(Math.Sin(walk)), rot, 1 - tall, 1 + tall, LowerBy(seat));
         }
 
         /// <summary>
@@ -373,7 +334,7 @@ namespace Game.Motion
             public EnemyShot Shot;
             public double Time, ActTime;
             public EnemyDrawing Shown { get; private set; }
-            public float ShownFor = 9, ReelsAge, Push, PushAge, Rot, X, Sink, Back, Forth, Slump, Walks, WarnAge, Dark;
+            public float ShownFor = 9, ReelsAge, Push, PushAge, Rot, X, Sink, Back, Forth, Slump, Walks, WarnAge;
             public bool IsReeling, Warns, Winds, Strikes;
 
             /// <summary>So far beside his place he winds up and strikes, for the edges of the glass.</summary>
@@ -382,8 +343,7 @@ namespace Game.Motion
             /// <summary>On FightClock.Time.</summary>
             public double StrikesUntil;
 
-            private double _darkSince = Far, _darkFor, _otherSince = Far;
-            private bool _isThrown, _wasHeavy;
+            private bool _isThrown;
 
             public void Pass(float passed)
             {
@@ -391,8 +351,6 @@ namespace Game.Motion
                 ReelsAge += passed;
                 // A blow is seen whole in its first picture, however long that took.
                 (PushAge, _isThrown) = (_isThrown ? 0 : PushAge + passed, false);
-                _darkSince += passed;
-                _otherSince += passed;
             }
 
             /// <param name="held">So long a hit-stop held him in this picture.</param>
@@ -404,19 +362,11 @@ namespace Game.Motion
                 (Shown, ShownFor) = (EnemyDrawings.Next(Shown, wanted), 0);
             }
 
-            /// <param name="hasSheet">Then Impact makes him dark, with a rim (StruckShow, T-161). Both together would be too dark, so here it ends at once.</param>
-            public void Throw(bool hasSheet, float push, bool isHeavy)
+            public void Throw(float push)
             {
                 // Of two at once the harder one counts: what is left of a heavy blow is not ended by a light one.
                 if (Math.Abs(push) >= Math.Abs(Push) * Math.Exp(-PushAge * (Push > .06f ? 5 : 9))) (Push, PushAge, _isThrown) = (push, 0, true);
-                if (hasSheet) (_darkSince, _darkFor, _otherSince) = (Far, 0, 0);
-                if (_otherSince < RestLight / 2) return;
-                var rests = _darkSince - _darkFor - DarkOut;
-                if (rests >= (!isHeavy ? RestLight : _wasHeavy ? RestHeavy : RestBetween)) (_darkSince, _darkFor, _wasHeavy) = (0, isHeavy ? DarkHeavy : DarkLight, isHeavy);
-                else if (rests < 0 && _darkSince < DarkLongest) (_darkFor, _wasHeavy) = (Math.Max(_darkFor, _darkSince + (isHeavy ? DarkHeavy : DarkLight)), _wasHeavy | isHeavy);
             }
-
-            public float WantsDark(bool isCalm) => isCalm || !Figure.Unit.Present ? 0 : EnemyShot.DarkMost * (1 - Smooth((float)((_darkSince - _darkFor) / DarkOut)));
 
             public void Remember(int source, SheetPlay play, int hit)
             {

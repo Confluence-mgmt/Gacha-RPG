@@ -31,7 +31,7 @@ namespace Game.Motion
         public EnemyShot? ShotOf(int figure)
         {
             if (_show == null || _screen == null || _screen.Layout is not { } layout) return null;
-            (_show.ReducedFlashes, _show.ReducedShake) = (GameComfort.Settings.ReducedFlashes, GameComfort.Settings.ReducedShake);
+            _show.ReducedShake = GameComfort.Settings.ReducedShake;
             _show.Fit(layout);
             return _show.Of(figure);
         }
@@ -73,7 +73,7 @@ namespace Game.Motion
         public void Show(in FigureShot shot)
         {
             Dress();
-            var place = _looks.ShotOf(_figure.Unit.Index) ?? new EnemyShot(EnemyDrawing.Stand, 0, 0, 0, 1, 1, 0, 0);
+            var place = _looks.ShotOf(_figure.Unit.Index) ?? new EnemyShot(EnemyDrawing.Stand, 0, 0, 0, 1, 1, 0);
             float across = _holder.localScale.x, up = _holder.localScale.y;
             var (wide, high, turn) = place.Under(across < 0);
             var size = _pictures.Parts.Pixel / up;
@@ -81,9 +81,8 @@ namespace Game.Motion
             _body.transform.localPosition = new Vector3(place.X / (across * 100), (place.Up - place.Lower) / (up * 100), -_figure.Unit.Index * .01f);
             _body.transform.localScale = new Vector3(wide * size, high * size, 1);
             _body.transform.localEulerAngles = new Vector3(0, 0, turn);
-            // A color of a renderer is written as in a picture, so this is the film's own share.
             var light = _body.color;
-            (light.r, light.g, light.b, light.a) = (1 - place.Dark, 1 - place.Dark, 1 - place.Dark, shot.Opacity);
+            light.a = shot.Opacity;
             _body.color = light;
             _body.sortingOrder = shot.Order;
 

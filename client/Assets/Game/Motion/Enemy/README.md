@@ -33,14 +33,10 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 - **`Figure.Drawn`** is that way aside, up to 370 units. So `Fight.PlaceSeen` is where he stands, and numbers, light and rim go along. His lunge, leaning and jolts are not in it: light that follows each jolt moves over
   the places of the last gate, and that refuses it six times as often.
 
-## Dark at a blow
+## Dark at a blow: not here
 
-**Struck by whoever plays a score sheet he is made dark by Impact** (`StruckShow`, T-161), with the rim. Here only the blows of heroes without a sheet do it (nine of ten today), and it ends at once when one with a sheet
-strikes him: both together would be 71% in place of .46. `EnemyShot.Dark` is on the body already. It asks the last gate as `LightSheet.Enemies`; when that says no he stays as he was. Many quick blows are one dark. "Fewer
-flashes": none. "Less shaking": no throw, no trembling, he still leans and shows his drawings.
-
-Measured in 40 s with four heroes who tap Arts without a pause, the worst there is: the gate held the light on a target back in 10 pictures (4 without him), it never went away entirely, and the dark behind an Arts stood still in 37.
-His outline over the field of `BattleStage` (R91, without effects): at worst 75% by 10 in CIE Lab and 66% by 5 in lightness, while dark 88% and 70%.
+`StruckShow` (Impact) lays his dark, his rim and the soft dark over the picture he shows, for the blows of whoever plays a score sheet. **His body must stay the last sprite under his holder.** A dark of his own was tried for the
+heroes without a sheet and taken out: in 40 s with four who tap Arts without a pause it kept the dark behind an Arts from changing in 341 pictures. Without it 202, and 215 when he has no drawings at all.
 
 ```csharp
 var enemies = frame.GetComponent<MotionScreen>().Enemies;    // after BattleScreen.WhenReady

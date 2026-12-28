@@ -306,8 +306,7 @@ namespace Game.Motion.Tests
         [Test]
         public void StrikesInRealFights()
         {
-            var (strikes, late, back, beyond, worst, aside, darkened) = (0, 0, 0, 0, 0f, 0, 0);
-            var shown = typeof(LightGate).GetField("_shown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            var (strikes, late, back, beyond, worst, aside) = (0, 0, 0, 0, 0f, 0);
             for (var seed = 1; seed <= 12; seed++)
             {
                 var fight = Attacks.AgainstTheBoss((ulong)seed, Attacks.Endless);
@@ -317,7 +316,9 @@ namespace Game.Motion.Tests
                 var layout = new FieldLayout(1080, 1920, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
                 var impact = new ImpactShow(fight, Real.Config.Impact!, Real.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Attacks.Of(fight));
                 impact.Fit(layout);
-                fight.Gate.Fit(layout);
+                var bodies = new BodyShow(fight, show, id => id == "u01" ? Scene.Sheets : null);
+                bodies.Fit(layout, 1);
+                impact.Follow(show, bodies);
                 var enemies = new EnemyShow(fight, show, id => id == boss.Id ? Parts : null);
                 enemies.Fit(layout);
                 enemies.ReducedShake = true; // what others throw him about is another matter
@@ -328,7 +329,7 @@ namespace Game.Motion.Tests
                     for (var i = 0; i < fight.Events.Count; i++)
                         if (fight.Events[i] is { Type: BattleEventType.Hit } what && what.Source == boss.Unit.Index && what.ActionSerial == boss.Unit.Action.Serial) since = 0;
                 };
-                float raised = 0, dark = 0;
+                float raised = 0;
                 for (var picture = 0; picture < 60 * 40; picture++)
                 {
                     tap();
@@ -338,17 +339,6 @@ namespace Game.Motion.Tests
                     while (impact.TakeSound(out _)) { }
                     if (shot.Drawing == EnemyDrawing.Windup) raised = shot.X;
                     if (Math.Abs(boss.Drawn) > 100) aside++;
-                    if (Math.Abs(boss.Drawn) > 200 && shot.Dark > dark)
-                    {
-                        // He has just got darker, so the gate has heard of it: there where he stands.
-                        var heard = ((LightMap[])shown.GetValue(fight.Gate)!)[(int)LightSheet.Enemies];
-                        var place = fight.PlaceSeen(layout, boss);
-                        var side = Math.Sign(boss.Drawn) * 330;
-                        var ((column, _), (row, _)) = (heard.Across(place.X + side - 40, place.X + side + 40), heard.Down(place.FeetY - 300, place.FeetY - 220));
-                        Assert.Less(heard.Stays[(row * LightGate.Columns) + column], .5f, "the gate knows where he is dark");
-                        darkened++;
-                    }
-                    dark = shot.Dark;
                     if (since < 0 || ++since != 3) continue;
                     since = -1;
                     if (boss.IsHelpless || !boss.Unit.Alive) continue;
@@ -364,7 +354,6 @@ namespace Game.Motion.Tests
             TestContext.Out.WriteLine($"{strikes} strikes, {late} late, {back} backwards (worst {worst:0}), {beyond} beyond the right edge; in {aside} pictures he stands far aside for the glass");
             Assert.Greater(strikes, 60);
             Assert.Greater(aside, 100, "the edge matters here");
-            Assert.Greater(darkened, 0);
             Assert.AreEqual(0, late);
             Assert.AreEqual(0, back);
             Assert.AreEqual(0, beyond);
@@ -536,54 +525,6 @@ namespace Game.Motion.Tests
             Assert.Greater(blows, 5);
         }
 
-        /// <summary>He gets dark with a blow and light again. Four who strike do not make him flicker, fewer flashes leave him as he is, and when the gate says no he stays as he was.</summary>
-        [Test]
-        public void DarkensThroughTheGate()
-        {
-            for (var run = 0; run < 5; run++)
-            {
-                var fight = BodyTests.Four("boss", 1_000_000_000_000);
-                var show = new MotionShow(fight, Scene.Config, id => id == "u01" && run == 4 ? Scene.Sheets : null, _ => { });
-                var (layout, _) = BodyTests.Glass(0, fight);
-                fight.Gate.Fit(layout);
-                var enemies = Enemies(fight, show);
-                enemies.ReducedFlashes = run == 1;
-                const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                var until = (double[])typeof(LightGate).GetField("_usedUntil", hidden)!.GetValue(fight.Gate)!;
-                var shown = typeof(LightGate).GetField("_shown", hidden)!;
-                var turns = new List<double>();
-                float was = 0, most = 0, way = 0;
-                for (var picture = 0; picture < 60 * 20; picture++)
-                {
-                    if (picture % 150 == 10)
-                        for (var hero = 0; hero < 4; hero++) fight.Press(new BattleInput(0, 0, hero, InputAction.Arts));
-                    // From here on no place has room for one more change, first while he is light and then while he is dark.
-                    if (run >= 2 && (run == 2 || was == EnemyShot.DarkMost)) Array.Fill(until, double.PositiveInfinity);
-                    fight.Pass(Picture);
-                    var dark = enemies.Of(4)!.Value.Dark;
-                    Assert.LessOrEqual(dark, EnemyShot.DarkMost);
-                    var place = fight.Place(layout, fight.Figures[4]);
-                    var heard = ((LightMap[])shown.GetValue(fight.Gate)!)[(int)LightSheet.Enemies];
-                    var x = place.X + fight.Figures[4].Drawn;
-                    var ((column, _), (row, _)) = (heard.Across(x - 40, x + 40), heard.Down(place.FeetY - 300, place.FeetY - 220));
-                    Assert.AreEqual(1 - BodyLight.Shadow(dark), heard.Stays[(row * LightGate.Columns) + column], .001, "the gate knows how dark he is");
-                    if (dark > was) way = 1;
-                    if (dark < was && way > 0) { way = -1; turns.Add(picture * Picture); }
-                    (was, most) = (dark, Math.Max(most, dark));
-                }
-                TestContext.Out.WriteLine($"run {run}: {turns.Count} times dark in 20 s, at most {most:0.00}");
-                if (run == 0) Assert.Greater(turns.Count, 5);
-                if (run == 0) Assert.AreEqual(EnemyShot.DarkMost, most, .001);
-                if (run == 1) Assert.AreEqual(0, most);
-                if (run == 4) Assert.AreEqual(0, most, "struck by whoever has a sheet he is dark by StruckShow");
-                enemies.Stop();
-                Assert.AreEqual(1, ((LightMap[])shown.GetValue(fight.Gate)!)[(int)LightSheet.Enemies].Stays.Min(), "nothing of it stays in the gate");
-                if (run == 2) Assert.AreEqual(0, most, "no room to get dark");
-                if (run == 3) Assert.AreEqual((EnemyShot.DarkMost, 0), (was, turns.Count), "no room to get light again");
-                for (var i = 3; i < turns.Count; i++) Assert.Greater(turns[i] - turns[i - 3], 1, "never more than three in a second");
-            }
-        }
-
         /// <summary>Less shaking: no blow throws him, but he shows that he was struck.</summary>
         [Test]
         public void LessShaking()
@@ -662,7 +603,7 @@ namespace Game.Motion.Tests
         [Test]
         public void LeansBackUnderATurnedHolder()
         {
-            var shot = new EnemyShot(EnemyDrawing.Hurt, 0, 0, -10, 1, 1, 0, 0);
+            var shot = new EnemyShot(EnemyDrawing.Hurt, 0, 0, -10, 1, 1, 0);
             foreach (var isTurned in new[] { false, true })
             {
                 var (wide, high, turn) = shot.Under(isTurned);
