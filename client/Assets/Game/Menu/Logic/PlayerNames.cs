@@ -88,7 +88,7 @@ namespace Game.Menu
         private static bool Has(char sign) => sign >= ' ' && sign <= '~' || sign >= '\u00A1' && sign <= '\u017E' && sign != '\u00AD' && Missing.IndexOf(sign) < 0
             || sign >= '\u1EA0' && sign <= '\u1EF9' || sign >= '\u1E80' && sign <= '\u1E85' || Others.IndexOf(sign) >= 0;
 
-        private const string Missing = "\u0114\u0115\u012C\u0132\u0133\u0138\u013F\u0140\u0149\u014E\u014F", Others = "\u01A0\u01A1\u01AF\u01B0\u01CD\u01CE\u01D3\u01D4\u0218\u0219\u021A\u021B\u2018\u2019";
+        private const string Missing = "\u0114\u0115\u012C\u0132\u0133\u0138\u013F\u0140\u0149\u014E\u014F", Others = "\u01A0\u01A1\u01AF\u01B0\u01CD\u01CE\u01D4\u0218\u0219\u021A\u021B\u2018\u2019";
 
         private static bool IsAccent(char sign) => CharUnicodeInfo.GetUnicodeCategory(sign) == UnicodeCategory.NonSpacingMark;
 

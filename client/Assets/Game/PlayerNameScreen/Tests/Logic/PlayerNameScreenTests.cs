@@ -550,12 +550,15 @@ namespace Game.PlayerNameScreen.Tests
                 Assert.AreNotEqual("Grenze-800", menu.Look.Role(p.Role).FontFile, p.Id + " has a font without these letters, " + where);
                 var ink = Ink(p, menu.Look);
                 Assert.IsTrue(ink.X >= p.Box.X - 1 && ink.Right <= p.Box.Right + 1 && ink.Y >= p.Box.Y - 1 && ink.Bottom <= p.Box.Bottom + 1, p.Id + " does not fit: " + ink.Width + " x " + ink.Height + " in " + p.Box.Width + " x " + p.Box.Height + ", " + where);
-                foreach (var other in words.Where(o => o != p && o.Text != "")) Assert.IsFalse(Lies(ink, Ink(other, menu.Look)), p.Id + " and " + other.Id + ", " + where);
-                foreach (var other in all.Where(o => o.Part != null && o.Part.EndsWith("-button", StringComparison.Ordinal))) Assert.IsFalse(Lies(ink, other.Box), p.Id + " and " + other.Id + ", " + where);
-                foreach (var other in all.Where(o => o.Kind == PieceKind.Picture && (o.Picture.StartsWith("icon_", StringComparison.Ordinal) || o.Picture.StartsWith("face", StringComparison.Ordinal)))) Assert.IsFalse(Lies(ink, other.Box.Grown(-other.Box.Width * .1f)), p.Id + " and " + other.Id + ", " + where);
+                foreach (var other in words.Where(o => o != p && o.Text != "" && Together(p, o))) Assert.IsFalse(Lies(ink, Ink(other, menu.Look)), p.Id + " and " + other.Id + ", " + where);
+                foreach (var other in all.Where(o => Together(p, o) && o.Part != null && o.Part.EndsWith("-button", StringComparison.Ordinal))) Assert.IsFalse(Lies(ink, other.Box), p.Id + " and " + other.Id + ", " + where);
+                foreach (var other in all.Where(o => Together(p, o) && o.Kind == PieceKind.Picture && (o.Picture.StartsWith("icon_", StringComparison.Ordinal) || o.Picture.StartsWith("face", StringComparison.Ordinal)))) Assert.IsFalse(Lies(ink, other.Box.Grown(-other.Box.Width * .1f)), p.Id + " and " + other.Id + ", " + where);
             }
             return named.Length;
         }
+
+        /// <summary>A list moves on below what stands still.</summary>
+        private static bool Together(Piece a, Piece b) => (a.Window == null) == (b.Window == null);
 
         private static bool Lies(Box a, Box b) => a.X < b.Right - 1 && b.X < a.Right - 1 && a.Y < b.Bottom - 1 && b.Y < a.Bottom - 1;
 

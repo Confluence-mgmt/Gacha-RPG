@@ -11,7 +11,7 @@
   "player_name.write": "Tap to type a name",
   "player_name.letters": "{count} of {most} letters",
   "player_name.save": "Save",
-  "home.gift.admin_namereset": "We removed a name. Choose a new one.",
+  "home.gift.admin_namereset": "We removed a name. Pick a new one.",
   "refused.player_names_too_short": "This name is too short. Add a letter or two.",
   "refused.player_names_too_long": "This name is too long. Take some letters out.",
   "refused.player_names_bad_sign": "There is a sign in it that names cannot have. Use letters from A to Z, also with accents, digits, spaces and - ' . _",
