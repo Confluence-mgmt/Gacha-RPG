@@ -72,6 +72,51 @@ namespace Game.BattleOverlay.Tests
             Assert.Greater(healed, 0);
         }
 
+        [Test]
+        public void ARaidHasItsOwnMusic()
+        {
+            var plain = Fights.Start(1);
+            var ids = plain.Figures.Select(f => Words.IsGiant(f.Id) ? Fights.Config.Tables.EnemyTable.All.First(e => e.Kind == Game.Config.EnemyKind.WeeklyRaid).Id : f.Id).ToArray();
+            using var ear = new Ear();
+            new FightCues(new Fight(plain.Rules, plain.Setup, 1, ids, Fights.Config.Combat.Auto.SoloSpeeds), Words, null).Begin();
+            Assert.AreEqual(Track.WeeklyRaid, ear.Music);
+        }
+
+        /// <summary>The line was gone, and the rest of the fight runs by unseen: nothing of it is heard, but the music knows how it ended.</summary>
+        [Test]
+        public void ItEndsWhileItCatchesUp()
+        {
+            var plain = Fights.Start(1);
+            var fight = new Fight(plain.Rules, plain.Setup, 1, plain.Figures.Select(f => f.Id).ToArray(), Fights.Config.Combat.Auto.CoopSpeeds, new Far());
+            using var ear = new Ear();
+            new FightCues(fight, Words, null).Begin();
+            Assert.IsEmpty(ear.Hear(ms => fight.Pass(ms / 1000), 20_000).Where(c => c != Cue.Defeat));
+            Assert.IsTrue(fight.IsOver);
+            Assert.AreEqual(fight.State.Outcome == BattleOutcome.Victory ? Track.Victory : Track.Defeat, ear.Music);
+        }
+
+        [Test]
+        public void CardsAreTouchedToo()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            using var ear = new Ear();
+            new FightCues(desk.Fight, Words, null).Begin(desk.Overlay.Hands);
+            desk.Rest(.1f);
+            desk.Overlay.Hands.Pressed(new TouchPlace(PlaceKind.Card, 0), 10, 10);
+            Assert.AreEqual(Cue.Tap, ear.Strongest);
+        }
+
+        private sealed class Far : IFightSource
+        {
+            public int Tick => 1_000_000;
+            public IReadOnlyList<BattleInput> Inputs => Array.Empty<BattleInput>();
+            public ulong? HashAfter(int tick) => null;
+            public void Begins(Fight fight) { }
+            public void Press(BattleInput input) { }
+            public void Pass(float seconds) { }
+            public void Differs(int tick) { }
+        }
+
         /// <summary>The strongest cue of each picture, as SoundBoard takes it. It is not used here: that would lead every test of a fight to all of the menus.</summary>
         private sealed class Ear : IDisposable
         {
@@ -85,6 +130,7 @@ namespace Game.BattleOverlay.Tests
                 Cues.MusicListener = (track, upper) => (Music, Upper) = (track, upper);
             }
 
+            public Cue? Strongest => _strongest;
             public Track? Music { get; private set; }
             public bool Upper { get; private set; }
 

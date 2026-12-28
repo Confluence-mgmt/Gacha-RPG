@@ -42,15 +42,18 @@ namespace Game.Audio
         private readonly double[] _last = new double[Kinds];
         private readonly int[] _climbed = new int[Kinds];
         private readonly Func<float> _volume;
+        private readonly Func<Cue, bool> _has;
         private uint _dice = 0x2545F491;
         private double _time;
         private Cue? _next;
         private float _turn;
 
         /// <param name="volume">Of effects, 0 to 1. Asked for each sound.</param>
-        public SoundBoard(Func<float> volume)
+        /// <param name="has">Whether this cue has a sound now. One without takes the picture from no other: a tap that opens a page is heard as a tap as long as pages are silent. Null: all have.</param>
+        public SoundBoard(Func<float> volume, Func<Cue, bool>? has = null)
         {
             _volume = volume;
+            _has = has ?? (_ => true);
             for (var i = 0; i < Kinds; i++) _last[i] = double.NegativeInfinity;
         }
 
@@ -59,7 +62,7 @@ namespace Game.Audio
 
         public void Say(Cue cue)
         {
-            if (_next == null || cue > _next) _next = cue;
+            if ((_next == null || cue > _next) && _has(cue)) _next = cue;
         }
 
         /// <summary>Once for each picture, after everything in it has happened. False: there is nothing to hear.</summary>

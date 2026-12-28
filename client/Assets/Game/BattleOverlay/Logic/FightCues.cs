@@ -31,10 +31,15 @@ namespace Game.BattleOverlay
                 : Track.Battle1 + (order?.Stage ?? FightOrder.TestStage).Sum(c => c) % 3;
         }
 
-        public void Begin()
+        /// <param name="hands">The cards, items and buttons, which are no parts of the kit. Null: nobody plays here.</param>
+        public void Begin(Hands? hands = null)
         {
             _fight.Ticked += Read;
+            _fight.Skipped += Play; // what nobody sees is not heard, but the fight can end in it
             Play();
+            if (hands == null) return;
+            hands.Touched += (_, x, y) => Cues.Say(Cue.Tap);
+            hands.Refused += (_, why) => Cues.Say(Cue.Refused);
         }
 
         private void Read()
@@ -47,8 +52,8 @@ namespace Game.BattleOverlay
                 {
                     case BattleEventType.BossWarning: Cues.Say(Cue.Warning); break;
                     case BattleEventType.Healed when IsHero(e.Target) && e.Amount * SimInfo.FullBp >= LeastHealBp * _fight.Figures[e.Target].Unit.MaxHealth: Cues.Say(Cue.Heal); break;
-                    // What a hero brings into the fight stands there with its first tick, and is no news.
-                    case BattleEventType.BuffStarted when IsHero(e.Target) && e.Amount > 0 && _fight.State.Tick > 1: Cues.Say(Cue.Strengthen); break;
+                    // What a hero brings into the fight is there before its first tick, so it does not come by here.
+                    case BattleEventType.BuffStarted when IsHero(e.Target) && e.Amount > 0: Cues.Say(Cue.Strengthen); break;
                     case BattleEventType.BattleEnded when (BattleOutcome)e.Kind != BattleOutcome.Victory: Cues.Say(Cue.Defeat); break;
                 }
             }

@@ -20,7 +20,7 @@
     "date": "2026-12-28",
     "licence": "ours",
     "changed_by_a_person": "nothing",
-    "stand_ins": "all of them"
+    "stand_ins": "all of them, and off in the app since ruling R112: CueFiles.StandInsAreOn"
   },
   "pictures": {
     "where": "client/Assets/Game/Impact/Logic/Painter.cs",

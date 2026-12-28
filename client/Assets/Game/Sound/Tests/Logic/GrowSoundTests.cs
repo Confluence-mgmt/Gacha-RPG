@@ -21,6 +21,7 @@ namespace Game.Audio.Tests
             CollectionAssert.AreEqual(new[] { Cue.Grow }, ear.Hear(menu.Pass, 700));
             CollectionAssert.AreEqual(new[] { Cue.Flash }, ear.Hear(menu.Pass, 500));
             CollectionAssert.AreEqual(new[] { Cue.GrowWord }, ear.Hear(menu.Pass, 500), "with the word");
+            Assert.IsEmpty(ear.Hear(menu.Pass, 1450), "the first step ends at 3,240");
             CollectionAssert.AreEqual(new[] { Cue.LevelUp, Cue.LevelUp, Cue.LevelUp }, ear.Hear(menu.Pass, 6000));
         }
 

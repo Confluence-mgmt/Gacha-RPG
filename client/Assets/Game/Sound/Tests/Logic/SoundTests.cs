@@ -34,6 +34,40 @@ namespace Game.Audio.Tests
             }
         }
 
+        /// <summary>Ruling R112: the person does not want them in the game. A sound designer makes the real ones.</summary>
+        [Test]
+        public void TheStandInsAreOff()
+        {
+            Assert.IsFalse(CueFiles.StandInsAreOn);
+            Assert.IsTrue(CueFiles.StandIns(new bool[All.Length], CueFiles.StandInsAreOn).All(w => w == null));
+        }
+
+        [Test]
+        public void ARealFileTakesThePlace()
+        {
+            var files = All.Select(CueFiles.Of).ToArray();
+            CollectionAssert.AllItemsAreUnique(files);
+            CollectionAssert.IsSubsetOf(new[] { "Cues/tap", "Cues/chest_open", "Cues/level_up" }, files);
+            var hasFile = All.Select(c => c == Cue.Tap).ToArray();
+            var made = CueFiles.StandIns(hasFile, true);
+            Assert.IsNull(made[(int)Cue.Tap], "the file is heard and not the stand-in");
+            Assert.AreEqual(Of(Cue.Page), made[(int)Cue.Page]);
+
+            // A file with another name would never be heard, and nobody would know.
+            var folder = Path.Combine(PaperMenu.Repo, "client", "Assets", "Game", "Sound", "Resources", "Cues");
+            if (Directory.Exists(folder))
+                CollectionAssert.IsSubsetOf(Directory.GetFiles(folder).Where(f => !f.EndsWith(".meta", StringComparison.Ordinal)).Select(f => "Cues/" + Path.GetFileNameWithoutExtension(f)), files);
+
+            // Only the tap is delivered yet: what is silent does not swallow it.
+            var board = new SoundBoard(() => 1, cue => hasFile[(int)cue]);
+            board.Say(Cue.Tap);
+            board.Say(Cue.Page);
+            Assert.IsTrue(board.Take(16, out var sound));
+            Assert.AreEqual(Cue.Tap, sound.Cue);
+            board.Say(Cue.Page);
+            Assert.IsFalse(board.Take(16, out _));
+        }
+
         /// <summary>A click is a jump. It begins and ends in silence, and the wave never leaps.</summary>
         [Test]
         public void NothingClicks()
@@ -118,6 +152,9 @@ namespace Game.Audio.Tests
             var keeper = File.ReadAllText(Path.Combine(game, "Sound", "SoundKeeper.cs"));
             StringAssert.Contains("Levels.Effects(GameComfort.Settings)", keeper);
             StringAssert.Contains("Levels.Music(GameComfort.Settings)", keeper);
+            // SoundInUnityTests hears the same in Unity.
+            StringAssert.Contains("_board.IsMute = _isAway || Phone.Hushes;", keeper);
+            StringAssert.Contains("AudioListener.volume = _board.IsMute ? 0 : 1;", keeper);
         }
 
         [Test]

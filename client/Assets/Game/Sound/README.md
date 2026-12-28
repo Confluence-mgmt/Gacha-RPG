@@ -12,8 +12,10 @@ public override Track? Music => Track.Summon;   // of a page or a pop-up. Withou
 and everything on a `GrowPage`. A page that counts by itself says `Cue.Count` with every picture; the board thins it out.
 
 - `App/Logic/Cues.cs`: the events, in the order of how much they matter. `SoundBoard`: one picture, one sound, the most important one. Pauses, climbing numbers and levels, and small differences between taps are there too.
-- `CueSounds` and `Synth`: the sounds, made by our own code when the app starts, beside the main thread. All **stand-ins**, record in `Art/Placeholder/asset.json`. To hear them: `tools/sounds/sounds.html`.
-  Levels are set as a small speaker plays them, in `Done(decibels)`. A real recording can take the place of one: give `SoundKeeper` a clip instead of the wave.
+- `CueFiles`: where a sound comes from. **A real file**: put `Resources/Cues/[name].wav` here, and it is heard, without a change in code. The names: `count`, `tap`, `back`, `open`, `page`, `refused`, `coin`,
+  `chest`, `claim`, `chest_open`, `heal`, `strengthen`, `grow`, `flash`, `grow_word`, `level_up`, `defeat`, `warning`. What each one is for: `App/Logic/Cues.cs`. A cue without a file is silent, and swallows no other one.
+- `CueSounds` and `Synth`: **stand-ins**, made by our own code. The person does not want them in the game (ruling R112), so they are **off**: `CueFiles.StandInsAreOn` is the one switch, for whoever wants to hear that the right
+  thing is said at the right moment. All of them: `tools/sounds/sounds.html`. Their lengths and levels, as a small speaker plays them, are a first measure for the real ones.
 - `SoundKeeper`: the only part with Unity. It holds the ear of the game (`AudioListener`), so nobody else needs one, and `AudioListener.volume`, so it silences blows and portal too.
 - `FightCues` in `BattleOverlay`: heal, strength, warning, defeat and the music of a fight.
 

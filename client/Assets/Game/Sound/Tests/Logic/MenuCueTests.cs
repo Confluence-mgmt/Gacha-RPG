@@ -63,6 +63,8 @@ namespace Game.Audio.Tests
             menu.Pass(1000);
             using var ear = new Ear();
             menu.Swipe("Way", 1);
+            menu.Pull("Rope", 200, true);
+            menu.Desk.Fly(new Received());
             Assert.IsFalse(menu.Tap("Locked"));
             Assert.IsEmpty(ear.Hear(menu.Pass, 500));
             menu.Tap("Box");
@@ -126,12 +128,13 @@ namespace Game.Audio.Tests
             public override IEnumerable<Element> Parts()
             {
                 var y = 500;
-                foreach (var id in new[] { "Nothing", "Dull", "Box", "Next", "Claim", "Way", "Locked" })
+                foreach (var id in new[] { "Nothing", "Dull", "Box", "Next", "Claim", "Way", "Locked", "Rope" })
                     yield return Make.Part(id, "second-button", "top", 100, y += 120, 400, 100, e =>
                     {
                         e.Text = "Go";
                         if (id == "Dull") e.Tint = "off";
                         if (id == "Way") e.Swipe = "Way";
+                        if (id == "Rope") e.Pull = true;
                         if (id == "Locked") e.State = State.Disabled;
                     });
             }

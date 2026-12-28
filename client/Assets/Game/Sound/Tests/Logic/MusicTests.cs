@@ -58,6 +58,18 @@ namespace Game.Audio.Tests
             Assert.AreEqual(Track.Summon, mix.At(1));
         }
 
+        /// <summary>Time went by before anybody wanted music: the first piece comes in softly all the same.</summary>
+        [Test]
+        public void TheFirstOneTooIsSoft()
+        {
+            var mix = new MusicMix(() => 1);
+            mix.Tick(5000);
+            mix.Want(Track.Title);
+            mix.Tick(16);
+            Assert.AreEqual(Track.Title, mix.At(0));
+            Assert.Less(mix.Loud(0), .02f);
+        }
+
         /// <summary>A player who goes to and fro: the same piece goes on, and a third one waits for a silent place.</summary>
         [Test]
         public void ToAndFro()

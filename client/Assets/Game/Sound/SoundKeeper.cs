@@ -20,8 +20,11 @@ namespace Game.Audio
         private readonly MusicPlace[] _places = new MusicPlace[2];
         private SoundBoard _board = null!;
         private MusicMix _music = null!;
-        private Task<float[][]>? _making;
-        private AudioClip[]? _clips;
+        private static readonly int Kinds = Enum.GetValues(typeof(Cue)).Length;
+        private readonly ResourceRequest?[] _files = new ResourceRequest?[Kinds];
+        private readonly AudioClip?[] _clips = new AudioClip?[Kinds], _made = new AudioClip?[Kinds];
+        private Task<float[]?[]>? _making;
+        private bool _isAsked;
         private bool _isAway;
         private int _next;
 
@@ -34,14 +37,14 @@ namespace Game.Audio
 
         private void Awake()
         {
-            _board = new SoundBoard(() => Levels.Effects(GameComfort.Settings));
+            _board = new SoundBoard(() => Levels.Effects(GameComfort.Settings), cue => _clips[(int)cue] != null);
             _music = new MusicMix(() => Levels.Music(GameComfort.Settings));
             for (var i = 0; i < Voices; i++) _voices[i] = NewSource(gameObject);
             for (var i = 0; i < _places.Length; i++) _places[i] = new MusicPlace(gameObject);
             Cues.Listener = _board.Say;
             Cues.MusicListener = _music.Want;
             AudioSettings.OnAudioConfigurationChanged += Anew;
-            _making = Task.Run(CueSounds.MakeAll);
+            Fill();
         }
 
         private void OnDestroy()
@@ -60,9 +63,9 @@ namespace Game.Audio
         private void LateUpdate()
         {
             Hush();
-            if (_making is { IsCompleted: true } made) Take(made);
+            Look();
             var passed = Time.unscaledDeltaTime * 1000;
-            if (_board.Take(passed, out var sound) && _clips != null) Play(_clips[(int)sound.Cue], sound);
+            if (_board.Take(passed, out var sound) && _clips[(int)sound.Cue] is { } clip) Play(clip, sound);
             _music.Tick(passed);
             for (var i = 0; i < _places.Length; i++) _places[i].Follow(_music.At(i), _music.Loud(i), _music.UpperLoud(i));
         }
@@ -81,36 +84,54 @@ namespace Game.Audio
             voice.Play();
         }
 
-        private void Take(Task<float[][]> made)
+        /// <summary>First the files, one by one beside the game, then the stand-ins for what has none, if they are on.</summary>
+        internal void Fill()
         {
+            Forget();
+            for (var i = 0; i < _files.Length; i++) _files[i] = Resources.LoadAsync<AudioClip>(CueFiles.Of((Cue)i));
+            _isAsked = true;
+        }
+
+        private void Look()
+        {
+            if (_isAsked && Array.TrueForAll(_files, f => f!.isDone))
+            {
+                _isAsked = false;
+                for (var i = 0; i < _files.Length; i++) _clips[i] = _files[i]!.asset as AudioClip;
+                if (!CueFiles.StandInsAreOn) return;
+                var hasFile = Array.ConvertAll(_clips, c => c != null);
+                _making = Task.Run(() => CueFiles.StandIns(hasFile, true));
+            }
+            if (!(_making is { IsCompleted: true } made)) return;
             _making = null;
             if (made.IsFaulted)
             {
                 Debug.LogException(made.Exception!, this); // the game goes on without them
                 return;
             }
-            var waves = made.Result;
-            _clips = new AudioClip[waves.Length];
-            for (var i = 0; i < waves.Length; i++)
+            for (var i = 0; i < _clips.Length; i++)
             {
-                _clips[i] = AudioClip.Create("Cue " + (Cue)i, waves[i].Length, 1, CueSounds.Rate, false);
-                _clips[i].SetData(waves[i], 0);
+                if (!(made.Result[i] is { } wave)) continue;
+                var clip = _clips[i] = _made[i] = AudioClip.Create("Cue " + (Cue)i, wave.Length, 1, CueSounds.Rate, false);
+                clip.SetData(wave, 0);
             }
         }
 
-        /// <summary>Headphones came or went, and Unity starts its sound anew. Its manual does not promise that clips made by code live through that, so they are made again.</summary>
+        /// <summary>Headphones came or went, and Unity starts its sound anew. Its manual does not promise that clips made by code live through that, so all are filled again.</summary>
         private void Anew(bool deviceWasChanged)
         {
-            Forget();
             foreach (var place in _places) place.Drop();
-            _making = Task.Run(CueSounds.MakeAll);
+            Fill();
         }
 
+        /// <summary>What we made goes. A file stays Unity's.</summary>
         private void Forget()
         {
-            foreach (var clip in _clips ?? Array.Empty<AudioClip>())
+            foreach (var clip in _made)
                 if (clip != null) Destroy(clip);
-            _clips = null;
+            Array.Clear(_made, 0, _made.Length);
+            Array.Clear(_clips, 0, _clips.Length);
+            _making = null;
         }
 
         private static AudioSource NewSource(GameObject on)

@@ -38,17 +38,13 @@ namespace Game.Audio
         public static bool GoesRound(Track track) => track != Track.Victory && track != Track.Defeat;
 
         /// <summary>Such as Music/giant_boss, and Music/giant_boss_upper.</summary>
-        public static string FileOf(Track track, bool upperLayer = false)
-        {
-            var name = "";
-            foreach (var c in track.ToString()) name += (char.IsUpper(c) || char.IsDigit(c)) && name != "" ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString();
-            return "Music/" + name + (upperLayer ? "_upper" : "");
-        }
+        public static string FileOf(Track track, bool upperLayer = false) => "Music/" + CueFiles.Name(track) + (upperLayer ? "_upper" : "");
 
         public void Tick(float milliseconds)
         {
+            if (Wanted == null) return;
             var at = Array.FindIndex(_places, p => p.Track == Wanted);
-            if (at < 0 && Wanted != null && (at = Array.FindIndex(_places, p => p.Track == null)) >= 0) _places[at].Track = Wanted;
+            if (at < 0 && (at = Array.FindIndex(_places, p => p.Track == null)) >= 0) _places[at].Track = Wanted;
             for (var i = 0; i < _places.Length; i++)
             {
                 var place = _places[i];
