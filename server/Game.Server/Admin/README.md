@@ -2,7 +2,7 @@
 
 A private web page for the founder. It can see every player and hand out everything, so it is the most dangerous part of the server.
 
-Built: login, the log, finding a player, gifts by mail, switches and maintenance, reports of names, the numbers of spec 19.4, ending a login at Apple or Google for good (`LoginDesk/README.md`).
+Built: login, the log, finding a player, gifts by mail, switches and maintenance, reports of names, purchases, the numbers of spec 19.4, ending a login at Apple or Google for good (`LoginDesk/README.md`).
 
 ## Turning it on
 
@@ -94,6 +94,10 @@ The table with the reports belongs to that feature, and so do its lines in `AddP
 - **A notice that cannot be sent** is tried each minute and holds up no other. After `Game:RequestDays` - 1 days it ends (`given_up_at`) and the log says so.
 - **Guilds**: `GuildNameDesk`, over `GuildNames` in `Social/`. The leader gets the mail.
 - **Players**: `PlayerNameDesk` in `PlayerNames/`. The name goes and nothing comes in its place. One line for each name, what the most players reported first; closing it closes all reports about that name. Who reported stands on the page of the player, and only there. The button there needs no report. With more names than fit, half of the page is for those that wait the longest, and the rest is on further pages. What was found fine by mistake is put back from the list below.
+
+## Purchases
+
+`/Purchases`, and its parts of the page of a player: `PurchaseDesk/README.md`.
 
 ## Numbers
 
