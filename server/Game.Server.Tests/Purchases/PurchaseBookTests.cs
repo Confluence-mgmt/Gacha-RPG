@@ -101,7 +101,7 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
     [Fact]
     public async Task AKindWithoutGoodsIsHeld()
     {
-        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, TestPulls.Off);
+        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, NoPulls.Off);
         using var buyer = await shop.BuyerAsync();
         await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, () => buyer.StartAsync("pull_1"));
         var proof = shop.Google.Sell("pull_1", null, shop.Now);
@@ -454,8 +454,14 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         await buyer.DeliverAsync(started);
         await buyer.DeliverAsync(free);
         await buyer.DeliverAsync(free);
-        Assert.Equal([(_shop.Google.Of(started).Key, _shop.Google.Of(started).PurchaseId), (_shop.Google.Of(free).Key, null)],
-            TestPulls.Given.Where(one => one.Player == buyer.Id).Select(one => (one.Payment, one.Start)));
+        // With its start it is the pull that was shown. Without one nobody knows a banner, so the price comes, and only once.
+        var pull = Assert.Single((await buyer.Player.Phone.Service<IDirectPullService>().GetDirectPulls()).Waiting);
+        Assert.Equal((_shop.Google.Of(started).PurchaseId, 1), (pull.PurchaseId, pull.Result.Pulls.Length));
+        Assert.Equal((5, 0), await buyer.CrystalsAsync());
+        Assert.Equal((0, 5), (await CrystalsOfAsync(started), await CrystalsOfAsync(free)));
+
+        Task<long> CrystalsOfAsync(string proof) =>
+            ScalarAsync<long>(_shop.Server.Database, "SELECT crystals FROM purchase_payments WHERE key = @key", ("key", _shop.Google.Of(proof).Key.Key));
     }
 
     /// <summary>The app must leave it open: Google gives back by itself what nobody consumed, should our own word not get through.</summary>

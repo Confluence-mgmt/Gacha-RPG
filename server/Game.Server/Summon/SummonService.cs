@@ -1,10 +1,8 @@
 using Game.Contracts;
 using Game.Server.Box;
-using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
-using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
 using Npgsql;
@@ -12,7 +10,7 @@ using Npgsql;
 namespace Game.Server.Summon;
 
 public sealed class SummonService(
-    NpgsqlDataSource database, ChangeHandler changes, SummonBook book, SummonDice dice, PlayerBox box, IMissionReports missions, PlayerAccess access, TimeProvider clock)
+    NpgsqlDataSource database, ChangeHandler changes, SummonBook book, SummonRoller roller, SummonDice dice, PlayerBox box, PlayerAccess access, TimeProvider clock)
     : PlayerServiceBase<ISummonService>(changes), ISummonService
 {
     private const int PullsOnAPage = 50;
@@ -39,18 +37,12 @@ public sealed class SummonService(
         var banner = book.Find(request.BannerId, now);
         if (request.Version != banner.Version) throw Refused(SummonErrorCodes.BannerChanged);
 
-        var counters = (await StateAsync(change)).Of(banner);
+        var counters = (await SummonStore.StateAsync(change)).Of(banner);
         // Else somebody pays for a guarantee that their other phone has just used up.
         if (request.SeenPulls != counters.Pulls) throw Refused(SummonErrorCodes.CountersMoved);
         var price = request.Multi ? banner.Row.CrystalsMulti : banner.Row.CrystalsSingle;
         await access.NeedPullAsync(change, price); // age and country, when bought crystals would be spent
-        var result = banner.Rules.Pull(counters, request.Multi ? banner.Row.MultiCount : 1, dice.Below);
-        await missions.ReportAsync(change, MissionKinds.Summoned, result.Results.Count);
-        var received = await box.ExchangeAsync(change, request, "Summon.Pull",
-            [new(WalletItems.Crystals, price)],
-            [.. result.Results.Select(pulled => book.GiftOf(banner, pulled.Id, dice))]);
-        await SummonStore.SaveAsync(change, request, banner, result, now);
-        return new PullReply { Pulls = [.. result.Results.Select(SummonReplies.One)], Received = received, Counters = SummonReplies.Counters(result.After) };
+        return await roller.RollAsync(change, request, "Summon.Pull", banner, counters, request.Multi ? banner.Row.MultiCount : 1, price, now);
     });
 
     [Switch(Banner = nameof(ChooseRequest.BannerId))]
@@ -60,7 +52,7 @@ public sealed class SummonService(
         var banner = book.Find(request.BannerId, now);
         if (banner.Terms.ChoiceAfter is null) throw Refused(SummonErrorCodes.NoChoice);
 
-        var state = await StateAsync(change);
+        var state = await SummonStore.StateAsync(change);
         var counters = state.Of(banner);
         if (state.ChoiceTaken) throw Refused(SummonErrorCodes.ChoiceTaken);
         if (!banner.Rules.CanChoose(counters, alreadyChosen: false)) throw Refused(SummonErrorCodes.ChoiceTooEarly);
@@ -76,12 +68,6 @@ public sealed class SummonService(
         : await SummonStore.PageAsync(database, PlayerId, request.Before, PullsOnAPage, Cancel);
 
     private static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
-
-    private static async Task<SummonState> StateAsync(Change change)
-    {
-        await using var read = change.Command(SummonStore.ReadState);
-        return await SummonStore.StateAsync(read, change.Cancel);
-    }
 
     /// <summary>For the pages, without a lock.</summary>
     private async Task<SummonState> StateAsync()
