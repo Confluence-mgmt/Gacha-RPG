@@ -52,9 +52,9 @@ public sealed class ReservedNameTests
     [InlineData("Gamemaster, Game Master, Mods, modteam, themod, gmteam, staffteam, gamestaff, Dev Team, Developer, Official, Mod Team, GM Team, The GM, thegm, Gamemods, Developers, GMs")]
     [InlineData("Devs, Thedev, Thedevs, Gamedev, Gamedevs, Headdev, Headdevs, Teamdev, Teamdevs, Headmod, Headmods, Supermod, Supermods, Chatmod, Chatmods, Teammod, Teammods, Helpmod, Helpmods, Livemod, Livemods, Globalmod, Globalmods, Helpdesk, Helpteam, Gameteam, Chatteam")]
     [InlineData("The Dev, Game Dev 7, Head Mod, Help Desk, h3lpdesk, Sup3rm0d 12, Game Team, Help Staff, livesupport")]
-    [InlineData("GameAdmin, gameadmin, SysAdmin, sysadmin, The Admin, theadmin, TheAdMin, BroadAdmin, Modll, Modoo 1, Modl2, GMll, Mod2E4S, Mod 0l")]
+    [InlineData("GameAdmin, gameadmin, SysAdmin, sysadmin, The Admin, theadmin, TheAdMin, BroadAdmin, Modll, Modoo 1, Modl2, GMll, Mod2E4S, Mod 0l, Staf, Piayerl Bob")]
     // Good names, but too near to ours: README.md beside NameTerms.
-    [InlineData("Mood, Mooood, Modo 7, MODI 7, Players7, GladMinna, Distaff, The Devil")]
+    [InlineData("Mood, Mooood, Modo 7, MODI 7, Players7, GladMinna, Distaff, The Devil, Game Mode 7")]
     public void Refused(string names)
     {
         foreach (var name in names.Split(", ")) Assert.Equal((name, PlayerNamesErrorCodes.NotPossible), (name, Refusal(name)));
@@ -62,7 +62,7 @@ public sealed class ReservedNameTests
 
     [Theory]
     [InlineData("MadMind, DeadMind, HeadMind, BroadMind, MadMinnie, RoadMiner, Dreadminer, Modi, Modo, Modolo, Gmoll, Systems, Modi 7, Modi2015, Modern, Modest, Mode7")]
-    [InlineData("Dev, Dev 7, Dev Patel, Devin, Devil, Devon, Superteam, The Team, Supermodel, Gamer, Superhelp, Livewire, Desk")]
+    [InlineData("Dev, Dev 7, Dev Patel, Devin, Devil, Devon, Superteam, The Team, Supermodel, Gamer, Superhelp, Livewire, Desk, Playerlight, GMI, GMl, Modl")]
     [InlineData("Players, Observer, Ecosystem, Bob, Supporter, Badminton, Systematic, Kai2015, Wolf12345, Stafford, Staffel, Falstaff, Officer, Developing, Playa, Pia Yermo, Serverin, Olli, Lola")]
     public void Allowed(string names)
     {

@@ -30,9 +30,10 @@ Between a good name and one that looks like us, the safe side wins. These are kn
 
 - "Mood" and "Mooood": "Mod" with a letter more. "Modo 7" and "MODI 7": they look like "Mod 07" and "Mod 17". "Modo", "Modi" and "Modi 7" are fine.
 - "The Devil" and "TheDevil": "Thedev" with "il" behind, which looks like 11. "Devil" and "Dev" are fine.
-- "Players7" and other words with only look-alike letters and a digit behind a reserved one. "Players" is fine.
+- "Game Mode 7", "Players7" and other words with only look-alike letters and a digit behind a reserved one. "Players" is fine.
 - Words with "admin", "staff" and the like in them that are not in `harmless`: "GladMinna", "Distaff".
 
 ## What this does not find
 
-Our words in another language ("Spieler", "Soporte"), a telephone number in words, and whatever only a person sees. Reports are for these (T-174).
+Our words in another language ("Spieler", "Soporte"), a telephone number in words, and whatever only a person sees. "GMI", "GMl" and "Modl" look like "GM1" and "Mod1", but one letter behind a short word
+is let through for names like "Modi" and "Modo". Reports are for these (T-174).
