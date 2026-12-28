@@ -279,6 +279,16 @@ namespace Game.BattleOverlay
         /// <summary>A tap that lies on no control. After the last blow it goes on.</summary>
         public void TapAnywhere() => End.Skip();
 
+        /// <summary>A finger came down where nothing can be pressed: for whoever lies over the field and goes when he is tapped, as a cut-in does.</summary>
+        public event Action? FieldTapped;
+
+        /// <summary>The same with its place.</summary>
+        public void TapAnywhere(float x, float y)
+        {
+            TapAnywhere();
+            if (Under(x, y).Kind == PlaceKind.None) FieldTapped?.Invoke();
+        }
+
         private (Element Element, Box Box) At(string id) => _places[id];
 
         private Group Put(Sheet sheet, string id) => sheet.Add(At(id).Element, At(id).Box);

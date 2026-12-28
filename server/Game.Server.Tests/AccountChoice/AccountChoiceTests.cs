@@ -152,7 +152,7 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         await phone.IsInAsync();
         var after = await RowsAboutAsync(Database, mine.Id, other.Id);
         Assert.Empty(before.Except(after)); // every row of both is there as it was
-        Assert.Equal(["link_news", "link_numbers", "logins", "requests", "requests"], after.Except(before).Select(row => row.Split(':')[0]).Order(StringComparer.Ordinal));
+        Assert.Equal(["link_news", "link_numbers", "link_phones", "logins", "requests", "requests"], after.Except(before).Select(row => row.Split(':')[0]).Order(StringComparer.Ordinal));
         Assert.Contains(other.Id.ToString(), after.Except(before).Single(row => row.StartsWith("logins:", StringComparison.Ordinal)), StringComparison.Ordinal);
 
         // The other phone hears of it, and the own account does not.

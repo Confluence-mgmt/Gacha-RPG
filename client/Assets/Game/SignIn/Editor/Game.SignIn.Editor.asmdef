@@ -1,0 +1,7 @@
+{
+    "name": "Game.SignIn.Editor",
+    "rootNamespace": "Game.PhoneSignIn.Editor",
+    "references": ["Game.App", "Game.Contracts", "Game.SignIn", "Game.Strings"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

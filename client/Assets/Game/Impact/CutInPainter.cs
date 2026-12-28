@@ -17,7 +17,9 @@ namespace Game.Impact
 
         private readonly GameObject _holder;
         private readonly RectTransform _field;
-        private readonly Image[] _drawn;
+        private readonly Image?[] _drawn;
+        private readonly RawImage?[] _painted; // in their places of the list, for only these can show a part of a picture
+        private readonly ShowcasePictures _paintings;
         private readonly string[] _tints;
         private readonly Dictionary<string, Color> _colors;
         private readonly TextMeshProUGUI _name, _level;
@@ -27,9 +29,9 @@ namespace Game.Impact
         private readonly string[] _names;
         private (int Unit, ActionSlot Level) _says = (-1, ActionSlot.Basic);
 
-        public CutInPainter(RectTransform over, ImpactPictures pictures, KitArt art, Dictionary<string, Color> colors, FightWords words, Fight fight, Piece[] pieces)
+        public CutInPainter(RectTransform over, ImpactPictures pictures, ShowcasePictures paintings, KitArt art, Dictionary<string, Color> colors, FightWords words, Fight fight, Piece[] pieces)
         {
-            (_pictures, _art, _colors, _words) = (pictures, art, colors, words);
+            (_pictures, _paintings, _art, _colors, _words) = (pictures, paintings, art, colors, words);
             _names = new string[fight.Figures.Count];
             for (var i = 0; i < _names.Length; i++) _names[i] = fight.Figures[i].IsEnemy ? "" : words.NameOf(fight.Figures[i].Id);
             var holder = Rect("Impact", over);
@@ -40,10 +42,18 @@ namespace Game.Impact
             _field = Rect("Field", holder);
             (_field.anchorMin, _field.anchorMax, _field.pivot) = (new Vector2(0, 1), Vector2.one, new Vector2(.5f, 1));
             _field.gameObject.AddComponent<RectMask2D>();
-            _drawn = new Image[pieces.Length];
+            (_drawn, _painted) = (new Image?[pieces.Length], new RawImage?[pieces.Length]);
             _tints = new string[pieces.Length];
             for (var i = 0; i < _drawn.Length; i++)
             {
+                if (CutInShow.IsPainting(i))
+                {
+                    var painted = _painted[i] = Corner("Painting " + i).gameObject.AddComponent<RawImage>();
+                    painted.raycastTarget = false;
+                    painted.enabled = false;
+                    _tints[i] = "";
+                    continue;
+                }
                 var drawn = Corner("Impact " + i).gameObject.AddComponent<Image>();
                 drawn.sprite = pictures.Of(pieces[i].Picture);
                 drawn.raycastTarget = false;
@@ -65,7 +75,12 @@ namespace Game.Impact
             for (var i = 0; i < pieces.Length; i++)
             {
                 ref var piece = ref pieces[i];
-                var drawn = _drawn[i];
+                if (_painted[i] is { } painted)
+                {
+                    Paint(painted, piece);
+                    continue;
+                }
+                var drawn = _drawn[i]!;
                 var isThere = piece.Alpha > 0;
                 if (drawn.enabled != isThere) drawn.enabled = isThere;
                 if (!isThere) continue;
@@ -92,6 +107,22 @@ namespace Game.Impact
         public void Dispose()
         {
             if (_holder != null) UnityEngine.Object.Destroy(_holder);
+        }
+
+        private void Paint(RawImage painted, in Piece piece)
+        {
+            var part = default((float U, float V, float Wide, float High));
+            var box = default(LightBox);
+            var texture = piece.Alpha > 0 && piece.Layer != null && piece.Shows(out box, out part) ? _paintings.Of(piece.Layer) : null;
+            var isThere = texture != null;
+            if (painted.enabled != isThere) painted.enabled = isThere;
+            if (!isThere) return;
+            if (!ReferenceEquals(painted.texture, texture)) painted.texture = texture;
+            painted.color = KitArt.OfASheet(piece.Shade, 1);
+            painted.canvasRenderer.SetAlpha(piece.Alpha);
+            painted.uvRect = new Rect(part.U, part.V, part.Wide, part.High);
+            painted.rectTransform.anchoredPosition = new Vector2((box.Left + box.Right) / 2, -(box.Top + box.Bottom) / 2);
+            painted.rectTransform.sizeDelta = new Vector2(box.Right - box.Left, box.Bottom - box.Top);
         }
 
         private static void Lay(TextMeshProUGUI word, WordPlace place)
