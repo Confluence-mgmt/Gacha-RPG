@@ -138,6 +138,25 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
+        /// The place that is drawn goes on beyond the field, and no shake ever shows its end. Before somebody small the camera shows nothing beyond the field at all; before a giant it does, for he
+        /// stands where the film has him (ruling R105), and never below the field: there the cards begin. Beside it
+        /// 47 on two of the phones, 52 on the widest.
+        /// </summary>
+        private static void NothingBesideThePlace(SheetStage stage, FieldView view, bool isGiant)
+        {
+            var layout = stage.Layout;
+            var ((left, top), (right, bottom)) = (view.InField(0, 0), view.InField(layout.Width, layout.FieldHeight));
+            float shakeX = Math.Abs(stage.Show.ShakeX), shakeY = Math.Abs(stage.Show.ShakeY);
+            Assert.That(left - shakeX, Is.GreaterThanOrEqualTo(-FieldLayout.GoesOnBeside));
+            Assert.That(right + shakeX, Is.LessThanOrEqualTo(layout.Width + FieldLayout.GoesOnBeside));
+            Assert.That(top - shakeY, Is.GreaterThanOrEqualTo(-FieldLayout.GoesOnAbove));
+            Assert.That(bottom + shakeY, Is.LessThanOrEqualTo(layout.FieldHeight + FieldLayout.GoesOnBelow));
+            Assert.That(bottom, Is.LessThanOrEqualTo(layout.FieldHeight + Clear));
+            Assert.That(-top, Is.LessThanOrEqualTo(isGiant ? 211 : Clear));
+            Assert.That(Math.Max(-left, right - layout.Width), Is.LessThanOrEqualTo(isGiant ? 55 : Clear));
+        }
+
+        /// <summary>
         /// On every phone, in every ability: nothing beside the field comes into sight, whatever shakes; the enemy who is struck stays in sight; and nobody loses his orientation, for between two pictures
         /// the field never jumps.
         /// </summary>
@@ -152,13 +171,7 @@ namespace Game.Impact.Tests
             stage.Perform(0, tap, action, play =>
             {
                 var view = stage.Fight.Gate.View;
-                var (left, top) = view.InField(0, 0);
-                var (right, bottom) = view.InField(layout.Width, layout.FieldHeight);
-                Assert.That(Math.Min(left, top), Is.GreaterThanOrEqualTo(-Clear));
-                Assert.That(right, Is.LessThanOrEqualTo(layout.Width + Clear));
-                Assert.That(bottom, Is.LessThanOrEqualTo(layout.FieldHeight + Clear));
-                // BattleStage goes on by 90 beside the glass.
-                Assert.Less(Math.Max(Math.Abs(stage.Show.ShakeX), Math.Abs(stage.Show.ShakeY)), 90);
+                NothingBesideThePlace(stage, view, hasBoss);
                 Assert.That(view.More, Is.InRange(0f, SheetCamera.MostMore + .001f));
                 var (x, y) = view.OnGlass(0, 0);
                 var (x1, y1) = before.OnGlass(0, 0);
@@ -272,10 +285,7 @@ namespace Game.Impact.Tests
             {
                 var view = stage.Fight.Gate.View;
                 most = Math.Max(most, view.More);
-                var ((left, top), (right, bottom)) = (view.InField(0, 0), view.InField(stage.Layout.Width, stage.Layout.FieldHeight));
-                Assert.That(Math.Min(left, top), Is.GreaterThanOrEqualTo(-Clear));
-                Assert.That(right, Is.LessThanOrEqualTo(stage.Layout.Width + Clear));
-                Assert.That(bottom, Is.LessThanOrEqualTo(stage.Layout.FieldHeight + Clear));
+                NothingBesideThePlace(stage, view, true);
             });
             Assert.AreEqual(.35f, most, .001f);
         }

@@ -149,12 +149,12 @@ namespace Game.Motion.Tests
                     rows.Add((int)fight.Place(layout, fight.Figures[hero]).FeetY);
                     fight.Press(new BattleInput(0, 0, hero, InputAction.TrueArts));
                     for (var i = 0; i < 4_000 && show.Of(hero)?.Action != MotionAction.TrueArts; i++) { fight.Pass(Picture); bodies.Of(hero); }
-                    var (hangs, gone, top) = (0, 0f, 0f);
+                    var (hangs, gone, top) = (0, 0f, float.MaxValue);
                     for (; show.Of(hero) is { Action: MotionAction.TrueArts } now; fight.Pass(1f / 240))
                     {
                         var shot = bodies.Of(hero)!.Value;
                         if (shot.Picture == null || shot.Y <= 0) gone += 1f / 240;
-                        if (now.Seconds < .95) top = Math.Max(top, shot.Ground - shot.Y);
+                        if (now.Seconds < .95) top = Math.Min(top, shot.Y); // before a giant he leaps from its feet, not from his own row
                         if (now.Seconds < 1.32 || now.Seconds > 1.59) continue;
                         Assert.Greater(shot.Y - (FieldLayout.ArtPixel * 125), 0, $"glass {glass}, hero {hero}, {now.Seconds:0.00}");
                         Assert.Greater(shot.Ground - shot.Y, 150, "still high");
@@ -162,7 +162,7 @@ namespace Game.Motion.Tests
                         hangs++;
                     }
                     Assert.Greater(hangs, 20);
-                    Assert.Greater(top, fight.Place(layout, fight.Figures[hero]).FeetY - 1, "out at the top");
+                    Assert.Less(top, 1, "out at the top");
                     Assert.That(gone, Is.InRange(.15f, .27f), $"glass {glass}, hero {hero}");
                     TestContext.Out.WriteLine($"glass {glass}, hero {hero}: gone for {gone:0.000} s");
                     bodies.Stop();

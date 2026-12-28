@@ -717,7 +717,8 @@ namespace Game.Impact
                 _dark = _aim = 0;
             }
             var layout = _layout!;
-            HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180 + (2 * Math.Max(0, Corner.Y)), 0, _dark, Night);
+            HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight + FieldLayout.GoesOnBelow - FieldLayout.GoesOnAbove) / 2, layout.Width + (2 * FieldLayout.GoesOnBeside),
+                layout.FieldHeight + FieldLayout.GoesOnBelow + FieldLayout.GoesOnAbove, 0, _dark, Night);
             if (_red >= 0) _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.

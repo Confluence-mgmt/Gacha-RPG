@@ -62,6 +62,12 @@ namespace Game.BattleView
         // distance from the bottom, so a taller phone gives the field more. The boss strip lies over the foot of the field.
         public const float ControlsHeight = 1871 - 1085, BossStripHeight = 1085 - 960;
 
+        /// <summary>
+        /// The place goes on beyond the field, so that nobody sees its end: a shake moves it, and the camera of the painted fire shows a giant where the film has him, with up to 210 units
+        /// above the field and 52 beside it (ruling R105). Everything that covers the whole field goes as far.
+        /// </summary>
+        public const float GoesOnAbove = 320, GoesOnBeside = 160, GoesOnBelow = 90;
+
         // Design add-on 6.2. The sizes of the figures there gave way to rulings R75 and R77.
         public const float BandHeight = 480;
         private const float HeadRoom = 160, UnderBand = BossStripHeight + 10, Side = 90, BodyWidth = 0.62f;

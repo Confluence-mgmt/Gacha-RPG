@@ -10,8 +10,6 @@ namespace Game.BattleView
     {
         private const float StrikeTicks = 7, FarMilli = 4_000;
         private const float BarWidth = 140, GiantBarWidth = 260, BarHeight = 14, BarGap = 22, WalkIn = 150;
-        /// <summary>The place goes on beyond the glass, so that a shake never shows its end.</summary>
-        private const float Spill = 90;
         // The way to the next battle, docs/REFERENCE_TOUR.md: START on the right, the last battle on the left.
         private const float LineAt = 0.56f, LineFrom = 990, LineTo = 90;
         // sortingOrder is a short: 32,767 is the end. A figure has FigurePlace.Sorting, up to 10,019.
@@ -75,8 +73,8 @@ namespace Game.BattleView
             _layout = layout;
             _camera.orthographicSize = layout.Height / 2 / PlainPictures.PixelsPerUnit;
             Fill(_far, layout.BandTop * 0.55f, layout.BandTop);
-            Fill(_ground, layout.BandTop - 10, layout.FieldHeight + Spill);
-            Fill(_dark, -Spill, layout.FieldHeight + Spill);
+            Fill(_ground, layout.BandTop - 10, layout.FieldHeight + FieldLayout.GoesOnBelow);
+            Fill(_dark, -FieldLayout.GoesOnAbove, layout.FieldHeight + FieldLayout.GoesOnBelow);
             Fill(_below, layout.FieldHeight, layout.Height);
         }
 
@@ -206,8 +204,8 @@ namespace Game.BattleView
 
         private void Fill(SpriteRenderer area, float top, float bottom)
         {
-            area.transform.localPosition = At(-Spill, (top + bottom) / 2);
-            area.transform.localScale = Size(_layout.Width + (2 * Spill), bottom - top);
+            area.transform.localPosition = At(-FieldLayout.GoesOnBeside, (top + bottom) / 2);
+            area.transform.localScale = Size(_layout.Width + (2 * FieldLayout.GoesOnBeside), bottom - top);
         }
 
         private sealed class Shown

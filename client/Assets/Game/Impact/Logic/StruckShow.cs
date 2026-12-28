@@ -80,7 +80,7 @@ namespace Game.Impact
 
         public StruckLook Of(int figure) => _looks[figure];
 
-        /// <param name="givesWay">A heavier blow of painted fire comes within a second. Its fire needs the turn in the last gate that the rim of this blow would take, so this one has none (ruling R105).</param>
+        /// <param name="givesWay">His blow brings painted fire. In the last gate the rim would take a turn that the fire needs, so there is none (ruling R105).</param>
         public void Strike(int target, bool isHeaviest, bool givesWay = false)
         {
             if (!_fight.Figures[target].IsEnemy) return; // a hero of ours keeps his colors: whom he is hurt by, one sees by his drawing
