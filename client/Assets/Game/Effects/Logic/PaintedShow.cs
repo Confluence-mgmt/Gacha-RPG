@@ -108,6 +108,7 @@ namespace Game.Effects
             _element = him.Unit.Config.Element;
             // The film shows a hero, who looks to the left.
             _way = him.IsEnemy ? -1 : 1;
+            if (IsGreaterToCome(play)) _limit.Save();
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 foreach (var line in effects)
                     if (line.Layer == layer && play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : 0)) Draw(play, him, line, age);
@@ -169,6 +170,19 @@ namespace Game.Effects
         }
 
         private static bool IsGreat(EffectLine line) => line.What is "slash_a" or "slash_b" or "burst" or "pillar" or "cone";
+
+        /// <summary>Within a second comes a blow that is greater than what burns now.</summary>
+        private static bool IsGreaterToCome(SheetPlay play)
+        {
+            float now = 0, comes = 0;
+            foreach (var line in play.Sheet.Effects)
+            {
+                if (line.Hit < 0 || !IsGreat(line)) continue;
+                if (play.Shows(line, out _)) now = Math.Max(now, line.Width ?? .6f);
+                else if (play.Sheet.Hits[line.Hit] - play.Seconds is > 0 and < PaintedLimit.Second) comes = Math.Max(comes, line.Width ?? .6f);
+            }
+            return comes > now * Greater;
+        }
 
         private static bool HasGreater(EffectLine line, SheetPlay play)
         {
@@ -522,7 +536,9 @@ namespace Game.Effects
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
-                var share = _limit.At(quad.X, quad.Y).Sparks;
+                var (_, rest, sparks) = _limit.At(quad.X, quad.Y);
+                var share = PaintedLimit.IsGlow(quad) ? rest : sparks;
+                if (share <= .004f) return false;
                 // A line gets thinner, not paler.
                 if (quad.Cell == EffectCell.Ember)
                 {
@@ -531,7 +547,7 @@ namespace Game.Effects
                     share /= thin;
                 }
                 (quad.Light, quad.Core, quad.Cover) = (quad.Light * share, quad.Core * share, quad.Cover * share);
-                return _limit.At(quad.X, quad.Y).Sparks > .004f;
+                return true;
             }
             float rim = 0, body = 0;
             Weaken(ref quad.Painted.A);

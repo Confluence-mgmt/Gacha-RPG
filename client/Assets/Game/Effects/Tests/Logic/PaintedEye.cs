@@ -12,7 +12,7 @@ namespace Game.Effects.Tests
     /// </summary>
     internal sealed class PaintedEye
     {
-        public const int Looks = 6, Side = LightGate.Columns * Looks;
+        public const int Looks = 12, Side = LightGate.Columns * Looks;
 
         private static readonly float[] NoColors = new float[18];
         private readonly EffectCorner[] _corners = new EffectCorner[EffectShow.MostOver * 4];

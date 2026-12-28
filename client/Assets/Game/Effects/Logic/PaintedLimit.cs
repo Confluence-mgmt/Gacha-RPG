@@ -25,7 +25,10 @@ namespace Game.Effects
         // gets no brighter and no darker than so much, and the gate need not say no to all of them.
         private const int Grounds = 9, Comes = 4, ComesOnTop = 3, Turns = 4;
         private const float Step = .07f, Counted = .12f, Brightest = .9f, StaysBelow = .055f, GetsLess = .97f;
-        private const double Second = 1.07;
+        public const double Second = 1.07;
+
+        /// <summary>A blow comes and goes.</summary>
+        private const int Saved = 2;
 
         /// <summary>What is weaker than this would only use up what the next great blow needs.</summary>
         private const float WorthATurn = .12f;
@@ -39,11 +42,14 @@ namespace Game.Effects
         /// <summary>So little of a place's own is nothing that could be made less.</summary>
         private const float HardlyAny = .1f;
 
+        /// <summary>A place where nothing may be takes no more than this from those beside it in one round, or they all go out with it.</summary>
+        private const float MostAtOnce = .85f;
+
         /// <summary>So often the shares are looked at again.</summary>
         private const int Rounds = 6, Looks = 3;
 
         /// <summary>A line is looked at so many times along its way at the most.</summary>
-        private const int MostAlong = 24;
+        private const int MostAlong = 64;
 
         private readonly LightMap _places = new LightMap(); // only for where they are
         private readonly Item[] _items;
@@ -61,6 +67,7 @@ namespace Game.Effects
         private double _now, _coreAt = double.NegativeInfinity, _usedUntil = double.NegativeInfinity, _newUntil = double.NegativeInfinity;
         private float _wide = 60, _high = 60, _shareWas = 1;
         private LightBox _boss;
+        private bool _saves;
 
         public PaintedLimit(int most)
         {
@@ -83,7 +90,7 @@ namespace Game.Effects
         /// <summary>A new picture. The clock is a real one.</summary>
         public void Begin(double now, FieldLayout layout)
         {
-            (_now, _count, _end, _boss) = (now, 0, 0, default);
+            (_now, _count, _end, _boss, _saves) = (now, 0, 0, default, false);
             (_wide, _high) = (layout.Width / LightGate.Columns, layout.FieldHeight / LightGate.Rows);
             _places.Fit(layout.Width, layout.FieldHeight);
             _counted.Clear();
@@ -96,6 +103,9 @@ namespace Game.Effects
 
         /// <summary>Now is the moment of the core.</summary>
         public void Core() => _coreAt = _now;
+
+        /// <summary>A greater blow comes within a second: until then each place comes and goes only once, so that it still may.</summary>
+        public void Save() => _saves = true;
 
         /// <summary>A boss stands here.</summary>
         public void Boss(in LightBox box) => _boss = box;
@@ -127,7 +137,7 @@ namespace Game.Effects
             if (_count == _items.Length || _entries.Length - _end < 2 * LightGate.Places) return false;
             Find(quad);
             ref var item = ref _items[_count++];
-            item = new Item { A = SpotAt(quad.X, quad.Y), IsSpark = true, Picture = -1, Counted = _end };
+            item = new Item { A = SpotAt(quad.X, quad.Y), IsSpark = true, IsGlow = IsGlow(quad), Picture = -1, Counted = _end };
             var (light, core) = LightOf(quad);
             for (var i = 0; i < _found; i++)
                 _entries[_end++] = new Entry { At = _on[i].At, RimCover = Math.Min(EffectSheet.HidesAtMost, _on[i].There * quad.Cover), RimLight = (light * _on[i].There) + (core * _on[i].Hot) };
@@ -142,18 +152,27 @@ namespace Game.Effects
             else
             {
                 // A line lies on all the places that it goes through, a bit of it on each.
-                var looks = Math.Max(1, Math.Min(MostAlong, (int)(quad.Height / (_high * .6f)) + 1));
+                var looks = Math.Max(1, Math.Min(MostAlong, (int)(quad.Height / (_wide * .3f)) + 1));
                 var turn = quad.Turn * (float)Math.PI / 180;
-                float aside = -(float)Math.Sin(turn) * quad.Height, up = (float)Math.Cos(turn) * quad.Height * quad.Flat, there = shape[EffectAtlas.CoarseMean] * share / looks, hot = shape[EffectAtlas.CoarseMean + 1] * share / looks;
+                float aside = -(float)Math.Sin(turn) * quad.Height, up = (float)Math.Cos(turn) * quad.Height * quad.Flat;
                 for (var i = 0; i < looks; i++)
                 {
                     var along = ((i + .5f) / looks) - .5f;
+                    // As thick as it is there: a blade has a broad middle and thin ends.
+                    float there = 0, hot = 0;
+                    int first = i * EffectAtlas.Fine / looks, last = Math.Max(first + 1, (i + 1) * EffectAtlas.Fine / looks);
+                    for (var k = first * EffectAtlas.Fine; k < last * EffectAtlas.Fine; k++) (there, hot) = (there + shape[k * 2], hot + shape[(k * 2) + 1]);
+                    var part = share / looks / ((last - first) * EffectAtlas.Fine);
+                    (there, hot) = (there * part, hot * part);
                     if (PlaceAt(quad.X + (aside * along), quad.Y - (up * along)) is var at && at >= 0) _entries[_end++] = new Entry { At = at, RimCover = there * quad.Cover, RimLight = (light * there) + (core * hot) };
                 }
             }
             item.End = _end;
             return true;
         }
+
+        /// <summary>It is no line and no spark.</summary>
+        public static bool IsGlow(in EffectQuad quad) => quad.Cell != EffectCell.Ember;
 
         /// <summary>A painted piece wants to be there.</summary>
         /// <param name="picture">Pieces of one picture lie beside each other, those of two over each other.</param>
@@ -224,7 +243,7 @@ namespace Game.Effects
             {
                 ref var item = ref _items[i];
                 float rim, rest = 0;
-                if (item.IsSpark) rim = SparksOf(Of(item.A));
+                if (item.IsSpark) rim = item.IsGlow ? RestOf(Of(item.A)) : SparksOf(Of(item.A));
                 else
                 {
                     Corner(0, item.Strong.A, item.A);
@@ -249,7 +268,8 @@ namespace Game.Effects
             _real.Close();
         }
 
-        /// <summary>Blades, lines and sparks are small and tell most: they come before the fire. Then its burning rims, then the rest.</summary>
+        /// <summary>Blades, lines and sparks are small and tell most: they come before the fire. Then its burning rims, then the rest, and with that the soft
+        /// glows: they lie over many places, and would leave no light for the fire itself.</summary>
         private static float SparksOf(float share) => Math.Min(1, share * 4);
         private static float RimOf(float share) => Math.Min(1, share * 2);
         private static float RestOf(float share) => Math.Max(0, (share * 2) - 1);
@@ -318,7 +338,7 @@ namespace Game.Effects
                 float light = _counted.Light[i], cover = _counted.CoverAt(i);
                 if ((light == _lightWas[i] && cover == _coverWas[i]) || (light <= _lightWas[i] && cover <= _coverWas[i])) continue;
                 var isBare = _coverWas[i] < Step && _lightWas[i] < Step;
-                var may = isBare ? Comes : ComesOnTop;
+                var may = (isBare ? Comes : ComesOnTop) - (_saves ? Saved : 0);
                 var isUsed = _now < _usedUntil && (_rank[i] == 0 || _rank[i] > First);
                 var (isTurn, isOften, most) = (false, false, 1f);
                 for (var g = 0; g < Grounds; g++)
@@ -368,7 +388,7 @@ namespace Game.Effects
                             var from = (y * LightGate.Columns) + x;
                             if (_less[from] < beside && _share[from] < HardlyAny) beside = _less[from];
                         }
-                    _next[i] = _share[i] * Math.Min(_less[i], (float)Math.Sqrt(beside));
+                    _next[i] = _share[i] * Math.Min(_less[i], Math.Max(MostAtOnce, (float)Math.Sqrt(beside)));
                 }
             Array.Copy(_next, _share, _share.Length);
             return false;
@@ -483,7 +503,7 @@ namespace Game.Effects
         {
             public Spot A, B, C, D;
             public Four Strong; // at its corners
-            public bool IsSpark;
+            public bool IsSpark, IsGlow;
             public int Picture, Counted, Real, End;
         }
 
