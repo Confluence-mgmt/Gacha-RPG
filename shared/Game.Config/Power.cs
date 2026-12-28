@@ -19,8 +19,8 @@ namespace Game.Config
         ArtsPower, TrueArtsPower, SuperArtsPower, Layers,
     }
 
-    [MemoryTable("power_rules"), MessagePackObject(true)]
-    public sealed record PowerRules
+    [MemoryTable("budget_rules"), MessagePackObject(true)]
+    public sealed record BudgetRules
     {
         public const string OnlyId = "power";
         [PrimaryKey] public string Id { get; init; } = OnlyId;

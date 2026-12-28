@@ -43,7 +43,7 @@ public static class PowerLines
         root["heroes"] = fitting;
         return files.With("power", root.ToString());
 
-        void Fit(GameConfig config, PowerRules rules, Unit unit, JObject line)
+        void Fit(GameConfig config, BudgetRules rules, Unit unit, JObject line)
         {
             var (damage, breaks) = new PowerCounter(config, rules).Of(unit);
             (line["points"]!["damage"], line["points"]!["break"]) = (damage, breaks);
@@ -58,7 +58,7 @@ public static class PowerLines
         }
     }
 
-    private static JObject New(PowerRules rules, Unit unit, IReadOnlyList<JObject> others)
+    private static JObject New(BudgetRules rules, Unit unit, IReadOnlyList<JObject> others)
     {
         var budget = rules.Budgets[^1];
         var role = JToken.FromObject(budget.Roles.FirstOrDefault(r => r.Of.Contains(unit.Role))?.Role ?? budget.Roles[0].Role, Words);

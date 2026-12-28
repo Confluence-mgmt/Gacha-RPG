@@ -52,8 +52,8 @@ public static class TestConfig
     /// </summary>
     public static ConfigFiles Complete(ConfigFiles files) => WithPower(WithArena(WithRules(WithoutOffers(files))));
 
-    /// <summary>A test that brings heroes of its own is not about their budget (T-146): each gets a line that fits. A test about power.json itself brings its own.</summary>
-    public static ConfigFiles WithPower(ConfigFiles files) => files.Text("power") == Shipped.Text("power") ? PowerLines.Fitting(files, "a test wrote this kit") : files;
+    /// <summary>A test that brings heroes of its own is not about their budget (T-146): each gets a line that fits.</summary>
+    public static ConfigFiles WithPower(ConfigFiles files) => PowerLines.Fitting(files, "a test wrote this kit");
 
     /// <summary>What is sold for money is made of units, goods and banners of /config. A test with its own ones sells nothing, unless it brings its own money.json.</summary>
     private static ConfigFiles WithoutOffers(ConfigFiles files)

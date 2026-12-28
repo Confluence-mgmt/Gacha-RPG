@@ -13,9 +13,9 @@ public static class PowerCheck
     }
 
     /// <summary>Whole years from the launch to the day of the hero, or of his last raise. 0 as long as one of the two is not known.</summary>
-    public static int YearOf(PowerRules rules, HeroPower hero) => DayOf(rules, hero, hero.RaisedAt ?? hero.ReleasedAt) is { } day && Launch(rules) is { } launch ? Years(launch, day) : 0;
+    public static int YearOf(BudgetRules rules, HeroPower hero) => DayOf(rules, hero, hero.RaisedAt ?? hero.ReleasedAt) is { } day && Launch(rules) is { } launch ? Years(launch, day) : 0;
 
-    public static IReadOnlyList<Measure> MeasuresOf(GameConfig config, PowerRules rules, PowerBudget budget, PowerRoleLimits role, HeroPower hero, Unit unit)
+    public static IReadOnlyList<Measure> MeasuresOf(GameConfig config, BudgetRules rules, PowerBudget budget, PowerRoleLimits role, HeroPower hero, Unit unit)
     {
         var year = YearOf(rules, hero);
         var (damage, breaks) = new PowerCounter(config, rules).Of(unit);
@@ -74,10 +74,10 @@ public static class PowerCheck
 
     private static Effect? Known(GameConfig config, AppliedEffect applied) => config.Tables.EffectTable.TryFindById(applied.Effect, out var effect) ? effect : null;
 
-    internal static DateTimeOffset? Launch(PowerRules rules) => Moment.TryRead(rules.LaunchedAt ?? "", out var day) ? day : null;
+    internal static DateTimeOffset? Launch(BudgetRules rules) => Moment.TryRead(rules.LaunchedAt ?? "", out var day) ? day : null;
 
     /// <summary>Whoever has no day yet counts as one of the launch.</summary>
-    internal static DateTimeOffset? DayOf(PowerRules rules, HeroPower hero, string? day) => Moment.TryRead(day ?? "", out var read) ? read : Launch(rules);
+    internal static DateTimeOffset? DayOf(BudgetRules rules, HeroPower hero, string? day) => Moment.TryRead(day ?? "", out var read) ? read : Launch(rules);
 
     private static int Years(DateTimeOffset from, DateTimeOffset to)
     {
@@ -114,7 +114,7 @@ internal sealed partial class LinkCheck
         Generators();
     }
 
-    private void Hero(PowerRules rules, HeroPower hero, Unit unit)
+    private void Hero(BudgetRules rules, HeroPower hero, Unit unit)
     {
         void Say(string reason) => Bad("power", hero.Id, reason);
 
@@ -164,7 +164,7 @@ internal sealed partial class LinkCheck
     }
 
     /// <summary>Two heroes of one role who are best at the same, less than a year apart: one of them would be of no use.</summary>
-    private void Twins(PowerRules rules, IReadOnlyList<HeroPower> heroes)
+    private void Twins(BudgetRules rules, IReadOnlyList<HeroPower> heroes)
     {
         for (var i = 0; i < heroes.Count; i++)
         {

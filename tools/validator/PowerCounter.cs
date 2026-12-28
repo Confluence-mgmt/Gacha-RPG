@@ -4,7 +4,7 @@ namespace Game.Config.Validator;
 /// Damage and break of a hero in points of docs/POWER_PLAN.md, part 2, from his kit alone. It plays no fight: basic attack, skill and always the
 /// one button that brings most, with a steady gauge. What allies and enemies get from him is in the column support. config/README.md says it for people.
 /// </summary>
-public sealed class PowerCounter(GameConfig config, PowerRules rules)
+public sealed class PowerCounter(GameConfig config, BudgetRules rules)
 {
     private const decimal Whole = 10_000;
 

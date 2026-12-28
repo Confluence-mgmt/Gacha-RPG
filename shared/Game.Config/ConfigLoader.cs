@@ -80,7 +80,7 @@ namespace Game.Config
             builder.Append(files.Text("matching") == null ? new MatchNumbers[0] : WholeIfNew<MatchNumbers>(files, "matching", "steps"));
             builder.Append(files.Text("money") == null ? new MoneyNumbers[0] : One<MoneyNumbers>(files, "money", "rules"));
             builder.Append(files.Text("money") == null ? new List<MoneyOffer>() : Rows<MoneyOffer>(files, "money", "offers"));
-            builder.Append(files.Text("power") == null ? new PowerRules[0] : One<PowerRules>(files, "power", "rules"));
+            builder.Append(files.Text("power") == null ? new BudgetRules[0] : One<BudgetRules>(files, "power", "rules"));
             builder.Append(files.Text("power") == null ? new List<HeroPower>() : Rows<HeroPower>(files, "power", "heroes"));
             builder.Append(Rows<Flag>(files, "flags", "flags"));
             return new GameConfig(files.Version, new MemoryDatabase(builder.Build()));
