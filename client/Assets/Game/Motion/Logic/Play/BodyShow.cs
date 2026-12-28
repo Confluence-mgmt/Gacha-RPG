@@ -1,0 +1,520 @@
+using System;
+using Game.BattleView;
+using Game.Sim;
+
+namespace Game.Motion
+{
+    /// <summary>
+    /// Where and how each figure with drawings is in this picture: on the path of its sheet, or as the sim has it when it plays none. It changes nothing
+    /// in the fight. The rules are those of the film (tools/motion/play.py, body and draw_body): the founder approved it (R98), so change both.
+    /// </summary>
+    public sealed class BodyShow
+    {
+        /// <summary>"All lengths are widths of the field" (docs/MOTION.md): of the canvas as the art knows it. On a tablet a figure is not larger either, and leaps no higher.</summary>
+        public const float Width = 1080;
+
+        /// <summary>From his place to the enemy's edge in the film. It counts where no enemy is meant: when he is struck, falls or has won.</summary>
+        public const float Reach = .28f * Width;
+
+        /// <summary>Of that before somebody who is no larger than a hero: whoever is smaller needs less of a run-up. Before a boss it is the film's.</summary>
+        public const float LeastReach = .7f;
+
+        /// <summary>
+        /// Where he stands in the film: so much room he leaves to the edge of the glass, for his sword. Only when an enemy has come so close that no run-up is left he goes further back.
+        /// </summary>
+        public const float FromEdge = .2f * Width, AtTheEdge = 120;
+
+        /// <summary>Whatever the glass, the row and the others allow, he runs up at least so much of <see cref="ReachTo"/>: when the enemy presses him to the edge he strikes deeper into him.</summary>
+        public const float LeastOfRunUp = .6f;
+
+        /// <summary>An enemy who ran past him by so much is one behind him.</summary>
+        private const float Past = 40;
+
+        /// <summary>He does not wait where another hero hides him: so far beside him, when their rows are so close.</summary>
+        private const float Beside = 70, CloseRows = 100;
+
+        /// <summary>He hops back to where he waits, as he does at the end of a blow, and goes forward on his feet. Units a second.</summary>
+        private const float Hop = .18f;
+        private const float Runs = 700, HopHigh = .06f * Width, Still = 20;
+
+        /// <summary>The enemy's edge is at this share of half his width.</summary>
+        public const float Edge = .68f;
+
+        /// <summary>So many seconds from what he did to what he does now, where the sheet knows no way: it begins at the enemy, it was cut off, or its enemy fell.</summary>
+        public const float Bridge = .12f;
+
+        /// <summary>Over a longer bridge he leaves after-images.</summary>
+        private const float Far = 90;
+
+        /// <summary>From here on "up" leads out of the glass, however high the phone is: a leap of the film ends above its upper edge.</summary>
+        private const float Leaves = .8f;
+
+        /// <summary>Here his soles pass the upper edge in the film: the ground lies 983 of 1080 below it.</summary>
+        private const float TopOfFilm = 983f / 1080;
+
+        /// <summary>He hangs in the air when he rests there for longer than so many seconds. Then there is so much room above a standing head: his own is higher in a leap, and his weapon may go out.</summary>
+        private const double Hangs = .1;
+        private const float Above = 64;
+
+        /// <summary>A line that begins so shortly before the tail belongs to the way home.</summary>
+        private const double Early = .03;
+
+        private const double FirstPhase = .537877, SecondPhase = 1.487170; // of the noise in the film, numpy default_rng(3)
+
+        private readonly Fight _fight;
+        private readonly MotionShow _show;
+        private readonly Seat?[] _seats;
+        private FieldLayout? _layout;
+        private float _perUnit;
+        private bool _isOld = true;
+
+        /// <param name="sheets">As for MotionShow.</param>
+        public BodyShow(Fight fight, MotionShow show, Func<string, MotionSheets?> sheets)
+        {
+            _fight = fight;
+            _show = show;
+            _seats = new Seat?[fight.Figures.Count];
+            for (var i = 0; i < _seats.Length; i++)
+                if (sheets(fight.Figures[i].Id) is { } all) _seats[i] = new Seat(fight.Figures[i], all);
+            fight.Passed += Pass;
+        }
+
+        /// <summary>He wants fewer flashes (Comfort): no after-images.</summary>
+        public bool ReducedFlashes { get; set; }
+
+        /// <summary>For the size of the glass. Cheap when nothing changed: ask in each picture.</summary>
+        /// <param name="perUnit">Pixels of the glass for one unit of the canvas.</param>
+        public void Fit(FieldLayout layout, float perUnit)
+        {
+            if (ReferenceEquals(layout, _layout) && perUnit == _perUnit) return;
+            (_layout, _perUnit, _isOld) = (layout, perUnit, true);
+            foreach (var seat in _seats) seat?.Forget();
+        }
+
+        /// <summary>Null: this one has no drawings and moves as ever. Ask after Fight.Pass and <see cref="Fit"/>.</summary>
+        /// <param name="figure">The place in Fight.Figures.</param>
+        public BodyShot? Of(int figure)
+        {
+            if (_layout == null || _seats[figure] == null) return null;
+            if (_isOld) Work();
+            return _seats[figure]!.Shot;
+        }
+
+        public void Stop()
+        {
+            _fight.Passed -= Pass;
+            foreach (var seat in _seats)
+                if (seat != null) seat.Figure.RunUp = 0;
+            _fight.Gate.Drop(LightSheet.Bodies);
+        }
+
+        /// <summary>Before anybody asks for a place: Fight.Place says where he waits.</summary>
+        private void Pass()
+        {
+            _isOld = true;
+            if (_layout == null) return;
+            foreach (var seat in _seats)
+                if (seat != null) Wait(seat);
+        }
+
+        /// <summary>
+        /// In the film he waits a run-up away from the enemy, and every way of a sheet begins and ends there. In the sim he stands at arm's length, deeper in a boss than his edge: there
+        /// each dash would lead backwards. So he is drawn further back than the sim has him, as long as an enemy is near. The sim never hears of it.
+        /// </summary>
+        private void Wait(Seat seat)
+        {
+            var figure = seat.Figure;
+            var passed = (float)Math.Max(0, _fight.Clock.Time - seat.WaitTime) / SimInfo.TicksPerSecond;
+            seat.WaitTime = _fight.Clock.Time;
+            var stood = StandsAt(figure);
+            var walked = Math.Abs(stood - seat.Stood);
+            seat.Stood = stood;
+            var play = _show.Of(figure.Unit.Index);
+            var strikes = play?.Sheet.Ability != null || seat.GoesHome;
+            var begins = play?.Sheet.Ability != null && play.Serial != seat.WaitSerial;
+            seat.WaitSerial = play?.Serial ?? -1;
+            if (!figure.Unit.Alive || _fight.IsOver || (play != null && !strikes) || (figure.IsHelpless && !begins)) return;
+            if (strikes && !begins && play is { IsFinished: false }) return; // he keeps his ground
+            seat.IsRunning = false;
+            if (_fight.Moment.Kind == MomentKind.Between || !Turn(seat, stood, play)) return; // nobody is left to run at
+            float wanted = RunUpOf(seat, stood) * seat.Away, has = figure.RunUp, step = (Runs * passed) + walked;
+            // A blow begins with the whole run-up. Whoever does not have it yet hops there with its first pictures: Bridge.
+            if (begins || !seat.WasDrawn) (has, seat.HopAge) = (wanted, 1);
+            else if (!strikes && (seat.HopAge < 1 || (wanted - has) * seat.Away > step))
+            {
+                if (seat.HopAge >= 1 || Math.Abs(wanted - seat.HopTo) > step) (seat.HopAge, seat.HopFrom, seat.HopFor) = (0, has, Hop * Math.Max(1, Math.Abs(wanted - has) / Reach)); // a longer one takes longer
+                seat.HopTo = wanted;
+                seat.HopAge = Math.Min(1, seat.HopAge + (passed / seat.HopFor));
+                has = seat.HopFrom + ((wanted - seat.HopFrom) * (float)(seat.HopAge * seat.HopAge * (3 - (2 * seat.HopAge))));
+            }
+            else (has, seat.HopAge) = (has + Math.Min(step, Math.Max(-step, wanted - has)), 1);
+            if (!strikes && seat.WasDrawn) seat.IsRunning = Math.Abs(has - figure.RunUp) > Still * passed;
+            figure.RunUp = has;
+        }
+
+        /// <summary>Where the sim has him.</summary>
+        private float StandsAt(Figure figure) => _fight.Place(_layout!, figure).X - figure.RunUp;
+
+        /// <summary>
+        /// Whom he looks at: the one he strikes, or the nearest. In the sim they run past each other, but he waits so far back that he mostly has him before him still. Only when the glass
+        /// has no room for that he turns round. False: there is nobody.
+        /// </summary>
+        private bool Turn(Seat seat, float stood, SheetPlay? play)
+        {
+            Figure? near = play is { Target: >= 0 } && play.Sheet.Ability != null ? _fight.Figures[play.Target] : null;
+            if (near == null)
+                foreach (var enemy in _fight.Figures)
+                    if (enemy.IsEnemy != seat.Figure.IsEnemy && enemy.Unit.Alive && enemy.Unit.Present && (near == null || Math.Abs(StandsAt(enemy) - stood) < Math.Abs(StandsAt(near) - stood))) near = enemy;
+            if (near == null) return false;
+            seat.Near = near;
+            var side = seat.Figure.IsEnemy ? -1 : 1;
+            var place = _fight.Place(_layout!, near);
+            var least = StandsAt(near) + (side * ((Edge * place.Width / 2) + (LeastOfRunUp * ReachTo(near.Body))));
+            var room = (side > 0 ? _layout!.Width - least : least) - AtTheEdge;
+            seat.Away = (stood - StandsAt(near)) * side >= -Past || room >= (seat.Away == side ? 0 : Past) ? side : -side;
+            return true;
+        }
+
+        /// <summary>How far behind his place in the sim he waits. </summary>
+        private float RunUpOf(Seat seat, float stood)
+        {
+            var figure = seat.Figure;
+            var away = seat.Away;
+            float most = 0, whole = 0;
+            foreach (var enemy in _fight.Figures)
+            {
+                if (enemy.IsEnemy == figure.IsEnemy || !enemy.Unit.Alive || !enemy.Unit.Present) continue;
+                var place = _fight.Place(_layout!, enemy);
+                var far = (stood - (place.X - enemy.RunUp)) * away;
+                if (far < -Past && enemy != seat.Near) continue; // this one ran past him
+                var run = ReachTo(enemy.Body);
+                if (_seats[enemy.Unit.Index] != null) run /= 2; // he goes back too
+                if ((Edge * place.Width / 2) + run - far <= most) continue;
+                (most, whole) = ((Edge * place.Width / 2) + run - far, run);
+            }
+            var room = away > 0 ? _layout!.Width - stood : stood;
+            // With all of it he is at the end of the glass: then at least what a dash needs, as far as there is glass.
+            most = Math.Max(0, Math.Min(most, Math.Max(room - FromEdge, Math.Min(room - AtTheEdge, most - ((1 - LeastOfRunUp) * whole)))));
+            if (most == 0) return 0;
+
+            var row = _fight.Place(_layout!, figure).FeetY;
+            var spot = most;
+            for (var i = 0; i < _fight.Figures.Count; i++)
+            {
+                var other = _fight.Figures[i];
+                if (other == figure || other.IsEnemy != figure.IsEnemy || !other.Unit.Alive || (_seats[i] != null && i > figure.Unit.Index)) continue;
+                var place = _fight.Place(_layout!, other);
+                var his = (place.X - stood) * away;
+                if (Math.Abs(place.FeetY - row) < CloseRows && Math.Abs(his - spot) < Beside) spot = his - Beside;
+            }
+            return spot >= Math.Max(0, most - ((1 - LeastOfRunUp) * whole)) ? spot : most;
+        }
+
+        /// <summary>From the edge of an enemy to where he runs up from: that of the film before a boss, less before whoever is smaller.</summary>
+        public static float ReachTo(in Body enemy)
+        {
+            float small = Body.Normal.Rows, large = Body.Of("", true).Rows;
+            return Reach * (LeastReach + ((1 - LeastReach) * Part((enemy.Rows - small) / (large - small))));
+        }
+
+        /// <summary>All of them at once, for the last gate wants to know all light of a picture.</summary>
+        private void Work()
+        {
+            _isOld = false;
+            foreach (var seat in _seats)
+                if (seat != null) seat.Shot = Move(seat);
+            if (Shine()) return;
+            foreach (var seat in _seats)
+                if (seat != null) seat.Shot = Draw(seat, seat.Line, seat.IsBare = true);
+            Shine();
+        }
+
+        /// <summary>After-images are light. When the gate says no, they stay away until his next line.</summary>
+        private bool Shine()
+        {
+            var sheet = _fight.Gate.Paint(LightSheet.Bodies);
+            var isDark = true;
+            foreach (var seat in _seats)
+            {
+                if (seat?.Shot is not { Picture: { }, Ghosts: > 0 } shot) continue;
+                isDark = false;
+                var place = _fight.Place(_layout!, seat.Figure);
+                for (var i = 1; i <= shot.Ghosts; i++)
+                {
+                    var (x, y, alpha) = shot.Ghost(i, _perUnit);
+                    var light = BodyLight.OfGhost(alpha);
+                    var ((left, right), (top, bottom)) = (sheet.Across(x - (place.Width / 2), x + (place.Width / 2)), sheet.Down(y - place.Height, y));
+                    for (var row = top; row <= bottom; row++)
+                        for (var column = left; column <= right; column++) sheet.Lay(column, row, 0, light);
+                }
+            }
+            if (_fight.Gate.Shows()) return true;
+            if (!isDark) return false;
+            _fight.Gate.Drop(LightSheet.Bodies); // they are gone in any case
+            return true;
+        }
+
+        private BodyShot Move(Seat seat)
+        {
+            var figure = seat.Figure;
+            var passed = Math.Max(0, _fight.Clock.Time - seat.Time) / SimInfo.TicksPerSecond;
+            seat.Time = _fight.Clock.Time;
+            var was = seat.Home;
+            seat.Home = _fight.Place(_layout!, figure);
+            if (passed > 0) seat.Walks = seat.WasDrawn ? Math.Abs(seat.Home.X - was.X) + Math.Abs(seat.Home.FeetY - was.FeetY) > Still * passed : figure.Pose == Pose.Move;
+            var play = _show.Of(figure.Unit.Index);
+            if (play != null && Waits(play)) play = null;
+
+            var before = seat.Sheet;
+            var isOther = false;
+            if (play != null)
+            {
+                var seconds = play.SecondsAt(figure.Late);
+                isOther = before != play.Sheet || seat.Serial != play.Serial || seat.GoesHome || seconds < seat.Seconds - .1;
+                // Whoever has struck keeps his place until the tail, although he walks home already in the sim.
+                if (isOther || !play.IsFinished)
+                {
+                    isOther |= seat.Target != play.Target;
+                    if (isOther) (seat.Stands, seat.FoeRunUp) = (seat.Home.X, play.Target < 0 ? 0 : _fight.Figures[play.Target].RunUp);
+                    seat.Meets = EdgeOf(play, seat);
+                }
+                (seat.Sheet, seat.Serial, seat.Target, seat.Seconds, seat.GoesHome) = (play.Sheet, play.Serial, play.Target, seconds, false);
+            }
+            else if (before != null)
+            {
+                // The sheet gives way to the walk home in the middle of its last hop. The hop goes on, and lands where the sim has him.
+                // Its last second is that of the picture before: at 2x and 30 pictures a second the tail began long after it.
+                seat.Seconds += passed;
+                seat.GoesHome = seat.Seconds >= before.Tail - Early && before.Ability != null && figure.Unit.Alive && !figure.IsHelpless && (figure.Pose == Pose.Move || figure.Pose == Pose.Idle);
+                if (!seat.GoesHome || seat.Seconds >= seat.HomeAt(before))
+                {
+                    isOther = true;
+                    (seat.Sheet, seat.GoesHome) = (null, false);
+                }
+            }
+
+            var line = seat.Sheet?.BodyAt(seat.Seconds) ?? -1;
+            if (line != seat.Line || isOther) seat.IsBare = false;
+            seat.Line = line;
+            var (x, up, _, _, _) = PlaceOf(seat);
+            seat.BridgeAge += passed;
+            if (isOther && seat.WasDrawn) (seat.OffX, seat.OffUp, seat.BridgeAge, seat.BridgeFrom) = (seat.X - x, seat.Up - up, passed, (seat.X, seat.Up));
+            // To a blow he comes in time. When he was cut off a longer way takes longer.
+            if (isOther && seat.WasDrawn) seat.BridgeFor = seat.Sheet?.Ability != null ? Bridge : Bridge * Math.Max(1, Math.Abs(seat.OffX) / Reach);
+            seat.WasDrawn = true;
+            return Draw(seat, line, seat.IsBare);
+        }
+
+        /// <summary>
+        /// On the way to the next battle the sim waits, up to three seconds, and strikes the next enemy with the blows that are left. Meanwhile he stands on his feet at his place.
+        /// When his last blow has ended the battle none is left: it is seen to its end like any other.
+        /// </summary>
+        private bool Waits(SheetPlay play) => _fight.Moment.Kind == MomentKind.Between && play.Sheet.Ability != null && play.IsPending(_fight.State.Tick);
+
+        /// <summary>Where he comes from, where he is, and whether he is still on the way. X on the canvas, up from the ground.</summary>
+        private (float X, float Up, bool Moves, float FromX, float FromUp) PlaceOf(Seat seat)
+        {
+            if (seat.Sheet == null)
+            {
+                var hop = Part((float)seat.HopAge);
+                return (seat.Home.X, 4 * HopHigh * hop * (1 - hop), false, 0, 0);
+            }
+
+            var body = seat.Sheet.Body;
+            var (line, last) = (body[seat.Line], body[Math.Max(0, seat.Line - 1)]);
+            var share = line.Go > 0 ? (float)((seat.Seconds - line.At) / line.Go) : 1;
+            var eased = line.SlowFirst ? Part(share) * Part(share) : Ease(share);
+            float fromX = XOf(seat, last), fromUp = UpOf(seat, last), x = XOf(seat, line), up = UpOf(seat, line);
+            return (fromX + ((x - fromX) * eased), fromUp + ((up - fromUp) * eased), share < 1, fromX, fromUp);
+        }
+
+        private float XOf(Seat seat, BodyLine line)
+        {
+            var ahead = -seat.Away;
+            if (seat.Sheet!.Ability == null) return seat.Home.X + (ahead * Reach * line.Way);
+            // On the way home he goes to where the sim has him by now.
+            var home = line.At >= seat.Sheet.Tail - Early && line.Way < .75f ? seat.Home.X : seat.Stands;
+            var (edge, wide) = seat.Meets;
+            return line.Way <= 1 ? home + ((edge - home) * line.Way) : edge + (ahead * wide * (line.Way - 1));
+        }
+
+        /// <summary>
+        /// How high he is. The film has as much room above him as a leap needs. In the app the rows at the back begin high on the glass: there he would hang beyond its edge. So
+        /// where he hangs he is lower there, by as much as his head needs, and from there on up the way ends at the edge of the glass when that of the film does. Beyond it he goes
+        /// no further than in the film. So he is gone as long as there, .23 s, and never for more than .30 s (docs/MOTION.md).
+        /// </summary>
+        private static float UpOf(Seat seat, BodyLine line)
+        {
+            const float top = TopOfFilm * Width;
+            float ground = seat.Home.FeetY, up = line.Up * Width;
+            var (hangs, leaves) = HangsAt(seat.Sheet!);
+            var low = hangs == 0 ? 1 : Math.Min(1, Math.Max(0, seat.Home.HeadY - Above) / hangs);
+            var isLow = hangs > 0 && leaves && ground < top;
+            var (knee, edge) = (isLow ? hangs : Leaves * Width, isLow ? ground : Math.Max(top, ground));
+            if (up <= knee) return up * low;
+            if (up <= top) return (knee * low) + ((up - knee) / (top - knee) * (edge - (knee * low)));
+            return edge + ((up - top) * Math.Min(1, edge / top));
+        }
+
+        /// <summary>The highest place at which he rests in the air, in units of the canvas. 0: nowhere. And whether he goes out at the top at all.</summary>
+        private static (float Up, bool Leaves) HangsAt(MotionSheet sheet)
+        {
+            var body = sheet.Body;
+            var (highest, leaves) = (0f, false);
+            for (var i = 0; i + 1 < body.Length; i++)
+            {
+                leaves |= body[i].Up > TopOfFilm;
+                if (body[i].Up <= Leaves && body[i].Up > highest && body[i + 1].At - body[i].At - body[i].Go > Hangs) highest = body[i].Up;
+            }
+            return (highest * Width, leaves);
+        }
+
+        /// <summary>The edge of the one it is aimed at, and how wide he is from there to the other one.</summary>
+        private (float X, float Wide) EdgeOf(SheetPlay play, Seat seat)
+        {
+            var (home, ahead) = (seat.Stands, -seat.Away);
+            if (play.Target < 0 || play.Sheet.Ability == null) return (home + (ahead * Reach), Reach);
+            var enemy = _fight.Place(_layout!, _fight.Figures[play.Target]);
+            // Another one who runs up may hop away meanwhile. The blow goes where he stood.
+            var way = ((enemy.X - _fight.Figures[play.Target].RunUp + seat.FoeRunUp - home) * ahead) - (Edge * enemy.Width / 2);
+            return (home + (ahead * Math.Max(way, LeastOfRunUp * ReachTo(_fight.Figures[play.Target].Body))), Edge * enemy.Width);
+        }
+
+        private BodyShot Draw(Seat seat, int at, bool isBare)
+        {
+            var figure = seat.Figure;
+            var (x, up, moves, fromX, fromUp) = PlaceOf(seat);
+            var line = seat.Sheet?.Body[at];
+            var bridge = 1 - Ease((float)(seat.BridgeAge / seat.BridgeFor));
+            (seat.X, seat.Up) = (x + (seat.OffX * bridge), Math.Max(0, up + (seat.OffUp * bridge)));
+
+            var frame = figure.Body.Frame;
+            int rows = frame, columns = frame, sway = 0, ghosts = 0;
+            float shade = 1, tremble = 0;
+            string? picture;
+            if (line == null) picture = Plain(seat);
+            else
+            {
+                var (sheet, age) = (seat.Sheet!, Math.Max(0, seat.Seconds - line.At));
+                picture = line.Drawing?.Of(sheet.WeaponAt(seat.Seconds))?.At(age);
+                rows += (int)Math.Round(frame / 10.0 * Math.Exp(-age * 22) * (line.Punch ?? 1));
+                columns = 2 * (int)Math.Round(frame / 2.0 * Math.Sqrt((double)frame / rows));
+                var rests = age - line.Go;
+                if ((line.Go > 0 || line.Swings) && !line.Stiff && rests >= 0) sway = rests < .05 ? 5 : rests < .10 ? 3 : rests < .15 ? -2 : 0;
+                if (moves) ghosts = line.Ghosts;
+                shade = line.Shade ?? 1;
+                if (line.Look == BodyLook.Tense) tremble = FieldLayout.ArtPixel * (float)Math.Round(1.25 * Noise(seat.Seconds));
+            }
+            if (bridge > 0 && Math.Abs(seat.OffX) > Far && line != null && !moves) (ghosts, fromX, fromUp) = (4, seat.BridgeFrom.X, seat.BridgeFrom.Up);
+
+            var ground = seat.Home.FeetY;
+            var (footX, footY) = FieldLayout.OnPixels(Math.Min(_layout!.Width, Math.Max(0, seat.X)) + tremble, ground - seat.Up, _perUnit);
+            var order = 0;
+            if (line != null && seat.Sheet!.Ability != null && seat.Target >= 0)
+            {
+                // Ten places for each row, and the nearest of them for him.
+                var enemy = _fight.Place(_layout, _fight.Figures[seat.Target]).Order / 10 * 10;
+                order = line.Behind ? Math.Min(0, enemy - 1 - seat.Home.Order) : Math.Max(0, enemy + 9 - seat.Home.Order);
+            }
+            order = Math.Max(order, line is { Behind: true } ? order : BeforeTheBoss(seat));
+            return new BodyShot(picture, footX, footY, FieldLayout.OnPixels(0, ground, _perUnit).Y, (line?.Mirror ?? false) != (seat.Away < 0), line?.Rot ?? 0, rows, columns, sway,
+                line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null ? 0 : ghosts, fromX, ground - fromUp,
+                BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Home.X, 0, _perUnit).X);
+        }
+
+        /// <summary>A boss is so wide that whoever fights him at arm's length would vanish behind him, as soon as his own row lies further back.</summary>
+        private int BeforeTheBoss(Seat seat)
+        {
+            var order = 0;
+            for (var i = 0; i < _fight.Figures.Count; i++)
+            {
+                var other = _fight.Figures[i];
+                if (!other.IsGiant || other.IsEnemy == seat.Figure.IsEnemy || !other.Unit.Present) continue;
+                var place = _fight.Place(_layout!, other);
+                if (Math.Abs(place.X - seat.X) < (place.Width + seat.Home.Width) / 2) order = Math.Max(order, (place.Order / 10 * 10) + 9 - seat.Home.Order);
+            }
+            return order;
+        }
+
+        /// <summary>Without a sheet: the drawing that comes nearest to what he does.</summary>
+        private string? Plain(Seat seat)
+        {
+            var figure = seat.Figure;
+            var time = _fight.Clock.Time - figure.Late;
+            var comes = figure.ArrivalAt(_fight.Clock.Time);
+            var pose = _fight.Moment.Kind == MomentKind.Between && figure.Unit.Alive ? Pose.Idle : !figure.IsEnemy && comes >= 0 && comes < 1 ? Pose.Move : figure.Pose;
+            var ticks = Math.Max(0, time - figure.PoseSince);
+            // He waits further back than the sim has him: there it still walks, and here he stands. Or he runs after it.
+            if (pose == Pose.Move && !seat.Walks) pose = Pose.Idle;
+            else if (pose == Pose.Idle && seat.IsRunning) pose = Pose.Move;
+            var name = seat.HopAge < 1 ? "rest" : NameOf(pose, figure.IsHelpless, ticks / Poses.Ticks(pose));
+            var drawings = seat.Sheets.Drawings;
+            if (!drawings.TryGetValue(name, out var drawing)) drawings.TryGetValue("idle", out drawing);
+            return drawing?.Of(WeaponState.Whole)?.At(ticks / SimInfo.TicksPerSecond);
+        }
+
+        /// <param name="share">Of the usual length of the pose.</param>
+        public static string NameOf(Pose pose, bool isHelpless, double share) => pose switch
+        {
+            Pose.Ko => "lying",
+            Pose.Victory => "win",
+            Pose.Idle => isHelpless ? "kneel" : "idle",
+            Pose.Move => isHelpless ? "kneel" : "run",
+            Pose.Hit => "hurt",
+            Pose.Guard => "press",
+            // A blow whose sheet does not belong to this config: he strikes where he stands.
+            _ => share switch { < .35 => "wind_far", < .8 => "hit", < 1 => "haul", _ => "rest" },
+        };
+
+        private static double Noise(double seconds) => (Math.Sin((seconds * 53) + FirstPhase) * .6) + (Math.Sin((seconds * 91) + SecondPhase) * .4);
+
+        private static float Ease(float share) => 1 - ((1 - Part(share)) * (1 - Part(share)) * (1 - Part(share)));
+
+        private static float Part(float share) => Math.Min(1, Math.Max(0, share));
+
+        private sealed class Seat
+        {
+            public Seat(Figure figure, MotionSheets sheets) => (Figure, Sheets, Away) = (figure, sheets, figure.IsEnemy ? -1 : 1);
+
+            public Figure Figure { get; }
+            public MotionSheets Sheets { get; }
+            public BodyShot Shot;
+
+            /// <summary>What he plays, also when only his hop home is left of it. Null: nothing.</summary>
+            public MotionSheet? Sheet;
+            public int Serial, Target = -1, Line = -1;
+            public double Seconds, Time, BridgeAge = Bridge, BridgeFor = Bridge;
+            public bool GoesHome, IsBare, WasDrawn;
+
+            /// <summary>Where the sim had him in the picture before, and his hop back to where he waits.</summary>
+            public float Stood, HopFrom, HopTo, HopFor = Hop;
+            public double WaitTime, HopAge = 1;
+            public int WaitSerial = -1;
+            public bool Walks, IsRunning;
+
+            /// <summary>1: the enemy is to the left of him. And who that is.</summary>
+            public int Away;
+            public Figure? Near;
+
+            /// <summary>Where the sim has him now, and where he stood when he struck.</summary>
+            public FigurePlace Home;
+            public float Stands, FoeRunUp;
+            public (float X, float Wide) Meets;
+
+            /// <summary>Where he was drawn last, and what is left of the way from there.</summary>
+            public float X, Up, OffX, OffUp;
+            public (float X, float Up) BridgeFrom;
+
+            /// <summary>The second at which he has landed and nothing of the way is left.</summary>
+            public double HomeAt(MotionSheet sheet)
+            {
+                var at = sheet.Body.Length - 1;
+                while (at > 0 && sheet.Body[at - 1].Way == 0 && sheet.Body[at - 1].Up == 0) at--;
+                return sheet.Body[at].At + sheet.Body[at].Go;
+            }
+
+            /// <summary>The glass has another size: no way leads from there to here.</summary>
+            public void Forget() => (Sheet, WasDrawn, GoesHome, OffX, OffUp) = (null, false, false, 0, 0);
+        }
+    }
+}
