@@ -61,7 +61,7 @@ namespace Game.Effects
         private readonly double[] _turns = new double[LightGate.Places * Grounds * Turns]; // the last ones first
         private readonly bool[] _isFree = new bool[LightGate.Places], _isHeld = new bool[LightGate.Places], _isWrong = new bool[LightGate.Places], _isSharp = new bool[LightGate.Places];
         private readonly (int At, float There, float Hot)[] _found = new (int, float, float)[LightGate.Places];
-        private int _finds, _count, _end, _most;
+        private int _finds, _count, _end, _most, _allowed;
         private double _now;
         private float _ofACut = 1;
         private bool _isCalm;
@@ -88,6 +88,7 @@ namespace Game.Effects
         /// <summary>Within a second the last blow of an ability comes, the strongest one. Of the turns that a place may have so many stay for it.</summary>
         public bool IsSaving { get; set; }
 
+        private string DBG = "";
         private const int Saved = 1;
 
         /// <summary>More than one paints. A piece is counted in one place, and a little of it lies over the next: with many over each other that can be one more flash, so more places are left out.</summary>
@@ -146,12 +147,15 @@ namespace Game.Effects
         public void Solve(bool isCalm)
         {
             (_isCalm, _ofACut) = (isCalm, isCalm ? Calm / 2 : 1);
+            DBG = "";
             Fill(_share, 1);
             Array.Clear(_isHeld, 0, _isHeld.Length);
             Array.Clear(_isSharp, 0, _isSharp.Length);
             Lay(_all, false, true);
             for (var i = 0; i < _isHeld.Length; i++) _isHeld[i] = true;
             Lay(_held, true, false);
+            // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
+            _allowed = Math.Max(_most - (IsCrowd ? OfACrowd : Others), Math.Min(_most, FullForTheGate(_held)));
             Array.Clear(_isHeld, 0, _isHeld.Length);
             if (!Allow(isCalm))
             {
@@ -166,6 +170,8 @@ namespace Game.Effects
                 Lay(_map, true, true);
                 if (!Correct(round)) return;
             }
+            { int us = 0, on = 0, ow = 0, df = 0; for (var i = 0; i < 324; i++) { if (IsUsed(i)) { us++; continue; } float l = _held.Light[i], c = 1 - _held.Stays[i]; if (!IsWell(i, l, c, _behind.Light[i], _behind.Stays[i], _behind.IsLess(i), 0)) on++; if (!IsWell(i, l, c, _behind.LightWas[i], _behind.StaysWas[i], true, 0)) { ow++; } if (Math.Abs(l - _on.LightWas[i]) > .02f || Math.Abs(1 - c - _on.StaysWas[i]) > .02f) df++; }
+            DBG = $"F{FullForTheGate(_map)}/{_allowed}/{FullForTheGate(_held)}-us{us}-now{on}-was{ow}-differs{df}"; }
             // Nothing helps: then nothing new comes.
             for (var i = 0; i < _share.Length; i++) (_isHeld[i], _share[i]) = (true, 0);
         }
@@ -283,7 +289,7 @@ namespace Game.Effects
                 _isWrong[i] = isFull && !_isFree[i];
             }
             // Better a few more than nothing new at all, and no more than there are when nothing new comes is always well. What was looked at is what comes: nothing changes after this.
-            if (round >= 2 && (full <= _most - (IsCrowd ? OfACrowd : Others) || (round > Patience + 2 && IsWellForTheGate()))) return false;
+            if (round >= 2 && (full <= _allowed || (round > Patience + 2 && FullForTheGate(_map) <= _allowed))) return false;
             for (var i = 0; i < LightGate.Places; i++)
             {
                 float has = _map.Light[i] + 1 - _map.Stays[i], all = _all.Light[i] + 1 - _all.Stays[i], should = _isHeld[i] ? _held.Light[i] + 1 - _held.Stays[i] : all * _may[i];
@@ -306,7 +312,7 @@ namespace Game.Effects
         /// <summary>
         /// What is saved for the last blow and two backgrounds at once are more than the gate asks for. When there is no room for all of that, its own question decides, for each of the two.
         /// </summary>
-        private bool IsWellForTheGate()
+        private int FullForTheGate(Map map)
         {
             int now = 0, was = 0;
             for (var i = 0; i < LightGate.Places; i++)
@@ -316,11 +322,11 @@ namespace Game.Effects
                     (now, was) = (now + 1, was + 1);
                     continue;
                 }
-                float light = _map.Light[i], cover = 1 - _map.Stays[i];
+                float light = map.Light[i], cover = 1 - map.Stays[i];
                 if (!IsWell(i, light, cover, _behind.Light[i], _behind.Stays[i], _behind.IsLess(i), 0)) now++;
                 if (!IsWell(i, light, cover, _behind.LightWas[i], _behind.StaysWas[i], true, 0)) was++;
             }
-            return Math.Max(now, was) <= _most - (IsCrowd ? OfACrowd : Others);
+            return Math.Max(now, was);
         }
 
         /// <summary>What is larger than a place, as a glow is, has a share of its own too: where one of its places may not have it, it gets weaker as a whole.</summary>

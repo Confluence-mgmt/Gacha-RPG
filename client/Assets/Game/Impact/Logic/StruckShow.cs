@@ -66,28 +66,29 @@ namespace Game.Impact
         private readonly MotionShow _motion;
         private readonly double[] _at;
         private readonly float[] _stays, _struck, _halo;
-        private readonly bool[] _burns;
+        private readonly bool[] _burns, _isWithoutRim;
         private readonly StruckLook[] _looks, _before;
 
         public StruckShow(Fight fight, MotionShow motion)
         {
             (_fight, _motion) = (fight, motion);
             var count = fight.Figures.Count;
-            (_at, _stays, _struck, _halo, _burns) = (new double[count], new float[count], new float[count], new float[count], new bool[count]);
+            (_at, _stays, _struck, _halo, _burns, _isWithoutRim) = (new double[count], new float[count], new float[count], new float[count], new bool[count], new bool[count]);
             (_looks, _before) = (new StruckLook[count], new StruckLook[count]);
             Clear();
         }
 
         public StruckLook Of(int figure) => _looks[figure];
 
-        public void Strike(int target, bool isHeaviest)
+        /// <param name="givesWay">A heavier blow of painted fire comes within a second. Its fire needs the turn in the last gate that the rim of this blow would take, so this one has none (ruling R105).</param>
+        public void Strike(int target, bool isHeaviest, bool givesWay = false)
         {
             if (!_fight.Figures[target].IsEnemy) return; // a hero of ours keeps his colors: whom he is hurt by, one sees by his drawing
             var now = _fight.Clock.Time;
             var stays = isHeaviest ? StaysLong : Stays;
             // A light blow after a heavy one takes nothing away from it.
             if (_at[target] + (_stays[target] * SimInfo.TicksPerSecond) > now + (stays * SimInfo.TicksPerSecond)) return;
-            (_at[target], _stays[target]) = (now, stays);
+            (_at[target], _stays[target], _isWithoutRim[target]) = (now, stays, givesWay);
             _fight.Figures[target].IsDark = true; // he is drawn before this is asked for his look
         }
 
@@ -115,7 +116,7 @@ namespace Game.Impact
                 figure.IsDark = wanted > 0;
                 _halo[i] = Part(_halo[i] + ((_burns[i] ? 1 : -1) * seconds / HaloIn));
                 var share = isCalm ? CalmShare : 1;
-                var rim = ((figure.IsEnemy ? RimAlways * dark : 0) + (RimStruck * _struck[i])) * share;
+                var rim = ((figure.IsEnemy ? (_isWithoutRim[i] ? 0 : RimAlways) * dark : 0) + (_isWithoutRim[i] ? 0 : RimStruck * _struck[i])) * share;
                 _looks[i] = new StruckLook(OnGlass(Mix * _struck[i] * share) * there, OnGlass(rim) * there, OnGlass(HaloMost * ImpactRows.Mix(HaloInTheLight, 1, dark) * _halo[i] * share) * there);
             }
         }

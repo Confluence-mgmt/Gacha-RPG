@@ -259,6 +259,9 @@ namespace Game.Effects
         /// <summary>This is on the glass now, after the gate.</summary>
         public void Seen(LightMap behind, LightMap on, LightMap over) => Painted?.Seen(behind, on, over);
 
+        /// <summary>The after-images of whoever leaps, laid as Motion has shown them to the gate.</summary>
+        public void Shine(LightMap map, FieldLayout layout) => Painted?.Shine(map, layout);
+
         public void Clear()
         {
             Array.Clear(_runs, 0, _runs.Length);

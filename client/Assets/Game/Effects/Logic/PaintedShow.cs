@@ -71,15 +71,15 @@ namespace Game.Effects
         internal void Forget()
         {
             _limit.Forget();
-            (_stood, _isShown) = (0, false);
+            (_stood, _isShown, _viewBefore) = (0, false, default);
         }
 
         /// <summary>This picture came to the glass. The three maps are as for <see cref="Draw(double, bool, FieldLayout, EffectSheet, EffectSheet, LightMap, LightMap, LightMap)"/>, now with the fire.</summary>
         internal void Seen(LightMap behind, LightMap on, LightMap over)
         {
             if (_isShown) (_shown, _next, _stood, _isShown) = (_next, _shown, _coming, false);
-            Shine(behind);
             _limit.See(behind, on, over);
+            _viewBefore = _fight.Gate.View;
         }
 
         /// <summary>Once for each picture, when everything else is on the two sheets.</summary>
@@ -87,7 +87,6 @@ namespace Game.Effects
         internal void Draw(double now, bool isCalm, FieldLayout layout, EffectSheet under, EffectSheet over, LightMap behind, LightMap on, LightMap above)
         {
             (_count, _layout, _between, _giantWide) = (0, layout, int.MaxValue, 0);
-            Shine(behind);
             _limit.Begin(now, layout, _fight.Gate.View, behind, on, above);
             for (var i = 0; i < _stood; i++)
             {
@@ -171,13 +170,17 @@ namespace Game.Effects
             }
         }
 
+        // The camera of the picture before: Motion asks the gate before this one has moved it.
+        private FieldView _viewBefore;
+
         /// <summary>The after-images of whoever leaps, as Motion shows them to the gate (BodyShow, Shine): a sheet that nobody else can see.</summary>
-        private void Shine(LightMap map)
+        internal void Shine(LightMap map, FieldLayout layout)
         {
+            map.See(_viewBefore);
             for (var i = 0; i < _heroes; i++)
             {
                 if (_bodies.Of(i) is not { Picture: { } } shot) continue;
-                var his = _fight.Place(_layout, _fight.Figures[i]);
+                var his = _fight.Place(layout, _fight.Figures[i]);
                 for (var k = 1; k <= shot.Ghosts; k++)
                 {
                     var (x, y, alpha) = shot.Ghost(k, 1);
@@ -187,6 +190,7 @@ namespace Game.Effects
                         for (var column = left; column <= right; column++) map.Lay(column, row, 0, light);
                 }
             }
+            map.See(_fight.Gate.View);
         }
 
         private void Draw(SheetPlay play, int figure)

@@ -288,6 +288,7 @@ namespace Game.Impact
             Empty(_before, default);
             Lay(_behind, LightSheet.Dark);
             Lay(_behind, LightSheet.Element);
+            _effects!.Shine(_behind, _layout!);
             Lay(_behind, LightSheet.Struck);
             Lay(_with, LightSheet.Target);
             Lay(_before, LightSheet.CutIn);
@@ -373,7 +374,7 @@ namespace Game.Impact
                 var flies = (brings.OnTarget && !isRefused) || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
                 if (what.Type == BattleEventType.Hit && _motion?.Of(what.Source) is { Sheet: { Ability: { } } })
                 {
-                    _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest);
+                    _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest, _effects is { Painted: { } });
                     if (SlotOf(what).IsHeaviest) _camera!.Strike(what.Source, what.Target);
                 }
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
