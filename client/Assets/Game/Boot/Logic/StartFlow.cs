@@ -58,7 +58,7 @@ namespace Game.Boot
         private readonly Action<Exception> _report;
         private readonly PhoneNotes _notes;
         private readonly Func<long> _nowMs;
-        private int _closed;
+        private int _closed, _notClean;
         private bool _gaveUp;
         private bool _openDue;
         private bool _running;
@@ -69,6 +69,9 @@ namespace Game.Boot
 
         /// <summary>After so many tries in a row with a closed storage the player may give up. The app never does it by itself.</summary>
         private const int ClosedTries = 3;
+
+        /// <summary>After so many tries files of the old account that the phone does not let go of hold up nobody.</summary>
+        private const int CleanTries = 3;
 
         /// <param name="notes">What this phone knows from before. Null: nothing, and it writes nothing down.</param>
         /// <param name="nowMs">The clock of the phone, for the day of a deletion. A test has its own.</param>
@@ -124,6 +127,9 @@ namespace Game.Boot
         /// <summary>For AccountUnsure and StillThere: the day that was promised. Null: it was to be at once.</summary>
         public long? PromisedMs => _notes.Deletion is { Kind: DeletionKind.Promised } note ? note.EndsAtMs : null;
 
+        /// <summary>With PromisedMs: that hour has not come yet. The latest time that was ever seen counts, for a clock can be turned back.</summary>
+        public bool IsDayAhead => PromisedMs > Math.Max(_server.ServerNowMs(), _notes.Deletion?.SeenMs ?? 0);
+
         /// <summary>On AccountGone and AccountUnsure: the id of the words why Start did not work, or null.</summary>
         public string? Problem { get; private set; }
 
@@ -158,7 +164,7 @@ namespace Game.Boot
         public Task StartAsync(CancellationToken stop = default) => WaitsForStart ? InTurnAsync(async () =>
         {
             Problem = null;
-            if (Gone() == StartStep.AccountGone && !Clean())
+            if (Gone() == StartStep.AccountGone && (!MayGoOn(Clean()) || !_server.DropWaiting()))
             {
                 Problem = TextIds.GoneTrouble;
                 return StartStep.AccountGone;
@@ -250,17 +256,18 @@ namespace Game.Boot
             var login = _server.IsSignedOut ? await _server.SignInAnewAsync(device.Secret!, stop) : await _server.LoginAsync(device.Secret!, stop);
             _openDue = _loadDue = true;
             var asked = before != null && before.Kind != DeletionKind.Elsewhere;
+            // What the old one had typed never lands on this one, also when the phone has forgotten whose it was. For this there is no third try.
+            if (asked && old != login.PlayerId && !_server.DropWaiting()) throw new System.IO.IOException("what waited for the old account cannot be stopped");
             if (before?.Kind == DeletionKind.Done)
             {
-                if (!Clean()) throw new System.IO.IOException("something of the deleted account is still there");
+                if (!MayGoOn(Clean())) throw new System.IO.IOException("something of the deleted account is still there");
                 _notes.Deletion = null; // that was said, and the player asked for this one
             }
             else if (old != null && old != login.PlayerId)
             {
                 _server.AccountEndsAtMs = null;
                 // The band goes only with a deletion, and not when the key was lost as well: then the server does not know this phone.
-                if (!_notes.ForgetAccount(asked && !anew)) throw new System.IO.IOException("something of the old account is still there");
-                if (asked && !anew) _server.DropWaiting();
+                if (!MayGoOn(_notes.ForgetAccount(asked && !anew))) throw new System.IO.IOException("something of the old account is still there");
                 if (!anew)
                 {
                     _told = StartStep.NewGame;
@@ -269,6 +276,7 @@ namespace Game.Boot
                 }
             }
             else if (asked && old == login.PlayerId) _told = StartStep.StillThere;
+            _notClean = 0;
             _account.Remember(login.PlayerId);
             await _server.ResendWaitingAsync(stop);
             _privacy = await _server.Service<IPrivacyService>().WithCancellationToken(stop).GetPrivacy();
@@ -337,6 +345,15 @@ namespace Game.Boot
         {
             _server.DropWaiting();
             return _account.Forget() & _notes.ForgetAccount();
+        }
+
+        /// <summary>False: something of the old account is still there, so try again. After some tries the rest is noted for a later start.</summary>
+        private bool MayGoOn(bool isClean)
+        {
+            if (isClean) return true;
+            if (++_notClean < CleanTries) return false;
+            _notes.LeaveTheRest();
+            return true;
         }
 
         /// <summary>The account went while the app runs, and the connection has another one already. It is said, and what the new one needs is asked, as at a start.</summary>
