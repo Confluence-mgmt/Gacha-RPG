@@ -18,7 +18,7 @@ namespace Game.Client.ServerTests;
 
 /// <summary>What FakeRooms only claims: the rooms of the app against the real server, over a real connection.</summary>
 [Collection(RealServer.Name)]
-public sealed class RealRoomTests(PostgresFixture postgres)
+public sealed partial class RealRoomTests(PostgresFixture postgres)
 {
     /// <summary>Two players, one room, one fight to its result. One of them leaves the lobby and comes back, and loses the line in the fight.</summary>
     [Fact]
@@ -315,6 +315,8 @@ public sealed class RealRoomTests(PostgresFixture postgres)
         }
 
         public RoomSession Session { get; private set; }
+
+        public GameConnection Connection => _connection;
 
         /// <summary>The Battle scene is open with this.</summary>
         public Fight? Shows { get; set; }

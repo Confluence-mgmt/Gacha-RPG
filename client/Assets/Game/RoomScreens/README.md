@@ -5,6 +5,7 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 | Page | File | Asks the server for |
 |---|---|---|
 | Open a room, from "Together" of a stage (place `Room`) | `OpenPage` | `Create` |
+| Anyone, from the same choice or from a room that is gone (place `Strangers`) | `StrangerPage`, `StrangerSearch` | `Join`, `Answer`, `Leave` of `IMatchHub` |
 | Join a room, from Home (place `Join`) | `JoinPage` | `GetGuild`, `GetFriends` every 15 seconds, `Join` |
 | The room, from the first seat to the results and again | `RoomPage`, `InvitePopUp`, `UnitsPopUp` | all others of `IRoomHub` but `ChooseRaid` |
 | The fight, in the Battle scene | `RoomFights`, `ServerFight` | `Tap` |
@@ -26,6 +27,19 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 - Nobody leaves by accident: with others there, in the countdown and in a fight it asks, and says what it costs.
 - An older result asks the server for the balances. Only one that comes at this moment brings its own.
 
+## Anyone
+
+`StrangerSearch` is to the line of `Matching/` what `RoomSession` is to a room: it knows no screen. `StrangerPage` stands on the same places as the room that it becomes.
+
+- **One tap** on "Anyone" and he waits, with the team chosen last. A tap on his hero takes another one along, in the same place of the line.
+- **Nothing is paid** while he looks. The host of a fight that begins pays, as in every room. He needs the energy all the same, because anybody can become the host.
+- **Clock and bar** go to the next offer of the server (`offerAfterMs` in `matching.json`, 20 s). Yes: borrowed heroes take the free places. Wait: he is asked again.
+- **Found**: `RoomSession.OpenAsync` leads to the seat, which the server holds for `gatherMs`. The room starts by itself (`RoomInfo.Gathers`), so there is nothing to tap in it, and nobody can be invited into it later either.
+- **He goes** by any way, or another page or scene comes: he is out of the line. When the group was found in that moment, `Goodbye` gives the seat back at once.
+- Out of the room he comes back to this page, and it looks again only when he taps: a fight can cost energy.
+- **How far away** the server is, which the rules want for each region: the better of two questions to it. There is one server, and it is every region.
+- A borrowed hero says so on its card, with the digits and the name of its owner. Shown is `RoomInfo.Borrowed`: a name that is taken away goes from the card. Before the fight the free places just say what will come.
+
 | What happens | What the player reads | What leads on |
 |---|---|---|
 | The line broke | the connection is gone, the seat is kept (in a fight: the units go on, the reward is safe) | by itself, or Try now |
@@ -33,7 +47,16 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 | The host is gone | who is host now. Is it the player: that he pays now | the room goes on |
 | The host asked him to go | he is out of the room | Go back |
 | The room is closed, the server gets an update, our fault | which of them | Go back. If a fight ran, its end is looked up and shown |
+| The line broke while he looked | he is out of the line, it cost nothing | by itself, or Try now: it begins anew |
+| It broke as the group was found, or the app was closed | the group waits a few seconds | by itself, or Try now. After a new start of the app any door leads to them |
+| He came too late, the group is gone | they started without him, nobody paid for him | Look again |
+| The room of a friend or the guild is full, has begun or is gone | which of them | the same fight with Anyone |
+| Left the line too often, off, an update, another phone | which of them, and for how long | Look again, or Go on here |
 | Another phone took the seat | he plays there | Go on here. It never takes the seat back by itself |
+
+**Judged blind** on 28 December 2026, four rounds of five pages on three kinds of glass (open, search, offer, borrowed, praise), of 14: 7, 10, 10, 8, 7, then 9, 11, 10, 8, 9, then 8, 11, 10, 8, 9, and after the
+review 9, 12, 11, 9, 8. Only the search reaches the 12 of the ticket. What is left hangs on the kit and on pictures (R106): buttons, seats and panels have the same frame, painted and pixel figures stand side by side, the giant has
+no ground and no beaten pose, and the skull, Log and Words have only a flat sign.
 
 ## The view of the fight
 
@@ -64,18 +87,17 @@ as in `Quests/README.md`, `RoomPlaceTests` holds the places on three kinds of gl
 | `Rooms-words` | none | - | the quick words, in the same panel |
 | `Rooms-log` | 13 | who said it in his color, and what | in the panel and not over the room, so that nobody's READY is covered. No faces |
 | `Rooms-countdown` | none | - | three seconds, and the host can stop it |
-| `Rooms-open` | 133 to 135 of the tour | the choice before a fight, words and energy | friends, guild, code. No strangers yet |
+| `Rooms-open` | 133 to 135 of the tour | the choice before a fight, words and energy | anyone, friends, guild, code |
 | `Rooms-join`, `-join-none` | none | - | a code to type or paste, rooms of the guild, friends who are online |
 | `Rooms-units`, `-invite`, `-remove`, `-fight`, `-line`, `-kicked` | none | - | ours |
-| `Rooms-result` | 256 to 259 of the tour | title, stage, drops, Again and OK | a sheet over the room, because the people stay together. Below stand those he met |
+| `Rooms-search`, `-offer`, `-search-line`, `-too-late`, `-once-more`, `-group`, `-borrowed` | 13 | the four columns of the room | ours |
+| `Rooms-result`, `-praise` | 256 to 259 of the tour | title, stage, drops, Again and OK | a sheet over the room, because the people stay together. Under the title stands what each did best (spec 13.2), a tap says how much. Below stand those he met |
 
-Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`.
+Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`. The search and the borrowed heroes have none yet, only a test in the scene: Unity has not drawn them, the preview has. T-203 makes room for `room-search` and `room-borrowed`.
 
 ## What the server does not say yet
 
-- That a friend has a room open. The list shows every friend who is online, and the answer to the tap says whether there is one.
 - That somebody invites you. There is no message to a phone that is not in the room, so the friend has to look, or gets the code.
-- What each player did best in the fight (spec 13.2).
 - HP, Atk, Def and equipment of the others.
 
-Not built: rooms with strangers (`IMatchHub`), and another boss without a new room (`ChooseRaid`).
+Not built: the word "borrowed" in the fight itself (`BattleOverlay/`), and another boss without a new room (`ChooseRaid`).

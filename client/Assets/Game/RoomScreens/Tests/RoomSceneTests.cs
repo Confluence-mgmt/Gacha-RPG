@@ -52,6 +52,10 @@ namespace Game.RoomScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator KickedPicture() => Captures.Of("room-kicked", () => Open(_ => _rooms!.Close(RoomsErrorCodes.Barred), "Join", "Row/0", "Sign/2", "Closed"));
 
+        /// <summary>From Home to the search, and with borrowed heroes into the room, in the real scene. No picture: the time for all of them is used up (UnityTestsScriptTests.NoPictureIsLeftOut).</summary>
+        [UnityTest]
+        public IEnumerator TheSearchLeadsToBorrowedHeroes() => Open(_ => _rooms!.Strangers.FindNow(), "Quests", "Back", "Places/Exploring", "Event/ev_test", "Stage/" + QuestCalls.Giant, "Together", "Kind/anyone", "Stop", "Lent/3");
+
         private void Fought(FakeRoom room)
         {
             foreach (var seat in room.Seats.ToArray()) room.Ready(seat, true);
