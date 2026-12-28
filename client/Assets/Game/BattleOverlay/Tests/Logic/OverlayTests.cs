@@ -222,7 +222,7 @@ namespace Game.BattleOverlay.Tests
             while (unit.Status.Running.Count > 0) unit.Status.Running.RemoveAt(0);
             var tick = desk.Fight.State.Tick;
             void Give(EffectKind kind, StatKind stat = StatKind.AttackUp, StatusKind status = StatusKind.Burn, int ticks = 300) =>
-                unit.Status.Running.Add(new RunningEffect { Effect = new EffectConfig { Kind = kind, StatKind = stat, StatusKind = status, DurationTicks = ticks }, Until = ticks == SimInfo.Forever ? SimInfo.Forever : tick + ticks });
+                unit.Status.Running.Add(new RunningEffect { Effect = new EffectConfig { Kind = kind, StatKind = stat, StatusKind = status, DurationTicks = ticks }, Until = ticks == SimInfo.Forever ? SimInfo.Forever : tick + ticks, Amount = 100, Left = 100 });
             Give(EffectKind.StatBuff);
             Give(EffectKind.StatBuff, StatKind.DefenseUp);
             Give(EffectKind.StatBuff, StatKind.CriticalRate, StatusKind.Burn, SimInfo.Forever);
@@ -236,7 +236,7 @@ namespace Game.BattleOverlay.Tests
             Give(EffectKind.Ailment, StatKind.AttackUp, StatusKind.Faint);
             desk.Overlay.Draw(0);
             Assert.AreEqual((5, true, "+3"), (SignCount(), g["/More"].On, g["/More"].Text));
-            CollectionAssert.AreEqual(new[] { "icon_stun", "icon_burn", "icon_down", "icon_guard", "icon_guard" }, Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Picture));
+            CollectionAssert.AreEqual(new[] { "icon_dazed", "icon_burn", "icon_down", "icon_barrier", "icon_guard" }, Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Picture));
 
             // T-129: a bonus that asks something and gets a "no" does nothing now, so nothing says that it works.
             var lines = desk.Words.Running(unit, tick).Count();
@@ -283,6 +283,222 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(1 - (float)left / action.CooldownTicks, waits["/Wait/Fill"].Box.Width / waits["/Wait/Fill"].Drawn.Width, .02f, "from the left, as long as it waited");
             Assert.AreEqual(Math.Ceiling((double)left / SimInfo.TicksPerSecond), long.Parse(waits["/Seconds"].Text), 1);
             foreach (var item in desk.Overlay.Items) Assert.IsNotEmpty(desk.Words.Lines(desk.Overlay.Mine[0].Unit.Config.ActionIn(item!.Slot)!).ToArray());
+        }
+
+        /// <summary>T-135: what each thing that works on a unit looks like: the sign, its number and how much of it is left. All given by the sim itself, on the card of a hero and in the strip of a boss.</summary>
+        [Test]
+        public void SignOfEveryKind()
+        {
+            var desk = Signed(out var boss);
+            var (tank, ally, strip) = (desk.Overlay.Cards[0].Group, desk.Overlay.Cards[1].Group, desk.Group("Boss"));
+            var units = desk.Fight.State.Units;
+            Assert.AreEqual("", SignsOf(desk, tank) + SignsOf(desk, ally) + SignsOf(desk, strip));
+
+            // Cover: he who takes the hits has a sign of his own, and each who stands behind him.
+            Give(desk, units[0], units[1], new EffectConfig { Kind = EffectKind.Cover, DurationTicks = 300 });
+            Give(desk, units[0], units[2], new EffectConfig { Kind = EffectKind.Cover, DurationTicks = 300 });
+            Assert.AreEqual(("taunt", "cover", "cover"), (SignsOf(desk, tank), SignsOf(desk, ally), SignsOf(desk, desk.Overlay.Cards[2].Group)));
+            Give(desk, units[1], units[1], new EffectConfig { Kind = EffectKind.Taunt, DurationTicks = 300 });
+            Assert.AreEqual("taunt cover", SignsOf(desk, ally));
+
+            // A barrier runs out with what it has taken.
+            Give(desk, units[0], units[0], new EffectConfig { Kind = EffectKind.Barrier, Amount = 1000, DurationTicks = 300 });
+            Assert.AreEqual("barrier=100% taunt", SignsOf(desk, tank));
+            desk.Fight.State.Units[0].Status.Running[0].Left = 250;
+            Assert.AreEqual("barrier=25% taunt", SignsOf(desk, tank));
+            desk.Fight.State.Units[0].Status.Running[0].Left = 0;
+            Assert.AreEqual("taunt", SignsOf(desk, tank), "used up: it takes nothing any more, though the sim clears it a tick later");
+
+            // The state: which stage, and how much of its time is left.
+            units[1].Stance.Stage = 1;
+            units[1].Stance.Until = desk.Fight.State.Tick + 600;
+            Assert.AreEqual("state:1=100% taunt cover", SignsOf(desk, ally));
+            units[1].Stance.Stage = 2;
+            units[1].Stance.Until = desk.Fight.State.Tick + 150;
+            Assert.AreEqual("state:2=25% taunt cover", SignsOf(desk, ally));
+            units[1].Stance.Stage = units[1].Stance.Until = 0;
+
+            // Wounds stay until they are healed, and still they are news: 1, 2, 3.
+            for (var wounds = 1; wounds <= 4; wounds++)
+            {
+                Give(desk, units[0], boss, new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Bleed, Level = 1 });
+                Assert.AreEqual("wound:" + Math.Min(3, wounds), SignsOf(desk, strip));
+            }
+
+            // Layers: the most that one resistance has. Another resistance is no layer of it.
+            EffectConfig Down(StatKind stat) => new EffectConfig { Kind = EffectKind.StatBuff, StatKind = stat, RateBp = 2000, DurationTicks = 300, CanStack = true, MaxStacks = 2, StackGroup = 7 };
+            Give(desk, units[0], boss, Down(StatKind.FireResistDown));
+            Assert.AreEqual("wound:3 resist_down:1", SignsOf(desk, strip));
+            Give(desk, units[0], boss, Down(StatKind.MagicResistDown));
+            Assert.AreEqual("wound:3 resist_down:1", SignsOf(desk, strip));
+            for (var i = 0; i < 2; i++)
+            {
+                Give(desk, units[0], boss, Down(StatKind.FireResistDown));
+                Assert.AreEqual("wound:3 resist_down:2", SignsOf(desk, strip), "two are the most");
+            }
+            Give(desk, units[0], boss, new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.BreakDamageTakenUp, RateBp = 1000, DurationTicks = 300 });
+            Assert.AreEqual("wound:3 resist_down:2 down", SignsOf(desk, strip), "it helps us, not him");
+
+            // Faster items, and several of one kind: one sign that says how many.
+            Give(desk, units[3], units[3], new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.ItemSpeedUp, RateBp = 2000, DurationTicks = 300 });
+            Give(desk, units[3], units[3], new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.AttackUp, RateBp = 2000, DurationTicks = 300 });
+            Give(desk, units[3], units[3], new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.CriticalRate, RateBp = 2000, DurationTicks = 300 });
+            Assert.AreEqual("item_speed up:2", SignsOf(desk, desk.Overlay.Cards[3].Group));
+
+            // What grows with lost health is worth nothing at full health, so nothing says that it works.
+            Give(desk, units[2], units[2], new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.DamageUp, RateBp = 6000, MostAtHealthBp = 3000, DurationTicks = 300 });
+            Assert.AreEqual("cover", SignsOf(desk, desk.Overlay.Cards[2].Group));
+            units[2].Status.Running[1].Amount = 1500;
+            Assert.AreEqual("cover up", SignsOf(desk, desk.Overlay.Cards[2].Group));
+
+            // One that waits for a larger one does nothing yet.
+            units[3].Status.Running[1].Waits = true;
+            Assert.AreEqual("item_speed up", SignsOf(desk, desk.Overlay.Cards[3].Group));
+
+            // Whoever has fallen covers nobody.
+            Assert.Greater(Signs.CoversUntil(units[0], units), 0);
+            units[0].Health = 0;
+            Assert.AreEqual(0, Signs.CoversUntil(units[0], units));
+            Assert.AreEqual("up", SignsOf(desk, desk.Overlay.Cards[2].Group));
+        }
+
+        /// <summary>The five that matter most, always in one order, whatever came first. "+n" is how many more things work on the unit.</summary>
+        [Test]
+        public void FiveSigns()
+        {
+            var all = new (string Sign, EffectConfig Effect)[]
+            {
+                ("dazed", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Freeze }),
+                ("sealed", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Seal }),
+                ("wound:1", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Bleed, Level = 1 }),
+                ("burn", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Burn }),
+                ("resist_down:1", Stat(StatKind.DarkResistDown)),
+                ("down", Stat(StatKind.DefenseDown)),
+                ("barrier=100%", new EffectConfig { Kind = EffectKind.Barrier, Amount = 500, DurationTicks = 300 }),
+                ("taunt", new EffectConfig { Kind = EffectKind.Taunt, DurationTicks = 300 }),
+                ("guard", Stat(StatKind.DefenseUp)),
+                ("item_speed", Stat(StatKind.MagicItemSpeedUp)),
+                ("heal", new EffectConfig { Kind = EffectKind.Heal, Amount = 10, DurationTicks = 300 }),
+                ("up", Stat(StatKind.AttackUp)),
+            };
+            var dice = new System.Random(3);
+            for (var round = 0; round < 60; round++)
+            {
+                var desk = Signed(out var boss);
+                var mine = all.OrderBy(_ => dice.Next()).Take(round < 5 ? all.Length : dice.Next(1, all.Length)).ToArray();
+                foreach (var unit in new[] { boss, desk.Fight.State.Units[1] })
+                    foreach (var (_, effect) in mine) Give(desk, unit, unit, effect);
+                var wanted = string.Join(" ", all.Where(mine.Contains).Take(5).Select(a => a.Sign)) + (mine.Length > 5 ? " +" + (mine.Length - 5) : "");
+                Assert.AreEqual(wanted, SignsOf(desk, desk.Overlay.Cards[1].Group));
+                Assert.AreEqual(wanted, SignsOf(desk, desk.Group("Boss")));
+            }
+
+            static EffectConfig Stat(StatKind stat) => new EffectConfig { Kind = EffectKind.StatBuff, StatKind = stat, RateBp = 1000, DurationTicks = 300 };
+        }
+
+        /// <summary>
+        /// Every effect that the sim can keep on a unit has a sign, with a picture that is there and a text of its own. A new kind is red here until somebody says what it looks like,
+        /// or writes it into the list of those that are over at once.
+        /// </summary>
+        [Test]
+        public void NoKindForgotten()
+        {
+            var atOnce = new[]
+            {
+                EffectKind.Cleanse, EffectKind.GaugeGift, EffectKind.Push, EffectKind.BreakDamage, EffectKind.Revive, EffectKind.SpendHealth, EffectKind.CooldownCut, EffectKind.BreakBarCut,
+                EffectKind.StanceUp, EffectKind.ItemsReady,
+            };
+            var seen = new HashSet<SignKind>();
+            foreach (EffectKind kind in Enum.GetValues(typeof(EffectKind)))
+            {
+                var kinds = kind == EffectKind.StatBuff ? Enum.GetValues(typeof(StatKind)).Cast<StatKind>().Select(s => new EffectConfig { Kind = kind, StatKind = s })
+                    : kind == EffectKind.Ailment ? Enum.GetValues(typeof(StatusKind)).Cast<StatusKind>().Select(s => new EffectConfig { Kind = kind, StatusKind = s })
+                    : new[] { new EffectConfig { Kind = kind } };
+                foreach (var effect in kinds)
+                {
+                    var sign = Signs.KindOf(effect);
+                    Assert.AreEqual(atOnce.Contains(kind), sign == SignKind.None, "{0} {1} {2}: which sign does it have?", kind, effect.StatKind, effect.StatusKind);
+                    if (sign != SignKind.None) seen.Add(sign);
+                }
+            }
+            // Of both sides of one cover, and nobody else has them.
+            seen.Add(SignKind.TakesHits);
+            CollectionAssert.AreEquivalent(Enum.GetValues(typeof(SignKind)).Cast<SignKind>().Where(k => k != SignKind.None), seen, "a sign that nothing has");
+            Assert.AreEqual(seen.Count, seen.Select(k => Signs.Look(k).Icon).Distinct().Count(), "two things with one picture");
+            foreach (var (icon, tint) in seen.Select(Signs.Look))
+            {
+                FileAssert.Exists(Desk.LookFile("Pictures/" + icon + ".png"));
+                Assert.IsNotEmpty(Desk.Look.Color(tint).Hex);
+            }
+        }
+
+        /// <summary>
+        /// What a player reads about each kind of effect. Without its own line each of them would say what the last one says: ItemsReady was "Skill ready 0 s sooner".
+        /// </summary>
+        [Test]
+        public void EveryEffectSaysWhatItDoes()
+        {
+            var words = new FightWords(Fights.Texts(), Fights.Config);
+            string Says(EffectConfig effect) => words.Lines(new ActionConfig { Effects = new[] { effect with { Target = EffectTarget.Self } } }).Single();
+            Assert.AreEqual("All items ready again, once in a fight for yourself", Says(new EffectConfig { Kind = EffectKind.ItemsReady }));
+            Assert.AreEqual("Skill ready 2 s sooner for yourself", Says(new EffectConfig { Kind = EffectKind.CooldownCut, Amount = 60 }));
+            Assert.AreEqual("Break bar 20% shorter, once in a fight for yourself", Says(new EffectConfig { Kind = EffectKind.BreakBarCut, RateBp = 2000 }));
+            Assert.AreEqual("Ignition for yourself, 180 s", Says(new EffectConfig { Kind = EffectKind.Stance, DurationTicks = 5400 }));
+            Assert.AreEqual("Lifts the ignition to stage 2 for yourself", Says(new EffectConfig { Kind = EffectKind.StanceUp }));
+            var lines = Enum.GetValues(typeof(EffectKind)).Cast<EffectKind>().Select(k => Says(new EffectConfig { Kind = k })).ToArray();
+            Assert.AreEqual(lines.Length - 1, lines.Distinct().Count(), "only the two that cost health say the same: " + string.Join("; ", lines));
+            Assert.AreEqual(Says(new EffectConfig { Kind = EffectKind.SpendHealth }), Says(new EffectConfig { Kind = EffectKind.Drain }));
+        }
+
+        /// <summary>A finger that rests on a card: each sign has its line, in the same order, and the line says how it is now, not how it was given.</summary>
+        [Test]
+        public void WhatWorksNowIsSaidAsItIs()
+        {
+            var desk = Signed(out _);
+            var units = desk.Fight.State.Units;
+            string[] Now(int i) => desk.Words.Running(units[i], desk.Fight.State.Tick, units).ToArray();
+            CollectionAssert.IsEmpty(Now(1));
+            Give(desk, units[1], units[1], new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.DamageUp, RateBp = 6000, MostAtHealthBp = 3000, DurationTicks = 300 });
+            CollectionAssert.IsEmpty(Now(1), "at full health it is worth nothing");
+            units[1].Status.Running[0].Amount = 1500;
+            Give(desk, units[1], units[1], new EffectConfig { Kind = EffectKind.Barrier, Basis = AmountBasis.TargetMaxHealth, RateBp = 5000, DurationTicks = 300 });
+            units[1].Status.Running[1].Left = 1234;
+            Give(desk, units[1], units[0], new EffectConfig { Kind = EffectKind.Cover, DurationTicks = 240 });
+            Give(desk, units[1], units[2], new EffectConfig { Kind = EffectKind.Cover, DurationTicks = 300 });
+            for (var i = 0; i < 2; i++) Give(desk, units[0], units[1], new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Bleed, Level = 1 });
+            units[1].Gauge.Generators.Add(new Generator { Effect = new EffectConfig { Kind = EffectKind.GaugePerSecond, Amount = 1500, DurationTicks = 300 }, Until = desk.Fight.State.Tick + 300, Counts = true });
+            units[1].Gauge.Generators.Add(new Generator { Effect = new EffectConfig { Kind = EffectKind.GaugePerSecond, Amount = 1000, DurationTicks = 300 }, Until = desk.Fight.State.Tick + 300 });
+            units[1].Stance.Stage = 2;
+            units[1].Stance.Until = desk.Fight.State.Tick + 90;
+            CollectionAssert.AreEqual(new[]
+            {
+                "Bleed 2", "Ignited, stage 2, 3 s left", "Barrier 1,234, 10 s left", "Takes the hits of allies, 10 s left", "1.5 gauge each second, 10 s left", "Damage up (15%), 10 s left",
+            }, Now(1));
+            Assert.AreEqual("wound:2 state:2=15% barrier=" + Math.Round(1234f / units[1].Status.Running[1].Amount * 100) + "% taunt energy +1", SignsOf(desk, desk.Overlay.Cards[1].Group));
+        }
+
+        /// <summary>A fight with nothing on anybody and a boss in the field, whose second hero can come into a state of 20 seconds.</summary>
+        private static Desk Signed(out UnitState boss)
+        {
+            var desk = new Desk(Fights.WithAState());
+            desk.Until(() => desk.Overlay.Bosses.Count == 1 && desk.Overlay.Bosses[0].IsShown);
+            boss = desk.Fight.Figures.Single(f => f.IsGiant).Unit;
+            desk.TakeAllAway();
+            desk.Overlay.Draw(0);
+            return desk;
+        }
+
+        private static void Give(Desk desk, UnitState from, UnitState to, EffectConfig effect) => desk.Give(from, to, effect);
+
+        /// <summary>The signs as a player sees them now: "wound:3 barrier=40% +2".</summary>
+        private static string SignsOf(Desk desk, Group g)
+        {
+            desk.Overlay.Draw(0);
+            return string.Join(" ", Enumerable.Range(1, 5).Where(i => g["/Sign " + i].On).Select(i =>
+            {
+                var (number, bar, rest) = (g["/Number " + i], g["/Rest " + i], g["/Rest " + i + "/Fill"]);
+                return g["/Sign " + i].Picture.Substring(5) + (number.On ? ":" + number.Text : "") + (bar.On ? "=" + Math.Round((rest.On ? rest.Box.Width / rest.Drawn.Width : 0) * 100) + "%" : "");
+            }).Concat(g["/More"].On ? new[] { g["/More"].Text } : Array.Empty<string>()));
         }
 
         /// <summary>T-132: the bar is the share of the wait that is over, the number the time until the item is ready at the speed of now. So the number falls at once when a buff comes and rises when it goes.</summary>
@@ -476,7 +692,15 @@ namespace Game.BattleOverlay.Tests
                     Assert.GreaterOrEqual(signs[i].Y, g["/Gauge"].Box.Bottom);
                     for (var k = 0; k < i; k++) Assert.IsNull(signs[i].Within(signs[k].Grown(-.5f)), i + " on " + k);
                 }
-                Assert.IsTrue(signs.Take(5).All(s => s.Width == 36 && s.Height == 36), "as large as before");
+                Assert.IsTrue(signs.Take(5).All(s => s.Width >= 40 && s.Height == s.Width), "no smaller than they were made");
+                for (var i = 1; i <= 5; i++)
+                    for (var k = 0; k < 5; k++) Assert.IsNull(g["/Rest " + i].Box.Within(signs[k].Grown(-.5f)), "what is left of " + i + " on sign " + (k + 1));
+                for (var i = 1; i <= 5; i++)
+                    foreach (var part in new[] { g["/Number " + i].Box, g["/Rest " + i].Box })
+                    {
+                        Assert.IsNull(part.Within(collar), "sign " + i);
+                        Assert.IsTrue(face.Holds(part.X, part.Y) && face.Holds(part.Right, part.Bottom), "sign " + i);
+                    }
                 Assert.LessOrEqual(Desk.Width("+9", g["/More"].Role), g["/More"].Box.Width);
             }
         }
