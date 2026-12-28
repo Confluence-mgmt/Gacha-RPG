@@ -14,9 +14,10 @@ public sealed record GroupMember(Guid Player, IReadOnlyList<long> Units, RoomCho
 
 /// <summary>A copy of the unit of somebody who is not there.</summary>
 /// <param name="Tag">Of the owner, for the label.</param>
-/// <param name="Name">Of the owner too. Empty: none.</param>
+/// <param name="Name">Of the owner too, as it was at the start. Empty: none.</param>
 /// <param name="Unit">With this seat as its PlayerSlot. Without its id and its Luck.</param>
-public sealed record BorrowedFighter(int Seat, int Tag, BattleUnit Unit, string Name = "");
+/// <param name="Owner">For the server alone: the name can change or go while they fight.</param>
+public sealed record BorrowedFighter(int Seat, int Tag, BattleUnit Unit, string Name = "", Guid Owner = default);
 
 /// <summary>What the rooms ask of Matching/. Registered with AddScoped.</summary>
 public interface IRoomGroups

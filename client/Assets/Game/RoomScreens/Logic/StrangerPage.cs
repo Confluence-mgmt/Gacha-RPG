@@ -36,6 +36,9 @@ namespace Game.RoomScreens
         private Config.MatchNumbers? Numbers => Desk.Config.Matching;
         private bool IsLost => _search?.State == SearchState.Lost || _search?.State == SearchState.Found && _tried > 0;
         private bool IsOffered => _search is { State: SearchState.Waiting, Offered: true };
+        /// <summary>Only an update helps, and a tap would hear the same again.</summary>
+        private bool IsTooOld => (_search?.Ended ?? _noEntry) is { } no && (no == ErrorCodes.UpdateNeeded || no == MatchingErrorCodes.WrongVersion || no == MatchingErrorCodes.WrongConfig);
+
         private int Energy => Stages.Row(Desk, Stage) is { } stage ? Stages.Cost(Desk, stage) : 0;
 
         /// <summary>One way out, and it says what it does. The gesture of the phone does the same.</summary>
@@ -50,7 +53,7 @@ namespace Game.RoomScreens
                 var words = Desk.Words;
                 if (IsLost) return words.Text(TextIds.TryNow);
                 if (IsOffered) return words.Text(TextIds.StartBorrowed, ("energy", Energy));
-                if (Looks) return null;
+                if (Looks || IsTooOld) return null;
                 return words.Text(_search?.Ended == MatchingErrorCodes.OtherPhone ? TextIds.GoOnHere : TextIds.LookAgain);
             }
         }
@@ -63,12 +66,14 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             yield return Make.Part("Stage", "panel", "top", 20, 166, 1040, 182, e => (e.Text, e.Text2) = (Stages.Name(Desk, Stage), words.Text(TextIds.SearchCost, ("energy", Energy))));
-            yield return RoomPlaces.Boss(742, 462);
+            yield return RoomPlaces.Boss();
             for (var i = 0; i < Most; i++)
                 foreach (var e in Column(i)) yield return e;
             var (title, about) = Says();
             var isWait = _search?.State == SearchState.Waiting || _search?.State == SearchState.Connecting;
-            yield return Make.Part("Says", "panel", "top", 60, 1176, 960, isWait ? 440 : 290, e => (e.Text, e.Text2) = (title, isWait ? null : about));
+            // As high as its words need.
+            var lines = about.Split('\n').Sum(line => (line.Length + 51) / 52);
+            yield return Make.Part("Says", "panel", "top", 60, 1176, 960, isWait ? IsOffered ? 392 : 440 : 134 + 50 * lines, e => (e.Text, e.Text2) = (title, isWait ? null : about));
             if (!isWait) yield break;
             // How long already, and how far it is until he can start in any case.
             var waited = _search?.WaitedMs ?? 0;

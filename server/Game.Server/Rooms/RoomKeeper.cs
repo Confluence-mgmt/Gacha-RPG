@@ -272,7 +272,7 @@ public sealed partial class RoomKeeper(
     /// </summary>
     public async Task NamesAsync(Func<IReadOnlyCollection<Guid>, Task<IReadOnlyDictionary<Guid, string>>> read)
     {
-        var rooms = _live.Values.Select(live => (Live: live, PeopleIn(live.Room).People)).ToArray();
+        var rooms = _live.Values.Select(live => (Live: live, People: live.Named())).ToArray();
         if (rooms.Length == 0) return;
         var names = await read([.. rooms.SelectMany(room => room.People).Distinct()]);
         foreach (var (live, people) in rooms) live.Call(people, names, clock.Now());

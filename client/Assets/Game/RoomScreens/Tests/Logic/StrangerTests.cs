@@ -366,6 +366,7 @@ namespace Game.RoomScreens.Tests
             Tap("Kind/anyone", 1000);
             Says("We stopped looking", "update the game");
             Assert.IsEmpty(_menu.Faults);
+            Assert.IsFalse(_menu.Has(MenuFrame.Main), "a tap would hear the same again");
             Pass(20_000);
             Assert.AreEqual(1, Line.Connects);
             NothingPaid();
@@ -385,6 +386,76 @@ namespace Game.RoomScreens.Tests
             Pass(300);
             Assert.AreEqual("Looking for players", Text("Says"));
             Assert.IsNotNull(Line.Waits);
+        }
+
+        /// <summary>He said yes. An offer that was on its way does not ask him once more.</summary>
+        [Test]
+        public void AnOfferAfterTheYesAsksNothing()
+        {
+            Search();
+            Pass(OfferMs + 200);
+            Assert.IsTrue(_menu.Tap(MenuFrame.Main));
+            Line.Phone.OnOffer(new MatchOffer { WaitedMs = OfferMs });
+            _menu.Pass(900); // the clock of the server stands
+            Says("Here we go", "Borrowed heroes take the free places");
+            Assert.IsFalse(_menu.Has(MenuFrame.Main) || _menu.Has("Wait"));
+        }
+
+        /// <summary>Another page comes in front of the search: nobody waits in a line that he does not see. Back on it he can look again.</summary>
+        [Test]
+        public void NobodyWaitsBehindAnotherPage()
+        {
+            Search();
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            Assert.IsInstanceOf<JoinPage>(_menu.Desk.Page);
+            Assert.IsNull(Line.Waits);
+            Assert.IsTrue(_menu.Desk.Back());
+            Pass(5000);
+            Assert.IsNull(Line.Waits);
+            Says("Another group?", "as soon as you tap");
+        }
+
+        /// <summary>The host of a group cannot send anybody away or stop it while it starts by itself: no cross and no button that the server would refuse.</summary>
+        [Test]
+        public void TheHostOfAGroupHasNoCross()
+        {
+            Search();
+            var room = Line.Find(222_222, 333_333);
+            room.MakeHost(room.You!);
+            room.Seats[0].Here = false; // so it still gathers when he comes
+            Pass(1500);
+            Assert.AreEqual(RoomStage.Lobby, room.Stage);
+            Assert.AreEqual("Host", _menu.Part("Unit/2").Flag);
+            Assert.AreEqual("Coming", Text("Sign/0"));
+            NoWay();
+            room.Seats[0].Here = true;
+            room.ComeBack();
+            Pass(1000);
+            Assert.AreEqual(RoomStage.Countdown, room.Stage);
+            NoWay();
+
+            void NoWay()
+            {
+                foreach (var id in new[] { "Remove/0", "Remove/1", MenuFrame.Main, "Units" }) Assert.IsFalse(_menu.Has(id), id + " in " + room.Stage);
+                Assert.AreEqual("4P", Text("Player/3"), "the seat of the borrowed hero keeps its plate");
+                Assert.IsTrue(_menu.Has("Boss"));
+            }
+        }
+
+        /// <summary>The name of an owner was taken away in the middle of the fight.</summary>
+        [Test]
+        public void ANameThatIsTakenAwayGoes()
+        {
+            Search();
+            var room = Line.Find();
+            Pass(5000);
+            Assert.AreEqual("Marlow", _menu.Part("Lent/1").Text2);
+            // New ones, as from a server: what the fight brought along keeps the old name.
+            room.Borrowed = room.Borrowed.Select((b, i) => new RoomBorrowed { Seat = b.Seat, Tag = b.Tag, Name = i == 0 ? "" : b.Name }).ToArray();
+            room.Moved();
+            Pass(200);
+            Assert.AreEqual("#777001", _menu.Part("Lent/1").Text2);
         }
 
         /// <summary>Another hero, without losing the place. The rest of the team comes along in any case.</summary>
@@ -487,6 +558,7 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual("1P 222222", Text("Praise/0/Who"));
             Assert.AreEqual("1,284,300", Text("Praise/0"));
             Assert.AreEqual("damage", Text("Praise/0/Unit"));
+            Assert.AreEqual(("friend", (string?)null), (_menu.Part("Met/0").Icon, _menu.Part("Met/0").Art), "a face of the plain look would be somebody else than the hero above");
             Assert.AreEqual("Kept us alive", Text("Praise/1/Is"));
             Tap("Praise/0");
             Assert.IsInstanceOf<MessagePopUp>(_menu.Desk.PopUp);

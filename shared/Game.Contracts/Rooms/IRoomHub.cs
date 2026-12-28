@@ -282,6 +282,12 @@ namespace Game.Contracts
         /// there, and until then nobody chooses, says ready or removes anybody: that is "rooms_started".
         /// </summary>
         [Key(11)] public bool Gathers { get; set; }
+
+        /// <summary>
+        /// From the beginning of a fight until the next lobby: as in RoomFightInfo.Borrowed, with the names as they are now. Show these: a name can be taken
+        /// away, and then the room comes once more with the same Version.
+        /// </summary>
+        [Key(12)] public RoomBorrowed[] Borrowed { get; set; } = Array.Empty<RoomBorrowed>();
     }
 
     [MessagePackObject]

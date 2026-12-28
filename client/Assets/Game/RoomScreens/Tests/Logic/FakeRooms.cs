@@ -468,6 +468,9 @@ namespace Game.RoomScreens.Tests
             Changed(false);
         }
 
+        /// <summary>He chooses and pays the next fight.</summary>
+        public void MakeHost(FakeSeat seat) => Host = seat.Number;
+
         public void Go(FakeSeat seat)
         {
             Seats.Remove(seat);
@@ -678,6 +681,7 @@ namespace Game.RoomScreens.Tests
                 Problem = Problem,
                 Off = Off,
                 Gathers = Gathers,
+                Borrowed = Stage == RoomStage.Fighting || Stage == RoomStage.Results ? Borrowed : Array.Empty<RoomBorrowed>(),
                 Seats = Seats.Select(s => new RoomSeat { Number = s.Number, Tag = s.Tag, Name = s.Name, Here = s.Here, Ready = s.Ready, Brings = Brings(s), Units = s.Units }).ToArray(),
             };
             _all.Tell(r => r.OnRoom(MessagePackSerializer.Deserialize<RoomInfo>(MessagePackSerializer.Serialize(info))));

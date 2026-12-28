@@ -38,7 +38,7 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 - **He goes** by any way, or another page or scene comes: he is out of the line. When the group was found in that moment, `Goodbye` gives the seat back at once.
 - Out of the room he comes back to this page, and it looks again only when he taps: a fight can cost energy.
 - **How far away** the server is, which the rules want for each region: the better of two questions to it. There is one server, and it is every region.
-- A borrowed hero says so on its card, with the digits and the name of its owner. Only `RoomFightInfo.Borrowed` knows them, so before the fight the free places just say what will come.
+- A borrowed hero says so on its card, with the digits and the name of its owner. Shown is `RoomInfo.Borrowed`: a name that is taken away goes from the card. Before the fight the free places just say what will come.
 
 | What happens | What the player reads | What leads on |
 |---|---|---|
@@ -54,9 +54,9 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 | Left the line too often, off, an update, another phone | which of them, and for how long | Look again, or Go on here |
 | Another phone took the seat | he plays there | Go on here. It never takes the seat back by itself |
 
-**Judged blind** on 28 December 2026, three rounds of five pages on three kinds of glass (open, search, offer, borrowed, praise), of 14: 7, 10, 10, 8, 7, then 9, 11, 10, 8, 9, then 8, 11, 10, 8, 9. Below the 12 of the ticket. After the last round
-came the arrow on Anyone, the faces in the rows and other words beside "To the fight". What is left hangs on the kit and on pictures: buttons and panels have the same frame, painted and pixel figures stand side by side, the giant has no ground and no beaten
-pose, some things have only a flat sign.
+**Judged blind** on 28 December 2026, four rounds of five pages on three kinds of glass (open, search, offer, borrowed, praise), of 14: 7, 10, 10, 8, 7, then 9, 11, 10, 8, 9, then 8, 11, 10, 8, 9, and after the
+review 9, 12, 11, 9, 8. Only the search reaches the 12 of the ticket. What is left hangs on the kit and on pictures (R106): buttons, seats and panels have the same frame, painted and pixel figures stand side by side, the giant has
+no ground and no beaten pose, and the skull, Log and Words have only a flat sign.
 
 ## The view of the fight
 
@@ -93,7 +93,7 @@ as in `Quests/README.md`, `RoomPlaceTests` holds the places on three kinds of gl
 | `Rooms-search`, `-offer`, `-search-line`, `-too-late`, `-once-more`, `-group`, `-borrowed` | 13 | the four columns of the room | ours |
 | `Rooms-result`, `-praise` | 256 to 259 of the tour | title, stage, drops, Again and OK | a sheet over the room, because the people stay together. Under the title stands what each did best (spec 13.2), a tap says how much. Below stand those he met |
 
-Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`. The search and the borrowed heroes have none: the time for pictures is used up.
+Pictures from Unity after each merge: `room-open`, `room`, `room-host`, `room-stickers`, `room-result`, `room-search`, `room-borrowed`. The list and the room that is over have none any more, only a test in the scene: the time for all pictures has an end.
 
 ## What the server does not say yet
 

@@ -2,6 +2,7 @@ using Game.Contracts;
 using Game.Server.Matching;
 using Game.Server.Rooms;
 using Game.Server.Social;
+using Game.Server.Tests.PlayerNames;
 using Game.Server.Tests.Rooms;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -132,6 +133,32 @@ public sealed class StrangerTests(PostgresFixture postgres)
         await server.UntilAsync(() => ann.Player.Room is { Stage: RoomStage.Lobby, Problem: not null }, what: "the lobby");
         Assert.Equal((false, "soon"), (ann.Player.Room!.Gathers, ann.Player.Room.Off?.Text));
         Assert.Equal(RoomServer.FullEnergy, await ann.Player.EnergyAsync());
+    }
+
+    /// <summary>Support takes the name of the owner away, or the account goes, while others fight with the unit. It goes from their screens too, and the number stays.</summary>
+    [Fact]
+    public async Task TheNameOfAnOwnerGoesFromTheScreens()
+    {
+        await using var server = await MatchServer.StartAsync(postgres);
+        var all = await server.SeekersAsync(2);
+        var (owner, me) = (all[0], all[1]);
+        await server.Server.NameAsync(owner.Player.Account, "Wolf 7");
+        await LiveMatchTests.LendAsync(server, owner);
+        await server.AloneAsync(me);
+        await server.UntilAsync(() => me.Player.Room!.Borrowed.Length > 0, what: "the room says it");
+        Assert.Equal((owner.Player.Tag, "Wolf 7"), me.Player.Room!.Borrowed.Select(one => (one.Tag, one.Name)).Single());
+
+        await ExecuteAsync(server.Server.Database, "DELETE FROM player_names WHERE player_id = @owner", ("owner", owner.Id));
+        await server.RunJobAsync();
+        await server.UntilAsync(() => me.Player.Room!.Borrowed.Single().Name == "", what: "the name is gone");
+        Assert.Equal(owner.Player.Tag, me.Player.Room!.Borrowed.Single().Tag);
+
+        // Whoever comes back into the fight does not hear the old one either.
+        await me.Player.HangUpAsync();
+        var again = await me.Player.OtherPhone().ConnectAsync();
+        await again.DoAsync(hub => hub.Join(again.Code("")));
+        await server.UntilAsync(() => again.Fight is not null, what: "the fight");
+        Assert.Equal("", again.Fight!.Borrowed.Single().Name);
     }
 
     private static async Task BlockAsync(RoomServer server, Seeking who, Seeking whom)

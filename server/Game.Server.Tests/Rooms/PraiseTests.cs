@@ -43,8 +43,10 @@ public sealed class PraiseTests(PostgresFixture postgres)
         var seen = Seen(players[0], info);
         Assert.All(praises, one => Assert.Equal(seen[one.Seat][(int)one.Kind], one.Amount));
 
-        // It is written once.
-        await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(server.Server.Database, "UPDATE room_fighters SET praise_amount = praise_amount + 1"));
+        // It is written once. The older guard of the row would refuse this first, so it steps aside.
+        await ExecuteAsync(server.Server.Database, "ALTER TABLE room_fighters DISABLE TRIGGER guard_room_fighter");
+        foreach (var change in new[] { "praise_amount = praise_amount + 1", "praise = 'Company'", "praise = NULL, praise_amount = NULL" })
+            Assert.Contains("is given once", (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(server.Server.Database, "UPDATE room_fighters SET " + change))).MessageText, StringComparison.Ordinal);
     }
 
     /// <summary>Whoever left on purpose gets none, and neither does anybody after a fight that never was.</summary>
@@ -122,6 +124,23 @@ public sealed class PraiseTests(PostgresFixture postgres)
         Assert.Equal(RoomPraiseKind.Covering, praise[2].Kind);
         Assert.Equal(4, praise.Values.Select(one => one.Kind).Distinct().Count());
         Assert.All(praise.Values, one => Assert.True(one.Amount > 0));
+    }
+
+    /// <summary>
+    /// The seat beside him goes at once, as the seat of a borrowed unit does, and auto wins the fight with its far stronger unit. Without them in the
+    /// whole his little damage would be all of it, and he would be praised for that.
+    /// </summary>
+    [Fact]
+    public void WhoeverIsGoneStillCountsForTheWhole()
+    {
+        var order = RoomSamples.Order(4);
+        var plain = RoomSamples.Setup(order, AutoMode.On, health: 400_000);
+        var setup = plain with { Players = [.. plain.Players.Select((unit, i) => i == 0 ? unit : unit with { Unit = unit.Unit with { Attack = unit.Unit.Attack * 50 } })] };
+        var fight = new RaidFight(RoomSamples.Spec, RoomSamples.Rules, setup, 5);
+        foreach (var gone in new[] { 1, 2, 3 }) fight.Leave(gone);
+        while (!fight.IsOver) fight.Step();
+        Assert.True(fight.DamageOf(0) > 0);
+        Assert.NotEqual(RoomPraiseKind.Damage, Assert.Single(fight.PraiseOf([0, 1, 2, 3])).Value.Kind);
     }
 
     /// <summary>What a phone sees of the fight, counted in the plainest way.</summary>

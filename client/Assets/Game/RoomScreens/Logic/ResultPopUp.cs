@@ -130,12 +130,7 @@ namespace Game.RoomScreens
             for (var i = 0; i < people.Length; i++)
             {
                 var (met, top) = (people[i], peopleAt + 112 * i);
-                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e =>
-                {
-                    (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null);
-                    // The hero that he had with him, where it is known whose it was.
-                    if (praises.FirstOrDefault(p => p.Tag == met.Tag) is { } his && _heroes.TryGetValue(his.Seat, out var with)) e.Art = Game.Menu.Things.Face(with);
-                });
+                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
                 if (met.Name != "") // two lines of a row need more height than there is
                 {
                     yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 386, 42, PlayerNames.Plain(met.Name), "label");

@@ -50,8 +50,8 @@ namespace Game.RoomScreens
 
         public static (string Icon, string Tint) Sticker(int phrase) => Pictures[phrase];
 
-        /// <summary>Whom the fight is about, in the middle of a page. One picture for all, as on the page of the raid, until the bosses are drawn.</summary>
-        public static Element Boss(float y, float size) => Make.Part("Boss", "art", "top", 540 - size / 2, y, size, size, e => e.Art = "boss");
+        /// <summary>Whom the fight is about, in the middle of a page: at the same place from the search to the end of the fight. One picture for all, as on the page of the raid, until the bosses are drawn.</summary>
+        public static Element Boss() => Make.Part("Boss", "art", "top", 309, 742, 462, 462, e => e.Art = "boss");
 
         /// <summary>A seat on which nobody sits yet: the outline of somebody, as wide as the card of a player. It takes no tap, there is nothing to do about it.</summary>
         public static IEnumerable<Element> FreeSeat(string id, int seat, float x, string words)
