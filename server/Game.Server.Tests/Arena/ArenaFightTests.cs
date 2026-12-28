@@ -10,6 +10,8 @@ namespace Game.Server.Tests.Arena;
 /// <summary>What goes into the sim, without a server.</summary>
 public sealed class ArenaFightTests
 {
+    private static readonly Game.Config.GameConfig Config = BattleSamples.Load(BattleSamples.Content);
+
     private static readonly BattleUnit[] Mine = [ArenaServer.Unit("u_ace", 60_000, 20_000, 3_000, 0), ArenaServer.Unit("u_mate", 50_000, 16_000, 2_000, 1)];
 
     private static readonly BattleUnit[] Theirs = [Worn(ArenaServer.Unit("u_three", 70_000, 9_000, 1_000, 0)), ArenaServer.Unit("u_four", 80_000, 8_000, 900, 1)];
@@ -26,21 +28,42 @@ public sealed class ArenaFightTests
         Assert.All(enemies, unit => Assert.True(unit.StartX > width / 2));
     }
 
-    /// <summary>An enemy of the sim uses its skill and three more slots by itself, and nothing else.</summary>
+    /// <summary>T-070. The same as for the attackers: every action where it was, the own settings, "Boss only" as On.</summary>
     [Fact]
-    public void TheirArtsAndItemsAreUsed()
+    public void TheirSettingsAreTheirs()
     {
+        BattleUnit[] theirs = [Worn(ArenaServer.Unit("u_three", 70_000, 9_000, 1_000, 0)), ArenaServer.Unit("u_four", 80_000, 8_000, 900, 1)];
+        theirs[0].Items = ["eq_sword", "eq_shield", "eq_sword"];
+        theirs[0].Auto = new() { Arts = 2, Modes = [(int)AutoMode.Off, (int)AutoMode.BossOnly], Rules = [new() { Condition = (int)AutoCondition.OwnHealthUnder, Value = 3_000, Action = (int)ActionSlot.Equip3 }] };
+        var fight = Begin(mine: theirs, theirs: theirs);
+        var wave = Assert.Single(fight.Setup.Waves);
+        Assert.True(wave.IsTeam);
+        Assert.Equal([AutoMode.Off, AutoMode.On, AutoMode.On, AutoMode.On, AutoMode.On], wave.Enemies[0].Auto.Modes);
+        Assert.Equal(Sim.AutoArts.SuperArts, wave.Enemies[0].Auto.Arts);
+        Assert.Equal(new AutoRule { Condition = AutoCondition.OwnHealthUnder, Value = 3_000, Action = ActionSlot.Equip3 }, Assert.Single(wave.Enemies[0].Auto.Rules));
+        Assert.Contains(wave.Enemies[0].Unit.Actions, action => action.Slot == ActionSlot.Equip3);
+        foreach (var (mine, other) in fight.Setup.Players.Zip(wave.Enemies))
+            Assert.Equal(System.Text.Json.JsonSerializer.Serialize((mine.Unit, mine.Auto, mine.ContentBp)), System.Text.Json.JsonSerializer.Serialize((other.Unit, other.Auto, other.ContentBp)));
+        Assert.DoesNotContain(ActionSlot.EnemySkill2, fight.Rules.Damage.ArtsDamageUpSlots);
+    }
+
+    /// <summary>A fight from before T-070 goes on as it began: its defenders are enemies of the sim, which use the skill and three more slots, and nothing else. The copy in it has no modes.</summary>
+    [Fact]
+    public void OldDefendersAreEnemies()
+    {
+        static Beginning Begin(BattleUnit[]? mine = null, BattleUnit[]? theirs = null) => ArenaFight.Begin(Config, mine ?? Mine, theirs ?? Theirs, 6_100, 8_300, 7);
+        Assert.False(Begin().Setup.Waves[0].IsTeam);
         var enemies = Begin().Setup.Waves[0].Enemies;
         Assert.Equal([ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.EnemySkill3], enemies[0].Unit.Actions.Select(action => action.Slot).Order());
         Assert.Equal([ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2], enemies[1].Unit.Actions.Select(action => action.Slot).Order());
         // u_three has set true_arts, u_four nothing: then those of a new unit.
-        var made = SetupFromConfig.Make(BattleSamples.Load(BattleSamples.Content), "st_rats", [.. Theirs.Select(Fighters.ToSim)]).Players;
+        var made = SetupFromConfig.Make(Config, "st_rats", [.. Theirs.Select(Fighters.ToSim)]).Players;
         Same(Of(made[0], ActionSlot.TrueArts) with { Slot = ActionSlot.EnemySkill2 }, Of(enemies[0], ActionSlot.EnemySkill2));
         Assert.True(Of(enemies[0], ActionSlot.EnemySkill2).GaugeCostMilli > 0);
         Same(Of(made[0], ActionSlot.Equip2) with { Slot = ActionSlot.EnemySkill3 }, Of(enemies[0], ActionSlot.EnemySkill3));
         Assert.Contains(ActionSlot.EnemySkill2, Begin().Rules.Damage.ArtsDamageUpSlots);
 
-        // And they do use them. Orbs drop only for the players, so for Arts something of their own has to fill the gauge. Here the test does.
+        // And they do use them. Orbs do not drop for them, so for Arts something of their own has to fill the gauge. Here the test does.
         var battle = Begin(mine: [ArenaServer.Unit("u_ace", 90_000_000, 5_000, 3_000, 0)], theirs: [Theirs[0], ArenaServer.Unit("u_four", 90_000_000, 8_000, 900, 1)]).Create();
         battle.State.Units[1].Gauge.Milli = 200_000;
         var used = new HashSet<int>();
@@ -87,12 +110,13 @@ public sealed class ArenaFightTests
     {
         var auto = new BattleAuto { Arts = 1, Modes = [0, 1, 2, 0], Rules = [new() { Condition = 0, Value = 0, Action = 1 }] };
         BattleUnit[] all = [new() { Id = 912, Unit = "u_three", Tier = 3, MaxHealth = 70_000, Attack = 9_000, Defense = 1_000, Items = [null, "eq_shield", null], Worn = [null, new() { StrengthBp = 5_300, PowerBp = 0, CooldownMs = 17_000 }, null], UnitSlot = 0, Luck = 55, Auto = auto }];
-        var shown = Assert.Single(ArenaFight.Shown(BattleSamples.Load(BattleSamples.Content), all));
+        var shown = Assert.Single(ArenaFight.Shown(Config, all));
         Assert.Equal((0L, 0, 1), (shown.Id, shown.Luck, shown.Auto!.Arts));
         Assert.Equal((5_300, 0, 17_000), (shown.Worn[1]!.StrengthBp, shown.Worn[1]!.PowerBp, shown.Worn[1]!.CooldownMs));
-        Assert.Empty(shown.Auto.Rules);
-        Assert.Empty(shown.Auto.Modes);
-        Assert.Equal(Begin(theirs: all).Fingerprint, Begin(theirs: [shown]).Fingerprint);
+        // What the player set, and the setting of a new unit where nothing was: the phone plays the team by them.
+        Assert.Equal([0, 1, 2, 0, (int)AutoMode.BossOnly], shown.Auto.Modes);
+        Assert.Equal((0, 0L, 1), (Assert.Single(shown.Auto.Rules).Condition, shown.Auto.Rules[0].Value, shown.Auto.Rules[0].Action));
+        Assert.Equal(ArenaFight.Begin(Config, Mine, all, 6_100, 8_300, 7).Fingerprint, ArenaFight.Begin(Config, Mine, [shown], 6_100, 8_300, 7).Fingerprint);
     }
 
     /// <summary>Ruling R64. There is no boss in the Arena, so an attacker who never changed a setting would never use Arts or items.</summary>
@@ -120,7 +144,7 @@ public sealed class ArenaFightTests
     }
 
     private static Beginning Begin(BattleUnit[]? mine = null, BattleUnit[]? theirs = null, int damageBp = 6_100, int healingBp = 8_300, ulong seed = 7) =>
-        ArenaFight.Begin(BattleSamples.Load(BattleSamples.Content), mine ?? Mine, theirs ?? Theirs, damageBp, healingBp, seed);
+        ArenaFight.Begin(Config, mine ?? Mine, ArenaFight.Shown(Config, theirs ?? Theirs), damageBp, healingBp, seed);
 
     private static ActionConfig Of(UnitSetup unit, ActionSlot slot) => unit.Unit.Actions.Single(action => action.Slot == slot);
 

@@ -18,24 +18,30 @@ What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and
 
 It prints the seconds of each house team against itself and how often the attacker and each team win. Today, with 2.5% damage:
 
-| The attacker | Seconds, median (from, to) | Wins of 162 fair fights | Ended by the time limit |
+| The attacker | Fair fights: he wins | Median | A team against itself, median (from, to) |
 |---|---|---|---|
-| On auto, whatever the settings: "Boss only" is On here (ruling R64) | 58 (30 to 121) | 99% | none |
-| By hand and well (`CarefulPlayer` of the balance tool) | 62 (30 to 214) | 96% | 1 |
+| On auto. On, "Boss only" and the settings of a new unit are the same here (ruling R64) | 53% of 234 | 58 s | 77 s (34 to 540) |
+| By hand (`CarefulPlayer` of the balance tool, made for bosses) | 31% | 60 s | 82 s (32 to 172) |
+| On auto, both sides with Arts, True Arts or Super Arts | 49%, 53%, 51% | 72, 58, 43 s | |
 
-**So the attacker wins nearly always, at any damage.** A defender is played by weaker rules: it uses whatever is ready, by chance. T-070 lets it play by its own auto rules. That comes before the first real player, has the limits for fair fights, and measures again.
+Since T-070 the defenders play by their own auto rules, and the side decides nothing. Before, the attacker won 99% on auto and 96% by hand, at any damage. The same 2.5% are still right for the length.
 
-Until then nobody can tell which team is weak. Every team wins as the attacker and loses as the defender: `house_01`, which only meets stronger ones, wins 33% of its fights on auto and 50% by hand, all others 39 to 67%, and a team without a healer 50% like the rest. `u05` is the only healer there is, so look at teams without it first when T-070 is done.
+- **Who alone saves for the cheapest Arts wins 35%** against teams that use their True Arts, and about as much at every damage from 2 to 3.5%. More damage helps (40% at 4%), but then a fight is over in 33 s.
+- **Some teams are too strong or too weak for their power**, and nobody could see it before: every team won as attacker and lost as defender. u01, u04, u05 and u06 together (`house_07`, `house_21`) win 97 to 100% of their fair fights,
+  a team without u01 (`house_03`, `08`, `13`) 0 to 17%, and no damage from 1.5 to 4% changes that. The cure is in the units and in the list of house teams. `ShippedArenaTests.KnownAsOdd` names all of them.
+- About one fair fight in a hundred lasts until the time limit, most of them two teams whose healers are left. The attacker loses those.
 
 ## A fight on the phone
 
 `ArenaSetup.Make` (`sim/Game.Sim.FromConfig`) puts the fight together, here and on the phone. So both come to the same `StartHash`. What it does:
 
-1. The rules of the config. `Status.HealingBp` is `HealingBp`. In every effect the three strengths per second (`MaxHealthPerSecondBp`, `CasterAttackPerSecondBp`, `BossCasterAttackPerSecondBp`) times `DamageBp` / 10000, rounded down: damage over time does not go through `ContentBp`. `EnemySkill2` is one more slot in `ArtsDamageUpSlots`.
+1. The rules of the config. `Status.HealingBp` is `HealingBp`. In every effect the three strengths per second (`MaxHealthPerSecondBp`, `CasterAttackPerSecondBp`, `BossCasterAttackPerSecondBp`) times `DamageBp` / 10000, rounded down: damage over time does not go through `ContentBp`.
 2. `Mine` as in a battle on the first stage of the config, but each with `ContentBp` = `damage.contentBp` times `DamageBp` / 10000, and every auto setting that is "Boss only" is On (ruling R64), also those that a unit never got: no unit is a boss here. The app shows it so, and sends On when the player changes one to "Boss only" in the middle of a fight, because the sim takes a tap as it is.
-3. `Theirs` made in the same way, then turned into one wave of enemies: `StartX` is the width of the field minus `StartX`, slots 0, no auto settings. The basic attack and the skill stay. Into `EnemySkill2` to `4` go, in this order: the Arts they chose (or the next lower, or the next higher they have), then their items by slot. With Arts and three items the last item is left out.
+3. `Theirs` made in the same way, with all actions and the own auto settings, then put on the other side as one wave with `IsTeam`: `StartX` is the width of the field minus `StartX`, slots 0. The sim lets such a wave play by its auto rules, and drops orbs for it.
 
-**Why so:** the sim plays auto rules and drops orbs only for the side of the players. An enemy uses whatever is ready, by chance. So of a defender's own auto settings only the choice of Arts counts. The others are saved in the copy for the day the sim can play them.
+`ArenaFight.Shown` writes a mode for every slot into the copy that goes into a fight: what the owner set, and where nothing was set that of a new unit. A copy whose rules the config does not allow any more is `arena_opponent_gone`.
+
+**Fights from before T-070** end as they would have. The copy in them says at most which Arts and never has a mode, and that is how `ArenaSetup.Make` knows them, here and on a phone that got its update in the middle of a fight. Their defenders are enemies of the sim: Arts and items lie in `EnemySkill2` to `4`, the last of three items is left out, there are no orbs for them, and what is ready is used by chance. `ArenaTests.OldFights` holds three of them with the numbers of then. `ArenaSetup.AsBefore` can go when no fight from before is open any more, so a day after the update.
 
 ## Two players in one change
 
@@ -54,7 +60,7 @@ The job keeps the connection that has this lock while each player's change opens
 
 ## What a phone never learns
 
-- Who the other one is, beyond the name and the digits of somebody whom this player may meet. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers, without the ids of the units, luck, or the auto rules.
+- Who the other one is, beyond the name and the digits of somebody whom this player may meet. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers and their auto settings, without the ids of the units or luck. The phone plays the other team, so it needs the settings: whoever reads the answer of the server knows the rules by which it will fight. No screen shows them.
   Whoever reads the answer of the server learns this of each unit: its kind and tier, HP, ATK and DEF, the kinds of its three items, and strength, power and cooldown of their abilities, from which the level and the breaks of an item can be worked out. The phone cannot make the same fight without them. There is no id of an item in it. So a child can be in the Arena like everybody: nobody can find, write to or recognise them. `ArenaNames` (`PlayerNames/`) asks the age check of Privacy/ and the blocks before an opponent gets a name and digits. Whoever may not be shown has neither, and nothing says why.
 - Why somebody cannot be fought: blocked by either side, account about to be deleted, too many lost defenses, a unit that the config no longer has. All of them are `arena_opponent_gone`.
 
