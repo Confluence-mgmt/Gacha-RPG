@@ -127,7 +127,7 @@ namespace Game.Effects
                 var at = _fight.Clock.Time + cue.Ticks;
                 // Every blow is seen, but the ground is not lit anew by each of ten: a light one goes on with what burns there already.
                 if (size < 1 && layer != EffectLayer.Impact && Burns(layer, source, target, at)) continue;
-                Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale * size, most));
+                Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size);
             }
             return comes;
         }
@@ -155,9 +155,8 @@ namespace Game.Effects
             foreach (var cue in cues)
                 if (cue.Hit == hit && cue.Id.Layer != EffectLayer.Screen && cue.Id.Scale > scale) (scale, element) = (cue.Id.Scale, cue.Id.Element);
             if (scale == 0) return true;
-            scale *= size;
-            if (Asks(source, target, 1, OnHit[(int)element], Math.Min(scale, most), ImpactTicks)) return true;
-            var fits = scale > Small && most > Small && Asks(source, target, 1, OnHit[(int)element], Small, ImpactTicks);
+            if (Asks(source, target, 1, OnHit[(int)element], Math.Min(scale, most) * size, ImpactTicks)) return true;
+            var fits = scale > Small && most > Small && Asks(source, target, 1, OnHit[(int)element], Small * size, ImpactTicks);
             most = Small;
             return fits;
         }
@@ -292,6 +291,7 @@ namespace Game.Effects
                 if (cue.Id.Layer != EffectLayer.Charge && action.Target < 0) continue;
                 var (scale, lasts, way) = (cue.Id.Scale, Math.Max(1, until), cue.Id.Layer == EffectLayer.Charge ? 0 : cue.Id.Layer == EffectLayer.Travel ? .5f : 1);
                 var area = Before[(int)cue.Id.Element];
+                if (Keeps > 0) scale = Math.Min(scale, Small);
                 if (!Asks(index, action.Target, way, area, scale, lasts) && !Asks(index, action.Target, way, area, scale = Math.Min(scale, Small), lasts)) continue;
                 Start(cue, index, action.Target, _since[index] + from, lasts, true, scale);
             }

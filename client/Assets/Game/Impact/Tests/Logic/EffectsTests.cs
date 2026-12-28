@@ -80,7 +80,7 @@ namespace Game.Impact.Tests
 
         /// <returns>
         /// When each layer was seen first, in seconds since the hit. An Arts has many, one after the other: the first one brings its layers, and light over
-        /// the whole field belongs to the heaviest, so that one is counted from there.
+        /// the whole field belongs to the last, so that one is counted from there.
         /// </returns>
         private static Dictionary<EffectLayer, float> Watch(Element element, string json)
         {
@@ -89,8 +89,8 @@ namespace Game.Impact.Tests
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
             show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
             var setup = fight.Figures[0].Unit.Setup;
-            var heaviest = Heaviest(fight.Figures[0].Unit.Config.Actions.Single(a => a.Slot == ActionSlot.Arts));
-            var (hitAt, heavyAt, isMine) = (-1, -1, false);
+            var end = fight.Figures[0].Unit.Config.Actions.Single(a => a.Slot == ActionSlot.Arts).Hits.Length - 1;
+            var (hitAt, lastAt, isMine) = (-1, -1, false);
             fight.Ticked += () =>
             {
                 for (var i = 0; i < fight.Events.Count; i++)
@@ -98,17 +98,17 @@ namespace Game.Impact.Tests
                     var what = fight.Events[i];
                     if (what.Type == BattleEventType.ActionStarted && what.Source == 0) isMine = (ActionSlot)what.Kind == ActionSlot.Arts;
                     if (what.Type == BattleEventType.Hit && what.Source == 0 && isMine && hitAt < 0) hitAt = -2;
-                    if (what.Type == BattleEventType.Hit && what.Source == 0 && isMine && what.HitIndex == heaviest && heavyAt < 0) heavyAt = -2;
+                    if (what.Type == BattleEventType.Hit && what.Source == 0 && isMine && what.HitIndex == end && lastAt < 0) lastAt = -2;
                 }
             };
             var seen = new Dictionary<EffectLayer, int>();
-            for (var picture = 0; picture < 600 && (heavyAt < 0 || picture < heavyAt + 40); picture++)
+            for (var picture = 0; picture < 600 && (lastAt < 0 || picture < lastAt + 40); picture++)
             {
                 if (picture >= 60 && !isMine) fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputAction.Arts));
                 fight.Pass(Stage.Picture);
                 show.Draw(Stage.Picture);
                 if (hitAt == -2) hitAt = picture;
-                if (heavyAt == -2) heavyAt = picture;
+                if (lastAt == -2) lastAt = picture;
                 if (!isMine) continue;
                 foreach (var sheet in new[] { effects.Under, effects.Over })
                     for (var i = 0; i < sheet.Count; i++)
@@ -120,8 +120,8 @@ namespace Game.Impact.Tests
                     }
             }
             Assert.Greater(hitAt, 0, "it hit");
-            Assert.Greater(heavyAt, 0, "with its heaviest blow too");
-            return seen.ToDictionary(s => s.Key, s => (s.Value - (s.Key == EffectLayer.Screen ? heavyAt : hitAt)) * Stage.Picture);
+            Assert.Greater(lastAt, 0, "with its last blow too");
+            return seen.ToDictionary(s => s.Key, s => (s.Value - (s.Key == EffectLayer.Screen ? lastAt : hitAt)) * Stage.Picture);
         }
 
         /// <summary>By its power in the config, and of equals the last.</summary>
@@ -129,7 +129,7 @@ namespace Game.Impact.Tests
 
         /// <summary>
         /// An ability has up to twelve blows (ruling R92), and the pictures of a stand-in know one hit. What is gathered lasts until the first blow, each
-        /// blow is as large as it is heavy, the ground is not lit anew by each of them, and light over the field comes once, with the heaviest.
+        /// blow is as large as it is heavy, the ground is not lit anew by each of them, and light over the field comes once, with the last.
         /// </summary>
         [TestCase(ActionSlot.Arts)]
         [TestCase(ActionSlot.TrueArts)]
@@ -139,7 +139,7 @@ namespace Game.Impact.Tests
             var (action, halos, screens, floors, gap) = Blows(slot);
             var heaviest = Heaviest(action);
             Assert.Greater(action.Hits.Length, 3);
-            CollectionAssert.AreEqual(new[] { heaviest }, screens, "light over the field");
+            CollectionAssert.AreEqual(new[] { action.Hits.Length - 1 }, screens, "light over the field");
             Assert.LessOrEqual(floors, 2 * 3, "a floor is one light and two rings: at most two of them burn, the last one and a new one");
             Assert.LessOrEqual(gap, 2, "pictures between what is gathered and the first blow");
             var lightest = Array.FindIndex(action.Hits, h => h.RateBp == action.Hits.Min(o => o.RateBp));
@@ -270,6 +270,8 @@ namespace Game.Impact.Tests
         /// What the phone has to do for each picture, in the worst fight there can be. The limits are half of what a cheap phone fills in a
         /// picture of a 60th of a second beside the rest of the game: the glass eight times over.
         /// </summary>
+        // The counter of bytes also counts what a thread loses when another one makes the runtime collect. So nobody runs beside it.
+        [NonParallelizable]
         [Test]
         public void ItStaysCheapAndMakesNoGarbage()
         {
