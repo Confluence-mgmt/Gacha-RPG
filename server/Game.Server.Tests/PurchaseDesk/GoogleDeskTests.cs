@@ -10,6 +10,26 @@ namespace Game.Server.Tests.PurchaseDesks;
 [Collection(ServerTests.Name)]
 public sealed class GoogleDeskTests(PostgresFixture postgres)
 {
+    /// <summary>Support gives a held one of which Google has paid one piece of three back: the player gets the rest, and that piece if the refund is taken back.</summary>
+    [Fact]
+    public async Task SupportGivesWhatIsStillPaid()
+    {
+        await using var shop = await GoogleShop.OwnAsync(postgres, ("Admin:Secret", AdminServer.Secret), ("Admin:Port", "0"), ("Admin:LoginTries", "1000"));
+        using var browser = await shop.Shop.Server.LoggedInAsync();
+        using var buyer = await shop.Shop.BuyerAsync();
+        var held = shop.Google.Sell("crystals_13", Guid.NewGuid(), shop.Shop.Now, quantity: 3);
+        Assert.Equal(PurchaseOutcome.Held, (await GoogleShop.DeliverAsync(buyer, held)).Outcome);
+        shop.Google.Refund(held, shop.Shop.Now, left: 2);
+        shop.Shop.Now += TimeSpan.FromMinutes(1);
+        var id = await ScalarAsync<Guid>(shop.Shop.Server.Database, "SELECT id FROM purchase_payments WHERE player_id = @me", ("me", buyer.Id));
+        Assert.Equal(HttpStatusCode.OK, (await browser.PostAsync("/Purchases", "/Purchases?handler=give", ("purchase", id.ToString()))).Status);
+        await Data.Waits.UntilAsync(async () => await buyer.CrystalsAsync() == (52 - 17, 0), "two of three pieces");
+        shop.Google.Restore(held);
+        shop.Shop.Now += TimeSpan.FromMinutes(1);
+        await GoogleShop.DeliverAsync(buyer, held);
+        await Data.Waits.UntilAsync(async () => await buyer.CrystalsAsync() == (52, 0), "the third");
+    }
+
     [Fact]
     public async Task GoogleIsAskedForReceiptsAndHeldOnes()
     {

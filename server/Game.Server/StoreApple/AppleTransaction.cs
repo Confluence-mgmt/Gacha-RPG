@@ -5,7 +5,11 @@ using Game.Server.Purchases;
 namespace Game.Server.StoreApple;
 
 /// <summary>Apple said something that its pages do not describe. Nothing is given, and it is asked again later. The message holds nothing of a purchase.</summary>
-internal sealed class StrangeAnswerException(string what) : Exception($"Apple's answer: {what}");
+internal sealed class StrangeAnswerException(string what, bool isUnknown = false) : Exception($"Apple's answer: {what}")
+{
+    /// <summary>404: Apple does not know what it was asked about. It can happen for a number that it knew before.</summary>
+    public bool IsUnknown => isUnknown;
+}
 
 /// <summary>One purchase as Apple tells it (JWSTransactionDecodedPayload). Only what we use is kept: no price, no country.</summary>
 /// <param name="OriginalId">Another one than the id: a restored purchase, or a renewal. Nobody paid for this one here.</param>
@@ -63,13 +67,11 @@ internal sealed record AppleTransaction(
             takenBack == null ? 0 : (int)(share ?? All));
     }
 
-    /// <summary>For the book. What was taken back, or never paid here, gives nothing.</summary>
-    /// <exception cref="StrangeAnswerException">A part was taken back. The rest was paid, but the book knows only all or nothing. So it stays open.</exception>
+    /// <summary>For the book. What was taken back, or never paid here, gives nothing. Of what was taken back in part the rest was paid: Refunds/ takes the share.</summary>
     public StorePurchase ToPurchase()
     {
-        if (TakenBackAt != null && TakenBackMilli < All) throw new StrangeAnswerException("only a part was taken back, and somebody has to decide about the rest");
-        var isPaid = IsOwn && TakenBackAt == null && OriginalId == Key.Key;
-        return new(Key, isPaid ? StoreState.Paid : StoreState.Over, Product, Pieces, PurchaseId, PaidAt);
+        var isPaid = IsOwn && TakenBackMilli < All && OriginalId == Key.Key;
+        return new(Key, isPaid ? StoreState.Paid : StoreState.Over, Product, Pieces, PurchaseId, PaidAt) { PaidBack = isPaid ? TakenBackMilli : 0 };
     }
 
     private static bool Has(JsonElement says, string name, out JsonElement value) => says.TryGetProperty(name, out value) && value.ValueKind != JsonValueKind.Null;

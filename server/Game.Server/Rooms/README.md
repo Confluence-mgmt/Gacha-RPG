@@ -179,7 +179,7 @@ Until then a load balancer must send all players to one server. Fights are safe 
 
 **Restart for an update:** the server takes no new rooms or phones, cancels every fight, gives the energy back, tells each phone `rooms_server_stops` and
 stops when that is saved, after `StopSeconds` at most. Better for players: take the old server out of the load balancer first and stop it ten minutes later,
-when the last fight is over. That is for T-009. A phone with another `RoomsVersion` or config hash cannot join and is told which of the two it is.
+when the last fight is over. That is for T-009. A phone with another version of the sim (`update_needed`), another `RoomsVersion` or another config hash cannot open a room or join one, not even its own, and is told which of the three it is. So everybody in a room plays by the same rules.
 
 One server has one config from start to end. If that changes one day, `RoomTerms` and `RoomRules` have to be made for each new room.
 

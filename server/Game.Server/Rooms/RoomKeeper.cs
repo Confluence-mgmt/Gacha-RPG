@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading.RateLimiting;
 using Cysharp.Threading;
 using Game.Contracts;
+using Game.Server.Battles;
 using Game.Server.Configs;
 using Game.Server.Hosting;
 using Game.Server.PlayerNames;
@@ -114,7 +115,7 @@ public sealed partial class RoomKeeper(
     public async Task<string?> CreateAsync(RoomPhone phone, CreateRoomRequest request, CancellationToken cancel)
     {
         if (!phone.MayAsk(clock.Now(), WeightOfDatabase)) return ErrorCodes.TooManyRequests;
-        if (WrongApp(request.Version, request.ConfigHash) is { } wrong) return wrong;
+        if (WrongApp(request.Version, request.SimVersion, request.ConfigHash) is { } wrong) return wrong;
         Guid? guild = null;
         IReadOnlyDictionary<Guid, string> names;
         await using (var scope = scopes.CreateAsyncScope())
@@ -144,7 +145,7 @@ public sealed partial class RoomKeeper(
     public async Task<string?> JoinAsync(RoomPhone phone, JoinRoomRequest request, CancellationToken cancel)
     {
         if (!phone.MayAsk(clock.Now(), WeightOfFight)) return ErrorCodes.TooManyRequests;
-        if (WrongApp(request.Version, request.ConfigHash) is { } wrong) return wrong;
+        if (WrongApp(request.Version, request.SimVersion, request.ConfigHash) is { } wrong) return wrong;
         var me = phone.Player;
         var own = rooms.Of(me);
         var isEmpty = string.IsNullOrWhiteSpace(request.Code) && request.Friend is null;
@@ -522,7 +523,8 @@ public sealed partial class RoomKeeper(
         lock (room.Gate) return (room.Host, [.. room.Seats.Select(seat => seat.Player)]);
     }
 
-    private string? WrongApp(int version, string? configHash) =>
+    private string? WrongApp(int version, int sim, string? configHash) =>
         version != RoomsVersion.Current ? RoomsErrorCodes.WrongVersion
+        : SimDoor.WhyNot(sim) is { } old ? old
         : configHash != server.LiveHash.ToString() ? RoomsErrorCodes.WrongConfig : null;
 }

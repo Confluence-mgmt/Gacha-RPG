@@ -40,29 +40,14 @@ public sealed class GoogleStore : IStore, IDisposable
     public GoogleStore(IOptions<GoogleSettings> settings, IOptions<PurchasesSettings> purchases, TimeProvider clock, ILogger<GoogleStore> log)
     {
         (package, this.clock, this.log) = (settings.Value.Package, clock, log);
-        var key = GoogleKey.Read(settings.Value.Key).Key ?? throw new InvalidOperationException("The key of Google was not checked");
-        var standIn = settings.Value.Address.TrimEnd('/');
-        var clients = new Clients(TimeSpan.FromSeconds(purchases.Value.StoreSeconds));
-        // Nothing here tries again by itself: the app and the closing job do, with their own pauses.
-        google = new(new BaseClientService.Initializer
-        {
-            HttpClientInitializer = new ServiceAccountCredential(new ServiceAccountCredential.Initializer(key.Account, standIn.Length > 0 ? $"{standIn}/token" : GoogleKey.LoginAddress)
-            {
-                KeyId = key.Id,
-                Scopes = [AndroidPublisherService.Scope.Androidpublisher],
-                HttpClientFactory = clients,
-                DefaultExponentialBackOffPolicy = ExponentialBackOffPolicy.None,
-            }.FromPrivateKey(key.Pem)),
-            HttpClientFactory = clients,
-            DefaultExponentialBackOffPolicy = ExponentialBackOffPolicy.None,
-            ApplicationName = "game-server",
-            BaseUri = standIn.Length > 0 ? $"{standIn}/" : null,
-        });
+        google = new(GoogleWay.To(settings.Value, TimeSpan.FromSeconds(purchases.Value.StoreSeconds), AndroidPublisherService.Scope.Androidpublisher));
     }
 
     public PurchaseStore Store => PurchaseStore.Google;
 
     public bool GivesMoneyBack => true;
+
+    public Task<StorePurchase?> LookAsync(string key, bool sandbox, CancellationToken cancel) => CheckAsync(key, cancel);
 
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
     {
@@ -81,17 +66,38 @@ public sealed class GoogleStore : IStore, IDisposable
         var line = LineOf(said);
         var (state, pieces) = (StateOf(said), line.ProductOfferDetails?.Quantity ?? 1); // the older page: "If not present, the quantity is 1"
         if (pieces < 1) throw new GoogleTroubleException("names a purchase of no pieces");
-        // What was paid back piece by piece before we heard of it. Without an order nobody paid, so nothing can be paid back either.
+        int? some = null;
+        // What was paid back piece by piece. The book gives all of them and Refunds/ takes these again, so that they come back if Google takes
+        // the refund back. Without an order nobody paid, so nothing can be paid back either.
         if (state == StoreState.Paid && !string.IsNullOrEmpty(said.OrderId) && line.ProductOfferDetails?.RefundableQuantity is { } left)
         {
             if (left < 0 || left > pieces) throw new GoogleTroubleException("names more pieces to pay back than were bought");
-            (state, pieces) = left == 0 ? (StoreState.Over, pieces) : (StoreState.Paid, left);
+            if (left == 0) state = StoreState.Over;
+            else if (left < pieces) some = left;
         }
-        return new(new(PurchaseStore.Google, said.TestPurchaseContext != null, proof), state, line.ProductId, pieces, IdOf(said.ObfuscatedExternalAccountId), PaidAt(said, state));
+        return new(new(PurchaseStore.Google, said.TestPurchaseContext != null, proof), state, line.ProductId, pieces, IdOf(said.ObfuscatedExternalAccountId), PaidAt(said, state)) { PiecesLeft = some };
     }
 
-    /// <summary>What a phone brings is the token, and that is the key.</summary>
-    public Task<StorePurchase?> CheckKnownAsync(StoreKey purchase, CancellationToken cancel) => CheckAsync(purchase.Key, cancel);
+    /// <summary>
+    /// The voided purchases of the last 30 days: whatever was cancelled, paid back or charged back, also piece by piece. It names a purchase and
+    /// says nothing that counts: whoever hears it asks about that one.
+    /// </summary>
+    /// <param name="page">Null: the first one. Afterwards Google does not look at the times any more.</param>
+    /// <returns>Each with a word of its own, which is the same when it is asked again.</returns>
+    public async Task<(List<(string Token, string Word, DateTimeOffset At)> Voided, string? Next)> VoidedAsync(DateTimeOffset from, DateTimeOffset to, string? page, CancellationToken cancel)
+    {
+        var request = google.Purchases.Voidedpurchases.List(package);
+        (request.StartTime, request.EndTime, request.Type, request.Token, request.IncludeQuantityBasedPartialRefund) = (from.ToUnixTimeMilliseconds(), to.ToUnixTimeMilliseconds(), 0, page, true);
+        var said = await AskAsync("list", request, cancel);
+        var voided = new List<(string, string, DateTimeOffset)>();
+        foreach (var one in said.VoidedPurchases ?? [])
+        {
+            if (one.PurchaseToken is not { Length: > 0 and <= MostLetters } token || token.Any(letter => letter is < '!' or > '~') || one.VoidedTimeMillis is not (>= 0 and < 253_402_300_800_000 and var at))
+                throw new GoogleTroubleException("lists a voided purchase without a name or a time");
+            voided.Add((token, $"{at}:{one.VoidedQuantity ?? 0}", DateTimeOffset.FromUnixTimeMilliseconds(at)));
+        }
+        return (voided, said.TokenPagination?.NextPageToken is { Length: > 0 } next ? next : null);
+    }
 
     /// <summary>
     /// By the token in the order. Whether it was a test does not stand there, and the purchase itself cannot be asked for ever: so both, of which
@@ -205,7 +211,7 @@ public sealed class GoogleStore : IStore, IDisposable
     }
 
     /// <summary>Nothing of the error goes on but its kind: the client puts the answer and the address into it, and those hold the token.</summary>
-    private static async Task<T> AskAsync<T>(string what, ClientServiceRequest<T> request, CancellationToken cancel) where T : class
+    internal static async Task<T> AskAsync<T>(string what, ClientServiceRequest<T> request, CancellationToken cancel) where T : class
     {
         try
         {
@@ -227,6 +233,34 @@ public sealed class GoogleStore : IStore, IDisposable
 
     /// <summary>A code word of Google's, or nothing: it comes from outside and goes into the log.</summary>
     private static string Plain(string? word) => word is { Length: > 0 and <= 64 } && word.All(letter => char.IsAsciiLetter(letter) || letter == '_') ? word : "no reason";
+}
+
+/// <summary>How Google's own clients find Google, or the stand-in, with our service account.</summary>
+internal static class GoogleWay
+{
+    /// <param name="most">So long may one question take.</param>
+    /// <param name="scope">The one right that is asked for.</param>
+    public static BaseClientService.Initializer To(GoogleSettings settings, TimeSpan most, string scope)
+    {
+        var key = GoogleKey.Read(settings.Key).Key ?? throw new InvalidOperationException("The key of Google was not checked");
+        var standIn = settings.Address.TrimEnd('/');
+        var clients = new Clients(most);
+        // Nothing here tries again by itself: the app and the jobs do, with their own pauses.
+        return new()
+        {
+            HttpClientInitializer = new ServiceAccountCredential(new ServiceAccountCredential.Initializer(key.Account, standIn.Length > 0 ? $"{standIn}/token" : GoogleKey.LoginAddress)
+            {
+                KeyId = key.Id,
+                Scopes = [scope],
+                HttpClientFactory = clients,
+                DefaultExponentialBackOffPolicy = ExponentialBackOffPolicy.None,
+            }.FromPrivateKey(key.Pem)),
+            HttpClientFactory = clients,
+            DefaultExponentialBackOffPolicy = ExponentialBackOffPolicy.None,
+            ApplicationName = "game-server",
+            BaseUri = standIn.Length > 0 ? $"{standIn}/" : null,
+        };
+    }
 
     /// <summary>A sign-in or a question that hangs ends with the time that a store has, and nobody is sent elsewhere with our pass.</summary>
     private sealed class Clients(TimeSpan most) : HttpClientFactory, IHttpClientFactory

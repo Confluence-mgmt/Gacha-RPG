@@ -23,7 +23,7 @@ public sealed record StoreRefund
 
     public int? PiecesLeft { get; }
 
-    /// <summary>When it was so. What is older than the newest that we know is not heard.</summary>
+    /// <summary>When it was so, by the clock of the database (<see cref="StoreMoments"/>). What is older than the newest that we know is not heard.</summary>
     public DateTimeOffset AsOf { get; }
 
     /// <param name="share">0 to 100,000, of all that was paid.</param>
