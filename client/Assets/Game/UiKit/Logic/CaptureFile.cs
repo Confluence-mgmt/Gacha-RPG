@@ -14,12 +14,15 @@ namespace Game.UiKit
         public static string Write(IEnumerable<Piece> pieces, Look look, Glass glass, Func<Piece, IReadOnlyList<Box>> ink, byte[]? picture, byte[]? bare)
         {
             var file = new JObject { ["version"] = 1 };
-            if (picture != null && bare != null) file["sha256"] = new JObject { ["picture.png"] = Sha(picture), ["bare.png"] = Sha(bare) };
+            if (picture != null && bare != null) file["sha256"] = Sums(picture, bare);
             file["canvas"] = new JArray(Short(glass.Width), Short(glass.Height));
             file["safe"] = Numbers(glass.Safe);
             file["elements"] = new JArray(pieces.Where(p => p.Box.Width > 0).Select(p => Describe(p, look, ink)));
             return file.ToString(Formatting.Indented);
         }
+
+        /// <summary>For "sha256" in layout.json: these are the two pictures that it was measured from. Any thread may work it out.</summary>
+        public static JObject Sums(byte[] picture, byte[] bare) => new JObject { ["picture.png"] = Sha(picture), ["bare.png"] = Sha(bare) };
 
         private static JObject Describe(Piece p, Look look, Func<Piece, IReadOnlyList<Box>> ink)
         {

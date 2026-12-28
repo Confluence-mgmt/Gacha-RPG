@@ -20,5 +20,4 @@ No screen of the reference shows this page, so there is nothing to lay beside it
 Four blind judges gave 7, 10, 9 and 10 of 14, the last one with nothing broken (R106). What is missing: painted signs of our own for skill, Arts, a spear and an empty place, a face
 of the hero for each answer, and a line that says what each kind of Arts is. The soft ends of the list are the two pictures of `MoneyShop/Resources`; the preview does not look into that folder yet.
 Preview without Unity: `--filter FullyQualifiedName~AutoSettings`, then `Units/README.md`. Screens `Auto-new`, `Auto-when`, `Auto`, `Auto-foot`.
-Unity draws no picture of it yet: `NoPictureIsLeftOut` allows 1078 s for all of them, main is at 1070 and a screen costs 9. With room there: a line `unit-auto` in
-`ci/screens.txt`, and a test with `Captures.Of("unit-auto", ...)` along the way of `TheHeroLeadsHere`.
+Unity draws it after each merge: `unit-auto`.
