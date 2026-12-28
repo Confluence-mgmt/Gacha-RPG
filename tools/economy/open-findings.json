@@ -31,7 +31,7 @@
     },
     {
       "id": "real_fight:fire_giant_advanced",
-      "repair": "The easier giant of T-134 is there for the first awakening, and 86% of the first visits to it are won by hand (400 fights, 40 teams). This is the strong one: the same players go on to it before anybody is awakened, 41% by hand and 62% on auto over 40 teams, and only 18% for the five teams that are played here. It cannot be easier: a team ten levels lower wins 55% there already, and at most 70% is right. It needs a rule that the strong giant opens with the first awakened unit, in raids.json and on the server."
+      "repair": "The easier giant of T-134 is there for the first awakening: 98% of the first visits to it are won by hand (400 fights, 40 teams). This is the strong one. The same players go on to it before anybody is awakened, and 40 such teams win 59% by hand and 65% on auto, but only five teams are played here, and these five win 18%. It cannot be easier: a team ten levels lower wins 58% there already, and at most 70% is right. Two ways: play more than five teams in RealFights, or open the strong giant with the first awakened unit, which needs a rule in raids.json and on the server."
     }
   ]
 }
