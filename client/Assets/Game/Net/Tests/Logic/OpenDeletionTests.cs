@@ -67,6 +67,16 @@ namespace Game.Net.Tests
             Assert.IsEmpty(Directory.Exists(_folder) ? Directory.GetFiles(_folder) : Array.Empty<string>());
         }
 
+        /// <summary>The code of a sign-in at Apple or Google is a secret for minutes. It goes out again while the app runs, and never into a file.</summary>
+        [Test]
+        public async Task ACodeOfASignInNeverLiesOnThePhone()
+        {
+            var phone = await LoggedIn();
+            _server.Offline = true;
+            await Fault(async () => await phone.Service<ILinkEndingService>().EndLogin(new EndLoginRequest { RequestId = Guid.NewGuid(), Provider = LoginProvider.Apple, Code = "code" }));
+            Assert.IsEmpty(Directory.Exists(_folder) ? Directory.GetFiles(_folder) : Array.Empty<string>());
+        }
+
         /// <summary>The session was over. Whether the deletion was the reason, nobody knows.</summary>
         [Test]
         public async Task ALostAnswerIsNotCalledSure()

@@ -58,5 +58,7 @@ namespace Game.Config
         CriticalUp, CriticalResistanceUp, CriticalDamageUp, SuperCritical, StatusResistanceUp,
         Revive, SpendHealth, CooldownCut, Taunt, BreakDamage, BreakDamageUp, BreakDamageTakenUp, BreakBarCut, HealingUp,
         Stance, StanceUp,
+        EquipmentSpeedUp, EquipmentReady,
+        HealByDamage,
     }
 }

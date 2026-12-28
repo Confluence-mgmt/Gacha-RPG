@@ -206,9 +206,16 @@ namespace Game.Impact.Tests
             return this;
         }
 
+        /// <summary>And her cut-ins are painted, all three.</summary>
+        public WholeScreen WithPaintings()
+        {
+            Show.Hang("u01", Paintings.AllThree());
+            return this;
+        }
+
         public Game.Motion.BodyShow? Bodies { get; private set; }
 
-        private bool IsLight(in Piece p) => p.Alpha > 0 && !p.IsGhost && p.Tint != "night" && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
+        private bool IsLight(in Piece p) => p.Alpha > 0 && !p.IsGhost && p.Layer == null && p.Tint != "night" && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
             || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel));
 
         private float Placeholder(float y) => y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f;
@@ -272,6 +279,11 @@ namespace Game.Impact.Tests
         {
             var (left, right, top, bottom) = Reach(piece.X, piece.Y, piece.Width, piece.Height);
             if (left > right || top > bottom) return; // a spark between the places
+            if (piece.Layer != null)
+            {
+                LayPainting(piece, left, right, top, bottom);
+                return;
+            }
             var picture = Pictures.GetOrAdd(piece.Picture, one => Painter.Paint(one));
             var (width, height) = Painter.SizeOf(piece.Picture);
             var tint = piece.Shade == 0 ? Of(piece.Tint) : ImpactRows.LightOf(piece.Shade);
@@ -286,6 +298,23 @@ namespace Game.Impact.Tests
                     if (!(u >= 0) || u >= 1 || !(v >= 0) || v >= 1) continue;
                     var at = (((int)(v * height) * width) + (int)(u * width)) * 4;
                     Mix(i, Gray[picture[at]] * tint, picture[at + 3] / 255f * piece.Alpha);
+                }
+        }
+
+        /// <summary>As coarse as its light is written, which is finer than the places here.</summary>
+        private void LayPainting(in Piece piece, int left, int right, int top, int bottom)
+        {
+            if (!piece.Shows(out var box, out _)) return;
+            const int fine = ShowcaseLayer.Fine;
+            for (var c = left; c <= right; c++)
+                for (var r = top; r <= bottom; r++)
+                {
+                    var i = (c * _rows) + r;
+                    if (_x[i] < box.Left || _x[i] >= box.Right || _y[i] < box.Top || _y[i] >= box.Bottom) continue;
+                    int across = (int)((((_x[i] - piece.X) / piece.Width) + .5f) * fine), up = (int)((((piece.Y - _y[i]) / piece.Height) + .5f) * fine);
+                    var at = ((Math.Min(fine - 1, up) * fine) + Math.Min(fine - 1, across)) * 2;
+                    var there = piece.Layer!.Light[at];
+                    if (there > 0) Mix(i, piece.Layer.Light[at + 1] / there * ImpactRows.LightOf(piece.Shade), there * piece.Alpha);
                 }
         }
 

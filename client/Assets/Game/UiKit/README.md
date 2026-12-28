@@ -27,7 +27,7 @@ screen.Change("Quests", e => e.State = State.Loading);
   for a player who has "Less shaking" on.
 - **A rope**: `"pull": true` on a part that a finger pulls down. `Slid` says how far below its start the finger is, and 0 when it
   lets go; the tap comes after that. Not in a list, which would walk too.
-- **A list with a button in each row**: `list-row` with form `button`, or `stage-row`, and the button as an element of its own on top.
+- **A list with a button in each row**: `list-row` with form `button`, or `stage-row`, and the button as an element of its own on top. Form `still`: a row that takes no taps, among others that do.
 - **A row that ends in a sentence**: `list-row` with form `words`. `"text3"` gets two lines there; without the form it has room for a number.
 - **Rows that walk**: `Change` with another rect moves a row of a list, and another picture or tint is only painted over: nothing is
   built. `Game.Menu.LongList` makes a list of a thousand out of a few rows with it. Another state or a sign more builds that row again.

@@ -46,3 +46,6 @@ When the same mistake has happened twice, add a row and add the check. The check
 **28 December: nine helpers for cloud machines started here.** The Agent tool's `isolation: "remote"` works only for the general agent type; `reviewer` and `worker` start on this computer without a word, and one switched the branch of the orchestrator's folder. Start cloud machines with `create_session`, and after a start look whether they are in the session list.
 
 **28 December: a picture that Unity takes for a cube map.** Our .meta files hold only a guid, so every import rule for pictures must name `textureShape`. PR 216 has the test.
+
+- 28 December 2026: NUnit's adapter runs the whole project when more than 2,000 tests are chosen, and leaves the others out of the report. When a part suddenly doubles, look for time that no test accounts for.
+- 28 December 2026: words after `--` in `dotnet test` swallow every logger behind them. A settings file in the project does the same without that.

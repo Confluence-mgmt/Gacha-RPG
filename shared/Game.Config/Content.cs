@@ -149,6 +149,12 @@ namespace Game.Config
         public EffectKind Kind { get; init; }
         /// <summary>False: the newest replaces the old one.</summary>
         public bool Stacks { get; init; }
+        /// <summary>With Stacks: so many of them on one unit at most, one more renews the oldest. Null: no end.</summary>
+        public int? MaxStacks { get; init; }
+        /// <summary>A bonus that grows with the health that the unit it comes from has lost: AmountBp when it has this share left, nothing when it is unhurt.</summary>
+        public int? MostAtHealthBp { get; init; }
+        /// <summary>A bonus for the hits of the ability it stands on, and for nothing else.</summary>
+        public bool ThisAction { get; init; }
         /// <summary>Null: at once, or for as long as the passive holds.</summary>
         public int? DurationMs { get; init; }
         /// <summary>A share of what, for each kind: config/README.md.</summary>
@@ -164,6 +170,8 @@ namespace Game.Config
         public Race? Race { get; init; }
         /// <summary>For cooldown_cut: so much sooner.</summary>
         public int? CooldownMs { get; init; }
+        /// <summary>For equipment_speed_up: only items of this type, so those in a slot of it. Null: all items.</summary>
+        public SlotType? EquipmentType { get; init; }
         /// <summary>For break_damage: as in a skill.</summary>
         public int? BreakValue { get; init; }
         /// <summary>For break_bar_cut: in place of AmountBp when the fight has a boss of the Weekly Raid.</summary>

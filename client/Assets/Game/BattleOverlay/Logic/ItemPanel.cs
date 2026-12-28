@@ -16,13 +16,15 @@ namespace Game.BattleOverlay
         private readonly Mark _bar, _seconds;
         private readonly UnitState _unit;
         private readonly ActionConfig _action;
+        private readonly FlowRules _rules;
         private float _shook = float.PositiveInfinity, _popped = float.PositiveInfinity;
         private bool _wasReady = true;
 
-        internal ItemPanel(Sheet sheet, Element element, Box box, Figure owner, ActionSlot slot, FightWords words, Func<string, string, float> width)
+        internal ItemPanel(Sheet sheet, Element element, Box box, Figure owner, ActionSlot slot, FlowRules rules, FightWords words, Func<string, string, float> width)
         {
             _unit = owner.Unit;
             Slot = slot;
+            _rules = rules;
             _action = _unit.Config.ActionIn(slot) ?? throw new ArgumentException("nothing is worn there", nameof(slot));
             Facts = words.Facts(_action);
             var e = element.Copy();
@@ -56,14 +58,15 @@ namespace Game.BattleOverlay
 
         internal void Draw(float seconds, Hands? hands, Gestures? gestures, TouchPlace place, float tick)
         {
-            var charged = CardPanel.Charged(_unit.Action.ReadyAt(Slot), _action.CooldownTicks, tick);
+            var charged = CardPanel.Charged(_unit.Action.ReadyAt(Slot), _action.CooldownTicks, tick + (float)_unit.Action.AheadBp(Slot) / SimInfo.FullBp);
             IsReady = charged >= 1 && _unit.CanAct && !_unit.Status.Has(StatusKind.Curse);
             _ready.On = charged >= 1;
             _waiting.On = charged < 1;
             if (charged < 1)
             {
                 _bar.Fill(charged);
-                var left = _unit.Action.ReadyAt(Slot) - tick;
+                // The bar is the share that is over. The number is the time until then at the speed of now.
+                var left = Readiness.RestOf(_unit, Slot, _rules, tick);
                 _seconds.On = left < SimInfo.TicksPerSecond * 1000; // once in a fight: there is no time to tell
                 if (_seconds.On) _seconds.Say((long)Math.Ceiling(left / SimInfo.TicksPerSecond));
             }

@@ -317,6 +317,23 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
                 await phone.LinkAsync(provider, subject, confirm is { } proof ? await phone.ProveAsync(proof.Provider, proof.Subject) : null));
     }
 
+    /// <summary>With three kept logins the page names the day on which all but one have run out: from then on the last one can be proven.</summary>
+    [Fact]
+    public async Task WithThreeKeptTheDayIsThatOfTheSecondLast()
+    {
+        var (first, apple) = await world.LinkedAsync();
+        using var phone = first;
+        var (google, next) = (LinkServer.NewSubject(), LinkServer.NewSubject());
+        await phone.LinkAsync(Google, google, await phone.ProveAsync(Apple, apple));
+        await phone.UnlinkAsync(Google, await phone.ProveAsync(Google, google));
+        await phone.LinkAsync(Google, next, await phone.ProveAsync(Google, google));
+        await phone.UnlinkAsync(Google, await phone.ProveAsync(Google, next));
+        await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, apple));
+        foreach (var (subject, days) in new[] { (google, "9 days"), (next, "3 days"), (apple, "5 days") }) await EndsInAsync(subject, days);
+        var info = await phone.LookAsync();
+        Assert.Equal((3, KeptOf(info, Apple)), (info.Logins.Count(one => !one.IsLinked), info.LinkWaitsUntilMs));
+    }
+
     /// <summary>The page shows one login, and another one is linked by the time of the tap. And only a link confirms, not a kept one.</summary>
     [Fact]
     public async Task TakesOffOnlyWhatWasShown()
@@ -397,7 +414,9 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.Contains("\"kept_until\": \"20", file.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(subject, file.ToString(), StringComparison.Ordinal);
 
-        await DeleteAsync(phone);
+        await DeleteAsync(phone, DeletionChoice.AfterWait);
+        await phone.GoesAsync();
+        await phone.IsOutAsync();
         Assert.Equal(0L, await RowsAsync(subject));
         Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Apple, subject))).Found);
         using var next = await world.PlayerAsync();
@@ -454,13 +473,26 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
             else
             {
                 // The owner is in time by their own clock, and somebody else has it already. Nothing of the sign-in stays.
-                await held.RunAsync("DELETE FROM account_links WHERE subject = @subject", ("subject", subject));
-                await held.RunAsync("INSERT INTO account_links (player_id, provider, subject) VALUES (@me, 'apple', @subject)", ("me", other.Id), ("subject", subject));
+                // First it waits for the owner's lock, past the look at whose login it is, and then for the row.
+                var player = await ChoicePhones.HoldAsync(Database, owner.Id);
                 var opens = world.SignInAsync(await world.SignInRequestAsync(Apple, subject));
                 await held.UntilWaitingAsync(1);
+                await held.RunAsync("DELETE FROM account_links WHERE subject = @subject", ("subject", subject));
+                await held.RunAsync("INSERT INTO account_links (player_id, provider, subject) VALUES (@me, 'apple', @subject)", ("me", other.Id), ("subject", subject));
+                await player.DisposeAsync();
+                await UntilAtTheRowAsync();
                 await held.CommitAsync();
                 Assert.False((await opens).Found);
                 Assert.Empty((await owner.LookAsync()).OtherPhones);
+            }
+        }
+
+        async Task UntilAtTheRowAsync()
+        {
+            for (var i = 0; await ScalarAsync<long>(Database, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM account_links%FOR UPDATE%'") == 0; i++)
+            {
+                Assert.True(i < 400, "the sign-in does not wait for the row");
+                await Task.Delay(10);
             }
         }
     }
@@ -498,10 +530,10 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         foreach (var phone in phones) await phone.Links.SeeNews(new() { RequestId = Guid.NewGuid(), UpTo = long.MaxValue });
     }
 
-    private static async Task DeleteAsync(LinkPhone phone)
+    private static async Task DeleteAsync(LinkPhone phone, DeletionChoice choice = DeletionChoice.Now)
     {
         var privacy = phone.Client.Service<IPrivacyService>();
-        await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = await privacy.GetDeletionWarning(new() { Choice = DeletionChoice.Now }) });
+        await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = choice, Seen = await privacy.GetDeletionWarning(new() { Choice = choice }) });
     }
 
     /// <summary>Until when the login of this provider that was taken off is kept.</summary>

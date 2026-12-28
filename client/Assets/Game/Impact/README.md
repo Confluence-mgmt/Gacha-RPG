@@ -34,6 +34,30 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | It cannot start, or fails later | What was made is taken back once, the field stands in its place again, and the fight goes on with the plain hits (`Beside`) |
 | Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
 
+## Paintings: three steps, each above the last
+
+A hero with a `showcase.json` has a painted cut-in for each step that has a line in it (rulings R88, R95). **A step without a line, a picture that is missing and a hero without the file keep the cut-in of everybody.** A file that is wrong says so in words and counts as none.
+Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painted later; the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+
+| Step | What one sees | Alone |
+|---|---|---|
+| Arts, "this is me" | A band opens like an eye, she slides in in her own colors and stands, cut at the belt, her head above the edge. Hardly moves. She fades on the band, then it closes | .8 s |
+| `trueArts`, "now I do something" | An edge of fire runs over the field, behind it the whole picture, 1.6 times too large and red. It snaps to its place, goes on growing, lines rush, an aura in her own shape. The next edge takes it away | 1.2 s |
+| `superArts`, "my final form" | A pane between two burning lines. All of her for a moment, dark red; close, from the grip along the weapon up to the face; then the jump to all of her in her own colors, all else night, sparks rise. Grows and is gone | 2.0 s |
+
+- **A new painting**: `python3 -I art-src/u01/showcase/app.py u01 true figure <picture> <face x> <face y>` writes the picture and its line. Up to four layers, from the back to the front; one figure on a clear ground is enough, the field, the lines and the aura are code. Then a line in `asset.json` of the unit, and the test that counts which steps have one.
+- `ShowcaseShow` says where all is, `Showcase` reads the file, `ShowcasePictures` loads it (only for the player's own heroes), `CutInPainter` draws. Ways from the film (`tools/motion/play.py`), lengths from `combat.cutIn`: the film shows the Arts 1.6 s long, the config .8.
+- Layers go farther than the one behind them only by `moves` of their line, and the painting is 8% larger than its place, so no edge shows.
+- **Shortened**: half as long, all in the same order. The `superArts` then has no close look: eyes would have to bear all of it within a second.
+- **A tap** where nothing can be pressed ends it on its usual way out (`ImpactShow.EndCutIn`, `Overlay.FieldTapped`). When so much light changed just before that one more change would be too many, the gate keeps the picture up to .4 s.
+- **In a fight together** only a band, over all heads and the first row of numbers. It gets smaller when somebody goes farther back, and below 130 units nothing comes. A step without a painting has the cut-in of everybody there too, over the whole field.
+- **Light**: the file has the light of each layer in 16 x 16 places, for the gate. One dark red over all of the close look, an aura of two copies that are together always as strong, a frame that hardly flickers: so the gate has nothing to hold back (`ShowcaseTests.TheGateLetsThemThroughInAFight`). When another cut-in ran just before and there is no room yet, only her name is there, and she comes a little later, whole and at once, and goes at once too. She never stands in the bare field, and nothing half open stays (`RightAfterAnotherOne`, gaps from 0 to 1 s). Whoever is called in the same moment before a painting has no white disc, or the painting would have to wait for its light
+- Memory: 1 MB for a layer of 1500 x 1500 in ASTC 6x6.
+
+**A judge without words** (28 December 2026) got the three as strips of moments, without name, level or order, with the same drawing in all: band, whole picture, close then wide, as it should be (90, 75 and 75% sure). They found the gold line across her hair, a dull night in the last one and a close look that began at the belt; all three were changed afterwards. Not seen by them: speed.
+
+To look at: `SHOWCASE_FILM=1 SHOWCASE_PHONE=0 dotnet test client/Dotnet/Tests --filter Name~OfEachStep` (0 small phone, 1 tall, 2 tablet), pictures in `client/Build/effects/showcase`. There her Arts picture stands in for the two that are missing.
+
 ## What a score sheet brings
 
 `ImpactShow.Follow(MotionShow, BodyShow)` gives it the sheets, `ImpactScreen` does it as soon as they are read. Without them, and for every hero without a sheet, all stays as it was (`CameraTests.WithoutASheet`).
@@ -110,7 +134,7 @@ only the notes come; whoever brings music stops it when `ImpactShow.Struck` says
 
 ## For others
 
-- **Art of a cut-in**: `ImpactPicture.FigureBack`, `FigureBody`, `FigureFront` are the three layers, drawn by `CutInPainter`. Now a person with a bell staff in the color of the element.
+- **Art of a cut-in**: `ImpactPicture.FigureBack`, `FigureBody`, `FigureFront` are the three layers, drawn by `CutInPainter`. A person with a bell staff in the color of the element, for everybody who has no painting.
 - `ImpactShow.Struck` says each hit with its row. `BattleScreen.Field` is the place to draw in: it shakes along.
 - **The enemy's drawings and his leaning** (`enemy`, `lean` of a sheet) are not here: T-163.
 - To look at one: `ImpactShow.Strike` and `Call` let a hit or a cut-in happen without a fight.

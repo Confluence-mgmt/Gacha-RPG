@@ -2,7 +2,7 @@
 
 A private web page for the founder. It can see every player and hand out everything, so it is the most dangerous part of the server.
 
-Built: login, the log, finding a player, gifts by mail, switches and maintenance, reports of names, the numbers of spec 19.4.
+Built: login, the log, finding a player, gifts by mail, switches and maintenance, reports of names, the numbers of spec 19.4, ending a login at Apple or Google for good (`LoginDesk/README.md`).
 
 ## Turning it on
 
@@ -37,6 +37,7 @@ With several servers, open the page of one of them. Sessions live in the memory 
 - **Whoever is not logged in can add only a few lines**: `AdminGuard.NoteAsync`. Of the founder every refusal is written down.
 - **A page that is open to everybody does not see the session** (`AdminCookies`), so a login always makes a new one.
 - **An action on tables of your own**: `AdminJob.ActAsync` gives you a command inside a transaction that also writes the line of the log.
+- **An action that is a change of one player** goes through `ChangeHandler.RunForJobAsync` with the id of the form in the job's name, and writes its line in there with `AdminJob.NoteAsync`: see `LoginDesk/SupportLogins.cs`.
 - **Giving goes by mail**, through `ChangeHandler.RunForJobAsync`. Never the wallet, never SQL on tables of others.
 - **Pages are Razor**, which writes every value as text. Never `Html.Raw`, never a script: the headers forbid it anyway. A form with an `action` needs `@Html.AntiForgeryToken()`; without the token it is refused.
 - **No id of a player in an address line.** Those stay in the browser's history. Use a form.
@@ -92,7 +93,7 @@ The table with the reports belongs to that feature, and so do its lines in `AddP
 - **The player who gets the mail** is locked first, before the guild or whatever has the name: `NameDesks.HoldAsync`. Else a deletion of the account at the same moment would leave the notice behind.
 - **A notice that cannot be sent** is tried each minute and holds up no other. After `Game:RequestDays` - 1 days it ends (`given_up_at`) and the log says so.
 - **Guilds**: `GuildNameDesk`, over `GuildNames` in `Social/`. The leader gets the mail.
-- **Players**: `PlayerNameDesk` in `PlayerNames/`. The name goes and nothing comes in its place. One line for each name, what the most players reported first; closing it closes all reports about that name. Who reported stands on the page of the player, and only there. The button there needs no report.
+- **Players**: `PlayerNameDesk` in `PlayerNames/`. The name goes and nothing comes in its place. One line for each name, what the most players reported first; closing it closes all reports about that name. Who reported stands on the page of the player, and only there. The button there needs no report. With more names than fit, half of the page is for those that wait the longest. What was found fine by mistake is put back from the list below.
 
 ## Numbers
 

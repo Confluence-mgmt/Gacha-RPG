@@ -36,6 +36,9 @@ The app sends what the answer with the name carried: from which place, the entry
 | Somebody wants to know who reported, or whether anybody did | No answer, no log line and no mail says it. The file of the one who was reported does not mention reports about them, and says in general that it leaves them out. Only the page of the player in the admin page has who it was |
 | One player reports a name very often | Once for each name (`mark`), which costs nothing the second time. At most `reports.perDay` names in 24 hours, counted under the player's own lock |
 | Very many accounts report one player | Nothing happens by itself. It is one line on the page, with the number of players |
+| A crowd reports harmless names, so that a bad one falls off the page | When there are more than fit, half of the page is for those that wait the longest, and the page says how many there are in all |
+| Support found a name fine by mistake | "Found fine" on the page: "Put it back" opens all its reports again. Not when the name is another one by now |
+| Support closes the report about a name that is gone | It becomes `changed` and not `fine`: nobody has judged it |
 | They go on after support found the name fine | A report of this same name is then closed from the start, and the answer is the same as ever. When all closed ones have run out (`reports.keepDays`), or with another name, it comes up again |
 | The player changes the name after the report | The report has the name of then. The page says that it is another one by now, and has no button that takes one away |
 | Two at once: a report with a new name, with a deletion, with the button of support | A report takes the locks of both players and looks once more under them. Support takes that of the player who was reported |

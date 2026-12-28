@@ -1,6 +1,6 @@
 namespace Game.Sim
 {
-    /// <summary>Step 11. The last wave down is a victory, even when the players fell in the same tick.</summary>
+    /// <summary>Step 11. The last wave down is a victory, even when the players fell in the same tick. Then the clock of the items.</summary>
     public sealed class WaveStep : IWaveStep
     {
         public void CheckWaveEnd(BattleContext ctx)
@@ -17,6 +17,8 @@ namespace Game.Sim
                 ctx.Emit(new BattleEvent(BattleEventType.WaveCleared) { Kind = state.Wave });
                 WaveFlow.StartWave(ctx, state.Wave + 1);
             }
+
+            ItemClock.Advance(ctx);
         }
 
         private static void End(BattleContext ctx, BattleOutcome outcome)

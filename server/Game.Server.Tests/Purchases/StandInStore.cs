@@ -98,7 +98,7 @@ internal sealed class StandInStoresFeature : IFeature
         foreach (var store in new[] { PurchaseStore.Apple, PurchaseStore.Google })
             services.AddKeyedSingleton(store, (_, _) => new StandInStore(store));
         services.AddSingleton(s => s.GetRequiredService<IConfiguration>()[On.Name] is null
-            ? new Stores([], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
+            ? new Stores(s.GetServices<IStore>(), s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
             : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
         services.AddScoped<IOfferGoods, TestPulls>();
     }
