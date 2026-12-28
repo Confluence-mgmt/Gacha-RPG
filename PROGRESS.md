@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T05:01Z | Extra cloud machines: T-173, T-098, T-130
+Heartbeat: 2026-12-28T05:03Z | Three builders on cloud machines of their own
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
