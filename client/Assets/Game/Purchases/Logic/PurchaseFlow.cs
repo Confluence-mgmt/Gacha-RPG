@@ -390,7 +390,8 @@ namespace Game.Purchases
                 PurchaseOutcome.MoneyBack => PurchaseEnd.MoneyBack,
                 PurchaseOutcome.OtherAccount => PurchaseEnd.OtherAccount,
                 _ => PurchaseEnd.Held, // also one that is newer than this app: it is not finished, and comes again
-            }, offer) { Crystals = receipt.Crystals, WasDouble = receipt.WasDouble });
+            }, offer)
+            { Crystals = receipt.Crystals, WasDouble = receipt.WasDouble });
             if (Offers != null) _askDue = true; // the doubling is gone, or the pack is free again
         }
 
