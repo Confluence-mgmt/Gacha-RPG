@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Net;
+using Game.Sim;
 using Grpc.Core;
 using MatchHubOf = System.Func<Game.Net.GameConnection, Game.Contracts.IMatchHubReceiver, System.Threading.Tasks.Task<Game.Contracts.IMatchHub>>;
 
@@ -241,6 +242,7 @@ namespace Game.RoomScreens
             RequestId = Guid.NewGuid(),
             Version = RoomsVersion.Current,
             ConfigHash = _config,
+            SimVersion = SimInfo.Version,
             Raid = _raid,
             Units = _units,
             Delays = _regions.Select(region => new RegionDelay { Region = region, Ms = _delay }).ToArray(),

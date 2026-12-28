@@ -117,6 +117,7 @@ namespace Game.RoomScreens.Tests
         private MatchReply Join(JoinMatchRequest request)
         {
             if (request.Version != RoomsVersion.Current) return new MatchReply { Refused = MatchingErrorCodes.WrongVersion };
+            if (request.SimVersion != _all.SimVersion) return new MatchReply { Refused = ErrorCodes.UpdateNeeded };
             if (request.ConfigHash != new string('a', 64)) return new MatchReply { Refused = MatchingErrorCodes.WrongConfig };
             if (request.Units.Length != 4) return new MatchReply { Refused = MatchingErrorCodes.ChooseUnits };
             if (!request.Delays.Any(d => _all.Config.Matching!.Regions.Contains(d.Region))) return new MatchReply { Refused = MatchingErrorCodes.NoRegion };

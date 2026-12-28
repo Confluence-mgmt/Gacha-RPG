@@ -356,6 +356,19 @@ namespace Game.RoomScreens.Tests
             NothingPaid();
         }
 
+        /// <summary>The server plays fights by newer rules than this app: it says what to do, it is no fault of ours, and it does not try for ever.</summary>
+        [Test]
+        public void AnOldAppIsToldToUpdate()
+        {
+            _rooms.SimVersion++;
+            Search();
+            Says("We stopped looking", "update the game");
+            Assert.IsEmpty(_menu.Faults);
+            Pass(20_000);
+            Assert.AreEqual(1, Line.Connects);
+            NothingPaid();
+        }
+
         /// <summary>The line broke and he waits on a new one. What the old one still had to say is not about this wait.</summary>
         [Test]
         public void ALateWordOfTheOldLineSaysNothing()
