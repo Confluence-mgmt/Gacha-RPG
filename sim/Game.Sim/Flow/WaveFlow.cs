@@ -6,6 +6,7 @@ namespace Game.Sim
         public static void StartBattle(BattleContext ctx)
         {
             ArtsChainFlow.CheckRules(ctx.Config.Flow);
+            MomentFlow.CheckSetup(ctx.State);
             ctx.Modules.OnBattleStart(ctx);
             ctx.Emit(new BattleEvent(BattleEventType.BattleStarted));
             for (int i = 0; i < ctx.State.PlayerCount; i++) ctx.State.Units[i].Present = true;

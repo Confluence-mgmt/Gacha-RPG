@@ -71,6 +71,15 @@ namespace Game.Sim.FromConfig
             hash.Add(unit.Actions.Length);
             foreach (ActionConfig action in unit.Actions) Add(ref hash, action);
             Add(ref hash, unit.Passives);
+            // Only where it says something, so that every fight from before it was there keeps its number.
+            if (unit.Moments.Length == 0) return;
+            hash.Add(unit.Moments.Length);
+            foreach (MomentConfig moment in unit.Moments)
+            {
+                hash.Add((int)moment.When);
+                hash.Add(moment.OncePerFight);
+                Add(ref hash, moment.Effects);
+            }
         }
 
         private static void Add(ref StateHasher hash, ActionConfig action)
