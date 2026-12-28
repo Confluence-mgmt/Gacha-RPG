@@ -50,7 +50,7 @@ What is only missing, also after a work folder is gone, comes back with `run.sh 
 **What this tool cannot see:**
 - Purchases of another machine that are not on `main` yet. So: one machine at a time, and its ledger is pushed and merged soon.
 - Somebody on this machine who changes `.git/art-jobs/` **and** the file, or takes away both before the first commit; who puts another program in the place of `git`, `gh` or Python; or who pays without this tool.
-- A crop. "The same picture" means the same bytes or the same 16 x 16 signs of light and dark, also mirrored, smaller, grey or a little brighter. Cut at its rim it is soon a stranger:
+- **A crop: a refused picture cut by 2% or more may slip through.** "The same picture" means the same bytes or the same 16 x 16 signs of light and dark, also mirrored, smaller, grey or a little brighter. Cut at its rim it is soon a stranger:
   measured on 14 of ours, a cut of 1% was known in 27 of 28 tries, of 2% in 19, of 5% in 7. Turned or drawn over: not at all. It is a new picture then: it needs papers, observers and the person's answers of its own.
 - Whether an observer really looked, or whether the person really said it. Both are committed word for word, so a review sees them.
 - A meaning in free words of a brief that is on no list. The brief is read in the review.
@@ -94,7 +94,8 @@ Its picture has to be one the person saw (`mannequins` in the yes), and serves o
 
 1. `run.sh verdict <asset.json> --seen seen.json`. The file holds `boxes` and `seen`: the raw answers of the observers, in the words of `tools/art/judge/questions.md`, one for each of
    `eyes_left`, `eyes_right`, `hand_left`, `hand_right`, `figure`, `leg_left` and `leg_right` (whole legs) and `arm_left` and `arm_right` (two answers each, only with `arms`). `boxes` is as in
-   `../judge/README.md`. A picture without a brief of its own also needs `shows`: `{"legs", "one_side", "eye_hue"}`, as on the hero's card; to go along, `legs` has to be that of the new brief. Each picture is judged once, whatever folder it lies in.
+   `../judge/README.md`. A picture without a brief of its own also needs `shows`: `{"legs", "one_side", "eye_hue"}`, as on the hero's card. `legs` says what this picture
+   really shows, not what the new one will: a whole figure (`whole`, with every knee and foot answered) may go along to a showcase cut at the thigh. A card that says `hip` or `thigh` makes the person confirm the cut. Each picture is judged once, whatever folder it lies in.
 2. The rules of `tools/art/judge` work out what follows, anew each time somebody asks. **A verdict is never written down**: a file that holds one is not read. A "no" refuses, for these bytes and for ever: every version of a verdict in any commit and in the tool's copy counts. "Fine" releases nothing.
    What the rules cannot tell ("unclear", "look") becomes a question of its own to the person, one for each point.
 3. `run.sh ask <asset.json> --into <folder>` cuts out each part, enlarged. The person is asked one thing at a time, and each answer is kept by itself:

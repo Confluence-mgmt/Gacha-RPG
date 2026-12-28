@@ -12,7 +12,7 @@ from artjobs import Refused, gate, guard, mend, record, reviewed, verdict
 from artjobs.job import LIMITS, JobFailed, Studio, load
 from artjobs.provider import ProviderError
 
-from .north import BRIEF, FAST, HANDS, HERO, KEY, NANO, SUN, TEXT, THING, Painter, World, drawn, eye, figure, git, hand, pages
+from .north import BRIEF, FAST, HANDS, HERO, KEY, NANO, SUN, TEXT, THING, Painter, World, drawn, eye, figure, git, hand, leg, pages
 
 CARD = {"legs": "thigh", "one_side": BRIEF["one_side"], "eye_hue": 223}
 DAY = "2026-12-27"
@@ -350,12 +350,33 @@ class Small(Attack):
             after = Image.new("RGBA", (64, 64), (1, 2, 3, 255)); after.putpixel((40, 40), (1, 2, 3, alpha)); after.save(folder / "b.png")
             self.assertEqual(verdict._outside(self.root, about, folder / "b.png")[0], word)
 
-    def test_an_older_picture_is_cut_where_the_brief_says(self):
+    def test_a_whole_figure_holds_her_identity_for_a_cut_one(self):
+        """The brief is cut at the thigh. A reference may show more, when its own card says so and every question of that card is answered."""
         path = self.picture("card_h", 22, judged=False)
         paper = (self.root / path).parent / "asset.json"
-        now = self.look(paper, {**CARD, "legs": "hip"})
-        self.assertIn("cut", now["open"])  # Nobody but the person says where an older one is cut.
-        self.no("was judged by another card", references=[path])
+        now = self.look(paper, {**CARD, "legs": "whole"}, {"leg": {"left": [200, 350, 50, 150], "right": [270, 350, 50, 150]}}, leg_left=leg(), leg_right=leg(), figure=figure(sole=[250, 500]))
+        self.assertLessEqual({"knee_left", "knee_right", "foot_left", "foot_right"}, set(now["open"]))
+        self.no("the person has not answered", references=[path])
+        for q in now["asked"]:
+            if not q.startswith("foot_") and q != "whole": verdict.answer(self.root, paper, q, "yes", DAY)
+        self.no("the person has not answered foot_left, foot_right, whole", references=[path])
+        for q in ("foot_left", "foot_right", "whole"): verdict.answer(self.root, paper, q, "yes", DAY)
+        self.assertEqual(self.run_job(self.job(references=[path]))[1]["references"][0]["path"], path)
+
+    def test_a_whole_figure_on_a_card_that_says_thigh(self):
+        """The same picture, its feet kept quiet: seen by the observers it is refused, not told by them it is a question."""
+        seen = self.picture("card_h", 22, judged=False)
+        self.assertEqual(self.look((self.root / seen).parent / "asset.json", CARD, figure=figure(sole=[250, 500]))["nos"], ["cut"])
+        self.no("refused for cut", references=[seen])
+        quiet = self.picture("card_i", 23, judged=False)
+        paper = (self.root / quiet).parent / "asset.json"
+        now = self.look(paper, CARD)
+        self.assertIn("cut", now["open"])
+        for q in now["asked"]:
+            if q not in ("cut", "whole"): verdict.answer(self.root, paper, q, "yes", DAY)
+        self.no("the person has not answered cut", references=[quiet])
+        verdict.answer(self.root, paper, "cut", "no", DAY)
+        self.no("refused for cut", references=[quiet])
 
     def test_a_draft_is_never_repaired(self):
         out, about = self.buy(seen={"hand_left": hand(6)})

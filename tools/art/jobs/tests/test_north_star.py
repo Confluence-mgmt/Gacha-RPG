@@ -250,7 +250,7 @@ class Star(World):
 
     def test_every_step_of_a_hero_can_be_bought(self):
         """Also the two whose names are names of abilities, and each of their pictures may go along to another step."""
-        whole = self.picture("card_w", 77, judged=False)  # An older picture goes along only to a step that is cut like it.
+        whole = self.picture("card_w", 77, judged=False)  # An older one with its whole figure, by its own card.
         self.look((self.root / whole).parent / "asset.json", {"legs": "whole", "one_side": BRIEF["one_side"], "eye_hue": 223}, {"leg": {"left": [200, 350, 50, 150], "right": [270, 350, 50, 150]}}, leg_left=leg(), leg_right=leg())
         self.ask((self.root / whole).parent / "asset.json")
         for n, step in enumerate(("true_arts", "super_arts", "key_art", "portrait", "banner")):

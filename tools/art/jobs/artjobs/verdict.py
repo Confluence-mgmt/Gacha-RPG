@@ -61,7 +61,7 @@ def questions(shows):
     for s in SIDES:
         out[f"hand_{s}"] = f"No hand is drawn at the {s} of the picture. Is that right?" if s in shows["not_drawn"] else f"Is the hand at the {s} of the picture right, in size and fingers?"
         out[f"forearm_{s}"] = f"Is the forearm at the {s} of the picture as long as it should be?"
-        if shows["legs"] == "whole": out[f"knee_{s}"] = f"Is the knee at the {s} of the picture there?"
+        if shows["legs"] == "whole": out.update({f"knee_{s}": f"Is the knee at the {s} of the picture there?", f"foot_{s}": f"Is the foot at the {s} of the picture there, whole and right?"})
     out.update({f"side_{k}": f"Is {t['name']} on its side, at the {t['side']} of the picture?" for k, t in shows["one_side"].items()})
     return {**out, "legs": "Do the legs read at once as two human legs side by side?", "whole": "Now the whole picture: is it beautiful, do the eyes live, does it hold up beside showcase_arts_2?"}
 
@@ -197,10 +197,11 @@ def steadfast(root, paper, first):
 
 
 def same_card(paper, brief, name):
-    """An older picture brought its own list of what is on it. It has to be the hero's, or a question was left out."""
+    """An older picture brought its own list of what is on it. It has to be the hero's, or a question was left out.
+    How much of the body it shows is its own: a whole figure may go along to a cut one, with the questions of a whole figure answered. Whether `legs` is true, the "cut" question asks."""
     shows = _read(paper)["shows"] or {}
-    if shows.get("legs") != brief["legs"] or shows.get("eye_hue") != brief["eye_hue"] or any((shows.get("one_side") or {}).get(k) != part for k, part in brief["one_side"].items()):
-        raise Refused(f"reference: {name} was judged by another card than the brief: the same legs, the same eye_hue and every part of one_side have to be there")
+    if shows.get("eye_hue") != brief["eye_hue"] or any((shows.get("one_side") or {}).get(k) != part for k, part in brief["one_side"].items()):
+        raise Refused(f"reference: {name} was judged by another card than the brief: the same eye_hue and every part of one_side have to be there")
 
 
 def _picture(root, paper, about, sha):
@@ -376,7 +377,7 @@ def show(root, paper, folder):
     boxes = kept["boxes"] or {}
     for q in now["asked"]:
         what, _, side = q.partition("_")
-        some = {"hand": boxes.get("hand", {}).get(side), "knee": boxes.get("leg", {}).get(side), "side": boxes.get("thing", {}).get(side)}.get(what)
+        some = {"hand": boxes.get("hand", {}).get(side), "knee": boxes.get("leg", {}).get(side), "foot": boxes.get("leg", {}).get(side), "side": boxes.get("thing", {}).get(side)}.get(what)
         if q in ("gaze", "eye_colour"):
             two = [boxes["eyes"][s]["box"] for s in SIDES]
             left, top = min(b[0] for b in two), min(b[1] for b in two)
