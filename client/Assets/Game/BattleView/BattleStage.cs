@@ -220,7 +220,7 @@ namespace Game.BattleView
                 Figure = figure;
                 Holder = new GameObject(figure.Id).transform;
                 Holder.SetParent(root, false);
-                var art = BattleLooks.Art?.Make(figure, Holder);
+                var art = BattleLooks.Art == null ? null : BattleLooks.Art.Make(figure, Holder) ?? BattleLooks.Second?.Make(figure, Holder);
                 if (art != null)
                     foreach (var part in Holder.GetComponentsInChildren<SpriteRenderer>(true)) part.sharedMaterial = pixels;
                 Look = art ?? GiantLook.Make(figure, pictures, Holder) ?? new PlainFigure(pictures, figure, Holder);
