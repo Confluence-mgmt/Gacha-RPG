@@ -93,7 +93,7 @@ as in `Quests/README.md`, `RoomPlaceTests` holds the places on three kinds of gl
 | `Rooms-search`, `-offer`, `-search-line`, `-too-late`, `-once-more`, `-group`, `-borrowed` | 13 | the four columns of the room | ours |
 | `Rooms-result`, `-praise` | 256 to 259 of the tour | title, stage, drops, Again and OK | a sheet over the room, because the people stay together. Under the title stands what each did best (spec 13.2), a tap says how much. Below stand those he met |
 
-Pictures from Unity after each merge: `room-open`, `room`, `room-host`, `room-stickers`, `room-result`, `room-search`, `room-borrowed`. The list and the room that is over have none any more, only a test in the scene: the time for all pictures has an end.
+Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`. The search and the borrowed heroes have none yet, only a test in the scene: Unity has not drawn them, the preview has. T-203 makes room for `room-search` and `room-borrowed`.
 
 ## What the server does not say yet
 

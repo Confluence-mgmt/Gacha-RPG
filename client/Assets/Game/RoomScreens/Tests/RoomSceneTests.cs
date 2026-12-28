@@ -33,9 +33,8 @@ namespace Game.RoomScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator OpenPicture() => Captures.Of("room-open", () => Open(null, "Quests", "Back", "Places/Exploring", "Event/ev_test", "Stage/" + QuestCalls.Giant, "Together", "Kind/friends"));
 
-        /// <summary>Without a picture, as the one below: the time for all of them has an end, and the search and the borrowed heroes needed theirs more.</summary>
-        [UnityTest]
-        public IEnumerator TheWayToTheList() => Open(null, "Join", "Row/1");
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator JoinPicture() => Captures.Of("room-join", () => Open(null, "Join", "Row/1"));
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator RoomPicture() => Captures.Of("room", () => Open(null, "Join", "Row/0", "Sign/2"));
@@ -50,14 +49,12 @@ namespace Game.RoomScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator ResultPicture() => Captures.Of("room-result", () => Open(Fought, "Join", "Row/0", "Sign/2", "Drop/1"));
 
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator KickedPicture() => Captures.Of("room-kicked", () => Open(_ => _rooms!.Close(RoomsErrorCodes.Barred), "Join", "Row/0", "Sign/2", "Closed"));
+
+        /// <summary>From Home to the search, and with borrowed heroes into the room, in the real scene. No picture: the time for all of them is used up (UnityTestsScriptTests.NoPictureIsLeftOut).</summary>
         [UnityTest]
-        public IEnumerator WhoIsAskedToGoReadsIt() => Open(_ => _rooms!.Close(RoomsErrorCodes.Barred), "Join", "Row/0", "Sign/2", "Closed");
-
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator SearchPicture() => Captures.Of("room-search", () => Open(null, "Quests", "Back", "Places/Exploring", "Event/ev_test", "Stage/" + QuestCalls.Giant, "Together", "Kind/anyone", "Stop"));
-
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator BorrowedPicture() => Captures.Of("room-borrowed", () => Open(_ => _rooms!.Strangers.FindNow(), "Quests", "Back", "Places/Exploring", "Event/ev_test", "Stage/" + QuestCalls.Giant, "Together", "Kind/anyone", "Stop", "Lent/3"));
+        public IEnumerator TheSearchLeadsToBorrowedHeroes() => Open(_ => _rooms!.Strangers.FindNow(), "Quests", "Back", "Places/Exploring", "Event/ev_test", "Stage/" + QuestCalls.Giant, "Together", "Kind/anyone", "Stop", "Lent/3");
 
         private void Fought(FakeRoom room)
         {
