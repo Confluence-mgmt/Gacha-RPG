@@ -53,6 +53,7 @@ namespace Game.Sim.Tests
                 if (run.Until < state.Tick) return $"{run.Effect.Kind} should have ended in tick {run.Until}";
                 if (run.IsForever && run.Effect.Kind != EffectKind.Ailment && !state.Units[run.Source].Present)
                     return $"{run.Effect.Kind} of an enemy of an earlier wave";
+                if (run.Waits && run.Off) return $"{run.Effect.Kind} waits and is off";
                 if (run.Waits && !HasOneThatCounts(list, run.Effect)) return $"{run.Effect.Kind} waits for nobody";
             }
 
@@ -64,7 +65,7 @@ namespace Game.Sim.Tests
             for (int i = 0; i < list.Count; i++)
             {
                 EffectConfig effect = list[i].Effect;
-                if (!list[i].Waits && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup) return true;
+                if (!list[i].Waits && !list[i].Off && Equals(effect.OnlyIf, of.OnlyIf) && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup) return true;
             }
 
             return false;
@@ -76,8 +77,17 @@ namespace Game.Sim.Tests
             System.Span<long> sums = stackalloc long[StatKinds.Count];
             foreach (StatValue stat in unit.Config.BaseStats) sums[(int)stat.Kind] += stat.Bp;
             RefList<RunningEffect> list = unit.Status.Running;
+            int against = 0;
             for (int i = 0; i < list.Count && unit.Alive; i++)
-                if (list[i].Effect.Kind == EffectKind.StatBuff && !list[i].Waits) sums[(int)list[i].Effect.StatKind] += list[i].Effect.RateBp;
+            {
+                if (list[i].Effect.Kind != EffectKind.StatBuff || list[i].Waits || list[i].Off) continue;
+                // Those that count only against some enemies are in no sheet.
+                if (list[i].Effect.OnlyIf?.Kind is ConditionKind.EnemyBroken or ConditionKind.EnemyHealthUnder or ConditionKind.EnemyHasStatus
+                    && list[i].Effect.Target is not (EffectTarget.HitTarget or EffectTarget.AllEnemies)) against++;
+                else sums[(int)list[i].Effect.StatKind] += list[i].Effect.RateBp;
+            }
+
+            if (against != unit.Status.Against) return $"{unit.Status.Against} buffs against some enemies, there are {against}";
             for (int kind = 0; kind < sums.Length; kind++)
             {
                 // Bleed adds to this one by its level.

@@ -37,7 +37,10 @@ namespace Game.Sim
         /// <summary>A status and its least level in one number, because a rule is stored and sent with one: 902 is Bleed, level 2.</summary>
         public static long StatusValue(StatusKind kind, int level) => ((long)kind * LevelsInValue) + level;
 
-        internal const int LevelsInValue = 100;
+        private const int LevelsInValue = 100;
+
+        internal StatusKind Status => (StatusKind)(Value / LevelsInValue);
+        internal int Level => (int)(Value % LevelsInValue);
     }
 
     /// <summary>The settings a unit comes with.</summary>

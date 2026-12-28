@@ -112,7 +112,8 @@ namespace Game.Sim.FromConfig
         private EffectConfig Effect(C.AppliedEffect applied, C.Skill of, bool isPassive = false)
         {
             int index = IndexOf(_config.Tables.EffectTable.All, applied.Effect, row => row.Id);
-            return EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
+            EffectConfig effect = EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
+            return ConditionFromConfig.Add(_config, applied, of, effect, isPassive);
         }
 
         /// <summary>

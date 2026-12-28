@@ -131,6 +131,8 @@ namespace Game.Sim.FromConfig
                 hash.Add((int)effect.GaugeCategory);
                 hash.Add(effect.CanStack);
                 hash.Add(effect.StackGroup);
+                // Only where it says something, so that every fight from before it was there keeps its number.
+                effect.OnlyIf?.AddTo(ref hash);
             }
         }
 

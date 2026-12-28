@@ -257,6 +257,23 @@ namespace Game.Sim.Tests
             Assert.All(battle.State.Units.Take(2), unit => Assert.Equal((0L, 1, 1), (unit.Stats[StatKind.AttackUp], unit.Status.Against, unit.Status.Running.Count)));
         }
 
+        /// <summary>What a heal or a burn is worth is asked without an enemy. The healer who is hurt himself is not the enemy either.</summary>
+        [Fact]
+        public void AgainstNobody()
+        {
+            EffectConfig strong = FightKit.Buff(1, StatKind.AttackUp, 10_000, SimInfo.Forever) with { OnlyIf = If(ConditionKind.EnemyHealthUnder, 9_000) };
+            Battle Of(params EffectConfig[] passives) => Battle.Create(Kit.Config, Kit.Setup(new[] { Kit.Unit with { Passives = passives } }, Kit.Boss), 1, Kit.Fakes(damage: new DamageModule(), status: new StatusModule()));
+            long Power(Battle battle)
+            {
+                battle.State.Units[0].Health = 1;
+                var ctx = new BattleContext(Kit.Config, new BattleSetup(), battle.State, new BattleModules());
+                return ctx.Modules.Damage.AttackPowerMilli(ctx, battle.State.Units[0]);
+            }
+
+            Assert.Equal(Power(Of()), Power(Of(strong)));
+            Assert.True(Power(Of(strong with { OnlyIf = null })) > Power(Of()));
+        }
+
         /// <summary>For those who are hit the question is about each of them, when the effect comes: after the blow.</summary>
         [Fact]
         public void WhoIsHitIsAskedAlone()

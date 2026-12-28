@@ -557,6 +557,9 @@ public class ConfigValidatorTests
         { File = "effects", Id = "ef_gauge", Reason = "a passive hits nobody" },
         ["a moment that nobody knows"] = () => Row("skills", "p_gen", "allowed values", r => r["when"] = "was_bored"),
         ["a moment that brings nothing"] = () => Row("skills", "p_f01a", "no battle can be made with it: its moment brings nothing", r => r["when"] = "was_hit"),
+        ["a question that nobody knows"] = () => Row("skills", "p_gen", "allowed values", r => r["effects"]![0]!["onlyIf"] = new JObject { ["is"] = "enemy_sad" }),
+        ["a question that a passive cannot ask"] = () => Row("skills", "p_gen", "only an action is critical or used", r => r["effects"]![0]!["onlyIf"] = new JObject { ["is"] = "first_use" }),
+        ["a question about more than all health"] = () => Row("skills", "p_gen", "healthBp", r => r["effects"]![0]!["onlyIf"] = new JObject { ["is"] = "own_health_under", ["healthBp"] = 10_001 }),
         ["once without a moment"] = () => Row("skills", "p_gen", "\"oncePerFight\" needs \"when\"", r => r["oncePerFight"] = true),
         ["a push without a hit"] = () => Row("bosses", "bo_01", "pushMilli needs a big attack that hits", r => r["pushMilli"] = 100)
             .Also("bosses", r => r["bosses"]![0]!["bigAttack"] = "n_none").Also("skills", r => ((JArray)r["skills"]!).Add(JToken.Parse(
@@ -995,7 +998,8 @@ public class ConfigValidatorTests
         ["combat.auto.newUnitSetting"] = "boss_only",
         ["combat.auto.soloSpeeds"] = "1 2",
         ["combat.auto.coopSpeeds"] = "1",
-        ["combat.auto.conditions"] = "enemy_broken orbs_at_least own_health_under any_ally_health_under own_gauge_at_least wave_number enemy_count",
+        ["combat.auto.conditions"] = "enemy_broken orbs_at_least own_health_under any_ally_health_under own_gauge_at_least wave_number enemy_count"
+            + " own_health_at_least enemy_has_status", // the last two are ours: T-129
     };
 
     /// <summary>Numbers that sections 6.1 to 6.9 do not give. config/README.md says why each is there.</summary>

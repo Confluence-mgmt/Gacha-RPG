@@ -46,6 +46,7 @@ namespace Game.Sim.Tests
                   { "id": "seal_res", "kind": "status_resistance_up", "stacks": false, "amountBp": 2900, "status": "seal" },
                   { "id": "super_crit", "kind": "super_critical", "stacks": false },
                   { "id": "taken_up", "kind": "damage_taken_up", "stacks": false, "amountBp": 3000, "durationMs": 5000 },
+                  { "id": "x_team", "kind": "damage_up", "stacks": false, "amountBp": 1006 },
                   { "id": "w_bar", "kind": "break_bar_cut", "stacks": false, "amountBp": 2002, "raidAmountBp": 1003 },
                   { "id": "w_break", "kind": "break_damage", "stacks": false, "breakValue": 801 },
                   { "id": "w_break_taken", "kind": "break_damage_taken_up", "stacks": false, "amountBp": 1001, "durationMs": 7000 },
@@ -105,7 +106,15 @@ namespace Game.Sim.Tests
                   { "id": "w_passive", "kind": "passive", "effects": [
                     { "effect": "w_bar", "chanceBp": 10000, "target": "enemies" }, { "effect": "w_break_up", "chanceBp": 10000, "target": "self" },
                     { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" }] },
-                  { "id": "w_moment", "kind": "passive", "when": "was_hit", "oncePerFight": true, "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "self" }] }
+                  { "id": "w_moment", "kind": "passive", "when": "was_hit", "oncePerFight": true, "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "self" }] },
+                  { "id": "x_skill", "kind": "skill", "element": "earth", "damageType": "physical", "powerBp": 1000, "cooldownMs": 12000, "durationTicks": 10,
+                    "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "effects": [
+                    { "effect": "gift", "chanceBp": 10000, "target": "self", "onlyIf": { "is": "enemy_broken" } }, { "effect": "bleed", "chanceBp": 10000, "target": "hit", "onlyIf": { "is": "critical" } },
+                    { "effect": "barrier", "chanceBp": 10000, "target": "allies", "onlyIf": { "is": "first_use" } }] },
+                  { "id": "x_passive", "kind": "passive", "effects": [
+                    { "effect": "x_team", "chanceBp": 10000, "target": "allies", "onlyIf": { "is": "enemy_health_under", "healthBp": 5001 } },
+                    { "effect": "x_team", "chanceBp": 10000, "target": "self", "onlyIf": { "is": "enemy_has_status", "status": "bleed", "level": 2 } },
+                    { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies", "onlyIf": { "is": "own_health_at_least", "healthBp": 8001 } }] }
                 ] }
                 """)
             .With("equipment", """
@@ -122,7 +131,9 @@ namespace Game.Sim.Tests
                   { "id": "u_plain", "stars": 4, "farmed": true, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] },
                   { "id": "u_words", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "breaker", "movement": "melee",
-                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive", "w_moment"], "slots": [] }] }
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive", "w_moment"], "slots": [] },
+                  { "id": "u_x_asks", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "breaker", "movement": "melee",
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "x_skill", "arts": "h_arts", "passives": ["x_passive"], "slots": [] }] }
                 """)
             .With("enemies", """
                 { "enemies": [
@@ -170,12 +181,15 @@ namespace Game.Sim.Tests
             Auto = new AutoSetup { Modes = AutoBench.AllOff },
         }).ToArray();
 
+        /// <summary>One whose effects ask something (T-129), and a friend.</summary>
+        public static PlayerUnit[] Asks => new[] { Words[0] with { UnitId = "u_x_asks" }, Words[1] };
+
         /// <summary>The same with a rule for every condition there is.</summary>
         public static PlayerUnit[] PartyWithRules => Party.Select((unit, i) => unit with
         {
             Auto = new AutoSetup
             {
-                Rules = Enum.GetValues<AutoCondition>().Where(condition => (int)condition / 4 == i)
+                Rules = Enum.GetValues<AutoCondition>().Where(condition => (int)condition / 5 == i)
                     .Select(condition => new AutoRule { Condition = condition, Value = 1, Action = ActionSlot.Skill }).ToArray(),
             },
         }).ToArray();

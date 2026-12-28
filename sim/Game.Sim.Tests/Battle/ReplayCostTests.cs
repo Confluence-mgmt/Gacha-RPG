@@ -39,11 +39,14 @@ namespace Game.Sim.Tests
             public void Print(string text) => _log.OnMessage(new DiagnosticMessage(text));
         }
 
-        [Fact]
-        public void UnderBudget()
+        /// <summary>Also when everybody has twelve bonuses that ask something in every tick or for every hit (T-129): more than any four heroes have.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void UnderBudget(bool asks)
         {
-            var (unit, fight, work) = Measure(Rounds, Replay);
-            _printer.Print($"replay: 3 minutes in {fight:F1} ms, {fight / Minutes3 * 1_000:F1} us a tick, worth {work:F0} numbers of {unit * 1e6:F2} ns");
+            var (unit, fight, work) = Measure(Rounds, () => Replay(asks));
+            _printer.Print($"replay{(asks ? " that asks" : "")}: 3 minutes in {fight:F1} ms, {fight / Minutes3 * 1_000:F1} us a tick, worth {work:F0} numbers of {unit * 1e6:F2} ns");
             Assert.True(work < MostWorkPerTick, $"a tick costs {work:F0}, more than {MostWorkPerTick}; 3 minutes took {fight:F1} ms");
         }
 
@@ -53,7 +56,7 @@ namespace Game.Sim.Tests
         {
             double work = Measure(3, () =>
             {
-                Replay();
+                Replay(false);
                 Hash(Minutes3 * MostWorkPerTick);
             }).Work;
             Assert.True(work > MostWorkPerTick, $"a tick costs {work:F0}, and that would be let through");
@@ -64,10 +67,12 @@ namespace Game.Sim.Tests
         public void WaitingDoesNotCount() => Assert.InRange(Time(() => Thread.Sleep(300)), 0, 100);
 
         // Waste for the collector is what makes a server slow under load, and no clock sees it here.
-        [Fact]
-        public void ATickLeavesNoGarbage()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ATickLeavesNoGarbage(bool asks)
         {
-            Battle battle = Long();
+            Battle battle = Long(asks);
             // Until all lists have their size.
             for (int i = 0; i < Minutes3 / 2; i++) battle.Step();
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -98,24 +103,34 @@ namespace Game.Sim.Tests
             Assert.NotEqual(0UL, hash.Value);
         }
 
-        private static void Replay()
+        private static void Replay(bool asks)
         {
-            Battle battle = Long();
+            Battle battle = Long(asks);
             for (int i = 0; i < Minutes3; i++) battle.Step();
             Assert.Equal(BattleOutcome.Running, battle.State.Outcome);
             Assert.NotEqual(0UL, battle.StateHash());
         }
 
         /// <summary>The full fight, all of it in the last wave with three enemies, and nobody ever falls.</summary>
-        private static Battle Long()
+        private static Battle Long(bool asks)
         {
             BattleSetup setup = Setup();
             UnitSetup Tough(UnitSetup unit) => unit with { Unit = unit.Unit with { MaxHealth = 1_000_000_000_000 } };
             return Start(setup with
             {
-                Players = setup.Players.Select(Tough).ToArray(),
+                Players = setup.Players.Select(Tough).Select((unit, i) => asks ? unit with { Unit = unit.Unit with { Passives = unit.Unit.Passives.Concat(Asking(i)).ToArray() } } : unit).ToArray(),
                 Waves = new[] { new WaveSetup { Enemies = setup.Waves[^1].Enemies.Append(setup.Waves[0].Enemies[0]).Select(Tough).ToArray() } },
             });
+        }
+
+        private static EffectConfig[] Asking(int unit)
+        {
+            EffectConfig Bonus(int id, ConditionKind kind, StatKind stat) => Buff(9_000 + (10 * unit) + id, stat, 100, SimInfo.Forever) with
+            {
+                Target = EffectTarget.AllAllies,
+                OnlyIf = new EffectCondition { Kind = kind, ShareBp = 5_000 + unit, StatusKind = StatusKind.Bleed, Level = 2 + unit },
+            };
+            return new[] { Bonus(1, ConditionKind.OwnHealthAtLeast, StatKind.AttackUp), Bonus(2, ConditionKind.EnemyHealthUnder, StatKind.DamageUp), Bonus(3, ConditionKind.EnemyHasStatus, StatKind.CriticalRate) };
         }
 
         private static double Time(Action action)
