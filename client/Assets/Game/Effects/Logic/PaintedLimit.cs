@@ -23,7 +23,7 @@ namespace Game.Effects
         // LightGate: from how much on it is a turn from brighter to darker or back, until when a turn still goes on, and how many may have been within a second
         // before the gate says no: to something that comes where nothing is, and that comes on top of something. A place that it would say no to here
         // gets no brighter and no darker than so much, and the gate need not say no to all of them.
-        private const int Grounds = 9, Comes = 4, ComesOnTop = 3, Turns = 4;
+        private const int Grounds = 9, Comes = 3, ComesOnTop = 2, Turns = 3;
         private const float Step = .07f, Counted = .12f, Brightest = .9f, StaysBelow = .055f, GetsLess = .97f;
         private const double Second = 1.07;
 
@@ -40,7 +40,7 @@ namespace Game.Effects
         private const float HardlyAny = .1f;
 
         /// <summary>So often the shares are looked at again.</summary>
-        private const int Rounds = 6, Looks = 3;
+        private const int Rounds = 7, Fills = 4, Looks = 3;
 
         /// <summary>A line is looked at so many times along its way at the most.</summary>
         private const int MostAlong = 24;
@@ -162,7 +162,7 @@ namespace Game.Effects
             Find(quad);
             ref readonly var p = ref quad.Painted;
             ref var item = ref _items[_count++];
-            item = new Item { A = SpotAt(p.A.X, p.A.Y), B = SpotAt(p.B.X, p.B.Y), C = SpotAt(p.C.X, p.C.Y), D = SpotAt(p.D.X, p.D.Y), Picture = picture, Counted = _end };
+            item = new Item { A = SpotAt(p.A.X, p.A.Y), B = SpotAt(p.B.X, p.B.Y), C = SpotAt(p.C.X, p.C.Y), D = SpotAt(p.D.X, p.D.Y), Strong = new Four(p.A.Rim, p.B.Rim, p.C.Rim, p.D.Rim), Picture = picture, Counted = _end };
             for (var i = 0; i < _found; i++) Add(-1, _on[i].At, _on[i].There, rim.Cover, rest.Cover, rim.Counted, rest.Counted);
             item.Real = _end;
             var share = quad.Width * quad.Height / (_wide * _high) / 4;
@@ -208,7 +208,7 @@ namespace Game.Effects
             for (var round = 0; round < Rounds; round++)
             {
                 Try();
-                if (Correct()) return;
+                if (Correct(round < Fills)) return;
             }
             Try();
         }
@@ -233,9 +233,8 @@ namespace Game.Effects
                 if (item.IsSpark) rim = Of(_sparks, item.A);
                 else
                 {
-                    // Each corner has its own share, and between them it goes over from one to the other.
-                    (_corners[0], _corners[1], _corners[2], _corners[3]) = (Of(_rim, item.A), Of(_rim, item.B), Of(_rim, item.C), Of(_rim, item.D));
-                    (_corners[4], _corners[5], _corners[6], _corners[7]) = (Of(_rest, item.A), Of(_rest, item.B), Of(_rest, item.C), Of(_rest, item.D));
+                    Corners(0, _rim, item);
+                    Corners(4, _rest, item);
                     (rim, rest) = ((_corners[0] + _corners[1] + _corners[2] + _corners[3]) / 4, (_corners[4] + _corners[5] + _corners[6] + _corners[7]) / 4);
                 }
                 if (i > 0 && _items[i - 1].Picture != item.Picture) _real.Close();
@@ -250,10 +249,19 @@ namespace Game.Effects
                     if (!item.IsSpark) (rim, rest) = (Quarter(0, entry.Quarter), Quarter(4, entry.Quarter));
                     _real.Beside(entry.At, (entry.RimCover * rim) + (entry.RestCover * rest), (entry.RimLight * rim) + (entry.RestLight * rest));
                     if (item.IsSpark) _wantsSparks[entry.At] += Math.Max(entry.RimCover, entry.RimLight);
-                    else (_wantsRim[entry.At], _wantsRest[entry.At]) = (_wantsRim[entry.At] + entry.RimCover, _wantsRest[entry.At] + entry.RestCover);
+                    else (_wantsRim[entry.At], _wantsRest[entry.At]) = (_wantsRim[entry.At] + (entry.RimCover * rim), _wantsRest[entry.At] + (entry.RestCover * rest));
                 }
             }
             _real.Close();
+        }
+
+        /// <summary>Each corner has its own share, and between them it goes over from one to the other.</summary>
+        private void Corners(int first, float[] shares, in Item item)
+        {
+            _corners[first] = Math.Min(EffectSheet.HidesAtMost, item.Strong.A * Of(shares, item.A));
+            _corners[first + 1] = Math.Min(EffectSheet.HidesAtMost, item.Strong.B * Of(shares, item.B));
+            _corners[first + 2] = Math.Min(EffectSheet.HidesAtMost, item.Strong.C * Of(shares, item.C));
+            _corners[first + 3] = Math.Min(EffectSheet.HidesAtMost, item.Strong.D * Of(shares, item.D));
         }
 
         /// <summary>The share in the middle of a quarter of a piece: the upper left one, the upper right, the lower left and the lower right.</summary>
@@ -332,14 +340,15 @@ namespace Game.Effects
         /// <summary>
         /// A piece takes its shares from the places round it, so in some there still is too much: less there, a little less beside it, and all of it goes again.
         /// </summary>
+        /// <param name="fills">Where there is still room it gets more: the rims first.</param>
         /// <returns>All is well.</returns>
-        private bool Correct()
+        private bool Correct(bool fills)
         {
             var isWell = true;
             for (var i = 0; i < LightGate.Places; i++)
             {
                 _less[i] = Math.Min(_counted.Less(i, _mostLight[i], _mostCover[i]), _real.Less(i, _mostLight[i], _mostCover[i]));
-                isWell &= _less[i] > .98f;
+                isWell &= _less[i] > .98f && (!fills || _less[i] < 1.05f || Math.Min(_rim[i], _rest[i]) >= 1);
             }
             if (isWell) return true;
             for (var row = 0; row < LightGate.Rows; row++)
@@ -355,7 +364,16 @@ namespace Game.Effects
                             if (_less[from] < beside && Math.Max(Math.Max(_rim[from], _rest[from]), _sparks[from]) < HardlyAny) beside = _less[from];
                         }
 
-                    var less = Math.Min(_less[i], (float)Math.Sqrt(beside));
+                    var less = Math.Min(Math.Min(1, _less[i]), (float)Math.Sqrt(beside));
+                    if (fills && less == 1)
+                    {
+                        // Not all at once: it shines into the places beside it.
+                        var more = Math.Min(1.5f, 1 + ((_less[i] - 1) * .7f));
+                        if (_rim[i] < 1) _rim[i] = Math.Min(1, _rim[i] * more);
+                        else _rest[i] = Math.Min(1, (_rest[i] * more) + ((more - 1) * .2f));
+                        _sparks[i] = Math.Min(1, _sparks[i] * more);
+                        continue;
+                    }
                     (_rim[i], _rest[i], _sparks[i]) = (_rim[i] * less, _rest[i] * less, _sparks[i] * less);
                 }
             return false;
@@ -465,8 +483,15 @@ namespace Game.Effects
         private struct Item
         {
             public Spot A, B, C, D;
+            public Four Strong; // at its corners
             public bool IsSpark;
             public int Picture, Counted, Real, End;
+        }
+
+        private readonly struct Four
+        {
+            public readonly float A, B, C, D;
+            public Four(float a, float b, float c, float d) => (A, B, C, D) = (a, b, c, d);
         }
 
         /// <summary>Between the middles of four places: the upper left one, and how far on to the others.</summary>
@@ -529,13 +554,12 @@ namespace Game.Effects
                 _touches = 0;
             }
 
-            /// <summary>The share of all that is painted here that would be no more than this.</summary>
+            /// <summary>The share of all that is painted here that would be just as much as this. More than 1: there is room for so much more.</summary>
             public float Less(int place, float mostLight, float mostCover)
             {
-                var less = 1f;
-                if (Light[place] > mostLight && Light[place] > LightBefore[place]) less = Math.Max(0, (mostLight - LightBefore[place]) / (Light[place] - LightBefore[place]));
-                float least = 1 - mostCover, stays = Math.Max(1e-4f, Stays[place]), before = StaysBefore[place];
-                if (stays < least && stays < before) less = Math.Min(less, before <= least ? 0 : (float)(Math.Log(least / before) / Math.Log(stays / before)));
+                float less = 3, light = Light[place] - LightBefore[place], stays = Math.Max(1e-4f, Stays[place]), before = StaysBefore[place], least = 1 - mostCover;
+                if (light > 1e-4f) less = Math.Min(less, Math.Max(0, (mostLight - LightBefore[place]) / light));
+                if (stays < before - 1e-4f) less = Math.Min(less, before <= least ? 0 : (float)(Math.Log(least / before) / Math.Log(stays / before)));
                 return less;
             }
         }

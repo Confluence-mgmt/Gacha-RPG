@@ -18,7 +18,7 @@ namespace Game.Effects
             (U0, V0, U1, V1) = (rect[0] / (float)page[0], 1 - (rect[1] / (float)page[1]), (rect[0] + rect[2]) / (float)page[0], 1 - ((rect[1] + rect[3]) / (float)page[1]));
             var parts = Convert.FromBase64String((string)row["parts"]!);
             if (parts.Length != PaintedBook.Fine * PaintedBook.Fine * 4) throw new FormatException($"'parts' has {parts.Length} bytes");
-            Parts = Array.ConvertAll(parts, b => b / 255f);
+            Parts = Array.ConvertAll(parts, b => b * 2 / 255f);
         }
 
         /// <summary>From 1.</summary>
@@ -38,7 +38,7 @@ namespace Game.Effects
         public float U1 { get; }
         public float V1 { get; }
 
-        /// <summary>16 x 16 parts of it, the highest row first: how much of the burning rim is there, how much of the rest, and the light of both.</summary>
+        /// <summary>16 x 16 parts of it, the highest row first: how much of the burning rim is there, how much of the rest, and the light of both. If a share of the picture has more than its share of that, the most of it.</summary>
         public float[] Parts { get; }
 
         private static int[] Numbers(JToken row, string name, int count) =>

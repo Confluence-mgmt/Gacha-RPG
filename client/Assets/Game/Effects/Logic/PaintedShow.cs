@@ -437,10 +437,10 @@ namespace Game.Effects
                     Measure(ref quad);
                     if (quad.Width < .5f || quad.Height < .5f) continue;
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectCell.Whole, _element, EffectLayer.Impact, _isBetween);
-                    float hot = CountedLight * wanted.RimLight * there, rest = CountedLight * wanted.BodyLight * there;
+                    float hot = CountedLight * wanted.RimLight, rest = CountedLight * wanted.BodyLight;
                     var tint = EffectSheet.Tints[(int)_element];
                     var counted = (tint + ((1 - tint) * .65f)) / Dimmest;
-                    if (_limit.Wants(quad, _pictures, new PaintedLimit.Amount(wanted.Rim * there, hot * counted, hot), new PaintedLimit.Amount(wanted.Body * there, rest * counted, rest))) _count++;
+                    if (_limit.Wants(quad, _pictures, new PaintedLimit.Amount(wanted.Rim, hot * counted, hot), new PaintedLimit.Amount(wanted.Body, rest * counted, rest))) _count++;
                 }
 
             PaintedCorner Corner(float across, float down)

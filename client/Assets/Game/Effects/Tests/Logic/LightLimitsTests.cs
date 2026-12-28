@@ -72,6 +72,10 @@ namespace Game.Effects.Tests
             Assert.AreEqual(.519f, (.2126f * EffectSheet.GoldRed) + (.7152f * EffectSheet.GoldGreen) + (.0722f * EffectSheet.GoldBlue), .002f);
         }
 
+        /// <summary>A painted piece is measured by this cell: Impact must see what it covers and also its light.</summary>
+        [Test]
+        public void APaintedPieceIsCountedWithItsLight() => Assert.That(EffectAtlas.CoarseOf(EffectCell.Whole), Is.All.EqualTo(1).Within(.001));
+
         private static Seen Watch(PaintedStage stage, PaintedEye eye, string way, int seconds)
         {
             var seen = new Seen(stage);

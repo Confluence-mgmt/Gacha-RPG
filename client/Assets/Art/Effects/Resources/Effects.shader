@@ -58,8 +58,9 @@ Shader "Game/Effects"
                 return made;
             }
 
-            // PaintedBook has the same steps and lights in numbers. Where only a little of it may be there, what is pale goes over into orange of the same
-            // lightness: a thin yellow over the violet sky would be gray.
+            // PaintedBook and Tools~/painted.py have the same steps and lights in numbers. Where only a part of it may be there it gets holes and does not get thin,
+            // for thin fire is mist: the alpha says which pixel comes first, over a soft edge of one quarter. What is thin all the same goes over from pale into
+            // orange of the same lightness: a thin yellow over the violet sky would be gray.
             half4 Painted(Point here)
             {
                 float4 at = float4(here.uv, 0, 0);
@@ -69,24 +70,26 @@ Shader "Game/Effects"
                 else if (here.painted.x < 2.5) color = tex2Dlod(_Page2, at);
                 else if (here.painted.x < 3.5) color = tex2Dlod(_Page3, at);
                 else color = tex2Dlod(_Page4, at);
+                half soft = saturate(color.a * 4), order = saturate((color.a - .25) / .75);
                 half light = dot(pow(max(color.rgb, .0001), .4545), half3(.35, .45, .2));
                 half rim = smoothstep(.34, .46, light) * (1 - smoothstep(.74, .86, light));
                 UNITY_BRANCH
                 if (here.painted.y > -.5)
                 {
                     half4 other = tex2Dlod(_Lights, float4((saturate(light) * 63 + .5) / 64, (here.painted.y + .5) / 18, 0, 0));
-                    half edge = saturate(1 - abs(color.a * 2 - 1.1) * 1.6) * other.a;
+                    half edge = saturate(1 - abs(soft * 2 - 1.1) * 1.6) * other.a;
                     color.rgb = lerp(other.rgb, half3(.8, .57, .17), edge);
                     rim = max(rim, edge);
                 }
-                half there = lerp(here.painted.w, here.painted.z, rim);
+                half share = lerp(here.painted.w, here.painted.z, rim) / .85;
+                half there = saturate((order - 1 + share) * 6 + share);
                 half pale = saturate(color.g / max(color.r, .001) * 1.6 - .2) * step(color.b, color.r);
                 color.rgb *= 1 + (1 - there) * pale * half3(.9, -.32, -.85);
-                there *= color.a;
+                there *= soft * .85;
                 return half4(color.rgb * there, there);
             }
 
-            // .85: EffectSheet.HidesAtMost. A test compares the two.
+            // .85, here and above: EffectSheet.HidesAtMost. A test compares the two.
             half4 Fragment(Point here) : SV_Target
             {
                 half2 shape = tex2D(_MainTex, here.uv).rg;
