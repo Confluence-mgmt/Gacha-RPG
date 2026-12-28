@@ -16,9 +16,6 @@ namespace Game.FirstSession.Tests
     /// <summary>Needs Unity: play mode. The first fight with its lessons, in the real Battle scene.</summary>
     public sealed class FirstFightSceneTests : NewPlayerScene
     {
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator LessonPicture() => Captures.Of("first-lesson", Lesson, eachAnew: true);
-
         /// <summary>From the start of the app into the first fight by itself, through its lessons with the real cards, and back to the next step.</summary>
         [UnityTest]
         public IEnumerator TheFirstFight()

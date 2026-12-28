@@ -17,11 +17,6 @@ equip-list
 equip-sell
 equip-wear
 exploring
-first-free
-first-lesson
-first-level
-first-starter
-first-team
 forge
 friends
 gifts
