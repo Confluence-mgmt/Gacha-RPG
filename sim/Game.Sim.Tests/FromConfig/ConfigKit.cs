@@ -104,7 +104,8 @@ namespace Game.Sim.Tests
                     { "effect": "w_taunt", "chanceBp": 10000, "target": "self" }] },
                   { "id": "w_passive", "kind": "passive", "effects": [
                     { "effect": "w_bar", "chanceBp": 10000, "target": "enemies" }, { "effect": "w_break_up", "chanceBp": 10000, "target": "self" },
-                    { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" }] }
+                    { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" }] },
+                  { "id": "w_moment", "kind": "passive", "when": "was_hit", "oncePerFight": true, "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "self" }] }
                 ] }
                 """)
             .With("equipment", """
@@ -121,7 +122,7 @@ namespace Game.Sim.Tests
                   { "id": "u_plain", "stars": 4, "farmed": true, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] },
                   { "id": "u_words", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "breaker", "movement": "melee",
-                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive"], "slots": [] }] }
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive", "w_moment"], "slots": [] }] }
                 """)
             .With("enemies", """
                 { "enemies": [

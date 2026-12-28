@@ -17,15 +17,27 @@ namespace Game.Sim
                     break;
                 default:
                     foreach (UnitState unit in ctx.State.Units)
-                    {
-                        bool sameSide = unit.Side == source.Side;
-                        bool chosen = effect.Target == EffectTarget.AllEnemies ? !sameSide : sameSide;
-                        if (effect.Target == EffectTarget.OtherAllies && unit == source) chosen = false;
-                        if (chosen) Give(ctx, source, unit, effect);
-                    }
-
+                        if (IsMeant(effect.Target, source, unit)) Give(ctx, source, unit, effect);
                     break;
             }
+        }
+
+        private static bool IsMeant(EffectTarget target, UnitState source, UnitState unit) => target switch
+        {
+            EffectTarget.HitTarget => false, // only whoever strikes knows him
+            EffectTarget.Self => unit == source,
+            EffectTarget.OtherAllies => unit.Side == source.Side && unit != source,
+            EffectTarget.AllEnemies => unit.Side != source.Side,
+            _ => unit.Side == source.Side,
+        };
+
+        /// <summary>Would anybody get it now? A call for one ally is for this very one, if there is one.</summary>
+        internal static bool Reaches(BattleContext ctx, UnitState source, EffectConfig effect, UnitState? ally)
+        {
+            if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
+            foreach (UnitState unit in ctx.State.Units)
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect)) return true;
+            return false;
         }
 
         private static void Give(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
