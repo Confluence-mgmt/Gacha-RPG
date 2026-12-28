@@ -59,17 +59,19 @@ namespace Game.Motion.Tests
 
                     var (wide, where) = (desk.Field.Width, $"fight {i}, picture {picture}, {show.Of(at)?.Action.ToString() ?? "-"}, she is at {shot.X:0}, her place at {fight.Place(desk.Field, hero).X:0}");
                     if (Math.Abs(shot.X - fight.Place(desk.Field, hero).X) > 150) away++;
+                    // Numbers and plates lie over the field: while the camera is near (T-161) they hang where the glass shows her.
+                    var seen = fight.Gate.View.OnGlass(shot.X, 0).X;
                     foreach (var n in desk.Overlay.Numbers.Shown.Where(n => n.Target == at && n.Kind != Game.BattleOverlay.NumberKind.Total))
                     {
                         // Those in the second row are 46 further to the right, and none leaves the glass.
                         numbers++;
-                        var off = n.Group.X + 230 - shot.X;
+                        var off = n.Group.X + 230 - seen;
                         if (Math.Min(Math.Abs(off), Math.Abs(off - 46)) > Near && n.Group.X > -89 && n.Group.X < wide - 371) wrong.Add($"a number {off:0} beside her, {where}");
                     }
                     foreach (var plate in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith($"Used {column + 1}.", StringComparison.Ordinal)))
                     {
                         plates++;
-                        var off = plate.X + (plate.Box.Width / 2) - shot.X;
+                        var off = plate.X + (plate.Box.Width / 2) - seen;
                         if (Math.Abs(off) > Near && plate.X > 9 && plate.X < wide - plate.Box.Width - 9) wrong.Add($"a plate {off:0} beside her, {where}");
                     }
                     if (struck)

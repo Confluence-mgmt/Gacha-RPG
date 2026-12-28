@@ -3,6 +3,7 @@
     "rootNamespace": "Game.Effects.Tests",
     "references": [
         "Game.App",
+        "Game.BattleOverlay",
         "Game.BattleView",
         "Game.Boot",
         "Game.Comfort",

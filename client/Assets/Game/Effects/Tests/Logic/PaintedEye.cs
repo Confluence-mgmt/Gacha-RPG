@@ -19,6 +19,7 @@ namespace Game.Effects.Tests
         private readonly float[] _adds = new float[Side * Side], _stays = new float[Side * Side];
         private readonly List<PaintedPicture>[] _pictures;
         private readonly float[][] _shapes;
+        private FieldView _view;
 
         public PaintedEye(PaintedBook book)
         {
@@ -32,8 +33,10 @@ namespace Game.Effects.Tests
         public float[] Cover { get; } = new float[LightGate.Places];
         public float[] Light { get; } = new float[LightGate.Places];
 
-        public void Look(EffectShow show, FieldLayout layout)
+        /// <param name="view">How the camera shows the field.</param>
+        public void Look(EffectShow show, FieldLayout layout, in FieldView view)
         {
+            _view = view;
             Array.Clear(_adds, 0, _adds.Length);
             Array.Fill(_stays, 1);
             foreach (var sheet in new[] { show.Under, show.Over })
@@ -95,7 +98,11 @@ namespace Game.Effects.Tests
                     Put(y, x, Math.Min(EffectSheet.HidesAtMost, shape[part] * cover), (tint * a.Light * shape[part]) + (hot * core * shape[part + 1]));
                 }
 
-            (float X, float Y) At(in EffectCorner corner) => (((corner.X * EffectSheet.UnitsForOne) + (layout.Width / 2)) / wide, ((layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne)) / high);
+            (float X, float Y) At(in EffectCorner corner)
+            {
+                var (x, y) = _view.OnGlass((corner.X * EffectSheet.UnitsForOne) + (layout.Width / 2), (layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne));
+                return (x / wide, y / high);
+            }
         }
 
         private static int Within(float share) => Math.Max(0, Math.Min(PaintedBook.Fine - 1, (int)(share * PaintedBook.Fine)));

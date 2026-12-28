@@ -34,7 +34,7 @@ namespace Game.Effects
         private const float WorthATurn = .12f;
 
         /// <summary>The gate lets 27 places go on whatever happens there: a few less.</summary>
-        private const int First = 22;
+        private const int First = 22, FirstInTheDark = 8;
 
         /// <summary>So much can be seen of what burns behind a boss.</summary>
         private const float Behind = .25f;
@@ -65,9 +65,9 @@ namespace Game.Effects
         private readonly float[] _corners = new float[8]; // of one piece: the shares of its rims, and of the rest
         private int _found, _count, _end;
         private double _now, _coreAt = double.NegativeInfinity, _usedUntil = double.NegativeInfinity, _newUntil = double.NegativeInfinity;
-        private float _wide = 60, _high = 60, _shareWas = 1;
+        private float _wide = 60, _high = 60, _left, _top, _shareWas = 1;
         private LightBox _boss;
-        private bool _saves;
+        private bool _saves, _isDark, _allTurn;
 
         public PaintedLimit(int most)
         {
@@ -88,11 +88,15 @@ namespace Game.Effects
         }
 
         /// <summary>A new picture. The clock is a real one.</summary>
-        public void Begin(double now, FieldLayout layout)
+        /// <param name="view">The places are those of the glass, as for the gate: when the camera is near, less of the field lies in each.</param>
+        public void Begin(double now, FieldLayout layout, in FieldView view)
         {
-            (_now, _count, _end, _boss, _saves) = (now, 0, 0, default, false);
-            (_wide, _high) = (layout.Width / LightGate.Columns, layout.FieldHeight / LightGate.Rows);
+            (_now, _count, _end, _boss, _saves, _isDark, _allTurn) = (now, 0, 0, default, false, false, false);
             _places.Fit(layout.Width, layout.FieldHeight);
+            _places.See(view);
+            (_wide, _high) = (_places.Wide, _places.High);
+            var (left, top) = _places.MiddleOf(0, 0);
+            (_left, _top) = (left - (_wide / 2), top - (_high / 2));
             _counted.Clear();
             _real.Clear();
             Array.Clear(_seen, 0, _seen.Length);
@@ -106,6 +110,10 @@ namespace Game.Effects
 
         /// <summary>A greater blow comes within a second: until then each place comes and goes only once, so that it still may.</summary>
         public void Save() => _saves = true;
+
+        /// <summary>There is a dark behind it, so for the gate each place has something on it already.</summary>
+        /// <param name="goes">It gets less in this picture, and with it every place turns. The gate wants more room for one where something comes besides: only a few may have that.</param>
+        public void Dark(bool goes) => (_isDark, _allTurn) = (true, goes);
 
         /// <summary>A boss stands here.</summary>
         public void Boss(in LightBox box) => _boss = box;
@@ -205,7 +213,7 @@ namespace Game.Effects
 
         private int PlaceAt(float x, float y)
         {
-            int column = (int)Math.Floor(x / _wide), row = (int)Math.Floor(y / _high);
+            int column = (int)Math.Floor((x - _left) / _wide), row = (int)Math.Floor((y - _top) / _high);
             return column < 0 || column >= LightGate.Columns || row < 0 || row >= LightGate.Rows ? -1 : (row * LightGate.Columns) + column;
         }
 
@@ -308,10 +316,26 @@ namespace Game.Effects
             }
         }
 
-        private bool IsOnBoss(int place)
+        /// <summary>Something else got darker or brighter here, on every ground.</summary>
+        public void Turned(in LightBox box)
         {
-            float x = ((place % LightGate.Columns) + .5f) * _wide, y = ((place / LightGate.Columns) + .5f) * _high;
-            return x > _boss.Left && x < _boss.Right && y > _boss.Top && y < _boss.Bottom;
+            for (var i = 0; i < LightGate.Places; i++)
+                for (var g = 0; g < Grounds && IsIn(box, i); g++) Turn(((i * Grounds) + g) * Turns);
+        }
+
+        /// <param name="first">Of the turns of one eye.</param>
+        private void Turn(int first)
+        {
+            for (var k = Turns - 1; k > 0; k--) _turns[first + k] = _turns[first + k - 1];
+            _turns[first] = _now;
+        }
+
+        private bool IsOnBoss(int place) => IsIn(_boss, place);
+
+        private bool IsIn(in LightBox box, int place)
+        {
+            var (x, y) = _places.MiddleOf(place % LightGate.Columns, place / LightGate.Columns);
+            return x > box.Left && x < box.Right && y > box.Top && y < box.Bottom;
         }
 
         /// <summary>How much may be in each place, light or cover.</summary>
@@ -337,8 +361,13 @@ namespace Game.Effects
             {
                 float light = _counted.Light[i], cover = _counted.CoverAt(i);
                 if ((light == _lightWas[i] && cover == _coverWas[i]) || (light <= _lightWas[i] && cover <= _coverWas[i])) continue;
+                if (_allTurn && (_rank[i] == 0 || _rank[i] > FirstInTheDark))
+                {
+                    (_mostLight[i], _mostCover[i], isAny) = (_lightWas[i] * GetsLess, _coverWas[i] * GetsLess, true);
+                    continue;
+                }
                 var isBare = _coverWas[i] < Step && _lightWas[i] < Step;
-                var may = (isBare ? Comes : ComesOnTop) - (_saves ? Saved : 0);
+                var may = (isBare && !_isDark ? Comes : ComesOnTop) - (_saves ? Saved : 0);
                 var isUsed = _now < _usedUntil && (_rank[i] == 0 || _rank[i] > First);
                 var (isTurn, isOften, most) = (false, false, 1f);
                 for (var g = 0; g < Grounds; g++)
@@ -403,7 +432,7 @@ namespace Game.Effects
 
         private Spot SpotAt(float x, float y)
         {
-            float across = Math.Min(LightGate.Columns - 1.001f, Math.Max(0, (x / _wide) - .5f)), down = Math.Min(LightGate.Rows - 1.001f, Math.Max(0, (y / _high) - .5f));
+            float across = Math.Min(LightGate.Columns - 1.001f, Math.Max(0, ((x - _left) / _wide) - .5f)), down = Math.Min(LightGate.Rows - 1.001f, Math.Max(0, ((y - _top) / _high) - .5f));
             int column = (int)across, row = (int)down;
             return new Spot { At = (row * LightGate.Columns) + column, Right = across - column, Low = down - row };
         }
@@ -451,8 +480,7 @@ namespace Game.Effects
                     if (turn != 0)
                     {
                         (eye.From, eye.Far, eye.Way) = (eye.Far, light, turn);
-                        for (var k = Turns - 1; k > 0; k--) _turns[(at * Turns) + k] = _turns[(at * Turns) + k - 1];
-                        _turns[at * Turns] = _now;
+                        Turn(at * Turns);
                     }
                     else if ((light - eye.Far) * eye.Way > 0)
                     {

@@ -66,6 +66,9 @@ namespace Game.BattleView
         /// <summary>Everything in the field. Its zero is the middle of the screen.</summary>
         public Transform Root => _root;
 
+        /// <summary>What one figure is drawn under.</summary>
+        public Transform HolderOf(int figure) => _shown[figure].Holder;
+
         /// <summary>For a new size of the screen.</summary>
         public void Fit(FieldLayout layout)
         {

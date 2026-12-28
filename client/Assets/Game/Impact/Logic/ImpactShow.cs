@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.BattleView;
 using Game.Config;
 using Game.Effects;
+using Game.Motion;
 using Game.Sim;
 using static Game.Impact.ImpactRows;
 using ActionSlot = Game.Sim.ActionSlot;
@@ -85,6 +86,12 @@ namespace Game.Impact
         private double _shoneAt = double.NegativeInfinity, _deeperAt = double.NegativeInfinity;
         private float _dark, _aim;
         private bool _isDeeper;
+        private MotionShow? _motion;
+        private BodyShow? _bodies;
+        private SheetCamera? _camera;
+        private StruckShow? _shapes;
+        private FieldView _view;
+        private float _red = -1, _green, _blue; // of the dark, when a sheet says it
         private bool _hadPanel, _hadBand, _hadFigure, _hasPanel, _hasFigure, _hasBand, _isBandAsked, _isFollowed;
         private double _panelAt = double.NegativeInfinity;
         private ActionSlot _level = ActionSlot.Arts;
@@ -111,6 +118,10 @@ namespace Game.Impact
             fight.Passed += Pass;
         }
 
+        /// <summary>The score sheets of the fight, as soon as they are there: heroes who have one get their camera, their dark and dark enemies. Without: all as ever.</summary>
+        public void Follow(MotionShow motion, BodyShow bodies) =>
+            (_motion, _bodies, _camera, _shapes) = (motion, bodies, new SheetCamera(_fight, motion, bodies, _player), new StruckShow(_fight, motion));
+
         public SeenCutIns Seen { get; }
 
         /// <summary>Spec 14.4. The player can change both in the middle of a fight.</summary>
@@ -135,9 +146,12 @@ namespace Game.Impact
         public float ShakeY => _hits.ShakeY;
 
         /// <summary>1, or more: seen from the focus.</summary>
-        public float Zoom => _hits.Zoom;
-        public float FocusX => _hits.FocusX;
-        public float FocusY => _hits.FocusY;
+        public float Zoom => _view.Zoom;
+        public float FocusX => _view.More == 0 ? _hits.FocusX : _view.FocusX;
+        public float FocusY => _view.More == 0 ? _hits.FocusY : _view.FocusY;
+
+        /// <summary>The dark, the rim and the soft dark of this one, by his place in Fight.Figures.</summary>
+        public StruckLook LookOf(int figure) => _shapes?.Of(figure) ?? default;
 
         /// <summary>From whom, on whom. When the last enemy falls: from nobody (-1), on him.</summary>
         public event Action<StrikeKind, int, int>? Struck;
@@ -152,6 +166,7 @@ namespace Game.Impact
             if (_layout != null) Move(_fieldBefore, _layout, layout);
             if (_layout != null) Move(_overBefore, _layout, layout);
             _layout = layout;
+            _camera?.Forget();
             _fight.Gate.Fit(layout);
             _strength.Map.Fit(layout.Width, layout.FieldHeight);
         }
@@ -205,10 +220,15 @@ namespace Game.Impact
             // Whoever wants no flashes sees the cut-in and nothing that shines beside it. The fight stands still, so the star of the blow before it would stay in sight.
             if (ReducedFlashes && _isOn && (_fight.Clock.Holds & Hold.CutIn) != 0) _hits.NoStars();
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
+            _camera?.Follow(seconds, ReducedShake, _layout);
+            See(Wanted());
+            // Whoever plans his light from here on finds it where the glass is going to show it.
             _effects?.Draw(_time, ReducedFlashes, _layout);
             if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
+            // As long as the dark of a sheet is there, also when its ability is over: the rims go with it.
+            _shapes?.Draw(seconds, _red >= 0 ? _dark : 0, ReducedFlashes);
             StayWeak(seconds);
             GoThroughTheGate();
             CountCutIn();
@@ -239,6 +259,7 @@ namespace Game.Impact
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = _overBefore[i].Alpha = 0;
             _effects?.Clear();
             foreach (var sheet in Ours) _fight.Gate.Drop(sheet);
+            See(default); // whoever fits the names to it stays
         }
 
         private void Pass()
@@ -284,6 +305,11 @@ namespace Game.Impact
                 if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time, SlotOf(what).Weight)) isRefused = true;
                 // A plain hit has a few pieces of its element in place of the plain sparks.
                 var flies = (brings.OnTarget && !isRefused) || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
+                if (what.Type == BattleEventType.Hit && _motion?.Of(what.Source) is { Sheet: { Ability: { } } })
+                {
+                    _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest);
+                    if (SlotOf(what).IsHeaviest) _camera!.Strike(what.Source, what.Target);
+                }
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
                 if (isWhole && brings.Screen) _shoneAt = _time;
@@ -389,7 +415,7 @@ namespace Game.Impact
             if (has.Sparks && target >= 0 && _without < _bare.Length) _bare[_without++] = (row, target, element);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
-            if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
+            if (row.DarkMs > 0 && !HasOwnDark(source)) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
             if (!sounds) return;
             if (IsQuiet && kind < StrikeKind.Break) return; // the Break has the ear for itself
             if (row.QuietMs > 0) DropOut(row.QuietMs / Ms);
@@ -562,24 +588,30 @@ namespace Game.Impact
         {
             var rules = _rules.Dark;
             float wanted = 0;
+            var isSheet = _camera is { IsDarkening: true };
             var figures = _fight.Figures;
             for (var i = 0; i < figures.Count && !figures[i].IsEnemy; i++)
             {
                 var action = figures[i].Unit.Action;
                 var works = action.Phase != ActionPhase.None && IsArts(action.Slot) && figures[i].Unit.Alive && !_fight.IsOver;
                 _struck[i] &= works;
-                if (works) wanted = Math.Max(wanted, _struck[i] ? rules.StrikeBp : rules.ArtsBp);
+                if (works && !isSheet && !HasOwnDark(i)) wanted = Math.Max(wanted, _struck[i] ? rules.StrikeBp : rules.ArtsBp);
             }
             // His cut-in runs, so his Arts comes next: the field gets dark together with the panel, and not in a second step after it.
-            if (_isOn && _now.IsWhole && _hasPanel && !_fight.IsOver) wanted = Math.Max(wanted, rules.ArtsBp);
-            if (_fight.Clock.Time < _blackUntil) wanted = Math.Max(wanted, rules.StrikeBp);
+            if (!isSheet && _isOn && _now.IsWhole && _hasPanel && !_fight.IsOver) wanted = Math.Max(wanted, rules.ArtsBp);
+            if (!isSheet && _fight.Clock.Time < _blackUntil) wanted = Math.Max(wanted, rules.StrikeBp);
             // The way to the next battle gets dark by itself in a moment. A dark of ours that came now would only blink before it.
             if (_fight.Moment.Kind == MomentKind.Between) wanted = 0;
             if (ReducedFlashes) wanted = Math.Min(wanted, rules.ArtsBp); // no jump to black and back
-            Aim(wanted / 10_000);
-            var isFaster = _aim > _dark || _isOn;
-            var step = seconds * Ms / Math.Max(1, isFaster ? rules.InMs : rules.OutMs);
-            _dark = _aim > _dark ? Math.Min(_aim, _dark + step) : Math.Max(_aim, _dark - step);
+            if (isSheet) DarkenByTheSheet(seconds);
+            else
+            {
+                Aim(wanted / 10_000);
+                var isFaster = _aim > _dark || _isOn;
+                var step = seconds * Ms / Math.Max(1, isFaster ? rules.InMs : rules.OutMs);
+                _dark = _aim > _dark ? Math.Min(_aim, _dark + step) : Math.Max(_aim, _dark - step);
+                if (_dark == 0) (_red, _green, _blue) = (-1, 0, 0);
+            }
             if (_dark > 0 && IsOnTheWay)
             {
                 // That dark takes the place of this one.
@@ -588,6 +620,7 @@ namespace Game.Impact
             }
             var layout = _layout!;
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180, 0, _dark, Night);
+            if (_red >= 0) _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
             var room = _rules.Flashes.ScreenLayers - (IsOnTheWay ? DarkOfTheWay : 0) - CutInShow.Covering(_over);
@@ -596,6 +629,53 @@ namespace Game.Impact
             if (HitShow.HasLight(_field)) _hits.NoLight(_field);
             if (_effects is { HasScreen: true }) _effects.NoScreen();
         }
+
+        /// <summary>
+        /// The dark and the flood of a score sheet, in one color. The guard is asked for each step of it, as for every other dark; between two steps it goes as the sheet says.
+        /// </summary>
+        private void DarkenByTheSheet(float seconds)
+        {
+            // His cut-in is on its way: the dark comes together with its panel, for one change is enough.
+            var waits = _isOn && _now.Unit == _camera!.Leader && !_hasRushed;
+            var most = _rules.Dark.ArtsBp / 10_000f;
+            var (stays, red, green, blue) = _camera!.Veil(true);
+            var planned = FilmColor.Over(stays, red, green, blue).Alpha;
+            if (ReducedFlashes) planned = Math.Min(planned, most);
+            if (!waits && Math.Abs(planned - _aim) < SameDark && planned > 0 && _aim > 0) _aim = planned;
+            else if (!waits) Aim(planned);
+            if (_aim != planned) return; // there is no room for it yet
+            (stays, red, green, blue) = _camera.Veil(false);
+            if (ReducedFlashes) (red, green, blue) = (0, 0, 0); // no flood, and no color that comes and goes
+            var veil = FilmColor.Over(stays, red, green, blue);
+            var goal = ReducedFlashes ? Math.Min(veil.Alpha, most) : veil.Alpha;
+            var step = seconds / SheetDarkIn;
+            _dark = goal > _dark ? Math.Min(goal, _dark + step) : Math.Max(goal, _dark - step);
+            var share = _red < 0 ? 1 : Math.Min(1, step);
+            if (veil.Alpha > 0) (_red, _green, _blue) = (Mix(Math.Max(0, _red), veil.Red, share), Mix(_green, veil.Green, share), Mix(_blue, veil.Blue, share));
+        }
+
+        /// <summary>From no dark to all of it in so many seconds at least, also when it had to wait. And two that differ by less than that are one and the same for the eye.</summary>
+        private const float SheetDarkIn = .05f, SameDark = .1f;
+
+        /// <summary>His dark is that of his score sheet, or he has none, when it is not his turn or he is somebody else's. Before he begins he only walks there.</summary>
+        private bool HasOwnDark(int figure)
+        {
+            if (_motion == null || figure < 0 || _bodies!.Of(figure) == null) return false;
+            return _motion.Of(figure) is { Sheet: { Ability: { } } } || _fight.Figures[figure].Unit.Action.Phase != ActionPhase.Performing;
+        }
+
+        // ---- How the camera shows the field
+
+        /// <summary>The sheet and a heavy blow together. Around both of their places, so never past an edge.</summary>
+        private FieldView Wanted()
+        {
+            var all = ByAHit + (_camera?.View ?? default);
+            return all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all;
+        }
+
+        private FieldView ByAHit => FieldView.Around(_hits.FocusX, _hits.FocusY, _hits.Zoom - 1);
+
+        private void See(FieldView view) => _fight.Gate.View = _view = view;
 
         /// <summary>
         /// The dark changes the whole field, so it asks the guard like everything else. It waits until there is room, or until it changes nothing
@@ -643,6 +723,7 @@ namespace Game.Impact
                 if (may < 1) Weaken(sheet, may);
             }
             var map = _strength.Map;
+            map.See(_view);
             _strength.Middle = 0;
             // Less than the share that is too much: light of many pieces lies over each other. So it may need another round.
             for (var i = 0; i < 6; i++)
@@ -678,6 +759,8 @@ namespace Game.Impact
             if (_layout != null) CutInShow.StayWeak(_over, _layout);
         }
 
+        private FieldView _viewBefore; // on the glass
+
         private const float RecoversIn = .5f;
 
         // The share of its light that each of them has, by LightSheet. What had to come with less stays so until a new light comes.
@@ -690,7 +773,7 @@ namespace Game.Impact
 
         // ---- The last gate (ruling R85)
 
-        private static readonly LightSheet[] Ours = { LightSheet.CutIn, LightSheet.Dark, LightSheet.Element, LightSheet.Flash, LightSheet.Target };
+        private static readonly LightSheet[] Ours = { LightSheet.CutIn, LightSheet.Dark, LightSheet.Element, LightSheet.Flash, LightSheet.Target, LightSheet.Struck };
 
         /// <summary>For how many pictures each of them was held back or came with less, by LightSheet.</summary>
         public int[] HeldBack { get; } = new int[Enum.GetValues(typeof(LightSheet)).Length];
@@ -707,23 +790,40 @@ namespace Game.Impact
             var isLate = false;
             if (!_isOn) _stripped = -1;
             for (var i = 0; i <= _stripped; i++) CutInShow.Bare(_over, i);
-            foreach (var sheet in Ours) Paint(sheet);
-            if (!_fight.Gate.Shows())
-                foreach (var sheet in Ours)
-                {
-                    Paint(sheet);
-                    if (_fight.Gate.Shows(sheet == LightSheet.CutIn && IsLeaving)) continue;
-                    HeldBack[(int)sheet]++;
-                    isLate |= sheet == LightSheet.Target;
-                    if (ComesWithLess(sheet)) continue;
-                    Kept[(int)sheet]++;
-                    Keep(sheet);
-                }
+            if (!AllShow(ref isLate) && !_view.Is(_viewBefore))
+            {
+                // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
+                See(_viewBefore);
+                _camera?.StayAt(_viewBefore - ByAHit);
+                AllShow(ref isLate);
+            }
+            _viewBefore = _view;
             // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
             for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
             _without = 0;
             Array.Copy(_field, _fieldBefore, _field.Length);
             Array.Copy(_over, _overBefore, _over.Length);
+        }
+
+        /// <returns>False: a light in the field had to stay as it was.</returns>
+        private bool AllShow(ref bool isLate)
+        {
+            foreach (var sheet in Ours) Paint(sheet);
+            if (_fight.Gate.Shows()) return true;
+            var isFree = true;
+            foreach (var sheet in Ours)
+            {
+                Paint(sheet);
+                if (_fight.Gate.Shows(sheet == LightSheet.CutIn && IsLeaving)) continue;
+                HeldBack[(int)sheet]++;
+                isLate |= sheet == LightSheet.Target;
+                if (ComesWithLess(sheet)) continue;
+                Kept[(int)sheet]++;
+                Keep(sheet);
+                // The dark lies over all of the field, however near the camera is.
+                isFree &= sheet == LightSheet.CutIn || sheet == LightSheet.Dark;
+            }
+            return isFree;
         }
 
         /// <summary>The cut-in fades, or is over.</summary>
@@ -735,7 +835,7 @@ namespace Game.Impact
         /// <summary>A cut-in without what covers the most, an effect with as much light as there is room for. A dark and a flash wait.</summary>
         private bool ComesWithLess(LightSheet sheet)
         {
-            if (sheet == LightSheet.Dark || sheet == LightSheet.Flash) return false;
+            if (sheet == LightSheet.Dark || sheet == LightSheet.Flash || sheet == LightSheet.Struck) return false;
             for (var i = sheet == LightSheet.CutIn ? _stripped + 1 : 0; i < (sheet == LightSheet.CutIn ? 3 : Weaker.Length); i++)
             {
                 if (sheet == LightSheet.CutIn) CutInShow.Bare(_over, _stripped = i);
@@ -766,6 +866,7 @@ namespace Game.Impact
 
         private void Lay(LightMap map, LightSheet sheet)
         {
+            if (sheet == LightSheet.Struck && _layout != null) _shapes?.Lay(map, _layout);
             var (pieces, from, to) = Of(sheet);
             for (var i = from; i <= to; i++) LightPainter.Lay(map, pieces[i]);
             if (_effects == null || (sheet != LightSheet.Element && sheet != LightSheet.Target)) return;
@@ -775,6 +876,7 @@ namespace Game.Impact
 
         private void Keep(LightSheet sheet)
         {
+            if (sheet == LightSheet.Struck) _shapes?.Keep();
             var (pieces, from, to) = Of(sheet);
             var before = pieces == _over ? _overBefore : _fieldBefore;
             // A light that was held goes on from there bit by bit, and does not jump to what it would be by now: that would be one more flash.
@@ -809,8 +911,11 @@ namespace Game.Impact
         {
             _hits.Clear();
             _effects?.Clear();
+            _shapes?.Clear();
+            _camera?.Forget();
+            See(default);
             if (_isOn || _waits > 0) LetGo();
-            (_isOn, _waits, _goodbye, _asked, _dark, _aim) = (false, 0, 0, 0, 0, 0);
+            (_isOn, _waits, _goodbye, _asked, _dark, _aim, _red) = (false, 0, 0, 0, 0, 0, -1);
             _blackUntil = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;

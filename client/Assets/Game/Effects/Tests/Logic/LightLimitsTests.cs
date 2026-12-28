@@ -89,7 +89,7 @@ namespace Game.Effects.Tests
                     if (at) stage.Tap(hero, (which % 4) switch { 0 => InputAction.Skill, 1 => InputAction.Arts, 2 => InputAction.TrueArts, _ => InputAction.SuperArts });
                 }
                 stage.Next();
-                eye.Look(stage.Effects, stage.Layout);
+                eye.Look(stage.Effects, stage.Layout, stage.Fight.Gate.View);
                 seen.Take(eye);
             }
             return seen;
@@ -132,7 +132,7 @@ namespace Game.Effects.Tests
                 _core = sorted[0] > LightLimits.AroundTheCore + Hair ? _core + 1 : 0;
                 _bright = sorted[0] > LightLimits.CoreGlows + Hair ? _bright + 1 : 0;
                 (LongestCore, LongestBright) = (Math.Max(LongestCore, _core * PaintedStage.Picture), Math.Max(LongestBright, _bright * PaintedStage.Picture));
-                var boss = _stage.Fight.Place(_stage.Layout, _stage.Enemy);
+                var boss = _stage.Fight.PlaceOnGlass(_stage.Layout, _stage.Enemy);
                 var on = Enumerable.Range(0, LightGate.Places).Where(i =>
                 {
                     float x = ((i % LightGate.Columns) + .5f) * _stage.Layout.Width / LightGate.Columns, y = ((i / LightGate.Columns) + .5f) * _stage.Layout.FieldHeight / LightGate.Rows;

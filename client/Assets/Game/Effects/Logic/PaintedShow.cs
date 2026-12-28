@@ -37,7 +37,10 @@ namespace Game.Effects
         private readonly PaintedBook _book;
         private readonly PaintedLimit _limit = new PaintedLimit(MostPieces);
         private readonly Wanted[] _wanted = new Wanted[MostPieces];
+        private const float DarkGoesIn = .4f;
         private readonly EffectLine?[] _core;
+        private readonly bool[] _wasDark; // whoever is struck is a dark shape for a moment
+        private double _darkAt = double.NegativeInfinity;
         private int _count, _between, _pictures, _plays;
         private EffectSheet _under = null!, _over = null!;
         private FieldLayout _layout = null!;
@@ -52,6 +55,7 @@ namespace Game.Effects
         {
             (_fight, _motion, _bodies, _book) = (fight, motion, bodies, book);
             _core = new EffectLine?[fight.Figures.Count];
+            _wasDark = new bool[fight.Figures.Count];
         }
 
         /// <summary>
@@ -70,7 +74,11 @@ namespace Game.Effects
             return action != null && ((_motion.Of(source) is { } now && now.Action == action && now.Sheet.Effects.Length > 0) || (_motion.Leaving(source) is { } before && before.Action == action && before.Sheet.Effects.Length > 0));
         }
 
-        internal void Forget() => _limit.Forget();
+        internal void Forget()
+        {
+            _darkAt = double.NegativeInfinity;
+            _limit.Forget();
+        }
 
         /// <summary>The limits of light let only this share of it through.</summary>
         internal void IsShown(float share) => _limit.Shown *= share;
@@ -83,13 +91,21 @@ namespace Game.Effects
         {
             (_count, _layout, _under, _over, _between) = (0, layout, under, over, int.MaxValue);
             _limit.End();
-            _limit.Begin(now, layout);
+            _limit.Begin(now, layout, _fight.Gate.View);
             if ((_fight.Clock.Holds & Hold.CutIn) != 0) _limit.SomethingElseShone(now);
+            FollowTheDark(now);
             _pictures = 0;
             for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
             for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
             for (var i = 0; i < _core.Length; i++)
                 if (_fight.Figures[i] is { IsGiant: true } figure && figure.Unit.Present && _fight.PlaceSeen(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
+            for (var i = 0; i < _core.Length; i++)
+            {
+                if (_fight.Figures[i].IsDark == _wasDark[i]) continue;
+                _wasDark[i] = !_wasDark[i];
+                var at = _fight.PlaceSeen(layout, _fight.Figures[i]);
+                _limit.Turned(LightBox.Around(at.X, at.FeetY - (at.Height / 2), at.Width, at.Height));
+            }
             _plays = 0;
             for (var i = 0; i < _core.Length; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
             for (var i = 0; i < _core.Length; i++)
@@ -102,6 +118,16 @@ namespace Game.Effects
             _limit.Solve(isCalm);
             for (var i = 0; i < _count; i++)
                 if (Has(_wanted[i], out var quad)) (quad.IsBetween ? over : under).Add(quad);
+        }
+
+        /// <summary>Whether the dark of a sheet lies behind the fire. When its ability is over it goes.</summary>
+        private void FollowTheDark(double now)
+        {
+            for (var i = 0; i < _core.Length; i++)
+                if (_motion.Of(i) is { } play)
+                    foreach (var line in play.Sheet.Dark)
+                        if (play.Shows(line, out _)) _darkAt = now;
+            if (_darkAt > now - DarkGoesIn) _limit.Dark(_darkAt < now);
         }
 
         private void Draw(SheetPlay play, int figure)

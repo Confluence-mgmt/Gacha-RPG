@@ -45,6 +45,7 @@ namespace Game.Effects.Tests
             Effects = new EffectShow(Fight, new EffectBook(Fight, _ => null, element => element == Element.Neutral ? null : File.ReadAllText(InRepo($"client/Assets/Art/Effects/Resources/StandInEffects/{element.ToString().ToLowerInvariant()}/animation.json")), Said.Add));
             if (isPainted) Effects.Painted = Painted = new PaintedShow(Fight, Motion, Bodies, Book);
             Show = new ImpactShow(Fight, Config.Impact!, Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Effects) { ReducedFlashes = isCalm };
+            Show.Follow(Motion, Bodies);
             Show.Fit(Layout);
             Fight.SkipMoment();
         }
