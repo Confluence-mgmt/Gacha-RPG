@@ -25,6 +25,8 @@
     <EmbeddedResource Include="Migrations/*.sql" />
     <!-- Bad words for names. Not beside config/*.json: those go to the phones and into the version of the config, these do not. -->
     <EmbeddedResource Include="../../config/words/*.txt" LogicalName="words/%(Filename)" />
+    <!-- Apple's public root certificate: StoreApple/README.md. -->
+    <EmbeddedResource Include="StoreApple/AppleRootCA-G3.cer" LogicalName="AppleRootCA-G3.cer" />
     <InternalsVisibleTo Include="Game.Server.Tests" />
   </ItemGroup>
 </Project>

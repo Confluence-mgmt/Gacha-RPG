@@ -1,0 +1,36 @@
+{
+    "name": "Game.Purchases.Tests",
+    "rootNamespace": "Game.Purchases.Tests",
+    "references": [
+        "Game.App",
+        "Game.BattleView",
+        "Game.Boot.Tests",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.Purchases",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Strings",
+        "Game.UiKit",
+        "Game.UiKit.ArtLab",
+        "Game.UiKit.Tests",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "MasterMemory.dll",
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}

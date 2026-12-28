@@ -54,13 +54,14 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
 
     /// <summary>Puts everything into the mailbox, also what would fit into the box, and goods too: a present, or something made good.</summary>
     /// <param name="gifts">At least one that is more than zero.</param>
-    public Task<Received> MailAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Gift> gifts) =>
+    /// <param name="facts">Numbers for the text that the app has for this reason. Null: there are none in it.</param>
+    public Task<Received> MailAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Gift> gifts, IReadOnlyCollection<MailFact>? facts = null) =>
         change.MustSucceedAsync(async () =>
         {
             Check(gifts);
             if (gifts.All(gift => gift.Count == 0)) throw new ArgumentException("There is nothing in this mail", nameof(gifts));
             var none = new Placing(config, rules, 0, 0, new Dictionary<string, Grown>());
-            return await StoreAsync(change, request, reason, null, [.. none.Give(gifts).Select(p => p.As == ReceivedAs.Goods ? p with { As = ReceivedAs.GoodsInMail } : p)]);
+            return await StoreAsync(change, request, reason, null, [.. none.Give(gifts).Select(p => p.As == ReceivedAs.Goods ? p with { As = ReceivedAs.GoodsInMail } : p)], facts);
         });
 
     /// <summary>
@@ -261,7 +262,7 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
 
     /// <summary>Writes down everything that was placed, and answers with a line for each.</summary>
     /// <param name="costs">Null: there is no price.</param>
-    private async Task<Received> StoreAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount>? costs, List<Placed> placed)
+    private async Task<Received> StoreAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount>? costs, List<Placed> placed, IReadOnlyCollection<MailFact>? facts = null)
     {
         Amount[] goods = [.. Placing.Amounts(rules, placed)];
         var balances = costs is null
@@ -270,7 +271,7 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
 
         var units = new Queue<long>(await AddUnitsAsync(change, request, reason, placed.FindAll(p => p.As == ReceivedAs.Unit)));
         var items = new Queue<long>(await AddItemsAsync(change, request, reason, placed.FindAll(p => p.As == ReceivedAs.Item)));
-        var mail = new Queue<long>(await AddMailAsync(change, request, reason, placed.FindAll(p => InMail(p.As))));
+        var mail = new Queue<long>(await AddMailAsync(change, request, reason, placed.FindAll(p => InMail(p.As)), facts));
         await NoteTokensAsync(change, request, reason, placed.FindAll(p => p.As == ReceivedAs.UnitAsTokens));
         return new() { Balances = balances, Lines = [.. placed.Select(Line)] };
 
@@ -327,17 +328,17 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
     }
 
     /// <returns>For each thing the mail that it is in.</returns>
-    private async Task<List<long>> AddMailAsync(Change change, IChangeRequest request, string reason, List<Placed> placed)
+    private async Task<List<long>> AddMailAsync(Change change, IChangeRequest request, string reason, List<Placed> placed, IReadOnlyCollection<MailFact>? facts)
     {
         if (placed.Count == 0) return [];
         var mails = placed.Chunk(rules.ThingsInMail).ToArray();
         await using var send = Command(change, request, reason,
             """
             WITH line AS MATERIALIZED (SELECT nextval('box_id') AS id, l.* FROM unnest(@contents) WITH ORDINALITY AS l (contents, place)),
-            sent AS (INSERT INTO mail (player_id, id, contents, reason, request_id) SELECT @me, id, contents::jsonb, @reason, @request FROM line)
+            sent AS (INSERT INTO mail (player_id, id, contents, facts, reason, request_id) SELECT @me, id, contents::jsonb, nullif(@facts, '')::jsonb, @reason, @request FROM line)
             SELECT id FROM line ORDER BY place
             """,
-            ("contents", mails.Select(things => MailContents.Write(things.Select(p => p.Gift))).ToArray()));
+            ("contents", mails.Select(things => MailContents.Write(things.Select(p => p.Gift))).ToArray()), ("facts", facts == null ? "" : MailContents.WriteFacts(facts)));
         return [.. (await ReadIdsAsync(send, change.Cancel)).Zip(mails).SelectMany(sent => sent.Second.Select(_ => sent.First))];
     }
 

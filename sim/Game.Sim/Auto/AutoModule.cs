@@ -73,8 +73,9 @@ namespace Game.Sim
         private static ActionRefusal Start(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
             ctx.Modules.Actions.TryStart(ctx, unit, action, target);
 
+        // The wait first: that is a look at one number, it is the answer in most ticks, and the action would be refused for it anyway.
         private static bool IsReady(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? boss) =>
-            IsFree(unit, SlotOf(action), boss) && !IsForNobody(ctx, unit, action);
+            ctx.Tick >= unit.Action.ReadyAt(action) && IsFree(unit, SlotOf(action), boss) && !IsForNobody(ctx, unit, action);
 
         // It keeps its gauge and its cooldown until somebody falls.
         private static bool IsForNobody(BattleContext ctx, UnitState unit, ActionSlot action) =>

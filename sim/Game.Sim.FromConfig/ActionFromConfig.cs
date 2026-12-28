@@ -28,8 +28,9 @@ namespace Game.Sim.FromConfig
             int withoutHits = RulesOf(row.Kind)?.EffectsAtTick ?? duration / 2;
             HitConfig[] hits = Hits(row, withoutHits, item);
             var others = new List<EffectConfig>();
+            var bonuses = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
-                if (applied.Target != C.EffectTarget.Hit) others.Add(Sized(Effect(applied, row), item));
+                if (applied.Target != C.EffectTarget.Hit) (IsForThisAction(applied) ? bonuses : others).Add(Sized(Effect(applied, row), item));
             return new ActionConfig
             {
                 Id = number,
@@ -52,6 +53,7 @@ namespace Game.Sim.FromConfig
                 // With the last hit, so that nothing strengthens its own later hits.
                 EffectsAtTick = hits.Length > 0 ? hits[hits.Length - 1].AtTick : withoutHits,
                 OnlyRevives = OnlyRevives(hits, others),
+                Bonuses = bonuses.ToArray(),
             };
         }
 
@@ -80,7 +82,7 @@ namespace Game.Sim.FromConfig
             bool revives = false;
             foreach (EffectConfig effect in effects)
             {
-                if (effect.Kind != EffectKind.Revive && effect.Kind != EffectKind.SpendHealth) return false;
+                if (effect.Kind != EffectKind.Revive && effect.Kind != EffectKind.SpendHealth && effect.Kind != EffectKind.Drain) return false;
                 revives |= effect.Kind == EffectKind.Revive;
             }
 
@@ -119,6 +121,7 @@ namespace Game.Sim.FromConfig
                 if (revives && !row.OncePerFight) throw new ConfigToSimException(where, "without \"oncePerFight\" a team that calls back would never fall");
                 if (when == Moment.SelfFell && revives && effect.Target != EffectTarget.OtherAllies) throw new ConfigToSimException(where, "nobody calls himself back: \"other_allies\"");
                 if (when == Moment.SelfFell && (effect.Target == EffectTarget.Self || effect.Kind == EffectKind.Cover)) throw new ConfigToSimException(where, "who fell gets nothing and covers nobody");
+                if (when == Moment.SelfFell && effect.MostAtHealthBp > 0) throw new ConfigToSimException(where, "for who fell nothing grows with the health he has lost");
                 effects.Add(effect);
             }
 
@@ -132,14 +135,20 @@ namespace Game.Sim.FromConfig
             if (applied.Stage is < 1 or > StanceState.Most) throw new ConfigToSimException("skill " + of.Id, "a state has no such stage");
             if (!IsOfAUnit(of.Kind) && (applied.Stage != null || kind == C.EffectKind.Stance || kind == C.EffectKind.StanceUp)) throw new ConfigToSimException("skill " + of.Id, "only a unit has a state");
             EffectConfig effect = EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
-            return ConditionFromConfig.Add(_config, applied, of, effect, isPassive);
+            bool inThisAction = IsForThisAction(applied);
+            if (inThisAction && of.Kind == C.ActionKind.Passive) throw new ConfigToSimException("skill " + of.Id, applied.Effect + ": \"thisAction\" is for an ability with damage, and a passive has no action");
+            if (inThisAction && ((of.PowerBp ?? 0) == 0 || of.Hits.Count == 0)) throw new ConfigToSimException("skill " + of.Id, applied.Effect + ": \"thisAction\" is for an ability with damage, and this one does none");
+            return ConditionFromConfig.Add(_config, applied, of, effect, isPassive, inThisAction);
         }
+
+        private bool IsForThisAction(C.AppliedEffect applied) =>
+            _config.Tables.EffectTable.All[IndexOf(_config.Tables.EffectTable.All, applied.Effect, row => row.Id)].ThisAction;
 
         /// <summary>
         /// With the strength of an item: heals, barriers, buffs and gauge have a size. How often and how long, an ailment and what
         /// is only there or not have none. What a unit pays is no strength: a weaker item is not cheaper.
         /// </summary>
-        private static EffectConfig Sized(EffectConfig effect, ItemPower? item) => item == null || effect.StatKind == StatKind.SuperCritical || effect.Kind == EffectKind.SpendHealth ? effect
+        private static EffectConfig Sized(EffectConfig effect, ItemPower? item) => item == null || effect.StatKind == StatKind.SuperCritical || effect.Kind == EffectKind.SpendHealth || effect.Kind == EffectKind.Drain ? effect
             : effect with { RateBp = Of(effect.RateBp, item), Amount = Of(effect.Amount, item) };
 
         private static long Of(long written, ItemPower? item) => item == null ? written : written * item.StrengthBp / SimInfo.FullBp;

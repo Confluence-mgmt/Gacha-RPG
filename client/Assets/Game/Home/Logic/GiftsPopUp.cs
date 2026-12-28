@@ -37,8 +37,13 @@ namespace Game.Home
                     var known = m.Things.Length > 0;
                     yield return Make.Part(Row + m.Id, "list-row", "list", 48, y, 984, 184, e => (e.Form, e.Icon) = ("button", known ? Things.Icon(m.Things[0].Id) : "mail"));
                     // In two lines, and never under the button at the right.
-                    yield return Make.Text("Name/" + m.Id, "list", 246, y + 16, 540, 100, known ? Contents.Of(words, 2, m.Things.Select(t => (t.Id, t.Count)).ToArray()) : words.Text(TextIds.Gift), "body", "left", true);
-                    yield return Make.Text("Reason/" + m.Id, "list", 246, y + 122, 540, 46, Things.Words(words, TextIds.Gift + ".", m.Reason.Replace('.', '_').ToLowerInvariant()) ?? words.Text(TextIds.Gift), "quiet");
+                    var things = known ? Contents.Of(words, 2, m.Things.Select(t => (t.Id, t.Count)).ToArray()) : words.Text(TextIds.Gift);
+                    var facts = m.Facts.Select(f => (f.Name, (object?)Written.Number(f.Count))).ToArray();
+                    var why = Things.Words(words, TextIds.Gift + ".", m.Reason.Replace('.', '_').ToLowerInvariant(), facts) ?? words.Text(TextIds.Gift);
+                    // One with numbers is news about the player's money: that is what has to be read, and the gift is only beside it.
+                    if (facts.Length > 0) (things, why) = (why, things);
+                    yield return Make.Text("Name/" + m.Id, "list", 246, y + 16, 540, 100, things, "body", "left", true);
+                    yield return Make.Text("Reason/" + m.Id, "list", 246, y + 122, 540, 46, why, "quiet");
                     if (known) yield return Make.Part(ClaimOne + m.Id, "second-button", "list", 802, y + 30, 210, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Claim), "heal"));
                     y += 196;
                 }

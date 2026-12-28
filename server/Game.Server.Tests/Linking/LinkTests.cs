@@ -649,7 +649,7 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         await ExecuteAsync(server.Database, "ALTER TABLE link_news_gone RENAME TO link_news");
         Answer(await phone.LookAsync());
 
-        Assert.Equal("player_id provider subject id kept_until", await ScalarAsync<string>(server.Database,
+        Assert.Equal("player_id provider subject id kept_until signed_in_at provider_ended_at provider_gone", await ScalarAsync<string>(server.Database,
             "SELECT string_agg(column_name, ' ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'account_links'"));
         await using var source = NpgsqlDataSource.Create(server.Database);
         var tables = new List<string>();
@@ -717,7 +717,7 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.Equal(phone.Id, third.Id);
         Assert.Equal(PrivacyErrorCodes.AccountLeaves, (await third.LookAsync()).LinkRefused);
 
-        await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = await privacy.GetDeletionWarning(new() { Choice = DeletionChoice.Now }) });
+        await phone.GoesAsync();
         foreach (var table in new[] { "logins", "account_links", "link_news", "link_numbers" })
             Assert.Equal(0L, await ScalarAsync<long>(Server.Database, $"SELECT count(*) FROM {table} WHERE player_id = @me", ("me", phone.Id)));
         await other.IsOutAsync();

@@ -48,8 +48,8 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `effects.onlyElement`, `onlyRace`: only units of that element or race get it (ruling R33). `element` and `race` say what it is against
   or for which hits, these two say who has it.
 - **`effects` that need a certain place.** `taunt` needs `durationMs` like a buff, and like `cooldown_cut` it is for allies or `self`. `revive` is for allies.
-  `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive that is always there. `break_bar_cut` can stand
-  only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up` and `healing_up` for the own side. Enemies have none
+  `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`, and one alone never empties the smallest `breakBar` of a boss. These, without `taunt`, cannot stand on a passive that is always there. `break_bar_cut` can stand
+  only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up`, `healing_up`, `heal` and `atk_up` for the own side. Enemies have none
   of the three for break: units have no bar. The loading refuses the rest, because it would do nothing and nobody would be told.
 - **A passive with a moment** (`skills.when`, for the kind `passive` only): `ally_fell`, `self_fell` or `was_hit`. All its effects come then, not at the start
   of the fight, so a passive that is partly always there is two rows. They are written like those of an action: a buff needs `durationMs`, a heal without it is at
@@ -71,8 +71,22 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   ticks from before the abilities got longer, so a heal comes as early as then. A kind without this key always hits.
 - What an action brings besides damage, for whoever is hit and for all others, comes **with its last hit**. Whoever falls or is stunned before it brings nothing.
 - `cooldown_cut` is for a skill, Arts or an item, not for a basic attack and not for enemies. **All that the worst team can cut together is at most half of
-  the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So no
-  skill comes more than twice as often as written on average.
+  the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So
+  skills of the same length come at most twice as often as written on average. A slow one with a big cut of its own beside three fast ones comes up to about 2.5 times as
+  often, reckoned with cooldowns from 10 to 18 s (about 2.2 times with 13 to 16 s) and with Arts and items once in each cooldown.
+- **Faster items** (T-132). `equipment_speed_up` with `amountBp`: the cooldowns of all items of whoever gets it run so much faster, with `equipmentType` only those of items of that type. It works on items
+  that wait already and ends with its time. All that a unit has adds up to `combat.actions.equipmentSpeedUpMaxBp` at most, and one alone may not be above it. `equipment_ready`: all items of the unit are
+  ready again, for `self`, **once in a fight** however often it comes; a use in which no item was waiting does not count. It stands on an ability or on a passive with a moment. Neither touches the skill, and
+  enemies have neither. Where an effect makes items faster, an item with `cooldown_cut` counts above as often as it can be used in that time at the highest speed.
+- **A bonus that grows** (T-133). `mostAtHealthBp` on a bonus: it is worth nothing while the unit it comes from is unhurt and `amountBp` when that has this share of its health left, or less, in a
+  straight line. 7500 with 3000 is "up to 75%, all of it at 30% health". It adds to a bonus that does not grow; two that grow do not add, the larger one counts. Not for `super_critical`.
+- **Layers.** `maxStacks` with `stacks: true`: so many of this row on one unit, whoever brings them; one more takes the place of the oldest. For bonuses, barriers and what is healed or paid each second.
+  With `onlyIf` each question has its own layers.
+- **`thisAction: true`** on a bonus: it counts for every hit of the ability it stands on, from the first, and for nothing else. For `self`, without `durationMs`, with `chanceBp` 10000, on an ability or item with
+  damage. Only bonuses that make hits stronger, and `onlyIf` only about the enemy. It adds to what the unit has. "Surely critical" is `critical_up` 10000; critical resistance is taken off, so give more to beat it.
+- **`heal_by_damage`**: that share of the damage a unit does comes back as its health, at most `combat.actions.healByDamageMaxBp` of its health for one action, however many hits and enemies. What a barrier
+  swallows is no damage done. With `onlyIf` about the enemy it counts against such enemies only.
+- **`spend_health` with `durationMs`** is a price each second: `amountBp` of the most health, never the last point. Like the one at once it is for `self` and not for a passive that is always there.
 - Target `other_allies`: all allies but the one who acts. `ally` of a `revive` is one who is down.
 - `break_bar_cut`: every enemy with a break bar arrives with a shorter one, **once in a fight for each boss**, whoever brings it: two units
   with it do not add up, the first one in the team counts. Never the last point. When the bar comes back after Broken it is whole. `raidAmountBp` holds in place of `amountBp`
@@ -114,15 +128,17 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 | `critical_damage_up` | +1.0 on the critical value, see `criticalDamageUpAdds` |
 | `status_resistance_up` | 100 points taken from the chance of that `status` to land |
 | `revive` | The most health of whoever stands up |
-| `spend_health` | The most health of the unit that pays. It always keeps 1 |
+| `spend_health` | The most health of the unit that pays, with `durationMs` each second. It always keeps 1 |
 | `break_damage_up` | +1.0 on all break damage that the unit does |
 | `break_damage_taken_up` | +1.0 on all break damage that the target takes, times the one above |
 | `break_bar_cut` | The whole break bar |
-| `healing_up` | +1.0 on every heal that the unit gives, not on those it gets |
+| `healing_up` | +1.0 on every heal that the unit gives, not on those it gets, and not on `heal_by_damage` |
+| `heal_by_damage` | All of the damage that goes through |
 | `status` | Not read. Damage over time and the rest have their strength in `status.json` |
 | `gauge_per_second`, `gauge_gift` | Not read. They use `gaugeMilliPerSecond` and `gauge` |
+| `equipment_speed_up` | +1.0 on the speed at which cooldowns of items run: 3,500 lets 1.35 seconds pass in one |
 | `cooldown_cut`, `break_damage` | Not read. They use `cooldownMs` and `breakValue`. The first is for the skill, never for items |
-| `cleanse`, `cover`, `taunt`, `super_critical` | Not read. They have no strength |
+| `cleanse`, `cover`, `taunt`, `super_critical`, `equipment_ready` | Not read. They have no strength |
 
 ## Numbers the spec's sections 6.1 to 6.9 do not give
 
@@ -131,6 +147,8 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   (70%), is **ours**. `difficulty.points.gauge`: the words are from section 6.4, which level has which is **ours**.
 - `actions.healBp`: 5% to 50%, **ours**. Less nobody sees, and more makes a fight nobody can lose.
 - `actions.healPerSecondBp`: 0.1% to 2%, **ours**. The most is what the healer of `docs/tickets/first-ten.md` gives.
+- `actions.equipmentSpeedUpMaxBp`: 10,000, so twice as fast at most, from ticket T-132.
+- `actions.healByDamageMaxBp`: 500, so 5% of the health, from Garrick in `docs/tickets/first-ten.md`.
 - The most of `effects.amountBp` and of `breakValue`, 100,000, is **ours**: far above all we need, and a thousand of them can still be multiplied.
 - `actions.superArts.breakValue`: 2,000 to 6,000, **ours**. From the least of the step below to half as much again as its most.
 - `auto.newUnitSlots`: what a new unit does on auto, for each kind of slot (ruling R48, measured: `tools/balance/README.md`). It goes

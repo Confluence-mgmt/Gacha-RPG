@@ -59,7 +59,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
             var (file, id) = Place(problem.Where) ?? Place(making) ?? ("combat", problem.Where);
             // "No such row": the checks above name the row that points there, not everything that is made with it.
             if (known.Contains((file, id)) || (problem.Where.StartsWith('"') && known.Count > 0)) continue;
-            var found = new ConfigProblem(file, id, $"no battle can be made with it: {problem.Reason}");
+            var found = new ConfigProblem(file, id, $"no battle can be made with it: {problem.Reason}{(file == "effects" ? On(id) : "")}");
             // One bad effect stops every unit that has it.
             if (!problems.Contains(found)) problems.Add(found);
         }
@@ -284,11 +284,12 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         void Needs(bool there, string key) { if (!there) Bad("effects", e.Id, $"{key} is missing, {e.Kind} needs it"); }
         void Only(bool there, string key, EffectKind kind) { if (there && e.Kind != kind) Bad("effects", e.Id, $"{key} is for {kind} only, {e.Kind} does not read it"); }
         Only(e.CooldownMs != null, "cooldownMs", EffectKind.CooldownCut);
+        Only(e.EquipmentType != null, "equipmentType", EffectKind.EquipmentSpeedUp);
         Only(e.BreakValue != null, "breakValue", EffectKind.BreakDamage);
         Only(e.RaidAmountBp != null, "raidAmountBp", EffectKind.BreakBarCut);
         if (e.DamageType != null && e.Kind is not (EffectKind.ResistanceUp or EffectKind.ResistanceDown)) Bad("effects", e.Id, $"damageType is for a resistance only, {e.Kind} does not read it");
         if (e.DamageType != null && e.Element != null) Bad("effects", e.Id, "names an element and a damageType, only one of them can hold");
-        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut or EffectKind.StanceUp)
+        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut or EffectKind.StanceUp or EffectKind.EquipmentReady)
             Bad("effects", e.Id, $"{e.Kind} happens at once, durationMs says nothing");
         switch (e.Kind)
         {
@@ -301,10 +302,13 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
                     if (e.Level > levels) Bad("effects", e.Id, $"level {e.Level} is above the {levels} levels in status.json");
                 }
                 break;
-            case EffectKind.Cleanse or EffectKind.Cover or EffectKind.Taunt or EffectKind.SuperCritical or EffectKind.StanceUp: break;
+            case EffectKind.Cleanse or EffectKind.Cover or EffectKind.Taunt or EffectKind.SuperCritical or EffectKind.StanceUp or EffectKind.EquipmentReady: break;
             case EffectKind.Stance: Needs(e.DurationMs != null, "durationMs"); break;
             case EffectKind.CooldownCut: Needs(e.CooldownMs != null, "cooldownMs"); break;
-            case EffectKind.BreakDamage: Needs(e.BreakValue != null, "breakValue"); break;
+            case EffectKind.BreakDamage:
+                Needs(e.BreakValue != null, "breakValue");
+                CheckBreak(e);
+                break;
             case EffectKind.GaugeGift: Needs(e.Gauge != null, "gauge"); break;
             case EffectKind.GaugePerSecond:
                 Needs(e.GaugeMilliPerSecond != null, "gaugeMilliPerSecond");
@@ -316,6 +320,8 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
                 // A part of a whole. More than that is a slip of the pen.
                 if (e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.BreakBarCut && Math.Max(e.AmountBp ?? 0, e.RaidAmountBp ?? 0) > Whole) Bad("effects", e.Id, $"more than all of it: {Whole} is the whole");
                 if (e.Kind == EffectKind.BreakBarCut) Needs(e.RaidAmountBp != null, "raidAmountBp");
+                if (e.Kind == EffectKind.EquipmentSpeedUp && config.Combat.Actions.EquipmentSpeedUpMaxBp is var most && !(e.AmountBp <= most))
+                    Bad("effects", e.Id, most == null ? "combat.actions.equipmentSpeedUpMaxBp is missing, so it would do nothing" : $"amountBp {e.AmountBp} is above {most}, the most that all of them together give (combat.actions.equipmentSpeedUpMaxBp)");
                 if (e.Kind == EffectKind.ElementDamageUp) Needs(e.Element != null, "element");
                 if (e.Kind == EffectKind.Killer)
                 {
@@ -327,22 +333,30 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         }
     }
 
+    /// <summary>The spans in combat.json hold for the break of an ability itself, not for what its effects add.</summary>
+    private void CheckBreak(Effect e)
+    {
+        if (tables.BossTable.Count == 0) return;
+        var bar = tables.BossTable.All.Min(boss => boss.BreakBar);
+        if (e.BreakValue >= bar) BadEffect(e.Id, $"breakValue {e.BreakValue} alone empties the smallest break bar of a boss. At most {bar - 1} is allowed");
+    }
+
     /// <summary>One at once has a span, one that comes each second another. Without a time it is at once, but on a passive each second for ever.</summary>
     private void CheckHeal(Effect e)
     {
-        if (e.DurationMs < 1000) Bad("effects", e.Id, $"a heal for {e.DurationMs} ms ends before its first second, so it never pays");
+        if (e.DurationMs < 1000) BadEffect(e.Id, $"a heal for {e.DurationMs} ms ends before its first second, so it never pays");
         if (e.AmountBp is not { } heal) return;
         // True: on a passive that is always there, so for ever. One with a moment gives it at once.
         var always = tables.SkillTable.All.Where(s => s.Effects.Any(a => a.Effect == e.Id)).Select(s => s.Kind == ActionKind.Passive && s.When == null).ToHashSet();
         if ((e.DurationMs != null || always.Contains(true)) && config.Combat.Actions.HealPerSecondBp is { } each && (heal < each.Min || heal > each.Max))
-            Bad("effects", e.Id, $"a heal of {heal} each second is outside {each.Min} to {each.Max}, combat.actions.healPerSecondBp");
+            BadEffect(e.Id, $"a heal of {heal} each second is outside {each.Min} to {each.Max}, combat.actions.healPerSecondBp");
         if (config.Combat.Actions.HealBp is not { } span) return;
         if (e.DurationMs is { } time)
         {
             var all = (long)heal * (time / 1000);
-            if (all > span.Max) Bad("effects", e.Id, $"a heal of {heal} each second for {time} ms is {all} in all, more than the {span.Max} of combat.actions.healBp");
+            if (all > span.Max) BadEffect(e.Id, $"a heal of {heal} each second for {time} ms is {all} in all, more than the {span.Max} of combat.actions.healBp");
         }
-        else if (!always.SetEquals([true]) && (heal < span.Min || heal > span.Max)) Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
+        else if (!always.SetEquals([true]) && (heal < span.Min || heal > span.Max)) BadEffect(e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
     }
 
     private void Enemies()

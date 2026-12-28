@@ -339,6 +339,34 @@ public sealed partial class CrystalsOwedTests(PostgresFixture postgres)
         Assert.Equal("0, 0, 0", await HasAsync(phone));
     }
 
+    /// <summary>Whoever catches the error of a taking back, or of its undo, must not go on and commit the rest.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACaughtErrorUndoesTheChange(bool takes)
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        await using var scope = _server.Services.CreateAsyncScope();
+        var (wallet, handler) = (scope.ServiceProvider.GetRequiredService<PlayerWallet>(), _server.Services.GetRequiredService<ChangeHandler>());
+        var caught = false;
+        await Assert.ThrowsAnyAsync<Exception>(() => handler.RunForJobAsync("Test." + Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), player.Id, async (change, request) =>
+        {
+            await wallet.GiveAsync(change, request, "Test.Give", new Amount("crystals", 5));
+            try
+            {
+                await (takes ? wallet.TakeBackCrystalsAsync(change, request, "Test.Refund", Guid.NewGuid(), 0) : wallet.UndoTakeBackAsync(change, request, "Test.Refund", Guid.NewGuid()));
+            }
+            catch (Exception e) when (e is ArgumentOutOfRangeException or InvalidOperationException)
+            {
+                caught = true;
+            }
+            return true;
+        }, default));
+        Assert.True(caught);
+        Assert.Equal("0, 0, 0", await HasAsync(phone));
+    }
+
     /// <summary>Tried as the owner of the tables and superuser.</summary>
     [Theory]
     [InlineData("UPDATE crystals_owed_ledger SET change = 5")]

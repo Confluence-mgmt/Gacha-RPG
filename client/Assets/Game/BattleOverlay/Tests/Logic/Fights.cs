@@ -29,10 +29,27 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <param name="change">What this fight has that the shipped one has not.</param>
-        public static Fight Start(ulong seed = 1, Func<BattleSetup, BattleSetup>? change = null)
+        /// <param name="rules">The same for the rules.</param>
+        public static Fight Start(ulong seed = 1, Func<BattleSetup, BattleSetup>? change = null, Func<BattleConfig, BattleConfig>? rules = null)
         {
             var order = FightOrder.Test(Config, seed).Start(Config);
-            var fight = change == null ? order : new Fight(order.Rules, change(order.Setup), seed, order.Figures.Select(f => f.Id).ToArray(), Config.Combat.Auto.SoloSpeeds);
+            var fight = change == null ? order : new Fight(rules?.Invoke(order.Rules) ?? order.Rules, change(order.Setup), seed, order.Figures.Select(f => f.Id).ToArray(), Config.Combat.Auto.SoloSpeeds);
+            fight.SkipMoment();
+            return fight;
+        }
+
+        /// <summary>Nobody uses anything by himself, the battle of the boss is the only one, and the second hero has a state of 20 seconds.</summary>
+        public static Fight WithAState()
+        {
+            var lights = new EffectConfig { Id = 902, Kind = EffectKind.Stance, Target = EffectTarget.Self, DurationTicks = 600 };
+            var order = Start(1);
+            var last = order.Setup.Waves[^1];
+            var setup = WithUnit(WithoutAuto(order.Setup) with { Waves = new[] { last } }, 1, u => u with
+            {
+                Actions = u.Actions.Select(a => a.Slot == ActionSlot.TrueArts ? a with { Hits = Array.Empty<HitConfig>(), Effects = new[] { lights } } : a).ToArray(),
+            });
+            var ids = order.Figures.Take(setup.Players.Length).Concat(order.Figures.Skip(order.Figures.Count - last.Enemies.Length)).Select(f => f.Id).ToArray();
+            var fight = new Fight(order.Rules, setup, 1, ids, Config.Combat.Auto.SoloSpeeds);
             fight.SkipMoment();
             return fight;
         }

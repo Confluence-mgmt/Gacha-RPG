@@ -38,7 +38,7 @@ namespace Game.Motion
 
             string? Look(EffectConfig effect)
             {
-                if (effect.Kind == EffectKind.SpendHealth) return null; // what it costs is no gift
+                if (effect.Kind == EffectKind.SpendHealth || effect.Kind == EffectKind.Drain) return null; // what it costs is no gift
                 brings++;
                 var isHeal = effect.Kind == EffectKind.Heal;
                 var isAtOnce = effect.Kind == EffectKind.GaugeGift || (isHeal && effect.DurationTicks == 0);
@@ -47,6 +47,7 @@ namespace Game.Motion
                     heals++;
                     toWeakest |= effect.Target == EffectTarget.LowestHealthAlly;
                 }
+                if (effect.Kind == EffectKind.ItemsReady) return Cannot("items that are ready again");
                 if (effect.Kind == EffectKind.CooldownCut) return Cannot("a shorter cooldown");
                 if (breaks && (effect.Kind == EffectKind.BreakDamage || effect.Kind == EffectKind.BreakBarCut)) return Cannot("break damage beside that of the hit");
                 if (effect.Kind == EffectKind.GaugeGift && effect.Target == EffectTarget.LowestHealthAlly) return Cannot("gauge for the weakest");

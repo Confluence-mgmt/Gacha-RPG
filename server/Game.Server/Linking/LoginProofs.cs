@@ -38,8 +38,9 @@ public sealed class LoginProofs(TokenCheck tokens, LinkNumbersJob numbers, IOpti
         var login = await tokens.CheckAsync(maker, token, number, cancel);
         using var place = await PlaceAsync(who, cancel);
         byte[] only = SHA256.HashData([.. Encoding.UTF8.GetBytes(call), 0, .. Wire.ReceivedHash(request)]);
-        return await numbers.UseAsync(maker, number, who, only, cancel) ? login
-            : throw new RefusedException(StatusCode.FailedPrecondition, LinkingErrorCodes.NumberOver);
+        if (!await numbers.UseAsync(maker, number, who, only, cancel)) throw new RefusedException(StatusCode.FailedPrecondition, LinkingErrorCodes.NumberOver);
+        await numbers.LivesThereAsync(login, isNow: false, cancel);
+        return login;
     }
 
     private LoginMaker MakerOf(LoginProvider provider) =>

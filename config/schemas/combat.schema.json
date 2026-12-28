@@ -147,6 +147,8 @@
             "skillCancelsBasic": { "type": "boolean" },
             "healBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
             "healPerSecondBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+            "equipmentSpeedUpMaxBp": { "type": "integer", "minimum": 1, "maximum": 10000, "description": "Cooldowns of items run at most so much faster, whatever adds up. 10000: twice as fast" },
+            "healByDamageMaxBp": { "type": "integer", "minimum": 1, "maximum": 10000, "description": "One action gives whoever strikes at most this share of the most health back by heal_by_damage" },
             "basic": {
               "type": "object",
               "additionalProperties": false,
