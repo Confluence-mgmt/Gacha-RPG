@@ -199,7 +199,7 @@ namespace Game.UiKit
 
         private void Word(Piece p, RectTransform parent, Box from)
         {
-                        var words = new List<TextMeshProUGUI>();
+            var words = new List<TextMeshProUGUI>();
             foreach (var (line, box) in _art.Lines(p))
             {
                 var rect = Rect(p.Id, parent);
