@@ -1,6 +1,10 @@
 -- What a deletion does to the logins at Apple and Google, and what is known of the links on their side. Only Linking/LinkDesk.cs writes the
 -- tables of links.
 
+-- First of all, in the order in which a sign-in takes them, and as the next file does, which may run in the same transaction. Else one that
+-- runs at this moment and these files wait for each other in a circle.
+LOCK TABLE players, logins, account_links IN SHARE ROW EXCLUSIVE MODE;
+
 -- From this moment on no login runs out before the deletion does (ruling R94): what opened the account then opens it until it is gone, or
 -- until the deletion is taken back. Asked for a second time it stays the first moment.
 ALTER TABLE privacy_deletions ADD COLUMN asked_at timestamptz NOT NULL DEFAULT now();
