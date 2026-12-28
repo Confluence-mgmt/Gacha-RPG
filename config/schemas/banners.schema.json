@@ -59,6 +59,11 @@
             "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
             "description": "UTC. The first moment after it. Players see it, so it may only move later (ruling R52)"
           },
+          "promisedFrom": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+            "description": "UTC. The standardFrom of its hero as players were told it. It stays when the banner is over, and the row too: the hero never comes later"
+          },
           "closed": { "type": "string", "minLength": 3, "description": "Why nobody can pull on it now" }
         }
       }
