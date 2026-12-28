@@ -212,7 +212,7 @@ namespace Game.Impact
         internal static void Put(ref Piece piece, ImpactPicture picture, float x, float y, float width, float height, float turn, float alpha, string tint)
         {
             (piece.Picture, piece.X, piece.Y, piece.Width, piece.Height) = (picture, x, y, width, height);
-            (piece.Turn, piece.Alpha, piece.Tint, piece.IsGhost) = (turn, alpha, tint, false);
+            (piece.Turn, piece.Alpha, piece.Tint, piece.Shade, piece.IsGhost) = (turn, alpha, tint, 0, false);
         }
 
         private void Stop(int figure, StrikeRules row)
