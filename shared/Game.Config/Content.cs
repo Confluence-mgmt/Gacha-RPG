@@ -317,6 +317,11 @@ namespace Game.Config
         public string? StartsAt { get; init; }
         /// <summary>UTC. The first moment after it. Null: no end.</summary>
         public string? EndsAt { get; init; }
+        /// <summary>
+        /// UTC. The day that players were told: its hero is in the standard banner from then on at the latest (ruling R83). It stays in the
+        /// row when the banner is over, so that nobody moves the day of the unit without being told.
+        /// </summary>
+        public string? PromisedFrom { get; init; }
         /// <summary>Why nobody can pull on it now.</summary>
         public string? Closed { get; init; }
     }

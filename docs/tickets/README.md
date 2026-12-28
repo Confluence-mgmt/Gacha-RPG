@@ -116,10 +116,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | merged |
 | T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | review |
 | T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | merged |
-| T-111 | A pull bought directly with money | parallel | T-105, T-108 | review |
-| T-112 | Purchases on the admin page | parallel | T-105, T-108 | review |
+| T-111 | A pull bought directly with money | parallel | T-105, T-108 | merged |
+| T-112 | Purchases on the admin page | parallel | T-105, T-108 | merged |
 | T-113 | The app's side of a purchase | parallel | T-105 | merged |
-| T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | in flight |
+| T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | merged |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | merged |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
@@ -185,7 +185,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | merged |
 | T-178 | A tick costs a fifth less | serial | T-070, T-133 | merged |
 | T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
-| T-180 | What an item says is what it does | serial | T-135 | approved 8814ba41 |
+| T-180 | What an item says is what it does | serial | T-135 | merged |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
 | T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |

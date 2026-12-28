@@ -41,7 +41,7 @@ public sealed class AccessCallTests
     {
         Assert.Empty(Silent(typeof(ServerApp).Assembly).Except(Before.SelectMany(service => service.Value.Select(call => $"{service.Key.Name}.{call}"))));
         // Whoever makes the first paid crystal finds this red, and looks first whether everything that takes crystals for something random asks.
-        Assert.Equal(["IOfferGoods.cs", "PlayerCards.cs", "PlayerWallet.cs", "StarterPacks.cs"], Directory.EnumerateFiles(FeatureTests.ServerSource(), "*.cs", SearchOption.AllDirectories)
+        Assert.Equal(["DirectPulls.cs", "IOfferGoods.cs", "PlayerCards.cs", "PlayerWallet.cs", "StarterPacks.cs"], Directory.EnumerateFiles(FeatureTests.ServerSource(), "*.cs", SearchOption.AllDirectories)
             .Where(file => File.ReadAllText(file).Contains("GivePaidCrystalsAsync", StringComparison.Ordinal)).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 

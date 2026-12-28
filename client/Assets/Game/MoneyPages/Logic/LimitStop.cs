@@ -14,11 +14,12 @@ namespace Game.MoneyPages
     /// </summary>
     public static class LimitStop
     {
+        /// <param name="seen">As in PurchaseFlow.BuyAsync.</param>
         /// <returns>How the tap ended. Refused by the limit it is told already, everything else is for the shop to tell.</returns>
-        public static async Task<PurchaseNews> BuyAsync(MenuDesk desk, PurchaseFlow flow, string offer)
+        public static async Task<PurchaseNews> BuyAsync(MenuDesk desk, PurchaseFlow flow, string offer, BannerInfo? seen = null)
         {
             var page = desk.Page;
-            var news = await flow.BuyAsync(offer);
+            var news = await flow.BuyAsync(offer, seen);
             if (news.End != PurchaseEnd.Refused || news.Code != PrivacyErrorCodes.OverLimit || page == null || !desk.Stands(page)) return news;
             if (desk.Open(new LimitPopUp(offer, flow.Offers?.Offers.FirstOrDefault(o => o.Id == offer)?.UsCents))) flow.Read(news);
             return news;

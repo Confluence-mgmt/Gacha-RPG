@@ -35,6 +35,8 @@ namespace Game.Menu
         public MyNameReply Name { get; private set; } = new MyNameReply();
         public long CrystalsPaid { get; private set; }
         public long CrystalsFree { get; private set; }
+        /// <summary>Spent before their purchase was paid back. While it is above zero there are no crystals, and new ones pay this first.</summary>
+        public long CrystalsOwed { get; private set; }
         public long Crystals => CrystalsPaid + CrystalsFree;
         public DailyInfo Daily { get; private set; } = new DailyInfo();
 
@@ -237,6 +239,7 @@ namespace Game.Menu
         {
             CrystalsPaid = balances.CrystalsPaid;
             CrystalsFree = balances.CrystalsFree;
+            CrystalsOwed = balances.CrystalsOwed;
             foreach (var item in balances.Items) _goods[item.Item] = item.Count;
         }
     }

@@ -38,18 +38,21 @@ public sealed class PurchaseStarts(
         };
     }
 
-    public async Task<PurchaseStarted> StartAsync(Change change, PurchaseStore store, string offerId)
+    public async Task<PurchaseStarted> StartAsync(Change change, StartPurchaseRequest request)
     {
         var now = clock.GetUtcNow();
-        var offer = ForSale().FirstOrDefault(one => one.Id == offerId) ?? throw Refused(PurchasesErrorCodes.NotForSale);
+        var offer = ForSale().FirstOrDefault(one => one.Id == request.Offer) ?? throw Refused(PurchasesErrorCodes.NotForSale);
         var state = await StateAsync(change.Command, change.PlayerId, now, change.Cancel);
-        if (WhyNot(offer, store, state, now) is { } code) throw Refused(code);
+        if (WhyNot(offer, request.Store, state, now) is { } code) throw Refused(code);
+        var its = goods.First(one => one.Kind == offer.Kind);
+        await its.MayStartAsync(change, request, offer);
 
         // The one before it never became a purchase, or the player would not stand here again. If it did, it is booked like any other.
         foreach (var old in state.Starts.Where(start => start.Offer == offer.Id || IsOver(start, now))) await EndAsync(change, old);
         var id = Guid.NewGuid();
         await spending.StartAsync(change, id.ToString(), offer.UsCents, offer.Random); // asks for age, country, deletion and limit once more, itself
         await PurchaseRows.AddAsync(change.Command, new(id, change.PlayerId, offer.Id, offer.UsCents, StartStep.Open, now, null), change.Cancel);
+        await its.StartedAsync(change, request, id, offer);
         return new() { PurchaseId = id, HeldUntilMs = now.AddMinutes(Numbers.StartOpenMinutes).ToUnixTimeMilliseconds() };
     }
 

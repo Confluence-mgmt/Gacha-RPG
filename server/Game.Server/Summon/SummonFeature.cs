@@ -12,6 +12,7 @@ internal sealed class SummonFeature : IFeature
         services.AddScoped(s => SummonTerms.From(s.GetRequiredService<GameConfig>()));
         services.AddSingleton<BannerShelf>();
         services.AddScoped(s => s.GetRequiredService<BannerShelf>().Of(s.GetRequiredService<GameConfig>(), s.GetRequiredService<SummonTerms>()));
+        services.AddScoped<SummonRoller>();
         services.AddHostedService<CheckAtStart>();
         services.AddHostedService<BannerPromises>();
     }

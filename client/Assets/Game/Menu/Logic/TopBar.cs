@@ -10,7 +10,7 @@ namespace Game.Menu
     /// </summary>
     internal sealed class TopBar
     {
-        public const string Gold = "Top/Gold", Crystals = "Top/Crystals", Emblem = "Top/Emblem";
+        public const string Gold = "Top/Gold", Crystals = "Top/Crystals", MoreSign = "Top/More", Emblem = "Top/Emblem";
         private const string Name = "Top/Name", Rank = "Top/Rank", Energy = "Top/Energy";
 
         /// <summary>From here on a number would lie over its picture, so it is written in short.</summary>
@@ -28,6 +28,9 @@ namespace Game.Menu
             _frame = frame;
         }
 
+        /// <summary>Where more crystals come from. Null: nowhere for this player, and then the counter only counts.</summary>
+        public static MenuPlace? More(PlayerStore player) => player.Loaded ? MenuPlaces.FindThere("Crystals") : null;
+
         /// <summary>Where they stand and what they are. What they say comes with Show.</summary>
         public IEnumerable<Element> Parts()
         {
@@ -38,6 +41,8 @@ namespace Game.Menu
             yield return Make.Part(Emblem, "art", "top", 420, 150, 232, 220, e => (e.Art, e.Tint) = ("icon_arena", "skill"));
             yield return Said(Make.Part(Gold, "currency-chip", "top", 628, 174, 262, 58, e => (e.Icon, e.State) = ("gold", State.Loading)));
             yield return Said(Make.Part(Crystals, "currency-chip", "top", 898, 174, 170, 58, e => (e.Icon, e.State) = ("crystal", State.Loading)));
+            // The chip has no room for a sign of its own beside its number, so it sits at its corner. The finger has the whole chip.
+            if (More(_desk.Player) != null) yield return Make.Part(MoreSign, "art", "top", 1036, 150, 38, 38, e => (e.Art, e.Tint, e.HitNumbers) = ("icon_plus", "chosen", new float[] { 896, 141, 176, 114 }));
             yield return Said(Make.Part(Rank, "progress-bar", "top", 8, 256, 406, 84, e => (e.Text, e.Tint, e.State) = ("", "progress", State.Loading)));
             yield return Said(Make.Part(Energy, "progress-bar", "top", 656, 256, 410, 84, e => (e.Text, e.Tint, e.State) = ("", "skill", State.Loading)));
         }
