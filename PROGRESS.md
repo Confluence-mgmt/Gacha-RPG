@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:57Z | T-198 is done, T-208 begins
+Heartbeat: 2026-12-28T18:06Z | Main is red in Unity: T-210 begins
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,13 +27,13 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
 | T-207 | PR 271 at `12163a58`, green: review session_018x5PzhUNPZgTWxeDU1LTkH, builder session_018x5PzehcHGPBb41ZFFnaqt | claude/T-207-room-test |
 | T-201, T-204 | Builders session_018x5PzfQrVsvDg6yv8W7ANi and session_018x5Pze9M4srXMJMUAGK9nH (T-204 strict) | claude/T-201-loose-ends, claude/T-204-refund-loop |
-| T-189 | PR 248 APPROVED at `091f1ff2`, last parts of the check running: group away-20. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
+| T-189 | PR 248 at `091f1ff2`: red (4 tests of T-195 cannot call its two pictures). Builder session_018x5PzdqxYx6STvtN2JJFfv repairs, then a look at only that | claude/T-189-first-session |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
-| T-200 | PR 266: approved at `c310c33d`; join and larger words at `b8b45639`, looked at by session_018x5PzdkX7jxM9DfxXU5uZo. Builder session_018x5PzgTgw7zTqDjXJQdUX3 | claude/T-200-ranking-look |
+| T-200 | PR 266 APPROVED at `b8b45639`, green: group away-20 (running). Builder session_018x5PzgTgw7zTqDjXJQdUX3 | claude/T-200-ranking-look |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
-| T-202, T-203 | T-202 PR 263 APPROVED at `df68b2b8`, green. NOT merged: auto mode refused the merge at 16:36, it waits for the person's yes. T-203 PR 262 at `1ca5f6a8`, green: review session_018x5PzfsuRnEvSphFmnPjwP, builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
+| T-202, T-203 | T-202 PR 263 APPROVED at `df68b2b8`, green. NOT merged: auto mode refused the merge at 16:36, it waits for the person's yes. T-203 PR 262 APPROVED at `1ca5f6a8`, green: group away-20 (running), builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
