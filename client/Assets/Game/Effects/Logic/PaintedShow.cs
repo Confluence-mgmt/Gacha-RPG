@@ -44,6 +44,7 @@ namespace Game.Effects
         {
             (_fight, _motion, _bodies, _book) = (fight, motion, bodies, book);
             _heroes = fight.Figures.Count;
+            _still = new (float, float)[_heroes];
         }
 
         /// <summary>
@@ -182,6 +183,7 @@ namespace Game.Effects
         {
             var effects = play.Sheet.Effects;
             var him = _fight.Figures[figure];
+            _figure = figure;
             _element = him.Unit.Config.Element;
             // The film shows a hero, who looks to the left.
             _way = him.IsEnemy ? -1 : 1;
@@ -595,7 +597,7 @@ namespace Game.Effects
                     {
                         var there = Window(age, lasts);
                         // The film changes the picture 15 times a second and mirrors it, and it goes with each breath of her. Here that would be a flicker.
-                        x = Still(x);
+                        x = Still(x, y).X;
                         Put(_book.Of("aura")[0], x, ground + 30, wide, .9f, 0, .5f, .93f, there, light, false, Form.Whole, age);
                         Glow(x, ground - (wide * .25f), wide * 1.2f, .25f * there, 0);
                         break;
@@ -620,7 +622,8 @@ namespace Game.Effects
                     break;
                 case "gather":
                     Embers(line, age, x, y);
-                    Glow(Still(x), Still(y), wide * 1.4f * (.25f + (.5f * Ease(part))), .7f * Ease(part), .35f * Ease(part));
+                    var still = Still(x, y);
+                    Glow(still.X, still.Y, wide * 1.4f * (.25f + (.5f * Ease(part))), .7f * Ease(part), .35f * Ease(part));
                     break;
                 case "glint":
                     Glint(part, x, y, wide, turn);
@@ -784,9 +787,18 @@ namespace Game.Effects
         private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
 
         /// <summary>She moves so much and more while she stands.</summary>
-        private const float Breath = 24;
+        private const float Breath = 40;
 
-        private static float Still(float at) => (float)Math.Round(at / Breath) * Breath;
+        /// <summary>Where she stood when she last went further than that.</summary>
+        private (float X, float Y) Still(float x, float y)
+        {
+            ref var last = ref _still[_figure];
+            if (Math.Abs(x - last.X) > Breath || Math.Abs(y - last.Y) > Breath) last = (x, y);
+            return last;
+        }
+
+        private readonly (float X, float Y)[] _still;
+        private int _figure;
 
         private const int MostInARow = 32;
 
