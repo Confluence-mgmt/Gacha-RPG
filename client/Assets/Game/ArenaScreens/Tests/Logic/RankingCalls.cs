@@ -55,7 +55,7 @@ namespace Game.ArenaScreens.Tests
             {
                 Rating = best - 7 * at,
                 Before = at % 5 == 0 ? 0 : best - 7 * at + (at % 3 - 1) * 30,
-                Tag = 100_000 + 37 * at,
+                Tag = at == me ? 999_999 : 100_000 + 37 * at,
                 Name = names[(at - 1) % names.Length],
                 Portrait = "u0" + (1 + (at - 1) % 4),
                 IsMe = at == me,

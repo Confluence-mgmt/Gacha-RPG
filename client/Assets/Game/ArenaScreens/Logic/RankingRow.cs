@@ -43,18 +43,23 @@ namespace Game.ArenaScreens
         {
             var metal = Metal(p.Place) ?? "title"; // fourth in the third place: last season somebody before has deleted the account
             var name = Name(desk, p);
-            yield return CanLook(p) ? Make.Part(id, "second-button", "list", b.X, b.Y, b.Width, b.Height, e => (e.Tint, e.Text) = (metal, ""))
-                : Make.Part(id, "art", "list", b.X, b.Y, b.Width, b.Height, e => (e.Art, e.Tint) = ("button", metal));
-            var face = b.Height - 240;
+            yield return Make.Part(id, "art", "list", b.X, b.Y, b.Width, b.Height, e =>
+            {
+                (e.Art, e.Tint) = ("button", p.Place == 1 ? "chosen" : metal); // the look has painted that one in gold
+                if (CanLook(p)) e.HitNumbers = new[] { b.X, b.Y, b.Width, b.Height };
+            });
+            var face = b.Height - 254;
             var x = b.MiddleX - face / 2;
-            yield return Make.Part(id + "/Frame", "name-plate", "list", x - 8, b.Y + 18, face + 16, face + 16);
+            yield return Make.Part(id + "/Frame", "art", "list", x - 8, b.Y + 18, face + 16, face + 16, e => (e.Art, e.Tint) = ("pill", "well"));
             yield return Make.Part(id + "/Face", "art", "list", x, b.Y + 26, face, face, e => e.Art = Face(p));
             yield return Make.Part(id + "/Medal", "art", "list", b.MiddleX - 58, b.Y + face - 26, 116, 116, e => (e.Art, e.Tint) = ("disc", metal));
             yield return Make.Text(id + "/Place", "list", b.MiddleX - 50, b.Y + face - 1, 100, 66, Written.Number(p.Place), "title", "center");
+            // The longest names go on in a second line. Smaller letters nobody could read.
             var role = PlayerNames.Role(desk.Look, name, b.Width - 28, "numberBig", "number", "label", "small");
-            yield return Make.Text(id + "/Name", "list", b.X + 4, b.Bottom - 148, b.Width - 8, 54, name, role, "center");
-            yield return Make.Text(id + "/Tag", "list", b.X + 14, b.Bottom - 98, b.Width - 28, 36, Digits(p), "small", "center");
-            yield return Make.Text(id + "/Rating", "list", b.X + 14, b.Bottom - 62, b.Width - 28, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "label", "center");
+            var two = PlayerNames.Wide(name) * desk.Look.Role(role).Size > b.Width - 28;
+            yield return Make.Text(id + "/Name", "list", b.X + 14, b.Bottom - (two ? 167 : 152), b.Width - 28, two ? 73 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 28, role) : name, role, "center", two);
+            yield return Make.Text(id + "/Tag", "list", b.X + 14, b.Bottom - 95, b.Width - 28, 36, Digits(p), "small", "center");
+            yield return Make.Text(id + "/Rating", "list", b.X + 14, b.Bottom - 60, b.Width - 28, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "label", "center");
         }
 
         /// <summary>One row by itself. In the long list the same pieces walk in columns: RankingColumns.</summary>
@@ -86,7 +91,9 @@ namespace Game.ArenaScreens
                 ("Name", new Box(288, 12, 440, 52), (desk, p, _) => Called(desk, p, 440, !low && Digits(p) != "")),
                 ("Alone", new Box(288, middle - 26, low ? 400 : 440, 52), (desk, p, _) => Called(desk, p, low ? 400 : 440, low || Digits(p) == "")),
                 ("Tag", new Box(288, 66, 440, 42), (_, p, __) => Word(low ? "" : Digits(p), "quiet", "left")),
-                ("Rating", new Box(742, low ? middle - 26 : 12, 178, 52), (_, p, __) => Word(Written.Number(p.Rating), "number", "right")),
+                // The same with what changed.
+                ("Rating", new Box(742, 12, 178, 52), (_, p, moves) => Word(!low && Sign(p, moves) != "clear" ? Written.Number(p.Rating) : "", "number", "right")),
+                ("Only", new Box(742, middle - 26, 178, 52), (_, p, moves) => Word(low || Sign(p, moves) == "clear" ? Written.Number(p.Rating) : "", "number", "right")),
                 ("Moved", new Box(700, 65, 174, 42), (desk, p, moves) => Word(low ? "" : Moved(desk, p, moves), "label", "right")),
                 ("Sign", low ? new Box(694, middle - 20, 40, 40) : new Box(880, 66, 40, 40), (_, p, moves) => new Element { Part = "art", Art = Sign(p, moves) }),
             };

@@ -46,6 +46,7 @@
   "arena.ranking.empty": "The season has just begun",
   "arena.ranking.empty_about": "Masters with {wins} wins this season stand here.",
   "arena.ranking.ends": "{month}: {time} left, {masters} Masters",
+  "arena.ranking.ends_empty": "{month}: {time} left",
   "arena.ranking.failed": "The ranking did not come",
   "arena.ranking.failed_about": "Look at your connection and try again.",
   "arena.ranking.gap": "{rating} more rating to place {place}",

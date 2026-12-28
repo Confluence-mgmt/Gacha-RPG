@@ -114,6 +114,9 @@ namespace Game.PlayerNameScreen.Tests
             ["arena-no-tries"] = (glass, name) => Arena(glass, name, ArenaErrorCodes.NoTries),
             ["arena-no-defense"] = (glass, name) => Arena(glass, name, ArenaErrorCodes.NoDefense),
             ["arena-end"] = ArenaEnd,
+            ["ranking-podium"] = (glass, name) => ArenaRanking(glass, name, 1, "First/1"),
+            ["ranking"] = (glass, name) => ArenaRanking(glass, name, 3, "Row/0"),
+            ["ranking-near"] = (glass, name) => ArenaRanking(glass, name, 37, "Around/1/Row", "Around"),
         };
 
         private static IEnumerable<string> PlaceNames() => Places.Keys;
@@ -254,6 +257,17 @@ namespace Game.PlayerNameScreen.Tests
             return stand;
         }
 
+        private static Stand ArenaRanking(Glass glass, string name, int at, string person, params string[] way)
+        {
+            var app = new ArenaApp(glass);
+            var his = app.Ranking.Now[at];
+            (his.Name, his.Tag, his.IsHidden) = (name, 4242, false);
+            var stand = new Stand(app.Menu, app) { Person = person, From = NamePlace.ArenaRanking, Tag = 4242, Asks = "GetArenaRanking" };
+            app.Go();
+            stand.Tap(way.Prepend("Ranking").ToArray());
+            return stand;
+        }
+
         private static Stand ArenaEnd(Glass glass, string name)
         {
             var app = new ArenaApp(glass);
@@ -284,7 +298,7 @@ namespace Game.PlayerNameScreen.Tests
             Assert.AreEqual((stand.From, stand.Entry, stand.Tag, Raw), stand.Calls.Sent.Single());
             Assert.AreEqual((Words("report.thanks"), Words("report.thanks_about")), (menu.Part("Box").Text, menu.Part("Box").Text2));
             stand.Tap("Close");
-            Assert.IsNull(place == "results" ? null : menu.Desk.PopUp);
+            Assert.IsNull(place == "results" || place == "ranking-near" ? null : menu.Desk.PopUp);
             Assert.IsTrue(menu.Has(stand.OnThePage || place == "arena" ? Report : stand.Person), "back where the name stood");
         }
 

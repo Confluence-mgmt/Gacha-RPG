@@ -26,11 +26,11 @@ namespace Game.ArenaScreens
         {
             var words = Desk.Words;
             yield return Make.Part("Panel", "panel", "tall", 28, 492, 1024, 1537);
-            yield return Make.Part("Title", "name-plate", "top", 50, 394, 980, 88, e => (e.Text, e.Role) = (words.Text(TextIds.RankingNear), "title"));
+            yield return Make.Part("Name", "name-plate", "top", 50, 394, 980, 88, e => (e.Text, e.Role) = (words.Text(TextIds.RankingNear), "title"));
             yield return Make.Room("Foot", "bottom", 1880);
             yield return Make.Part("Close", "main-button", "bottom", 405, 1893, 270, 112, e => e.Text = words.Text(Menu.TextIds.Close));
             for (var i = 0; i < _ranking.Near.Length; i++)
-                foreach (var e in RankingRow.Line(Desk, "Near/" + i, "list", _ranking.Near[i], _ranking.MovesSinceMs > 0, new Box(ArenaRankingPage.Side, First + Down * i, ArenaRankingPage.Width, Down - 10))) yield return e;
+                foreach (var e in RankingRow.Line(Desk, "Around/" + i, "list", _ranking.Near[i], _ranking.MovesSinceMs > 0, new Box(ArenaRankingPage.Side, First + Down * i, ArenaRankingPage.Width, Down - 10))) yield return e;
             if (_ranking.MovesSinceMs > 0) yield return Make.Text("Since", "list", 60, First + Down * _ranking.Near.Length + 6, 960, 48, words.Text(TextIds.RankingSince), "quiet", "center");
             yield return Make.Room("End", "list", First + Down * _ranking.Near.Length + 54, 20);
         }

@@ -659,6 +659,14 @@ namespace Game.PlayerNameScreen.Tests
             Assert.AreEqual((PlayerNames.Plain(name), "Player 333333", Words("arena.opponent"), Words("arena.house")),
                 (menu.Part("Row/0/Name").Text, menu.Part("Row/2/Name").Text, menu.Part("Row/3/Name").Text, menu.Part("Row/4/Name").Text));
             look("arena", menu);
+            foreach (var i in new[] { 0, 3, 40 }) (app.Ranking.Now[i].Name, app.Ranking.Now[i].IsHidden) = (name, false);
+            app.Tap("Ranking");
+            Assert.AreEqual((PlayerNames.Plain(name), PlayerNames.Plain(name), PlayerNames.Plain(name)), (menu.Part("First/0/Name").Text!.Replace("\n", ""), menu.Part("Name/0").Text, menu.Part("Near/0/Alone").Text));
+            look("arena-ranking", menu);
+            app.Tap("Around");
+            look("arena-ranking-near", menu);
+            app.Tap("Close");
+            app.Tap(MenuFrame.Back);
             app.Tap("Row/0");
             look("arena-team", menu);
             app.Tap(MenuFrame.Main);

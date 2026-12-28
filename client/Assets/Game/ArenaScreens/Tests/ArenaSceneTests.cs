@@ -31,6 +31,12 @@ namespace Game.ArenaScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator TeamsPicture() => Captures.Of("arena-teams", () => Open("Arena", "Row/1", "Theirs/3"));
 
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator RankingPicture() => Captures.Of("arena-ranking", () => Open("Arena", "Ranking", "First/0"));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator NeighboursPicture() => Captures.Of("arena-ranking-near", () => Open("Arena", "Ranking", "Around", "Around/5/Row"));
+
         /// <summary>Boot takes away what stands there when the account is deleted.</summary>
         [Test]
         public void TheTapsGoWithTheAccount() => CollectionAssert.Contains(AccountPlaces.All(), System.IO.Path.Combine(PhoneFolder.Path, "arena-taps"));
@@ -46,6 +52,7 @@ namespace Game.ArenaScreens.Tests
             yield return Until(() => config.IsCompleted, "the config");
             _ = new QuestCalls(_phone.Player, config.Result);
             _ = new ArenaCalls(_phone.Player, config.Result);
+            _ = new RankingCalls(_phone.Player);
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
             yield return Until(() => Finger.Part("title") == null && Finger.Part("Figure") != null && Finger.Part("Top/Gold")?.Text == "184,250", "home");
             for (var i = 0; i < way.Length - 1; i++)

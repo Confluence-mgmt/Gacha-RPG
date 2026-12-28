@@ -19,7 +19,7 @@ namespace Game.ArenaScreens
     {
         public const float Side = 47, Width = 986, FirstRow = 664 + PodiumHigh + 14, FirstName = FirstRow + 12, Down = 134;
         private const float PodiumTop = 664, PodiumHigh = 474, High = 122, End = 1890;
-        private const string Tab = "Season/", Podium = "Top/";
+        private const string Tab = "Season/", Podium = "First/";
 
         /// <summary>The longest window of a list, as LongList has it. So far below the finger the next page is asked for.</summary>
         private const float Ahead = 1700;
@@ -142,7 +142,9 @@ namespace Game.ArenaScreens
         {
             var words = Desk.Words;
             var month = words.Text(Menu.TextIds.PlayerMonth + first.Month);
+            if (_last && first.Masters == 0) return words.Text(Menu.TextIds.PlayerMonth + first.Month) + " " + first.Year;
             if (_last) return words.Text(TextIds.RankingWas, ("month", month), ("year", first.Year), ("masters", Written.Number(first.Masters)));
+            if (first.Masters == 0) return words.Text(TextIds.RankingEndsEmpty, ("month", month), ("time", Desk.Left(first.EndsAtMs)));
             return words.Text(TextIds.RankingEnds, ("month", month), ("time", Desk.Left(first.EndsAtMs)), ("masters", Written.Number(first.Masters)));
         }
 
@@ -155,7 +157,7 @@ namespace Game.ArenaScreens
                 var (x, down) = i == 0 ? (380f, 0f) : i == 1 ? (Side, 34) : (713, 34);
                 foreach (var e in RankingRow.Winner(Desk, Podium + i, places[i], new Box(x, PodiumTop + down, 320, PodiumHigh - down))) yield return e;
             }
-            yield return Make.Room("Top/End", "list", PodiumTop + PodiumHigh - 10, 10);
+            yield return Make.Room("First/End", "list", PodiumTop + PodiumHigh - 10, 10);
             foreach (var e in _columns.Parts(Desk, places.Skip(3).ToArray(), list.First.MovesSinceMs > 0, Pushed - PodiumHigh)) yield return e;
             if (!list.More) yield break;
             // The next page is on its way, or it did not come.
@@ -214,7 +216,7 @@ namespace Game.ArenaScreens
             var near = RankingRow.Around(first, 1);
             var y = End - (mine + (near.Length - 1) * other + line + 16);
             yield return Make.Part("Near", "panel", "bottom", 25, y - 12, 1030, End - y + 12);
-            yield return Make.Text("Gap", "bottom", Side + 12, y + 4, Width - 24, line, Gap(first), "rule", "center");
+            yield return Make.Text("Gap", "bottom", Side + 12, y + 4, Width - 24, line, Gap(first), "full", "center");
             var at = y + line + 4;
             for (var i = 0; i < near.Length; i++)
             {
