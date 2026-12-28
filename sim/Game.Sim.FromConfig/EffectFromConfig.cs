@@ -57,6 +57,7 @@ namespace Game.Sim.FromConfig
                 case EffectKind.Stance:
                 case EffectKind.StanceUp:
                     if (isPassive) return "a state begins with an ability or a moment, not with the fight";
+                    if (effect.Kind == EffectKind.StanceUp && effect.Stage >= StanceState.Most) return "there is nothing above the second stage";
                     return effect.Target == EffectTarget.Self ? null : "a unit brings only itself into its state: \"self\"";
                 case EffectKind.BreakBarCut:
                     return isPassive && effect.Target == EffectTarget.AllEnemies ? null : "only a passive can have it, for \"enemies\"";
