@@ -381,17 +381,21 @@ A report stays `keepDays` after support closed it, because until then support is
 from the plan once more in `ConfigValidatorTests.PowerFile`.
 
 **A kit was changed or a hero is new?** `dotnet run --project tools/validator -- config --power` prints all lines with the counted numbers, and with an entry in `over` for each
-limit that is passed. Copy the line. The rest is written by hand: the four columns that are not counted, `best`, `poor`, and a reason for each entry. An empty reason is refused.
+limit that is passed. Copy the line. What only a person can say is empty in it, and the check refuses an empty place: the reason of a new entry or of a new value, and, when the kit is not the one that
+`kit` stands for, the four columns that are not counted. Beneath each line stand the old values and every effect that is in neither of the two counted columns.
 
-**How damage and break are counted** (`tools/validator/PowerCounter.cs`). Nothing is played. The hero uses his basic attack, his skill as soon as it is ready, and always the one
-button that brings most, with 3 gauge a second (`count.gaugeMilliPerSecond`).
+**How damage and break are counted** (`tools/validator/PowerCounter.cs`). It is reckoned, not played, but `PowerTests.CountedAsFought` holds it against the sim: one hero alone against a wall, 3 gauge a
+second (`count.gaugeMilliPerSecond`), no orbs, no items. **Allowed distance: 1 point and 2%.** He uses his basic attack when nothing else runs, his skill as soon as it is ready, and always the one button that
+brings most.
 
-- **Damage:** one point is 33% of the **standard attack** (3,000) a second, not of the hero's own: else a tank with a weak attack would count as much as a fighter. With 3,000 and the
-  basic attack the counter comes to the column "Damage" in `docs/tickets/first-ten.md` for whoever has no great bonus (Maren 40 and 40, Halden 37 and 38, Dorrin 24 and 25).
+- **Damage:** one point is 33% of what the **standard attack** does in a second, for all heroes the same. Attack counts along the curve of the damage formula, a / (a + `attackHalf`): 100% more attack is 36% more
+  damage. The standard is 3,400, **ours**: with it the counter comes nearest to the column "Damage" in `docs/tickets/first-ten.md` (2.8 points off on average; the plan reckoned without the curve).
 - Only bonuses for `self` count. What allies get, and what makes the enemy weaker, is in the column support.
-- A bonus with a time counts for the part of the time in which it is there. Of those that do not stack only the largest counts, as in a fight.
+- A bonus with a time counts for the part of the time in which it is there. What an ability brings for the hero himself comes with its last hit, and that hit has it already.
+- Of those that do not stack one counts, as in a fight (R39): with a time the newest, also a weaker one; of two passives the later one; of a passive and one with a time the larger one.
+- `cooldown_cut` for `self` makes the skill come sooner.
 - A bonus counts half (`count.partlyBp`, **ours**) if it asks for a state, is against one race, or grows with lost health. `enemy_health_under` counts for that share of the time. Any other question counts in
-  full; what it costs to get the answer yes is in the column price.
+  full; what it costs to get the answer yes is in the column price. A passive with a moment counts as if the moment came all the time.
 - Critical hits and `ignore_def` are counted with the numbers of `combat.damage` against an enemy with 1,000 defense (`count.standardDefense`).
 - 8 more if every button hits all enemies.
 - **Break:** one point is 10 a second, from the skill and the best button for the bar, plus what `break_damage` adds; and 0.45 for each percent of `break_bar_cut`. It meets all ten numbers in `first-ten.md`.
@@ -406,7 +410,10 @@ button that brings most, with 3 gauge a second (`count.gaugeMilliPerSecond`).
   The tops of the spans do not rise by themselves.
 - `best`: no other hero of the role may have the same less than a year before or after.
 - `replaces`: the older hero of his role in whose place he mostly stands. One at most: a hero who does what two old ones do is how old ones die.
-- `over`: a limit that is passed on purpose, with the value of today, the era and the reason. Another value needs another look, and an entry that is not needed is refused.
+- `over`: a limit that is passed on purpose, with the value of today, the era and the reason. It excuses the one `row` it names: an ability for effects and power of a button, an effect for layers. Without
+  `row` it is for the whole hero: sum, columns, effects of the kit. Another value needs another look, and an entry that is not needed is refused.
+- `kit`: the fingerprint of the kit that the columns by hand were written for. Pictures, hits and lengths are not in it.
+- `leastPrice`: -15, **ours**. The most that the plan gives is -13. Without an end any strength would fit under the sum.
 - A generator of the kind `independent` adds up with itself. It may stand only on a passive that is always there (or once in a fight). `maxStacks` would be the other way, but the sim has no
   layers for gauge yet and refuses it.
 
