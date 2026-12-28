@@ -50,8 +50,25 @@ namespace Game.UiKit
             ["number-roller"] = NumberRoller,
             ["text"] = Text,
             ["scrim"] = p => p.Picture("", p.Box, "ground", "scrim", "scrim"),
-            ["art"] = p => p.Picture("", p.Box, p.E.Art ?? "place", p.E.Tint ?? "", "art", p.E.Form == "cover"),
+            ["art"] = Art,
         };
+
+        private const string ElementColor = "element_";
+
+        /// <summary>
+        /// The element that this part would tell by its color alone: a thing in a place for things, or the sign of one that stands by itself.
+        /// Cards of units have their badge anyway. Null: it tells none, or the color means something else, as that of a player in a room.
+        /// </summary>
+        public static string? ElementByColor(Element e) =>
+            (e.Part == "item-card" || e.Part == "art" && e.Art?.StartsWith("icon_", StringComparison.Ordinal) == true)
+            && e.Tint?.StartsWith(ElementColor, StringComparison.Ordinal) == true ? e.Tint.Substring(ElementColor.Length) : null;
+
+        private static void Art(Pen p)
+        {
+            var b = p.Box;
+            p.Picture("", b, p.E.Art ?? "place", p.E.Tint ?? "", "art", p.E.Form == "cover");
+            if (p.Shape is { } element) p.Badge("/Shape", b.Part(b.Width * .54f, b.Height * .54f, b.Width * .46f, b.Height * .46f), element, "mark");
+        }
 
         // What a finger does something with. The others only show. The scrim takes every tap beside a pop-up.
         private static readonly HashSet<string> Touched = new HashSet<string>(StringComparer.Ordinal)
@@ -322,6 +339,7 @@ namespace Game.UiKit
                 p.Word("/Star/Count", star ? b.Part(b.Width - 54, 49, 50, 46) : p.NoRoom, star ? Number(e.Count) : "", "onStar", keep: p.Walks);
             }
             if ((e.On || p.Walks) && e.Form != "battle") p.Icon("/Locked", e.On ? b.Part(4, 8, 40, 40) : p.NoRoom, "lock", "sign", "mark");
+            if (p.Shape != null || p.Walks && p.HasShapes) p.Badge("/Shape", p.Shape != null ? b.Part(4, b.Height - 104, 52, 52) : p.NoRoom, p.Shape ?? "fire", "mark");
         }
 
         private static void CurrencyChip(Pen p)
@@ -553,6 +571,11 @@ namespace Game.UiKit
             /// <summary>It cannot be done now, but a tap still says why.</summary>
             public bool Dull => E.Tint == "off" && E.Part.EndsWith("-button", StringComparison.Ordinal);
             public IReadOnlyList<Piece> Pieces => _pieces;
+
+            public bool HasShapes => _look.ElementShapes;
+
+            /// <summary>The element whose shape this part has to show, or null.</summary>
+            public string? Shape => HasShapes ? ElementByColor(E) : null;
 
             /// <summary>Gold has a color of its own, a chest does not need one.</summary>
             public string ColorOf(string icon) => _look.HasColor(icon) ? icon : "sign";

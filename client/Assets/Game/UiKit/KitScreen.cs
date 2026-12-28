@@ -18,7 +18,7 @@ namespace Game.UiKit
         private int _layer;
         private string _look = Look.Plain;
         private string? _worn;
-        private float _letters = 1;
+        private (float Letters, bool Shapes) _comfort = (1, false);
         private KitArt _art = null!;
         private IKitSurface _surface = null!;
         private (float Width, float Height, float Left, float Top, float SafeWidth, float SafeHeight) _glass;
@@ -119,11 +119,11 @@ namespace Game.UiKit
             }
             var glass = Measure();
             if (glass.Width <= 0 || glass.Height <= 0) return; // the canvas has no size before its first frame
-            // The player can set the size of the words while this screen stands there.
-            var letters = GameComfort.Settings.TextScale;
-            if (!_live.Built || glass != _glass || letters != _letters)
+            // The player can change these while this screen stands there.
+            var comfort = (GameComfort.Settings.TextScale, GameComfort.Settings.ElementShapes);
+            if (!_live.Built || glass != _glass || comfort != _comfort)
             {
-                (_glass, _letters) = (glass, letters);
+                (_glass, _comfort) = (glass, comfort);
                 Build();
             }
             if (!Frozen) Now += Time.unscaledDeltaTime * 1000;
@@ -143,7 +143,8 @@ namespace Game.UiKit
             _surface = _system == KitSystem.Menu
                 ? new ToolkitSurface(_frame.Menu, _glass.Left, _glass.Top, _glass.Width, _glass.Height, _art, _layer)
                 : (IKitSurface)new CanvasSurface(_frame.Safe, (RectTransform)_frame.Safe.parent, _art);
-            _live.Build(_surface, _letters > 1 ? _art.Look.WithLetters(_letters, _art.Width) : _art.Look, Glass());
+            var look = _comfort.Letters > 1 ? _art.Look.WithLetters(_comfort.Letters, _art.Width) : _art.Look;
+            _live.Build(_surface, _comfort.Shapes ? look.WithShapes() : look, Glass());
             if (before != null) KitArt.All.Return(before); // after the new one is there: the same look is not made again
         }
 

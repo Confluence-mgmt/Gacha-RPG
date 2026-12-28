@@ -2,38 +2,28 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Game.UiKit;
 using Game.UiKit.Tests;
+using Page = Game.Client.Tests.EveryPage.Page;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
 {
     /// <summary>
-    /// Every page of the app with the largest words (spec 14.4), on every glass. Nobody has to add a page here: each test that writes a page
-    /// down for the preview is found by itself, run once with words as drawn and once with the largest, and the two are compared.
+    /// Every page of the app with the largest words (spec 14.4), on every glass, beside the same page with its words as drawn. No page is named
+    /// here: EveryPage finds them. What cannot be seen from here is how Unity draws it: ComfortInUnityTests.
     /// </summary>
     [NonParallelizable]
     public sealed class LargeTextTests
     {
-        private const float Largest = 1.3f;
-
-        private static readonly MethodInfo Writes = typeof(PreviewFile).GetMethod(nameof(PreviewFile.Write))!;
-
-        private sealed record Page(string Name, IReadOnlyList<Piece> Pieces, Look Look, Glass Glass);
-
-        /// <summary>The tests of all features that come by at PreviewFile.Write, however deep inside.</summary>
-        public static IEnumerable<TestCaseData> Tests() =>
-            typeof(LargeTextTests).Assembly.GetTypes().Where(t => t != typeof(LargeTextTests) && !t.IsAbstract).SelectMany(t => t.GetMethods())
-                .Where(m => m.IsDefined(typeof(TestAttribute)) && Reaches(m)).OrderBy(m => m.DeclaringType!.FullName + m.Name, StringComparer.Ordinal)
-                .Select(m => new TestCaseData(m).SetArgDisplayNames(m.DeclaringType!.Namespace!.Split('.')[1] + "." + m.DeclaringType.Name + "." + m.Name));
+        public static IEnumerable<TestCaseData> Tests() => EveryPage.Tests();
 
         [TestCaseSource(nameof(Tests))]
         public async Task EveryPageFits(MethodInfo test)
         {
-            var drawn = await PagesOf(test, 1);
-            var large = await PagesOf(test, Largest);
+            var drawn = await EveryPage.Of(test, false);
+            var large = await EveryPage.Of(test, true);
             CollectionAssert.IsSubsetOf(drawn.Keys, large.Keys); // a longer list may have an end of its own
             Assert.IsNotEmpty(large);
             CollectionAssert.IsEmpty(large.Values.SelectMany(p => Faults(p, drawn.GetValueOrDefault(p.Name))).Distinct().ToArray());
@@ -43,7 +33,7 @@ namespace Game.Client.Tests
         [Test]
         public void EveryFeatureWithPagesIsHere() =>
             CollectionAssert.IsSubsetOf(new[] { "ArenaScreens", "Boot", "Equip", "Home", "MenuPages", "MoneyPages", "MoveAccount", "PlayerNameScreen", "Quests", "RaidScreens", "Results", "RoomScreens", "ShopScreens", "Story", "SummonScreens", "TestBuild", "Town", "UiKit", "Units" },
-                Tests().Select(t => ((MethodInfo)t.Arguments[0]!).DeclaringType!.Namespace!.Split('.')[1]).Distinct());
+                Tests().Select(t => EveryPage.FeatureOf((MethodInfo)t.Arguments[0]!)).Distinct());
 
         private static string Grown(Page page)
         {
@@ -95,79 +85,6 @@ namespace Game.Client.Tests
             var top = p.Lines ? p.Box.Y + role.Size * .25f : p.Box.MiddleY - high / 2;
             var ink = new Box(p.Align == "left" ? p.Box.X : p.Align == "right" ? p.Box.Right - wide : p.Box.MiddleX - wide / 2, top, wide, high);
             return p.Window is { } w ? ink.Within(w) : ink;
-        }
-
-        private static async Task<Dictionary<string, Page>> PagesOf(MethodInfo test, float letters)
-        {
-            var pages = new Dictionary<string, Page>();
-            KitFiles.LetterScale = letters;
-            PreviewFile.Reader = (screen, glass, pieces, look, size) => pages[look.Name + " " + screen + " " + glass] = new Page(screen + " " + glass, pieces, look, size);
-            var fixture = Activator.CreateInstance(test.DeclaringType!)!;
-            try
-            {
-                foreach (var m in Around<SetUpAttribute>(test)) await Run(m, fixture, null);
-                foreach (var with in With(test)) await Run(test, fixture, with);
-            }
-            finally
-            {
-                foreach (var m in Around<TearDownAttribute>(test)) await Run(m, fixture, null);
-                (KitFiles.LetterScale, PreviewFile.Reader) = (1, null);
-                (fixture as IDisposable)?.Dispose();
-            }
-            return pages.Values.ToDictionary(p => p.Name + (p.Look.Name == Look.Plain ? "" : " " + p.Look.Name), p => p with { Name = p.Name + (p.Look.Name == Look.Plain ? "" : " " + p.Look.Name) });
-        }
-
-        private static IEnumerable<MethodInfo> Around<T>(MethodInfo test) where T : Attribute =>
-            test.DeclaringType!.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Where(m => m.IsDefined(typeof(T)));
-
-        private static IEnumerable<object?[]?> With(MethodInfo test)
-        {
-            var cases = test.GetCustomAttributes<TestCaseAttribute>().Select(c => (object?[]?)c.Arguments).ToArray();
-            return cases.Length > 0 ? cases : new object?[]?[] { null };
-        }
-
-        private static async Task Run(MethodInfo method, object fixture, object?[]? with)
-        {
-            try { if (method.Invoke(fixture, with) is Task task) await task; }
-            catch (TargetInvocationException e) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException!).Throw(); }
-        }
-
-        /// <summary>Follows every method of our own that this one names, down to PreviewFile.Write.</summary>
-        private static bool Reaches(MethodBase from)
-        {
-            var seen = new HashSet<MethodBase>();
-            var next = new Stack<MethodBase>();
-            next.Push(from);
-            while (next.Count > 0)
-            {
-                var m = next.Pop();
-                if (!seen.Add(m)) continue;
-                if (m == Writes) return true;
-                if (m.GetCustomAttribute<StateMachineAttribute>() is { } machine) next.Push(machine.StateMachineType.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic)!);
-                foreach (var named in Named(m)) next.Push(named);
-            }
-            return false;
-        }
-
-        private static readonly Dictionary<MethodBase, MethodBase[]> Known = new();
-
-        /// <summary>The methods whose token stands in its code. A number that looks like one only makes us run a test too many.</summary>
-        private static MethodBase[] Named(MethodBase method)
-        {
-            if (Known.TryGetValue(method, out var known)) return known;
-            var found = new List<MethodBase>();
-            var code = method.GetMethodBody()?.GetILAsByteArray() ?? Array.Empty<byte>();
-            for (var i = 1; i + 4 <= code.Length; i++)
-            {
-                if (code[i + 3] is not (0x06 or 0x2B) || code[i - 1] is not (0x28 or 0x6F or 0x73 or 0x06)) continue; // call, callvirt, newobj, ldftn
-                try
-                {
-                    var to = method.Module.ResolveMethod(BitConverter.ToInt32(code, i), method.DeclaringType!.GetGenericArguments(), method.IsGenericMethod ? method.GetGenericArguments() : null)!;
-                    if (to.Module == method.Module) found.Add(to is MethodInfo { IsGenericMethod: true } g ? g.GetGenericMethodDefinition() : to);
-                }
-                catch (Exception e) when (e is ArgumentException or BadImageFormatException) { }
-            }
-            return Known[method] = found.ToArray();
         }
     }
 }

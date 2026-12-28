@@ -26,12 +26,16 @@ namespace Game.UiKit.Tests
         public static Look Plain()
         {
             var look = Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(LookFile(Look.Plain), "look.json")));
+            if (ElementShapes) look = look.WithShapes();
             return LetterScale > 1 ? look.WithLetters(LetterScale, Letters.Width) : look;
         }
 
 
         /// <summary>1.3: every page that a test builds has the largest words. Only LargeTextTests sets it, and sets it back.</summary>
         public static float LetterScale { get; set; } = 1;
+
+        /// <summary>The same for the shapes of the elements.</summary>
+        public static bool ElementShapes { get; set; }
 
         public static Look Tiny() => Look.Parse("Tiny", File.ReadAllText(Path.Combine(LookFile("Tiny"), "look.json")), Plain());
         public static ScreenLayout Layout(string screen) => ScreenLayout.Parse(Data(screen + ".layout.json"), Words);

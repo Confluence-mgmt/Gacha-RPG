@@ -82,6 +82,17 @@ namespace Game.UiKit
         /// <summary>How wide words are in the letters of a role. Null as long as nobody asked for larger ones.</summary>
         internal Func<string, Role, float>? Measure { get; private set; }
 
+        /// <summary>The shape of an element stands beside its color wherever a part tells the element by the color alone.</summary>
+        public bool ElementShapes { get; private set; }
+
+        /// <summary>The same look for a player who wants those shapes.</summary>
+        public Look WithShapes()
+        {
+            var other = (Look)MemberwiseClone();
+            other.ElementShapes = true;
+            return other;
+        }
+
         /// <summary>The same look for a player who wants its words larger.</summary>
         public Look WithLetters(float scale, Func<string, Role, float> width)
         {
