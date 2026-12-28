@@ -79,7 +79,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | in flight |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
-| T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
+| T-074 | An old app is told to update before a battle | serial | T-050, T-071 | in flight |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-040 | merged |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
@@ -191,3 +191,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-184 | The banner keeps what it promises | serial | T-144, T-146 | in flight |
 | T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | todo |
+| T-187 | The page of the arena ranking | serial | T-071 | in flight |
