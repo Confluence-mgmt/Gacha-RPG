@@ -408,6 +408,7 @@ namespace Game.Results.Tests
                 _menu.Pass(1000);
                 _menu.Player.Energy = new EnergyInfo { Points = 100, Cap = 119 }; // the phone does not know it yet
                 Wait();
+                Assert.IsFalse(ByItself.Now!.GoesOn, "this one took energy, so it is the last");
                 Won();
                 begun = 3;
             }
