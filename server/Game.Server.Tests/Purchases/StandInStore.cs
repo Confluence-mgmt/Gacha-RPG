@@ -16,6 +16,7 @@ namespace Game.Server.Tests.Purchases;
 internal sealed class StandInStore(PurchaseStore store) : IStore
 {
     private readonly ConcurrentDictionary<string, StorePurchase> sold = new();
+    private readonly ConcurrentDictionary<string, StoreKey[]> orders = new();
     private int last;
 
     public PurchaseStore Store => store;
@@ -45,10 +46,33 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 
     public void Now(string proof, Func<StorePurchase, StorePurchase> change) => sold[proof] = change(sold[proof]);
 
+    /// <summary>The same store, asked by another server.</summary>
+    public void Knows(string proof, StorePurchase purchase) => sold[proof] = purchase;
+
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
     {
         await CallAsync("check", proof, cancel);
         return sold.GetValueOrDefault(proof);
+    }
+
+    public async Task<StorePurchase?> CheckKnownAsync(StoreKey purchase, CancellationToken cancel)
+    {
+        await CallAsync("check", purchase.Key, cancel);
+        return sold.Values.SingleOrDefault(one => one.Key == purchase);
+    }
+
+    /// <summary>The number on the receipt, which nothing else knows: several purchases can have the same one at Apple.</summary>
+    public string Receipt(params string[] proofs)
+    {
+        var number = store == PurchaseStore.Google ? $"GPA.{Interlocked.Increment(ref last):0000}-5678-9012-34567" : $"MK5T{Interlocked.Increment(ref last):0000}WJH";
+        orders[number] = [.. proofs.Select(proof => sold[proof].Key)];
+        return number;
+    }
+
+    public async Task<IReadOnlyList<StoreKey>> FindOrderAsync(string order, CancellationToken cancel)
+    {
+        await CallAsync("order", order, cancel);
+        return orders.GetValueOrDefault(order, []);
     }
 
     public Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel) => TellAsync("close", purchase, product, cancel);

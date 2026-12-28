@@ -96,7 +96,7 @@ public sealed class PurchasesService(
         throw PurchaseDesk.NotGood();
     }
 
-    private static bool IsSane(StorePurchase purchase, PurchaseStore name) =>
+    internal static bool IsSane(StorePurchase purchase, PurchaseStore name) =>
         purchase.Key.Store == name && IsWord(purchase.Key.Key, 1000) && IsWord(purchase.Product, 200)
         && purchase.State is StoreState.Paid or StoreState.Waits or StoreState.Over && purchase.Pieces is > 0 and <= 1000
         && purchase.PaidBack is >= 0 and < StoreRefund.Whole && (purchase.PaidBack == 0 || purchase.State == StoreState.Paid);
