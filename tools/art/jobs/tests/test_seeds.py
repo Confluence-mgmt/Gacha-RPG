@@ -62,6 +62,16 @@ class Seeds(test_poses.Case):
         self.assertEqual(self.studio(fal).resume(self.pose())[1]["seed"], 77)
         self.assertEqual(len(fal.sent), 1)
 
+    def test_a_seed_that_comes_later_takes_the_place_of_none(self):
+        """The other way round: first an answer without a seed and a lost download, then one with it."""
+        fal = Seeded(lost=True)
+        with self.assertRaises(JobFailed): self.studio(fal).run(self.pose())
+        paper = next(iter(self.studio().records("u01", "poses")))
+        self.assertEqual((record.read(paper)["seed"], record.read(paper)["seed_note"]), (None, "fal.ai returned no seed"))
+        fal.lost, fal.seed = False, 78
+        about = self.studio(fal).resume(self.pose())[1]
+        self.assertEqual((about["seed"], "seed_note" in about, len(fal.sent)), (78, False, 1))
+
     def test_an_old_record_stays_as_it_is(self):
         studio = self.studio(Seeded(5))
         out, about = studio.run(self.pose())

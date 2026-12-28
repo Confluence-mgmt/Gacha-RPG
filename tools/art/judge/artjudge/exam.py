@@ -191,11 +191,12 @@ def long(a, b):
 
 
 def inside(eye):
-    """Where the middle of the iris sits between the two ends of the open eye, 0 to 100."""
+    """Where the middle of the iris sits between the two ends of the open eye, 0 to 100. Outside of it nobody read an eye, but another scale."""
     ends = [number(eye.get(k)) for k in ("opening_left", "opening_right", "iris_left", "iris_right")]
     if None in ends or ends[1] <= ends[0] or ends[3] <= ends[2]:
         return None
-    return 100 * ((ends[2] + ends[3]) / 2 - ends[0]) / (ends[1] - ends[0])
+    at = 100 * ((ends[2] + ends[3]) / 2 - ends[0]) / (ends[1] - ends[0])
+    return at if 0 <= at <= 100 else None
 
 
 def gaze(left, right, rule):
@@ -203,7 +204,7 @@ def gaze(left, right, rule):
     # Exam 1 also asked where an eye "looks". The word caught nothing the numbers had not, and made its only false alarm.
     if "turned" in rule:
         if a is None or b is None:
-            return "unclear", "an end of an eye was not seen"
+            return "unclear", "an end of an eye was not seen, or the iris lies outside the eye"
         wide = [eye["opening_right"] - eye["opening_left"] for eye in (left, right)]
         turned = min(wide) / max(wide) < rule["turned"]
         limit = rule["no_over_turned"] if turned else rule["no_over"]
@@ -211,7 +212,7 @@ def gaze(left, right, rule):
     if {left.get("looks"), right.get("looks")} == {"left", "right"}:
         return "no", f"the eyes point apart ({left['looks']}, {right['looks']})"
     if a is None or b is None:
-        return "unclear", "an end of an eye was not seen"
+        return "unclear", "an end of an eye was not seen, or the iris lies outside the eye"
     return ("no" if abs(a - b) > rule["no_over"] else "fine"), f"iris at {a:.0f} and {b:.0f} of 100"
 
 

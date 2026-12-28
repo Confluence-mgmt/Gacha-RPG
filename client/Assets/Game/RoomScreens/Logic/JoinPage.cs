@@ -60,7 +60,7 @@ namespace Game.RoomScreens
             else if (index - _rooms.Length < _friends.Length)
             {
                 var friend = _friends[index - _rooms.Length];
-                (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.Player, ("tag", RoomPlaces.Tag(friend.Tag))), words.Text(TextIds.FriendOnline, ("rank", friend.Rank)));
+                (e.Icon, e.Text, e.Text2) = ("friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, words.Text(TextIds.FriendOnline, ("rank", friend.Rank)), friend.Name, friend.Tag));
             }
             return e;
         }
