@@ -66,7 +66,7 @@ namespace Game.Impact
                 var color = drawn.color;
                 if (piece.Shade != 0)
                 {
-                    color = new Color(FilmColor.PartOf(piece.Shade, 0), FilmColor.PartOf(piece.Shade, 1), FilmColor.PartOf(piece.Shade, 2));
+                    color = KitArt.OfASheet(piece.Shade, 1);
                     _tints[i] = "";
                 }
                 else if (_tints[i] != piece.Tint) color = _colors[_tints[i] = piece.Tint];

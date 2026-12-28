@@ -1,5 +1,6 @@
 using System;
 using Game.BattleView;
+using Game.UiKit;
 using UnityEngine;
 
 namespace Game.Impact
@@ -57,8 +58,6 @@ namespace Game.Impact
             UnityEngine.Object.Destroy(_shape);
         }
 
-        private static Color ColorOf(int shade, float alpha) => new Color(FilmColor.PartOf(shade, 0), FilmColor.PartOf(shade, 1), FilmColor.PartOf(shade, 2), alpha);
-
         private sealed class Set
         {
             private readonly SpriteRenderer _halo, _dark;
@@ -101,7 +100,7 @@ namespace Game.Impact
                 _halo.transform.localPosition = new Vector3((place.X - (layout.Width / 2)) / PixelsPerUnit, ((layout.Height / 2) - place.FeetY + (place.Height / 2)) / PixelsPerUnit, at.z + HaloFar);
                 var (width, height) = Painter.SizeOf(ImpactPicture.Glow);
                 _halo.transform.localScale = new Vector3(place.Width * StruckShow.HaloLarge / PixelsPerUnit, place.Height * StruckShow.HaloLarge / PixelsPerUnit * width / height, 1);
-                _halo.color = ColorOf(StruckShow.HaloShade, look.Halo);
+                _halo.color = KitArt.OfASheet(StruckShow.HaloShade, look.Halo);
                 _halo.sortingOrder = body.sortingOrder;
             }
 
@@ -123,7 +122,7 @@ namespace Game.Impact
                 if (!drawn.enabled) return;
                 if (!ReferenceEquals(drawn.sprite, body.sprite)) drawn.sprite = body.sprite;
                 drawn.transform.localPosition = new Vector3(aside.x, aside.y, depth);
-                drawn.color = ColorOf(shade, alpha);
+                drawn.color = KitArt.OfASheet(shade, alpha);
                 drawn.sortingOrder = body.sortingOrder;
             }
 

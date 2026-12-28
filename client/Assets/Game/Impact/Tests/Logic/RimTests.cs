@@ -124,7 +124,7 @@ namespace Game.Impact.Tests
             StringAssert.Contains("var one = StruckShow.RimOf(look.Rim);", painter);
             StringAssert.Contains("drawn.sprite = body.sprite", painter);
             StringAssert.Contains("drawn.sortingOrder = body.sortingOrder", painter);
-            StringAssert.Contains("ColorOf(StruckShow.HaloShade, look.Halo)", painter);
+            StringAssert.Contains("KitArt.OfASheet(StruckShow.HaloShade, look.Halo)", painter);
             var shader = Regex.Replace(File.ReadAllText(Path.Combine(folder, "Resources/Struck.shader")), @"\s+", " ");
             StringAssert.Contains("Blend One OneMinusSrcAlpha", shader);
             StringAssert.Contains("return fixed4(here.color.rgb * solid, solid);", shader);
