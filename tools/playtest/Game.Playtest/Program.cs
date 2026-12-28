@@ -19,3 +19,7 @@ catch (PlainException e)
 {
     return Clicks.Fail(e.Message);
 }
+catch (Exception e) when (e is not OperationCanceledException)
+{
+    return Clicks.Fail($"Something went wrong that nobody has thought of. Try again, and if it stays so, send us these lines:\n{e}");
+}

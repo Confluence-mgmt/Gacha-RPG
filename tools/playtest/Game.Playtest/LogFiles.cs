@@ -17,6 +17,13 @@ internal sealed class LogFiles : ILoggerProvider
         _file = new(new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
     }
 
+    /// <summary>One more line, also while the server still has the file open.</summary>
+    public static void Note(string file, string text)
+    {
+        using var end = new StreamWriter(new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite));
+        end.WriteLine(text);
+    }
+
     /// <summary>One old file is kept, so the two never grow over all.</summary>
     public static void KeepSmall(string file)
     {

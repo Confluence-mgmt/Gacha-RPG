@@ -49,7 +49,7 @@ internal static class Clicks
             try { server = await PlaytestServer.StartAsync(database.Connection, home.Log); }
             catch (Exception e) when (e is not PlainException)
             {
-                await File.AppendAllTextAsync(home.Log, e + "\n");
+                LogFiles.Note(home.Log, e.ToString());
                 throw new PlainException($"The game server did not start. The reason stands in {home.Log}\nIf you took an older zip than last time: take the newest one.", e);
             }
             await using (server)
