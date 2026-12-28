@@ -13,6 +13,7 @@
         "Game.Effects",
         "Game.FramePlayer",
         "Game.Impact",
+        "Game.Motion",
         "Game.Net",
         "Game.Sim",
         "Game.Sim.FromConfig",

@@ -197,9 +197,9 @@ namespace Game.BattleOverlay
             Group.On = Group.Alpha > 0;
             if (!Group.On) return;
             _fill.Fill(Figure.HealthShare);
-            var place = fight.PlaceSeen(layout, Figure);
+            var place = fight.PlaceOnGlass(layout, Figure);
             Group.X = Math.Min(layout.Width - Wide, Math.Max(0, place.X - (Sign + BarWide) / 2)); // the bar over the head, the name as long as it is
-            Group.Y = place.HeadY - High - Over;
+            Group.Y = Math.Max(8, place.HeadY - High - Over); // not out of the glass when the camera is near
         }
     }
 }

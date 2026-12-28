@@ -25,3 +25,5 @@
 **Notes:** The name of the game must be fixed before Google checks the brand. Strict review (R11).
 
 **From the review of T-118:** ending a link at Google needs an access or refresh token, sign-in gives only an ID token: another flow, or by hand. For subscriptions Apple wants an "at once" option beside a later date; "at once" through support (R94) has no button yet.
+
+**From the last reviews of T-120, T-118 and T-168:** Apple's window closes after 3 minutes even while the player types a code: 5 or more; five breaks in `SignIn.mm` no test notices: try them on a real iPhone; `docs/BORROWED.md` names five of the ten Google libraries, add `play-services-base`, `-basement`, `-tasks`, `-auth-base`, `-auth-api-phone` before the person is asked; if a thief links the first login and nothing was ever bought, support can never end it: the owner needs another answer; tests for "only this player's days on the login page" and for the lock line in 0034.
