@@ -41,6 +41,7 @@ namespace Game.RoomScreens
         private readonly bool _host;
         private readonly Action? _again;
         private readonly HashSet<Guid> _asked = new HashSet<Guid>();
+        private readonly Dictionary<int, string> _heroes = new Dictionary<int, string>();
         private RoomOutcome _outcome;
         private RoomReward? _reward;
         private int _back;
@@ -52,6 +53,11 @@ namespace Game.RoomScreens
         public ResultPopUp(RoomSession session, RoomResult result, string stage, bool host, Action? again)
         {
             (_session, _fight, _stage, _outcome, _host, _again) = (session, result.Fight, stage, result.Outcome, host, again);
+            // Now: as soon as somebody taps Again the room forgets the fight, and he still reads.
+            foreach (var unit in session.Fight?.Info.Units ?? Array.Empty<BattleUnit>())
+                if (unit.UnitSlot == 0) _heroes[unit.PlayerSlot] = unit.Unit;
+            foreach (var seat in session.Room?.Seats ?? Array.Empty<RoomSeat>())
+                if (seat.Units.Length > 0 && !_heroes.ContainsKey(seat.Number)) _heroes[seat.Number] = seat.Units[0].Unit;
             _done = Knows();
             if (_outcome == RoomOutcome.Running) _since = AsksAfterMs; // nothing more comes over the live line, so it asks at once
         }
@@ -69,13 +75,15 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             var title = _outcome switch { RoomOutcome.Won => TextIds.Won, RoomOutcome.Lost => TextIds.LostGame, RoomOutcome.Cancelled => TextIds.Cancelled, _ => _again == null ? TextIds.Over : TextIds.FightOver };
-            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => e.Text = words.Text(title));
+            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), "title"));
             yield return Make.Text("Fought", "middle", 90, 422, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
             var notes = Notes().ToArray();
             var people = People();
             var peopleAt = PeopleFrom + 112 * (MostPeople - people.Length);
             // What is left of the sheet stands between its parts. The buttons stay where they are: what comes later must not push them under a finger.
-            var gap = Math.Max(0, Math.Min(110, (peopleAt - 496 - Height(notes)) / 4));
+            // Those who did it stand there, unless so much was won that there is no room for them.
+            var heroes = (_reward?.Praises ?? Array.Empty<RoomPraise>()).All(p => _heroes.ContainsKey(p.Seat)) && Height(notes, true) <= peopleAt - 496;
+            var gap = Math.Max(0, Math.Min(110, (peopleAt - 496 - Height(notes, heroes)) / 4));
             var y = 496f + gap / 4;
             var praises = _reward?.Praises ?? Array.Empty<RoomPraise>();
             for (var i = 0; i < praises.Length; i++)
@@ -83,10 +91,23 @@ namespace Game.RoomScreens
                 var (praise, x) = (praises[i], 540 - 116 * praises.Length + 232 * i);
                 var (icon, tint) = Signs.TryGetValue(praise.Kind, out var sign) ? sign : ("star", "star");
                 yield return Make.Part("Praise/" + i + "/Who", "name-plate", "middle", x + 6, y, 220, 49, e => (e.Text, e.Role, e.Tint) = (Who(praise), "label", RoomPlaces.Colors[praise.Seat % RoomPlaces.Colors.Length]));
-                yield return Make.Part("Praise/" + i, "item-card", "middle", x + 41, y + 58, 150, 150, e => (e.Icon, e.Tint, e.Text) = (icon, tint, praise.Amount > 0 ? Written.Number(praise.Amount, 100_000) : null));
-                yield return Make.Text("Praise/" + i + "/Is", "middle", x + 4, y + 212, 224, 76, words.Text(TextIds.Praise + praise.Kind), "label", "center", true);
+                var amount = praise.Amount > 0 ? Written.Number(praise.Amount, 100_000) : null;
+                var at = y + 58;
+                if (heroes)
+                {
+                    var hero = _heroes[praise.Seat];
+                    yield return Make.Part("Praise/" + i, "unit-card", "middle", x + 10, at, 212, 280, e => (e.Form, e.Art, e.Icon, e.Text) = ("team", Game.Menu.Things.Figure(hero), Game.Menu.Things.ElementOf(Desk.Config, hero), amount));
+                    yield return Make.Part("Praise/" + i + "/Sign", "art", "middle", x + 146, at + 12, 66, 66, e => e.Art = "icon_" + icon);
+                    at += 284;
+                }
+                else
+                {
+                    yield return Make.Part("Praise/" + i, "item-card", "middle", x + 41, at, 150, 150, e => (e.Icon, e.Tint, e.Text) = (icon, tint, amount));
+                    at += 154;
+                }
+                yield return Make.Text("Praise/" + i + "/Is", "middle", x + 4, at, 224, 76, words.Text(TextIds.Praise + praise.Kind), "label", "center", true);
             }
-            if (praises.Length > 0) y += 290 + gap;
+            if (praises.Length > 0) y += PraiseHigh(heroes) + gap;
             if (_reward is { } reward && _outcome == RoomOutcome.Won)
             {
                 var things = Things(reward);
@@ -121,11 +142,13 @@ namespace Game.RoomScreens
             if (both) yield return Make.Part("Again", "main-button", "middle", 560, 1876, 410, 130, e => e.Text = words.Text(TextIds.Again));
         }
 
+        private static float PraiseHigh(bool heroes) => heroes ? 424 : 292;
+
         /// <summary>About what stands between the title and the people.</summary>
-        private float Height(string[] notes)
+        private float Height(string[] notes, bool heroes)
         {
             var won = _reward != null && _outcome == RoomOutcome.Won;
-            return (_reward?.Praises.Length > 0 ? 302 : 0) + (won ? 180 * ((Things(_reward!).Length + Row - 1) / Row) + 6 + (_reward!.Rank != null ? 60 : 0) : 0) + notes.Sum(note => note.Length > 48 ? 110 : 55);
+            return (_reward?.Praises.Length > 0 ? PraiseHigh(heroes) : 0) + (won ? 180 * ((Things(_reward!).Length + Row - 1) / Row) + 6 + (_reward!.Rank != null ? 60 : 0) : 0) + notes.Sum(note => note.Length > 48 ? 110 : 55);
         }
 
         /// <summary>The seat, and whose it was: by now somebody else can sit there.</summary>

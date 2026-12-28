@@ -28,17 +28,25 @@ namespace Game.RoomScreens
             for (var i = 0; i < Kinds.Length; i++)
             {
                 var (id, _, text, about, art) = Kinds[i];
-                var y = 508f + 226 * i;
-                yield return Make.Part(id, "banner-card", "top", 57, y, 971, 212, e =>
+                // The first one needs nobody and nothing, so it is the largest, and whom he will meet stand on it.
+                var (y, height) = i == 0 ? (508f, 312f) : (834f + 202 * (i - 1), 190f);
+                yield return Make.Part(id, "banner-card", "top", 57, y, 971, height, e =>
                 {
-                    (e.Text, e.Art) = (words.Text(text), art);
+                    e.Art = art;
                     if (Asks) e.State = State.Loading;
                 });
-                yield return Make.Text(id + "/About", "top", 81, y + 80, 700, 56, words.Text(about), "label");
+                if (i == 0)
+                    for (var who = 1; who < RoomPlaces.Outlines.Length; who++)
+                    {
+                        var hero = RoomPlaces.Outlines[who];
+                        yield return Make.Part(id + "/Hero/" + who, "art", "top", 330 + 162 * who, y + 14, 185, 222, e => e.Art = hero);
+                    }
+                yield return Make.Text(id + "/Name", "top", 81, y + height - 148, 460, 70, words.Text(text), "title");
+                yield return Make.Text(id + "/About", "top", 81, y + height - 74, 900, 62, words.Text(about), "label");
             }
             if (Stages.Row(Desk, Stage) is not { } stage) yield break;
-            yield return Make.Part("Ground", "panel", "top", 57, 1418, 971, 150); // the words below lie on it
-            yield return Make.Text("About", "top", 81, 1434, 920, 118, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
+            yield return Make.Part("Ground", "panel", "top", 57, 1444, 971, 136); // the words below lie on it
+            yield return Make.Text("About", "top", 81, 1454, 920, 114, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
         }
 
         public override void Tapped(string id)

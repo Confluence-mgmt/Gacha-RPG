@@ -21,8 +21,8 @@ namespace Game.RoomScreens.Tests
         /// <summary>What the four of them did best. The player sits at seat, and has the tag of FakeRoom.SitPlayer.</summary>
         public static RoomPraise[] Praises(int seat = 0) => new[]
         {
-            (Kind: RoomPraiseKind.Damage, Amount: 1_284_300L, Tag: 222_222), (RoomPraiseKind.Healing, 86_400, 333_333), (RoomPraiseKind.Breaking, 9_100, 444_444), (RoomPraiseKind.Covering, 41_750, 555_555),
-        }.Select((p, i) => new RoomPraise { Seat = i, Tag = i == seat ? 100_001 : p.Tag, Kind = p.Kind, Amount = p.Amount }).ToArray();
+            (Kind: RoomPraiseKind.Damage, Amount: 1_284_300L), (RoomPraiseKind.Healing, 86_400), (RoomPraiseKind.Breaking, 9_100), (RoomPraiseKind.Covering, 41_750),
+        }.Select((p, i) => new RoomPraise { Seat = i, Tag = i == seat ? 100_001 : 111_111 * (i < seat ? i + 2 : i + 1), Kind = p.Kind, Amount = p.Amount }).ToArray();
 
         /// <summary>What one win brings, given to this player as the server does: first the drops, then the first meeting.</summary>
         public static RoomReward Win(FakePlayer player) => new RoomReward

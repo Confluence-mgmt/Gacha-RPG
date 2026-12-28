@@ -81,12 +81,12 @@ namespace Game.RoomScreens.Tests
 
         /// <summary>It stands beside the other three, says how long it takes, can be left by every way, and takes nothing.</summary>
         [Test]
-        public void FindAndLeave([Values("button", "back", "gesture", "tab")] string way)
+        public void FindAndLeave([Values("button", "offer", "gesture", "tab")] string way)
         {
             _menu.Desk.Go(RoomPlaces.Room, Giant);
             Pass(900);
             CollectionAssert.IsSubsetOf(new[] { "Kind/anyone", "Kind/friends", "Kind/guild", "Kind/code" }, _menu.Ids.ToArray());
-            Assert.AreEqual("Anyone", Text("Kind/anyone"));
+            Assert.AreEqual("Anyone", Text("Kind/anyone/Name"));
             Tap("Kind/anyone", 1000);
             CollectionAssert.AreEqual(new long[] { 101, 102, 104, 105 }, Line.Waits!.Units, "the last team is there by itself, and full");
             Assert.AreEqual(RoomPlaces.RaidOf(_menu.Desk, Giant)!.Id, Line.Waits.Raid);
@@ -100,7 +100,11 @@ namespace Game.RoomScreens.Tests
             Assert.IsFalse(_menu.Has(MenuFrame.Main), "nothing to start yet");
 
             if (way == "button") Tap("Stop");
-            else if (way == "back") Tap(MenuFrame.Back);
+            else if (way == "offer")
+            {
+                Pass(OfferMs);
+                Tap(MenuFrame.Back);
+            }
             else if (way == "gesture") Assert.IsTrue(_menu.Desk.BackPressed());
             else _menu.Desk.Go(MenuFrame.Home);
             Pass(900);
@@ -162,7 +166,8 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual("Looking for players", Text("Says"));
             Pass(400);
             Says("Nobody yet", "borrowed heroes");
-            Assert.AreEqual("Start now", Text(MenuFrame.Main));
+            Assert.AreEqual("Free", Text("Seat/1/Is"), "nobody is looked for behind the question");
+            Assert.AreEqual("Start for 15 energy", Text(MenuFrame.Main));
 
             // Not now: he waits on, and is asked again.
             Tap("Wait");

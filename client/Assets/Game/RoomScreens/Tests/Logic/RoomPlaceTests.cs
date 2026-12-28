@@ -165,11 +165,13 @@ namespace Game.RoomScreens.Tests
                     Assert.IsTrue(menu.Tap(MenuFrame.Main));
                     Look("group", null, 1700);
                     Pass(3000);
-                    Look("borrowed");
                     var group = rooms.Mine!;
-                    foreach (var tag in new[] { 222_222, 333_333, 444_444 }) group.Sit(tag);
+                    group.Steps(30 * 83);
+                    Look("borrowed");
+                    foreach (var (tag, unit) in new[] { (222_222, "u05"), (333_333, "u04"), (444_444, "u02") }) group.Sit(tag).Units[0].Unit = unit;
                     var win = Samples.Win(menu.Player);
                     win.Praises = Samples.Praises();
+                    win.First.People = win.First.People.Append(new MetInfo { Id = Guid.NewGuid(), Tag = 444_444 }).ToArray();
                     group.End(RoomOutcome.Won, win);
                     Look("praise");
                     menu.Tap("Close");

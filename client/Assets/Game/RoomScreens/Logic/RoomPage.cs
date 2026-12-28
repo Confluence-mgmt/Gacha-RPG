@@ -101,6 +101,7 @@ namespace Game.RoomScreens
             var invites = room.Kind != RoomKind.Public;
             if (invites && room.Stage == RoomStage.Lobby) yield return Make.Part("Invite", "second-button", "top", 667, 162, 395, 94, e => (e.Icon, e.Text) = ("friend", words.Text(TextIds.Invite)));
             if (invites) yield return Make.Part("Code", "name-plate", "top", 667, 269, 395, 63, e => (e.Text, e.Role) = (room.Code, "section"));
+            if (IsFight(room)) yield return RoomPlaces.Boss(800, 420);
             for (var number = 0; number < Most; number++)
                 foreach (var e in Column(room, number)) yield return e;
             yield return Make.Text("News", "top", 40, 1176, 1000, 52, _news ?? Waits(room), "section", "center");
@@ -118,7 +119,7 @@ namespace Game.RoomScreens
                 else if (room.Kind == RoomKind.Public)
                 {
                     if (room.Stage != RoomStage.Results)
-                        foreach (var e in RoomPlaces.FreeSeat("Lent/" + number, x, "units", words.Text(TextIds.Borrowed))) yield return e;
+                        foreach (var e in RoomPlaces.FreeSeat("Lent/" + number, number, x, words.Text(TextIds.Borrowed))) yield return e;
                 }
                 else if (room.Stage == RoomStage.Lobby)
                     yield return Make.Part("Free/" + number, "icon-button", "top", x, 386, Wide, 339, e => (e.Icon, e.Text, e.Tint) = ("plus", words.Text(TextIds.Invite), "tab"));

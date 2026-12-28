@@ -50,13 +50,19 @@ namespace Game.RoomScreens
 
         public static (string Icon, string Tint) Sticker(int phrase) => Pictures[phrase];
 
-        /// <summary>A seat on which nobody sits yet, as wide as the card of a player. It takes no tap: there is nothing to do about it.</summary>
-        public static IEnumerable<Element> FreeSeat(string id, float x, string? icon, string? words)
+        /// <summary>Whom the fight is about, in the middle of a page. One picture for all, as on the page of the raid, until the bosses are drawn.</summary>
+        public static Element Boss(float y, float size) => Make.Part("Boss", "art", "top", 540 - size / 2, y, size, size, e => e.Art = "boss");
+
+        /// <summary>A seat on which nobody sits yet: the outline of somebody, as wide as the card of a player. It takes no tap, there is nothing to do about it.</summary>
+        public static IEnumerable<Element> FreeSeat(string id, int seat, float x, string words)
         {
             yield return Make.Part(id, "panel", "top", x, 386, 257, 339);
-            if (icon != null) yield return Make.Part(id + "/Sign", "art", "top", x + 58, 440, 141, 141, e => e.Art = "icon_" + icon);
-            if (words != null) yield return Make.Text(id + "/Is", "top", x + 8, icon != null ? 610 : 514, 241, 84, words, "label", "center", true);
+            yield return Make.Part(id + "/Outline", "art", "top", x + 36, 402, 185, 222, e => (e.Art, e.Tint) = (Outlines[seat % Outlines.Length], "shade"));
+            yield return Make.Text(id + "/Is", "top", x + 8, 626, 241, 84, words, "label", "center", true);
         }
+
+        /// <summary>Three who are not the same, for the seats beside the player.</summary>
+        internal static readonly string[] Outlines = { "fighter", "fighter2", "fighter5", "fighter4" };
 
         /// <summary>1P</summary>
         public static string Seat(MenuDesk desk, int number) => desk.Words.Text(TextIds.Seat, ("seat", number + 1));
