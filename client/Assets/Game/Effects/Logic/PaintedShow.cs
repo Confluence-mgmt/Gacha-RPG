@@ -209,6 +209,7 @@ namespace Game.Effects
         private const double New = .2;
 
         /// <summary>Fire that comes so soon after another one belongs to it.</summary>
+        private const float Fades = .25f;
         private const double Soon = .34, SoonAfterMany = .6;
         private const int Many = 3;
 
@@ -242,6 +243,7 @@ namespace Game.Effects
         private double StaysFor(EffectLine[] lines, EffectLine line)
         {
             _ofTheRow = 1;
+            if (line.What == "comet" && _plays < Crowd) return Fades;
             if (!IsAFlash(line) || _plays >= Crowd) return 0;
             // The row it belongs to, from its first one on: a row of many uses up the flashes of its second, so it stays until the great blow after it.
             var (first, last, many) = (line.At, line.At, 1);
@@ -271,6 +273,7 @@ namespace Game.Effects
 
         private static float AgeOf(EffectLine line, float age, float stays)
         {
+            if (line.What == "comet") return age;
             var bright = BrightFor(line);
             return stays <= 0 || age <= bright ? age : age <= stays + bright ? bright : age - stays;
         }
@@ -583,10 +586,10 @@ namespace Game.Effects
                     }
                 case "comet":
                     {
-                        float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(part, 1.4);
+                        float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(Part(part), 1.4), there = 1 - Part((age - lasts) / Fades);
                         float nowX = x + ((toX - x) * way), nowY = y + ((toY - y) * way);
-                        Put(_book.Of("comet")[0], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, 1, light, false, Form.Whole, age);
-                        Glow(nowX, nowY, wide * .25f, .5f, .5f);
+                        Put(_book.Of("comet")[0], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, there, light, false, Form.Whole, age);
+                        Glow(nowX, nowY, wide * .25f, .5f * there, .5f * there);
                         break;
                     }
                 case "crack":
