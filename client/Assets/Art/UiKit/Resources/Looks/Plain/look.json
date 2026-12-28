@@ -410,6 +410,28 @@
     "hex": "#FFE08A"
    }
   },
+  "silver": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.851,
+     0.8941,
+     0.949
+    ],
+    "hex": "#D9E4F2"
+   }
+  },
+  "bronze": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8471,
+     0.5294,
+     0.3098
+    ],
+    "hex": "#D8874F"
+   }
+  },
   "crystal": {
    "$value": {
     "colorSpace": "srgb",

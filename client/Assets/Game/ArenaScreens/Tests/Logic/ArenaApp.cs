@@ -33,6 +33,7 @@ namespace Game.ArenaScreens.Tests
             Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, QuestPlaces.All().Append(ArenaPlaces.Arena()).Append(new MenuPlace(QuestPlaces.Shop, () => new EmptyShop())).ToArray());
             _ = new QuestCalls(Menu.Player, PaperMenu.Config);
             Arena = new ArenaCalls(Menu.Player, PaperMenu.Config);
+            Ranking = new RankingCalls(Menu.Player);
             Menu.Player.Wallet[ArenaPlaces.Medal] = 140;
             QuestFight.Open = order =>
             {
@@ -49,6 +50,7 @@ namespace Game.ArenaScreens.Tests
 
         public PaperMenu Menu { get; }
         public ArenaCalls Arena { get; }
+        public RankingCalls Ranking { get; }
         public bool Opens { get; set; } = true;
         public List<Exception> Reports { get; } = new List<Exception>();
         public List<string> Notes { get; } = new List<string>();

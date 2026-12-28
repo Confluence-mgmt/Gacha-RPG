@@ -15,7 +15,7 @@ namespace Game.ArenaScreens
 {
     /// <summary>
     /// The Arena: class and way to the next one, tries, season, the defense team, and the opponents below. A fight that is still open stands
-    /// where they stand. The ranking is T-071 and brings its own tab. Measures: README.md.
+    /// where they stand. The ranking has a page of its own. Measures: README.md.
     /// </summary>
     public sealed class ArenaPage : MenuPage
     {
@@ -117,6 +117,7 @@ namespace Game.ArenaScreens
             });
             yield return Make.Part("Board", "panel", "tall", 25, 926, 1030, 972);
             yield return Make.Room("Below", "bottom", 1896); // the list ends inside the board
+            yield return Make.Part("Ranking", "second-button", "top", 47, 936, 460, 92, e => (e.Text, e.HitNumbers) = (words.Text(TextIds.Ranking), new[] { 47f, 912, 460, 124 }));
             foreach (var e in info == null ? Coming() : info.FightEndsAtMs is { } ends ? OpenFight(ends) : info.SeasonTurns ? Nothing(words.Text(TextIds.SeasonOver), words.Text(Menu.TextIds.Refused + ArenaErrorCodes.SeasonTurns)) : Opponents(info)) yield return e;
             yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text) = ("chest", words.Text(TextIds.Rewards)));
             if (MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
@@ -205,6 +206,7 @@ namespace Game.ArenaScreens
         {
             if (id == "Shop") Desk.Go(QuestPlaces.Shop, ArenaPlaces.Shop);
             else if (id == "Rewards") Desk.Open(new ArenaRewardsPopUp());
+            else if (id == "Ranking") Desk.Go(new ArenaRankingPage());
             else if (!(ArenaPlaces.Info is { } info))
             {
                 if (!_asks) Desk.Load(this); // it did not come the first time. When it does not come now either, the desk says so

@@ -1,0 +1,570 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.MenuPages;
+using Game.Net.Tests;
+using Game.UiKit;
+using Game.UiKit.Tests;
+using NUnit.Framework;
+
+namespace Game.ArenaScreens.Tests
+{
+    /// <summary>Ticket T-187: the best of the season, the own place and what is missing to the next one.</summary>
+    public sealed class RankingPageTests
+    {
+        private ArenaApp _app = null!;
+
+        [SetUp]
+        public void Open() => _app = new ArenaApp();
+
+        [TearDown]
+        public void Close() => _app.Dispose();
+
+        private RankingCalls Ranking => _app.Ranking;
+        private PaperMenu Menu => _app.Menu;
+        private static string Words(string id, params (string, object?)[] with) => PaperMenu.Words.Text(id, with);
+
+        private void Go()
+        {
+            _app.Go();
+            _app.Tap("Ranking");
+            Assert.IsInstanceOf<ArenaRankingPage>(_app.Page);
+        }
+
+        private void Again()
+        {
+            Menu.Desk.Load(_app.Page!);
+            Menu.Pass(1000);
+        }
+
+        /// <summary>The index of the player in the list, from the parts that show it now. The podium has 0 to 2.</summary>
+        private Dictionary<int, (string Name, string Place)> Rows() => Menu.Ids.Where(id => id.StartsWith("Name/", StringComparison.Ordinal) && char.IsDigit(id[id.Length - 1]))
+            .Select(id => (Index: (int)Math.Round((Menu.Part(id).Numbers[1] - ArenaRankingPage.FirstName) / ArenaRankingPage.Down) + 3, Name: Menu.Part(id).Text + Menu.Part("Alone/" + id.Substring(5)).Text + Menu.Part("Tag/" + id.Substring(5)).Text, Place: Menu.Part("Place/" + id.Substring(5)).Text!))
+            .GroupBy(r => r.Index).ToDictionary(g => g.Key, g => (g.First().Name, g.First().Place));
+
+        /// <summary>Scrolls down in steps of a finger until nothing more comes, and says who stood in each row last.</summary>
+        private Dictionary<int, (string Name, string Place)> ToTheEnd(Action<int>? each = null)
+        {
+            var seen = Rows();
+            var at = 0f;
+            for (var step = 0; step < 400; step++)
+            {
+                each?.Invoke(step);
+                Menu.Scroll(at += 500);
+                Menu.Pass(100);
+                foreach (var row in Rows()) seen[row.Key] = row.Value;
+                if (Menu.ListAt < at - 1) return seen;
+            }
+            Assert.Fail("no end");
+            return seen;
+        }
+
+        private static string Called(RankingCalls.Person p) => p.IsHidden ? Words("arena.ranking.hidden") : p.IsMe ? Words("arena.you") + "#" + p.Tag : p.Name == "" ? "Player " + p.Tag : p.Name + "#" + PlayerNames.Digits(p.Tag);
+
+        // ---- 1
+
+        /// <summary>One tap from the Arena. The first three on their metal, everybody in the right row, and the own place at the foot between its neighbours.</summary>
+        [Test]
+        public void ShowsThePlaces()
+        {
+            Go();
+            Assert.AreEqual(Words("arena.ranking"), Menu.Part(MenuFrame.Title).Text);
+            CollectionAssert.AreEqual(new[] { "ready", "silver", "bronze" }, Enumerable.Range(0, 3).Select(i => Menu.Part("Top/" + i).Tint));
+            CollectionAssert.AreEqual(new[] { "Luna", "Kestrel", "Ondine" }, Enumerable.Range(0, 3).Select(i => Menu.Part("Top/" + i + "/Name").Text));
+            CollectionAssert.AreEqual(new[] { "2,603", "2,596", "2,589" }.Select(n => Words("arena.rating", ("rating", n))), Enumerable.Range(0, 3).Select(i => Menu.Part("Top/" + i + "/Rating").Text));
+            Assert.Less(Menu.Place("Top/0").Y, Menu.Place("Top/1").Y, "the first one stands higher");
+            Assert.AreEqual(("Bramble#100148", "4"), Rows()[3]);
+            StringAssert.Contains("December", Menu.Part("When").Text);
+            StringAssert.Contains("120", Menu.Part("When").Text);
+
+            void Mine(string gap)
+            {
+                Assert.AreEqual(Words("arena.you"), Menu.Part("Me/Name").Text);
+                Assert.AreEqual(gap, Menu.Part("Gap").Text);
+                Assert.Greater(Menu.Place("Me/Row").Y, Menu.Place("Near/0/Row").Y);
+                Assert.Less(Menu.Place("Me/Row").Y, Menu.Place("Near/2/Row").Y);
+            }
+            Mine(Words("arena.ranking.gap", ("rating", "7"), ("place", "41")));
+            Assert.AreEqual(("41", "42", "43"), (Menu.Part("Near/0/Place").Text, Menu.Part("Me/Place").Text, Menu.Part("Near/2/Place").Text));
+            Menu.Scroll(2000);
+            Menu.Pass(100);
+            Assert.AreEqual("42", Menu.Part("Me/Place").Text, "always in sight");
+
+            _app.Tap("Season/last");
+            Assert.IsTrue(Ranking.Asked.Last().LastSeason);
+            Assert.AreEqual(0, Menu.ListAt);
+            StringAssert.Contains("November 2026", Menu.Part("When").Text);
+            Assert.AreEqual(Words("arena.rating", ("rating", "2,393")), Menu.Part("Top/0/Rating").Text);
+            Assert.AreEqual("17", Menu.Part("Me/Place").Text);
+            _app.Tap("Season/now");
+            Assert.AreEqual(Words("arena.rating", ("rating", "2,603")), Menu.Part("Top/0/Rating").Text);
+            _app.Tap(MenuFrame.Back);
+            Assert.IsInstanceOf<ArenaPage>(_app.Page);
+        }
+
+        /// <summary>Two with the same rating share the better place and its metal, also when that is not on the podium. What is missing leads to the next better place.</summary>
+        [Test]
+        public void EqualRatings()
+        {
+            foreach (var i in new[] { 1, 2, 3 }) Ranking.Now[i].Rating = Ranking.Now[0].Rating;
+            Ranking.Now[40].Rating = Ranking.Now[41].Rating;
+            Go();
+            Assert.IsTrue(Enumerable.Range(0, 3).All(i => Menu.Part("Top/" + i + "/Place").Text == "1" && Menu.Part("Top/" + i).Tint == "ready"));
+            Assert.AreEqual(("1", "disc", "ready"), (Rows()[3].Place, Menu.Part("Medal/0").Art, Menu.Part("Medal/0").Tint));
+            Assert.AreEqual("41", Menu.Part("Me/Place").Text);
+            Assert.AreEqual(Words("arena.ranking.gap", ("rating", "14"), ("place", "40")), Menu.Part("Gap").Text);
+        }
+
+        /// <summary>The own row has two neighbours also at the ends, and says so when there is nothing above.</summary>
+        [TestCase(1, "Me")]
+        [TestCase(2, "Near/0")]
+        [TestCase(120, "Near/0")]
+        public void AtTheEnds(int me, string first)
+        {
+            Ranking.Fill(120, me);
+            Go();
+            var rows = Menu.Ids.Where(id => id == "Me/Row" || id.StartsWith("Near/", StringComparison.Ordinal) && id.EndsWith("/Row", StringComparison.Ordinal)).ToArray();
+            Assert.AreEqual(3, rows.Length);
+            Assert.AreEqual(first + "/Row", rows[0]);
+            Assert.AreEqual(me.ToString(), Menu.Part("Me/Place").Text);
+            if (me == 1) Assert.AreEqual(Words("arena.ranking.lead"), Menu.Part("Gap").Text);
+        }
+
+        /// <summary>Up, down, the same, new, and no sign at all when there is nothing to compare with.</summary>
+        [Test]
+        public void HowThePlacesChanged()
+        {
+            Go();
+            for (var i = 0; i < 4; i++)
+            {
+                var p = Ranking.Now[i + 3];
+                var before = 1 + Ranking.Now.Count(o => o.Before > p.Before);
+                Assert.AreEqual(p.Before == 0 ? "icon_new" : before > i + 4 ? "icon_up" : before < i + 4 ? "icon_down" : "clear", Menu.Part("Sign/" + i).Art);
+                Assert.AreEqual(p.Before == 0 ? Words("arena.ranking.new") : before == i + 4 ? "" : Math.Abs(before - i - 4).ToString(), Menu.Part("Moved/" + i).Text);
+            }
+            Ranking.Moves = false;
+            Again();
+            Assert.IsTrue(Enumerable.Range(0, 4).All(i => Menu.Part("Sign/" + i).Art == "clear" && Menu.Part("Moved/" + i).Text == ""));
+        }
+
+        // ---- 2
+
+        /// <summary>To the last place, in steps of a finger, with the pages one after another and each with the season of the first.</summary>
+        [Test]
+        public void PagesFit()
+        {
+            Ranking.Fill(170, 42);
+            Go();
+            Assert.IsTrue(Ranking.Asked.All(r => r.Page == 0), "not before a finger goes there");
+            Right(ToTheEnd());
+            Assert.IsTrue(Ranking.Asked.Skip(1).All(r => r.Season == Ranking.Season));
+            Assert.AreEqual(3, Ranking.Asked.Max(r => r.Page));
+
+            // The month ends between two pages: from the top again, in the new one, and it is said.
+            Again();
+            Menu.Scroll(0);
+            Menu.Pass(100);
+            Again();
+            Ranking.Turn(130);
+            Menu.Scroll(5600);
+            Menu.Pass(1500);
+            Assert.AreEqual(Words("refused.arena_ranking_over"), Menu.Part("Box").Text2);
+            _app.Tap("Close");
+            Assert.AreEqual(0, Menu.ListAt);
+            StringAssert.Contains("January", Menu.Part("When").Text);
+            Right(ToTheEnd());
+            _app.Tap("Season/last");
+            StringAssert.Contains("December 2026", Menu.Part("When").Text);
+            Assert.AreEqual(Words("arena.rating", ("rating", "2,603")), Menu.Part("Top/0/Rating").Text, "not the last season from before");
+        }
+
+        /// <summary>Row for row what the server would say now.</summary>
+        private void Right(Dictionary<int, (string Name, string Place)> seen)
+        {
+            var all = Ranking.Now.OrderByDescending(p => p.Rating).ToArray();
+            CollectionAssert.AreEqual(all.Skip(3).Select(Called), Enumerable.Range(3, all.Length - 3).Select(i => seen.TryGetValue(i, out var row) ? row.Name : "nobody"));
+            CollectionAssert.AreEqual(all.Skip(3).Select(p => (1 + all.Count(o => o.Rating > p.Rating)).ToString()), Enumerable.Range(3, all.Length - 3).Select(i => seen[i].Place));
+        }
+
+        /// <summary>
+        /// Others fight while one scrolls: somebody climbs over the end of a page, or falls over it, near or far. In the list that is here afterwards everybody stands
+        /// once, the better rating first. Whoever changed the place far above is there as a moment before.
+        /// </summary>
+        [TestCase(55, 2400, TestName = "PagesFitWhenOneClimbs")]
+        [TestCase(20, 2100, TestName = "PagesFitWhenOneFalls")]
+        [TestCase(20, 1500, TestName = "PagesFitWhenOneFallsFar")]
+        [TestCase(165, 2590, TestName = "PagesFitWhenOneClimbsFar")]
+        [TestCase(110, 2590, TestName = "PagesFitWhenOneClimbsTwoPages")]
+        public void PagesFitWhenOthersMove(int who, int rating)
+        {
+            Ranking.Fill(170, 42);
+            foreach (var at in new[] { 1, 2, 3 })
+            {
+                Ranking.Fill(170, 42);
+                Menu.Desk.Go(MenuFrame.Home);
+                Menu.Pass(1000);
+                Go();
+                Ranking.Before = r =>
+                {
+                    if (r.Page == at) Ranking.Now[who].Rating = rating + 3; // nobody else has it
+                };
+                ToTheEnd();
+                Ranking.Before = null;
+                Assert.AreEqual(rating + 3, Ranking.Now[who].Rating);
+                var seen = Rows();
+                Menu.Scroll(0);
+                Menu.Pass(300);
+                for (var y = 0; y < 26000; y += 500)
+                {
+                    Menu.Scroll(y);
+                    Menu.Pass(50);
+                    foreach (var row in Rows()) seen[row.Key] = row.Value;
+                }
+                var top = Enumerable.Range(0, 3).Select(i => Menu.Part("Top/" + i + "/Name").Text + Menu.Part("Top/" + i + "/Tag").Text);
+                CollectionAssert.AreEquivalent(Ranking.Now.Select(Called), top.Concat(seen.Values.Select(v => v.Name)));
+                var places = seen.OrderBy(v => v.Key).Select(v => int.Parse(v.Value.Place)).ToArray();
+                CollectionAssert.AreEqual(places.OrderBy(p => p), places);
+                Assert.AreEqual(seen.Values.Single(v => v.Name.StartsWith(Words("arena.you") + "#", StringComparison.Ordinal)).Place, Menu.Part("Me/Place").Text, "the own place at the foot is that of the list");
+            }
+        }
+
+        /// <summary>Two people with the same name and the same six digits are two, and they do not make the app ask for ever.</summary>
+        [Test]
+        public void TwoOfTheSameName()
+        {
+            Ranking.Fill(170, 42);
+            foreach (var i in new[] { 10, 120 }) (Ranking.Now[i].Name, Ranking.Now[i].Tag, Ranking.Now[i].IsHidden) = ("Luna", 4242, false);
+            Go();
+            var seen = ToTheEnd();
+            Assert.AreEqual((seen[10].Name, "Luna#004242"), (seen[120].Name, seen[10].Name));
+            Right(Rows().Concat(seen.Where(s => !Rows().ContainsKey(s.Key))).ToDictionary(r => r.Key, r => r.Value));
+            var asked = Ranking.Asked.Count;
+            Menu.Pass(20_000);
+            Assert.AreEqual(asked, Ranking.Asked.Count);
+            Assert.Less(asked, 25);
+        }
+
+        /// <summary>The last place that can be turned to is 1,000.</summary>
+        [Test]
+        public void ItEndsAtAThousand()
+        {
+            Ranking.Fill(1100, 1090);
+            Ranking.Moves = false; // the stand-in counts slowly
+            Go();
+            var seen = ToTheEnd();
+            Assert.AreEqual((999, "1,000"), (seen.Keys.Max(), seen[999].Place));
+            Assert.AreEqual("1,090", Menu.Part("Me/Place").Text);
+            Assert.IsFalse(Menu.Has("More"));
+        }
+
+        /// <summary>A finger that moves the list builds as good as nothing.</summary>
+        [Test]
+        public void WalkingIsCheap()
+        {
+            Go();
+            Menu.Scroll(2000);
+            Menu.Pass(1000);
+            Menu.Built();
+            for (var y = 2000; y < 4000; y += 40)
+            {
+                Menu.Scroll(y);
+                Menu.Pass(16);
+            }
+            Assert.Less(Menu.Built(), 40, "15 rows of ten pieces went by"); // 17 on the day it was written
+        }
+
+        /// <summary>An answer to a tab that was left comes too late and changes nothing.</summary>
+        [Test]
+        public void TheOtherTabMeanwhile()
+        {
+            Go();
+            Menu.Hold = true;
+            _app.Tap("Season/last");
+            Assert.IsTrue(Menu.Has("Coming/0"));
+            _app.Tap("Season/now");
+            Assert.IsTrue(Menu.Has("Top/0"), "it is still here");
+            Menu.Hold = false;
+            Menu.Pass(1000);
+            StringAssert.Contains("December", Menu.Part("When").Text);
+            Assert.AreEqual(Words("arena.rating", ("rating", "2,603")), Menu.Part("Top/0/Rating").Text);
+        }
+
+        // ---- 3
+
+        /// <summary>The same word and the same picture for all of them, the place and the rating as for others, no tap, and nothing that says why.</summary>
+        [Test]
+        public void Nameless()
+        {
+            foreach (var i in new[] { 1, 4, 5, 42 }) Ranking.Now[i].IsHidden = true;
+            Go();
+            Assert.AreEqual((Words("arena.ranking.hidden"), "icon_units", ""), (Menu.Part("Top/1/Name").Text, Menu.Part("Top/1/Face").Art, Menu.Part("Top/1/Tag").Text));
+            Assert.AreEqual(Words("arena.rating", ("rating", "2,596")), Menu.Part("Top/1/Rating").Text);
+            Assert.IsFalse(Menu.Tap("Top/1"));
+            foreach (var row in new[] { 1, 2 })
+            {
+                Assert.AreEqual((Words("arena.ranking.hidden"), "", "icon_units"), (Menu.Part("Alone/" + row).Text, Menu.Part("Tag/" + row).Text, Menu.Part("Face/" + row).Art));
+                Assert.IsFalse(Menu.Tap("Row/" + row));
+            }
+            Assert.AreEqual(Words("arena.ranking.hidden"), Menu.Part("Near/2/Alone").Text);
+            Assert.IsNull(Menu.Desk.PopUp);
+        }
+
+        /// <summary>From the podium, from the list and from the neighbours. The own name and one that is not there have no button.</summary>
+        [Test]
+        public void CanBeReported()
+        {
+            var sent = new List<(NamePlace, Guid, int, string)>();
+            string? refuses = null;
+            Menu.Player.Server.Change<ReportNameRequest, NameReportedReply>("INameReportService/ReportName", r =>
+            {
+                sent.Add((r.From, r.EntryId, r.Tag, r.Name));
+                return refuses == null ? new NameReportedReply { Done = true } : throw FakeServer.Refused(refuses);
+            });
+            const string raw = "Bad\u200BBert";
+            foreach (var i in new[] { 0, 3, 36 }) (Ranking.Now[i].Name, Ranking.Now[i].Tag, Ranking.Now[i].IsHidden) = (raw, 4242 + i, false);
+            Go();
+            foreach (var (way, tag) in new[] { (new[] { "Top/0" }, 4242), (new[] { "Row/0" }, 4245), (new[] { "Around", "Near/0/Row" }, 4278) })
+            {
+                foreach (var id in way.Append(NameReport.Button).Append("Sure").Append("Close")) _app.Tap(id);
+                Assert.AreEqual((NamePlace.ArenaRanking, Guid.Empty, tag, raw), sent.Last());
+            }
+            Assert.IsInstanceOf<ArenaNearPopUp>(Menu.Desk.PopUp);
+            Assert.IsFalse(Menu.Tap("Near/5/Row"), "that is the player");
+
+            // The name is gone: the list and the window about the neighbours are asked for anew.
+            refuses = ErrorCodes.NotFound;
+            _app.Tap("Near/0/Row");
+            _app.Tap(NameReport.Button);
+            Ranking.Now[36].Name = "Kindbert";
+            _app.Tap("Sure");
+            Assert.AreEqual(Words("report.gone"), Menu.Part("Box").Text2);
+            _app.Tap("Close");
+            Assert.AreEqual("Kindbert", Menu.Part("Near/0/Name").Text);
+            _app.Tap("Close");
+            Ranking.Now[3].Name = "";
+            Again();
+            Assert.IsFalse(Menu.Tap("Row/0"), "Player and digits are ours");
+            Assert.AreEqual(4, sent.Count);
+        }
+
+        // ---- 4
+
+        [Test]
+        public void EveryState()
+        {
+            // Loading: the shapes of what will come, on both tabs.
+            Menu.Hold = true;
+            Menu.Desk.Go(ArenaPlaces.Id);
+            Menu.Hold = false;
+            Menu.Pass(1000);
+            Menu.Hold = true;
+            _app.Tap("Ranking");
+            Assert.AreEqual((State.Loading, State.Loading), (Menu.Part("Coming/0").State, Menu.Part("Me").State));
+            Assert.IsTrue(Menu.Has("Season/last"));
+            Menu.Hold = false;
+            Menu.Pass(1000);
+            Assert.IsTrue(Menu.Has("Top/0") && !Menu.Has("Coming/0"));
+
+            // A season has just begun: who will stand here, and the way to the last one.
+            Ranking.Turn();
+            Menu.Desk.Go(MenuFrame.Home);
+            Menu.Pass(1000);
+            Go();
+            Assert.AreEqual((Words("arena.ranking.empty"), Words("arena.ranking.empty_about", ("wins", 5))), (Menu.Part("None").Text, Menu.Part("None").Text2));
+            _app.Tap("Season/to-last");
+            Assert.IsTrue(Menu.Has("Top/0"));
+
+            // The table is being made. It comes by itself.
+            Ranking.NotReady = true;
+            Again();
+            Assert.AreEqual(Words("arena.ranking.turns"), Menu.Part("None").Text2);
+            Assert.IsFalse(Menu.Has("Me"));
+            Ranking.NotReady = false;
+            Menu.Pass(ArenaPage.TurnsMs + 1000);
+            Assert.IsTrue(Menu.Has("Top/0"));
+
+            // Nobody last season.
+            Ranking.Last.Clear();
+            Again();
+            Assert.AreEqual(Words("arena.ranking.nobody"), Menu.Part("None").Text);
+            Assert.AreEqual(Words("arena.ranking.not_then"), Menu.Part("Me").Text2);
+            _app.Tap("Season/to-now");
+            Assert.AreEqual(State.Selected, Menu.Part("Season/now").State);
+
+            // No line: the desk says so, and behind its window stands a button of the page.
+            Menu.Desk.Go(MenuFrame.Home);
+            Menu.Pass(1000);
+            _app.Go();
+            Ranking.Fill(120, 42);
+            Menu.Server.Offline = true;
+            _app.Tap("Ranking");
+            Menu.Pass(20_000);
+            Assert.AreEqual(Words("offline.title"), Menu.Part("Box").Text);
+            _app.Tap("Close");
+            Assert.AreEqual((Words("arena.ranking.failed"), Words("arena.ranking.failed_about")), (Menu.Part("None").Text, Menu.Part("None").Text2));
+            Menu.Server.Offline = false;
+            _app.Tap("Retry");
+            Assert.IsTrue(Menu.Has("Top/0") && !Menu.Has("None"));
+
+            // A refusal, in its own words.
+            Menu.Desk.Go(MenuFrame.Home);
+            Menu.Pass(1000);
+            Ranking.Refuses = ArenaErrorCodes.Closed;
+            Go();
+            Menu.Pass(20_000);
+            _app.Tap("Close");
+            Assert.AreEqual(Words("refused.arena_closed"), Menu.Part("None").Text2);
+        }
+
+        /// <summary>The next page does not come. It is asked for once and then by a tap, and what is here stays.</summary>
+        [Test]
+        public void TheNextPageDoesNotCome()
+        {
+            Go();
+            Ranking.Refuses = ErrorCodes.TryAgain;
+            Menu.Scroll(5600);
+            Menu.Pass(20_000);
+            var asked = Ranking.Asked.Count;
+            _app.Tap("Close");
+            Menu.Pass(20_000);
+            Assert.AreEqual(asked, Ranking.Asked.Count, "not over and over");
+            Assert.AreEqual(Words("arena.ranking.more"), Menu.Part("More").Text);
+            Ranking.Refuses = null;
+            _app.Tap("More");
+            Assert.AreEqual(1, Ranking.Asked.Max(r => r.Page));
+            Right(ToTheEndFromTheTop());
+        }
+
+        private Dictionary<int, (string Name, string Place)> ToTheEndFromTheTop()
+        {
+            Menu.Scroll(0);
+            Menu.Pass(300);
+            return ToTheEnd();
+        }
+
+        /// <summary>Why the player has no place yet: no Master, or some wins are missing.</summary>
+        [Test]
+        public void WithoutAPlace()
+        {
+            Ranking.Fill(30, 0);
+            Go();
+            Assert.AreEqual(Words("arena.ranking.no_master", ("league", Words("arena.league.fighter", ("rank", "E")))), Menu.Part("Me").Text2);
+            Assert.IsFalse(Menu.Has("Around"));
+            _app.Tap(MenuFrame.Back);
+            (_app.Arena.Info.League, _app.Arena.Info.SeasonWins) = (ArenaLeague.Master, 3);
+            Menu.Desk.Go(MenuFrame.Home);
+            Menu.Pass(1000);
+            Go();
+            Assert.AreEqual(Words("arena.ranking.wins", ("wins", 2)), Menu.Part("Me").Text2);
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void OnlyAFew(int count)
+        {
+            Ranking.Fill(count, count);
+            Go();
+            Assert.AreEqual(Math.Min(3, count), Enumerable.Range(0, 3).Count(i => Menu.Has("Top/" + i)));
+            Assert.AreEqual(count - Math.Min(3, count), Rows().Count);
+            Assert.AreEqual(count.ToString(), Menu.Part("Me/Place").Text);
+            _app.Tap("Around");
+            Assert.AreEqual(count, Menu.Ids.Where(id => id.StartsWith("Near/", StringComparison.Ordinal) && id.EndsWith("/Row", StringComparison.Ordinal)).Distinct().Count());
+        }
+
+        /// <summary>The month ends while the page stands there: it asks by itself, some time within a minute, and once.</summary>
+        [Test]
+        public void TheSeasonEndsByItself()
+        {
+            Ranking.EndsAtMs = Menu.Server.TimeMs + (long)Menu.Time + 20_000;
+            Go();
+            var asked = Ranking.Asked.Count;
+            Menu.Pass(17_000);
+            Assert.AreEqual(asked, Ranking.Asked.Count);
+            Ranking.Turn(10);
+            Ranking.EndsAtMs = null;
+            Menu.Pass(2000 + MenuDesk.DaySpread);
+            Assert.AreEqual(asked + 1, Ranking.Asked.Count);
+            StringAssert.Contains("January", Menu.Part("When").Text);
+        }
+
+        // ---- 5
+
+        /// <summary>The longest names and numbers on every glass: each word in its place, no two places to tap on each other, and the list inside its board. It also writes the pieces for the preview.</summary>
+        [Test]
+        public void Pictures()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var wide in new[] { "", "-wide" })
+                {
+                    _app.Dispose();
+                    _app = new ArenaApp(glass);
+                    if (wide != "")
+                    {
+                        Ranking.Fill(1100, 1090);
+                        Ranking.Now[0].Rating = 12_600;
+                        foreach (var p in Ranking.Now) (p.Rating, p.Name) = (p.Rating + 10_000, "WWWWWWWWWWWW");
+                    }
+                    _app.Go();
+                    Look("Arena-page");
+                    _app.Tap("Ranking");
+                    Look("Ranking-page");
+                    Menu.Scroll(900);
+                    Menu.Pass(200);
+                    Look("Ranking-list");
+                    _app.Tap("Around");
+                    Look("Ranking-near");
+                    if (wide != "") continue;
+                    _app.Tap("Close");
+                    Ranking.Turn();
+                    Menu.Desk.Go(MenuFrame.Home);
+                    Menu.Pass(1000);
+                    Go();
+                    Look("Ranking-empty");
+                    Menu.Hold = true;
+                    _app.Tap("Season/last");
+                    Look("Ranking-loading");
+                    Menu.Hold = false;
+                    Menu.Pass(1000);
+                    Look("Ranking-last");
+                    Menu.Desk.Go(MenuFrame.Home);
+                    Menu.Pass(1000);
+                    Ranking.Refuses = ArenaErrorCodes.Closed;
+                    Go();
+                    Menu.Pass(20_000);
+                    _app.Tap("Close");
+                    Look("Ranking-error");
+
+                    void Look(string page)
+                    {
+                        if (wide == "" || page != "Arena-page") Menu.WritePieces(page + wide, name);
+                        Fits(page + wide + " on " + name);
+                    }
+                }
+        }
+
+        private void Fits(string where)
+        {
+            var all = Menu.Pieces.ToList();
+            all = all.Skip(all.FindLastIndex(p => p.Id == "Shade") + 1).ToList();
+            foreach (var word in all.Where(p => p.Kind == PieceKind.Word && p.Text != "")) Assert.IsTrue(Letters.Fit(word, Menu.Look), $"{word.Id} \"{word.Text}\" is wider than its place, {where}");
+            if (all.FirstOrDefault(p => p.Id == "Board") is { } board && all.FirstOrDefault(p => p.Id.StartsWith("Row/", StringComparison.Ordinal)) is { } row) Assert.LessOrEqual(row.Window!.Value.Bottom, board.Box.Bottom, where);
+            var hits = all.Where(p => p.Hit != null).Select(p => (p.Id, Hit: Seen(p))).Where(p => p.Hit.Height > 0).ToArray();
+            foreach (var (one, a) in hits)
+                foreach (var (other, b) in hits.Where(o => string.CompareOrdinal(one, o.Id) < 0))
+                    Assert.IsTrue(a.Right <= b.X || b.Right <= a.X || a.Bottom <= b.Y || b.Bottom <= a.Y, $"{one} and {other} share a place to tap, {where}");
+
+            static Box Seen(Piece p)
+            {
+                var hit = p.Hit!.Value;
+                if (p.Window is not { } window) return hit;
+                var top = Math.Max(hit.Y, window.Y);
+                return new Box(hit.X, top, hit.Width, Math.Max(0, Math.Min(hit.Bottom, window.Bottom) - top));
+            }
+        }
+    }
+}
