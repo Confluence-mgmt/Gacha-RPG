@@ -58,7 +58,6 @@ namespace Game.AutoSettings
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Bar", "bottom-bar", "floor", 0, 2090, 1080, 250, e => e.Wide = true);
             yield return Make.Part("Back", "second-button", "bottom", 16, 2120, 212, 112, e => (e.Text, e.Form) = (words.Text(TextIds.Back), "back"));
             if (!(Unit is { } unit))
             {
@@ -71,7 +70,8 @@ namespace Game.AutoSettings
             // The hero answers to what is set, so one reads at once what it comes to.
             // It stands behind the list, which begins at its chest: "tall" takes no room from it.
             yield return Make.Part("Figure", "art", "tall", -190, 70, 860, 1500, e => (e.Art, e.Form) = (Things.Figure(unit.Unit), "cover"));
-            yield return Make.Part("Plate", "title-plate", "top", 470, 170, 600, 84, e => e.Text = words.Text(TextIds.Title));
+            yield return Make.Part("Plate", "art", "top", 470, 170, 600, 84, e => (e.Art, e.Tint) = ("title", "title"));
+            yield return Make.Text("Plate/Title", "top", 518, 176, 480, 72, words.Text(TextIds.Title), "section");
             yield return Make.Part("Speech", "speech-box", "top", 470, 280, 586, 218, e => (e.Text, e.Text2) = (UnitCards.Name(Desk, unit), plan == null ? null : words.Text(Answer(plan))));
             if (!isNew) yield return Make.Part("Reset", "second-button", "bottom", 800, 2114, 264, 124, e => e.Text = words.Text(TextIds.Reset));
             if (plan != null)
