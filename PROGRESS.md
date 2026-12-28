@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T11:14Z | Notes: T-106 on main, ten approved in one group, T-180 to T-182 written, six builders
+Heartbeat: 2026-12-28T11:32Z | Notes: the first group of ten is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,24 +25,16 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160 | PR 211: review running, session_018x5PzdrUYuxWTTtLLLqepW | claude/T-160-painted-effects |
-| T-175 | PR 206 approved, in group PR 227 | claude/T-175-report-button |
 | T-163 | PR 202 APPROVED at `b6c95df6`, joined by hand at `10d1d058`: look at the joins by session_018x5PzdV7R96gtnroHBKU13 | claude/T-163-enemy |
 | T-041 | PR 203 approved, joined by hand at `72ceeac2`: same look | claude/T-041-outlines |
-| T-118 | PR 197 approved, in group PR 227 | claude/T-118-link-ending |
-| T-113 | PR 201 approved, in group PR 227 | claude/T-113-app-purchase |
 | T-120 | PR 204 approved, joined by hand at `e91f589d`: same look; Google's library stays off until the person's yes | claude/T-120-sign-in |
-| T-132 | PR 207 approved, in group PR 227 | claude/T-132-faster-items |
 | T-162 | PR 209 APPROVED at `a3f6cdf4`, joined by hand at `40b9ba62`: same look | claude/T-162-showcases |
-| T-176 | PR 208 approved, in group PR 227 | claude/T-176-validator |
 | T-177 | PR 215 repaired at `9b0f2fb8`: session_018x5Pzewq3bTrYxSu8bRk8n looks again | claude/T-177-names |
-| T-133 | PR 213 approved, in group PR 227 | claude/T-133-growing |
 | T-119 | PR 212 repaired at `051932b5`: session_018x5PzfGKnKN6Bnccjqog83 looks again | claude/T-119-move-account |
-| T-108 | PR 210 approved, in group PR 227 | claude/T-108-refund |
 | T-168 | PR 195 approved, joined by hand at `86dae92e`: same look | claude/T-168-login-desk |
 | T-110 | PR 221 at `a203a375`: two strict reviews running; builder session_018x5PzfxtaPHcKYmNcUXdJw | claude/T-110-packs |
 | T-111 | PR 217 at `e6583ee6`: strict reviews session_018x5PzfR2uXP97hhBfUWzBy, session_018x5Pzh8W3FYZVuRTtbE6us; builder session_018x5PzeBpttWr38Fed5jq66 | claude/T-111-direct-pulls |
 | T-112 | PR 220 at `f22593ca`: review session_018x5PzezRK1og7trEEBbXxN; builder session_018x5Pzhr9ZbCPisadj4PxpR | claude/T-112-purchase-desk |
-| T-135 | PR 222 approved, in group PR 227; look 8 of 14, the person looks | claude/T-135-signs |
 | T-070 | PR 223 at `0b7f4954`: review session_018x5PzfvfsDXsPFtanuj8FF; builder session_018x5PzgVcXF32CVAcUeNXR6 | claude/T-070-defenders |
 | T-144 | PR 219 at `d1086b97`: review session_018x5PzgSqL8RDRJBPVtrYMW; builder session_018x5PzdSBZJVSCapXLaNYG2 | claude/T-144-one-hero-banner |
 | T-109 | building on T-106, T-107, T-108, migration 0043, session_018x5PzgKWJNbE669xddW5hH | claude/T-109-notices |
@@ -50,7 +42,6 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-178 | PR 226: review session_018x5PzdouXG96k3SdpoYQ55; builder session_018x5Pzg66fNh5vD5amnLrP5 | claude/T-178-faster-tick |
 | T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
 | T-114, T-146, T-071, T-180, T-181, T-182 | six builders on cloud machines, started 11:20Z, each on the branch of the ticket it stands on; titles "Build T-NNN" | claude/T-114-money-shop, claude/T-146-power-budget, claude/T-071-ranking, claude/T-180-item-sentences, claude/T-181-cheaper-pictures, claude/T-182-small-gaps |
-| repair | PR 218 and PR 216 approved, in group PR 227 (ten at once, `scripts/merge-group.sh`) | claude/group-away-1 |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -79,7 +70,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 124 | Three red things in Unity (handoff, part 4) |
+| 132 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
