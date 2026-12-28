@@ -314,7 +314,7 @@ namespace Game.Effects
         {
             var comes = line.What == "gather";
             var count = line.Count ?? (comes ? 46 : 60);
-            if (_count > MostPieces / 2) count /= 2; // four heroes at once
+            if (_count > MostPieces / 3) count /= 2; // four heroes at once
             float reach = (line.Reach ?? (comes ? .45f : .5f)) * Width * _scale, up = (comes ? 0 : line.Up ?? .25f) * Width * _scale, falls = (line.Gravity ?? 0) * Width * _scale, spreads = line.Spread ?? 6.28f, wide = (line.Wide ?? 0) * Width * _scale;
             var lasts = (float)line.Lasts;
             for (var i = 0u; i < count; i++)
@@ -405,8 +405,8 @@ namespace Game.Effects
             float frameWide = form == Form.Cone ? 720 : picture.Wide, frameHigh = form == Form.Cone ? 620 : picture.High, one = wide / frameWide;
             float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), mirror = _way * (isFlipped ? -1 : 1);
             var largest = Math.Max((picture.Right - picture.Left) * wide / picture.Wide, (picture.Bottom - picture.Top) * wide / picture.Wide * tall);
-            // No larger than a place, or the light could not be another one in each. With many heroes at once the last ones have larger pieces.
-            var pieces = largest > 600 && _count < MostPieces / 4 ? 16 : largest > 250 && _count < MostPieces / 2 ? 8 : largest > 125 ? 4 : largest > 62 ? 2 : 1;
+            // Hardly larger than a place, or the light could not be another one in each.
+            var pieces = largest > 600 ? 16 : largest > 300 ? 8 : largest > 140 ? 4 : largest > 90 ? 2 : 1;
             _pictures++;
             var step = PaintedBook.Fine / pieces;
             for (var row = 0; row < pieces; row++)
