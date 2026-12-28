@@ -175,7 +175,7 @@ namespace Game.Sim.Tests
             Assert.Equal(AutoProblem.None, FindRule(Always));
             Assert.Equal(AutoProblem.BadAction, FindRule(Always with { Action = ActionSlot.Basic }));
             Assert.Equal(AutoProblem.BadAction, FindRule(Always with { Action = ActionSlot.BossAttack }));
-            Assert.Equal(AutoProblem.BadCondition, FindRule(Always with { Condition = (AutoCondition)7 }));
+            Assert.Equal(AutoProblem.BadCondition, FindRule(Always with { Condition = (AutoCondition)9 }));
             Assert.Equal(AutoProblem.BadCondition, FindRule(Always with { Condition = (AutoCondition)(-1) }));
             Assert.Equal(AutoProblem.BadMode, Find(new AutoSetup { Modes = new[] { (AutoMode)3 } }));
             Assert.Equal(AutoProblem.BadMode, Find(new AutoSetup { Modes = new[] { (AutoMode)(-1) } }));
@@ -201,6 +201,7 @@ namespace Game.Sim.Tests
         [InlineData(AutoCondition.OwnGaugeAtLeast, 0, long.MaxValue)]
         [InlineData(AutoCondition.WaveIs, 1, long.MaxValue)]
         [InlineData(AutoCondition.EnemiesAtLeast, 0, long.MaxValue)]
+        [InlineData(AutoCondition.OwnHealthAtLeast, 0, 10_000)]
         public void ValuesHaveARange(AutoCondition condition, long least, long most)
         {
             AutoProblem Find(long value) =>
@@ -214,6 +215,52 @@ namespace Game.Sim.Tests
                 Assert.Equal(AutoProblem.BadValue, Find(most + 1));
                 Assert.Equal(AutoProblem.BadValue, Find(long.MaxValue));
             }
+        }
+
+        /// <summary>T-129: "own health at least", and "an enemy has this status, at this level or above". The action goes to that enemy.</summary>
+        [Fact]
+        public void NewConditions()
+        {
+            AutoBench Bench(AutoRule rule)
+            {
+                var bench = new AutoBench(new AutoSetup { Modes = AutoBench.AllOn, Rules = new[] { rule } }, Kit.Unit, Kit.Boss, Kit.Unit);
+                bench.Actions.Answer = (_, slot) => slot == ActionSlot.Skill ? ActionRefusal.None : ActionRefusal.OnCooldown;
+                return bench;
+            }
+
+            AutoBench healthy = Bench(Rule(AutoCondition.OwnHealthAtLeast, 8_000, ActionSlot.Skill));
+            healthy.Ally.Health = 1;
+            foreach ((long health, bool acts) in new[] { (1_000L, true), (800, true), (799, false) })
+            {
+                healthy.Unit.Health = health;
+                Assert.Equal(acts, healthy.Next() != null);
+            }
+
+            void Wound(AutoBench bench, UnitState unit, StatusKind kind, int level)
+            {
+                unit.Status.Set(kind, true);
+                unit.Status.Running.Clear();
+                unit.Status.Running.Add(new RunningEffect { Effect = new EffectConfig { Kind = EffectKind.Ailment, StatusKind = kind }, Until = SimInfo.Forever, Level = level });
+            }
+
+            AutoBench wounds = Bench(Rule(AutoCondition.EnemyHasStatus, AutoRule.StatusValue(StatusKind.Bleed, 3), ActionSlot.Skill));
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Enemy(1), StatusKind.Bleed, 2);
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Ally, StatusKind.Bleed, 3);
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Enemy(), StatusKind.Burn, 3);
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Enemy(1), StatusKind.Bleed, 3);
+            Assert.Equal((ActionSlot.Skill, (int?)wounds.Enemy(1).Index), wounds.Next());
+            wounds.Enemy(1).Health = 0;
+            Assert.Null(wounds.Next());
+
+            // The number is one a player's app may have stored: it never changes.
+            Assert.Equal(902, AutoRule.StatusValue(StatusKind.Bleed, 2));
+            AutoProblem Find(long value) => AutoCheck.Find(AutoTestRules.Spec, new AutoSetup { Rules = new[] { Rule(AutoCondition.EnemyHasStatus, value, ActionSlot.Skill) } });
+            Assert.All(new long[] { 1, 99, 101, 901, 999 }, value => Assert.Equal(AutoProblem.None, Find(value)));
+            Assert.All(new long[] { 0, -1, 100, 900, 1_000, 1_001, long.MinValue, long.MaxValue }, value => Assert.Equal(AutoProblem.BadValue, Find(value)));
         }
 
         [Theory]

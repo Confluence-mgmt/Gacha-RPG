@@ -17,6 +17,7 @@ namespace Game.Sim
         public const int NoTarget = -1;
 
         private readonly int[] _readyAt = new int[Slots];
+        private readonly int[] _firstUse = new int[Slots];
 
         public ActionPhase Phase;
 
@@ -38,6 +39,13 @@ namespace Game.Sim
         /// <summary>What the Arts Chain adds to the damage of all its hits, in basis points. Fixed when it begins to perform.</summary>
         public int ArtsChainBp;
 
+        /// <summary>A hit of this action was critical. Kept only for an action with an effect that asks for it.</summary>
+        public bool WasCritical;
+
+        /// <summary>The Serial of the use of this slot that counted as its first, or 0. Kept only for an effect that asks for it.</summary>
+        public int FirstUse(ActionSlot slot) => _firstUse[(int)slot];
+        public void SetFirstUse(ActionSlot slot, int serial) => _firstUse[(int)slot] = serial;
+
         /// <summary>The slot can be used from this tick on.</summary>
         public int ReadyAt(ActionSlot slot) => _readyAt[(int)slot];
         public void SetReadyAt(ActionSlot slot, int tick) => _readyAt[(int)slot] = tick;
@@ -48,11 +56,14 @@ namespace Game.Sim
             hash.Add((int)Slot);
             hash.Add(Target);
             hash.Add(Ally);
-            hash.Add(StartTick);
+            hash.Add(StartTick, WasCritical ? 1 : 0);
             hash.Add(Serial);
             hash.Add(NextHit, ArtsChainBp);
             hash.Add(EffectsDone);
             foreach (int tick in _readyAt) hash.Add(tick);
+            // Only where it says something, so that every fight from before it was there keeps its hash.
+            for (int slot = 0; slot < Slots; slot++)
+                if (_firstUse[slot] != 0) hash.Add(slot, _firstUse[slot]);
         }
     }
 }

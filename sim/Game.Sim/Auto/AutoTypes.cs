@@ -16,8 +16,9 @@ namespace Game.Sim
     /// and with nothing lower for the next higher one.</summary>
     public enum AutoArts { Arts, TrueArts, SuperArts }
 
-    /// <summary>"Under" is less than, not equal. "Any ally" counts the unit itself, but nobody who has fallen.</summary>
-    public enum AutoCondition { EnemyBroken, BossOrbsAtLeast, OwnHealthUnder, AnyAllyHealthUnder, OwnGaugeAtLeast, WaveIs, EnemiesAtLeast }
+    /// <summary>"Under" is less than, not equal. "Any ally" counts the unit itself, but nobody who has fallen.
+    /// The words that <see cref="ConditionKind"/> has too mean the same there. New ones only at the end: players store the numbers.</summary>
+    public enum AutoCondition { EnemyBroken, BossOrbsAtLeast, OwnHealthUnder, AnyAllyHealthUnder, OwnGaugeAtLeast, WaveIs, EnemiesAtLeast, OwnHealthAtLeast, EnemyHasStatus }
 
     /// <summary>
     /// "If this, do that." A slot that has a rule is used by its rules only, no longer as soon as it is ready. A rule for any
@@ -27,11 +28,16 @@ namespace Game.Sim
     {
         public AutoCondition Condition { get; init; }
 
-        /// <summary>Orbs, basis points of health, 1/1000 of gauge, wave from 1, or number of enemies.</summary>
+        /// <summary>Orbs, basis points of health, 1/1000 of gauge, wave from 1, or number of enemies. For EnemyHasStatus: <see cref="StatusValue"/>.</summary>
         public long Value { get; init; }
 
         /// <summary>Skill, one of the Arts or an item. The basic attack comes by itself.</summary>
         public ActionSlot Action { get; init; }
+
+        /// <summary>A status and its least level in one number, because a rule is stored and sent with one: 902 is Bleed, level 2.</summary>
+        public static long StatusValue(StatusKind kind, int level) => ((long)kind * LevelsInValue) + level;
+
+        internal const int LevelsInValue = 100;
     }
 
     /// <summary>The settings a unit comes with.</summary>

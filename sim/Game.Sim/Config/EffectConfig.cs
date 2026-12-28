@@ -56,6 +56,9 @@ namespace Game.Sim
         public Element? OnlyElement { get; init; }
         public Race? OnlyRace { get; init; }
 
+        /// <summary>It comes, or counts, only if this holds. Null: always. Not for a Revive: auto play could not tell whether it is of use.</summary>
+        public EffectCondition? OnlyIf { get; init; }
+
         /// <summary>
         /// Rolled once for each target, on Rng.Status. From 10,000 up it is certain and nothing is rolled. The flow does this for
         /// every kind but Ailment, where the status module first takes off the resistance.
