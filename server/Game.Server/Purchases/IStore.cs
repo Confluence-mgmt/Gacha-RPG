@@ -1,4 +1,5 @@
 using Game.Contracts;
+using Game.Server.Refunds;
 
 namespace Game.Server.Purchases;
 
@@ -24,6 +25,12 @@ public interface IStore
     /// <param name="proof">From a phone: anything can be in it.</param>
     /// <returns>Null: forged, altered, unknown to the store, or from another app.</returns>
     Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel);
+
+    /// <summary>The same question when nobody brought a proof: a notice or a job of ours has only the number.</summary>
+    /// <param name="key">What <see cref="StoreKey.Key"/> holds.</param>
+    /// <param name="sandbox">Where to ask. Google does not need it and says it itself, in the answer.</param>
+    /// <returns>Null: the store says that there is no such purchase in our app.</returns>
+    Task<StorePurchase?> LookAsync(string key, bool sandbox, CancellationToken cancel);
 
     /// <summary>Tells the store that the purchase arrived. It can come twice, and "done already" is good.</summary>
     Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel);
@@ -63,4 +70,19 @@ public sealed record StorePurchase(StoreKey Key, StoreState State, string Produc
     /// Refunds/ takes this share again. All of it is not <see cref="StoreState.Paid"/> but <see cref="StoreState.Over"/>.
     /// </summary>
     public int PaidBack { get; init; }
+
+    /// <summary>
+    /// The same in pieces (Google's refundableQuantity): so many of <see cref="Pieces"/> are still paid for. Null: all of them, or
+    /// <see cref="PaidBack"/> says it.
+    /// </summary>
+    public int? PiecesLeft { get; init; }
+
+    /// <summary>What a store can mean. Anything else counts as no answer.</summary>
+    internal bool IsSane(PurchaseStore name) =>
+        Key.Store == name && IsWord(Key.Key, 1000) && IsWord(Product, 200)
+        && State is StoreState.Paid or StoreState.Waits or StoreState.Over && Pieces is > 0 and <= 1000
+        && PaidBack is >= 0 and < StoreRefund.Whole && (PiecesLeft is not { } left || (left > 0 && left < Pieces && PaidBack == 0))
+        && (State == StoreState.Paid || (PaidBack == 0 && PiecesLeft == null));
+
+    private static bool IsWord(string? text, int most) => text is { Length: > 0 } && text.Length <= most && text.All(letter => letter is >= '!' and <= '~');
 }

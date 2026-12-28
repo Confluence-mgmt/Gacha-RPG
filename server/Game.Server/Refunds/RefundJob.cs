@@ -52,6 +52,37 @@ public sealed class RefundJob(
         Wake();
     }
 
+    /// <summary>
+    /// For whoever asked a store about a whole purchase: says what of it is paid back now. Before the booking, so that no crash in between gives
+    /// something away. A purchase of which nothing was ever paid back gets no row.
+    /// </summary>
+    /// <param name="asked">The moment before the store was asked.</param>
+    /// <param name="always">
+    /// Someone told us that money went back, or came again. Then also "nothing is paid back" is kept: an older word may still be on its way. Else
+    /// only a part that is paid back is news, and that a refund which we know of stands no longer.
+    /// </param>
+    /// <returns>False: something else counts as newer. The clocks of two servers differ a little, so ask the store once more in a while.</returns>
+    public async Task<bool> HearAsync(StorePurchase purchase, DateTimeOffset asked, bool always, CancellationToken cancel)
+    {
+        if (purchase.State == StoreState.Waits) return true; // nobody paid yet
+        var isOver = purchase.State == StoreState.Over;
+        var isPart = purchase.PiecesLeft != null || purchase.PaidBack > 0;
+        if (!always && !isPart && (isOver || !(await KnownAsync(purchase.Key, cancel)).IsSaid)) return true;
+        var word = purchase.PiecesLeft is { } left ? StoreRefund.OfPiecesLeft(purchase.Key, left, asked)
+            : StoreRefund.OfShare(purchase.Key, isOver ? StoreRefund.Whole : purchase.PaidBack, asked);
+        await SayAsync(word, cancel);
+        var now = await KnownAsync(purchase.Key, cancel);
+        return (now.Share, now.PiecesLeft) == (word.Share, word.PiecesLeft);
+    }
+
+    private async Task<(bool IsSaid, int? Share, int? PiecesLeft)> KnownAsync(StoreKey key, CancellationToken cancel)
+    {
+        await using var read = database.CreateCommand("SELECT share, pieces_left FROM refunds WHERE store = @store AND sandbox = @sandbox AND key = @key");
+        PurchaseRows.AddKey(read, key);
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        return await row.ReadAsync(cancel) ? (true, row.IsDBNull(0) ? null : row.GetInt32(0), row.IsDBNull(1) ? null : row.GetInt32(1)) : default;
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         try

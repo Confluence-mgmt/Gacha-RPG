@@ -242,6 +242,7 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
             var at = _shop.Now;
             var said = Enumerable.Range(1, 5).Select(i => StoreRefund.OfShare(key, random.Next(4) * 33_333, at.AddSeconds(i))).ToArray();
             _shop.Now = at.AddSeconds(6);
+            _shop.Google.Now(proof, one => one with { PaidBack = said[^1].Share!.Value }); // the store tells the app the same
             var steps = said.Concat(said.Take(2)).Select(one => (Func<Task>)(() => JobOf(_shop).SayAsync(one, default)))
                 .Append(async () => await buyer.DeliverAsync(proof)).Append(() => JobOf(_shop).RunOnceAsync(default)).OrderBy(_ => random.Next()).ToArray();
             foreach (var step in steps) await step();

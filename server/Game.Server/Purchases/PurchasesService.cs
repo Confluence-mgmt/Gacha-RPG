@@ -57,7 +57,7 @@ public sealed class PurchasesService(
         var asked = clock.GetUtcNow();
         var purchase = await AskStoreAsync(request.Store, proof); // before the change, which may ask nobody outside
         // Kept before the booking, so that no crash in between gives the whole of something of which a part was paid back.
-        if (purchase.PaidBack > 0) await refunds.SayAsync(StoreRefund.OfShare(purchase.Key, purchase.PaidBack, asked), Cancel);
+        await refunds.HearAsync(purchase, asked, always: false, Cancel);
         var receipt = await ChangeAsync("Purchases.Deliver", request,
             change => PurchaseDesk.OwnerAsync(change.Command, purchase, change.Cancel),
             (mine, other) => desk.BookAsync(mine, other, request, purchase));
@@ -72,7 +72,7 @@ public sealed class PurchasesService(
         try
         {
             purchase = await stores.AskAsync(name, (store, cancel) => store.CheckAsync(proof, cancel), Cancel);
-            if (purchase != null && !IsSane(purchase, name)) throw new StoreAwayException($"{name} said something that makes no sense");
+            if (purchase != null && !purchase.IsSane(name)) throw new StoreAwayException($"{name} said something that makes no sense");
         }
         catch (StoreAwayException e)
         {
@@ -83,13 +83,6 @@ public sealed class PurchasesService(
         log.LogWarning("{Player} sent something to {Store} that is no purchase in this app. Nothing was given", PlayerId, name);
         throw PurchaseDesk.NotGood();
     }
-
-    private static bool IsSane(StorePurchase purchase, PurchaseStore name) =>
-        purchase.Key.Store == name && IsWord(purchase.Key.Key, 1000) && IsWord(purchase.Product, 200)
-        && purchase.State is StoreState.Paid or StoreState.Waits or StoreState.Over && purchase.Pieces is > 0 and <= 1000
-        && purchase.PaidBack is >= 0 and < StoreRefund.Whole && (purchase.PaidBack == 0 || purchase.State == StoreState.Paid);
-
-    private static bool IsWord(string? text, int most) => text is { Length: > 0 } && text.Length <= most && text.All(letter => letter is >= '!' and <= '~');
 
     /// <summary>A change that brings PurchasesRefused with a refusal of ours.</summary>
     private Task<TAnswer> StepAsync<TRequest, TAnswer>(string call, TRequest? request, PurchaseStore store, Func<Change, Task<TAnswer>> step)

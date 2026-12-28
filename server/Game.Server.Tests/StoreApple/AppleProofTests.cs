@@ -204,8 +204,13 @@ public sealed class AppleProofTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((Now, AppleTransaction.All), Refund(await store.AskAsync(key, default)));
         (says["revocationType"], says["revocationPercentage"]) = ("REFUND_PRORATED", 67_932);
         Assert.Equal((Now, 67_932), Refund(await store.AskAsync(key, default)));
-        // Neither all nor nothing: it stays open and nobody loses the part that was paid.
-        await Assert.ThrowsAsync<StrangeAnswerException>(() => store.CheckAsync(apple.Proof(says), default));
+        // Neither all nor nothing: nobody loses the part that was paid.
+        Assert.Equal((StoreState.Paid, 67_932), await store.CheckAsync(apple.Proof(says), default) is { } part ? (part.State, part.PaidBack) : default);
+        says["revocationPercentage"] = 0; // as if there had been none
+        Assert.Equal((StoreState.Paid, 0), await store.CheckAsync(apple.Proof(says), default) is { } whole ? (whole.State, whole.PaidBack) : default);
+        // A part of something that nobody paid here gives nothing all the same.
+        says["revocationPercentage"] = 67_932;
+        Assert.Equal((StoreState.Over, 0), await NowAsync("inAppOwnershipType", "FAMILY_SHARED") is var shared ? (shared.State, shared.PaidBack) : default);
 
         static (DateTimeOffset?, int) Refund(AppleTransaction one) => (one.TakenBackAt, one.TakenBackMilli);
     }

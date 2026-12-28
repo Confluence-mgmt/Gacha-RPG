@@ -107,6 +107,7 @@ internal sealed class StandInApple : IAsyncDisposable
     private readonly WebApplication app;
     private readonly Uri[] addresses;
     private readonly ConcurrentDictionary<(bool Sandbox, string Id), JsonObject> sold = new();
+    private readonly List<(bool Sandbox, long At, string Text)> told = [];
     private int last;
 
     private StandInApple(WebApplication app, DateTimeOffset now)
@@ -156,6 +157,8 @@ internal sealed class StandInApple : IAsyncDisposable
         StandInApple? made = null;
         app.MapGet("/inApps/v1/transactions/{id}", (HttpContext http, string id) => made!.HearAsync(http, id, false));
         app.MapPost("/inApps/v1/transactions/{id}/finish", (HttpContext http, string id) => made!.HearAsync(http, id, true));
+        app.MapPost("/inApps/v1/notifications/history", (HttpContext http) => made!.HistoryAsync(http));
+        app.MapGet("/inApps/v2/refund/lookup/{id}", (HttpContext http, string id) => made!.RefundsAsync(http, id));
         app.MapFallback("{*path}", (HttpContext http) => // without the pattern it would pass over whatever looks like a file
         {
             made!.Lost.Enqueue(http.Request.Path);
@@ -216,6 +219,84 @@ internal sealed class StandInApple : IAsyncDisposable
 
     public static string IdOf(JsonObject says) => (string)says["transactionId"]!;
 
+    /// <summary>So many come on one page.</summary>
+    public int Page { get; set; } = 20;
+
+    /// <param name="milli">Of the whole purchase, in thousandths of a percent. 0: the refund is taken back.</param>
+    public void Refund(JsonObject says, int milli = 100_000)
+    {
+        lock (told)
+        {
+            foreach (var field in new[] { "revocationDate", "revocationReason", "revocationType", "revocationPercentage" }) says.Remove(field);
+            if (milli > 0) (says["revocationDate"], says["revocationReason"], says["revocationType"], says["revocationPercentage"]) = (Now.ToUnixTimeMilliseconds(), 1, milli == 100_000 ? "REFUND_FULL" : "REFUND_PRORATED", milli);
+        }
+    }
+
+    /// <summary>What Apple writes about something, with the purchase as it is now. It goes into the history too.</summary>
+    /// <param name="bend">Changes it before it is signed.</param>
+    /// <returns>What Apple sends to our door.</returns>
+    public string Notice(string type, JsonObject? about, Action<JsonObject>? bend = null)
+    {
+        var sandbox = (string?)about?["environment"] == "Sandbox";
+        var data = new JsonObject { ["appAppleId"] = 1234, ["bundleId"] = App, ["bundleVersion"] = "1", ["environment"] = sandbox ? "Sandbox" : "Production" };
+        var says = new JsonObject { ["notificationType"] = type, ["notificationUUID"] = Guid.NewGuid().ToString(), ["version"] = "2.0", ["signedDate"] = Now.ToUnixTimeMilliseconds(), ["data"] = data };
+        lock (told)
+        {
+            if (about != null) data["signedTransactionInfo"] = Chain.Sign(about);
+            bend?.Invoke(says);
+            var text = Chain.Sign(says);
+            told.Add((sandbox, Now.ToUnixTimeMilliseconds(), text));
+            return Body(text);
+        }
+    }
+
+    public static string Body(string signed) => new JsonObject { ["signedPayload"] = signed }.ToJsonString();
+
+    private async Task HistoryAsync(HttpContext http)
+    {
+        var sandbox = http.Connection.LocalPort == addresses[1].Port;
+        Calls.Enqueue($"history {(sandbox ? "sandbox" : "real")}");
+        if (await IsRefusedAsync(http)) return;
+        var asked = JsonNode.Parse(await new StreamReader(http.Request.Body).ReadToEndAsync())!;
+        var (from, to, token) = ((long)asked["startDate"]!, (long)asked["endDate"]!, (string?)http.Request.Query["paginationToken"]);
+        if (from < Now.AddDays(sandbox ? -30 : -180).ToUnixTimeMilliseconds() || from >= to || (token != null && !token.StartsWith($"{from}-{to}-", StringComparison.Ordinal)))
+        {
+            await SayAsync(http, 400, """{"errorCode":4000016,"errorMessage":"no"}""");
+            return;
+        }
+        var skip = token == null ? 0 : int.Parse(token.Split('-')[2]);
+        (bool, long, string Text)[] all;
+        lock (told) all = [.. told.Where(one => one.Sandbox == sandbox && one.At >= from && one.At < to)];
+        var answer = new JsonObject
+        {
+            ["notificationHistory"] = new JsonArray([.. all.Skip(skip).Take(Page).Select(one => (JsonNode)new JsonObject { ["signedPayload"] = one.Text, ["sendAttempts"] = new JsonArray() })]),
+            ["hasMore"] = all.Length > skip + Page,
+        };
+        if (all.Length > skip + Page) answer["paginationToken"] = $"{from}-{to}-{skip + Page}";
+        await SayAsync(http, 200, answer.ToJsonString());
+    }
+
+    /// <summary>All refunds of the customer who made this purchase, in the order of their days.</summary>
+    private async Task RefundsAsync(HttpContext http, string id)
+    {
+        Calls.Enqueue($"refunds {id}");
+        if (await IsRefusedAsync(http)) return;
+        if (!sold.TryGetValue((false, id), out var one))
+        {
+            await SayAsync(http, 404, """{"errorCode":4040010,"errorMessage":"Transaction id not found."}""");
+            return;
+        }
+        var skip = int.Parse(((string?)http.Request.Query["revision"] ?? "r0")[1..]);
+        string[] all;
+        lock (told)
+            all = [.. sold.Where(other => !other.Key.Sandbox && other.Value["revocationDate"] != null && (string?)other.Value["appTransactionId"] == (string?)one["appTransactionId"])
+                .Select(other => other.Value).OrderBy(other => (long)other["revocationDate"]!).Select(other => Chain.Sign(other))];
+        await SayAsync(http, 200, new JsonObject
+        {
+            ["signedTransactions"] = new JsonArray([.. all.Skip(skip).Take(Page).Select(text => (JsonNode)text)]), ["hasMore"] = all.Length > skip + Page, ["revision"] = $"r{Math.Min(all.Length, skip + Page)}",
+        }.ToJsonString());
+    }
+
     /// <summary>What the phone gets.</summary>
     public string Proof(JsonObject says) => Chain.Sign(says);
 
@@ -246,15 +327,22 @@ internal sealed class StandInApple : IAsyncDisposable
     {
         var sandbox = http.Connection.LocalPort == addresses[1].Port;
         Calls.Enqueue($"{(finish ? "finish" : "get")} {(sandbox ? "sandbox" : "real")} {id}");
-        if (WhyNot(http.Request.Headers.Authorization.ToString()) is { } wrong)
-        {
-            Wrong.Enqueue(wrong);
-            http.Response.StatusCode = 401; // Apple sends no body with it
-            return;
-        }
-        if (Trouble is { } trouble && await trouble(http)) return;
+        if (await IsRefusedAsync(http)) return;
         if (!sold.TryGetValue((sandbox, id), out var says)) await SayAsync(http, 404, """{"errorCode":4040010,"errorMessage":"Transaction id not found."}""");
-        else if (!finish) await SayAsync(http, 200, new JsonObject { ["signedTransactionInfo"] = Answer?.Invoke(says) ?? Chain.Sign(says) }.ToJsonString());
+        else if (!finish)
+        {
+            string text;
+            lock (told) text = Answer?.Invoke(says) ?? Chain.Sign(says);
+            await SayAsync(http, 200, new JsonObject { ["signedTransactionInfo"] = text }.ToJsonString());
+        }
+    }
+
+    private async Task<bool> IsRefusedAsync(HttpContext http)
+    {
+        if (WhyNot(http.Request.Headers.Authorization.ToString()) is not { } wrong) return Trouble is { } trouble && await trouble(http);
+        Wrong.Enqueue(wrong);
+        http.Response.StatusCode = 401; // Apple sends no body with it
+        return true;
     }
 
     private string? WhyNot(string header)

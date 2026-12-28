@@ -31,6 +31,9 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 
     public StorePurchase Of(string proof) => sold[proof];
 
+    /// <summary>That of another server: two servers have one store.</summary>
+    public StandInStore? Instead { get; set; }
+
     /// <summary>Somebody pays, or not. The proof is what the phone gets.</summary>
     public string Sell(string product, Guid? id, DateTimeOffset paidAt, StoreState state = StoreState.Paid, int pieces = 1, bool sandbox = false)
     {
@@ -44,8 +47,16 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
     {
+        if (Instead is { } other) return await other.CheckAsync(proof, cancel);
         await CallAsync("check", proof, cancel);
         return sold.GetValueOrDefault(proof);
+    }
+
+    public async Task<StorePurchase?> LookAsync(string key, bool sandbox, CancellationToken cancel)
+    {
+        if (Instead is { } other) return await other.LookAsync(key, sandbox, cancel);
+        await CallAsync("look", key, cancel);
+        return sold.Values.SingleOrDefault(one => one.Key.Key == key);
     }
 
     public Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel) => TellAsync("close", purchase, product, cancel);
@@ -54,6 +65,11 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 
     private async Task TellAsync(string what, StoreKey purchase, string product, CancellationToken cancel)
     {
+        if (Instead is { } other)
+        {
+            await other.TellAsync(what, purchase, product, cancel);
+            return;
+        }
         var known = sold.Values.Single(one => one.Key == purchase);
         Assert.Equal(known.Product, product);
         await CallAsync(what, purchase.Key, cancel);
