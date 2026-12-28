@@ -19,7 +19,7 @@ When the account is gone, whoever finds it out, the first page comes in front in
 |---|---|---|
 | The server said that it is done | `AccountGone` | a new game |
 | It went out and no answer came, or the session was over beside it | `AccountUnsure`: we do not know | the number of the player shows it: `StillThere` or `NewGame` |
-| Its day is over, or nearer than a day (deletion with a wait) | `AccountUnsure`, with the day | the same |
+| Its day is over, or nearer than a day (deletion with a wait) | `AccountUnsure`, with the day. As long as its hour has not come it says "is to be deleted" and not "was" | the same |
 | The login brought another account, and nobody here had asked for a deletion | `NewGame` at once, also in the middle of the game | "Go on" |
 
 - The day is counted by the clock of the server: the note keeps how far the clock of the phone is off, and the latest time seen. When the phone shows an
@@ -29,9 +29,14 @@ When the account is gone, whoever finds it out, the first page comes in front in
 - Only a login can show whether the account is there, and a login makes a new one when it is not. So it needs the tap.
 - `GameConnection.DeletionMoved` comes before the deletion leaves the phone. `PhoneNotes` writes it down then, so also an app that ends right there knows it.
 - A deletion at once is never kept for the next start: nothing is deleted a second time, or long after the yes. While the app runs, Retry sends the same request.
-- **Gone from the phone:** the session, `account.txt`, waiting requests (also an answer about the age), the age band, kept pulls, the end of a fight that waits (`result`), the taps of an open one (`taps`), the folder of a file that is being handed over (`HandOver/README.md`). A new place on the phone that
+- **Gone from the phone:** the session, `account.txt`, waiting requests (also an answer about the age), the age band, kept pulls, the end of a fight that waits (`result`), the taps of an open one (`taps`), how often each cut-in was seen (`cut-ins/`), the folder of a file that is being handed over (`HandOver/README.md`). A new place on the phone that
   belongs to the account goes into `BootFeature.Make`, or its feature says it to `Game.App.AccountPlaces`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it.
-- What the phone keeps for itself: `comfort.json`, the speed of a fight, `cut-ins.json` (which cut-ins it has shown how often, and how they are wanted).
+- **Gone from memory too**, for the app may go on running: what a feature gave to `AccountPlaces.AddMemory` (the kept end of a fight, the counts of cut-ins).
+- **A file that the phone does not let go of** stops nobody: Start says twice that it did not work, and the third time the player goes on. What is left is
+  noted file by file in `start/leftover.txt`, each start tries these again, and nothing of the new account is touched. The note goes with the last of them. A file that was written since then is the new account's, and stays.
+- **What waited and cannot be removed** (`waiting/`) gets a mark beside it (`.gone`), and no start sends it. If not even the mark can be written Start does not go on, without a third try:
+  else the age that somebody typed for the old account would count for the new one.
+- What the phone keeps for itself: `comfort.json`, the speed of a fight, `cut-ins.json` (how the cut-ins are wanted).
 - **The secret of the device stays** (R46, `IPrivacyService`): it opens nothing of the old account, and by it the server remembers the age band of this
   phone. Without it, deleting and starting again would be a way to another age. The page for personal data says so to the player.
 
@@ -42,6 +47,8 @@ When the account is gone, whoever finds it out, the first page comes in front in
   as the server has it or refuses it by a rule. Closing the app is so no way to another date: the next start sends the same request, with the same id,
   and asks nothing. That holds however old it is, when the clock was turned, after an update, and for a new game after a lost key. It goes with a
   deleted account, and is in no log. While the server takes no answers, or has a fault, it goes on waiting, and no other date is sent.
+- **The session ends beside a deletion that nobody is sure of:** of all that waits only this answer stays. The next login shows whose it is: the same account
+  gets it, and with another one it is dropped before anything goes out.
 - **A broken file is asked again:** nobody can say what it was. So is an answer on a phone that had no room to keep it, when the app is closed before it arrived.
 - The phone keeps the band that the server gave (`start/age-band.txt`), and says it with the first
   answer of another account on this phone. It can only make younger.
