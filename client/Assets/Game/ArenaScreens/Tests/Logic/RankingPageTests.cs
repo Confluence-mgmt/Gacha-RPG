@@ -162,8 +162,9 @@ namespace Game.ArenaScreens.Tests
             {
                 var p = Ranking.Now[i + 3];
                 var before = 1 + Ranking.Now.Count(o => o.Before > p.Before);
-                Assert.AreEqual(p.Before == 0 ? "icon_new" : before > i + 4 ? "icon_up" : before < i + 4 ? "icon_down" : "clear", Menu.Part("Sign/" + i).Art);
-                Assert.AreEqual(p.Before == 0 ? Words("arena.ranking.new") : before == i + 4 ? "" : (before - i - 4).ToString("+0;-0"), Menu.Part("Moved/" + i).Text);
+                Assert.AreEqual(p.Before == 0 || before == i + 4 ? ("clear", 0f) : ("icon_back", before > i + 4 ? 90f : -90f), (Menu.Part("Sign/" + i).Art, Menu.Part("Sign/" + i).Turn));
+                Assert.AreEqual(p.Before == 0 ? Words("arena.ranking.new") : "", Menu.Part("New/" + i).Text);
+                Assert.AreEqual(p.Before == 0 || before == i + 4 ? "" : (before - i - 4).ToString("+0;-0"), Menu.Part("Moved/" + i).Text);
             }
             Ranking.Moves = false;
             Again();
@@ -279,6 +280,132 @@ namespace Game.ArenaScreens.Tests
             }
             var now = Ranking.Now.OrderByDescending(p => p.Rating).Select(Called).ToArray();
             CollectionAssert.AreEqual(now.Skip(3).Take(50 * page), Enumerable.Range(3, 50 * page).Select(i => seen[i].Name));
+        }
+
+        /// <summary>
+        /// Somebody climbs over two pages just between two answers, so that the pages have them twice, and once more others move while it is asked all over again.
+        /// They stand there once, and are not taken for two people: they can move on later.
+        /// </summary>
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void WhoeverMovesMeanwhileIsNotTwo(int times)
+        {
+            Ranking.Fill(400, 0);
+            Go();
+            Menu.Scroll(5800);
+            Menu.Pass(1000);
+            Assert.AreEqual(1, Ranking.Asked.Max(r => r.Page));
+            var movers = new[] { 110, 120, 130 }.Select(i => Ranking.Now[i]).ToArray();
+            var moved = 0;
+            var there = false;
+            Ranking.Before = r =>
+            {
+                there |= r.Page == 2;
+                // Page 2 has the mover already, and the next answer is that of a page above.
+                if (there && r.Page == 1 && moved < times) movers[moved].Rating = 2608 - moved++;
+            };
+            Menu.Scroll(12_000);
+            Menu.Pass(1000);
+            Assert.AreEqual(times, moved);
+            Ranking.Before = null;
+            var seen = FromTheTop(144);
+            foreach (var p in movers.Take(times).Skip(1)) Assert.AreEqual(1, Names(seen).Count(n => n == Called(p)) + Winners().Count(n => n == p.Name), p.Name);
+            CollectionAssert.AreEqual(Ranking.Now.OrderByDescending(p => p.Rating).Select(Called).Skip(3).Take(140), Enumerable.Range(3, 140).Select(i => seen[i].Name));
+
+            // And later the same one goes down again.
+            movers[0].Rating = 900;
+            Again();
+            Right(ToTheEndFromTheTop());
+        }
+
+        private static IEnumerable<string> Names(Dictionary<int, (string Name, string Place)> seen) => seen.Values.Select(v => v.Name);
+
+        private IEnumerable<string> Winners() => Enumerable.Range(0, 3).Select(i => Menu.Part("First/" + i + "/Name").Text!);
+
+        private Dictionary<int, (string Name, string Place)> FromTheTop(int rows)
+        {
+            var seen = new Dictionary<int, (string Name, string Place)>();
+            for (var y = 0; y < rows * ArenaRankingPage.Down - 1200; y += 300)
+            {
+                Menu.Scroll(y);
+                Menu.Pass(50);
+                foreach (var row in Rows()) seen[row.Key] = row.Value;
+            }
+            return seen;
+        }
+
+        /// <summary>The own rating changes and nobody else crosses the end of a page: the place at the foot goes along with that in the list.</summary>
+        [Test]
+        public void TheOwnPlaceGoesAlong()
+        {
+            Ranking.Fill(170, 121);
+            Go();
+            Menu.Scroll(5800);
+            Menu.Pass(1000);
+            Ranking.Before = r =>
+            {
+                if (r.Page == 2) Ranking.Now[120].Rating = Ranking.Now[125].Rating - 1;
+            };
+            Menu.Scroll(12_000);
+            Menu.Pass(1000);
+            Assert.AreEqual("126", Mine());
+        }
+
+        /// <summary>Many are gone before the last page was looked at again, such as after a deletion of accounts: what was behind them does not stay.</summary>
+        [Test]
+        public void PagesThatAreGone()
+        {
+            Ranking.Fill(260, 0);
+            Go();
+            Menu.Scroll(12_000);
+            Menu.Pass(1000);
+            Menu.Scroll(12_000);
+            Menu.Pass(1000);
+            var there = false;
+            Ranking.Before = r =>
+            {
+                if (r.Page == 3) there = true;
+                else if (there && Ranking.Now.Count > 120) Ranking.Now.RemoveRange(110, Ranking.Now.Count - 110);
+            };
+            Menu.Scroll(19_200);
+            Menu.Pass(1000);
+            Assert.AreEqual(110, Ranking.Now.Count);
+            Right(ToTheEndFromTheTop());
+        }
+
+        /// <summary>The month ends while this season stands there. What the other tab had is of the month before last by now, and nobody sees it again.</summary>
+        [Test]
+        public void TheOtherTabIsNotOfAnotherMonth()
+        {
+            Go();
+            _app.Tap("Season/last");
+            _app.Tap("Season/now");
+            Ranking.Turn(10);
+            Again();
+            Menu.Hold = true;
+            _app.Tap("Season/last");
+            Assert.IsTrue(Menu.Has("Coming/0") && !Menu.Has("First/0"));
+            Menu.Hold = false;
+            Menu.Pass(1000);
+            StringAssert.Contains("December", Menu.Part("When").Text);
+        }
+
+        /// <summary>On a small glass the podium is lower and one neighbour is there: two whole rows. Also when the glass becomes another one while the page stands.</summary>
+        [Test]
+        public void WholeRowsOnEveryGlass()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                _app.Dispose();
+                _app = new ArenaApp(glass);
+                Go();
+                var rows = name == "tall" ? 3 : 2;
+                var window = Menu.Pieces.First(p => p.Id == "Row/0").Window!.Value;
+                Assert.GreaterOrEqual(window.Bottom, Menu.Place("Row/" + (rows - 1)).Bottom, name);
+                Assert.LessOrEqual(window.Bottom, Menu.Place("Row/" + rows).Y, name);
+                Assert.AreEqual(rows == 3, Menu.Has("Near/2/Row"), name);
+            }
         }
 
         /// <summary>Two people with the same name and the same six digits are two, and they do not make the app ask for ever.</summary>
@@ -549,8 +676,11 @@ namespace Game.ArenaScreens.Tests
             Menu.Pass(17_000);
             Assert.AreEqual(asked, Ranking.Asked.Count);
             Ranking.Turn(10);
+            // Nobody asks in the very second in which it ends, or all phones would.
+            Menu.Pass(Ranking.EndsAtMs!.Value + 900 - Menu.Server.TimeMs - Menu.Time);
+            Assert.AreEqual(asked, Ranking.Asked.Count);
             Ranking.EndsAtMs = null;
-            Menu.Pass(2000 + MenuDesk.DaySpread);
+            Menu.Pass(200 + MenuDesk.DaySpread);
             Assert.AreEqual(asked + 1, Ranking.Asked.Count);
             StringAssert.Contains("January", Menu.Part("When").Text);
         }

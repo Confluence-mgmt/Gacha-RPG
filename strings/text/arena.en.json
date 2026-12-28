@@ -65,6 +65,7 @@
   "arena.ranking.not_then": "You had no place last season.",
   "arena.ranking.not_you": "You have no place yet",
   "arena.ranking.now": "This season",
+  "arena.ranking.rating": "Rating",
   "arena.ranking.shared": "You share this place with many",
   "arena.ranking.since": "The arrows count from the start of the week.",
   "arena.ranking.stands": "Place {place}, rating {rating}",

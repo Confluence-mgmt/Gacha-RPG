@@ -69,6 +69,7 @@ namespace Game.Menu.Tests
         public FakeServer Server { get; }
         public FakePlayer Player { get; }
         public MenuDesk Desk { get; private set; }
+        public float High => _glass.Safe.Height;
         public Look Look { get; } = Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
 
         /// <summary>What a page told as a fault. A test that expects one empties it.</summary>

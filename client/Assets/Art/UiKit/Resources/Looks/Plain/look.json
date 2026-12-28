@@ -1049,6 +1049,12 @@
     "unit": "px"
    }
   },
+  "edge_metal": {
+   "$value": {
+    "value": 26,
+    "unit": "px"
+   }
+  },
   "line": {
    "$value": {
     "value": 2,

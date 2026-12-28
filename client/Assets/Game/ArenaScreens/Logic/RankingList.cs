@@ -14,15 +14,17 @@ namespace Game.ArenaScreens
     /// </summary>
     internal sealed class RankingList
     {
+        private const int MostPasses = 4;
         private readonly ArenaRanking[] _pages;
 
         /// <summary>Different people with the same six digits and the same name. The server told both at the same time.</summary>
         private readonly HashSet<(int, string)> _twins;
 
-        private RankingList(IEnumerable<ArenaRanking> pages, HashSet<(int, string)> twins)
+        private RankingList(IEnumerable<ArenaRanking> pages, HashSet<(int, string)> twins, params (int, string)[] once)
         {
             (_pages, _twins) = (pages.ToArray(), twins);
-            Places = _pages.SelectMany(p => p.Places).ToArray();
+            var left = new HashSet<(int, string)>(once);
+            Places = _pages.SelectMany(p => p.Places).Where(p => !once.Contains((p.Tag, p.Name)) || left.Remove((p.Tag, p.Name))).ToArray();
         }
 
         /// <summary>The season, the own place and its neighbours.</summary>
@@ -45,26 +47,32 @@ namespace Game.ArenaScreens
             pages.Add(await Page(pages.Count));
             await Back(pages.Count - 2, false);
             var twins = _twins;
-            if (Twice(pages).Any())
+            for (var pass = 0; pass < MostPasses && Twice(pages).Any(); pass++)
             {
-                // Two of the same name, or somebody who moved just while these were asked for. Who is still there twice after one more time all over is two.
-                await Back(pages.Count - 1, true);
-                twins = new HashSet<(int, string)>(_twins.Concat(Twice(pages)));
+                // Somebody who moved just while these were asked for, or two of the same name. All over again until nobody moves: who is there twice then is two.
+                if (await Back(pages.Count - 1, true)) twins = new HashSet<(int, string)>(_twins.Concat(Twice(pages)));
+                if (twins != _twins) break;
             }
+            // It never came to rest. Whoever stands there twice is shown where the latest answer has them, which is the upper place, and the next page asks again.
+            if (twins == _twins && Twice(pages) is { Length: > 0 } twice) return new RankingList(pages, twins, twice);
             return new RankingList(pages, twins);
 
             Task<ArenaRanking> Page(int number) => ask(new GetArenaRankingRequest { LastSeason = last, Page = number, Season = First.Season });
 
-            async Task Back(int from, bool all)
+            // True: the same people stood on each page that was asked for.
+            async Task<bool> Back(int from, bool all)
             {
+                var still = true;
                 for (var i = from; i >= 0; i--)
                 {
                     var now = await Page(i);
                     var same = SamePeople(pages[i], now);
                     pages[i] = now;
                     if (!now.More) pages.RemoveRange(i + 1, pages.Count - i - 1); // so many are gone
-                    if (same && !all && Fits(pages, i)) return;
+                    still &= same;
+                    if (same && !all && Fits(pages, i)) break;
                 }
+                return still;
             }
         }
 
@@ -78,7 +86,7 @@ namespace Game.ArenaScreens
             return mine == null || pages[0].Me is { } me && (me.Place, me.Rating) == (mine.Place, mine.Rating);
         }
 
-        private IEnumerable<(int, string)> Twice(List<ArenaRanking> pages) => Enumerable.Range(1, pages.Count - 1).SelectMany(at => Across(pages, at)).Distinct().ToArray();
+        private (int, string)[] Twice(List<ArenaRanking> pages) => Enumerable.Range(1, pages.Count - 1).SelectMany(at => Across(pages, at)).Distinct().ToArray();
 
         /// <summary>Who stands on both sides of the beginning of this page.</summary>
         private IEnumerable<(int, string)> Across(List<ArenaRanking> pages, int at) =>

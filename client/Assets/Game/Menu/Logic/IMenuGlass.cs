@@ -29,6 +29,9 @@ namespace Game.Menu
     {
         Look Look { get; }
 
+        /// <summary>How high the part of the glass is that is ours, in units of the canvas. 0: not known before the first picture.</summary>
+        float High { get; }
+
         /// <summary>A higher layer lies over a lower one.</summary>
         IMenuScreen Open(ScreenLayout layout, Way way, int layer);
     }

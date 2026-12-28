@@ -17,24 +17,32 @@ namespace Game.ArenaScreens
     /// </summary>
     public sealed class ArenaRankingPage : MenuPage
     {
-        public const float Side = 47, Width = 986, FirstRow = 664 + PodiumHigh + 14, FirstName = FirstRow + 12, Down = 132;
-        private const float PodiumTop = 664, PodiumHigh = 424, High = 120, End = 1890;
-        // At rest the list ends with a whole row: with the third one on a tall phone, with the first one on a small one.
+        public const float Side = 47, Width = 986, FirstRow = PodiumTop + 388 + Head, FirstName = FirstRow + 12, Down = 132;
+        private const float PodiumTop = 664, Head = 50, High = 120, End = 1890;
+        // At rest the list ends with a whole row: with the third one on a tall phone, with the second one on a small one, whose podium is lower and who sees only the one above.
         private const string Tab = "Season/", Podium = "First/";
 
         /// <summary>The longest window of a list, as LongList has it. So far below the finger the next page is asked for.</summary>
         private const float Ahead = 1700;
 
         private readonly RankingList?[] _lists = new RankingList?[2];
-        private readonly RankingColumns _columns = new RankingColumns(FirstRow, Down, High);
+        private RankingColumns _columns = new RankingColumns(FirstRow, Down, High);
         private readonly int _late = 1000 + new Random(Guid.NewGuid().GetHashCode()).Next(MenuDesk.DaySpread - 1000);
-        private bool _last, _asks, _wantsNext, _failed;
+        private bool _low, _last, _asks, _wantsNext, _failed;
         private string? _why;
         private int _round;
         private long _next = long.MaxValue;
         private ArenaNearPopUp? _near;
 
         public override string? Title => Desk.Words.Text(TextIds.Ranking);
+
+        private float PodiumHigh => _low ? 344 : 388;
+
+        /// <summary>Where the rows begin.</summary>
+        private float Rows => PodiumTop + PodiumHigh + Head;
+
+        /// <summary>How far the rows are pushed up: the podium goes first.</summary>
+        private float RowsPushed => Pushed - (Rows - PodiumTop);
 
         private RankingList? List => _lists[_last ? 1 : 0];
 
@@ -97,11 +105,12 @@ namespace Game.ArenaScreens
         }
 
         /// <summary>How many places reach down to the end of the window, and one window more.</summary>
-        private float Seen() => (Math.Max(0, Pushed - PodiumHigh) + Ahead) / Down + 3;
+        private float Seen() => (Math.Max(0, RowsPushed) + Ahead) / Down + 3;
 
         public override void Tick(float milliseconds)
         {
-            foreach (var e in _columns.Walked(Pushed - PodiumHigh)) Change(e);
+            if (Desk.IsLow != _low) Show(); // another glass
+            foreach (var e in _columns.Walked(RowsPushed)) Change(e);
             if (Desk.Now.ToUnixTimeMilliseconds() >= _next && !_asks)
             {
                 _next = long.MaxValue; // once for each answer: when none comes the desk has said so
@@ -118,6 +127,11 @@ namespace Game.ArenaScreens
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
+            if (Desk.IsLow != _low)
+            {
+                _low = Desk.IsLow;
+                _columns = new RankingColumns(Rows, Down, High);
+            }
             yield return Season("now", TextIds.RankingNow, !_last, Side, 487);
             yield return Season("last", TextIds.RankingLast, _last, Side + 499, 487);
             var first = List?.First;
@@ -156,7 +170,8 @@ namespace Game.ArenaScreens
             for (var i = 0; i < Math.Min(3, places.Count); i++)
                 foreach (var e in RankingRow.Winner(Desk, Podium + i, places[i], Stand(i))) yield return e;
             yield return Make.Room("First/End", "list", PodiumTop + PodiumHigh - 10, 10);
-            foreach (var e in _columns.Parts(Desk, places.Skip(3).ToArray(), list.First.MovesSinceMs > 0, Pushed - PodiumHigh)) yield return e;
+            if (places.Count > 3) yield return Make.Text("Rows/Rating", "list", Side + 742, Rows - 40, 178, 36, Desk.Words.Text(TextIds.RankingRating), "smallQuiet", "right");
+            foreach (var e in _columns.Parts(Desk, places.Skip(3).ToArray(), list.First.MovesSinceMs > 0, RowsPushed)) yield return e;
             if (!list.More) yield break;
             // The next page is on its way, or it did not come.
             yield return Make.Part("More", "list-row", "list", Side, _columns.Bottom, Width, High, e =>
@@ -166,14 +181,14 @@ namespace Game.ArenaScreens
             });
         }
 
-        private static IEnumerable<Element> Coming()
+        private IEnumerable<Element> Coming()
         {
             for (var i = 0; i < 3; i++)
             {
                 var b = Stand(i);
                 yield return Make.Part("Coming/Top " + i, "unit-card", "list", b.X, b.Y, b.Width, b.Height, e => (e.Form, e.State, e.Tint) = ("medium", State.Loading, "waiting"));
             }
-            for (var i = 0; i < 4; i++) yield return Make.Part("Coming/" + i, "list-row", "list", Side, FirstRow + Down * i, Width, High, e => (e.Icon, e.Text, e.State) = ("units", "...", State.Loading));
+            for (var i = 0; i < 4; i++) yield return Make.Part("Coming/" + i, "list-row", "list", Side, Rows + Down * i, Width, High, e => (e.Icon, e.Text, e.State) = ("units", "...", State.Loading));
         }
 
         private IEnumerable<Element> Failed()
@@ -196,13 +211,13 @@ namespace Game.ArenaScreens
         {
             for (var i = 0; i < 3; i++)
                 foreach (var e in RankingRow.Free(Desk, Podium + i, i + 1, Stand(i))) yield return e;
-            yield return Make.Text("Free", "list", Side, FirstRow + 24, Width, 70, text, "title", "center");
-            yield return Make.Text("Free/About", "list", Side + 40, FirstRow + 104, Width - 80, 60, about, "body", "center");
-            yield return Make.Room("Free/End", "list", FirstRow + 164, 10);
+            yield return Make.Text("Free", "list", Side, Rows + 10, Width, 70, text, "title", "center");
+            yield return Make.Text("Free/About", "list", Side + 40, Rows + 90, Width - 80, 60, about, "body", "center");
+            yield return Make.Room("Free/End", "list", Rows + 150, 10);
         }
 
         /// <summary>The first one stands in the middle and higher.</summary>
-        private static Box Stand(int i) => new Box(i == 0 ? 380 : i == 1 ? Side : 713, PodiumTop + (i == 0 ? 0 : 34), 320, PodiumHigh - (i == 0 ? 0 : 34));
+        private Box Stand(int i) => new Box(i == 0 ? 380 : i == 1 ? Side : 713, PodiumTop + (i == 0 ? 0 : 34), 320, PodiumHigh - (i == 0 ? 0 : 34));
 
         private static IEnumerable<Element> Nothing(string icon, string text, string about, string button, string word)
         {
@@ -228,7 +243,7 @@ namespace Game.ArenaScreens
                 yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Form, e.Icon, e.Text, e.Text2) = ("still", "arena", words.Text(_last ? TextIds.RankingNotThen : TextIds.RankingNotYou), _last ? null : WhyNot(first)));
                 yield break;
             }
-            var near = RankingRow.Around(first, 1);
+            var near = RankingRow.Around(first, _low ? 2 : 3);
             var y = End - (mine + (near.Length - 1) * other + line + 12);
             yield return Make.Part("Near", "panel", "bottom", 25, y - 12, 1030, End - y + 12);
             var at = y + 2;

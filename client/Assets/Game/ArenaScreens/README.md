@@ -17,9 +17,10 @@
 
 - **Pages** (`RankingList`). Each page of 50 is of another moment, and others fight meanwhile. So with the next page the one before it is asked for again. The same people on it: nobody has crossed its end. Others: the one before that too, up to one where nothing changed. So nobody stands there twice and nobody is left out. A page that comes costs two calls, one more for each page that somebody crossed.
 - **Without `After`.** The server can also go on exactly behind the last line of a page. Then no neighbour is lost, but whoever climbs over that line while one scrolls would be missing and whoever falls below it would stand there twice, so the page before would have to be asked for all the same. The numbers of the lines are simpler for that.
-- **Two people** can have the same name and the same six digits (among a thousand that happens). Who is there twice even after all pages were asked for again is two, and is not asked about any more.
+- **Two people** can have the same name and the same six digits (among a thousand that happens). They count as two only after all pages were asked for once more and nobody had moved meanwhile. Until then, four times at most, whoever is there twice has just moved, and is shown once.
 - **The season** of the first page goes along with all others. `arena_ranking_over`: both lists go, the player reads why, and it begins at the top. While the page stands there it asks again when the month ends, not all phones in the same second, and every two minutes while a table is being made.
 - **Rows** (`RankingColumns`): one `LongList` for each kind of piece, and all walk together. A thousand rows are 15 on the glass, and moving them builds nearly nothing (`WalkingIsCheap`).
+- **A low glass** (`MenuDesk.IsLow`: small phone, tablet) has a lower podium and only the neighbour above, so that two whole rows stand there. It is asked with every picture.
 - **Metal goes by the place**, not by the row: who shares the first place has gold too.
 - **What is missing** is the rating of the nearest one above who has a better place. As much as that one has is enough, since equal ratings share a place. Last season has the reward there, if `OpenArena` told of that same month.
 - **The change** since the week began stands below the place, never in the rating's column: there it reads as rating.

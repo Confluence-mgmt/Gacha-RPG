@@ -66,6 +66,7 @@ namespace Game.ArenaScreens
         public const string RankingNotThen = "arena.ranking.not_then";
         public const string RankingNotYou = "arena.ranking.not_you";
         public const string RankingNow = "arena.ranking.now";
+        public const string RankingRating = "arena.ranking.rating";
         public const string RankingShared = "arena.ranking.shared";
         public const string RankingSince = "arena.ranking.since";
         public const string RankingStands = "arena.ranking.stands";
