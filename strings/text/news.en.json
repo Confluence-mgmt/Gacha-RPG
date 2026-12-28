@@ -6,7 +6,7 @@
   "news.read_all": "Mark all read",
   "news.go": "Take me there",
   "news.day": "{day} {month}",
-  "news.left": "{time} left",
+  "news.left": "Ends in {time}",
   "news.summon": "Summon: {name}",
   "news.portal": "The portal is open",
   "news.kind.event": "Event",

@@ -12,18 +12,18 @@ namespace Game.News
     public static class Looks
     {
         private const float Island = 1024 / 736f;
-        private static readonly (string, float)[] Nobody = Array.Empty<(string, float)>();
+        private static readonly (string, float, float)[] Nobody = Array.Empty<(string, float, float)>();
 
-        /// <summary>The ground, and who stands before it, with the width for a height of 1. Pictures of the look.</summary>
-        public static readonly IReadOnlyDictionary<string, (string Ground, (string Art, float Wide)[] Who)> Pictures = new Dictionary<string, (string, (string, float)[])>(StringComparer.Ordinal)
+        /// <summary>The ground, and who stands before it, the front one first: the width for a height of 1, and how much of the height is theirs. Pictures of the look.</summary>
+        public static readonly IReadOnlyDictionary<string, (string Ground, (string Art, float Wide, float Tall)[] Who)> Pictures = new Dictionary<string, (string, (string, float, float)[])>(StringComparer.Ordinal)
         {
             ["alliance"] = ("land", Nobody),
-            ["champions"] = ("place", new[] { ("story_u01", 913 / 1240f), ("story_u07", 1260 / 1240f) }),
-            ["forest"] = ("sea", new[] { ("land3", Island) }),
+            ["champions"] = ("place", new[] { ("story_u01", 913 / 1240f, 1f), ("story_u07", 1260 / 1240f, 1f) }),
+            ["forest"] = ("sea", new[] { ("land3", Island, 1f) }),
             ["gate"] = ("stage_gate", Nobody),
-            ["giant"] = ("sea", new[] { ("boss", 1f) }),
-            ["harbor"] = ("sea", new[] { ("land2", Island) }),
-            ["siege"] = ("sea", new[] { ("land", Island) }),
+            ["giant"] = ("sea", new[] { ("boss", 1f, 1f) }),
+            ["harbor"] = ("sea", new[] { ("land2", Island, 1f) }),
+            ["siege"] = ("sea", new[] { ("story_u01", 913 / 1240f, 1f), ("land", Island, .75f) }),
             ["skies"] = ("place", Nobody),
             ["town"] = ("land2", Nobody),
             ["voyage"] = ("land3", Nobody),
@@ -46,7 +46,7 @@ namespace Game.News
 
         private static readonly Regex Name = new Regex(@"\{name:([a-z0-9_.]+)\}", RegexOptions.CultureInvariant);
 
-        public static (string Ground, (string Art, float Wide)[] Who) Picture(string word) => Pictures.TryGetValue(word, out var there) ? there : Pictures["skies"];
+        public static (string Ground, (string Art, float Wide, float Tall)[] Who) Picture(string word) => Pictures.TryGetValue(word, out var there) ? there : Pictures["skies"];
 
         /// <summary>Null: the news lead nowhere, or to a place that this app does not have.</summary>
         public static string? Place(string? word) => word != null && Places.TryGetValue(word, out var place) ? place : null;

@@ -69,6 +69,8 @@ namespace Game.News.Tests
 
         private static readonly Guid Me = new Guid("0194a1b2-0000-7000-8000-000000000001");
 
+        private static readonly long Now = new DateTimeOffset(2027, 1, 12, 15, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
         private readonly string _folder;
         private readonly bool _ownFolder;
 
@@ -77,6 +79,9 @@ namespace Game.News.Tests
             _ownFolder = folder == null;
             _folder = folder ?? NewFolder();
             Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, HomePlaces.All().Concat(Others.Select(id => new MenuPlace(id, _ => Went.Add(id)) { Needs = id switch { "Arena" => Unlock.Arena, "Join" => Unlock.Coop, "Guild" => Unlock.Guilds, _ => null } })).ToArray());
+            // In the middle of the first event of config/events.json, so that the shipped news and the clock fit together in the pictures.
+            Menu.Player.Energy.NextPointAtMs += Now - Menu.Server.TimeMs;
+            Menu.Server.TimeMs = Now;
             Server = new FakeNews(Menu.Player);
             Menu.Server.LetIn(new byte[32], Me); // the same player after each start of the app, or no test would see what is remembered
             Server.Summon.Clock = () => Menu.Desk.Now.ToUnixTimeMilliseconds();

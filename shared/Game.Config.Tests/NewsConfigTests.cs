@@ -59,9 +59,9 @@ public class NewsConfigTests
         var rope = Shipped.Tables.GameEventTable.FindById("ev_rope_01");
         var (from, to) = (Moment.Read(rope.StartsAt!), Moment.Read(rope.EndsAt!));
         Assert.Equal(EventForm.Collection, rope.Template);
-        Says("rope_2027_01", $"From {Day(from)} to {Day(to)}", "costs energy", "{name:item." + rope.Currency + "}", "{name:shop." + rope.Shop + "}", $"until {Day(to.AddDays(Shipped.Events!.ShopDays))}", $"{to:HH:mm} UTC");
+        Says("rope_2027_01", $"Until {Day(to)}, {to:HH:mm} UTC", "costs energy", "{name:item." + rope.Currency + "}", "{name:shop." + rope.Shop + "}", $"until {Day(to.AddDays(Shipped.Events!.ShopDays))}", $"{to:HH:mm} UTC");
         Assert.Equal("{name:event.ev_rope_01}", News("rope_2027_01").Title);
-        Assert.True(Moment.Read(News("rope_2027_01").EndsAt) <= to, "it is over with its event");
+        Assert.Equal((from, to), (Moment.Read(News("rope_2027_01").StartsAt), Moment.Read(News("rope_2027_01").EndsAt)));
 
         Says("arena_2027_01", $"rank {Needs(UnlockFeature.Arena).Rank}", "team of four", "up to five tries", "every 30 minutes");
         var arena = Shipped.Arena!.Rules;

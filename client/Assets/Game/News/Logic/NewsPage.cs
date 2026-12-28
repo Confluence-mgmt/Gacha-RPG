@@ -11,14 +11,13 @@ namespace Game.News
     /// <summary>All news there are, the newest first and twice as high. A tap opens one, and then it counts as read.</summary>
     public sealed class NewsPage : MenuPage
     {
-        private const string Card = "News/";
+        private const string Card = "News/", ReadAll = "ReadAll";
         private readonly NewsWatch _watch;
         private bool _loaded;
 
         public NewsPage(NewsWatch watch) => _watch = watch;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
-        public override string? Main => _watch.Shown(Desk).Any(s => !_watch.IsRead(s.Info.Id)) ? Desk.Words.Text(TextIds.ReadAll) : null;
 
         public override IEnumerable<Element> Parts()
         {
@@ -29,7 +28,9 @@ namespace Game.News
                 yield return Make.Part("None", "empty-state", "list", 60, 640, 960, 460, e => (e.Icon, e.Text, e.Text2) = ("news", words.Text(TextIds.NoneTitle), words.Text(TextIds.None)));
                 yield break;
             }
-            var y = 560f;
+            // Tidying up is not what one comes for: a quiet button beside the title.
+            if (all.Any(s => !_watch.IsRead(s.Info.Id))) yield return Make.Part(ReadAll, "second-button", "top", 700, 375, 340, 104, e => e.Text = words.Text(TextIds.ReadAll));
+            var y = 580f;
             for (var i = 0; i < (all.Count > 0 ? all.Count : 3); i++)
             {
                 var high = i == 0 ? 440f : 320f;
@@ -41,11 +42,11 @@ namespace Game.News
                         if (e.Id == Card + story.Info.Id && !_watch.IsRead(story.Info.Id)) e.Flag = words.Text(TextIds.New);
                         yield return e;
                     }
+                    yield return Make.Part(Card + story.Info.Id + "/Go", "art", "list", 970, y + high - 66, 48, 48, e => e.Art = "icon_next");
                 }
                 else yield return Make.Part("Coming " + i, "banner-card", "list", 40, y, 1000, high, e => (e.Text, e.State) = ("", State.Loading));
                 y += high + 60;
             }
-            if (Main != null) yield return Make.Room("Above", "bottom", 1892 - 8);
         }
 
         public override async Task LoadAsync()
@@ -59,7 +60,7 @@ namespace Game.News
         public override void Tapped(string id)
         {
             var all = _watch.Shown(Desk);
-            if (id == MenuFrame.Main) _watch.Read(Desk, all.Select(s => s.Info.Id).ToArray());
+            if (id == ReadAll) _watch.Read(Desk, all.Select(s => s.Info.Id).ToArray());
             else if (all.FirstOrDefault(s => id == Card + s.Info.Id) is { } story) Desk.Go(new StoryPage(_watch, story));
         }
     }
@@ -67,8 +68,8 @@ namespace Game.News
     /// <summary>One of them, whole. Its words are only drawn: nothing in them can be tapped. The one button leads to a place of the menus.</summary>
     public sealed class StoryPage : MenuPage
     {
-        private const int LettersOnALine = 44;
-        private const float LineHigh = 46;
+        private const int LettersOnALine = 48;
+        private const float LineHigh = 49;
 
         private readonly NewsWatch _watch;
         private readonly Story _story;
@@ -92,7 +93,9 @@ namespace Game.News
             }
             // As high as its words: about so many letters have room on a line.
             var lines = _story.Text.Split('\n').Sum(line => 1 + line.Length / LettersOnALine);
-            yield return Make.Part("Words", "panel", "list", 40, 1110, 1000, 56 + LineHigh * lines, e => e.Text2 = _story.Text);
+            var high = 60 + LineHigh * lines;
+            yield return Make.Part("Paper", "list-row", "list", 40, 1110, 1000, high, e => e.Form = "still");
+            yield return Make.Text("Words", "list", 84, 1140, 912, high - 56, _story.Text, "body", "left", true);
             if (Main != null) yield return Make.Room("Above", "bottom", 1892 - 8);
         }
 
@@ -126,13 +129,16 @@ namespace Game.News
             });
             // They stand on the band with the title, from the right to the left.
             var tall = high - 88;
-            var right = X + Wide - (story.Info.Kind == "event" ? 290 : 24); // clear of the time that is left
-            foreach (var (art, share) in who)
+            var right = X + Wide - (story.Info.Kind == "event" ? 170 : 24); // clear of the time that is left
+            var stand = new List<Element>();
+            foreach (var (art, share, part) in who)
             {
-                var wide = tall * share;
-                yield return Make.Part(id + "/" + art, "art", "list", right - wide, y + 12, wide, tall, e => e.Art = art);
-                right -= wide * .85f;
+                var (wide, up) = (tall * part * share, tall * part);
+                stand.Add(Make.Part(id + "/" + art, "art", "list", right - wide, y + 12 + tall - up, wide, up, e => e.Art = art));
+                right -= wide * .65f;
             }
+            stand.Reverse(); // the first one is in front
+            foreach (var e in stand) yield return e;
         }
     }
 }

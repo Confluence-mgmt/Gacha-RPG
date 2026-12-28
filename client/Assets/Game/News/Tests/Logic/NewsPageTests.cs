@@ -26,9 +26,9 @@ namespace Game.News.Tests
                     Assert.AreEqual("4", stand.Menu.Part("News").Mark);
                     stand.Tap("News");
                     CollectionAssert.AreEqual(new[] { "New", "New", "New", "New" }, new[] { "rope", "arena", "raid", "rooms" }.Select(id => stand.Menu.Part("News/" + id).Flag));
-                    Assert.AreEqual(("Siege Ropes", "Event", "14 d left"), (stand.Menu.Part("News/rope").Text, stand.Menu.Part("News/rope").Tag, stand.Menu.Part("News/rope").Text2));
+                    Assert.AreEqual(("Siege Ropes", "Event", "Ends in 14 d"), (stand.Menu.Part("News/rope").Text, stand.Menu.Part("News/rope").Tag, stand.Menu.Part("News/rope").Text2));
                     stand.Tap("News/rope");
-                    Assert.AreEqual("Win any stage that costs energy and get Rope Strands.\nTrade them at The Ropemakers.", stand.Menu.Part("Words").Text2);
+                    Assert.AreEqual("Win any stage that costs energy and get Rope Strands.\nTrade them at The Ropemakers.", stand.Menu.Part("Words").Text);
                     stand.Tap("Back");
                     Assert.IsNull(stand.Menu.Part("News/rope").Flag);
                     Assert.AreEqual("New", stand.Menu.Part("News/arena").Flag);
@@ -38,8 +38,8 @@ namespace Game.News.Tests
                 using var next = new NewsStand(folder: folder).Start();
                 Assert.AreEqual("3", next.Menu.Part("News").Mark, "it is remembered");
                 next.Tap("News");
-                Assert.IsTrue(next.Tap("Main"));
-                Assert.IsFalse(next.Menu.Has("Main"), "nothing is left to mark");
+                Assert.IsTrue(next.Tap("ReadAll"));
+                Assert.IsFalse(next.Menu.Has("ReadAll"), "nothing is left to mark");
                 next.Tap("Back");
                 Assert.IsNull(next.Menu.Part("News").Mark);
             }
@@ -88,7 +88,7 @@ namespace Game.News.Tests
             OnlyOurs();
             stand.Tap("News/bad");
             OnlyOurs();
-            Assert.AreEqual(Bad, stand.Menu.Part("Words").Text2, "letters, as they came");
+            Assert.AreEqual(Bad, stand.Menu.Part("Words").Text, "letters, as they came");
             Assert.IsFalse(stand.Menu.Has("Main"));
             foreach (var piece in stand.Menu.Pieces.Where(p => p.Hit != null && p.Id != "Back")) Assert.IsTrue(Regex.IsMatch(piece.Id, "^(Story|Tabs/|Top/)"), piece.Id + " takes a tap");
             stand.Tap("Story");
@@ -114,6 +114,8 @@ namespace Game.News.Tests
             CollectionAssert.AreEquivalent(Words("picture"), Looks.Pictures.Keys);
             CollectionAssert.AreEquivalent(Words("place"), Looks.Places.Keys);
             foreach (var kind in Words("kind")) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Kind + kind), kind);
+            Assert.IsNull(Looks.Place("Menu"), "a place of the menus that is not in the list");
+            Assert.IsNull(Looks.Say(PaperMenu.Words, "{name:item.not_there_yet}"));
             var pictures = Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Assets"), "*.png", SearchOption.AllDirectories).Where(f => f.Replace('\\', '/').Contains("Looks/Plain/Pictures/")).Select(Path.GetFileNameWithoutExtension).ToArray();
             foreach (var (ground, who) in Looks.Pictures.Values)
                 foreach (var picture in who.Select(w => w.Art).Append(ground)) CollectionAssert.Contains(pictures, picture);
@@ -182,7 +184,7 @@ namespace Game.News.Tests
             stand.Menu.Hold = true;
             stand.Tap("News");
             Assert.AreEqual(State.Loading, stand.Menu.Part("Coming 0").State);
-            Assert.IsFalse(stand.Menu.Has("Main"));
+            Assert.IsFalse(stand.Menu.Has("ReadAll"));
             stand.Menu.Hold = false;
             stand.Pass(300);
             Assert.AreEqual("No news right now", stand.Menu.Part("None").Text);
@@ -240,6 +242,8 @@ namespace Game.News.Tests
             var shipped = PaperMenu.Config.Tables.NewsItemTable.All.OrderByDescending(n => n.StartsAt).ThenBy(n => n.Id, StringComparer.Ordinal).ToArray();
             stand.Server.News.Clear();
             stand.Server.News.AddRange(shipped.Select(n => stand.Server.One(n.Id, n.Kind, n.Picture, n.Place, n.Title, n.Text)));
+            for (var i = 0; i < shipped.Length; i++)
+                (stand.Server.News[i].StartsAtMs, stand.Server.News[i].EndsAtMs) = (Game.Config.Moment.Read(shipped[i].StartsAt).ToUnixTimeMilliseconds(), Game.Config.Moment.Read(shipped[i].EndsAt).ToUnixTimeMilliseconds());
             return shipped;
         }
 
@@ -250,9 +254,14 @@ namespace Game.News.Tests
             var out_ = stand.Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "" && !Fit(p)).Select(p => p.Id + " \"" + p.Text + "\"");
             CollectionAssert.IsEmpty(out_, where);
 
-            bool Fit(Piece p) => !p.Lines || !p.Text.Contains('\n') ? Letters.Fit(p, stand.Menu.Look)
-                // Letters.Fit breaks at spaces only, so a line break counts as a whole line more.
-                : Letters.Fit(new Piece(p.Id, p.Kind, new Box(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height - p.Text.Count(c => c == '\n') * stand.Menu.Look.Role(p.Role).Size * 1.2f)) { Text = p.Text.Replace('\n', ' '), Role = p.Role, Lines = true }, stand.Menu.Look);
+            // Letters.Fit breaks at spaces only: of words with line breaks each line is asked by itself how many lines it needs.
+            bool Fit(Piece p)
+            {
+                if (!p.Lines || !p.Text.Contains('\n')) return Letters.Fit(p, stand.Menu.Look);
+                var one = stand.Menu.Look.Role(p.Role).Size * 1.2f;
+                int Needs(string line) => Enumerable.Range(1, 20).First(n => Letters.Fit(new Piece(p.Id, p.Kind, new Box(0, 0, p.Box.Width, n * one + .1f)) { Text = line, Role = p.Role, Lines = true }, stand.Menu.Look));
+                return p.Text.Split('\n').Sum(Needs) * one <= p.Box.Height;
+            }
         }
     }
 }
