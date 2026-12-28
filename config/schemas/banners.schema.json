@@ -6,6 +6,14 @@
   "required": ["banners"],
   "properties": {
     "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standardAfterDays"],
+      "properties": {
+        "standardAfterDays": { "type": "integer", "minimum": 1, "maximum": 3650, "description": "So long after its banner ends the hero of a limited banner is in the standard banner too (ruling R83)" }
+      }
+    },
     "banners": {
       "type": "array",
       "minItems": 0,
@@ -21,6 +29,7 @@
             "additionalProperties": false,
             "required": [],
             "properties": {
+              "hero": { "type": "integer", "minimum": 0, "maximum": 10000, "description": "The hero of this banner (featured) alone: 5 stars, but a line of its own and what the counter is for" },
               "ascended": { "type": "integer", "minimum": 0, "maximum": 10000 },
               "star5": { "type": "integer", "minimum": 0, "maximum": 10000 },
               "star4": { "type": "integer", "minimum": 0, "maximum": 10000 },

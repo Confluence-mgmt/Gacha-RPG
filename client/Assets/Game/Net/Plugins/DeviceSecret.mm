@@ -39,18 +39,33 @@ int GameDeviceSecretRead(unsigned char *bytes, int room, int *length)
     }
 }
 
-// Without replace an item that is there already stays, and the answer is errSecDuplicateItem.
+// Without replace an item that is there already stays, and the answer is errSecDuplicateItem. With it the Keychain changes the item in one step: it is never
+// deleted, so wherever the app ends the old secret or the new one is there.
+// developer.apple.com/documentation/security/updating-and-deleting-keychain-items
 int GameDeviceSecretSave(const unsigned char *bytes, int length, int replace)
 {
     @autoreleasepool {
+        NSData *secret = [NSData dataWithBytes:bytes length:(NSUInteger)length];
         if (replace) {
-            OSStatus gone = SecItemDelete((__bridge CFDictionaryRef)GameDeviceSecretItem());
-            if (gone != errSecSuccess && gone != errSecItemNotFound) return (int)gone;
+            NSDictionary *change = @{ (__bridge id)kSecValueData : secret };
+            OSStatus changed = SecItemUpdate((__bridge CFDictionaryRef)GameDeviceSecretItem(), (__bridge CFDictionaryRef)change);
+            if (changed != errSecItemNotFound) return (int)changed;
         }
         NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:GameDeviceSecretItem()];
-        item[(__bridge id)kSecValueData] = [NSData dataWithBytes:bytes length:(NSUInteger)length];
+        item[(__bridge id)kSecValueData] = secret;
         item[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleWhenUnlockedThisDeviceOnly;
         return (int)SecItemAdd((__bridge CFDictionaryRef)item, NULL);
+    }
+}
+
+// An item that cannot be read gets another account name, and with it stays in the Keychain. 0 also when there was none.
+int GameDeviceSecretSetAside(void)
+{
+    @autoreleasepool {
+        NSString *name = [NSString stringWithFormat:@"unreadable-%lld", (long long)([[NSDate date] timeIntervalSince1970] * 1000)];
+        NSDictionary *change = @{ (__bridge id)kSecAttrAccount : name };
+        OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)GameDeviceSecretItem(), (__bridge CFDictionaryRef)change);
+        return status == errSecItemNotFound ? 0 : (int)status;
     }
 }
 

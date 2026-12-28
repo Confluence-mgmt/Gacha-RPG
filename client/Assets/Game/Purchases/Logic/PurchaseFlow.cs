@@ -139,13 +139,61 @@ namespace Game.Purchases
             }
         }
 
+        /// <summary>The prices of the store by the ids of money.json, as the store writes them. One that it does not say is missing, and nobody may put another one in its place.</summary>
+        public async Task<IReadOnlyDictionary<string, StorePrice>> PricesAsync()
+        {
+            var prices = new Dictionary<string, StorePrice>();
+            if (_store == null) return prices;
+            try
+            {
+                var config = await _config();
+                var products = config.Tables.MoneyOfferTable.All.Where(o => o.Closed == null).ToDictionary(o => o.Id, o => ProductOf(config, o.Id)!);
+                var said = await SoonAsync(_store.PricesAsync(products.Values));
+                foreach (var offer in products)
+                    if (said.TryGetValue(offer.Value, out var price) && !string.IsNullOrWhiteSpace(price.Text)) prices[offer.Key] = price;
+            }
+            catch (Exception e) { Report("the prices", e); }
+            return prices;
+        }
+
+        /// <summary>
+        /// The player asks for everything that the store has unfinished, also as the way to restore that Apple asks for. It ends when our server has said
+        /// something about each, or cannot be reached. With it comes what arrived by itself and was not read yet.
+        /// </summary>
+        public async Task<StoreLook> DeliverAgainAsync()
+        {
+            if (_store == null) return new StoreLook(StoreAnswer.NoStore);
+            var player = _player;
+            _countrySaid = false; // the account at the store can be another one by now
+            var offers = new Dictionary<string, string>(); // by the product of this store
+            try
+            {
+                var config = await _config();
+                foreach (var one in config.Tables.MoneyOfferTable.All) offers[ProductOf(config, one.Id)!] = one.Id;
+            }
+            catch (Exception e) { Report("the names", e); }
+            var unfinished = await UnfinishedAsync();
+            if (unfinished == null || !_isIn || player != _player)
+            {
+                _lookDue = true;
+                TryLater();
+                return new StoreLook(StoreAnswer.Silent);
+            }
+            var heard = await Task.WhenAll(unfinished.Select(one => HeardAsync(one, null)).ToArray());
+            if (player != _player) return new StoreLook(StoreAnswer.Silent); // that was told to somebody else
+            var found = heard.Select((news, i) => (news, news.Offer.Length > 0 ? news.Offer : offers.TryGetValue(unfinished[i].Product, out var offer) ? offer : "")).ToList();
+            found.AddRange(_news.Where(n => n.IsOfAPurchase && !heard.Contains(n)).Select(n => (n, n.Offer)));
+            return new StoreLook(StoreAnswer.Looked, found);
+        }
+
         /// <summary>The tap on "buy". It always ends in one thing to tell, which is in News as well, but for Busy.</summary>
-        public async Task<PurchaseNews> BuyAsync(string offer)
+        /// <param name="seen">Only for a pull that is bought directly: the banner as its page showed it. The server refuses when it is another one by now.</param>
+        public async Task<PurchaseNews> BuyAsync(string offer, BannerInfo? seen = null)
         {
             if (_buying) return new PurchaseNews(PurchaseEnd.Busy, offer);
             _buying = true; // before anything can wait: the second of two quick taps finds it
             Redraw();
-            try { return await BuyInTurnAsync(offer); }
+            try { return await BuyInTurnAsync(offer, seen); }
             finally
             {
                 (_buying, _window) = (false, null);
@@ -153,7 +201,7 @@ namespace Game.Purchases
             }
         }
 
-        private async Task<PurchaseNews> BuyInTurnAsync(string offer)
+        private async Task<PurchaseNews> BuyInTurnAsync(string offer, BannerInfo? seen)
         {
             var player = _player;
             PurchaseNews Say(PurchaseNews news) => player == _player ? Tell("tap", news) : news; // nobody else is told: it was not his tap
@@ -169,7 +217,15 @@ namespace Game.Purchases
                 // What the server holds itself it refuses itself, and knows better whether that is over.
                 if (_notes.Find(player, offer) is { Step: WaitStep.OnlyHere } waits && waits.UntilMs > _server.ServerNowMs()) return Say(WaitsNews(offer));
                 await SayCountryAsync();
-                started = await Service.StartPurchase(new StartPurchaseRequest { RequestId = Guid.NewGuid(), Store = _store.Name, Offer = offer });
+                started = await Service.StartPurchase(new StartPurchaseRequest
+                {
+                    RequestId = Guid.NewGuid(),
+                    Store = _store.Name,
+                    Offer = offer,
+                    Banner = seen?.Id ?? "",
+                    BannerVersion = seen?.Version ?? "",
+                    SeenPulls = seen?.Counters.Pulls ?? 0,
+                });
             }
             catch (RpcException e) { return Say(RefusedNews(e, offer)); }
             catch (Exception e)

@@ -8,8 +8,9 @@ namespace Game.Sim
     /// </summary>
     public sealed class UnitState : IHashed
     {
-        public UnitState(int index, Side side, int slot, int wave, UnitSetup setup)
+        public UnitState(int index, Side side, int slot, int wave, UnitSetup setup, bool isOfTeam)
         {
+            IsOfTeam = isOfTeam;
             Index = index;
             Side = side;
             Slot = slot;
@@ -27,17 +28,24 @@ namespace Game.Sim
             Auto = new AutoState();
             Moments = new MomentState();
             Stance = new StanceState();
+            Actions = new ActionTable(setup.Unit);
         }
 
         // Fixed for the whole battle.
         public int Index { get; }
         public Side Side { get; }
+
+        /// <summary>A unit of a player, on either side: it plays by its auto settings, and there are orbs for it. False: an enemy of a stage.</summary>
+        public bool IsOfTeam { get; }
         public int Slot { get; }
 
         /// <summary>The wave it comes in. 0 for players, who are there from the start.</summary>
         public int Wave { get; }
         public UnitSetup Setup { get; }
         public UnitConfig Config => Setup.Unit;
+
+        /// <summary>The actions of Config by their slots. The steps ask for one hundreds of times in a tick.</summary>
+        internal ActionTable Actions { get; }
 
         // Written by the flow (steps 5, 6, 10, 11).
         /// <summary>In the field now, alive or not. False for enemies of other waves.</summary>
@@ -72,10 +80,10 @@ namespace Game.Sim
         public StanceState Stance { get; }
 
         /// <summary>What this slot does now. In its state a unit may have another action in it.</summary>
-        public ActionConfig? ActionIn(ActionSlot slot) => (Stance.Stage > 0 ? Config.ActionIn(slot, true) : null) ?? Config.ActionIn(slot);
+        public ActionConfig? ActionIn(ActionSlot slot) => (Stance.Stage > 0 ? Actions.In(slot, true) : null) ?? Actions.In(slot);
 
         /// <summary>The action that Action speaks of. It stays what it was when it began, also when the state begins or ends in the middle of it.</summary>
-        public ActionConfig? RunningAction => Config.ActionIn(Action.Slot, Action.InStance);
+        public ActionConfig? RunningAction => Actions.In(Action.Slot, Action.InStance);
 
         /// <summary>Here, alive and above 0 health: can be hit, healed, chosen, and counts as a living ally.</summary>
         public bool Targetable => Present && Alive && Health > 0;
@@ -97,10 +105,7 @@ namespace Game.Sim
 
         public void AddTo(ref StateHasher hash)
         {
-            hash.Add(Present);
-            hash.Add(Alive);
-            hash.Add(Health);
-            hash.Add(MaxHealth);
+            hash.AddEach(Present ? 1 : 0, Alive ? 1 : 0, Health, MaxHealth);
             hash.Add(ReviveHealth);
             hash.Add(SpawnTick);
             Stats.AddTo(ref hash);

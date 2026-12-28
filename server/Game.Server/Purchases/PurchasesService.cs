@@ -11,9 +11,9 @@ using Npgsql;
 
 namespace Game.Server.Purchases;
 
-[AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
+[AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(GetMyPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
 public sealed class PurchasesService(
-    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, ClosingJob closings, RefundJob refunds, TimeProvider clock, ILogger<PurchasesService> log)
+    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, ICallGate gate, TimeProvider clock, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
 {
     /// <summary>Apple's signed transaction with its certificates is a few thousand letters long, Google's token far less.</summary>
@@ -27,10 +27,22 @@ public sealed class PurchasesService(
         return await starts.PageAsync(sql => new(sql, connection, view) { Parameters = { new("me", PlayerId) } }, PlayerId, request.Store, Cancel);
     }
 
-    [Switch]
+    /// <summary>Open to everybody, whatever age, country or a deletion that runs say: it is about money that was paid.</summary>
+    public async UnaryResult<MyPurchasesInfo> GetMyPurchases(GetMyPurchasesRequest request)
+    {
+        if (request is null || !MyPurchases.IsPlace(request.After)) throw RefusedException.BadRequest();
+        await using var connection = await database.OpenConnectionAsync(Cancel);
+        return await mine.PageAsync(sql => new(sql, connection) { Parameters = { new("me", PlayerId) } }, request.After, Cancel);
+    }
+
+    [Switch(Banner = nameof(StartPurchaseRequest.Banner))]
     [Asks(Feature.Purchase, Feature.PaidPull)]
-    public async UnaryResult<PurchaseStarted> StartPurchase(StartPurchaseRequest request) => await StepAsync(
-        "Purchases.Start", request, request?.Store ?? default, change => starts.StartAsync(change, request!.Store, request.Offer ?? ""));
+    public async UnaryResult<PurchaseStarted> StartPurchase(StartPurchaseRequest request) => await StepAsync("Purchases.Start", request, request?.Store ?? default, async change =>
+    {
+        // A pull that is bought directly is closed by the switch of all summoning too.
+        if (!string.IsNullOrEmpty(request!.Banner)) await gate.CheckAsync(new("Summon.Pull", null, request, Context.CallContext.ResponseTrailers), change);
+        return await starts.StartAsync(change, request);
+    });
 
     [Switch(StaysOpen = "it frees the limit of something that was not bought")]
     public async UnaryResult<PurchasesInfo> CancelPurchase(CancelPurchaseRequest request) => await StepAsync("Purchases.Cancel", request, request?.Store ?? default, async change =>
@@ -84,7 +96,7 @@ public sealed class PurchasesService(
         throw PurchaseDesk.NotGood();
     }
 
-    private static bool IsSane(StorePurchase purchase, PurchaseStore name) =>
+    internal static bool IsSane(StorePurchase purchase, PurchaseStore name) =>
         purchase.Key.Store == name && IsWord(purchase.Key.Key, 1000) && IsWord(purchase.Product, 200)
         && purchase.State is StoreState.Paid or StoreState.Waits or StoreState.Over && purchase.Pieces is > 0 and <= 1000
         && purchase.PaidBack is >= 0 and < StoreRefund.Whole && (purchase.PaidBack == 0 || purchase.State == StoreState.Paid);

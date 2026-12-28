@@ -71,6 +71,18 @@ namespace Game.Purchases.Tests
         /// <summary>The gate says no with this code.</summary>
         public string? Gate { get; set; }
 
+        /// <summary>What it has for sale, by the ids of money.json.</summary>
+        public List<string> Sells { get; } = new List<string> { "crystals_5", "crystals_13" };
+
+        /// <summary>The gate says no to one of them alone, with this code.</summary>
+        public Dictionary<string, string> Refuses { get; } = new Dictionary<string, string>();
+
+        /// <summary>What another offer than a pack of crystals gives at once.</summary>
+        public Dictionary<string, long> Gives { get; } = new Dictionary<string, long>();
+
+        /// <summary>So many crystals were booked just now.</summary>
+        public Action<string, long>? Booked { get; set; }
+
         /// <summary>The operator has closed the shop for a while.</summary>
         public SwitchedOff? Closed { get; set; }
 
@@ -92,6 +104,7 @@ namespace Game.Purchases.Tests
             public Guid Id, Player;
             public string Offer = "", Step = "open";
             public long At;
+            public StartPurchaseRequest Asked = new StartPurchaseRequest();
         }
 
         public Paper NewPaper(string product, Guid? id, Money money)
@@ -112,8 +125,10 @@ namespace Game.Purchases.Tests
         public PurchasesInfo Page() => new PurchasesInfo
         {
             NowMs = Server.TimeMs,
-            Offers = new[] { "crystals_5", "crystals_13" }.Select(o => new PurchaseOfferInfo { Id = o, IsDouble = !_doubled.Contains(Player + o), Waits = IsWaiting(o), Refused = Gate ?? (IsWaiting(o) ? PurchasesErrorCodes.Waits : null) }).ToArray(),
+            Offers = Sells.Select(o => new PurchaseOfferInfo { Id = o, IsDouble = IsPack(o) && !_doubled.Contains(Player + o), Waits = IsWaiting(o), UsCents = Phone.Config.Value.Tables.MoneyOfferTable.FindById(o).UsCents, Refused = Gate ?? (Refuses.TryGetValue(o, out var no) ? no : null) ?? (IsWaiting(o) ? PurchasesErrorCodes.Waits : null) }).ToArray(),
         };
+
+        private static bool IsPack(string offer) => offer.StartsWith("crystals_", StringComparison.Ordinal);
 
         private bool IsWaiting(string offer) => Starts.Any(s => s.Player == Player && s.Offer == offer && s.Step == "waits" && Server.TimeMs < s.At + 72 * Hour);
 
@@ -123,9 +138,10 @@ namespace Game.Purchases.Tests
         {
             if (Closed != null) throw FakeServer.Refused(SwitchesErrorCodes.Off, SwitchedOff.Trailer, Closed);
             if (Gate != null) throw No(Gate);
+            if (Refuses.TryGetValue(r.Offer, out var no)) throw No(no);
             if (IsWaiting(r.Offer)) throw No(PurchasesErrorCodes.Waits);
             foreach (var old in Starts.Where(s => s.Player == Player && s.Offer == r.Offer && s.Step == "open")) old.Step = "over";
-            var start = new OneStart { Id = Guid.NewGuid(), Player = Player, Offer = r.Offer, At = Server.TimeMs };
+            var start = new OneStart { Id = Guid.NewGuid(), Player = Player, Offer = r.Offer, At = Server.TimeMs, Asked = r };
             Starts.Add(start);
             Happened.Add("started");
             return new PurchaseStarted { PurchaseId = start.Id, HeldUntilMs = Server.TimeMs + Hour };
@@ -164,12 +180,13 @@ namespace Game.Purchases.Tests
             {
                 var start = Starts.FirstOrDefault(s => s.Id == paper.Id);
                 var owner = start?.Player ?? Player;
-                var isDouble = _doubled.Add(owner + paper.Product);
-                var crystals = long.Parse(paper.Product.Split('_')[1]) * (isDouble ? 2 : 1);
+                var isDouble = IsPack(paper.Product) && _doubled.Add(owner + paper.Product);
+                var crystals = IsPack(paper.Product) ? long.Parse(paper.Product.Split('_')[1]) * (isDouble ? 2 : 1) : Gives.GetValueOrDefault(paper.Product);
                 if (start != null) start.Step = "paid";
                 Crystals[owner] = Crystals.GetValueOrDefault(owner) + crystals;
                 _booked[paper.Key] = booked = (owner, new PurchaseReceipt { Outcome = PurchaseOutcome.Given, Offer = paper.Product, Crystals = crystals, WasDouble = isDouble, Finish = true });
                 Happened.Add("booked");
+                Booked?.Invoke(paper.Product, crystals);
             }
             return booked.Player == Player ? booked.Receipt : new PurchaseReceipt { Outcome = PurchaseOutcome.OtherAccount, Offer = paper.Product, Finish = true };
         }
@@ -315,6 +332,20 @@ namespace Game.Purchases.Tests
         {
             await _phone.StepAsync();
             return Fault != null ? throw Fault : _phone.Shop.CountryOfTheStore;
+        }
+
+        /// <summary>What the store asks for, in the money of the player. Another product it does not sell.</summary>
+        public Dictionary<string, string> Prices { get; } = new Dictionary<string, string> { ["crystals_5"] = "2,29 \u20ac", ["crystals_13"] = "5,99 \u20ac" };
+
+        /// <summary>The number in a price. What is not here is read out of its words, as if they were written with a comma or a point for the cents.</summary>
+        public Dictionary<string, decimal> Amounts { get; } = new Dictionary<string, decimal>();
+
+        private StorePrice PriceOf(string product) => new StorePrice(Prices[product], Amounts.TryGetValue(product, out var amount) ? amount : decimal.Parse(string.Concat(Prices[product].Where(char.IsDigit)).PadLeft(1, '0')) / 100);
+
+        public async Task<IReadOnlyDictionary<string, StorePrice>> PricesAsync(IReadOnlyCollection<string> products)
+        {
+            await _phone.StepAsync();
+            return Fault != null ? throw Fault : Prices.Where(p => products.Contains(p.Key)).ToDictionary(p => p.Key, p => PriceOf(p.Key));
         }
 
         /// <summary>Apple shows nothing of what waits.</summary>

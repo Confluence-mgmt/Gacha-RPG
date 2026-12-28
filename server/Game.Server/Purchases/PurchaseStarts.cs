@@ -33,22 +33,26 @@ public sealed class PurchaseStarts(
                 IsDouble = offer.FirstDouble && !doubled.Contains(offer.Id),
                 Waits = IsWaiting(state, offer, now),
                 Refused = WhyNot(offer, store, state, now),
+                UsCents = offer.UsCents,
             })],
         };
     }
 
-    public async Task<PurchaseStarted> StartAsync(Change change, PurchaseStore store, string offerId)
+    public async Task<PurchaseStarted> StartAsync(Change change, StartPurchaseRequest request)
     {
         var now = clock.GetUtcNow();
-        var offer = ForSale().FirstOrDefault(one => one.Id == offerId) ?? throw Refused(PurchasesErrorCodes.NotForSale);
+        var offer = ForSale().FirstOrDefault(one => one.Id == request.Offer) ?? throw Refused(PurchasesErrorCodes.NotForSale);
         var state = await StateAsync(change.Command, change.PlayerId, now, change.Cancel);
-        if (WhyNot(offer, store, state, now) is { } code) throw Refused(code);
+        if (WhyNot(offer, request.Store, state, now) is { } code) throw Refused(code);
+        var its = goods.First(one => one.Kind == offer.Kind);
+        await its.MayStartAsync(change, request, offer);
 
         // The one before it never became a purchase, or the player would not stand here again. If it did, it is booked like any other.
         foreach (var old in state.Starts.Where(start => start.Offer == offer.Id || IsOver(start, now))) await EndAsync(change, old);
         var id = Guid.NewGuid();
         await spending.StartAsync(change, id.ToString(), offer.UsCents, offer.Random); // asks for age, country, deletion and limit once more, itself
         await PurchaseRows.AddAsync(change.Command, new(id, change.PlayerId, offer.Id, offer.UsCents, StartStep.Open, now, null), change.Cancel);
+        await its.StartedAsync(change, request, id, offer);
         return new() { PurchaseId = id, HeldUntilMs = now.AddMinutes(Numbers.StartOpenMinutes).ToUnixTimeMilliseconds() };
     }
 
@@ -110,7 +114,16 @@ public sealed class PurchaseStarts(
         await players.ReadAsync(command, player, cancel),
         await PrivacyStore.SpendingAsync(command, cancel),
         await PurchaseRows.HeldStartsAsync(command, cancel),
-        await PurchaseRows.StartsSinceAsync(command, now - Day, cancel));
+        await PurchaseRows.StartsSinceAsync(command, now - Day, cancel),
+        await OneTooManyAsync(command, cancel));
+
+    private async Task<HashSet<OfferKind>> OneTooManyAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        var kinds = new HashSet<OfferKind>();
+        foreach (var kind in goods)
+            if (await kind.IsOneTooManyAsync(command, 1, cancel)) kinds.Add(kind.Kind);
+        return kinds;
+    }
 
     /// <returns>The code, or null: it can be started.</returns>
     private string? WhyNot(MoneyOffer offer, PurchaseStore store, State state, DateTimeOffset now)
@@ -120,6 +133,7 @@ public sealed class PurchaseStarts(
         var who = offer.Random ? state.Who with { Region = rules.Regions.SeeConnection(state.Who.Region, country.Now, now) } : state.Who;
         var allowed = rules.Access.Ask(feature, who, now);
         if (allowed.Refused is { } reason) return PlayerAccess.Refusal(reason).Message;
+        if (state.OneTooMany.Contains(offer.Kind)) return PurchasesErrorCodes.OnlyOnce;
         if (IsWaiting(state, offer, now)) return PurchasesErrorCodes.Waits;
         if (state.StartsToday >= settings.Value.MostStartsPerDay) return PurchasesErrorCodes.TooMany;
         // What a new start would end counts no longer.
@@ -131,5 +145,6 @@ public sealed class PurchaseStarts(
     private bool IsWaiting(State state, MoneyOffer offer, DateTimeOffset now) => state.Starts.Any(start => start.Offer == offer.Id && start.Step == StartStep.Waits && !IsOver(start, now));
 
     /// <param name="Starts">Those that hold a part of the limit.</param>
-    private sealed record State(Who Who, SpendingState Spending, List<StartRow> Starts, long StartsToday);
+    /// <param name="OneTooMany">Of these the player can have no more.</param>
+    private sealed record State(Who Who, SpendingState Spending, List<StartRow> Starts, long StartsToday, HashSet<OfferKind> OneTooMany);
 }

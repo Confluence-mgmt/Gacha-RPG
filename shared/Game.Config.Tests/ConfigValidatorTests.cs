@@ -120,17 +120,17 @@ public class ConfigValidatorTests
         Named("arena", "house_21", "u01 is never Ascended", "arena", r => r["house"]![20]!["units"]![0]!["tier"] = "ascended");
         Named("stages", "rules.firstSession.freeSummon", "Ascended has a chance of 1, but no unit in the pool", "stages", r =>
             r["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 1, "star5": 9999, "star4": 0, "star3": 0 }"""));
-        // Only a banner that waits may still speak of the tier.
-        Named("banners", "ba_limited_01", "features u01, which is Star5 and not of the best tier, Ascended", "banners", r => ((JObject)r["banners"]![0]!).Remove("closed"));
+        // Not even a banner that waits may speak of the tier.
+        Named("banners", "ba_limited_01", "promises Ascended", "banners", r => r["banners"]![0]!["ratesBp"] = JObject.Parse("""{ "ascended": 160, "star5": 540, "star4": 9300 }"""));
 
         // What only the closed step costs is of no use.
         Named("growth", "raid_core", "nobody can use it", "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
 
-        // It waits for the tier and for nothing else: once that is open, the featured one has to be of it.
-        var other = Sample.Change(Sample.Ascension(Sample.Shipped), "units", r => (r["units"]![0]!["tier"], r["units"]!.Single(row => (string?)row["id"] == "u04")["tier"]) = ("awakened", "ascended"));
-        Assert.Contains(Check(other), p => p.Id == "ba_limited_01" && p.Reason.Contains("features u01, which is Star5 and not of the best tier, Ascended", StringComparison.Ordinal));
+        // And once the tier is open, no open banner may feature somebody of it.
+        var other = Sample.Change(Sample.Ascension(Sample.Shipped), "banners", r => ((JObject)r["banners"]![0]!).Remove("closed"));
+        Assert.Contains(Check(other), p => p.Id == "ba_limited_01" && p.Reason.Contains("features u01, which is Ascended. The hero of a banner has 5 stars", StringComparison.Ordinal));
 
-        // The best tier of a limited banner of the launch is 5 stars, and there have to be others of it.
+        // One without a line for its hero needs others of the best tier.
         foreach (var (pool, isMissing) in new[] { ("""["u04"]""", false), ("[]", true) })
         {
             var open = Check(Sample.Change(Sample.Shipped, "banners", r =>
@@ -150,6 +150,109 @@ public class ConfigValidatorTests
             var problems = Check(Sample.Change(Sample.Shipped, changed, change));
             Assert.True(problems.Any(p => p.File == file && p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), string.Join("\n", problems));
         }
+    }
+
+    /// <summary>The limited banner as it opens one day: 4-star heroes, an end, and the day on which its hero comes to the standard banner. 182 days lie between.</summary>
+    private static ConfigFiles OpenLimited(Action<JObject>? banners = null, Action<JObject>? units = null)
+    {
+        var files = Sample.Change(Sample.Shipped, "banners", r =>
+        {
+            var (limited, standard) = ((JObject)r["banners"]![0]!, (JObject)r["banners"]![1]!);
+            limited.Remove("closed");
+            (limited["startsAt"], limited["endsAt"]) = ("2099-03-01T04:00:00Z", "2099-03-15T04:00:00Z");
+            limited["pool"] = new JArray("u04", "u05", "u4x");
+            standard["pool"]!.First!.Remove(); // u01
+            banners?.Invoke(r);
+        });
+        files = Sample.Change(files, "stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!.First!.Remove());
+        return Sample.Change(files, "units", r =>
+        {
+            var four = (JObject)r["units"]!.Single(u => (string?)u["id"] == "u05").DeepClone();
+            foreach (var key in new[] { "superArts", "fragment", "starter" }) four.Remove(key);
+            (four["id"], four["stars"], four["tier"]) = ("u4x", 4, "star4");
+            four["passives"] = new JArray(four["passives"]!.Take(2));
+            ((JArray)r["units"]!).Add(four);
+            r["units"]![0]!["standardFrom"] = "2099-09-13T04:00:00Z";
+            units?.Invoke(r);
+        });
+    }
+
+    /// <summary>T-144, done when 4: the hero of a banner is new, not stronger. He has 5 stars and awakens like all others (ruling R83).</summary>
+    [Fact]
+    public void NoBetterByBirth()
+    {
+        static JToken Limited(JObject r) => r["banners"]![0]!;
+        static JToken Standard(JObject r) => r["banners"]![1]!;
+        Assert.Empty(Check(OpenLimited()));
+
+        // A stronger class is refused wherever it stands, on an open banner and on a closed one.
+        Bad("promises Ascended", OpenLimited(r => (Limited(r)["ratesBp"]!["ascended"], Limited(r)["ratesBp"]!["star4"]) = (1, 9299)));
+        Bad("promises Ascended", OpenLimited(r => Standard(r)["ratesBp"] = JObject.Parse("""{ "ascended": 1, "star5": 699, "star4": 9300 }""")), "ba_standard_01");
+        foreach (var (tier, stars) in new[] { ("star5", 5), ("star4", 4) })
+            Bad("The hero of a banner has 5 stars and awakens like all others", OpenLimited(units: r =>
+            {
+                (r["units"]![0]!["tier"], r["units"]![0]!["stars"]) = (tier, stars);
+                foreach (var key in new[] { "superArts", "fragment" }) ((JObject)r["units"]![0]!).Remove(key);
+            }));
+
+        // Nobody gets "the wrong best one".
+        Bad("needs ratesBp.hero", OpenLimited(r => (Limited(r)["ratesBp"], Limited(r)["featuredShareBp"]) = (JObject.Parse("""{ "star5": 700, "star4": 9300 }"""), 5000)));
+        Bad("is its featured one and nobody else", OpenLimited(r => Limited(r)["featuredShareBp"] = 5000));
+        Bad("is for a limited banner of units", OpenLimited(r => Standard(r)["ratesBp"] = JObject.Parse("""{ "hero": 100, "star5": 600, "star4": 9300 }""")), "ba_standard_01");
+        Bad("add up to 10001, not 10000", OpenLimited(r => Limited(r)["ratesBp"]!["hero"] = 101));
+        Bad("Star5 has a chance of 600, but nothing in the pool", OpenLimited(r => Limited(r)["pool"] = new JArray("u4x")));
+
+        // When he comes to the standard banner is known before anybody pays: 182 days after the end at the latest, and not before it.
+        Bad("has no standardFrom", OpenLimited(units: r => ((JObject)r["units"]![0]!).Remove("standardFrom")));
+        Bad("later than 182 days after the end, 2099-09-13T04:00:00Z", OpenLimited(units: r => r["units"]![0]!["standardFrom"] = "2099-09-13T04:00:01Z"));
+        Bad("while this one is still open", OpenLimited(units: r => r["units"]![0]!["standardFrom"] = "2099-03-15T03:59:59Z"));
+        Bad("it has to say when", OpenLimited(r => r.Remove("rules")), "rules");
+        Bad("is no date", OpenLimited(units: r => r["units"]![0]!["standardFrom"] = "2099-02-30T04:00:00Z"), "u01");
+        Bad("but ba_standard_01 has it in its pool already", OpenLimited(r => ((JArray)Standard(r)["pool"]!).Add("u01")), "u01");
+        // A banner that is made longer does not take the day back, and one that comes back has a hero of the standard banner.
+        Assert.Empty(Check(OpenLimited(r => Limited(r)["endsAt"] = "2099-03-22T04:00:00Z")));
+        Assert.Empty(Check(OpenLimited(r => ((JArray)Standard(r)["pool"]!).Add("u01"), r => r["units"]![0]!["standardFrom"] = "2020-01-01T04:00:00Z")));
+
+        // T-144, done when 8: the free draw has nobody whom only the limited banner sells.
+        var free = Sample.Change(OpenLimited(), "stages", r => ((JArray)r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!).Add("u01"));
+        Bad("u01 is in the pool, but in no standard banner", free, "rules.firstSession.freeSummon");
+
+        static void Bad(string reason, ConfigFiles files, string id = "ba_limited_01")
+        {
+            var problems = Check(files);
+            Assert.True(problems.Any(p => p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), reason + "\n" + string.Join("\n", problems));
+        }
+    }
+
+    /// <summary>T-146, done when 1: the limits of docs/POWER_PLAN.md, typed in from its part 2 by hand, and one whole line for every hero. More: PowerTests.</summary>
+    [Fact]
+    public void PowerFile()
+    {
+        var config = ConfigLoader.Load(Sample.Shipped);
+        var budget = Assert.Single(config.Power!.Budgets);
+        Assert.Equal((1, Tier.Awakened, 90, 105, 75, 85, 8_000), (budget.Version, budget.Era, budget.Sum.Min, budget.Sum.Max, budget.Star4Sum.Min, budget.Star4Sum.Max, budget.Star4ColumnBp));
+        Assert.Equal((14, 1, 20, 3, 2, 300), (budget.KitEffects, budget.KitEffectsYear, budget.KitEffectsMost, budget.ButtonEffects, budget.Layers, budget.YearBp));
+        Assert.Equal(new PowerTops { Arts = 2_500_000, TrueArts = 6_000_000, SuperArts = 15_000_000 }, budget.TopsBp);
+        var other = budget.OtherColumns;
+        Assert.Equal(12, other);
+        // Damage, break, gauge, support, survival, price.
+        Assert.Equal(
+            [
+                (PowerRole.Fighter, 90, 12, 12, 12, 12, 12), (PowerRole.Breaker, 45, 35, 12, 22, 12, 12), (PowerRole.Supporter, 50, 12, 32, 28, 12, 12),
+                (PowerRole.Healer, 30, 25, 15, 12, 55, 12), (PowerRole.Tank, 30, 25, 15, 12, 55, 12), (PowerRole.Debuffer, 55, 12, 12, 32, 12, 12),
+            ],
+            budget.Roles.Select(r => (r.Role, r.Damage ?? other, r.Break ?? other, r.Gauge ?? other, r.Support ?? other, r.Survival ?? other, r.Price ?? other)));
+        // 33% of attack a second at 3 gauge a second, 8 for wide area, 10 break a second, 0.45 for each percent.
+        Assert.Equal((3_300, 3_000, 8, 10, 450), (config.Power.Count.DamagePointBp, config.Power.Count.GaugeMilliPerSecond, config.Power.Count.WidePoints, config.Power.Count.BreakPoint, config.Power.Count.BarCutPointMilli));
+
+        Assert.Equal(config.Tables.UnitTable.All.Select(unit => unit.Id), config.Tables.HeroPowerTable.All.Select(hero => hero.Id));
+        foreach (var key in new[] { "role", "points", "releaseEra", "budgetVersion", "best", "poor" })
+            Assert.Contains(Check(Sample.Only(Sample.Shipped, "power", r => ((JObject)r["heroes"]![0]!).Remove(key))), p => p is { File: "power", Id: "u01" } && p.Reason.Contains($"{key}: is missing", StringComparison.Ordinal));
+        foreach (var key in new[] { "damage", "break", "gauge", "support", "survival", "price" })
+            Assert.Contains(Check(Sample.Only(Sample.Shipped, "power", r => ((JObject)r["heroes"]![0]!["points"]!).Remove(key))), p => p is { File: "power", Id: "u01" } && p.Reason.Contains($"{key}: is missing", StringComparison.Ordinal));
+        // The three that not everybody has are read too.
+        var line = ConfigLoader.Load(Sample.Only(Sample.Shipped, "power", r => (r["heroes"]![0]!["releasedAt"], r["heroes"]![0]!["raisedAt"], r["heroes"]![0]!["replaces"]) = ("a", "b", "c"))).Tables.HeroPowerTable.FindById("u01");
+        Assert.Equal(("a", "b", "c"), (line.ReleasedAt, line.RaisedAt, line.Replaces));
     }
 
     /// <summary>Section 21 for who they are, and nothing of a kit is missing.</summary>

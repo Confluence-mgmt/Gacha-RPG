@@ -17,6 +17,7 @@ namespace Game.MenuPages
     public sealed class DeletionPage : MenuPage
     {
         private DeletionWarningInfo? _wait, _now;
+        private bool _ticket;
 
         public override string? Title => Desk.Words.Text(TextIds.Delete);
 
@@ -35,10 +36,13 @@ namespace Game.MenuPages
                 words.Text(TextIds.LostFriends),
             };
             if (now.CardDays > 0) lost.Add(words.Text(TextIds.LostCard, ("days", now.CardDays)));
+            if (_ticket) lost.Add(words.Text(TextIds.LostTicket));
             if (now.LeadsGuild) lost.Add(words.Text(TextIds.LostGuild));
             if (now.OpenPayments > 0) lost.Add(words.Text(TextIds.OpenPayments, ("count", now.OpenPayments)));
+            var stays = new List<string> { words.Text(TextIds.StaysHistory), words.Text(TextIds.StaysAge) };
+            if (wait.Running.LiveLinks.Length > 0) stays.Add(words.Text(TextIds.StaysLink));
             var y = 563f;
-            foreach (var (id, title, lines, high) in new[] { ("Lost", TextIds.Lost, lost, 180f), ("Stays", TextIds.Stays, new List<string> { words.Text(TextIds.StaysHistory), words.Text(TextIds.StaysAge) }, 270f) })
+            foreach (var (id, title, lines, high) in new[] { ("Lost", TextIds.Lost, lost, 180f), ("Stays", TextIds.Stays, stays, 270f) })
             {
                 yield return Make.Part(id, "panel", "list", 60, y, 960, 110 + high * lines.Count, e => e.Text = words.Text(title));
                 for (var i = 0; i < lines.Count; i++) yield return Make.Text(id + "/" + i, "list", 92, y + 104 + high * i, 896, high - 10, lines[i], "body", "left", true);
@@ -63,6 +67,9 @@ namespace Game.MenuPages
         {
             var server = Desk.Server.Service<IPrivacyService>();
             var wait = await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.AfterWait });
+            // The server's warning does not name it. Whoever wants to go is not held up when nobody can say it.
+            try { _ticket = (await Desk.Server.Service<IPacksService>().GetPacks()).Ticket.State == TicketState.Ready; }
+            catch (RpcException) { _ticket = false; }
             (_now, _wait) = (await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.Now }), wait);
             Show();
         }
@@ -79,7 +86,14 @@ namespace Game.MenuPages
         private void Delete(DeletionWarningInfo seen) =>
             _ = Desk.ChangeAsync(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = seen.Choice, Seen = seen }, (s, r) => s.Service<IPrivacyService>().DeleteAccount(r), deletion =>
             {
-                if (!deletion.IsDone && Stands) Desk.Back(); // the page before says how long there is still a way back. Done: the start screen comes in front of everything (StartFlow)
+                if (deletion.IsDone || !Stands) return;
+                if (deletion.LiveLinks.Length > 0 && MenuPlaces.Find(MenuPagesPlaces.EndLinks) != null)
+                {
+                    // One more step, and Back leads to the page before this one.
+                    Desk.Way.Pop();
+                    Desk.Go(MenuPagesPlaces.EndLinks, deletion);
+                }
+                else Desk.Back(); // the page before says how long there is still a way back. Done: the start screen comes in front of everything (StartFlow)
             }, Refused);
 
         /// <summary>

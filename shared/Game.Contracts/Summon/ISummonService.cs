@@ -93,6 +93,12 @@ namespace Game.Contracts
         [Key(13)] public string FeaturedSharePercent { get; set; } = "";
 
         [Key(14)] public ChoiceInfo Choice { get; set; } = new ChoiceInfo();
+
+        /// <summary>From this moment on the featured unit is in the standard banner too. It may lie in the past. 0: nothing is said about it.</summary>
+        [Key(15)] public long StandardFromMs { get; set; }
+
+        /// <summary>What one pull costs in money, and the worst case. Null: nothing is sold directly here.</summary>
+        [Key(16)] public DirectPullInfo? Direct { get; set; }
     }
 
     [MessagePackObject]
@@ -179,6 +185,12 @@ namespace Game.Contracts
         [Key(1)] public string Percent { get; set; } = "";
 
         [Key(2)] public ItemChance[] Items { get; set; } = Array.Empty<ItemChance>();
+
+        /// <summary>
+        /// The featured one alone. It is of this tier and no stronger, but it is the best of this banner: SinceBest, SureAt and
+        /// Sure are about it, and the others of the tier have a line of their own.
+        /// </summary>
+        [Key(3)] public bool OfBanner { get; set; }
     }
 
     [MessagePackObject]

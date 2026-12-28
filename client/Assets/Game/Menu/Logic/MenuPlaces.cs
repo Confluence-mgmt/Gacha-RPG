@@ -35,6 +35,9 @@ namespace Game.Menu
         /// <summary>What has to be open for it. Until then the button says what is missing.</summary>
         public Unlock? Needs { get; set; }
 
+        /// <summary>False: this player has no such place, so there is no button and no word about it. Null: always there.</summary>
+        public Func<bool>? IsThere { get; set; }
+
         /// <summary>The red sign on its button: how much waits there, or "!". Null: nothing.</summary>
         public Func<PlayerStore, string?>? Mark { get; set; }
 
@@ -104,6 +107,9 @@ namespace Game.Menu
         public static void AddBanners(string id, Func<MenuDesk, IEnumerable<MenuBanner>> offers) => Offers[id] = offers;
 
         public static MenuPlace? Find(string id) => Known.TryGetValue(id, out var place) || StandIns.TryGetValue(id, out place) ? place : null;
+
+        /// <summary>The same, unless it is not there for this player.</summary>
+        public static MenuPlace? FindThere(string id) => Find(id) is { } place && place.IsThere?.Invoke() != false ? place : null;
 
         public static IEnumerable<MenuPlace> All => Known.Values.Concat(StandIns.Values.Where(s => !Known.ContainsKey(s.Id))).OrderBy(p => p.Id, StringComparer.Ordinal);
 

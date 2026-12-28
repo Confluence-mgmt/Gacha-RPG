@@ -15,7 +15,8 @@ namespace Game.SummonScreens.Tests
         private readonly FakePlayer _player;
         private readonly List<PullRecord> _pulls = new List<PullRecord>();
 
-        public FakeSummon(FakePlayer player)
+        /// <param name="privacy">False: somebody else answers GetPrivacy.</param>
+        public FakeSummon(FakePlayer player, bool privacy = true)
         {
             _player = player;
             var day = 86_400_000L;
@@ -34,8 +35,8 @@ namespace Game.SummonScreens.Tests
                     return new GetPullsReply { Pulls = older.Take(50).ToArray(), More = older.Length > 50 };
                 })
                 .Change<PullRequest, PullReply>("ISummonService/Pull", Pull)
-                .Change<ChooseRequest, ChooseReply>("ISummonService/Choose", Choose)
-                .Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { AgeAnswered = true, Doors = Door == null ? Array.Empty<DoorInfo>() : new[] { Door } });
+                .Change<ChooseRequest, ChooseReply>("ISummonService/Choose", Choose);
+            if (privacy) player.Server.Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { AgeAnswered = true, Doors = Door == null ? Array.Empty<DoorInfo>() : new[] { Door } });
         }
 
         public List<BannerPage> Banners { get; }
@@ -60,6 +61,28 @@ namespace Game.SummonScreens.Tests
 
         private long Now => Clock?.Invoke() ?? _player.Server.TimeMs;
         private IEnumerable<BannerPage> Open => Banners.Where(b => b.Info.EndsAtMs == 0 || Now < b.Info.EndsAtMs);
+
+        /// <summary>The limited banner with one hero, as the server sends it: two lines of 5 stars, the first is him alone.</summary>
+        public void OneHero()
+        {
+            var page = Banners[0];
+            var info = page.Info;
+            TierChance[] Tiers(string hero, string star5, string each, string star4) => new[]
+            {
+                new TierChance { Tier = SummonTier.Star5, OfBanner = true, Percent = hero, Items = new[] { new ItemChance { Id = info.Featured!, Featured = true, Percent = hero + "00" } } },
+                new TierChance { Tier = SummonTier.Star5, Percent = star5, Items = new[] { "u04", "u05" }.Select(i => new ItemChance { Id = i, Percent = each }).ToArray() },
+                new TierChance { Tier = SummonTier.Star4, Percent = star4, Items = new[] { new ItemChance { Id = "u02", Percent = star4 + "00" } } },
+            };
+            info.Next = new NextPull { Pull = 13, FeaturedSure = true, Tiers = Tiers("1.03", "6.07", "3.0350", "92.90"), LastOfMulti = Tiers("1.05", "98.95", "49.4750", "0.00") };
+            (info.SureAt, info.FeaturedWithin, info.FeaturedSharePercent) = (90, 90, "100.00");
+            info.StandardFromMs = new DateTimeOffset(2099, 9, 13, 4, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+            page.Rows = new[]
+            {
+                new ChanceRow { FromPull = 1, Each = Tiers("1.02", "6.08", "3.0400", "92.91"), LastOfMulti = Tiers("1.04", "98.96", "49.4800", "0.00") },
+                new ChanceRow { FromPull = 80, Each = Tiers("7.01", "6.02", "3.0100", "86.97"), LastOfMulti = Tiers("7.06", "92.94", "46.4700", "0.00") },
+                new ChanceRow { FromPull = 90, Each = Tiers("100.00", "0.00", "0.0000", "0.00"), LastOfMulti = Tiers("100.00", "0.00", "0.0000", "0.00") },
+            };
+        }
 
         public static PulledOne One(string id, SummonTier tier, bool featured = false) => new PulledOne { Id = id, Tier = tier, Featured = featured };
 

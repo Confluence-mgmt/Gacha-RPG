@@ -6,6 +6,10 @@ internal sealed partial class LinkCheck
     /// <summary>Those that players can really pull on.</summary>
     private IEnumerable<Banner> OpenBanners => tables.BannerTable.All.Where(b => b.Closed == null);
 
+    /// <summary>With the units that join every standard banner on their day.</summary>
+    private IEnumerable<string> PoolOf(Banner b) => b.Kind != BannerKind.Standard ? b.Pool
+        : b.Pool.Union(tables.UnitTable.All.Where(unit => unit.StandardFrom != null).Select(unit => unit.Id), StringComparer.Ordinal);
+
     private IEnumerable<GameEvent> OpenEvents => tables.GameEventTable.All.Where(e => e.Closed == null);
 
     /// <summary>The shop of a closed event is closed too.</summary>
@@ -20,9 +24,11 @@ internal sealed partial class LinkCheck
         {
             if (unit.Starter) Bad("units", unit.Id, "is farmed and a starter, it can be only one: they have other Luck caps");
             if (config.Story?.FirstSession.FreeSummon.Pool.Contains(unit.Id, StringComparer.Ordinal) == true) Bad("units", unit.Id, "is farmed, but the free summon gives it");
+            if (unit.StandardFrom != null) Bad("units", unit.Id, "is farmed, but has a standardFrom, and then a banner has it");
             if (tables.BannerTable.All.FirstOrDefault(b => b.Kind != BannerKind.Equipment && (b.Featured == unit.Id || b.Pool.Contains(unit.Id, StringComparer.Ordinal))) is { } banner) Bad("units", unit.Id, $"is farmed, but the banner {banner.Id} has it");
         }
         foreach (var banner in tables.BannerTable.All) CheckOdds(banner);
+        CheckHeroes();
         foreach (var group in OpenBanners.GroupBy(b => (b.Kind, b.CarryGroup)).Where(group => group.Select(BestOf).Distinct().Count() > 1))
             Bad("banners", group.Last().Id, $"shares the group {group.Key.CarryGroup} with a banner of another best tier, so pulls on the one would pay for the guarantee of the other");
         foreach (var stage in tables.StageTable.All.Where(stage => stage.MainItem != null && stage.LuckTable is { } luck && stage.Drops.Contains(luck, StringComparer.Ordinal)))
@@ -48,6 +54,44 @@ internal sealed partial class LinkCheck
         if (luck.StartLowest > luck.StartHighest || luck.StartHighest > luck.Caps.Min(cap => cap.Farmed)) Bad("drops", Id, $"a new unit starts with {luck.StartLowest} to {luck.StartHighest} Luck, which does not rise or is above a cap");
     }
 
+    /// <summary>
+    /// Ruling R83: a limited banner sells one hero, first and for sure, never a stronger class. What a closed banner lacks is not
+    /// asked for, but what it promises is. A config without the story is only a part of one, and its banners are nobody's.
+    /// </summary>
+    private void CheckHeroes()
+    {
+        foreach (var unit in tables.UnitTable.All.Where(unit => unit.StandardFrom != null))
+        {
+            if (!Moment.TryRead(unit.StandardFrom!, out var from)) Bad("units", unit.Id, $"standardFrom {unit.StandardFrom} is no date");
+            else if (from > now && tables.BannerTable.All.FirstOrDefault(b => b.Kind == BannerKind.Standard && b.Pool.Contains(unit.Id, StringComparer.Ordinal)) is { } early)
+                Bad("units", unit.Id, $"joins the standard banners only at {unit.StandardFrom}, but {early.Id} has it in its pool already");
+        }
+        if (config.Story == null) return;
+
+        foreach (var b in tables.BannerTable.All.Where(b => b.Kind != BannerKind.Equipment))
+        {
+            if (b.RatesBp.Ascended > 0) Bad("banners", b.Id, "promises Ascended. No banner sells a stronger class: every hero comes with 5 stars and is grown");
+            if (b.Kind == BannerKind.Limited && b.RatesBp.Hero == 0) Bad("banners", b.Id, "a limited banner of units needs ratesBp.hero, or somebody gets another best one than the one on the banner");
+            if (b.Closed != null || b.RatesBp.Hero == 0 || b.Featured == null || !tables.UnitTable.TryFindById(b.Featured, out var hero)) continue;
+            if (hero.Tier != Tier.Awakened) Bad("banners", b.Id, $"features {hero.Id}, which is {hero.Tier}. The hero of a banner has 5 stars and awakens like all others");
+            if (config.Banners is not { } rules) Bad("banners", "rules", "is missing, and with an open limited banner it has to say when its hero comes to the standard banner");
+            else if (hero.StandardFrom == null) Bad("banners", b.Id, $"features {hero.Id}, which has no standardFrom. Players are told when it comes to the standard banner");
+            else if (Moment.TryRead(hero.StandardFrom, out var from) && Moment.TryRead(b.EndsAt ?? "", out var end))
+            {
+                var (starts, last) = (Moment.TryRead(b.StartsAt ?? "", out var start) ? start : DateTimeOffset.MinValue, end.AddDays(rules.StandardAfterDays));
+                // One that comes back is in the standard banner already. Nor does a banner that ends later than planned take the day back.
+                if (from > last) Bad("banners", b.Id, $"features {hero.Id}, whose standardFrom is later than {rules.StandardAfterDays} days after the end, {last:yyyy-MM-dd'T'HH:mm:ss'Z'}");
+                else if (from > starts && from < end) Bad("banners", b.Id, $"features {hero.Id}, which comes to the standard banner while this one is still open");
+            }
+        }
+        // The free draw shows what the standard banner has, not whom a limited one sells. Whoever opens the Ascended tier decides anew what it gives.
+        if (!AscensionIsClosed || tables.BannerTable.All.All(b => b.Kind != BannerKind.Standard)) return;
+        var standard = tables.BannerTable.All.Where(b => b.Kind == BannerKind.Standard).SelectMany(b => b.Pool)
+            .Concat(tables.UnitTable.All.Where(unit => Moment.TryRead(unit.StandardFrom ?? "", out var from) && from <= now).Select(unit => unit.Id)).ToHashSet(StringComparer.Ordinal);
+        foreach (var id in config.Story.FirstSession.FreeSummon.Pool.Where(id => !standard.Contains(id) && tables.UnitTable.TryFindById(id, out _)))
+            Bad("stages", "rules.firstSession.freeSummon", $"{id} is in the pool, but in no standard banner");
+    }
+
     /// <summary>Beside CheckBanner. What a closed one lacks is the reason why it is closed.</summary>
     private void CheckOdds(Banner b)
     {
@@ -59,21 +103,21 @@ internal sealed partial class LinkCheck
         var rates = new Dictionary<Tier, int> { [Tier.Ascended] = b.RatesBp.Ascended, [Tier.Star5] = b.RatesBp.Star5, [Tier.Star4] = b.RatesBp.Star4, [Tier.Star3] = b.RatesBp.Star3 };
         if (rates.GetValueOrDefault(b.MultiFloor) == 0) Bad("banners", b.Id, $"promises {b.MultiFloor}, which has no chance");
         var kind = b.Kind == BannerKind.Equipment ? RewardKind.Equipment : RewardKind.Unit;
-        var pool = b.Pool.Where(id => Exists(kind, id)).ToList();
-        var best = BestOf(b);
-        // One that waits for the Ascended tier keeps its chances as long as it is closed.
-        var waits = b.Closed != null && best == Tier.Ascended && (config.Story == null || AscensionIsClosed);
-        if (!waits && b.Featured != null && Exists(kind, b.Featured) && TierOf(kind, b.Featured) != best) Bad("banners", b.Id, $"features {b.Featured}, which is {TierOf(kind, b.Featured)} and not of the best tier, {best}");
-        if (b.FeaturedShareBp == Whole && pool.Any(id => TierOf(kind, id) == best)) Bad("banners", b.Id, $"gives only the featured one of the tier {best}, so no other one of it may stand in the pool");
+        var pool = PoolOf(b).Where(id => Exists(kind, id)).ToList();
+        var (best, isHero) = BestOf(b);
+        if (isHero && (b.Kind != BannerKind.Limited || b.FeaturedShareBp != Whole)) Bad("banners", b.Id, "ratesBp.hero is for a limited banner of units with a featuredShareBp of 10000: this line is its featured one and nobody else");
+        // A closed one may wait for its hero.
+        if (!(isHero && b.Closed != null) && b.Featured != null && Exists(kind, b.Featured) && TierOf(kind, b.Featured) != best) Bad("banners", b.Id, $"features {b.Featured}, which is {TierOf(kind, b.Featured)} and not of the best tier, {best}");
+        if (!isHero && b.FeaturedShareBp == Whole && pool.Any(id => TierOf(kind, id) == best)) Bad("banners", b.Id, $"gives only the featured one of the tier {best}, so no other one of it may stand in the pool");
         foreach (var id in pool.Where(id => RateOf(b, kind, id) == 0)) Bad("banners", b.Id, $"{id} is in the pool, but its stars have no chance");
         if (b.Closed != null) return;
 
         if (b.Kind == BannerKind.Limited)
         {
             if (b.EndsAt == null) Bad("banners", b.Id, "a limited banner needs endsAt. If it is meant to wait, say why in \"closed\"");
-            if (pool.All(id => TierOf(kind, id) != best)) Bad("banners", b.Id, $"a limited banner needs other {best} units in the pool, for whoever does not get the featured one");
+            if (!isHero && pool.All(id => TierOf(kind, id) != best)) Bad("banners", b.Id, $"a limited banner needs other {best} units in the pool, for whoever does not get the featured one");
         }
-        var there = pool.Select(id => TierOf(kind, id)).Concat(b.Featured != null && b.FeaturedShareBp == Whole && Exists(kind, b.Featured) ? [TierOf(kind, b.Featured)] : []).ToHashSet();
+        var there = pool.Select(id => TierOf(kind, id)).Concat(!isHero && b.Featured != null && b.FeaturedShareBp == Whole && Exists(kind, b.Featured) ? [TierOf(kind, b.Featured)] : []).ToHashSet();
         foreach (var (tier, rate) in rates.Where(line => line.Value > 0 && !there.Contains(line.Key))) Bad("banners", b.Id, $"{tier} has a chance of {rate}, but nothing in the pool");
     }
 
@@ -182,13 +226,14 @@ internal sealed partial class LinkCheck
     /// <summary>Those after its last day are no longer compared with the numbers of today.</summary>
     private bool IsOver(GameEvent e) => Moment.TryRead(e.EndsAt ?? "", out var end) && end <= now;
 
-    /// <summary>The tier of the best thing that it gives.</summary>
-    private static Tier BestOf(Banner b) => b.RatesBp switch
+    /// <summary>The tier of the best thing that it gives, and whether that is its hero alone.</summary>
+    private static (Tier Tier, bool IsHero) BestOf(Banner b) => b.RatesBp switch
     {
-        { Ascended: > 0 } => Tier.Ascended,
-        { Star5: > 0 } => Tier.Star5,
-        { Star4: > 0 } => Tier.Star4,
-        _ => Tier.Star3,
+        { Hero: > 0 } => (Tier.Star5, true),
+        { Ascended: > 0 } => (Tier.Ascended, false),
+        { Star5: > 0 } => (Tier.Star5, false),
+        { Star4: > 0 } => (Tier.Star4, false),
+        _ => (Tier.Star3, false),
     };
 
     private void CheckTimes(string file, string id, string from, string? start, string to, string? end)

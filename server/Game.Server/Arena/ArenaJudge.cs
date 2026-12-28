@@ -45,7 +45,7 @@ public sealed class ArenaJudge(ConfigArchive configs, ReplayRoom room, ChecksUnd
             var config = await configs.GetAsync(fight.Config, CancellationToken.None);
             BattleInput[] inputs = [.. request.Taps.Select(tap => Replay.ToSim(tap, 0))];
             replayed = await room.RunAsync(
-                stop => Replay.Run(ArenaFight.Begin(config, fight.Mine, fight.Theirs, fight.DamageBp, fight.HealingBp, fight.Seed).Create(), inputs, request.Ticks, stop),
+                stop => Replay.Run(TheSame(ArenaFight.Begin(config, fight.Mine, fight.Theirs, fight.DamageBp, fight.HealingBp, fight.Seed), fight).Create(), inputs, request.Ticks, stop),
                 CancellationToken.None, async () => begun = await CountAsync(fight, BattleTerms.From(config).MostReplays));
         }
         catch (RefusedException) when (begun)
@@ -77,6 +77,10 @@ public sealed class ArenaJudge(ConfigArchive configs, ReplayRoom room, ChecksUnd
             fight.Id, request.AppVersion, request.Won, request.Ticks, request.EndHash, replayed.Outcome, replayed.Ticks, replayed.Hash, fight.Config);
         return new(BattleResult.Differs, replayed, null);
     }
+
+    /// <summary>This server would begin another fight than the one the phone was given: another version of it began this one. That is no fault of the player, so the try comes back.</summary>
+    private static Beginning TheSame(Beginning beginning, SavedFight fight) =>
+        beginning.Fingerprint == fight.StartHash ? beginning : throw new InvalidOperationException($"It began with {fight.StartHash}, and now it would be {beginning.Fingerprint}");
 
     /// <summary>In a change of its own, before the replay: so it counts whatever becomes of the replay and of the call.</summary>
     private Task<bool> CountAsync(SavedFight fight, int most) => InChangeAsync(fight, (change, id) => ArenaStore.CountReplayAsync(change, id, most));

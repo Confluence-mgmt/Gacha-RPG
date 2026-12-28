@@ -29,6 +29,9 @@ namespace Game.Menu
         /// <summary>About something that was to change. It comes before those that wait: what it brings must not be lost.</summary>
         internal bool OfAChange { get; set; }
 
+        /// <summary>About the name of another player that was reported. Nothing is lost when a page closes it.</summary>
+        public bool OfAReport { get; set; }
+
         /// <summary>About a question that got no good answer.</summary>
         internal bool OfAQuestion { get; set; }
 

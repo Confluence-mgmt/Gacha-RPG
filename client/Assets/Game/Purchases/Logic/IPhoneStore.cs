@@ -22,6 +22,12 @@ namespace Game.Purchases
         /// <summary>The country of the store account, as the store writes it. Null: it does not say. Google forbids to keep it.</summary>
         Task<string?> CountryAsync();
 
+        /// <summary>
+        /// What each of these products costs here, by its id and as the store writes it, in the money of the player. One that the store does not
+        /// sell is missing. For the eye only: what counts is what its window says.
+        /// </summary>
+        Task<IReadOnlyDictionary<string, StorePrice>> PricesAsync(IReadOnlyCollection<string> products);
+
         /// <summary>Everything that is paid or waits and was not finished.</summary>
         Task<IReadOnlyList<StorePurchase>> UnfinishedAsync();
 
@@ -31,6 +37,18 @@ namespace Game.Purchases
 
         /// <summary>Only after our server has booked it. One that is finished already, here or by the server, is no error.</summary>
         Task FinishAsync(StorePurchase purchase);
+    }
+
+    /// <summary>What the store asks for one product. Both makers give both: the words that a player reads, and the number in them.</summary>
+    public sealed class StorePrice
+    {
+        public StorePrice(string text, decimal amount) => (Text, Amount) = (text, amount);
+
+        /// <summary>As the store writes it, such as "5,99 \u20ac". Nothing else is ever shown as the price.</summary>
+        public string Text { get; }
+
+        /// <summary>The same as a number, 5.99. For what a part of it, or several of them, come to. 0: the store does not say it.</summary>
+        public decimal Amount { get; }
     }
 
     public enum WindowEnd

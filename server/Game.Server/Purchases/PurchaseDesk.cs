@@ -25,16 +25,21 @@ public sealed class PurchaseDesk(
     /// <param name="mine">Of the player who brings it.</param>
     /// <param name="other">Of <see cref="OwnerAsync"/>, if that is another one.</param>
     /// <param name="purchase">Fresh from the store.</param>
-    public async Task<PurchaseReceipt> BookAsync(Change mine, Change? other, IChangeRequest request, StorePurchase purchase)
+    /// <param name="bySupport">
+    /// Somebody looked at a held one and gives it to whom it is held for. A start that is unknown, or of another offer, then holds it no longer:
+    /// it counts as one that nobody started. Age, country and a running deletion are asked as always.
+    /// </param>
+    public async Task<PurchaseReceipt> BookAsync(Change mine, Change? other, IChangeRequest request, StorePurchase purchase, bool bySupport = false)
     {
         var known = await PurchaseRows.PaymentAsync(mine.Command, purchase.Key, mine.Cancel);
         if (known is { Step: not PaymentStep.Held }) return Receipt(known, mine.PlayerId);
 
         var start = purchase.PurchaseId is { } id ? await PurchaseRows.StartAsync(mine.Command, id, mine.Cancel) : null;
         var owner = known?.Player ?? start?.Player ?? mine.PlayerId;
+        if (bySupport && (start == null || start.Offer != OfferOf(purchase)?.Id)) (purchase, start) = (purchase with { PurchaseId = null }, null);
         // Held for somebody since we looked: the next try finds that player.
         var change = owner == mine.PlayerId ? mine : other?.PlayerId == owner ? other : throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
-        if (purchase.Key.Sandbox && !settings.Value.IsTester(owner))
+        if (purchase.Key.Sandbox && !settings.Value.IsTester(owner) && !await PurchaseRows.IsTesterAsync(change.Command, change.Cancel))
         {
             log.LogWarning("A purchase in the sandbox of {Store} came from {Player}, and account {Owner} is no tester. Nothing was given", purchase.Key.Store, mine.PlayerId, owner);
             throw NotGood();
@@ -44,7 +49,7 @@ public sealed class PurchaseDesk(
         var now = clock.GetUtcNow();
         if (purchase.PaidAt > now) purchase = purchase with { PaidAt = now };
 
-        var payment = await JudgeAsync(change, change == mine, purchase, start);
+        var payment = await JudgeAsync(change, change == mine && !bySupport, purchase, start);
         // First of all, so that of two who bring it at once only one goes on.
         if (!await PurchaseRows.ClaimAsync(change.Command, payment, now, change.Cancel))
             return Receipt(await PurchaseRows.PaymentAsync(change.Command, purchase.Key, change.Cancel) ?? throw new InvalidOperationException("A payment that is there is gone"), mine.PlayerId);
@@ -60,6 +65,8 @@ public sealed class PurchaseDesk(
         {
             log.LogCritical("A purchase at {Store} was paid and gives nothing: {Why}. Product {Product}, account {Player}. Somebody has to look at it", purchase.Key.Store, payment.Why, purchase.Product, owner);
         }
+        // It never becomes anything, so it holds no part of the limit.
+        if (payment.Why == WhyHeld.OnlyOnce && start is { IsHeld: true }) await starts.EndAsync(change, start);
         if (payment.Step != PaymentStep.Held) await PurchaseRows.TellLaterAsync(change.Command, payment, now, change.Cancel);
         return Receipt(payment, mine.PlayerId);
     }
@@ -100,7 +107,7 @@ public sealed class PurchaseDesk(
         var why = await WhyNotAsync(change, isHere, purchase, start, paid, offer);
         var cents = checked((paid?.Cents ?? offer?.UsCents ?? 0) * purchase.Pieces);
         var none = new PaymentRow(purchase.Key, change.PlayerId, null, null, purchase.Product, offer?.Id, purchase.Pieces, PaymentStep.Held, why, cents, 0, false, purchase.PaidAt);
-        if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
+        if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone or WhyHeld.OnlyOnce && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
         if (why != null) return none;
 
         var isDouble = offer!.FirstDouble && !(await PurchaseRows.DoubledAsync(change.Command, change.Cancel)).Contains(offer.Id);
@@ -110,7 +117,7 @@ public sealed class PurchaseDesk(
             Start = paid?.Id,
             CountId = paid?.Id ?? Guid.NewGuid(),
             Doubled = isDouble,
-            Crystals = GoodsOf(offer)!.CrystalsOf(offer, purchase.Pieces, isDouble),
+            Crystals = await GoodsOf(offer)!.CrystalsAsync(change, offer, purchase.Pieces, isDouble, paid?.Id, purchase.PaidAt),
         };
     }
 
@@ -121,7 +128,8 @@ public sealed class PurchaseDesk(
         if (who.Deletion.IsDone) return WhyHeld.AccountGone;
         if (offer == null) return WhyHeld.UnknownProduct;
         if (paid != null && paid.Offer != offer.Id) return WhyHeld.OtherProduct; // a start that was used says only whose it is
-        if (GoodsOf(offer) == null) return WhyHeld.NoGoods;
+        if (GoodsOf(offer) is not { } kind) return WhyHeld.NoGoods;
+        if (await kind.IsOneTooManyAsync(change.Command, purchase.Pieces, change.Cancel)) return WhyHeld.OnlyOnce;
         if (paid != null) return null; // whoever was let in before the store took the money gets it, whatever changed since
         var feature = offer.Random ? Feature.PaidPull : Feature.Purchase;
         // The connection is that of whoever brings it, and says nothing about where somebody else is. It must not be written down there either.

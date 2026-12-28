@@ -10,7 +10,9 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
+using Stage = Game.Config.Stage;
 
 namespace Game.Quests.Tests
 {
@@ -537,6 +539,33 @@ namespace Game.Quests.Tests
                 if (stage.Daily != null) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Daily + Stages.KindOf(stage.Id)), stage.Id);
                 if (stage.Story != null) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Place + stage.Story.Chapter + "." + Stages.PlaceOf(_menu.Desk, stage)), stage.Id);
             }
+        }
+
+        /// <summary>Of every stage that a list can show, on every glass: also those that the player of the other tests has not reached.</summary>
+        [Test]
+        public void TheWordsOfEveryRowHaveRoom()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, QuestPlaces.All().ToArray());
+                _ = new QuestCalls(menu.Player, PaperMenu.Config);
+                menu.Start();
+                var page = new AllStages();
+                Assert.IsTrue(menu.Desk.Go(page));
+                menu.Pass(1500);
+                var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith("Stage/", StringComparison.Ordinal)).ToArray();
+                Assert.Greater(page.All.Count, 60);
+                foreach (var part in new[] { "/Name", "/Players", "/Words", "/Cost" })
+                    CollectionAssert.AreEquivalent(page.All.Select(s => "Stage/" + s.Id + part), words.Where(w => w.Id.EndsWith(part, StringComparison.Ordinal)).Select(w => w.Id), name);
+                CollectionAssert.IsEmpty(words.Where(w => !Letters.Fit(w, menu.Look)).Select(w => $"{w.Id} on {name}: {w.Text}"));
+            }
+        }
+
+        private sealed class AllStages : StageListPage
+        {
+            public IReadOnlyList<Stage> All => Rows();
+
+            protected override IReadOnlyList<Stage> Rows() => PaperMenu.Config.Tables.StageTable.All.Where(s => s.Story != null || s.Daily != null || Stages.IsGiant(Desk, s)).ToArray();
         }
 
         private sealed class Nowhere : MenuPage

@@ -19,6 +19,14 @@ internal sealed class RefundsFeature : IFeature
 
     private const string Time = "'YYYY-MM-DD HH24:MI:SS'";
 
+    /// <summary>How a refund r that is not settled stands, with p for its payment, which may be missing. For the admin page.</summary>
+    internal const string OpenText =
+        $"""
+        CASE WHEN p.step IS NULL THEN 'Waits: nobody has brought this purchase yet' WHEN p.step <> 1 THEN 'Nothing to take: the purchase gave nothing yet'
+            WHEN r.tries = 0 THEN 'Waits to be settled'
+            ELSE concat('Not settled after ', r.tries, CASE WHEN r.tries = 1 THEN ' try' ELSE ' tries' END, '. The next one: ', to_char(r.next_at AT TIME ZONE 'UTC', {Time}), ' UTC') END
+        """;
+
     public void AddServices(IServiceCollection services)
     {
         services.AddOptions<RefundsSettings>().BindConfiguration("Refunds").ValidateDataAnnotations().ValidateOnStart();
@@ -47,12 +55,18 @@ internal sealed class RefundsFeature : IFeature
                 Show("crystals", "How many went back."),
                 Show("taken_at", "When it was."),
                 Show("undone_at", "When they came back to you, because the refund was taken back.")));
-        services.AddPlayerPanel("Refunds", "Crystals that went back because the store gave the money back. What was already spent is owed: see \"Crystals owed\".",
+        services.AddPlayerPanel("Refunds", "Crystals that went back because the store gave the money back. What was already spent is owed: see \"Crystals owed\". What is not settled yet stands first.",
             ["Taken (UTC)", "Store", "What was bought", "Crystals", "Came back (UTC)"],
             $"""
-            SELECT r.number, to_char(r.taken_at AT TIME ZONE 'UTC', {Time}), concat(CASE r.store WHEN 1 THEN 'Apple' ELSE 'Google' END, CASE WHEN r.sandbox THEN ', test' END),
-                p.offer, r.crystals::text, to_char(r.undone_at AT TIME ZONE 'UTC', {Time})
-            FROM refund_parts r JOIN purchase_payments p USING (store, sandbox, key) WHERE r.player_id = @me AND r.number < @before ORDER BY r.number DESC LIMIT @most
+            SELECT number, to_char(taken_at AT TIME ZONE 'UTC', {Time}), concat(CASE store WHEN 1 THEN 'Apple' ELSE 'Google' END, CASE WHEN sandbox THEN ', test' END),
+                offer, crystals, to_char(undone_at AT TIME ZONE 'UTC', {Time})
+            FROM (
+                SELECT r.number, r.taken_at, r.store, r.sandbox, p.offer, r.crystals::text, r.undone_at
+                FROM refund_parts r JOIN purchase_payments p USING (store, sandbox, key) WHERE r.player_id = @me
+                UNION ALL -- above every number of a part
+                SELECT {long.MaxValue / 2} + row_number() OVER (ORDER BY r.said_at, r.id), NULL, r.store, r.sandbox, coalesce(p.offer, p.product), {OpenText}, NULL
+                FROM refunds r JOIN purchase_payments p USING (store, sandbox, key) WHERE p.player_id = @me AND r.turn > r.done_turn) every
+            WHERE number < @before ORDER BY number DESC LIMIT @most
             """);
     }
 }

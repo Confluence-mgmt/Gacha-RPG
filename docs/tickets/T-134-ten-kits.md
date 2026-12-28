@@ -8,11 +8,11 @@
 
 **Borrows:** The function of ten kits of the reference game. Never its names, its texts or its wording
 
-**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/`, `tools/balance/party.json`, `tools/balance/README.md`
+**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/names/`, `strings/names.en.json`, `strings/text.en.json`, `strings/text/units.en.json`, `tools/balance/party.json`, `tools/balance/README.md`
 
 **Stays out of:** `sim/`, `server/`, `client/`
 
-**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180
+**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188
 **Done when:**
 1. u01 to u05, u07, u08, u10, u14, u15 are complete, all awakened, all with Super Arts; u06 is unchanged but awakened; u07, u08, u10 are the starters → `ConfigValidatorTests.ShippedConfigIsValid`
 2. Each of the ten has its line in `power.json`, 90 to 105 points, at most 14 effects, one best and one poor kind of fight → `ConfigValidatorTests.PowerFile`
@@ -22,6 +22,7 @@
 6. Every starter with any three of the free draw wins 1-1 to 1-3 → `StoryBalanceTests`
 7. The house teams of the arena are made of the ten, level 90 and 5 breaks at most; the median of a fight lies in 40 to 90 s again (R63) → `ArenaCheck`
 8. Each True Arts and Super Arts text fits in two lines, and no ability name or sentence equals one of the reference game: checked by a reviewer against a list outside the repo → note in the report
+9. The limited and the standard banner open (`closed` goes away): today no hero can be pulled at all. Both keep the promises of T-184 → `ConfigFilesTests.AHeroCanBePulled`
 
 **Must-hold:** 1, 2, 4, 5, 6
 

@@ -37,6 +37,8 @@ internal enum WhyHeld
     NoGoods = 5,
     /// <summary>Not started with us, and the player may not have it.</summary>
     NotAllowed = 6,
+    /// <summary>The player has it, and nobody can have two.</summary>
+    OnlyOnce = 7,
 }
 
 public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
@@ -102,6 +104,13 @@ internal static class PurchaseRows
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel)) offers.Add(row.GetString(0));
         return offers;
+    }
+
+    /// <summary>Marked on the admin page. Those in the settings are beside it.</summary>
+    public static async Task<bool> IsTesterAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var look = command("SELECT EXISTS (SELECT FROM purchase_testers WHERE player_id = @me)");
+        return (bool)(await look.ExecuteScalarAsync(cancel))!;
     }
 
     public static async Task<PaymentRow?> PaymentAsync(Func<string, NpgsqlCommand> command, StoreKey key, CancellationToken cancel)

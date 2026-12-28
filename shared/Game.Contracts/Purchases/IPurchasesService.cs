@@ -35,6 +35,9 @@ namespace Game.Contracts
         /// ErrorCodes.TryAgain or PurchasesErrorCodes.StoreAway: keep it and send it again. PurchasesErrorCodes.NotGood: it proves nothing.
         /// </summary>
         UnaryResult<PurchaseReceipt> DeliverPurchase(DeliverPurchaseRequest request);
+
+        /// <summary>What the player bought so far and how each of it stands now, the newest first, one page at a time. It changes nothing and asks no store.</summary>
+        UnaryResult<MyPurchasesInfo> GetMyPurchases(GetMyPurchasesRequest request);
     }
 
     /// <summary>Where the money is paid. Stored: never change a number.</summary>
@@ -92,6 +95,9 @@ namespace Game.Contracts
 
         /// <summary>The code with which StartPurchase would refuse it now. Null: it can be bought.</summary>
         [Key(3)] public string? Refused { get; set; }
+
+        /// <summary>So much it counts for the monthly limit, whatever money the store takes. It is no price: that comes from the store.</summary>
+        [Key(4)] public long UsCents { get; set; }
     }
 
     [MessagePackObject]
@@ -102,6 +108,18 @@ namespace Game.Contracts
         [Key(1)] public PurchaseStore Store { get; set; }
 
         [Key(2)] public string Offer { get; set; } = "";
+
+        /// <summary>
+        /// Only for an offer out of BannerInfo.Direct, and then all three as in PullRequest, from the page that the player saw. Refused with the same
+        /// codes as a pull: not found, SummonErrorCodes.BannerClosed, BannerChanged and CountersMoved.
+        /// </summary>
+        [Key(3)] public string Banner { get; set; } = "";
+
+        /// <summary>BannerInfo.Version.</summary>
+        [Key(4)] public string BannerVersion { get; set; } = "";
+
+        /// <summary>BannerInfo.Counters.Pulls.</summary>
+        [Key(5)] public int SeenPulls { get; set; }
     }
 
     [MessagePackObject]
@@ -159,13 +177,101 @@ namespace Game.Contracts
         /// <summary>The id in money.json. Empty when it is not known.</summary>
         [Key(1)] public string Offer { get; set; } = "";
 
-        /// <summary>What this account got, with the doubling. They count as bought.</summary>
+        /// <summary>
+        /// What this account got, with the doubling. They count as bought. For a direct pull 0: the result waits in IDirectPullService. More than 0
+        /// there: the banner was over or no longer as shown when the money came, so its price came in crystals, and a mail says so.
+        /// </summary>
         [Key(2)] public long Crystals { get; set; }
 
         [Key(3)] public bool WasDouble { get; set; }
 
         /// <summary>It arrived, here or at the account that started it, and the app may finish it at the store. Else it must not, also with MoneyBack: the store would think that all is well.</summary>
         [Key(4)] public bool Finish { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class GetMyPurchasesRequest
+    {
+        /// <summary>MyPurchasesInfo.More of the page before. Null: the first page.</summary>
+        [Key(0)] public MyPurchasesPlace? After { get; set; }
+    }
+
+    /// <summary>Where the next page begins. Give it back as it came.</summary>
+    [MessagePackObject]
+    public sealed class MyPurchasesPlace
+    {
+        [Key(0)] public long AtMicroseconds { get; set; }
+
+        /// <summary>So many of that very moment were shown.</summary>
+        [Key(1)] public int Skip { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class MyPurchasesInfo
+    {
+        [Key(0)] public long NowMs { get; set; }
+
+        [Key(1)] public MyPurchaseInfo[] Purchases { get; set; } = Array.Empty<MyPurchaseInfo>();
+
+        /// <summary>Null: these are the last ones.</summary>
+        [Key(2)] public MyPurchasesPlace? More { get; set; }
+    }
+
+    /// <summary>What we know of it. An app that does not know a number says only that it does not.</summary>
+    public enum MyPurchaseState
+    {
+        None = 0,
+        /// <summary>The store may have been opened, and we have heard of no payment. After UntilMs it is no longer in the list.</summary>
+        Begun = 1,
+        /// <summary>For cash or for a parent, until UntilMs.</summary>
+        Waiting = 2,
+        /// <summary>It waited, and no payment came. If one still comes it is booked.</summary>
+        NotPaid = 3,
+        /// <summary>Paid, and everything arrived. Refund says what became of it since.</summary>
+        Given = 4,
+        /// <summary>Paid, and nothing was given. Support has it.</summary>
+        Held = 5,
+        /// <summary>This account may not have it. Nothing was given, and the store was or will be told to pay back.</summary>
+        MoneyBack = 6,
+    }
+
+    /// <summary>How much of the money the store has paid back, by its newest word.</summary>
+    public enum MyRefund { None = 0, Part = 1, All = 2 }
+
+    [MessagePackObject]
+    public sealed class MyPurchaseInfo
+    {
+        /// <summary>When it was paid. If it was not: when it was begun.</summary>
+        [Key(0)] public long AtMs { get; set; }
+
+        /// <summary>The id in money.json. Empty when it is not known.</summary>
+        [Key(1)] public string Offer { get; set; } = "";
+
+        [Key(2)] public int Pieces { get; set; }
+
+        /// <summary>Who took the money. None: nobody did, as far as we know.</summary>
+        [Key(3)] public PurchaseStore Store { get; set; }
+
+        [Key(4)] public MyPurchaseState State { get; set; }
+
+        /// <summary>With Begun and Waiting.</summary>
+        [Key(5)] public long? UntilMs { get; set; }
+
+        /// <summary>What arrived then, with the doubling. 0 for what gives no crystals.</summary>
+        [Key(6)] public long Crystals { get; set; }
+
+        [Key(7)] public bool WasDouble { get; set; }
+
+        [Key(8)] public MyRefund Refund { get; set; }
+
+        /// <summary>So many crystals went back for the refund. Those that were spent already went into the debt instead.</summary>
+        [Key(9)] public long RefundedCrystals { get; set; }
+
+        /// <summary>The store has said something new about the refund, and RefundedCrystals will follow in a moment.</summary>
+        [Key(10)] public bool RefundSettles { get; set; }
+
+        /// <summary>It was only a test, and nobody paid anything.</summary>
+        [Key(11)] public bool IsTest { get; set; }
     }
 
     /// <summary>In the trailer of a refused StartPurchase or CancelPurchase.</summary>
@@ -196,5 +302,8 @@ namespace Game.Contracts
 
         /// <summary>Too many were started today.</summary>
         public const string TooMany = "purchases_too_many";
+
+        /// <summary>The player bought it before, and nobody gets it twice.</summary>
+        public const string OnlyOnce = "purchases_only_once";
     }
 }

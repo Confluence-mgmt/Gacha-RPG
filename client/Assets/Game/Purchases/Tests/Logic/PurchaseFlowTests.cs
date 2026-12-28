@@ -969,6 +969,81 @@ namespace Game.Purchases.Tests
         }
 
         /// <summary>The stand-in is in the tests, and what goes into a build has no store at all until the real one comes.</summary>
+        /// <summary>"Deliver again" says what became of each, also of what came by itself and nobody has read.</summary>
+        [Test]
+        public void DeliverAgainSaysWhatItFound([Values(PurchaseStore.Apple, PurchaseStore.Google)] PurchaseStore store)
+        {
+            var shop = new PretendShop(store);
+            var phone = new Phone(shop, _folder);
+            Assert.AreEqual((StoreAnswer.Looked, 0), Look(phone));
+
+            // Paid with the app closed: it hears of it only now.
+            shop.NewPaper("crystals_5", null, Money.Taken);
+            var bad = shop.NewPaper("crystals_13", null, Money.Taken);
+            bad.Refused = PurchasesErrorCodes.NotGood;
+            var look = phone.Flow.DeliverAgainAsync().Result;
+            CollectionAssert.AreEquivalent(new[] { (PurchaseEnd.Arrived, 10L, "crystals_5"), (PurchaseEnd.NotGood, 0L, "crystals_13") }, look.Found.Select(n => (n.News.End, n.News.Crystals, n.Offer)));
+            Assert.AreEqual((1, 0), (shop.Papers[0].Finished, bad.Finished));
+            foreach (var one in look.Found) phone.Flow.Read(one.News);
+            Assert.IsEmpty(phone.Flow.News);
+
+            // What cannot be settled is said each time.
+            Assert.AreEqual(PurchaseEnd.NotGood, phone.Flow.DeliverAgainAsync().Result.Found.Single().News.End);
+            bad.Refused = PurchasesErrorCodes.StoreAway;
+            Assert.AreEqual((StoreAnswer.Looked, 1), Look(phone));
+            bad.Refused = null;
+            phone.Later(TimeSpan.FromMinutes(5));
+            Assert.AreEqual(1, bad.Finished, "it goes on by itself");
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Flow.DeliverAgainAsync().Result.Found.Single().News.End, "and what nobody has read is told");
+
+            (StoreAnswer, int) Look(Phone on) => on.Flow.DeliverAgainAsync().Result is var it ? (it.Answer, it.Found.Count) : default;
+        }
+
+        [Test]
+        public void DeliverAgainWithoutAStore()
+        {
+            var shop = new PretendShop(PurchaseStore.Apple);
+            Assert.AreEqual(StoreAnswer.NoStore, new Phone(shop, _folder, hasStore: false).Flow.DeliverAgainAsync().Result.Answer);
+            var phone = new Phone(shop, _folder);
+            phone.Front.Fault = new InvalidOperationException("signature-in-the-words-of-a-fault");
+            Assert.AreEqual(StoreAnswer.Silent, phone.Flow.DeliverAgainAsync().Result.Answer);
+            // It is asked again without the player.
+            phone.Front.Fault = null;
+            shop.NewPaper("crystals_5", null, Money.Taken);
+            phone.Later(TimeSpan.FromMinutes(1));
+            Assert.AreEqual(1, shop.Papers.Single().Finished);
+        }
+
+        [Test]
+        public void ThePricesAreThoseOfTheStore()
+        {
+            var phone = new Phone(new PretendShop(PurchaseStore.Google), _folder);
+            phone.Front.Prices["crystals_13"] = " ";
+            CollectionAssert.AreEqual(new[] { ("crystals_5", "2,29 \u20ac", 2.29m) }, phone.Flow.PricesAsync().Result.Select(p => (p.Key, p.Value.Text, p.Value.Amount)));
+            phone.Front.Fault = new InvalidOperationException("no");
+            Assert.IsEmpty(phone.Flow.PricesAsync().Result);
+            Assert.IsEmpty(new Phone(phone.Shop, _folder, hasStore: false).Flow.PricesAsync().Result);
+        }
+
+        /// <summary>The files go with a deleted account. What memory still knew of it would be written to the phone again with the next note.</summary>
+        [Test]
+        public void ADeletedAccountLeavesNoNotes()
+        {
+            var phone = new Phone(new PretendShop(PurchaseStore.Google), _folder);
+            var player = phone.Player!.Value;
+            var folder = Path.Combine(_folder, "own-notes");
+            var notes = new WaitNotes(folder, _ => { });
+            var flow = new PurchaseFlow(phone.Connection, phone.Front, () => Task.FromResult(Phone.Config.Value), notes, _ => { }, () => TimeSpan.Zero);
+            notes.Add(new WaitNote(player, "crystals_5", Guid.NewGuid(), long.MaxValue));
+            notes.Told(player, "key-1", PurchaseEnd.Arrived);
+            flow.ForgetAccount();
+            Assert.IsEmpty(notes.Of(player));
+            Assert.IsFalse(notes.WasTold(player, "key-1", PurchaseEnd.Arrived));
+            Directory.Delete(folder, true);
+            notes.Save();
+            Assert.IsEmpty(new WaitNotes(folder, _ => { }).Of(player));
+        }
+
         [Test]
         public void TheStandInIsInNoBuild()
         {
