@@ -28,33 +28,24 @@ public sealed class LinkPartners
         return deletion;
     }
 
+    internal ILinkPartner Need(LoginProvider provider) => known.GetValueOrDefault(provider) ?? throw LinkDesk.Refused(LinkingErrorCodes.Off);
+
     /// <summary>
-    /// Trades the code and ends the link at the provider. Whoever asked may hang up: a token that was traded is ended all the same, and only
-    /// the time limit stops it, also when the code of the partner does not heed its token.
+    /// One question to a provider. Whoever asked may hang up, only the time limit ends it, also when the code of the partner does not heed its
+    /// token. What comes back later is used by nobody.
     /// </summary>
-    /// <param name="mine">The logins that it may be for. Another one is not touched: it may open another account.</param>
-    /// <returns>The one of which the provider said that it ended.</returns>
-    /// <exception cref="RefusedException">Nothing is known to have ended. With a code of LinkingErrorCodes.</exception>
-    internal async Task<ProvenLogin> EndAsync(LoginProvider provider, string code, IReadOnlyCollection<ProvenLogin> mine)
+    /// <exception cref="RefusedException">Nobody knows what happened there.</exception>
+    internal async Task<T> AskAsync<T>(ILinkPartner partner, Func<CancellationToken, Task<T>> ask)
     {
-        var partner = known.GetValueOrDefault(provider) ?? throw LinkDesk.Refused(LinkingErrorCodes.Off);
         using var limit = new CancellationTokenSource(most);
         try
         {
-            var work = Task.Run(async () =>
-            {
-                if (await partner.TradeAsync(code, limit.Token) is not { } traded) throw TokenCheck.NotProven();
-                var login = mine.FirstOrDefault(one => one.Subject == traded.Subject) ?? throw LinkDesk.Refused(LinkingErrorCodes.NotLinked);
-                limit.Token.ThrowIfCancellationRequested(); // the player has been told that it did not work
-                await partner.RevokeAsync(traded, limit.Token);
-                return login;
-            }, CancellationToken.None);
-            return await work.WaitAsync(limit.Token);
+            return await Task.Run(() => ask(limit.Token), CancellationToken.None).WaitAsync(limit.Token);
         }
-        catch (Exception e) when (e is not RefusedException)
+        catch (Exception e)
         {
             // Only the kind of the error: its text could hold the code or the token.
-            log.LogWarning("{Provider} did not end a link: {Reason}. The player is told how to do it by hand", provider, limit.IsCancellationRequested ? $"no answer in {most.TotalSeconds} seconds" : e.GetType().Name);
+            log.LogWarning("{Provider} did not end a link: {Reason}. The player is told how to do it by hand", partner.Provider, limit.IsCancellationRequested ? $"no answer in {most.TotalSeconds} seconds" : e.GetType().Name);
             throw new RefusedException(StatusCode.Unavailable, LinkingErrorCodes.ProviderAway);
         }
     }

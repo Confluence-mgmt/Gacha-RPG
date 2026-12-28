@@ -71,14 +71,10 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
     }, cancel);
 
     /// <summary>
-    /// After each sign-in: a link that had ended on the side of the provider lives there again. In a transaction of its own, because it
+    /// After each sign-in: when it was, and that the link lives at the provider again if it had ended there before. In a transaction of its own, because it
     /// touches a row of links and holds no player's lock: with the number in hand as well it could wait in a circle with an account that goes.
     /// </summary>
-    internal Task LivesThereAsync(ProvenLogin login, CancellationToken cancel) => WriteAsync(async command =>
-    {
-        await LinkDesk.LivesThereAsync(command, login, cancel);
-        return true;
-    }, cancel);
+    internal Task<string?> LivesThereAsync(ProvenLogin login, bool isNow, CancellationToken cancel) => WriteAsync(command => LinkDesk.LivesThereAsync(command, login, isNow, cancel), cancel);
 
     public async Task<int> RunOnceAsync(CancellationToken cancel)
     {

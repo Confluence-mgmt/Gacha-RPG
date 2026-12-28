@@ -212,6 +212,8 @@ namespace Game.Contracts
         /// opens this account. With LinksInfo.OnlyThisPhone say: link another login.
         /// </summary>
         EndedByProvider = 5,
+        /// <summary>A phone took the deletion back, so the account stays. No provider. Whoever did not want that signs out the others.</summary>
+        DeletionTakenBack = 6,
     }
 
     [MessagePackObject]

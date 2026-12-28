@@ -96,6 +96,7 @@ public sealed class PrivacyService(
         var kept = Done(rules.Deletion.TakeBack((await WhoAsync(change)).Deletion));
         await PrivacyStore.SaveAsync(change, kept);
         await LinkDesk.ForgetPlannedAsync(change);
+        await LinkDesk.TellOthersAsync(change, await ThisPhoneAsync(change), LinkNewsKind.DeletionTakenBack, ""); // or a thief quietly keeps the account
         return await DeletionAsync(change.Command, kept, change.Cancel);
     });
 

@@ -204,8 +204,8 @@ namespace Game.Net
             return new AsyncUnaryCall<TResponse>(answer, Task.FromResult(new Metadata()), () => StatusOf(answer), () => new Metadata(), () => { });
         }
 
-        /// <summary>Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved).</summary>
-        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now });
+        /// <summary>Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved). Nor the code of a sign-in.</summary>
+        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now } || request is EndLoginRequest);
 
         /// <summary>An answer to the age question waits. Nobody is asked for another one meanwhile.</summary>
         public bool IsAgeWaiting => _waiting.Age != null;

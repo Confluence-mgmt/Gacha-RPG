@@ -97,7 +97,7 @@ Ruling R93. A login that was taken off opens its account for `linkWayBackDays` m
 
 ## What is kept
 
-`account_links` has the player, the provider and the user number, a number of our own for the app, after it was taken off until when it is kept, and whether it ended at the provider: no name, no email, no token, no time of linking. The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows how many ways in an account has, and nothing of this. If a page for support is ever needed, show the provider and not the number.
+`account_links` has the player, the provider and the user number, a number of our own for the app, after it was taken off until when it is kept, when the provider signed the last sign-in, and since when it is over there: no name, no email, no token. The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows how many ways in an account has, and nothing of this. If a page for support is ever needed, show the provider and not the number.
 
 ## Getting a proven login, for T-117 and T-118
 

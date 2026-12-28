@@ -14,6 +14,13 @@ namespace Game.Server.Linking;
 /// <param name="Subject">The number by which the provider calls the user.</param>
 public sealed record ProvenLogin(string Provider, string Subject)
 {
+    /// <summary>When the provider signed it, by its clock. It says nothing about whose login it is, so two that differ only here are the same.</summary>
+    public DateTimeOffset SignedInAt { get; init; }
+
+    public bool Equals(ProvenLogin? other) => other is not null && (Provider, Subject) == (other.Provider, other.Subject);
+
+    public override int GetHashCode() => HashCode.Combine(Provider, Subject);
+
     /// <summary>So that no log holds the number of a user.</summary>
     public override string ToString() => $"{nameof(ProvenLogin)} at {Provider}";
 }
@@ -40,7 +47,7 @@ public sealed class TokenCheck(ProviderKeys keys, IOptions<LinkingSettings> sett
             if (!good.TryGetPayloadValue<string>(JwtRegisteredClaimNames.Nonce, out var nonce) || !IsNonceOf(number, nonce)
                 || !good.TryGetPayloadValue<string>(JwtRegisteredClaimNames.Sub, out var subject) || !IsSubject(subject))
                 throw NotProven();
-            return new(maker.Name, subject);
+            return new(maker.Name, subject) { SignedInAt = new(good.IssuedAt, TimeSpan.Zero) };
         }
         catch (Exception e) when (e is not RefusedException)
         {

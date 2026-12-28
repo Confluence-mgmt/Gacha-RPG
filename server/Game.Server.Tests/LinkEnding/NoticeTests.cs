@@ -94,11 +94,11 @@ public sealed partial class LinkEndingTests
     {
         var (first, subject) = await world.LinkedAsync();
         using var phone = first;
-        var notice = Signed(Says(Revoked, subject));
+        var notice = Signed(await OfNowAsync(Says(Revoked, subject)));
         Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(notice));
         using var back = await world.SignInAsync(Apple, subject);
         await SeenAsync(phone, back);
-        await TakeAsync(notice);
+        Assert.Equal(NoticeEnd.Nothing, await TakeAsync(notice, forget: true)); // also where the store of requests knows nothing of it
         await Task.WhenAll(TakeAsync(notice), TakeAsync(notice));
         Assert.True(Assert.Single((await phone.LookAsync()).Logins).IsLinked);
         Assert.Empty((await phone.LookAsync()).News);
@@ -107,6 +107,53 @@ public sealed partial class LinkEndingTests
         Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(Says(Revoked, subject, DateTimeOffset.UtcNow.AddDays(-4.9))));
         Assert.Contains(world.Log.Lines, line => line.StartsWith("Error A notice of Apple", StringComparison.Ordinal));
         Assert.DoesNotContain(world.Log.Lines, line => line.Contains(subject, StringComparison.Ordinal));
+    }
+
+    /// <summary>Notices and sign-ins overtake each other. Only what happened after the last sign-in ends anything, and only a later sign-in undoes it.</summary>
+    [Theory]
+    [InlineData(Revoked, false)]
+    [InlineData(Deleted, false)]
+    [InlineData(Revoked, true)] // in milliseconds
+    public async Task WhatHappenedLastCounts(string kind, bool milliseconds)
+    {
+        // Two hours old, and the player has signed in since.
+        var (first, subject) = await world.LinkedAsync();
+        using var phone = first;
+        Assert.Equal(NoticeEnd.Nothing, await TakeAsync(At(DateTimeOffset.UtcNow.AddHours(-2))));
+        // Signed just now, and still about what was two hours ago.
+        Assert.Equal(NoticeEnd.Nothing, await TakeAsync(At(DateTimeOffset.UtcNow.AddHours(-2), told: DateTimeOffset.UtcNow.AddSeconds(30))));
+        Assert.True((await phone.LookAsync()).Logins.Single().IsLinked);
+        Assert.Equal("Apple; Apple", Left((await WarningAsync(phone, DeletionChoice.AfterWait)).Running));
+
+        // A sign-in is under way, and the notice is about something later: it goes on opening, but does not make the link live again.
+        var waiting = await world.SignInRequestAsync(Apple, subject);
+        Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(At(DateTimeOffset.UtcNow.AddSeconds(60))));
+        Assert.True((await world.SignInAsync(waiting)).Found);
+        Assert.Equal("; ", Left(await LookAsync(phone)));
+        var info = await phone.LookAsync();
+        Assert.Equal(kind == Revoked, info.Logins.Single().IsLinked); // one whose account goes is not linked again: nobody could take it off
+        if (kind == Deleted) Assert.True((await phone.LinkAsync(Apple, LinkServer.NewSubject())).Logins.Count(login => login.IsLinked) == 1);
+
+        string At(DateTimeOffset at, DateTimeOffset? told = null)
+        {
+            var says = Says(kind, subject, told ?? at);
+            says["events"]!["event_time"] = milliseconds ? at.ToUnixTimeMilliseconds() : at.ToUnixTimeSeconds();
+            return Signed(says);
+        }
+    }
+
+    /// <summary>The player ends it in the settings, and some days later asks Apple to delete the whole account. The second one frees the place.</summary>
+    [Fact]
+    public async Task FirstRevokedThenDeleted()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var phone = first;
+        Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(Says(Revoked, subject)));
+        var kept = (await phone.LookAsync()).Logins.Single().KeptUntilMs;
+        await LinkRefusal.IsAsync(LinkingErrorCodes.KeptLogin, () => phone.LinkAsync(Apple, LinkServer.NewSubject()));
+        Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(Says(Deleted, subject)));
+        Assert.Equal(kept, (await phone.LookAsync()).Logins.Single().KeptUntilMs);
+        Assert.True((await phone.LinkAsync(Apple, LinkServer.NewSubject())).Providers.Single(one => one.Provider == Apple).IsLinked);
     }
 
     [Fact]
@@ -159,12 +206,13 @@ public sealed partial class LinkEndingTests
         {
             world.Provider.Trouble = null;
         }
+        await OfNowAsync(Says(Deleted, subject));
         Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(good));
     }
 
     private static JsonObject Says(string kind, string subject, DateTimeOffset? at = null, bool asObject = true)
     {
-        var time = (at ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds();
+        var time = (at ?? DateTimeOffset.UtcNow.AddSeconds(-10)).ToUnixTimeSeconds();
         var events = new JsonObject { ["type"] = kind, ["sub"] = subject, ["event_time"] = time };
         return new()
         {
@@ -178,10 +226,20 @@ public sealed partial class LinkEndingTests
 
     private string Signed(JsonObject says) => world.Provider.Token(Apple, says);
 
-    private Task<NoticeEnd> TakeAsync(JsonObject says) => TakeAsync(Signed(says));
-
-    private async Task<NoticeEnd> TakeAsync(string signed, TestServer? server = null)
+    /// <summary>Whoever it is about signed in for the last time before it. The tests are quicker than people.</summary>
+    private async Task<JsonObject> OfNowAsync(JsonObject says)
     {
+        var events = says["events"] is JsonObject inside ? inside : JsonNode.Parse((string)says["events"]!)!.AsObject();
+        await ExecuteAsync(Database, "UPDATE account_links SET signed_in_at = least(signed_in_at, to_timestamp(@at) - interval '1 hour') WHERE subject = @subject",
+            ("at", (double)(long)events["event_time"]!), ("subject", (string)events["sub"]!));
+        return says;
+    }
+
+    private async Task<NoticeEnd> TakeAsync(JsonObject says) => await TakeAsync(Signed(await OfNowAsync(says)));
+
+    private async Task<NoticeEnd> TakeAsync(string signed, TestServer? server = null, bool forget = false)
+    {
+        if (forget) await ExecuteAsync(Database, "DELETE FROM requests WHERE call LIKE 'Job:LinkEnding.%'");
         await using var scope = (server ?? Server).Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<AppleNotices>().TakeAsync(signed, default);
     }

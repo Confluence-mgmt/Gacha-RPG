@@ -12,7 +12,7 @@ using Npgsql;
 namespace Game.Server.LinkEnding;
 
 [AsksNobody("whoever deletes the account may end what is left of it at Apple or Google, at any age", nameof(EndLogin))]
-public sealed class LinkEndingService(NpgsqlDataSource database, ChangeHandler changes, LinkPartners partners, LinkTries tries, PlayersWho players)
+public sealed class LinkEndingService(NpgsqlDataSource database, ChangeHandler changes, LinkPartners partners, LinkTries tries, PlayersWho players, LinkNumbersJob numbers, TimeProvider clock)
     : PlayerServiceBase<ILinkEndingService>(changes), ILinkEndingService
 {
     private const int MostLetters = 2048; // those of today have less than 100
@@ -26,31 +26,58 @@ public sealed class LinkEndingService(NpgsqlDataSource database, ChangeHandler c
             throw RefusedException.BadRequest();
         var session = SessionAuthentication.SessionHashOf(Context.CallContext.GetHttpContext());
 
-        // Three steps, so that nobody holds a lock or a connection while Apple thinks. The first gives its connection back.
-        IReadOnlyList<ProvenLogin> live;
-        await using (var connection = await database.OpenConnectionAsync(Cancel))
-        await using (var view = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, Cancel))
+        // No lock and no connection is in hand while Apple thinks. So each step gives back what it had.
+        var partner = partners.Need(request.Provider);
+        if (await LookAsync(session, maker, request.RequestId) is { } mine)
         {
-            NpgsqlCommand Command(string sql) => new(sql, connection, view) { Parameters = { new("me", PlayerId) } };
-            await LinkDesk.ThisPhoneAsync(Command, session, Cancel);
-            var now = await DeletionAsync(Command, Cancel);
-            live = await LinkDesk.LiveOfAsync(Command, maker.Name, Cancel);
-            if (live.Count == 0) return now; // a repeat after a lost answer, or there is nothing to end from here
+            // Whoever has a code has just opened the window there, so whatever ended before may live again: until the provider says that it is over.
+            TradedCode? traded = null;
+            try
+            {
+                traded = await partners.AskAsync(partner, limit => partner.TradeAsync(code, limit));
+            }
+            finally
+            {
+                if (traded == null)
+                    foreach (var one in mine) await numbers.LivesThereAsync(one with { SignedInAt = clock.GetUtcNow() }, isNow: true, CancellationToken.None); // nobody knows which one
+            }
+            if (traded == null) throw TokenCheck.NotProven();
+            // Another one is not touched: it may open another account.
+            var login = (mine.FirstOrDefault(one => one.Subject == traded.Subject) ?? throw LinkDesk.Refused(LinkingErrorCodes.NotLinked)) with { SignedInAt = traded.SignedInAt };
+            var version = await numbers.LivesThereAsync(login, isNow: true, CancellationToken.None);
+            await partners.AskAsync(partner, async limit =>
+            {
+                await partner.RevokeAsync(traded, limit);
+                return true;
+            });
+            return await NoteAsync(change => version == null ? Task.CompletedTask : LinkDesk.EndedThereAsync(change, login, version));
         }
-        var ended = await partners.EndAsync(request.Provider, code, live);
-        return await ChangeAsync("Privacy.EndLogin", request, async change =>
+        return await NoteAsync(_ => Task.CompletedTask); // a repeat: it gets the first answer
+
+        Task<DeletionInfo> NoteAsync(Func<Change, Task> note) => ChangeAsync("Privacy.EndLogin", request, async change =>
         {
             await LinkDesk.ThisPhoneAsync(change.Command, session, change.Cancel);
-            await LinkDesk.EndedThereAsync(change, ended);
+            await note(change);
             return await partners.AddLinksAsync(PrivacyReplies.Deletion((await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion), change.Command, change.Cancel);
         });
     }
 
-    /// <summary>Only for an account that is about to go. Else a thief could cut the owner's link at Apple with nobody told.</summary>
-    private async Task<DeletionInfo> DeletionAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    /// <returns>The logins of this provider that open the account. Null: this request was answered before, so its code is used up.</returns>
+    private async Task<IReadOnlyList<ProvenLogin>?> LookAsync(byte[]? session, LoginMaker maker, Guid request)
     {
-        var state = (await players.ReadAsync(command, PlayerId, cancel)).Deletion;
-        if (!state.IsRunning) throw LinkDesk.Refused(PrivacyErrorCodes.NoDeletion);
-        return await partners.AddLinksAsync(PrivacyReplies.Deletion(state), command, cancel);
+        await using var connection = await database.OpenConnectionAsync(Cancel);
+        await using var view = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, Cancel);
+        await LinkDesk.ThisPhoneAsync(Command, session, Cancel);
+        await using (var before = Command("SELECT EXISTS (SELECT FROM requests WHERE player_id = @me AND request_id = @request)"))
+        {
+            before.Parameters.AddWithValue("request", request);
+            if ((bool)(await before.ExecuteScalarAsync(Cancel))!) return null;
+        }
+        // Only for an account that is about to go. Else a thief could cut the owner's link at Apple with nobody told.
+        if (!(await players.ReadAsync(Command, PlayerId, Cancel)).Deletion.IsRunning) throw LinkDesk.Refused(PrivacyErrorCodes.NoDeletion);
+        var mine = await LinkDesk.WaysInAtAsync(Command, maker.Name, Cancel);
+        return mine.Count > 0 ? mine : throw LinkDesk.Refused(LinkingErrorCodes.NotLinked);
+
+        NpgsqlCommand Command(string sql) => new(sql, connection, view) { Parameters = { new("me", PlayerId) } };
     }
 }

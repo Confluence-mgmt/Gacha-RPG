@@ -37,9 +37,8 @@ public sealed partial class LinkEndingTests
         var ended = await Ending(phone).EndLogin(request);
         Assert.Equal([subject], apple.Ended);
         Assert.Equal(("Google; ", true, true), (Left(ended), ended.IsRunning, ended.CanTakeBack));
-        // The answer got lost: the same again asks Apple nothing. So does a second code.
+        // The answer got lost: the same again asks Apple nothing.
         Assert.Equivalent(ended, await Ending(phone).EndLogin(request), strict: true);
-        Assert.Equivalent(ended, await EndAsync(phone, apple.NewCode(subject)), strict: true);
         Assert.Equal(1, apple.Asked);
         Assert.Equivalent(ended, await LookAsync(phone), strict: true);
 
@@ -56,6 +55,7 @@ public sealed partial class LinkEndingTests
         Assert.Equal(phone.Id, back.Id);
         Assert.Equal([Apple, Google], (await LookAsync(back)).LiveLinks);
         await EndAsync(back, apple.NewCode(subject));
+        Assert.Equal("Google; ", Left(await LookAsync(back)));
         Assert.Equal([subject, subject], apple.Ended);
         await GoesAsync(phone);
     }
@@ -67,6 +67,7 @@ public sealed partial class LinkEndingTests
         await using var server = await world.StartAsync(("LinkEnding:PartnerSeconds", "1"));
         var apple = PretendPartner.Of(server);
         var never = new TaskCompletionSource();
+        var firsts = new List<string>(); // whose code was never traded in time
         var troubles = new (string Code, Func<Task>? Trade, Func<Task>? Revoke)[]
         {
             (LinkingErrorCodes.ProviderAway, () => never.Task, null), // and does not heed its token
@@ -80,6 +81,7 @@ public sealed partial class LinkEndingTests
         {
             var (first, subject) = await world.LinkedAsync(on: server);
             using var phone = first;
+            if (revoke == null) firsts.Add(subject);
             (apple.AtTrade, apple.AtRevoke) = (trade, revoke);
             var planned = await DeleteAsync(phone); // asks Apple nothing
             Assert.Equal((true, Apple), (planned.IsRunning, Assert.Single(planned.LiveLinks)));
@@ -93,9 +95,10 @@ public sealed partial class LinkEndingTests
             await GoesAsync(phone); // still with that trouble
             Assert.False(await HoldsAsync(server.Database, "account_links", subject));
         }
-        Assert.Empty(apple.Ended);
         Assert.DoesNotContain(world.Log.Lines, line => line.Contains("secret text", StringComparison.Ordinal));
-        never.SetResult();
+        never.SetResult(); // now Apple answers the first code. The player was told that it did not work, so nothing goes on
+        await Task.Delay(300);
+        Assert.DoesNotContain(firsts, apple.Ended.Contains);
     }
 
     /// <summary>A code that belongs to another login ends nothing, and never makes the one of this account look ended.</summary>
@@ -156,6 +159,77 @@ public sealed partial class LinkEndingTests
             apple.AtRevoke = null;
         }
         Assert.Equal("Apple; Apple", Left(await LookAsync(owner)));
+    }
+
+    /// <summary>
+    /// Whoever has a new code has opened Apple's window, and with that the link lives again. So every new code is traded, and when that fails
+    /// nothing says any more that it ended.
+    /// </summary>
+    [Fact]
+    public async Task ANewCodeIsAlwaysTraded()
+    {
+        var apple = PretendPartner.Of(Server);
+        var (first, subject) = await world.LinkedAsync();
+        using var phone = first;
+        await DeleteAsync(phone);
+        Assert.Equal("; ", Left(await EndAsync(phone, apple.NewCode(subject))));
+        Assert.Equal("; ", Left(await EndAsync(phone, apple.NewCode(subject))));
+        Assert.Equal(2, apple.Ended.Count(subject.Equals));
+        foreach (var (trade, revoke) in new (Func<Task>?, Func<Task>?)[] { (() => throw new HttpRequestException(), null), (null, () => throw new HttpRequestException()), (null, null) })
+        {
+            Assert.Equal("; ", Left(await LookAsync(phone)));
+            (apple.AtTrade, apple.AtRevoke) = (trade, revoke);
+            try
+            {
+                await LinkRefusal.IsAsync((trade ?? revoke) is null ? LinkingErrorCodes.NotProven : LinkingErrorCodes.ProviderAway, () => EndAsync(phone, (trade ?? revoke) is null ? "too-old" : apple.NewCode(subject)));
+            }
+            finally
+            {
+                (apple.AtTrade, apple.AtRevoke) = (null, null);
+            }
+            Assert.Equal("Apple; Apple", Left(await LookAsync(phone)));
+            await EndAsync(phone, apple.NewCode(subject));
+        }
+    }
+
+    /// <summary>Somebody signs in between Apple's word that it ended and our note of it. That sign-in made it live again.</summary>
+    [Fact]
+    public async Task ASignInBeforeOurNote()
+    {
+        var apple = PretendPartner.Of(Server);
+        var (first, subject) = await world.LinkedAsync();
+        using var phone = first;
+        await DeleteAsync(phone);
+        apple.AtRevoke = async () => (await world.SignInAsync(Apple, subject)).Dispose();
+        try
+        {
+            Assert.Equal("Apple; Apple", Left(await EndAsync(phone, apple.NewCode(subject))));
+        }
+        finally
+        {
+            apple.AtRevoke = null;
+        }
+    }
+
+    /// <summary>Another account takes a login over that had run out, or support ends one: the account that had it still says that something may be left at Apple.</summary>
+    [Fact]
+    public async Task ALoginThatWentAnotherWayIsRemembered()
+    {
+        var ((first, subject), (second, others)) = (await world.LinkedAsync(), await world.LinkedAsync());
+        using var one = first;
+        using var two = second;
+        await one.UnlinkAsync(Apple, await one.ProveAsync(Apple, subject));
+        await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() WHERE player_id = @me", ("me", one.Id));
+        using var taker = await world.PlayerAsync();
+        await taker.LinkAsync(Apple, subject);
+        await Server.Services.GetRequiredService<Game.Server.Data.ChangeHandler>().RunForJobAsync($"Test.EndForGood{Guid.NewGuid()}", DateOnly.FromDateTime(DateTime.UtcNow), two.Id,
+            async (change, _) => await LinkDesk.EndForGoodAsync(change, (await two.LookAsync()).Logins.Single().Id), default);
+        foreach (var phone in new[] { one, two })
+        {
+            Assert.Empty((await phone.LookAsync()).Logins);
+            Assert.Equal("Apple; ", Left(await LookAsync(phone)));
+        }
+        Assert.Equal("Apple; Apple", Left(await LookAsync(taker)));
     }
 
     /// <summary>Of a login that ended at Apple and then ran out here, nothing is left to be told.</summary>
@@ -227,6 +301,8 @@ public sealed partial class LinkEndingTests
         foreach (var phone in new[] { asks, second, third, later })
         {
             Assert.DoesNotContain((await phone.LookAsync()).News, news => news.Kind == LinkNewsKind.DeletionPlanned);
+            // Or a thief quietly keeps an account that the owner wanted gone.
+            Assert.Equal(phone == second ? 0 : 1, (await phone.LookAsync()).News.Count(news => news is { Kind: LinkNewsKind.DeletionTakenBack, Provider: LoginProvider.None }));
             Assert.False((await LookAsync(phone)).IsRunning);
         }
         // A refused one is no news.
