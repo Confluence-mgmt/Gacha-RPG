@@ -23,10 +23,12 @@ namespace Game.Impact
         private SceneFrame _frame = null!;
         private BattleScreen _screen = null!;
         private OverlayScreen? _overlay;
+        private Overlay? _tapped;
         private KitArt? _art;
         private FightWords _words = null!;
         private Dictionary<string, Color> _colors = null!;
         private ImpactPictures? _pictures;
+        private ShowcasePictures? _paintings;
         private FieldPainter? _field;
         private EffectPainter? _effects;
         private StruckPainter? _struck;
@@ -79,6 +81,7 @@ namespace Game.Impact
                     var fight = _screen.Fight!;
                     var effects = new EffectShow(fight, new EffectBook(fight, id => BattleLooks.Art == null ? null : UnitLibrary.Load(id)?.Figure, EffectPainter.StandIn, text => Debug.LogWarning("Effects: " + text, this)));
                     Show = new ImpactShow(fight, rules, config.Combat.CutIn, ImpactFeature.CutIns, _screen.Order?.Player ?? 0, effects);
+                    _paintings = new ShowcasePictures(fight, _screen.Order?.Player ?? 0, Show, text => Debug.LogWarning("Impact: " + text, this));
                     _colors = ImpactRows.Tints.ToDictionary(tint => tint, _art.Color);
                     _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
                     _effects = new EffectPainter(_screen.Field!, made.Atlas, element => _art.Color(ImpactRows.TintOf(element)), effects);
@@ -112,10 +115,18 @@ namespace Game.Impact
             {
                 if (_overlay == null) _overlay = _frame.GetComponent<OverlayScreen>();
                 if (_overlay == null || _overlay.OverTheField == null) return;
-                _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _art!, _colors, _words, _screen.Fight!, show.Over);
+                if (_overlay.Overlay is { } overlay)
+                {
+                    overlay.FieldTapped += EndCutIn;
+                    _tapped = overlay;
+                }
+                _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _paintings!, _art!, _colors, _words, _screen.Fight!, show.Over);
             }
             _cutIn.Paint(show);
         }
+
+        /// <summary>A finger on the field.</summary>
+        private void EndCutIn() => Show?.EndCutIn();
 
         /// <summary>The score sheets are read beside the fight, and may be there later than this. Nobody has drawings: they never come.</summary>
         private void FindSheets(ImpactShow show)
@@ -150,6 +161,8 @@ namespace Game.Impact
             _field?.Dispose();
             _effects?.Dispose();
             _struck?.Dispose();
+            if (_tapped != null) _tapped.FieldTapped -= EndCutIn;
+            _tapped = null;
             _cutIn?.Dispose();
             _speaker?.Dispose();
             (_field, _effects, _struck, _cutIn, _speaker) = (null, null, null, null, null);
@@ -158,8 +171,9 @@ namespace Game.Impact
         private void DropPictures()
         {
             _pictures?.Dispose();
+            _paintings?.Dispose();
             if (_art != null) KitArt.All.Return(Look.Plain);
-            (_pictures, _art) = (null, null);
+            (_pictures, _paintings, _art) = (null, null, null);
         }
 
         private void PlainAgain()

@@ -8,11 +8,11 @@
 
 **Borrows:** What every game loop does: look a thing up once and not in every tick, ask the cheap question first, stop as soon as the answer is known
 
-**Owns:** `sim/Game.Sim.Tests/Core/HashCoverageTests.cs`, `sim/Game.Sim/Auto/AutoModule.cs`, `sim/Game.Sim/Break/BreakModule.cs`, `sim/Game.Sim/Break/BreakTypes.cs`, `sim/Game.Sim/Core/RefList.cs`, `sim/Game.Sim/Core/StateHasher.cs`, `sim/Game.Sim/Flow/EnemyStep.cs`, `sim/Game.Sim/Flow/ItemClock.cs`, `sim/Game.Sim/Flow/TimerStep.cs`, `sim/Game.Sim/Gauge/GaugeModule.cs`, `sim/Game.Sim/Gauge/GaugeTypes.cs`, `sim/Game.Sim/Movement/MovementModule.cs`, `sim/Game.Sim/Movement/MovementTypes.cs`, `sim/Game.Sim/State/ActionState.cs`, `sim/Game.Sim/State/StatSheet.cs`, `sim/Game.Sim/State/UnitState.cs`, `sim/Game.Sim/Status/StatusModule.cs`, `sim/Game.Sim/Status/StatusTypes.cs`, `sim/README.md`, `sim/Game.Sim.Tests/Core/ShortWayTests.cs`, `sim/Game.Sim/State/ActionTable.cs`
+**Owns:** `sim/Game.Sim/Auto/AutoModule.cs`, `sim/Game.Sim/Break/BreakModule.cs`, `sim/Game.Sim/Break/BreakTypes.cs`, `sim/Game.Sim/Core/RefList.cs`, `sim/Game.Sim/Core/StateHasher.cs`, `sim/Game.Sim/Flow/EnemyStep.cs`, `sim/Game.Sim/Flow/ItemClock.cs`, `sim/Game.Sim/Flow/TimerStep.cs`, `sim/Game.Sim/Gauge/GaugeModule.cs`, `sim/Game.Sim/Gauge/GaugeTypes.cs`, `sim/Game.Sim/Movement/MovementModule.cs`, `sim/Game.Sim/Movement/MovementTypes.cs`, `sim/Game.Sim/State/ActionState.cs`, `sim/Game.Sim/State/StatSheet.cs`, `sim/Game.Sim/State/UnitState.cs`, `sim/Game.Sim/Status/StatusModule.cs`, `sim/Game.Sim/Status/StatusTypes.cs`, `sim/README.md`, and tests of these, `sim/Game.Sim/State/ActionTable.cs`
 
 **Stays out of:** the limit and the yardstick of `ReplayCostTests`, what any fight does, `config/`, `server/`, `client/`
 
-**Blocked by:** T-133
+**Blocked by:** T-070, T-133
 
 **Done when:**
 1. The long fight of `ReplayCostTests` costs at least 20 percent fewer numbers a tick than before, with bonuses that ask and without, limit unchanged → `ReplayCostTests.UnderBudget`

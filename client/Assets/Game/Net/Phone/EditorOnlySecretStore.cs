@@ -25,6 +25,13 @@ namespace Game.Net
             catch (Exception e) { return e.GetType().Name; }
             return null;
         }
+
+        public string? SetAsideUnreadable()
+        {
+            try { if (File.Exists(Place)) File.Move(Place, Place + ".unreadable-" + DateTime.UtcNow.Ticks); }
+            catch (Exception e) { return e.GetType().Name; }
+            return null;
+        }
     }
 }
 #endif

@@ -8,8 +8,9 @@ namespace Game.Sim
     /// </summary>
     public sealed class UnitState : IHashed
     {
-        public UnitState(int index, Side side, int slot, int wave, UnitSetup setup)
+        public UnitState(int index, Side side, int slot, int wave, UnitSetup setup, bool isOfTeam)
         {
+            IsOfTeam = isOfTeam;
             Index = index;
             Side = side;
             Slot = slot;
@@ -33,6 +34,9 @@ namespace Game.Sim
         // Fixed for the whole battle.
         public int Index { get; }
         public Side Side { get; }
+
+        /// <summary>A unit of a player, on either side: it plays by its auto settings, and there are orbs for it. False: an enemy of a stage.</summary>
+        public bool IsOfTeam { get; }
         public int Slot { get; }
 
         /// <summary>The wave it comes in. 0 for players, who are there from the start.</summary>

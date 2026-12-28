@@ -18,13 +18,13 @@ This is the order that both makers give: [Apple](https://developer.apple.com/doc
 
 ## For a screen (T-114, T-115)
 
-- `RefreshAsync` before the shop shows anything, then `Offers`. `BuyAsync(offer)` for the tap; `IsBusy` meanwhile. `LookAgain` for "Deliver again".
+- `RefreshAsync` before the shop shows anything, then `Offers`. `BuyAsync(offer)` for the tap; `IsBusy` meanwhile. `DeliverAgainAsync` for "Deliver again": it says what it found.
 - `News` is everything to tell, also what came long after the window or while the app was closed. Show it wherever the player is, `Text` has the words, and then call `Read`:
   what the store tells at each start is news until it was read, and then never again.
   Only `Arrived` means that something came. Then ask for the wallet again and do not add up yourself.
 - `IsWaiting(offer, out until)` for the pack that waits. The others can be bought.
 - `Changed` when any of it is new. Let go of it with the scene.
-- There is no price here yet: `IPhoneStore` gets a call for it with T-114.
+- `PricesAsync`: what the store asks, as it writes it. A price that is missing stays missing. What a pack counts for the monthly limit is `PurchaseOfferInfo.UsCents`.
 
 ## What waits
 

@@ -19,7 +19,7 @@ public sealed class SpendingLimitTests
     public void LowerAtOnceHigherLater()
     {
         var state = Limited(5_000); // the first one too
-        Assert.Equal(new(5_000, 0, 5_000, null, T("2027-01-01 04:00")), Book.Look(state, Now));
+        Assert.Equal(new(5_000, 0, 0, 5_000, null, T("2027-01-01 04:00")), Book.Look(state, Now));
 
         state = Yes(Book.SetLimit(state, 1_000, Now));
         state = Yes(Book.SetLimit(state, 5_000, Now.AddSeconds(30))); // back in the same minute: it waits all the same
@@ -37,7 +37,7 @@ public sealed class SpendingLimitTests
         Assert.Equal(from, Yes(Book.SetLimit(state, 9_000, Now.AddDays(-30))).Raise?.From); // a clock that goes back wins nothing
 
         // The limit of now, or a lower one, takes the raise back.
-        Assert.Equal(new SpendingNow(1_000, 0, 1_000, null, T("2027-01-01 04:00")), Book.Look(Yes(Book.SetLimit(state, 1_000, Now)), Now));
+        Assert.Equal(new SpendingNow(1_000, 0, 0, 1_000, null, T("2027-01-01 04:00")), Book.Look(Yes(Book.SetLimit(state, 1_000, Now)), Now));
         Assert.Equal(0, Yes(Book.SetLimit(state, 0, Now)).Limit);
         Assert.Null(Yes(Book.SetLimit(state, 0, Now)).Raise);
 
@@ -95,7 +95,7 @@ public sealed class SpendingLimitTests
         var state = Yes(Book.Start(Limited(1_000), "a", 1_000, false, May, end));
         No(PrivacyRefusal.OverLimit, Book.Start(state, "b", 1, false, May, end));
         Assert.Equal(next, Book.Look(state, end).NextMonthAt);
-        Assert.Equal(new(1_000, 0, 1_000, null, T("2027-02-01 04:00")), Book.Look(state, next));
+        Assert.Equal(new(1_000, 0, 0, 1_000, null, T("2027-02-01 04:00")), Book.Look(state, next));
 
         state = Book.Paid(state, "a", 1_000, next);
         Assert.Equal(0, Book.Look(state, next).Used);

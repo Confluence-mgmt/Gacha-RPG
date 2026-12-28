@@ -1,17 +1,18 @@
 {
   "$schema": "schemas/banners.schema.json",
+  "rules": { "standardAfterDays": 182 },
   "banners": [
     {
       "id": "ba_limited_01", "kind": "limited", "featured": "u01",
       "pool": ["u04", "u05", "u06"],
-      "ratesBp": { "ascended": 160, "star5": 540, "star4": 9300 },
-      "softFrom": 60, "softStepBp": 600, "hardAt": 70, "featuredShareBp": 5000, "carryGroup": "limited_units",
+      "ratesBp": { "hero": 100, "star5": 600, "star4": 9300 },
+      "softFrom": 80, "softStepBp": 600, "hardAt": 90, "featuredShareBp": 10000, "carryGroup": "limited_units",
       "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5",
-      "closed": "the 5-star and 4-star units of its pool do not exist yet, its end is not known, and no unit is Ascended at the launch. T-144 gives it its new chances"
+      "closed": "the 5-star and 4-star units of its pool do not exist yet, and its end is not known"
     },
     {
       "id": "ba_standard_01", "kind": "standard",
-      "pool": [],
+      "pool": ["u01", "u02", "u04", "u05", "u06"],
       "ratesBp": { "star5": 700, "star4": 9300 },
       "softFrom": 0, "softStepBp": 0, "featuredShareBp": 0, "carryGroup": "standard_units", "crystalsSingle": 5,
       "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5", "choiceAfter": 60,
