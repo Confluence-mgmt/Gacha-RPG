@@ -3,6 +3,7 @@
   "rules": {
     "name": { "minLetters": 2, "maxLetters": 12, "maxBytes": 36, "marks": "-'._" },
     "changeDays": 30,
+    "reports": { "perDay": 10, "keepDays": 90 },
     "leastLetters": 1,
     "mostDigits": 5,
     "reserved": ["Player", "Mod", "Mods", "Modteam", "Themod", "Themods", "Gamemod", "Gamemods", "GM", "GMs", "GMteam", "TheGM", "Devteam", "Developer", "Developers", "Official", "Server", "Devs", "Thedev", "Thedevs", "Gamedev", "Gamedevs", "Headdev", "Headdevs", "Teamdev", "Teamdevs", "Headmod", "Headmods", "Supermod", "Supermods", "Chatmod", "Chatmods", "Teammod", "Teammods", "Helpmod", "Helpmods", "Livemod", "Livemods", "Globalmod", "Globalmods", "Helpdesk", "Helpteam", "Gameteam", "Chatteam"],
