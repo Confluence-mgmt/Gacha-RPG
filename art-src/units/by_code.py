@@ -3,8 +3,8 @@
 Needs Pillow and numpy, and first: git lfs pull --include "art-src/units/*/still/pixels/pixels.png". The same files every time.
 
 How. The still is cut into pieces that move as they are, by whole pixels: two boots, the body, the head, and what the hero fights with. The boots slip behind the hem, so a crouch and
-a step need no new pixel. Only what is a straight thing (staff, sword, spear) is turned, by the way of RotSprite: enlarged eight times by Scale2x, turned, read back. Never a face, never a
-hand: check() looks for the face and the hands of the still in every pose, pixel by pixel. Whoever stands does not slide: he hops, or he stays."""
+a step need no new pixel. Only what is a straight thing (staff, sword, spear) is turned freely, by the way of RotSprite: enlarged eight times by Scale2x, turned, read back. Never a face, never a
+hand, but for the fall, where all of him is turned by a quarter, which changes no pixel: check() looks for the face and the hands of the still in every pose, pixel by pixel. Whoever stands does not slide: he hops, or he stays."""
 import hashlib, json, math, sys
 from pathlib import Path
 import numpy as np
@@ -63,7 +63,7 @@ def without_crumbs(a, least=12):
 
 class Hero:
     """boots: for each foot its boxes in the still. head: box. waist: above it all leans as one. hold: the hand on the weapon. keep: boxes that no pose may change (face, hands)."""
-    boots, head, waist, hem, hold, keep, sink, bow, element = (), None, 0, 0, None, (), 14, 2, ""
+    boots, head, waist, hem, hold, keep, bow, element = (), None, 0, 0, None, (), 2, ""
 
     def __init__(self, unit):
         self.unit = unit
@@ -123,14 +123,13 @@ class Hero:
         return o
 
 
-    # ---- on his back: all of him a quarter turned, so every pixel is his own. Who is too broad for that sinks to his knees.
-    on_his_back = True
+    # ---- on his back: all of him a quarter turned, so every pixel is his own.
 
     def lying(self, p):
         """His weapon falls beside him, flat on the ground."""
         o, all_of_him = clear(), clear()
         for boot in self.feet: put(all_of_him, boot)
-        put(all_of_him, self.body); ys, xs = np.nonzero(all_of_him[..., 3]); y0, x0 = ys.min(), xs.min(); down = np.rot90(all_of_him[y0:ys.max() + 1, x0:xs.max() + 1], -1)
+        put(all_of_him, self.body); self.in_his_hands(all_of_him); ys, xs = np.nonzero(all_of_him[..., 3]); y0, x0 = ys.min(), xs.min(); down = np.rot90(all_of_him[y0:ys.max() + 1, x0:xs.max() + 1], -1)
         top, left = FOOT[1] - down.shape[0], FOOT[0] - down.shape[1] // 2
         self.lain = lambda x, y: (left + down.shape[1] - 1 - (y - y0), top + x - x0)      # where a pixel of him is now
         self.beside(o, p["lies"])
@@ -140,6 +139,7 @@ class Hero:
     def flat_on_the_ground(self, o, what, degrees, aside):
         a = turned(what, degrees, (FOOT[0], FOOT[1] - 60)); ys, xs = np.nonzero(a[..., 3]); put(o, a, FOOT[0] + aside - (xs.min() + xs.max()) // 2, FOOT[1] - 1 - ys.max())
 
+    def in_his_hands(self, on): pass
     def beside(self, o, share): pass
     def over(self, o): pass
 
@@ -193,7 +193,7 @@ class Shaft(Hero):
 
 
 class Maren(Shaft):
-    element, sink = "water", 20
+    element = "water"
     boots = (((127, 210, 142, 233), (122, 224, 127, 233)), ((146, 210, 164, 233),))
     head, waist, hem = (118, 126, 174, 164), 188, 210
     straight, tops, hand, fist = (92, 128, 100, 233), ((55, 76, 108, 136),), (95, 171), (92, 166, 104, 177)
@@ -202,7 +202,7 @@ class Maren(Shaft):
 
 
 class Oriel(Shaft):
-    element, sink, behind = "light", 10, True
+    element, behind = "light", True
     boots = (((96, 221, 117, 233),), ((123, 221, 143, 233),))
     head, waist, hem = (100, 126, 141, 164), 190, 219
     straight, tops, hand, fist = (153, 118, 161, 233), ((124, 69, 190, 119),), (157, 177), (151, 171, 164, 183)
@@ -217,7 +217,7 @@ class Oriel(Shaft):
 
 
 class Halden(Shaft):
-    element, sink, behind = "light", 14, True
+    element, behind = "light", True
     boots = (((79, 217, 101, 233),), ((110, 217, 125, 233),))
     head, waist, hem = (78, 121, 131, 159), 190, 217
     straight, tops, hand, fist = (167, 97, 177, 234), ((154, 32, 190, 98),), (171, 172), (163, 166, 177, 179)
@@ -225,7 +225,7 @@ class Halden(Shaft):
 
 
 class Sable(Shaft):
-    element, sink = "dark", 14
+    element = "dark"
     boots = (((113, 219, 136, 233),), ((140, 219, 164, 233),))
     head, waist, hem = (101, 95, 183, 165), 190, 215
     straight, tops, hand, fist = (92, 92, 101, 234), ((30, 69, 106, 93), (30, 69, 92, 143), (100, 90, 123, 119)), (96, 178), (91, 173, 105, 185)
@@ -234,7 +234,7 @@ class Sable(Shaft):
 
 
 class Veska(Hero):
-    element, sink = "dark", 11
+    element = "dark"
     boots = (((103, 221, 115, 233),), ((139, 221, 154, 233),))
     head, waist, hem, hold = (104, 125, 170, 163), 192, 218, (132, 192)
     def beside(self, o, share): self.flat_on_the_ground(o, self.sword, 170 + 10 * share, -40)
@@ -262,8 +262,9 @@ class Veska(Hero):
 
 
 class Rusk(Hero):
-    on_his_back = False
-    element, sink = "earth", 15
+    def in_his_hands(self, on): self.weapon(on, dict(fist=20), 0, 0, True)
+
+    element = "earth"
     boots = (((87, 214, 115, 233),), ((141, 214, 169, 233),))
     head, waist, hem = (90, 92, 161, 146), 186, 212
     keep = ((107, 121, 133, 146), (41, 155, 66, 181), (162, 125, 187, 150))
@@ -280,8 +281,12 @@ class Rusk(Hero):
 
 
 class Dorrin(Hero):
-    on_his_back = False
-    element, sink = "earth", 16
+    def over(self, o):
+        """The shield has fallen on him, up to his chest."""
+        ys, xs = np.nonzero(self.shield[..., 3]); y0, x0 = ys.min(), xs.min(); a = np.rot90(self.shield[y0:ys.max() + 1, x0:xs.max() + 1], -1); x, y = self.lain(x0, ys.max())
+        put(o, a, x - 46, y + 52)
+
+    element = "earth"
     boots = (((139, 273, 164, 298), (124, 280, 164, 298)), ((184, 273, 220, 298), (206, 267, 220, 273)))
     head, waist, hem = None, 236, 270      # the braids of his beard lie on his chest: his head does not nod alone
     keep = ((160, 160, 189, 180), (218, 243, 246, 263))
@@ -299,7 +304,7 @@ class Dorrin(Hero):
 
 
 class Pell(Hero):
-    element, sink = "fire", 10
+    element = "fire"
     boots = (((125, 223, 145, 233),), ((169, 223, 189, 233),))
     head, waist, hem = (129, 128, 178, 171), 196, 221
     keep = ((141, 149, 164, 171), (110, 174, 121, 185), (199, 150, 210, 162))
@@ -338,10 +343,10 @@ class Pell(Hero):
 
 
 class Garrick(Hero):
-    element, sink, bow = "water", 10, 1      # more, and his chin is behind the shaft
+    element, bow = "water", 1      # more, and his chin is behind the shaft
     boots = (((92, 220, 115, 235),), ((145, 220, 163, 235),))
     head, waist, hem = (99, 117, 155, 166), 200, 217
-    def beside(self, o, share): self.flat_on_the_ground(o, self.glaive, -26 * share, -20)
+    def in_his_hands(self, on): self.weapon(on, dict(slide=-11), 0, 0, True)      # he holds it still, no longer behind him than his cape
 
     keep = ((110, 144, 133, 162), (99, 180, 108, 188), (162, 150, 170, 158))
 
@@ -398,9 +403,7 @@ def moves(h):
         guard=[(1, {**back, "lean": 2, "dip": 2}, 0, 0), (7, {**back, "lean": 3, "dip": 4}, 0, 0)],
         victory=[(3, {"dip": 3}, 0, 0), (2, {**high, "feet": OFF}, 0, 9), (4, {**high, "feet": OFF}, 0, 14), (2, {**high, "feet": OFF}, 0, 7), (1, {**high, "dip": 4}, 0, 0),
                  (2, {**high, "dip": 2}, 0, 0), (4, {**high}, 0, 0), (6, {**high, "dip": 1}, 0, 0)],
-        ko=[(1, {"lean": 5, "dip": 1, "feet": OFF}, 5, 5), (1, {"lean": 6, "feet": OFF}, 9, 12), (1, {"lies": .6}, 12, 22), (2, {"lies": .8}, 15, 9), (2, {"lies": 1}, 18, 0), (1, {"lies": 1}, 18, 4), (8, {"lies": 1}, 18, 0)] if h.on_his_back else
-           [(1, {"lean": 5, "dip": 1, "feet": OFF}, 5, 5), (1, {"lean": 5, "feet": OFF}, 9, 7), (2, {"lean": 4, "dip": 6}, 12, 0), (2, {"lean": 2, "dip": round(h.sink * .7)}, 12, 0), (2, {"dip": h.sink, "head": (0, 2)}, 12, 0),
-            (2, {"dip": h.sink - 1, "head": (0, 1)}, 12, 0), (6, {"dip": h.sink, "head": (0, 2)}, 12, 0)],
+        ko=[(1, {"lean": 5, "dip": 1, "feet": OFF}, 5, 5), (1, {"lean": 6, "feet": OFF}, 9, 12), (1, {"lies": .6}, 12, 22), (2, {"lies": .8}, 15, 9), (2, {"lies": 1}, 18, 0), (1, {"lies": 1}, 18, 4), (8, {"lies": 1}, 18, 0)],
         dazed=[(12, {"lean": 3, "dip": 4, "head": (0, 1)}, 0, 0), (12, {"lean": 3, "dip": 5, "head": (0, 2)}, 0, 0)])
 
 
@@ -433,7 +436,7 @@ def check(h, all_of_it):
         want = {"basic": 12, "skill": 20, "arts": 30, "true": 36, "super": 36, "hit": 6, "ko": 16, "idle": 48, "move": 16, "victory": 24}.get(name if name == "arts" else name.split("_")[0])
         if want and len(rows) != want: raise SystemExit(f"{h.unit} {name}: {len(rows)} pictures, not {want}")
         for i, (a, x, up) in enumerate(rows):
-            lies = name == "ko" and h.on_his_back and i > 1
+            lies = name == "ko" and i > 1
             if not (find_lying(a, h, *marks[0]) if lies else find(a, *marks[0])): raise SystemExit(f"{h.unit} {name} {i + 1}: the face is another one")
             before = rows[i - 1] if i else None
             if before and before[2] == up == 0 and before[1] != x: raise SystemExit(f"{h.unit} {name} {i + 1}: he slides from {before[1]} to {x}")
@@ -490,7 +493,7 @@ def tips(h):
 
 
 def on_ground(a, x, up, wide=300, high=300, ground=(112, 122, 116, 255)):
-    im = Image.new("RGBA", (wide, high), ground); Image.Image.alpha_composite; layer = Image.new("RGBA", (wide, high))
+    im = Image.new("RGBA", (wide, high), ground); layer = Image.new("RGBA", (wide, high))
     layer.paste(Image.fromarray(a), (wide // 2 + 20 - FOOT[0] + x, high - 30 - FOOT[1] - up)); im.alpha_composite(layer); return im
 
 

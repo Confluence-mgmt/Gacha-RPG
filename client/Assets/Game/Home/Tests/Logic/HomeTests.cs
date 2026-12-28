@@ -45,7 +45,7 @@ namespace Game.Home.Tests
             Assert.AreEqual("figure", menu.Part("Figure").Art);
             menu.Swipe("Figure", -1);
             menu.Pass(400);
-            Assert.AreEqual("fighter3", menu.Part("Figure").Art, "the last of the three, u04");
+            Assert.AreEqual(Things.Figure("u04"), menu.Part("Figure").Art, "the last of the three, u04");
             menu.Swipe("Figure", 1);
             menu.Pass(400);
             Assert.AreEqual("figure", menu.Part("Figure").Art);

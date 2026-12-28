@@ -33,3 +33,8 @@ run the tests (`--filter "FullyQualifiedName~Units|FullyQualifiedName~Equip"`), 
 | `Equip-columns` | 317 to 319 | four columns 267 apart in the order of the fight, values with the bonus, three items, Auto equip, Finish, Reset, dark tabs, one page fades into the other | no Save and Load for each column: the server keeps no sets, the place is free. The star is the breaks, as on every card of ours |
 | `Item-one` | picture of an item page | stars and type beside the title, picture in the middle, breaks, level and values left, ability, Back and favourite | no second ability and no compendium: we have none |
 | `Equip`, `Equip-wear`, `Equip-list`, `Item-enhance`, `Item-break`, `Sell` | - | built as their neighbours of the units | the recording never opens them |
+
+## Pictures of the heroes
+
+`Things.Face`, `Head`, `Bust` and `Figure` (`Menu`) name them, they lie here in `Resources/Looks/Plain/Pictures`. `art-src/units/portraits.py` cuts them out of the approved painting of each hero at the point that his `figure.json` marks (R77): in the
+first three the eyes of all lie at one height and are equally large. A new hero: his eyes into that script, run it, his id into `Things.WithPictures`. `UnitPicturesTests.EveryHeroHasAFace` says who is missing, and that no two are the same.
