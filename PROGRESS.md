@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T11:34Z | Notes: T-110, T-144, T-115 approved; T-183 and T-184 written
+Heartbeat: 2026-12-28T11:49Z | Notes: T-183 holds the leftovers of T-112 too
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,13 +25,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160 | PR 211 REFUSED at `efd65395` (fire behind the boss, killing blow without fire): repaired inside T-179, goes to main with it | claude/T-160-painted-effects |
-| T-163 | approved, in group PR 228 | claude/T-163-enemy |
-| T-041 | approved, in group PR 228 | claude/T-041-outlines |
-| T-120 | approved, in group PR 228 | claude/T-120-sign-in |
-| T-162 | approved, in group PR 228 | claude/T-162-showcases |
 | T-177 | PR 215 repaired at `9b0f2fb8`: session_018x5Pzewq3bTrYxSu8bRk8n looks again | claude/T-177-names |
 | T-119 | PR 212 repaired at `051932b5` (session_018x5PzfGKnKN6Bnccjqog83 looks), joined by hand at `37cde34d` | claude/T-119-move-account |
-| T-168 | approved, in group PR 228 | claude/T-168-login-desk |
 | T-110 | PR 221 APPROVED twice at `a203a375`: next group | claude/T-110-packs |
 | T-111 | PR 217 at `e6583ee6`: strict reviews session_018x5PzfR2uXP97hhBfUWzBy, session_018x5Pzh8W3FYZVuRTtbE6us; builder session_018x5PzeBpttWr38Fed5jq66 | claude/T-111-direct-pulls |
 | T-112 | PR 220 at `f22593ca`: review session_018x5PzezRK1og7trEEBbXxN; builder session_018x5Pzhr9ZbCPisadj4PxpR | claude/T-112-purchase-desk |
@@ -70,7 +65,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 132 | Three red things in Unity (handoff, part 4) |
+| 137 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

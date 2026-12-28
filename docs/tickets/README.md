@@ -46,7 +46,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-038 | Screen capture and check tools | parallel | none | merged |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | parked |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-006, T-038, T-054 | merged |
-| T-041 | Outline test (D06) | parallel | T-030 | approved d40a039a |
+| T-041 | Outline test (D06) | parallel | T-030 | merged |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
 | T-044 | Growing a unit | parallel | T-043 | merged |
@@ -125,7 +125,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
 | T-118 | Deleting a linked account: server | parallel | T-116, T-150 | merged |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | review |
-| T-120 | Native sign-in with Apple and Google | parallel | T-116 | approved e546cd65 |
+| T-120 | Native sign-in with Apple and Google | parallel | T-116 | merged |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
 | T-122 | Apple's sandbox: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
 | T-123 | Google's test purchases: a real purchase and a real refund | serial | T-173, T-009, T-109, T-114, T-121 | todo |
@@ -167,13 +167,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | merged |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | review |
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | merged |
-| T-162 | Three showcases, each a step above the last | serial | T-161 | review |
-| T-163 | The enemy takes part | parallel | T-159 | in flight |
+| T-162 | Three showcases, each a step above the last | serial | T-161 | merged |
+| T-163 | The enemy takes part | parallel | T-159 | merged |
 | T-164 | A player has a name: server | serial | T-117 | merged |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
-| T-168 | Support ends a login on the admin page | parallel | T-150 | review |
+| T-168 | Support ends a login on the admin page | parallel | T-150 | merged |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
 | T-170 | The picture tool refuses what the north star forbids | serial | T-158 | merged |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |
