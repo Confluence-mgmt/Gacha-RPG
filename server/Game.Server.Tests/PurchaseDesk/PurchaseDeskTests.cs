@@ -202,7 +202,6 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         await RefusedAsync(await HeldAsync(_shop, child), "held_not_allowed");
         await RefusedAsync(await HeldAsync(_shop, child, PurchaseStore.Apple), "held_not_allowed");
         await RefusedAsync(await HeldAsync(_shop, buyer, product: "crystals_999"), "held_product");
-        await RefusedAsync(await HeldAsync(_shop, buyer, product: "monthly_card"), "held_no_goods");
         var over = await HeldAsync(_shop, buyer);
         _shop.Google.Now(over, one => one with { State = StoreState.Over });
         await RefusedAsync(over, "held_not_paid");
@@ -230,15 +229,33 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         Assert.Equal((0, 0), await buyer.CrystalsAsync());
         Assert.Equal((0, 0), await child.CrystalsAsync());
 
-        async Task RefusedAsync(string proof, string why)
-        {
-            var (id, begun) = (await IdAsync(_shop, proof), await _shop.Server.LogEndAsync());
-            var row = await RowAsync(id);
-            Assert.Equal(HttpStatusCode.Conflict, (await GiveAsync(browser, id)).Status);
-            Assert.Equal([$"purchase.give false {why}"], await _shop.Server.LogAsync(begun));
-            Assert.Equal((row, 0L), (await RowAsync(id), await ScalarAsync<long>(_shop.Server.Database, "SELECT count(*) FROM purchase_closings c JOIN purchase_payments p USING (store, sandbox, key) WHERE p.id = @id", ("id", id))));
-        }
-        Task<string> RowAsync(Guid id) => ScalarAsync<string>(_shop.Server.Database, "SELECT p::text FROM purchase_payments p WHERE id = @id AND step = 2", ("id", id));
+        Task RefusedAsync(string proof, string why) => PurchaseDeskTests.RefusedAsync(_shop, browser, proof, why);
+    }
+
+    /// <summary>For the server's settings: nothing there gives a pull. Another stand-in, or another kind that nothing gives, goes in here.</summary>
+    private static readonly (string, string) NothingGivesIt = TestPulls.Off;
+
+    private const string Ungiven = "pull_1";
+
+    [Fact]
+    public async Task WhatNothingGivesStaysHeld()
+    {
+        await using var shop = await DeskServer.OwnAsync(postgres, null, NothingGivesIt);
+        using var browser = await shop.Server.LoggedInAsync();
+        using var buyer = await shop.BuyerAsync(country: "US"); // may buy what is random too, so only the goods are missing
+        await RefusedAsync(shop, browser, await HeldAsync(shop, buyer, product: Ungiven), "held_no_goods");
+    }
+
+    /// <summary>Refused with this word in the log, and the row of the payment is as it was.</summary>
+    private static async Task RefusedAsync(PurchaseServer shop, AdminBrowser browser, string proof, string why)
+    {
+        var (id, begun) = (await IdAsync(shop, proof), await shop.Server.LogEndAsync());
+        var row = await RowAsync();
+        Assert.Equal(HttpStatusCode.Conflict, (await GiveAsync(browser, id)).Status);
+        Assert.Equal([$"purchase.give false {why}"], await shop.Server.LogAsync(begun));
+        Assert.Equal((row, 0L), (await RowAsync(), await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings c JOIN purchase_payments p USING (store, sandbox, key) WHERE p.id = @id", ("id", id))));
+
+        Task<string> RowAsync() => ScalarAsync<string>(shop.Server.Database, "SELECT p::text FROM purchase_payments p WHERE id = @id AND step = 2", ("id", id));
     }
 
     [Fact]
