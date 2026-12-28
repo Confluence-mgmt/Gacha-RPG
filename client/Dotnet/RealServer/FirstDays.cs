@@ -1,5 +1,3 @@
-using System.Reflection;
-using Game.Playtest;
 using Game.Server.Tests;
 using Xunit.Abstractions;
 
@@ -9,128 +7,105 @@ namespace Game.Client.RealServer;
 public sealed class RobotDays : ICollectionFixture<PostgresFixture>
 {
     public const string Name = "robot";
-}
 
-[Collection(RobotDays.Name)]
-public sealed class FirstDaysTests(PostgresFixture postgres, ITestOutputHelper output)
-{
-    private static readonly StreamWriter? File = Environment.GetEnvironmentVariable("ROBOT_LOG") is { } path ? new StreamWriter(path) { AutoFlush = true } : null;
+    private static (World World, PhoneCase Case)? _new, _grown;
 
-    private void Log(string line)
+    /// <summary>Somebody who has just come to Home for the first time.</summary>
+    public static Task NewAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play) => PlayAsync(postgres, output, play, async () => _new ??= await MakeAsync(postgres, phone => phone.FirstSession()));
+
+    /// <summary>
+    /// The same after two double clicks on "Gifts" and an evening: a team of four at level 70 with items, the story won, rank 20, one hero awake. Only
+    /// the story and the rank are written into the database, all else is played.
+    /// </summary>
+    public static Task GrownAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play) => PlayAsync(postgres, output, play, async () =>
     {
-        output.WriteLine(line);
-        File?.WriteLine(line);
-    }
-
-    private static IEnumerable<string> AllTypes => typeof(Game.Menu.MenuPage).Assembly.GetTypes().Where(t => !t.IsAbstract && t.IsAssignableTo(typeof(Game.Menu.MenuPage))).Select(t => t.FullName!);
-
-    private async Task PlayAsync(Action<World, Phone, PhoneCase> play)
-    {
-        await using var world = await World.StartAsync(postgres);
-        await OneThread.RunAsync(() =>
+        if (_grown != null) return _grown.Value;
+        await NewAsync(postgres, output, (_, _, _) => { });
+        return (_grown = await MakeAsync(postgres, phone =>
         {
-            using var box = new PhoneCase();
-            using var phone = new Phone(world, box);
-            phone.Start();
-            try { play(world, phone, box); }
-            finally
-            {
-                foreach (var p in phone.Problems) Log("problem " + p);
-                foreach (var p in world.Wrong.Said) Log("server " + p);
-            }
-        });
-    }
+            for (var i = 0; i < 30 && phone.Desk.Player.Count("soul") < 30; i++) phone.Giant("fire_giant_first"); // where else a new player has them from
+            phone.Awaken(phone.Desk.Player.Team[0].Id);
+        }, await MakeAsync(postgres, Grow, _new))).Value;
 
-    private Walker Walk(Phone phone)
-    {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        var walker = new Walker(phone, Log);
-        walker.Walk(3000, TimeSpan.FromSeconds(60));
-        foreach (var l in walker.Left) Log("LEFT " + l);
-        foreach (var type in AllTypes.Except(walker.Types).Order()) Log("NEVER " + type);
-        Log($"WALK {walker.Presses} presses, {walker.Pages.Count} pages, {watch.Elapsed.TotalSeconds:0.0} s, {phone.Seconds / 60:0.0} min played");
-        return walker;
-    }
-
-    [Fact]
-    public Task EveryButtonOnce() => PlayAsync((world, phone, box) =>
-    {
-        phone.FirstSession();
-        Walk(phone);
-    });
-
-    [Fact]
-    public Task TheWholeStory() => PlayAsync((world, phone, box) =>
-    {
-        phone.FirstSession();
-        phone.Wait(world.GiveGiftsAsync());
-        phone.TakeGifts();
-        Log($"grown {phone.Grow()}");
-        Log("END " + phone.Story(Log));
-    });
-
-    [Fact]
-    public Task EveryButtonOnceWithEverythingOpen() => PlayAsync((world, first, box) =>
-    {
-        first.FirstSession();
-        first.Wait(world.GiveGiftsAsync());
-        first.TakeGifts();
-        first.Pull("ba_equipment_01", 6);
-        first.FromHome("Tabs/Units");
-        first.Tap("Auto");
-        while (first.Desk.PopUp != null && first.Has("Yes")) first.Tap("Yes");
-        first.Grow();
-        first.FromHome("Tabs/Units");
-        first.Tap("Columns");
-        first.Tap("Auto");
-        first.Tap("Finish");
-        first.Wait(world.WinTheStoryAsync(first.Net.Player, 20));
-        first.Dispose();
-        using var phone = new Phone(world, box);
-        phone.Start();
-        for (var i = 0; i < 20 && phone.Desk.Player.Count("soul") < 30; i++)
+        static void Grow(World world, Phone phone)
         {
-            var before = phone.Seconds;
-            Log($"giant {phone.Giant("fire_giant_first")} {phone.Seconds - before:0} s, {phone.Desk.Player.Count("soul")} embers, energy {phone.Desk.Player.EnergyAt(phone.Desk.Now).Points}, rank {phone.Desk.Player.Rank.Rank}");
-        }
-        phone.Awaken(phone.Desk.Player.Team[0].Id);
-        phone.GoHome();
-        Walk(phone);
-    });
-
-    [Fact]
-    public Task GiantTry() => PlayAsync((world, phone, box) =>
-    {
-        phone.FirstSession();
-        phone.Wait(world.GiveGiftsAsync());
-        phone.TakeGifts();
-        phone.Wait(world.WinTheStoryAsync(phone.Net.Player, 9));
-        phone.Pull("ba_equipment_01", 20);
-        phone.Pull("ba_limited_01", 10);
-        phone.Wait(world.GiveGiftsAsync());
-        phone.TakeGifts();
-        phone.FromHome("Tabs/Units");
-        phone.Tap("Auto");
-        while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
-        Log("grown " + phone.Grow());
-        Try("the auto team");
-        foreach (var kind in new[] { "u07", "u04" })
-        {
+            for (var i = 0; i < 2; i++) phone.Wait(world.GiveGiftsAsync());
+            phone.TakeGifts();
+            phone.Pull("ba_equipment_01", 6);
             phone.FromHome("Tabs/Units");
-            phone.Tap("Member/1/3");
-            phone.TapCard(phone.Desk.Player.Units.Where(u => u.Unit == kind).OrderByDescending(u => u.Level).First());
+            phone.Tap("Auto");
+            while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
             phone.Grow();
-            Try("with " + kind);
-        }
-
-        void Try(string who)
-        {
             phone.FromHome("Tabs/Units");
             phone.Tap("Columns");
             phone.Tap("Auto");
             phone.Tap("Finish");
-            var ends = Enumerable.Range(0, 12).Select(_ => phone.Giant("fire_giant_first")).ToArray();
-            Log($"{who}: {string.Join(" ", phone.Desk.Player.Team.Select(u => $"{u.Unit}:{u.Level}"))} wins {ends.Count(e => e == Sim.BattleOutcome.Victory)} of 12");
+            phone.Wait(world.WinTheStoryAsync(phone.Net.Player, 20));
         }
     });
+
+    private static async Task PlayAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play, Func<Task<(World World, PhoneCase Case)>> before)
+    {
+        var (old, theirs) = await before();
+        using var box = theirs.Copy();
+        await using var world = await World.StartAsync(postgres, from: old);
+        await OneThread.RunAsync(() =>
+        {
+            using var phone = new Phone(world, box);
+            phone.Start();
+            play(world, phone, box);
+            foreach (var problem in phone.Problems.Concat(world.Wrong.Said)) output.WriteLine("problem " + problem);
+            Assert.Empty(phone.Faults);
+        });
+    }
+
+    private static Task<(World, PhoneCase)> MakeAsync(PostgresFixture postgres, Action<Phone> play, (World World, PhoneCase Case)? from = null) => MakeAsync(postgres, (_, phone) => play(phone), from);
+
+    private static async Task<(World, PhoneCase)> MakeAsync(PostgresFixture postgres, Action<World, Phone> play, (World World, PhoneCase Case)? from)
+    {
+        var box = from?.Case ?? new PhoneCase();
+        await using var world = await World.StartAsync(postgres, from: from?.World);
+        await OneThread.RunAsync(() =>
+        {
+            using var phone = new Phone(world, box);
+            phone.Start();
+            play(world, phone);
+        });
+        return (world, box);
+    }
+}
+
+/// <summary>Each button of each page once, with the answers of the real server: no fault, no empty page, no page without a way out, none that does nothing.</summary>
+[Collection(RobotDays.Name)]
+public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper output)
+{
+    /// <summary>
+    /// Points of docs/playtest/first-week.md that nobody has mended yet. Whoever does takes the line away here.
+    /// Point 7: a dull button that does not say what is missing.
+    /// </summary>
+    private static readonly string[] Known =
+    [
+        "WearPage@Columns: nothing happens on [Main 'Choose an item']", "ColumnsPage@Columns: nothing happens on [Auto ", "ColumnsPage@Columns: nothing happens on [Reset ",
+        "MaterialPage@Units_break: nothing happens on [Main 'Set']", "MaterialPage@Units_enhance: nothing happens on [Main 'Set']", "BreakPage@Units_break: nothing happens on [Main 'Choose material']",
+    ];
+
+    [Fact]
+    public Task OfANewPlayer() => RobotDays.NewAsync(postgres, output, (_, phone, _) => Walk(phone, 60));
+
+    [Fact]
+    public Task WithEverythingOpen() => RobotDays.GrownAsync(postgres, output, (_, phone, _) => Walk(phone, 90));
+
+    private void Walk(Phone phone, int leastPages)
+    {
+        using var file = Environment.GetEnvironmentVariable("ROBOT_LOG") is { } path ? new StreamWriter(path) { AutoFlush = true } : null; // for a person who wants to read all of it
+        var walker = new Walker(phone, line => file?.WriteLine(line));
+        walker.Walk(3000, TimeSpan.FromSeconds(60));
+        output.WriteLine($"{walker.Presses} presses, {walker.Pages.Count} pages. Not pressed: {string.Join("; ", walker.Left)}");
+        file?.WriteLine($"WALK {walker.Presses} presses, {walker.Pages.Count} pages. NEVER {string.Join(" ", AllTypes.Except(walker.Types).Order())}");
+        var finds = walker.Finds.Where(find => !Known.Any(find.StartsWith)).ToArray();
+        Assert.True(finds.Length == 0, string.Join("\n", finds));
+        Assert.True(walker.Pages.Count >= leastPages, $"only {walker.Pages.Count} pages");
+    }
+
+    private static IEnumerable<string> AllTypes => typeof(Game.Menu.MenuPage).Assembly.GetTypes().Where(t => !t.IsAbstract && t.IsAssignableTo(typeof(Game.Menu.MenuPage))).Select(t => t.FullName!);
 }

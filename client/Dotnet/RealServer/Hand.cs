@@ -151,7 +151,8 @@ public static class Hand
 
     /// <summary>Each of the team gets the books that fit, as "Use what I have" lays them down.</summary>
     /// <returns>How many got a level.</returns>
-    public static int Grow(this Phone phone){
+    public static int Grow(this Phone phone)
+    {
         var grown = 0;
         foreach (var unit in phone.Desk.Player.Team.ToArray())
         {
@@ -238,5 +239,53 @@ public static class Hand
             phone.Tap("Yes");
             phone.SeeReveal();
         }
+    }
+
+    /// <summary>As somebody who shares: each of the team gets a fourth of all books, one after the other.</summary>
+    public static void GrowTogether(this Phone phone)
+    {
+        var team = phone.Desk.Player.Team.ToArray();
+        for (var place = 0; place < team.Length; place++)
+        {
+            var books = phone.Desk.Player.Goods.Where(g => g.Key.StartsWith("xp_")).ToDictionary(g => g.Key, g => g.Value);
+            if (books.Values.Sum() == 0) break;
+            phone.FromHome("Tabs/Units");
+            phone.Tap("Units_enhance");
+            if (!phone.TapCard(phone.Desk.Player.Unit(team[place].Id)!)) continue;
+            phone.Tap("Place/0");
+            foreach (var card in phone.Own.Where(e => e.Id.StartsWith("Card/") && Parts.Answers(e) && e.Tint != "off").Select(e => (e.Id, Have: long.Parse(e.Text!.Replace(",", ""), CultureInfo.InvariantCulture))).Take(5).ToArray())
+            {
+                var share = card.Have / (team.Length - place);
+                if (share == 0) continue;
+                phone.Tap(card.Id);
+                for (var i = 1; i + 10 <= share; i += 10) phone.Tap("Ten");
+            }
+            phone.Tap(MenuFrame.Main);
+            if (phone.Desk.Page is not Units.MaterialPage && phone.Own.Single(e => e.Id == MenuFrame.Main).Tint != "off") phone.Tap(MenuFrame.Main);
+        }
+        phone.GoHome();
+    }
+
+    /// <summary>A stage of the first world that is won already, from the list of its place.</summary>
+    public static BattleOutcome Stage(this Phone phone, string stage)
+    {
+        phone.FromHome("Quests");
+        for (var i = 0; i < 6 && !phone.Has("Stage/" + stage); i++)
+        {
+            while (phone.Desk.Page is not MapPage && phone.Desk.Back()) phone.Settle();
+            phone.Tap("Chapter/" + stage[1]);
+            var number = int.Parse(stage[(stage.IndexOf('_') + 1)..], CultureInfo.InvariantCulture);
+            foreach (var place in phone.Own.Where(e => e.Id.StartsWith("Place/")).Select(e => e.Id).ToArray())
+            {
+                phone.Tap(place);
+                if (phone.Has("Stage/" + stage)) break;
+                if (phone.Desk.PopUp != null) phone.Tap("Close");
+                else phone.Tap(MenuFrame.Back);
+            }
+        }
+        phone.Tap("Stage/" + stage);
+        phone.ReadScenes();
+        phone.Settle();
+        return phone.Battle();
     }
 }

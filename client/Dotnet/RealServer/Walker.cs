@@ -179,8 +179,20 @@ public sealed partial class Walker(Phone phone, Action<string> log)
                 if (text != null && (Raw().IsMatch(text) || _names.Contains(text))) Find($"{page}: no words for a player: {e.Id} says '{text}'");
     }
 
+    /// <summary>
+    /// What takes a tap and says nothing, on purpose: the dull bar of the page that has its own "Finish"; plus and minus at their end; what only shows
+    /// something; the breath after a scene; a word said in a room, which comes back from the server a moment later.
+    /// </summary>
+    private static readonly string[] OnPurpose =
+    [
+        "ColumnsPage@Columns: nothing happens on [Tabs/", "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [Mo", // "Most" too, where one is the most
+        "ItemEnhancePage@Equip_enhance: nothing happens on [Place/",
+        "ItemBreakPage@Equip_break: nothing happens on [Place/", "StoryPage@News: nothing happens on [Story ", "MissionsPage@Missions: nothing happens on [Today ", "BreathPopUp: there is not a word on it", "RoomPage@Room: nothing happens on [More/", "RoomPage@Room: nothing happens on [Phrase/",
+    ];
+
     private void Find(string what)
     {
+        if (OnPurpose.Any(what.StartsWith)) return;
         Finds.Add(what);
         log("!!  " + what);
     }

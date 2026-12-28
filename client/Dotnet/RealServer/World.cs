@@ -41,8 +41,10 @@ public sealed class World : IAsyncDisposable
     public DateTimeOffset Now => _time.GetUtcNow();
 
     /// <param name="begins">When this world begins. Null: now.</param>
-    public static async Task<World> StartAsync(PostgresFixture postgres, DateTimeOffset? begins = null)
+    /// <param name="from">As that one stood when it ended.</param>
+    public static async Task<World> StartAsync(PostgresFixture postgres, DateTimeOffset? begins = null, World? from = null)
     {
+        if (from != null) return await StartAsync(await CopyAsync(from.Database), from._time.Off);
         var database = await postgres.NewDatabaseAsync();
         // A name that stands before those of Postgres in the search path is the one that every now() of our tables and questions means.
         await PostgresFixture.ExecuteAsync(database,
@@ -53,10 +55,23 @@ public sealed class World : IAsyncDisposable
             CREATE FUNCTION public.clock_timestamp() RETURNS timestamptz LANGUAGE sql VOLATILE AS 'SELECT pg_catalog.clock_timestamp() + (SELECT last_value FROM robot.clock) * interval ''1 millisecond''';
             ALTER DATABASE {new NpgsqlConnectionStringBuilder(database).Database} SET search_path = public, pg_catalog;
             """);
+        return await StartAsync(database, begins - DateTimeOffset.UtcNow ?? TimeSpan.Zero);
+    }
+
+    private static async Task<string> CopyAsync(string from)
+    {
+        NpgsqlConnection.ClearAllPools(); // nobody may be in it
+        var (old, copy) = (new NpgsqlConnectionStringBuilder(from), new NpgsqlConnectionStringBuilder(from) { Database = "copy_" + Guid.NewGuid().ToString("N") });
+        await PostgresFixture.ExecuteAsync(new NpgsqlConnectionStringBuilder(from) { Database = "postgres" }.ToString(), $"CREATE DATABASE {copy.Database} TEMPLATE {old.Database}");
+        await PostgresFixture.ExecuteAsync(copy.ToString(), $"ALTER DATABASE {copy.Database} SET search_path = public, pg_catalog"); // this does not come along
+        return copy.ToString();
+    }
+
+    private static async Task<World> StartAsync(string database, TimeSpan off)
+    {
         NpgsqlConnection.ClearAllPools(); // who is connected already would keep the old path
         var clock = new NpgsqlConnection(database + ";Pooling=false");
         await clock.OpenAsync();
-        var off = begins - DateTimeOffset.UtcNow ?? TimeSpan.Zero;
         await SetAsync(clock, off);
         var faults = new Faults();
         var app = ServerApp.Build([], builder =>

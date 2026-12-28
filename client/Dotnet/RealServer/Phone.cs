@@ -52,6 +52,20 @@ public sealed class PhoneCase : IDisposable
 
     public FakeSecretStore Key { get; } = new();
 
+    /// <summary>The same phone once more, for another world that began in the same way.</summary>
+    public PhoneCase Copy()
+    {
+        var copy = new PhoneCase();
+        foreach (var file in Directory.GetFiles(Folder, "*", SearchOption.AllDirectories))
+        {
+            var to = Path.Combine(copy.Folder, Path.GetRelativePath(Folder, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
+        copy.Key.Secret = Key.Secret;
+        return copy;
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
@@ -193,6 +207,9 @@ public sealed class Phone : IMenuGlass, IDisposable
     /// <summary>How long the player has looked at the app, in seconds.</summary>
     public float Seconds { get; private set; }
 
+    /// <summary>Somebody else with a phone of his own, who lives as long as this one draws pictures.</summary>
+    public Action<float>? Beside { get; set; }
+
     /// <summary>A fight is about to open: <see cref="Fight"/>.</summary>
     public bool HasFight => _order != null;
 
@@ -266,6 +283,7 @@ public sealed class Phone : IMenuGlass, IDisposable
                 _thread.Pump(4);
                 picture = (float)Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
                 last = Stopwatch.GetTimestamp();
+                Beside?.Invoke(picture);
             }
             taps?.Invoke(overlay);
             fight.Pass(picture);
@@ -311,15 +329,16 @@ public sealed class Phone : IMenuGlass, IDisposable
     }
 
     /// <summary>One picture of the menus.</summary>
-    private void Picture()
+    private void Picture(float seconds = Step)
     {
-        _thread.Pump(0);
+        _thread.Pump(Wire.Open > 0 ? 1 : 0);
+        Beside?.Invoke(seconds);
         foreach (var screen in _screens.ToArray()) screen.Tick();
         _screens.RemoveAll(s => s.Gone);
-        const float ms = Step * 1000;
+        var ms = seconds * 1000;
         _purchases.Tick(SignIn.IsIn ? SignIn.Player : null);
         _files.Tick();
-        _comfort.Tick(Step);
+        _comfort.Tick(seconds);
         if (SignIn.IsIn)
         {
             _here.Tick(ms, SignIn.Player, Net);
@@ -328,7 +347,7 @@ public sealed class Phone : IMenuGlass, IDisposable
             _links.Tick(ms, Desk);
             _news.Tick(ms, Desk);
         }
-        Owe(Step);
+        Owe(seconds);
         if (_owed >= 5) Flush();
     }
 
@@ -344,6 +363,19 @@ public sealed class Phone : IMenuGlass, IDisposable
             Assert.True(t < most, $"It never came: {what}. {Where}\n{string.Join("\n", Faults)}");
             if (Wire.Open > 0 || Desk.Busy) _thread.Pump(5);
             Picture();
+        }
+    }
+
+    /// <summary>The same where the server goes on by itself, as in a room: at its pace, not faster.</summary>
+    public void UntilLive(Func<bool> done, string what, float most = 30)
+    {
+        for (var (began, last) = (Seconds, Stopwatch.GetTimestamp()); !done();)
+        {
+            Assert.True(Seconds - began < most, $"It never came: {what}. {Where}\n{string.Join("\n", Faults)}");
+            _thread.Pump(2);
+            var passed = (float)Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
+            last = Stopwatch.GetTimestamp();
+            Picture(passed);
         }
     }
 
