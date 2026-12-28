@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Game.Config.Validator;
 using Newtonsoft.Json.Linq;
 
 namespace Game.Config.Tests;
@@ -31,7 +32,18 @@ internal static class Sample
         });
     }
 
+    /// <summary>One file changed. When that is a kit, the lines of the heroes in power.json go with it: only PowerTests is about those.</summary>
     public static ConfigFiles Change(ConfigFiles files, string file, Action<JObject> change)
+    {
+        var changed = Only(files, file, change);
+        return file is "units" or "skills" or "effects" or "combat" ? Weighed(changed) : changed;
+    }
+
+    /// <summary>With a line in power.json for every hero that a test made up or changed.</summary>
+    public static ConfigFiles Weighed(ConfigFiles files) => PowerLines.Fitting(files, "a test wrote this kit");
+
+    /// <summary>One file changed and nothing else.</summary>
+    public static ConfigFiles Only(ConfigFiles files, string file, Action<JObject> change)
     {
         var root = ConfigLoader.Parse(files, file);
         change(root);
@@ -71,7 +83,7 @@ internal static class Sample
     {
         const string Art = "\"art\": { \"placeholder\": true }";
         const string Hit = "\"durationTicks\": 30, \"area\": { \"type\": \"single\" }, \"hits\": [{ \"atTick\": 10, \"shareBp\": 4000 }, { \"atTick\": 14, \"shareBp\": 6000 }]";
-        return Shipped
+        return Weighed(Shipped
             .With("units", $$"""
                 { "units": [{{SpecExamples.Unit}},
                 { "id": "u_gen", "stars": 5, "tier": "star5", "element": "water", "race": "spirit", "damageType": "magic", "role": "supporter", "movement": "ranged",
@@ -164,6 +176,6 @@ internal static class Sample
             .With("regions", Change(Shipped, "regions", r => { r.Remove("ages"); r["regions"] = JArray.Parse("""[{ "id": "de", "paidRandomItems": false }]"""); }).Text("regions"))
             .With("flags", """{ "flags": [{ "id": "fl_01", "on": true }] }""")
             .With("bosses", Change(Shipped, "bosses", b => b["bosses"] = JArray.Parse(
-                """[{ "id": "bo_01", "enemy": "en_01", "breakBar": 9000, "bigAttack": "n_01", "damageOnlyFrom": "magic" }]""")).Text("bosses"));
+                """[{ "id": "bo_01", "enemy": "en_01", "breakBar": 9000, "bigAttack": "n_01", "damageOnlyFrom": "magic" }]""")).Text("bosses")));
     }
 }

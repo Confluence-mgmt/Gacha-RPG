@@ -30,6 +30,7 @@ namespace Game.Config
             WeeklyRaid = tables.WeeklyRaidContentTable.TryFindById(WeeklyRaidContent.OnlyId, out var raid) ? raid : null;
             Privacy = tables.PrivacyNumbersTable.TryFindById(PrivacyNumbers.OnlyId, out var privacy) ? privacy : null;
             Money = tables.MoneyNumbersTable.TryFindById(MoneyNumbers.OnlyId, out var money) ? money : null;
+            Power = tables.PowerRulesTable.TryFindById(PowerRules.OnlyId, out var power) ? power : null;
             Ages = tables.AgeRulesTable.TryFindById(AgeRules.OnlyId, out var ages) ? ages : null;
         }
 
@@ -62,6 +63,8 @@ namespace Game.Config
         public PrivacyNumbers? Privacy { get; }
         public AgeRules? Ages { get; }
         public MoneyNumbers? Money { get; }
+        /// <summary>For the validator and the tools. No fight reads it.</summary>
+        public PowerRules? Power { get; }
         public DropRules? Drops { get; }
         public ShopNumbers? Shops { get; }
 
