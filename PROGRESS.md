@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T15:55Z | T-187, T-186, T-199 are in; T-134 starts
+Heartbeat: 2026-12-28T15:58Z | Group away-13 runs
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-190, T-191 | PR 250 at `9b1ec6cd`: review session_018x5PzgYryz4KFwXSr38TjM, builder session_018x5PzdBoci13zyvUysCjBd. PR 252 at `6fba2b33`: review session_018x5PzhFEc5Ptb9QBeW68bp, builder session_018x5PzhY58VYnSHZbVD8QJV (must join T-074: SimVersion in StrangerSearch) | claude/T-190-by-itself, claude/T-191-strangers |
 | T-192 | PR 251 at `bd4d2794`: review session_018x5Pzg1PPXCjmRgewxWdXm, builder session_018x5PzetAHYgkatwURwbAVZ | claude/T-192-auto-settings |
 | T-194, T-195 | PR 249 at `f429086c`: review session_018x5Pze4NAnSQfLjhQaYMX4, builder session_018x5PzfbescjC3QvxaQyfgu. PR 256 at `744812c5`: review session_018x5PzeN1pQbGeEeBf1HTmD, builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
-| Merge | Next: group away-13 with PR 239 and PR 250 (approved at `5f3049c8`; one test line since then is with its reviewer) | main |
+| Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
 | T-183 | Strict. PR 258 at `509c284c`: attacker session_018x5Pzf8BeAbePAdzuJ9xcC, completeness session_018x5PzdQCzaHq5N38jdpTwB, builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
 | T-198 | PR 260 at `32479240`: review session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
