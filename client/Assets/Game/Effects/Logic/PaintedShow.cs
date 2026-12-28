@@ -536,10 +536,10 @@ namespace Game.Effects
                     _whole[3] = At(right, top);
                     float fromX = _whole[0].X, toX = fromX, fromY = _whole[0].Y, toY = fromY;
                     for (var i = 1; i < 4; i++) (fromX, toX, fromY, toY) = (Math.Min(fromX, _whole[i].X), Math.Max(toX, _whole[i].X), Math.Min(fromY, _whole[i].Y), Math.Max(toY, _whole[i].Y));
-                    int firstX = Math.Max(0, (int)fromX), lastX = Math.Min(LightGate.Columns - 1, (int)toX), firstY = Math.Max(0, (int)fromY), lastY = Math.Min(LightGate.Rows - 1, (int)toY);
+                    int firstX = Math.Max(0, (int)(fromX - .3f)), lastX = Math.Min(LightGate.Columns - 1, (int)(toX + .3f)), firstY = Math.Max(0, (int)(fromY - .3f)), lastY = Math.Min(LightGate.Rows - 1, (int)(toY + .3f));
                     if (toX < 0 || toY < 0) continue;
                     for (var y1 = firstY; y1 <= lastY; y1++)
-                        for (var x1 = firstX; x1 <= lastX; x1++) Lay(Cut(x1, y1));
+                        for (var x1 = firstX; x1 <= lastX; x1++) Lay(Cut(x1, y1), x1, y1);
                 }
 
             int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide)));
@@ -551,12 +551,13 @@ namespace Game.Effects
             }
 
             // What _cut has now, in one place.
-            void Lay(int corners)
+            void Lay(int corners, int inColumn, int inRow)
             {
                 if (corners < 3) return;
-                float all = 0, rim = 0, body = 0, rimLight = 0, bodyLight = 0, many = 0;
+                float place = 0, all = 0, rim = 0, body = 0, rimLight = 0, bodyLight = 0, many = 0;
                 for (var i = 2; i < corners; i++) all += AreaOf(_cut[0], _cut[i - 1], _cut[i]);
                 if (all < SmallestPiece) return;
+                for (var i = 2; i < 4; i++) place += AreaOf(CornerOf(0), CornerOf(i - 1), CornerOf(i));
                 float fromAcross = 1, toAcross = 0, fromDown = 1, toDown = 0, middleAcross = 0, middleDown = 0;
                 for (var i = 0; i < corners; i++)
                 {
@@ -584,17 +585,23 @@ namespace Game.Effects
                     if (wanted.There <= .004f) continue;
                     wanted.Hot = (p.A.Body + p.B.Body + p.C.Body + p.D.Body) / 4 / wanted.There;
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, PaintedBook.LightIn(light, rim, rimLight) / many, PaintedBook.LightIn(light, body, bodyLight) / many);
-                    // For the limits of light: a box of the same size round its middle.
-                    float first = AreaOf(_cut[0], _cut[i], _cut[i + 1]), second = AreaOf(_cut[0], _cut[i + 1], last), size = (float)Math.Sqrt(Math.Min(.999f, first + second));
+                    // For the limits of light: a box of the same share of a place, round its middle.
+                    float first = AreaOf(_cut[0], _cut[i], _cut[i + 1]), second = AreaOf(_cut[0], _cut[i + 1], last), size = (float)Math.Sqrt(Math.Min(.999f, (first + second) / place));
                     if (first + second < SmallestPiece / 4) continue;
                     var share = first / (first + second);
-                    quad.X = grid.Left + (grid.Wide * ((_cut[0].X + _cut[i + 1].X + (_cut[i].X * share) + (last.X * (1 - share))) / 3));
-                    quad.Y = grid.Top + (grid.High * ((_cut[0].Y + _cut[i + 1].Y + (_cut[i].Y * share) + (last.Y * (1 - share))) / 3));
+                    quad.X = grid.Left + (grid.Wide * InPlace((_cut[0].X + _cut[i + 1].X + (_cut[i].X * share) + (last.X * (1 - share))) / 3, inColumn));
+                    quad.Y = grid.Top + (grid.High * InPlace((_cut[0].Y + _cut[i + 1].Y + (_cut[i].Y * share) + (last.Y * (1 - share))) / 3, inRow));
                     (quad.Width, quad.Height, quad.Turn, quad.Flat, quad.IsMirrored) = (grid.Wide * size, grid.High * size, 0, 1, false);
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween, quad.IsGold) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween, false);
                     (quad.Light, quad.Core, quad.Cover) = (0, 0, 0);
                     wanted.IsWhole = IsAll(p.A) && IsAll(p.B) && IsAll(p.C) && IsAll(p.D);
                     if (_limit.Wants(quad, wanted.Rim + (wanted.Body * wanted.Hot), LightOf(wanted), wanted.There, wanted.IsWhole)) _count++;
+                }
+
+                Point CornerOf(int i)
+                {
+                    var (x, y) = PaintedLimit.CornerOf(inColumn, inRow, i);
+                    return new Point { X = x, Y = y };
                 }
 
                 void Look(int down, int across)
@@ -607,6 +614,9 @@ namespace Game.Effects
                     many++;
                 }
             }
+
+            // The gate asks for the middle.
+            static float InPlace(float at, int place) => Math.Min(place + .95f, Math.Max(place + .05f, at));
 
             static bool IsAll(in PaintedCorner corner) => corner.Rim >= .9f && corner.Body >= .9f;
 
@@ -665,6 +675,7 @@ namespace Game.Effects
             for (var side = 0; side < 4 && many > 2; side++)
             {
                 var now = 0;
+                var (a, b) = (PaintedLimit.CornerOf(column, row, side), PaintedLimit.CornerOf(column, row, (side + 1) % 4));
                 for (var i = 0; i < many; i++)
                 {
                     ref var from = ref _cut[i];
@@ -677,7 +688,7 @@ namespace Game.Effects
                 }
                 (_cut, _spare, many) = (_spare, _cut, now);
 
-                float Inside(in Point at) => side switch { 0 => at.X - column, 1 => column + 1 - at.X, 2 => at.Y - row, _ => row + 1 - at.Y };
+                float Inside(in Point at) => ((at.X - a.X) * (b.Y - a.Y)) - ((at.Y - a.Y) * (b.X - a.X));
             }
             return many;
         }

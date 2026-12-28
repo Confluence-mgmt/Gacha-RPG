@@ -395,11 +395,51 @@ namespace Game.Effects
         /// <summary>Less than this is nothing, for whoever ends beside it.</summary>
         private const float Bare = .2f;
 
+        /// <summary>
+        /// Where the places meet, in places. Not where the gate has it, but up to a quarter of a place beside it: else what stays and what comes would meet in straight
+        /// lines, and one would see squares. So a piece lies in one of these bent places, and is counted in the straight one that it belongs to.
+        /// </summary>
+        private static readonly (float X, float Y)[] Bent = Bend();
+
+        private static (float, float)[] Bend()
+        {
+            const float most = .56f;
+            var nodes = new (float, float)[Nodes * (LightGate.Rows + 1)];
+            for (var i = 0; i < nodes.Length; i++)
+            {
+                int x = i % Nodes, y = i / Nodes;
+                var isInside = x > 0 && y > 0 && x < LightGate.Columns && y < LightGate.Rows;
+                nodes[i] = isInside ? (x + (most * (EffectShapes.Noise(31, (uint)i) - .5f)), y + (most * (EffectShapes.Noise(32, (uint)i) - .5f))) : (x, y);
+            }
+            return nodes;
+        }
+
+        /// <summary>The corners of a place, one after the other round it, from the upper left down.</summary>
+        public static (float X, float Y) CornerOf(int column, int row, int corner) => Bent[((row + (corner is 1 or 2 ? 1 : 0)) * Nodes) + column + (corner >= 2 ? 1 : 0)];
+
+        /// <summary>Where in a bent place something is, 0 to 1.</summary>
+        private static (float Right, float Low) Within(int place, float x, float y)
+        {
+            var node = (place / LightGate.Columns * Nodes) + (place % LightGate.Columns);
+            var (a, b, c, d) = (Bent[node], Bent[node + 1], Bent[node + Nodes], Bent[node + Nodes + 1]);
+            float right = x - (place % LightGate.Columns), low = y - (place / LightGate.Columns);
+            for (var i = 0; i < 4; i++)
+            {
+                float isX = Mix(Mix(a.X, b.X, right), Mix(c.X, d.X, right), low) - x, isY = Mix(Mix(a.Y, b.Y, right), Mix(c.Y, d.Y, right), low) - y;
+                float acrossX = Mix(b.X - a.X, d.X - c.X, low), acrossY = Mix(b.Y - a.Y, d.Y - c.Y, low), downX = Mix(c.X - a.X, d.X - b.X, right), downY = Mix(c.Y - a.Y, d.Y - b.Y, right);
+                var all = Math.Max(.1f, (acrossX * downY) - (acrossY * downX));
+                (right, low) = (right - (((isX * downY) - (isY * downX)) / all), low - (((acrossX * isY) - (acrossY * isX)) / all));
+            }
+            return (Math.Min(1, Math.Max(0, right)), Math.Min(1, Math.Max(0, low)));
+
+            static float Mix(float from, float to, float part) => from + ((to - from) * part);
+        }
+
         private readonly float[] _new = new float[Nodes * (LightGate.Rows + 1)], _old = new float[Nodes * (LightGate.Rows + 1)];
         private readonly float[] _newWhole = new float[LightGate.Places], _newThin = new float[LightGate.Places], _oldWhole = new float[LightGate.Places];
 
         /// <summary>
-        /// Where a place that stays as it is meets one that burns, one of them often has nothing. A straight edge there would show the places. So what burns goes out
+        /// Where a place that stays as it is meets one that burns, one of them often has nothing. A clean edge there would show the places. So what burns goes out
         /// toward it, not everywhere as soon: the shader takes it away grain by grain.
         /// </summary>
         private void FindTheEdges()
@@ -468,7 +508,7 @@ namespace Game.Effects
         {
             ref var it = ref _items[item];
             var place = _entries[it.First].At;
-            float right = Math.Min(1, Math.Max(0, ((x - _left) / _wide) - (place % LightGate.Columns))), low = Math.Min(1, Math.Max(0, ((y - _top) / _high) - (place / LightGate.Columns)));
+            var (right, low) = Within(place, (x - _left) / _wide, (y - _top) / _high);
             if (it.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] ? 1 : Math.Min(1, Between(_old, place, right, low, false)); // it is as large as it was
             if (_isHeld[place]) return 0;
             return _isSharp[place] ? Math.Min(1, Math.Max(0, _share[place])) : Between(_new, place, right, low, !it.IsWhole);
