@@ -87,6 +87,7 @@ namespace Game.Quests
                 Units = units,
                 Auto = auto ? Array.Empty<BattleAuto?>() : units.Select(_ => (BattleAuto?)Off()).ToArray(),
                 ConfigHash = configHash,
+                SimVersion = SimInfo.Version,
             };
             var (from, news) = (desk.Page!, News.GetOrCreateValue(desk.Way));
             // Kept as soon as it is here: when another scene came meanwhile, nobody below hears of the answer.

@@ -21,8 +21,7 @@ namespace Game.Net
 
     public static class ServerFaults
     {
-        /// <summary>The code of T-074, before a battle begins. When its contract is on main, use that one.</summary>
-        public const string UpdateNeededCode = "update_needed";
+        public const string UpdateNeededCode = ErrorCodes.UpdateNeeded;
 
         public static ServerFault Of(RpcException fault)
         {

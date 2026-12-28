@@ -80,6 +80,7 @@ public sealed class ArenaService(
         await names.AddAsync(PlayerId, await InArenaAsync("Arena.Start", request, async (change, held) =>
         {
             var terms = door.Enter();
+            SimDoor.Check(request.SimVersion);
             if (request.ConfigHash != server.LiveHash.ToString()) throw Refused(BattleErrorCodes.OtherConfig);
             // What the screen said comes before what is wrong with the line: the start before took the whole list away.
             if (keeper.Book.WhyNoStart(held.State, held.Now) is { } always) throw Refused(ArenaReplies.CodeOf(always));
@@ -142,13 +143,12 @@ public sealed class ArenaService(
     /// <param name="verdict">One of <see cref="FightEnds"/>. Null: nobody looked, because the fight had ended or its time was over.</param>
     private async Task<ArenaFightReply> EndAsync(Change change, IChangeRequest request, Held held, Guid token, string? verdict)
     {
+        // The server was updated in the middle: no way to end it but a win is the player's doing.
+        if (held.State.Fight is { IsOfAnotherSim: true } cut && cut.Id == token && (verdict != FightEnds.Won || held.Now >= cut.Deadline)) verdict = FightEnds.NotCounted;
         if (verdict == FightEnds.NotCounted)
         {
-            var back = Must(keeper.Book.TakeBack(held.State, token, held.Now)).After;
-            await ArenaStore.EndFightAsync(change, request, token, verdict, 0, held.Now);
-            var row = held.Mine with { State = back };
-            await keeper.SaveAsync(change, row, held.Now);
-            return new() { Result = ArenaResult.NotCounted, Now = await InfoAsync(change, row, held.Now) };
+            var back = await keeper.TakeBackAsync(change, request, held, Must(keeper.Book.TakeBack(held.State, token, held.Now)), held.Now);
+            return new() { Result = ArenaResult.NotCounted, Now = await InfoAsync(change, back.Mine, held.Now) };
         }
         var end = Must(keeper.Book.Finish(held.State, token, verdict == FightEnds.Won, held.Rival, held.Now));
         if (end.Outcome == FightOutcome.TooLate) verdict = FightEnds.TooLate;

@@ -39,6 +39,9 @@ namespace Game.Contracts
 
         /// <summary>The config that the app will play with: GetConfigVersionReply.ContentHash.</summary>
         [Key(4)] public string ConfigHash { get; set; } = "";
+
+        /// <summary>SimInfo.Version of this app. Another one than the server's, also a newer one, or none: ErrorCodes.UpdateNeeded, and nothing is taken.</summary>
+        [Key(5)] public int SimVersion { get; set; }
     }
 
     /// <summary>Game.Sim.AutoSetup. The numbers are those of the enums in Game.Sim.</summary>
@@ -219,7 +222,7 @@ namespace Game.Contracts
         /// a day: see CostBack. An older app is the usual reason, so tell the player to update before the next battle.
         /// </summary>
         Differs,
-        /// <summary>The server could not play this battle to its end, or was asked too often. The cost comes back as with Differs.</summary>
+        /// <summary>The server could not play this battle to its end, or was asked too often. The cost comes back as with Differs. Always when the server was updated in the middle of the battle.</summary>
         CannotCheck,
     }
 
