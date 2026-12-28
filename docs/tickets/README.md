@@ -206,7 +206,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | merged |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
 | T-200 | The ranking page looks like ours | parallel | T-187 | merged |
-| T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | in flight |
+| T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | merged |
 | T-202 | The last check of the app names what it finds | parallel | T-173 | merged |
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | merged |
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | in flight |
@@ -214,7 +214,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
 | T-208 | The Arts Chain, second look | serial | T-198 | in flight |
-| T-209 | The app's check has room again | parallel | T-205 | in flight |
+| T-209 | The app's check has room again | parallel | T-205 | merged |
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | in flight |
 | T-211 | The whole game in BlueStacks | serial | T-202, T-210 | in flight |
 | T-212 | The ten heroes stand in the app as they are | parallel | none | in flight |
