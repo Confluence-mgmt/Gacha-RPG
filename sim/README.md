@@ -60,7 +60,7 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 | # | Step | Done by |
 |---|---|---|
 | 1 | Inputs | `InputStep` → `IActions.TryStart`, `IAuto.SetMode`, `SetArts` |
-| 2 | Auto rules | `IAuto.ApplyAutoRules` → `IActions` |
+| 2 | Auto rules, of the players and of a team on the other side | `IAuto.ApplyAutoRules` → `IActions` |
 | 3 | Enemy choices | `EnemyStep`: `IBreak.AdvanceBossGauge`, then enemy skills |
 | 4 | Movement | `IMovement.MoveUnits` |
 | 5 | Actions reach their hit tick | `ActionStep` → `IMovement.InReach`, `CollectTargets`; writes `ctx.PendingHits`, applies nothing |
@@ -254,6 +254,11 @@ for the screen where they are made and for the server.
 - **Targets.** The enemy of the condition for `EnemyBroken`, `BossOrbsAtLeast` and `EnemyHasStatus`, else the living boss, else the nearest enemy. An item for an
   ally goes where its effect says. A tap in the same tick goes before auto.
 
+**A team of another player on the other side** (`WaveSetup.IsTeam`, `UnitState.IsOfTeam`; the Arena, T-070). It plays like the players: step 2 by its own settings, with all its Arts and three items, in the same tick as they do.
+"Enemy", "ally", "boss" and the number of enemies in a rule are seen from its side. Step 3 leaves it alone. Its hits drop orbs for it, by the same rule and from the same stream as those of the players. It takes no taps, makes no Arts Chain
+and has no Continue. When both sides fall in one tick, or the time is over, it is as everywhere: the first is a victory, the second a defeat of the players. The same team on both sides wins about half (`DefenderTests.Mirror`).
+`IsTeam` is in the start number only where it is set, so older fights keep theirs: `GoldenTests` holds some.
+
 ## Events
 
 `Source` and `Target` are places in `State.Units`, -1 is nobody. `ActionId` is `ActionConfig.Id`; `ActionSerial` is the same for
@@ -282,7 +287,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `BreakRecovered`, `BossOrbsEmptied` | > boss | |
 | `BossOrbFilled` | > boss | Amount: full orbs |
 | `BossWarning` | > boss | Amount: ticks until the big attack |
-| `EtherDropped` | enemy hit > ally who gets it | ActionSerial. Amount: gauge of this orb, 1/1000 |
+| `EtherDropped` | who was hit > ally who gets it | ActionSerial. Amount: gauge of this orb, 1/1000 |
 | `GaugeChanged` | cause > unit | Amount: change. Extra: now. In 1/1000. Not needed for orbs |
 | `GeneratorStarted`, `GeneratorEnded` | caster > unit | Kind: `GaugeCategory`. Amount: per second, 1/1000 |
 | `StatusLanded`, `StatusResisted`, `StatusEnded` | caster > unit | Kind: `StatusKind`. Amount: length in ticks. Extra: level |
