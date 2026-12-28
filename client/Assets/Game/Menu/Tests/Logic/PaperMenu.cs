@@ -199,13 +199,13 @@ namespace Game.Menu.Tests
         {
             foreach (var screen in _screens.OrderBy(s => s.Layer))
             {
-                var of = screen.Live.Pieces.ToLookup(p => Owner(screen.Layout, p)); // asked once for each piece: a page has hundreds
+                var pieces = screen.Live.Pieces.ToLookup(p => Owner(screen.Layout, p)); // once for a screen: a long list has hundreds of parts
                 foreach (var e in Composer.Order(screen.Layout.Elements))
                 {
                     var pose = screen.Paint.Poses[e.Id];
                     if (pose.Alpha <= 0) continue;
                     var up = e.At == Placing.List ? screen.Live.ListAt * screen.Placing.ListTaller : 0;
-                    foreach (var p in of[e.Id])
+                    foreach (var p in pieces[e.Id])
                         yield return new Piece(p.Id, p.Kind, new Box(p.Box.X + pose.Side, p.Box.Y + pose.Move - up, p.Box.Width, p.Box.Height))
                         {
                             Picture = p.Picture,
