@@ -115,9 +115,12 @@ namespace Game.BattleView
             var withLight = !figure.IsEnemy && arrival >= 0 && arrival < 1;
             var withBar = visible && WithPlainSigns && figure.Unit.Alive;
             one.Light.enabled = withLight;
-            one.Shadow.enabled = visible && one.Look is not IOwnShadow;
             one.BarBack.enabled = one.BarFill.enabled = withBar;
-            if (!visible && !withLight) return;
+            if (!visible && !withLight)
+            {
+                one.Shadow.enabled = false;
+                return;
+            }
 
             // The party walks in from its own side. Only here: whoever asks Fight.Place gets where it really stands.
             var place = _fight.Place(_layout, figure);
@@ -127,9 +130,11 @@ namespace Game.BattleView
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
             one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, Figures + place.Order));
 
+            var (shadowWide, shadowHigh, dark) = PlaceView.ShadowOf(place, opacity, one.Look is IOwnShadow);
+            one.Shadow.enabled = dark > 0;
             one.Shadow.transform.localPosition = feet;
-            one.Shadow.transform.localScale = Size(place.Width * 1.1f, place.Width * 0.3f);
-            one.Shadow.color = new Color(0, 0, 0, PlaceView.Shadow * opacity);
+            one.Shadow.transform.localScale = Size(shadowWide, shadowHigh);
+            one.Shadow.color = new Color(0, 0, 0, dark);
             if (withLight)
             {
                 one.Light.transform.localPosition = At(place.X, place.FeetY);

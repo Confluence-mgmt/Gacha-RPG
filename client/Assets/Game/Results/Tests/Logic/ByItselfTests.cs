@@ -111,11 +111,13 @@ namespace Game.Results.Tests
             Tap("Keep");
             Tap("Start");
             Assert.AreEqual(Easy, _quests.Started.Single().Stage);
+            Assert.IsFalse(_order!.FollowsByItself, "for the first one he tapped");
             Won();
             Assert.AreEqual("Battle 1 of 3", _menu.Part("Head").Text);
             Assert.AreEqual(Name(After), _menu.Part("Coming/Stage").Text);
             Wait();
             Assert.AreEqual(After, _quests.Started[1].Stage);
+            Assert.IsTrue(_order!.FollowsByItself, "nobody tapped for this one, so its card is short");
             CollectionAssert.AreEqual(_quests.Started[0].Units, _quests.Started[1].Units);
         }
 

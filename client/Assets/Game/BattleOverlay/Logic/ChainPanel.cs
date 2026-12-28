@@ -31,13 +31,13 @@ namespace Game.BattleOverlay
         private const float MostLarger = 5, FrameStrikes = 4;
 
         // A chain seen from the side: one link flat, the next one on its edge.
-        private const float LinkWide = 92, LinkHigh = 69, LinkStep = 98, JointWide = 32, JointHigh = 26, LinksAfter = 24, GemSize = 66;
+        private const float LinkWide = 92, LinkHigh = 69, LinkStep = 98, JointWide = 32, JointHigh = 26, LinksAfter = 24, GemSize = 90;
 
-        /// <summary>With MAX below them the links stand higher.</summary>
-        private const float LinksUp = 21, MostAt = 39;
+        /// <summary>The links stand over the bar of the time, in the middle of what is left. MAX stands behind the name, so far away from it.</summary>
+        private const float LinksUp = 9, MostAfter = 20;
 
-        // The time that is left for another Arts: a line that runs out along the lower edge of the frame.
-        private const float TimeHigh = 28, TimeAside = 36, TimeRim = 4;
+        // The time that is left for another Arts: a line that runs out along the lower edge of the frame, with a clock at its end.
+        private const float TimeHigh = 28, TimeAside = 36, TimeRim = 4, ClockSize = 50, ClockOver = 6;
 
         // At the end the middle one of its links snaps: its halves are so far apart at once, so much farther then, and all of the chain sinks so far.
         private const float HalfWide = 69, Snapped = 6, Parting = 7, Falls = 14;
@@ -48,7 +48,7 @@ namespace Game.BattleOverlay
         private const string Closed = "chain_link", Hollow = "chain_link_off", LeftOver = "chain_gray_left", RightOver = "chain_gray_right", Joint = "chain_joint", HollowJoint = "chain_joint_off";
 
         // The gold plate behind the word for the largest bonus.
-        private const float StampHigh = 40, StampBeside = 28;
+        private const float StampHigh = 42, StampBeside = 24;
 
         /// <summary>So much of its going belongs to the break of the chain, at full size.</summary>
         private const float Snaps = .65f;
@@ -68,7 +68,7 @@ namespace Game.BattleOverlay
         private readonly Mark[] _links = new Mark[MostPlaces], _joints = new Mark[MostPlaces - 1], _halves = new Mark[2], _gems = new Mark[MostPlaces];
         private readonly int _slots; // links in the row
         private readonly FlowRules _rules;
-        private Mark _flame = null!, _plate = null!, _embers = null!, _track = null!, _time = null!, _leftCrystal = null!, _rightCrystal = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!, _overMark = null!;
+        private Mark _flame = null!, _plate = null!, _embers = null!, _track = null!, _time = null!, _clock = null!, _leftCrystal = null!, _rightCrystal = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!, _overMark = null!;
         private Box _place;
         private string _bonusText = "", _frame = "", _mostFrame = "";
         private long _arts;
@@ -108,6 +108,7 @@ namespace Game.BattleOverlay
             _embers = _band.Picture("/Embers", place, "chain_embers", "sign");
             _track = _band.Picture("/Track", place, "bar", "sign"); // as the bars of the boss
             _time = _band.Picture("/Time", place, "bar_fill", "ready");
+            _clock = _band.Picture("/Clock", place, "icon_clock", "sign");
             _leftCrystal = _band.Picture("/Crystal 1", place, "chain_crystal_left", "sign");
             _rightCrystal = _band.Picture("/Crystal 2", place, "chain_crystal_right", "sign");
             _count = sheet.Add("Chain/Count", place);
@@ -257,7 +258,7 @@ namespace Game.BattleOverlay
             (_bonusWide, _mostWide) = (_width(_bonusText, _bonusMark.Role), _width(_mostText, _most.Role) + 2 * StampBeside);
             _plate.Picture = _isMost ? _mostFrame : _frame;
             _titleWide = _width(_title, _titleMark.Role);
-            _wordsWide = Math.Max(_titleWide, Math.Max(_bonusWide, _bonusMost)) + LinksAfter + Math.Max(RowWide, _mostWide); // with the place for the widest bonus and for MAX from the beginning
+            _wordsWide = Math.Max(_titleWide + MostAfter + _mostWide, Math.Max(_bonusWide, _bonusMost)) + LinksAfter + RowWide; // with the place for the widest bonus and for MAX from the beginning
             _seat = Math.Max(_numberWide, _digitWide * (_arts < 10 ? 1 : _arts < 100 ? 2 : 3)) * Largest;
             _wide = _seat + Between + _wordsWide;
             _scale = Math.Min(1, _places[0].Width / (_wide + 2 * (Beside + MostLarger + FrameStrikes + CrystalOut)));
@@ -317,7 +318,7 @@ namespace Game.BattleOverlay
             float saidX = _said.Box.MiddleX - _wordsWide / 2, saidY = _said.Box.MiddleY;
             _titleMark.Box = new Box(saidX, saidY + RowAt - TitleHigh / 2, _titleWide, TitleHigh);
             _bonusMark.Box = new Box(saidX, saidY + BonusAt - BonusHigh / 2, _bonusWide, BonusHigh);
-            _stamp.Box = new Box(saidX + _wordsWide - (RowWide + _mostWide) / 2, saidY + MostAt - StampHigh / 2, _mostWide, StampHigh);
+            _stamp.Box = new Box(saidX + _titleWide + MostAfter, saidY + RowAt - StampHigh / 2, _mostWide, StampHigh);
             _most.Box = _stamp.Box.Grown(-2);
             // When the chain breaks all of it loses its color in the same moment, and one word says so where the bonus was: that is no longer given.
             var isOver = goes < 1;
@@ -345,12 +346,15 @@ namespace Game.BattleOverlay
             var openShare = Part(_open * SimInfo.TicksPerSecond / Math.Max(1, _rules.ArtsChainTicks));
             _track.On = !isOver;
             _track.Box = new Box(_plate.Box.X + TimeAside * size, _plate.Box.Bottom - (TimeHigh * .72f) * size, _plate.Box.Width - 2 * TimeAside * size, TimeHigh * size);
+            _clock.On = !isOver;
+            _clock.Box = new Box(_track.Box.Right - ClockSize * size, _track.Box.MiddleY - (ClockSize / 2 + ClockOver) * size, ClockSize * size, ClockSize * size);
             _time.On = openShare > 0 && !isOver;
+            _track.Box = new Box(_track.Box.X, _track.Box.Y, _track.Box.Width - ClockSize * .85f * size, _track.Box.Height);
             _time.Box = _track.Box.Grown(-TimeRim);
             _time.Box = new Box(_time.Box.X, _time.Box.Y, Math.Max(4, _time.Box.Width * openShare), _time.Box.Height);
             Crystal(_leftCrystal, _plate.Box.X + (CrystalWide / 2 - CrystalOut) * size, size);
             Crystal(_rightCrystal, _plate.Box.Right - (CrystalWide / 2 - CrystalOut) * size, size);
-            Links(Across(words + _wordsWide - RowWide), y - (_stamp.On ? LinksUp : 0) * size, size, Part((1 - goes) / Snaps));
+            Links(Across(words + _wordsWide - RowWide), y - LinksUp * size, size, Part((1 - goes) / Snaps));
 
             _age += seconds;
             _toldLeft -= seconds;

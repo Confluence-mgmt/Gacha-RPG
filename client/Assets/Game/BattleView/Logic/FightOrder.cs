@@ -49,6 +49,9 @@ namespace Game.BattleView
         /// <summary>Whose cards stand below the field.</summary>
         public int Player => Together?.Player ?? 0;
 
+        /// <summary>One of many that follow each other, and not the first: nobody tapped for it.</summary>
+        public bool FollowsByItself { get; set; }
+
         public string Stage { get; }
         public IReadOnlyList<PlayerUnit> Party { get; }
         public ulong Seed { get; }
