@@ -29,9 +29,6 @@ namespace Game.Effects
         /// <summary>Sparks and lines may take this much of the room in a place, the painted fire has the rest.</summary>
         private const float ForSparks = .6f;
 
-        /// <summary>How bright the color of each element is, linear, in the order of Element: ImpactRows.LightOf has the same, and a test compares them.</summary>
-        internal static readonly float[] Tints = { 1, .22f, .26f, .30f, .44f, .20f };
-
         private readonly LightMap _places = new LightMap(); // only for where they are
         // What is there: the light that came, and how much of what is behind stays. And the same without all that is painted.
         private readonly float[] _adds = new float[LightGate.Places], _stays = new float[LightGate.Places], _addsBefore = new float[LightGate.Places], _staysBefore = new float[LightGate.Places];
@@ -82,7 +79,7 @@ namespace Game.Effects
         public void Others(in EffectQuad quad)
         {
             Find(quad);
-            float tint = Tints[(int)quad.Element], light = tint * quad.Light, core = Hot(tint) * quad.Core;
+            float tint = EffectSheet.Tints[(int)quad.Element], light = tint * quad.Light, core = Hot(tint) * quad.Core;
             for (var i = 0; i < _found; i++)
             {
                 var (at, there, hot) = _on[i];
@@ -96,7 +93,7 @@ namespace Game.Effects
         public void Sparks(in EffectQuad quad)
         {
             Find(quad);
-            float tint = Tints[(int)quad.Element], light = tint * quad.Light, core = Hot(tint) * quad.Core;
+            float tint = EffectSheet.Tints[(int)quad.Element], light = tint * quad.Light, core = Hot(tint) * quad.Core;
             for (var i = 0; i < _found; i++)
             {
                 var (at, there, hot) = _on[i];

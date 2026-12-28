@@ -68,7 +68,7 @@ namespace Game.Effects.Tests
         [Test]
         public void TheElementsAreAsBrightAsImpactCountsThem()
         {
-            foreach (Element element in Enum.GetValues(typeof(Element))) Assert.AreEqual(ImpactRows.LightOf(ImpactRows.TintOf(element)), PaintedLimit.Tints[(int)element], .006f, element.ToString());
+            foreach (Element element in Enum.GetValues(typeof(Element))) Assert.AreEqual(ImpactRows.LightOf(ImpactRows.TintOf(element)), EffectSheet.Tints[(int)element], .006f, element.ToString());
             Assert.AreEqual(.519f, (.2126f * EffectSheet.GoldRed) + (.7152f * EffectSheet.GoldGreen) + (.0722f * EffectSheet.GoldBlue), .002f);
         }
 

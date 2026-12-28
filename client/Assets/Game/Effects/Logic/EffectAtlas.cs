@@ -34,7 +34,7 @@ namespace Game.Effects
         }
 
         /// <summary>From the lower left, 0 to 1.</summary>
-        internal static (float Left, float Bottom, float Right, float Top) Within(EffectCell cell)
+        public static (float Left, float Bottom, float Right, float Top) Within(EffectCell cell)
         {
             var (x, y, size) = PlaceOf(cell);
             return (x / (float)Width, y / (float)Height, (x + size) / (float)Width, (y + size) / (float)Height);

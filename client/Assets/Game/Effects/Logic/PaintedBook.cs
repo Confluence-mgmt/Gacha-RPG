@@ -39,7 +39,7 @@ namespace Game.Effects
         public float V1 { get; }
 
         /// <summary>16 x 16 parts of it, the highest row first: how much of the bright heart is there, how much of the rest, and the light of both.</summary>
-        internal float[] Parts { get; }
+        public float[] Parts { get; }
 
         private static int[] Numbers(JToken row, string name, int count) =>
             row[name] is JArray all && all.Count == count ? all.Select(n => (int)n).ToArray() : throw new FormatException($"'{name}' must be {count} numbers");

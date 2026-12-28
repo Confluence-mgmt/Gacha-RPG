@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Game.BattleView;
 using Game.Sim;
@@ -65,6 +66,9 @@ namespace Game.Effects
         /// the same number.
         /// </summary>
         public const float HidesAtMost = .85f;
+
+        /// <summary>How bright the color of each element is, linear, in the order of Element. ImpactRows.LightOf has the same, and a test compares them.</summary>
+        public static IReadOnlyList<float> Tints { get; } = new[] { 1, .22f, .26f, .30f, .44f, .20f };
 
         /// <summary>The gold of the painted fire, linear, and how much brighter it is than the red of the element as Impact counts it: its light and its white part.</summary>
         public const float GoldRed = 1, GoldGreen = .42f, GoldBlue = .08f, GoldLight = .519f / .22f, GoldCore = .85f / .727f;

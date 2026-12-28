@@ -91,7 +91,7 @@ namespace Game.Effects.Tests
                     var shape = _shapes[(int)quad.Cell];
                     var part = ((Within((v - low) / (up - low)) * EffectAtlas.Fine) + Within((u - from) / (to - from))) * 2;
                     // Of the gold what it really is, of the elements as Impact has them.
-                    float tint = quad.IsGold ? .519f : PaintedLimit.Tints[(int)quad.Element], hot = quad.IsGold ? .831f : tint + ((1 - tint) * .65f);
+                    float tint = quad.IsGold ? .519f : EffectSheet.Tints[(int)quad.Element], hot = quad.IsGold ? .831f : tint + ((1 - tint) * .65f);
                     Put(y, x, Math.Min(EffectSheet.HidesAtMost, shape[part] * cover), (tint * a.Light * shape[part]) + (hot * core * shape[part + 1]));
                 }
 
