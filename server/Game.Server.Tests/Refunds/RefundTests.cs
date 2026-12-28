@@ -134,6 +134,19 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         await SettledAsync(_shop);
         Assert.Equal("13, 0, 0", await HasAsync(buyer));
 
+        // One that is held gave nothing, so there is nothing to take and nothing to try. Once it is given after all, there is.
+        var held = await buyer.PayAsync();
+        _shop.Google.Now(held, one => one with { Product = "crystals_999" });
+        Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(held)).Outcome);
+        await SayAsync(held, 100_000);
+        Assert.Equal(0, await JobOf(_shop).RunOnceAsync(default));
+        Assert.Equal((0, true), (await ScalarAsync<int>(_shop.Server.Database, "SELECT tries FROM refunds WHERE key = @key", ("key", _shop.Google.Of(held).Key.Key)),
+            await ScalarAsync<bool>(_shop.Server.Database, "SELECT player_id = @me FROM refunds WHERE key = @key", ("key", _shop.Google.Of(held).Key.Key), ("me", buyer.Id))));
+        _shop.Google.Now(held, one => one with { Product = "crystals_13" });
+        Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(held)).Outcome);
+        await SettledAsync(_shop);
+        Assert.Equal("13, 0, 0", await HasAsync(buyer));
+
         // The word that a refund was taken back can overtake the refund.
         var next = await buyer.PayAsync();
         var key = _shop.Google.Of(next).Key;
@@ -334,11 +347,14 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         var (bad, good) = (await BuyAsync(buyer, PurchaseStore.Google), await BuyAsync(other, PurchaseStore.Google));
         await ExecuteAsync(shop.Server.Database, "UPDATE privacy_purchases SET id = 'gone' WHERE player_id = @me", ("me", buyer.Id));
         foreach (var proof in new[] { bad, good }) await JobOf(shop).SayAsync(StoreRefund.OfShare(shop.Google.Of(proof).Key, 100_000, shop.Now), default);
-        for (var i = 0; i < 8; i++)
+        for (var i = 1; i <= 7; i++)
         {
             await JobOf(shop).RunOnceAsync(default);
+            // The server's own look may have taken it a moment before. Then that one is still at it.
+            await Data.Waits.UntilAsync(() => Task.FromResult(shop.Log.Lines.Count(line => line.Contains("could not be settled", StringComparison.Ordinal)) == i), $"try {i}");
             shop.Now += TimeSpan.FromHours(1);
         }
+        await Data.Waits.UntilAsync(async () => await HasAsync(other) == "0, 0, 0", "the good one");
         Assert.Equal(("26, 0, 0", "0, 0, 0"), (await HasAsync(buyer), await HasAsync(other)));
         Assert.Contains(shop.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("could not be settled", StringComparison.Ordinal));
         Assert.DoesNotContain(shop.Log.Lines, line => line.Contains(shop.Google.Of(bad).Key.Key, StringComparison.Ordinal)); // the token is a key
