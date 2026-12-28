@@ -26,7 +26,7 @@ An Arts has up to twelve blows with shares of their own (ruling R92). The list o
 as large as it is heavy: the lightest .55 of what is written, the heaviest all of it (`EffectShow.Hit`, `weight`). Each has its `impact`. `floor` and `glow` are lit anew
 by a light blow only when those of the same attacker on the same target are half over: before that, ten floors lay on each other, filled the sheet and hid the
 boss. Art whose list has an effect for every hit is drawn as it is written.
-The flames of fire that stand behind somebody are deep red without a white heart: his outline is seen against them. Those before a giant stand beside him.
+What fire and water raise behind somebody is faint, deep in color and without a white heart: his outline is seen against them. Those before a giant stand beside him.
 
 ## Who asks for one
 

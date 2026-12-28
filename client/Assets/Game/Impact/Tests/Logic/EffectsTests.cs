@@ -147,6 +147,54 @@ namespace Game.Impact.Tests
             Assert.Greater(halos.Min(), 60, "and yet every blow is seen");
         }
 
+        /// <summary>
+        /// The whole party strikes with Arts as fast as a finger can, so there is never room for all the light. The heaviest blows come first: whatever else
+        /// begins in the second before leaves them the room (TheHeaviestComes). On 28 December 2026 they had it 30 of 63 times, at 2x 56 of 123; without
+        /// that room 17 to 29 and 5 to 33. And lighter hits come softly just before them, so that theirs has the white core: 1.01 and .87, without it .71 and .44.
+        /// </summary>
+        [TestCase(1, .85f)]
+        [TestCase(2, .65f)]
+        public void TheHeaviestBlowsHaveTheLightOverTheField(int speed, float leastCore)
+        {
+            foreach (var element in Attacks.Elements)
+            {
+                var (heavy, lit, core) = (0, 0, 0f);
+                foreach (var seed in new ulong[] { 2, 3, 5 })
+                {
+                    var fight = Attacks.AgainstTheBoss(seed, setup => Attacks.Endless(Attacks.All(setup, element)));
+                    if (speed == 2) fight.Clock.NextSpeed();
+                    Assert.AreEqual(speed, fight.Clock.Speed);
+                    var effects = Attacks.Of(fight);
+                    var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+                    show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+                    var since = 0;
+                    show.Struck += (kind, source, _) =>
+                    {
+                        if (kind != StrikeKind.Arts || source >= 4) return;
+                        heavy++;
+                        since = 0;
+                    };
+                    var tap = Attacks.Tapping(fight);
+                    var had = false;
+                    for (var picture = 0; picture < 60 * 25; picture++)
+                    {
+                        tap();
+                        fight.Pass(Stage.Picture);
+                        show.Draw(Stage.Picture);
+                        while (show.TakeSound(out _)) { }
+                        if (effects.HasScreen && !had) lit++;
+                        had = effects.HasScreen;
+                        if (heavy == 0 || since++ >= 8) continue;
+                        foreach (var sheet in new[] { effects.Under, effects.Over })
+                            foreach (var quad in sheet.Quads.Take(sheet.Count).Where(q => q.Layer == EffectLayer.Impact)) core += quad.Core * quad.Light * quad.Width * quad.Height / 1e6f;
+                    }
+                }
+                TestContext.Out.WriteLine($"{element} at {speed}x: light over the field with {lit} of {heavy} heaviest blows, white {core / heavy:0.00}");
+                Assert.Greater(lit, .4f * heavy, element.ToString());
+                if (element == Element.Light) Assert.Greater(core / heavy, leastCore, "the white core, at the element that has the most of it");
+            }
+        }
+
         /// <summary>Whoever draws all blows of an ability says by himself how large each of them is.</summary>
         [Test]
         public void ArtWithAllItsBlowsIsNotMadeSmaller()
