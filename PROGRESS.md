@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T23:52Z | T-171: the face in Super Arts must be free again
+Heartbeat: 2026-12-28T01:03Z | T-164: close the class of pretending names
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,11 +25,11 @@ Running: builder of T-164 (last repair), two strict reviews of PR 179, builders 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
-| T-170 | The buying tool refuses whatever skipped a step (strict); in work | claude/T-170-the-tool-refuses |
+| T-170 | PR 185: built at `2fb4c71f` (strict); the attacker runs, then a second reviewer. T-171 writes the fields it reads. No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: review 1 repaired at `61a1d8fe`; True Arts is knight 1, close cut, chosen by the person; in Super Arts the arm now covers the chin, it goes back to the free face the person liked; then a blind judge for the shapes and review 2 | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
-| T-105 | PR 179: repaired at `66ea2465`, two fresh strict reviews of the whole run (attacker, completeness) | claude/T-105-purchases |
-| T-164 | PR 176: at `49a6a121` completeness approved, attacker refused (look-alikes, telephone numbers, reward not sent when names cannot be read); last repair runs, then both look again (strict) | claude/T-164-player-names |
+| T-105 | PR 179: completeness refused `66ea2465`: on iPhone the app cannot tell that a parent still has to approve (decided: a small call "this start waits" for the own open start), two money promises without a test, how long rows of a gone account stay; waits for the attacker, then one repair (strict) | claude/T-105-purchases |
+| T-164 | PR 176: attacker at `641afb1d`: numbers and rewards settled, mixed look-alikes ("Pl4yerlll") and staff words ("Gamemaster") still pass; one comparison for all of them is being built; other languages are left to T-174 | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
