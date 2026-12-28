@@ -46,6 +46,29 @@ namespace Game.BattleView.Tests
         }
 
         [UnityTest]
+        public IEnumerator APaintedPlaceLiesBehindThem()
+        {
+            var screen = new Found();
+            yield return Ready(screen);
+            yield return null;
+            var place = Frame().GetComponentsInChildren<MeshRenderer>().Where(r => r.transform.parent.name == "Place").OrderBy(r => r.sortingOrder).ToArray();
+            Assert.AreEqual(new[] { "dusk_far", "dusk_middle", "dusk_ground" }, place.Select(r => r.name).ToArray());
+            foreach (var layer in place)
+            {
+                Assert.AreEqual(TextureWrapMode.Mirror, layer.sharedMaterial.mainTexture.wrapMode, "nobody sees an end beside the field");
+                Assert.Less(layer.sortingOrder, -5, "under the dark of an Arts");
+                Assert.Less(layer.bounds.min.x, -screen.It.Layout!.Width / 200);
+                Assert.Greater(layer.bounds.max.x, screen.It.Layout!.Width / 200);
+            }
+            Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<Game.UiKit.KitScreen>(FindObjectsSortMode.None), "the card is gone");
+
+            screen.It.Fight!.SkipMoment();
+            var boss = screen.It.Fight.Figures.Single(f => f.IsGiant);
+            var holder = Frame().GetComponentsInChildren<Transform>(true).Single(t => t.name == boss.Id);
+            Assert.IsNotNull(holder.Find("Giant").GetComponent<SpriteRenderer>().sprite);
+        }
+
+        [UnityTest]
         public IEnumerator PausesWithThePhone()
         {
             var screen = new Found();
