@@ -148,7 +148,9 @@ namespace Game.Client.Tests
         public void PicturesSayTheirCategoryAsTheScriptReadsIt()
         {
             const string Words = "Category(Captures.Category)]";
-            StringAssert.Contains($"grep -rhoF '{Words}'", ClientFolder.Read("ci/unity-tests.sh"));
+            var script = ClientFolder.Read("ci/unity-tests.sh");
+            StringAssert.Contains($"grep -rhF -e '{Words}' ", script);
+            StringAssert.Contains($"draws=$(count '{Words}')", script);
             static bool Hidden(string text) => Regex.IsMatch(text, @"\bCaptures\s*\.\s*(Of\s*\(|Category\b)|\bCategory(Attribute)?\s*\(\s*""Pictures""") && !text.Contains(Words);
             foreach (var bad in new[]
             {

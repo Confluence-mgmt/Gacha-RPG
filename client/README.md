@@ -205,9 +205,24 @@ and the list of steps says whether it is only the pictures.
   57 to waiting for packed files; for the other 620 no line said what they were. Since then the letters and pictures of the look are kept for a whole call, the shapes of a fight are made once
   (they took about 2 s at each opening), one frame passes before a picture and not three, and what the camera sees is not drawn again only to hide the words of a menu. Worked out: 100 to 200 s
   less. The line `pictures time:` now also says how long pages took to open, until they stood, and to be written.
-- **What a next screen costs:** about 9 s on a slow machine, a fight 13 s. **Room left:** about 60 screens before the 1,620 s. Each run prints both as measured, in
-  its lines `pictures: a screen costs` and `pictures: room for`. `NoPictureIsLeftOut` adds it up before the merge, with forty more. When the
-  first run after T-181 has spoken, its numbers belong here and there.
+- **Where the seconds go** (run 52311207988, 342 pictures, 1,058 s, still without the change of PR 253; in brackets run 52299310318, 339 pictures, 1,097 s):
+
+  | Seconds | |
+  |---|---|
+  | X server | 10 (10) |
+  | Five starts of Unity | 92 (100): 16 to 21 each (18 to 22). The first page of a call takes about 5 more than the others |
+  | Gallery of the kit, 35 pages | 173 (183): tall 77, small 44, tablet 52. About 28 of the tall one is what is made for the first time |
+  | 13 pictures of fights | 159 (164): 12.3 each (12.6) |
+  | 66 pages of the menus | 624 (636 for 65): 9.5 each (9.8) |
+
+  Within all of these, 294 (307) went to drawing and 55 (57) to standing still until files were packed. One page in one size takes 0.6 s and 0.3 s more for each million
+  pixels, worked out from the small and the tablet gallery. So the three sizes of a page are about 4 of its 9.5 s, and the way to the page is the rest.
+- **After T-203** Unity no longer stands still while files are packed and written: that goes on beside the next size, and each test still waits for its own files and turns red
+  with them (`Tests/Logic/Beside.cs` of the UiKit). A call is filled by what its pictures cost and not by their number, which saves one of five starts.
+  Not taken: one opening of the gallery for all sizes saves two loads of a small scene, 3 s at most, and would come within 7 s of the three minutes that Unity gives a test.
+- **What a next screen costs:** the prices stand once, in `ci/unity-tests.sh` above its list of calls. `NoPictureIsLeftOut` adds them up before the merge and says how many more pages
+  there is room for. Each run prints the same four as measured, in its lines `pictures: measured`. **The page was measured dearer (9.5 and 9.8) than its price (9)**, before PR 253 made it
+  cheaper: the first run with both changes says what it is, and that number belongs into the script.
 - **No picture gets lost:** `ci/screens.txt` names every screen. A test compares it with what the tests ask for, and `ci/pictures.py` with what the run drew.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
   `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page

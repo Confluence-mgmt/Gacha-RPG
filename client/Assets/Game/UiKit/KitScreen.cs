@@ -104,8 +104,8 @@ namespace Game.UiKit
 
         public bool Ready => _live.Built;
 
-        /// <summary>layout.json of what stands on the screen now. The two pictures are null when nothing could draw them.</summary>
-        internal string Describe(byte[]? picture, byte[]? bare) => CaptureFile.Write(_live.Pieces, _art.Look, Glass(), _surface.InkOf, picture, bare);
+        /// <summary>layout.json of what stands on the screen now. Only the sums of its two pictures are missing: CaptureFile.Sums.</summary>
+        internal string Describe() => CaptureFile.Write(_live.Pieces, _art.Look, Glass(), _surface.InkOf, null, null);
 
         private void LateUpdate()
         {

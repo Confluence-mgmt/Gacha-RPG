@@ -36,6 +36,52 @@ namespace Game.UiKit.Tests
             Assert.AreEqual("A", (string)own["exceptions"]![0]!["id"]!);
         }
 
+        /// <summary>The layout is written down before its pictures are packed, and still names the very files that lie beside it.</summary>
+        [Test]
+        public void TheLayoutNamesItsPictures()
+        {
+            Write("home", "tall", "normal", Layout("Back"));
+            var sums = JObject.Parse(File.ReadAllText(_root + "/home/tall-normal/layout.json"))["sha256"]!;
+            Assert.AreEqual("4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a", (string)sums["picture.png"]!);
+            Assert.AreEqual("dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986", (string)sums["bare.png"]!);
+        }
+
+        /// <summary>One after the other, and nothing gets lost: neither a piece of work nor its fault.</summary>
+        [Test]
+        public void WhatIsWrittenBesideStaysInOrderAndIsDoneAtTheEnd()
+        {
+            var said = "";
+            var files = new Beside();
+            files.End();
+            for (var i = 0; i < 5; i++)
+            {
+                var now = i;
+                files.Add(() =>
+                {
+                    System.Threading.Thread.Sleep(now == 0 ? 100 : 5);
+                    said += now;
+                });
+            }
+            files.End();
+            Assert.AreEqual("01234", said);
+        }
+
+        [Test]
+        public void AFaultBesideBreaksTheTest()
+        {
+            var files = new Beside();
+            files.Add(() => throw new IOException("the disk is full"));
+            Assert.AreEqual("the disk is full", Assert.Throws<IOException>(() => files.End())!.Message);
+            files.End(); // it was said
+            files.Add(() => throw new IOException("the disk is full"));
+            Assert.Throws<IOException>(() => files.Add(() => { }));
+            using var never = new System.Threading.ManualResetEventSlim();
+            var slow = new Beside(TimeSpan.FromMilliseconds(50));
+            slow.Add(() => never.Wait());
+            Assert.Throws<TimeoutException>(() => slow.End());
+            never.Set();
+        }
+
         [Test]
         public void ASceneWithoutTheKitIsOnlyLookedAt()
         {

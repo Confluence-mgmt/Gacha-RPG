@@ -194,8 +194,9 @@ namespace Game.Client.Tests
         }
 
         /// <summary>
-        /// Each start of Unity costs 14 to 19 s, so assemblies share one. One start for all met the limit of a call and would lose everything with one
-        /// that crashes: so no more than twenty tests in one. In the real project: each assembly whose tests say the category, once, and no other.
+        /// Each start of Unity costs 16 to 22 s, so assemblies share one. One start for all met the limit of a call and would lose everything with one
+        /// that crashes: so a call is filled up to three quarters of its limit, by what its pictures cost. More than that and the script itself warns.
+        /// In the real project: each assembly whose tests say the category, once, and no other.
         /// </summary>
         [Test]
         public void AssembliesWithPicturesShareAFewCalls()
@@ -205,16 +206,27 @@ namespace Game.Client.Tests
             var calls = Calls(run.Calls);
             CollectionAssert.AreEquivalent(Drawing().Select(d => Path.GetFileNameWithoutExtension(d)), calls.SelectMany(c => c));
             CollectionAssert.IsSupersetOf(calls.SelectMany(c => c), new[] { "Quests", "UiKit", "Units", "MoneyPages" }.Select(name => $"Game.{name}.Tests"));
-            foreach (var call in calls) Assert.That(call.Length == 1 || call.Sum(Tests) <= 20, string.Join(" ", call));
-            for (var i = 1; i < calls.Length; i++) Assert.Greater(calls[i - 1].Sum(Tests) + Tests(calls[i][0]), 20, "a start for nothing");
+            var full = Number(Script, Longest) * 3 / 4;
+            foreach (var call in calls) Assert.That(call.Length == 1 || Cost(call) <= full, string.Join(" ", call));
+            for (var i = 1; i < calls.Length; i++) Assert.Greater(Cost(calls[i - 1].Append(calls[i][0]).ToArray()), full, "a start for nothing");
+        }
+
+        /// <summary>What the script counts is what the tests count, or its calls would be fuller than they look: a line of a comment draws nothing.</summary>
+        [Test]
+        public void TheScriptKnowsWhatEachCallCosts()
+        {
+            var run = Run("none", Good, 0, assets: true, screen: "");
+            var said = System.Text.RegularExpressions.Regex.Matches(run.Text, @"pictures: PlayMode-Pictures-\d+ is (.+), about (\d+) s\n");
+            var calls = Calls(run.Calls);
+            Assert.AreEqual(calls.Length, said.Count, run.Text);
+            for (var i = 0; i < calls.Length; i++) Assert.AreEqual((string.Join(" ", calls[i]), Cost(calls[i])), (said[i].Groups[1].Value, int.Parse(said[i].Groups[2].Value)));
         }
 
         private static string[][] Calls(string[] calls) => calls.Select(c => System.Text.RegularExpressions.Regex.Match(c, "^PlayMode (\\S+) Pictures$").Groups[1].Value.Split(';')).ToArray();
 
-        /// <summary>How many tests of an assembly make pictures.</summary>
-        private static int Tests(string assembly) => Tests(Drawing().Single(d => Path.GetFileNameWithoutExtension(d) == assembly), "Category(Captures.Category)]");
-
-        private static int Tests(string asmdef, string word) => Directory.GetFiles(Path.GetDirectoryName(asmdef)!, "*.cs").Sum(f => File.ReadAllText(f).Split(word).Length - 1);
+        /// <summary>The lines of an assembly that are code and have this word.</summary>
+        private static string[] Lines(string asmdef, string word) => Directory.GetFiles(Path.GetDirectoryName(asmdef)!, "*.cs").SelectMany(File.ReadAllLines)
+            .Where(l => l.Contains(word) && !l.TrimStart().StartsWith("//", StringComparison.Ordinal)).ToArray();
 
         /// <summary>The next assembly still has its turn, and the step is red.</summary>
         [Test]
@@ -239,7 +251,7 @@ namespace Game.Client.Tests
 
         /// <summary>The assemblies of the real project that make pictures.</summary>
         private static string[] Drawing() => Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)
-            .Where(a => Directory.GetFiles(Path.GetDirectoryName(a)!, "*.cs").Any(f => File.ReadAllText(f).Contains("Category(Captures.Category)]"))).ToArray();
+            .Where(a => Lines(a, Mark).Length > 0).ToArray();
 
         [TestCase("no packages", "pictures: Ubuntu's packages xvfb libgl1-mesa-dri mesa-utils could not be installed")]
         [TestCase("no server", "pictures: the X server (Xvfb) did not start")]
@@ -290,7 +302,7 @@ namespace Game.Client.Tests
             Assert.AreEqual(0, run.Code, run.Text);
             // Pictures: the number of the call. Which assemblies are in it stands in the line before.
             var name = pictures ? "PlayMode-Pictures-1" : "PlayMode-Game.A.Tests";
-            if (pictures) StringAssert.Contains($"\npictures: {name} is Game.A.Tests\nunity: {name} began", run.Text);
+            if (pictures) StringAssert.Contains($"\npictures: {name} is Game.A.Tests, about 28 s\nunity: {name} began", run.Text);
             StringAssert.IsMatch($@"(?s)unity: {name} began no test within 2s\. Its stacks:.*of a living process.*\nunity: it hung by itself before any test, so it starts once more\n", run.Text);
             Assert.AreEqual(2, run.Calls.Count(c => c == one));
             // Seen on the page of the green run too: who only looks for red would never know how often it happens.
@@ -405,44 +417,56 @@ namespace Game.Client.Tests
 
         /// <summary>
         /// Counted before the run and not found out by it: all pictures that the project has today begin in time, and so would forty screens more in two
-        /// calls more. Below (10, 1) the pictures have to get cheaper or the time longer. What each costs is that of the slowest run so far,
-        /// 52250674340 of 28 December 2026 (client/README.md, "What a picture costs"). There each screen was still opened once for each size, so the 9 s of a page
-        /// are worked out: a third of its opening, and three times the drawing. The first run after it says how much it really is, in its line "pictures: a screen".
+        /// calls more. Below (10, 1) the pictures have to get cheaper or the time longer. What each costs stands in the script, which fills its calls by
+        /// it, with the run that it was measured in. How much room is left is in the message and in the output of this test.
         /// </summary>
         [TestCase(0, 0)]
         [TestCase(40, 2)]
         public void NoPictureIsLeftOut(int moreScreens, int moreCalls)
         {
-            var (fights, pages) = Screens(_ => true);
+            var (fights, pages, galleries) = Screens(_ => true);
             Assert.GreaterOrEqual(fights + pages, 78, "the test does not find them any more");
+            Assert.AreEqual(1, galleries);
+            Assert.AreEqual(Drawing().Sum(d => Lines(d, " Captures.Of(\"").Length), fights + pages, "each test that draws is a picture of a screen, or the gallery");
             var calls = Calls(Run("none", Good, 0, assets: true, screen: "").Calls);
             var pictures = Server + calls.Sum(Cost) + Start * moreCalls + Page * moreScreens;
             Assert.LessOrEqual(pictures, Number(Script, Latest));
             // T-181: it was 1617 with two screens less.
-            if (moreScreens == 0) Assert.LessOrEqual(pictures, 1617 * 2 / 3);
+            const int Most = 1617 * 2 / 3;
+            var room = $"{fights} fights, {pages} pages and {calls.Length} calls take {pictures} s of {Most}: room for {(Most - pictures) / Page} pages in these calls";
+            if (moreScreens == 0) TestContext.Out.WriteLine(room);
+            if (moreScreens == 0) Assert.LessOrEqual(pictures, Most, room);
             // Today a Unity that hangs before its first test costs none of them: until it is seen, its stacks, until it is gone.
             if (moreScreens == 0) Assert.LessOrEqual(pictures + Number(Script, @"SECONDS \+ \$\{UNITY_FIRST:-(\d+)\}") + 60 + 20, Number(Script, Latest));
             // No call meets its own limit, also on a machine that is a quarter slower than the slowest so far.
-            foreach (var call in calls) Assert.LessOrEqual(Cost(call) * 5 / 4, Number(Script, @"draw=\(-force-glcore\) longest=(\d+) "), string.Join(" ", call));
+            foreach (var call in calls) Assert.LessOrEqual(Cost(call) * 5 / 4, Number(Script, Longest), string.Join(" ", call));
             // The run 52004880640: 136 s before the tests, 1116 s for them, of which 345 s went to the tests that make pictures, 145 s after the pictures.
             Assert.LessOrEqual(136 + (1116 - 345) + pictures + 145, 55 * 60, "the whole job");
         }
 
-        private const int Server = 23, Start = 19, Page = 9, Fight = 13, Gallery = 180;
+        /// <summary>The X server, of the slowest run so far: 52250674340. The other prices stand in the script.</summary>
+        private const int Server = 23;
+        private static int Start => Number(Script, @" start=(\d+) page=");
+        private static int Page => Number(Script, @" page=(\d+) fight=");
+        private static int Fight => Number(Script, @" fight=(\d+) gallery=");
+        private static int Gallery => Number(Script, @" gallery=(\d+)\n");
 
         private static int Cost(string[] call)
         {
-            var (fights, pages) = Screens(assembly => call.Contains(assembly));
-            return Start + fights * Fight + pages * Page + (call.Contains("Game.UiKit.Tests") ? Gallery : 0);
+            var (fights, pages, galleries) = Screens(assembly => call.Contains(assembly));
+            return Start + fights * Fight + pages * Page + galleries * Gallery;
         }
 
-        /// <summary>The screens of these assemblies: those that are opened for each size, and those that are opened once.</summary>
-        private static (int Fights, int Pages) Screens(Func<string, bool> of)
+        /// <summary>The tests of these assemblies that draw: screens that are opened for each size, those that are opened once, and the gallery.</summary>
+        private static (int Fights, int Pages, int Galleries) Screens(Func<string, bool> of)
         {
             var files = Drawing().Where(d => of(Path.GetFileNameWithoutExtension(d)!)).ToArray();
-            var fights = files.Sum(d => Tests(d, "eachAnew: true"));
-            return (fights, files.Sum(d => Tests(d, " Captures.Of(\"")) - fights);
+            int All(string word) => files.Sum(d => Lines(d, word).Length);
+            var (fights, galleries) = (All(Anew), All(OfTheKit));
+            return (fights, All(Mark) - fights - galleries, galleries);
         }
+
+        private const string Mark = "Category(Captures.Category)]", Anew = "eachAnew: true", OfTheKit = "IEnumerator Gallery(";
 
         /// <summary>What a screen costs and how many more there is room for, from Unity's own reports: whoever adds one sees it in the log.</summary>
         [Test]
@@ -453,9 +477,11 @@ namespace Game.Client.Tests
 <test-case result='Failed' fullname='Game.A.Tests.ASceneTests.BrokenPicture' duration='0.5'/><test-case result='Passed' fullname='Game.UiKit.Tests.ScreenshotTests.Gallery(0)' duration='90.0'/></test-run>";
             var run = Run("PlayMode-Game.A.Tests-Pictures", Report, 0, screen: "", latest: 1000);
             Assert.AreEqual(0, run.Code, run.Text);
-            var said = System.Text.RegularExpressions.Regex.Match(run.Text, @"pictures: a screen costs 10\.0 s in all its sizes \(2 screens, the dearest 14\.0 s: ShopPicture\), the gallery 90 s, (\d+) starts? of Unity\npictures: room for (\d+) screens more: nothing new starts after 1000 s\n");
+            var said = System.Text.RegularExpressions.Regex.Match(run.Text, @"pictures: a screen costs 10\.0 s in all its sizes \(2 screens, the dearest 14\.0 s: ShopPicture\), the gallery 90 s, (\d+) starts? of Unity\n(?:pictures: measured, .*\n)*pictures: room for (\d+) screens more: nothing new starts after 1000 s\n");
             Assert.IsTrue(said.Success, run.Text);
             Assert.AreEqual("1", said.Groups[1].Value);
+            // The prices that the script has at its top, each as this run has it. This start took less than its tests say.
+            StringAssert.Contains("pictures: measured, a page 7.5 s (2 of them)\npictures: measured, a fight 12.5 s (1 of them)\npictures: measured, a start -1", run.Text);
             // The script says its seconds a moment later: by then one more can have passed. A quick machine needs less than one for all.
             var made = int.Parse(System.Text.RegularExpressions.Regex.Match(run.Text, "pictures: 0 made in ([0-9]+) s").Groups[1].Value);
             Assert.That(int.Parse(said.Groups[2].Value), Is.EqualTo((1000 - made) / 10).Or.EqualTo((1000 - Math.Max(0, made - 1)) / 10));
@@ -470,7 +496,7 @@ namespace Game.Client.Tests
             CollectionAssert.AreEqual(new[] { "'!Pictures'", "Pictures" }, System.Text.RegularExpressions.Regex.Matches(ClientFolder.Read(Script), @"-testPlatform PlayMode .*-testCategory (\S+)").Select(m => m.Groups[1].Value).OrderBy(w => w, StringComparer.Ordinal));
         }
 
-        private const string Script = "ci/unity-tests.sh", Job = "../.github/workflows/client.yml", Latest = @"latest=\$\{UNITY_LATEST:-(\d+)\}";
+        private const string Script = "ci/unity-tests.sh", Job = "../.github/workflows/client.yml", Latest = @"latest=\$\{UNITY_LATEST:-(\d+)\}", Longest = @"draw=\(-force-glcore\) longest=(\d+) ";
 
         private static int Number(string file, string pattern)
         {
@@ -486,7 +512,7 @@ namespace Game.Client.Tests
         [Test]
         public void TheTimesFitIntoTheJob()
         {
-            var (call, latest) = (Number(Script, @"draw=\(-force-glcore\) longest=(\d+) "), Number(Script, Latest));
+            var (call, latest) = (Number(Script, Longest), Number(Script, Latest));
             var step = Number(Job, @"id: pictures\n.*\n +timeout-minutes: (\d+)\n") * 60;
             var job = Number(Job, @"runs-on: .*\n +timeout-minutes: (\d+)\n") * 60;
             Assert.AreEqual((420, 1620, 40 * 60, 75 * 60), (call, latest, step, job));
@@ -538,17 +564,17 @@ namespace Game.Client.Tests
                 Directory.CreateDirectory(temp + "/client/ci");
                 Directory.CreateDirectory(temp + "/unity/Editor");
                 foreach (var script in new[] { "unity-tests.sh", "stacks.sh", "managed.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", script), temp + "/client/ci/" + script);
-                void Assembly(string name, string text, int draws = 0)
+                void Assembly(string name, string text, params string[] draws)
                 {
                     Directory.CreateDirectory($"{temp}/client/Assets/{name}");
                     File.WriteAllText($"{temp}/client/Assets/{name}/{name}.asmdef", text);
-                    if (draws > 0) File.WriteAllText($"{temp}/client/Assets/{name}/Pictures.cs", string.Concat(Enumerable.Repeat("[UnityTest, Category(Captures.Category)]\n", draws)));
+                    if (draws.Length > 0) File.WriteAllLines($"{temp}/client/Assets/{name}/Pictures.cs", draws.Prepend("    /// <code>[UnityTest, Category(Captures.Category)] ... Captures.Of(\"home\", eachAnew: true)</code>"));
                 }
                 if (assets)
-                    foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)) Assembly(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file), Drawing().Contains(file) ? Tests(Path.GetFileNameWithoutExtension(file)) : 0);
+                    foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)) Assembly(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file), Lines(file, "").Where(l => l.Contains(Mark) || l.Contains(Anew) || l.Contains(OfTheKit)).ToArray());
                 else
                 {
-                    foreach (var name in new[] { "Game.A.Tests", "Game.B.Tests" }) Assembly(name, "{ \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }", draws && name == "Game.A.Tests" ? 1 : 0);
+                    foreach (var name in new[] { "Game.A.Tests", "Game.B.Tests" }) Assembly(name, "{ \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }", draws && name == "Game.A.Tests" ? new[] { "[UnityTest, Category(Captures.Category)]" } : Array.Empty<string>());
                     Assembly("Game.A", "{ \"includePlatforms\": [] }");
                     Assembly("Game.Editor.Tests", "{ \"includePlatforms\": [\"Editor\"], \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }");
                 }
@@ -585,7 +611,7 @@ echo ""$name"" >> {temp}/starts
 # It hangs before any test, the first times that this assembly starts.
 if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
 cat {temp}/log > ""$log""
-[ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' >> ""$log""
+[ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home' 'pictures price: page 8.00 s, shop' 'pictures price: fight 12.50 s, impact-arts' >> ""$log""
 if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 [ {slow} = 0 ] || [ $mode = settings ] || {{ echo ""test begins: Game.A.Slow"" >> ""$log""; sleep {slow}; }}

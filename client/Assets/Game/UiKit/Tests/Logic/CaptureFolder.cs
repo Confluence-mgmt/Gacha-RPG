@@ -28,7 +28,10 @@ namespace Game.UiKit.Tests
             if (picture != null) File.WriteAllBytes(Path.Combine(folder, "picture.png"), picture);
             if (bare != null) File.WriteAllBytes(Path.Combine(folder, "bare.png"), bare);
             if (layouts.Count == 0) return;
-            File.WriteAllText(Path.Combine(folder, "layout.json"), Join(layouts));
+            var whole = Whole(layouts);
+            if (picture != null && bare != null) whole["sha256"] = CaptureFile.Sums(picture, bare);
+            var text = whole.ToString(Formatting.Indented);
+            File.WriteAllText(Path.Combine(folder, "layout.json"), text);
             File.Copy(tokens, Path.Combine(home, "tokens.json"), true);
             var there = Directory.GetDirectories(home).Select(d => Path.GetFileName(d)!).ToArray();
             File.WriteAllText(Path.Combine(home, "captures.json"), Describe(screen, there, exceptions));
@@ -47,7 +50,9 @@ namespace Game.UiKit.Tests
         /// One layout.json for all that lies on each other, the first at the back. Each id is there once: where two screens both have a "Back",
         /// everything of the one on top gets its name in front, so that parents and children still find each other.
         /// </summary>
-        public static string Join(IReadOnlyList<(string Name, string Layout)> layouts)
+        public static string Join(IReadOnlyList<(string Name, string Layout)> layouts) => Whole(layouts).ToString(Formatting.Indented);
+
+        private static JObject Whole(IReadOnlyList<(string Name, string Layout)> layouts)
         {
             var whole = JObject.Parse(layouts[0].Layout);
             var elements = (JArray)whole["elements"]!;
@@ -64,7 +69,7 @@ namespace Game.UiKit.Tests
                     elements.Add(element);
                 }
             }
-            return whole.ToString(Formatting.Indented);
+            return whole;
         }
     }
 }

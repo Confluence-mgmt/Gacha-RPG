@@ -72,6 +72,7 @@ run() {
   fi
   wait "$pid" 2> /dev/null || code=$?
   running=
+  echo $((SECONDS - began)) > "$log/$name.took"
   [ -z "$hung" ] || code=124
   # A group that grows meets its limit one day on a slow machine, and that looks like a test that hangs (run 52299310318: 232 s of 240 on a quick one before).
   # GitHub shows this line on the page of the run, also of a green one.
@@ -170,19 +171,25 @@ if [ "$what" = pictures ]; then
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
   draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-1620} unmade=()
   export GAME_PICTURES=1
-  # Each start of Unity costs 14 to 19 s, so assemblies share a call, by the list with ";" that Unity takes. Not all in one: that met the limit
-  # of a call, and one that crashes takes with it what is in the same call. So as many as fit into twenty tests.
-  calls=() full=0 number=0
+  # Assemblies share a call, by the list with ";" that Unity takes: each start costs. Not all in one: that met the limit of a call, and one that
+  # crashes takes with it what is in the same call. So a call is filled up to three quarters of its limit, where "run" starts to warn.
+  # The price in seconds of a start, of a page in all its sizes, of a fight, which is opened anew for each size, and of the whole gallery. Start, fight and gallery: run
+  # 52250674340 of 28 December 2026, the slowest so far. The page was worked out from it, since it was still opened for each size there: measured in 52299310318 it was 9.8.
+  start=19 page=9 fight=13 gallery=180
+  calls=() costs=() number=0
   while read -r file <&3; do
-    draws=$({ grep -rhoF 'Category(Captures.Category)]' --include='*.cs' "$(dirname "$file")" || true; } | wc -l)
+    code=$({ grep -rhF -e 'Category(Captures.Category)]' -e 'eachAnew: true' -e 'IEnumerator Gallery(' --include='*.cs' "$(dirname "$file")" || true; } | { grep -vE '^[[:space:]]*//' || true; })
+    count() { grep -cF -- "$1" <<< "$code" || true; }
+    draws=$(count 'Category(Captures.Category)]') fights=$(count 'eachAnew: true') galleries=$(count 'IEnumerator Gallery(')
     [ "$draws" -gt 0 ] || continue
+    cost=$((fights * fight + galleries * gallery + (draws - fights - galleries) * page))
     assembly=$(basename "$file" .asmdef)
-    if [ "${#calls[@]}" = 0 ] || [ $((full + draws)) -gt 20 ]; then calls+=("$assembly") full=$draws; else calls[-1]+=";$assembly" full=$((full + draws)); fi
+    if [ "${#calls[@]}" = 0 ] || [ $((costs[-1] + cost)) -gt $((longest * 3 / 4)) ]; then calls+=("$assembly") costs+=($((start + cost))); else calls[-1]+=";$assembly" costs[-1]=$((costs[-1] + cost)); fi
   done 3< "$log/assemblies"
   for call in "${calls[@]}"; do
     if late; then unmade+=(${call//;/ }); continue; fi
     number=$((number + 1))
-    echo "pictures: PlayMode-Pictures-$number is ${call//;/ }"
+    echo "pictures: PlayMode-Pictures-$number is ${call//;/ }, about ${costs[number - 1]} s"
     tests "PlayMode-Pictures-$number" -testPlatform PlayMode -assemblyNames "$call" -testCategory Pictures
   done
   [ "${#unmade[@]}" = 0 ] || { echo "pictures: after ${latest}s nothing new starts. Left out: ${unmade[*]}"; red=1; }
@@ -201,6 +208,13 @@ screens = [t for t in took if t[0] > 0 and not t[1].startswith("Gallery(")]
 if not screens: sys.exit(print("pictures: what a screen costs is not known: no screen was drawn"))
 cost, dearest = sum(s for s, _ in screens) / len(screens), max(screens)
 print(f"pictures: a screen costs {cost:.1f} s in all its sizes ({len(screens)} screens, the dearest {dearest[0]:.1f} s: {dearest[1]}), the gallery {gallery:.0f} s, {len(files)} start{'s' * (len(files) != 1)} of Unity")
+# The same four prices that stand above, so that whoever corrects them reads them here. A start: what a call took beside its tests.
+lines = [l.split() for f in files for l in open(f.removesuffix("xml") + "shown", errors="replace") if l.startswith("pictures price: ")]
+for kind in ("page", "fight"):
+    each = [float(l[3]) for l in lines if l[2] == kind]
+    if each: print(f"pictures: measured, a {kind} {sum(each) / len(each):.1f} s ({len(each)} of them)")
+starts = [int(open(f.removesuffix("xml") + "took").read()) - sum(float(c.get("duration") or 0) for c in ET.parse(f).getroot().iter("test-case")) for f in files]
+print(f"pictures: measured, a start {sum(starts) / len(starts):.1f} s, the longest {max(starts):.1f}")
 print(f"pictures: room for {max(0, int((latest - now) / cost))} screens more: nothing new starts after {latest} s")
 P
   echo "pictures: $(find Build/captures -name picture.png 2> /dev/null | wc -l) made in $SECONDS s"
