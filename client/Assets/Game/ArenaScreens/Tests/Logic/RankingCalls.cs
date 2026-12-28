@@ -71,7 +71,7 @@ namespace Game.ArenaScreens.Tests
             Now = Make(masters, 0, 2300);
         }
 
-        private ArenaRanking Answer(GetArenaRankingRequest request)
+        public ArenaRanking Answer(GetArenaRankingRequest request)
         {
             Asked.Add(request);
             Before?.Invoke(request);

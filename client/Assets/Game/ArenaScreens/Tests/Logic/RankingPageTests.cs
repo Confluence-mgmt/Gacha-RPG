@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -34,7 +36,16 @@ namespace Game.ArenaScreens.Tests
             Assert.IsInstanceOf<ArenaRankingPage>(_app.Page);
         }
 
-        private string Mine() => Menu.Part("Me/Place").Text + Menu.Part("Me/Fixed").Text;
+        private string Mine() => Number("Me/Place");
+
+        /// <summary>A number of a column, whose digits are parts of their own: Rating.0/3 is the last digit of the rating in the fourth row, Me/Rating.0 that of the player.</summary>
+        private string Number(string id)
+        {
+            var cut = id.LastIndexOf('/');
+            var row = char.IsDigit(id[id.Length - 1]);
+            string Digit(int i) => row ? id.Substring(0, cut) + "." + i + id.Substring(cut) : id + "." + i;
+            return string.Concat(Enumerable.Range(0, 12).Select(Digit).Where(Menu.Has).Reverse().Select(d => Menu.Part(d).Text));
+        }
 
         private void Again()
         {
@@ -44,7 +55,7 @@ namespace Game.ArenaScreens.Tests
 
         /// <summary>The index of the player in the list, from the parts that show it now. The podium has 0 to 2.</summary>
         private Dictionary<int, (string Name, string Place)> Rows() => Menu.Ids.Where(id => id.StartsWith("Name/", StringComparison.Ordinal) && char.IsDigit(id[id.Length - 1]))
-            .Select(id => (Index: (int)Math.Round((Menu.Part(id).Numbers[1] - ArenaRankingPage.FirstName) / ArenaRankingPage.Down) + 3, Name: Menu.Part(id).Text + Menu.Part("Alone/" + id.Substring(5)).Text + Menu.Part("Tag/" + id.Substring(5)).Text, Place: Menu.Part("Place/" + id.Substring(5)).Text! + Menu.Part("Fixed/" + id.Substring(5)).Text))
+            .Select(id => (Index: (int)Math.Round((Menu.Part(id).Numbers[1] - ArenaRankingPage.FirstName) / ArenaRankingPage.Down) + 3, Name: Menu.Part(id).Text + Menu.Part("Alone/" + id.Substring(5)).Text + Menu.Part("Tag/" + id.Substring(5)).Text, Place: Number("Place/" + id.Substring(5))))
             .GroupBy(r => r.Index).ToDictionary(g => g.Key, g => (g.First().Name, g.First().Place));
 
         /// <summary>Scrolls down in steps of a finger until nothing more comes, and says who stood in each row last.</summary>
@@ -90,7 +101,7 @@ namespace Game.ArenaScreens.Tests
                 Assert.Less(Menu.Place("Me/Row").Y, Menu.Place("Near/2/Row").Y);
             }
             Between(Words("arena.ranking.gap", ("rating", "7"), ("place", "41")));
-            Assert.AreEqual(("41", "42", "43"), (Menu.Part("Near/0/Fixed").Text, Mine(), Menu.Part("Near/2/Fixed").Text));
+            Assert.AreEqual(("41", "42", "43"), (Number("Near/0/Place"), Mine(), Number("Near/2/Place")));
             Menu.Scroll(2000);
             Menu.Pass(100);
             Assert.AreEqual("42", Mine(), "always in sight");
@@ -431,6 +442,78 @@ namespace Game.ArenaScreens.Tests
             Assert.Less(asked, 14, "all over again once, and not with every page");
         }
 
+        /// <summary>
+        /// Ticket T-200: people climb and fall between any two answers, over all pages. A list still comes to an end after 40 questions, also when a thousand places are
+        /// read anew, and in what is shown then nobody stands twice. When it is quiet again, all of them are right.
+        /// </summary>
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void CallsAreCapped(int seed)
+        {
+            Ranking.Fill(1000, 0);
+            Ranking.Moves = false;
+            var random = new Random(seed);
+            var asked = 0;
+            Func<GetArenaRankingRequest, Task<ArenaRanking>> ask = Ask;
+            Task<ArenaRanking> Ask(GetArenaRankingRequest request)
+            {
+                asked++;
+                for (var i = 0; i < 3; i++) Ranking.Now[random.Next(Ranking.Now.Count)].Rating = 2_700_000 + random.Next(1_000_000);
+                return Task.FromResult(Ranking.Answer(request));
+            }
+            var list = Load(1);
+            while (list.More)
+            {
+                asked = 0;
+                list = list.NextAsync(ask, false).Result;
+                Once(list);
+            }
+            Assert.AreEqual(20, list.Pages);
+            for (var pages = 1; pages <= 20; pages++) Assert.AreEqual(pages, Load(pages).Pages);
+
+            RankingList Load(int pages)
+            {
+                asked = 0;
+                var loaded = RankingList.LoadAsync(ask, false, pages).Result;
+                Once(loaded);
+                return loaded;
+            }
+
+            void Once(RankingList shown)
+            {
+                Assert.LessOrEqual(asked, 40, shown.Pages + " pages");
+                var twice = shown.Places.Where(p => p.Tag != 0).GroupBy(p => (p.Tag, p.Name)).Where(g => g.Count() > 1).Select(g => g.Key).ToArray();
+                CollectionAssert.IsEmpty(twice, shown.Pages + " pages");
+            }
+
+            asked = 0;
+            var calm = RankingList.LoadAsync(r =>
+            {
+                asked++;
+                return Task.FromResult(Ranking.Answer(r));
+            }, false, 20).Result;
+            Assert.LessOrEqual(asked, 40);
+            CollectionAssert.AreEqual(Ranking.Now.OrderByDescending(p => p.Rating).Select(p => p.IsHidden ? 0 : p.Tag), calm.Places.Select(p => p.Tag));
+        }
+
+        /// <summary>Two people of one name are both there also when all twenty pages are read at once.</summary>
+        [Test]
+        public void TwoOfTheSameNameInALongList()
+        {
+            Ranking.Fill(1000, 0);
+            Ranking.Moves = false;
+            foreach (var i in new[] { 10, 990 }) (Ranking.Now[i].Name, Ranking.Now[i].Tag, Ranking.Now[i].IsHidden) = ("Luna", 4242, false);
+            var asked = 0;
+            var list = RankingList.LoadAsync(r =>
+            {
+                asked++;
+                return Task.FromResult(Ranking.Answer(r));
+            }, false, 20).Result;
+            Assert.LessOrEqual(asked, 40);
+            Assert.AreEqual((1000, 2), (list.Places.Count, list.Places.Count(p => p.Tag == 4242)));
+        }
+
         /// <summary>The last place that can be turned to is 1,000.</summary>
         [Test]
         public void ItEndsAtAThousand()
@@ -492,12 +575,12 @@ namespace Game.ArenaScreens.Tests
         {
             foreach (var i in new[] { 1, 4, 5, 42 }) Ranking.Now[i].IsHidden = true;
             Go();
-            Assert.AreEqual((Words("arena.ranking.hidden"), "icon_units"), (Menu.Part("First/1/Name").Text, Menu.Part("First/1/Face").Art));
+            Assert.AreEqual((Words("arena.ranking.hidden"), "icon_hooded"), (Menu.Part("First/1/Name").Text, Menu.Part("First/1/Face").Art));
             Assert.AreEqual(Words("arena.rating", ("rating", "2,596")), Menu.Part("First/1/Rating").Text);
             Assert.IsFalse(Menu.Tap("First/1"));
             foreach (var row in new[] { 1, 2 })
             {
-                Assert.AreEqual((Words("arena.ranking.hidden"), "", "icon_units"), (Menu.Part("Alone/" + row).Text, Menu.Part("Tag/" + row).Text, Menu.Part("Face/" + row).Art));
+                Assert.AreEqual((Words("arena.ranking.hidden"), "", "icon_hooded"), (Menu.Part("Alone/" + row).Text, Menu.Part("Tag/" + row).Text, Menu.Part("Face/" + row).Art));
                 Assert.IsFalse(Menu.Tap("Row/" + row));
             }
             Assert.AreEqual(Words("arena.ranking.hidden"), Menu.Part("Near/2/Alone").Text);
@@ -541,6 +624,95 @@ namespace Game.ArenaScreens.Tests
             _app.Tap("Row/0");
             Assert.IsFalse(Menu.Has(NameReport.Button), "Player and digits are ours");
             Assert.AreEqual(4, sent.Count);
+        }
+
+        /// <summary>Ticket T-200: a player who may not be shown and "no place yet" have signs that stand for nothing else in the game, and the pictures are there.</summary>
+        [Test]
+        public void OwnSigns()
+        {
+            Assert.AreNotEqual(RankingRow.HiddenSign, RankingRow.NoPlaceSign);
+            var game = Path.Combine(PaperMenu.Repo, "client/Assets/Game");
+            foreach (var sign in new[] { RankingRow.HiddenSign, RankingRow.NoPlaceSign })
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/icon_" + sign + ".png")), sign);
+                var others = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/ArenaScreens/") && File.ReadAllText(f) is var code && (code.Contains("\"" + sign + "\"") || code.Contains("icon_" + sign)));
+                CollectionAssert.IsEmpty(others, sign + " means something else already");
+            }
+            foreach (var i in new[] { 1, 4, 42 }) Ranking.Now[i].IsHidden = true;
+            Go();
+            foreach (var id in new[] { "First/1/Face", "Face/1", "Near/2/Face" }) Assert.AreEqual("icon_" + RankingRow.HiddenSign, Menu.Part(id).Art, id);
+            Assert.AreNotEqual("icon_" + RankingRow.HiddenSign, Menu.Part("Face/0").Art);
+            Assert.IsFalse(Shown().Overlaps(Taken), "with everybody there");
+
+            Ranking.Fill(30, 0);
+            Again();
+            Assert.AreEqual(RankingRow.NoPlaceSign, Menu.Part("Me").Icon, "this season");
+            Assert.IsFalse(Shown().Overlaps(Taken), "without a place");
+            Ranking.Last.Clear();
+            _app.Tap("Season/last");
+            Assert.AreEqual(RankingRow.NoPlaceSign, Menu.Part("Me").Icon, "last season");
+            Assert.AreEqual(RankingRow.NoPlaceSign, Menu.Part("None").Icon);
+            Assert.IsFalse(Shown().Overlaps(Taken), "nobody last season");
+            Menu.Desk.Go(ArenaPlaces.Id);
+            Menu.Pass(1000);
+            Menu.Hold = true;
+            _app.Tap("Ranking");
+            Assert.IsTrue(Menu.Has("Coming/0"));
+            Assert.IsFalse(Shown().Overlaps(Taken), "while it comes");
+            Menu.Hold = false;
+        }
+
+        /// <summary>The helmet of Units and the swords of Equip.</summary>
+        private static readonly string[] Taken = { "icon_units", "icon_arena", "icon_equip" };
+
+        /// <summary>The pictures of this page, without the frame of the menus.</summary>
+        private HashSet<string> Shown() => new HashSet<string>(Menu.Pieces.Where(p => p.Kind == PieceKind.Picture && new[] { "First/", "Face/", "Near/", "Me", "None", "Coming/", "Free" }.Any(own => p.Id.StartsWith(own, StringComparison.Ordinal))).Select(p => p.Picture));
+
+        /// <summary>
+        /// Ticket T-200: in a column each digit has the same room, whichever it is, so that ones stand below ones and tens below tens. Of the ratings in the list and at the
+        /// foot, and of the places that have as many digits. No digit is wider than its room, and the number is as far to the right as the word above it.
+        /// </summary>
+        [Test]
+        public void OneWidth()
+        {
+            foreach (var more in new[] { 0, 10_000 })
+            {
+                Ranking.Fill(120, 42);
+                foreach (var p in Ranking.Now) p.Rating += more;
+                Ranking.Moves = false;
+                Menu.Desk.Go(MenuFrame.Home);
+                Menu.Pass(1000);
+                Go();
+                var ratings = Enumerable.Range(0, 8).Select(i => "Rating/" + i).Concat(new[] { "Near/0/Rating", "Me/Rating", "Near/2/Rating" }).Select(Digits).ToArray();
+                StringAssert.Contains("1", string.Concat(ratings.SelectMany(r => r).Select(d => d.Text)), "the narrow one is among them");
+                Even(ratings);
+                Assert.AreEqual(Menu.Place("Rows/Rating").Right, ratings[0][0].Box.Right, 2);
+                Assert.AreEqual((2582 + more).ToString("N0", System.Globalization.CultureInfo.InvariantCulture), Number("Rating/0"));
+                Even(Enumerable.Range(0, 6).Select(i => Digits("Place/" + i)));
+                Even(new[] { "Near/0/Place", "Me/Place", "Near/2/Place" }.Select(Digits));
+            }
+
+            // From the right to the left.
+            (string Text, Box Box)[] Digits(string id)
+            {
+                var cut = id.LastIndexOf('/');
+                var row = char.IsDigit(id[id.Length - 1]);
+                return Enumerable.Range(0, 12).Select(i => row ? id.Substring(0, cut) + "." + i + id.Substring(cut) : id + "." + i).Where(Menu.Has)
+                    .Where(d => !string.IsNullOrEmpty(Menu.Part(d).Text)).Select(d => (Menu.Part(d).Text!, Menu.Place(d))).ToArray();
+            }
+
+            void Even(IEnumerable<(string Text, Box Box)[]> column)
+            {
+                var all = column.ToArray();
+                Assert.IsTrue(all.All(n => n.Length == all[0].Length));
+                foreach (var digits in all)
+                {
+                    Assert.IsTrue(digits.All(d => d.Text.Length == 1), string.Concat(digits.Select(d => d.Text)));
+                    Assert.AreEqual(1, digits.Where(d => char.IsDigit(d.Text[0])).Select(d => Math.Round(d.Box.Width, 2)).Distinct().Count());
+                    CollectionAssert.AreEqual(all[0].Select(d => Math.Round(d.Box.X, 2)), digits.Select(d => Math.Round(d.Box.X, 2)));
+                    for (var i = 1; i < digits.Length; i++) Assert.AreEqual(digits[i - 1].Box.X, digits[i].Box.Right, .01f, "one beside the other");
+                }
+            }
         }
 
         // ---- 4
