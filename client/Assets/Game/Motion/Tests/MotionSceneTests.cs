@@ -35,6 +35,7 @@ namespace Game.Motion.Tests
         public IEnumerator SheComesInAndStrikes()
         {
             yield return Open();
+            CollectionAssert.IsEmpty(Motion()!.Unfit, "every sheet fits the shipped config");
             var bodies = Motion()!.Bodies!;
             var fight = Battle()!.Fight!;
             var index = Array.FindIndex(fight.Figures.ToArray(), f => f.Id == "u01");

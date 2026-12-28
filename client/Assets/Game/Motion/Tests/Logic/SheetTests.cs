@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime;
 using Game.BattleView;
+using Game.Config;
 using Game.Sim;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -21,6 +22,25 @@ namespace Game.Motion.Tests
     {
         private const double Exactly = 1e-6;
         private const float Picture = Scene.Picture;
+
+        /// <summary>
+        /// Every sheet that the app ships fits the config that it ships, so no unit fights without one and nobody is warned. Whoever changes the times of an ability in
+        /// config/skills.json has to change its sheet too (docs/MOTION.md).
+        /// </summary>
+        [Test]
+        public void TheShippedSheetsFitTheShippedConfig()
+        {
+            var config = ConfigLoader.Load(ConfigFiles.FromFolder(Scene.InRepo("config")));
+            var files = Directory.GetFiles(Scene.InRepo("client/Assets/Art/Units"), "motion.json", SearchOption.AllDirectories);
+            var units = files.Select(f => Path.GetFileName(Path.GetDirectoryName(f)!)).ToArray();
+            CollectionAssert.Contains(units, "u01");
+            for (var i = 0; i < files.Length; i++)
+            {
+                var sheets = MotionSheets.Read(File.ReadAllText(files[i]), units[i]);
+                CollectionAssert.IsEmpty(sheets.FaultsAgainst(config), units[i]);
+                foreach (var (_, action, _) in Scene.Tapped) Assert.IsNotNull(sheets.Of(action), $"{units[i]}: {action}");
+            }
+        }
 
         /// <summary>
         /// The tick of a hit is the moment of its second in the sheet, as Fight.Ticked is the moment of its number, its shake and its sound. Between two of them each

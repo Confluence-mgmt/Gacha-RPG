@@ -62,7 +62,7 @@ if (motion.Bodies?.Of(i) is { } shot)              // null: no drawings. Ask ane
 
 ### Five moments, film and app
 
-Boss of the test fight, canvas 1080 x 1920, back half of the field, config of T-156. "Up" in units of the canvas. The pictures side by side are with the ticket and not here: the film shows art that is not in this repo.
+Boss of the test fight, canvas 1080 x 1920, back half of the field. "Up" in units of the canvas. The pictures side by side are with the ticket and not here: the film shows art that is not in this repo.
 
 | Moment | Drawing in both | Rows x columns in both | Up: film | Up: app |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ only when a line says `gives` and the ability
 | Brings | Why |
 |---|---|
 | nothing besides damage, or only what it costs | there is nothing to show |
-| something before the last hit (R92) | until T-156 is merged that is so for every ability with several hits |
+| something before the last hit (R92) | the picture would show it with the last one |
 | a shorter cooldown; break damage beside that of the hit; gauge for the weakest; gauge or a heal each second without an end; a heal or gauge at once that comes only sometimes; two heals at once, one of them for the weakest | no event, or one that looks the same comes from elsewhere |
 
 No ability of the config is among the last row today.
@@ -111,7 +111,7 @@ No ability of the config is among the last row today.
 
 `sheets.FaultsAgainst(config)` compares each ability with the config, as the sim gets it: another ability (`for`), another number of hits, a `gives` that nobody could tell, or a sheet that would run faster than 1.6 or slower than .6 times. Empty: all
 of it fits. In a fight `MotionShow` asks the very same, `say` hears it, and only that action has no sheet.
-Checked against the config of T-156 too: no fault. **Until T-156 is merged the shipped config has one hit for each ability**, so `skill`, `arts`, `true_arts` and `super_arts` of u01 have no sheet in a real fight yet. The tests here bring a config of their own.
+The shipped sheets fit the shipped config, and `SheetTests.TheShippedSheetsFitTheShippedConfig` keeps it so: whoever changes the times of an ability changes its sheet too. The other tests here bring times of their own.
 
 ## Tests
 
