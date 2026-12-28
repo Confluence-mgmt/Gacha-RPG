@@ -1,4 +1,5 @@
 using System.IO;
+using Game.App;
 using Game.BattleOverlay;
 using Game.Menu;
 using Game.Quests;
@@ -12,7 +13,7 @@ namespace Game.Results
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
         {
-            AfterTheFight.Keeper = new ResultKeeper(Path.Combine(Application.persistentDataPath, "result"), text => Debug.LogWarning("Results: " + text));
+            AfterTheFight.Keeper = new ResultKeeper(Path.Combine(PhoneFolder.Path, "result"), text => Debug.LogWarning("Results: " + text));
             AfterTheFight.AppVersion = Application.version;
             MenuPlaces.First = AfterTheFight.First;
             QuestFight.Result = AfterTheFight.Waiting;

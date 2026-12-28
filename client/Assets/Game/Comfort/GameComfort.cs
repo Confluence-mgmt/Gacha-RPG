@@ -1,4 +1,5 @@
 using System.IO;
+using Game.App;
 using UnityEngine;
 
 namespace Game.Comfort
@@ -15,7 +16,7 @@ namespace Game.Comfort
     {
         private static ComfortSettings? _settings;
 
-        public static ComfortSettings Settings => _settings ??= new ComfortSettings(Path.Combine(Application.persistentDataPath, "comfort.json"), Report);
+        public static ComfortSettings Settings => _settings ??= new ComfortSettings(Path.Combine(PhoneFolder.Path, "comfort.json"), Report);
 
         /// <summary>For tests, before the scene is loaded: another file. Null: the real one again.</summary>
         public static void Use(ComfortSettings? settings)
