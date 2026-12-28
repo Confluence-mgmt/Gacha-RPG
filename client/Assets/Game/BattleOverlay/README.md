@@ -34,6 +34,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
   a bonus against enemies of whom none is there, a gauge that asks for health. Full health and a full gauge take no sign away. The bar of a barrier counts all that was there, also what waits, so it only falls until a new one comes.
 - **What an item says is what the sim does** (`FightWordsTests.AllTheSchemaAllows`): each effect that the schemas allow is made as an item, played with and without, and the sentence is built a second time from what was different.
   A new word in `effects.schema.json` or `skills.schema.json` is played by itself, a new key is red until `Trial` or the test knows it. The words take the rules of the fight: in the Arena a heal is worth less.
+- Of two bonuses of one kind in one ability that do not add up the later one takes the place of the other, also a weaker one (ruling R39). Where it always does, the first has no sentence (`EffectWords.Together`).
 - The page of a text grows with its words (`Overlay.Open`), up to the cards. What has no room is counted: "and 3 more".
 - **A new effect in the sim** needs a sign or a place in the list "over at once" (`OverlayTests.NoKindForgotten`), and a text (`FightWordsTests.EveryEffectSaysWhatItDoes`). The pictures of new signs: `Art/UiKit/Paint~/signs.py`.
 - A number goes by growing small, never under three quarters solid: under that its dark rim no longer holds it on a white effect (`OverlayTests.ANumberKeepsItsRimToTheEnd`).
@@ -41,9 +42,9 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 
 ## For others
 
-- **Whoever writes kits:** something for the whole team with a question about oneself is asked anew for each of them, and the giver is the first. "Heals all if you are under half" may lift him over half, and then the others get nothing
-  (`EffectFlow.Apply`). The sentence does not say so. Ask `enemy_...` or give a bonus, which asks while it lasts.
-
+- **Whoever writes kits, and a point for the sim:** something at once for the whole team with a question about oneself is asked anew for each of them, in the order of their places (`EffectFlow.Apply`, `Give`, `ConditionFlow.Comes`).
+  "Heals all if you are under half" may lift the giver over half when it is his turn, and those behind him get nothing; an ailment for all "if you are free of ailments" the same. The sentence says "asked anew for each ally in turn". To
+  ask once for all, the sim would have to answer before the first one gets it. That changes fights, so it is a ticket of its own (`FightWordsTests.AskedAnewForEach` finds the cases).
 - **Continue for crystals** (whoever starts fights at the server): set `BattleOverlayFeature.AskToContinue`. It gets the fight and the id of the request, and says true when it is paid.
   Each defeat has one id, the same at every try: the server must take the crystals once for it and answer every later try with the same yes. False means "refused, nothing paid".
   **For the server ticket and the player bot:** the crystals are taken once per id, however often it is asked. The app keeps the id in memory only: when it
