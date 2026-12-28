@@ -48,5 +48,21 @@ namespace Game.Results
         public const string Taken = "results.taken";
         public const string Healed = "results.healed";
         public const string Break = "results.break";
+
+        public const string RunNumber = "results.run_number";
+        public const string RunNumberOf = "results.run_number_of";
+        public const string RunNext = "results.run_next";
+        public const string RunEnergy = "results.run_energy";
+        public const string RunFree = "results.run_free";
+        public const string RunLast = "results.run_last";
+        public const string RunStop = "results.run_stop";
+        public const string RunStopFight = "results.run_stop_fight";
+        public const string RunStopFightOf = "results.run_stop_fight_of";
+        public const string SumTitle = "results.sum_title";
+        public const string SumWon = "results.sum_won";
+        public const string SumOf = "results.sum_of";
+        public const string SumEnergy = "results.sum_energy";
+        public const string SumThings = "results.sum_things";
+        public const string SumNothing = "results.sum_nothing";
     }
 }

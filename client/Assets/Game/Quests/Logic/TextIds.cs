@@ -85,6 +85,44 @@ namespace Game.Quests
         public const string Battle = "quests.battle";
         public const string Auto = "quests.auto";
 
+        public const string KeepGoing = "quests.keep_going";
+        public const string KeepAbout = "quests.keep_about";
+        public const string KeepAgain = "quests.keep_again";
+        public const string KeepNext = "quests.keep_next";
+        public const string KeepWay = "quests.keep_way";
+        public const string KeepNoNext = "quests.keep_no_next";
+        public const string KeepMany = "quests.keep_many";
+        public const string KeepTimes = "quests.keep_times";
+        public const string KeepNoLimit = "quests.keep_no_limit";
+        public const string KeepCost = "quests.keep_cost";
+        public const string KeepCostEach = "quests.keep_cost_each";
+        public const string KeepHeld = "quests.keep_held";
+        public const string KeepEnough = "quests.keep_enough";
+        public const string KeepStops = "quests.keep_stops";
+        public const string KeepStart = "quests.keep_start";
+
+        public const string StopTapped = "quests.stop_tapped";
+        public const string StopDone = "quests.stop_done";
+        public const string StopLost = "quests.stop_lost";
+        public const string StopEnergy = "quests.stop_energy";
+        public const string StopBoxFull = "quests.stop_box_full";
+        public const string StopRankUp = "quests.stop_rank_up";
+        public const string StopUnlock = "quests.stop_unlock";
+        public const string StopChapterEnd = "quests.stop_chapter_end";
+        public const string StopNotOpen = "quests.stop_not_open";
+        public const string StopNoLine = "quests.stop_no_line";
+        public const string StopNotCounted = "quests.stop_not_counted";
+        public const string StopNotCountedBack = "quests.stop_not_counted_back";
+        public const string StopLate = "quests.stop_late";
+        public const string StopOver = "quests.stop_over";
+        public const string StopNotBegun = "quests.stop_not_begun";
+        public const string StopTeamGone = "quests.stop_team_gone";
+        public const string StopClosed = "quests.stop_closed";
+        public const string StopLeft = "quests.stop_left";
+
+        /// <summary>And then what it is, in small letters.</summary>
+        public const string Unlock = "quests.unlock.";
+
         public const string ResultWaits = "quests.result_waits";
         public const string OpenTitle = "quests.open_title";
         public const string OpenBody = "quests.open_body";

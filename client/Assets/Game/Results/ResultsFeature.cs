@@ -13,7 +13,10 @@ namespace Game.Results
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
         {
-            AfterTheFight.Keeper = new ResultKeeper(Path.Combine(PhoneFolder.Path, "result"), text => Debug.LogWarning("Results: " + text));
+            var folder = Path.Combine(PhoneFolder.Path, "result");
+            AfterTheFight.Keeper = new ResultKeeper(folder, text => Debug.LogWarning("Results: " + text));
+            ByItself.Keeper = new ByItselfKeeper(folder, text => Debug.LogWarning("Results: " + text));
+            ByItself.Awake = goesOn => Screen.sleepTimeout = goesOn ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             AfterTheFight.AppVersion = Application.version;
             MenuPlaces.First = AfterTheFight.First;
             QuestFight.Result = AfterTheFight.Waiting;

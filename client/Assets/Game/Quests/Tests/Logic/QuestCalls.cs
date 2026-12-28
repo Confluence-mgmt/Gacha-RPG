@@ -58,6 +58,9 @@ namespace Game.Quests.Tests
         /// <summary>An older one that the next start finds and ends.</summary>
         public ClosedBattle? Old { get; set; }
 
+        /// <summary>A code: StartBattle says no.</summary>
+        public string? Refuses { get; set; }
+
         /// <summary>What giving up brings back. Null: what the battle cost.</summary>
         public int? Back { get; set; }
 
@@ -108,6 +111,7 @@ namespace Game.Quests.Tests
         private BattleInfo Start(StartBattleRequest request)
         {
             Started.Add(request);
+            if (Refuses != null) throw FakeServer.Refused(Refuses);
             if (Battle != null) throw FakeServer.Refused(BattleErrorCodes.StillOpen);
             if (request.ConfigHash != Config) throw FakeServer.Refused(BattleErrorCodes.OtherConfig);
             var stage = _config.Tables.StageTable.FindById(request.Stage);

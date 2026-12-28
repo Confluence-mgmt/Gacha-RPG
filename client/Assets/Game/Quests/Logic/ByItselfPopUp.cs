@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Menu;
+using Game.UiKit;
+
+namespace Game.Quests
+{
+    /// <summary>
+    /// Before fights that follow by themselves: this stage again or on to the next ones, how many, what they cost and what makes them stop. Prepare
+    /// opens it, and so does the page after a win.
+    /// </summary>
+    public sealed class ByItselfPopUp : MenuPopUp
+    {
+        /// <summary>0: no limit.</summary>
+        public static readonly int[] Choices = { 3, 5, 10, 0 };
+
+        private readonly string _stage;
+        private readonly string? _next;
+        private readonly Action<string, bool, int> _go;
+
+        /// <param name="stage">The one to repeat.</param>
+        /// <param name="next">Where "on to the next" begins. Null: there is no way on from here.</param>
+        /// <param name="go">Gets the first stage, whether it goes on from there, and how many.</param>
+        public ByItselfPopUp(string stage, string? next, Action<string, bool, int> go) => (_stage, _next, _go) = (stage, next, go);
+
+        private QuestPlaces.Choice Choice => QuestPlaces.ChoiceOf(Desk);
+        private bool IsNext => Choice.Next && _next != null;
+        private string First => IsNext ? _next! : _stage;
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            yield return Make.Part("Box", "pop-up", "middle", 60, 570, 960, 1240, e => e.Text = words.Text(TextIds.KeepGoing));
+            yield return Make.Text("About", "middle", 110, 706, 860, 96, words.Text(TextIds.KeepAbout), "body", "center", true);
+            yield return Make.Part("Again", "tab", "middle", 110, 826, 420, 112, e => (e.Text, e.State) = (words.Text(TextIds.KeepAgain), IsNext ? State.Normal : State.Selected));
+            yield return Make.Part("Next", "tab", "middle", 550, 826, 420, 112, e =>
+                (e.Text, e.State) = (words.Text(_next == null ? TextIds.KeepNoNext : TextIds.KeepNext), _next == null ? State.Disabled : IsNext ? State.Selected : State.Normal));
+            var way = ByItself.Way(Desk, First, IsNext, Choice.Many);
+            var (first, last) = (Stages.Name(Desk, First), way.Count == 0 ? "" : Stages.Name(Desk, way[way.Count - 1].Id));
+            yield return Make.Text("Way", "middle", 110, 956, 860, 56, first == last ? first : words.Text(TextIds.KeepWay, ("first", first), ("last", last)), "label", "center");
+            yield return Make.Text("Many", "middle", 110, 1036, 860, 56, words.Text(TextIds.KeepMany), "section", "center");
+            for (var i = 0; i < Choices.Length; i++)
+            {
+                var many = Choices[i];
+                yield return Make.Part("Many/" + many, "tab", "middle", 110 + 220 * i, 1106, 200, 104, e =>
+                    (e.Text, e.State) = (many == 0 ? words.Text(TextIds.KeepNoLimit) : words.Text(TextIds.KeepTimes, ("count", many)), many == Choice.Many ? State.Selected : State.Normal));
+            }
+            // Without a limit one stage has no sum, only a price for each time.
+            var each = !IsNext && Choice.Many == 0;
+            var costs = way.Select(s => Stages.Cost(Desk, s)).ToArray();
+            var held = Desk.Player.EnergyAt(Desk.Now).Points;
+            var cost = costs.Sum();
+            foreach (var e in Row("Cost", 1242, words.Text(each ? TextIds.KeepCostEach : TextIds.KeepCost), cost, "number")) yield return e;
+            foreach (var e in Row("Held", 1308, words.Text(TextIds.KeepHeld), held, cost > held ? "low" : "number")) yield return e;
+            var enough = each ? cost == 0 ? 0 : held / cost : Enough(costs, held);
+            if (each && cost > 0 || cost > held) yield return Make.Text("Enough", "middle", 110, 1378, 860, 48, words.Text(TextIds.KeepEnough, ("count", enough)), cost > held ? "low" : "label", "center");
+            yield return Make.Text("Stops", "middle", 110, 1440, 860, 140, words.Text(TextIds.KeepStops), "quiet", "center", true);
+            yield return Make.Part("Close", "second-button", "middle", 110, 1630, 410, 130, e => e.Text = words.Text(TextIds.Cancel));
+            yield return Make.Part("Start", "main-button", "middle", 560, 1630, 410, 130, e => e.Text = words.Text(TextIds.KeepStart));
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id == "Close") Desk.Close(this);
+            else if (id == "Again" || id == "Next") Choice.Next = id == "Next";
+            else if (id.StartsWith("Many/", StringComparison.Ordinal)) Choice.Many = int.Parse(id.Substring(5));
+            else if (id == "Start")
+            {
+                Desk.Close(this);
+                _go(First, IsNext, Choice.Many);
+            }
+            Show();
+        }
+
+        private static IEnumerable<Element> Row(string id, float y, string text, int number, string role)
+        {
+            yield return Make.Part(id + "/Strip", "art", "middle", 110, y, 860, 58, e => (e.Art, e.Tint) = ("band", "shade"));
+            yield return Make.Text(id + "/Word", "middle", 190, y, 460, 58, text);
+            yield return Make.Text(id, "middle", 660, y, 230, 58, Written.Number(number), role, "right");
+        }
+
+        private static int Enough(int[] costs, int held)
+        {
+            var many = 0;
+            foreach (var cost in costs)
+            {
+                if ((held -= cost) < 0) break;
+                many++;
+            }
+            return many;
+        }
+    }
+}
