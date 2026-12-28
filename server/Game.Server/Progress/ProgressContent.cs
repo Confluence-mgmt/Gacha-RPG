@@ -16,7 +16,7 @@ public enum StageUse
     /// <summary>One with a boss that is none of the others.</summary>
     GiantBoss,
     Event,
-    /// <summary>Only a room can begin it.</summary>
+    /// <summary>A room can begin it. Whether one player alone can too, <see cref="StageEntry"/> says: a giant, but not the Weekly Raid.</summary>
     Raid,
 }
 
