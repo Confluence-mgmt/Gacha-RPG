@@ -422,7 +422,7 @@ namespace Game.BattleOverlay
                 var group = _plates[i];
                 group.On = since < PlateSeconds;
                 if (!group.On) continue;
-                var place = Fight.Place(_field, _mine[i / Hands.Items]);
+                var place = Fight.PlaceSeen(_field, _mine[i / Hands.Items]);
                 group.X = Math.Min(_field.Width - group.Box.Width - 8, Math.Max(8, place.X - group.Box.Width / 2));
                 group.Y = place.HeadY - 62;
                 group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);

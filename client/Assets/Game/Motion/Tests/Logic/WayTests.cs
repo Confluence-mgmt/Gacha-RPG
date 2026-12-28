@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime;
 using Game.BattleView;
 using Game.Config;
 using Game.Sim;
 using Game.Sim.FromConfig;
 using NUnit.Framework;
+using EffectKind = Game.Sim.EffectKind;
+using EffectTarget = Game.Sim.EffectTarget;
 using GameConfig = Game.Config.GameConfig;
 
 namespace Game.Motion.Tests
@@ -28,6 +31,7 @@ namespace Game.Motion.Tests
         {
             var ways = new List<(float Share, int Rows, string Where)>();
             var (rows, back, most, fastest, hops, close, waits) = (new HashSet<int>(), new List<string>(), 0f, "", 0, 0, 0);
+            var (flickers, atTheEdge) = (new List<string>(), new List<string>());
             foreach (var (name, fight, glass, speed) in Fights(arena))
             {
                 var show = new MotionShow(fight, Shipped.Value, Sheets, text => Assert.Fail(text));
@@ -48,12 +52,21 @@ namespace Game.Motion.Tests
                         var figure = fight.Figures[i];
                         if (!figure.Unit.Present || !figure.Unit.Alive) continue;
                         var (shot, place, play, move) = (bodies.Of(i)!.Value, fight.Place(layout, figure), show.Of(i), last[i]);
+                        // Nobody is mirrored for a moment, and nobody is half out of the glass when he is thrown back.
+                        var looks = shot.LooksRight != (play != null && play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Mirror);
+                        if (looks != move.Looks)
+                        {
+                            if (move.Turned > 0 && picture - move.Turned <= 6) flickers.Add($"{name}, glass {glass}, {speed}x, picture {picture}, {i}");
+                            (move.Looks, move.Turned) = (looks, picture);
+                        }
+                        float whole = place.X - figure.RunUp, beyond = Math.Max(Math.Min(50, whole) - shot.X, shot.X - Math.Max(layout.Width - 50, whole));
+                        if (beyond > 1 && play?.Sheet.Ability == null) atTheEdge.Add($"{name}, glass {glass}, {speed}x, picture {picture}, {i} in {play?.Action.ToString() ?? "-"}: {shot.X:0} of {layout.Width:0}, sim {whole:0}");
                         var where = $"{name}, glass {glass}, {speed}x, tick {fight.State.Tick}, {i} in {play?.Action.ToString() ?? figure.Pose.ToString()}";
                         if (play is { Target: >= 0 } && play.Sheet.Ability != null)
                         {
                             if (move.Play != play.Action || play.Seconds < move.Seconds)
                             {
-                                move = new Move { Play = play.Action, Stands = place.X, Begins = play.Seconds, Line = -1, Enemy = play.Target };
+                                move = new Move { Looks = move.Looks, Turned = move.Turned, Play = play.Action, Stands = place.X, Begins = play.Seconds, Line = -1, Enemy = play.Target };
                                 rows.Add((int)place.FeetY);
                                 Assert.That(place.X, Is.InRange(Math.Min(BodyShow.AtTheEdge, place.X - figure.RunUp) - 1, Math.Max(layout.Width - BodyShow.AtTheEdge, place.X - figure.RunUp) + 1), where + ": on the glass");
                             }
@@ -103,7 +116,10 @@ namespace Game.Motion.Tests
             Assert.GreaterOrEqual(rows.Count, 4 * 3, "four rows on three glasses");
             TestContext.Out.WriteLine($"{rows.Count} rows; {back.Count} backwards: {string.Join(" | ", back.Take(8))}");
             TestContext.Out.WriteLine($"waiting: {waits} pictures, {hops} hops, {close} on another hero, fastest {most:0} {fastest}");
+            TestContext.Out.WriteLine($"mirrored for a moment {flickers.Count}: {string.Join(" | ", flickers.Take(3))}; at the edge {atTheEdge.Count}: {string.Join(" | ", atTheEdge.Take(3))}");
             CollectionAssert.IsEmpty(back);
+            CollectionAssert.IsEmpty(flickers.Take(5));
+            CollectionAssert.IsEmpty(atTheEdge.Take(5));
             Assert.AreEqual(0, close, "nobody waits on another hero, and none is hopped through: their rows are 48 apart at least (Figure.RowAt)");
             Assert.LessOrEqual(most, BodyShow.Reach, "at 1x nobody is a whole run-up further in one picture");
         }
@@ -114,7 +130,8 @@ namespace Game.Motion.Tests
             public double Seconds, Begins;
             public float Stands, Way, X, At, Was;
             public int Line, Enemy;
-            public bool IsMeasured, WasQuiet, InTheAir;
+            public bool IsMeasured, WasQuiet, InTheAir, Looks;
+            public int Turned;
         }
 
         /// <summary>u01 in each of the four places, and three others. Different glasses and speeds in turn.</summary>
@@ -122,7 +139,7 @@ namespace Game.Motion.Tests
         {
             var units = Shipped.Value.Tables.UnitTable.All.ToArray();
             var count = 0;
-            foreach (var stage in Shipped.Value.Tables.StageTable.All.Where((s, i) => i % 4 == 1 || s.Id.StartsWith("raid", StringComparison.Ordinal)))
+            foreach (var stage in Shipped.Value.Tables.StageTable.All.Where((s, i) => i % 4 == 1 || s.Id == "h2_3" || s.Id.StartsWith("raid", StringComparison.Ordinal)))
             {
                 PlayerUnit[] Team(int seed)
                 {
@@ -164,6 +181,35 @@ namespace Game.Motion.Tests
             }
         }
 
+        /// <summary>A boss throws her back with his great blow (EffectKind.Push), at the end of a tablet. She waits further back than the sim has her, and that and the push are more than there is glass.</summary>
+        [Test]
+        public void NobodyIsThrownOffTheGlass()
+        {
+            var bite = Scene.Make().Setup.Players[0].Unit.ActionIn(Game.Sim.ActionSlot.Basic)!;
+            var push = new EffectConfig { Id = 990, Kind = EffectKind.Push, Target = EffectTarget.HitTarget, Amount = 3_000, ChanceBp = 1_000_000, Level = 1 };
+            var throws = bite with { ReachMilli = 20_000, CooldownTicks = 90, Hits = bite.Hits.Select(h => h with { Effects = new[] { push } }).ToArray() };
+            var (thrown, pushed) = (0, false);
+            foreach (var at in new[] { 3_000, 6_000, 9_000 })
+                foreach (var glass in new[] { 0, 1, 2 })
+                {
+                    var scene = new Scene(BodyTests.Placed(Scene.Make(u => Scene.FromAfar(u) with { MaxHealth = 1_000_000_000 }, e => e with { IsBoss = true, Actions = new[] { throws } }), at, at + 2_000));
+                    var figure = scene.Fight.Figures[Scene.Hero];
+                    var (layout, perUnit) = BodyTests.Glass(glass, scene.Fight);
+                    var bodies = new BodyShow(scene.Fight, scene.Show, Sheets);
+                    bodies.Fit(layout, perUnit);
+                    scene.Fight.Ticked += () => { for (var e = 0; e < scene.Fight.Events.Count; e++) pushed |= scene.Fight.Events[e].Type == BattleEventType.Pushed; };
+                    for (var i = 0; i < 900; i++)
+                    {
+                        scene.Fight.Pass(Scene.Picture);
+                        var (shot, sim) = (bodies.Of(Scene.Hero)!.Value, scene.Fight.Place(layout, figure).X - figure.RunUp);
+                        if (scene.Now?.Action == MotionAction.Hit) thrown++;
+                        Assert.LessOrEqual(shot.X, Math.Max(layout.Width - BodyShow.AtTheEdge, sim) + 1, $"from {at}, glass {glass}, picture {i}, {scene.Now?.Action}");
+                    }
+                }
+            Assert.IsTrue(pushed);
+            Assert.Greater(thrown, 300);
+        }
+
         /// <summary>An enemy comes at her at once. She hops back as she does after a blow: low, in .18 s, always the same way, begun and ended without a jerk.</summary>
         [Test]
         public void SheHopsBackCleanly([Values(30, 60, 120)] int pictures)
@@ -195,6 +241,41 @@ namespace Game.Motion.Tests
             Assert.Less(moved[0], whole * 14 / pictures, "it begins softly");
             Assert.Less(moved.Last(), whole * 14 / pictures, "and so it ends");
             Assert.AreEqual(whole, figure.RunUp, 1);
+        }
+
+        /// <summary>Where they wait and how they are drawn is asked in each picture, and makes nothing that has to be cleared away.</summary>
+        [Test]
+        public void NoGarbage()
+        {
+            var isMono = Type.GetType("Mono.Runtime") != null; // it counts in large steps: SheetTests.NoGarbage
+            var mode = GCSettings.LatencyMode;
+            if (!isMono)
+            {
+                GCSettings.LatencyMode = GCLatencyMode.Batch;
+                GC.Collect(); // SheetTests.NoGarbage says why
+            }
+            try
+            {
+                var scene = new Scene(Scene.Make(enemies: new[] { 3 }, hasFriend: true));
+                var (layout, perUnit) = BodyTests.Glass(0, scene.Fight);
+                long made = 0, since = 0;
+                scene.Fight.Passed += () => since = GC.GetAllocatedBytesForCurrentThread();
+                var bodies = new BodyShow(scene.Fight, scene.Show, Sheets);
+                bodies.Fit(layout, perUnit);
+                var blows = 0;
+                for (var i = 0; i < 3000; i++)
+                {
+                    if (i == 1000) made = 0; // everything is compiled
+                    if (i % 200 == 0) scene.Tap(Scene.Tapped[i / 200 % Scene.Tapped.Length].Tap);
+                    scene.Fight.Pass(Scene.Picture);
+                    bodies.Of(Scene.Hero);
+                    made += GC.GetAllocatedBytesForCurrentThread() - since; // only what comes after our own listener
+                    if (scene.Now?.Sheet.Ability != null) blows++;
+                }
+                Assert.Greater(blows, 1000);
+                Assert.AreEqual(0, made, "bytes in 2000 pictures");
+            }
+            finally { GCSettings.LatencyMode = mode; }
         }
 
         private static MotionSheets? Sheets(string id) => id == "u01" ? Scene.Sheets : null;

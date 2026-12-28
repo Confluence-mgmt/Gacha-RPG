@@ -46,13 +46,23 @@ if (motion.Bodies?.Of(i) is { } shot)              // null: no drawings. Ask ane
 }
 ```
 
+- **Where is she drawn?** Not at `Fight.Place`: that is where she waits, also while she strikes at the enemy. Three values, the first is almost always the one you want:
+
+  | Value | What it is |
+  |---|---|
+  | `Fight.PlaceSeen(layout, figure)` | **Where she is drawn, on the ground.** For whatever hangs on her or comes from her: numbers, plates, light, effects. Works for everybody, also for those without drawings |
+  | `Bodies.Of(i)`: `shot.X`, `shot.Y`, `shot.Ground` | The same X on whole pixels and with her trembling, and her soles when she leaps. For what clings to the body or the sword |
+  | `Fight.Place(layout, figure)` | Where she waits. For the row (`Order`), and for whoever reckons ways |
+
+  `PlaceSeen` = `Place` + `Figure.Drawn`, which `BodyShow` writes when the figures are drawn. Whoever asks in `Fight.Ticked` gets the one of the picture before. `HungTests` measures the real overlay, hits and effects against `shot.X`.
 - **T-160 (effects)**: `play.Shows(line, out age)` for what and when, `BodyShow.Width` for a length of the sheet, `shot.X` and `shot.Y` for whatever clings to him. In front of him: his order (`Fight.Place(...).Order + shot.Order`) and one more.
 - **T-161 (camera, darkness)**: the bodies stand in the space of the camera like every figure, so zoom and shake take them along. Shadows are at order 0.
 - **The run-up.** In the sim he stands at arm's length, where film 7 has him strike. So `BodyShow` writes `Figure.RunUp` (units of the canvas, only for the picture; the sim never hears of it), and while an enemy lives he waits
   where the film has him: .28 of the field from the edge of a boss, .7 of that from somebody of a hero's size. He is there between the blows already, because `skill` and `basic` begin when the film is on its way: a hop back would have no time. When
-  an enemy comes suddenly he hops back in .18 s (longer for a longer way), as at the end of a blow. `Fight.Place` has it in it, so bar, shadow, numbers and light go along: **do not add it again**.
+  an enemy comes suddenly he hops back in .18 s (longer for a longer way), as at the end of a blow. `Fight.Place` has it in it: **do not add it again**.
   - Less of it, but never under `LeastOfRunUp` (.6): at the edge of the glass, where another hero would hide him, and before somebody who runs up himself (arena: half each). A boss who presses the party to the edge is struck deeper inside for it.
-  - He turns round only when the enemy is behind him and the glass has no room on this side.
+  - Thrown back by a boss he stays 120 from the end of the glass, as far as the sim has him there: the run-up gives way.
+  - He turns round only when the enemy is behind him and the glass has no room on this side; not on his hop home, and not back again within .25 s, unless he strikes.
   - The place of a blow is where both stood when it began. `WayTests` measures all of it in every stage and raid and in the arena.
 - **Where the app has to differ from the film**: the edge is that of the enemy who is meant, however wide. He keeps the place of his blow until `tail`, then the rest of the sheet leads him to where the sim has him by now, also when the sheet gave way to
   walking. Where the sheet knows no way he slides there in .12 s. **The last blow of a battle is seen to its end** like every other; only a sheet with a blow still to come lets him walk along to the next battle. In the rows at the back
