@@ -31,6 +31,8 @@ namespace Game.Menu
         public bool Loaded { get; private set; }
 
         public RankProgress Rank { get; private set; } = new RankProgress();
+        /// <summary>The own name, and when another one can be chosen. How to show it: PlayerNames.</summary>
+        public MyNameReply Name { get; private set; } = new MyNameReply();
         public long CrystalsPaid { get; private set; }
         public long CrystalsFree { get; private set; }
         public long Crystals => CrystalsPaid + CrystalsFree;
@@ -113,6 +115,12 @@ namespace Game.Menu
             Say();
         }
 
+        public void Take(MyNameReply name)
+        {
+            Name = name;
+            Say();
+        }
+
         /// <summary>A win brought XP, and with a new rank full energy.</summary>
         public void Take(RankEarned earned)
         {
@@ -188,15 +196,16 @@ namespace Game.Menu
 
         private async Task LoadOnceAsync()
         {
-            // Side by side: one after the other they would take five times as long.
+            // Side by side: one after the other they would take six times as long.
             var switches = _server.Service<ISwitchesService>().GetSwitches().ResponseAsync;
             var wallet = _server.Service<IWalletService>().GetWallet().ResponseAsync;
             var rank = _server.Service<IRanksService>().GetRank().ResponseAsync;
             var daily = _server.Service<IDailyService>().GetDaily().ResponseAsync;
             var box = _server.Service<IBoxService>().GetBox().ResponseAsync;
+            var name = _server.Service<IPlayerNameService>().GetMyName().ResponseAsync;
             // Once after the login it also writes down what is open, so that it never closes again.
             var progress = _opened ? _server.Service<IProgressService>().GetProgress().ResponseAsync : OpenAsync();
-            await Task.WhenAll(switches, wallet, rank, daily, box, progress);
+            await Task.WhenAll(switches, wallet, rank, daily, box, name, progress);
             _opened = true;
             Switches = switches.Result;
             _goods.Clear();
@@ -204,6 +213,7 @@ namespace Game.Menu
             Rank = rank.Result.Now;
             Daily = daily.Result;
             Box = box.Result;
+            Name = name.Result;
             _units.Clear();
             foreach (var unit in Box.Units) _units[unit.Id] = unit;
             _items.Clear();
