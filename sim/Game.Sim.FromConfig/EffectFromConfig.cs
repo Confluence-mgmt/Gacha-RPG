@@ -23,6 +23,7 @@ namespace Game.Sim.FromConfig
                     C.EffectTarget.OtherAllies => EffectTarget.OtherAllies,
                     _ => throw new ConfigToSimException("effect " + row.Id, "the sim does not know who it is for"),
                 },
+                Stage = applied.Stage ?? 0,
                 OnlyElement = (Element?)row.OnlyElement,
                 OnlyRace = (Race?)row.OnlyRace,
                 ChanceBp = applied.ChanceBp,
@@ -43,6 +44,7 @@ namespace Game.Sim.FromConfig
         /// <summary>These would do nothing, or the opposite of what was meant, and nobody would be told.</summary>
         private static string? WhyNot(EffectConfig effect, bool isPassive, bool isEnemy)
         {
+            if (isPassive && effect.Stage > 0 && effect.Target != EffectTarget.Self) return "a passive that asks for a stage is for \"self\"";
             bool forOthers = effect.Target == EffectTarget.HitTarget || effect.Target == EffectTarget.AllEnemies;
             switch (effect.Kind)
             {
@@ -52,6 +54,10 @@ namespace Game.Sim.FromConfig
                 case EffectKind.BreakDamage:
                     if (isPassive) return "a passive gives it at the start of the fight, where it is of no use";
                     break;
+                case EffectKind.Stance:
+                case EffectKind.StanceUp:
+                    if (isPassive) return "a state begins with an ability or a moment, not with the fight";
+                    return effect.Target == EffectTarget.Self ? null : "a unit brings only itself into its state: \"self\"";
                 case EffectKind.BreakBarCut:
                     return isPassive && effect.Target == EffectTarget.AllEnemies ? null : "only a passive can have it, for \"enemies\"";
             }
@@ -82,7 +88,8 @@ namespace Game.Sim.FromConfig
 
         /// <summary>The rest happens at once, or, for an ailment, has its time in status.json.</summary>
         private static bool NeedsTime(EffectKind kind) =>
-            kind == EffectKind.StatBuff || kind == EffectKind.Barrier || kind == EffectKind.Cover || kind == EffectKind.Taunt || kind == EffectKind.GaugePerSecond;
+            kind == EffectKind.StatBuff || kind == EffectKind.Barrier || kind == EffectKind.Cover || kind == EffectKind.Taunt || kind == EffectKind.GaugePerSecond
+            || kind == EffectKind.Stance;
 
         private static EffectConfig Kind(C.Effect row, bool isRaid)
         {
@@ -142,6 +149,8 @@ namespace Game.Sim.FromConfig
                     // Asked for in every fight, or it would be missed only in a raid.
                     int inRaid = row.RaidAmountBp ?? throw Lacks(row, "raidAmountBp");
                     return new EffectConfig { Kind = EffectKind.BreakBarCut, RateBp = isRaid ? inRaid : bp };
+                case C.EffectKind.Stance: return new EffectConfig { Kind = EffectKind.Stance };
+                case C.EffectKind.StanceUp: return new EffectConfig { Kind = EffectKind.StanceUp };
                 case C.EffectKind.HealingUp: return Buff(StatKind.HealingUp);
                 default: throw new ConfigToSimException("effect " + row.Id, "the sim does not know this kind");
             }

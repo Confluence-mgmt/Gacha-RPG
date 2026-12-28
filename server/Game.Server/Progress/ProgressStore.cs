@@ -54,7 +54,7 @@ public sealed class ProgressStore(GameConfig config, GrowthBook growth)
 
         var session = row.IsDBNull(1) ? FirstSessionState.New : new(
             StepOf(row.GetString(1)), row.IsDBNull(2) ? null : row.GetString(2),
-            new(row.GetInt32(3), JsonSerializer.Deserialize<DrawnUnit[]>(row.GetString(4), Names)!, row.GetBoolean(5), row.GetInt32(16), row.GetInt32(17)), row.GetBoolean(6), row.GetBoolean(7));
+            new(row.GetInt32(3), DrawnOf(row.GetString(4)), row.GetBoolean(5), row.GetInt32(16), row.GetInt32(17)), row.GetBoolean(6), row.GetBoolean(7));
         var goals = row.GetFieldValue<string[,]>(10);
         var saved = new ProgressState(
             session,
@@ -74,6 +74,19 @@ public sealed class ProgressStore(GameConfig config, GrowthBook growth)
     /// </summary>
     private static FirstStep StepOf(string name) =>
         Enum.TryParse<FirstStep>(name, out var step) && Enum.IsDefined(step) ? step : throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
+
+    /// <summary>The same for a tier in the last draw.</summary>
+    private static DrawnUnit[] DrawnOf(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<DrawnUnit[]>(json, Names)!;
+        }
+        catch (JsonException)
+        {
+            throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
+        }
+    }
 
     /// <summary>Whether there is anything to write.</summary>
     public static bool IsNew(ProgressState saved, ProgressState after) =>
