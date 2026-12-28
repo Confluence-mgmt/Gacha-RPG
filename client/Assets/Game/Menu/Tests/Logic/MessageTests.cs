@@ -54,7 +54,7 @@ namespace Game.Menu.Tests
             Assert.IsNull(menu.Desk.PopUp);
         }
 
-        /// <summary>The player himself cannot be read: six calls, a message, and then silence. It used to go round for ever.</summary>
+        /// <summary>The player himself cannot be read: seven calls, a message, and then silence. It used to go round for ever.</summary>
         [Test]
         public void AServerInTroubleIsLeftAlone()
         {
