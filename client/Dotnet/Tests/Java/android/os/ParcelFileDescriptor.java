@@ -27,7 +27,7 @@ public class ParcelFileDescriptor implements Closeable {
 
     public long getStatSize() {
         if (ContentResolver.place.endsWith("pipe")) return -1;
-        try { return file.length(); } catch (IOException e) { return -1; }
+        try { return ContentResolver.place.equals("short") ? file.length() - 1 : file.length(); } catch (IOException e) { return -1; }
     }
 
     public void checkError() throws IOException {

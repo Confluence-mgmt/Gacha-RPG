@@ -11,7 +11,7 @@ import java.util.concurrent.CountDownLatch;
 public class ContentResolver {
     public static final String SCHEME_CONTENT = "content";
     public static File document;
-    /** fine, no-wt, slow, full, ends (the app, in the middle), pipe, broken-pipe */
+    /** fine, no-wt, slow, full, ends (the app, in the middle), short (the disk kept less than it took), pipe, broken-pipe */
     public static String place = "fine";
     public static final CountDownLatch Opened = new CountDownLatch(1), GoOn = new CountDownLatch(1);
 

@@ -36,6 +36,7 @@ namespace Game.Client.Tests
         [TestCase("chosen", "no-wt", Older, "failed", Older, TestName = "EveryEnd(a place without wt, an older file stays)")]
         [TestCase("chosen", "no-wt", "", "failed", null, TestName = "EveryEnd(a place without wt, the empty new one goes)")]
         [TestCase("chosen", "full", "", "full", null, TestName = "EveryEnd(a full place)")]
+        [TestCase("chosen", "short", "", "failed", null, TestName = "EveryEnd(a disk that kept less than it took)")]
         [TestCase("cancelled", "fine", Older, "cancelled", Older, TestName = "EveryEnd(cancelled)")]
         [TestCase("swept", "fine", Older, "cancelled", Older, TestName = "EveryEnd(swept away)")]
         [TestCase("no-document", "fine", Older, "failed", Older, TestName = "EveryEnd(an answer that is no document)")]
