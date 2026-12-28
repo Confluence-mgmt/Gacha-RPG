@@ -58,7 +58,7 @@ public sealed class HeroTests
         foreach (var hero in Ruler.Shipped.Heroes.Where(hero => Same(hero.Unit)))
         {
             var report = bench.Measure(bench.Live.Single(unit => unit.Id == hero.Unit), ["fight_short"]);
-            Assert.Equal(100, report.PaceOf(0));
+            Assert.Equal(100, report.PaceOf(0)!.Value, 9);
             Assert.Equal(report.Reference[0].Plans, report.Fights[0].Plans);
         }
     }
@@ -114,7 +114,7 @@ public sealed class HeroTests
         {
             foreach (var (button, id) in strong)
             {
-                Kit.Row(r, "skills", id)["powerBp"] = button == pays ? 18_000_000 : 1_000_000;
+                Kit.Row(r, "skills", id)["powerBp"] = button == pays ? 18_000_000 : 1;
                 Kit.Row(r, "skills", id)["effects"] = new JArray();
             }
         }));
@@ -177,16 +177,20 @@ public sealed class HeroTests
         }
     }
 
-    /// <summary>What no hit shows: burns, and items that come round faster. Both make a hero quicker, and the table says from what.</summary>
+    /// <summary>
+    /// What no hit shows: burns, and items that come round faster. Both make a hero quicker, and the table says from what. A burn of the rules of today is about
+    /// 1.5% of what a team does, too little to see in 40 fights, so here it burns 20 times as hot.
+    /// </summary>
     [Fact]
     public void CountsAilmentsAndItems()
     {
         var plain = Measure(Kit.Shipped, "u01", "fight_usual");
         Assert.Equal(0, plain.Fights[0].AilmentBp);
         var burns = Measure(With(
+            ("status", r => Kit.Row(r, "effects", "burn")["casterAttackPerSecondBp"] = 300_000),
             ("effects", r => Add(r, "effects", """{ "id": "u01_test_burn", "kind": "status", "stacks": false, "status": "burn" }""")),
             ("skills", r => Gives(r, "u01_skill", "u01_test_burn", "hit"))), "u01", "fight_usual");
-        Assert.InRange(burns.Fights[0].AilmentBp, 500, 5_000);
+        Assert.InRange(burns.Fights[0].AilmentBp, 1_000, 4_000);
         Assert.True(burns.PaceOf(0) > plain.PaceOf(0) + 5, $"{burns.PaceOf(0)}");
 
         var faster = Measure(With(
@@ -252,10 +256,10 @@ public sealed class HeroTests
     [Fact]
     public void NothingNewIsWrong()
     {
-        var known = new OpenFindings("", [new("s1: too", "T-1"), new("s2, auto: too", "T-2")]);
+        var known = new KnownProblems("", [new("s1: too", "T-1"), new("s2, auto: too", "T-2")]);
         var played = new HashSet<string> { "s1" };
         Assert.Empty(known.Surprises(["s1: too slow"], played));
-        Assert.Equal(["s1: other", "repaired: \"s1: too\". Take it out of open-findings.json."], known.Surprises(["s1: other"], played));
-        Assert.All(OpenFindings.Shipped.Findings, finding => Assert.True(finding.Repair.Contains("T-") && Kit.Config.Tables.StageTable.TryFindById(finding.Problem.Split(',', ':')[0], out _)));
+        Assert.Equal(["s1: other", "repaired: \"s1: too\". Take it out of known-problems.json."], known.Surprises(["s1: other"], played));
+        Assert.All(KnownProblems.Shipped.Findings, finding => Assert.True(finding.Repair.Contains("T-") && Kit.Config.Tables.StageTable.TryFindById(finding.Problem.Split(',', ':')[0], out _)));
     }
 }

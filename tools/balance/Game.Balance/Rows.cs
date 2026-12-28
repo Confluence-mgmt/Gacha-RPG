@@ -37,10 +37,12 @@ public sealed class Rows
 
     public IEnumerable<ReferencePoint> Points => _config.Combat.Difficulty!.Points.Where(point => point.Level >= From);
 
-    public MeasuredRow Measure(ReferencePoint point, int fights)
+    /// <param name="others">False: only the number of the row, not the two that the table shows beside it.</param>
+    public MeasuredRow Measure(ReferencePoint point, int fights, bool others = true)
     {
         var awakened = _four.TierAt(point.Level) == Tier.Awakened;
         var (hand, off, wins) = DamagePerSecond(point, Style.Careful, null, fights);
+        if (!others) return new(point.Level, point.PartyDamagePerSecond, hand, off, wins, 0, 0);
         return new(point.Level, point.PartyDamagePerSecond, hand, off, wins, DamagePerSecond(point, Style.NewUnits, null, fights).Damage,
             awakened ? DamagePerSecond(point, Style.Careful, [.. _four.Units.Select(_ => Plan.One(InputAction.SuperArts))], fights).Damage : hand);
     }

@@ -68,9 +68,9 @@ try
         var report = Report.Play(config, party, fights, which: stage => only == null || stage.Id.StartsWith(only, StringComparison.Ordinal));
         Console.Write(report.Tables());
         var found = report.Problems().ToList();
-        foreach (var known in found.Where(problem => OpenFindings.Shipped.RepairOf(problem) != null)) Console.WriteLine($"  known: {known} {OpenFindings.Shipped.RepairOf(known)}");
+        foreach (var known in found.Where(problem => KnownProblems.Shipped.RepairOf(problem) != null)) Console.WriteLine($"  known: {known} {KnownProblems.Shipped.RepairOf(known)}");
         // Fewer fights than a daily stage has are only a look.
-        problems.AddRange(fights >= Report.EasyFights ? OpenFindings.Shipped.Surprises(found, report.Reports.Select(r => r.Stage.Id).ToHashSet()) : found.Where(problem => OpenFindings.Shipped.RepairOf(problem) == null));
+        problems.AddRange(fights >= Report.EasyFights ? KnownProblems.Shipped.Surprises(found, report.Reports.Select(r => r.Stage.Id).ToHashSet()) : found.Where(problem => KnownProblems.Shipped.RepairOf(problem) == null));
         if (uses) Console.Write("\n" + UseCounter.Table(config, party, report.Reports));
         if (settings) Console.Write("\n" + Settings.Table(config, party, fights));
     }

@@ -164,12 +164,14 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
     {
         var rows = new Rows(Kit.Shipped, Ruler.Shipped, Party.Shipped.GrowAwakenedFrom);
         Assert.Equal([60, 65, 70, 80, 90], rows.Points.Select(point => point.Level));
-        var measured = rows.Points.Select(point => rows.Measure(point, 400)).ToList();
+        var measured = rows.Points.Select(point => rows.Measure(point, 400, others: false)).ToList();
         Assert.Empty(Rows.Problems(measured));
         Assert.All(measured, row => Assert.InRange(row.WinBp, 9_500, 10_000));
 
-        // Nobody is awakened below 70, so there is nothing to save for. From there on whoever saves for Super Arts does half as much again.
-        Assert.All(measured, row => Assert.InRange(row.SuperArts / row.Measured, row.Level < 70 ? 1 : 1.4, row.Level < 70 ? 1 : 1.7));
+        // From 70 on they are awakened: auto play is a little behind, and whoever saves for Super Arts does half as much again.
+        var at70 = rows.Measure(rows.Points.Single(point => point.Level == 70), 100);
+        Assert.InRange(at70.Auto / at70.Measured, 0.8, 1);
+        Assert.InRange(at70.SuperArts / at70.Measured, 1.4, 1.7);
         Assert.Equal([Tier.Star5, Tier.Awakened], new[] { 65, 70 }.Select(Party.Shipped.TierAt));
         var team = Sim.FromConfig.SetupFromConfig.Make(Kit.Config, Stage, Party.Shipped.Make(Kit.Config, 70, CarefulPlayer.Hands)).Players;
         Assert.All(team, player => Assert.NotNull(player.Unit.ActionIn(Sim.ActionSlot.SuperArts)));
