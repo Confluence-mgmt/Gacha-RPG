@@ -16,6 +16,7 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 | Paid, started with us | The player of the start gets it, whoever brings it and whatever changed since |
 | Paid, without an id, or the second one with it, also for another pack | Age, country and a running deletion of whoever gets it decide, never the monthly limit. The country of the connection counts only if that player brings it. No: Google pays back and the app must not finish it, Apple's is held |
 | Paid for an account that is gone | The same, and nothing is given |
+| Paid, and the player may have no more of it (the Starter Pack, once), whatever was started | Google pays back, Apple's is held with a critical line. Its start ends |
 | An id that we never gave, another product than the one started and not yet paid, a product or kind that nothing gives | Held, with a critical line |
 
 **Held** is no end: the app must not finish it (`Finish` is false), and each delivery judges it anew. Google pays a held one back by itself after three days.
@@ -29,7 +30,7 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 ## For later
 
 - **A store** (T-106, T-107): implement `IStore`, register it with `AddSingleton<IStore, ...>`. Throw whatever you like when it does not answer: that is "later". Return null only for what is no purchase of ours. `PaidAt` starts the clock of the alarm. Our id comes back as text: a text that is no id of ours is `Guid.Empty`, not null.
-- **Another kind of offer** (T-110, T-111): implement `IOfferGoods`, register it with `AddScoped<IOfferGoods, ...>`. Until then it cannot be started. `GiveAsync` gets the key of the payment and the start that it paid: write the key beside what was given, and a refund finds it. `RefundAsync` says what a refund takes.
+- **Another kind of offer** (T-110, T-111): implement `IOfferGoods`, register it with `AddScoped<IOfferGoods, ...>`. Until then it cannot be started. `GiveAsync` gets the key of the payment and the start that it paid: write the key beside what was given, and a refund finds it. `RefundAsync` says what a refund takes. `IsOneTooManyAsync` is for what a player cannot have twice. The card and the starter pack: `Packs/README.md`.
 - **Refunds**: `Refunds/README.md`. A refunded payment stays as it was booked, so its size is not doubled again.
 - **Notices** (T-109): the same `PurchaseDesk.BookAsync`, with the change of the player from `OwnerAsync`. A player who is gone can have no change of their own (`refuse_gone_player`), so a payment for one that comes without a phone needs a way of its own.
 - **A page for what is held** does not exist. The critical line names the account and the reason.
