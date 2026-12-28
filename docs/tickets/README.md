@@ -202,7 +202,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
-| T-197 | The menus sound | parallel | T-189, T-194, T-195 | in flight |
+| T-197 | The menus sound | parallel | T-189, T-194, T-195 | merged |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | merged |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
 | T-200 | The ranking page looks like ours | parallel | T-187 | merged |
