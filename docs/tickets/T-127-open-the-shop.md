@@ -12,7 +12,7 @@
 
 **Stays out of:** everything else
 
-**Blocked by:** T-112, T-115, T-122, T-123, T-124, T-125, T-126, the lawyer's answers, and the founder's yes
+**Blocked by:** T-183, T-184, T-112, T-115, T-122, T-123, T-124, T-125, T-126, the lawyer's answers, and the founder's yes
 
 **Done when:**
 1. The eight tests of spec 18.2 have one place that names them, and all are green → `EightRulesTests.AllEight`

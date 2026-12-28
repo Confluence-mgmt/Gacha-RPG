@@ -904,6 +904,28 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(EndPhase.Word, desk.Overlay.End.Phase);
         }
 
+        /// <summary>A finger on a button, a card or an item means that one. Anywhere else it is a tap on the field.</summary>
+        [Test]
+        public void OnlyAFreePlaceIsTheField()
+        {
+            var desk = new Desk(Fights.Start(1));
+            desk.Rest(.1f);
+            var taps = 0;
+            desk.Overlay.FieldTapped += () => taps++;
+            int free = 0, taken = 0;
+            for (var x = 20f; x < 1080; x += 40)
+                for (var y = 20f; y < 1860; y += 40)
+                {
+                    var before = taps;
+                    desk.Overlay.TapAnywhere(x, y);
+                    var isFree = desk.Overlay.Under(x, y).Kind == PlaceKind.None;
+                    Assert.AreEqual(isFree ? 1 : 0, taps - before, $"{x} {y}");
+                    if (isFree) free++;
+                    else taken++;
+                }
+            Assert.IsTrue(free > 100 && taken > 100, $"{free} {taken}");
+        }
+
         /// <summary>One id for one defeat: whatever is lost on the way, the server can tell a new try from a new wish.</summary>
         [Test]
         public void NobodyPaysTwiceForOneDefeat()

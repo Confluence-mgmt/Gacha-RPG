@@ -2,7 +2,7 @@
 
 A private web page for the founder. It can see every player and hand out everything, so it is the most dangerous part of the server.
 
-Built: login, the log, finding a player, gifts by mail, switches and maintenance, reports of names, the numbers of spec 19.4.
+Built: login, the log, finding a player, gifts by mail, switches and maintenance, reports of names, the numbers of spec 19.4, ending a login at Apple or Google for good (`LoginDesk/README.md`).
 
 ## Turning it on
 
@@ -37,6 +37,7 @@ With several servers, open the page of one of them. Sessions live in the memory 
 - **Whoever is not logged in can add only a few lines**: `AdminGuard.NoteAsync`. Of the founder every refusal is written down.
 - **A page that is open to everybody does not see the session** (`AdminCookies`), so a login always makes a new one.
 - **An action on tables of your own**: `AdminJob.ActAsync` gives you a command inside a transaction that also writes the line of the log.
+- **An action that is a change of one player** goes through `ChangeHandler.RunForJobAsync` with the id of the form in the job's name, and writes its line in there with `AdminJob.NoteAsync`: see `LoginDesk/SupportLogins.cs`.
 - **Giving goes by mail**, through `ChangeHandler.RunForJobAsync`. Never the wallet, never SQL on tables of others.
 - **Pages are Razor**, which writes every value as text. Never `Html.Raw`, never a script: the headers forbid it anyway. A form with an `action` needs `@Html.AntiForgeryToken()`; without the token it is refused.
 - **No id of a player in an address line.** Those stay in the browser's history. Use a form.
