@@ -1,0 +1,22 @@
+{
+ "macrodetails/caucasian-female-child": "ad1ce6b7955e4d610b75648ebdcc456cc8aa7e9e46af399f65265164ea39c844",
+ "macrodetails/caucasian-female-old": "2f2e27968953da08ab3bb048ce178e2936e32856f65f397968499567d3afd08f",
+ "macrodetails/caucasian-male-child": "18188350f6cfca20725f4057ba207ac5c7c759bfcc5badb212edabfd8563a544",
+ "macrodetails/caucasian-male-old": "123cb7758c86aa2aa71d80ea0c8f5f4b3e96f394180edc1682e34720c4949df6",
+ "macrodetails/caucasian-male-young": "ffe69537e53148edff2776204ba48cf3bf1f3cbc72966592c8a562ab80b07333",
+ "macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions": "b6cccc61b5f5af2e7c668b0a18013e5f3fa8ff082bf8513dcb9578c41275baeb",
+ "macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions": "6a6dee42f9acddd3cf4c29eb498757e4cde1b694ade455298d38ee56dbe7f25a",
+ "macrodetails/universal-female-child-averagemuscle-averageweight": "8cd73335ac6f84b1f85b2fa2f44a5b23586aa7f152f0beb189b184761a8cc0ed",
+ "macrodetails/universal-female-old-averagemuscle-averageweight": "e592836eee975b83de976b30a04444a36c1f4da7abe8c7c910e751926f040a7e",
+ "macrodetails/universal-female-old-averagemuscle-maxweight": "020f83918f355e2a6a5b46d4707c0fa6a713c0e2923d686cb0f999978c34d956",
+ "macrodetails/universal-female-young-averagemuscle-maxweight": "eaec00c7fe67738765170b94648e6cdf1078ff15a2c0f745645750eb6fef45bf",
+ "macrodetails/universal-female-young-maxmuscle-averageweight": "b1b77fc23f47ebe4a47b14651aadcedf44b2d9c2a1323fbda396952b98632627",
+ "macrodetails/universal-male-child-averagemuscle-averageweight": "2249784050014a68afac7efdbb9cae9e427fd8bdd2d7965f7898a6e8aec019dc",
+ "macrodetails/universal-male-old-averagemuscle-averageweight": "3721ecc3f7a6af1d7c22ef20c709b1d37402445b3d203fe31e762b12356b59a6",
+ "macrodetails/universal-male-old-averagemuscle-maxweight": "185c7fba104d170770240e8700f0ff8ea03b348412af7f3496d6f047d50beb39",
+ "macrodetails/universal-male-old-averagemuscle-minweight": "c9698e079ab31870666948b804c1f3b633338c16a216e2494ede7809969dee40",
+ "macrodetails/universal-male-young-averagemuscle-averageweight": "e814651195c53971503d9823d6841216718a561951ef064f81d132297f4fa494",
+ "macrodetails/universal-male-young-averagemuscle-minweight": "e4a993057e265088e082ee2aeccc860505e759b27251dc63a78314e1f8c78a16",
+ "macrodetails/universal-male-young-maxmuscle-averageweight": "833caafc302bd9306de494f32ee1bc51d3a2e6641183329b031ac06ef0f4277e",
+ "macrodetails/universal-male-young-maxmuscle-maxweight": "4c88d7850d64ae8a455bd375755769a2153cce98a7e0b1acce6fa0454083d14d"
+}
