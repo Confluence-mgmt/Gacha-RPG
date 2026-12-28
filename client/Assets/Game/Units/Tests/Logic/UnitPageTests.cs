@@ -166,20 +166,20 @@ namespace Game.Units.Tests
         public void WhenItComes()
         {
             var files = ConfigFiles.FromFolder(Path.Combine(PaperMenu.Repo, "config"));
-            var effects = ConfigLoader.Parse(files, "effects");
-            ((Newtonsoft.Json.Linq.JArray)effects["effects"]!).Merge(Newtonsoft.Json.Linq.JArray.Parse(@"[
+            // Before the end of the list: these tests know no JSON.
+            string With(string file, string rows) => files.Text(file)!.Insert(files.Text(file)!.LastIndexOf(']'), "," + rows);
+            var effects = With("effects", @"
                 { ""id"": ""x_call"", ""kind"": ""revive"", ""stacks"": false, ""amountBp"": 5000 }, { ""id"": ""x_gift"", ""kind"": ""gauge_gift"", ""stacks"": false, ""gauge"": 20 },
                 { ""id"": ""x_light"", ""kind"": ""stance"", ""stacks"": false, ""durationMs"": 180000 }, { ""id"": ""x_lift"", ""kind"": ""stance_up"", ""stacks"": false },
-                { ""id"": ""x_atk"", ""kind"": ""atk_up"", ""stacks"": false, ""amountBp"": 2500 }, { ""id"": ""x_arts"", ""kind"": ""arts_damage_up"", ""stacks"": false, ""amountBp"": 3500 }]"));
-            var skills = ConfigLoader.Parse(files, "skills");
-            ((Newtonsoft.Json.Linq.JArray)skills["skills"]!).Merge(Newtonsoft.Json.Linq.JArray.Parse(@"[
+                { ""id"": ""x_atk"", ""kind"": ""atk_up"", ""stacks"": false, ""amountBp"": 2500 }, { ""id"": ""x_arts"", ""kind"": ""arts_damage_up"", ""stacks"": false, ""amountBp"": 3500 }");
+            var skills = With("skills", @"
                 { ""id"": ""x_tank"", ""kind"": ""passive"", ""when"": ""ally_fell"", ""oncePerFight"": true, ""effects"": [{ ""effect"": ""x_call"", ""chanceBp"": 10000, ""target"": ""ally"" }, { ""effect"": ""x_gift"", ""chanceBp"": 10000, ""target"": ""self"" }] },
                 { ""id"": ""x_hit"", ""kind"": ""passive"", ""when"": ""was_hit"", ""effects"": [{ ""effect"": ""x_gift"", ""chanceBp"": 5000, ""target"": ""self"" }] },
                 { ""id"": ""x_fire"", ""kind"": ""passive"", ""effects"": [{ ""effect"": ""x_atk"", ""chanceBp"": 10000, ""target"": ""self"", ""stage"": 1 }, { ""effect"": ""x_arts"", ""chanceBp"": 10000, ""target"": ""self"", ""stage"": 2 }] },
                 { ""id"": ""x_true"", ""kind"": ""true_arts"", ""inStance"": ""x_blow"", ""effects"": [{ ""effect"": ""x_light"", ""chanceBp"": 10000, ""target"": ""self"" }] },
                 { ""id"": ""x_blow"", ""kind"": ""true_arts"", ""element"": ""fire"", ""damageType"": ""physical"", ""powerBp"": 6000000, ""breakValue"": 2000, ""area"": { ""type"": ""all"" }, ""hits"": [{ ""atTick"": 1, ""shareBp"": 10000 }],
-                  ""effects"": [{ ""effect"": ""x_lift"", ""chanceBp"": 10000, ""target"": ""self"" }] }]"));
-            var config = ConfigLoader.Load(files.With("effects", effects.ToString()).With("skills", skills.ToString()));
+                  ""effects"": [{ ""effect"": ""x_lift"", ""chanceBp"": 10000, ""target"": ""self"" }] }");
+            var config = ConfigLoader.Load(files.With("effects", effects).With("skills", skills));
             string[] Says(string id) => KitWords.Lines(PaperMenu.Words, config, id).ToArray();
 
             CollectionAssert.AreEqual(new[] { "When an ally falls, once a fight: Brings one ally back with 50% of max HP", "Arts gauge of this unit +20" }, Says("x_tank"));
