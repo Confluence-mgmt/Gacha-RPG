@@ -1,0 +1,61 @@
+using System;
+using System.Linq;
+using Game.Net;
+using NUnit.Framework;
+
+namespace Game.BuildInfo.Tests
+{
+    /// <summary>What a build for phones is told, and what the app says of it. The same file runs in dotnet and in Unity.</summary>
+    public sealed class BuildInfoTests
+    {
+        private const string Commit = "0123456789abcdef0123456789abcdef01234567";
+
+        private static BuildOrder Read(string words, string storeId = BuildOrder.StoreId) => BuildOrder.Read(words.Split(' '), storeId);
+
+        private static string Refusal(string words, string storeId = BuildOrder.StoreId) => Assert.Throws<FormatException>(() => Read(words, storeId))!.Message;
+
+        /// <summary>The number is that of the run on GitHub, which only ever grows. Without one there is no build.</summary>
+        [Test]
+        public void NumberAndCommit()
+        {
+            Assert.AreEqual(12, Read("Unity -kind test -as apk -number 12").Number);
+            foreach (var wrong in new[] { "", " -number", " -number 0", " -number -3", " -number twelve", " -number 2100000001", " -number 1 -number 2" })
+                StringAssert.Contains("-number", Refusal("Unity -kind test -as apk" + wrong), wrong);
+            Assert.AreEqual("v0.1.0 · 12 · 01234567", BuildStamp.Line("0.1.0", "12\n", Commit + "\n"));
+            Assert.AreEqual("v0.1.0 · ? · ?", BuildStamp.Line("0.1.0", "", null), "not known, and it says so");
+        }
+
+        [Test]
+        public void TheAddressIsGiven()
+        {
+            var given = AppSettings.ReadForBuild(Read("Unity -kind test -as apk -number 1 -server https://play.example.com").Settings, development: false);
+            Assert.AreEqual(("https://play.example.com", ""), (given.Server, given.Store));
+            // Without one a test build asks an address that never exists (RFC 2606), so the app says that there is no connection.
+            Assert.AreEqual("https://no-server.invalid", AppSettings.ReadForBuild(Read("Unity -kind test -as apk -number 1").Settings, development: false).Server);
+            StringAssert.Contains("https", Refusal("Unity -kind test -as apk -number 1 -server http://192.168.0.7:5000"));
+            StringAssert.Contains("-server", Refusal("Unity -kind test -as apk -number 1 -server"));
+            StringAssert.Contains("-server", Refusal("Unity -kind store -as aab -number 1", "com.example.game"));
+        }
+
+        /// <summary>Another id is another app on the phone. The one for the store is chosen once and for ever, by the person.</summary>
+        [Test]
+        public void TheStoreBuildWaitsForItsId()
+        {
+            const string store = "Unity -kind store -as aab -number 1 -server https://play.example.com";
+            StringAssert.Contains("id for the store", Refusal(store));
+            StringAssert.Contains("id for the store", Refusal(store, BuildOrder.TestId));
+            var order = Read(store, "com.example.game");
+            Assert.AreEqual("com.example.game", order.Id);
+            Assert.IsTrue(order.IsBundle);
+            Assert.IsEmpty(order.Defines, "no test fight in the store");
+            var test = Read("Unity -kind test -as apk -number 1");
+            Assert.AreEqual(BuildOrder.TestId, test.Id);
+            StringAssert.EndsWith(".test", test.Id);
+            Assert.IsFalse(test.IsBundle);
+            Assert.AreEqual("GAME_TEST_BUILD", test.Defines.Single());
+            StringAssert.Contains("-kind", Refusal("Unity -as apk -number 1"));
+            StringAssert.Contains("-kind", Refusal("Unity -kind both -as apk -number 1"));
+            StringAssert.Contains("-as", Refusal("Unity -kind test -as exe -number 1"));
+        }
+    }
+}

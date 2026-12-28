@@ -40,8 +40,10 @@ namespace Game.BattleView
         /// <summary>Goes to the Battle scene. False: a fight is loading already, and this one is ignored.</summary>
         public static bool Open(FightOrder order) => Load(order ?? throw new ArgumentNullException(nameof(order)));
 
-        /// <summary>The same with a fight to look at: FightOrder.Test.</summary>
+#if UNITY_EDITOR || GAME_TEST_BUILD
+        /// <summary>The same with a fight to look at: FightOrder.Test. Only the editor and a test build know it.</summary>
         public static bool OpenTest() => Load(null);
+#endif
 
         /// <summary>At once, if it is loaded already. Never, if the fight cannot start.</summary>
         public void WhenReady(Action then)
@@ -123,8 +125,10 @@ namespace Game.BattleView
             var painting = PlainPictures.PaintAsync();
             var config = await GameConfigText.LoadAsync();
             var order = _order;
-            var dice = (ulong)DateTime.UtcNow.Ticks;
-            var fight = await Task.Run(() => (order ?? FightOrder.Test(config, dice)).Start(config));
+#if UNITY_EDITOR || GAME_TEST_BUILD
+            order ??= FightOrder.Test(config, (ulong)DateTime.UtcNow.Ticks);
+#endif
+            var fight = await Task.Run(() => order!.Start(config));
             var painted = await painting;
             if (this == null) return;
             _stage = new BattleStage(frame, fight, new PlainPictures(painted));
