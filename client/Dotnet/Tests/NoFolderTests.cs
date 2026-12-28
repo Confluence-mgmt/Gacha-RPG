@@ -6,6 +6,7 @@ using Game.BattleOverlay;
 using Game.Comfort;
 using Game.Contracts;
 using Game.Impact;
+using Game.Purchases;
 using Game.Results;
 using Game.Resume;
 using Game.Story;
@@ -58,6 +59,15 @@ namespace Game.Client.Tests
             var story = new StoryMemory(Of("story"), () => player, Say).Mine();
             story.SetSeen("a");
             Assert.IsTrue(story.Seen("a"));
+        }
+
+        [Test]
+        public void ThePurchasesThatWait()
+        {
+            var notes = new WaitNotes(Of("purchases"), Say);
+            var player = Guid.NewGuid();
+            notes.Add(new WaitNote(player, "crystals_5", Guid.NewGuid(), 1));
+            Assert.IsNotNull(notes.Find(player, "crystals_5"));
         }
 
         [Test]
