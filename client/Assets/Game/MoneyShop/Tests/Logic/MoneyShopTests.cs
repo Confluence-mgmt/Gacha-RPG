@@ -231,6 +231,55 @@ namespace Game.MoneyShop.Tests
             }
         }
 
+        /// <summary>It was paid, our server was away, and the word that it arrived takes the place of the one before in an open window, or is read by "Deliver again". What came is shown all the same.</summary>
+        [TestCase("window")]
+        [TestCase("deliver again")]
+        public void WhatArrivesLateIsShownWhoeverReadsTheNews(string way)
+        {
+            foreach (var offer in new[] { "pull_1", "monthly_card" })
+            {
+                using var on = new MoneyShopMenu().Banner();
+                var shop = on.Money.Shop;
+                var booked = shop.Booked!;
+                shop.Booked = (what, crystals) =>
+                {
+                    if (what == "pull_1") on.Packs.Roll(shop.Starts.Last().Id, "u05");
+                    else booked(what, crystals);
+                };
+                shop.DeliveryRefused = PurchasesErrorCodes.StoreAway;
+                if (offer == "pull_1") on.Tap("Direct").Tap("Buy/pull_1", 2000);
+                else on.Go().Tap(Card).Tap("Buy", 2000);
+                Assert.AreEqual("Paid, not here yet", on.Menu.Part("Box").Text);
+                var asked = on.Packs.Asked;
+                if (way == "deliver again") on.Tap("Close").Go(MoneyPlaces.Purchases);
+                shop.DeliveryRefused = null;
+                if (way == "deliver again") on.Tap("Again", 2000);
+                else on.Money.Phone.Later(TimeSpan.FromMinutes(5));
+                on.Pass(1000);
+                for (var i = 0; i < 3 && !(on.Menu.Desk.PopUp is SummonScreens.RevealPopUp) && on.Menu.Desk.PopUp != null; i++)
+                {
+                    if (on.All.Contains("Your Monthly Card brought 2 crystals")) break;
+                    on.Tap("Close", 1500);
+                }
+                if (offer == "pull_1") Assert.IsInstanceOf<SummonScreens.RevealPopUp>(on.Menu.Desk.PopUp, way);
+                else
+                {
+                    Assert.AreEqual(asked + 1, on.Packs.Asked, way);
+                    StringAssert.Contains("Your Monthly Card brought 2 crystals", on.All, way);
+                }
+            }
+        }
+
+        [Test]
+        public void ASecondCardSaysWhenItsDaysBegin()
+        {
+            using (var first = new MoneyShopMenu().Go()) StringAssert.DoesNotContain("start after", first.All);
+            using var on = new MoneyShopMenu(m => m.Packs.DaysToCome = 12).Go();
+            StringAssert.Contains("start after the 12", string.Join(" ", on.Menu.Ids.Where(i => i.StartsWith(Card, StringComparison.Ordinal)).Select(i => on.Menu.Part(i).Text)));
+            on.Tap(Card);
+            StringAssert.Contains("start after the 12", on.All.Substring(on.All.LastIndexOf("Monthly Card", StringComparison.Ordinal)));
+        }
+
         /// <summary>The same sum as the server counts in cents, for the prices of the US.</summary>
         [Test]
         public void TheWorstCaseIsTheDearestMix()

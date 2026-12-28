@@ -73,6 +73,10 @@ namespace Game.MoneyShop
         /// <summary>What a pack gives, by name and number.</summary>
         public static string Inside(MenuDesk desk, MoneyOffer offer) => string.Join(", ", offer.Gives.Select(g => g.Id == Crystals ? desk.Words.Text(TextIds.Crystals, ("count", MenuWords.Number(g.Count))) : MenuWords.Number(g.Count) + " " + Things.Name(desk.Words, g.Id ?? "")));
 
+        /// <summary>A second card runs after the first one. Null: it begins today.</summary>
+        public static string? StartsAfter(MenuDesk desk, MoneyOffer offer) =>
+            offer.Daily != null && MoneyBook.Now.Packs is { } packs && packs.Card.DaysToCome > 0 ? desk.Words.Text(TextIds.CardDays, ("days", packs.Card.DaysToCome)) : null;
+
         /// <summary>All of it in whole sentences, for the window.</summary>
         public static string What(MenuDesk desk, MoneyOffer offer, bool isDouble)
         {

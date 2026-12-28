@@ -29,7 +29,7 @@
   "money_shop.ticket_take": "Take",
   "money_shop.ticket_sure": "Take {name}? The ticket is used up then.",
   "money_shop.ticket_mail": "Your box is full. {name} waits in your gifts.",
-  "money_shop.card_days": "Your card still brings crystals on {days} more days.",
+  "money_shop.card_days": "Its days start after the {days} that your card still has.",
   "money_shop.what": "You get {count} crystals.",
   "money_shop.what_first": "You get {count} crystals: {once}, and {once} more because it is your first pack of this size. Later ones bring {once}.",
   "money_shop.what_card": "You get {now} crystals now, and {each} on each of {days} days, also for days on which you do not play. In all: {count}.",

@@ -124,7 +124,7 @@ namespace Game.MoneyShop
 
         /// <summary>What is in it, if its name does not say it.</summary>
         private string? About(MoneyOffer offer) =>
-            offer.Daily is { } daily ? Desk.Words.Text(TextIds.CardAbout, ("now", PackWords.Now(offer, false)), ("each", daily.Crystals), ("days", daily.Days))
+            offer.Daily is { } daily ? Desk.Words.Text(TextIds.CardAbout, ("now", PackWords.Now(offer, false)), ("each", daily.Crystals), ("days", daily.Days)) + (PackWords.StartsAfter(Desk, offer) is { } after ? " " + after : "")
             : offer.ChoiceOf.Count > 0 ? Desk.Words.Text(TextIds.StarterAbout, ("things", PackWords.Inside(Desk, offer))) : null;
 
         /// <summary>Where the two lines about summons stand in it.</summary>

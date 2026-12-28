@@ -50,6 +50,7 @@ namespace Game.MoneyShop.Tests
         }
 
         public (long Crystals, int Days) Ready { get; set; }
+        public int DaysToCome { get; set; }
         public bool IsOff { get; set; }
         public int Asked { get; private set; }
         public TicketState Ticket { get; set; }
@@ -71,7 +72,7 @@ namespace Game.MoneyShop.Tests
             return one;
         }
 
-        private PacksInfo Now() => new PacksInfo { NowMs = _player.Server.TimeMs, Ticket = new TicketInfo { State = Ticket, Offer = "starter_pack", Units = new[] { "u02", "u04", "u05", "u06" }, Chosen = Chosen } };
+        private PacksInfo Now() => new PacksInfo { NowMs = _player.Server.TimeMs, Card = new CardInfo { DaysToCome = DaysToCome }, Ticket = new TicketInfo { State = Ticket, Offer = "starter_pack", Units = new[] { "u02", "u04", "u05", "u06" }, Chosen = Chosen } };
     }
 
     /// <summary>The menus with the shop for money, the other shops, the banners and a phone with a store. The watch runs as in the Home scene.</summary>

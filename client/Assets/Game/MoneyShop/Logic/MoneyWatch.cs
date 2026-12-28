@@ -25,7 +25,9 @@ namespace Game.MoneyShop
         private readonly Queue<DirectPullResult> _rolled = new Queue<DirectPullResult>();
         private readonly HashSet<Guid> _shown = new HashSet<Guid>();
         private readonly List<SayDirectPullSeenRequest> _seen = new List<SayDirectPullSeenRequest>();
+        private readonly HashSet<PurchaseNews> _arrived = new HashSet<PurchaseNews>();
         private PurchaseFlow? _flow;
+        private MenuDesk? _desk;
         private TakeCardDaysRequest? _days;
         private (long Crystals, int Days)? _came;
         private long _day = -1;
@@ -36,6 +38,7 @@ namespace Game.MoneyShop
         public void Tick(float milliseconds, MenuDesk desk)
         {
             if (!desk.Player.Loaded || desk.Server.IsSignedOut) return;
+            _desk = desk;
             Listen(MoneyBook.Flow);
             // A new day of the game brings the next crystals of a card, and a start of the app those of all days since.
             if (_day != desk.Player.Daily.DayEndsAtMs) (_day, _days) = (desk.Player.Daily.DayEndsAtMs, new TakeCardDaysRequest { RequestId = Guid.NewGuid() });
@@ -59,10 +62,28 @@ namespace Game.MoneyShop
             if (flow == _flow) return;
             if (_flow != null) _flow.Changed -= New;
             _flow = flow;
-            if (_flow != null) _flow.Changed += New;
+            if (_flow == null) return;
+            _flow.Changed += New;
+            New();
         }
 
-        private void New() => _isNew = true;
+        /// <summary>
+        /// What came of it is asked for as soon as the news are there, and not when they are shown here: an open window or "Deliver again" may read them first.
+        /// </summary>
+        private void New()
+        {
+            _isNew = true;
+            if (_flow == null || _desk == null) return;
+            foreach (var news in _flow.News)
+            {
+                if (news.End != PurchaseEnd.Arrived || !_arrived.Add(news)) continue;
+                _askShop = true;
+                if (IsRolled(_desk, news)) _askRolled = true;
+                // A new one also when one is on its way: that may have left before this card was booked.
+                if (IsCard(_desk, news)) _days = new TakeCardDaysRequest { RequestId = Guid.NewGuid() };
+                _wait = 0;
+            }
+        }
 
         private void ShowNext(MenuDesk desk)
         {
@@ -79,13 +100,7 @@ namespace Game.MoneyShop
                 foreach (var news in _flow.News.ToArray())
                 {
                     if (IsRolled(desk, news))
-                    {
-                        // The portal tells it, as soon as it is known what came. The news is read then.
-                        if (!_works && _wait <= 0) _askRolled = true;
-                        continue;
-                    }
-                    if (news.End == PurchaseEnd.Arrived && IsCard(desk, news)) _days ??= new TakeCardDaysRequest { RequestId = Guid.NewGuid() };
-                    if (news.End == PurchaseEnd.Arrived) _askShop = true;
+                        continue; // the portal tells it, as soon as it is known what came, and the news is read then
                     desk.Open(new NewsPopUp(_flow, news));
                     return;
                 }
@@ -141,8 +156,14 @@ namespace Game.MoneyShop
         private async Task AskRolledAsync(MenuDesk desk)
         {
             var told = _flow?.News.Where(n => IsRolled(desk, n)).ToArray() ?? Array.Empty<PurchaseNews>();
-            var waiting = (await desk.Server.Service<IDirectPullService>().GetDirectPulls()).Waiting;
-            _askRolled = false;
+            _askRolled = false; // before the question: what arrives meanwhile asks once more
+            DirectPullResult[] waiting;
+            try { waiting = (await desk.Server.Service<IDirectPullService>().GetDirectPulls()).Waiting; }
+            catch
+            {
+                _askRolled = true;
+                throw;
+            }
             foreach (var one in waiting)
                 if (_shown.Add(one.PurchaseId)) _rolled.Enqueue(one);
             foreach (var news in told) _flow?.Read(news);
