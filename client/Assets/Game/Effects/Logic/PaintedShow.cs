@@ -77,7 +77,7 @@ namespace Game.Effects
         /// <summary>This picture came to the glass. The three maps are as for <see cref="Draw(double, bool, FieldLayout, EffectSheet, EffectSheet, LightMap, LightMap, LightMap)"/>, now with the fire.</summary>
         internal void Seen(LightMap behind, LightMap on, LightMap over)
         {
-            if (_isShown) (_shown, _next, _stood, _isShown) = (_next, _shown, _coming, false);
+            Stand();
             _limit.See(behind, on, over);
             _viewBefore = _fight.Gate.View;
         }
@@ -86,18 +86,19 @@ namespace Game.Effects
         /// <param name="behind">What lies behind the fire, <paramref name="on"/> the same place as it, and <paramref name="over"/> it.</param>
         internal void Draw(double now, bool isCalm, FieldLayout layout, EffectSheet under, EffectSheet over, LightMap behind, LightMap on, LightMap above)
         {
+            // Twice in one picture, for the camera had to stay after all: the gate let the first one through, so that one is what would stay now, and not the one before it.
+            Stand();
             (_count, _layout, _between, _giantWide) = (0, layout, int.MaxValue, 0);
             _limit.Begin(now, layout, _fight.Gate.View, behind, on, above);
             for (var i = 0; i < _stood; i++)
             {
-                ref var piece = ref _shown[i];
+                var piece = _shown[i];
                 if (piece.Quad.Cell == EffectCell.Leaf) continue; // it goes at once: one that stood still beside the next would be a cross
                 StayOnTheGlass(ref piece, _fight.Gate.View);
                 if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true))) break;
                 _wanted[_count++] = piece;
             }
             _stoodNow = _count;
-            _viewOfShown = _fight.Gate.View;
             _plays = 0;
             var isSaving = false;
             for (var i = 0; i < _heroes; i++) _plays += _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
@@ -125,10 +126,16 @@ namespace Game.Effects
                 (next, next.Quad) = (_wanted[i], quad);
                 if (quad.Painted.Page > 0) next.There *= _limit.Part(i);
             }
-            (_isShown, _viewOfShown) = (true, _fight.Gate.View);
+            (_isShown, _viewOfNext) = (true, _fight.Gate.View);
         }
 
-        private FieldView _viewOfShown;
+        // The camera under which the fire that stands now was laid. A picture that the gate held back does not count.
+        private FieldView _viewOfShown, _viewOfNext;
+
+        private void Stand()
+        {
+            if (_isShown) (_shown, _next, _stood, _viewOfShown, _isShown) = (_next, _shown, _coming, _viewOfNext, false);
+        }
 
         /// <summary>The camera moves on, and what stays from the picture before does not go with it: else it would be somewhere else.</summary>
         private void StayOnTheGlass(ref Wanted piece, FieldView view)
