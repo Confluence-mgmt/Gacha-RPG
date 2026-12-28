@@ -8,18 +8,23 @@ from kit import *
 WORK = os.environ['HERO_WORK'].rstrip('/') + '/'; OUT = HERE + '/../Resources/Looks/Plain/Pictures/'
 # Between the eyes, and the chin, in a picture 1400 high; how large the figure is, 1 = 1400 high; and the element.
 AT = dict(u01=(540, 159, 219, .95, 'fire'), u02=(456, 322, 385, 1.0, 'water'), u03=(422, 351, 410, 1.05, 'dark'), u04=(381, 372, 447, 1.08, 'earth'), u05=(515, 220, 283, 1.02, 'light'),
-          u07=(822, 244, 294, .77, 'earth'), u08=(482, 235, 290, 1.02, 'fire'), u10=(310, 563, 643, .92, 'water'), u14=(496, 259, 320, 2.0, 'light'), u15=(495, 274, 334, 1.03, 'dark'))
+          u07=(822, 244, 294, .77, 'earth'), u08=(482, 235, 290, 1.02, 'fire'), u10=(310, 563, 643, .92, 'water'), u14=(496, 259, 320, 1.5, 'light'), u15=(495, 274, 334, 1.03, 'dark'))
 GLOW = dict(fire=('#FF6A1E', '#FFC27A'), water=('#2F8CFF', '#A8E4FF'), earth=('#22B573', '#B8F5A0'), light=('#FFB62E', '#FFF0B0'), dark=('#8A3CF0', '#E0B0FF'))
 ENAMEL = dict(fire=('#FF5A4A', '#B01530', '#4A0420'), water=('#4FB6FF', '#1658C4', '#0B1E63'), earth=('#2FE0A0', '#07795F', '#033A3C'), light=('#FFB04A', '#F0541C', '#8A1408'), dark=('#B77BFF', '#6223C0', '#260A5C'))
 W, H, EYES = 1050, 1694, .30          # the whole figure
 S, LINE, HEAD = 1280, .53, .114       # the portrait: the eyes, and from there to the chin
-# u14: the raised hand has five fingers and no thumb, and nails on a glove. Nobody sees it: he is shown from the hip up, and the picture ends before that hand.
+# u14: the raised hand has five fingers and no thumb, and nails on a glove. Nobody sees it: he is shown from the thigh up, and the picture ends before that hand, in the light he reaches for.
 HAND = 672
+FLOOR = dict(u10=(520, 1240, 470), u07=(760, 1290, 560))   # who stands on something that we cut away gets a soft floor of light: its middle and half its width
 def hero(u):
     im = Image.open(WORK + f'cut_{u}.png').convert('RGBA')
     a = np.asarray(im).astype('f4').copy(); k = im.height / 1400; y, x = np.mgrid[0:im.height, 0:im.width]; x, y = x / k, y / k
-    if u == 'u07': a[..., 3] *= np.clip(np.minimum(x / 70, (1400 - y) / 90), 0, 1)   # the ground breaks off at the edge of the painting: it fades
-    if u == 'u14': a[..., 3] *= np.where(y < 95 + (x - 600) * .3, np.clip((736 - x) / 40, 0, 1), np.where(y < 312, np.clip((HAND - x) / 14, 0, 1), 1))
+    # The ground under u07 ends with the painting: only a round piece at the foot of the shield stays. Under the boot of u04 were crumbs of it.
+    if u == 'u07': a[..., 3] *= np.where((y > 1130) & (x < 600), np.clip((1 - np.hypot((x - 345) / 330, (y - 1190) / 200)) / .4, 0, 1), np.where(x >= 600, np.clip((1330 - y) / 8, 0, 1), np.clip(x / 20, 0, 1)))
+    if u == 'u04': a[..., 3] *= np.clip((1341 - y) / 3, 0, 1)
+    if u == 'u14':  # along the arm, from the shoulder on; the ring behind him runs on a little and fades
+        ring = y < 95 + (x - 600) * .3; arm = (x - 640) * .68 - (y - 330) * .73
+        a[..., 3] *= np.where(ring, np.clip((736 - x) / 110, 0, 1), np.where(x < 632, 1, np.clip((44 - arm) / 34, 0, 1)))
     return Image.fromarray(a.round().astype('u1'))
 def placed(u, w, h, scale, x, y):
     """The hero on an empty frame: scale for a picture 1400 high, and where the point between the eyes comes."""
@@ -31,25 +36,35 @@ def fade(im, left, right, top, foot):
     for d, n in ((x, left), (w - 1 - x, right), (y, top), (h - 1 - y, foot)):
         if n: one *= np.clip(d / n, 0, 1) ** 1.3
     a[..., 3] *= one; return Image.fromarray(a.round().astype('u1'))
+def reach(o, k, x, y):
+    """The light that the hand of u14 is in."""
+    ex, ey = AT['u14'][:2]; w, h = o.size; q = (x + (690 - ex) * k) / w, (y + (300 - ey) * k) / h
+    for c, r, al in (('#FFB62E', 140, .85), ('#FFF0C0', 105, 1), ('#FFFFFF', 60, .9)): o.alpha_composite(light(w, h, *q, r * k / w, r * k / h, c, al))
 def figure(u):
     ex, ey, _, k, element = AT[u]; box = hero(u).getchannel('A').point(lambda v: 255 * (v > 90)).getbbox(); n = hero(u).height / 1400
     middle = (box[0] + box[2]) / 2 / n
-    x = W - (HAND - ex) * k if u == 'u14' else min(max(W / 2 - (middle - ex) * k, 40), W - 40)
+    x = W - 215 - (HAND - ex) * k if u == 'u14' else min(max(W / 2 - (middle - ex) * k, 40), W - 40)
     h = placed(u, W, H, k, x, H * EYES); deep, bright = GLOW[element]
     o = light(W, H, x / W * .4 + .3, .42, .5, .42, deep, .5)
     if u == 'u01':
         a = np.asarray(raw('aura_fire')).astype('f4'); m = np.clip((a.max(-1) - 26) / 200, 0, 1); fire = Image.fromarray(np.dstack([np.clip(a / np.maximum(m[..., None], .25), 0, 255), m * 255]).astype('u1')).resize((1050, 1400), Image.LANCZOS)
         put(o, fire, 0, H - 1400)
     for c, r, al in ((deep, 36, .6), (bright, 7, .4)): g, p = glow(h, c, r, al); o.alpha_composite(g.crop((p, p, p + W, p + H)))
+    if u in FLOOR:
+        fx, fy, rx = FLOOR[u]; q = (x + (fx - ex) * k) / W, (H * EYES + (fy - ey) * k) / H
+        o.alpha_composite(light(W, H, *q, rx * k / W, rx * k * .26 / H, deep, .95)); o.alpha_composite(light(W, H, *q, rx * k * .8 / W, rx * k * .17 / H, '#0A0618', .8))
     o.alpha_composite(h)
-    save('figure', u, fade(o, *((60, 90, 40, 220) if u == 'u14' else (36, 36, 10, 40))), (W, H))
+    if u == 'u14': reach(o, k, x, H * EYES); o = fade(o, 0, 150, 0, 380)
+    save('figure', u, fade(o, 36, 36, 10, 40), (W, H))
 def portrait(u):
     ex, ey, chin, _, element = AT[u]; a, b, c = ENAMEL[element]
     o = grad(S, S, [(0, b), (.55, c), (.75, c), (1, b)])
     for q in ((.5, 1, .95, .95, a, 1), (.5, -.1, 1.1, .6, a, .8), (.5, .02, .8, .3, '#FFFFFF', .28)): o.alpha_composite(light(S, S, *q))
     y, x = np.mgrid[0:S, 0:S]; rays = np.zeros((S, S, 4), 'u1'); rays[..., :3] = 255; rays[..., 3] = (np.cos(np.arctan2(y - S * .49, x - S / 2) * 18) > .2) * 70
     o.alpha_composite(Image.fromarray(rays)); o.alpha_composite(light(S, S, .5, .5, .4, .4, '#FFFFFF', .35))
-    h = placed(u, S, S, HEAD * S / (chin - ey), S / 2, S * LINE); g, p = glow(h, '#FFFFFF', 20, .5); o.alpha_composite(g.crop((p, p, p + S, p + S))); o.alpha_composite(h); o = o.convert('RGB')
+    h = placed(u, S, S, HEAD * S / (chin - ey), S / 2, S * LINE); g, p = glow(h, '#FFFFFF', 20, .5); o.alpha_composite(g.crop((p, p, p + S, p + S))); o.alpha_composite(h)
+    if u == 'u14': reach(o, HEAD * S / (chin - ey), S / 2, S * LINE)
+    o = o.convert('RGB')
     cut = lambda l, t, r, f: o.crop([round(S * v) for v in (l, t, r, f)])
     save('face', u, o, (512, 512)); save('bust', u, cut(.1, .084, .9, .884), (448, 448))
     n, c = 288, 288 * 4 * .11; m = Image.new('L', (n * 4, n * 4)); e = n * 4; ImageDraw.Draw(m).polygon([(c, 0), (e - c, 0), (e, c), (e, e - c), (e - c, e), (c, e), (0, e - c), (0, c)], fill=255)
