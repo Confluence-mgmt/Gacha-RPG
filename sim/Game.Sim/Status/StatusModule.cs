@@ -260,20 +260,37 @@ namespace Game.Sim
 
         public void AdvanceStatusTimers(BattleContext ctx)
         {
+            // One look at each effect in a tick. The second one, for what may be over or has to be asked, only for those units that have any of it.
+            int tick = ctx.Tick;
+            long asks = 0;
             foreach (UnitState unit in ctx.State.Units)
             {
                 RefList<RunningEffect> list = unit.Status.Running;
+                bool ends = false;
                 // Who is at 0 health falls in step 10, and OnDeath ends what has to end.
                 for (int i = 0; i < list.Count && unit.Targetable; i++)
-                    if (Ticks.PaysSecond(ctx.Tick, list[i].StartTick, list[i].Until) && !list[i].Waits) Pay(ctx, unit, list[i]);
+                {
+                    ref RunningEffect run = ref list[i];
+                    EffectConfig effect = run.Effect;
+                    if (effect.OnlyIf != null || effect.MostAtHealthBp > 0) asks |= Bit(unit);
+                    ends |= run.Until <= tick || effect.Stage > 0 || IsUsedUp(run);
+                    if (effect.Kind == EffectKind.StatBuff || run.Waits || !Ticks.PaysSecond(tick, run.StartTick, run.Until)) continue;
+                    // It may use up a barrier that stands before it in the list.
+                    Pay(ctx, unit, run);
+                    ends = true;
+                }
 
-                if (!unit.Targetable) continue;
-                if (EndAll(ctx, unit, EndReason.Over)) Refresh(ctx, unit);
+                if (!unit.Targetable) asks |= Bit(unit);
+                else if (ends && EndAll(ctx, unit, EndReason.Over)) Refresh(ctx, unit);
             }
 
+            if (asks == 0) return;
             foreach (UnitState unit in ctx.State.Units)
-                if (unit.Present) AskAgain(ctx, unit);
+                if (unit.Present && (asks & Bit(unit)) != 0) AskAgain(ctx, unit);
         }
+
+        /// <summary>Two units that are 64 apart share one. That costs a look and changes nothing.</summary>
+        private static long Bit(UnitState unit) => 1L << unit.Index;
 
         /// <summary>
         /// The one moment in a tick when a buff that asks about its giver goes on or off, and one that grows with what its giver has lost changes. All health and all ailments of the tick are settled by

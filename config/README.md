@@ -77,6 +77,15 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   that wait already and ends with its time. All that a unit has adds up to `combat.actions.equipmentSpeedUpMaxBp` at most, and one alone may not be above it. `equipment_ready`: all items of the unit are
   ready again, for `self`, **once in a fight** however often it comes; a use in which no item was waiting does not count. It stands on an ability or on a passive with a moment. Neither touches the skill, and
   enemies have neither. Where an effect makes items faster, an item with `cooldown_cut` counts above as often as it can be used in that time at the highest speed.
+- **A bonus that grows** (T-133). `mostAtHealthBp` on a bonus: it is worth nothing while the unit it comes from is unhurt and `amountBp` when that has this share of its health left, or less, in a
+  straight line. 7500 with 3000 is "up to 75%, all of it at 30% health". It adds to a bonus that does not grow; two that grow do not add, the larger one counts. Not for `super_critical`.
+- **Layers.** `maxStacks` with `stacks: true`: so many of this row on one unit, whoever brings them; one more takes the place of the oldest. For bonuses, barriers and what is healed or paid each second.
+  With `onlyIf` each question has its own layers.
+- **`thisAction: true`** on a bonus: it counts for every hit of the ability it stands on, from the first, and for nothing else. For `self`, without `durationMs`, with `chanceBp` 10000, on an ability or item with
+  damage. Only bonuses that make hits stronger, and `onlyIf` only about the enemy. It adds to what the unit has. "Surely critical" is `critical_up` 10000; critical resistance is taken off, so give more to beat it.
+- **`heal_by_damage`**: that share of the damage a unit does comes back as its health, at most `combat.actions.healByDamageMaxBp` of its health for one action, however many hits and enemies. What a barrier
+  swallows is no damage done. With `onlyIf` about the enemy it counts against such enemies only.
+- **`spend_health` with `durationMs`** is a price each second: `amountBp` of the most health, never the last point. Like the one at once it is for `self` and not for a passive that is always there.
 - Target `other_allies`: all allies but the one who acts. `ally` of a `revive` is one who is down.
 - `break_bar_cut`: every enemy with a break bar arrives with a shorter one, **once in a fight for each boss**, whoever brings it: two units
   with it do not add up, the first one in the team counts. Never the last point. When the bar comes back after Broken it is whole. `raidAmountBp` holds in place of `amountBp`
@@ -118,11 +127,12 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 | `critical_damage_up` | +1.0 on the critical value, see `criticalDamageUpAdds` |
 | `status_resistance_up` | 100 points taken from the chance of that `status` to land |
 | `revive` | The most health of whoever stands up |
-| `spend_health` | The most health of the unit that pays. It always keeps 1 |
+| `spend_health` | The most health of the unit that pays, with `durationMs` each second. It always keeps 1 |
 | `break_damage_up` | +1.0 on all break damage that the unit does |
 | `break_damage_taken_up` | +1.0 on all break damage that the target takes, times the one above |
 | `break_bar_cut` | The whole break bar |
-| `healing_up` | +1.0 on every heal that the unit gives, not on those it gets |
+| `healing_up` | +1.0 on every heal that the unit gives, not on those it gets, and not on `heal_by_damage` |
+| `heal_by_damage` | All of the damage that goes through |
 | `status` | Not read. Damage over time and the rest have their strength in `status.json` |
 | `gauge_per_second`, `gauge_gift` | Not read. They use `gaugeMilliPerSecond` and `gauge` |
 | `equipment_speed_up` | +1.0 on the speed at which cooldowns of items run: 3,500 lets 1.35 seconds pass in one |
@@ -137,6 +147,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `actions.healBp`: 5% to 50%, **ours**. Less nobody sees, and more makes a fight nobody can lose.
 - `actions.healPerSecondBp`: 0.1% to 2%, **ours**. The most is what the healer of `docs/tickets/first-ten.md` gives.
 - `actions.equipmentSpeedUpMaxBp`: 10,000, so twice as fast at most, from ticket T-132.
+- `actions.healByDamageMaxBp`: 500, so 5% of the health, from Garrick in `docs/tickets/first-ten.md`.
 - The most of `effects.amountBp` and of `breakValue`, 100,000, is **ours**: far above all we need, and a thousand of them can still be multiplied.
 - `actions.superArts.breakValue`: 2,000 to 6,000, **ours**. From the least of the step below to half as much again as its most.
 - `auto.newUnitSlots`: what a new unit does on auto, for each kind of slot (ruling R48, measured: `tools/balance/README.md`). It goes
