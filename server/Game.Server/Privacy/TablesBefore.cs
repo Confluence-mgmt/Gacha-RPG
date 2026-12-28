@@ -186,6 +186,7 @@ internal static class TablesBefore
             Show("made_at", "When it was made."),
             Hide("content", "It is a file like this one.")),
         PlayerTable.Stays("privacy_deletions", "The deletion of your account, if you asked for it.", "So that nothing is ever written for an account that is gone.", Player,
+            Show("asked_at", "When you first asked for it."),
             Show("ends_at", "When the account goes."),
             Show("latest_at", "When it goes if a payment is still under way."),
             Show("is_final", "Whether it can no longer be taken back."),

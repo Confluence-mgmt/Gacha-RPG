@@ -15,7 +15,7 @@ internal sealed class LoginDeskFeature : IFeature
             PlayerTable.Removed("link_days", "What happened to the logins at Apple or Google of this account, for support.", ["player_id"],
                 Show("link_id", "The number of the login."),
                 Show("provider", "Whose login it is."),
-                Show("what", $"What happened: {(int)LinkDay.Linked} linked, {(int)LinkDay.TakenOff} taken off, {(int)LinkDay.CameBack} came back, {(int)LinkDay.Ended} ended by support."),
+                Show("what", $"What happened: {(int)LinkDay.Linked} linked, {(int)LinkDay.TakenOff} taken off, {(int)LinkDay.CameBack} came back, {(int)LinkDay.Ended} ended by support, {(int)LinkDay.WasThere} it was there before this was written down."),
                 Hide("day", "Support asks for it to tell you from somebody who has your phone. It is a part of the lock of your account."),
                 Hide("times", "How often that was on the day. It goes with the day.")),
             PlayerTable.Removed("link_phones", "Which of your devices came in with which login at Apple or Google.", ["player_id"],

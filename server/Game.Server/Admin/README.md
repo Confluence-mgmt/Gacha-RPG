@@ -86,14 +86,14 @@ What was ordered can never be changed or deleted, not even with SQL. Only the ti
 
 ## Names
 
-A feature whose players choose names registers an `INameDesk`: its open reports, taking a name away, closing a report. All of it runs in the page's transaction. Whoever `ResetAsync` names gets a mail (`name_notices`), without the old name. A name never goes into a log.
+A feature whose players choose names registers an `INameDesk`: its open reports, taking a name away, closing a report. `IsOpenAsync` is for a button that belongs to a report: false when another supporter was faster. All of it runs in the page's transaction. Whoever `ResetAsync` names gets a mail (`name_notices`), without the old name. A name never goes into a log.
 
 The table with the reports belongs to that feature, and so do its lines in `AddPlayerTables`: `Hide` who reported from whoever was reported, and let a report go with the account of either. When a name goes with its account, close its open reports.
 
 - **The player who gets the mail** is locked first, before the guild or whatever has the name: `NameDesks.HoldAsync`. Else a deletion of the account at the same moment would leave the notice behind.
 - **A notice that cannot be sent** is tried each minute and holds up no other. After `Game:RequestDays` - 1 days it ends (`given_up_at`) and the log says so.
 - **Guilds**: `GuildNameDesk`, over `GuildNames` in `Social/`. The leader gets the mail.
-- **Players**: `PlayerNameDesk` in `PlayerNames/`. The name goes and nothing comes in its place. Players cannot report a name yet, so the button is on the page of the player.
+- **Players**: `PlayerNameDesk` in `PlayerNames/`. The name goes and nothing comes in its place. One line for each name, what the most players reported first; closing it closes all reports about that name. Who reported stands on the page of the player, and only there. The button there needs no report.
 
 ## Numbers
 

@@ -1,5 +1,8 @@
 -- For support, which has to tell an owner from a thief before it ends a login for good (ruling R93). LoginDesk/ reads both tables.
 
+-- First of all, in the order in which a sign-in takes them. Else one that runs at this moment and this file wait for each other in a circle.
+LOCK TABLE players, logins, account_links IN SHARE ROW EXCLUSIVE MODE;
+
 -- On which days a login was linked, taken off and came back. One row for each day, however often it was: a thief who comes back again
 -- and again fills nothing. It stays when the login has run out, or a thief could wait until theirs looks like the first one. No user number.
 CREATE TABLE link_days (
@@ -7,7 +10,7 @@ CREATE TABLE link_days (
     link_id   bigint NOT NULL,                                        -- of account_links, which may be gone by now
     provider  text NOT NULL CHECK (provider IN ('apple', 'google')),
     day       date NOT NULL DEFAULT (now() AT TIME ZONE 'UTC')::date,
-    what      smallint NOT NULL CHECK (what BETWEEN 1 AND 4),         -- the numbers of LoginDesk.LinkDay
+    what      smallint NOT NULL CHECK (what BETWEEN 1 AND 5),         -- the numbers of LoginDesk.LinkDay
     times     integer NOT NULL DEFAULT 1 CHECK (times > 0),
     PRIMARY KEY (player_id, link_id, day, what)
 );
@@ -22,6 +25,8 @@ BEGIN
     RETURN NULL;
 END
 $$;
+-- What is there already has a line too, linked or taken off: else, once it has run out, a later login would look like the first one.
+INSERT INTO link_days (player_id, link_id, provider, what) SELECT player_id, id, provider, 5 FROM account_links;
 CREATE TRIGGER write_link_day AFTER INSERT ON account_links FOR EACH ROW EXECUTE FUNCTION write_link_day();
 CREATE TRIGGER write_link_day_of_change AFTER UPDATE ON account_links FOR EACH ROW
     WHEN ((OLD.kept_until IS NULL) <> (NEW.kept_until IS NULL)) EXECUTE FUNCTION write_link_day();

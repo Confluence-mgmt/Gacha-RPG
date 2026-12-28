@@ -56,7 +56,7 @@ public sealed class LoginsModel : AdminPage
         if (await FindAsync(typed, action) is not { } player) return;
         var account = await Game.Get<SupportLogins>().ReadAsync(player, Cancel);
         var asked = account?.Logins.FirstOrDefault(one => one.Id == login && one.Opens);
-        var refused = login == null ? "" : asked == null ? "link_gone" : asked.CanEnd ? "" : "link_last";
+        var refused = login == null ? "" : asked == null ? "link_gone" : asked.WhyNot ?? "";
         await Job.RecordAsync(Who, new(action, refused, player));
         Account = account;
         if (refused.Length > 0) Refuse(refused, StatusCodes.Status409Conflict);

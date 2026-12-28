@@ -76,6 +76,8 @@ internal static class AdminWords
         ["link_gone"] = "This login does not open the account any more.",
         ["link_last"] = "No other linked login would be left, and then whoever holds an open phone could make the account theirs. The owner has to link another login first, or bring theirs back by signing in with it.",
         ["link_first"] = "This is the first login of the account. Days are not enough for it: you need a receipt.",
+        ["link_no_proof"] = "This is the first login of the account, and nothing was ever bought in it. So nobody can show a receipt, and nothing else is enough for the first login.",
+        ["no_receipt"] = "Nothing was ever bought in this account, so there can be no receipt for it. Be careful with somebody who says so.",
         ["owner_receipts"] = "The caller has a receipt of the store that fits a purchase here.",
         ["owner_both"] = "The caller has a receipt that fits, and knew the first login and when the account began.",
         ["owner_days"] = "No receipt. The caller knew the first login and when the account began.",
