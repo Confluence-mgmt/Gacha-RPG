@@ -131,6 +131,19 @@ public sealed partial class GrowthTests(GrowthServers servers, PostgresFixture p
         Assert.Equal((0, 0), (done.Received.Balances.CrystalsFree, done.Received.Balances.CrystalsPaid));
     }
 
+    /// <summary>T-108: the look before a step said that nothing is owed, whatever was.</summary>
+    [Fact]
+    public async Task ThePreviewSaysWhatIsOwed()
+    {
+        using var me = await NewAsync(_odd, ("loaf", 3), ("gold", 1_000));
+        var unit = await me.UnitAsync("ua", new(UnitTier.Star4, 1, 0, 0, 1, None));
+        await CrystalsOwedTests.RefundAsync(me.Phone, Guid.NewGuid(), 7);
+        var preview = await me.PreviewAsync(LevelUp(unit, "", ("loaf", 1)));
+        var done = await me.DoneAsync(me.Growth.LevelUp(LevelUp(unit, preview.Seen, ("loaf", 1))));
+        Assert.Equal((7, 7), (preview.After!.Received.Balances.CrystalsOwed, done.Received.Balances.CrystalsOwed));
+        Assert.DoesNotContain(preview.After.Received.Balances.Items, item => item.Item == "crystals_owed");
+    }
+
     [Fact]
     public async Task RefusedChargesNothing()
     {

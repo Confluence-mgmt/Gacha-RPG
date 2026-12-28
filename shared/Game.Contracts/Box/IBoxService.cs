@@ -178,6 +178,18 @@ namespace Game.Contracts
 
         /// <summary>Empty when the server cannot read it, then it cannot be claimed either.</summary>
         [Key(3)] public MailThing[] Things { get; set; } = Array.Empty<MailThing>();
+
+        /// <summary>The numbers for the places in the text of the reason. Empty: it has none.</summary>
+        [Key(4)] public MailFact[] Facts { get; set; } = Array.Empty<MailFact>();
+    }
+
+    [MessagePackObject]
+    public sealed class MailFact
+    {
+        /// <summary>What the text calls it, such as "owed".</summary>
+        [Key(0)] public string Name { get; set; } = "";
+
+        [Key(1)] public long Count { get; set; }
     }
 
     [MessagePackObject]

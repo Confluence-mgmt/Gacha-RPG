@@ -162,6 +162,23 @@ internal static class MailContents
 
     public static string Write(IEnumerable<Gift> gifts) => JsonSerializer.Serialize(gifts, Options);
 
+    public static string WriteFacts(IEnumerable<MailFact> facts) => JsonSerializer.Serialize(facts.Select(fact => new Fact(fact.Name, fact.Count)), Options);
+
+    /// <summary>None when somebody wrote something else there: then the app shows the text without them.</summary>
+    public static MailFact[] ReadFacts(string? facts)
+    {
+        try
+        {
+            return facts is null ? [] : [.. JsonSerializer.Deserialize<Fact[]>(facts, Options)!.Select(fact => new MailFact { Name = fact.Name, Count = fact.Count })];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private sealed record Fact(string Name, long Count);
+
     /// <summary>Null when it says nothing that can be given now. Somebody may have written it by hand, or an id left the config.</summary>
     public static Gift[]? Read(string? contents, GameConfig config)
     {
