@@ -12,6 +12,7 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 | A smaller part, or none: the refund was taken back | The newest parts are undone exactly (`UndoTakeBackAsync`), and what is then missing is taken anew |
 | Something older than what we know | Nothing. Of two at the same moment always the same one counts |
 | A refund of what is not booked, or held | It waits. If it is never booked, nothing was given and nothing happens |
+| A part was paid back before the app brought the purchase (`StorePurchase.PaidBack`) | It is kept, the purchase is booked whole, and the share goes right after |
 | A refund for an account that is gone | Only `refunds` says so |
 
 - **Say the whole state, never only the newest part.** 30%, then 20% more, is `OfShare(…, 50_000, …)`.
@@ -25,4 +26,5 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 
 - **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, and ends what still runs. It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`).
 - **Notices and the nightly job** (T-109): only `SayAsync`. Google takes a purchase back that nobody consumed in three days, although the player has the crystals: ask for those too, they come in as `OfPiecesLeft(…, 0, …)`. Do not say anything of purchases that were never paid back: each one would get a row.
-- **A purchase of which Apple paid a part back before it was booked**: `AppleTransaction.ToPurchase` throws, so the player gets nothing. Now it can say `Paid` if the same part is said here too. Whoever joins the two does that (T-109).
+- **A purchase of which Apple paid a part back before it was booked** (T-106): `AppleTransaction.ToPurchase` throws, so the player would get nothing for ever. It must answer `Paid` with `PaidBack = TakenBackMilli` instead. Then the book gives all of it and this takes the share again. A `revocationPercentage` of 0 is a purchase that is wholly paid.
+- **Refunds may start only when no old server runs any more**: `server/README.md`, "For the ticket that puts this online".

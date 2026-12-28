@@ -147,6 +147,18 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         await SettledAsync(_shop);
         Assert.Equal("13, 0, 0", await HasAsync(buyer));
 
+        // Apple paid a part back before the app brought it. The rest was paid, so the player gets it, also when it is brought twice.
+        var part = await buyer.PayAsync(store: PurchaseStore.Apple);
+        _shop.Apple.Now(part, one => one with { PaidBack = 50_000 });
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(part)).Outcome);
+            await SettledAsync(_shop);
+            Assert.Equal("20, 0, 0", await HasAsync(buyer)); // 7 of 13
+        }
+        await SayAsync(part, 100_000);
+        Assert.Equal("13, 0, 0", await HasAsync(buyer));
+
         // The word that a refund was taken back can overtake the refund.
         var next = await buyer.PayAsync();
         var key = _shop.Google.Of(next).Key;
