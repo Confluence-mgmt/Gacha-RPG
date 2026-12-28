@@ -1,0 +1,389 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.Sim;
+using Game.Sim.FromConfig;
+using Game.UiKit;
+using Game.Units;
+using Game.Units.Tests;
+using NUnit.Framework;
+using static Game.AutoSettings.Tests.FakeAutos;
+using ActionSlot = Game.Sim.ActionSlot;
+using AutoArts = Game.Sim.AutoArts;
+using AutoCondition = Game.Sim.AutoCondition;
+
+namespace Game.AutoSettings.Tests
+{
+    /// <summary>T-192: the player says when Auto uses what.</summary>
+    public sealed class AutoPageTests
+    {
+        private static readonly string[] Rows = { "Skill", "Arts", "Equip1", "Equip2", "Equip3" };
+        private Dictionary<long, BattleAuto> _saved = new Dictionary<long, BattleAuto>();
+
+        [SetUp]
+        public void Nothing() => _saved = new Dictionary<long, BattleAuto>();
+
+        private PaperMenu Make(Glass? glass = null, Action<FakePlayer>? with = null)
+        {
+            var menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, UnitPlaces.All().Append(UnitAutos.Place()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems().WithAutos(_saved);
+            menu.Player.Wears(101, 0, 301);
+            menu.Player.Wears(101, 1, 305);
+            with?.Invoke(menu.Player);
+            menu.Start();
+            return menu;
+        }
+
+        private PaperMenu Open(long unit = 101, Action<FakePlayer>? with = null)
+        {
+            var menu = Make(null, with);
+            menu.Desk.Go(UnitPlaces.Auto, unit);
+            menu.Pass(1000);
+            return menu;
+        }
+
+        private static void Tap(PaperMenu menu, params string[] ids)
+        {
+            foreach (var id in ids)
+            {
+                Assert.IsTrue(menu.Tap(id), id);
+                menu.Pass(400);
+            }
+        }
+
+        /// <summary>What stands in the row of a place: the name, the choice that is on, and the sentence.</summary>
+        private static string Row(PaperMenu menu, string row) => menu.Part(row + "/Name").Text + " | " +
+            string.Join("+", new[] { "On", "Boss", "Off" }.Where(c => menu.Part(row + "/" + c).State == State.Selected).Select(c => menu.Part(row + "/" + c).Text)) + " | " + menu.Part(row + "/Says").Text;
+
+        /// <summary>A rule as a player reads it, from the left to the right.</summary>
+        private static string Sentence(PaperMenu menu, int rule) => string.Join(" ", new[] { "When", "If", "Value", "Level", "Use", "Do" }.Select(p => "Rule/" + rule + "/" + p).Where(menu.Has).Select(id => menu.Part(id).Text));
+
+        private static string[] Choices(PaperMenu menu) => menu.Ids.Where(id => id.StartsWith("Choice/", StringComparison.Ordinal)).Select(id => menu.Part(id).Text!).ToArray();
+
+        /// <summary>Done when 2: from the page of the hero, every setting with a sentence, and a beginning that nobody has to touch.</summary>
+        [Test]
+        public void FromTheHeroWithASensibleBeginning()
+        {
+            using var menu = Make();
+            menu.Desk.Go(new UnitPage(101));
+            menu.Pass(1000);
+            Tap(menu, UnitPlaces.Auto);
+            menu.Pass(1000);
+            Assert.AreEqual("Auto: Kaeda Voss", menu.Part("Plate").Text);
+            StringAssert.Contains("from the start", menu.Part("About").Text!);
+            CollectionAssert.AreEqual(new[]
+            {
+                "Skill | On | As soon as it is ready.", "Arts | Boss only | It waits for a boss.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
+                "Item 3: empty | On | Counts once an item is here.",
+            }, Rows.Select(r => Row(menu, r)).ToArray());
+            Assert.AreEqual((State.Normal, State.Selected, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), "True Arts, as the config says");
+            Assert.IsFalse(menu.Has("Rule/0/If"));
+            StringAssert.StartsWith("No rule yet, and none is needed.", menu.Part("Rules/Says").Text!);
+            Assert.IsFalse(menu.Has("Reset"), "there is nothing to take back");
+            Assert.IsEmpty(_saved, "looking changes nothing");
+            // What the page says is what a fight does with a hero of whom the server has nothing.
+            var modes = AutoFromConfig.NewUnitModes(PaperMenu.Config.Combat.Auto);
+            CollectionAssert.AreEqual(modes, AutoPlan.Beginning(PaperMenu.Config).Modes);
+
+            Tap(menu, "Back");
+            menu.Pass(1000);
+            Assert.AreEqual("Kaeda Voss", menu.Part("Name").Text);
+        }
+
+        /// <summary>One tap, one request, and the page shows what the server took. Another visit and another phone show the same.</summary>
+        [Test]
+        public void EachTapIsKept()
+        {
+            using (var menu = Open())
+            {
+                menu.Hold = true;
+                menu.Tap("Skill/Off");
+                menu.Pass(100);
+                Assert.AreEqual("Skill | On | As soon as it is ready.", Row(menu, "Skill"), "only when the server said so");
+                menu.Hold = false;
+                menu.Pass(300);
+                Assert.AreEqual("Skill | Off | Only when you tap it.", Row(menu, "Skill"));
+                Tap(menu, "Arts/On", "Kind/2", "Equip2/Boss", "Equip3/Off");
+                Assert.AreEqual("Item 3: empty | Off | Counts once an item is here.", Row(menu, "Equip3"));
+                StringAssert.Contains("your way", menu.Part("About").Text!);
+                CollectionAssert.AreEqual(new[] { (int)AutoMode.Off, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.BossOnly, (int)AutoMode.Off }, _saved[101].Modes);
+                Assert.AreEqual((int)AutoArts.SuperArts, _saved[101].Arts);
+                var calls = menu.Server.Calls.Count(c => c == "SaveAutoSettings");
+                Assert.AreEqual(5, calls);
+                Tap(menu, "Arts/On", "Kind/2");
+                Assert.AreEqual(calls, menu.Server.Calls.Count(c => c == "SaveAutoSettings"), "it is so already");
+            }
+            using var again = Open();
+            Assert.AreEqual("Skill | Off | Only when you tap it.", Row(again, "Skill"));
+            Assert.AreEqual(State.Selected, again.Part("Kind/2").State);
+            Assert.AreEqual(1, _saved.Count, "nobody else was changed");
+
+            // Changed one after the other until all is as in the beginning: then the server has nothing any more.
+            Tap(again, "Skill/On", "Arts/Boss", "Kind/1", "Equip2/On", "Equip3/On");
+            Assert.IsEmpty(_saved);
+            Assert.IsFalse(again.Has("Reset"));
+        }
+
+        /// <summary>Done when 3: each rule reads as a sentence, and each of its words is a choice to tap.</summary>
+        [Test]
+        public void Sentences()
+        {
+            using var menu = Open();
+            Tap(menu, "Add");
+            CollectionAssert.AreEqual(new[]
+            {
+                "an enemy is Broken", "the boss has many orbs", "this hero is low on health", "anyone is low on health", "this hero has enough gauge", "a certain wave is there", "there are many enemies", "this hero is healthy",
+                "an enemy has an ailment",
+            }, Choices(menu));
+            Tap(menu, "Choice/3");
+            CollectionAssert.AreEqual(new[] { "Skill", "Arts", "True Arts", "Super Arts", "Breach Spear", "Powder Horn" }, Choices(menu), "only what the hero has now");
+            Assert.IsEmpty(_saved, "half a rule is none");
+            Tap(menu, "Choice/5");
+            Assert.AreEqual("When anyone in the team is under 50% health then use Powder Horn", Sentence(menu, 0));
+            Assert.AreEqual("Powder Horn | On | It waits for its rule below.", Row(menu, "Equip2"));
+            Assert.AreEqual("1 of 5", menu.Part("Rules/Count").Text);
+
+            // Each word for itself.
+            Tap(menu, "Rule/0/Value");
+            CollectionAssert.AreEqual(Enumerable.Range(1, 9).Select(i => i * 10 + "% health").ToArray(), Choices(menu));
+            Tap(menu, "Choice/2", "Rule/0/Do", "Choice/0");
+            Assert.AreEqual("When anyone in the team is under 30% health then use Skill", Sentence(menu, 0));
+            Tap(menu, "Rule/0/If", "Choice/2");
+            Assert.AreEqual("When this hero is under 30% health then use Skill", Sentence(menu, 0), "the same kind of number stays");
+
+            // Every condition there is, as the sim gets it and as the player reads it.
+            foreach (var (choice, text, value) in new[]
+            {
+                (0, "When an enemy is Broken then use Skill", 0L), (1, "When the boss has at least 5 orbs then use Skill", 5), (4, "When this hero has at least 100 gauge then use Skill", 100_000), (5, "When the fight is at wave 3 then use Skill", 3),
+                (6, "When there are at least 2 enemies then use Skill", 2), (7, "When this hero has at least 80% health then use Skill", 8000), (8, "When an enemy has Paralysis then use Skill", Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Paralysis, 1)),
+            })
+            {
+                Tap(menu, "Rule/0/If", "Choice/" + choice);
+                Assert.AreEqual(text, Sentence(menu, 0));
+                Assert.AreEqual(((int)Conditions()[choice], value, (int)ActionSlot.Skill), (_saved[101].Rules[0].Condition, _saved[101].Rules[0].Value, _saved[101].Rules[0].Action));
+            }
+            Tap(menu, "Rule/0/If", "Choice/1", "Rule/0/Value", "Choice/0");
+            Assert.AreEqual("When the boss has at least 1 orb then use Skill", Sentence(menu, 0));
+            Tap(menu, "Rule/0/If", "Choice/0");
+            Assert.IsFalse(menu.Has("Rule/0/Value"), "there is nothing to choose");
+
+            // Closing a window leaves everything as it was.
+            var before = Said(_saved[101]);
+            Tap(menu, "Rule/0/If", "Close", "Rule/0/Do", "Close", "Add", "Close", "Add", "Choice/1", "Close");
+            Assert.AreEqual(before, Said(_saved[101]));
+        }
+
+        private static AutoCondition[] Conditions() => PaperMenu.Config.Combat.Auto.Conditions.Select(AutoFromConfig.ConditionOf).ToArray();
+
+        private static string Said(BattleAuto auto) => string.Join(",", auto.Modes) + " " + auto.Arts + " " + string.Join(";", auto.Rules.Select(r => r.Condition + ":" + r.Value + ":" + r.Action));
+
+        /// <summary>The top rule wins, so the order is the player's. Five is the end, and the page says so.</summary>
+        [Test]
+        public void TheOrderIsMine()
+        {
+            using var menu = Open();
+            foreach (var (condition, action) in new[] { (0, 3), (3, 0), (4, 2), (2, 5), (5, 4) }) Tap(menu, "Add", "Choice/" + condition, "Choice/" + action);
+            var rules = new[]
+            {
+                "When an enemy is Broken then use Super Arts", "When anyone in the team is under 50% health then use Skill", "When this hero has at least 100 gauge then use True Arts",
+                "When this hero is under 50% health then use Powder Horn", "When the fight is at wave 3 then use Breach Spear",
+            };
+            CollectionAssert.AreEqual(rules, Enumerable.Range(0, 5).Select(i => Sentence(menu, i)).ToArray());
+            Assert.AreEqual(("5 of 5", "off"), (menu.Part("Rules/Count").Text, menu.Part("Add").Tint));
+            Tap(menu, "Add");
+            StringAssert.Contains("5 rules", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            Tap(menu, "Close");
+
+            Assert.IsFalse(menu.Has("Rule/0/Up"), "it is at the top");
+            Tap(menu, "Rule/4/Up", "Rule/3/Up", "Rule/1/Drop");
+            CollectionAssert.AreEqual(new[] { rules[0], rules[4], rules[2], rules[3] }, Enumerable.Range(0, 4).Select(i => Sentence(menu, i)).ToArray());
+            Assert.IsFalse(menu.Has("Rule/4/If"));
+            CollectionAssert.AreEqual(new[] { ActionSlot.SuperArts, ActionSlot.Equip1, ActionSlot.TrueArts, ActionSlot.Equip2 }.Select(a => (int)a).ToArray(), _saved[101].Rules.Select(r => r.Action).ToArray());
+            Assert.AreEqual("Skill | On | As soon as it is ready.", Row(menu, "Skill"), "its rule is gone");
+
+            // All of it back, after a question.
+            Tap(menu, "Reset", "Close");
+            Assert.AreEqual(4, _saved[101].Rules.Length);
+            Tap(menu, "Reset", "Yes");
+            Assert.IsEmpty(_saved);
+            Assert.IsFalse(menu.Has("Rule/0/If"));
+        }
+
+        /// <summary>A rule that cannot do anything now says why, and the place it is for goes on as it is set. So it is in the fight.</summary>
+        [Test]
+        public void ARuleThatRests()
+        {
+            _saved[105] = new BattleAuto
+            {
+                Modes = new[] { (int)AutoMode.Off, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.On }, Arts = (int)AutoArts.SuperArts,
+                Rules = new[] { Rule(AutoCondition.EnemyBroken, 0, ActionSlot.Skill), Rule(AutoCondition.OwnHealthUnder, 3700, ActionSlot.SuperArts), Rule(AutoCondition.WaveIs, 1, ActionSlot.Equip2), Rule(AutoCondition.EnemyHasStatus, Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Bleed, 2), ActionSlot.Arts) },
+            };
+            using var menu = Open(105); // no star of awakening yet, and nothing worn
+            Assert.AreEqual("It rests: this is Off above.", menu.Part("Rule/0/Rests").Text);
+            Assert.AreEqual("Skill | Off | Only when you tap it. Its rule rests too.", Row(menu, "Skill"));
+            Assert.AreEqual("It rests: this hero does not have these Arts yet.", menu.Part("Rule/1/Rests").Text);
+            Assert.AreEqual("When this hero is under 37% health then use Super Arts", Sentence(menu, 1), "also a number that is not in our list");
+            Assert.AreEqual("It rests: no item is there.", menu.Part("Rule/2/Rests").Text);
+            Assert.AreEqual("When an enemy has Bleed at level 2+ then use Arts", Sentence(menu, 3));
+            Assert.IsFalse(menu.Has("Rule/3/Rests"));
+            Assert.AreEqual("Arts | On | It waits for its rule below.", Row(menu, "Arts"));
+            Assert.IsFalse(menu.Has("Kind/0"), "it has one kind of Arts, so there is no choice");
+            Tap(menu, "Rule/1/Value");
+            Assert.IsTrue(Enumerable.Range(0, 9).All(i => menu.Part("Choice/" + i).State != State.Selected));
+            Tap(menu, "Close", "Rule/0/Do");
+            CollectionAssert.AreEqual(new[] { "Skill", "Arts" }, Choices(menu));
+        }
+
+        /// <summary>Other heroes have less to choose from, and what is chosen for them follows the rule of the fight.</summary>
+        [Test]
+        public void WhatAHeroCannotDo()
+        {
+            var config = PaperMenu.Config;
+            var unit = config.Tables.UnitTable.FindById("u01");
+            var young = new AutoBook(config, unit, (int)Game.Config.Tier.Star5, new string?[3]);
+            CollectionAssert.AreEqual(new[] { AutoArts.Arts }, young.Arts);
+            Assert.AreEqual(AutoArts.Arts, young.ArtsNow(AutoArts.SuperArts));
+            CollectionAssert.AreEqual(new long[] { 25_000, 50_000, 75_000, 100_000 }, young.Values(AutoCondition.OwnGaugeAtLeast));
+            var grown = new AutoBook(config, unit, (int)Game.Config.Tier.Awakened, new string?[] { "eq_clapper_spear", null, null });
+            CollectionAssert.AreEqual(new[] { ActionSlot.Skill, ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts, ActionSlot.Equip1 }, grown.Actions);
+            Assert.AreEqual(300_000, grown.Values(AutoCondition.OwnGaugeAtLeast).Last());
+            CollectionAssert.AreEqual(new long[] { Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Paralysis, 1) }, grown.Values(AutoCondition.EnemyHasStatus), "Burn is only what enemies do");
+
+            // Whatever can be chosen, the server takes, and it begins with a number that can be chosen.
+            var limits = RulesFromConfig.Make(config).Auto;
+            foreach (var condition in grown.Conditions)
+            {
+                CollectionAssert.Contains(grown.Values(condition), grown.FirstValue(condition));
+                foreach (var value in grown.Values(condition))
+                    Assert.AreEqual(AutoProblem.None, AutoCheck.Find(limits, new AutoSetup { Rules = new[] { new Game.Sim.AutoRule { Condition = condition, Value = value, Action = ActionSlot.Skill } } }), condition + " " + value);
+            }
+        }
+
+        /// <summary>What goes wrong is said, and the page shows how it really is.</summary>
+        [Test]
+        public void WhenSomethingFails()
+        {
+            using (var menu = Open(999))
+            {
+                Assert.IsTrue(menu.Has("Gone"));
+                Assert.IsFalse(menu.Has("Skill/On"));
+                Tap(menu, "Back");
+            }
+            using (var menu = Open())
+            {
+                menu.Player.Units.RemoveAll(u => u.Id == 101); // used up on another phone
+                Tap(menu, "Skill/Off");
+                Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+                Tap(menu, "Close");
+                Assert.IsTrue(menu.Has("Gone"));
+                Assert.IsEmpty(_saved);
+            }
+            using (var menu = Open())
+            {
+                menu.Server.Offline = true;
+                Tap(menu, "Skill/Off");
+                Assert.AreEqual("Skill | On | As soon as it is ready.", Row(menu, "Skill"));
+                menu.Server.Offline = false;
+                Tap(menu, "Yes");
+                Assert.AreEqual("Skill | Off | Only when you tap it.", Row(menu, "Skill"));
+            }
+            // Before the answer is there, nothing can be changed.
+            using (var menu = Make())
+            {
+                menu.Hold = true;
+                menu.Desk.Go(UnitPlaces.Auto, 101L);
+                menu.Pass(1000);
+                Assert.IsFalse(menu.Has("Skill/On"));
+                Assert.AreEqual(State.Loading, menu.Part("Skill").State);
+                menu.Hold = false;
+                menu.Pass(1000);
+                Assert.IsTrue(menu.Has("Skill/On"));
+            }
+        }
+
+        /// <summary>The button on the page of the hero: dull and with a word while it is switched off, and not there when nobody brings the page.</summary>
+        [Test]
+        public void TheButtonOfTheHero()
+        {
+            using (var menu = Make(null, p => p.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "AutoSettings", Text = "Back soon." })))
+            {
+                menu.Desk.Go(new UnitPage(101));
+                menu.Pass(1000);
+                Assert.AreEqual("off", menu.Part(UnitPlaces.Auto).Tint);
+                Tap(menu, UnitPlaces.Auto);
+                StringAssert.Contains("Back soon.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            }
+            using var alone = new PaperMenu(UnitPlaces.All().ToArray());
+            alone.Player.WithUnits().WithGear();
+            alone.Start();
+            alone.Desk.Go(new UnitPage(101));
+            alone.Pass(1000);
+            Assert.IsFalse(alone.Has(UnitPlaces.Auto));
+        }
+
+        /// <summary>Done when 5, on the phone: what a start sends, one for each hero in the order of the team.</summary>
+        [Test]
+        public void ForAStart()
+        {
+            var auto = new BattleAuto { Modes = new[] { 2, 2, 2, 2, 2 }, Rules = new[] { Rule(AutoCondition.WaveIs, 2, ActionSlot.Skill) } };
+            _saved[104] = auto;
+            using var menu = Make();
+            var all = UnitAutos.ForAsync(menu.Desk.Server, new long[] { 104, 101 }).Result;
+            Assert.AreEqual((2, Said(auto), true), (all.Length, Said(all[0]!), all[1] == null));
+            Assert.IsEmpty(UnitAutos.ForAsync(menu.Desk.Server, new long[0]).Result);
+        }
+
+        /// <summary>No word runs out of its place: each fits in its lines on the narrow page, also the longest names.</summary>
+        [Test]
+        public void EveryWordFits()
+        {
+            var words = PaperMenu.Words;
+            foreach (var id in typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetRawConstantValue()!).Where(id => !id.EndsWith(".", StringComparison.Ordinal)))
+                Assert.IsTrue(words.HasText(id), id);
+            foreach (AutoCondition condition in Enum.GetValues(typeof(AutoCondition)))
+                foreach (var kind in new[] { TextIds.If, TextIds.Pick }) Assert.IsTrue(words.HasText(kind + KitWords.Key(condition)), condition.ToString());
+            using var menu = Open();
+            foreach (var choice in Enumerable.Range(0, 9))
+            {
+                Tap(menu, "Add", "Choice/" + choice, "Choice/3");
+                var line = new[] { "When", "If", "Value" }.Select(p => "Rule/0/" + p).Where(menu.Has).Select(menu.Place).ToArray();
+                for (var i = 1; i < line.Length; i++) Assert.LessOrEqual(line[i - 1].Right, line[i].X, choice + ": side by side");
+                Assert.LessOrEqual(line.Last().Right, menu.Place("Rule/0/Drop").X, choice + ": clear of the buttons");
+                Tap(menu, "Rule/0/Drop");
+            }
+        }
+
+        /// <summary>For our own eyes, on a machine without Unity (Units/README.md): client/Build is not in the repo.</summary>
+        [Test]
+        public void PiecesForThePreview()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                _saved.Clear();
+                using var menu = Make(glass);
+                void Shot(string screen)
+                {
+                    menu.Pass(1000);
+                    menu.WritePieces(screen, name);
+                }
+                menu.Desk.Go(new UnitPage(101));
+                Shot("Unit");
+                menu.Tap(UnitPlaces.Auto);
+                Shot("Auto-new");
+                Tap(menu, "Add");
+                Shot("Auto-when");
+                Tap(menu, "Choice/3", "Choice/5", "Rule/0/Value", "Choice/3", "Add", "Choice/0", "Choice/3", "Equip1/Boss");
+                Shot("Auto");
+                menu.Scroll(4000);
+                Shot("Auto-foot");
+            }
+            Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Auto")));
+        }
+    }
+}
