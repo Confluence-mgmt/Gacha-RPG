@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T13:46Z | Five more builders
+Heartbeat: 2026-12-28T13:54Z | T-071 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -34,7 +34,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-190, T-191 | Builders session_018x5PzdBoci13zyvUysCjBd (again and next), session_018x5PzhY58VYnSHZbVD8QJV (strangers) | claude/T-190-by-itself, claude/T-191-strangers |
 | T-192 | Builder session_018x5PzetAHYgkatwURwbAVZ (Auto settings, migration 0047) | claude/T-192-auto-settings |
 | T-194, T-195 | Builders session_018x5PzfbescjC3QvxaQyfgu (news), session_018x5PzfLEw6rsRbcKRt6XiQ (options, help) | claude/T-194-news, claude/T-195-options |
-| T-071 | PR 231 repaired at `a389e51d`: round 2 by session_018x5PzhXpVzCKNtRs8NJv1r; builder session_018x5Pzd5qCUPKyvy3JxPMqb | claude/T-071-ranking |
+| T-071 | PR 231 APPROVED at `a389e51d`: next group away-8. T-187 and T-074 are built on it | claude/T-071-ranking |
 | T-180, T-188 | PR 235 APPROVED at `8814ba41`: in group away-7. T-188: PR 243 at `18b38b6a`, review session_018x5PzfPPSHyEndKakVb5U7 | claude/T-180-item-sentences |
 | T-147, T-184, T-185 | built since 12:37Z by session_018x5PzeUq5WEWRg5dkJgovd, session_018x5PzgcgusFCoc9FpRBjut and T-146's builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-147-reference-heroes, claude/T-184-banner-promises, claude/T-185-power-counts |
 | T-074, T-187 | built since 12:40Z on the branch of T-071; titles "Build T-NNN" | claude/T-074-old-app, claude/T-187-ranking-page |
