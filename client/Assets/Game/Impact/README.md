@@ -37,18 +37,18 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 ## Paintings: three steps, each above the last
 
 A hero with a `showcase.json` has a painted cut-in for each step that has a line in it (rulings R88, R95). **A step without a line, a picture that is missing and a hero without the file keep the cut-in of everybody.** A file that is wrong says so in words and counts as none.
-Kaeda has one, for her Arts. Those for her True Arts and Super Arts are painted later; the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painted later; the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
 
 | Step | What one sees | Alone |
 |---|---|---|
 | Arts, "this is me" | A band opens like an eye, she slides in in her own colors and stands, cut at the belt, her head above the edge. Hardly moves. The band closes over her | .8 s |
-| True Arts, "now I do something" | An edge of fire runs over the field, behind it the whole picture, 1.6 times too large and red. It snaps to its place, goes on growing, lines rush, an aura in her own shape. The next edge takes it away | 1.2 s |
-| Super Arts, "my final form" | A pane between two burning lines. All of her for a moment, dark red; close, from the grip along the weapon up to the face; then the jump to all of her in her own colors, all else night, sparks rise. Grows and is gone | 2.0 s |
+| `trueArts`, "now I do something" | An edge of fire runs over the field, behind it the whole picture, 1.6 times too large and red. It snaps to its place, goes on growing, lines rush, an aura in her own shape. The next edge takes it away | 1.2 s |
+| `superArts`, "my final form" | A pane between two burning lines. All of her for a moment, dark red; close, from the grip along the weapon up to the face; then the jump to all of her in her own colors, all else night, sparks rise. Grows and is gone | 2.0 s |
 
 - **A new painting**: `python3 -I art-src/u01/showcase/app.py u01 true figure <picture> <face x> <face y>` writes the picture and its line. Up to four layers, from the back to the front; one figure on a clear ground is enough, the field, the lines and the aura are code. Then a line in `asset.json` of the unit, and the test that counts which steps have one.
 - `ShowcaseShow` says where all is, `Showcase` reads the file, `ShowcasePictures` loads it (only for the player's own heroes), `CutInPainter` draws. Ways from the film (`tools/motion/play.py`), lengths from `combat.cutIn`: the film shows the Arts 1.6 s long, the config .8.
 - Layers go farther than the one behind them only by `moves` of their line, and the painting is 8% larger than its place, so no edge shows.
-- **Shortened**: half as long, all in the same order. The Super Arts then has no close look: eyes would have to bear all of it within a second.
+- **Shortened**: half as long, all in the same order. The `superArts` then has no close look: eyes would have to bear all of it within a second.
 - **A tap** where nothing can be pressed ends it on its usual way out (`ImpactShow.EndCutIn`, `Overlay.FieldTapped`). When so much light changed just before that one more change would be too many, the gate keeps the picture up to .4 s.
 - **In a fight together** only a band, over all heads and the first row of numbers. It gets smaller when somebody goes farther back, and below 130 units nothing comes. A step without a painting has the cut-in of everybody there too, over the whole field.
 - **Light**: the file has the light of each layer in 16 x 16 places, for the gate. One dark red over all of the close look, an aura of two copies that are together always as strong, a frame that hardly flickers: so the gate has nothing to hold back (`ShowcaseTests.TheGateLetsThemThroughInAFight`). If it must, a painting stands still, it never loses its parts. When several follow each other too fast, the figure stands there at once in its own colors.

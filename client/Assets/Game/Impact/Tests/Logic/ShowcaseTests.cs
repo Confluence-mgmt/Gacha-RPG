@@ -72,7 +72,7 @@ namespace Game.Impact.Tests
 
         // ---- 1
 
-        /// <summary>Arts calm on a band, True Arts the whole picture in motion, Super Arts first close and then wide in its own frame. On every phone.</summary>
+        /// <summary>Arts calm on a band, trueArts the whole picture in motion, superArts first close and then wide in its own frame. On every phone.</summary>
         [Test]
         public void ThreeSteps([Values(0, 1, 2)] int phone)
         {
@@ -89,7 +89,7 @@ namespace Game.Impact.Tests
             Assert.IsTrue(stands.All(s => s.Box.Top < s.Panel.Top), "and her head comes out of it");
             Assert.Less(stands.Max(s => s.Size) / stands.Min(s => s.Size), 1.03f, "calm");
 
-            // True Arts: all of the field, much too large and red at first, then it snaps to its place and goes on growing.
+            // trueArts: all of the field, much too large and red at first, then it snaps to its place and goes on growing.
             var first = whole.First(s => s.HasFigure);
             var settled = whole.Where(s => s.Ms > 500 && s.Ms < 960).ToArray();
             Assert.IsTrue(settled.All(s => s.HasFigure && Area(s.Panel) > .99f && s.HasAura && !s.HasFrame));
@@ -102,7 +102,7 @@ namespace Game.Impact.Tests
             float Aura(Shot s) => s.Over.Where(p => p.IsGhost && p.Layer != null).Sum(p => p.Alpha);
             Assert.Less(settled.Max(Aura) - settled.Min(Aura), .03f, "the aura never blinks");
 
-            // Super Arts: whole for a moment, so that one sees who it is, close, and then wide between two burning lines.
+            // superArts: whole for a moment, so that one sees who it is, close, and then wide between two burning lines.
             var who = super.First(s => s.HasFigure);
             var close = super.Where(s => s.Ms > 240 && s.Ms < 500).ToArray();
             var wideOnes = super.Where(s => s.Ms > 700 && s.Ms < 1700).ToArray();

@@ -8,7 +8,7 @@ using static Game.Impact.ImpactRows;
 namespace Game.Impact
 {
     /// <summary>
-    /// A painted cut-in at each moment of it (ruling R88), each step above the last: Arts calm on a band, True Arts the whole picture in motion, Super Arts first
+    /// A painted cut-in at each moment of it (ruling R88), each step above the last: Arts calm on a band, trueArts the whole picture in motion, superArts first
     /// close and then wide in a frame of its own. The ways are those of the film (tools/motion/play.py), the lengths those of the config. Nothing is ever half
     /// clear over the field: a painting comes and goes behind an edge. Numbers and reasons: README.md.
     /// </summary>
@@ -104,7 +104,7 @@ namespace Game.Impact
             if (at.Leaves > 0) name.X += 1100 * out_;
         }
 
-        // ---- True Arts: now I do something
+        // ---- trueArts: now I do something
 
         private static void TrueArts(Piece[] over, in Moment at, Showcase painting, string tint, string? panel, bool hasFigure, FieldLayout layout)
         {
@@ -143,7 +143,7 @@ namespace Game.Impact
             }
         }
 
-        // ---- Super Arts: this is my final form
+        // ---- superArts: this is my final form
 
         private static void SuperArts(Piece[] over, ref WordPlace name, in Moment at, Showcase painting, string? panel, bool hasFigure, float share, FieldLayout layout)
         {
