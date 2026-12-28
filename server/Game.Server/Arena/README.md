@@ -77,12 +77,13 @@ The job keeps the connection that has this lock while each player's change opens
 
 | What, with 500,000 Masters | Time |
 |---|---|
-| The first page, for the first one and for one in the middle | half within 4 and 6 ms, the slowest of 40 11 ms |
-| The last page | half within 4 ms |
-| The same three of last season | half within 3 to 5 ms, the slowest 10 ms |
-| A fight begun and given up, with nobody looking | half within 12 ms |
-| The same while 64 phones ask for pages without a pause | half within 27 ms, the slowest of 20 131 ms. They share the 4 cores |
-| How a week began | 0.6 s, once a week |
+| The first page, for the first one and for one in the middle | half within 5 and 8 ms, the slowest of 40 11 ms |
+| The last page, counted from the top or behind the one before | half within 5 ms |
+| The one answer in ten seconds that counts all Masters anew | about 105 ms |
+| The same of last season | half within 4 to 5 ms, the slowest 11 ms |
+| A fight begun and given up, with nobody looking | half within 18 ms |
+| The same while 64 phones ask for pages without a pause | half within 34 ms, the slowest of 20 118 ms. They share the 4 cores |
+| How a week began | 0.5 s, once a week |
 | The table at the end of the season | 8 s |
 
 ## What a phone never learns
