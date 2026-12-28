@@ -5,7 +5,6 @@ using Game.Net;
 using Game.Strings;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 using GameConfig = Game.Config.GameConfig;
 
 namespace Game.Menu
@@ -24,7 +23,6 @@ namespace Game.Menu
         private SceneFrame _frame = null!;
         private StringTable? _words;
         private GameConfig? _config;
-        private VisualElement? _testFight;
 
         /// <summary>Null until the player is signed in.</summary>
         public MenuDesk? Desk { get; private set; }
@@ -84,8 +82,6 @@ namespace Game.Menu
             Desk.Tick(Time.unscaledDeltaTime * 1000);
             // Android says its back gesture with this key.
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Desk?.BackPressed();
-            // The button for the test fight would lie over the tabs. Quests leads there now. It goes with T-078.
-            if (_testFight == null && (_testFight = _frame.Menu.Q("test-fight")) != null) _testFight.style.display = DisplayStyle.None;
         }
 
         private void OnDestroy()

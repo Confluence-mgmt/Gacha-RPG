@@ -870,7 +870,7 @@ namespace Game.Impact.Tests
         }
 
         // The counter of bytes also counts what a thread loses when another one makes the runtime collect. So nobody runs beside it.
-        [NonParallelizable]
+        [Parallelizable(ParallelScope.None)] // the same as NonParallelizable, which the NUnit of Unity does not have
         [Test]
         public void DrawingMakesNoGarbage()
         {
