@@ -72,6 +72,10 @@ namespace Game.FirstSession.Tests
         }
 
         public bool HasAge { get; set; }
+
+        /// <summary>Items that somebody had on before this step: they end it not.</summary>
+        public HashSet<long> WornBefore { get; } = new HashSet<long>();
+
         public FirstSessionInfo Info => _player.Progress.Session;
         public FreeSummonInfo Free { get; } = new FreeSummonInfo
         {
@@ -143,7 +147,7 @@ namespace Game.FirstSession.Tests
         {
             var progress = _player.Progress;
             Info.LeveledUp |= _player.Units.Any(u => u.Level > 1);
-            Info.Equipped |= _player.Items.Any(i => i.WornBy != 0);
+            Info.Equipped |= _player.Items.Any(i => i.WornBy != 0 && !WornBefore.Contains(i.Id));
             if (Info.Step == SessionStep.FirstStages && Won("s1_1")) Info.Step = SessionStep.Grow;
             if (Info.Step == SessionStep.Grow && Info.LeveledUp && Info.Equipped) Info.Step = SessionStep.LaterStages;
             if (Info.Step == SessionStep.LaterStages && Won("s1_2") && Won("s1_3")) Info.Step = SessionStep.Home;

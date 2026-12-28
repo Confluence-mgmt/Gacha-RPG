@@ -34,7 +34,7 @@ namespace Game.FirstSession
         protected override (string, string) Says() => (Text(TextIds.NoneTitle), Text(TextIds.NoneLine, ("hero", Name(Session.Starter ?? ""))));
 
         public override bool Holds => _done != null;
-        protected override bool HasGo => HasNone || _done == null && Knows;
+        protected override bool HasGo => HasNone || _done == null && (Knows || HasToAsk);
 
         protected string First => Unit == null ? "" : Name(Unit.Unit);
 
@@ -60,7 +60,11 @@ namespace Game.FirstSession
                 foreach (var e in base.Parts()) yield return e;
                 yield break;
             }
-            if (!Knows || Unit == null) yield break;
+            if (!Knows || Unit == null)
+            {
+                foreach (var e in AskAgain()) yield return e;
+                yield break;
+            }
             var (title, line) = Head();
             foreach (var e in Head(title, line)) yield return e;
             yield return Ring();
@@ -73,7 +77,7 @@ namespace Game.FirstSession
 
         public sealed override IEnumerable<Element> Moving(float since)
         {
-            if (HasNone || !Knows || Unit == null) return HasNone ? base.Moving(since) : Array.Empty<Element>();
+            if (HasNone || !Knows || Unit == null) return HasNone ? base.Moving(since) : HasToAsk ? new[] { Glow(since) } : Array.Empty<Element>();
             var moving = new List<Element> { Ring(), Figure(Unit.Unit, 540, 1100, .94f, Hop(since)) };
             if (_done != null && _done < Runs + 100) moving.AddRange(Numbers());
             if (_done == null) moving.AddRange(base.Moving(since));
@@ -101,12 +105,14 @@ namespace Game.FirstSession
         public sealed override void Tapped(string id)
         {
             if (HasNone) base.Tapped(id);
-            else if (id == "Go" && Knows && _done == null) Do();
+            else if (!Knows) Asks(id);
+            else if (id == "Go" && _done == null) Do();
         }
 
         public sealed override void Tick(float milliseconds)
         {
             if (HasNone) base.Tick(milliseconds);
+            else if (!Knows) Waits(milliseconds);
             if (_done == null) return;
             _done += milliseconds;
             if (_done < Rejoices) return;

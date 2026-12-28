@@ -36,6 +36,9 @@ namespace Game.Home
         private const string Next = "Continue", Glow = Next + "/Glow";
         private const float Breath = 1400;
 
+        private const string AskAgain = "Go";
+        private readonly Patience _patience = new Patience();
+
         private const string Figure = "Figure", Gone = "Figure/Before", Banner = "Banner";
 
         private static readonly Spot[] Spots =
@@ -82,7 +85,12 @@ namespace Game.Home
 
         public override IEnumerable<Element> Parts()
         {
-            if (IsQuiet) yield break;
+            if (IsQuiet)
+            {
+                // Nobody knows yet whether he is new. When the server cannot say it, he can ask again.
+                if (_patience.IsOver) yield return Make.Part(AskAgain, "main-button", "bottom", 220, 1886, 640, 156, e => (e.Text, e.Role) = (Desk.Words.Text(TextIds.GoOn), "title"));
+                yield break;
+            }
             foreach (var e in Figures()) yield return e;
             var banners = Banners;
             if (banners.Length > 0)
@@ -107,7 +115,13 @@ namespace Game.Home
 
         public override void Tapped(string id)
         {
-            if (id == Figure) ShowBand();
+            if (id == AskAgain)
+            {
+                _patience.Again();
+                Show();
+                Desk.Refresh();
+            }
+            else if (id == Figure) ShowBand();
             else if (id != Banner) Desk.Go(id);
             else if (Banners is { Length: > 0 } banners) Desk.Go(banners[_banner % banners.Length].Place, banners[_banner % banners.Length].With);
         }
@@ -123,6 +137,7 @@ namespace Game.Home
             if (IsQuiet)
             {
                 if (Desk.PopUp == null && Session!(Desk) == true) Desk.Go(SessionPlace);
+                else if (_patience.Tick(Desk, milliseconds)) Show();
                 return;
             }
             _breath += milliseconds;

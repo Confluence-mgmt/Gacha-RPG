@@ -51,6 +51,17 @@ namespace Game.FirstSession.Tests
             Assert.IsInstanceOf<StoryListPage>(all.Menu.Desk.Page);
         }
 
+        /// <summary>A result that he has not seen yet comes first: the list has it, and no new battle begins.</summary>
+        [Test]
+        public void AnUnseenResultComesFirst()
+        {
+            using var all = new SessionCalls(SessionStep.Finished);
+            all.Menu.Start();
+            QuestFight.Result = _ => all.Menu.Desk.Page;
+            all.Tap("Continue");
+            Assert.IsNotInstanceOf<PreparePage>(all.Menu.Desk.Page);
+        }
+
         /// <summary>As long as neither the phone nor the server has said whether he is new, Home is empty: a new player never sees it for a moment.</summary>
         [Test]
         public void HomeDoesNotFlash()

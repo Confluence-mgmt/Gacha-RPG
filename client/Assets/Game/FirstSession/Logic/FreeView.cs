@@ -157,29 +157,45 @@ namespace Game.FirstSession
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Box", "pop-up", "middle", 60, 330, 960, 1540, e => e.Text = words.Text(TextIds.FreeChances));
-            float y = 480;
+            // As high as what is in it, and in the middle.
+            _ = Lines(0, out var high);
+            var top = 1170 - (high + 200) / 2;
+            var lines = Lines(top, out var foot);
+            yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high + 200, e => e.Text = words.Text(TextIds.FreeChances));
+            foreach (var e in lines) yield return e;
+            yield return Make.Part("Close", "main-button", "middle", 330, foot + 40, 420, 130, e => e.Text = words.Text(Menu.TextIds.Close));
+        }
+
+        private List<Element> Lines(float top, out float foot)
+        {
+            var (words, all) = (Desk.Words, new List<Element>());
+            var y = top + 150;
             var tables = new[] { (TextIds.ChancesEach, _free.Odds.Each), (TextIds.ChancesLast, _free.Odds.LastOfMulti) };
             for (var t = 0; t < tables.Length; t++)
             {
                 var (word, tiers) = tables[t];
-                if (tiers.Length == 0) continue;
-                yield return Make.Text("Of/" + t, "middle", 120, y, 840, 56, words.Text(word, ("count", _free.MultiCount)), "rule");
+                if (tiers.Length == 0 || t > 0 && Same(tiers, tables[0].Item2)) continue; // the last one has the chances of all, and nobody reads them twice
+                all.Add(Make.Text("Of/" + t, "middle", 120, y, 840, 56, words.Text(word, ("count", _free.MultiCount)), "rule"));
                 y += 62;
                 foreach (var tier in tiers)
                 {
-                    foreach (var e in Line(t + "/" + tier.Tier, y, FreeView.TierName(Desk, tier.Tier), tier.Percent, "label")) yield return e;
+                    all.AddRange(Line(t + "/" + tier.Tier, y, FreeView.TierName(Desk, tier.Tier), tier.Percent, "label"));
                     y += 56;
                     foreach (var item in tier.Items)
                     {
-                        foreach (var e in Line(t + "/" + item.Id, y, "     " + Things.Name(words, item.Id), item.Percent, "quiet")) yield return e;
+                        all.AddRange(Line(t + "/" + item.Id, y, "     " + Things.Name(words, item.Id), item.Percent, "quiet"));
                         y += 50;
                     }
                 }
                 y += 36;
             }
-            yield return Make.Part("Close", "main-button", "middle", 330, 1700, 420, 130, e => e.Text = words.Text(Menu.TextIds.Close));
+            foot = y;
+            return all;
         }
+
+        private static bool Same(TierChance[] one, TierChance[] other) =>
+            one.Select(t => (t.Tier, t.Percent)).SequenceEqual(other.Select(t => (t.Tier, t.Percent)))
+            && one.SelectMany(t => t.Items).Select(i => (i.Id, i.Percent)).SequenceEqual(other.SelectMany(t => t.Items).Select(i => (i.Id, i.Percent)));
 
         private IEnumerable<Element> Line(string id, float y, string left, string percent, string role)
         {

@@ -41,8 +41,15 @@ namespace Game.FirstSession.Tests
             var said = string.Join("\n", all.Menu.Ids.Select(i => all.Menu.Part(i)).Select(e => e.Text + " " + e.Text2));
             foreach (var unit in SessionServer.Pool) StringAssert.Contains(PaperMenu.Words.Name("unit." + unit), said);
             StringAssert.Contains("20.00 %", said);
+            Assert.AreEqual(1, all.Menu.Ids.Count(i => i.StartsWith("Of/")), "the same table once");
             all.Tap("Close");
             Assert.IsNull(all.Menu.Desk.PopUp);
+            // When the last one has others, both stand there.
+            all.Free.Odds.LastOfMulti[0].Items[0].Percent = "60.00";
+            all.Kill();
+            all.Tap("Chances");
+            Assert.AreEqual(2, all.Menu.Ids.Count(i => i.StartsWith("Of/")));
+            StringAssert.Contains("60.00 %", string.Join("\n", all.Menu.Ids.Select(i => all.Menu.Part(i).Text)));
         }
 
         [Test]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Game.Contracts;
+using Game.Home;
 using Game.Menu;
 using Game.Net;
 using Game.UiKit;
@@ -214,11 +215,32 @@ namespace Game.FirstSession
             });
         }
 
-        private static Element Glow(float since)
+        protected static Element Glow(float since)
         {
             var more = SessionPage.IsStill ? 0 : 14 * (1 - (float)Math.Cos(since * Math.PI * 2 / SessionPage.Breath));
             float wide = Wide * 640 / 460 + more, high = High * 300 / 120 + more;
             return Make.Part("Glow", "art", "bottom", X + Wide / 2 - wide / 2, Y + High / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "skill"));
+        }
+
+        private readonly Patience _patience = new Patience();
+
+        /// <summary>There was no answer, and he closed the message that says so: now only he can go on.</summary>
+        protected bool HasToAsk => _patience.IsOver;
+
+        /// <summary>For a view that has nothing to show yet: the button when it has to be, its time, and its tap.</summary>
+        protected IEnumerable<Element> AskAgain() => HasToAsk ? Go(Text(TextIds.GoOn)) : Array.Empty<Element>();
+
+        protected void Waits(float milliseconds)
+        {
+            if (_patience.Tick(Desk, milliseconds)) Page.Draw();
+        }
+
+        protected void Asks(string id)
+        {
+            if (id != "Go" || !HasToAsk) return;
+            _patience.Again();
+            Page.Draw();
+            Desk.Refresh();
         }
 
         /// <summary>A picture around its middle.</summary>
@@ -252,7 +274,10 @@ namespace Game.FirstSession
     /// <summary>Nothing is known yet, or it is all over.</summary>
     internal sealed class WaitView : StepView
     {
-        public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        protected override bool HasGo => HasToAsk;
+        public override IEnumerable<Element> Parts() => AskAgain();
+        public override void Tick(float milliseconds) => Waits(milliseconds);
+        public override void Tapped(string id) => Asks(id);
     }
 
     /// <summary>

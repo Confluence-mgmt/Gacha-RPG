@@ -69,22 +69,22 @@ namespace Game.FirstSession
                 else yield return Make.Text("Way/" + (i + 1) + "/Number", "top", 540 - 150 * (way.Length - 1) + 300 * i - 40, 644, 80, 52, Written.Number(i + 1), "number", "center");
             }
             var team = Team;
+            // They stand together on the lit stone, the two in the middle a step nearer.
+            yield return Picture("Stone", "portal_floor", "bottom", 540, 1590, 1060, 365);
             for (var i = 0; i < 4; i++)
             {
                 var unit = i < team.Length ? Desk.Player.Unit(team[i]) : null;
                 if (unit == null) continue;
-                // They stand there themselves on the stone of the place, the second and the fourth a step nearer.
-                float middle = 540 + 256 * (i - (team.Length - 1) / 2f), foot = i % 2 == 0 ? 1650 : 1700;
-                yield return Picture("Member/" + (i + 1) + "/Light", "rune", "bottom", middle, foot - 10, 330, 120, "element_" + Things.ElementOf(Desk.Config, unit.Unit));
-                yield return Picture("Member/" + (i + 1), Things.Fighter(unit.Unit), "bottom", middle, foot - 432 * .5f, 720 * .5f, 864 * .5f);
+                float middle = 540 + 215 * (i - (team.Length - 1) / 2f), foot = i == 0 || i == team.Length - 1 ? 1585 : 1635;
+                yield return Picture("Member/" + (i + 1), Things.Fighter(unit.Unit), "bottom", middle, foot - 432 * .46f, 720 * .46f, 864 * .46f);
             }
             for (var i = 0; i < team.Length && i < 4; i++)
             {
                 if (!(Desk.Player.Unit(team[i]) is { } unit)) continue;
                 var middle = 540 + 256 * (i - (team.Length - 1) / 2f);
-                yield return Make.Part("Name/" + (i + 1), "name-plate", "bottom", middle - 122, 1740, 244, 68);
-                yield return Make.Part("Element/" + (i + 1), "element-badge", "bottom", middle - 112, 1744, 60, 60, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
-                yield return Make.Text("Name/" + (i + 1) + "/Word", "bottom", middle - 50, 1744, 158, 60, Name(unit.Unit).Split(' ')[0], "label", "center");
+                yield return Make.Part("Name/" + (i + 1), "name-plate", "bottom", middle - 122, 1778, 244, 68);
+                yield return Make.Part("Element/" + (i + 1), "element-badge", "bottom", middle - 112, 1782, 60, 60, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
+                yield return Make.Text("Name/" + (i + 1) + "/Word", "bottom", middle - 50, 1782, 158, 60, Name(unit.Unit).Split(' ')[0], "label", "center");
             }
             foreach (var e in Go(Text(TextIds.TeamGo), waits == null && team.Length > 0, _wants)) yield return e;
         }
@@ -111,7 +111,7 @@ namespace Game.FirstSession
 
         private void Save(Action? then)
         {
-            var units = AutoTeam.Of(Desk);
+            var units = AutoTeam.Of(Desk, Session.Starter); // the one he chose is never the one who stays at home
             _ = Desk.ChangeAsync(new SaveTeamRequest { RequestId = Guid.NewGuid(), Number = 1, Units = units }, (s, r) => s.Service<IBoxService>().SaveTeam(r), team =>
             {
                 Desk.Player.Take(team);

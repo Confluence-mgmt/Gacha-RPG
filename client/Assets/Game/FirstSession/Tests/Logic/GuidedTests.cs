@@ -18,7 +18,7 @@ namespace Game.FirstSession.Tests
             var team = menu.Player.Teams.Single();
             Assert.AreEqual(1, team.Number);
             Assert.AreEqual(4, team.Units.Distinct().Count(u => u != 0));
-            Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Member/") && !i.EndsWith("/Light")));
+            Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Member/")));
             Assert.AreEqual(PaperMenu.Words.Name("stage.s1_1"), menu.Part("Stage").Text);
             all.Tap("Go");
             var fight = all.Opened.Single();
@@ -106,6 +106,144 @@ namespace Game.FirstSession.Tests
                 all.Menu.Pass(50);
             }
             Assert.AreEqual("Make Maren Sol stronger", all.Menu.Part("Head").Text, all.Menu.Desk.Page + " " + string.Join(", ", all.Menu.Ids));
+        }
+
+        /// <summary>The level is done, and these items are there: his id for each that somebody has on.</summary>
+        private static (SessionCalls All, long Hero, long Other) ToWear(params (long Id, string Item, bool ByHim, bool ByOther)[] items)
+        {
+            var all = new SessionCalls(SessionStep.Grow);
+            var player = all.Menu.Player;
+            var (hero, other) = (player.Units.First(u => u.Unit == all.Info.Starter), player.Units.First(u => u.Unit != all.Info.Starter));
+            all.Info.LeveledUp = true;
+            player.Items.Clear();
+            foreach (var (id, item, byHim, byOther) in items)
+            {
+                player.Items.Add(new ItemInfo { Id = id, Item = item, Level = 1, WornBy = byHim ? hero.Id : byOther ? other.Id : 0 });
+                if (byHim || byOther) all.Server.WornBefore.Add(id);
+            }
+            all.Menu.Start();
+            return (all, hero.Id, other.Id);
+        }
+
+        /// <summary>The better one is another hero's. It is not taken from him.</summary>
+        [Test]
+        public void WhatIsWornStaysThere()
+        {
+            var (all, hero, other) = ToWear((401, "eq_storm_glass", false, true), (402, "eq_worn_storm_glass", false, false));
+            using var _ = all;
+            Assert.AreEqual(PaperMenu.Words.Name("item.eq_worn_storm_glass"), all.Menu.Part("Item/Name").Text);
+            all.Tap("Go", 600);
+            Assert.AreEqual(hero, all.Menu.Player.Items.Single(i => i.Id == 402).WornBy);
+            Assert.AreEqual(other, all.Menu.Player.Items.Single(i => i.Id == 401).WornBy);
+        }
+
+        /// <summary>His one place for it is taken: it stays as it is, and the item goes to somebody who has room.</summary>
+        [Test]
+        public void AFullSlotIsLeftAlone()
+        {
+            var (all, hero, _) = ToWear((403, "eq_storm_glass", true, false), (402, "eq_worn_storm_glass", false, false));
+            using var __ = all;
+            all.Tap("Go", 600);
+            Assert.AreEqual(hero, all.Menu.Player.Items.Single(i => i.Id == 403).WornBy);
+            Assert.AreNotEqual(hero, all.Menu.Player.Items.Single(i => i.Id == 402).WornBy);
+            Assert.AreNotEqual(0, all.Menu.Player.Items.Single(i => i.Id == 402).WornBy);
+        }
+
+        /// <summary>The books are gone between the two questions, as on another phone: then it is as if there were none.</summary>
+        [Test]
+        public void ARefusedLook()
+        {
+            using var all = new SessionCalls(SessionStep.Grow);
+            all.Menu.Start();
+            int Asked() => all.Menu.Server.Calls.Count(c => c == "GetGrowth");
+            var before = Asked();
+            all.Menu.Hold = true;
+            all.Kill();
+            while (!all.Menu.Desk.Player.Loaded) all.Menu.LetOneCome();
+            all.Menu.Pass(1500);
+            Assert.AreEqual(1, Asked() - before);
+            all.Menu.Player.Wallet.Remove("xp_small");
+            all.Menu.Hold = false;
+            all.Menu.Pass(1000);
+            CollectionAssert.IsEmpty(all.Menu.Faults);
+            CollectionAssert.Contains(all.Menu.Server.Calls, "GetLevelUpPreview");
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.NoneTitle), all.Menu.Part("Head").Text);
+        }
+
+        /// <summary>The server says no to the level: he reads why, and the page shows what there is by now.</summary>
+        [Test]
+        public void ARefusedLevelIsSaid()
+        {
+            using var all = new SessionCalls(SessionStep.Grow);
+            all.Menu.Start();
+            all.Menu.Player.Units.First(u => u.Unit == all.Info.Starter).Xp = 50; // meanwhile, on another phone
+            all.Tap("Go", 1000);
+            Assert.IsInstanceOf<Menu.MessagePopUp>(all.Menu.Desk.PopUp);
+            Assert.AreEqual(PaperMenu.Words.Text("refused." + GrowthErrorCodes.Changed), all.Menu.Part("Box").Text2);
+            all.Tap("Close");
+            Assert.AreEqual(SessionStep.Grow, all.Step);
+            all.Tap("Go", 600);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.LevelDone), all.Menu.Part("Head").Text);
+        }
+
+        private sealed class WaitingResult : Menu.MenuPage
+        {
+            public override System.Collections.Generic.IEnumerable<UiKit.Element> Parts() => System.Array.Empty<UiKit.Element>();
+        }
+
+        /// <summary>A result that he has not seen comes before the next battle: else the win is lost.</summary>
+        [Test]
+        public void AnUnseenResultComesFirst()
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            all.Menu.Start();
+            QuestFight.Result = _ => new WaitingResult();
+            all.Tap("Go");
+            Assert.IsInstanceOf<WaitingResult>(all.Menu.Desk.Page);
+            CollectionAssert.IsEmpty(all.Opened);
+        }
+
+        /// <summary>Two questions are on their way, and the older answer comes first: it says nothing any more.</summary>
+        [Test]
+        public void ALateOldAnswer()
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            all.Menu.Start();
+            all.Menu.Desk.Go("Items");
+            all.Menu.Pass(1000);
+            all.Menu.Hold = true;
+            all.Menu.Desk.Back();
+            all.Menu.Pass(1000);
+            all.Menu.Desk.Go("Items");
+            all.Menu.Pass(1000);
+            all.ElsewhereTo(SessionStep.Grow);
+            all.Menu.Desk.Back();
+            all.Menu.Pass(1000);
+            all.Menu.LetOneCome();
+            all.Menu.Pass(200);
+            Assert.IsFalse(all.Menu.Has("Stage"), "the answer of before");
+            all.Menu.Hold = false;
+            all.Menu.Pass(1000);
+            Assert.AreEqual("Make Maren Sol stronger", all.Menu.Part("Head").Text);
+        }
+
+        /// <summary>The hero he chose stands in it, also beside a luckier one who does the same: the other three do not sit where he belongs.</summary>
+        [Test]
+        public void TheChosenOneIsInTheTeam([Values("u01", "u02", "u04")] string chosen)
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            var player = all.Menu.Player;
+            all.Info.Starter = chosen;
+            foreach (var u in player.Units) u.Luck = u.Unit == chosen ? 0 : 50;
+            // u06 hits as u01 does, and one more of each for the others.
+            foreach (var like in new[] { "u07", "u08", "u09", "u10" }) player.Units.Add(new UnitInfo { Id = 900 + player.Units.Count, Unit = like, Level = 1, Luck = 60, Tier = player.Units[0].Tier });
+            all.Menu.Start();
+            var team = player.Teams.Single().Units.Select(id => player.Units.Single(u => u.Id == id).Unit).ToArray();
+            CollectionAssert.Contains(team, chosen);
+            Assert.AreEqual(4, team.Distinct().Count());
+            var roles = team.Select(u => PaperMenu.Config.Tables.UnitTable.FindById(u).Role).ToArray();
+            Assert.AreEqual(1, roles.Count(r => r is Config.Role.Attacker or Config.Role.SubAttacker), string.Join(", ", roles));
+            Assert.AreEqual(1, roles.Count(r => r is Config.Role.Healer), string.Join(", ", roles));
         }
 
         /// <summary>He asks how it stands once and not with each picture: late answers of before would undo the step that came after them.</summary>
