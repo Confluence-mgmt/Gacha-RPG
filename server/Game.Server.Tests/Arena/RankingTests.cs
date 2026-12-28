@@ -679,8 +679,8 @@ public sealed class RankingTests(PostgresFixture postgres)
             Assert.True((await me.RankingAsync()).MovesSinceMs > 0);
         }
         // With days enough they stay as long as those say.
-        await using var longer = await StartAsync(("Arena:KeepDays", "9"));
-        await ExecuteAsync(longer.Database, "INSERT INTO arena_weeks SELECT @now - i * interval '1 day', 1, '{}', '{}' FROM unnest(ARRAY[8, 10]) i", ("now", longer.Now));
+        await using var longer = await StartAsync(("Arena:KeepDays", "10"));
+        await ExecuteAsync(longer.Database, "INSERT INTO arena_weeks SELECT @now - i * interval '1 day', 1, '{}', '{}' FROM unnest(ARRAY[9, 11]) i", ("now", longer.Now));
         await longer.Job().CleanUpAsync(default);
         Assert.Equal(1L, await ScalarAsync<long>(longer.Database, "SELECT count(*) FROM arena_weeks"));
     }
