@@ -209,6 +209,23 @@ namespace Game.PlayerNameScreen.Tests
             public override void Post(System.Threading.SendOrPostCallback d, object? state) => d(state);
         }
 
+        /// <summary>As the one of Unity: whatever comes back waits until this thread runs it.</summary>
+        private sealed class NextPicture : System.Threading.SynchronizationContext
+        {
+            private readonly System.Collections.Concurrent.BlockingCollection<Action> _waits = new System.Collections.Concurrent.BlockingCollection<Action>();
+
+            public override void Post(System.Threading.SendOrPostCallback d, object? state) => _waits.Add(() => d(state));
+
+            public void RunUntil(Func<bool> isSo)
+            {
+                while (!isSo())
+                {
+                    Assert.IsTrue(_waits.TryTake(out var next, 30_000), "nothing came back");
+                    next!();
+                }
+            }
+        }
+
         private static Stand Raid(Glass glass, string name, string who)
         {
             var menu = new PaperMenu(glass, RoomPlaces.All().Concat(QuestPlaces.All()).Append(RaidPlaces.Raid()).ToArray());
@@ -359,13 +376,19 @@ namespace Game.PlayerNameScreen.Tests
             var room = stand.Rooms!.Mine!;
             stand.Calls.Refuses = refuses;
             stand.Tap("Unit/1", Report);
-            var late = new System.Threading.Tasks.TaskCompletionSource<bool>();
-            stand.Menu.Server.Slow = () => late.Task; // the answer is on its way
+            // The answer is on its way. It comes back on this thread, as in Unity: nobody else may touch the page meanwhile.
+            var (late, slow) = (new System.Threading.Tasks.TaskCompletionSource<bool>(), stand.Menu.Server.Slow);
+            stand.Menu.Server.Slow = () => late.Task;
+            var unity = new NextPicture();
+            System.Threading.SynchronizationContext.SetSynchronizationContext(unity);
             Assert.IsTrue(stand.Menu.Tap(Yes));
             foreach (var seat in room.Seats) room.Ready(seat, true);
             stand.Pass(500);
             Assert.AreEqual(RoomStage.Countdown, room.Stage);
+            stand.Menu.Server.Slow = slow;
+            Assert.IsTrue(stand.Menu.Desk.Busy);
             late.SetResult(true);
+            unity.RunUntil(() => !stand.Menu.Desk.Busy);
             stand.Pass(500);
             Assert.AreEqual(1, stand.Calls.Sent.Count);
             Assert.AreEqual(RoomStage.Countdown, room.Stage);
