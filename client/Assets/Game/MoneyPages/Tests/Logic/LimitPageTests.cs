@@ -96,10 +96,11 @@ namespace Game.MoneyPages.Tests
         [TestCase("\u2167", null)] // a Roman eight
         [TestCase("\u4E94", null)] // a Chinese five is a word
         [TestCase("\u0665\u066B\u0665", null)] // with the Arab sign for a fraction
-        [TestCase("\uD83A", null)]
+        [TestCase("half a sign", null)]
         [TestCase("", null)]
         public void WhatIsANumber(string typed, long? dollars)
         {
+            if (typed == "half a sign") typed = "2" + (char)0xD83A; // not in the name of a case: no file could hold it
             using var on = new MoneyMenu(MoneyPlaces.Limit, m => m.Limit = null);
             on.Tap("Change");
             on.Tap("Amount");
