@@ -1,5 +1,6 @@
 using System;
 using Game.BattleView;
+using Game.UiKit;
 using UnityEngine;
 using Fighter = Game.BattleView.Figure;
 
@@ -25,12 +26,12 @@ namespace Game.FramePlayer.InFight
         private const int DotSize = 64, UnderAll = 0;
 
         /// <summary>He who is down is darker than all who stand.</summary>
-        private static readonly Color Down = new Color(.62f, .6f, .7f);
+        private static readonly Color Down = KitArt.OfASheet(0x9E99B3, 1);
 
         // Of the canvas, as wide as the stage draws those of the others.
         private const float ShadowWide = 1.1f, ShadowFlat = .3f, ShadowDark = .35f, HighUp = 120;
 
-        private static readonly Color Usual = Color.white;
+        private static readonly Color Usual = KitArt.OfASheet(0xFFFFFF, 1);
         private static Sprite? _dot;
         private static Material? _plain;
 
@@ -67,7 +68,7 @@ namespace Game.FramePlayer.InFight
             _shadow.transform.localPosition = new Vector3(x, 0, 0) / UnitPictures.PixelsPerUnit;
             var size = _wide * ShadowWide * (1 - Math.Min(.5f, up / HighUp)) / UnitPictures.PixelsPerUnit;
             _shadow.transform.localScale = new Vector3(size, size * ShadowFlat, 1);
-            _shadow.color = new Color(0, 0, 0, ShadowDark * shot.Opacity);
+            _shadow.color = KitArt.OfASheet(0, ShadowDark * shot.Opacity);
         }
 
         private static Material Plain => _plain != null ? _plain : _plain = new Material(Shader.Find("Sprites/Default"));
