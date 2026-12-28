@@ -348,6 +348,7 @@ namespace Game.BattleOverlay.Tests
                 (Moment.AllyFell, new[] { revive with { OnlyElement = Element.Fire }, gift }, "", "", new[] { ally + "Brings the one who fell (Fire only) back with 30% health", ally + "5 gauge for " + either }),
                 (Moment.AllyFell, new[] { revive with { OnlyElement = Element.Water }, gift }, "1", "1", new[] { ally + "Brings the one who fell (Water only) back with 30% health", ally + "5 gauge for " + either }),
                 (Moment.AllyFell, new[] { revive, gift, guard }, "1", "1", new[] { ally + brings, ally + "5 gauge for the one who fell", ally + "The one who fell takes 10% less damage, 10 s" }),
+                (Moment.AllyFell, new[] { revive with { ChanceBp = 9999 }, gift, guard }, "1", "1", new[] { ally + brings + ". 99.99% chance", ally + "5 gauge for " + either, ally + "The one who fell or else the ally with the least health takes 10% less damage, 10 s" }),
                 (Moment.AllyFell, new[] { gift, guard }, "", "2", new[] { ally + "5 gauge for the ally with the least health", ally + "The ally with the least health takes 10% less damage, 10 s" }),
                 (Moment.SelfFell, new[] { revive with { Target = EffectTarget.OtherAllies }, gift }, "3", "2", new[] { own + "Brings all other fallen allies back with 30% health", own + "5 gauge for the ally with the least health" }),
             })

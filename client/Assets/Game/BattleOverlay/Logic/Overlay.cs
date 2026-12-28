@@ -73,6 +73,7 @@ namespace Game.BattleOverlay
             _gifted = new bool[fight.State.Units.Length];
             _plateSince = Enumerable.Repeat(float.PositiveInfinity, _mine.Length * Hands.Items).ToArray();
             Numbers = new Numbers(fight, words, width);
+            Chain = new ChainPanel(words, width, fight.Rules.Flow);
             var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
             Gestures = new Gestures(Under, ColumnAt, Hands);
@@ -86,6 +87,7 @@ namespace Game.BattleOverlay
             };
             // It can tick before the first Fit: a fight of the server waits for no picture. So whatever Read writes to exists by now.
             fight.Ticked += Read;
+            fight.Skipped += Miss;
         }
 
         public Fight Fight { get; }
@@ -99,6 +101,9 @@ namespace Game.BattleOverlay
         /// <summary>Another one after the glass changed.</summary>
         public Sheet Sheet { get; private set; } = null!;
         public Numbers Numbers { get; }
+
+        /// <summary>How many Arts of different players hang together now.</summary>
+        public ChainPanel Chain { get; }
         public IReadOnlyList<CardPanel> Cards => _cards;
 
         /// <summary>By column and row: column + number of cards x row. Null: nothing is worn there.</summary>
@@ -130,6 +135,7 @@ namespace Game.BattleOverlay
         public void Stop()
         {
             Fight.Ticked -= Read;
+            Fight.Skipped -= Miss;
             Tally.Stop();
         }
 
@@ -146,6 +152,8 @@ namespace Game.BattleOverlay
             // From the back to the front: the light of the field, what lies over figures, the controls, the words, fingers.
             _dark = sheet.Add("Dark", new Box(0, 0, glass.Width, field.FieldHeight + 40));
             _dark.Picture("", _dark.Box, "ground", "shade");
+            // Under the bars over the heads, should there ever be no free place.
+            Chain.Fit(sheet, At("Chain").Element, At("Chain").Box, Math.Min(field.BandBottom, At("Rules/1").Box.Y), At("Menu").Box, At("Speed").Box, At("Next blow").Box.Grown(10));
             _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words)).ToArray();
             _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
             Numbers.Fit(sheet);
@@ -226,7 +234,8 @@ namespace Game.BattleOverlay
             DrawMoment(time);
             var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
-            Numbers.Draw(_field, time);
+            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, _tags, Fight.Flashes, Fight.Gate, Calm);
+            Numbers.Draw(_field, time, Chain.Taken);
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
@@ -293,6 +302,9 @@ namespace Game.BattleOverlay
 
         private Group Put(Sheet sheet, string id) => sheet.Add(At(id).Element, At(id).Box);
 
+        /// <summary>A tick that nobody sees, after the line was gone for a while. The chain goes on in it, and what stood there is old.</summary>
+        private void Miss() => Chain.Miss(Fight.Events, Fight.State.Units);
+
         private void Read()
         {
             var now = Fight.Clock.Time;
@@ -302,6 +314,7 @@ namespace Game.BattleOverlay
                 _autoSent = null;
             }
             Numbers.Read(now);
+            Chain.Read(Fight.Events, Fight.State.Units);
             var events = Fight.Events;
             Array.Clear(_gifted, 0, _gifted.Length);
             for (var i = 0; i < events.Count; i++)
@@ -437,6 +450,7 @@ namespace Game.BattleOverlay
                 group.Y = Math.Max(8, place.HeadY - 62); // not out of the glass when the camera is near
                 group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);
                 group.Scale = 1 + .2f * Math.Max(0, 1 - since / .12f);
+                if (Chain.Taken is { } taken) Numbers.StayBelow(group, taken);
             }
         }
 

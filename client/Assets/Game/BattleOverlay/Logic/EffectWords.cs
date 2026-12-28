@@ -360,7 +360,7 @@ namespace Game.BattleOverlay
 
         /// <summary>Gauge points, of which 100 are one Arts.</summary>
         private static string Points(long milli) => Written(milli / 1000m);
-        private static string Percent(long bp) => Written(bp / 100m);
+        internal static string Percent(long bp) => Written(bp / 100m);
         private static string Number(long value) => Written(value);
         private static string Written(decimal value) => value.ToString("#,0.##", CultureInfo.InvariantCulture);
 

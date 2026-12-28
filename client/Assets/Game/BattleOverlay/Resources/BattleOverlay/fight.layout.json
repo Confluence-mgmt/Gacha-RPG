@@ -1,10 +1,11 @@
 {
- "about": "Measures of the fight: docs/REFERENCE_TOUR.md. The free corner at the top left has the speed, which the tour does not know. The place of the loot counters, 226 to 836 beside it, stays free until the server tells of loot.",
+ "about": "Measures of the fight: docs/REFERENCE_TOUR.md. The free corner at the top left has the speed, which the tour does not know. The place of the loot counters, 226 to 836 beside it, stays free until the server tells of loot; for the moment of an Arts Chain its count stands there.",
  "screen": "fight",
  "elements": [
   {"id": "Speed", "part": "second-button", "rect": [8, 156, 208, 100], "at": "top", "icon": "speed", "text": "1x"},
   {"id": "Menu", "part": "second-button", "rect": [880, 156, 196, 100], "at": "top", "text": "{text:battle.menu}", "icon": "menu"},
   {"id": "Next blow", "part": "progress-ring", "rect": [485, 310, 110, 110], "at": "top", "value": 1, "icon": "target_foe", "tint": "health"},
+  {"id": "Chain", "part": "text", "rect": [224, 140, 632, 164], "at": "top", "text": "-", "role": "battle", "align": "center"},
   {"id": "Words", "part": "text", "rect": [40, 700, 1000, 190], "at": "field", "text": "-", "role": "battle", "align": "center"},
   {"id": "Way", "part": "text", "rect": [90, 233, 903, 60], "at": "top", "text": "-", "role": "label", "align": "center"},
   {"id": "Opening", "part": "text", "rect": [180, 760, 720, 60], "at": "field", "text": "-", "role": "label", "align": "center"},
