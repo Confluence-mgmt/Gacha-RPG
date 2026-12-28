@@ -41,8 +41,8 @@ namespace Game.Menu
             yield return Make.Part(Emblem, "art", "top", 420, 150, 232, 220, e => (e.Art, e.Tint) = ("icon_arena", "skill"));
             yield return Said(Make.Part(Gold, "currency-chip", "top", 628, 174, 262, 58, e => (e.Icon, e.State) = ("gold", State.Loading)));
             yield return Said(Make.Part(Crystals, "currency-chip", "top", 898, 174, 170, 58, e => (e.Icon, e.State) = ("crystal", State.Loading)));
-            // The chip has no room for a sign of its own beside its number, so it sits on the crystal. The finger has the whole chip.
-            if (More(_desk.Player) != null) yield return Make.Part(MoreSign, "art", "top", 936, 200, 36, 36, e => (e.Art, e.Tint, e.HitNumbers) = ("icon_plus", "chosen", new float[] { 896, 141, 176, 114 }));
+            // The chip has no room for a sign of its own beside its number, so it sits at its corner. The finger has the whole chip.
+            if (More(_desk.Player) != null) yield return Make.Part(MoreSign, "art", "top", 1036, 150, 38, 38, e => (e.Art, e.Tint, e.HitNumbers) = ("icon_plus", "chosen", new float[] { 896, 141, 176, 114 }));
             yield return Said(Make.Part(Rank, "progress-bar", "top", 8, 256, 406, 84, e => (e.Text, e.Tint, e.State) = ("", "progress", State.Loading)));
             yield return Said(Make.Part(Energy, "progress-bar", "top", 656, 256, 410, 84, e => (e.Text, e.Tint, e.State) = ("", "skill", State.Loading)));
         }

@@ -29,20 +29,23 @@ namespace Game.MoneyShop
             var words = Desk.Words;
             var offers = DirectDoor.Offers(Desk, _page);
             var text = _buying ? words.Text(TextIds.Opens) : words.Text(TextIds.DirectAbout);
-            var limit = MoneyBook.Now.Spending is { LimitCents: { } most, LeftCents: { } left } ? words.Text(TextIds.Month, ("left", Said.Dollars(left)), ("limit", Said.Dollars(most))) : null;
-            var worst = _buying ? "" : PackWords.Paragraphs(Worst(offers), limit, _note);
-            float textHigh = Said.High(Desk, text, 840), rows = 150 * offers.Length, worstHigh = worst.Length > 0 ? Said.High(Desk, worst, 840) + 30 : 0;
-            var high = 156 + textHigh + 26 + rows + worstHigh + 200;
+            var spending = MoneyBook.Now.Spending;
+            var table = _buying ? new Rows() : Table(offers, spending);
+            var note = _buying ? "" : PackWords.Paragraphs(_page.Info.Direct?.WorstCasePulls > 0 ? null : words.Text(TextIds.DirectNever), spending?.LeftCents != null ? words.Text(TextIds.RLimitNote) : null, _note);
+            float textHigh = Said.High(Desk, text, 840), rows = 150 * offers.Length, noteHigh = note.Length > 0 ? Said.High(Desk, note, 840, "quiet") + 16 : 0;
+            var high = 146 + textHigh + 22 + rows + table.Height + 14 + noteHigh + 196;
             var top = 1140 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = words.Text(TextIds.DirectTitle));
-            var y = top + 156;
-            foreach (var e in Said.Paragraphs(Desk, "Words", "middle", y, 840, text, "center")) yield return e;
-            y += textHigh + 26;
+            var y = top + 146;
+            foreach (var e in PackPopUp.Notes(Desk, y, text, "body")) yield return e;
+            y += textHigh + 22;
             foreach (var (offer, info, price) in offers)
             {
                 var id = Buy + offer.Id;
                 yield return Make.Text(id + "/What", "middle", 120, y + 4, 420, 66, DirectDoor.Name(Desk, offer), "section");
-                yield return Make.Text(id + "/Worth", "middle", 120, y + 72, 436, 48, Worth(offer, price), PlayerNames.Role(Desk.Look, Worth(offer, price), 436, "quiet", "smallQuiet"));
+                var over = spending?.LeftCents is { } left && info.UsCents > left;
+                var worth = over ? words.Text(TextIds.Above) : Worth(offer, price);
+                yield return Make.Text(id + "/Worth", "middle", 120, y + 72, 436, 48, worth, over ? "low" : PlayerNames.Role(Desk.Look, worth, 436, "quiet", "smallQuiet"));
                 var waits = MoneyBook.Flow?.IsWaiting(offer.Id, out _) == true;
                 yield return Make.Part(id, "main-button", "middle", 560, y, 410, 130, e =>
                 {
@@ -52,8 +55,13 @@ namespace Game.MoneyShop
                 });
                 y += 150;
             }
-            if (worst.Length > 0)
-                foreach (var e in Said.Paragraphs(Desk, "Worst", "middle", y + 10, 840, worst, "center")) yield return e;
+            foreach (var e in table.Parts(Desk, "Row", y)) yield return e;
+            if (note.Length > 0)
+                foreach (var part in PackPopUp.Notes(Desk, y + table.Height + 14, note, "quiet"))
+                {
+                    part.Id = "Note" + part.Id;
+                    yield return part;
+                }
             yield return Make.Part("Close", "second-button", "middle", 110, top + high - 176, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Chances", "second-button", "middle", 560, top + high - 176, 410, 130, e => e.Text = words.Text(TextIds.DirectChances));
         }
@@ -66,19 +74,24 @@ namespace Game.MoneyShop
             return each != null && PlayerNames.Wide(each) * Desk.Look.Role("smallQuiet").Size <= 436 ? each : Desk.Words.Text(TextIds.DirectWorth, ("count", count));
         }
 
-        /// <summary>In summons as the server says it, and in the money of the player, however he buys them.</summary>
-        private string Worst((DirectPullOffer Offer, PurchaseOfferInfo Info, StorePrice Price)[] offers)
+        /// <summary>When the promised one comes at the latest, as the server says it, what that costs at most in the money of the player, and the own limit.</summary>
+        private Rows Table((DirectPullOffer Offer, PurchaseOfferInfo Info, StorePrice Price)[] offers, SpendingInfo? spending)
         {
             var words = Desk.Words;
+            var rows = new Rows();
             var within = _page.Info.Direct?.WorstCasePulls ?? 0;
-            if (within <= 0) return words.Text(TextIds.DirectNever);
-            var text = _page.Info.Featured is { } id ? words.Text(TextIds.DirectWithin, ("name", Things.Name(words, id)), ("count", Written.Number(within))) : words.Text(TextIds.DirectBest, ("count", Written.Number(within)));
-            if (offers.Length > 0 && StoreMoney.Write(offers[0].Price, Dearest(offers.Select(o => (o.Offer.Pulls, o.Price.Amount)).ToArray(), within)) is { } most && offers.All(o => o.Price.Amount > 0))
-                return text + Said.Gap + words.Text(TextIds.DirectMost, ("total", Said.Whole(most)));
-            // When the words of the store cannot be read, the sums are left to be seen as what they are.
-            foreach (var (offer, _, price) in offers)
-                text += Said.Gap + words.Text(TextIds.DirectWorst, ("times", Written.Number((within + offer.Pulls - 1) / Math.Max(1, offer.Pulls))), ("what", DirectDoor.Name(Desk, offer)), ("total", Said.Whole(price.Text)));
-            return text;
+            if (within > 0 && offers.Length > 0)
+            {
+                rows.Add(_page.Info.Featured is { } id ? words.Text(TextIds.RSure, ("name", Things.Name(words, id))) : words.Text(TextIds.RBest), words.Text(TextIds.RSureIn, ("count", Written.Number(within))));
+                if (offers.All(o => o.Price.Amount > 0) && StoreMoney.Write(offers[0].Price, Dearest(offers.Select(o => (o.Offer.Pulls, o.Price.Amount)).ToArray(), within)) is { } most)
+                    rows.Add(words.Text(TextIds.RMost), Said.Whole(most));
+                else // The words of the store cannot be read, so the sums are left to be seen as what they are.
+                    foreach (var (offer, _, price) in offers)
+                        rows.Add(words.Text(TextIds.DirectWorst, ("what", DirectDoor.Name(Desk, offer))), Written.Number((within + offer.Pulls - 1) / Math.Max(1, offer.Pulls)) + " x " + Said.Whole(price.Text));
+            }
+            rows.Cut();
+            if (spending is { LimitCents: { } limit, LeftCents: { } left }) rows.Add(words.Text(TextIds.RLeft), words.Text(TextIds.ROf, ("left", Said.Dollars(left)), ("limit", Said.Dollars(limit))));
+            return rows;
         }
 
         /// <summary>

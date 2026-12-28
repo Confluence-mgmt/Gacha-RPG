@@ -169,6 +169,9 @@ namespace Game.MoneyShop.Tests
 
         public string Says(string id) => string.Join("\n\n", Enumerable.Range(0, 20).Select(i => i == 0 ? id : id + "/" + i).TakeWhile(Menu.Has).Select(one => Menu.Part(one).Text));
 
+        /// <summary>The rows of the window in front, each as "words: number".</summary>
+        public string[] Rows => Enumerable.Range(0, 30).Select(i => "Row/" + i).Where(id => Menu.Has(id) && Menu.Has(id + "/Value")).Select(id => Menu.Part(id).Text + ": " + Menu.Part(id + "/Value").Text).ToArray();
+
         public bool Flies => Menu.Has("Reward 1");
 
         public void Dispose()

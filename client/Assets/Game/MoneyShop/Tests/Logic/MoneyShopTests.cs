@@ -54,19 +54,18 @@ namespace Game.MoneyShop.Tests
             Assert.AreEqual("13 crystals", on.Menu.Part(Middle + "/Title").Text);
             Assert.AreEqual("First time: +13", on.Menu.Part(Middle + "/First").Text);
             Assert.AreEqual("One summon: 5 crystals", on.Menu.Part("Measure").Text);
-            Assert.AreEqual(("Summons: 5, left over: 1", "Each: 1,20 €, later 3,00 €"), Row(Middle));
-            Assert.AreEqual(("Summons: 2", "Each: 1,15 €, later 2,29 €"), Row(Small));
-            Assert.AreEqual(("Summons: 14", "Each: 0,43 €"), Row(Card));
-            Assert.AreEqual(("Summons: 6", "Each: 1,00 €"), Row(Starter));
+            Assert.AreEqual(("Summons: 5, left over: 1", "Each 1,20 €, later 3,00 €"), Row(Middle));
+            Assert.AreEqual(("Summons: 2", "Each 1,15 €, later 2,29 €"), Row(Small));
+            Assert.AreEqual(("Summons: 14", "Each 0,43 €"), Row(Card));
+            Assert.AreEqual(("Summons: 6", "Each 1,00 €"), Row(Starter));
             on.Tap(Middle);
-            StringAssert.Contains("You get 26 crystals: 13, and 13 more", on.Says("Words"));
-            StringAssert.Contains("One costs 1,20\u00A0€", on.Says("Rest"));
-            StringAssert.Contains("In later packs of this size one costs 3,00\u00A0€.", on.Says("Rest"));
+            CollectionAssert.IsSubsetOf(new[] { "Crystals: 13", "First pack of this size: +13", "Summons, 5 crystals each: 5", "Crystals left over: 1" }, on.Rows);
+            CollectionAssert.IsSubsetOf(new[] { "One summon costs: 1,20 €", "In later packs: 3,00 €" }, on.Rows);
             on.Tap("Buy", 3000).Tap("Close");
             // The doubling is gone, and nothing goes on promising it.
             Assert.AreEqual("13 crystals", on.Menu.Part(Middle + "/Title").Text);
             Assert.IsFalse(on.Menu.Has(Middle + "/First"));
-            Assert.AreEqual(("Summons: 2, left over: 3", "Each: 3,00 €"), Row(Middle));
+            Assert.AreEqual(("Summons: 2, left over: 3", "Each 3,00 €"), Row(Middle));
             Assert.IsTrue(on.Menu.Has(Small + "/First"), "of the other sizes it is still there");
         }
 
@@ -77,25 +76,24 @@ namespace Game.MoneyShop.Tests
             {
                 Assert.AreEqual(("234", "1,000", false), (free.Menu.Part("Purse/Bought").Text, free.Menu.Part("Purse/Free").Text, free.Menu.Has("Purse/Owed")));
                 free.Tap(Middle);
-                StringAssert.DoesNotContain("owe", free.Says("Rest"));
+                Assert.IsFalse(free.Rows.Any(row => row.Contains("owe")));
             }
             using var on = new MoneyShopMenu(m => m.Owe(20)).Go();
             Assert.AreEqual(("0", "0", "20"), (on.Menu.Part("Purse/Bought").Text, on.Menu.Part("Purse/Free").Text, on.Menu.Part("Purse/Owed").Text));
             Assert.AreEqual("What you owe takes all of it", on.Menu.Part(Small + "/Pulls").Text);
             Assert.AreEqual(("Left after your debt: 6", "Summons: 1"), (on.Menu.Part(Middle + "/Pulls").Text, on.Menu.Part(Middle + "/Each").Text));
             on.Tap(Small);
-            StringAssert.Contains("You owe 20 crystals from a purchase that was refunded. Of the 10 that come now, 10 pay for that. 0 stay with you.", on.Says("Rest"));
-            StringAssert.DoesNotContain("a summon", on.Says("Rest"), "nothing is left for one");
+            CollectionAssert.IsSubsetOf(new[] { "Crystals: 5", "First pack of this size: +5", "For what you owe: -10", "You keep: 0", "Summons, 5 crystals each: 0" }, on.Rows);
+            Assert.IsFalse(on.Rows.Any(row => row.StartsWith("One summon", StringComparison.Ordinal)), "nothing is left for one");
             on.Tap("Buy", 300);
             Assert.IsFalse(on.Flies, "a debt took all of them");
             on.Pass(2000);
-            StringAssert.Contains("10 of them paid for what you owed. You still owe 10.", on.Says("Words"));
+            CollectionAssert.AreEqual(new[] { "Crystals: 10", "For what you owe: -10", "You keep: 0", "You still owe: 10" }, on.Rows);
             on.Tap("Close").Tap(Middle);
-            StringAssert.Contains("Of the 26 that come now, 10 pay for that. 16 stay with you", on.Says("Rest"));
-            StringAssert.Contains("enough for 3, with 1 left over", on.Says("Rest"));
-            StringAssert.Contains("One costs 2,00\u00A0€", on.Says("Rest"), "the whole price for what is left to him");
+            CollectionAssert.IsSubsetOf(new[] { "For what you owe: -10", "You keep: 16", "Summons, 5 crystals each: 3", "Crystals left over: 1" }, on.Rows);
+            CollectionAssert.Contains(on.Rows, "One summon costs: 2,00 €", "the whole price for what is left to him");
             on.Tap("Buy", 3000);
-            StringAssert.Contains("You owe nothing any more", on.Says("Words"));
+            CollectionAssert.IsSubsetOf(new[] { "You keep: 16", "You still owe: 0" }, on.Rows);
         }
 
         [Test]
@@ -138,10 +136,60 @@ namespace Game.MoneyShop.Tests
             CollectionAssert.Contains(on.Money.Shop.Happened, "booked");
             Assert.IsTrue(on.Flies);
             on.Pass(2000);
-            Assert.AreEqual(("It has arrived", "icon_crystal"), (on.Menu.Part("Box").Text, on.Menu.Part("Picture").Art));
+            Assert.AreEqual(("It has arrived", "icon_check"), (on.Menu.Part("Box").Text, on.Menu.Part("Picture").Art));
             StringAssert.Contains("26 crystals", on.Says("Words"));
             on.Tap("Close", 3000);
             Assert.IsNull(on.Menu.Desk.PopUp, "it is told once");
+        }
+
+        /// <summary>What can no longer be had is no longer asked for: its window goes with it.</summary>
+        [Test]
+        public void AWindowGoesWithItsOffer()
+        {
+            using var on = new MoneyShopMenu().Go().Tap(Middle);
+            on.Money.Shop.Refuses["crystals_13"] = PurchasesErrorCodes.NotForSale;
+            _ = on.Money.Phone.Flow.RefreshAsync();
+            on.Pass(1000);
+            Assert.IsNull(on.Menu.Desk.PopUp);
+            using var banner = new MoneyShopMenu().Banner().Tap("Direct");
+            banner.Money.Shop.Refuses["pull_1"] = PurchasesErrorCodes.NotForSale;
+            _ = banner.Money.Phone.Flow.RefreshAsync();
+            banner.Pass(1000);
+            Assert.IsInstanceOf<DirectPopUp>(banner.Menu.Desk.PopUp, "the other one is still there");
+            Assert.IsFalse(banner.Menu.Has("Buy/pull_1"));
+            banner.Money.Shop.Refuses["pull_11"] = PurchasesErrorCodes.NotForSale;
+            _ = banner.Money.Phone.Flow.RefreshAsync();
+            banner.Pass(1000);
+            Assert.IsNull(banner.Menu.Desk.PopUp);
+        }
+
+        /// <summary>With banners of different prices the dearest one is the measure, so that nobody gets fewer than it says.</summary>
+        [Test]
+        public void TheDearestBannerIsTheMeasure()
+        {
+            Assert.AreEqual(9, PackWords.Dearest(new[] { (5, false), (9, false), (12, true), (7, false) }), "one that is closed counts not");
+            Assert.AreEqual(0, PackWords.Dearest(Array.Empty<(int, bool)>()));
+        }
+
+        [Test]
+        public void ASummonAboveTheLimitIsSaidAtItsPrice()
+        {
+            using var on = new MoneyShopMenu(m => (m.Money.Used, m.Money.Limit) = (4_500, 5_000)).Banner().Tap("Direct");
+            Assert.AreEqual(("Or 5 crystals", "Above your limit"), (on.Menu.Part("Buy/pull_1/Worth").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
+        }
+
+        [Test]
+        public void ALongPriceKeepsWhatItIsFor()
+        {
+            using var on = new MoneyShopMenu(Long).Banner();
+            Assert.AreEqual(("1 summon: Rp 1.888.888,00", "11 summons: Rp 1.888.888,00"), (on.Menu.Part("Direct").Text, on.Menu.Part("Direct").Text2));
+        }
+
+        [Test]
+        public void ThingsAreNamedByTheirNumber()
+        {
+            using var on = new MoneyShopMenu().Go();
+            CollectionAssert.AreEqual(new[] { "30 crystals", "10 Training Manuals", "20 Smith's Powder", "1 unit of your choice" }, Enumerable.Range(0, 4).Select(i => on.Menu.Part(Starter + "/About/" + i).Text));
         }
 
         /// <summary>He closed the window of the store himself: no box about it, he stands where he was.</summary>
@@ -151,7 +199,7 @@ namespace Game.MoneyShop.Tests
             using var on = new MoneyShopMenu().Go().Tap(Middle);
             on.Money.Phone.Front.Next = InTheWindow.Cancels;
             on.Tap("Buy");
-            StringAssert.Contains("You closed the store. Nothing was paid.", on.Says("Rest"));
+            StringAssert.Contains("You closed the store. Nothing was paid.", on.Says("Words"));
             Assert.IsInstanceOf<PackPopUp>(on.Menu.Desk.PopUp);
             Assert.IsEmpty(on.Money.Phone.Flow.News);
             on.Money.Phone.Front.Next = InTheWindow.Pays;
@@ -183,7 +231,7 @@ namespace Game.MoneyShop.Tests
             using var on = new MoneyShopMenu(m => (m.Money.Used, m.Money.Shop.Refuses["crystals_13"]) = (4_900, PrivacyErrorCodes.OverLimit)).Go();
             StringAssert.Contains("$1.00 of $50.00", on.Menu.Part("Purse/Month").Text);
             on.Tap(Middle);
-            StringAssert.Contains("$4.99 for this. Only $1.00 are left this month.", on.Says("Rest"));
+            CollectionAssert.IsSubsetOf(new[] { "Left of your limit: $1.00", "This counts. Above your limit: $4.99" }, on.Rows);
             on.Tap("Buy", 2000);
             Assert.AreEqual("Your own limit", on.Menu.Part("Box").Text);
             on.Tap("Close", 2000);
@@ -201,10 +249,7 @@ namespace Game.MoneyShop.Tests
                 on.Tap("Direct");
                 Assert.AreEqual(("2,29 €", "Or 5 crystals"), (on.Menu.Part("Buy/pull_1").Text, on.Menu.Part("Buy/pull_1/Worth").Text));
                 Assert.AreEqual(("22,99 €", "Or 50 crystals, each 2,09 €"), (on.Menu.Part("Buy/pull_11").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
-                var worst = on.Says("Worst");
-                StringAssert.Contains("within 146 summons", worst);
-                StringAssert.Contains("However you buy them, that costs at most 355,04\u00A0€.", worst); // 145 single ones, and then eleven at once
-                StringAssert.Contains("$30.02 of $50.00", worst);
+                CollectionAssert.AreEqual(new[] { "Kaeda Voss for sure within: 146 summons", "At most, however you buy: 355,04\u00A0€", "Left of your limit: $30.02 of $50.00" }, on.Rows); // 145 single ones, and then eleven at once
                 on.Tap("Chances");
                 Assert.IsInstanceOf<SummonScreens.DetailsPopUp>(on.Menu.Desk.PopUp);
                 on.Tap("Close");
@@ -222,7 +267,7 @@ namespace Game.MoneyShop.Tests
                 Assert.IsEmpty(on.Money.Phone.Flow.News);
             }
             // Nothing is sure there, and that is said.
-            using (var never = new MoneyShopMenu().Go("Summon").Tap("Banner/ba_std").Tap("Direct")) StringAssert.Contains("No number of summons", never.Says("Worst"));
+            using (var never = new MoneyShopMenu().Go("Summon").Tap("Banner/ba_std").Tap("Direct")) StringAssert.Contains("No number of summons", never.All);
             // Without a price of the store it is not there, and not in dollars either.
             using (var none = new MoneyShopMenu(m => (m.Prices["pull_1"], m.Prices["pull_11"]) = ("", "")).Banner())
             {
@@ -273,9 +318,9 @@ namespace Game.MoneyShop.Tests
         [Test]
         public void ASecondCardSaysWhenItsDaysBegin()
         {
-            using (var first = new MoneyShopMenu().Go()) StringAssert.DoesNotContain("start after", first.All);
+            using (var first = new MoneyShopMenu().Go()) StringAssert.DoesNotContain("After your other", first.All);
             using var on = new MoneyShopMenu(m => m.Packs.DaysToCome = 12).Go();
-            StringAssert.Contains("start after the 12", string.Join(" ", on.Menu.Ids.Where(i => i.StartsWith(Card, StringComparison.Ordinal)).Select(i => on.Menu.Part(i).Text)));
+            StringAssert.Contains("After your other 12 days", string.Join(" ", on.Menu.Ids.Where(i => i.StartsWith(Card, StringComparison.Ordinal)).Select(i => on.Menu.Part(i).Text)));
             on.Tap(Card);
             StringAssert.Contains("start after the 12", on.All.Substring(on.All.LastIndexOf("Monthly Card", StringComparison.Ordinal)));
         }
@@ -293,7 +338,7 @@ namespace Game.MoneyShop.Tests
         public void ASumThatCannotBeWrittenIsLeftToBeSeen()
         {
             using var on = new MoneyShopMenu(m => m.Prices["pull_1"] = "2 for 4,58 €").Banner().Tap("Direct");
-            StringAssert.Contains("1 summon each time: at most 146 times 2\u00A0for\u00A04,58\u00A0€.", on.Says("Worst"));
+            CollectionAssert.IsSubsetOf(new[] { "At most, only 1 summon each time: 146 x 2\u00A0for\u00A04,58\u00A0€", "At most, only 11 summons each time: 14 x 22,99\u00A0€" }, on.Rows);
         }
 
         /// <summary>The banner changed or ended before the money came: its price in crystals, and why.</summary>
