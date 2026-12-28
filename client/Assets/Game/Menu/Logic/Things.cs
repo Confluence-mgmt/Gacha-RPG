@@ -57,6 +57,9 @@ namespace Game.Menu
         /// <summary>The standing picture of a unit: his own, or a shadow when he is not painted yet (HeroArt).</summary>
         public static string Figure(string unit) => HeroArt.Of(HeroArt.Figure, unit);
 
+        /// <summary>As he stands in a fight, for pages on which several stand side by side (FirstSession/Preview~/figures.py). Who has no such figure stands there painted.</summary>
+        public static string Fighter(string unit) => unit == "u01" || unit == "u02" || unit == "u04" || unit == "u05" || unit == "u06" ? "hero_" + unit : Figure(unit);
+
         /// <summary>The same for his face.</summary>
         public static string Face(string unit) => HeroArt.Of(HeroArt.Face, unit);
 

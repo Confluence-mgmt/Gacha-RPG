@@ -74,7 +74,7 @@ public sealed class PrivacyService(
         if (await ClosedAsync(change.Command, way, change.Cancel) is { } closed) throw Refused(closed);
         var now = clock.GetUtcNow();
         var losses = await LossesAsync(change.Command, change.Cancel);
-        var state = Done(rules.Deletion.Ask((await WhoAsync(change)).Deletion, way, losses, PrivacyReplies.Seen(request.Seen), now));
+        var state = Done(rules.Deletion.Ask((await WhoAsync(change)).Deletion, way, losses, PrivacyReplies.Seen(request.Seen, losses), now));
 
         foreach (var feature in leaving) await feature.AskedAsync(change);
 

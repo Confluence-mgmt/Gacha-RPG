@@ -46,6 +46,7 @@ internal static class AdminWords
         ["purchase.find"] = "Looked for a purchase by its order number",
         ["purchase.give"] = "Gave a held purchase to its player",
         ["purchase.close"] = "Closed a held purchase",
+        ["purchase.spare"] = "Said that the refunds of a player do not count, so that they can buy again",
         ["tester.mark"] = "Marked an account as a tester",
         ["tester.end"] = "An account is no tester any more",
     };
@@ -99,6 +100,7 @@ internal static class AdminWords
         ["held_broke"] = "Something broke on the way, and nobody can say here how far it came. Look for it below: if it is still held, nothing was given or closed, and you can try it again. If it is gone from there, it is done.",
         ["store_over"] = "The store says that the money went back.",
         ["store_forgot"] = "The store does not know it any more.",
+        ["nothing_counts"] = "No refund of this player counts now. If buying is closed for them, it is for another reason.",
         ["held_sandbox"] = "This was a test without money, and the account is no tester.",
         ["held_product"] = "The game does not know what was bought, so it cannot say what to give.",
         ["held_no_goods"] = "Nothing in the game gives this kind of offer yet.",

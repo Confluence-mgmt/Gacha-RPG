@@ -101,6 +101,53 @@ public sealed class PurchaseNumbersTests(PostgresFixture postgres)
             "SELECT string_agg(about || ' ' || value, ', ' ORDER BY about COLLATE \"C\") FROM daily_numbers WHERE day = @day AND number = @key AND about <> ''", ("day", day), ("key", key));
     }
 
+    /// <summary>Held for support are those that somebody has to look at: not one that was put away, for whatever reason, and no test without money. One that is judged anew is there again.</summary>
+    [Fact]
+    public async Task ClosedIsNotHeld()
+    {
+        await using var shop = await DeskServer.OwnAsync(postgres);
+        using var browser = await shop.Server.LoggedInAsync();
+        using var buyer = await shop.BuyerAsync();
+        await ExecuteAsync(shop.Server.Database, "INSERT INTO purchase_testers (player_id) VALUES (@me)", ("me", buyer.Id));
+        var (over, forgotten, stays) = (await HeldAsync(false), await HeldAsync(false), await HeldAsync(false));
+        await HeldAsync(true);
+        var day = DateOnly.FromDateTime(shop.Now.UtcDateTime);
+        Assert.Equal(3, await CountedAsync(day = day.AddDays(1)));
+
+        shop.Google.Now(over, one => one with { State = StoreState.Over });
+        shop.Google.Forget(forgotten);
+        foreach (var proof in new[] { over, forgotten })
+            Assert.Equal(HttpStatusCode.OK, (await browser.PostAsync("/Purchases", "/Purchases?handler=close", ("purchase", (await IdAsync(proof)).ToString()))).Status);
+        Assert.Equal(1, await CountedAsync(day = day.AddDays(1)));
+        shop.Google.Now(over, one => one with { State = StoreState.Paid });
+        await buyer.DeliverAsync(over);
+        Assert.Equal(2, await CountedAsync(day.AddDays(1)));
+        Assert.NotEqual(over, stays);
+
+        async Task<string> HeldAsync(bool sandbox)
+        {
+            var proof = shop.Google.Sell("crystals_13", Guid.NewGuid(), shop.Now, sandbox: sandbox);
+            Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(proof)).Outcome);
+            keys[proof] = shop.Google.Of(proof).Key.Key;
+            return proof;
+        }
+        Task<Guid> IdAsync(string proof) => ScalarAsync<Guid>(shop.Server.Database, "SELECT id FROM purchase_payments WHERE key = @key", ("key", keys[proof]));
+        async Task<long> CountedAsync(DateOnly on)
+        {
+            var number = PurchaseNumbers.All.Single(one => one.Key == "purchases_waiting");
+            await using var source = Npgsql.NpgsqlDataSource.Create(shop.Server.Database);
+            await using var read = source.CreateCommand(number.Sql);
+            read.Parameters.AddWithValue("from", new DateTime(on, TimeOnly.MinValue, DateTimeKind.Utc));
+            read.Parameters.AddWithValue("until", new DateTime(on, TimeOnly.MinValue, DateTimeKind.Utc));
+            await using var row = await read.ExecuteReaderAsync();
+            while (await row.ReadAsync())
+                if (row.GetString(0) == "Held for support") return row.GetInt64(1);
+            return -1;
+        }
+    }
+
+    private readonly Dictionary<string, string> keys = [];
+
     /// <summary>Pieces and shares are rounded as the refund itself rounds them.</summary>
     [Fact]
     public async Task MoneyBackIsRoundedLikeTheRefund()

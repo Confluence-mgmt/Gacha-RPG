@@ -26,19 +26,19 @@ namespace Game.Menu.Tests
                 foreach (var picture in Of(unit))
                 {
                     if (picture.EndsWith("_" + HeroArt.Nobody, StringComparison.Ordinal)) continue; // nobody's face is no other hero's
-                    CollectionAssert.Contains(TheTen, unit);
+                    if (unit != "u06") CollectionAssert.Contains(TheTen, unit);
                     StringAssert.EndsWith("_" + unit, picture);
                     Assert.IsTrue(!worn.TryGetValue(picture, out var other), picture + " is worn by " + other + " too");
                     worn[picture] = unit;
                 }
-            Assert.AreEqual(4 * TheTen.Length, worn.Count);
+            Assert.AreEqual(4 * TheTen.Length + 2, worn.Count, "four for each, and the shadow of Tamsin, whole and her face");
         }
 
         /// <summary>A hero whom this app does not know yet, a new one before his painting, and no name at all.</summary>
         [Test]
         public void WithoutAPaintingItIsNobody()
         {
-            foreach (var unit in new[] { "u06", "u99", "e01", "" })
+            foreach (var unit in new[] { "u09", "u99", "e01", "" })
             {
                 CollectionAssert.AreEqual(new[] { "figure_nobody", "face_nobody", "bust_nobody", "head_nobody" }, Of(unit), unit);
             }
