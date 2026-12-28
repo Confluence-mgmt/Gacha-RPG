@@ -25,7 +25,6 @@ namespace Game.Effects
         private const int Crowd = 3;
 
         /// <summary>So many pictures a second of the fire round a hero who gathers strength.</summary>
-        private const float AuraPictures = 1.5f;
 
         private readonly Fight _fight;
         private readonly MotionShow _motion;
@@ -111,7 +110,7 @@ namespace Game.Effects
                 if (_motion.Of(i) is not { } play) continue;
                 Draw(play, i);
                 var hits = play.Sheet.Hits;
-                isSaving |= hits.Length > 1 && hits[hits.Length - 1] - play.Seconds is > .02 and < 1.05;
+                foreach (var hit in hits) isSaving |= hit - play.Seconds is > .02 and < 1.06;
             }
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
@@ -195,7 +194,59 @@ namespace Game.Effects
             _way = him.IsEnemy ? -1 : 1;
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 foreach (var line in effects)
-                    if (line.Layer == layer && play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : 0)) Draw(play, him, line, age);
+                    if (line.Layer == layer && play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : (float)StaysFor(effects, line))) Draw(play, him, line, AgeOf(line, age, (float)StaysFor(effects, line)));
+        }
+
+        /// <summary>Fire that comes so soon after another one belongs to it.</summary>
+        private const double Soon = .34, SoonAfterMany = .6;
+        private const int Many = 3;
+
+        /// <summary>From this age on it waits for the next one, still bright, and so much slower.</summary>
+        private const float Bright = .09f, Slow = .12f;
+
+        /// <summary>So many drawings further it goes. From there on it burns out, flame by flame: another drawing would be darker here and brighter there, and that flickers.</summary>
+
+        private static float BurnsOut(float part) => (float)Math.Pow(1 - Part((part - .05f) / .95f), BurnsFaster);
+
+        private const double BurnsFaster = 1.8;
+
+        private static bool IsAFlash(EffectLine line) => line.What is "slash_a" or "slash_b" or "burst" or "pillar" or "cone";
+
+        /// <summary>
+        /// Film 7 lets each fire of a row of blows fall before the next one rises, and that is more than three flashes in a second. Here the whole row is one longer glow (ruling R107):
+        /// each fire stays bright until the last one of its row has come, and then all of them go out together.
+        /// </summary>
+        private static double StaysFor(EffectLine[] lines, EffectLine line)
+        {
+            if (!IsAFlash(line)) return 0;
+            // The row it belongs to, from its first one on: a row of many uses up the flashes of its second, so it stays until the great blow after it.
+            var (first, last, many) = (line.At, line.At, 1);
+            for (var isMore = true; isMore;)
+            {
+                isMore = false;
+                foreach (var next in lines)
+                    if (IsAFlash(next) && next.At < first && next.At >= first - Soon) (first, isMore) = (next.At, true);
+            }
+            last = first;
+            for (var isMore = true; isMore;)
+            {
+                var from = last;
+                isMore = false;
+                var soonest = double.MaxValue;
+                foreach (var next in lines)
+                    if (IsAFlash(next) && next.At > from) soonest = Math.Min(soonest, next.At);
+                if (soonest > from + (many > Many ? SoonAfterMany : Soon)) break;
+                if (soonest > from + .06) many++;
+                (last, isMore) = (soonest, true);
+            }
+            return Math.Max(0, last - line.At);
+        }
+
+        private static float AgeOf(EffectLine line, float age, float stays)
+        {
+            var bright = Math.Max(Bright, line.Hot ?? 0);
+            if (stays <= 0 || age <= bright) return age;
+            return age < stays + bright ? bright + ((age - bright) * Slow) : Math.Min((float)line.Lasts * .999f, bright + (stays * Slow) + (age - stays - bright));
         }
 
         private void Draw(SheetPlay play, Figure him, EffectLine line, float age)
@@ -277,6 +328,7 @@ namespace Game.Effects
         private readonly float[] _before = new float[LooksAtHim * LooksAtHim], _always = new float[LooksAtHim * LooksAtHim], _leaves = new float[LooksAtHim * LooksAtHim];
         private readonly (int At, float Rim, float Body, float RimBright, float BodyBright)[] _onHim = new (int, float, float, float, float)[LooksAtHim * LooksAtHim * 60];
         private int _manyOnHim;
+        private float _shareOnHim = 1, _heartOnHim;
 
         /// <summary>
         /// In the film only one strikes, and the giant is large. Here up to four do, and some are smaller: then all of them hide too much of him, and everything that lies
@@ -300,12 +352,17 @@ namespace Game.Effects
             ThinWhatStays(HidesOfHim * all);
             _manyOnHim = 0;
             for (var i = _stoodNow; i < _count; i++) if (CanBeThin(_wanted[i])) See(_wanted[i], true, _always);
+            if (_manyOnHim == 0) (_shareOnHim, _heartOnHim) = (1, 0);
             var most = Math.Max(HidesOfHim * all, Hidden(0, 0));
-            if (Hidden(1, 0) <= most) return;
+            if (_shareOnHim == 1 && _heartOnHim == 0 && Hidden(1, 0) <= most) return;
             // The hot hearts stay as long as there is room for them: from which light on, and only when even the hottest are too many all of it gets thinner.
-            float share = 1, heart = Hottest;
-            if (Hidden(1, Hottest) <= most) heart = Half(0, Hottest, at => Hidden(1, at) <= most);
-            else share = 1 - Half(0, 1, at => Hidden(1 - at, Hottest) <= most);
+            // And as long as something burns he does not get darker and brighter again.
+            if (Hidden(_shareOnHim, _heartOnHim) > most)
+            {
+                if (Hidden(1, Hottest) <= most) _heartOnHim = Math.Max(_heartOnHim, Half(0, Hottest, at => Hidden(1, at) <= most));
+                else (_shareOnHim, _heartOnHim) = (Math.Min(_shareOnHim, 1 - Half(0, 1, at => Hidden(1 - at, Hottest) <= most)), Hottest);
+            }
+            float share = _shareOnHim, heart = _heartOnHim;
             for (var i = _stoodNow; i < _count; i++)
             {
                 ref var piece = ref _wanted[i];
@@ -484,11 +541,9 @@ namespace Game.Effects
                 case "pillar":
                     {
                         var isSlash = line.What[0] == 's';
-                        var first = isSlash ? 0 : 3;
-                        var i = Math.Min(12, (int)(Math.Pow(part, .8) * 13) + first);
-                        if (age < line.Hot) i = Math.Min(i, line.What == "burst" ? 4 : line.What == "pillar" ? 3 : 1);
-                        var size = wide * (.72f + (.28f * Ease(age / .07f)) + ((line.Grow ?? .12f) * part));
-                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, line.Alpha ?? 1, light, line.Flip,
+                        var i = isSlash ? 2 : 4;
+                        var size = wide * (1 + ((line.Grow ?? .12f) * .3f));
+                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, (line.Alpha ?? 1) * BurnsOut(part), light, line.Flip,
                             isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
                         var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
                         Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
@@ -496,15 +551,15 @@ namespace Game.Effects
                     }
                 case "cone":
                     {
-                        var i = age < line.Hot ? 4 : Math.Min(12, (int)(Math.Pow(part, .9) * 9) + 4);
-                        Put(_book.Of("pillar")[i], x, y, wide * (.55f + (.45f * Ease(age / .09f))), tall, turn, 1, .5f, 1, light, false, Form.Cone, age);
+                        const int i = 4;
+                        Put(_book.Of("pillar")[i], x, y, wide, tall, turn, 1, .5f, BurnsOut(part), light, false, Form.Cone, age);
                         break;
                     }
                 case "comet":
                     {
                         float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(part, 1.4);
                         float nowX = x + ((toX - x) * way), nowY = y + ((toY - y) * way);
-                        Put(_book.Of("comet")[Math.Min(2, (int)(age * 30) % 3)], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, 1, light, false, Form.Whole, age);
+                        Put(_book.Of("comet")[0], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, 1, light, false, Form.Whole, age);
                         Glow(nowX, nowY, wide * .5f, .5f, .5f);
                         break;
                     }
@@ -516,7 +571,7 @@ namespace Game.Effects
                     {
                         var there = Window(age, lasts);
                         // The film changes the picture 15 times a second and mirrors it: here that would be a flicker, and the limits would leave hardly any of it.
-                        Put(_book.Of("aura")[(int)(age * AuraPictures) % 2], x, ground + 30, wide, .9f + (.06f * (float)Math.Sin(age * 5)), 0, .5f, .93f, there, light, false, Form.Whole, age);
+                        Put(_book.Of("aura")[0], x, ground + 30, wide, .9f, 0, .5f, .93f, there, light, false, Form.Whole, age);
                         Glow(x, y, wide * 1.2f, .25f * there, 0);
                         break;
                     }
@@ -526,7 +581,7 @@ namespace Game.Effects
                         float foot = ground - (.315f * Width) + ((1 - Ease(age / .3f)) * 150), one = wide / 1500;
                         Put(_book.Of("towers")[0], x, foot, wide, 1, 0, .5f, 1, there, PaintedBook.LightOf(_element, _element == Element.Fire ? null : "storm"), false, Form.Whole, age);
                         for (var i = 0; i < Tops.Length; i++)
-                            Put(_book.Of("pillar")[(((i * 3) + (int)(age * 9)) % 4) + 3], x + ((70 + (i * 136) - 750) * one), foot - ((560 - Tops[i] + 18) * one) + 6, 87 * (1 + (.12f * (float)Math.Sin((age * 7) + i))), 1, 0, .5f, .94f, there, light, false, Form.Whole, age);
+                            Put(_book.Of("pillar")[((i * 3) % 4) + 3], x + ((70 + (i * 136) - 750) * one), foot - ((560 - Tops[i] + 18) * one) + 6, 87, 1, 0, .5f, .94f, there, light, false, Form.Whole, age);
                         break;
                     }
                 case "crater":

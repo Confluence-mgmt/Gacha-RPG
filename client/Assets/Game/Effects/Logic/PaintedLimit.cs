@@ -144,8 +144,112 @@ namespace Game.Effects
 
         private bool HasRoom() => _count < _items.Length && _entries.Length - _end >= LightGate.Places;
 
-        /// <summary>All of it is there: from here on <see cref="Share"/> says how much of it may be shown.</summary>
+        /// <summary>One answer for the whole fire (ruling R107): all of it comes, or what was there stays.</summary>
         public void Solve(bool isCalm)
+        {
+            (_isCalm, _ofACut) = (isCalm, isCalm ? Calm / 2 : 1);
+            Fill(_share, 1);
+            Fill(_may, 1);
+            All(_isSharp, true);
+            All(_isHeld, false);
+            Lay(_all, false, true);
+            if (isCalm) BeCalm();
+            FitTheField();
+            var share = 1f;
+            for (var i = 0; i < _may.Length; i++) share = Math.Min(share, _may[i]);
+            var allowed = _most - Others;
+            _fireStays = false;
+            var comes = LetTheSparksWait(share, allowed);
+            Dbg = Say(comes);
+            if (comes <= allowed) return;
+            _fireStays = true;
+            var stays = LetTheSparksWait(0, allowed);
+            Stood++;
+            if (comes > Math.Max(allowed, Math.Min(_most - Spare, stays))) return;
+            Stood--;
+            _fireStays = false;
+            LetTheSparksWait(share, allowed);
+        }
+
+        private bool _fireStays;
+        public string Dbg = "";
+        private string Say(int comes)
+        {
+            int used = 0; var many = new int[8]; var was = 0; var ways = new System.Collections.Generic.List<string>();
+            for (var i = 0; i < LightGate.Places; i++)
+            {
+                if (IsUsed(i)) { used++; continue; }
+                float l = _map.Light[i], c = 1 - _map.Stays[i];
+                bool a = IsWell(i, l, c, _behind.Light[i], _behind.Stays[i], _behind.IsLess(i), 0), b = IsWell(i, l, c, _behind.LightWas[i], _behind.StaysWas[i], true, 0);
+                if (!b && a) was++;
+                if (a && b) continue;
+                var most = 0;
+                for (var g = 0; g < Grounds; g++) { var n = 0; for (var k = 0; k < Turns; k++) if (_now - _turns[(((i * Grounds) + g) * Turns) + k] < Second) n++; most = Math.Max(most, n); }
+                many[most]++;
+                if (ways.Count < 2) ways.Add($"[{i % 18},{i / 18} l{l:0.00} c{c:0.00} lwas{_on.LightWas[i]:0.00} swas{_on.StaysWas[i]:0.00} b{_behind.Light[i]:0.00}/{_behind.Stays[i]:0.00} was {_behind.LightWas[i]:0.00}/{_behind.StaysWas[i]:0.00} on {_on.Light[i]:0.00}/{_on.Stays[i]:0.00} seen {_black[i]:0.00}/{_part[i]:0.00}]");
+            }
+            return $"{comes} used {used} onlywas {was} turns {string.Join("/", many)} {string.Join("", ways)}";
+        }
+
+        /// <summary>
+        /// Sparks and glows come and go all the time, and the blows need the turns. So a spark is paler where it would begin a turn: as long as a blow is to come within a second, and else
+        /// where there was more than one. It is a line and no part of a picture, so nobody sees where a place ends.
+        /// </summary>
+        /// <returns>So many places would have a flash too many.</returns>
+        private int LetTheSparksWait(float share, int allowed)
+        {
+            _ = allowed;
+            Fill(_share, share > 0 ? share : 1);
+            All(_isHeld, false);
+            Fill(_sparks, 0);
+            Lay(_held, _fireStays, !_fireStays);
+            Fill(_sparks, 1);
+            Lay(_map, true, true);
+            for (var round = 0; round < 3; round++)
+            {
+                for (var i = 0; i < _sparks.Length; i++)
+                {
+                    float light = _held.Light[i], stays = _held.Stays[i], more = _map.Light[i] - light, less = stays - _map.Stays[i];
+                    if (_sparks[i] <= 0 || (Math.Abs(more) < 1e-4f && Math.Abs(less) < 1e-4f)) continue;
+                    var part = 8;
+                    while (part > 0 && !IsQuiet(i, light + (more * part / 8), stays - (less * part / 8))) part--;
+                    _sparks[i] *= part / 8f;
+                }
+                Lay(_map, true, true);
+            }
+            return FullForTheGate(_map);
+        }
+
+        private readonly float[] _sparks = new float[LightGate.Places];
+
+        private bool IsQuiet(int place, float light, float staysHere)
+        {
+            float black = (((_behind.Light[place] * staysHere) + light) * _over.Stays[place]) + _over.Light[place], part = _behind.Stays[place] * staysHere * _over.Stays[place];
+            for (var g = 0; g < Grounds; g++)
+            {
+                var at = (place * Grounds) + g;
+                if (TurnOf(_eyes[at], LightOn(black, part, g)) != 0 && (IsSaving || _now - _turns[(at * Turns) + 1] < Second)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>A glow lies on many places, and has what the poorest of them allows.</summary>
+        private float OfASpark(in Item item)
+        {
+            var share = 1f;
+            for (var k = item.First; k < item.End; k++)
+                if (_entries[k].Light + _entries[k].Cover > .01f) share = Math.Min(share, _sparks[_entries[k].At]);
+            return share;
+        }
+
+        public int Stood { get; private set; }
+
+        private static void All(bool[] map, bool with)
+        {
+            for (var i = 0; i < map.Length; i++) map[i] = with;
+        }
+
+        public void SolveOld(bool isCalm)
         {
             (_isCalm, _ofACut) = (isCalm, isCalm ? Calm / 2 : 1);
             Fill(_share, 1);
@@ -446,7 +550,6 @@ namespace Game.Effects
         private void Lay(Map map, bool isKept, bool isNew)
         {
             for (var i = 0; i < LightGate.Places; i++) (map.Light[i], map.Stays[i]) = (_on.Light[i], _on.Stays[i]);
-            FindTheEdges();
             for (var i = 0; i < _count * 2; i++)
             {
                 ref var item = ref _items[i % _count];
@@ -583,8 +686,8 @@ namespace Game.Effects
         private float Part(in Item item)
         {
             var place = _entries[item.First].At;
-            if (item.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] || item.IsWorn ? 1 : _oldWhole[place];
-            if (_isHeld[place]) return 0;
+            if (item.IsKept) return _fireStays ? 1 : 0;
+            if (_fireStays) return 0;
             return _isSharp[place] ? Math.Min(1, Math.Max(0, _share[place])) : item.IsWhole ? _newWhole[place] : _newThin[place];
         }
 
@@ -597,15 +700,17 @@ namespace Game.Effects
             ref var it = ref _items[item];
             var place = _entries[it.First].At;
             var (right, low) = Within(place, (x - _left) / _wide, (y - _top) / _high);
-            if (it.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] || it.IsWorn ? 1 : Math.Min(1, Between(_old, place, right, low, false)); // it is as large as it was
-            if (_isHeld[place]) return 0;
+            if (it.IsKept) return _fireStays ? 1 : 0;
+            if (_fireStays) return 0;
             return _isSharp[place] ? Math.Min(1, Math.Max(0, _share[place])) : Between(_new, place, right, low, !it.IsWhole);
         }
 
         // ---- Lights
 
         /// <summary>The cut of a blow is there or not: a pale one would be a stain.</summary>
-        private float Of(in Item item, in Spot spot) => item.IsCut ? _ofACut : item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
+        private float Of(in Item item, in Spot spot) => item.IsCut ? item.IsKept ? 0 : _ofACut : item.IsKept ? 0 : OfASpark(item) * _calmShare;
+        private float _calmShare = 1;
+        private float OfOld(in Item item, in Spot spot) => item.IsCut ? _ofACut : item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
 
         private float New(in Spot middle, in Spot spot) => _isSharp[Nearest(middle)] ? Of(middle) : Math.Min(Of(middle), Of(spot));
 
