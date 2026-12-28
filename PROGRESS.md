@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T06:16Z | T-130 approved; T-098 and the repair of T-173 in review
+Heartbeat: 2026-12-28T06:21Z | T-170: both reviewers approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,12 +20,12 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: last look of both reviewers at PR 185, builder of T-159 (run-up), builder of T-160; both reviewers of PR 186; reviewer of PR 188; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-159 (run-up), builder of T-160; both reviewers of PR 186; reviewer of PR 188; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: review 2 of `8c82a325`: old findings settled, one real fault, seen by the person: she stands too near to the boss, half of her dashes go backwards and the ways are 10 to 80 instead of 330; repair runs (run-up as in film 7), then only that repair is reviewed and merged | claude/T-159-body-on-its-path |
-| T-170 | PR 185: all points repaired at `7b0d1130`; last look at the repair (R100): completeness APPROVED, attacker still at work | claude/T-170-the-tool-refuses |
+| T-170 | PR 185: both reviewers approved 7b0d11307ff49118397c6019dab86f22bb47ab6b; merge after PR 190 (PR 189 first if it is approved by then) | claude/T-170-the-tool-refuses |
 | T-173 | PR 189: repair at `db58cadd` (also what keeps main from compiling in Unity), last look by session_018x5PzgCJDkLDAitvLEKXNu. Then a green `client` run, PR 184 on main too, then phone.yml (terms: R101) | claude/T-173-android-build |
 | T-098 | PR 191 at `7af2a055`: review 1 on a cloud machine | claude/T-098-first-start |
 | T-130 | PR 190: approved 03f1d5b6f0f61963e513f7e1d9044a37a7eaf8f5, merge runs; leftovers stand in T-131 | claude/T-130-by-themselves |
