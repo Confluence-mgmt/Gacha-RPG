@@ -15,7 +15,7 @@ namespace Game.Server.Arena;
 /// not be shown to this player stands there without a name, and nobody learns whether that is a child, a block or an account that goes.
 /// </summary>
 public sealed class ArenaRankings(
-    NpgsqlDataSource database, ArenaDoor door, RankingRoom room, RankingCounts counts, GameConfig config, PlayersWho players, AccessTable access, NameBook names, TimeProvider clock)
+    NpgsqlDataSource database, ArenaDoor door, RankingRoom room, RankingCounts counts, RankingMarks marks, GameConfig config, PlayersWho players, AccessTable access, NameBook names, TimeProvider clock)
 {
     internal const int PageSize = 50, Neighbours = 5;
 
@@ -63,12 +63,23 @@ public sealed class ArenaRankings(
             if (book.WeekOf(season, now) is { } start && (week = await counts.WeekAsync(Command, start, cancel)) != null) answer.MovesSinceMs = start.ToUnixTimeMilliseconds();
         }
         var began = book.WeekOf(season, now);
-        var page = await PageAsync(Command, asked.LastSeason, season, began, asked.Page * PageSize, cancel);
+        IReadOnlyList<Line> page;
+        if (asked.After is { Length: > 0 } sent)
+        {
+            if (await marks.OpenAsync(Command, sent, me, season, asked.LastSeason, cancel) is not { } mark || mark.Page + 1 != asked.Page) throw RefusedException.BadRequest();
+            page = await AfterAsync(Command, asked.LastSeason, season, began, mark, cancel);
+        }
+        else page = await PageAsync(Command, asked.LastSeason, season, began, asked.Page * PageSize, cancel);
         var near = asked.Page == 0 ? await NearAsync(Command, asked.LastSeason, season, began, me, cancel) : [];
 
         var shown = await ShownAsync(Command, me, [.. page.Concat(near).Select(line => line.Player).Distinct()], cancel);
         var named = await names.ReadAsync(Command, shown, cancel);
         answer.More = page.Count > PageSize && asked.Page + 1 < GetArenaRankingRequest.MostPages;
+        if (answer.More)
+        {
+            var end = page[PageSize - 1];
+            answer.Next = await marks.CloseAsync(Command, new(asked.Page, asked.LastSeason ? end.Place : end.Rating, end.Player), me, season, asked.LastSeason, cancel);
+        }
         answer.Places = [.. page.Take(PageSize).Select(Show)];
         answer.Near = [.. near.Select(Show)];
         answer.Me = Array.Find(answer.Near, line => line.IsMe);
@@ -152,6 +163,38 @@ public sealed class ArenaRankings(
         read.Parameters.AddWithValue("skip", skip);
         read.Parameters.AddWithValue("most", PageSize + 1);
         return await LinesAsync(read, cancel);
+    }
+
+    /// <summary>
+    /// The same, from right behind this line on: keyset pagination, as the documentation of Postgres on LIMIT and use-the-index-luke.com advise
+    /// it. The line itself need not be there any more.
+    /// </summary>
+    private async Task<IReadOnlyList<Line>> AfterAsync(Func<string, NpgsqlCommand> command, bool last, int season, DateTimeOffset? week, RankingMark mark, CancellationToken cancel)
+    {
+        await using var read = command(last
+            ? $"""
+              SELECT t.player_id, t.rating, t.place, NULL::integer, p.defense -> 0 ->> 'Kind'
+              FROM (SELECT player_id, rating, place {Table} AND (place, player_id) > (@value, @player) ORDER BY place, player_id LIMIT @most) t LEFT JOIN arena_players p USING (player_id)
+              ORDER BY t.place, t.player_id
+              """
+            // Whoever has the points of that last line shares the place with it. All others: so many stand above the page, and then as on it.
+            : $"""
+              SELECT player_id, rating, (CASE WHEN rating = @value THEN 1 + (SELECT count(*) FROM (SELECT {Running} AND rating > @value LIMIT @far) AS better)
+                  ELSE t.on_page + (SELECT count(*) FROM (SELECT {Running} AND (rating, player_id) >= (@value, @player) LIMIT @far) AS above) END)::integer, {ArenaStore.WeekRating}, defense -> 0 ->> 'Kind'
+              FROM (SELECT player_id, rank() OVER (ORDER BY rating DESC) AS on_page {Running} AND (rating, player_id) < (@value, @player) ORDER BY rating DESC, player_id DESC LIMIT @most) t
+              JOIN arena_players p USING (player_id) ORDER BY rating DESC, player_id DESC
+              """);
+        // Many can have come above since the mark was made. Behind so many the numbers of some seconds ago do, as for the neighbours.
+        const int Far = 2 * Most;
+        Fill(read, season, week);
+        read.Parameters.AddWithValue("value", mark.Value);
+        read.Parameters.AddWithValue("player", mark.Player);
+        read.Parameters.AddWithValue("most", PageSize + 1);
+        if (!last) read.Parameters.AddWithValue("far", Far);
+        var page = await LinesAsync(read, cancel);
+        if (last || page.All(line => line.Place <= Far)) return page;
+        var all = await counts.NowAsync(command, season, cancel);
+        return [.. page.Select(line => line.Place <= Far ? line : line with { Place = Math.Max(Far + 1, all.PlaceOf(line.Rating)) })];
     }
 
     /// <summary>The player and the nearest above and below. Empty: the player is not in it.</summary>

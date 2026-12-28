@@ -114,6 +114,115 @@ public sealed class RankingTests(PostgresFixture postgres)
         }
     }
 
+    /// <summary>
+    /// Others fight while somebody turns the pages. Whoever stays on one side of the line where a page ended is there exactly once, also when
+    /// the player at that line moves or goes. The places are right at every moment.
+    /// </summary>
+    [Fact]
+    public async Task PagesWhileOthersMove()
+    {
+        await using var arena = await StartAsync();
+        using var me = await MasterAsync(arena, 9_000);
+        await FillAsync(arena.Database, 240, "2000 - i / 4"); // four of each, so every page ends among equals
+        await RankAsync(arena);
+        var order = await IdsAsync(arena, "SELECT player_id FROM arena_players WHERE ranked ORDER BY rating DESC, player_id DESC");
+        var pages = new List<ArenaRanking> { await me.RankingAsync() };
+        // From the end to the top, from the first page down, and the very last line of a page: its player drops, and later one is deleted.
+        await PointsAsync(order[200], 8_000);
+        await PointsAsync(order[201], 8_000);
+        await PointsAsync(order[10], 1);
+        await PointsAsync(order[49], 1);
+        await NextAsync();
+        await ExecuteAsync(arena.Database, "DELETE FROM arena_players WHERE player_id = @me", ("me", order[99]));
+        await PointsAsync(order[202], 8_000);
+        while (pages[^1].More) await NextAsync();
+        Assert.Empty(pages[^1].Next);
+        Guid[] moved = [order[200], order[201], order[202], order[10], order[49], order[99]];
+        var still = order.Except(moved).Select(TagOf).Order().ToArray();
+        var seen = pages.SelectMany(page => page.Places).Select(line => line.Tag).ToList();
+        foreach (var one in moved) while (seen.Remove(TagOf(one))) { }
+        Assert.Equal(still, seen.Order());
+
+        // The marks: another one each time, for this page, this player and this season only, and nothing in them that is known outside.
+        var (first, again) = (await me.RankingAsync(), await me.RankingAsync());
+        Assert.NotEqual(first.Next, again.Next);
+        Assert.DoesNotContain(Convert.ToHexString(order[49].ToByteArray(bigEndian: true)), Convert.ToHexString(first.Next), StringComparison.Ordinal);
+        using var other = await MasterAsync(arena, 1);
+        using var there = me.On(arena.Second);
+        Assert.Equal(50, (await there.RankingAsync(1, after: first.Next)).Places.Length); // every server can read it
+        var broken = first.Next.ToArray();
+        broken[^1] ^= 1;
+        foreach (var bad in new Func<Task>[]
+        {
+            () => other.RankingAsync(1, after: first.Next), () => me.RankingAsync(2, after: first.Next), () => me.RankingAsync(0, after: first.Next), () => me.RankingAsync(1, after: broken),
+            () => me.RankingAsync(1, after: [1, 2, 3]), () => me.RankingAsync(1, after: new byte[1_000]),
+        })
+            await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, bad);
+
+        // It stands for points in the season that runs, and for places in the kept table.
+        arena.Now = ArenaSamples.T("2026-04-01 21:06");
+        await arena.Job().RunOnceAsync(default);
+        await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => me.RankingAsync(1, last: true, season: March, after: first.Next));
+
+        async Task NextAsync()
+        {
+            pages.Add(await me.RankingAsync(pages.Count, season: March, after: pages[^1].Next));
+            var right = await RightAsync(arena.Database, "SELECT rating FROM arena_players WHERE ranked");
+            Assert.All(pages[^1].Places, line => Assert.Contains((line.Place, line.Rating), right));
+        }
+
+        Task PointsAsync(Guid player, int rating) => ExecuteAsync(arena.Database, "UPDATE arena_players SET rating = @rating WHERE player_id = @me", ("me", player), ("rating", rating));
+    }
+
+    /// <summary>Many with the same points: everybody stands on one page, once, and has the right neighbours. In the kept table too, with marks and without.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ManyEquals(bool last)
+    {
+        await using var arena = await StartAsync();
+        using var me = await MasterAsync(arena, 1_500);
+        await FillAsync(arena.Database, 170, "1500 - i / 160");
+        await RankAsync(arena);
+        var order = await IdsAsync(arena, "SELECT player_id FROM arena_players WHERE ranked ORDER BY rating DESC, player_id DESC");
+        if (last)
+        {
+            arena.Now = ArenaSamples.T("2026-04-01 21:06");
+            await arena.Job().RunOnceAsync(default);
+            order = await IdsAsync(arena, "SELECT player_id FROM arena_tables ORDER BY place, player_id");
+        }
+        var (marked, counted) = (new List<ArenaRanking>(), new List<ArenaRanking>());
+        for (var i = 0; i < 4; i++)
+        {
+            marked.Add(await me.RankingAsync(i, last, after: i == 0 ? null : marked[^1].Next));
+            counted.Add(await me.RankingAsync(i, last));
+        }
+        foreach (var pages in new[] { marked, counted })
+        {
+            Assert.Equal(order.Select(TagOf), pages.SelectMany(page => page.Places).Select(line => line.Tag));
+            Assert.Equal(Enumerable.Range(0, 171).Select(i => i < 161 ? 1 : 162), pages.SelectMany(page => page.Places).Select(line => line.Place));
+        }
+        var at = Array.IndexOf(order, me.Id);
+        Assert.Equal(order[Math.Max(0, at - 5)..Math.Min(171, at + 6)].Select(TagOf), marked[0].Near.Select(line => line.Tag));
+    }
+
+    /// <summary>With numbers that are kept for a while: never those of another season, and nobody behind the last page gets a place on it.</summary>
+    [Fact]
+    public async Task CountedSomeTimeAgo()
+    {
+        await using var arena = await StartAsync(("Arena:RankingFreshSeconds", "600"));
+        using var me = await MasterAsync(arena, 1_000);
+        Assert.Equal((1, 1), ((await me.RankingAsync()).Me!.Place, (await me.RankingAsync()).Masters)); // counted now
+        await FillAsync(arena.Database, 1_000, "2000");
+        await RankAsync(arena);
+        var page = await me.RankingAsync();
+        Assert.Equal((1_001, 1_001), (page.Me!.Place, page.Masters));
+        Assert.Equal([1, 1, 1, 1, 1, 1_001], page.Near.Select(line => line.Place));
+
+        arena.Now = ArenaSamples.T("2026-04-01 21:06");
+        Assert.Equal(0, (await me.RankingAsync()).Masters);
+    }
+
     /// <summary>Behind the last page the own place comes from the counted ratings. It is right all the same, and so are the neighbours.</summary>
     [Fact]
     public async Task FarBehind()
@@ -333,6 +442,10 @@ public sealed class RankingTests(PostgresFixture postgres)
         await me.FightAsync(await me.OfferAsync(other)); // 1,310 and 1,320 become about 1,330 and 1,300
         await late.FightAsync(await late.OfferHouseAsync("soft"));
         await idle.SetAsync("met = '[]'"); // touched, but not by a save
+        // Another server can be some minutes behind, and still end a fight of the week before. So nothing is counted yet.
+        arena.Now = start.AddMinutes(4);
+        await arena.Job().RunOnceAsync(default);
+        Assert.Equal(0L, await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_weeks WHERE starts_at >= @start", ("start", start)));
         arena.Now = start.AddDays(2);
         Assert.True(await arena.Job().RunOnceAsync(default));
         Assert.True(await arena.Job(arena.Second).RunOnceAsync(default));
@@ -369,6 +482,36 @@ public sealed class RankingTests(PostgresFixture postgres)
         Assert.Empty(arena.Faults);
     }
 
+    /// <summary>A server that is two seconds behind ends a fight after another one has begun the new week: both players keep what the week began with.</summary>
+    [Fact]
+    public async Task TheWeekNeverGoesBack()
+    {
+        await using var arena = await StartAsync();
+        var start = ArenaSamples.T("2026-03-18 21:00");
+        using var me = await MasterAsync(arena, 1_310);
+        using var other = await MasterAsync(arena, 1_320, defends: ["u_three"]);
+        arena.Now = start.AddSeconds(1);
+        await me.FightAsync(await me.OfferAsync(other));
+        var began = await WeeksAsync();
+        Assert.Equal("1310 2026-03-18, 1320 2026-03-18", began);
+        arena.Now = start.AddSeconds(-1);
+        await me.SetAsync("met = '[]'");
+        await me.FightAsync(await me.OfferAsync(other));
+        Assert.Equal(began, await WeeksAsync());
+
+        // Who deletes the account in the middle of a fight gives points to the other one, and that is a change like all others.
+        arena.Now = start.AddDays(7).AddSeconds(1);
+        var points = await other.GetAsync<int>("rating");
+        await me.SetAsync("met = '[]'");
+        await me.StartAsync(await me.OfferAsync(other));
+        await ArenaLeaveTests.DeleteAsync(me, DeletionChoice.Now);
+        Assert.NotEqual(points, await other.GetAsync<int>("rating"));
+        Assert.Equal($"{points} 2026-03-25", await WeeksAsync());
+
+        Task<string> WeeksAsync() => ScalarAsync<string>(arena.Database,
+            "SELECT string_agg(week_rating || ' ' || to_char(week_at AT TIME ZONE 'UTC', 'YYYY-MM-DD'), ', ' ORDER BY week_rating) FROM arena_players");
+    }
+
     /// <summary>Who comes into the running season in the middle of a week was not in its ranking when the week began, whatever their old season says.</summary>
     [Fact]
     public async Task BackInTheMiddleOfAWeek()
@@ -403,6 +546,23 @@ public sealed class RankingTests(PostgresFixture postgres)
             var page = await phone.RankingAsync();
             Assert.Equal((wins, right.Length), (page.WinsNeeded, page.Masters));
             Assert.Equal(right, page.Places.Select(line => line.Rating));
+        }
+    }
+
+    /// <summary>The job that has just looked does it again as soon as the number is another one, and not an hour later. The one that runs all the time finds nothing to do.</summary>
+    [Fact]
+    public async Task ANewNumberOfWinsAtOnce()
+    {
+        var terms = ArenaPlans.Use(ArenaServer.Terms);
+        await using var arena = await StartAsync(terms);
+        using var one = await MasterAsync(arena, 1_300);
+        using var three = await MasterAsync(arena, 1_200, wins: 3);
+        foreach (var (wins, right) in new[] { (1, 2), (3, 1), (1, 2) })
+        {
+            ArenaPlans.Change(terms, ArenaServer.Terms with { Rules = ArenaServer.Rules with { SeasonMinWins = wins } });
+            arena.Now = arena.Now.AddMinutes(5);
+            await arena.Job().RunOnceAsync(default);
+            Assert.Equal((right, wins), ((await one.RankingAsync()).Places.Length, (await one.RankingAsync()).WinsNeeded));
         }
     }
 
@@ -505,6 +665,26 @@ public sealed class RankingTests(PostgresFixture postgres)
         async Task<(long, long)> LeftAsync() => (await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_tables"), await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_paid"));
     }
 
+    /// <summary>How old weeks began is forgotten, but never how the one that runs did, however short fights are kept.</summary>
+    [Fact]
+    public async Task OldWeeksGo()
+    {
+        await using var arena = await StartAsync(("Arena:KeepDays", "1"));
+        using var me = await MasterAsync(arena, 1_300);
+        foreach (var (day, left) in new[] { ("2026-03-11 21:06", "11"), ("2026-03-18 20:59", "11"), ("2026-03-18 21:06", "11,18"), ("2026-03-20 12:00", "18") })
+        {
+            arena.Now = ArenaSamples.T(day);
+            await arena.Job().RunOnceAsync(default);
+            Assert.Equal((day, left), (day, await ScalarAsync<string>(arena.Database, "SELECT string_agg(to_char(starts_at AT TIME ZONE 'UTC', 'DD'), ',' ORDER BY starts_at) FROM arena_weeks")));
+            Assert.True((await me.RankingAsync()).MovesSinceMs > 0);
+        }
+        // With days enough they stay as long as those say.
+        await using var longer = await StartAsync(("Arena:KeepDays", "9"));
+        await ExecuteAsync(longer.Database, "INSERT INTO arena_weeks SELECT @now - i * interval '1 day', 1, '{}', '{}' FROM unnest(ARRAY[8, 10]) i", ("now", longer.Now));
+        await longer.Job().CleanUpAsync(default);
+        Assert.Equal(1L, await ScalarAsync<long>(longer.Database, "SELECT count(*) FROM arena_weeks"));
+    }
+
     /// <summary>Nobody waits without end: with no place left the answer is "try again", and a place comes back whatever became of the call.</summary>
     [Fact]
     public async Task TooManyAtOnce()
@@ -597,6 +777,8 @@ public sealed class RankingTests(PostgresFixture postgres)
         return [.. all.OrderDescending().Select(rating => (all.Count(other => other > rating) + 1, rating))];
     }
 
+    private static Task<Guid[]> IdsAsync(ArenaServer arena, string sql) => ScalarAsync<Guid[]>(arena.Database, $"SELECT ARRAY({sql})");
+
     private static (int, int, string, string) Who(ArenaRankingPlace line) => (line.Place, line.Tag, line.Name, line.Portrait);
 
     /// <summary>As the button of support does it.</summary>
@@ -615,6 +797,6 @@ public sealed class RankingTests(PostgresFixture postgres)
 
 internal static class RankingSteps
 {
-    public static async Task<ArenaRanking> RankingAsync(this ArenaPhone phone, int page = 0, bool last = false, int season = 0) =>
-        await phone.Client.Service<IArenaRankingService>().GetArenaRanking(new() { Page = page, LastSeason = last, Season = season });
+    public static async Task<ArenaRanking> RankingAsync(this ArenaPhone phone, int page = 0, bool last = false, int season = 0, byte[]? after = null) =>
+        await phone.Client.Service<IArenaRankingService>().GetArenaRanking(new() { Page = page, LastSeason = last, Season = season, After = after ?? [] });
 }
