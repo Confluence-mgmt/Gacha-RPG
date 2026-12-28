@@ -77,6 +77,19 @@ namespace Game.FramePlayer.Tests
         {
             Assert.AreEqual(atlas, UnitFolder.IsAtlas(path));
             Assert.AreEqual(unit, UnitFolder.UnitOf(path));
+            Assert.IsFalse(UnitFolder.IsDrawings(path));
+        }
+
+        /// <summary>True pixels are packed without loss, and belong to no animation.json.</summary>
+        [Test]
+        public void TheDrawingsOfAHeroAreMeantToo()
+        {
+            const string path = "Assets/Art/Units/u01/Resources/Motion/u01/motion_drawings_0.png";
+            Assert.IsTrue(File.Exists(Path.Combine(DrawnUnits.Project, path)));
+            Assert.IsTrue(UnitFolder.IsDrawings(path));
+            Assert.IsFalse(UnitFolder.IsAtlas(path));
+            Assert.IsNull(UnitFolder.UnitOf(path));
+            Assert.IsFalse(UnitFolder.IsDrawings(path.Replace("drawings", "effects")));
         }
 
         [Test]

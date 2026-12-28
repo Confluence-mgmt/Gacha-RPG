@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Sim;
 
 namespace Game.BattleView
 {
@@ -22,15 +23,35 @@ namespace Game.BattleView
         {
             // The one enemy team there is: the defenders of the Arena are units of a player.
             var isTeam = figures.Any(f => f.IsEnemy && !f.Id.StartsWith("en_", StringComparison.Ordinal));
-            int mine = 0, theirs = 0;
-            foreach (var figure in figures)
+            Give(figures.Where(f => !f.IsEnemy), isTeam ? Mine : Alone, isTeam ? 0 : -1, x => x);
+            if (isTeam) Give(figures.Where(f => f.IsEnemy), Theirs, 2, x => fieldWidth - x);
+        }
+
+        /// <param name="middle">The stand in the middle, 3,300 ahead of its place. No other one is so far away. -1: there is none.</param>
+        private static void Give(IEnumerable<Figure> side, (float X, float Row)[] stands, int middle, Func<float, float> across)
+        {
+            var team = side.Take(stands.Length).ToList();
+            var who = middle >= 0 && middle < team.Count ? InTheMiddle(team, middle) : middle;
+            for (var i = 0; i < team.Count; i++)
             {
-                if (figure.IsEnemy && !isTeam) continue;
-                var place = figure.IsEnemy ? theirs++ : mine++;
-                if (place >= Alone.Length) continue;
-                var (x, row) = (figure.IsEnemy ? Theirs : isTeam ? Mine : Alone)[place];
-                figure.StandAt((figure.IsEnemy ? fieldWidth - x : x, row));
+                var (x, row) = stands[i == who ? middle : i == middle ? who : i];
+                team[i].StandAt((across(x), row));
             }
+        }
+
+        /// <summary>
+        /// Who changes places with the one in the middle. Whoever strikes from afar begins at once and does not walk, so from there she would have to
+        /// glide back in her first blow, before those who run at her (SidesTests.WhoeverStrikesKeepsHisGround). One who goes to the enemies stands there: the
+        /// nearest one, else who is fast. Every hero fits in every stand (FieldTests.TwoTeamsFaceEachOther).
+        /// </summary>
+        private static int InTheMiddle(List<Figure> team, int middle)
+        {
+            bool Goes(int i) => StyleOf(i) is MovementStyle.Melee or MovementStyle.Dash;
+            MovementStyle StyleOf(int i) => team[i].Unit.Config.Movement.Style;
+            if (Goes(middle)) return middle;
+            float Ahead(Figure f) => f.IsEnemy ? -f.XAt(1) : f.XAt(1);
+            var first = team.Max(Ahead);
+            return Enumerable.Range(0, team.Count).Where(Goes).OrderBy(i => Ahead(team[i]) >= first ? 0 : StyleOf(i) == MovementStyle.Dash ? 1 : 2).DefaultIfEmpty(middle).First();
         }
     }
 }

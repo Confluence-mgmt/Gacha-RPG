@@ -41,7 +41,7 @@ namespace Game.Motion
             DrawingKeys = { "pictures", "fps", "breaking", "breaking_fps", "freed", "freed_fps", "guard", "tip" },
             ActionKeys = { "for", "length", "start", "tail", "hits", "gives", "showcase", "body", "effects", "enemy", "lean", "camera", "dark", "flood", "weapon" },
             ShowcaseKeys = { "kind", "layers" },
-            BodyKeys = { "at", "pose", "way", "up", "go", "ease", "look", "ghosts", "smear", "mirror", "rot", "punch", "stiff", "shade", "behind" },
+            BodyKeys = { "at", "pose", "way", "up", "go", "ease", "look", "ghosts", "smear", "mirror", "rot", "punch", "stiff", "swings", "shade", "behind" },
             EffectKeys =
             {
                 "at", "hit", "gives", "what", "from", "layer", "x", "y", "x1", "y1", "w", "for", "rot", "flip", "tone", "color", "hot", "alpha", "thin", "slim", "flat", "thick", "tall", "size",
@@ -238,6 +238,7 @@ namespace Game.Motion
                 Smear = b.Flag("smear"),
                 Mirror = b.Flag("mirror"),
                 Stiff = b.Flag("stiff"),
+                Swings = b.Flag("swings"),
                 Behind = b.Flag("behind"),
                 Rot = b.Or("rot", 0),
                 Punch = b.Maybe("punch"),

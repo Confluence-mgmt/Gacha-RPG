@@ -343,11 +343,6 @@ public sealed class ArenaStore(NpgsqlDataSource database)
             : null;
     }
 
-    public static async Task<int> PlayerRankAsync(Change change)
-    {
-        await using var read = change.Command("SELECT rank FROM players WHERE id = @me");
-        return (int)(await read.ExecuteScalarAsync(change.Cancel))!;
-    }
 
     private static async Task<(ArenaState State, long Power)?> ReadStateAsync(ArenaSql change, Guid player)
     {

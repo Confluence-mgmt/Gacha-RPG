@@ -327,7 +327,7 @@ namespace Game.Contracts
         /// <summary>Draw the screen from this.</summary>
         [Key(0)] public ArenaInfo Now { get; set; } = new ArenaInfo();
 
-        /// <summary>Null when the refusal brings none: arena_closed, arena_locked, arena_not_opened, a report that no app sends, or a busy server.</summary>
+        /// <summary>Null when the refusal brings none: arena_closed, progress_feature_locked, arena_not_opened, a report that no app sends, or a busy server.</summary>
         public static ArenaRefused? Of(RpcException refusal)
         {
             foreach (var entry in refusal.Trailers)
@@ -345,7 +345,7 @@ namespace Game.Contracts
         /// <summary>For everybody: the config does not have all its numbers yet.</summary>
         public const string Closed = "arena_closed";
 
-        /// <summary>The player rank is too low.</summary>
+        /// <summary>The player rank is too low. A server of today says ProgressErrorCodes.FeatureLocked, as for every locked feature.</summary>
         public const string Locked = "arena_locked";
 
         /// <summary>Call OpenArena first.</summary>
