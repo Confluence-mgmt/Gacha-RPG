@@ -67,11 +67,6 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         Assert.NotEqual(left.Tag, right.Tag);
         Assert.Equal((null, null), (left.DeletedAtMs, right.DeletedAtMs));
 
-        // What is owed after a refund stands on the card of whose it is.
-        await CrystalsOwedTests.RefundAsync(other.Client, Guid.NewGuid(), 345);
-        var owes = await mine.Choices().Look(await mine.LookRequestAsync(subject));
-        Assert.Equal((0L, 0L, 5L, 0L), (owes.Other!.CrystalsPaid, owes.Other.CrystalsFree, owes.Other.CrystalsOwed, owes.Mine!.CrystalsOwed));
-
         // A repeat shows how it is now, under the same choice.
         await ExecuteAsync(Database, "UPDATE players SET rank = 18 WHERE id = @me", ("me", other.Id));
         var again = await mine.Choices().Look(request);
@@ -81,6 +76,21 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         var stored = await ScalarAsync<byte[]>(Database, "SELECT answer FROM requests WHERE player_id = @me AND request_id = @id", ("me", mine.Id), ("id", request.RequestId));
         Assert.DoesNotContain("u06", Encoding.Latin1.GetString(stored), StringComparison.Ordinal);
         Assert.DoesNotContain(await RowsAboutAsync(Database, mine.Id), row => row.Contains(subject, StringComparison.Ordinal));
+    }
+
+    /// <summary>What is owed after a refund stands on the card of whose it is.</summary>
+    [Fact]
+    public async Task SaysWhatIsOwed()
+    {
+        var (theirs, subject) = await world.LinkedAsync();
+        using var other = theirs;
+        using var mine = await world.PlayerAsync();
+        await other.HasAsync(300, 40);
+        await mine.HasAsync(0, 7);
+        await CrystalsOwedTests.RefundAsync(other.Client, Guid.NewGuid(), 345);
+        var both = await mine.Choices().Look(await mine.LookRequestAsync(subject));
+        Assert.Equal((0L, 0L, 5L), (both.Other!.CrystalsPaid, both.Other.CrystalsFree, both.Other.CrystalsOwed));
+        Assert.Equal((0L, 7L, 0L), (both.Mine!.CrystalsPaid, both.Mine.CrystalsFree, both.Mine.CrystalsOwed));
     }
 
     /// <summary>What they wear counts too: an item puts the second one first.</summary>
