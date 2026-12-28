@@ -99,6 +99,7 @@ namespace Game.Effects.Tests
                     float core = a.Core + ((b.Core - a.Core) * s) + ((c.Core - a.Core) * t), cover = a.Cover + ((b.Cover - a.Cover) * s) + ((c.Cover - a.Cover) * t), goes, light;
                     if (picture != null)
                     {
+                        (core, cover) = (Math.Min(EffectSheet.PaintedHidesAtMost, core), Math.Min(EffectSheet.PaintedHidesAtMost, cover));
                         var part = ((row * fine) + column) * 4;
                         goes = (core * parts[part]) + (cover * parts[part + 1]);
                         light = PaintedBook.LightIn(quad.Painted.Light, goes, (core * parts[part + 2]) + (cover * parts[part + 3]));

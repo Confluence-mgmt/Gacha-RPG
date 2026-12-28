@@ -115,33 +115,18 @@ namespace Game.Effects
             return true;
         }
 
-        /// <summary>A painted piece wants to be there.</summary>
+        /// <summary>A painted piece wants to be there. It lies in one place and no more (<see cref="PaintedShow"/>, Put).</summary>
         /// <param name="cover">How much of the piece is covered when all of it is there, and what light it brings as Impact counts it.</param>
+        /// <param name="there">So much of all that is there without this limit.</param>
+        /// <param name="isWhole">All of it, in each corner: then it can burn away from an edge.</param>
         /// <returns>As for a spark.</returns>
-        public bool Wants(in EffectQuad quad, float cover, float light, bool isKept = false)
+        public bool Wants(in EffectQuad quad, float cover, float light, float there, bool isWhole, bool isKept = false)
         {
             if (!HasRoom()) return false;
             Find(quad);
-            ref readonly var p = ref quad.Painted;
-            _items[_count++] = new Item
-            {
-                A = SpotAt(p.A.X, p.A.Y),
-                B = SpotAt(p.B.X, p.B.Y),
-                C = SpotAt(p.C.X, p.C.Y),
-                D = SpotAt(p.D.X, p.D.Y),
-                Middle = Found(),
-                IsSmall = _finds == 1,
-                IsKept = isKept,
-                IsBetween = quad.IsBetween,
-                StrongA = p.A.Rim,
-                StrongB = p.B.Rim,
-                StrongC = p.C.Rim,
-                StrongD = p.D.Rim,
-                First = _end,
-                End = _end + _finds,
-                Own = 1,
-            };
-            for (var i = 0; i < _finds; i++) _entries[_end++] = new Entry { At = _found[i].At, Cover = _found[i].There * cover, Light = _found[i].There * light };
+            if (_finds != 1) return false;
+            _items[_count++] = new Item { IsSmall = true, IsKept = isKept, IsBetween = quad.IsBetween, IsWhole = isWhole, First = _end, End = _end + 1, Own = there };
+            _entries[_end++] = new Entry { At = _found[0].At, Cover = _found[0].There * cover, Light = _found[0].There * light };
             return true;
         }
 
@@ -384,11 +369,12 @@ namespace Game.Effects
         private void Lay(Map map, bool isKept, bool isNew)
         {
             for (var i = 0; i < LightGate.Places; i++) (map.Light[i], map.Stays[i]) = (_on.Light[i], _on.Stays[i]);
+            FindTheEdges();
             for (var i = 0; i < _count * 2; i++)
             {
                 ref var item = ref _items[i % _count];
                 if (item.IsBetween != (i >= _count) || !(item.IsKept ? isKept : isNew)) continue;
-                var share = item.IsSpark ? Of(item, item.A) * item.Own : ((Strong(item, item.A, item.StrongA) + Strong(item, item.B, item.StrongB) + Strong(item, item.C, item.StrongC) + Strong(item, item.D, item.StrongD)) / 4);
+                var share = item.Own * (item.IsSpark ? Of(item, item.A) : Part(item));
                 if (share <= 0) continue;
                 for (var k = item.First; k < item.End; k++)
                 {
@@ -399,7 +385,96 @@ namespace Game.Effects
             }
         }
 
-        private float Strong(in Item item, in Spot spot, float strong) => Math.Min(EffectSheet.PaintedHidesAtMost, strong * item.Own * Of(item, spot));
+        // ---- Painted pieces. Each lies in one place, and where the places meet it is known how much of the fire may be there: more than all of it is all, sooner.
+
+        private const int Nodes = LightGate.Columns + 1;
+
+        /// <summary>From a place that may have nothing the fire comes back within a third of the next one.</summary>
+        private const float Sure = 3;
+
+        /// <summary>Less than this is nothing, for whoever ends beside it.</summary>
+        private const float Bare = .2f;
+
+        private readonly float[] _new = new float[Nodes * (LightGate.Rows + 1)], _old = new float[Nodes * (LightGate.Rows + 1)];
+        private readonly float[] _newWhole = new float[LightGate.Places], _newThin = new float[LightGate.Places], _oldWhole = new float[LightGate.Places];
+
+        /// <summary>
+        /// Where a place that stays as it is meets one that burns, one of them often has nothing. A straight edge there would show the places. So what burns goes out
+        /// toward it, not everywhere as soon: the shader takes it away grain by grain.
+        /// </summary>
+        private void FindTheEdges()
+        {
+            for (var row = 0; row <= LightGate.Rows; row++)
+                for (var column = 0; column <= LightGate.Columns; column++)
+                {
+                    float all = 0, many = 0;
+                    bool isWhole = true, isNearHeld = false, isNearBare = false;
+                    for (var i = 0; i < 4; i++)
+                    {
+                        int x = column - (i & 1), y = row - (i >> 1);
+                        if (x < 0 || y < 0 || x == LightGate.Columns || y == LightGate.Rows) continue;
+                        var place = (y * LightGate.Columns) + x;
+                        if (_isHeld[place])
+                        {
+                            isNearHeld |= _held.StrongAt(place) < Bare;
+                            continue;
+                        }
+                        isNearBare |= _all.StrongAt(place) * _may[place] < Bare;
+                        isWhole &= _share[place] >= 1;
+                        (all, many) = (all + _share[place], many + 1);
+                    }
+                    var node = (row * Nodes) + column;
+                    var ragged = .7f * EffectShapes.Noise(77, (uint)node);
+                    _new[node] = isNearHeld ? ragged : isWhole ? Sure : Math.Max(0, all / many);
+                    _old[node] = isNearBare ? ragged : Sure;
+                }
+            for (var i = 0; i < LightGate.Places; i++)
+            {
+                (_newWhole[i], _newThin[i], _oldWhole[i]) = (0, 0, 0);
+                const int looks = 4;
+                for (var k = 0; k < looks * looks; k++)
+                {
+                    float right = (k % looks + .5f) / looks, low = (k / looks + .5f) / looks;
+                    _newWhole[i] += Math.Min(1, Between(_new, i, right, low, false)) / looks / looks;
+                    _newThin[i] += Between(_new, i, right, low, true) / looks / looks;
+                    _oldWhole[i] += Math.Min(1, Between(_old, i, right, low, false)) / looks / looks;
+                }
+            }
+        }
+
+        private static float Between(float[] nodes, int place, float right, float low, bool isThin)
+        {
+            var node = ((place / LightGate.Columns) * Nodes) + (place % LightGate.Columns);
+            float above = One(node) + ((One(node + 1) - One(node)) * right), under = One(node + Nodes) + ((One(node + Nodes + 1) - One(node + Nodes)) * right);
+            return above + ((under - above) * low);
+
+            float One(int at) => isThin ? Math.Min(1, nodes[at]) : nodes[at];
+        }
+
+        /// <summary>How much of a painted piece comes to the glass, on the whole.</summary>
+        private float Part(in Item item)
+        {
+            var place = _entries[item.First].At;
+            if (item.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] ? 1 : _oldWhole[place];
+            if (_isHeld[place]) return 0;
+            return _isSharp[place] ? Math.Min(1, Math.Max(0, _share[place])) : item.IsWhole ? _newWhole[place] : _newThin[place];
+        }
+
+        /// <summary>The same for a painted piece that was counted: how much of all that wanted to be there.</summary>
+        public float Part(int item) => _items[item].Own <= 0 ? 0 : Part(_items[item]);
+
+        /// <summary>And in one of its corners. It can be more than one: then it is all there before the corner is reached.</summary>
+        public float PartAt(int item, float x, float y)
+        {
+            ref var it = ref _items[item];
+            var place = _entries[it.First].At;
+            float right = Math.Min(1, Math.Max(0, ((x - _left) / _wide) - (place % LightGate.Columns))), low = Math.Min(1, Math.Max(0, ((y - _top) / _high) - (place / LightGate.Columns)));
+            if (it.IsKept) return !_isHeld[place] ? 0 : _isSharp[place] ? 1 : Math.Min(1, Between(_old, place, right, low, false)); // it is as large as it was
+            if (_isHeld[place]) return 0;
+            return _isSharp[place] ? Math.Min(1, Math.Max(0, _share[place])) : Between(_new, place, right, low, !it.IsWhole);
+        }
+
+        // ---- Lights
 
         private float Of(in Item item, in Spot spot) => item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
 
@@ -414,11 +489,11 @@ namespace Game.Effects
             return quad.X + reach < _left || quad.Y + reach < _top || quad.X - reach > _left + (_wide * LightGate.Columns) || quad.Y - reach > _top + (_high * LightGate.Rows);
         }
 
-        /// <summary>A piece this large is small.</summary>
-        public float Place => Math.Min(_wide, _high) * .92f;
+        /// <summary>The places, in the field: how large each is and where the first one begins.</summary>
+        public (float Wide, float High, float Left, float Top) Grid => (_wide, _high, _left, _top);
 
         /// <summary>
-        /// How much of something may be shown, of a piece at this corner. A light is asked for its middle. What the gate counts in one place alone has no more than the
+        /// How much of a light may be shown. What the gate counts in one place alone has no more than the
         /// share of this place, so nothing comes into one that may have nothing. Its corners fade toward such a place, and what stays there fades out over this one, or
         /// one would see where the places end. Where that alone is a flash too many the edge is sharp. What is there from the picture before is there or not: a share of
         /// a share would wear it away.
@@ -491,9 +566,8 @@ namespace Game.Effects
         /// <summary>A piece, and where in the list its places are.</summary>
         private struct Item
         {
-            public Spot A, B, C, D, Middle;
-            public float StrongA, StrongB, StrongC, StrongD;
-            public bool IsSpark, IsKept, IsBetween, IsSmall;
+            public Spot A, Middle;
+            public bool IsSpark, IsKept, IsBetween, IsSmall, IsWhole;
             public int First, End;
             public float Own;
         }

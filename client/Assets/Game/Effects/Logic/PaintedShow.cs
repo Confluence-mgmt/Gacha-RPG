@@ -94,7 +94,7 @@ namespace Game.Effects
                 ref var piece = ref _shown[i];
                 if (piece.Quad.Cell == EffectCell.Leaf) continue; // it goes at once: one that stood still beside the next would be a cross
                 StayOnTheGlass(ref piece, _fight.Gate.View);
-                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * HotOf(piece.Quad.Painted)), LightOf(piece, HotOf(piece.Quad.Painted)), true))) break;
+                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true))) break;
                 _wanted[_count++] = piece;
             }
             _viewOfShown = _fight.Gate.View;
@@ -115,7 +115,9 @@ namespace Game.Effects
                 if (!Has(i, out var quad)) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
-                (_next[_coming], _next[_coming++].Quad) = (_wanted[i], quad);
+                ref var next = ref _next[_coming++];
+                (next, next.Quad) = (_wanted[i], quad);
+                if (quad.Painted.Page > 0) next.There *= _limit.Part(i);
             }
             (_isShown, _viewOfShown) = (true, _fight.Gate.View);
         }
@@ -155,7 +157,11 @@ namespace Game.Effects
         /// <summary>It came with less light.</summary>
         internal void IsShown(float share)
         {
-            for (var i = 0; i < _coming; i++) _next[i].Quad.Dim(share);
+            for (var i = 0; i < _coming; i++)
+            {
+                _next[i].Quad.Dim(share);
+                _next[i].There *= share;
+            }
         }
 
         /// <summary>The after-images of whoever leaps, as Motion shows them to the gate (BodyShow, Shine): a sheet that nobody else can see.</summary>
@@ -496,7 +502,7 @@ namespace Game.Effects
                 IsBetween = _isBetween,
                 IsGold = isGold,
             };
-                        if (_limit.Sparks(wanted.Quad)) _count++;
+            if (_limit.Sparks(wanted.Quad)) _count++;
         }
 
         private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
@@ -516,48 +522,93 @@ namespace Game.Effects
             float frameWide = form == Form.Cone ? 720 : picture.Wide, frameHigh = form == Form.Cone ? 620 : picture.High, one = wide / frameWide;
             float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), mirror = _way * (isFlipped ? -1 : 1);
             float sizeX = (picture.Right - picture.Left) * wide / picture.Wide, sizeY = (picture.Bottom - picture.Top) * wide / picture.Wide * tall;
-            // No larger than a place, or the light could not be another one in each. The cone is wider at its end than its picture.
-            var place = _limit.Place * (_plays >= Crowd ? 2 : 1);
-            int columns = Pieces(sizeX, form == Form.Cone ? 1.6f : 1), rows = Pieces(sizeY, form == Form.Cone ? 1.6f : 1);
+            // Cut where the places of the gate meet: so each piece is in one of them, and is counted where it is. A cone is bent, and is laid in small parts first.
+            var grid = _limit.Grid;
+            int columns = form == Form.Cone ? Parts(sizeX) : 1, rows = form == Form.Cone ? Parts(sizeY) : 1;
             float rimThere = 1, bodyThere = 1;
             for (var row = 0; row < rows; row++)
                 for (var column = 0; column < columns; column++)
                 {
-                    float rim = 0, body = 0, rimLight = 0, bodyLight = 0, many = 0;
-                    int lastRow = Last(row, rows), lastColumn = Last(column, columns);
-                    for (var i = row * PaintedBook.Fine / rows; i < lastRow; i++)
-                        for (var k = column * PaintedBook.Fine / columns; k < lastColumn; k++, many++)
-                        {
-                            var at = ((i * PaintedBook.Fine) + k) * 4;
-                            rim += picture.Parts[at];
-                            body += picture.Parts[at + 1];
-                            rimLight += picture.Parts[at + 2];
-                            bodyLight += picture.Parts[at + 3];
-                        }
-                    if (rim + body < .02f * many || _count == _wanted.Length) continue;
-                    // Before a giant what is dark or red goes, and what burns bright stays.
-                    (rimThere, bodyThere) = (Left(rim, rimLight), Left(body, bodyLight));
-                    ref var wanted = ref _wanted[_count];
-                    ref var quad = ref wanted.Quad;
-                    (quad.Painted.Page, quad.Painted.Light) = (picture.Page, light);
                     float left = column / (float)columns, right = (column + 1f) / columns, top = row / (float)rows, bottom = (row + 1f) / rows;
-                    quad.Painted.A = Corner(left, top);
-                    quad.Painted.B = Corner(left, bottom);
-                    quad.Painted.C = Corner(right, bottom);
-                    quad.Painted.D = Corner(right, top);
-                    var there = (quad.Painted.A.Rim + quad.Painted.B.Rim + quad.Painted.C.Rim + quad.Painted.D.Rim) / 4;
-                    if (there <= .004f) continue;
-                    (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, PaintedBook.LightIn(light, rim, rimLight) / many, PaintedBook.LightIn(light, body, bodyLight) / many);
-                    Measure(ref quad);
-                    if (quad.Width < .5f || quad.Height < .5f || _limit.IsOutside(quad)) continue;
-                    (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween);
-                    var hot = HotOf(quad.Painted);
-                    if (_limit.Wants(quad, wanted.Rim + (wanted.Body * hot), LightOf(wanted, hot))) _count++;
+                    _whole[0] = At(left, top);
+                    _whole[1] = At(left, bottom);
+                    _whole[2] = At(right, bottom);
+                    _whole[3] = At(right, top);
+                    float fromX = _whole[0].X, toX = fromX, fromY = _whole[0].Y, toY = fromY;
+                    for (var i = 1; i < 4; i++) (fromX, toX, fromY, toY) = (Math.Min(fromX, _whole[i].X), Math.Max(toX, _whole[i].X), Math.Min(fromY, _whole[i].Y), Math.Max(toY, _whole[i].Y));
+                    int firstX = Math.Max(0, (int)fromX), lastX = Math.Min(LightGate.Columns - 1, (int)toX), firstY = Math.Max(0, (int)fromY), lastY = Math.Min(LightGate.Rows - 1, (int)toY);
+                    if (toX < 0 || toY < 0) continue;
+                    for (var y1 = firstY; y1 <= lastY; y1++)
+                        for (var x1 = firstX; x1 <= lastX; x1++) Lay(Cut(x1, y1));
                 }
 
-            int Pieces(float size, float more) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size * more / place)));
+            int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide)));
 
-            static int Last(int at, int of) => Math.Max((at * PaintedBook.Fine / of) + 1, (at + 1) * PaintedBook.Fine / of);
+            Point At(float across, float down)
+            {
+                var corner = Corner(across, down);
+                return new Point { X = (corner.X - grid.Left) / grid.Wide, Y = (corner.Y - grid.Top) / grid.High, Across = across, Down = down };
+            }
+
+            // What _cut has now, in one place.
+            void Lay(int corners)
+            {
+                if (corners < 3) return;
+                float all = 0, rim = 0, body = 0, rimLight = 0, bodyLight = 0, many = 0;
+                for (var i = 2; i < corners; i++) all += AreaOf(_cut[0], _cut[i - 1], _cut[i]);
+                if (all < SmallestPiece) return;
+                float fromAcross = 1, toAcross = 0, fromDown = 1, toDown = 0, middleAcross = 0, middleDown = 0;
+                for (var i = 0; i < corners; i++)
+                {
+                    ref var at = ref _cut[i];
+                    (fromAcross, toAcross, fromDown, toDown) = (Math.Min(fromAcross, at.Across), Math.Max(toAcross, at.Across), Math.Min(fromDown, at.Down), Math.Max(toDown, at.Down));
+                    (middleAcross, middleDown) = (middleAcross + (at.Across / corners), middleDown + (at.Down / corners));
+                }
+                const int fine = PaintedBook.Fine;
+                for (var i = (int)(fromDown * fine); i < Math.Min(fine, (toDown * fine) + 1); i++)
+                    for (var k = (int)(fromAcross * fine); k < Math.Min(fine, (toAcross * fine) + 1); k++)
+                        if (IsWithin(corners, (k + .5f) / fine, (i + .5f) / fine)) Look(i, k);
+                if (many == 0) Look(Math.Min(fine - 1, (int)(middleDown * fine)), Math.Min(fine - 1, (int)(middleAcross * fine)));
+                if (rim + body < .02f * many) return;
+                // Before a giant what is dark or red goes, and what burns bright stays.
+                (rimThere, bodyThere) = (Left(rim, rimLight), Left(body, bodyLight));
+                for (var i = 1; i + 1 < corners && _count < _wanted.Length; i += 2)
+                {
+                    ref var wanted = ref _wanted[_count];
+                    ref var quad = ref wanted.Quad;
+                    ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
+                    ref var p = ref quad.Painted;
+                    (p.Page, p.Light) = (picture.Page, light);
+                    (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
+                    wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
+                    if (wanted.There <= .004f) continue;
+                    wanted.Hot = (p.A.Body + p.B.Body + p.C.Body + p.D.Body) / 4 / wanted.There;
+                    (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, PaintedBook.LightIn(light, rim, rimLight) / many, PaintedBook.LightIn(light, body, bodyLight) / many);
+                    // For the limits of light: a box of the same size round its middle.
+                    float first = AreaOf(_cut[0], _cut[i], _cut[i + 1]), second = AreaOf(_cut[0], _cut[i + 1], last), size = (float)Math.Sqrt(Math.Min(.999f, first + second));
+                    if (first + second < SmallestPiece / 4) continue;
+                    var share = first / (first + second);
+                    quad.X = grid.Left + (grid.Wide * ((_cut[0].X + _cut[i + 1].X + (_cut[i].X * share) + (last.X * (1 - share))) / 3));
+                    quad.Y = grid.Top + (grid.High * ((_cut[0].Y + _cut[i + 1].Y + (_cut[i].Y * share) + (last.Y * (1 - share))) / 3));
+                    (quad.Width, quad.Height, quad.Turn, quad.Flat, quad.IsMirrored) = (grid.Wide * size, grid.High * size, 0, 1, false);
+                    (quad.Cell, quad.Element, quad.Layer, quad.IsBetween, quad.IsGold) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween, false);
+                    (quad.Light, quad.Core, quad.Cover) = (0, 0, 0);
+                    wanted.IsWhole = IsAll(p.A) && IsAll(p.B) && IsAll(p.C) && IsAll(p.D);
+                    if (_limit.Wants(quad, wanted.Rim + (wanted.Body * wanted.Hot), LightOf(wanted), wanted.There, wanted.IsWhole)) _count++;
+                }
+
+                void Look(int down, int across)
+                {
+                    var at = ((down * PaintedBook.Fine) + across) * 4;
+                    rim += picture.Parts[at];
+                    body += picture.Parts[at + 1];
+                    rimLight += picture.Parts[at + 2];
+                    bodyLight += picture.Parts[at + 3];
+                    many++;
+                }
+            }
+
+            static bool IsAll(in PaintedCorner corner) => corner.Rim >= .9f && corner.Body >= .9f;
 
             float Left(float covers, float light) => _rest + ((_heart - _rest) * Part(((light / Math.Max(1e-4f, covers)) - HotFrom) / (HotAll - HotFrom)));
 
@@ -593,22 +644,63 @@ namespace Game.Effects
             }
         }
 
-        /// <summary>How much of its rest there is beside its heart. The limit counts with the heart alone.</summary>
-        private static float HotOf(in PaintedQuad quad) => (quad.A.Body + quad.B.Body + quad.C.Body + quad.D.Body) / Math.Max(1e-4f, quad.A.Rim + quad.B.Rim + quad.C.Rim + quad.D.Rim);
-
-        /// <summary>The light of a piece as Impact counts it.</summary>
-        private static float LightOf(in Wanted piece, float hot) => piece.RimLight + (piece.BodyLight * hot);
-
-        /// <summary>Where a piece is, as a plain turned box: so the limits of light see it.</summary>
-        private static void Measure(ref EffectQuad quad)
+        // A corner of a piece, in places of the gate, and where it is in the picture, from its upper left.
+        private struct Point
         {
-            ref var p = ref quad.Painted;
-            (quad.X, quad.Y, quad.Flat, quad.IsMirrored) = ((p.A.X + p.B.X + p.C.X + p.D.X) / 4, (p.A.Y + p.B.Y + p.C.Y + p.D.Y) / 4, 1, false);
-            float right = (p.D.X + p.C.X - p.A.X - p.B.X) / 2, down = (p.D.Y + p.C.Y - p.A.Y - p.B.Y) / 2, downX = (p.B.X + p.C.X - p.A.X - p.D.X) / 2, downY = (p.B.Y + p.C.Y - p.A.Y - p.D.Y) / 2;
-            quad.Width = (float)Math.Sqrt((right * right) + (down * down));
-            quad.Height = (float)Math.Sqrt((downX * downX) + (downY * downY));
-            quad.Turn = (float)(Math.Atan2(-down, right) * 180 / Math.PI);
+            public float X, Y, Across, Down;
         }
+
+        /// <summary>In shares of a place: what is less is not laid.</summary>
+        private const float SmallestPiece = .01f;
+
+        private readonly Point[] _whole = new Point[4];
+        private Point[] _cut = new Point[12], _spare = new Point[12];
+
+        /// <summary>What of the part in _whole lies in one place, into _cut: cut along one side of the place after the other.</summary>
+        /// <returns>How many corners it has.</returns>
+        private int Cut(int column, int row)
+        {
+            var many = 4;
+            Array.Copy(_whole, _cut, 4);
+            for (var side = 0; side < 4 && many > 2; side++)
+            {
+                var now = 0;
+                for (var i = 0; i < many; i++)
+                {
+                    ref var from = ref _cut[i];
+                    ref var to = ref _cut[(i + 1) % many];
+                    float one = Inside(from), two = Inside(to);
+                    if (one >= 0) _spare[now++] = from;
+                    if ((one >= 0) == (two >= 0)) continue;
+                    var part = one / (one - two);
+                    _spare[now++] = new Point { X = from.X + ((to.X - from.X) * part), Y = from.Y + ((to.Y - from.Y) * part), Across = from.Across + ((to.Across - from.Across) * part), Down = from.Down + ((to.Down - from.Down) * part) };
+                }
+                (_cut, _spare, many) = (_spare, _cut, now);
+
+                float Inside(in Point at) => side switch { 0 => at.X - column, 1 => column + 1 - at.X, 2 => at.Y - row, _ => row + 1 - at.Y };
+            }
+            return many;
+        }
+
+        private static float AreaOf(in Point a, in Point b, in Point c) => Math.Abs(((b.X - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (b.Y - a.Y))) / 2;
+
+        /// <summary>This point of the picture lies in _cut.</summary>
+        private bool IsWithin(int corners, float across, float down)
+        {
+            var way = 0;
+            for (var i = 0; i < corners; i++)
+            {
+                ref var a = ref _cut[i];
+                ref var b = ref _cut[(i + 1) % corners];
+                var side = Math.Sign(((b.Across - a.Across) * (down - a.Down)) - ((across - a.Across) * (b.Down - a.Down)));
+                if (side * way < 0) return false;
+                if (side != 0) way = side;
+            }
+            return true;
+        }
+
+        /// <summary>The light of a piece as Impact counts it, when all of it is there.</summary>
+        private static float LightOf(in Wanted piece) => piece.RimLight + (piece.BodyLight * piece.Hot);
 
         /// <summary>Impact makes light of Core with the color of the element: so much of it (LightPainter).</summary>
         private static float LightOfCore(Element element) => EffectSheet.Tints[(int)element] + ((1 - EffectSheet.Tints[(int)element]) * .65f);
@@ -636,23 +728,20 @@ namespace Game.Effects
                 (quad.Light, quad.Core, quad.Cover) = (quad.Light * share, quad.Core * share, quad.Cover * share);
                 return true;
             }
-            float rim = 0, body = 0;
+            var part = wanted.There * _limit.Part(item);
+            if (part <= .003f) return false;
             Weaken(ref quad.Painted.A);
             Weaken(ref quad.Painted.B);
             Weaken(ref quad.Painted.C);
             Weaken(ref quad.Painted.D);
-            quad.Cover = (wanted.Rim * rim) + (wanted.Body * body);
-            quad.Core = ((wanted.RimLight * rim) + (wanted.BodyLight * body)) / LightOfCore(quad.Element);
-            quad.Light = 0;
-            return quad.Cover > .003f;
+            quad.Cover = (wanted.Rim + (wanted.Body * wanted.Hot)) * part;
+            (quad.Core, quad.Light) = (LightOf(wanted) * part / LightOfCore(quad.Element), 0);
+            return true;
 
             void Weaken(ref PaintedCorner corner)
             {
-                var share = _limit.Share(item, corner.X, corner.Y);
-                corner.Rim = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Rim * share);
-                corner.Body = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Body * share);
-                rim += corner.Rim / 4;
-                body += corner.Body / 4;
+                var share = _limit.PartAt(item, corner.X, corner.Y);
+                (corner.Rim, corner.Body) = (corner.Rim * share, corner.Body * share);
             }
         }
 
@@ -686,6 +775,10 @@ namespace Game.Effects
         {
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;
+
+            /// <summary>How much of the burning rim is there, on the whole, and how much there is of the rest for each part of that.</summary>
+            public float There, Hot;
+            public bool IsWhole;
         }
     }
 }

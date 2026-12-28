@@ -1,3 +1,5 @@
+using System;
+
 namespace Game.Effects
 {
     /// <summary>One corner of a piece of a painted picture. In units of the canvas, y from the top.</summary>
@@ -35,6 +37,6 @@ namespace Game.Effects
             Dim(ref D, share);
         }
 
-        private static void Dim(ref PaintedCorner corner, float share) => (corner.Rim, corner.Body) = (corner.Rim * share, corner.Body * share);
+        private static void Dim(ref PaintedCorner corner, float share) => (corner.Rim, corner.Body) = (Math.Min(1, corner.Rim) * share, Math.Min(1, corner.Body) * share);
     }
 }
