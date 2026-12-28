@@ -22,3 +22,5 @@ One orchestrator plans, has reviewed and merges. You have one ticket. This page 
 **Everybody.** No money and no paid service, although this environment could. No key, no personal data, no name of another game. No third-party skill, plugin, action or MCP server (R24). No `git stash`, no force push, no deleting by script. Never start, repeat or cancel a workflow. Attacks only against a server you started on 127.0.0.1. Stop only processes you started, by their id.
 
 **Tools.** `bash scripts/setup.sh` if something is missing; `export PATH=$HOME/.dotnet:$PATH DOTNET_ROOT=$HOME/.dotnet`; `client/ci/prepare.sh` before client tests; pictures come by Git LFS. Narrow filters while building.
+
+**Commands that ask for a permission stand still for ever**, because nobody answers in the app. So: plain paths, no `..` behind a `*`, read files with Read and Grep, stay inside the repo and your scratchpad. What still asks is left out and named under "not checked".
