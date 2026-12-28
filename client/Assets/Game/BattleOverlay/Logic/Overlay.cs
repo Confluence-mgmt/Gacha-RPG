@@ -422,9 +422,9 @@ namespace Game.BattleOverlay
                 var group = _plates[i];
                 group.On = since < PlateSeconds;
                 if (!group.On) continue;
-                var place = Fight.PlaceSeen(_field, _mine[i / Hands.Items]);
+                var place = Fight.PlaceOnGlass(_field, _mine[i / Hands.Items]);
                 group.X = Math.Min(_field.Width - group.Box.Width - 8, Math.Max(8, place.X - group.Box.Width / 2));
-                group.Y = place.HeadY - 62;
+                group.Y = Math.Max(8, place.HeadY - 62); // not out of the glass when the camera is near
                 group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);
                 group.Scale = 1 + .2f * Math.Max(0, 1 - since / .12f);
             }

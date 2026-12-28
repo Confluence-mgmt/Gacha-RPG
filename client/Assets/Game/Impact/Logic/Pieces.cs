@@ -33,6 +33,9 @@ namespace Game.Impact
         /// <summary>A color of the look.</summary>
         public string Tint;
 
+        /// <summary>0: <see cref="Tint"/>. Else a color of a score sheet, FilmColor.ShadeOf.</summary>
+        public int Shade;
+
         /// <summary>A shadow of a figure in one color, beside it.</summary>
         public bool IsGhost;
     }
@@ -84,6 +87,11 @@ namespace Game.Impact
             "element_dark" => .20f,
             _ => .01f, // night
         };
+
+        /// <summary>The same for a color of a score sheet.</summary>
+        public static float LightOf(int shade) => (.2126f * Linear(FilmColor.PartOf(shade, 0))) + (.7152f * Linear(FilmColor.PartOf(shade, 1))) + (.0722f * Linear(FilmColor.PartOf(shade, 2)));
+
+        public static float LightOf(in Piece piece) => piece.Shade != 0 ? LightOf(piece.Shade) : LightOf(piece.Tint);
 
         public static float Linear(float value) => value <= .04045f ? value / 12.92f : (float)Math.Pow((value + .055f) / 1.055f, 2.4);
 
