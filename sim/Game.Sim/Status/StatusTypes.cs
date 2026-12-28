@@ -81,6 +81,9 @@ namespace Game.Sim
         /// <summary>A larger rival counts now: a passive and a timed one of the same group do not add. It does nothing until then.</summary>
         public bool Waits;
 
+        /// <summary>A buff that asks about its giver, and the answer is no since the last step 8. It does nothing until then, and nobody waits for it.</summary>
+        public bool Off;
+
         public readonly bool IsForever => Until == SimInfo.Forever;
 
         public readonly void AddTo(ref StateHasher hash)
@@ -93,7 +96,9 @@ namespace Game.Sim
             hash.Add(Amount);
             hash.Add(Left);
             hash.Add(Length);
-            hash.Add(Waits);
+            hash.Add(Waits ? 1 : 0, Off ? 1 : 0);
+            // Two entries of one row can differ in nothing else.
+            Effect?.OnlyIf?.AddTo(ref hash);
         }
     }
 
@@ -121,6 +126,9 @@ namespace Game.Sim
 
         /// <summary>Enemies go for it first.</summary>
         public bool IsTaunting;
+
+        /// <summary>One bit for each StatKind of a buff that counts only against some enemies. It is not in UnitState.Stats: <see cref="StatsAgainst"/> adds it.</summary>
+        public long Against;
 
         /// <summary>A boss resists this stun before this tick, because it was hit by one.</summary>
         public int ResistsUntil(StatusKind kind) => _resistsUntil[(int)kind];
@@ -153,6 +161,8 @@ namespace Game.Sim
             hash.Add(ActiveMask);
             hash.Add(Barrier);
             hash.Add(IsTaunting);
+            // Only where it says something, so that every fight from before it was there keeps its hash.
+            if (Against != 0) hash.Add(Against);
             hash.AddAll(Running);
             foreach (int tick in _resistsUntil) hash.Add(tick);
             foreach (int bp in _resistBp) hash.Add(bp);

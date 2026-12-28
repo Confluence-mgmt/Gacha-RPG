@@ -12,16 +12,17 @@ namespace Game.Sim
             BattleContext ctx, UnitState source, UnitState target, ActionConfig action, HitConfig hit)
         {
             DamageRules rules = ctx.Config.Damage;
-            HitFlags flags = RollCritical(ctx, source, target);
+            var own = new StatsAgainst(source, target);
+            HitFlags flags = RollCritical(ctx, own, target);
             bool critical = flags != HitFlags.None;
-            long killer = source.Stats[StatKinds.Killer(target.Config.Race)];
+            long killer = own[StatKinds.Killer(target.Config.Race)];
 
-            long damage = AttackMilli(rules, source, rules.KillerBucket == DamageBucket.Atk ? killer : 0);
-            if (!critical || !rules.CriticalIgnoresDefense) damage = Times(damage, DefenseBp(rules, source, target));
+            long damage = AttackMilli(rules, source, own, rules.KillerBucket == DamageBucket.Atk ? killer : 0);
+            if (!critical || !rules.CriticalIgnoresDefense) damage = Times(damage, DefenseBp(rules, own, target));
             damage = Times(damage, hit.RateBp);
-            damage = Times(damage, DealtBp(rules, source, action, rules.KillerBucket == DamageBucket.DamageDealt ? killer : 0));
+            damage = Times(damage, DealtBp(rules, own, action, rules.KillerBucket == DamageBucket.DamageDealt ? killer : 0));
             damage = Times(damage, TakenBp(target, action, rules.KillerBucket == DamageBucket.DamageTaken ? killer : 0));
-            if (critical) damage = Times(damage, CriticalBp(rules, source, (flags & HitFlags.SuperCritical) != 0));
+            if (critical) damage = Times(damage, CriticalBp(rules, own, (flags & HitFlags.SuperCritical) != 0));
             damage = Times(damage, ElementBp(rules, action.Element, target.Config.Element, ref flags));
             if (target.Break.IsBroken)
             {
@@ -34,27 +35,25 @@ namespace Game.Sim
             return new DamageResult(Math.Max(rules.MinimumDamage, damage / SimInfo.Milli), flags);
         }
 
-        public long AttackPowerMilli(BattleContext ctx, UnitState unit) => AttackMilli(ctx.Config.Damage, unit, 0);
+        public long AttackPowerMilli(BattleContext ctx, UnitState unit) => AttackMilli(ctx.Config.Damage, unit, new StatsAgainst(unit, null), 0);
 
-        private static long AttackMilli(DamageRules rules, UnitState unit, long extraBp)
+        private static long AttackMilli(DamageRules rules, UnitState unit, in StatsAgainst stats, long extraBp)
         {
-            StatSheet stats = unit.Stats;
             long attack = Times(unit.Config.Attack, Bonus(stats[StatKind.AttackUp] - stats[StatKind.AttackDown] + extraBp));
             return attack <= 0 ? 0 : attack * rules.AttackScale * SimInfo.Milli / (rules.AttackHalf + attack);
         }
 
         /// <summary>The share that comes through the defense. Written as half / (half + D), so that 1,000 gives 8,333 and not 8,334.</summary>
-        private static long DefenseBp(DamageRules rules, UnitState source, UnitState target)
+        private static long DefenseBp(DamageRules rules, in StatsAgainst own, UnitState target)
         {
             StatSheet stats = target.Stats;
             long defense = Times(target.Config.Defense, Bonus(stats[StatKind.DefenseUp] - stats[StatKind.DefenseDown]));
-            defense = Times(defense, Bonus(-source.Stats[StatKind.IgnoreDefense]));
+            defense = Times(defense, Bonus(-own[StatKind.IgnoreDefense]));
             return defense <= 0 ? SimInfo.FullBp : (long)rules.DefenseHalf * SimInfo.FullBp / (rules.DefenseHalf + defense);
         }
 
-        private static long DealtBp(DamageRules rules, UnitState source, ActionConfig action, long killer)
+        private static long DealtBp(DamageRules rules, in StatsAgainst stats, ActionConfig action, long killer)
         {
-            StatSheet stats = source.Stats;
             long sum = stats[StatKind.DamageUp] + stats[StatKinds.DamageUp(action.DamageType)]
                 + stats[StatKinds.DamageUp(action.Element)] + killer;
             foreach (ActionSlot slot in rules.ArtsDamageUpSlots)
@@ -75,20 +74,20 @@ namespace Game.Sim
         /// Draws exactly once for every hit, also when the chance is 0 or 100%, so a buff does not move the rolls that follow.
         /// A super critical hit carries both flags.
         /// </summary>
-        private static HitFlags RollCritical(BattleContext ctx, UnitState source, UnitState target)
+        private static HitFlags RollCritical(BattleContext ctx, in StatsAgainst own, UnitState target)
         {
             DamageRules rules = ctx.Config.Damage;
-            long chance = source.Stats[StatKind.CriticalRate] - target.Stats[StatKind.CriticalResist];
+            long chance = own[StatKind.CriticalRate] - target.Stats[StatKind.CriticalResist];
             chance = Math.Min(rules.CriticalChanceMaxBp, Math.Max(rules.CriticalChanceMinBp, chance));
             if (!ctx.Rng.Crit.Chance(chance)) return HitFlags.None;
-            return source.Stats[StatKind.SuperCritical] > 0 ? HitFlags.Critical | HitFlags.SuperCritical : HitFlags.Critical;
+            return own[StatKind.SuperCritical] > 0 ? HitFlags.Critical | HitFlags.SuperCritical : HitFlags.Critical;
         }
 
-        private static long CriticalBp(DamageRules rules, UnitState source, bool super)
+        private static long CriticalBp(DamageRules rules, in StatsAgainst own, bool super)
         {
             long value = super ? rules.SuperCriticalBp : rules.CriticalBp;
             if (super && !rules.CriticalDamageUpOnSuper) return value;
-            long bonus = source.Stats[StatKind.CriticalDamageUp];
+            long bonus = own[StatKind.CriticalDamageUp];
             return rules.CriticalDamageUpAdds ? value + bonus : Times(value, Bonus(bonus));
         }
 
