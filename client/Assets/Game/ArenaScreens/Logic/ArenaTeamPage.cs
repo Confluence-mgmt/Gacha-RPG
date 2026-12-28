@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
+using Game.MenuPages;
 using Game.Net;
 using Game.Quests;
 using Game.RoomScreens;
@@ -27,6 +28,12 @@ namespace Game.ArenaScreens
         public override string? Main => Desk.Words.Text(TextIds.Fight);
         public override bool MainReady => _config != null && Team().Length > 0;
 
+        /// <summary>Back to the list, which is asked for anew there.</summary>
+        private NameReport? Report => ArenaPlaces.ReportOf(Desk, _against, _against.Id, () =>
+        {
+            if (Stands) Desk.Back();
+        });
+
         /// <summary>The one that was chosen, without units that are gone since. At first the team of the quests.</summary>
         private long[] Team()
         {
@@ -45,8 +52,12 @@ namespace Game.ArenaScreens
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Theirs/Name", "name-plate", "top", 140, 496, 800, 84, e => (e.Text, e.Role, e.Tint) = (ArenaPlaces.NameOf(Desk, _against), ArenaPlaces.RoleOf(Desk, _against, "title", 788), "danger"));
-            yield return Make.Text("Theirs/Power", "top", 140, 586, 800, 52, words.Text(TextIds.Power, ("power", Written.Number(_against.Power))), "number", "center");
+            // With a button beside it the plate is as wide as the own one below.
+            var wide = Report == null ? 800 : 590;
+            var power = words.Text(TextIds.Power, ("power", Written.Number(_against.Power)));
+            yield return Make.Part("Theirs/Name", "name-plate", "top", 140, 496, wide, 84, e => (e.Text, e.Role, e.Tint) = (ArenaPlaces.NameOf(Desk, _against), ArenaPlaces.RoleOf(Desk, _against, "title", wide - 12), "danger"));
+            if (Report != null) yield return Make.Part(NameReport.Button, "second-button", "top", 746, 484, 316, 108, e => e.Text = words.Text(MenuPages.TextIds.ReportPlayer));
+            yield return Make.Text("Theirs/Power", "top", 140, 586, 800, 52, Report == null ? power : PlayerNames.Line(words, power, _against.Name, _against.Tag), "number", "center");
             foreach (var e in ArenaPlaces.Team(Desk, "Theirs", _against.Units, 644)) yield return e;
             yield return Make.Text("Versus", "top", 340, 1012, 400, 72, words.Text(TextIds.Versus), "title", "center");
             yield return Make.Part("Mine/Name", "name-plate", "top", 140, 1090, 590, 84, e => (e.Text, e.Role) = (words.Text(TextIds.Team), "title"));
@@ -65,6 +76,7 @@ namespace Game.ArenaScreens
         public override void Tapped(string id)
         {
             if (id == MenuFrame.Main) Begin();
+            else if (id == NameReport.Button) Report?.Ask();
             else if (id == "Auto")
             {
                 QuestPlaces.ChoiceOf(Desk).Auto ^= true;
