@@ -58,9 +58,9 @@ namespace Game.Results
             if (_things.Length == 0) yield return Make.Text("Things/None", "top", 90, list + 84, 900, 60, words.Text(TextIds.SumNothing), "quiet", "center");
             foreach (var e in Landed("Thing", list + 70, _things, _ran)) yield return e;
             if (_run.InMail) yield return Make.Text("Notes", "bottom", 60, 2056, 960, 44, words.Text(TextIds.InMail), "label", "center");
-            if (_run.Won > 0 && Desk.Player.Loaded && ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "bottom", 44, 2103, 286, 104, e => e.Text = words.Text(Quests.TextIds.KeepGoing));
-            yield return Make.Part("Ok", "main-button", "bottom", 400, 2103, 286, 104, e => e.Text = words.Text(TextIds.Ok));
-            if (_last != null) yield return Make.Part("Details", "second-button", "bottom", 750, 2103, 286, 104, e => e.Text = words.Text(TextIds.Details));
+            if (_run.Won > 0 && Desk.Player.Loaded && ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "bottom", 40, 2103, 250, 104, e => e.Text = words.Text(Quests.TextIds.KeepGoing));
+            yield return Make.Part("Ok", "main-button", "bottom", 320, 2103, 440, 104, e => e.Text = words.Text(TextIds.Ok));
+            if (_last != null) yield return Make.Part("Details", "second-button", "bottom", 790, 2103, 250, 104, e => e.Text = words.Text(TextIds.Details));
         }
 
         public override void Tick(float milliseconds)

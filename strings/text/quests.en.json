@@ -127,6 +127,7 @@
   "quests.keep_again": "This stage again",
   "quests.keep_next": "On to the next",
   "quests.keep_way": "{first} to {last}",
+  "quests.keep_way_long": "{first}\nto {last}",
   "quests.keep_no_next": "No next stage",
   "quests.keep_many": "How many battles",
   "quests.keep_times": "{count}",

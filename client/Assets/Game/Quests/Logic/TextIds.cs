@@ -90,6 +90,7 @@ namespace Game.Quests
         public const string KeepAgain = "quests.keep_again";
         public const string KeepNext = "quests.keep_next";
         public const string KeepWay = "quests.keep_way";
+        public const string KeepWayLong = "quests.keep_way_long";
         public const string KeepNoNext = "quests.keep_no_next";
         public const string KeepMany = "quests.keep_many";
         public const string KeepTimes = "quests.keep_times";

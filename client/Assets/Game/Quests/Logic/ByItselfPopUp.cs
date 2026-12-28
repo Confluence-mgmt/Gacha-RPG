@@ -43,6 +43,7 @@ namespace Game.Quests
             var (first, last) = (Stages.Name(Desk, First), way.Count == 0 ? "" : Stages.Name(Desk, way[way.Count - 1].Id));
             var text = first == last ? first : words.Text(TextIds.KeepWay, ("first", first), ("last", last));
             var two = text.Length > 50; // the names of two Hard ones are longer than a line
+            if (two) text = words.Text(TextIds.KeepWayLong, ("first", first), ("last", last));
             yield return Make.Text("Way", "middle", 110, two ? 976 : 984, 860, two ? 84 : 56, text, "label", "center", two);
             yield return Make.Text("Many", "middle", 110, 1060, 860, 56, words.Text(TextIds.KeepMany), "section", "center");
             for (var i = 0; i < Choices.Length; i++)
@@ -90,7 +91,7 @@ namespace Game.Quests
         private static IEnumerable<Element> Row(string id, float y, string text, int number, string role)
         {
             yield return Make.Part(id + "/Strip", "art", "middle", 110, y, 860, 58, e => (e.Art, e.Tint) = ("band", "shade"));
-            yield return Make.Part(id + "/Sign", "art", "middle", 180, y + 5, 48, 48, e => (e.Art, e.Tint) = ("icon_energy", "energy"));
+            if (id == "Price") yield return Make.Part(id + "/Sign", "art", "middle", 180, y + 5, 48, 48, e => (e.Art, e.Tint) = ("icon_energy", "energy"));
             yield return Make.Text(id + "/Word", "middle", 240, y, 410, 58, text);
             yield return Make.Text(id, "middle", 660, y, 230, 58, Written.Number(number), role, "right");
         }

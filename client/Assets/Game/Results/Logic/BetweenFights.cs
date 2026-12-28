@@ -53,7 +53,7 @@ namespace Game.Results
             yield return Make.Text("Drops", "top", 90, 760, 900, 64, words.Text(TextIds.Drops), "section", "center");
             if (drops.Length == 0) yield return Make.Text("Drops/None", "top", 90, 850, 900, 60, words.Text(TextIds.DropsNone), "quiet", "center");
             foreach (var e in Landed("Drop", 834, drops, _ran)) yield return e;
-            yield return Make.Part("Band", "panel", "bottom", 10, 1800, 1060, 224);
+            yield return Make.Part("Band", "panel", "bottom", 40, 1800, 1000, 224);
             if (run.GoesOn) foreach (var e in Coming(run)) yield return e;
             else foreach (var e in Why(run, "bottom", 1800, 224)) yield return e;
             if (run.GoesOn) yield return Make.Part(Stop, "danger-button", "bottom", 330, 2072, 420, 130, e => e.Text = words.Text(TextIds.RunStop));
@@ -64,14 +64,14 @@ namespace Game.Results
         {
             var words = Desk.Words;
             yield return Clock();
-            yield return Make.Text("Coming", "bottom", 270, 1826, 500, 60, words.Text(TextIds.RunNext), "section");
+            yield return Make.Text("Coming", "bottom", 290, 1826, 500, 60, words.Text(TextIds.RunNext), "section");
             if (!_known || !(ByItself.After(Desk, run) is { } next) || !(Stages.Row(Desk, next) is { } stage)) yield break;
             var cost = Stages.Cost(Desk, stage);
-            yield return Make.Text("Coming/Stage", "bottom", 270, 1890, 760, 52, Stages.Name(Desk, next), "body");
-            yield return Make.Text("Coming/Energy", "bottom", 270, 1946, 760, 48, cost == 0 ? words.Text(TextIds.RunFree) : words.Text(TextIds.RunEnergy, ("energy", cost)), "label");
+            yield return Make.Text("Coming/Stage", "bottom", 290, 1890, 720, 52, Stages.Name(Desk, next), "body");
+            yield return Make.Text("Coming/Energy", "bottom", 290, 1946, 720, 48, cost == 0 ? words.Text(TextIds.RunFree) : words.Text(TextIds.RunEnergy, ("energy", cost)), "label");
         }
 
-        private Element Clock() => Make.Part("Clock", "progress-ring", "bottom", 50, 1822, 180, 180, e =>
+        private Element Clock() => Make.Part("Clock", "progress-ring", "bottom", 74, 1822, 180, 180, e =>
         {
             var left = Math.Max(0, StandMs - _stood);
             (e.Value, e.Text) = (left / StandMs, ((int)Math.Ceiling(left / 1000)).ToString(System.Globalization.CultureInfo.InvariantCulture));
