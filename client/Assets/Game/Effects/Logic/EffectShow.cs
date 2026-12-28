@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.BattleView;
 using Game.Sim;
 
@@ -165,7 +166,7 @@ namespace Game.Effects
         private bool Asks(int source, int target, float way, float area, float scale, float ticks)
         {
             if (_layout == null) return true; // nobody sees it
-            FigurePlace from = _fight.Place(_layout, _fight.Figures[source]), to = target < 0 ? from : _fight.Place(_layout, _fight.Figures[target]);
+            FigurePlace from = _fight.PlaceSeen(_layout, _fight.Figures[source]), to = target < 0 ? from : _fight.PlaceSeen(_layout, _fight.Figures[target]);
             var size = (float)Math.Sqrt(area) * scale * Math.Min(1, (way > 0 ? to : from).Height / EffectMoves.FullHeight);
             var middle = LightBox.Around(from.X + ((to.X - from.X) * way), from.FeetY - (from.Height / 2) + ((to.FeetY - (to.Height / 2) - from.FeetY + (from.Height / 2)) * way), size, size);
             return _guard.AskHere(middle, ticks / SimInfo.TicksPerSecond / _fight.Clock.Speed, Keeps);
@@ -315,10 +316,18 @@ namespace Game.Effects
             _nextRun = (_nextRun + 1) % _runs.Length;
         }
 
+        /// <summary>For tests: from whom to whom each one goes that is there now, and between which places.</summary>
+        public IEnumerable<(int Source, int Target, float FromX, float ToX)> Places(FieldLayout layout)
+        {
+            var time = _fight.Clock.Time;
+            foreach (var run in _runs)
+                if (run.Lasts > 0 && time >= run.At && time < run.At + run.Lasts) yield return (run.Source, run.Target, PlaceOf(run, layout).X, PlaceOf(run, layout).ToX);
+        }
+
         private EffectPlace PlaceOf(in Run run, FieldLayout layout)
         {
-            var source = _fight.Place(layout, _fight.Figures[run.Source]);
-            var target = run.Target < 0 ? source : _fight.Place(layout, _fight.Figures[run.Target]);
+            var source = _fight.PlaceSeen(layout, _fight.Figures[run.Source]);
+            var target = run.Target < 0 ? source : _fight.PlaceSeen(layout, _fight.Figures[run.Target]);
             // The pictures look to the left. Whoever looks to the right is turned round.
             return new EffectPlace(source.X, source.FeetY, source.Height, source.X + ((source.Flipped ? -run.Right : run.Right) * source.Scale), source.FeetY - (run.Up * source.Scale),
                 target.X, target.FeetY, target.Height, run.Scale, source.Flipped ? 1 : -1);

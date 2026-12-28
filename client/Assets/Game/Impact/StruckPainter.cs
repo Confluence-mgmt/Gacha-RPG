@@ -45,7 +45,7 @@ namespace Game.Impact
                 var look = show.LookOf(i);
                 var body = _bodies[i];
                 if (look.IsNothing || body == null || !body.enabled || body.sprite == null || !body.gameObject.activeInHierarchy) continue;
-                _sets[used++].Show(look, body, _fight.Place(layout, _fight.Figures[i]), _screen.Field!, layout);
+                _sets[used++].Show(look, body, _fight.PlaceSeen(layout, _fight.Figures[i]), _screen.Field!, layout);
             }
             for (; used < _sets.Length; used++) _sets[used].Hide();
         }

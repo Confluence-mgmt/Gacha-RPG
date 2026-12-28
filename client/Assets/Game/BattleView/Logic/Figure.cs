@@ -85,11 +85,17 @@ namespace Game.BattleView
 
         /// <summary>1/1000 of a field unit, as the sim counts.</summary>
         public float XAt(float blend) => _fromX + ((_x - _fromX) * blend);
+
         /// <summary>
-        /// Units of the canvas to the right of where the sim has him: whoever has a sheet waits so far from the enemy that he can run up (Motion.BodyShow). Fight.Place has it in it, so
-        /// his numbers, his bar and whoever aims at him find him where he is seen.
+        /// Units of the canvas to the right of where the sim has him: whoever has a sheet waits so far from the enemy that he can run up (Motion.BodyShow). Fight.Place has it in it.
         /// </summary>
         public float RunUp { get; set; }
+
+        /// <summary>
+        /// And so far to the right of Fight.Place he is drawn now, while his sheet leads him to the enemy and back (Motion.BodyShow). Whoever hangs something on him asks Fight.PlaceSeen, which has
+        /// both in it. It is that of the last picture until the figures are drawn.
+        /// </summary>
+        public float Drawn { get; set; }
 
         public float DepthAt(float blend) => _fromDepth + ((_depth - _fromDepth) * blend);
 

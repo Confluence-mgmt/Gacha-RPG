@@ -138,7 +138,7 @@ namespace Game.Impact
             {
                 var look = _looks[i];
                 if (look.IsNothing) continue;
-                var place = _fight.Place(layout, _fight.Figures[i]);
+                var place = _fight.PlaceSeen(layout, _fight.Figures[i]);
                 float x = place.X, y = place.FeetY - (place.Height / 2);
                 map.Lay(LightBox.Around(x, y, place.Width * HaloLarge * .7f, place.Height * HaloLarge * .7f), HaloLight, look.Halo * .6f); // it fades to its edge
                 var box = LightBox.Around(x, y, place.Width * OfHisBox, place.Height);

@@ -129,7 +129,7 @@ namespace Game.Impact.Tests
 
         private void PutHalo(Figure figure, float alpha)
         {
-            var place = _fight.Place(_layout, figure);
+            var place = _fight.PlaceSeen(_layout, figure);
             var shade = StruckShow.HaloShade;
             var bytes = Pictures.GetOrAdd(ImpactPicture.Glow, one => Painter.Paint(one));
             var (width, height) = Painter.SizeOf(ImpactPicture.Glow);

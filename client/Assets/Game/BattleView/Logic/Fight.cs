@@ -198,8 +198,12 @@ namespace Game.BattleView
         public FigurePlace Place(FieldLayout layout, Figure figure) => layout.Place(
             figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp);
 
+        /// <summary>Where he is seen: for whatever hangs on him or comes from him, such as numbers, light and effects. On the ground, also when he leaps.</summary>
+        public FigurePlace PlaceSeen(FieldLayout layout, Figure figure) => layout.Place(
+            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp + figure.Drawn);
+
         /// <summary>Where this figure is seen, when the camera is near: for whatever lies over the field and belongs to somebody in it.</summary>
-        public FigurePlace PlaceOnGlass(FieldLayout layout, Figure figure) => Gate.View.OnGlass(Place(layout, figure));
+        public FigurePlace PlaceOnGlass(FieldLayout layout, Figure figure) => Gate.View.OnGlass(PlaceSeen(layout, figure));
 
         /// <summary>
         /// The time is the server's: nothing holds it, no way between two battles stops it, and a display that is behind hurries.

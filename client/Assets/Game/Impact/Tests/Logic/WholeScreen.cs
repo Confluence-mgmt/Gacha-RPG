@@ -188,7 +188,7 @@ namespace Game.Impact.Tests
             {
                 var look = Show.LookOf(figure.Unit.Index);
                 if (look.IsNothing) continue;
-                var place = Fight.Place(_layout, figure);
+                var place = Fight.PlaceSeen(_layout, figure);
                 float middle = place.FeetY - (place.Height / 2), size = StruckShow.HaloLarge;
                 if (look.Halo > 0) Lay(new Piece { Picture = ImpactPicture.Glow, X = place.X, Y = middle, Width = place.Width * size, Height = place.Height * size, Alpha = look.Halo, Shade = StruckShow.HaloShade, Tint = "night" });
                 var shape = figure.IsGiant ? .75f : 1; // his frame is wider than he is

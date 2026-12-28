@@ -135,6 +135,7 @@ namespace Game.BattleView
             }
             if (!withBar) return;
 
+            place = _fight.PlaceSeen(_layout, figure); // the look has just been drawn, and may have led him somewhere
             var width = figure.IsGiant ? GiantBarWidth : BarWidth;
             one.BarBack.transform.localPosition = At(place.X - (width / 2) - 3, place.HeadY - BarGap);
             one.BarBack.transform.localScale = Size(width + 6, BarHeight + 6);
@@ -147,7 +148,7 @@ namespace Game.BattleView
         private void Draw(in Strike strike, float age, SpriteRenderer dot, SpriteRenderer line)
         {
             Figure source = _fight.Figures[strike.Source], target = _fight.Figures[strike.Target];
-            FigurePlace from = _fight.Place(_layout, source), to = _fight.Place(_layout, target);
+            FigurePlace from = _fight.PlaceSeen(_layout, source), to = _fight.PlaceSeen(_layout, target);
             Vector3 start = At(from.X, from.FeetY - (from.Height / 2)), end = At(to.X, to.FeetY - (to.Height / 2));
             var tint = PlainLooks.Flashed(PlainLooks.Of(strike.Element), 0.5f);
             var missed = (strike.Flags & HitFlags.Missed) != 0;
