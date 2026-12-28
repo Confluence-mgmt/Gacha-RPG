@@ -24,10 +24,10 @@ namespace Game.Sim
             Units = new UnitState[count];
             int index = 0;
             for (int slot = 0; slot < PlayerCount; slot++, index++)
-                Units[index] = new UnitState(index, Side.Players, slot, 0, setup.Players[slot]);
+                Units[index] = new UnitState(index, Side.Players, slot, 0, setup.Players[slot], true);
             for (int wave = 0; wave < WaveCount; wave++)
                 for (int slot = 0; slot < setup.Waves[wave].Enemies.Length; slot++, index++)
-                    Units[index] = new UnitState(index, Side.Enemies, slot, wave, setup.Waves[wave].Enemies[slot]);
+                    Units[index] = new UnitState(index, Side.Enemies, slot, wave, setup.Waves[wave].Enemies[slot], setup.Waves[wave].IsTeam);
         }
 
         /// <summary>0 before the first Step.</summary>
@@ -70,6 +70,11 @@ namespace Game.Sim
         public UnitState[] Units { get; }
         public int PlayerCount { get; }
         public int WaveCount { get; }
+
+        /// <summary>Where the units of a side begin in <see cref="Units"/>, and the place after the last one. Enemies of all waves.</summary>
+        internal (int From, int End) PlacesOf(Side side) => side == Side.Players ? (0, PlayerCount) : (PlayerCount, Units.Length);
+
+        internal static Side Other(Side side) => side == Side.Players ? Side.Enemies : Side.Players;
 
         /// <summary>The unit of a side with this slot that is here now, or null.</summary>
         public UnitState? Find(Side side, int slot)

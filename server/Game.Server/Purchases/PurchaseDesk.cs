@@ -26,16 +26,21 @@ public sealed class PurchaseDesk(
     /// <param name="other">Of <see cref="OwnerAsync"/>, if that is another one.</param>
     /// <param name="purchase">Fresh from the store.</param>
     /// <param name="isHere">False: a notice or a job brings it. No phone is there whose connection could say a country.</param>
-    public async Task<PurchaseReceipt> BookAsync(Change mine, Change? other, IChangeRequest request, StorePurchase purchase, bool isHere = true)
+    /// <param name="bySupport">
+    /// Somebody looked at a held one and gives it to whom it is held for. A start that is unknown, or of another offer, then holds it no longer:
+    /// it counts as one that nobody started. Age, country and a running deletion are asked as always.
+    /// </param>
+    public async Task<PurchaseReceipt> BookAsync(Change mine, Change? other, IChangeRequest request, StorePurchase purchase, bool isHere = true, bool bySupport = false)
     {
         var known = await PurchaseRows.PaymentAsync(mine.Command, purchase.Key, mine.Cancel);
         if (known is { Step: not PaymentStep.Held }) return Receipt(known, mine.PlayerId);
 
         var start = purchase.PurchaseId is { } id ? await PurchaseRows.StartAsync(mine.Command, id, mine.Cancel) : null;
         var owner = known?.Player ?? start?.Player ?? mine.PlayerId;
+        if (bySupport && (start == null || start.Offer != OfferOf(purchase)?.Id)) (purchase, start) = (purchase with { PurchaseId = null }, null);
         // Held for somebody since we looked: the next try finds that player.
         var change = owner == mine.PlayerId ? mine : other?.PlayerId == owner ? other : throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
-        if (purchase.Key.Sandbox && !settings.Value.IsTester(owner))
+        if (purchase.Key.Sandbox && !settings.Value.IsTester(owner) && !await PurchaseRows.IsTesterAsync(change.Command, change.Cancel))
         {
             log.LogWarning("A purchase in the sandbox of {Store} came from {Player}, and account {Owner} is no tester. Nothing was given", purchase.Key.Store, mine.PlayerId, owner);
             throw NotGood();
@@ -45,7 +50,7 @@ public sealed class PurchaseDesk(
         var now = clock.GetUtcNow();
         if (purchase.PaidAt > now) purchase = purchase with { PaidAt = now };
 
-        var payment = await JudgeAsync(change, isHere && change == mine, purchase, start);
+        var payment = await JudgeAsync(change, isHere && !bySupport && change == mine, purchase, start);
         // First of all, so that of two who bring it at once only one goes on.
         if (!await PurchaseRows.ClaimAsync(change.Command, payment, now, change.Cancel))
             return Receipt(await PurchaseRows.PaymentAsync(change.Command, purchase.Key, change.Cancel) ?? throw new InvalidOperationException("A payment that is there is gone"), mine.PlayerId);

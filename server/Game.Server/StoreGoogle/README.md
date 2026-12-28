@@ -7,6 +7,8 @@ The book in `Purchases/` decides who gets what. This folder only asks Google and
 | Step | Calls | What counts |
 |---|---|---|
 | `CheckAsync` | `purchases.productsv2.getproductpurchasev2` with our package and the token | PURCHASED is paid, PENDING waits, CANCELLED is over. One product, at least one piece, and a time when it was paid |
+| `CheckKnownAsync` | the same, for support | the token is the key |
+| `FindOrderAsync` | `orders.get` with the number on a receipt, for support | The token in it. 404 and 400: there is no such order |
 | `CloseAsync` | the same, then `purchases.products.consume` | Consumed already: done. Taken back already: done, with a line in the log |
 | `GiveMoneyBackAsync` | the same, then `orders.get`, then `orders.refund` with `revoke=true` | Cancelled or refunded already: done. An order that names another token, or is on its way: later |
 

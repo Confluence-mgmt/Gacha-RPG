@@ -41,6 +41,7 @@ internal sealed class PurchasesFeature : IFeature
             Show("store", "Who took the money: 1 Apple, 2 Google."),
             Show("sandbox", "Whether it was only a test without money."),
             Show("key", "The number of the purchase at the store.").NoName(),
+            Show("id", "Our random number for it."),
             Show("start_id", "Which beginning it belongs to."),
             Show("count_id", "Its number in your monthly count."),
             Show("product", "What the store calls it.").NoName(),

@@ -25,6 +25,9 @@ public sealed class ClosingJob(
     /// <summary>Due for so long and nobody came. One that is being told for the first time right now is not late, however old the payment is.</summary>
     private static readonly TimeSpan NobodyCame = TimeSpan.FromMinutes(5);
 
+    /// <summary>What a store should know by now, tried or not. With <see cref="AddLate"/>.</summary>
+    internal const string Late = "paid_at <= @paid AND (tries > 1 OR next_at <= @booked)";
+
     // Each store has a line of its own: one that is broken or slow keeps no other waiting.
     private readonly Dictionary<PurchaseStore, Channel<bool>> wake = Enum.GetValues<PurchaseStore>().Where(store => store != PurchaseStore.None)
         .ToDictionary(store => store, _ => Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite }));
@@ -84,12 +87,11 @@ public sealed class ClosingJob(
             alarm = TimeSpan.FromHours(scope.ServiceProvider.GetRequiredService<GameConfig>().Money?.ClosingAlarmHours ?? 0);
         var now = clock.GetUtcNow();
         await using var read = database.CreateCommand(
-            """
+            $"""
             SELECT DISTINCT ON (store) store, count(*) OVER (PARTITION BY store), player_id, paid_at, tries FROM purchase_closings
-            WHERE paid_at <= @paid AND (tries > 1 OR next_at <= @booked) ORDER BY store, paid_at
+            WHERE {Late} ORDER BY store, paid_at
             """);
-        read.Parameters.AddWithValue("paid", (now - alarm).ToUniversalTime());
-        read.Parameters.AddWithValue("booked", (now - NobodyCame).ToUniversalTime());
+        AddLate(read, alarm, now);
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel))
         {
@@ -103,6 +105,12 @@ public sealed class ClosingJob(
                     store, row.GetInt64(1), row.GetGuid(2), (long)(now - row.GetFieldValue<DateTimeOffset>(3)).TotalHours, row.GetInt32(4));
             }
         }
+    }
+
+    internal static void AddLate(NpgsqlCommand read, TimeSpan alarm, DateTimeOffset now)
+    {
+        read.Parameters.AddWithValue("paid", (now - alarm).ToUniversalTime());
+        read.Parameters.AddWithValue("booked", (now - NobodyCame).ToUniversalTime());
     }
 
     private async Task<int> TellAsync(PurchaseStore name, CancellationToken cancel)
