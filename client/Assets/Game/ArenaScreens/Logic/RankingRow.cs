@@ -54,13 +54,13 @@ namespace Game.ArenaScreens
             var first = p.Place == 1;
             var face = b.Height - (first ? 188 : 174);
             var (x, y) = (b.MiddleX - face / 2, b.Y + (first ? 52 : 36));
-            // Behind the first one stands the crystal in its ring, the sign of our world. The middle of the ring is at 56 and 52 of 100 of that picture.
-            if (first) yield return Make.Part(id + "/Crystal", "art", "list", b.MiddleX - face * .963f, b.Y - 4, face * 1.72f, face * 1.63f, e => e.Art = "icon_arena-skill");
             yield return Make.Part(id + "/Frame", "art", "list", x - 8, y - 8, face + 16, face + 16, e => (e.Art, e.Tint) = ("pill", "well"));
             yield return Make.Part(id + "/Face", "art", "list", x, y, face, face, e => e.Art = Face(p));
             yield return Make.Part(id + "/Edge", "art", "list", x - 8, y - 8, face + 16, face + 16, e => (e.Art, e.Tint) = ("edge_metal", metal));
             // At the corner, so that the face stays free.
-            yield return Make.Part(id + "/Medal", "art", "list", x - 54, y - 28, 96, 96, e => (e.Art, e.Tint) = ("disc", metal));
+            // Round the 1 stands the crystal in its ring, the sign of our world. The middle of the ring is at 56 and 52 of 100 of that picture.
+            if (first) yield return Make.Part(id + "/Medal", "art", "list", x - 98, y - 52, 164, 156, e => e.Art = "icon_arena-skill");
+            else yield return Make.Part(id + "/Medal", "art", "list", x - 54, y - 28, 96, 96, e => (e.Art, e.Tint) = ("disc", metal));
             yield return Make.Text(id + "/Place", "list", x - 51, y - 10, 90, 60, Written.Number(p.Place), "numberBig", "center");
             yield return Make.Text(id + "/Name", "list", b.X + 14, b.Bottom - (two ? 133 : 114), b.Width - 28, two ? 73 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 28, role) : name, role, "center", two);
             yield return Make.Text(id + "/Rating", "list", b.X + 14, b.Bottom - 60, b.Width - 28, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "label", "center");
@@ -135,8 +135,8 @@ if (!up) yield break;
                 ("Moved", new Box(6, 68, 90, 42), (desk, p, moves) => Word(low || !Changed(p, moves) || p.PlaceBefore == 0 ? "" : Moved(p), "label", "right")),
                 ("New", new Box(12, 68, 146, 42), (desk, p, moves) => Word(!low && Changed(p, moves) && p.PlaceBefore == 0 ? desk.Words.Text(TextIds.RankingNew) : "", "rule", "center")),
                 ("Sign", low ? new Box(0, 0, 1, 1) : new Box(104, 73, 32, 32), (_, p, moves) => low || !Changed(p, moves) || p.PlaceBefore == 0 ? new Element { Part = "art", Art = "clear" } : Arrow(p.PlaceBefore > p.Place)),
-                ("Face", low ? new Box(170, (high - face) / 2, face, face) : new Box(178, (high - face) / 2 + 8, face - 16, face - 16), (_, p, __) => new Element { Part = "art", Art = Face(p) }),
-                ("Edge", new Box(170, (high - face) / 2, face, face), (_, p, __) => new Element { Part = "art", Art = low ? "clear" : "edge_metal", Tint = p.IsMe ? "ready" : "bone" }),
+                ("Face", new Box(178, (high - face) / 2 + 8, face - 16, face - 16), (_, p, __) => new Element { Part = "art", Art = Face(p) }),
+                ("Edge", new Box(170, (high - face) / 2, face, face), (_, p, __) => new Element { Part = "art", Art = "edge_metal", Tint = p.IsMe ? "ready" : "bone" }),
                 // With the digits below it, or alone in the middle.
                 ("Name", new Box(288, 12, 440, 52), (desk, p, _) => Called(desk, p, 440, !low && Digits(p) != "")),
                 ("Alone", new Box(288, middle - 26, 440, 52), (desk, p, _) => Called(desk, p, 440, low || Digits(p) == "")),
