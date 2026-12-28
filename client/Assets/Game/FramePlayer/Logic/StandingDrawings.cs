@@ -26,13 +26,19 @@ namespace Game.FramePlayer
                 var sprites = stands["pictures"]!.Select(p => places["drawings"]![(string)p!]![0]!).ToArray();
                 return new JObject
                 {
-                    ["fps"] = Fps, ["pixels"] = true, ["pivot"] = new JArray(feetX, feetY), ["frame_size"] = sprites[0]["size"]!.DeepClone(),
+                    ["fps"] = Fps,
+                    ["pixels"] = true,
+                    ["pivot"] = new JArray(feetX, feetY),
+                    ["frame_size"] = sprites[0]["size"]!.DeepClone(),
                     ["atlases"] = new JArray(((JObject)places["atlases"]!).Properties().Select(a => new JObject { ["file"] = a.Name, ["size"] = a.Value.DeepClone() })),
                     ["actions"] = new JObject
                     {
                         ["idle"] = new JObject
                         {
-                            ["frames"] = sprites.Length * each, ["loop"] = true, ["hits"] = new JArray(), ["effects"] = new JArray(),
+                            ["frames"] = sprites.Length * each,
+                            ["loop"] = true,
+                            ["hits"] = new JArray(),
+                            ["effects"] = new JArray(),
                             ["sprites"] = new JArray(sprites.SelectMany(s => Enumerable.Repeat(s, each)).Select(s => new JObject { ["atlas"] = s["atlas"]!.DeepClone(), ["rect"] = s["rect"]!.DeepClone(), ["offset"] = s["offset"]!.DeepClone() })),
                         },
                     },
