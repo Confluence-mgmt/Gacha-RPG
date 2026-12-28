@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:38Z | T-156: approved, merging
+Heartbeat: 2026-12-28T03:40Z | T-171: approved, judge's reading in the README
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,13 +20,13 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: both reviewers of PR 185, review 3 of PR 180, merge of PR 183, builders of T-159 (repair), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: both reviewers of PR 185, merge of PR 183, builders of T-159 (repair), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: review 1 refused `47712d65` (last hit of a battle not shown, hop home lost at 30 fps and 2x, red together with PR 183, colours in Unity too dull, gone from the glass .38 s in True Arts); repair runs. Order: PR 183 is merged first, then main joined here | claude/T-159-body-on-its-path |
 | T-170 | PR 185: repaired at `a3aaf2ea`, a reference is judged by its own card; attacker (round 2) and completeness reviewer run (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
-| T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
+| T-171 | PR 180: approved at `d5b523a8`; the fresh judge told all three shapes apart, written into the README (`66cc5cf3`), the reviewer reads that paragraph, then merge after PR 183. For the brief: "rests on the hip" (fingertips hover a little) | claude/T-171-mannequin |
 | T-165 | Name screen: builder starts from main with T-164; client only |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
 | T-156 | PR 183: approved `f65f2f4e`; being merged. Right behind it one small PR: the great light falls on the heaviest blow (on a tie the last), as in film 7; tests for `TheLastComes` (ImpactShow.cs) and "somebody else is already reviving" (EffectFlow.cs:102-160); seed 3 for the boss outline; a u06 party in `PaceStays` | claude/T-156-ability-times |
