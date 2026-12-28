@@ -197,7 +197,7 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual(0, room.Seats.Count(s => !s.IsPlayer));
         }
 
-        /// <summary>The steps of the picture room-borrowed (RoomSceneTests), which only Unity makes. The word of the group can come before the answer to "join".</summary>
+        /// <summary>The steps of RoomSceneTests.TheSearchLeadsToBorrowedHeroes, which only Unity runs. The word of the group can come before the answer to "join".</summary>
         [Test]
         public void TheWordOfTheGroupComesBeforeTheAnswer()
         {

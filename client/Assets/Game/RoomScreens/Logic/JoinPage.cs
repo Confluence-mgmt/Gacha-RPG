@@ -21,6 +21,7 @@ namespace Game.RoomScreens
         private readonly LongList _list = new LongList("Row", 1, new Box(57, 850, 966, 128), 0, 142);
         private GuildRoomInfo[] _rooms = Array.Empty<GuildRoomInfo>();
         private FriendInfo[] _friends = Array.Empty<FriendInfo>();
+        private Dictionary<Guid, FriendRoomInfo> _open = new Dictionary<Guid, FriendRoomInfo>(); // by the entry of the friend
         private ITyping? _typing;
         private string _code = "";
         private string? _stage; // of the room that he tapped
@@ -61,9 +62,9 @@ namespace Game.RoomScreens
             else if (index - _rooms.Length < _friends.Length)
             {
                 var friend = _friends[index - _rooms.Length];
-                var line = friend.Room is { } room ? words.Text(TextIds.FriendRoom, ("stage", Stages.Name(Desk, room.Stage))) : words.Text(TextIds.FriendOnline, ("rank", friend.Rank));
+                var line = _open.TryGetValue(friend.Id, out var open) ? words.Text(TextIds.FriendRoom, ("stage", Stages.Name(Desk, open.Stage))) : words.Text(TextIds.FriendOnline, ("rank", friend.Rank));
                 (e.Icon, e.Text, e.Text2) = ("friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, line, friend.Name, friend.Tag));
-                if (friend.Room is { } open) e.Text3 = words.Text(TextIds.Seats, ("players", open.Players), ("most", open.MostPlayers));
+                if (open != null) e.Text3 = words.Text(TextIds.Seats, ("players", open.Players), ("most", open.MostPlayers));
             }
             return e;
         }
@@ -75,8 +76,13 @@ namespace Game.RoomScreens
             try
             {
                 // Whoever may have no friends or is in no guild has an empty list, and the code still works.
-                try { _friends = (await Desk.Server.Service<IFriendService>().GetFriends()).Friends.Where(f => f.Online || f.Room != null).OrderBy(f => f.Room == null).ToArray(); }
-                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { _friends = Array.Empty<FriendInfo>(); }
+                try
+                {
+                    var all = await Desk.Server.Service<IFriendService>().GetFriends();
+                    _open = all.Rooms.ToDictionary(r => r.Friend);
+                    _friends = all.Friends.Where(f => f.Online || _open.ContainsKey(f.Id)).OrderBy(f => !_open.ContainsKey(f.Id)).ToArray();
+                }
+                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { (_friends, _open) = (Array.Empty<FriendInfo>(), new Dictionary<Guid, FriendRoomInfo>()); }
                 try { _rooms = (await Desk.Server.Service<IGuildService>().GetGuild()).Guild?.Rooms.Where(r => r.Players < r.MostPlayers).ToArray() ?? Array.Empty<GuildRoomInfo>(); }
                 catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { _rooms = Array.Empty<GuildRoomInfo>(); }
                 _loaded = true;
@@ -126,7 +132,7 @@ namespace Game.RoomScreens
             }
             else if (_list.IndexOf(id) is { } index)
             {
-                _stage = index < _rooms.Length ? _rooms[index].Stage : _friends[index - _rooms.Length].Room?.Stage;
+                _stage = index < _rooms.Length ? _rooms[index].Stage : _open.TryGetValue(_friends[index - _rooms.Length].Id, out var his) ? his.Stage : null;
                 if (index < _rooms.Length) Join(_rooms[index].Code, _stage);
                 else
                 {

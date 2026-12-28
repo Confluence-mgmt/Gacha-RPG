@@ -37,8 +37,14 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         var (reply, friends) = await LookAsync();
         // Not inside the look: this asks the database again, and whoever holds one connection must not wait for another (server/README.md).
         var open = friends.Length == 0 ? null : await rooms.OpenAsync(PlayerId, friends, Cancel);
-        for (var i = 0; i < friends.Length; i++) reply.Friends[i].Room = open!.GetValueOrDefault(friends[i]);
+        if (open is { Count: > 0 }) reply.Rooms = [.. friends.Index().Where(one => open.ContainsKey(one.Item)).Select(one => Of(reply.Friends[one.Index], open[one.Item]))];
         return reply;
+
+        static FriendRoomInfo Of(FriendInfo friend, FriendRoomInfo room)
+        {
+            room.Friend = friend.Id;
+            return room;
+        }
     }
 
     /// <returns>And who the friends are, in the same order.</returns>

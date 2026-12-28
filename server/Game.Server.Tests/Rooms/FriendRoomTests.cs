@@ -23,7 +23,7 @@ public sealed class FriendRoomTests(PostgresFixture postgres)
         Assert.Equal(2, (await SeenAsync(server, cid, ann))!.Players);
         Assert.Null(await SeenAsync(server, bob, ann)); // he sits in it
         Assert.Null(await SeenAsync(server, ann, bob)); // a guest has no room of his own to show
-        Assert.DoesNotContain((await FriendsAsync(server, joe)).Friends, one => one.Room is not null); // a stranger has nobody in the list at all
+        Assert.Empty((await FriendsAsync(server, joe)).Rooms); // a stranger has nobody in the list at all
 
         // Joe knows Bob, and not Ann: it is not Bob's room to let him into.
         await BefriendAsync(server, joe, bob);
@@ -112,7 +112,11 @@ public sealed class FriendRoomTests(PostgresFixture postgres)
 
     private static async Task<FriendInfo> EntryAsync(RoomServer server, RoomPlayer player, RoomPlayer friend) => (await FriendsAsync(server, player)).Friends.Single(one => one.Tag == friend.Tag);
 
-    private static async Task<FriendRoomInfo?> SeenAsync(RoomServer server, RoomPlayer player, RoomPlayer friend) => (await EntryAsync(server, player, friend)).Room;
+    private static async Task<FriendRoomInfo?> SeenAsync(RoomServer server, RoomPlayer player, RoomPlayer friend)
+    {
+        var all = await FriendsAsync(server, player);
+        return all.Rooms.SingleOrDefault(room => room.Friend == all.Friends.Single(one => one.Tag == friend.Tag).Id);
+    }
 
     private static Task BefriendAsync(RoomServer server, RoomPlayer one, RoomPlayer other) => ExecuteAsync(server.Server.Database,
         "INSERT INTO friendships (low, high, since) VALUES (least(@one, @other), greatest(@one, @other), now())", ("one", one.Id), ("other", other.Id));

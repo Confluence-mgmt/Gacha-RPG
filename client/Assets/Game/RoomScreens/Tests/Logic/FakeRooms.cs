@@ -203,9 +203,11 @@ namespace Game.RoomScreens.Tests
 
         public FriendInfo Friend(int tag, bool online = true, FakeRoom? hosts = null)
         {
-            var friend = new FriendInfo { Id = Guid.NewGuid(), Tag = tag, Rank = 30, Online = online, Room = hosts == null ? null : new FriendRoomInfo { Stage = StageOf(hosts.Raid), Players = hosts.Seats.Count, MostPlayers = 4 } };
+            var friend = new FriendInfo { Id = Guid.NewGuid(), Tag = tag, Rank = 30, Online = online };
             Friends.Friends = Friends.Friends.Append(friend).ToArray();
-            if (hosts != null) _hosts[friend.Id] = hosts;
+            if (hosts == null) return friend;
+            _hosts[friend.Id] = hosts;
+            Friends.Rooms = Friends.Rooms.Append(new FriendRoomInfo { Friend = friend.Id, Stage = StageOf(hosts.Raid), Players = hosts.Seats.Count, MostPlayers = 4 }).ToArray();
             return friend;
         }
 

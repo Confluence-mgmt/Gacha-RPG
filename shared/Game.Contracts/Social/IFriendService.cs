@@ -80,6 +80,9 @@ namespace Game.Contracts
 
         /// <summary>From then on the player can ask somebody again. 0: now. Before that TooManySent.</summary>
         [Key(10)] public long NextSendMs { get; set; }
+
+        /// <summary>The rooms for friends of which one of Friends is the host, and in which this player could sit down now. Of a room that he cannot enter nothing is said.</summary>
+        [Key(11)] public FriendRoomInfo[] Rooms { get; set; } = Array.Empty<FriendRoomInfo>();
     }
 
     [MessagePackObject]
@@ -98,23 +101,20 @@ namespace Game.Contracts
 
         /// <summary>Empty: this player has none. Show "Player" and the Tag then, and never say why: IPlayerNameService.</summary>
         [Key(5)] public string Name { get; set; } = "";
-
-        /// <summary>
-        /// Only in GetFriends: the room for friends of which this friend is the host, if the player who asks could sit down in it now. Join it with
-        /// JoinRoomRequest.Friend. Null: there is none. Why, nobody says.
-        /// </summary>
-        [Key(6)] public FriendRoomInfo? Room { get; set; }
     }
 
     [MessagePackObject]
     public sealed class FriendRoomInfo
     {
+        /// <summary>FriendInfo.Id of the host. Join with JoinRoomRequest.Friend.</summary>
+        [Key(0)] public Guid Friend { get; set; }
+
         /// <summary>The id in stages.json.</summary>
-        [Key(0)] public string Stage { get; set; } = "";
+        [Key(1)] public string Stage { get; set; } = "";
 
-        [Key(1)] public int Players { get; set; }
+        [Key(2)] public int Players { get; set; }
 
-        [Key(2)] public int MostPlayers { get; set; }
+        [Key(3)] public int MostPlayers { get; set; }
     }
 
     [MessagePackObject]

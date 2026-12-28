@@ -93,7 +93,7 @@ as in `Quests/README.md`, `RoomPlaceTests` holds the places on three kinds of gl
 | `Rooms-search`, `-offer`, `-search-line`, `-too-late`, `-once-more`, `-group`, `-borrowed` | 13 | the four columns of the room | ours |
 | `Rooms-result`, `-praise` | 256 to 259 of the tour | title, stage, drops, Again and OK | a sheet over the room, because the people stay together. Under the title stands what each did best (spec 13.2), a tap says how much. Below stand those he met |
 
-Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`, `room-search`, `room-borrowed`.
+Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`. The search and the borrowed heroes have none: the time for pictures is used up.
 
 ## What the server does not say yet
 
