@@ -1,0 +1,16 @@
+{
+  "about": "One record for the folder (law 8). Kaeda as she moves in a fight: her drawings and her score sheets.",
+  "pictures": {
+    "where": "Resources/Motion/u01/motion_drawings_0.png, places in motion_parts.json",
+    "tool": "tools/art/post/run.sh motion u01 --out client/Assets/Art/Units/u01/Resources/Motion/u01 --parts <home of tools/motion> --drawings",
+    "sources": "art-src/units/u01/motion, asset.json there: model, prompts, date, terms, cost of each large picture. The three states of the sword and the two smears are made of them by tools/motion/states.py",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": "1dcac0b283bf8e358313aa8491bc635ba33ab3b10cb83ab9608c2303b10aa797"
+  },
+  "sheets": {
+    "where": "Resources/Motion/u01/motion.json",
+    "sources": "tools/motion/scores/u01, the film that the founder approved (R98)",
+    "licence": "ours"
+  }
+}

@@ -14,7 +14,7 @@ namespace Game.Motion.Tests
 {
     /// <summary>
     /// u01 alone against one enemy who stands, takes everything and does nothing, in the real sim. The abilities of u01 have the hits of the table in
-    /// docs/MOTION.md here, because the shipped config gets them only with T-156.
+    /// docs/MOTION.md here, so that a change of the balance moves no number of these tests. SheetTests asks whether the shipped config fits.
     /// </summary>
     internal sealed class Scene
     {

@@ -18,7 +18,7 @@
 ## For other features
 
 - **Battles (T-052):** `EquipmentBook.Of(config).Rules` is the `ItemWorkshop`. `NumbersOf` gives what an item is worth. The seam `IItemNumbers` wants exactly that.
-- **The story:** `Progress/StoryAnswers.cs` registers its `IChaptersWon`, so a recipe opens once its chapter is won. The unlock `EquipmentUpgrade` is not asked for yet.
+- **The story:** `Progress/StoryAnswers.cs` registers its `IChaptersWon`, so a recipe opens once its chapter is won. Enhancing and limit breaks also need the unlock `EquipmentUpgrade`: the step and its preview ask in the same place (`EquipmentReader.OrLockedAsync`).
 
 ## The numbers
 
