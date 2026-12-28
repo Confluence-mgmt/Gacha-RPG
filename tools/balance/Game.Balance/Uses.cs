@@ -35,7 +35,7 @@ public sealed class UseCounter(int players)
             if (e.Type == BattleEventType.Hit) Damage[e.Source] += e.Amount;
             else if (e.Type == BattleEventType.ActionStarted && Counts((ActionSlot)e.Kind))
             {
-                var action = unit.Config.ActionIn((ActionSlot)e.Kind)!;
+                var action = unit.RunningAction!;
                 var use = Of(e.Source, action.Slot);
                 use.Begun++;
                 use.Hits += action.Hits.Length;

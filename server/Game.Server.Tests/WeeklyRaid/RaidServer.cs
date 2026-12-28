@@ -36,6 +36,8 @@ internal sealed class RaidKnobsFeature : IFeature
         services.AddSingleton(s => new RaidTermsOf(config => (s.GetRequiredService<RaidKnobs>().Plan ?? RaidTerms.From)(config)));
         var others = services.Last(one => one.ServiceType == typeof(ProgressTermsOf)).ImplementationFactory!;
         services.AddSingleton(s => Is(s) ? new ProgressTermsOf(_ => RaidServer.Story) : (ProgressTermsOf)others(s));
+        var open = services.Last(one => one.ServiceType == typeof(IPlayerUnlocks)).ImplementationFactory!; // for tests without a story
+        services.AddScoped(s => Is(s) ? s.GetRequiredService<PlayerProgress>() : (IPlayerUnlocks)open(s));
     }
 
     private static bool Is(IServiceProvider services) => services.GetRequiredService<IConfiguration>()[RaidServer.Setting] is not null;

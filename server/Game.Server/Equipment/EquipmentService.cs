@@ -5,6 +5,7 @@ using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Progress;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
@@ -18,7 +19,7 @@ namespace Game.Server.Equipment;
     "a player alone with their own things, and nothing here costs money",
     nameof(GetUnitEquipment), nameof(GetItem), nameof(GetRecipes), nameof(GetEquipPreview), nameof(GetEnhancePreview), nameof(GetLimitBreakItemPreview), nameof(GetCraftPreview), nameof(Equip), nameof(Enhance), nameof(LimitBreakItem), nameof(Craft))]
 public sealed class EquipmentService(
-    NpgsqlDataSource database, ChangeHandler changes, EquipmentBook book, EquipmentReader reader, PlayerBox box, PlayerWallet wallet, IMissionReports missions)
+    NpgsqlDataSource database, ChangeHandler changes, EquipmentBook book, EquipmentReader reader, PlayerBox box, PlayerWallet wallet, IMissionReports missions, IPlayerUnlocks unlocks)
     : PlayerServiceBase<IEquipmentService>(changes), IEquipmentService
 {
     public async UnaryResult<GetUnitEquipmentReply> GetUnitEquipment(GetUnitEquipmentRequest request) => await LookAsync(async source =>
@@ -121,6 +122,7 @@ public sealed class EquipmentService(
 
     private async Task<ItemReply> SaveAsync(Change change, string call, IChangeRequest request, long item, Plan<ItemStep, ItemChange> plan)
     {
+        await unlocks.NeedAsync(change, Progress.Feature.EquipmentUpgrade);
         var done = plan.Change!;
         var before = (await EquipmentReader.ItemsAsync(new(change.Command, change.Cancel), [item]))[0]!.State;
         await missions.ReportAsync(change, MissionKinds.UnitGrown, Math.Max(0, done.After.Level - before.Level) + Math.Max(0, done.After.Breaks - before.Breaks));

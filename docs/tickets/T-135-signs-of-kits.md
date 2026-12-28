@@ -21,3 +21,5 @@
 4. Captures, and a fresh judge names what each sign means (R25) → `docs/style/judge.md`
 
 **Must-hold:** none
+
+**From the last look at T-159 (28 December), take along:** `NoDashGoesBackwards` plays every fourth stage though comment and README say "every stage": play all and leave out blows that a wave change interrupts; a test for the place of the plain sparks (`HitShow.Throw`); arena on a tablet: a blow at an enemy near the edge puts her at x 1296 of 1300 for .4 s (`d_gold_3`); 8 mirror flickers in 240 fights are left.
