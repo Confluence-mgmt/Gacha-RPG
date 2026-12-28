@@ -6,7 +6,7 @@ namespace Game.Sim.Tests
     /// <summary>
     /// Whole fights with the numbers they had before T-070, every tick of them. A change of the sim that is not about these fights must leave them alone: replays that are
     /// kept, and battles that are open while the server gets the new version, would come out another way. Red because the sim is meant to play them differently: say so in the pull
-    /// request, and what becomes of the open battles.
+    /// request, and raise SimInfo.Version: SimVersionTests. sim/README.md, "A new version of the sim", says what becomes of the open battles.
     /// </summary>
     public class GoldenTests
     {

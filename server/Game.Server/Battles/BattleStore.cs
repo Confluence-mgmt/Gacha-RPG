@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Configs;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Sim;
 using Npgsql;
 
 namespace Game.Server.Battles;
@@ -12,10 +13,14 @@ namespace Game.Server.Battles;
 /// <param name="Ended">Nothing can change any more.</param>
 /// <param name="Age">Time since the start, by the same clock.</param>
 /// <param name="CheckedRefunds">Of this player in the last 24 hours, whatever the battle.</param>
+/// <param name="SimVersion">SimInfo.Version of the server that began it.</param>
 public sealed record SavedBattle(
     Guid Token, string Stage, ContentHash Config, ulong Seed, BattleUnit[] Units, ulong StartHash, DateTimeOffset StartedAt, TimeSpan Left, bool Ended, TimeSpan Age,
-    int Paid, int Replays, int CheckedRefunds)
+    int Paid, int Replays, int CheckedRefunds, int SimVersion)
 {
+    /// <summary>The server was updated in the middle, or a server of another age is asked while both run. Then only a win counts: README.md, "An app that is too old".</summary>
+    public bool IsOfAnotherSim => SimVersion != SimInfo.Version;
+
     /// <param name="costBack">If it were given up now.</param>
     public BattleInfo ToInfo(int costBack) => new()
     {
@@ -46,7 +51,7 @@ public sealed class BattleStore(NpgsqlDataSource database)
         """
         SELECT id, stage, config_hash, seed, team::text, start_hash, started_at, greatest(finish_by - clock_timestamp(), interval '0'), ended_at IS NOT NULL,
             greatest(clock_timestamp() - started_at, interval '0'), paid, replays,
-            (SELECT count(*)::integer FROM battles WHERE player_id = @me AND checked_refund AND ended_at > clock_timestamp() - interval '1 day')
+            (SELECT count(*)::integer FROM battles WHERE player_id = @me AND checked_refund AND ended_at > clock_timestamp() - interval '1 day'), sim_version
         FROM battles WHERE player_id = @me
         """;
 
@@ -100,8 +105,8 @@ public sealed class BattleStore(NpgsqlDataSource database)
     {
         await using (var begin = change.Command(
             """
-            INSERT INTO battles (player_id, id, stage, config_hash, seed, seed_since, paid, team, start_hash, start_request, started_at, finish_by)
-            SELECT @me, @id, @stage, @config, @seed, coalesce(@since, begun), @paid, @team::jsonb, @hash, @request, begun, begun + @within FROM clock_timestamp() AS begun
+            INSERT INTO battles (player_id, id, stage, config_hash, seed, seed_since, paid, team, start_hash, start_request, started_at, finish_by, sim_version)
+            SELECT @me, @id, @stage, @config, @seed, coalesce(@since, begun), @paid, @team::jsonb, @hash, @request, begun, begun + @within, @sim FROM clock_timestamp() AS begun
             """))
         {
             begin.Parameters.AddWithValue("id", token);
@@ -113,6 +118,7 @@ public sealed class BattleStore(NpgsqlDataSource database)
             begin.Parameters.AddWithValue("request", request.RequestId);
             begin.Parameters.AddWithValue("within", within);
             begin.Parameters.AddWithValue("paid", paid);
+            begin.Parameters.AddWithValue("sim", SimInfo.Version);
             begin.Parameters.Add(new NpgsqlParameter<DateTimeOffset?>("since", seed.Since));
             await begin.ExecuteNonQueryAsync(change.Cancel);
         }
@@ -187,6 +193,6 @@ public sealed class BattleStore(NpgsqlDataSource database)
             row.GetGuid(0), row.GetString(1), new(row.GetFieldValue<byte[]>(2)), unchecked((ulong)row.GetInt64(3)),
             JsonSerializer.Deserialize<BattleUnit[]>(row.GetString(4))!, unchecked((ulong)row.GetInt64(5)),
             row.GetFieldValue<DateTimeOffset>(6), row.GetTimeSpan(7), row.GetBoolean(8), row.GetTimeSpan(9),
-            row.GetInt32(10), row.GetInt32(11), row.GetInt32(12));
+            row.GetInt32(10), row.GetInt32(11), row.GetInt32(12), row.GetInt32(13));
     }
 }

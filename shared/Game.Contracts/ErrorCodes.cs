@@ -21,6 +21,12 @@ namespace Game.Contracts
         /// <summary>It may or may not have happened. Repeat with the same request id to find out.</summary>
         public const string TryAgain = "try_again";
 
+        /// <summary>
+        /// The app plays fights by other rules than this server: SimInfo.Version is another one, or the app did not say it. Said before a battle, a room
+        /// or a fight of the Arena, and nothing was taken. Ask the player to update. Everything but fighting still works.
+        /// </summary>
+        public const string UpdateNeeded = "update_needed";
+
         /// <summary>A fault in the server. Nothing changed.</summary>
         public const string Internal = "internal";
     }
