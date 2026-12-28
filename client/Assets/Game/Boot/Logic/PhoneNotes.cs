@@ -138,17 +138,22 @@ namespace Game.Boot
         }
 
         /// <summary>The player goes on although something is still there. It is written down file by file, so that a later start takes away these and nothing of the new account.</summary>
-        public void LeaveTheRest() => Try(() => NoteLeftover(_ofTheAccount.SelectMany(place => FilesOf(place).Select(file => NameOf(place) + file.Substring(place.Length).Replace('\\', '/'))).ToArray()));
+        public void LeaveTheRest() => Try(() => NoteLeftover(_ofTheAccount.SelectMany(place => FilesOf(place).Select(file => TimeOf(file) + " " + NameOf(place) + file.Substring(place.Length).Replace('\\', '/'))).ToArray()));
 
         private void TakeAway(string[] files)
         {
             _hasLeftover = true;
             // By the name of the place: an update of the app may have moved the folder that all of them lie in.
-            var left = files.Where(file => _ofTheAccount.Any(place => file.Split('/')[0] == NameOf(place) && !Try(() =>
+            var left = files.Where(line =>
             {
-                var path = place + file.Substring(NameOf(place).Length);
-                if (File.Exists(path)) _remove(path);
-            }))).ToArray();
+                var file = line.Substring(line.IndexOf(' ') + 1);
+                return _ofTheAccount.Any(place => file.Split('/')[0] == NameOf(place) && !Try(() =>
+                {
+                    var path = place + file.Substring(NameOf(place).Length);
+                    // Another time: the new account has written its own there since.
+                    if (File.Exists(path) && line.StartsWith(TimeOf(path) + " ", StringComparison.Ordinal)) _remove(path);
+                }));
+            }).ToArray();
             if (left.Length < files.Length) NoteLeftover(left);
         }
 
@@ -157,6 +162,8 @@ namespace Game.Boot
             _hasLeftover = files.Length > 0;
             Write(LeftoverFile, _hasLeftover ? string.Join("\n", files) : null);
         }
+
+        private static string TimeOf(string file) => File.GetLastWriteTimeUtc(file).Ticks.ToString(CultureInfo.InvariantCulture);
 
         private static string NameOf(string place) => Path.GetFileName(place);
 

@@ -371,7 +371,7 @@ namespace Game.BattleOverlay.Tests
                 for (var p = 0; p < places; p++)
                 {
                     var x = g.Box.X + p * 10 + 4;
-                    light[p].Add(new[] { "/Blaze", "/Core" }.Select(n => g[n]).Where(m => m.Box.X <= x && x <= m.Box.Right).Sum(m => m.Alpha));
+                    light[p].Add(new[] { "/Blaze", "/Core", "/Core 2" }.Select(n => g[n]).Where(m => m.Box.X <= x && x <= m.Box.Right).Sum(m => m.Alpha));
                 }
             }
             foreach (var place in light)
@@ -383,6 +383,23 @@ namespace Game.BattleOverlay.Tests
                 if (isCalm) Assert.AreEqual(place.Min(), place.Max());
             }
             if (!isCalm) Assert.IsTrue(light.All(l => l.Max() > l.Min() + .1f), "and it does move");
+        }
+
+        /// <summary>Only how solid it is changes, never a place: Unity would put the canvas of all cards together anew in every picture.</summary>
+        [Test]
+        public void TheBlazeMovesNoMark()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            foreach (var unit in desk.Fight.State.Units.Take(4)) unit.Gauge.Milli = unit.Gauge.MaxMilli;
+            desk.Overlay.Draw(0);
+            var marks = desk.Overlay.Cards.SelectMany(c => c.Group.Marks).Where(m => m.Id.Contains("/Blaze") || m.Id.Contains("/Core")).ToArray();
+            var at = marks.Select(m => m.Box).ToArray();
+            Assert.AreEqual(12, marks.Length);
+            for (var i = 0; i < 300; i++)
+            {
+                desk.Overlay.Draw(1f / 60);
+                CollectionAssert.AreEqual(at, marks.Select(m => m.Box));
+            }
         }
 
         /// <summary>Five signs and "+n" leave the middle of the foot free: there is the collar, by which one knows the hero.</summary>

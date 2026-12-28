@@ -38,6 +38,9 @@ namespace Game.Impact
             {
                 if ((saved[ModeKey] as JValue)?.Value is string mode && Array.IndexOf(Enum.GetNames(typeof(CutInMode)), mode) is var place && place >= 0) _mode = (CutInMode)place;
                 if ((saved[HalfKey] as JValue)?.Value is bool half) _halfAfterTen = half;
+                // An app from before kept the counts here, where Boot does not take them away.
+                _isNew = saved["times"] != null;
+                Save();
             }
             if (!(Read(_timesFile) is { } times)) return;
             foreach (var one in times)
