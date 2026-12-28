@@ -238,7 +238,7 @@ namespace Game.BattleOverlay
             DrawMoment(time);
             var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
-            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, _tags, Fight.Flashes, Fight.Gate, Calm);
+            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On, Fight.IsOver);
             var ring = false;
             foreach (var boss in _bosses)
             {

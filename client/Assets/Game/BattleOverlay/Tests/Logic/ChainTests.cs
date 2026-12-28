@@ -483,7 +483,8 @@ namespace Game.BattleOverlay.Tests
                     it.Desk.Picture();
                     var (state, band) = (it.Fight.State, it.Desk.Group("Chain/Band"));
                     var left = 1 - (state.Tick - state.ArtsChainTick) / (float)Window;
-                    Assert.AreEqual(left, band["/Time"].Box.Width / (band["/Track"].Box.Width - 4), .04f, "at {0}", state.Tick);
+                    Assert.AreEqual(left, it.TimeShown, .04f, "at {0}", state.Tick);
+                    Assert.GreaterOrEqual(band["/Time"].Box.Height, 12, "as high as a bar, not a hair");
                     seen++;
                 }
             }
@@ -496,6 +497,54 @@ namespace Game.BattleOverlay.Tests
                 it.Desk.Picture();
             }
             Assert.Less(seen, 40, "it has run out when the chain breaks");
+        }
+
+        /// <summary>Together the fight runs on under a cut-in. What the counter shows after it is the time of the fight, and when that has ended the chain meanwhile, it says so.</summary>
+        [Test]
+        public void ItsTimeRunsOnWhenNobodySeesIt([Values(.5f, 1.5f, 4f)] float hidden)
+        {
+            var it = new Chained(Together());
+            void Hide(float share)
+            {
+                it.Fight.Gate.Paint(LightSheet.CutIn).Lay(LightBox.Everywhere, 0, share);
+                Assert.IsTrue(it.Fight.Gate.Shows());
+            }
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.IsOn);
+            it.Desk.Rest(.3f);
+            var tick = it.Fight.State.Tick;
+            Hide(.9f);
+            it.Desk.Rest(hidden);
+            Assert.IsFalse(it.IsOn);
+            Assert.Greater(it.Fight.State.Tick, tick + hidden * 25, "the fight ran on");
+            Hide(0);
+            it.Desk.Picture();
+            it.Desk.Picture(); // the break begins in its second one
+            Assert.IsTrue(it.IsOn);
+            var left = 1 - (it.Fight.State.Tick - it.Fight.State.ArtsChainTick) / (float)Window;
+            Assert.AreEqual(left > 0, it.JointsHold);
+            Assert.AreEqual(Math.Max(0, left), it.TimeShown, .04f);
+            it.Desk.Rest(Math.Max(0, left) * Window / 30 + 1);
+            Assert.IsFalse(it.IsOn, "and it goes when the chain does");
+        }
+
+        /// <summary>The way to the next battle has the name of the stage in the same place. The chain goes on there, for no wave ends it, and comes back after it.</summary>
+        [Test]
+        public void TheWayHasItsPlace()
+        {
+            var it = new Chained(Together(isWhole: true));
+            var (away, both) = (0, 0);
+            for (var i = 0; i < 60 * 60 && !it.Fight.IsOver; i++)
+            {
+                if (i % 40 == 0) it.Taps(i / 40 % 4);
+                it.Desk.Picture();
+                if (!it.Desk.Group("Way").On) continue;
+                away++;
+                if (it.IsOn) both++;
+            }
+            Assert.Greater(away, 60);
+            Assert.AreEqual(0, both);
         }
 
         /// <summary>Each link has the gem of the element of whoever added it. Each element has a shape of its own.</summary>
@@ -682,6 +731,10 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(("pill-chosen", "sign"), (stamp.Picture, stamp.Tint), "on gold");
             foreach (var other in it.Pieces().Where(p => !p.Id.StartsWith("Chain/Band/", StringComparison.Ordinal) && !p.Id.EndsWith("/Most", StringComparison.Ordinal) && p.Id != stamp.Id)) Assert.IsNull(stamp.Box.Grown(other.Id.EndsWith("/Bonus", StringComparison.Ordinal) ? 30 : 3).Within(other.Box), "air between MAX and {0}", other.Id);
             Assert.IsTrue(it.Plate.Box.Y + 12 < stamp.Box.Y, "and it is off the frame");
+            Box Of(string id) => it.Pieces().Single(p => p.Id == "Chain/" + id).Box;
+            Assert.GreaterOrEqual(Of("Links/Link 1").X - Of("Words/Bonus").Right, 14, "air between the bonus and the links too");
+            Assert.IsNull(stamp.Box.Within(Of("Band/Track")), "and beside the line of the time");
+            Assert.GreaterOrEqual(Of("Links/Gem 1").Height, 48, "gems that can be told apart");
             foreach (var piece in it.Pieces())
                 foreach (var red in new[] { "danger", "alarm", "low", "physical" })
                 {
@@ -1002,6 +1055,27 @@ namespace Game.BattleOverlay.Tests
             foreach (var mark in it.Desk.Group("Chain/Band").Marks) Assert.Less(mark.Box.Width * mark.Box.Height, FlashGuard.Area, "never a large place for itself");
         }
 
+        /// <summary>The glow of the plate at MAX is light as well: with "Less flashes" there is much less of it.</summary>
+        [Test]
+        public void TheGlowOfMaxObeysLessFlashes()
+        {
+            float Glow(float calm)
+            {
+                var it = new Chained(Together());
+                it.Desk.Overlay.Calm = calm;
+                for (var arts = 1; arts <= 4; arts++)
+                {
+                    it.Taps(arts - 1);
+                    it.Desk.Until(() => it.Hits.Count == arts);
+                }
+                it.Desk.Rest(.4f);
+                Assert.IsTrue(it.IsMost);
+                return it.Desk.Group("Chain/Band")["/Embers"].Alpha;
+            }
+            Assert.Greater(Glow(1), .5f);
+            Assert.Less(Glow(.25f), Glow(1) / 2);
+        }
+
         [Test]
         public void ItLeavesNoGarbage()
         {
@@ -1147,6 +1221,9 @@ namespace Game.BattleOverlay.Tests
                 Assert.IsFalse(Pieces().Any(p => p.Picture is "chain_link" or "chain_joint" || p.Id.Contains("Gem", StringComparison.Ordinal)), "no gold link");
                 CollectionAssert.AreEquivalent(new[] { "Chain broken", Count.Text }, Words().Select(w => w.Text), "it says that it is over, and no bonus that is not given any more");
             }
+
+            /// <summary>How full the line of the time is, of 1.</summary>
+            public float TimeShown => Desk.Group("Chain/Band")["/Time"] is { On: true } time ? time.Box.Width / (Desk.Group("Chain/Band")["/Track"].Box.Width - 8) : 0;
 
             public void LinksLieOnThePlate()
             {
