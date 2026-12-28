@@ -642,7 +642,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
                 new[]
                 {
                     "EffectsTests.OneGuardForAllLight", "ImpactTests.OneLimitForTheWholeScreen", "ImpactTests.OneLimitWithLessLight", "LightLimitsTests.TheBossStandsOutAtTheWorstMoment",
-                    "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
+                    "CameraPictures.OfEachAbility", "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
                 }.Select(t => "Game.Impact.Tests." + t).Concat(new[] { "SidesTests.TheHoundStaysBeforeTheHeroItBites", "SidesTests.NoHitChangesSides", "SidesTests.NobodyIsDrawnFasterThanHeWalks", "SidesTests.TheSimNeverHearsOfIt",
                         "SidesTests.WhoeverStrikesKeepsHisGround", "SidesTests.NobodyWalksBackwardsIntoAFight", "SidesTests.AnEnemyWhoComesSendsHimBackOnHisFeet", "SidesTests.TheDeadAndThoseWhoWaitDoNotCount", "SidesTests.ABlowCountsForAllWhomItHits",
                         "FieldTests.NobodyIsCutOff", "FieldTests.TwoTeamsFaceEachOther" }.Select(t => "Game.BattleView.Tests." + t)).Concat(new[] { "BodyTests.EverybodyComesHome", "BodyTests.AfterImagesAskTheGate", "WayTests.NoDashGoesBackwards", "EnemyTests.StrikesInRealFights", "HungTests.ItHangsWhereSheIsSeen" }.Select(t => "Game.Motion.Tests." + t)), left);

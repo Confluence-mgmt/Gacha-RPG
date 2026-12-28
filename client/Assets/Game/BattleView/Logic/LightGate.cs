@@ -13,6 +13,8 @@ namespace Game.BattleView
         Enemies,
         /// <summary>The after-images of whoever leaps (Motion).</summary>
         Bodies,
+        /// <summary>The dark shape and the rim of whoever is struck.</summary>
+        Struck,
         /// <summary>All that burns on the ones who are hit.</summary>
         Target,
         /// <summary>White over the field, or round its edge.</summary>
@@ -86,6 +88,9 @@ namespace Game.BattleView
         /// <summary>How often somebody was held back since the beginning.</summary>
         public int Held { get; private set; }
 
+        /// <summary>How the camera shows the field. What lies in the field is painted in places of the field all the same, and the gate finds it on the glass.</summary>
+        public FieldView View { get; set; }
+
         /// <summary>The field has another size. What happened in a place stays with it.</summary>
         public void Fit(FieldLayout layout)
         {
@@ -97,8 +102,10 @@ namespace Game.BattleView
         public LightMap Paint(LightSheet sheet)
         {
             _isWanted[(int)sheet] = true;
-            _wanted[(int)sheet].Clear();
-            return _wanted[(int)sheet];
+            var map = _wanted[(int)sheet];
+            map.Clear();
+            map.See(sheet <= LightSheet.Flash ? View : default); // the others lie over the field
+            return map;
         }
 
         /// <summary>
@@ -168,7 +175,7 @@ namespace Game.BattleView
         private bool Fits(bool isAlone, bool isLeaving)
         {
             LayTogether();
-            var left = (int)(FlashGuard.Area / _shown[0].PlaceArea);
+            var left = (int)(FlashGuard.Area / _shown[0].AreaOnGlass);
             for (var i = 0; i < Places; i++)
             {
                 var isFull = (isLeaving ? _fullUntil[i] : _usedUntil[i]) > _now;
@@ -252,6 +259,7 @@ namespace Game.BattleView
     public sealed class LightMap
     {
         private float _wide, _high;
+        private FieldView _view;
 
         /// <summary>For whoever wants to know how strong something is before it comes. The gate has its own.</summary>
         public LightMap()
@@ -267,19 +275,23 @@ namespace Game.BattleView
 
         internal bool Is(LightMap other) => (IsEmpty && other.IsEmpty) || (Adds.AsSpan().SequenceEqual(other.Adds) && Stays.AsSpan().SequenceEqual(other.Stays));
 
-        /// <summary>How large a place is, in units of the canvas.</summary>
-        public float Wide => _wide;
-        public float High => _high;
-        public float PlaceArea => _wide * _high;
+        /// <summary>How large a place is, in units of the field: when the camera is near, less of the field lies in it.</summary>
+        public float Wide => _wide / _view.Zoom;
+        public float High => _high / _view.Zoom;
+        public float PlaceArea => Wide * High;
+        internal float AreaOnGlass => _wide * _high;
+
+        /// <summary>From now on every place that is said here, or asked for, is one of the field, seen like this.</summary>
+        public void See(in FieldView view) => _view = view;
 
         /// <summary>The first and the last place, across, whose middle is between the two. The last one may be before the first.</summary>
-        public (int First, int Last) Across(float left, float right) => Within(left / _wide, right / _wide, LightGate.Columns);
+        public (int First, int Last) Across(float left, float right) => Within(_view.OnGlass(left, 0).X / _wide, _view.OnGlass(right, 0).X / _wide, LightGate.Columns);
 
         /// <summary>The same from the top down.</summary>
-        public (int First, int Last) Down(float top, float bottom) => Within(top / _high, bottom / _high, LightGate.Rows);
+        public (int First, int Last) Down(float top, float bottom) => Within(_view.OnGlass(0, top).Y / _high, _view.OnGlass(0, bottom).Y / _high, LightGate.Rows);
 
         /// <summary>The middle of a place.</summary>
-        public (float X, float Y) MiddleOf(int column, int row) => ((column + .5f) * _wide, (row + .5f) * _high);
+        public (float X, float Y) MiddleOf(int column, int row) => _view.InField((column + .5f) * _wide, (row + .5f) * _high);
 
         /// <summary>This much of what is there goes, and this light comes.</summary>
         public void Lay(int column, int row, float goes, float light)
