@@ -522,9 +522,12 @@ internal sealed class AdminJob(
         row.GetGuid(0), row.IsDBNull(1) ? null : row.GetGuid(1), row.GetDateTime(2), row.GetInt64(3), GiftLine.Read(row.GetString(4)), row.GetString(5),
         row.GetDateTime(6), row.IsDBNull(7) ? null : row.GetDateTime(7), row.IsDBNull(8) ? null : row.GetDateTime(8), row.GetBoolean(9), row.GetInt64(10));
 
-    private static async Task NoteAsync(Writing write, AdminWho who, AdminDeed deed)
+    private static Task NoteAsync(Writing write, AdminWho who, AdminDeed deed) => NoteAsync(write.Command, who, deed, write.Cancel);
+
+    /// <summary>For an action that is a change of one player: its line in the log is written in that same change.</summary>
+    internal static async Task NoteAsync(Func<string, NpgsqlCommand> command, AdminWho who, AdminDeed deed, CancellationToken cancel)
     {
-        await using var note = write.Command(
+        await using var note = command(
             """
             WITH line AS (INSERT INTO admin_log (session_id, action, done, why, player_id, gift_id, switch_id, about) VALUES (@session, @action, @done, @why, @player, @gift, @switch, @about) RETURNING id)
             INSERT INTO admin_log_addresses (log_id, address) SELECT id, @address FROM line WHERE @address <> ''
@@ -536,7 +539,7 @@ internal sealed class AdminJob(
         foreach (var (name, id) in new[] { ("session", who.Session), ("player", deed.Player), ("gift", deed.Gift), ("about", deed.About) })
             note.Parameters.Add(new(name, NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)id ?? DBNull.Value });
         note.Parameters.Add(new("switch", NpgsqlTypes.NpgsqlDbType.Bigint) { Value = (object?)deed.Switch ?? DBNull.Value });
-        await note.ExecuteNonQueryAsync(write.Cancel);
+        await note.ExecuteNonQueryAsync(cancel);
     }
 
     private async Task<T> WriteAsync<T>(Func<Writing, Task<T>> work)
