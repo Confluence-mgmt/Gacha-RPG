@@ -24,7 +24,7 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 
 ## For later
 
-- **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, and ends what still runs. It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`).
+- **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, and ends what still runs. It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`). A kind that counts the share itself says `CountsTheShare`, as the Monthly Card does.
 - **Notices and the nightly job** (T-109): only `SayAsync`. Google takes a purchase back that nobody consumed in three days, although the player has the crystals: ask for those too, they come in as `OfPiecesLeft(…, 0, …)`. Do not say anything of purchases that were never paid back: each one would get a row.
 - **A purchase of which Apple paid a part back before it was booked** (T-106): `AppleTransaction.ToPurchase` throws, so the player would get nothing for ever. It must answer `Paid` with `PaidBack = TakenBackMilli` instead. Then the book gives all of it and this takes the share again. A `revocationPercentage` of 0 is a purchase that is wholly paid.
 - **Refunds may start only when no old server runs any more**: `server/README.md`, "For the ticket that puts this online".

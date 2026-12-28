@@ -18,6 +18,10 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - **Bought crystals**: `GetPrivacy` says whether they may buy a pull. If not, a pull that needs them is dull and says why. Free crystals
   always work. The server asks the same once more (`NeedPullAsync`).
 
+- **One hero on the banner** (ruling R83): the server marks his line with `TierChance.OfBanner`. He has 5 stars like others, but the count, the sure
+  one and the first sentence are about him by name, and the line of the others reads "Other 5-star heroes". The page of chances says when he
+  comes to the standard banner, which players know as "Always here", and that he is not stronger (`RatesPageTests`).
+
 ## The portal
 
 `Reveal` is the whole order without a picture: it waits, opens 0.4 s, rings and color 1.2 s, landing 1 s, whole picture of a new one 1.5 s.

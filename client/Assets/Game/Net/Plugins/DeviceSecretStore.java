@@ -33,14 +33,21 @@ public final class DeviceSecretStore {
     private static final String STORE = "AndroidKeyStore";
     private static final String FILE = "device-secret";
     private static final int TAG_BITS = 128;
-    private static final int LONGEST = 1024;
+    private static final int LONGEST = 8192;
 
     private DeviceSecretStore() {}
 
     public static synchronized String read(Context context) {
         try {
             File file = new File(context.getNoBackupFilesDir(), FILE);
-            if (!file.exists()) return "none";
+            return file.exists() ? open(file) : "none";
+        } catch (RuntimeException e) {
+            return "later:" + e.getClass().getSimpleName();
+        }
+    }
+
+    private static String open(File file) {
+        try {
             String alias;
             byte[] iv;
             byte[] locked;
@@ -79,7 +86,10 @@ public final class DeviceSecretStore {
         return false;
     }
 
-    /** Null when it is saved. Without replace a file that is there already stays. */
+    /**
+     * Null when it is saved. Without replace a file that is there already stays. With it the new file takes its place in one step (rename of POSIX), and only
+     * after it was read back: so wherever the app ends, one of the two is there and whole.
+     */
     public static synchronized String save(Context context, String secret, boolean replace) {
         try {
             File file = new File(context.getNoBackupFilesDir(), FILE);
@@ -109,9 +119,28 @@ public final class DeviceSecretStore {
                 out.flush();
                 stream.getFD().sync();
             }
-            if (file.exists() && !file.renameTo(new File(file.getPath() + ".old"))) return "the old file stays in the way";
+            if (!open(fresh).equals("found:" + secret)) return "it cannot be read back";
+            if (file.exists()) {
+                // The one before, should its key ever be readable again. Nobody waits for it.
+                try (FileOutputStream old = new FileOutputStream(file.getPath() + ".old")) {
+                    old.write(bytesOf(file));
+                } catch (IOException e) {
+                    // then without it
+                }
+            }
             return fresh.renameTo(file) ? null : "could not name the file";
         } catch (IOException | GeneralSecurityException | RuntimeException e) {
+            return e.getClass().getSimpleName();
+        }
+    }
+
+    /** A file that cannot be read gets another name and stays. Null also when there was none. */
+    public static synchronized String setAside(Context context) {
+        try {
+            File file = new File(context.getNoBackupFilesDir(), FILE);
+            File aside = new File(file.getPath() + ".unreadable-" + System.currentTimeMillis());
+            return !file.exists() || file.renameTo(aside) ? null : "could not name the old file";
+        } catch (RuntimeException e) {
             return e.getClass().getSimpleName();
         }
     }

@@ -165,20 +165,39 @@ if [ "$what" = pictures ]; then
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
   draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-1620} unmade=()
   export GAME_PICTURES=1
-  # And one call for each assembly that has some: with every new screen a single one took longer, until it met its limit.
+  # Each start of Unity costs 14 to 19 s, so assemblies share a call, by the list with ";" that Unity takes. Not all in one: that met the limit
+  # of a call, and one that crashes takes with it what is in the same call. So as many as fit into twenty tests.
+  calls=() full=0 number=0
   while read -r file <&3; do
-    grep -rqF 'Category(Captures.Category)]' --include='*.cs' "$(dirname "$file")" || continue
-    assembly=$(basename "$file" .asmdef) some=1
-    if late; then unmade+=("$assembly"); continue; fi
-    tests "PlayMode-Pictures-$assembly" -testPlatform PlayMode -assemblyNames "$assembly" -testCategory Pictures
+    draws=$({ grep -rhoF 'Category(Captures.Category)]' --include='*.cs' "$(dirname "$file")" || true; } | wc -l)
+    [ "$draws" -gt 0 ] || continue
+    assembly=$(basename "$file" .asmdef)
+    if [ "${#calls[@]}" = 0 ] || [ $((full + draws)) -gt 20 ]; then calls+=("$assembly") full=$draws; else calls[-1]+=";$assembly" full=$((full + draws)); fi
   done 3< "$log/assemblies"
+  for call in "${calls[@]}"; do
+    if late; then unmade+=(${call//;/ }); continue; fi
+    number=$((number + 1))
+    echo "pictures: PlayMode-Pictures-$number is ${call//;/ }"
+    tests "PlayMode-Pictures-$number" -testPlatform PlayMode -assemblyNames "$call" -testCategory Pictures
+  done
   [ "${#unmade[@]}" = 0 ] || { echo "pictures: after ${latest}s nothing new starts. Left out: ${unmade[*]}"; red=1; }
-  [ "${some:-}" ] || { echo "pictures: RED, no test makes any"; exit 1; }
+  [ "${#calls[@]}" -gt 0 ] || { echo "pictures: RED, no test makes any"; exit 1; }
   # What Unity itself says it draws with. Null Device: it does not.
   grep -hE '^ *(Renderer|Version): ' "$log"/PlayMode-Pictures*.shown | sort -u | head -n 4 || true
   # Where its own time went: Tests/TestGlass.cs of the UiKit. The rest of the seconds is Unity's start and putting up the screens.
   # It counts on within a call, so the last line of each says all.
   for shown in "$log"/PlayMode-Pictures*.shown; do grep -hE '^pictures time: ' "$shown" | tail -n 1 | sed "s/\$/, $(basename "$shown" .shown)/" || true; done
+  python3 -I - "$latest" "$SECONDS" "$log"/PlayMode-Pictures-*.xml <<'P' 2>&1 | python3 -I ci/redact.py || echo "pictures: what a screen costs is not known: its report cannot be read"
+import os, sys, xml.etree.ElementTree as ET
+latest, now, files = int(sys.argv[1]), int(sys.argv[2]), [f for f in sys.argv[3:] if os.path.exists(f)]
+took = [(float(c.get("duration") or 0), c.get("fullname").rpartition(".")[2]) for f in files for c in ET.parse(f).getroot().iter("test-case") if c.get("result") == "Passed"]
+gallery = sum(s for s, name in took if name.startswith("Gallery("))
+screens = [t for t in took if t[0] > 0 and not t[1].startswith("Gallery(")]
+if not screens: sys.exit(print("pictures: what a screen costs is not known: no screen was drawn"))
+cost, dearest = sum(s for s, _ in screens) / len(screens), max(screens)
+print(f"pictures: a screen costs {cost:.1f} s in all its sizes ({len(screens)} screens, the dearest {dearest[0]:.1f} s: {dearest[1]}), the gallery {gallery:.0f} s, {len(files)} start{'s' * (len(files) != 1)} of Unity")
+print(f"pictures: room for {max(0, int((latest - now) / cost))} screens more: nothing new starts after {latest} s")
+P
   echo "pictures: $(find Build/captures -name picture.png 2> /dev/null | wc -l) made in $SECONDS s"
   [ "$red" = 0 ] || { echo "pictures: RED. The other tests ended before, in their own step"; exit 1; }
   exit 0

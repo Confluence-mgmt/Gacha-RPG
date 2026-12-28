@@ -19,6 +19,7 @@ namespace Game.Config
             Equipment = tables.EquipmentRulesTable.TryFindById(EquipmentRules.OnlyId, out var equipment) ? equipment : null;
             Story = tables.StoryRulesTable.TryFindById(StoryRules.OnlyId, out var story) ? story : null;
             Drops = tables.DropRulesTable.TryFindById(DropRules.OnlyId, out var drops) ? drops : null;
+            Banners = tables.BannerRulesTable.TryFindById(BannerRules.OnlyId, out var banners) ? banners : null;
             Shops = tables.ShopNumbersTable.TryFindById(ShopNumbers.OnlyId, out var shops) ? shops : null;
             Events = tables.EventNumbersTable.TryFindById(EventNumbers.OnlyId, out var events) ? events : null;
             Daily = tables.DailyContentTable.TryFindById(DailyContent.OnlyId, out var daily) ? daily : null;
@@ -29,6 +30,7 @@ namespace Game.Config
             WeeklyRaid = tables.WeeklyRaidContentTable.TryFindById(WeeklyRaidContent.OnlyId, out var raid) ? raid : null;
             Privacy = tables.PrivacyNumbersTable.TryFindById(PrivacyNumbers.OnlyId, out var privacy) ? privacy : null;
             Money = tables.MoneyNumbersTable.TryFindById(MoneyNumbers.OnlyId, out var money) ? money : null;
+            Power = tables.BudgetRulesTable.TryFindById(BudgetRules.OnlyId, out var power) ? power : null;
             Ages = tables.AgeRulesTable.TryFindById(AgeRules.OnlyId, out var ages) ? ages : null;
         }
 
@@ -61,8 +63,13 @@ namespace Game.Config
         public PrivacyNumbers? Privacy { get; }
         public AgeRules? Ages { get; }
         public MoneyNumbers? Money { get; }
+        /// <summary>For the validator and the tools. No fight reads it.</summary>
+        public BudgetRules? Power { get; }
         public DropRules? Drops { get; }
         public ShopNumbers? Shops { get; }
+
+        /// <summary>Null in versions from before it. The validator wants it as soon as a limited banner of units is open.</summary>
+        public BannerRules? Banners { get; }
         public EventNumbers? Events { get; }
 
         /// <summary>Everything that has rows: Tables.UnitTable.TryFindById("u01", out var unit).</summary>

@@ -227,7 +227,7 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | 1-1 | surely XP, a Worn Breach Spear and a Worn Storm Glass, so that each starter can grow and wear something |
 | Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
 | Starters | `u01`, `u02`, `u04`. **For now:** the five units there are are all Awakened ones (ruling R79). The spec wants others |
-| `freeSummon` | the five units with the same chance. An Awakened one is pulled as 5 stars. **For now**, for the same reason |
+| `freeSummon` | the five units with the same chance, those of the standard banner. An Awakened one is pulled as 5 stars. **For now**, for the same reason |
 | `ages.oldest` | 120. Above it is a typing mistake |
 
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
@@ -248,6 +248,11 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
   have drops: nobody sees them.
 - An event that is over stays in the file as it is and is never marked `closed`: its shop and what is left of its currency still count. The rules
   for unit events (`unitLevels`, `unitBosses`) are for events that have not ended yet.
+- `banners.ratesBp.hero`: the hero of a limited banner alone, on a line before the other 5-star units. The count, the rise and the guarantee are for him, so
+  `featuredShareBp` is 10000 and nobody gets another best one (ruling R83). He has 5 stars and awakens like all others: the validator refuses a banner
+  that promises Ascended, open or closed. Whoever opens a limited banner gives it `startsAt`, `endsAt`, 4-star units in the pool, and its hero a `standardFrom`.
+- `units.standardFrom`: from that moment on every standard banner has the unit, without a new config. At most `banners.rules.standardAfterDays` (182) after
+  the end of its limited banner. Players see the day, so it never moves later. The free draw of the first session has only units of the standard banner.
 - `banners.hardAt`: without it nothing is guaranteed (the standard banner). `choiceAfter`: after so many pulls one of the pool by choice.
 - `shop.shops`: `lines` in the order of the screen, `gives` and `price` with one or more things each. `stock` is for each player, new each `day`,
   `week` or `month`, once for the `event`, or once for `ever`. `unit_places` and `item_places` have no id: they are space in the box.
@@ -363,11 +368,47 @@ server says it at each start.
 until the next one. `reserved` are words that no name can have in it as a whole word, also not with digits or letters that look like its own ("Pl4yer 12", "Piayer 1",
 "Playerlll", "Playerl2E4S"): a player without a name is shown as "Player" and the number, and nobody shall pass for us. "Players" and "Observer" are fine. Those in
 `reservedInside` are refused inside a longer word too ("gameadmin", "Moderators"), but for the ordinary words in `harmless`, such as "Ecosystem" and "MadMind".
+Both have our words in English, Spanish, French, German and Portuguese.
 Put a good name there when it is refused for one of these. A name has
-at least `leastLetters` real letters and at most `mostDigits` digits in all, so a telephone number is none: "Kai2015" is fine, "0171 2345678" is not. The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
+at least `leastLetters` real letters and at most `mostDigits` digits in all, so a telephone number is none: "Kai2015" is fine, "0171 2345678" is not, and neither is "12345 onetwo". The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
 
 `reports`: a player can report the names of `perDay` others in 24 hours. The same name of the same player again does not count. Support looks at them on the page "Names".
 A report stays `keepDays` after support closed it, because until then support is not asked again about a name that was fine. An open one stays until somebody has looked at it.
+
+## Power: how strong a hero may be
+
+`power.json` holds the limits of `docs/POWER_PLAN.md` (ruling R82) and one line for each hero of `units.json`. No fight reads it. The limits are typed in
+from the plan once more in `ConfigValidatorTests.PowerFile`.
+
+**A kit was changed or a hero is new?** `dotnet run --project tools/validator -- config --power` prints all lines with the counted numbers, and with an entry in `over` for each
+limit that is passed. Copy the line. The rest is written by hand: the four columns that are not counted, `best`, `poor`, and a reason for each entry. An empty reason is refused.
+
+**How damage and break are counted** (`tools/validator/PowerCounter.cs`). Nothing is played. The hero uses his basic attack, his skill as soon as it is ready, and always the one
+button that brings most, with 3 gauge a second (`count.gaugeMilliPerSecond`).
+
+- **Damage:** one point is 33% of the **standard attack** (3,000) a second, not of the hero's own: else a tank with a weak attack would count as much as a fighter. With 3,000 and the
+  basic attack the counter comes to the column "Damage" in `docs/tickets/first-ten.md` for whoever has no great bonus (Maren 40 and 40, Halden 37 and 38, Dorrin 24 and 25).
+- Only bonuses for `self` count. What allies get, and what makes the enemy weaker, is in the column support.
+- A bonus with a time counts for the part of the time in which it is there. Of those that do not stack only the largest counts, as in a fight.
+- A bonus counts half (`count.partlyBp`, **ours**) if it asks for a state, is against one race, or grows with lost health. `enemy_health_under` counts for that share of the time. Any other question counts in
+  full; what it costs to get the answer yes is in the column price.
+- Critical hits and `ignore_def` are counted with the numbers of `combat.damage` against an enemy with 1,000 defense (`count.standardDefense`).
+- 8 more if every button hits all enemies.
+- **Break:** one point is 10 a second, from the skill and the best button for the bar, plus what `break_damage` adds; and 0.45 for each percent of `break_bar_cut`. It meets all ten numbers in `first-ten.md`.
+  `break_damage_up` has no point there: it belongs in support.
+- **Not seen:** two kinds of Arts in turn, such as a long bonus from `true_arts` before `super_arts`, ailments, and faster items. The fights of T-147 see them.
+
+**How effects are counted:** every line of `skills.effects` in the kit, also in the rows of a state. `stance_up` belongs to its `stance`, and `status_resistance_up` against several ailments in one place is one.
+
+- `role`: what the hero does in a team. `roles.of` says which roles of `units.json` may have it.
+- `budgetVersion`: the limits he was made with. New limits are a new line in `budgets`, so they never turn an old hero red.
+- `releasedAt`, `raisedAt` give the year, from `rules.launchedAt` on. Sum and columns rise by 3% of year 0 each year, the effects by one, and the later of the two days counts. As long as there is no launch day all is year 0.
+  The tops of the spans do not rise by themselves.
+- `best`: no other hero of the role may have the same less than a year before or after.
+- `replaces`: the older hero of his role in whose place he mostly stands. One at most: a hero who does what two old ones do is how old ones die.
+- `over`: a limit that is passed on purpose, with the value of today, the era and the reason. Another value needs another look, and an entry that is not needed is refused.
+- A generator of the kind `independent` adds up with itself. It may stand only on a passive that is always there (or once in a fight). `maxStacks` would be the other way, but the sim has no
+  layers for gauge yet and refuses it.
 
 ## Impact: hits and cut-ins on the screen
 

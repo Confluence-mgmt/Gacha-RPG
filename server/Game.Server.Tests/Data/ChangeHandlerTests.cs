@@ -301,8 +301,8 @@ public sealed class ChangeHandlerTests(PostgresFixture postgres)
             var refused = await Assert.ThrowsAsync<Hosting.RefusedException>(() => World.JobAsync(other.Server, world.Player.Id, "Test.Clock", job));
             Assert.Equal((StatusCode.Unavailable, ErrorCodes.TryAgain, 0), (refused.Status, refused.Message, job.Runs));
 
-            // One for the login, the call and the job together: ClockTests.
-            Assert.Single(other.Log.Lines, line => line.StartsWith("Critical The clock of this server", StringComparison.Ordinal));
+            // One for the login, the call and the job together: ClockTests. DeletionJob runs beside it on the same clock and has a line of its own that begins like this one.
+            Assert.Single(other.Log.Lines, line => line.StartsWith("Critical The clock of this server", StringComparison.Ordinal) && line.Contains("It changes nothing for any player", StringComparison.Ordinal));
             clock.Pass(TimeSpan.FromMinutes(1));
             clock.Pass(TimeSpan.FromMinutes(1));
             Assert.Equal(before, await RowsAsync());

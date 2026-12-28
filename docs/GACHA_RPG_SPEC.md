@@ -1,4 +1,4 @@
-# Gacha RPG: Official Build Specification
+# Fragments of Infinity: Official Build Specification
 
 Version 3.0, 25 December 2026. This one file replaces GACHA_RPG_BUILD_SPEC.md, MVP_BUILD_PLAN.md and PROJECT_RULES.md. Delete those three. Where an older file disagrees with this one, this one is right.
 

@@ -55,6 +55,18 @@ namespace Game.Net.Tests
 
         public int Players => _players.Count;
 
+        /// <summary>Whose session it is now.</summary>
+        public Guid Playing { get; private set; }
+
+        /// <summary>This key opens that player from now on, as after a sign-in on a new phone.</summary>
+        public void LetIn(byte[] secret, Guid player) => _players[Convert.ToBase64String(secret)] = player;
+
+        /// <summary>Whom this key opens. Null: a login with it would make a new guest.</summary>
+        public Guid? Opens(byte[] secret) => _players.TryGetValue(Convert.ToBase64String(secret), out var player) ? player : (Guid?)null;
+
+        /// <summary>Another phone signed this key out: the next login with it makes a new guest.</summary>
+        public void SignOut(byte[] secret) => _players.Remove(Convert.ToBase64String(secret));
+
         public enum Accident
         {
             None,
@@ -162,7 +174,7 @@ namespace Game.Net.Tests
                 case Accident.UnknownCall: throw No(StatusCode.Unimplemented, "Service is unimplemented.");
                 case Accident.Fault: throw No(StatusCode.Internal, ErrorCodes.Internal);
             }
-            if (call != GameConnection.LoginCall && (Session == "" || token != "Bearer " + Session)) throw No(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn);
+            if (call != GameConnection.LoginCall && !call.StartsWith("/ISignInService/", StringComparison.Ordinal) && (Session == "" || token != "Bearer " + Session)) throw No(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn);
             var answer = Answer(call, bytes);
             if (accident == Accident.LostAnswer) throw No(StatusCode.Unavailable, "The HTTP/2 server closed the connection.");
             return answer;
@@ -177,10 +189,10 @@ namespace Game.Net.Tests
                     var login = MessagePackSerializer.Deserialize<LoginRequest>(bytes);
                     var secret = Convert.ToBase64String(login.DeviceSecret);
                     if (!_players.TryGetValue(secret, out var player)) _players.Add(secret, player = Guid.NewGuid());
-                    Session = "token-" + login.RequestId;
+                    (Session, Playing) = ("token-" + login.RequestId, player);
                     return Once(login.RequestId, () => new LoginReply { PlayerId = player, SessionToken = Session, SessionExpiresAtMs = TimeMs + 86_400_000 });
                 case "/IPlayerService/GetState":
-                    return MessagePackSerializer.Serialize(new GetStateReply { PlayerId = _players.Values.Last(), PlayerRank = Rank, ServerTimeMs = TimeMs });
+                    return MessagePackSerializer.Serialize(new GetStateReply { PlayerId = Playing, PlayerRank = Rank, ServerTimeMs = TimeMs });
                 case "/IDailyService/Open":
                     return Once(MessagePackSerializer.Deserialize<OpenDailyRequest>(bytes).RequestId, () => new DailyReply { Daily = Daily() });
                 case "/IPrivacyService/GetPrivacy": // somebody who has answered long ago. A test with Read brings another
@@ -221,6 +233,19 @@ namespace Game.Net.Tests
         public bool Forgets { get; set; }
 
         public List<bool> Saves { get; } = new List<bool>();
+
+        /// <summary>What could not be read and was kept under a name of its own. Null in it: nothing was there.</summary>
+        public List<byte[]?> Unreadable { get; } = new List<byte[]?>();
+
+        public string? SetAsideProblem { get; set; }
+
+        public string? SetAsideUnreadable()
+        {
+            if (SetAsideProblem != null) return SetAsideProblem;
+            Unreadable.Add(Secret);
+            (Secret, Trouble) = (null, null);
+            return null;
+        }
 
         public SecretRead Read() =>
             Trouble != null ? new SecretRead(Trouble.Value, null, "test")

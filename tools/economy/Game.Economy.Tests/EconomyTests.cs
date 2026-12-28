@@ -67,6 +67,9 @@ public class EconomyTests
     private static readonly (string File, string From, string To)[] Ascension =
     [
         ("units", "\"tier\": \"awakened\"", "\"tier\": \"ascended\""),
+        // Then nobody is left for the two closed banners: none sells a stronger class (ruling R83).
+        ("banners", "\"pool\": [\"u04\", \"u05\", \"u06\"]", "\"pool\": []"),
+        ("banners", "\"pool\": [\"u01\", \"u02\", \"u04\", \"u05\", \"u06\"]", "\"pool\": []"),
         ("stages", ", \"closed\": \"the game starts without the Ascended tier, it comes with the first big update (ruling R79)\"", ""),
         ("stages", "\"ratesBp\": { \"ascended\": 0, \"star5\": 10000,", "\"ratesBp\": { \"ascended\": 10000, \"star5\": 0,"),
         ("stages", "\"multiFloor\": \"star5\", \"redraws\"", "\"multiFloor\": \"ascended\", \"redraws\""),

@@ -101,22 +101,22 @@ namespace Game.BattleOverlay.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ReadyPicture() => Captures.Of("overlay-ready", () => At(OverlayPictures.Ready));
+        public IEnumerator ReadyPicture() => Captures.Of("overlay-ready", () => At(OverlayPictures.Ready), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ItemTextPicture() => Captures.Of("overlay-item-text", () => At(OverlayPictures.Begun, OverlayPictures.Read));
+        public IEnumerator ItemTextPicture() => Captures.Of("overlay-item-text", () => At(OverlayPictures.Begun, OverlayPictures.Read), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator DragPicture() => Captures.Of("overlay-drag", () => At(OverlayPictures.Begun, OverlayPictures.Drag));
+        public IEnumerator DragPicture() => Captures.Of("overlay-drag", () => At(OverlayPictures.Begun, OverlayPictures.Drag), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator PausePicture() => Captures.Of("overlay-pause", () => At(OverlayPictures.Ready, menu: true));
+        public IEnumerator PausePicture() => Captures.Of("overlay-pause", () => At(OverlayPictures.Ready, menu: true), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ResultsPicture() => Captures.Of("overlay-results", () => At(OverlayPictures.Ended));
+        public IEnumerator ResultsPicture() => Captures.Of("overlay-results", () => At(OverlayPictures.Ended), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator DefeatPicture() => Captures.Of("overlay-defeat", () => At(OverlayPictures.Ended, loses: true));
+        public IEnumerator DefeatPicture() => Captures.Of("overlay-defeat", () => At(OverlayPictures.Ended, loses: true), eachAnew: true);
 
         [TearDown]
         public void NobodyAsks() => BattleOverlayFeature.AskToContinue = null;
