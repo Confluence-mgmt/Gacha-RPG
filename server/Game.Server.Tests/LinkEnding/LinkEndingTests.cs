@@ -54,9 +54,7 @@ public sealed partial class LinkEndingTests(LinkServer world) : IClassFixture<Li
         await NotAtOnceAsync();
 
         // The thirteenth day. By their own days the logins would have run out yesterday.
-        await PassAsync(phone, days: 13);
-        await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() - interval '1 day' WHERE player_id = @me", ("me", phone.Id));
-        await Server.Services.GetRequiredService<LinkNumbersJob>().RunOnceAsync(default);
+        await ThirteenDaysAsync();
         await NotAtOnceAsync();
         Assert.All((await phone.LookAsync()).Logins, login => Assert.True(login.KeptUntilMs >= planned.EndsAtMs - TimeSpan.FromDays(13).TotalMilliseconds - 5000));
         using (var other = await world.PlayerAsync())
@@ -69,9 +67,20 @@ public sealed partial class LinkEndingTests(LinkServer world) : IClassFixture<Li
             Assert.Equal(phone.Id, back.Id);
             var now = await LookAsync(back);
             Assert.True(now is { IsRunning: true, CanTakeBack: true });
+            // The others are over with that, as their own days say. For the next round they are not.
+            await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() + interval '1 hour' WHERE player_id = @me AND kept_until IS NOT NULL", ("me", phone.Id));
             Assert.False((await Privacy(back).KeepAccount(new() { RequestId = Guid.NewGuid() })).IsRunning);
             await NotAtOnceAsync();
             await DeleteAsync(phone, DeletionChoice.AfterWait);
+            await phone.UnlinkAsync(provider, await phone.ProveAsync(provider, subject));
+            await ThirteenDaysAsync();
+        }
+
+        async Task ThirteenDaysAsync()
+        {
+            await PassAsync(phone, days: 13);
+            await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() - interval '1 day' WHERE player_id = @me AND kept_until IS NOT NULL", ("me", phone.Id));
+            await Server.Services.GetRequiredService<LinkNumbersJob>().RunOnceAsync(default);
         }
 
         (LoginProvider, string)[] Logins() => [.. owned ? new[] { (Apple, own) } : [], .. thiefsOwn ? new[] { (Google, theirs) } : []];

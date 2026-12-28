@@ -70,6 +70,16 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
         return await use.ExecuteNonQueryAsync(cancel) == 1;
     }, cancel);
 
+    /// <summary>
+    /// After each sign-in: a link that had ended on the side of the provider lives there again. In a transaction of its own, because it
+    /// touches a row of links and holds no player's lock: with the number in hand as well it could wait in a circle with an account that goes.
+    /// </summary>
+    internal Task LivesThereAsync(ProvenLogin login, CancellationToken cancel) => WriteAsync(async command =>
+    {
+        await LinkDesk.LivesThereAsync(command, login, cancel);
+        return true;
+    }, cancel);
+
     public async Task<int> RunOnceAsync(CancellationToken cancel)
     {
         int total = 0, count;
@@ -85,7 +95,7 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
         }
         while (count == Bite);
         do total += count = await WriteAsync(command => LinkDesk.ForgetKeptAsync(command, Bite, cancel), cancel);
-        while (count == Bite);
+        while (count >= Bite); // it counts by players, and one can have several
         return total;
     }
 

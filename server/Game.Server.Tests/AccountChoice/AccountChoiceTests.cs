@@ -571,8 +571,9 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         for (var round = 0; round < 10; round++)
         {
             var (one, two, _) = await PairAsync();
-            var ends = await Task.WhenAll(Record.ExceptionAsync(() => DeleteAsync(one, DeletionChoice.Now)), Record.ExceptionAsync(() => DeleteAsync(two, DeletionChoice.Now)));
+            var ends = await Task.WhenAll(Record.ExceptionAsync(one.GoesAsync), Record.ExceptionAsync(two.GoesAsync));
             Assert.All(ends, Assert.Null);
+            foreach (var phone in new[] { one, two }) await phone.IsOutAsync();
             one.Dispose();
             two.Dispose();
         }
@@ -581,11 +582,12 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
             var (one, two, rows) = await PairAsync();
             await using var held = await HoldAsync(Database);
             await held.RunAsync("SELECT FROM account_choices WHERE login_id = @row FOR UPDATE", ("row", rows[0]));
-            var going = DeleteAsync(goes == 0 ? one : two, DeletionChoice.Now);
+            var going = (goes == 0 ? one : two).GoesAsync();
             await held.UntilWaitingAsync(1);
             await using (var free = await HoldAsync(Database)) await free.RunAsync("SELECT FROM account_choices WHERE login_id = @row FOR UPDATE NOWAIT", ("row", rows[1]));
             await held.CommitAsync();
             await going;
+            await (goes == 0 ? one : two).IsOutAsync();
             Assert.Equal(0L, await ChoicesOfAsync(one) + await ChoicesOfAsync(two));
             one.Dispose();
             two.Dispose();
@@ -596,6 +598,7 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
             var ((one, ones), (two, twos)) = (await world.LinkedAsync(), await world.LinkedAsync());
             await one.LookAtBothAsync(twos);
             await two.LookAtBothAsync(ones);
+            foreach (var phone in new[] { one, two }) await DeleteAsync(phone, DeletionChoice.AfterWait);
             return (one, two, await ScalarAsync<long[]>(Database, "SELECT array_agg(login_id ORDER BY login_id) FROM account_choices WHERE player_id IN (@one, @two)", ("one", one.Id), ("two", two.Id)));
         }
     }
@@ -615,7 +618,7 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
 
         // Gone: nothing names it any more, and the login is free.
         shown = await mine.LookAtBothAsync(subject);
-        await DeleteAsync(other, DeletionChoice.Now);
+        await other.GoesAsync();
         Assert.Equal(0L, await ChoicesOfAsync(mine));
         await IsOverAsync(mine, shown.ChoiceId);
         Assert.Equal(LoginOpens.Nothing, (await mine.LookAtBothAsync(subject)).Opens);

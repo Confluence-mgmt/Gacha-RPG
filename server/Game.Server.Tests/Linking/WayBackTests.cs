@@ -397,7 +397,9 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.Contains("\"kept_until\": \"20", file.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(subject, file.ToString(), StringComparison.Ordinal);
 
-        await DeleteAsync(phone);
+        await DeleteAsync(phone, DeletionChoice.AfterWait);
+        await phone.GoesAsync();
+        await phone.IsOutAsync();
         Assert.Equal(0L, await RowsAsync(subject));
         Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Apple, subject))).Found);
         using var next = await world.PlayerAsync();
@@ -498,10 +500,10 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         foreach (var phone in phones) await phone.Links.SeeNews(new() { RequestId = Guid.NewGuid(), UpTo = long.MaxValue });
     }
 
-    private static async Task DeleteAsync(LinkPhone phone)
+    private static async Task DeleteAsync(LinkPhone phone, DeletionChoice choice = DeletionChoice.Now)
     {
         var privacy = phone.Client.Service<IPrivacyService>();
-        await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = await privacy.GetDeletionWarning(new() { Choice = DeletionChoice.Now }) });
+        await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = choice, Seen = await privacy.GetDeletionWarning(new() { Choice = choice }) });
     }
 
     /// <summary>Until when the login of this provider that was taken off is kept.</summary>

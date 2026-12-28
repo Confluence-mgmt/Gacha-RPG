@@ -1,6 +1,7 @@
 using Game.Contracts;
 using Game.Server.Hosting;
 using Game.Server.Linking;
+using Game.Server.Tests.Privacy;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -133,6 +134,16 @@ internal sealed class LinkPhone(LinkServer world, TestServer server, TestPlayer 
         using var phone = server.Connect();
         var reply = await phone.Account.Login(new() { RequestId = Guid.NewGuid(), DeviceSecret = account.Secret });
         return new(world, server, new(reply.PlayerId, account.Secret, reply.SessionToken));
+    }
+
+    /// <summary>
+    /// The wait of its deletion is over, and the job of the server does it: the only way for an account that a login opens (ruling R94).
+    /// Several at one moment stand in nobody's way.
+    /// </summary>
+    public async Task GoesAsync()
+    {
+        await PostgresFixture.ExecuteAsync(server.Database, "UPDATE privacy_deletions SET ends_at = now() - interval '1 second' WHERE player_id = @me AND gone_at IS NULL", ("me", Id));
+        await PrivacyServer.JobOf(server).RunOnceAsync(default);
     }
 
     public async Task IsOutAsync() => await Refusal.IsAsync(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn, async () => await Client.Player.GetState());

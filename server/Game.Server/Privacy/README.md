@@ -41,7 +41,7 @@ public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsy
 | All others | from 13, never lower |
 | A country goes on counting | 3 days after the last sign of it |
 | A higher monthly limit | after 7 days |
-| Deletion | after 14 days, or at once |
+| Deletion | after 14 days. At once only while no login at Apple or Google opens the account (R94) |
 | An export | every 24 hours (ours) |
 | A device remembers the band of a deleted account | 365 days (ours) |
 | Extra time for an open payment | 3 days. Both together at most 28 days (GDPR 12(3): one month) |
@@ -104,5 +104,5 @@ A text that somebody here wrote about a player is the player's to see, and goes 
 ## For later
 
 - **Money (Phase 7):** `PlayerSpending.StartAsync` before the store is asked, `WaitsAsync` when the store waits for cash or a parent, `PaidAsync` for every payment, `CancelAsync`, `RefundAsync`. A refund that arrives before its payment gives `UnknownPurchase`: keep the notice and play it again, or the money stays counted. Whether an item is random is what the shop config says, never the phone.
-- **Linking:** ask `Feature.Linking`. A linked player proves who they are again before "at once", since nothing leads back and the phone may be stolen: Apple allows such a step. Tell all linked devices and addresses of a deletion with a wait at once, with the way back. An account and a device that are joined: `AgeState.Join`.
+- **Linking:** ask `Feature.Linking`. An account that a login opens goes only after the wait, whatever anybody proves, and all its phones get news: `LinkEnding/README.md`. An account and a device that are joined: `AgeState.Join`.
 - **The web:** Google wants a page on which a deletion can be asked for without the app.
