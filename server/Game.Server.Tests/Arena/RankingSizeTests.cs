@@ -34,6 +34,9 @@ public sealed class RankingSizeTests(PostgresFixture postgres, ITestOutputHelper
         foreach (var (phone, page, what) in new[] { (top, 0, "the first page of the first one"), (middle, 0, "the first page of one in the middle"), (middle, 19, "the last page") })
             await TimeAsync($"{what}", () => phone.RankingAsync(page));
 
+        var before = await UpToAsync(18, last: false);
+        await TimeAsync("the last page, behind the one before", () => middle.RankingAsync(19, after: before));
+
         // Many look all the time, on both servers, while others fight. 64 of them ask again as soon as they have an answer.
         var alone = await FightsAsync("fights alone");
         using var stop = new CancellationTokenSource();
@@ -75,6 +78,16 @@ public sealed class RankingSizeTests(PostgresFixture postgres, ITestOutputHelper
         await SqlAsync(arena.Database, "ANALYZE arena_tables");
         foreach (var (phone, page, what) in new[] { (top, 0, "last season, the first page of the first one"), (middle, 0, "last season, the first page of one in the middle"), (middle, 19, "last season, the last page") })
             await TimeAsync(what, () => phone.RankingAsync(page, last: true));
+
+        before = await UpToAsync(18, last: true);
+        await TimeAsync("last season, the last page, behind the one before", () => middle.RankingAsync(19, last: true, after: before));
+
+        async Task<byte[]> UpToAsync(int page, bool last)
+        {
+            var next = Array.Empty<byte>();
+            for (var i = 0; i <= page; i++) next = (await middle.RankingAsync(i, last, after: next)).Next;
+            return next;
+        }
 
         async Task TimeAsync(string what, Func<Task<ArenaRanking>> call)
         {
@@ -131,12 +144,13 @@ public sealed class RankingSizeTests(PostgresFixture postgres, ITestOutputHelper
         output.WriteLine($"with nothing to do: {watch.ElapsedMilliseconds} ms");
 
         var before = await ReadAsync();
-        for (var i = 0; i < 40; i++) await me.RankingAsync(i % 20);
+        var next = Array.Empty<byte>();
+        for (var i = 0; i < 40; i++) next = (await me.RankingAsync(i % 20, after: i < 20 ? next : null)).Next; // both ways to turn a page
         var after = await ReadAsync();
         Assert.Equal(before.Scans, after.Scans);
         // The count of all, a few times, and beside it some thousand lines for each page at most.
         output.WriteLine($"{after.Lines - before.Lines} lines of the index for 40 pages");
-        Assert.InRange(after.Lines - before.Lines, 1, (Masters * 3L) + (40 * 13 * 1_100));
+        Assert.InRange(after.Lines - before.Lines, 1, (Masters * 3L) + ((20 * 13 * 1_100) + (20 * 2 * 2_100) + 20_000));
         Assert.Empty(arena.Faults);
 
         // A session tells what it has read when it ends, or some seconds later.

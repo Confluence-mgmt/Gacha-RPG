@@ -32,6 +32,13 @@ namespace Game.Contracts
         /// </summary>
         [Key(2)] public int Season { get; set; }
 
+        /// <summary>
+        /// ArenaRanking.Next of the page before this one: the page then goes on exactly behind its last line, wherever others have moved to
+        /// meanwhile. Empty: it begins at line Page x 50 of this moment, so when points moved in between, somebody can stand on both pages or on
+        /// none. With another page or another player than it was made for the answer is ErrorCodes.BadRequest.
+        /// </summary>
+        [Key(3)] public byte[] After { get; set; } = Array.Empty<byte>();
+
         /// <summary>Nobody can turn the pages further. Whoever stands behind them sees the own place with the neighbours.</summary>
         public const int MostPages = 20;
     }
@@ -50,7 +57,7 @@ namespace Game.Contracts
         /// <summary>Milliseconds since 1970, UTC. In the past: that season is over.</summary>
         [Key(3)] public long EndsAtMs { get; set; }
 
-        /// <summary>The season is over, and its table is being made. That takes some minutes. There are no places until then.</summary>
+        /// <summary>The season is over, and its table is being made. That takes some minutes. There are no places until then. A season that had no Masters is empty, and not this.</summary>
         [Key(4)] public bool NotReady { get; set; }
 
         [Key(5)] public ArenaRankingPlace[] Places { get; set; } = Array.Empty<ArenaRankingPlace>();
@@ -75,6 +82,9 @@ namespace Game.Contracts
         /// in the week in which a season begins, and for some minutes when a week begins.
         /// </summary>
         [Key(11)] public long MovesSinceMs { get; set; }
+
+        /// <summary>For GetArenaRankingRequest.After of the next page. It says nothing. Empty where More is false.</summary>
+        [Key(12)] public byte[] Next { get; set; } = Array.Empty<byte>();
     }
 
     /// <summary>One line, and all that anybody learns of another player.</summary>

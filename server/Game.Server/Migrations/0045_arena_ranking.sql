@@ -19,6 +19,14 @@ CREATE TABLE arena_weeks (
 CREATE TRIGGER never_changed BEFORE UPDATE OR TRUNCATE ON arena_weeks FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
 ALTER TABLE arena_weeks ENABLE ALWAYS TRIGGER never_changed;
 
+-- Closes the marks between two pages, which a phone sends back: the id of a player is in them. All servers need the same one. It keeps
+-- nothing from whoever reads this database, because the ids stand here anyway.
+CREATE TABLE arena_ranking_key (
+    only_one boolean PRIMARY KEY DEFAULT true CHECK (only_one),
+    key      bytea NOT NULL CHECK (octet_length(key) = 32)
+);
+INSERT INTO arena_ranking_key (key) SELECT sha256(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()));
+
 -- The kept table by place, and what is too old by season.
 CREATE INDEX arena_tables_by_place ON arena_tables (season, place, player_id);
 CREATE INDEX arena_paid_by_season ON arena_paid (season);
