@@ -159,6 +159,7 @@ namespace Game.Effects
             FitTheField();
             var share = 1f;
             for (var i = 0; i < _may.Length; i++) share = Math.Min(share, _may[i]);
+            _calmShare = share;
             var allowed = _most - Others;
             _fireStays = false;
             var comes = LetTheSparksWait(share, allowed);

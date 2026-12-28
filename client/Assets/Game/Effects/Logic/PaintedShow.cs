@@ -14,7 +14,7 @@ namespace Game.Effects
     public sealed class PaintedShow
     {
         /// <summary>The most pieces of painted pictures, sparks and lines in one picture of the fight.</summary>
-        public const int MostPieces = 3600;
+        public const int MostPieces = 6000;
 
         private const float Width = BodyShow.Width, FilmBoss = .335f;
 
@@ -222,9 +222,9 @@ namespace Game.Effects
         /// Film 7 lets each fire of a row of blows fall before the next one rises, and that is more than three flashes in a second. Here the whole row is one longer glow (ruling R107):
         /// each fire stays bright until the last one of its row has come, and then all of them go out together.
         /// </summary>
-        private static double StaysFor(EffectLine[] lines, EffectLine line)
+        private double StaysFor(EffectLine[] lines, EffectLine line)
         {
-            if (!IsAFlash(line)) return 0;
+            if (!IsAFlash(line) || _plays >= Crowd) return 0;
             // The row it belongs to, from its first one on: a row of many uses up the flashes of its second, so it stays until the great blow after it.
             var (first, last, many) = (line.At, line.At, 1);
             for (var isMore = true; isMore;)
@@ -565,7 +565,7 @@ namespace Game.Effects
                         float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(part, 1.4);
                         float nowX = x + ((toX - x) * way), nowY = y + ((toY - y) * way);
                         Put(_book.Of("comet")[0], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, 1, light, false, Form.Whole, age);
-                        Glow(nowX, nowY, wide * .5f, .5f, .5f);
+                        Glow(nowX, nowY, wide * .25f, .5f, .5f);
                         break;
                     }
                 case "crack":
@@ -670,7 +670,7 @@ namespace Game.Effects
         {
             var comes = line.What == "gather";
             var count = line.Count ?? (comes ? 46 : 60);
-            if (_plays >= Crowd) count /= 3;
+            if (_plays >= Crowd) count = 0;
             float reach = (line.Reach ?? (comes ? .45f : .5f)) * Width * _scale, up = (comes ? 0 : line.Up ?? .25f) * Width * _scale, falls = (line.Gravity ?? 0) * Width * _scale, spreads = line.Spread ?? 6.28f, wide = (line.Wide ?? 0) * Width * _scale;
             var lasts = (float)line.Lasts;
             for (var i = 0u; i < count; i++)
@@ -739,6 +739,7 @@ namespace Game.Effects
             if (wide < 1 || high < 1 || _count == _wanted.Length) return;
             ref var wanted = ref _wanted[_count];
             var isGold = _element == Element.Fire;
+            if (_plays >= Crowd) (light, core, cover) = (light / _plays, core / _plays, cover / _plays); // over each other they are as bright as one
             if (_isBetween && cover == 0) (light, core) = (light * Over(x, y), core * Over(x, y));
             if (isGold) (light, core) = (light * EffectSheet.GoldLight, core * EffectSheet.GoldCore);
             wanted.Quad = new EffectQuad
