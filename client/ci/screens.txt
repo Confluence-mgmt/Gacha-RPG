@@ -1,7 +1,7 @@
 alchemist
 alone-or-together
 arena
-arena-teams
+arena-ranking
 banner
 battle-fight
 battle-opening
@@ -20,7 +20,6 @@ exploring
 forge
 friends
 gifts
-help
 home
 impact-arts
 impact-arts-hit
@@ -29,10 +28,11 @@ impact-true-arts
 items
 login-rewards
 map
+menu
 missions
 money-shop
 my-purchases
-options-large
+options
 overlay-defeat
 overlay-drag
 overlay-item-text
