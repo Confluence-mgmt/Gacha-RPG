@@ -42,6 +42,8 @@ namespace Game.Sim.Tests
                 Remove(rules["auto"]!, "newUnitSlots", "newUnitArts");
                 foreach (JToken row in files["effects"]!["effects"]!.Where(row => (string?)row["kind"] is "equipment_speed_up" or "heal_by_damage").ToArray()) row.Remove();
             });
+            // The same with "odd" in it: numbers that differ from each other and leave a rest when they are divided, and rows that ask for what no row above has. What stands above keeps its starts (T-201).
+            GameConfig odd = Load(files => ((JObject)files).Merge(Sample["odd"]!));
             BattleSetup raid = SetupFromConfig.Make(config, "s_raid", Party("words"));
             PlayerUnit[] defenders = Party("rules");
             PlayerUnit[] withModes = defenders.Select(unit => unit with { Auto = unit.Auto with { Modes = ArenaSetup.WithModes(config, unit.Auto.Modes) } }).ToArray();
@@ -62,11 +64,15 @@ namespace Game.Sim.Tests
                 ("the Weekly Raid with a rule", Of(RulesFromConfig.Make(config), RaidSetup.With(raid, new[] { RaidSetup.RuleOf(config, "hard") }))),
                 ("the Arena", Arena(withModes)),
                 ("the Arena from before T-070", Arena(defenders)),
+                Stage("odd numbers, and walkers who hardly move", odd, "s_one", "party"),
+                Stage("abilities that only revive, and some that nearly do", odd, "s_one", "revives"),
+                ("the Arena with odd numbers", Arena(Party("three"), odd)),
+                ("the Arena from before T-070 with three items and dear Arts", Arena(Party("three").Select(unit => unit with { Auto = unit.Auto with { Modes = Array.Empty<AutoMode>() } }).ToArray(), odd)),
             };
 
-            ulong Arena(PlayerUnit[] against)
+            ulong Arena(PlayerUnit[] against, GameConfig? of = null)
             {
-                (BattleConfig rules, BattleSetup setup) = ArenaSetup.Make(config, Party("worn"), against, 6_100, 8_300);
+                (BattleConfig rules, BattleSetup setup) = ArenaSetup.Make(of ?? config, Party("worn"), against, 6_100, 8_300);
                 return Of(rules, setup);
             }
         }
