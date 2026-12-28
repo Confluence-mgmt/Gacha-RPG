@@ -14,6 +14,10 @@ namespace Game.Sim
     {
         /// <summary>The place in this list is the slot on the side of the enemies.</summary>
         public UnitSetup[] Enemies { get; init; } = Array.Empty<UnitSetup>();
+
+        /// <summary>They are the team of another player: each plays by its own auto settings with all its Arts and items, and their hits drop orbs for them,
+        /// all as on the side of the players. False: enemies of a stage, which use the skill that is ready, by chance.</summary>
+        public bool IsTeam { get; init; }
     }
 
     public sealed record UnitSetup

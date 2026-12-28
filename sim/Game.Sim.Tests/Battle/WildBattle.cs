@@ -36,6 +36,13 @@ namespace Game.Sim.Tests
                 Players = Enumerable.Range(0, 4).Select(i => Place(Unit(false), 0, 6_000) with { PlayerSlot = i / 3, UnitSlot = i % 3, Auto = Auto() }).ToArray(),
                 Waves = Many(1, 5, () => new WaveSetup { Enemies = Many(1, 3, () => Place(Unit(true), 9_000, 20_000)) }),
             };
+            // One in five ends against a team like those of the players, with the auto settings of its own.
+            if (!old && new Random(number ^ 0x07EA35).Next(5) == 0)
+            {
+                WaveSetup team = new WaveSetup { IsTeam = true, Enemies = Setup.Players.Reverse().Select(unit => unit with { StartX = 20_000 - unit.StartX }).ToArray() };
+                Setup = Setup with { Waves = Setup.Waves.Take(Setup.Waves.Length - 1).Append(team).ToArray() };
+            }
+
             Inputs = Enumerable.Range(0, ticks / 10).Select(_ => Input()).OrderBy(input => input.Tick).ToArray();
         }
 
