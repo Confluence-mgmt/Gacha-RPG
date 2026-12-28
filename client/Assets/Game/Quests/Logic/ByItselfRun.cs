@@ -20,8 +20,10 @@ namespace Game.Quests
         /// <param name="next">True: after each win on to the next stage. False: this one again.</param>
         /// <param name="most">So many fights. 0: until something ends it.</param>
         /// <param name="open">What was unlocked at the start.</param>
-        public ByItselfRun(Guid player, string stage, long[] team, bool next, int most, int rank, Unlock[] open) =>
-            (Player, Stage, Team, Next, Most, RankBefore, RankAfter, Open) = (player, stage, team, next, most, rank, rank, open);
+        /// <param name="free">The story cost nothing when the player began it, and that is what he was told.</param>
+        /// <param name="config">The one that the prices he saw came with.</param>
+        public ByItselfRun(Guid player, string stage, long[] team, bool next, int most, int rank, Unlock[] open, bool free = false, string config = "") =>
+            (Player, Stage, Team, Next, Most, RankBefore, RankAfter, Open, Free, Config) = (player, stage, team, next, most, rank, rank, open, free, config);
 
         public Guid Player { get; }
 
@@ -31,6 +33,8 @@ namespace Game.Quests
         public bool Next { get; }
         public int Most { get; }
         public Unlock[] Open { get; }
+        public bool Free { get; }
+        public string Config { get; }
 
         /// <summary>The fight that runs, or that was over last. Empty: the first one has not begun.</summary>
         public Guid Token { get; private set; }
@@ -73,6 +77,7 @@ namespace Game.Quests
         {
             if (Token == battle.Token) return;
             (Stage, Token, Counted, _cost) = (battle.Stage, battle.Token, false, battle.CostBack);
+            if (Free && battle.CostBack > 0) Stop(TextIds.StopNotFree); // the clocks were not at one: at least no other one
         }
 
         /// <summary>False: another fight, or its end was counted before, as after the app was closed on that page.</summary>
@@ -140,6 +145,8 @@ namespace Game.Quests
             to.Write(RankBefore);
             to.Write(Open.Length);
             foreach (var what in Open) to.Write((int)what);
+            to.Write(Free);
+            to.Write(Config);
             to.Write(Token.ToByteArray());
             to.Write(Counted);
             to.Write(_cost);
@@ -170,7 +177,7 @@ namespace Game.Quests
             var stage = from.ReadString();
             var team = Many(from, from.ReadInt64);
             var (next, most, rank) = (from.ReadBoolean(), from.ReadInt32(), from.ReadInt32());
-            var run = new ByItselfRun(player, stage, team, next, most, rank, Many(from, () => (Unlock)from.ReadInt32()));
+            var run = new ByItselfRun(player, stage, team, next, most, rank, Many(from, () => (Unlock)from.ReadInt32()), from.ReadBoolean(), from.ReadString());
             (run.Token, run.Counted, run._cost) = (new Guid(from.ReadBytes(16)), from.ReadBoolean(), from.ReadInt32());
             (run.Fights, run.Won, run.Energy, run.Xp, run.RankAfter) = (from.ReadInt32(), from.ReadInt32(), from.ReadInt64(), from.ReadInt64(), from.ReadInt32());
             run._things.AddRange(Many(from, () => new KeyValuePair<string, long>(from.ReadString(), from.ReadInt64())));

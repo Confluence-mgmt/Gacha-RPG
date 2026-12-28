@@ -106,6 +106,8 @@ namespace Game.Quests
         public const string StopDone = "quests.stop_done";
         public const string StopLost = "quests.stop_lost";
         public const string StopEnergy = "quests.stop_energy";
+        public const string StopNotFree = "quests.stop_not_free";
+        public const string StopChanged = "quests.stop_changed";
         public const string StopBoxFull = "quests.stop_box_full";
         public const string StopRankUp = "quests.stop_rank_up";
         public const string StopUnlock = "quests.stop_unlock";

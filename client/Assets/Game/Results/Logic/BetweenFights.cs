@@ -103,6 +103,7 @@ namespace Game.Results
         /// <summary>Everything about the player is new now: does it go on?</summary>
         private void Decide()
         {
+            if (_run is { GoesOn: true } && Config != null && Config != _run.Config) ByItself.Stop(_run, Quests.TextIds.StopChanged); // with other prices, perhaps
             if (_run is { GoesOn: true } run && Won && ByItself.WhyStop(Desk, run) is { } stop) ByItself.Stop(run, stop.Why, stop.Count, stop.What);
         }
 
@@ -126,6 +127,8 @@ namespace Game.Results
         /// <summary>Once for this page, whatever comes of it.</summary>
         private void BeginNext(ByItselfRun run)
         {
+            Decide(); // it may have stood here for long: under a window, or with the app at the back
+            if (!run.GoesOn) return;
             _begun = true;
             var next = ByItself.After(Desk, run);
             if (run.Team.Any(u => Desk.Player.Unit(u) == null)) ByItself.Stop(run, Quests.TextIds.StopTeamGone);

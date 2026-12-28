@@ -17,6 +17,9 @@ namespace Game.Quests
     /// </summary>
     public static class ByItself
     {
+        /// <summary>A free week that ends so soon counts as over: the next fight must not cost what the player was told is free.</summary>
+        public const long FreeMarginMs = 60_000;
+
         private static ByItselfKeeper _keeper = new ByItselfKeeper(null, _ => { });
 
         /// <summary>Results sets one that lasts, a test its own.</summary>
@@ -68,6 +71,14 @@ namespace Game.Quests
             else Stop(run, why);
         }
 
+        /// <summary>Another player signed in, or nobody is. What went on for the one before is over, and the glass may go dark.</summary>
+        public static void PlayerChanged()
+        {
+            if (SignIn.IsIn)
+                foreach (var run in Keeper.Others(SignIn.Player)) Drop(run, TextIds.StopLeft);
+            Awake?.Invoke(SignIn.IsIn && Now is { GoesOn: true });
+        }
+
         /// <summary>In the first session every page has one thing to do, and this would be another one.</summary>
         public static bool IsOffered(MenuDesk desk) => desk.Player.Loaded && desk.Player.Progress.Session.Step == SessionStep.Finished;
 
@@ -79,7 +90,7 @@ namespace Game.Quests
                 desk.Open(new MessagePopUp(desk.Words.Text(TextIds.KeepGoing), desk.Words.Text(TextIds.StopBoxFull), desk.Words.Text(TextIds.Ok)));
                 return;
             }
-            var run = new ByItselfRun(SignIn.Player, stage, team, next, most, desk.Player.Rank.Rank, Unlocked(desk).ToArray());
+            var run = new ByItselfRun(SignIn.Player, stage, team, next, most, desk.Player.Rank.Rank, Unlocked(desk).ToArray(), Stages.Row(desk, stage)?.Story != null && Stages.IsFree(desk), config);
             Keep(run);
             QuestFight.Start(desk, stage, team, true, config, otherConfig, run);
         }
@@ -98,6 +109,7 @@ namespace Game.Quests
             if (!(After(desk, run) is { } next)) return (TextIds.StopChapterEnd, 0, "");
             var stage = Stages.Row(desk, next)!;
             if (stage.Story != null && Stages.Known(desk, next) == null) return (TextIds.StopNotOpen, 0, "");
+            if (run.Free && stage.Energy > 0 && desk.Player.Daily.Energy.StoryFreeUntilMs <= desk.Now.ToUnixTimeMilliseconds() + FreeMarginMs) return (TextIds.StopNotFree, 0, "");
             if (desk.Player.EnergyAt(desk.Now).Points < Stages.Cost(desk, stage)) return (TextIds.StopEnergy, 0, "");
             return null;
         }
@@ -106,10 +118,16 @@ namespace Game.Quests
         public static string? Says(MenuDesk desk, ByItselfRun run) => run.Why == null ? null
             : desk.Words.Text(run.Why, ("stage", Stages.Name(desk, run.Stage)), ("count", Written.Number(run.WhyCount)), ("what", run.WhyWhat.Length == 0 ? "" : desk.Words.Text(run.WhyWhat)));
 
-        /// <summary>No fight came of a start. Only for one of many: about the first one the player hears as always.</summary>
+        /// <summary>No fight came of a start. About the first one the player hears as always, and nothing of the run stays.</summary>
         internal static void NotBegun(ByItselfRun? run, RpcException fault)
         {
-            if (run == null || run.Fights == 0) return;
+            if (run == null) return;
+            if (run.Fights == 0)
+            {
+                // Without an answer the player has Retry, and it may still begin. Whatever else the server says, it did not.
+                if (ServerFaults.Of(fault) != ServerFault.NoAnswer) Forget(run);
+                return;
+            }
             Stop(run, ServerFaults.Of(fault) == ServerFault.NoAnswer ? TextIds.StopNoLine : ServerFaults.CodeOf(fault) == DailyErrorCodes.NotEnoughEnergy ? TextIds.StopEnergy : TextIds.StopNotBegun);
         }
 

@@ -26,6 +26,7 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 "Keep going" on Prepare, after a win and on the sum opens `ByItselfPopUp`: this stage again or on to the next ones, 3, 5, 10 or no limit, and what that costs. Auto is always on then.
 
 - `ByItselfRun` is one such run: team, stages, what came in, and why it ended. `ByItself` begins it, says after each win whether it goes on (`WhyStop`), and has the sentence. `Results/` begins the next fight.
+- **Never a price that the player was not told**: a run that began in the free week ends a minute before the week does, one whose config changed ends too, and the sheet says a new price before Start takes it.
 - The server knows nothing of it. Each fight is begun and ended like any other, with one request id of its own.
 - The token ties a run to its fight. So another fight, or the same one after "Go on", never goes on by itself.
 - `ByItselfKeeper` keeps it in the folder of the results. **After a start of the app it is over**: nobody expects fights, and energy that is spent, from an app that he has just opened. What came in is still told.

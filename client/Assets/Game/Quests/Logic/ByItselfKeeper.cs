@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace Game.Quests
 {
@@ -48,6 +49,9 @@ namespace Game.Quests
             run?.Stop(TextIds.StopClosed); // it was going on when the app ended
             return _kept[player] = run;
         }
+
+        /// <summary>Those of other players that still go on.</summary>
+        internal IReadOnlyList<ByItselfRun> Others(Guid player) => _kept.Values.Where(r => r != null && r.Player != player && r.GoesOn).Select(r => r!).ToArray();
 
         public void Forget(Guid player)
         {

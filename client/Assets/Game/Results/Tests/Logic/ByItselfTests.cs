@@ -377,6 +377,184 @@ namespace Game.Results.Tests
             Assert.IsNull(ByItself.NextOf(_menu.Desk, "h1_10"));
         }
 
+        /// <summary>The free week ends in the middle: not one point of energy goes without a tap. Also when it ends within a minute, or while the page waits under a window.</summary>
+        [TestCase("between")]
+        [TestCase("soon")]
+        [TestCase("under a window")]
+        [TestCase("the server is ahead")]
+        public void TheFreeWeekEnds(string how)
+        {
+            _menu.Player.Energy.StoryFreeUntilMs = _menu.Server.TimeMs + 86_400_000;
+            Prepare(Easy);
+            Tap("Keep");
+            Assert.AreEqual("0", _menu.Part("Price").Text);
+            Tap("Many/10");
+            Tap("Start");
+            Won();
+            Wait();
+            Assert.AreEqual(2, _quests.Started.Count);
+            var begun = 2;
+            if (how == "between" || how == "soon") _menu.Player.Energy.StoryFreeUntilMs = _menu.Server.TimeMs + (how == "soon" ? 50_000 : -1);
+            Won();
+            if (how == "under a window")
+            {
+                _menu.Desk.Open(new MessagePopUp("a", "b", "c"));
+                _menu.Server.TimeMs += 86_400_000;
+                _menu.Pass(1000);
+                Tap("Close");
+            }
+            if (how == "the server is ahead")
+            {
+                _menu.Pass(1000);
+                _menu.Player.Energy = new EnergyInfo { Points = 100, Cap = 119 }; // the phone does not know it yet
+                Wait();
+                Won();
+                begun = 3;
+            }
+            Wait();
+            Assert.AreEqual("The story costs energy again.", _menu.Part("Why").Text);
+            Assert.AreEqual(begun, _quests.Started.Count);
+            Assert.AreEqual(how == "the server is ahead" ? 95 : 100, _menu.Player.Energy.Points);
+        }
+
+        /// <summary>It ends while the sheet stands there: the new price is shown, and only a tap after that begins.</summary>
+        [Test]
+        public void TheSheetSaysTheNewPrice()
+        {
+            _menu.Player.Energy.StoryFreeUntilMs = _menu.Server.TimeMs + 86_400_000;
+            Prepare(Easy);
+            Tap("Keep");
+            _menu.Server.TimeMs += 86_400_000;
+            Tap("Start", 0);
+            Assert.IsEmpty(_quests.Started);
+            Assert.AreEqual("25", _menu.Part("Price").Text);
+            _menu.Pass(100);
+            Tap("Start");
+            Assert.AreEqual(1, _quests.Started.Count);
+            Assert.IsFalse(ByItself.Now!.Free);
+        }
+
+        /// <summary>The server plays with another config by now: its prices may be others.</summary>
+        [Test]
+        public void AnotherConfigEndsIt()
+        {
+            Prepare(Easy);
+            Keep(10);
+            _menu.Player.ConfigHash = _quests.Config = new string('b', 64);
+            Won();
+            Wait();
+            Assert.AreEqual("The game was changed. Look at the price first.", _menu.Part("Why").Text);
+            Assert.AreEqual(1, _quests.Started.Count);
+        }
+
+        /// <summary>Energy that is exactly enough is enough, and the sheet counts the same way.</summary>
+        [Test]
+        public void ExactlyEnough()
+        {
+            _menu.Player.Energy.Points = 10;
+            Prepare(Easy);
+            Tap("Keep");
+            Tap("Many/3");
+            Assert.AreEqual("Enough for now: 2", _menu.Part("Enough").Text);
+            Tap("Start");
+            Won();
+            Wait();
+            Assert.AreEqual(2, _quests.Started.Count);
+            Assert.AreEqual(0, _menu.Player.Energy.Points);
+            Won();
+            Wait();
+            Assert.AreEqual("There is not enough energy for the next battle.", _menu.Part("Why").Text);
+        }
+
+        /// <summary>The win is counted, and then the player cannot be asked for: no other fight begins on old numbers.</summary>
+        [Test]
+        public void TheReloadFails()
+        {
+            Prepare(Easy);
+            Keep(10);
+            _menu.Desk.End();
+            ResultCalls.Play(PaperMenu.Config, _order!, AfterTheFight.Ended);
+            _menu.Hold = true;
+            _menu.ComeBack();
+            _menu.LetOneCome();
+            _menu.Server.Offline = true;
+            _menu.Hold = false;
+            _menu.Pass(1000);
+            _menu.Server.Offline = false;
+            for (var i = 0; i < 20 && _menu.Desk.PopUp is MessagePopUp; i++) Tap("Yes");
+            Wait();
+            Assert.AreEqual("The connection was lost.", _menu.Part("Why").Text);
+            Assert.AreEqual("1", _menu.Part("Won").Text);
+            Assert.AreEqual(1, _quests.Started.Count);
+        }
+
+        /// <summary>The first start brings no fight, in the ways that no refusal tells: nothing stays, and the glass may go dark.</summary>
+        [TestCase("update")]
+        [TestCase("other version")]
+        [TestCase("lost for good")]
+        [TestCase("page left")]
+        [TestCase("scene taken")]
+        public void NothingStaysOfTheFirst(string how)
+        {
+            Prepare(Easy);
+            if (how == "update") _quests.SimVersion++;
+            if (how == "other version") _quests.Off = 1;
+            if (how == "lost for good") _quests.Refuses = ErrorCodes.RequestIdReused;
+            if (how == "scene taken") QuestFight.Open = _ => false;
+            if (how == "page left")
+            {
+                Tap("Keep");
+                _menu.Hold = true;
+                Tap("Start", 100);
+                Assert.IsTrue(_menu.Desk.Go("Home"));
+                _menu.Pass(1000);
+                _menu.Hold = false;
+                _menu.Pass(100);
+            }
+            else Keep(3);
+            Assert.AreEqual(1, _quests.Started.Count);
+            Assert.IsNull(ByItself.Now);
+            Assert.IsFalse(_awake.Last());
+        }
+
+        /// <summary>The next stage is there, but not open: after a win only this one again is offered.</summary>
+        [Test]
+        public void TheNextIsNotOpenOnTheResult()
+        {
+            Prepare(QuestCalls.Next);
+            Tap(MenuFrame.Main);
+            Won();
+            Tap(EndPage.Anywhere);
+            Tap(EndPage.Anywhere, 4000);
+            Assert.IsNotNull(ByItself.NextOf(_menu.Desk, QuestCalls.Next));
+            Tap("Keep");
+            Assert.AreEqual(State.Disabled, _menu.Part("Go/next").State);
+        }
+
+        /// <summary>Another player signs in on this phone: the run of the first is over, and his own page tells him.</summary>
+        [Test]
+        public void AnotherPlayer()
+        {
+            var first = Guid.NewGuid();
+            SignIn.Enter(first, () => DateTimeOffset.UtcNow);
+            SignIn.Changed += ByItself.PlayerChanged;
+            try
+            {
+                Prepare(Easy);
+                Keep(10);
+                Won();
+                Wait();
+                Assert.IsTrue(_awake.Last());
+                SignIn.Enter(first, () => DateTimeOffset.UtcNow); // the app came back to the front
+                Assert.IsTrue(_awake.Last() && ByItself.Now!.GoesOn);
+                SignIn.Enter(Guid.NewGuid(), () => DateTimeOffset.UtcNow);
+                Assert.IsFalse(_awake.Last());
+                Assert.IsNull(ByItself.Now);
+                Assert.IsFalse(ByItself.Keeper.Of(first)!.GoesOn);
+            }
+            finally { SignIn.Changed -= ByItself.PlayerChanged; }
+        }
+
         /// <summary>A fight that stands alone has no such button.</summary>
         [Test]
         public void NoSignOverASingleFight()

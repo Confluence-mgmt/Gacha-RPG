@@ -11,7 +11,7 @@ namespace Game.Server.PurchaseDesks;
 
 /// <summary>What support does with purchases. Each has its line in the log, a refused one too. No call of a player leads here.</summary>
 internal sealed class SupportPurchases(
-    NpgsqlDataSource database, ChangeHandler changes, SeenPurchases purchases, Stores stores, PurchaseDesk desk, ClosingJob closings, RefundJob refunds, AdminJob job, TimeProvider clock,
+    NpgsqlDataSource database, ChangeHandler changes, SeenPurchases purchases, Stores stores, PurchaseDesk desk, ClosingJob closings, RefundJob refunds, StoreMoments moments, AdminJob job, TimeProvider clock,
     ILogger<SupportPurchases> log)
 {
     public const int LongestOrder = 64;
@@ -43,14 +43,14 @@ internal sealed class SupportPurchases(
             held = await purchases.FindAsync(purchase, CancellationToken.None) ?? throw new NotGivenException("no_purchase");
             if (held.Step != PaymentStep.Held) throw new NotGivenException("not_held");
             if (held.Why == WhyHeld.AccountGone) throw new NotGivenException("no_player");
-            var asked = clock.GetUtcNow();
+            var asked = await moments.NowAsync(CancellationToken.None);
             var says = await AskAsync((await purchases.KeyAsync(purchase, CancellationToken.None))!); // before the change, which may ask nobody outside
             if (says.State != StoreState.Paid) throw new NotGivenException("held_not_paid");
             // As when a phone brings it: kept before the booking, so that no crash gives the whole of what was partly paid back.
-            if (says.PaidBack > 0) await refunds.SayAsync(StoreRefund.OfShare(says.Key, says.PaidBack, asked), CancellationToken.None);
+            await refunds.HearAsync(says, asked, always: false, CancellationToken.None);
 
             var isFirst = false;
-            var crystals = await changes.RunForJobAsync($"Admin.GivePurchase.{purchase}", DateOnly.FromDateTime(asked.UtcDateTime), held.Player, async (change, request) =>
+            var crystals = await changes.RunForJobAsync($"Admin.GivePurchase.{purchase}", DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), held.Player, async (change, request) =>
             {
                 isFirst = true;
                 if (await PurchaseRows.PaymentAsync(change.Command, says.Key, change.Cancel) is not { Step: PaymentStep.Held }) throw new NotGivenException("not_held");
@@ -134,7 +134,7 @@ internal sealed class SupportPurchases(
         try
         {
             var says = await stores.AskAsync(key.Store, (store, limit) => store.CheckKnownAsync(key, limit), CancellationToken.None) ?? throw new NotGivenException("held_not_paid");
-            return says.Key == key && PurchasesService.IsSane(says, key.Store) ? says : throw new StoreAwayException($"{key.Store} said something that makes no sense");
+            return says.Key == key && says.IsSane(key.Store) ? says : throw new StoreAwayException($"{key.Store} said something that makes no sense");
         }
         catch (StoreAwayException e)
         {
@@ -151,6 +151,7 @@ internal sealed class SupportPurchases(
         WhyHeld.AccountGone => "no_player",
         WhyHeld.NoGoods => "held_no_goods",
         WhyHeld.NotAllowed => "held_not_allowed",
+        WhyHeld.NotKnownYet => "held_not_known",
         WhyHeld.OnlyOnce => "held_only_once",
         _ => "held_product",
     };

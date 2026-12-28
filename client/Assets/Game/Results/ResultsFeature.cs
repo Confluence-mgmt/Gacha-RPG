@@ -18,6 +18,8 @@ namespace Game.Results
             ByItself.Keeper = new ByItselfKeeper(folder, text => Debug.LogWarning("Results: " + text));
             ByItself.Awake = goesOn => Screen.sleepTimeout = goesOn ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             AfterTheFight.AppVersion = Application.version;
+            SignIn.Changed -= ByItself.PlayerChanged; // the editor can start the game twice
+            SignIn.Changed += ByItself.PlayerChanged;
             MenuPlaces.First = AfterTheFight.First;
             QuestFight.Result = AfterTheFight.Waiting;
         }

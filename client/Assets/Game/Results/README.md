@@ -30,7 +30,7 @@ by its token, asks for the player anew, and then either begins the next fight af
 | It stops | When |
 |---|---|
 | a tap on Stop | on that page, or on the button over the fight (`StopSign`, `StopFeature`). The fight that runs is fought and counted |
-| by itself | the number is reached, a defeat, no energy, a full box or something in the mail, a new rank, a new unlock, the last stage of the chapter, the next one not open, a unit gone, no line, a refusal, a fight that did not count or was left, the app was closed |
+| by itself | the number is reached, a defeat, no energy, a full box or something in the mail, a new rank, a new unlock, the last stage of the chapter, the next one not open, a unit gone, no line, a refusal, the free week over, another config, a fight that did not count or was left, the app was closed |
 
 - No line: it is over at the first request without an answer. Retry sends the same one, and when that was a start, its fight is the last.
 - Several reasons at once: the first of `ByItself.WhyStop` is said, but a fight that was not won always says so.

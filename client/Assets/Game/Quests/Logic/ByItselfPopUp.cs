@@ -19,6 +19,9 @@ namespace Game.Quests
         private readonly string? _next;
         private readonly Action<string, bool, int> _go;
 
+        /// <summary>The price that stands there.</summary>
+        private int _said;
+
         /// <param name="stage">The one to repeat.</param>
         /// <param name="next">Where "on to the next" begins. Null: there is no way on from here.</param>
         /// <param name="go">Gets the first stage, whether it goes on from there, and how many.</param>
@@ -32,14 +35,16 @@ namespace Game.Quests
         {
             var words = Desk.Words;
             yield return Make.Part("Box", "pop-up", "middle", 60, 620, 960, 1140, e => e.Text = words.Text(TextIds.KeepGoing));
-            yield return Make.Text("About", "middle", 110, 756, 860, 96, words.Text(TextIds.KeepAbout), "body", "center", true);
-            yield return Make.Part("Go/again", "tab", "middle", 110, 868, 420, 112, e => (e.Text, e.State) = (words.Text(TextIds.KeepAgain), IsNext ? State.Normal : State.Selected));
-            yield return Make.Part("Go/next", "tab", "middle", 550, 868, 420, 112, e =>
+            yield return Make.Text("About", "middle", 110, 746, 860, 96, words.Text(TextIds.KeepAbout), "body", "center", true);
+            yield return Make.Part("Go/again", "tab", "middle", 110, 852, 420, 112, e => (e.Text, e.State) = (words.Text(TextIds.KeepAgain), IsNext ? State.Normal : State.Selected));
+            yield return Make.Part("Go/next", "tab", "middle", 550, 852, 420, 112, e =>
                 (e.Text, e.State) = (words.Text(_next == null ? TextIds.KeepNoNext : TextIds.KeepNext), _next == null ? State.Disabled : IsNext ? State.Selected : State.Normal));
             var way = ByItself.Way(Desk, First, IsNext, Choice.Many);
             var (first, last) = (Stages.Name(Desk, First), way.Count == 0 ? "" : Stages.Name(Desk, way[way.Count - 1].Id));
-            yield return Make.Text("Way", "middle", 110, 992, 860, 56, first == last ? first : words.Text(TextIds.KeepWay, ("first", first), ("last", last)), "label", "center");
-            yield return Make.Text("Many", "middle", 110, 1056, 860, 56, words.Text(TextIds.KeepMany), "section", "center");
+            var text = first == last ? first : words.Text(TextIds.KeepWay, ("first", first), ("last", last));
+            var two = text.Length > 50; // the names of two Hard ones are longer than a line
+            yield return Make.Text("Way", "middle", 110, two ? 976 : 984, 860, two ? 84 : 56, text, "label", "center", two);
+            yield return Make.Text("Many", "middle", 110, 1060, 860, 56, words.Text(TextIds.KeepMany), "section", "center");
             for (var i = 0; i < Choices.Length; i++)
             {
                 var many = Choices[i];
@@ -50,7 +55,7 @@ namespace Game.Quests
             var each = !IsNext && Choice.Many == 0;
             var costs = way.Select(s => Stages.Cost(Desk, s)).ToArray();
             var held = Desk.Player.EnergyAt(Desk.Now).Points;
-            var cost = costs.Sum();
+            var cost = _said = costs.Sum();
             foreach (var e in Row("Price", 1262, words.Text(each ? TextIds.KeepCostEach : TextIds.KeepCost), cost, "number")) yield return e;
             foreach (var e in Row("Held", 1324, words.Text(TextIds.KeepHeld), held, cost > held ? "low" : "number")) yield return e;
             if (cost <= held && !each) foreach (var e in Row("Left", 1386, words.Text(TextIds.KeepLeft), held - cost, "number")) yield return e;
@@ -66,13 +71,21 @@ namespace Game.Quests
             if (id == "Close") Desk.Close(this);
             else if (id == "Go/again" || id == "Go/next") Choice.Next = id == "Go/next";
             else if (id.StartsWith("Many/", StringComparison.Ordinal)) Choice.Many = int.Parse(id.Substring(5));
-            else if (id == "Start")
+            else if (id == "Start" && Price() == _said) // another one is shown first, and he taps again
             {
                 Desk.Close(this);
                 _go(First, IsNext, Choice.Many);
             }
             Show();
         }
+
+        /// <summary>The free week can end while the sheet stands there.</summary>
+        public override void Tick(float milliseconds)
+        {
+            if (Price() != _said) Show();
+        }
+
+        private int Price() => ByItself.Way(Desk, First, IsNext, Choice.Many).Sum(s => Stages.Cost(Desk, s));
 
         private static IEnumerable<Element> Row(string id, float y, string text, int number, string role)
         {

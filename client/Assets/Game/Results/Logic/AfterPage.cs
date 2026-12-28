@@ -63,14 +63,14 @@ namespace Game.Results
                 var way = System.Math.Min(1, System.Math.Max(0, (time - i * LandMs) / LandsInMs));
                 if (way <= 0) yield break;
                 var (thing, count) = (things[i].Key, things[i].Value);
-                var (x, top) = (84 + 482 * (i % 2), y + ThingHigh * (i / 2));
+                var (x, top) = (84 + 474 * (i % 2), y + ThingHigh * (i / 2));
                 yield return Make.Part(id + "/" + i + "/Picture", "art", "top", x, top + 6 - 40 * (1 - way * way), 92, 92, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(thing), Things.Tint(thing)));
                 var name = Things.Name(Desk.Words, thing);
-                var two = name.Length > 15; // words in several lines begin at the top of their room
-                yield return Make.Text(id + "/" + i + "/Name", "top", x + 104, top + (two ? 8 : 26), 226, two ? 96 : 52, name, "label", "left", two);
-                yield return Make.Text(id + "/" + i, "top", x + 330, top + 22, 100, 60, Desk.Words.Text(TextIds.Count, ("count", Written.Number(count, 10_000))), "number", "right");
+                var two = name.Length > 13; // words in several lines begin at the top of their room
+                yield return Make.Text(id + "/" + i + "/Name", "top", x + 104, top + (two ? 8 : 26), two ? 190 : 214, two ? 96 : 52, name, "label", "left", two);
+                yield return Make.Text(id + "/" + i, "top", x + 322, top + 22, 100, 60, Desk.Words.Text(TextIds.Count, ("count", Written.Number(count, 10_000))), "number", "right");
             }
-            if (shown < things.Count && time > shown * LandMs) yield return Make.Text(id + "/More", "top", 566, y + ThingHigh * (shown / 2) + 22, 430, 60, Desk.Words.Text(TextIds.More, ("count", things.Count - shown)), "number", "center");
+            if (shown < things.Count && time > shown * LandMs) yield return Make.Text(id + "/More", "top", 558, y + ThingHigh * (shown / 2) + 22, 422, 60, Desk.Words.Text(TextIds.More, ("count", things.Count - shown)), "number", "center");
         }
 
         private protected static string Up(long number, float share) => Written.Number(share < 1 ? (long)(number * (double)share) : number);

@@ -142,6 +142,8 @@
   "quests.stop_done": "All {count} battles are done.",
   "quests.stop_lost": "Your team lost at {stage}.",
   "quests.stop_energy": "There is not enough energy for the next battle.",
+  "quests.stop_not_free": "The story costs energy again.",
+  "quests.stop_changed": "The game was changed. Look at the price first.",
   "quests.stop_box_full": "Your box is full. Make some room first.",
   "quests.stop_rank_up": "You reached rank {count}!",
   "quests.stop_unlock": "Something new is open: {what}.",

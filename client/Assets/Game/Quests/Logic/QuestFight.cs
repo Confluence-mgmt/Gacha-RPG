@@ -104,6 +104,7 @@ namespace Game.Quests
                 Units = units,
                 Auto = !auto ? units.Select(_ => (BattleAuto?)Off()).ToArray() : Settings is { } his ? units.Select(his.Of).ToArray() : Array.Empty<BattleAuto?>(),
                 ConfigHash = configHash,
+                SimVersion = SimInfo.Version,
             };
             var (from, news) = (desk.Page!, News.GetOrCreateValue(desk.Way));
             // Kept as soon as it is here: when another scene came meanwhile, nobody below hears of the answer.
@@ -178,12 +179,17 @@ namespace Game.Quests
             var same = IsTheSame(desk.Config, order, battle.StartHash);
             if (!same && goOn == null)
             {
+                ByItself.Drop(ByItself.Of(battle.Token), TextIds.StopNotBegun);
                 GiveUp(desk, battle, true);
                 return;
             }
             // First the sheet that takes the taps. Where none can come up the menus are gone, or another fight is loading.
             var leaving = new LeavingPopUp();
-            if (!desk.Open(leaving)) return;
+            if (!desk.Open(leaving))
+            {
+                ByItself.Drop(ByItself.Of(battle.Token), TextIds.StopNotBegun);
+                return;
+            }
             if (goOn == null) Begin(desk, battle, untilMs, order, leaving);
             else _ = GoOnAsync(desk, battle, untilMs, goOn(desk, battle, same ? order : null), leaving);
         }
@@ -191,7 +197,11 @@ namespace Game.Quests
         private static void Begin(MenuDesk desk, BattleInfo battle, long untilMs, FightOrder order, LeavingPopUp leaving)
         {
             if (Open(order)) (Now, UntilMs) = (battle, untilMs);
-            else desk.Close(leaving);
+            else
+            {
+                ByItself.Drop(ByItself.Of(battle.Token), TextIds.StopNotBegun);
+                desk.Close(leaving);
+            }
         }
 
         private static async Task GoOnAsync(MenuDesk desk, BattleInfo battle, long untilMs, Task<(FightOrder? Order, MenuPopUp? Instead)> asked, LeavingPopUp leaving)
