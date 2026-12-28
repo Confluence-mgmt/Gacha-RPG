@@ -3,7 +3,7 @@ using Game.BattleView;
 using UnityEngine;
 using Fighter = Game.BattleView.Figure;
 
-namespace Game.FramePlayer.Fight
+namespace Game.FramePlayer.InFight
 {
     /// <summary>Gives everybody who has an animation.json a body out of it.</summary>
     internal sealed class FrameLooks : IFigureLooks

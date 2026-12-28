@@ -2,7 +2,7 @@ using Game.App;
 using Game.BattleView;
 using UnityEngine;
 
-namespace Game.FramePlayer.Fight
+namespace Game.FramePlayer.InFight
 {
     /// <summary>Whoever has an animation.json and no score sheets stands in the Battle scene with his own pictures (T-212).</summary>
     public sealed class FrameFeature : IFeature

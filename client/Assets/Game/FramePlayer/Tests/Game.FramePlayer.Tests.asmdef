@@ -11,7 +11,10 @@
         "Game.Sim",
         "Game.Sim.FromConfig",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Game.Contracts",
+        "Game.Net",
+        "Game.UiKit"
     ],
     "overrideReferences": true,
     "autoReferenced": false,
@@ -23,6 +26,9 @@
         "MasterMemory.dll",
         "MessagePack.dll",
         "MessagePack.Annotations.dll",
-        "Newtonsoft.Json.dll"
+        "Newtonsoft.Json.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
     ]
 }

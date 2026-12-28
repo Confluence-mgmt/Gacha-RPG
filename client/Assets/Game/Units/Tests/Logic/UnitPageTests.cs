@@ -33,7 +33,7 @@ namespace Game.Units.Tests
         public void Kit()
         {
             using var menu = Open(0, p => p.Wears(101, 0, 301));
-            Assert.AreEqual(Things.Figure("u01"), menu.Part("Picture/101").Art);
+            Assert.AreEqual("figure", menu.Part("Picture/101").Art);
             Assert.AreEqual("Kaeda Voss", menu.Part("Name").Text);
             Assert.AreEqual("fire", menu.Part("Element").Icon);
             Assert.AreEqual("Lv 88", menu.Part("Level").Text);

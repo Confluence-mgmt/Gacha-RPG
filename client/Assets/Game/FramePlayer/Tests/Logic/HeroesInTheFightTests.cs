@@ -33,7 +33,7 @@ namespace Game.FramePlayer.Tests
         }
 
         [TestCaseSource(nameof(Heroes))]
-        public void StandsBesideKaeda(string unit)
+        public void EveryHeroHasAFigure(string unit)
         {
             var art = Read(unit);
             var set = art.Parts.Single().Set;
@@ -63,6 +63,29 @@ namespace Game.FramePlayer.Tests
             var atlas = Path.Combine(Units, unit, "atlas_0.png");
             // GitHub's check has only the note that Git LFS leaves, and that has the same sum in it.
             Assert.AreEqual((string?)record["atlas"], File.ReadAllBytes(atlas)[0] == 0x89 ? Sum(atlas) : File.ReadAllText(atlas).Split('\n')[1].Split(':')[1].Trim());
+        }
+
+        /// <summary>No hero ever wears the figure of another: the pictures of each are cut out of his own still, and no two are the same. Kaeda stands on a page in her own drawings.</summary>
+        [Test]
+        public void NobodyWearsTheFigureOfAnother()
+        {
+            var repo = Path.Combine(DrawnUnits.Project, "..");
+            foreach (var unit in Heroes)
+            {
+                var record = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Units, unit, "asset.json")));
+                var still = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(repo, "art-src/units", unit, "still/pixels/asset.json")));
+                Assert.AreEqual((string?)still["file"]!["sha256"], (string?)record["still"], unit + ": packed from another picture than his approved one");
+            }
+            Assert.AreEqual(Heroes.Length, Heroes.Select(u => File.ReadAllText(Path.Combine(Units, u, "atlas_0.png"), System.Text.Encoding.GetEncoding("iso-8859-1"))).Distinct().Count());
+
+            var hers = Path.Combine(Units, "u01/Resources/Motion/u01");
+            var body = Body.Of("u01", false);
+            var kaeda = Figure.Read("u01", null, _ => StandingDrawings.Animation(File.ReadAllText(hers + "/motion.json"), File.ReadAllText(hers + "/motion_parts.json"), body.FeetX, body.FeetY));
+            var stands = kaeda.Parts[0].Set.Actions["idle"].Pictures;
+            Assert.AreEqual(4, stands.Distinct().Count(), "she breathes");
+            Assert.That(stands[0].PivotY * stands[0].Height, Is.InRange(-1.0, 3.01));
+            Assert.IsTrue(kaeda.Parts[0].Set.Atlases.All(a => File.Exists(Path.Combine(hers, a.File))));
+            Assert.Throws<FormatException>(() => StandingDrawings.Animation("{}", "{}", 0, 0));
         }
 
         private static string Sum(string file)

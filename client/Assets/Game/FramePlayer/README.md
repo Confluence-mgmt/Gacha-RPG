@@ -84,6 +84,7 @@ or he gets score sheets (`Motion`): then delete his folder's `animation.json` an
 - **`"path"`** of an action, one `[x, up]` for each frame: how far his feet are from his place. The pictures have it in them already; the shadow, the bars and the effects follow it.
 - **Laws, refused by the tool**: the face of the still is in every picture, pixel by pixel. Nobody who stands slides: he hops or he stays.
 - `python3 -I art-src/units/by_code.py u02 --look <folder>` draws a sheet of all poses. A film of a fight: `HERO_FILM=<file> HERO_LOOKS=u03,u07,u08,u14 dotnet test client/Dotnet/Tests --filter Name=Film`, then `art-src/units/film.py`.
+- **On a page of the menus**: `PageFigure.Of("u04")` (`Pages/`), for all ten. Kaeda breathes there in her own drawings (`StandingDrawings`), the others can do every action. Null for whoever has no figure, never that of somebody else.
 - **What code cannot do**: a new face, a raised arm, a bent back. Four blind judges named all ten heroes and found nothing broken in the fights, and gave the struck and the cheering pose 2 of 10. Those need drawings.
 
 ## ArtLab

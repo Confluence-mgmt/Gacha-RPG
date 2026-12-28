@@ -1,7 +1,20 @@
 {
     "name": "Game.Editor.ArtImport",
     "rootNamespace": "Game.Editor.ArtImport",
-    "references": ["Game.FramePlayer"],
-    "includePlatforms": ["Editor"],
+    "references": [
+        "Game.FramePlayer",
+        "Game.App",
+        "Game.BattleView",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Net",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Strings",
+        "Game.UiKit"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
     "autoReferenced": false
 }

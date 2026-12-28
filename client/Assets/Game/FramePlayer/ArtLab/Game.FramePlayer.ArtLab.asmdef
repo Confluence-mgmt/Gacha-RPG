@@ -1,7 +1,20 @@
 {
     "name": "Game.FramePlayer.ArtLab",
     "rootNamespace": "Game.FramePlayer.ArtLab",
-    "references": ["Game.Strings", "Game.App", "Game.FramePlayer"],
+    "references": [
+        "Game.Strings",
+        "Game.App",
+        "Game.FramePlayer",
+        "Game.BattleView",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Net",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.UiKit"
+    ],
     "autoReferenced": false,
-    "defineConstraints": ["UNITY_EDITOR || DEVELOPMENT_BUILD"]
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD"
+    ]
 }

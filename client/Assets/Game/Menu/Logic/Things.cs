@@ -54,28 +54,25 @@ namespace Game.Menu
         public static string ElementOf(GameConfig config, string unit) =>
             (config.Tables.UnitTable.TryFindById(unit, out var row) ? row.Element : Element.Neutral).ToString().ToLowerInvariant();
 
-        /// <summary>
-        /// The standing picture of a unit, 5 wide and 6 high. Its own, cut out of its approved painting (art-src/units/portraits.py). Whoever this app has no picture of is a hood, so no hero ever
-        /// has the face of another one.
-        /// </summary>
-        public static string Figure(string unit) => "hero_stand_" + Known(unit);
+        /// <summary>The standing picture of a unit. Our units have none yet, so the plain look lends one, always the same for one unit.</summary>
+        public static string Figure(string unit) => Pick(unit, "figure", "fighter", "fighter2", "fighter3", "fighter4");
 
-        /// <summary>The same for its face, on the rays of its element. In all of them the eyes lie at the same height and are equally large.</summary>
-        public static string Face(string unit) => "hero_face_" + Known(unit);
+        /// <summary>The same for its face.</summary>
+        public static string Face(string unit) => Pick(unit, "face", "face2", "face3", "face4");
 
         /// <summary>Its head alone, close up and with cut corners: for a small place (ruling R77).</summary>
-        public static string Head(string unit) => "hero_head_" + Known(unit);
-
-        /// <summary>Head and shoulders with room above, for a card that is higher than wide.</summary>
-        public static string Bust(string unit) => "hero_bust_" + Known(unit);
-
-        /// <summary>Whoever has pictures: UnitPicturesTests holds it against the files.</summary>
-        public static readonly string[] WithPictures = { "u01", "u02", "u03", "u04", "u05", "u06", "u07", "u08", "u10", "u14", "u15" };
-
-        private static string Known(string unit) => Array.IndexOf(WithPictures, unit) >= 0 ? unit : "none";
+        public static string Head(string unit) => Pick(unit, "head", "head2", "head3", "head4");
 
         /// <summary>Real units are u01, or e01 for one of an event (docs/GACHA_RPG_SPEC.md, 21).</summary>
         public static bool IsUnit(string id) => id.Length > 1 && (id[0] == 'u' || id[0] == 'e') && char.IsDigit(id[1]);
+
+        private static string Pick(string unit, params string[] from)
+        {
+            var number = 0;
+            foreach (var c in unit)
+                if (char.IsDigit(c)) number = number * 10 + c - '0';
+            return from[(number + from.Length - 1) % from.Length];
+        }
 
         private static bool Begins(string id, string with) => id.StartsWith(with, StringComparison.Ordinal);
     }
