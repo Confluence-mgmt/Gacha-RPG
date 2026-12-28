@@ -49,7 +49,7 @@ namespace Game.MoneyShop
             lines.Add((all % one == 0 ? words.Text(TextIds.RowPulls, ("count", MenuWords.Number(all / one))) : words.Text(TextIds.RowPullsLeft, ("count", MenuWords.Number(all / one)), ("left", all % one)), false));
             if (price == null || Each(price, one, all) is not { } each) return lines;
             lines.Add((words.Text(TextIds.RowEach, ("price", each)), true));
-            if (isDouble && Each(price, one, All(offer, false)) is { } later && later != each) lines.Add((words.Text(TextIds.RowLater, ("later", later)), false));
+            if (isDouble && Each(price, one, All(offer, false)) is { } later && later != each) lines.Add((words.Text(TextIds.RowLater, ("later", later)), true));
             return lines;
         }
 

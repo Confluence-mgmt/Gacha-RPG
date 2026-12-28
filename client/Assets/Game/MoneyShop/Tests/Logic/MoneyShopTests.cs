@@ -52,14 +52,14 @@ namespace Game.MoneyShop.Tests
             string Row(string id) => string.Join(". ", on.Lines(id));
             // The first of a size: 26 crystals for 5,99 € are 5 summons, and the crystal that is left over was paid for too.
             Assert.AreEqual("13 crystals", on.Menu.Part(Middle + "/Title").Text);
-            Assert.AreEqual("1 summon: 5 crystals, 11 summons: 50", on.Menu.Part("Measure").Text);
-            Assert.AreEqual("First time: +13 crystals. Single summons: 5, left over: 1. Per summon: 1,20 €. Per summon, second pack: 3,00 €", Row(Middle));
-            Assert.AreEqual("First time: +5 crystals. Single summons: 2. Per summon: 1,15 €. Per summon, second pack: 2,29 €", Row(Small));
+            Assert.AreEqual("1 summon: 5 crystals, 11 summons: 50 crystals", on.Menu.Part("Measure").Text);
+            Assert.AreEqual("First time: +13 crystals. Single summons: 5, left over: 1. Per summon: 1,20 €. Per summon, later packs: 3,00 €", Row(Middle));
+            Assert.AreEqual("First time: +5 crystals. Single summons: 2. Per summon: 1,15 €. Per summon, later packs: 2,29 €", Row(Small));
             StringAssert.EndsWith("Single summons: 14. Per summon: 0,43 €", Row(Card));
             StringAssert.EndsWith("Single summons: 6. Per summon: 1,00 €", Row(Starter));
             on.Tap(Middle);
             CollectionAssert.IsSubsetOf(new[] { "Crystals: 13", "Extra, the first time: +13", "Single summons, 5 crystals each: 5", "Crystals left over: 1" }, on.Rows);
-            CollectionAssert.IsSubsetOf(new[] { "One summon costs: 1,20 €", "One, from the second pack on: 3,00 €" }, on.Rows);
+            CollectionAssert.IsSubsetOf(new[] { "One summon costs: 1,20 €", "One summon, from the second pack on: 3,00 €" }, on.Rows);
             on.Tap("Buy", 3000).Tap("Close");
             // The doubling is gone, and nothing goes on promising it.
             Assert.AreEqual("13 crystals", on.Menu.Part(Middle + "/Title").Text);
@@ -248,7 +248,7 @@ namespace Game.MoneyShop.Tests
                 Assert.AreEqual("5", on.Menu.Part("Single").Text2, "that in crystals stands below it");
                 on.Tap("Direct");
                 Assert.AreEqual(("2,29 €", "Or 5 crystals"), (on.Menu.Part("Buy/pull_1").Text, on.Menu.Part("Buy/pull_1/Worth").Text));
-                Assert.AreEqual(("22,99 €", "Or 50 crystals, each 2,09 €"), (on.Menu.Part("Buy/pull_11").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
+                Assert.AreEqual(("22,99 €", "Or 50 crystals. A summon: 2,09 €"), (on.Menu.Part("Buy/pull_11").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
                 CollectionAssert.AreEqual(new[] { "Kaeda Voss guaranteed within: 146 summons", "Highest possible cost: 355,04\u00A0€", "Crystals you have: 1,460", "Left of your limit, in dollars: $30.02 of $50.00" }, on.Rows); // 145 single ones, and then eleven at once
                 on.Tap("Chances");
                 Assert.IsInstanceOf<SummonScreens.DetailsPopUp>(on.Menu.Desk.PopUp);
