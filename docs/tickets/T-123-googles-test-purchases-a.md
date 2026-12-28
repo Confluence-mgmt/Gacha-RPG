@@ -25,3 +25,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Test notices get a topic of their own. The service account gets only the rights it needs. Line 5: Google says that the country of its billing question must not be stored; our server keeps the country for three days, so either the source or the keeping changes, for the lawyer too. Strict review (R11).
+
+**From the review of T-107:** if Google leaves out `refundableQuantity` instead of sending 0, an order already refunded without revoke still gives crystals. See what the real Google sends, or ask `orders.get`.
