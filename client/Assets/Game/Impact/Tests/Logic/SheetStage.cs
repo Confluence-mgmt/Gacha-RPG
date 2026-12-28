@@ -29,7 +29,7 @@ namespace Game.Impact.Tests
 
         /// <param name="ids">Who fights. u01 has the shipped sheets.</param>
         /// <param name="isTogether">Each belongs to another player. This phone is the first one's.</param>
-        public SheetStage(string ids = "u01", int phone = 0, bool isTogether = false, CutInMode mode = CutInMode.Off, bool hasBoss = true, bool hasSheets = true, bool isAwake = false)
+        public SheetStage(string ids = "u01", int phone = 0, bool isTogether = false, CutInMode mode = CutInMode.Off, bool hasBoss = true, bool hasSheets = true, bool isAwake = false, Game.Config.ImpactRules? rules = null)
         {
             var whole = Fights.Start(2);
             var party = ids.Split(' ');
@@ -55,7 +55,7 @@ namespace Game.Impact.Tests
             Bodies = new BodyShow(Fight, Motion, id => hasSheets ? SheetsOf(id) : null);
             Bodies.Fit(Layout, 1);
             Effects = Attacks.Of(Fight);
-            Show = new ImpactShow(Fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = mode }, effects: Effects);
+            Show = new ImpactShow(Fight, rules ?? Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = mode }, effects: Effects);
             Show.Follow(Motion, Bodies);
             Show.Fit(Layout);
             Fight.SkipMoment();

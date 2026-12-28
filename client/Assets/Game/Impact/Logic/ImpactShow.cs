@@ -667,9 +667,11 @@ namespace Game.Impact
         /// <summary>The sheet and a heavy blow together. Around both of their places, so never past an edge.</summary>
         private FieldView Wanted()
         {
-            var all = FieldView.Around(_hits.FocusX, _hits.FocusY, _hits.Zoom - 1) + (_camera?.View ?? default);
+            var all = ByAHit + (_camera?.View ?? default);
             return all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all;
         }
+
+        private FieldView ByAHit => FieldView.Around(_hits.FocusX, _hits.FocusY, _hits.Zoom - 1);
 
         private void See(FieldView view) => _fight.Gate.View = _view = view;
 
@@ -790,7 +792,7 @@ namespace Game.Impact
             {
                 // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
                 See(_viewBefore);
-                _camera?.StayAt(_viewBefore);
+                _camera?.StayAt(_viewBefore - ByAHit);
                 AllShow(ref isLate);
             }
             _viewBefore = _view;

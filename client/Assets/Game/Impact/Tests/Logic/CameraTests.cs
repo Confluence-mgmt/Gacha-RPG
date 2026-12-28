@@ -8,6 +8,7 @@ using Game.Motion;
 using Game.Sim;
 using NUnit.Framework;
 using Desk = Game.BattleOverlay.Tests.Desk;
+using Element = Game.Sim.Element;
 
 namespace Game.Impact.Tests
 {
@@ -272,7 +273,7 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
-        /// The gate is full: the dark does not come. And when a light in the field has to stay as it was, the camera stands still for that picture, or the light would be larger than the gate has seen it.
+        /// The gate is full: the dark does not come.
         /// </summary>
         [Test]
         public void EveryChangeAsksTheGate()
@@ -301,6 +302,54 @@ namespace Game.Impact.Tests
             Assert.Greater(waited, 3, "the gate was full");
             stage.Rest(1);
             Assert.Greater(stage.Dark.Alpha, .9f, "and it comes when there is room");
+        }
+
+        /// <summary>
+        /// A light in the field has to stay as it was, for one change more would be too many. A step of the camera would make it larger all the same. So the camera stands still for each such picture,
+        /// and then catches up without a jump.
+        /// </summary>
+        [Test]
+        public void TheCameraWaitsForALightThatHasToStay()
+        {
+            var shipped = Fights.Config.Impact!;
+            var stage = new SheetStage("u01", rules: shipped with { Strikes = shipped.Strikes with { Break = shipped.Strikes.Break with { ScreenBp = 0, EdgeBp = 0, FlashSize = 1000, FlashMs = 250, SparksMin = 0, SparksMax = 0, ShakeSize = 0, ShakeMs = 1200, ZoomBp = 3000, FreezeMs = 0 } } });
+            // Nobody acts: this blow brings the only light and the only camera. For .6 s it is near, then it goes back for .6 s.
+            stage.Rest(1.5f);
+            stage.Show.Strike(StrikeKind.Break, 0, stage.Enemy.Unit.Index, Element.Light);
+            stage.Next();
+            // Two walls before the glass, and each that is taken away is one more change: after the last one the star is seen, and there it has to stay.
+            var gate = stage.Fight.Gate;
+            void Wall(LightSheet sheet, float light, float alpha) => gate.Paint(sheet).Lay(LightBox.Everywhere, light, alpha);
+            Wall(LightSheet.WayBand, 0, 1);
+            Wall(LightSheet.Words, 1, 1);
+            Assert.IsTrue(gate.Shows());
+            stage.Next();
+            foreach (var (sheet, alpha) in new[] { (LightSheet.Words, 0), (LightSheet.Words, 1), (LightSheet.Words, 0), (LightSheet.WayBand, 0) })
+            {
+                Wall(sheet, 1, alpha);
+                Assert.IsTrue(gate.Shows(), $"{sheet} {alpha}");
+                stage.Next();
+            }
+            int Kept() => stage.Show.Kept[(int)LightSheet.Target] + stage.Show.Kept[(int)LightSheet.Element] + stage.Show.Kept[(int)LightSheet.Flash] + stage.Show.Kept[(int)LightSheet.Struck];
+            stage.Until(() => stage.Show.Zoom < 1.29f || Kept() > 0);
+            var (waited, moved, jump) = (0, 0, 0f);
+            for (var i = 0; i < 90; i++)
+            {
+                var (before, was) = (gate.View, Kept());
+                stage.Next();
+                jump = Math.Max(jump, Math.Abs(gate.View.More - before.More));
+                Assert.LessOrEqual(gate.View.More, .301f, "no nearer than the blow asks for");
+                if (Kept() == was) moved += gate.View.Is(before) ? 0 : 1;
+                else
+                {
+                    waited++;
+                    Assert.IsTrue(gate.View.Is(before), "picture " + i);
+                }
+            }
+            TestContext.Out.WriteLine($"stood still for {waited} pictures, moved in {moved}, at most {jump:0.000} at once");
+            Assert.Greater(waited, 3);
+            Assert.Greater(moved, 10);
+            Assert.Less(jump, .06f);
         }
 
         /// <summary>What lies in the field is seen larger when the camera is near, so the gate has to count it so.</summary>
