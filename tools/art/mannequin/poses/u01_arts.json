@@ -1,0 +1,161 @@
+{
+ "hero": "u01",
+ "step": "Arts",
+ "action": "rests the great sword on her shoulder",
+ "feeling": "cool, sure of herself",
+ "gaze": "us",
+ "camera": {
+  "look": [
+   0.13,
+   4.27,
+   0
+  ],
+  "wide": 12.0,
+  "lens": 85,
+  "below": 3,
+  "roll": 0
+ },
+ "hips": {
+  "turn": -26,
+  "lean": 0,
+  "side": -7
+ },
+ "chest": {
+  "turn": -12,
+  "lean": -3,
+  "side": 13
+ },
+ "head": {
+  "turn": -10,
+  "lean": 2,
+  "side": -7
+ },
+ "shoulders": {
+  "L": {
+   "up": 3,
+   "front": 4
+  },
+  "R": {
+   "up": -6,
+   "front": 5
+  }
+ },
+ "weapon": {
+  "at": [
+   -3.83,
+   0.93,
+   0.2
+  ],
+  "points": [
+   0.767,
+   0.503,
+   -0.397
+  ],
+  "flat": [
+   0.0,
+   0.45,
+   0.9
+  ]
+ },
+ "hands": {
+  "R": {
+   "job": "shaft",
+   "along": 0.1,
+   "elbow": 15
+  },
+  "L": {
+   "job": "hip",
+   "shift": [
+    0.2,
+    0.25,
+    0.05
+   ],
+   "fingers": [
+    -0.31,
+    -0.54,
+    0.79
+   ],
+   "palm": [
+    -0.9,
+    -0.42,
+    0.11
+   ],
+   "elbow": 135,
+   "together": 0.6,
+   "cloth": 0.24,
+   "thumb": [
+    0.35,
+    0.8,
+    0.35
+   ]
+  }
+ },
+ "legs": {
+  "R": {
+   "front": 6,
+   "out": 6,
+   "turn": 10,
+   "knee": 8
+  },
+  "L": {
+   "front": 0,
+   "out": 10,
+   "turn": 10,
+   "knee": 2
+  }
+ },
+ "cut": "thigh",
+ "face": {
+  "mouth-corner-puller": 0.3,
+  "eye-left-slit": 0.35,
+  "eye-right-slit": 0.35
+ },
+ "brows": {
+  "L": [
+   -0.05,
+   0.06
+  ],
+  "R": [
+   -0.05,
+   0.06
+  ]
+ },
+ "coat": {
+  "right": [
+   [
+    -0.2,
+    -1,
+    0.05
+   ],
+   [
+    -0.25,
+    -1,
+    0.0
+   ]
+  ],
+  "back": [
+   [
+    0,
+    -1,
+    -0.3
+   ],
+   [
+    0,
+    -1,
+    -0.15
+   ]
+  ],
+  "left": [
+   [
+    0.3,
+    -1,
+    0.1
+   ],
+   [
+    0.35,
+    -1,
+    0.0
+   ]
+  ]
+ }
+}

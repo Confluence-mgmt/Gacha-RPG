@@ -87,3 +87,16 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 
 - `ReservedNameTests.Refused`: "Piayerl Bob" does not guard `Closes` (`ReservedNames.cs:68`); try "PiayerlBob" and see it go red with the rule broken.
 - The client test `SheetTests.NoGarbage` counted 6280 bytes once in CI (`08ce4dce`, only config changed) and passed on the next commit. T-156 lets two such tests run alone because collections of other threads were counted: see if the same cures this one.
+
+## From the last review of PR 180 (T-171)
+
+- For the brief of Kaeda's Arts: "rests on the hip"; the fingertips of the mannequin hover slightly over the coat.
+- Whoever poses the next hero looks at the hands: `together` 2 and `cloth` 1.5 in a pose file, a finger 40 degrees sideways and a thumb 70 degrees across the palm still pass.
+- `pose.py`: two weights of the finger search have no test.
+
+## From the review of PR 187 (T-156, heaviest blow)
+
+- `Impact/.../EffectsTests.cs:159`: two breaks stay green: `>` for `>=` in `HeaviestOf` (no ability of today has a tie at the top), and keeping the room for the last blow instead of the heaviest. One case with a tie, one run that taps only True Arts.
+- `BalanceTests.cs:147` (`PaceStaysWithU06`) is loose: u06 with 20% less power passes. 1,000 fights, 5 points, 5% in time.
+- For the balance ticket (T-134, T-147): u06 third instead of second, with the builder's gear, wins only 67 to 71%.
+- In a party whose Arts are True Arts, 20 instead of 14 of 40 fights end with neither edge light nor burst.
