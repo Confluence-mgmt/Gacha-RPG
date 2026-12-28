@@ -164,6 +164,8 @@ namespace Game.Config
         public Race? Race { get; init; }
         /// <summary>For cooldown_cut: so much sooner.</summary>
         public int? CooldownMs { get; init; }
+        /// <summary>For equipment_speed_up: only items of this type, so those in a slot of it. Null: all items.</summary>
+        public SlotType? EquipmentType { get; init; }
         /// <summary>For break_damage: as in a skill.</summary>
         public int? BreakValue { get; init; }
         /// <summary>For break_bar_cut: in place of AmountBp when the fight has a boss of the Weekly Raid.</summary>

@@ -70,7 +70,7 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 | 8 | Timers | `TimerStep`: the states of the units, `IStatus.AdvanceStatusTimers`, then `IBreak.AdvanceBreakTimers`, then cooldown events |
 | 9 | Gauge per second | `IGauge.GainPerSecond` |
 | 10 | Deaths, revives | `DeathStep` → `OnDeath`, `OnRevive`. Then the moments `SelfFell` and `AllyFell` |
-| 11 | Wave or battle end | `WaveStep` → `OnWaveStart` |
+| 11 | Wave or battle end | `WaveStep` → `OnWaveStart`. Last of all `ItemClock`: what the next tick is worth to the cooldown of an item |
 | 12 | Hash | `HashStep` |
 
 **One hit in step 6:** `IStatus.RollMiss` → `IStatus.RedirectHit` (cover) → `IBreak.AllowsDamage` → `IDamage.Calculate` →
@@ -88,7 +88,7 @@ Each part of a unit is written by one module. Everybody may read all of it.
 | State | Written by | Read by |
 |---|---|---|
 | `Health`, `Alive`, `Present` | Flow, `LoseHealth`; healing: Status | Everybody. Gauge: category `Hp50` |
-| `Stats` (sum of base and buffs, without those against some enemies only: `StatsAgainst`) | Status | Damage (all buckets), Break (`BreakDamageUp`, `BreakDamageTakenUp`), Gauge (`GaugeGainUp`), Movement (`MoveSpeedUp`) |
+| `Stats` (sum of base and buffs, without those against some enemies only: `StatsAgainst`) | Status | Flow (`ItemSpeedUp` and its kinds), Damage (all buckets), Break (`BreakDamageUp`, `BreakDamageTakenUp`), Gauge (`GaugeGainUp`), Movement (`MoveSpeedUp`) |
 | `Status` | Status | Flow (stun, Seal, Curse), Break (a stun empties the orbs), Gauge (`NoAilment`), Movement (taunt, stun) |
 | `Break` | Break | Damage (broken factor), Flow (cannot act), Gauge (broken targets drop no orbs), Auto |
 | `Gauge` | Gauge | Flow (cost of Arts), Auto |
@@ -203,6 +203,19 @@ what a unit gains by itself, without an effect.
   One of the `Passives` comes when the stage is reached and goes with the state. It has no end of its own, so by R39 a weaker timed buff does not switch it off. It
   pays for the last second too: 180 seconds pay 180 times. A moment that has nothing to give without the state keeps its `OncePerFight`.
 - **Old fights** keep their numbers: `Stance`, `InStance` and `Stage` are in the hash and in the start number only where they say something.
+
+## Faster items
+
+`ItemClock`. The cooldown of an item runs faster by the sum of `StatKind.ItemSpeedUp` (all items) and the one of its `ItemType`, at most `FlowRules.ItemSpeedUpMaxBp`. 3,500: in one second 1.35
+of the cooldown pass. These are stat buffs like all others, so stacking, R39, falls and events are those of the status module. Only `Equip1` to `Equip3`: never the skill, Arts or an enemy's skill.
+
+- **`ReadyAt` is always right for the next tick** and says when the item is ready if nothing makes it faster from now on. At the end of each tick whole ticks come off it, and the rest stays in
+  `ActionState.AheadBp`, so nothing drifts: a cooldown of C ticks at speed s ends after exactly C x 10,000 / (10,000 + s) ticks, rounded up once. What is left of a part of a tick when the item is ready is lost.
+- **A buff of N ticks counts for N ticks**, whatever step it came in, also for an item that waited already. Whoever falls loses it in that tick.
+- **`EffectKind.ItemsReady`**: all three are ready from the next tick on. Once in a fight for each unit, whatever gives it, and spent only if an item was waiting. No fall, wave or Continue gives it
+  back. An item with a cooldown of `Forever` stays used.
+- **Old fights** keep their numbers: `AheadBp` and `ItemsWereReadied` are in the hash, `ItemType` and `ItemSpeedUpMaxBp` in the start number only where they say something. The config hands over the last
+  two only when an effect in it makes items faster (`RulesFromConfig.HasFasterItems`).
 
 ## Auto play
 

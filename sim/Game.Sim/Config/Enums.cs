@@ -9,6 +9,9 @@ namespace Game.Sim
 
     public enum DamageType { Physical, Magic }
 
+    /// <summary>What kind of item it is, so also the kind of slot it sits in. None: no item, or a fight in which nobody asks.</summary>
+    public enum ItemType { None, Physical, Magic, Defense, Heal, Support }
+
     /// <summary>Decides the most gauge a unit can hold.</summary>
     public enum UnitTier { Base, Awakened, Ascended }
 
@@ -54,11 +57,13 @@ namespace Game.Sim
         StatusChanceUp, HealingUp, BreakDamageUp, GaugeGainUp, MoveSpeedUp,
         // New ones only at the end: the numbers stand in recordings and in events
         BreakDamageTakenUp,
+        // The cooldowns of items run faster: of all of them, or of one ItemType, in its order. ItemClock adds them up
+        ItemSpeedUp, PhysicalItemSpeedUp, MagicItemSpeedUp, DefenseItemSpeedUp, HealItemSpeedUp, SupportItemSpeedUp,
     }
 
     public static class StatKinds
     {
-        public const int Count = (int)StatKind.BreakDamageTakenUp + 1;
+        public const int Count = (int)StatKind.SupportItemSpeedUp + 1;
 
         public static StatKind DamageUp(Element element) => StatKind.NeutralDamageUp + (int)element;
         public static StatKind DamageUp(DamageType type) => StatKind.PhysicalDamageUp + (int)type;
@@ -67,6 +72,8 @@ namespace Game.Sim
         public static StatKind ResistUp(DamageType type) => StatKind.PhysicalResistUp + (int)type;
         public static StatKind ResistDown(Element element) => StatKind.NeutralResistDown + (int)element;
         public static StatKind ResistDown(DamageType type) => StatKind.PhysicalResistDown + (int)type;
+        /// <summary>None: of all items.</summary>
+        public static StatKind ItemSpeedUp(ItemType type) => StatKind.ItemSpeedUp + (int)type;
         public static StatKind Resist(StatusKind status) => StatKind.PoisonResist + (int)status;
     }
 }

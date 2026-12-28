@@ -28,8 +28,20 @@ namespace Game.Sim.FromConfig
                     SkillCancelsBasic = combat.Actions.SkillCancelsBasic,
                     ContinueHealBp = combat.Battle.ContinueHealBp,
                     ContinueFailsBonusGoals = combat.Battle.ContinueFailsBonusGoals,
+                    ItemSpeedUpMaxBp = HasFasterItems(config) ? combat.Actions.EquipmentSpeedUpMaxBp ?? 0 : 0,
                 },
             };
+        }
+
+        /// <summary>
+        /// Does anything in this config make items faster? Only then the fight is told of the most and of the kinds of the items. So a fight of a config
+        /// without it begins with the number that it always had (BattleFingerprint).
+        /// </summary>
+        internal static bool HasFasterItems(C.GameConfig config)
+        {
+            foreach (C.Effect effect in config.Tables.EffectTable.All)
+                if (effect.Kind == C.EffectKind.EquipmentSpeedUp) return true;
+            return false;
         }
 
         private static MovementRules Movement(C.MovementRules from) => new MovementRules

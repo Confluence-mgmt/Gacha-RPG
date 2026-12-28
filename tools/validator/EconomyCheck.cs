@@ -217,6 +217,7 @@ internal sealed partial class LinkCheck
         {
             if (!tables.EffectTable.TryFindById(mine.Effect, out var a) || !tables.EffectTable.TryFindById(its.Effect, out var b)) continue;
             if (a.Kind != b.Kind) Bad("equipment", item.Id, $"its effect {a.Id} is {a.Kind}, but {b.Id} is {b.Kind}");
+            if (a.EquipmentType != b.EquipmentType) Bad("equipment", item.Id, $"its effect {a.Id} is for other items than {b.Id} of {big.Id} (equipmentType)");
             Share($"amountBp of {a.Id}", a.AmountBp ?? 0, b.AmountBp ?? 0);
             Share($"gauge of {a.Id}", a.Gauge ?? 0, b.Gauge ?? 0);
             Share($"cooldownMs of {a.Id}", a.CooldownMs ?? 0, b.CooldownMs ?? 0);

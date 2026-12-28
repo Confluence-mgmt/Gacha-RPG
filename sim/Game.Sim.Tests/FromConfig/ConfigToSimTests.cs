@@ -27,7 +27,7 @@ namespace Game.Sim.Tests
             ["status"] = Array.Empty<string>(),
             ["effects"] = Array.Empty<string>(),
             ["skills"] = new[] { "kind", "art", "healthShareBp" }, // decides which slot a row may stand in, and the validator watches that; the picture; for the balance tool
-            ["equipment"] = new[] { "stars", "type", "stats", "smallerOf", "ownPower", "unearnable" }, // already in the numbers of PlayerUnit
+            ["equipment"] = new[] { "stars", "stats", "smallerOf", "ownPower", "unearnable" }, // already in the numbers of PlayerUnit
             ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "farmed", "fragment", "unearnable" },
             ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with. One kind counts, and has a test of its own: OtherShareInARaid
             ["stages"] = new[] { "energy", "drops", "level", "unitXp", "luckTable", "mainItem", "story", "daily" }, // what it costs and gives, and when it is open
@@ -282,6 +282,63 @@ namespace Game.Sim.Tests
             Assert.Equal((1, 2_480L), events.Where(e => e.Type == BattleEventType.UnitRevived).Select(e => (e.Target, e.Amount)).Single());
         }
 
+        /// <summary>T-132: how fast, for which items and at most how fast, and the item knows its own type.</summary>
+        [Fact]
+        public void FasterItemsArrive()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            PlayerUnit[] party = { ConfigKit.Words[0] with { Equipment = new[] { "eq_potion", "eq_knife" } }, ConfigKit.Words[1] with { Equipment = new[] { "eq_potion", "eq_knife" } } };
+            BattleConfig rules = RulesFromConfig.Make(config);
+            Assert.Equal(10_000, rules.Flow.ItemSpeedUpMaxBp);
+            Battle battle = Battle.Create(rules, SetupFromConfig.Make(config, "s_hard", party), 3);
+            UnitState hero = battle.State.Units[0], friend = battle.State.Units[1];
+            Assert.Equal((ItemType.Heal, ItemType.Physical), (hero.Config.ActionIn(ActionSlot.Equip1)!.ItemType, hero.Config.ActionIn(ActionSlot.Equip2)!.ItemType));
+            long Of(UnitState unit, ActionSlot slot) => ItemClock.FasterBp(rules.Flow, unit, slot);
+            Assert.Equal((3_501L, 3_501L, 0L, 0L), (Of(hero, ActionSlot.Equip1), Of(hero, ActionSlot.Equip2), Of(friend, ActionSlot.Equip1), Of(friend, ActionSlot.Equip2)));
+
+            // His Arts: healing items of both 20.03% faster, and his own ready again.
+            battle.Play(15, new BattleInput(1, 0, 0, InputAction.Equip1));
+            Assert.True(hero.Action.ReadyAt(ActionSlot.Equip1) > 600);
+            hero.Gauge.Milli = 100_000;
+            List<BattleEvent> events = battle.Play(40, new BattleInput(16, 0, 0, InputAction.Arts));
+            Assert.Equal((int)ActionSlot.Equip1, Assert.Single(events, e => e.Type == BattleEventType.CooldownReady && e.Source == 0).Kind);
+            Assert.Equal((5_504L, 3_501L, 2_003L, 0L), (Of(hero, ActionSlot.Equip1), Of(hero, ActionSlot.Equip2), Of(friend, ActionSlot.Equip1), Of(friend, ActionSlot.Equip2)));
+        }
+
+        /// <summary>Every type of the config is the same one in the fight, and the bonus for it is for it alone.</summary>
+        [Fact]
+        public void EveryTypeOfItem()
+        {
+            foreach (SlotType type in Enum.GetValues<SlotType>())
+            {
+                string word = type.ToString().ToLowerInvariant();
+                ConfigFiles files = ConfigKit.Changed(ConfigKit.Changed(ConfigKit.Full, "equipment", root => root["equipment"]![1]!["type"] = word),
+                    "effects", root => root["effects"]!.Single(row => (string?)row["id"] == "w_fast")["equipmentType"] = word);
+                UnitConfig hero = SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", new[] { ConfigKit.Words[0] with { Equipment = new[] { "eq_potion" } } }).Players[0].Unit;
+                ItemType item = hero.ActionIn(ActionSlot.Equip1)!.ItemType;
+                Assert.Equal(word, item.ToString().ToLowerInvariant());
+                Assert.Equal(item + "ItemSpeedUp", Assert.Single(hero.Passives, effect => effect.RateBp == 3_501).StatKind.ToString());
+                Assert.Equal(StatKinds.ItemSpeedUp(item), hero.Passives.Single(effect => effect.RateBp == 3_501).StatKind);
+            }
+        }
+
+        /// <summary>A config that makes no item faster gives the very fight that it gave before there was a word for it, with the same start number.</summary>
+        [Fact]
+        public void WithoutFasterItemsNothingIsNew()
+        {
+            ConfigFiles without = ConfigKit.Changed(ConfigKit.Changed(ConfigKit.Full, "effects", root =>
+            {
+                foreach (JToken row in root["effects"]!.Where(row => (string?)row["id"] is "w_fast" or "w_fast_heal" or "w_items").ToArray()) row.Remove();
+            }), "skills", root =>
+            {
+                foreach (JToken given in root["skills"]!.SelectMany(row => row["effects"] ?? new JArray()).Where(given => (string?)given["effect"] is "w_fast" or "w_fast_heal" or "w_items").ToArray()) given.Remove();
+            });
+            Assert.Equal(0, ConfigKit.Rules(without).Flow.ItemSpeedUpMaxBp);
+            Assert.All(ConfigKit.Setup(without).Players.SelectMany(unit => unit.Unit.Actions), action => Assert.Equal(ItemType.None, action.ItemType));
+            ConfigFiles withoutKey = ConfigKit.Changed(without, "combat", root => ((JObject)root["rules"]!["actions"]!).Remove("equipmentSpeedUpMaxBp"));
+            Assert.Equal(BattleFingerprint.Of(ConfigKit.Rules(withoutKey), ConfigKit.Setup(withoutKey), 1), BattleFingerprint.Of(ConfigKit.Rules(without), ConfigKit.Setup(without), 1));
+        }
+
         /// <summary>A tick pays every second, also a share that would be too small at once, with the bonus of the healer.</summary>
         [Fact]
         public void HealEachSecond()
@@ -334,6 +391,12 @@ namespace Game.Sim.Tests
         [InlineData("w_passive", 0, "w_cut", "start of the fight")]
         [InlineData("w_passive", 0, "w_break", "start of the fight")]
         [InlineData("w_skill", 3, "w_bar", "only a passive")]
+        [InlineData("w_passive", 4, "enemies", "it would help an enemy")]
+        [InlineData("w_arts", 3, "enemies", "it would help an enemy")]
+        [InlineData("w_arts", 4, "allies", "only its own items")]
+        [InlineData("w_arts", 4, "enemies", "only its own items")]
+        [InlineData("w_passive", 4, "w_items", "start of the fight")]
+        [InlineData("w_arts", 3, "w_fast", "durationMs")]
         public void AWordInTheWrongPlace(string skill, int place, string other, string reason)
         {
             // An effect, or for whom it is, or both.
@@ -350,7 +413,7 @@ namespace Game.Sim.Tests
         public void AMomentArrives()
         {
             UnitConfig hero = SetupFromConfig.Make(ConfigLoader.Load(ConfigKit.Full), "s_hard", ConfigKit.Words).Players[0].Unit;
-            Assert.Equal(4, hero.Passives.Length);
+            Assert.Equal(5, hero.Passives.Length);
             MomentConfig moment = Assert.Single(hero.Moments);
             Assert.Equal((Moment.WasHit, true), (moment.When, moment.OncePerFight));
             EffectConfig gift = Assert.Single(moment.Effects);
@@ -676,11 +739,14 @@ namespace Game.Sim.Tests
         [InlineData("w_heal_up", "hit", true)]
         [InlineData("w_heal_up", "self", false)]
         [InlineData("w_taunt", "self", false)]
+        [InlineData("w_fast", "self", true)]
+        [InlineData("w_fast_heal", "allies", true)]
+        [InlineData("w_items", "self", true)]
         public void AWordOfAnEnemy(string effect, string target, bool isRefused)
         {
             ConfigFiles files = ConfigKit.Changed(ConfigKit.Changed(ConfigKit.Full, "effects", root =>
             {
-                foreach (JToken row in root["effects"]!.Where(row => (string?)row["id"] is "w_break_up" or "w_heal_up")) row["durationMs"] = 5_000;
+                foreach (JToken row in root["effects"]!.Where(row => (string?)row["id"] is "w_break_up" or "w_heal_up" or "w_fast")) row["durationMs"] = 5_000;
             }), "skills", root =>
             {
                 var skill = (JObject)root["skills"]!.Single(row => (string?)row["id"] == "n_basic");

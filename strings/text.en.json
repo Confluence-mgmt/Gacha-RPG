@@ -120,6 +120,7 @@
   "battle.what.revive": "Back up with {percent}% health",
   "battle.what.spend": "Costs health",
   "battle.what.cooldown": "Skill ready {seconds} s sooner",
+  "battle.what.items_ready": "All items ready again, once in a fight",
   "battle.what.stat": "{stat} ({percent}%)",
   "battle.basis.attack": "your attack",
   "battle.basis.target_health": "their health",
@@ -191,5 +192,11 @@
   "battle.stat.BreakDamageUp": "Break up",
   "battle.stat.GaugeGainUp": "Gauge gain up",
   "battle.stat.MoveSpeedUp": "Faster",
-  "battle.stat.BreakDamageTakenUp": "Takes more Break"
+  "battle.stat.BreakDamageTakenUp": "Takes more Break",
+  "battle.stat.ItemSpeedUp": "Items cool down faster",
+  "battle.stat.PhysicalItemSpeedUp": "Physical items cool down faster",
+  "battle.stat.MagicItemSpeedUp": "Magic items cool down faster",
+  "battle.stat.DefenseItemSpeedUp": "Defense items cool down faster",
+  "battle.stat.HealItemSpeedUp": "Heal items cool down faster",
+  "battle.stat.SupportItemSpeedUp": "Support items cool down faster"
 }

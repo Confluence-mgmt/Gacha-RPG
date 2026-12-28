@@ -54,7 +54,10 @@ namespace Game.Sim.Tests
                   { "id": "w_break_taken", "kind": "break_damage_taken_up", "stacks": false, "amountBp": 1001, "durationMs": 7000 },
                   { "id": "w_break_up", "kind": "break_damage_up", "stacks": false, "amountBp": 1501 },
                   { "id": "w_cut", "kind": "cooldown_cut", "stacks": false, "cooldownMs": 2000 },
+                  { "id": "w_fast", "kind": "equipment_speed_up", "stacks": false, "amountBp": 3501 },
+                  { "id": "w_fast_heal", "kind": "equipment_speed_up", "stacks": false, "amountBp": 2003, "durationMs": 20000, "equipmentType": "heal" },
                   { "id": "w_heal_up", "kind": "healing_up", "stacks": false, "amountBp": 2001 },
+                  { "id": "w_items", "kind": "equipment_ready", "stacks": false },
                   { "id": "w_magic_up", "kind": "resistance_up", "stacks": false, "amountBp": 1004, "damageType": "magic" },
                   { "id": "w_phys_down", "kind": "resistance_down", "stacks": false, "amountBp": 1002, "damageType": "physical", "durationMs": 10000 },
                   { "id": "w_regen", "kind": "heal", "stacks": false, "amountBp": 200, "durationMs": 20000 },
@@ -99,7 +102,8 @@ namespace Game.Sim.Tests
                     "hits": [{ "atTick": 20, "shareBp": 5000 }, { "atTick": 30, "shareBp": 5000 }], "effects": [{ "effect": "burn", "chanceBp": 10000, "target": "hit" }] },
                   { "id": "w_arts", "kind": "arts", "durationTicks": 10, "effects": [
                     { "effect": "w_revive", "chanceBp": 10000, "target": "other_allies" }, { "effect": "w_cut", "chanceBp": 10000, "target": "other_allies" },
-                    { "effect": "w_regen", "chanceBp": 10000, "target": "allies" }] },
+                    { "effect": "w_regen", "chanceBp": 10000, "target": "allies" }, { "effect": "w_fast_heal", "chanceBp": 10000, "target": "allies" },
+                    { "effect": "w_items", "chanceBp": 10000, "target": "self" }] },
                   { "id": "w_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 1000, "cooldownMs": 12000, "durationTicks": 10,
                     "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "effects": [
                     { "effect": "w_phys_down", "chanceBp": 10000, "target": "hit" }, { "effect": "w_break_taken", "chanceBp": 10000, "target": "hit" },
@@ -107,7 +111,8 @@ namespace Game.Sim.Tests
                     { "effect": "w_taunt", "chanceBp": 10000, "target": "self" }] },
                   { "id": "w_passive", "kind": "passive", "effects": [
                     { "effect": "w_bar", "chanceBp": 10000, "target": "enemies" }, { "effect": "w_break_up", "chanceBp": 10000, "target": "self" },
-                    { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" }] },
+                    { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" },
+                    { "effect": "w_fast", "chanceBp": 10000, "target": "self" }] },
                   { "id": "w_moment", "kind": "passive", "when": "was_hit", "oncePerFight": true, "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "self" }] },
                   { "id": "x_skill", "kind": "skill", "element": "earth", "damageType": "physical", "powerBp": 1000, "cooldownMs": 12000, "durationTicks": 10,
                     "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "effects": [

@@ -170,7 +170,7 @@ namespace Game.BattleOverlay
                 var (column, row) = (i % _mine.Length, i / _mine.Length);
                 if (_mine[column].Unit.Config.ActionIn(ActionSlot.Equip1 + row) == null) continue;
                 var (element, box) = At("Item " + (row * 4 + column + 1));
-                _items[i] = new ItemPanel(sheet, element, box, _mine[column], ActionSlot.Equip1 + row, Words, _width);
+                _items[i] = new ItemPanel(sheet, element, box, _mine[column], ActionSlot.Equip1 + row, Fight.Rules.Flow, Words, _width);
             }
             sheet.NextLayer();
             _columns = _mine.Select((_, i) => Column(sheet, i)).ToArray();

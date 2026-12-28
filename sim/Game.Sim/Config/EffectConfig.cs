@@ -38,6 +38,8 @@ namespace Game.Sim
         Stance,
         /// <summary>Flow: lifts a state that runs to stage 2, on the same clock. Does nothing without one.</summary>
         StanceUp,
+        /// <summary>Flow: all items of the target are ready again. Once in a fight for each unit, whoever gives it. See <see cref="ItemClock"/>.</summary>
+        ItemsReady,
     }
 
     /// <summary>

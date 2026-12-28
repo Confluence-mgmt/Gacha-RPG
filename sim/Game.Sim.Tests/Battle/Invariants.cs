@@ -29,7 +29,7 @@ namespace Game.Sim.Tests
             if (unit.Movement.X < 0 || unit.Movement.X > field.FieldWidthMilli || unit.Movement.Y < 0 || unit.Movement.Y > field.FieldDepthMilli)
                 return $"outside the field, {unit.Movement.X}, {unit.Movement.Y}";
             if (!unit.Present) return null;
-            return Stance(state, unit) ?? (unit.Alive ? null : Fallen(unit)) ?? Effects(state, unit) ?? Stats(unit) ?? Generators(unit.Gauge.Generators);
+            return Items(state, unit) ?? Stance(state, unit) ?? (unit.Alive ? null : Fallen(unit)) ?? Effects(state, unit) ?? Stats(unit) ?? Generators(unit.Gauge.Generators);
         }
 
         /// <summary>No state without an end, none on one who has fallen, and nothing of it left when it is over.</summary>
@@ -43,6 +43,20 @@ namespace Game.Sim.Tests
                 if (unit.Status.Running[i] is var run && run.Source == unit.Index && run.Effect.SurvivesDeath && run.Effect.Kind != EffectKind.Ailment && run.Effect.Stage > stage) return $"{run.Effect.Kind} is there without its state";
             for (int i = 0; i < unit.Gauge.Generators.Count; i++)
                 if (unit.Gauge.Generators[i] is var spring && spring.Source == unit.Index && spring.Until == SimInfo.Forever && spring.Effect.Stage > stage) return "a generator is there without its state";
+            return null;
+        }
+
+        /// <summary>Only an item that waits is ahead, and never by a whole tick.</summary>
+        private static string? Items(BattleState state, UnitState unit)
+        {
+            for (ActionSlot slot = 0; (int)slot < ActionState.Slots; slot++)
+            {
+                int ahead = unit.Action.AheadBp(slot);
+                if (ahead == 0) continue;
+                if (slot < ActionSlot.Equip1 || slot > ActionSlot.Equip3) return $"{slot} is made faster";
+                if (ahead < 0 || ahead >= SimInfo.FullBp || unit.Action.ReadyAt(slot) <= state.Tick + 1) return $"{slot} is ahead by {ahead}, ready at {unit.Action.ReadyAt(slot)}";
+            }
+
             return null;
         }
 

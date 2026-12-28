@@ -277,6 +277,55 @@ namespace Game.BattleOverlay.Tests
             foreach (var item in desk.Overlay.Items) Assert.IsNotEmpty(desk.Words.Lines(desk.Overlay.Mine[0].Unit.Config.ActionIn(item!.Slot)!).ToArray());
         }
 
+        /// <summary>T-132: the bar is the share of the wait that is over, the number the time until the item is ready at the speed of now. So the number falls at once when a buff comes and rises when it goes.</summary>
+        [Test]
+        public void RingFollowsSpeed()
+        {
+            var faster = new EffectConfig { Id = 901, Kind = EffectKind.StatBuff, StatKind = StatKind.ItemSpeedUp, Target = EffectTarget.Self, RateBp = 5_000, DurationTicks = 150 };
+            var desk = new Desk(Fights.Start(1, s => Fights.WithUnit(Fights.WithoutAuto(s), 1, u => u with
+            {
+                Actions = u.Actions.Select(a => a.Slot != ActionSlot.Equip2 ? a : a with { Hits = Array.Empty<HitConfig>(), Effects = new[] { faster }, EffectsAtTick = 0, DurationTicks = 0 }).ToArray(),
+            }), r => r with { Flow = r.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp } }));
+            var unit = desk.Fight.State.Units[1];
+            var all = unit.Config.ActionIn(ActionSlot.Equip1)!.CooldownTicks;
+            Tap(desk, "Item 2");
+            desk.Until(() => desk.Fight.State.Tick < unit.Action.ReadyAt(ActionSlot.Equip1));
+            desk.Until(() => unit.Action.Phase == ActionPhase.None || unit.Action.Slot == ActionSlot.Basic);
+            var waits = desk.Group("Item 2 waits");
+            float Share() => waits["/Wait/Fill"].Box.Width / waits["/Wait/Fill"].Drawn.Width;
+            long Says() => long.Parse(waits["/Seconds"].Text);
+
+            // What each picture says is compared with what then really happens, second by second: rest and speed, before, in and after the buff.
+            var before = Says();
+            Assert.AreEqual(1.0, Rate(60), .06, "alone it is a clock");
+            Assert.AreEqual(before - 2, Says(), 1);
+            Tap(desk, "Item 6");
+            desk.Until(() => unit.Stats[StatKind.ItemSpeedUp] > 0);
+            desk.Overlay.Draw(0);
+            var rest = (unit.Action.ReadyAt(ActionSlot.Equip1) - desk.Fight.State.Tick) / 1.5;
+            Assert.AreEqual(Math.Ceiling(rest / SimInfo.TicksPerSecond), Says(), 1, "at once two thirds of what it was");
+            Assert.AreEqual(1.5, Rate(90), .06, "half as fast again");
+            var fast = Says();
+            desk.Until(() => unit.Stats[StatKind.ItemSpeedUp] == 0);
+            desk.Overlay.Draw(0);
+            Assert.Greater(Says(), fast, "the rest takes longer again");
+            Assert.AreEqual(1.0, Rate(60), .06);
+
+            // And it is right to the end.
+            var (from, said) = (desk.Fight.State.Tick, Says());
+            desk.Until(() => desk.Overlay.Items[1]!.IsReady);
+            Assert.AreEqual(said, (desk.Fight.State.Tick - from) / (double)SimInfo.TicksPerSecond, 1.1);
+
+            // How many ticks of the wait pass in one tick of the fight.
+            double Rate(int ticks)
+            {
+                var (start, share) = (desk.Fight.State.Tick, Share());
+                desk.Until(() => desk.Fight.State.Tick >= start + ticks);
+                desk.Overlay.Draw(0);
+                return (Share() - share) * all / (desk.Fight.State.Tick - start);
+            }
+        }
+
         [Test]
         public void NumbersStayReadable()
         {
