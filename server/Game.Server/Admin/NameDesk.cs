@@ -24,10 +24,13 @@ public interface INameDesk
     /// <summary>One of NameDesks.Expected, or a new one.</summary>
     string Kind { get; }
 
+    /// <summary>What the page says when there is no open one. Not the same where players cannot report at all.</summary>
+    string WhenNone => "No open report.";
+
     /// <summary>The open ones, the oldest first.</summary>
     Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel);
 
-    /// <summary>Puts a made-up name in its place and closes the reports about it.</summary>
+    /// <summary>Takes the name away and closes the reports about it. What comes in its place is up to the feature: a guild gets a made-up name, a player none.</summary>
     /// <param name="mark">Of the report. If the player was faster with another name, nothing happens.</param>
     /// <param name="admin">The login of the page, for the feature's own history.</param>
     Task<NameReset> ResetAsync(Func<string, NpgsqlCommand> command, Guid about, Guid mark, string admin, CancellationToken cancel);

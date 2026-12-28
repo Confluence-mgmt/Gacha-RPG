@@ -118,7 +118,11 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
             Range($"actions.{key}.powerBp", action.PowerBp);
             Range($"actions.{key}.cooldownMs", action.CooldownMs);
             Range($"actions.{key}.breakValue", action.BreakValue);
+            Range($"actions.{key}.durationTicks", action.DurationTicks);
+            Range($"actions.{key}.hits", action.Hits);
         }
+        Range("actions.basic.durationTicks", c.Actions.Basic?.DurationTicks);
+        Range("actions.basic.hits", c.Actions.Basic?.Hits);
         Range("gauge.targetMilliPerSecond.newTeam", c.Gauge.TargetMilliPerSecond.NewTeam);
         Range("gauge.targetMilliPerSecond.endOfStory", c.Gauge.TargetMilliPerSecond.EndOfStory);
         Range("gauge.targetMilliPerSecond.raidReady", c.Gauge.TargetMilliPerSecond.RaidReady);
@@ -247,6 +251,20 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         if (s.PowerBp is > 0 and var power) Within(s.Id, "powerBp", power, limits?.PowerBp);
         if (s.BreakValue > 0) Within(s.Id, "breakValue", s.BreakValue, limits?.BreakValue);
         Within(s.Id, "cooldownMs", s.CooldownMs, limits?.CooldownMs);
+        CheckTimes(s, s.Kind == ActionKind.Basic ? a.Basic : limits);
+    }
+
+    /// <summary>Ruling R92. Items and enemies have no such spans.</summary>
+    private void CheckTimes(Skill s, ActionRules? limits)
+    {
+        Within(s.Id, "durationTicks", s.DurationTicks, limits?.DurationTicks);
+        if (s.Hits.Count > 0) Within(s.Id, "the number of hits", s.Hits.Count, limits?.Hits);
+        else if (limits?.EffectsAtTick is { } tick)
+        {
+            if (tick >= s.DurationTicks) Bad("skills", s.Id, $"it ends before tick {tick}, at which one without hits brings its effects (combat.json, effectsAtTick)");
+        }
+        else if (limits?.Hits != null) Bad("skills", s.Id, $"it has no hits, and {s.Kind} always has");
+        if (s.Hits.Zip(s.Hits.Skip(1)).Any(two => two.First.AtTick >= two.Second.AtTick)) Bad("skills", s.Id, "its hits do not stand in the order of their ticks");
     }
 
     private void Within(string id, string key, int value, IntRange? range)

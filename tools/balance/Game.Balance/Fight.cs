@@ -33,6 +33,9 @@ public sealed record FightLog
     public int BigAttacks { get; set; }
     public int Fallen { get; set; }
     public int MostWork { get; set; }
+    /// <summary>By the place of the unit in the party.</summary>
+    public IReadOnlyDictionary<(int Unit, ActionSlot Slot), Use> Uses { get; set; } = new Dictionary<(int, ActionSlot), Use>();
+    public long[] Damage { get; set; } = [];
 }
 
 public static class Fight
@@ -51,24 +54,33 @@ public static class Fight
         var log = new FightLog { WaveTicks = new int[state.WaveCount] };
         var careful = style == Style.Careful ? new CarefulPlayer(config, setup) : null;
         var inputs = new List<BattleInput>();
+        var uses = new UseCounter(state.PlayerCount);
         while (state.Outcome == BattleOutcome.Running)
         {
             careful?.Look(state, inputs);
             var payments = GaugeSources.PaymentsAfter(state);
+            // Before the step too: whoever falls in it has lost his protection after it.
+            var weakened = state.Units.Select(IsWeakened).ToArray();
             battle.Step(inputs.ToArray());
             log.WaveTicks[state.Wave]++;
-            Read(config, battle, payments, log);
+            Read(config, battle, payments, weakened, log, uses);
         }
 
         log.Won = state.Outcome == BattleOutcome.Victory;
         log.Ticks = state.Tick;
+        log.Uses = uses.Uses;
+        log.Damage = uses.Damage;
         return log;
     }
 
-    private static void Read(GameConfig config, Battle battle, List<GaugeSources.Payment> payments, FightLog log)
+    /// <summary>What makes its blows weaker, and what makes blows on it weaker.</summary>
+    private static (bool Attack, bool Protected) IsWeakened(UnitState unit) => (unit.Stats[StatKind.AttackDown] > 0, unit.Stats[StatKind.DamageTakenDown] > 0);
+
+    private static void Read(GameConfig config, Battle battle, List<GaugeSources.Payment> payments, (bool Attack, bool Protected)[] before, FightLog log, UseCounter uses)
     {
         var state = battle.State;
         var events = Enumerable.Range(0, battle.Events.Count).Select(i => battle.Events[i]).ToList();
+        uses.After(state, events);
         var (orbs, gifts) = GaugeSources.Count(events, payments);
         log.OrbMilli += orbs;
         log.GiftMilli += gifts;
@@ -78,7 +90,7 @@ public static class Fight
             {
                 case BattleEventType.Hit when e.Target < state.PlayerCount && (e.Flags & (HitFlags.Missed | HitFlags.Immune)) == 0:
                     UnitState source = state.Units[e.Source], target = state.Units[e.Target];
-                    if (source.Stats[StatKind.AttackDown] > 0 || target.Stats[StatKind.DamageTakenDown] > 0) break;
+                    if (before[e.Source].Attack || before[e.Target].Protected || IsWeakened(source).Attack || IsWeakened(target).Protected) break;
                     var skill = config.Tables.SkillTable.All[e.ActionId - 1].Id;
                     if (!log.Taken.TryGetValue((skill, e.Target), out var taken)) log.Taken[(skill, e.Target)] = taken = new();
                     taken.ShareBp += e.Extra * 10_000 / target.MaxHealth;

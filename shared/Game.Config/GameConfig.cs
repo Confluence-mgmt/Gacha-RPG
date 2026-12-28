@@ -12,6 +12,7 @@ namespace Game.Config
             Bosses = tables.BossRulesTable.FindById(BossRules.OnlyId);
             Energy = tables.EnergyRulesTable.FindById(EnergyRules.OnlyId);
             Ranks = tables.PlayerRankRulesTable.TryFindById(PlayerRankRules.OnlyId, out var ranks) ? ranks : null;
+            PlayerNames = tables.PlayerNameRulesTable.TryFindById(PlayerNameRules.OnlyId, out var names) ? names : null;
             Impact = tables.ImpactRulesTable.TryFindById(ImpactRules.OnlyId, out var impact) ? impact : null;
             Growth = tables.UnitGrowthRulesTable.TryFindById(UnitGrowthRules.OnlyId, out var growth) ? growth : null;
             Box = tables.BoxLimitsTable.TryFindById(BoxLimits.OnlyId, out var box) ? box : null;
@@ -39,6 +40,9 @@ namespace Game.Config
 
         /// <summary>Null only in versions from before player_ranks.json. The validator wants it.</summary>
         public PlayerRankRules? Ranks { get; }
+
+        /// <summary>Null only in versions from before player_names.json: then nobody can choose a name. The validator wants it.</summary>
+        public PlayerNameRules? PlayerNames { get; }
 
         /// <summary>For the screen only. Null only in versions from before impact.json. The validator wants it.</summary>
         public ImpactRules? Impact { get; }

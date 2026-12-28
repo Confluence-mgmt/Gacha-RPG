@@ -193,6 +193,9 @@ namespace Game.Impact
             _screenAt = double.NegativeInfinity;
         }
 
+        /// <summary>The light on whoever was hit goes at once.</summary>
+        public void NoStars() => Array.Clear(_bursts, 0, _bursts.Length);
+
         public void Clear()
         {
             Array.Clear(_stop, 0, _stop.Length);

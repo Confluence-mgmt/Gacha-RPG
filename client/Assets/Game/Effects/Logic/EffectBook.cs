@@ -11,12 +11,14 @@ namespace Game.Effects
     /// <summary>One line of "effects" in animation.json, in the time of the fight.</summary>
     public sealed class EffectCue
     {
-        internal EffectCue(EffectId id, float ticks, float until, int hit, float right, float up)
+        internal EffectCue(EffectId id, float ticks, float until, int hit, int leads, float due, float right, float up)
         {
             Id = id;
             Ticks = ticks;
             Until = until;
             Hit = hit;
+            Leads = leads;
+            Due = due;
             Right = right;
             Up = up;
         }
@@ -31,6 +33,10 @@ namespace Game.Effects
 
         /// <summary>Which hit of the action brings it, from 0. Below 0: it comes by itself.</summary>
         public int Hit { get; }
+
+        /// <summary>What comes by itself leads to this hit of the action, and that one is due in the pictures so long after the pose began. Below 0: to none.</summary>
+        public int Leads { get; }
+        public float Due { get; }
 
         /// <summary>Its place, seen from the feet, in pixels of the art (FigurePlace.Scale). The pictures look to the left.</summary>
         public float Right { get; }
@@ -98,8 +104,9 @@ namespace Game.Effects
                     if (id.ComesWithTheHit) hit = Math.Max(0, action.Hits.Count(h => h <= effect.Frame) - 1);
                     var from = hit < 0 ? 1 : hit < action.Hits.Count ? action.Hits[hit] : effect.Frame;
                     var next = action.Hits.FirstOrDefault(h => h > effect.Frame);
+                    var leads = hit < 0 && next > 0 ? action.Hits.Count(h => h < next) : -1;
                     var size = frame > 0 ? frame / part.Set.Width : 1;
-                    read.Add(new EffectCue(id, Math.Max(0, effect.Frame - from) * ticks, ((next == 0 ? action.Frames : next) - effect.Frame) * ticks, hit,
+                    read.Add(new EffectCue(id, Math.Max(0, effect.Frame - from) * ticks, ((next == 0 ? action.Frames : next) - effect.Frame) * ticks, hit, leads, (next - 1) * ticks,
                         (float)(part.Place.X + effect.Place.X) * size, (float)(part.Place.Y + effect.Place.Y) * size));
                 }
             return read.OrderBy(c => c.Ticks).ToArray();

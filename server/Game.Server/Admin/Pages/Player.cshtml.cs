@@ -1,3 +1,6 @@
+using Game.Server.PlayerNames;
+using Npgsql;
+
 namespace Game.Server.Admin.Pages;
 
 /// <summary>Finds a player and shows everything about them. By POST throughout, so no id of a player is ever in an address line.</summary>
@@ -9,6 +12,9 @@ public sealed class PlayerModel : AdminPage
     internal IReadOnlyList<(IPlayerPanel Panel, PanelRows? Rows)> Panels { get; private set; } = [];
 
     internal IReadOnlyList<string> NotThere { get; private set; } = [];
+
+    /// <summary>Stands for the name on the page, for the button that takes it away. Null: no name.</summary>
+    internal Guid? NameMark { get; private set; }
 
     internal string SearchBy => string.Join(" or ", (string[])["The player's id", .. Game.Get<PlayerFinder>().By]);
 
@@ -32,6 +38,8 @@ public sealed class PlayerModel : AdminPage
             return;
         }
 
+        // Before the name is read for the page: a newer name on it then has an old mark, and nothing is taken away.
+        if (only == null) NameMark = await PlayerNameDesk.MarkAsync(Game.Get<NpgsqlDataSource>().CreateCommand, player, Cancel);
         var all = Game.Get<IEnumerable<IPlayerPanel>>().ToArray();
         var shown = new List<(IPlayerPanel, PanelRows?)>();
         foreach (var panel in all.Where(panel => only == null || panel.Title == only)) shown.Add((panel, await ReadAsync(panel, player, before)));

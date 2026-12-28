@@ -148,6 +148,9 @@ namespace Game.Contracts
         [Key(4)] public long Wins { get; set; }
 
         [Key(5)] public bool IsMe { get; set; }
+
+        /// <summary>As FriendInfo.Name.</summary>
+        [Key(6)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -197,6 +200,9 @@ namespace Game.Contracts
         [Key(1)] public int Tag { get; set; }
 
         [Key(2)] public int Rank { get; set; }
+
+        /// <summary>As FriendInfo.Name.</summary>
+        [Key(3)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -212,6 +218,9 @@ namespace Game.Contracts
 
         /// <summary>From then on the guild can invite this one again.</summary>
         [Key(3)] public long EndsAtMs { get; set; }
+
+        /// <summary>As FriendInfo.Name. Always empty where Tag is 0.</summary>
+        [Key(4)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]

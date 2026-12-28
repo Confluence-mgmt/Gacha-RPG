@@ -17,8 +17,8 @@ public enum Feature
     PaidPull,
     ChatSigns,
     /// <summary>
-    /// A name of the player's own. Give everybody a made-up name at the start and let nothing show whose is still that one, or
-    /// it tells others who is a child.
+    /// A name of the player's own. Nobody has one at the start, and nothing shows why somebody has none, or it tells others who is a
+    /// child: PlayerNames/NameBook.
     /// </summary>
     NameChoice,
     /// <summary>A pull with nothing in it that was bought. It has no row: only <see cref="AccessTable.AskPull"/> answers it.</summary>

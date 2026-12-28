@@ -9,7 +9,7 @@ public sealed class NamesModel : AdminPage
     internal const int Most = 100;
 
     /// <summary>With null for reports that could not be read.</summary>
-    internal IReadOnlyList<(string Kind, IReadOnlyList<NameReport>? Reports)> Desks { get; private set; } = [];
+    internal IReadOnlyList<(string Kind, string WhenNone, IReadOnlyList<NameReport>? Reports)> Desks { get; private set; } = [];
 
     internal IReadOnlyList<string> NotThere { get; private set; } = [];
 
@@ -33,17 +33,17 @@ public sealed class NamesModel : AdminPage
     private async Task ReadAsync()
     {
         var database = Game.Get<NpgsqlDataSource>();
-        var desks = new List<(string, IReadOnlyList<NameReport>?)>();
+        var desks = new List<(string, string, IReadOnlyList<NameReport>?)>();
         foreach (var desk in Game.Get<IEnumerable<INameDesk>>())
         {
             try
             {
-                desks.Add((desk.Kind, await desk.OpenAsync(database.CreateCommand, Most, Cancel)));
+                desks.Add((desk.Kind, desk.WhenNone, await desk.OpenAsync(database.CreateCommand, Most, Cancel)));
             }
             catch (Exception e) when (!Cancel.IsCancellationRequested)
             {
                 HttpContext.RequestServices.GetRequiredService<ILogger<NamesModel>>().LogError(e, "The reports of {Kind} could not be read", desk.Kind);
-                desks.Add((desk.Kind, null));
+                desks.Add((desk.Kind, desk.WhenNone, null));
             }
         }
         Desks = desks;

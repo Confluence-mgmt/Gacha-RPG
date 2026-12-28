@@ -71,7 +71,8 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         Assert.Equal(["privacy_devices"], tables.Where(table => table.Where != null).Select(table => table.Name));
         // Only histories may stay, in which nothing can be changed. One more of the others is a decision, not an oversight.
         // room_fights: the others of that fight get their rewards by it. It goes some weeks after the fight (RoomJob).
-        Assert.Equal(["players", "privacy_deletions", "privacy_devices", "room_fights", "wallet"],
+        // purchase_closings: the store has to hear of a payment also when the account is gone. A row goes when it has. purchase_starts and purchase_payments only take the steps that their triggers let through.
+        Assert.Equal(["players", "privacy_deletions", "privacy_devices", "purchase_closings", "room_fights", "wallet"],
             tables.Where(table => table.StaysBecause != null && !filler.Catalog.AddOnly.Contains(table.Name)).Select(table => table.Name).Order(StringComparer.Ordinal));
         Assert.Subset(tables.Where(table => table.StaysBecause != null).Select(table => table.Name).ToHashSet(), after.Where(row => IsAnnas(tables.FirstOrDefault(table => row.StartsWith(table.Name + ":", StringComparison.Ordinal)) is { } table ? Without(table, row) : row))
             .Select(row => row[..row.IndexOf(':')]).ToHashSet());

@@ -110,7 +110,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
 | T-103 | The price list for real money | parallel | none | merged |
 | T-104 | Crystals owed after a refund | serial | none | todo |
-| T-105 | The book of purchases | serial | T-103 | review |
+| T-105 | The book of purchases | serial | T-103 | merged |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | todo |
 | T-107 | Purchases of Google are checked | parallel | T-105 | todo |
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | todo |
@@ -161,22 +161,22 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
-| T-156 | Abilities get the time they need | serial | T-128, T-155 | review |
+| T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | merged |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
-| T-159 | The body on its path | serial | T-137, T-157, T-158 | in flight |
+| T-159 | The body on its path | serial | T-137, T-157, T-158 | review |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | todo |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | todo |
-| T-164 | A player has a name: server | serial | T-117 | review |
-| T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
+| T-164 | A player has a name: server | serial | T-117 | merged |
+| T-165 | Choosing a name: screen | serial | T-164, T-136 | in flight |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | todo |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
-| T-170 | The picture tool refuses what the north star forbids | serial | T-158 | in flight |
-| T-171 | The mannequin: we pose the body before a model paints | parallel | none | review |
+| T-170 | The picture tool refuses what the north star forbids | serial | T-158 | review |
+| T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |
 | T-172 | The judges of pictures pass an exam | parallel | none | merged |
 | T-173 | The first Android build | serial | T-159 | todo |
-| T-174 | A bad name can be reported | serial | T-164 | todo |
+| T-174 | A bad name can be reported | serial | T-164 | in flight |

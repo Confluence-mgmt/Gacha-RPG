@@ -77,11 +77,12 @@ namespace Game.BattleView
         }
 
         /// <summary>Something that comes in one place and is gone after so many seconds, light or dark.</summary>
+        /// <param name="keeps">So many changes of the whole glass must still be free afterwards, for something greater that comes within a second.</param>
         /// <returns>False: too much changes there already, so nothing is counted, and it must not come like that.</returns>
-        public bool AskHere(in LightBox place, float seconds)
+        public bool AskHere(in LightBox place, float seconds, int keeps = 0)
         {
             bool comes = !IsKnown(place, Now), goes = !IsKnown(place, Now + seconds);
-            if (!HasRoom(place, (comes ? 1 : 0) + (goes ? 1 : 0))) return false;
+            if (!HasRoom(place, (comes ? 1 : 0) + (goes ? 1 : 0), keeps)) return false;
             if (comes) Change(place);
             if (goes) Change(place, seconds);
             return true;

@@ -27,3 +27,5 @@
 **Must-hold:** 1, 4, 5
 
 **Notes:** The card is a purchase that ends, not a subscription of the store: nothing renews by itself. Strict review (R11).
+
+From the closing review of T-105: an offer cannot refuse yet. "Only once" needs a small hook in `PurchaseStarts.WhyNot` and `PurchaseDesk.WhyNotAsync` with a new `WhyHeld` number; this ticket may touch `Purchases/` for that. No existing row changes.
