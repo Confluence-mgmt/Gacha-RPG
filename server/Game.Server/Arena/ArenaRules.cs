@@ -108,6 +108,9 @@ public sealed record ArenaRules
     /// <summary>The month begins at this hour of its first day.</summary>
     public required int DayStartsAtUtcHour { get; init; }
 
+    /// <summary>Only for the ranking, which says how the places changed since then.</summary>
+    public required DayOfWeek WeekStartsOn { get; init; }
+
     internal const int Whole = 10_000;
     private const int DaysOfLongestSeason = 31;
 
@@ -147,6 +150,7 @@ public sealed record ArenaRules
         Need(RanksLostPerSeason >= 0, "a new season raises the rank");
         Need(RatingKeptBp is >= 0 and < Whole, "ratings are never pulled back");
         Need(DayStartsAtUtcHour is >= 0 and <= 23, "not an hour");
+        Need(Enum.IsDefined(WeekStartsOn), "not a day of the week");
         Need(Places != null && Places.All(line => line is { UpToPlace: >= 1, MinRating: >= 0 }), "a place below 1");
         Need(Places.Zip(Places.Skip(1)).All(two => two.Second.UpToPlace >= two.First.UpToPlace && two.Second.MinRating <= two.First.MinRating), "a better place stands after a worse one");
         Need(Places.Select(line => (line.UpToPlace, line.MinRating)).Distinct().Count() == Places.Count, "two lines for the same places");

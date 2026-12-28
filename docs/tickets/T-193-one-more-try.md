@@ -12,7 +12,7 @@
 
 **Stays out of:** fights together and the arena: there is no continuing
 
-**Blocked by:** T-074, T-188, T-190, T-198
+**Blocked by:** T-074, T-188, T-190, T-198, T-199
 
 **Done when:**
 1. The server takes the crystals once, writes the continuing into the inputs, and its check of the fight comes to the same end → `ContinueTests.PaidOnceAndChecked`
@@ -23,3 +23,5 @@
 **Must-hold:** none
 
 **Notes:** Found on 28 December 2026 by comparing the spec with the app: nothing covered it. Strict (R11): it costs crystals. T-148 comes after it.
+
+**From the reviews of T-074:** rooms and the line check `RoomsVersion` before `SimVersion`, though `Battles/README.md` says the sim goes first: an old app then reads "close and restart" and not "update". A defeat cut by an update reads "We came to another end than your phone", which is not true there; an Arena fight taken back after its time ran out says nothing to the player.
