@@ -106,7 +106,6 @@ summon-price
 test-build-start
 town
 unit
-unit-auto
 unit-break
 unit-enhance
 unit-evolve

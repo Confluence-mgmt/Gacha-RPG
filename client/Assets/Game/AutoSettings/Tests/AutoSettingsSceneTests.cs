@@ -40,8 +40,16 @@ namespace Game.AutoSettings.Tests
         [TearDown]
         public void RealPhoneAgain() => _phone.Dispose();
 
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator AutoPicture() => Captures.Of("unit-auto", () => Open("Tabs/Units", "Units_list", "Card/0", UnitPlaces.Auto, "Rule/1/Do"));
+        /// <summary>From the page of the hero to its own, a tap and what the server took. No picture yet: README.md says why.</summary>
+        [UnityTest]
+        public IEnumerator TheHeroLeadsHere()
+        {
+            yield return Open("Tabs/Units", "Units_list", "Card/0", UnitPlaces.Auto, "Rule/1/Do");
+            Assert.AreEqual(UiKit.State.Normal, Finger.Part("Skill/Off")!.State);
+            yield return Until(() => Finger.Tap("Skill/Off"), At("a tap on Off"));
+            yield return Until(() => Finger.Part("Skill/Off") is { State: UiKit.State.Selected }, At("after it"));
+            Assert.AreEqual(1, _phone.Server.Calls.Count(c => c == "SaveAutoSettings"));
+        }
 
         /// <summary>
         /// From Home through some taps to a page. The last part is only there when that page has its answer.
