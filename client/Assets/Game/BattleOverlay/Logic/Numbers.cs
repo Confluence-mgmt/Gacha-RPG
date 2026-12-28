@@ -100,22 +100,31 @@ namespace Game.BattleOverlay
                     case BattleEventType.ActionCancelled:
                         if (!_arts.TryGetValue(e.ActionSerial, out var total)) break;
                         _arts.Remove(e.ActionSerial);
+                        // The sum has its last great hit in it: one number says it.
+                        foreach (var n in _all)
+                            if (total > 0 && n.IsOn && n.Kind == NumberKind.Dealt && n.Target == e.Target && Weight(n.Kind, n.Flags) >= 2) n.Go();
                         if (total > 0) Show(NumberKind.Total, e.Target >= 0 ? e.Target : e.Source, total, HitFlags.None, now);
                         break;
                     case BattleEventType.Hit when e.Target >= 0:
                         if ((e.Flags & HitFlags.Missed) != 0) Show(NumberKind.Missed, e.Target, 0, HitFlags.Missed, now);
-                        else if (e.Amount > 0 || (e.Flags & HitFlags.Immune) != 0) Show(KindOn(e.Target), e.Target, e.Amount, e.Flags, now);
+                        else if ((e.Amount > 0 && Counts(e)) || (e.Flags & HitFlags.Immune) != 0) Show(KindOn(e.Target), e.Target, e.Amount, e.Flags, now);
                         if (_arts.TryGetValue(e.ActionSerial, out var sum)) _arts[e.ActionSerial] = sum + e.Amount;
                         break;
-                    case BattleEventType.DamageOverTime when e.Target >= 0 && e.Amount > 0:
+                    case BattleEventType.DamageOverTime when e.Target >= 0 && e.Amount > 0 && Counts(e):
                         Show(KindOn(e.Target), e.Target, e.Amount, HitFlags.None, now);
                         break;
-                    case BattleEventType.Healed when e.Target >= 0 && e.Amount > 0:
+                    case BattleEventType.Healed when e.Target >= 0 && e.Amount > 0 && Counts(e):
                         Show(NumberKind.Healed, e.Target, e.Amount, HitFlags.None, now);
                         break;
                 }
             }
         }
+
+        /// <summary>What an enemy loses is always said. Of our own only what can be seen in the bar of the card: a scratch or a drop of healing would only cover what matters.</summary>
+        private bool Counts(in BattleEvent e) => _fight.Figures[e.Target].IsEnemy ? e.Type != BattleEventType.Healed || e.Amount * Least >= _fight.State.Units[e.Target].MaxHealth : e.Amount * Least >= _fight.State.Units[e.Target].MaxHealth;
+
+        /// <summary>A fiftieth of the health.</summary>
+        private const long Least = 50;
 
         /// <summary>For tests that look at numbers alone. The overlay does the two steps itself, because something else comes between.</summary>
         internal void Draw(FieldLayout layout, double now, Board? board = null)
@@ -152,7 +161,7 @@ namespace Game.BattleOverlay
                 float wide = ink.Width * n.Group.Scale, high = ink.Height * n.Group.Scale;
                 var y = n.Kind == NumberKind.Total ? layout.BandTop - TotalOver
                     : !figure.IsEnemy ? place.HeadY - high - OverHead
-                    : place.HeadY + place.Height * (figure.IsGiant ? .3f : Overlay.HeadHigh);
+                    : place.HeadY + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh);
                 y += n.Kind == NumberKind.Healed ? -Math.Min(Moves, Rises * life) : n.Kind == NumberKind.Total ? 0 : Math.Min(Moves, Falls * life);
                 n.Wants = new Box(place.X - wide / 2, y, wide, high);
             }

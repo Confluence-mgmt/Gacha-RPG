@@ -22,7 +22,7 @@ namespace Game.BattleOverlay
         private const float Smallest = .92f, Grows = .02f, Largest = 1.03f;
 
         // At the size of one: how much larger the number comes, how far the words come from, what is beside and between them, how far the light goes beyond the frame.
-        private const float Strikes = .6f, From = 24, Between = 18, Beside = 35, GlowAside = 4, GlowOver = 3, Edge = 8, High = 128;
+        private const float Strikes = .6f, From = 24, Between = 18, Beside = 32, GlowAside = 4, GlowOver = 3, Edge = 8, High = 128;
 
         // Up and down from the middle of its place, which is that of the Menu button. Two rows, so that the ring below it has air: the name with the links, and what they give.
         private const float RowAt = -30, TitleHigh = 44, BonusAt = 15, BonusHigh = 45, PlateHigh = 150, NumberAt = 0;
@@ -43,7 +43,7 @@ namespace Game.BattleOverlay
         private const float HalfWide = 69, Snapped = 6, Parting = 7, Falls = 14;
 
         // Crystals of the ruins grow on both ends of the frame, higher with each step of the bonus. No button has them.
-        private const float CrystalWide = 54, CrystalHigh = 93, CrystalOut = 20;
+        private const float CrystalWide = 54, CrystalHigh = 93, CrystalOut = 19;
         private const int MostPlaces = 5, MostMeasured = 50;
         private const string Closed = "chain_link", Hollow = "chain_link_off", LeftOver = "chain_gray_left", RightOver = "chain_gray_right", Joint = "chain_joint", HollowJoint = "chain_joint_off";
 

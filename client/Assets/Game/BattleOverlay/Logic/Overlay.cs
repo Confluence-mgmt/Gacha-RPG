@@ -268,10 +268,7 @@ namespace Game.BattleOverlay
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // Who gives way to whom: README.md. What stands still, the names of the enemies, the Arts Chain, great numbers, names of items, all other numbers.
             StandStill();
-            foreach (var tag in _tags) // whoever is falling needs his name less
-                if (tag.Figure.Unit.Alive) tag.Draw(Fight, _field, time, clear, _board);
-            foreach (var tag in _tags)
-                if (!tag.Figure.Unit.Alive) tag.Draw(Fight, _field, time, clear, _board);
+            foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear, _board);
             Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn, Fight.IsOver);
             foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
             if (Chain.Taken is { } chain) _board.Take(chain);
@@ -444,6 +441,9 @@ namespace Game.BattleOverlay
         private void Buttons()
         {
             _speed["/Label"].Say(Fight.Clock.Speed, "", "x");
+            // After the last blow they do nothing any more.
+            _speed.On = Hands.IsSolo && End.Phase == EndPhase.Fighting;
+            _auto.On = End.Phase == EndPhase.Fighting;
             _speed.Scale = Gestures.IsDown(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Speed)) ? .96f : 1;
             var auto = IsAuto;
             // On is a sign and another plate, not only another color.
@@ -498,8 +498,13 @@ namespace Game.BattleOverlay
             for (var i = 0; i < Fight.Figures.Count; i++)
             {
                 var figure = Fight.Figures[i];
-                if (figure.IsGiant || !figure.Unit.Present || !figure.Unit.Alive) continue;
+                if (!figure.Unit.Present || !figure.Unit.Alive) continue;
                 var place = Fight.PlaceOnGlass(_field, figure);
+                if (figure.IsGiant)
+                {
+                    _board.Spare(new Box(place.X - place.Height * .05f, place.HeadY, place.Height * .32f, place.Height * .3f));
+                    continue;
+                }
                 _board.Spare(new Box(place.X - place.Height * HeadWide / 2, place.HeadY, place.Height * HeadWide, place.Height * HeadHigh));
             }
         }
@@ -513,7 +518,8 @@ namespace Game.BattleOverlay
             for (var i = 0; i < _plates.Length; i++)
             {
                 _plateSince[i] += Fight.Clock.IsHeld ? 0 : seconds;
-                _plates[i].On = _plateSince[i] < PlateSeconds;
+                // One for each hero, the newest, and none under the dark of the way.
+                _plates[i].On = _plateSince[i] < PlateSeconds && !_dark.On && !IsNewerBeside(i);
                 if (!_plates[i].On) _berths[i].Leave();
             }
             for (var isNew = 0; isNew < 2; isNew++)
@@ -522,12 +528,20 @@ namespace Game.BattleOverlay
             for (var i = 0; i < _plates.Length; i++) _isOld[i] = _plates[i].On;
         }
 
+        private bool IsNewerBeside(int i)
+        {
+            var first = i / Hands.Items * Hands.Items;
+            for (var k = first; k < first + Hands.Items; k++)
+                if (_plateSince[k] < _plateSince[i] || (_plateSince[k] == _plateSince[i] && k > i && _plateSince[k] < PlateSeconds)) return true;
+            return false;
+        }
+
         private void DrawPlate(int i, double time)
         {
             var (since, group) = (_plateSince[i], _plates[i]);
             var place = Fight.PlaceOnGlass(_field, _mine[i / Hands.Items]);
-            group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);
-            group.Scale = 1 - .25f * Math.Max(0, 1 - since / .12f); // it comes out of its middle, and is never larger than its place
+            // It comes out of its middle and goes back there, never larger than its place. Never half gone: nobody can read that.
+            group.Scale = 1 - .25f * Math.Max(0, 1 - since / .12f) - .5f * Math.Max(0, 1 - (PlateSeconds - since) / .12f);
             var wants = new Box(place.X - group.Box.Width / 2, place.HeadY - 62, group.Box.Width, group.Box.Height);
             if (_berths[i].Put(_board, wants, time) is { } box) (group.X, group.Y) = (box.X, box.Y);
             else group.On = false;

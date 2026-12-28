@@ -66,11 +66,11 @@ namespace Game.Impact.Tests
                 since++;
                 if (since == 12) desk.Overlay.Give(new Game.BattleOverlay.LootGiven(3, 50, 12_800));
                 if (since == 12 + 45) Take("loot-lies", desk, show, bodies);
-                if (since == 12 + 110) Take("loot", desk, show, bodies);
+                if (since == 12 + 128) Take("loot", desk, show, bodies);
                 return true;
             });
             var (tapped, said) = (0, "");
-            Play(ChainTests.Together(isFilm: true), glass, (desk, show, bodies, i) =>
+            Play(ChainTests.Together(isFilm: true, health: 60_000), glass, (desk, show, bodies, i) =>
             {
                 if (i % 40 == 10 && tapped < 4)
                 {

@@ -22,10 +22,10 @@ namespace Game.BattleOverlay
     internal sealed class LootPanel
     {
         /// <summary>Chests lie for a second, coins stream, and the numbers run up.</summary>
-        private const float Falls = .35f, Lies = 1, Flies = .4f, RingSeconds = .35f, Streams = .6f, CoinFlies = .5f, Runs = 1.2f, ComesSeconds = .15f;
+        private const float Falls = .35f, Lies = 1, Flies = .4f, RingSeconds = .35f, ChestAfter = .1f, Streams = .6f, CoinFlies = .5f, Runs = 1.2f, ComesSeconds = .15f;
 
         /// <summary>All has arrived.</summary>
-        public const float Seconds = Falls + Lies + Flies + RingSeconds + .2f;
+        public const float Seconds = Falls + Lies + Flies + RingSeconds + 3 * ChestAfter;
 
         private const int Kinds = 3, MostChests = 3, MostCoins = 9, MostCrystals = 5, Flying = MostChests + MostCoins + MostCrystals;
         private const float Gap = 8, Icon = 66, Side = 16, Fly = 86, Coin = 52;
@@ -105,8 +105,10 @@ namespace Game.BattleOverlay
                 _counters[i].Alpha = Part(_since / ComesSeconds);
                 // Never more than is there already, and at the end all of it.
                 var arrives = i == 0 ? Falls + Lies + Flies : CoinFlies;
-                var share = i == 0 ? _since >= arrives ? 1 : 0 : Part((_since - arrives) / Runs);
-                _numbers[i].Say((long)(_given[i] * (double)(1 - (1 - share) * (1 - share))));
+                var share = Part((_since - arrives) / Runs);
+                // A chest counts when it is there, and the last one brings those that had no room on the ground.
+                var there = (int)((_since - arrives) / ChestAfter) + 1;
+                _numbers[i].Say(i > 0 ? (long)(_given[i] * (double)(1 - (1 - share) * (1 - share))) : _since < arrives ? 0 : there >= Math.Min(MostChests, _given[0]) ? _given[0] : there);
                 var rings = _since - arrives;
                 if (rings >= 0 && !_asked[i]) (_asked[i], _shines[i]) = (true, guard.Ask());
                 _rings[i].On = _shines[i] && rings >= 0 && rings < RingSeconds;
@@ -128,7 +130,7 @@ namespace Game.BattleOverlay
             var to = IconOf(kind);
             // They burst out of him to the side of the enemies, where nobody stands any more.
             float landsX = _landsX + (kind == 0 ? number * 112 : number * 37 % 230), landsY = _fromY + (kind == 0 ? number % 2 * 34 : 10 - number * 53 % 70);
-            float begins = kind == 0 ? number * .06f : number * Streams / most, rests = kind == 0 ? Lies : 0, falls = kind == 0 ? Falls : .22f, flies = kind == 0 ? Flies : CoinFlies - .22f;
+            float begins = kind == 0 ? number * ChestAfter : number * Streams / most, rests = kind == 0 ? Lies : 0, falls = kind == 0 ? Falls : .22f, flies = kind == 0 ? Flies : CoinFlies - .22f;
             var age = _since - begins;
             group.On = number < count && age >= 0 && age < falls + rests + flies;
             if (!group.On) return;

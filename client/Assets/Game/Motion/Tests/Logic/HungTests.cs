@@ -54,6 +54,8 @@ namespace Game.Motion.Tests
                     if (picture % 40 == 10) fight.Press(new BattleInput(0, 0, column, Scene.Tapped[picture / 40 % 4].Tap));
                     if (picture % 40 == 30) fight.Press(new BattleInput(0, 0, column, InputAction.Equip1 + (picture / 40 % 3)));
                     struck = false;
+                    // She bears so much that no blow is worth a number (Numbers.Counts), so here is one.
+                    if (picture % 30 == 0) desk.Overlay.Numbers.Show(Game.BattleOverlay.NumberKind.Taken, at, 1234, HitFlags.None, fight.Clock.Time);
                     fight.Pass(Scene.Picture);
                     var shot = bodies.Of(at)!.Value;
                     impact.Draw(Scene.Picture);

@@ -14,7 +14,7 @@ const browser=await pw().chromium.launch(),p=await browser.newPage();p.on('pagee
 await p.setContent('<style>*{margin:0;padding:0}body{background:#000}</style><canvas></canvas>');
 await p.evaluate(async fonts=>{for(const [n,d] of fonts){const f=new FontFace(n,`url(${d})`);await f.load();document.fonts.add(f);}window.pics={};window.take=async(n,d)=>{const i=new Image();i.src=d;await i.decode();window.pics[n]=i;};},fs.readdirSync(PLAIN).filter(f=>f.endsWith('.ttf')).map(f=>[f.slice(0,-4),data(path.join(PLAIN,f),'font/ttf')]));
 // A feature may bring pictures of its own to the plain look, as in UiKit/Preview~/preview.mjs.
-const LOOKS=[PLAIN,...fs.readdirSync(path.join(ASSETS,'Game')).map(f=>path.join(ASSETS,'Game',f,'Resources/Looks/Plain'))],find=n=>LOOKS.map(d=>path.join(d,'Pictures',n+'.png')).find(f=>fs.existsSync(f));
+const LOOKS=[PLAIN,...fs.readdirSync(path.join(ASSETS,'Game')).map(f=>path.join(ASSETS,'Game',f,'Resources/Looks/Plain')).concat(path.join(ASSETS,'Art/Heroes/Resources/Looks/Plain')).filter(d=>fs.existsSync(d))],find=n=>LOOKS.map(d=>path.join(d,'Pictures',n+'.png')).find(f=>fs.existsSync(f));
 for(const n of new Set(all.flatMap(([,d])=>d.pieces.map(q=>q.picture).filter(Boolean))))await p.evaluate(([n,d])=>window.take(n,d),[n,data(find(n),'image/png')]);
 await p.addScriptTag({path:path.join(ASSETS,'Game/UiKit/Preview~/paint.js')});fs.mkdirSync(OUT,{recursive:true});
 for(const [name,d] of all){const [w,h]=d.canvas;await p.setViewportSize({width:w,height:h});const field=path.join(FROM,name+'.ppm');

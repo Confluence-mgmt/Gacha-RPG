@@ -45,7 +45,8 @@ namespace Game.BattleOverlay
             set => _sparedCount = Math.Min(_sparedCount, value);
         }
 
-        public bool IsFree(Box box, float air = Air) => IsFree(box, air, false);
+        /// <param name="spares">Nothing that is spared either.</param>
+        public bool IsFree(Box box, float air = Air, bool spares = false) => FreeOf(box, air, spares);
 
         /// <summary>The nearest free place, for whoever cannot stay where he wants to be. False: there is none.</summary>
         /// <param name="near">Its middle stays in here, or nobody knows any more whose it is.</param>
@@ -83,7 +84,7 @@ namespace Game.BattleOverlay
                 for (var k = 0; k < ys; k++)
                 {
                     var far = aside + Math.Abs(_ys[k] - wants.Y);
-                    if (far >= best || !IsFree(new Box(_xs[i], _ys[k], wants.Width, wants.Height), Air - .01f, spares)) continue;
+                    if (far >= best || !FreeOf(new Box(_xs[i], _ys[k], wants.Width, wants.Height), Air - .01f, spares)) continue;
                     (best, x, y) = (far, _xs[i], _ys[k]);
                 }
             }
@@ -95,7 +96,7 @@ namespace Game.BattleOverlay
             if (at + (size / 2) >= from && at + (size / 2) <= until && at >= first && at + size <= last) to[count++] = at;
         }
 
-        private bool IsFree(Box box, float air, bool spares)
+        private bool FreeOf(Box box, float air, bool spares)
         {
             for (var i = 0; i < _count; i++)
                 if (Meets(box, _taken[i], air)) return false;
@@ -131,10 +132,10 @@ namespace Game.BattleOverlay
         {
             var own = board.Inside(wants);
             var isAway = _x != 0 || _y != 0;
-            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own)) return Take(board, own);
+            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, spares: _goesBack)) return Take(board, own);
             if (isAway && _goesBack)
             {
-                if (!board.IsFree(own, Board.Air * 2)) _freeSince = now;
+                if (!board.IsFree(own, Board.Air * 2, true)) _freeSince = now;
                 else if (now - _freeSince > WaitsTicks)
                 {
                     (_x, _y) = (0, 0);

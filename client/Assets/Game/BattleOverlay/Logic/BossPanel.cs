@@ -209,8 +209,8 @@ namespace Game.BattleOverlay
         /// <param name="board">Not out of the glass when the camera is near, and never over another one: where two stand close, one name goes up. No place at all: it gives way.</param>
         internal void Draw(Fight fight, FieldLayout layout, double time, float light, Board board)
         {
-            Group.Alpha = Figure.OpacityAt(time) * light;
-            Group.On = Group.Alpha > 0;
+            Group.Alpha = Math.Min(1, Figure.OpacityAt(time)) * light;
+            Group.On = Group.Alpha > 0 && Figure.Unit.Alive; // whoever falls needs no name, and half a name nobody can read
             if (!Group.On)
             {
                 _berth.Leave();
