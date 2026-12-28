@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:58Z | T-171 merged: 109 of 174
+Heartbeat: 2026-12-28T04:13Z | T-159: review 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: both reviewers of PR 185, builders of T-159 (join), T-156 (small PR), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: both reviewers of PR 185, review 2 of PR 184, builders of T-156 (small PR), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | PR 184: all of review 1 repaired at `f89e29bc` (last blow seen, hop home at every speed, unseen .24 s in True Arts as in film 7); PR 183 is on main: joins it now, adds the test of the shipped config, then review 2 | claude/T-159-body-on-its-path |
+| T-159 | PR 184: on top of PR 183 at `8c82a325`; review 2 runs, with a comparison move by move with film 7 (the person asked whether the moves were changed: no, same score sheets) | claude/T-159-body-on-its-path |
 | T-170 | PR 185: repaired at `a3aaf2ea`, a reference is judged by its own card; attacker (round 2) and completeness reviewer run (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-165 | Name screen: builder starts from main with T-164; client only |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
