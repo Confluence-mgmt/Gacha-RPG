@@ -16,6 +16,18 @@ internal sealed class AppleNotices(AppleSignature signature, IOptions<AppleSetti
     /// <exception cref="NotFromAppleException">It is not signed by Apple, or not for our app.</exception>
     public StoreNotice Read(string text)
     {
+        try
+        {
+            return ReadIt(text);
+        }
+        catch (InvalidOperationException)
+        {
+            throw new NotFromAppleException("it has letters that are none"); // half of a sign, in a name
+        }
+    }
+
+    private StoreNotice ReadIt(string text)
+    {
         // Apple sends one again for days, and its history has them for months: the day of the signature counts. That is no danger: a notice
         // only makes us ask Apple.
         var says = signature.Read(text, isFresh: false);

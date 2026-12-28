@@ -152,7 +152,14 @@ public sealed class NoticeTests(PostgresFixture postgres)
                 shop.Now = second.Now += TimeSpan.FromMinutes(1);
                 foreach (var server in servers) await JobOf(server).RunOnceAsync(default);
             }
-            await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM refunds JOIN purchase_payments p USING (store, sandbox, key) WHERE turn > done_turn AND p.step = 1") == 0, "a refund was not settled");
+            for (var tries = 0; await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM refunds JOIN purchase_payments p USING (store, sandbox, key) WHERE turn > done_turn AND p.step = 1") > 0; tries++)
+            {
+                // The time has to go on: said by the server that is ahead, it is due only in twenty seconds.
+                Assert.True(tries < 60, "a refund was not settled");
+                foreach (var server in servers) await server.Server.Services.GetRequiredService<RefundJob>().RunOnceAsync(default);
+                await Task.Delay(20);
+                shop.Now = second.Now += TimeSpan.FromMinutes(1);
+            }
 
             var (end, stays) = states[^1];
             var (crystals, cents) = end != StoreState.Paid ? (0, end == StoreState.Waits ? 499 * Pieces : 0) : name == PurchaseStore.Google ? (13 * stays, 499 * stays)
@@ -367,6 +374,116 @@ public sealed class NoticeTests(PostgresFixture postgres)
         await JobOf(second).KeepAsync([new(PurchaseStore.Google, "new", "TEST", shop.Now)], default);
         await Data.Waits.UntilAsync(async () => await shop.OpenAsync() == 0, "the store goes on meanwhile");
     }
+
+    /// <summary>
+    /// The account is deleted and its notices with it. The job then fetches the last day once more: the deleted player must not come back with
+    /// them, and one that slipped in at the moment of the deletion goes at night.
+    /// </summary>
+    [Fact]
+    public async Task ADeletedPlayerDoesNotComeBack()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        var paid = await shop.PayAppleAsync(buyer);
+        await shop.KnockAsync(shop.Apple.Notice("ONE_TIME_CHARGE", paid));
+        await shop.SettleAsync();
+        Assert.Equal(1, await shop.CountAsync("player_id IS NOT NULL"));
+        Assert.True((await buyer.Player.DeleteAsync(DeletionChoice.Now)).IsDone);
+        Assert.Equal(0, await shop.CountAsync());
+
+        shop.Now += TimeSpan.FromHours(6);
+        await shop.CatchUp.RunOnceAsync(default);
+        await shop.SettleAsync();
+        await shop.Notices.RunOnceAsync(default);
+        Assert.Equal((1, 0), (await shop.CountAsync("kind = 'ONE_TIME_CHARGE'"), await shop.CountAsync("player_id IS NOT NULL")));
+
+        await ExecuteAsync(shop.Shop.Server.Database, "UPDATE store_notices SET player_id = @me", ("me", buyer.Id));
+        shop.Now += TimeSpan.FromDays(1);
+        await shop.Notices.RunOnceAsync(default);
+        Assert.Equal(0, await shop.CountAsync("player_id IS NOT NULL"));
+    }
+
+    /// <summary>Handled when nobody knew whose it was. Later the app brings the purchase, and the notice is that player's, in the export too.</summary>
+    [Fact]
+    public async Task ItsPlayerIsKnownLater()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        var token = shop.Google.Sell("crystals_13", null, shop.Now);
+        shop.Google.Tell(StandInGoogle.Bought(token, 1, shop.Now));
+        await shop.Fetch.RunOnceAsync(default);
+        await shop.SettleAsync();
+        await shop.Notices.RunOnceAsync(default);
+        Assert.Equal(1, await shop.CountAsync("player_id IS NULL"));
+        await buyer.DeliverAsync(token, PurchaseStore.Google);
+        await shop.Notices.RunOnceAsync(default);
+        Assert.NotEqual("", await buyer.Player.RowAsync("store_notices"));
+    }
+
+    /// <summary>What comes while the store is being asked may tell of something newer than the answer. So the store is asked once more.</summary>
+    [Fact]
+    public async Task WhatComesMeanwhileIsAskedAnew()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:LookEverySeconds", "3600"));
+        using var buyer = await shop.BuyerAsync();
+        var key = shop.Apple.Of(await buyer.PayAsync(store: PurchaseStore.Apple)).Key.Key;
+        var looks = 0;
+        shop.Apple.Before = async (what, _) =>
+        {
+            if (what == "look" && Interlocked.Increment(ref looks) == 1) await JobOf(shop).KeepAsync([About(key, "second", "REFUND", shop)], default);
+        };
+        await JobOf(shop).KeepAsync([About(key, "first", "REFUND", shop)], default);
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE done_at IS NULL") == 0, "both");
+        Assert.Equal(2, looks);
+    }
+
+    /// <summary>One answer settles all notices of a purchase, but not one about money that went back, which is heard in another way.</summary>
+    [Fact]
+    public async Task APurchaseDoesNotSettleARefund()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:LookEverySeconds", "3600"));
+        using var buyer = await shop.BuyerAsync();
+        var (proof, before) = (await buyer.PayAsync(store: PurchaseStore.Apple), shop.Now);
+        shop.Now += TimeSpan.FromSeconds(5);
+        var key = shop.Apple.Of(proof).Key;
+        await JobOf(shop).KeepAsync([About(key.Key, "1", "ONE_TIME_CHARGE", shop), About(key.Key, "2", "REFUND_REVERSED", shop)], default);
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE done_at IS NULL") == 0, "both");
+        await shop.Server.Services.GetRequiredService<RefundJob>().SayAsync(StoreRefund.OfShare(key, StoreRefund.Whole, before), default); // slow, and older
+        await shop.Server.Services.GetRequiredService<RefundJob>().RunOnceAsync(default);
+        await NoticeShop.HasAsync(buyer, 26, 499);
+    }
+
+    /// <summary>Many that fail each time do not stand in the way of a new one.</summary>
+    [Fact]
+    public async Task ThoseThatFailWaitBehindTheNew()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:LookEverySeconds", "3600"));
+        using var buyer = await shop.BuyerAsync();
+        var key = shop.Apple.Of(await buyer.PayAsync(store: PurchaseStore.Apple)).Key.Key;
+        shop.Apple.Before = (what, _) => what == "look" ? throw new HttpRequestException("503") : Task.CompletedTask;
+        await JobOf(shop).KeepAsync([.. Enumerable.Range(0, 20).Select(i => About($"bad{i}", $"bad{i}", "REFUND", shop))], default);
+        for (var i = 0; i < 6; i++) await JobOf(shop).RunOnceAsync(default);
+        Assert.Equal(20, await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE tries = 1"));
+        shop.Now += TimeSpan.FromHours(1);
+        shop.Apple.Before = null;
+        shop.Apple.Fails = other => other.StartsWith("bad", StringComparison.Ordinal);
+        await JobOf(shop).KeepAsync([About(key, "new", "ONE_TIME_CHARGE", shop)], default); // one look, which gives up after five
+        await Data.Waits.UntilAsync(async () => (await buyer.CrystalsAsync()).Paid == 26, "the new one");
+    }
+
+    /// <summary>The sandbox and the real shop can have the same number. An answer about the other side is none.</summary>
+    [Fact]
+    public async Task AnAnswerAboutTheOtherSideIsNone()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:LookEverySeconds", "3600"));
+        using var buyer = await shop.BuyerAsync();
+        var key = shop.Apple.Of(await buyer.PayAsync(store: PurchaseStore.Apple)).Key.Key;
+        await JobOf(shop).KeepAsync([About(key, "test", "ONE_TIME_CHARGE", shop) with { Sandbox = true }], default);
+        await Data.Waits.UntilAsync(() => Task.FromResult(shop.Log.Lines.Any(line => line.Contains("could not be handled", StringComparison.Ordinal))), "the try");
+        Assert.Equal((0, 1), (await shop.CountAsync("purchase_payments"), await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE done_at IS NULL")));
+    }
+
+    private static StoreNotice About(string key, string id, string kind, PurchaseServer shop) => new(PurchaseStore.Apple, id, kind, shop.Now) { Key = key, Sandbox = false };
 
     /// <summary>What was handled goes after Apple's own history has forgotten it. What is open stays, however old.</summary>
     [Fact]

@@ -213,5 +213,89 @@ public sealed class CatchUpTests(PostgresFixture postgres)
         }
     }
 
+    /// <summary>One entry that nobody can read, and a list that never ends, hide the refunds of nobody else.</summary>
+    [Fact]
+    public async Task AStrangeListOfRefundsStopsNobody()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        List<(Buyer Who, JsonObject What)> all = [];
+        for (var i = 0; i < 4; i++)
+        {
+            var buyer = await shop.Shop.BuyerAsync();
+            all.Add((buyer, await shop.PayAppleAsync(buyer)));
+            all[i].What["appTransactionId"] = $"70400000000000000{i}";
+            await buyer.DeliverAsync(shop.Apple.Proof(all[i].What), PurchaseStore.Apple);
+        }
+        shop.Now += TimeSpan.FromMinutes(1);
+        foreach (var (_, what) in all) shop.Apple.Refund(what);
+        var inOrder = all.OrderBy(one => one.Who.Id.ToString(), StringComparer.Ordinal).Select(one => one.What).ToArray();
+        var strange = (JsonObject)inOrder[0].DeepClone();
+        strange["quantity"] = "many";
+        var asked = 0;
+        shop.Apple.Trouble = async http =>
+        {
+            var path = http.Request.Path.Value!;
+            JsonObject answer;
+            if (path.EndsWith($"lookup/{StandInApple.IdOf(inOrder[0])}", StringComparison.Ordinal))
+                answer = new() { ["signedTransactions"] = new JsonArray(7, "a.b.c", shop.Apple.Proof(strange), shop.Apple.Proof(inOrder[0])), ["hasMore"] = false, ["revision"] = "r" };
+            else if (path.EndsWith($"lookup/{StandInApple.IdOf(inOrder[1])}", StringComparison.Ordinal))
+                answer = new() { ["signedTransactions"] = new JsonArray(shop.Apple.Proof(inOrder[1])), ["hasMore"] = ++asked < 100, ["revision"] = "the same" };
+            else return false;
+            await StandInApple.SayAsync(http, 200, answer.ToJsonString());
+            return true;
+        };
+        shop.Now += TimeSpan.FromHours(1);
+        await shop.CatchUp.RunOnceAsync(default);
+        await shop.SettleAsync();
+        foreach (var (who, _) in all)
+        {
+            await NoticeShop.HasAsync(who, 0, 0);
+            who.Dispose();
+        }
+        Assert.Equal(2, asked);
+        Assert.Equal(3, shop.Shop.Log.Lines.Count(line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains("cannot be read and is left out", StringComparison.Ordinal)));
+    }
+
+    /// <summary>A store that names the same next page for ever is left, and asked again later. The mark does not move, so nothing is lost.</summary>
+    [Fact]
+    public async Task PagesWithoutAnEndAreLeft()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        await shop.CatchUp.RunOnceAsync(default);
+        var (google, apple) = (await MarkAsync(shop, "google_voided"), await MarkAsync(shop, "apple_notices"));
+        var asked = 0;
+        shop.Google.Before = async (what, http) => what == "voided" && ++asked < 100 && await StandInGoogle.SayAsync(http, """{"tokenPagination":{"nextPageToken":"again"}}""");
+        shop.Apple.Trouble = async http =>
+        {
+            if (!http.Request.Path.Value!.EndsWith("history", StringComparison.Ordinal) || ++asked >= 100) return false;
+            await StandInApple.SayAsync(http, 200, """{"notificationHistory":[],"hasMore":true,"paginationToken":"again"}""");
+            return true;
+        };
+        shop.Now += TimeSpan.FromHours(7);
+        await shop.CatchUp.RunOnceAsync(default);
+        Assert.Equal((6, google, apple), (asked, await MarkAsync(shop, "google_voided"), await MarkAsync(shop, "apple_notices"))); // twice each
+    }
+
+    /// <summary>Google no longer knows a purchase whose refund we once settled. That is one open question and not one more each day.</summary>
+    [Fact]
+    public async Task AForgottenRefundIsAskedOnce()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        var token = await shop.PayGoogleAsync(buyer);
+        await buyer.DeliverAsync(token, PurchaseStore.Google);
+        shop.Google.Refund(token, shop.Now);
+        shop.Now += TimeSpan.FromHours(1);
+        await shop.CatchUp.RunOnceAsync(default);
+        await shop.SettleAsync();
+        shop.Google.Before = async (what, http) => what == "look" && await StandInGoogle.NoAsync(http, 410, "purchaseTokenNoLongerValid");
+        for (var day = 0; day < 4; day++)
+        {
+            shop.Now += TimeSpan.FromDays(1);
+            await shop.CatchUp.RunOnceAsync(default);
+        }
+        Assert.Equal(1, await shop.OpenAsync());
+    }
+
     private static async Task<DateTimeOffset> MarkAsync(NoticeShop shop, string name) => new(await ScalarAsync<DateTime>(shop.Shop.Server.Database, "SELECT done_until FROM store_marks WHERE name = @name", ("name", name)));
 }

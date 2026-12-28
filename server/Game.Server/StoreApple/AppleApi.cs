@@ -71,7 +71,7 @@ internal sealed class AppleApi : IDisposable
     /// <returns>The signed texts, as in a notice, and the next page. They still have to be checked.</returns>
     public Task<(List<string> Texts, string? Next)> NoticesAsync(bool sandbox, DateTimeOffset from, DateTimeOffset to, string? page, CancellationToken cancel) =>
         PageAsync(sandbox, Question.Notices, $"/inApps/v1/notifications/history{(page == null ? "" : $"?paginationToken={Uri.EscapeDataString(page)}")}",
-            new { startDate = from.ToUnixTimeMilliseconds(), endDate = to.ToUnixTimeMilliseconds() }, "notificationHistory", one => one.GetProperty("signedPayload"), "paginationToken", cancel);
+            new { startDate = from.ToUnixTimeMilliseconds(), endDate = to.ToUnixTimeMilliseconds() }, "notificationHistory", one => one.ValueKind == JsonValueKind.Object && one.TryGetProperty("signedPayload", out var text) ? text : default, "paginationToken", cancel);
 
     /// <summary>Get Refund History: everything that the customer of this purchase was refunded in our app.</summary>
     public Task<(List<string> Texts, string? Next)> RefundsAsync(StoreKey purchase, string? page, CancellationToken cancel) =>
@@ -94,7 +94,7 @@ internal sealed class AppleApi : IDisposable
         {
             using var read = JsonDocument.Parse(await answer.Content.ReadAsByteArrayAsync(cancel));
             var root = read.RootElement;
-            var texts = root.TryGetProperty(list, out var all) ? all.EnumerateArray().Select(one => textOf(one).GetString() ?? "").ToList() : [];
+            var texts = root.TryGetProperty(list, out var all) ? all.EnumerateArray().Select(one => textOf(one) is { ValueKind: JsonValueKind.String } text ? text.GetString()! : "").ToList() : [];
             var more = root.TryGetProperty("hasMore", out var has) && has.GetBoolean();
             // Without it the same page would come for ever.
             if (more && root.GetProperty(next).GetString() is not { Length: > 0 }) throw new StrangeAnswerException("there is more, but not where");

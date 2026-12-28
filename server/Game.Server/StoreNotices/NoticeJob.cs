@@ -30,6 +30,18 @@ internal sealed class NoticeJob(
     /// <summary>Tests without money, of which the store no longer knows.</summary>
     private const int SandboxDays = 30;
 
+    /// <summary>
+    /// Whose notice n is: by the payment, or by our id. Null: nobody is known yet, or the account is gone. A deleted account never comes back
+    /// into this table, also when the store tells of its purchase once more.
+    /// </summary>
+    private const string Owner =
+        """
+        (SELECT found.player_id FROM (
+            SELECT p.player_id FROM purchase_payments p WHERE p.store = n.store AND p.key = n.key AND p.sandbox = coalesce(n.sandbox, p.sandbox)
+            UNION ALL SELECT s.player_id FROM purchase_starts s WHERE s.id = n.start_id) found
+        WHERE NOT EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = found.player_id AND d.gone_at IS NOT NULL) LIMIT 1)
+        """;
+
     private static readonly TimeSpan AlarmAgain = TimeSpan.FromHours(1), TidyAgain = TimeSpan.FromHours(24);
 
     private readonly Dictionary<PurchaseStore, Channel<bool>> wake = Enum.GetValues<PurchaseStore>().Where(store => store != PurchaseStore.None)
@@ -150,7 +162,7 @@ internal sealed class NoticeJob(
         if (next.IsQuestion || next.Key == null)
         {
             if (next.IsQuestion) log.LogWarning("{Store} asks something about a purchase ({Kind}). We give no answer. The admin page shows it with the player. Notice {Number}", next.Store, next.Kind, next.Number);
-            await DoneAsync(next, [next.Number], null, cancel);
+            await DoneAsync([next.Number], cancel);
             return;
         }
 
@@ -163,7 +175,7 @@ internal sealed class NoticeJob(
         {
             if (await IsBookedAsync(next, cancel)) throw new StoreAwayException($"{next.Store} no longer knows a purchase that we booked"); // money: never dropped in silence
             log.LogWarning("{Store} told us of something that is no purchase in this app. Notice {Number}", next.Store, next.Number);
-            await DoneAsync(next, open, null, cancel);
+            await DoneAsync(open, cancel);
             return;
         }
 
@@ -171,7 +183,7 @@ internal sealed class NoticeJob(
         if (!await refunds.HearAsync(said, asked, StoreNotice.IsAboutMoneyBack(next.Kind) || said.State == StoreState.Over, cancel))
             throw new StoreAwayException("A newer word about this purchase is known, from a server whose clock is a little ahead");
         await BookAsync(next, said, desk, cancel);
-        await DoneAsync(next, open, said.Key, cancel);
+        await DoneAsync(open, cancel);
     }
 
     private async Task BookAsync(Notice next, StorePurchase said, PurchaseDesk desk, CancellationToken cancel)
@@ -278,17 +290,10 @@ internal sealed class NoticeJob(
     }
 
     /// <summary>The last step. If the server dies before it, all of it is done again, which changes nothing.</summary>
-    /// <param name="key">What the store called it. Null: it was not asked.</param>
-    private Task DoneAsync(Notice next, long[] numbers, StoreKey? key, CancellationToken cancel) => WriteAsync(
-        """
-        UPDATE store_notices n SET done_at = @now, player_id = coalesce(
-            (SELECT p.player_id FROM purchase_payments p WHERE p.store = n.store AND p.key = n.key AND p.sandbox = coalesce(@sandbox, n.sandbox, false)),
-            (SELECT s.player_id FROM purchase_starts s WHERE s.id = n.start_id))
-        WHERE number = ANY(@numbers) AND done_at IS NULL
-        """, cancel, write =>
+    private Task DoneAsync(long[] numbers, CancellationToken cancel) => WriteAsync(
+        $"UPDATE store_notices n SET done_at = @now, player_id = {Owner} WHERE number = ANY(@numbers) AND done_at IS NULL", cancel, write =>
         {
             write.Parameters.AddWithValue("numbers", numbers);
-            write.Parameters.Add(new("sandbox", NpgsqlTypes.NpgsqlDbType.Boolean) { Value = (object?)(key?.Sandbox ?? next.Sandbox) ?? DBNull.Value });
             write.Parameters.AddWithValue("now", clock.GetUtcNow().ToUniversalTime());
         });
 
@@ -297,8 +302,17 @@ internal sealed class NoticeJob(
         // As above: the stores run beside this, and it is a part of its own from here to its end.
         await using var scope = scopes.CreateAsyncScope();
         await AlarmAsync(TimeSpan.FromHours(scope.ServiceProvider.GetRequiredService<GameConfig>().Money?.ClosingAlarmHours ?? 0), cancel);
+        // The app can bring the purchase long after the notice was handled: then it is known whose that was. For the export and for support.
+        await WriteAsync(
+            $"""
+            UPDATE store_notices one SET player_id = known.player_id
+            FROM (SELECT number, {Owner} AS player_id FROM store_notices n WHERE player_id IS NULL AND done_at IS NOT NULL AND key IS NOT NULL FOR UPDATE OF n SKIP LOCKED) known
+            WHERE one.number = known.number AND known.player_id IS NOT NULL
+            """, cancel);
         var now = clock.GetUtcNow();
         if (now - tidied < TidyAgain && now >= tidied) return;
+        // An account that went at the very moment at which its notice was handled.
+        await WriteAsync("UPDATE store_notices n SET player_id = NULL WHERE EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = n.player_id AND d.gone_at IS NOT NULL)", cancel);
         await WriteAsync("DELETE FROM store_notices WHERE done_at <= @old OR (done_at IS NULL AND sandbox AND kept_at <= @test)", cancel, write =>
         {
             write.Parameters.AddWithValue("old", now.AddDays(-KeptDays).ToUniversalTime());
@@ -327,12 +341,12 @@ internal sealed class NoticeJob(
         }
     }
 
-    private async Task WriteAsync(string sql, CancellationToken cancel, Action<NpgsqlCommand> values)
+    private async Task WriteAsync(string sql, CancellationToken cancel, Action<NpgsqlCommand>? values = null)
     {
         await using var connection = await database.OpenConnectionAsync(cancel);
         await using var transaction = await connection.BeginWriteAsync(cancel);
         await using var write = new NpgsqlCommand(sql, connection, transaction);
-        values(write);
+        values?.Invoke(write);
         await write.ExecuteNonQueryAsync(cancel);
         await transaction.CommitAsync(cancel);
     }

@@ -104,6 +104,8 @@ internal sealed class GoogleNotices(IOptions<NoticeSettings> options, IOptions<G
 internal sealed class GoogleNoticeJob(
     GoogleNotices google, NoticeJob notices, IOptions<GoogleSettings> settings, IOptions<Purchases.PurchasesSettings> pace, TimeProvider clock, ILogger<GoogleNoticeJob> log) : BackgroundService
 {
+    private const int MostPulls = 1000;
+
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         if (!google.IsOn)
@@ -137,7 +139,8 @@ internal sealed class GoogleNoticeJob(
     public async Task<int> RunOnceAsync(CancellationToken cancel)
     {
         var count = 0;
-        while (await google.FetchAsync(cancel) is { Heard.Count: > 0 } some)
+        // Not for ever, should Google bring the same ones again and again. The next look goes on.
+        for (var pulls = 0; pulls < MostPulls && await google.FetchAsync(cancel) is { Heard.Count: > 0 } some; pulls++)
         {
             await notices.KeepAsync(some.Notices, cancel);
             await google.HeardAsync(some.Heard, cancel);

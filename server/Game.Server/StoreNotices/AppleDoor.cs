@@ -26,6 +26,13 @@ internal sealed class AppleDoor(
     /// <summary>Checked and written down at one moment. The rest hears "later".</summary>
     private const int AtOnce = 8;
 
+    /// <summary>In a minute. Whoever floods the door must not fill the log too.</summary>
+    private const int MostLines = 10;
+
+    private readonly Lock gate = new();
+    private DateTimeOffset minute = DateTimeOffset.MinValue;
+    private int lines;
+
     private static readonly TimeSpan TryAgainEvery = TimeSpan.FromSeconds(5), MostToSend = TimeSpan.FromSeconds(10), MostToKeep = TimeSpan.FromSeconds(15);
 
     private readonly ILogger log = logs.CreateLogger<AppleDoor>();
@@ -153,8 +160,7 @@ internal sealed class AppleDoor(
         }
         catch (NotFromAppleException e)
         {
-            // If honest ones are refused because Apple changed something, this is where it shows.
-            log.LogWarning("Something came to the door of Apple that is not from Apple: {Reason}", e.Message);
+            SayRefused(e.Message);
             return StatusCodes.Status400BadRequest;
         }
         catch (Exception e) when (e is OperationCanceledException or IOException)
@@ -166,6 +172,22 @@ internal sealed class AppleDoor(
             log.LogError(e, "A notice of Apple could not be kept. Apple sends it again, and the job asks for it");
             return StatusCodes.Status503ServiceUnavailable;
         }
+    }
+
+    /// <summary>If honest ones are refused because Apple changed something, this is where it shows. The first ones of each minute, and how many there were in the last.</summary>
+    private void SayRefused(string reason)
+    {
+        int before;
+        lock (gate)
+        {
+            var now = clock.GetUtcNow();
+            before = lines;
+            if (now < minute || now - minute >= TimeSpan.FromMinutes(1)) (minute, lines) = (now, 0);
+            if (++lines > MostLines) return;
+            if (lines > 1) before = 0;
+        }
+        log.LogWarning("Something came to the door of Apple that is not from Apple: {Reason}", reason);
+        if (before > MostLines) log.LogWarning("{Count} more like that were not written down", before - MostLines);
     }
 
     private async Task<string> TextAsync(HttpContext http)

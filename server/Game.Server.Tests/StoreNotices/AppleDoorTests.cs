@@ -70,6 +70,9 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
             ["empty"] = StandInApple.Body(""),
             ["twice the field"] = $$"""{"signedPayload":"{{real}}","signedPayload":"{{real}}"}""",
             ["no letters"] = "{\"signedPayload\":\"\\ud800\"}",
+            ["half a letter as the algorithm"] = StandInApple.Body(shop.Apple.Chain.SignText("""{"alg":"\ud800"}""", "{}")),
+            ["half a letter in a name of the head"] = StandInApple.Body(shop.Apple.Chain.SignText("""{"\ud800":1}""", "{}")),
+            ["half a letter in a name"] = StandInApple.Body($"{parts[0]}.{WithOddName(shop.Apple.Chain, parts[0], Says())}"),
             ["another root"] = StandInApple.Body(forger.Sign(Says())),
             ["no signature"] = StandInApple.Body($"{parts[0]}.{parts[1]}."),
             ["no algorithm"] = StandInApple.Body(shop.Apple.Chain.Sign(Says(), head => head["alg"] = "none", _ => [])),
@@ -131,6 +134,20 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
         await Data.Waits.UntilAsync(async () => await shop.KnockAsync(body) == HttpStatusCode.OK, "Apple's next try");
     }
 
+    /// <summary>A flood fills no log either. The next minute says how many there were.</summary>
+    [Fact]
+    public async Task AFloodDoesNotFillTheLog()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres, ("StoreNotices:AppleNoticesPerSecond", "10000"));
+        for (var i = 0; i < 50; i++) Assert.Equal(HttpStatusCode.BadRequest, await shop.KnockAsync("{}"));
+        Assert.Equal(10, Lines("not from Apple"));
+        shop.Now += TimeSpan.FromMinutes(1);
+        await shop.KnockAsync("{}");
+        Assert.Equal((11, 1), (Lines("not from Apple"), Lines("40 more")));
+
+        int Lines(string text) => shop.Shop.Log.Lines.Count(line => line.Contains(text, StringComparison.Ordinal));
+    }
+
     /// <summary>The door waits for the old server to leave the port, and players do not wait for the door.</summary>
     [Fact]
     public async Task APortThatIsTakenDoesNotStopTheGame()
@@ -166,6 +183,15 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
         if (value == null) says.Remove(name);
         else says[name] = value;
         return says;
+    }
+
+    /// <summary>Signed by Apple, with a name in it that is no text.</summary>
+    /// <returns>The second and the third part.</returns>
+    private static string WithOddName(StandInChain chain, string head, JsonObject says)
+    {
+        var text = says.ToJsonString().Replace("\"data\":", "\"odd\":{\"\\ud800\":1},\"data\":", StringComparison.Ordinal);
+        var signed = chain.SignText(Encoding.UTF8.GetString(System.Buffers.Text.Base64Url.DecodeFromChars(head)), text);
+        return signed[(signed.IndexOf('.', StringComparison.Ordinal) + 1)..];
     }
 
     private static async Task<string> RawAsync(Uri door, string text)

@@ -34,6 +34,9 @@ internal sealed class CatchUpJob(
 
     private const int Bite = 100;
 
+    /// <summary>For one day, or one customer. Far more than there can be: a store that never comes to an end is not asked for ever.</summary>
+    private const int MostPages = 2000;
+
     private static readonly TimeSpan Slice = TimeSpan.FromDays(1), Overlap = TimeSpan.FromDays(1), Held = TimeSpan.FromMinutes(10), AlarmAgain = TimeSpan.FromHours(1);
 
     /// <summary>What is newer may not be in the lists of the stores yet, and their clocks are not ours.</summary>
@@ -122,9 +125,11 @@ internal sealed class CatchUpJob(
         {
             var to = Earlier(from + Slice, mark.Now - NotYet);
             string? page = null;
+            var pages = new HashSet<string>();
             do
             {
                 (var texts, page) = await WithTimeAsync(limit => appleApi.NoticesAsync(sandbox, from, to, page, limit), cancel);
+                if (!IsNew(pages, page)) throw new StrangeAnswerException("the pages of its history have no end");
                 var found = new List<StoreNotice>();
                 // One that is not from Apple stops it here: to go on would lose it, and somebody has to look.
                 foreach (var text in texts) found.Add(reader.Read(text));
@@ -165,22 +170,39 @@ internal sealed class CatchUpJob(
     private async Task RefundsOfAsync(StoreKey purchase, CancellationToken cancel)
     {
         string? page = null;
+        var pages = new HashSet<string>();
         do
         {
             (var texts, page) = await WithTimeAsync(limit => appleApi.RefundsAsync(purchase, page, limit), cancel);
             var found = new List<StoreNotice>();
             foreach (var text in texts)
-            {
-                var says = signature.Read(text, isFresh: false);
-                if (AppleTransaction.KeyOf(says, apple.Value.BundleId) is not { } key) continue;
-                var one = AppleTransaction.Read(says, key);
-                if (one.TakenBackAt is not { } at || await IsKnownAsync(key, one.TakenBackMilli, cancel)) continue;
-                found.Add(new(PurchaseStore.Apple, $"refund:{key.Key}:{at.ToUnixTimeMilliseconds()}:{one.TakenBackMilli}", "REFUND_HISTORY", at) { Key = key.Key, Sandbox = key.Sandbox });
-            }
+                if (ReadRefund(text) is { TakenBackAt: { } at } one && !await IsKnownAsync(one.Key, one.TakenBackMilli, cancel))
+                    found.Add(new(PurchaseStore.Apple, $"refund:{one.Key.Key}:{at.ToUnixTimeMilliseconds()}:{one.TakenBackMilli}", "REFUND_HISTORY", at) { Key = one.Key.Key, Sandbox = one.Key.Sandbox });
             await notices.KeepAsync(found, cancel);
+            if (IsNew(pages, page)) continue;
+            log.LogError("Apple's list of the refunds of one customer has no end. What was in it is kept, and the others are asked for all the same");
+            return;
         }
         while (page != null);
     }
+
+    /// <returns>Null: it is for another app, or strange. One that cannot be read must not hide the refunds of everybody after it.</returns>
+    private AppleTransaction? ReadRefund(string text)
+    {
+        try
+        {
+            var says = signature.Read(text, isFresh: false);
+            return AppleTransaction.KeyOf(says, apple.Value.BundleId) is { } key ? AppleTransaction.Read(says, key) : null;
+        }
+        catch (Exception e) when (e is NotFromAppleException or StrangeAnswerException)
+        {
+            log.LogError("One entry in Apple's list of refunds cannot be read and is left out: {Reason}", e.Message);
+            return null;
+        }
+    }
+
+    /// <returns>False: this page was there already, or there are too many. No page at all is the end, and good.</returns>
+    private static bool IsNew(HashSet<string> pages, string? page) => page == null || (pages.Count < MostPages && pages.Add(page));
 
     private async Task GoogleVoidedAsync(Mark mark, CancellationToken cancel)
     {
@@ -188,9 +210,11 @@ internal sealed class CatchUpJob(
         {
             var to = Earlier(from + Slice, mark.Now - NotYet);
             string? page = null;
+            var pages = new HashSet<string>();
             do
             {
                 (var voided, page) = await WithTimeAsync(limit => Google!.VoidedAsync(from, to, page, limit), cancel);
+                if (!IsNew(pages, page)) throw new GoogleTroubleException("lists voided purchases without an end");
                 await notices.KeepAsync([.. voided.Select(one => new StoreNotice(PurchaseStore.Google, $"voided:{Short(one.Token)}:{one.Word}", "VOIDED_LIST", one.At) { Key = one.Token })], cancel);
                 await StepAsync(mark, null, null, cancel);
             }
@@ -210,10 +234,13 @@ internal sealed class CatchUpJob(
         var (run, day) = ($"{mark.Now:yyyyMMddHHmm}", $"{mark.Now:yyyyMMdd}");
         await using var read = database.CreateCommand(
             """
-            SELECT store, sandbox, key, false FROM purchase_waits WHERE since > @open
-            UNION ALL SELECT store, sandbox, key, false FROM purchase_payments WHERE step = 2 AND booked_at > @open
-            UNION ALL SELECT p.store, p.sandbox, p.key, true FROM refunds r JOIN purchase_payments p USING (store, sandbox, key)
-                WHERE p.step = 1 AND p.paid_at > @refund AND (r.share > 0 OR r.pieces_left < p.pieces)
+            SELECT store, sandbox, key, is_refund FROM (
+                SELECT store, sandbox, key, false AS is_refund FROM purchase_waits WHERE since > @open
+                UNION ALL SELECT store, sandbox, key, false FROM purchase_payments WHERE step = 2 AND booked_at > @open
+                UNION ALL SELECT p.store, p.sandbox, p.key, true FROM refunds r JOIN purchase_payments p USING (store, sandbox, key)
+                    WHERE p.step = 1 AND p.paid_at > @refund AND (r.share > 0 OR r.pieces_left < p.pieces)) one
+            -- One that nobody could answer yet is still asked: a store that forgot it would get a new one each day.
+            WHERE NOT EXISTS (SELECT FROM store_notices n WHERE n.done_at IS NULL AND NOT n.is_question AND n.store = one.store AND n.key = one.key)
             """);
         read.Parameters.AddWithValue("open", mark.Now.AddDays(-OpenDays).ToUniversalTime());
         read.Parameters.AddWithValue("refund", mark.Now.AddDays(-RefundDays).ToUniversalTime());

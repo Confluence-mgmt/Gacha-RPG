@@ -21,6 +21,7 @@ CREATE TABLE store_notices (
 CREATE INDEX store_notices_open ON store_notices (store, next_at) WHERE done_at IS NULL;
 CREATE INDEX store_notices_key ON store_notices (store, key) WHERE done_at IS NULL;
 CREATE INDEX store_notices_player_id ON store_notices (player_id, number);
+CREATE INDEX store_notices_nobodys ON store_notices (store, key) WHERE player_id IS NULL AND done_at IS NOT NULL AND key IS NOT NULL;
 CREATE INDEX store_notices_done_at ON store_notices (done_at);
 
 -- Up to when the job has asked the stores for what we missed. It goes on from here, however long it stood still.
