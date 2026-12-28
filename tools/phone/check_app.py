@@ -7,7 +7,9 @@
    finds (tools/hygiene), and files that sign something. The place is said, never the value.
 2. What Google asks of a new app: 64-bit ARM, API level 36, room for memory pages of 16 KB.
    https://developer.android.com/google/play/requirements/target-sdk  https://developer.android.com/guide/practices/page-sizes
-3. A test build has its own id, the throwaway key and the fight without a server. A build for the store has none of the three.
+3. That Gradle took over the manifests of our own libraries, which it can leave out without a word: no backup, and the window for saving a file.
+   https://developer.android.com/identity/data/autobackup
+4. A test build has its own id, the throwaway key and the fight without a server. A build for the store has none of the three.
 One fault in a file, and neither goes to the new folder: they come out of the same commit.
 Needs UNITY_EMAIL, UNITY_PASSWORD and the serial like client/ci/handover.py, and the Android part of Unity (install-android.sh) for Google's own tools.
 """
@@ -23,6 +25,9 @@ TARGET, OLDEST, PAGE = 36, 29, 16384
 TEST_ID = ".test"  # BuildOrder.TestId ends so
 FIGHT = b"TestBuildFeature"  # its class. IL2CPP keeps the names of classes as plain text
 DEBUG_KEY = "CN=Android Debug"
+RULES = ("cloud-backup", "device-transfer")  # phone_folder_rules.xml in client/Assets/Plugins/PhoneFolder. A part that is missing means "everything"
+PLACES = {far + near for far in ("", "device_") for near in ("root", "file", "database", "sharedpref")} | {"external"}
+WINDOW = "com.game.handover.HandOverActivity"  # client/Assets/Plugins/HandOver
 TEXT = re.compile(rb"[\t\x20-\x7e]{6,}")
 
 
@@ -138,6 +143,47 @@ def one(text, pattern):
     return found[0]
 
 
+def tree(said):
+    """[(element, {attribute: value})] of what aapt2 says about a packed XML file."""
+    out = []
+    for line in said.splitlines():
+        if m := re.match(r"\s*E: (\S+)", line): out.append((m[1], {}))
+        elif (m := re.match(r'\s*A: (?:\S*:)?(\w+)(?:\(0x\w+\))?=(?:"([^"]*)"|(\S+))', line)) and out: out[-1][1][m[1]] = m[2] if m[3] is None else m[3]
+    return out
+
+
+def private(manifest, rules):
+    """What is wrong with (the manifest, the file that its dataExtractionRules name), both as from tree()."""
+    app = next((has for what, has in manifest if what == "application"), {})
+    if app.get("allowBackup") != "false": yield "its manifest does not forbid the backup"  # all that Android 10 and 11 look at
+    inside, shut = "", {part: set() for part in RULES}
+    for what, has in rules:
+        if what == "exclude" and has.get("path") == "." and inside in shut: shut[inside].add(has.get("domain"))
+        elif what == "include": yield f"its rules let {has.get('domain')} into {inside}"
+        elif what != "exclude": inside = what
+    for part, places in shut.items():
+        if PLACES - places: yield f"its rules for {part} leave open: {', '.join(sorted(PLACES - places))}"
+    windows = [has for what, has in manifest if what == "activity" and has.get("name") == WINDOW]
+    if [has.get("exported") for has in windows] != ["false"]: yield "the window for saving a file is " + ("open to other apps" if windows else "missing in its manifest")
+
+
+def read_private(file, android):
+    """private() of a finished file. An .aab has the same things in other folders: put where Google's aapt2 looks for them."""
+    tool = android / "SDK/build-tools/36.0.0/aapt2"
+    with tempfile.TemporaryDirectory() as temp:
+        if file.suffix == ".aab":
+            with zipfile.ZipFile(file) as packed, zipfile.ZipFile(Path(temp, "base.apk"), "w") as made:
+                for name in packed.namelist():
+                    if re.match(r"base/(manifest/AndroidManifest\.xml$|resources\.pb$|res/.)", name): made.writestr(re.sub("^base/(manifest/)?", "", name), packed.read(name))
+            file = Path(temp, "base.apk")
+        manifest = tree(run(tool, "dump", "xmltree", "--file", "AndroidManifest.xml", file))
+        name = next((has.get("dataExtractionRules", "") for what, has in manifest if what == "application"), "")
+        # By its number in an .apk, where Gradle also shortens the name of the file, and by its name in an .aab.
+        own = re.escape(name[1:])
+        at = own and re.search(rf"resource (?:{own} \S+|\S+ {own})\n\s*\(\) \(file\) (\S+)", run(tool, "dump", "resources", file))
+        return list(private(manifest, tree(run(tool, "dump", "xmltree", "--file", at[1], file)) if at else []))
+
+
 def read_apk(file, android, java):
     """(manifest, who signed it), by Google's aapt2, zipalign and apksigner. The last one is what a phone would say."""
     tools = android / "SDK/build-tools/36.0.0"
@@ -172,7 +218,7 @@ def main(folder, target, kind, number, env):
         try:
             files = list(contents(file.name, file.read_bytes()))[1:]
             manifest, signer = (read_apk if file.suffix == ".apk" else read_aab)(file, android, java)
-            faults = list(asked(manifest, files, kind, number)) + keys(files, env, own, shipped)
+            faults = list(asked(manifest, files, kind, number)) + read_private(file, android) + keys(files, env, own, shipped)
             if (DEBUG_KEY in signer) != (kind == "test"): faults.append(f"it is signed by {signer}")
         except Fault as fault: faults = [str(fault)]
         for fault in faults[:20]: say(f"{file.name}: {fault}")

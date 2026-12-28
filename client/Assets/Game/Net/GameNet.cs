@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Cysharp.Net.Http;
+using Game.App;
 using Grpc.Net.Client;
 using UnityEngine;
 
@@ -18,7 +19,7 @@ namespace Game.Net
 
         public static GameConnection Server => _server ??= Connect();
 
-        public static DeviceAccount Account => _account ??= new DeviceAccount(Store(), Path.Combine(Application.persistentDataPath, "account.txt"), Report);
+        public static DeviceAccount Account => _account ??= new DeviceAccount(Store(), Path.Combine(PhoneFolder.Path, "account.txt"), Report);
 
         public static AppSettings Settings => _settings ??= AppSettings.Read(Resources.Load<TextAsset>("app-settings").text);
 
@@ -42,7 +43,7 @@ namespace Game.Net
             // Without TLS there is nobody who could agree on HTTP/2, so it has to be said.
             if (address.StartsWith("http:", StringComparison.Ordinal)) http.Http2Only = true;
             var channel = GrpcChannel.ForAddress(address, new GrpcChannelOptions { HttpHandler = http, DisposeHttpClient = true });
-            var waiting = new WaitingRequests(Path.Combine(Application.persistentDataPath, "waiting"), Application.version, NowMs, Report);
+            var waiting = new WaitingRequests(Path.Combine(PhoneFolder.Path, "waiting"), Application.version, NowMs, Report);
             return new GameConnection(channel.CreateCallInvoker(), waiting, NowMs);
         }
 

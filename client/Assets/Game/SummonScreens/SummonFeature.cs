@@ -1,3 +1,4 @@
+using Game.App;
 using Game.Comfort;
 using Game.Menu;
 using UnityEngine;
@@ -10,7 +11,7 @@ namespace Game.SummonScreens
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
         {
-            var memory = new PullMemory(SummonPlaces.Folder(Application.persistentDataPath), Debug.LogWarning);
+            var memory = new PullMemory(SummonPlaces.Folder(PhoneFolder.Path), Debug.LogWarning);
             foreach (var place in SummonPlaces.All(memory)) MenuPlaces.Add(place);
             RevealPopUp.Still = () => GameComfort.Settings.ReducedShake;
             RevealPopUp.Calm = () => GameComfort.Settings.ReducedFlashes;

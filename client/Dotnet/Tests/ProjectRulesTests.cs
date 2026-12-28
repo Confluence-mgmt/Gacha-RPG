@@ -409,6 +409,30 @@ namespace Game.Client.Tests
             Assert.AreEqual(new[] { line }, lines.Select(l => l.Trim()).Where(l => l.StartsWith(name, StringComparison.Ordinal)));
         }
 
+        /// <summary>Unity's own folder is public on Android and in the backup on iOS. Whoever keeps a file asks Game.App.PhoneFolder. Comments and texts may name it.</summary>
+        [Test]
+        public void NobodyElseNamesTheFolder()
+        {
+            var assets = Path.Combine(Client, "Assets");
+            var files = Directory.GetFiles(assets, "*", SearchOption.AllDirectories).Where(f => Regex.IsMatch(f, @"\.(cs|java|kt|mm?|h)$")).Select(f => Path.GetRelativePath(assets, f).Replace('\\', '/')).Where(f => !f.StartsWith("Plugins/NuGet/", StringComparison.Ordinal)).ToArray();
+            Assert.Greater(files.Length, 300);
+            CollectionAssert.AreEqual(new[] { "Game/App/PhoneFolder.cs" }, files.Where(f => NamesAPublicFolder(File.ReadAllText(Path.Combine(assets, f)))));
+        }
+
+        [TestCase("var a = Application.persistentDataPath;", true)]
+        [TestCase("var a = \"x\" + Application . persistentDataPath + \"y\";", true)]
+        [TestCase("using static UnityEngine.Application; var a = persistentDataPath;", true)]
+        [TestCase("#if UNITY_IOS\nvar a = Application.persistentDataPath;\n#endif", true)]
+        [TestCase("File f = context.getExternalFilesDir(null);", true)]
+        [TestCase("File f = context.getFilesDir();", true)]
+        [TestCase("NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)", true)]
+        [TestCase("// not persistentDataPath\n/* nor\n persistentDataPath */ var a = @\"\\\" + \"persistentDataPath\";", false)]
+        [TestCase("var a = PhoneFolder.Path;", false)]
+        public void AnotherFolderIsRed(string code, bool isRed) => Assert.AreEqual(isRed, NamesAPublicFolder(code));
+
+        private static bool NamesAPublicFolder(string code) =>
+            Regex.IsMatch(Regex.Replace(code, @"@""(?:[^""]|"""")*""|""(?:[^""\\\n]|\\.)*""|'(?:[^'\\\n]|\\.)'|//[^\n]*|/\*[\s\S]*?\*/", " "), @"\b(persistentDataPath|getExternal\w*|getFilesDir|getDir|openFileOutput|NSDocumentDirectory)\b");
+
         [Test]
         public void SharedCodeIsLinkedNeverCopied()
         {
