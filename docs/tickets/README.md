@@ -158,7 +158,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
-| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
@@ -226,12 +226,16 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225 | todo |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | in flight |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
-| T-221 | I see that my hits feed the Arts | serial | T-219 | todo |
+| T-221 | I see that my hits feed the Arts | serial | T-219, T-230 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |
 | T-223 | Chests that open | serial | T-206 | todo |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | in flight |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
-| T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | in flight |
+| T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | in flight |
+| T-230 | The cards, the gauge and the item buttons of the fight | serial | T-219 | todo |
+| T-231 | The pass | serial | T-216, T-226 | todo |
+| T-232 | Expedition | serial | T-216, T-226 | todo |
+| T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
