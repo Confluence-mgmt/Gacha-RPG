@@ -17,7 +17,7 @@ public sealed class RefundDesk(
     GameConfig config, IEnumerable<IOfferGoods> goods, PlayerWallet wallet, PlayerBox box, PlayerSpending spending, IOptions<RefundsSettings> settings, TimeProvider clock)
 {
     // In the histories of the wallet and in the mail, where the app has a text for each. Stored: never rename one.
-    private const string Taken = "Refunds.Taken", Owed = "Refunds.Owed", Back = "Refunds.Back", StillOwed = "Refunds.StillOwed";
+    private const string Taken = "Refunds.Taken", Back = "Refunds.Back";
 
     /// <returns>False: there was nothing to do.</returns>
     public async Task<bool> SettleAsync(Change change, IChangeRequest request, StoreKey key)
@@ -43,28 +43,32 @@ public sealed class RefundDesk(
     {
         var standing = await RefundRows.StandingAsync(change, key);
         var (before, now) = (standing.Sum(part => part.Crystals), standing.Sum(part => part.Crystals));
-        var (gone, owed, last) = (0L, 0L, (Balances?)null);
+        var (gone, last) = (0L, (Balances?)null); // out of the wallet, below zero into it
 
         // Too much was taken: the newest comes back first, each exactly as the wallet had it.
         for (var i = standing.Count - 1; now > wanted; i--)
         {
             var back = await wallet.UndoTakeBackAsync(change, request, Back, standing[i].Id);
             await RefundRows.UndoneAsync(change, standing[i].Id, clock.GetUtcNow());
-            (now, gone, owed, last) = (now - standing[i].Crystals, gone - back.Paid - back.Free, owed - back.Owed, back.Now);
+            (now, gone, last) = (now - standing[i].Crystals, gone - back.Paid - back.Free, back.Now);
         }
         if (now < wanted)
         {
             var id = Guid.NewGuid(); // each part is one of its own, also the same share again after it came back
             var taken = await wallet.TakeBackCrystalsAsync(change, request, Taken, id, wanted - now);
             await RefundRows.TakenAsync(change, key, id, wanted - now, clock.GetUtcNow());
-            (gone, owed, last) = (gone + taken.Paid + taken.Free, owed + taken.Owed, taken.Now);
+            (gone, last) = (gone + taken.Paid + taken.Free, taken.Now);
         }
         if (wanted == before || last == null) return;
 
-        // The wallet shows how much is owed, and only this says why.
-        var isBack = wanted < before;
-        await box.MailAsync(change, request, isBack ? last.CrystalsOwed > 0 ? StillOwed : Back : last.CrystalsOwed > 0 ? Owed : Taken,
+        // The wallet shows how much is owed, and only this says why. Each case has its own text: what was spent did not go back, and what
+        // only made the debt smaller did not come back.
+        var (all, moved, owes) = (Math.Abs(wanted - before), Math.Abs(gone), last.CrystalsOwed > 0);
+        var reason = wanted > before
+            ? moved == all ? Taken : moved > 0 ? "Refunds.PartOwed" : "Refunds.AllOwed"
+            : moved == all ? Back : moved > 0 ? "Refunds.BackAndFree" : owes ? "Refunds.OwedLess" : "Refunds.Free";
+        await box.MailAsync(change, request, reason,
             [Gift.Goods(WalletItems.Gold, settings.Value.MailGold)],
-            [new() { Name = "crystals", Count = Math.Abs(wanted - before) }, new() { Name = "taken", Count = Math.Max(0, gone) }, new() { Name = "owed", Count = last.CrystalsOwed }]);
+            [new() { Name = "crystals", Count = all }, new() { Name = "moved", Count = moved }, new() { Name = "owed", Count = last.CrystalsOwed }]);
     }
 }
