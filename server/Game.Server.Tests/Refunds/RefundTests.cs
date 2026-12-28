@@ -401,6 +401,19 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         Assert.All(new[] { "Refunds", "Crystals owed" }, title => Assert.Empty(panels[title].ReadAsync(other.Id, long.MaxValue, default).Result.Rows));
     }
 
+    /// <summary>Two answers of one moment: the same one counts, whichever comes first.</summary>
+    [Theory]
+    [InlineData(50_000, 100_000)]
+    [InlineData(100_000, 50_000)]
+    public async Task OfTwoAtOnceTheSameOneCounts(int first, int second)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var key = _shop.Google.Of(await BuyAsync(buyer, PurchaseStore.Google)).Key;
+        foreach (var share in new[] { first, second }) await JobOf(_shop).SayAsync(StoreRefund.OfShare(key, share, _shop.Now), default);
+        await SettledAsync(_shop);
+        Assert.Equal("0, 0, 0", await HasAsync(buyer));
+    }
+
     /// <summary>A clock that is ahead must not shut out what the store says later.</summary>
     [Fact]
     public async Task AWordFromTheFutureCountsFromNow()
