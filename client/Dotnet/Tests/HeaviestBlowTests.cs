@@ -55,7 +55,7 @@ namespace Game.Client.Tests
         }
 
         /// <summary>
-        /// The whole party with True Arts and nothing else, and each strikes the heaviest blow first, as Kaeda does with hers. Whoever keeps the room for the
+        /// The whole party with its true_arts and nothing else, and each strikes the heaviest blow first, as Kaeda does with hers. Whoever keeps the room for the
         /// last blow lets lighter ones take the light of the heaviest.
         /// </summary>
         [Test]
@@ -80,7 +80,7 @@ namespace Game.Client.Tests
                         had = effects.HasScreen;
                     }
                 }
-            TestContext.Out.WriteLine($"light over the field with {lit} of {heavy} heaviest blows of True Arts");
+            TestContext.Out.WriteLine($"light over the field with {lit} of {heavy} heaviest blows of true_arts");
             Assert.Greater(heavy, 100);
             Assert.Greater(lit, .33f * heavy); // 227 of 540 on 28 December 2026, and 127 with the room kept for the last blow: the limit is in the middle
         }
