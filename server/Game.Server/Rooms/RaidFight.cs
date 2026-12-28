@@ -64,6 +64,10 @@ public sealed class RaidFight
     /// </summary>
     public long DamageOf(int seat) => Of(seat).Damage;
 
+    /// <summary>What each of these did best. Whoever left gets no praise, and what they and the borrowed units did counts for the whole.</summary>
+    public IReadOnlyDictionary<int, Praise> PraiseOf(IEnumerable<int> seats) =>
+        Praises.Of(_hands.ToDictionary(hand => hand.Seat, hand => hand.Did), [.. seats.Where(seat => !HasLeft(seat))]);
+
     /// <summary>A tap comes in. Null: it counts in the next tick, or has already counted. Else the code why not.</summary>
     public string? Offer(int seat, in Tap tap)
     {
@@ -139,33 +143,49 @@ public sealed class RaidFight
         var inputs = CollectionsMarshal.AsSpan(_log)[first..];
         for (var i = 0; i < _health.Length; i++) _health[i] = _battle.State.Units[i].Health;
         _battle.Step(inputs);
-        CountDamage();
+        Count();
         return inputs;
     }
 
     /// <summary>
     /// The events of this tick, in the order in which they happened. A blow tells what it was worth, so what was left of the enemy goes
-    /// along here. Whoever left gets nothing any more, also not for what burns on.
+    /// along here. Whoever left gets no damage any more, also not for what burns on.
     /// </summary>
-    private void CountDamage()
+    private void Count()
     {
         var (units, players) = (_battle.State.Units, _battle.State.PlayerCount);
         for (var i = 0; i < _battle.Events.Count; i++)
         {
             var one = _battle.Events[i];
-            if (one.Target < players) continue; // one of the players' own, or nobody
+            var by = one.Source >= 0 && one.Source < players ? Of(units[one.Source].Setup.PlayerSlot) : null;
+            if (one.Type == BattleEventType.ArtsChained && by is not null) by.Did[(int)RoomPraiseKind.Chaining]++;
+            if (one.Target < 0) continue;
+            var own = one.Target < players ? Of(units[one.Target].Setup.PlayerSlot) : null; // null: an enemy
             switch (one.Type)
             {
                 case BattleEventType.Hit or BattleEventType.DamageOverTime:
                     var lost = Math.Min(one.Amount, _health[one.Target]);
                     _health[one.Target] -= lost;
-                    if (one.Source >= 0 && one.Source < players && Of(units[one.Source].Setup.PlayerSlot) is { Left: false } hand) hand.Damage += lost;
+                    if (own is not null)
+                    {
+                        own.Did[(int)RoomPraiseKind.Enduring] += lost;
+                        if ((one.Flags & HitFlags.Covered) != 0) own.Did[(int)RoomPraiseKind.Covering] += lost;
+                    }
+                    else if (by is not null)
+                    {
+                        by.Did[(int)RoomPraiseKind.Damage] += lost;
+                        if (!by.Left) by.Damage += lost;
+                    }
+                    break;
+                case BattleEventType.BreakDamaged when own is null && by is not null:
+                    by.Did[(int)RoomPraiseKind.Breaking] += one.Amount;
                     break;
                 case BattleEventType.HealthSpent:
                     _health[one.Target] -= one.Amount;
                     break;
                 case BattleEventType.Healed:
                     _health[one.Target] += one.Amount;
+                    if (own is not null && by is not null) by.Did[(int)RoomPraiseKind.Healing] += one.Amount;
                     break;
                 case BattleEventType.UnitRevived:
                     _health[one.Target] = one.Amount;
@@ -219,6 +239,8 @@ public sealed class RaidFight
         public bool Left { get; set; }
         public bool Acted { get; set; }
         public long Damage { get; set; }
+        /// <summary>By the number of the <see cref="RoomPraiseKind"/>. It goes on when the player has left: the team did it.</summary>
+        public long[] Did { get; } = new long[Praises.Kinds];
         /// <summary>1/30 of an input each.</summary>
         public int Tokens { get; set; } = tokens;
         public Queue<(Guid Id, int Tick)> Seen { get; } = [];
