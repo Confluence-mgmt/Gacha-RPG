@@ -3,7 +3,7 @@
 One pull or one multi pull, bought without crystals in between (spec 11.4, `docs/PURCHASES_AND_LINKING.md` 3.3 and 3.5). It is a purchase like any other (`Purchases/README.md`), and `DirectPulls` is what it gives.
 
 1. The page of a banner says in `BannerInfo.Direct` what can be bought and what the worst case costs. The price in the player's money comes from the store.
-2. `StartPurchase` carries the banner, its version and the player's number of pulls from that page, and is refused for the same things as a pull for crystals. A row in `direct_pulls` keeps what was shown.
+2. `StartPurchase` carries the banner, its version and the player's number of pulls from that page, and is refused for the same things as a pull for crystals, and if the offer is not the very one on that page: name, number of pulls, worth and price. A row in `direct_pulls` keeps what was shown.
 3. When the payment is booked, `SummonRoller` rolls in that same change: same dice, odds, counters, missions and record as for crystals. The result is kept as the app gets it.
 4. The app asks `GetDirectPulls` after each such purchase and at every start, shows the result, and calls `SayDirectPullSeen`.
 

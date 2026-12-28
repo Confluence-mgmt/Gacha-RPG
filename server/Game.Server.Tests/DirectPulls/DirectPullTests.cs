@@ -290,19 +290,53 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal("0, 0, 50", await HasAsync(buyer));
     }
 
-    /// <summary>A config whose banners do not go live, because they take back an end: its new offers are not on the page that players see.</summary>
-    [Fact]
-    public async Task OnlyWhatThePageSells()
+    /// <summary>
+    /// A config whose banners do not go live, because they take back an end. Its offers do, and they are not those on the page that players
+    /// see, whatever they are called. So nobody can begin to pay for them.
+    /// </summary>
+    [Theory]
+    [InlineData("another name")]
+    [InlineData("another price")]
+    [InlineData("they changed places")]
+    [InlineData("ten and not eleven")]
+    [InlineData("another worth")]
+    public async Task OnlyWhatThePageSells(string what)
     {
         await using var shop = await PurchaseServer.OwnAsync(_postgres);
         using var buyer = await shop.BuyerAsync();
         GoLive(shop, banner => banner["endsAt"] = $"{shop.Now.AddDays(20):yyyy-MM-dd}T04:00:00Z");
-        var seen = await buyer.RequestAsync("pull_1");
-        GoLive(shop, Changed(banner => banner["endsAt"] = $"{shop.Now.AddDays(10):yyyy-MM-dd}T04:00:00Z", offer => offer["id"] = $"{offer["id"]}_new"));
-        Assert.Equal(seen.BannerVersion, (await buyer.RequestAsync("pull_1")).BannerVersion);
-        seen.Offer = "pull_1_new";
+        var seen = await buyer.RequestAsync("pull_11");
+        var files = Changed(banner => banner["endsAt"] = $"{shop.Now.AddDays(10):yyyy-MM-dd}T04:00:00Z", offer =>
+        {
+            var (many, pull) = ((string?)offer["id"] == "pull_11", offer["pull"]!);
+            if (what == "another name") offer["id"] = $"{offer["id"]}_new";
+            if (what == "another price" && many) offer["usCents"] = 1899;
+            if (what == "they changed places") (pull["count"], pull["worthCrystals"], offer["usCents"]) = many ? (1, 5, 199) : (11, 50, 1999);
+            if (what == "ten and not eleven" && many) pull["count"] = 10;
+            if (what == "ten and not eleven" && !many) offer["usCents"] = 299; // else ten would be dearer than ten single ones, which no config may have
+            if (what == "another worth" && many) pull["worthCrystals"] = 49;
+        });
+        var banners = files.Text("banners")!;
+        if (what == "ten and not eleven") banners = banners.Replace("\"multiCount\": 11", "\"multiCount\": 10", StringComparison.Ordinal);
+        if (what == "another worth") banners = banners.Replace("\"crystalsMulti\": 50", "\"crystalsMulti\": 49", StringComparison.Ordinal);
+        GoLive(shop, files.With("banners", banners));
+        Assert.Equal(seen.BannerVersion, (await buyer.RequestAsync("pull_11")).BannerVersion);
+        if (what == "another name") seen.Offer = "pull_11_new";
         await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, async () => await buyer.Purchases.StartPurchase(seen));
-        Assert.Equal(0, await CountAsync(buyer, "purchase_starts"));
+        Assert.Equal((0L, 0L), (await CountAsync(buyer, "purchase_starts"), await buyer.UsedAsync()));
+    }
+
+    /// <summary>Whatever became of a start: money that was paid for it is booked. If its pulls cannot be rolled there, their price comes.</summary>
+    [Fact]
+    public async Task AStartThatFitsNoMoreGivesItsPrice()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync("pull_11");
+        await ExecuteAsync(shop.Server.Database, "ALTER TABLE direct_pulls DISABLE TRIGGER only_forward; UPDATE direct_pulls SET pulls = 10; ALTER TABLE direct_pulls ENABLE ALWAYS TRIGGER only_forward");
+        for (var i = 0; i < 2; i++) Assert.Equal((PurchaseOutcome.Given, 50L, true), await buyer.DeliverAsync(proof) is var receipt ? (receipt.Outcome, receipt.Crystals, receipt.Finish) : default);
+        Assert.Equal(((50, 0), 0L), (await buyer.CrystalsAsync(), await CountAsync(buyer, "pulls")));
+        Assert.Equal("DirectPulls.Late", Assert.Single(await buyer.Player.Phone.MailAsync()).Reason);
     }
 
     /// <summary>What decides whether it is still the banner that was shown: every chance and the counter, not the times and the prices.</summary>

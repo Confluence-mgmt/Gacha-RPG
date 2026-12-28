@@ -101,7 +101,7 @@ internal sealed class DirectPulls(
         try
         {
             var banner = book.Find(shown.Banner, paidAt > shown.StartedAt ? paidAt : shown.StartedAt);
-            return DirectOffers.OddsOf(banner) == shown.Odds ? banner : null;
+            return DirectOffers.OddsOf(banner) == shown.Odds && Fits(banner, shown) ? banner : null;
         }
         catch (RefusedException)
         {
@@ -109,7 +109,14 @@ internal sealed class DirectPulls(
         }
     }
 
-    private static bool IsSoldFor(OpenBanner banner, MoneyOffer offer) => banner.Direct.Any(one => one.Id == offer.Id);
+    /// <summary>
+    /// The very offer that the page shows. When the banners of a new config do not go live (BannerShelf), its offers do all the same: then one
+    /// of the same name can sell something else, or cost something else, than the player sees.
+    /// </summary>
+    private static bool IsSoldFor(OpenBanner banner, MoneyOffer offer) => banner.Direct.Any(one => (one.Id, one.Pull, one.UsCents) == (offer.Id, offer.Pull, offer.UsCents));
+
+    /// <summary>Else the roller would refuse, and money that was paid could never be booked. MayStartAsync lets no such start through.</summary>
+    private static bool Fits(OpenBanner banner, ShownPull shown) => shown.Pulls == 1 || shown.Pulls == banner.Row.MultiCount;
 
     private static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
 }
