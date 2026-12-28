@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:59Z | T-209 owns the slow tests
+Heartbeat: 2026-12-28T17:59Z | T-209 builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
