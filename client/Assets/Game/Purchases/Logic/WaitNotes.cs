@@ -100,7 +100,7 @@ namespace Game.Purchases
         }
 
         /// <summary>The player has read how this one ended. The store tells of it again and again, and nobody has to read that.</summary>
-        /// <param name="key">The secret of the store. Only a short check sum of it is kept, which leads back to nothing.</param>
+        /// <param name="key">The secret of the store. Only a short check sum of it is kept. A long secret, as that of Google, cannot be found again from it. The number of a purchase at Apple is short enough to be guessed, but opens nothing by itself.</param>
         public void Told(Guid player, string key, PurchaseEnd end)
         {
             var mark = MarkOf(key);

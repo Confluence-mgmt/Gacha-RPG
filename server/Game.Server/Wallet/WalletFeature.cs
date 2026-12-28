@@ -1,6 +1,7 @@
 using Game.Server.Admin;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.PurchaseDesks;
 using static Game.Server.Privacy.PlayerField;
 
 namespace Game.Server.Wallet;
@@ -19,6 +20,11 @@ internal sealed class WalletFeature : IFeature
             SELECT id, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), to_char(change, 'SG999999999999999999FM'), balance_after::text, reason, request_id::text
             FROM crystals_owed_ledger WHERE player_id = @me AND id < @before ORDER BY id DESC LIMIT @most
             """);
+        services.AddDailyNumber(new("crystals_owed", "Crystals owed", $"What all players together owe, because it was spent before their money went back. Without accounts that test and accounts that are gone. {PurchaseNumbers.AsCounted}",
+            $"""
+            SELECT '', (SELECT coalesce(sum(amount), 0)::bigint FROM crystals_owed o WHERE NOT {PurchaseNumbers.IsTester("o.player_id")}
+                AND NOT EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = o.player_id AND d.gone_at IS NOT NULL)), NULL::bigint {PurchaseNumbers.OnlyOnce}
+            """));
         // The wallet and its ledger were there before there was a place to say it: Privacy/TablesBefore.cs.
         services.AddPlayerTables(
             PlayerTable.Stays("crystals_owed", "Crystals that you owe, because they were spent before their price was paid back to you.", "It is the sum of its history. Nobody has to pay it any more.", ["player_id"],

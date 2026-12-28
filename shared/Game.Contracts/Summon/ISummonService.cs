@@ -96,6 +96,9 @@ namespace Game.Contracts
 
         /// <summary>From this moment on the featured unit is in the standard banner too. It may lie in the past. 0: nothing is said about it.</summary>
         [Key(15)] public long StandardFromMs { get; set; }
+
+        /// <summary>What one pull costs in money, and the worst case. Null: nothing is sold directly here.</summary>
+        [Key(16)] public DirectPullInfo? Direct { get; set; }
     }
 
     [MessagePackObject]
