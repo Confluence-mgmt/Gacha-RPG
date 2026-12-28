@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T06:30Z | T-174 approved; T-175: the button that reports a name
+Heartbeat: 2026-12-28T06:39Z | T-159: the run-up is built, last look
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-159 (run-up), builder of T-160; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-160; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | PR 184: review 2 of `8c82a325`: old findings settled, one real fault, seen by the person: she stands too near to the boss, half of her dashes go backwards and the ways are 10 to 80 instead of 330; repair runs (run-up as in film 7), then only that repair is reviewed and merged | claude/T-159-body-on-its-path |
+| T-159 | PR 184: run-up of film 7 built at `6cd70655`, film sent to the person; last look only at it in session_018x5PzhYPjPLgULunrGPNvM | claude/T-159-body-on-its-path |
 | T-170 | PR 185: both reviewers approved 7b0d11307ff49118397c6019dab86f22bb47ab6b; merge after PR 190 (PR 189 first if it is approved by then) | claude/T-170-the-tool-refuses |
 | T-173 | PR 189: approved db58cadda8b7abd2e670e76aa4db574bc71cecce, merge runs. Then a green `client` run, PR 184 on main too, then phone.yml (terms: R101) | claude/T-173-android-build |
 | T-098 | PR 191 at `7af2a055`: review 1 on a cloud machine | claude/T-098-first-start |
