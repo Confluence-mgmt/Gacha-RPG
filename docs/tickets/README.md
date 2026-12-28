@@ -196,8 +196,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-188 | The sentences of items, second look | serial | T-180 | merged |
 | T-189 | The first twelve minutes on screen | serial | none | in flight |
 | T-190 | Again and next, by themselves | parallel | none | merged |
-| T-191 | Play with strangers, and borrow a hero | parallel | none | in flight |
-| T-192 | Auto plays the way I like | parallel | none | in flight |
+| T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
+| T-192 | Auto plays the way I like | parallel | none | merged |
 | T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201 | todo |
 | T-194 | News, and what runs just now | parallel | none | in flight |
 | T-195 | Options that do something, and help | parallel | none | in flight |
@@ -212,4 +212,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | todo |
 | T-205 | The server's check has room again | parallel | none | in flight |
 | T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205 | todo |
-| T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | todo |
+| T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | in flight |
