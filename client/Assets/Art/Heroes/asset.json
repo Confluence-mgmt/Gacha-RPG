@@ -1,0 +1,68 @@
+{
+  "about": "One record for the whole folder (law 8). The painted heroes for the menus (T-215): figure, face, bust and head of each of the ten. Cut out of key pictures that we had already paid for; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
+  "where": "Resources/Looks/Plain/Pictures",
+  "heroes": {
+    "u01": {
+      "from": "art-src/units/u01/still/key_2b/level-0-1/generated.png",
+      "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504",
+      "shown": "whole"
+    },
+    "u02": {
+      "from": "art-src/units/u01/still/key_u02/level-0-1/generated.png",
+      "sha256": "a4be66741fd3973f6f1cdb5cf8afca473a74b2a7bd896d9dda2591fd2ca0cf2a",
+      "shown": "whole"
+    },
+    "u03": {
+      "from": "art-src/units/u01/still/key_u03/level-0-1/generated.png",
+      "sha256": "cf1c479db5be21afa62b004a37594158ef466f757801c221a5b01e26bbe33ff3",
+      "shown": "whole"
+    },
+    "u04": {
+      "from": "art-src/units/u01/still/key_u04d/level-0-1/generated.png",
+      "sha256": "1c0ff8911d273571023eb7bae5cd6346ace709b777c71d58adf76c312de57266",
+      "shown": "whole"
+    },
+    "u05": {
+      "from": "art-src/units/u01/still/key_u05b/level-0-1/generated.png",
+      "sha256": "2601094498ffdd707a113e573f0222306e64b794393a6938a52b5948cdc13a30",
+      "shown": "whole"
+    },
+    "u07": {
+      "from": "art-src/units/u01/still/key_b4b/level-0-1/generated.png",
+      "sha256": "b8660080d3070aa3781947c1434e8207290c445d6abf179aec379d087853b8af",
+      "shown": "whole"
+    },
+    "u08": {
+      "from": "art-src/units/u01/still/key_u08c/level-0-1/generated.png",
+      "sha256": "20472305c9c5ec99857c8e1d4de7a37dfc8f91f1efea03a81dec43bcf82ed74b",
+      "shown": "whole"
+    },
+    "u10": {
+      "from": "art-src/units/u01/still/key_u10/level-0-1/generated.png",
+      "sha256": "a0b5be99f4846130adcfb542e6738ca6ef90b7305191b1ebd4ab174068728c88",
+      "shown": "whole"
+    },
+    "u14": {
+      "from": "art-src/units/u01/still/key_u14/level-0-1/generated.png",
+      "sha256": "b37068508f24b56add827e6ebe0280af35158a789425632ec356c23355f912dd",
+      "shown": "From the hip up only, and the picture ends before the raised hand: it has five fingers and no thumb, and nails on a glove"
+    },
+    "u15": {
+      "from": "art-src/units/u01/still/key_u15c/level-0-1/generated.png",
+      "sha256": "e55afd3d69b0f7f4c4c2a45525738b0901e10767babcb472671fc3ac8e812772",
+      "shown": "whole"
+    }
+  },
+  "tool": "Paint~/cut.py takes the ground away, Paint~/frame.py puts all into the same frames; u01 is cut by client/Assets/Art/UiKit/Paint~/cut2b.py. No model paints here: a pixel only becomes clearer, or loses the light of the ground it stood on",
+  "cut_out_with": [
+    "isnet-anime of github.com/SkyTNT/anime-segmentation, Apache License 2.0, in the file that github.com/danielgatis/rembg (MIT) offers",
+    "PyMatting 1.1.16 of github.com/pymatting/pymatting, MIT"
+  ],
+  "fire_of_u01": "art-src/units/menu/still/aura_fire, our own painted sheet with its own record",
+  "light_behind_the_others": "by code, in the color of the element",
+  "figure_nobody": "drawn by code, Paint~/nobody.py, after our own icon_hooded. For a hero who is not painted yet",
+  "date": "2026-12-28",
+  "cost_usd": 0,
+  "licence": "ours, under the terms named in each source",
+  "changed_by_a_person": "nothing"
+}

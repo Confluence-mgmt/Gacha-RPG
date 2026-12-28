@@ -6,7 +6,7 @@ namespace Game.Menu
 {
     /// <summary>
     /// How a thing of the config is drawn and called, for every screen that lists some. The pictures are those of the plain look:
-    /// a better one for a single thing comes with the look (T-076), and nothing here changes.
+    /// a better one for a single thing comes with the look (T-076), and nothing here changes. Those of the heroes: HeroArt.
     /// </summary>
     public static class Things
     {
@@ -54,25 +54,20 @@ namespace Game.Menu
         public static string ElementOf(GameConfig config, string unit) =>
             (config.Tables.UnitTable.TryFindById(unit, out var row) ? row.Element : Element.Neutral).ToString().ToLowerInvariant();
 
-        /// <summary>The standing picture of a unit. Our units have none yet, so the plain look lends one, always the same for one unit.</summary>
-        public static string Figure(string unit) => Pick(unit, "figure", "fighter", "fighter2", "fighter3", "fighter4");
+        /// <summary>The standing picture of a unit: his own, or somebody under a hood when he is not painted yet (HeroArt).</summary>
+        public static string Figure(string unit) => HeroArt.Of(HeroArt.Figure, unit);
 
-        /// <summary>The same for its face.</summary>
-        public static string Face(string unit) => Pick(unit, "face", "face2", "face3", "face4");
+        /// <summary>The same for his face.</summary>
+        public static string Face(string unit) => HeroArt.Of(HeroArt.Face, unit);
 
-        /// <summary>Its head alone, close up and with cut corners: for a small place (ruling R77).</summary>
-        public static string Head(string unit) => Pick(unit, "head", "head2", "head3", "head4");
+        /// <summary>His head alone, close up and with cut corners: for a small place (ruling R77).</summary>
+        public static string Head(string unit) => HeroArt.Of(HeroArt.Head, unit);
+
+        /// <summary>Head and shoulders, for a card that is higher than wide.</summary>
+        public static string Bust(string unit) => HeroArt.Of(HeroArt.Bust, unit);
 
         /// <summary>Real units are u01, or e01 for one of an event (docs/GACHA_RPG_SPEC.md, 21).</summary>
         public static bool IsUnit(string id) => id.Length > 1 && (id[0] == 'u' || id[0] == 'e') && char.IsDigit(id[1]);
-
-        private static string Pick(string unit, params string[] from)
-        {
-            var number = 0;
-            foreach (var c in unit)
-                if (char.IsDigit(c)) number = number * 10 + c - '0';
-            return from[(number + from.Length - 1) % from.Length];
-        }
 
         private static bool Begins(string id, string with) => id.StartsWith(with, StringComparison.Ordinal);
     }

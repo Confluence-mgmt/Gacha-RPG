@@ -1,0 +1,58 @@
+# Puts the heroes of cut.py into their frames: figure (whole), face, bust and head for each of the ten, all by one rule.
+#   HERO_WORK=<folder> python3 frame.py [u02 ...]     cut_<unit>.png of cut.py lie there; that of u01 is hero_2b.png of ../../UiKit/Paint~/cut2b.py under this name
+# The eyes stand at the same height in every frame. In face, bust and head the way from eyes to chin is the same too, so all heads are as large as each other.
+# In a whole figure the pose decides how large he can be, and the weapon stays inside. Light behind them is by code; only the fire of u01 is our painted aura_fire.
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/../../UiKit/Paint~')
+from kit import *
+WORK = os.environ['HERO_WORK'].rstrip('/') + '/'; OUT = HERE + '/../Resources/Looks/Plain/Pictures/'
+# Between the eyes, and the chin, in a picture 1400 high; how large the figure is, 1 = 1400 high; and the element.
+AT = dict(u01=(540, 159, 219, .95, 'fire'), u02=(456, 322, 385, 1.0, 'water'), u03=(422, 351, 410, 1.05, 'dark'), u04=(381, 372, 447, 1.08, 'earth'), u05=(515, 220, 283, 1.02, 'light'),
+          u07=(822, 244, 294, .77, 'earth'), u08=(482, 235, 290, 1.02, 'fire'), u10=(310, 563, 643, .92, 'water'), u14=(496, 259, 320, 2.0, 'light'), u15=(495, 274, 334, 1.03, 'dark'))
+GLOW = dict(fire=('#FF6A1E', '#FFC27A'), water=('#2F8CFF', '#A8E4FF'), earth=('#22B573', '#B8F5A0'), light=('#FFB62E', '#FFF0B0'), dark=('#8A3CF0', '#E0B0FF'))
+ENAMEL = dict(fire=('#FF5A4A', '#B01530', '#4A0420'), water=('#4FB6FF', '#1658C4', '#0B1E63'), earth=('#2FE0A0', '#07795F', '#033A3C'), light=('#FFB04A', '#F0541C', '#8A1408'), dark=('#B77BFF', '#6223C0', '#260A5C'))
+W, H, EYES = 1050, 1694, .30          # the whole figure
+S, LINE, HEAD = 1280, .53, .114       # the portrait: the eyes, and from there to the chin
+# u14: the raised hand has five fingers and no thumb, and nails on a glove. Nobody sees it: he is shown from the hip up, and the picture ends before that hand.
+HAND = 672
+def hero(u):
+    im = Image.open(WORK + f'cut_{u}.png').convert('RGBA')
+    a = np.asarray(im).astype('f4').copy(); k = im.height / 1400; y, x = np.mgrid[0:im.height, 0:im.width]; x, y = x / k, y / k
+    if u == 'u07': a[..., 3] *= np.clip(np.minimum(x / 70, (1400 - y) / 90), 0, 1)   # the ground breaks off at the edge of the painting: it fades
+    if u == 'u14': a[..., 3] *= np.where(y < 95 + (x - 600) * .3, np.clip((736 - x) / 40, 0, 1), np.where(y < 312, np.clip((HAND - x) / 14, 0, 1), 1))
+    return Image.fromarray(a.round().astype('u1'))
+def placed(u, w, h, scale, x, y):
+    """The hero on an empty frame: scale for a picture 1400 high, and where the point between the eyes comes."""
+    im = hero(u); ex, ey = AT[u][:2]; k = scale * 1400 / im.height
+    im = premul(im, (round(im.width * k), round(im.height * k))); o = Image.new('RGBA', (w, h)); o.paste(im, (round(x - ex * scale), round(y - ey * scale))); return o
+def save(kind, u, im, size): im.convert('RGBa' if im.mode == 'RGBA' else 'RGB').resize(size, Image.LANCZOS).convert(im.mode).save(OUT + f'{kind}_{u}.png', optimize=True)
+def fade(im, left, right, top, foot):
+    a = np.asarray(im).astype('f4').copy(); h, w = a.shape[:2]; x = np.arange(w)[None]; y = np.arange(h)[:, None]; one = np.ones((h, w))
+    for d, n in ((x, left), (w - 1 - x, right), (y, top), (h - 1 - y, foot)):
+        if n: one *= np.clip(d / n, 0, 1) ** 1.3
+    a[..., 3] *= one; return Image.fromarray(a.round().astype('u1'))
+def figure(u):
+    ex, ey, _, k, element = AT[u]; box = hero(u).getchannel('A').point(lambda v: 255 * (v > 90)).getbbox(); n = hero(u).height / 1400
+    middle = (box[0] + box[2]) / 2 / n
+    x = W - (HAND - ex) * k if u == 'u14' else min(max(W / 2 - (middle - ex) * k, 40), W - 40)
+    h = placed(u, W, H, k, x, H * EYES); deep, bright = GLOW[element]
+    o = light(W, H, x / W * .4 + .3, .42, .5, .42, deep, .5)
+    if u == 'u01':
+        a = np.asarray(raw('aura_fire')).astype('f4'); m = np.clip((a.max(-1) - 26) / 200, 0, 1); fire = Image.fromarray(np.dstack([np.clip(a / np.maximum(m[..., None], .25), 0, 255), m * 255]).astype('u1')).resize((1050, 1400), Image.LANCZOS)
+        put(o, fire, 0, H - 1400)
+    for c, r, al in ((deep, 36, .6), (bright, 7, .4)): g, p = glow(h, c, r, al); o.alpha_composite(g.crop((p, p, p + W, p + H)))
+    o.alpha_composite(h)
+    save('figure', u, fade(o, *((60, 90, 40, 220) if u == 'u14' else (36, 36, 10, 40))), (W, H))
+def portrait(u):
+    ex, ey, chin, _, element = AT[u]; a, b, c = ENAMEL[element]
+    o = grad(S, S, [(0, b), (.55, c), (.75, c), (1, b)])
+    for q in ((.5, 1, .95, .95, a, 1), (.5, -.1, 1.1, .6, a, .8), (.5, .02, .8, .3, '#FFFFFF', .28)): o.alpha_composite(light(S, S, *q))
+    y, x = np.mgrid[0:S, 0:S]; rays = np.zeros((S, S, 4), 'u1'); rays[..., :3] = 255; rays[..., 3] = (np.cos(np.arctan2(y - S * .49, x - S / 2) * 18) > .2) * 70
+    o.alpha_composite(Image.fromarray(rays)); o.alpha_composite(light(S, S, .5, .5, .4, .4, '#FFFFFF', .35))
+    h = placed(u, S, S, HEAD * S / (chin - ey), S / 2, S * LINE); g, p = glow(h, '#FFFFFF', 20, .5); o.alpha_composite(g.crop((p, p, p + S, p + S))); o.alpha_composite(h); o = o.convert('RGB')
+    cut = lambda l, t, r, f: o.crop([round(S * v) for v in (l, t, r, f)])
+    save('face', u, o, (512, 512)); save('bust', u, cut(.1, .084, .9, .884), (448, 448))
+    n, c = 288, 288 * 4 * .11; m = Image.new('L', (n * 4, n * 4)); e = n * 4; ImageDraw.Draw(m).polygon([(c, 0), (e - c, 0), (e, c), (e, e - c), (e - c, e), (c, e), (0, e - c), (0, c)], fill=255)
+    q = cut(.25, .24, .75, .74).resize((n, n), Image.LANCZOS); q.putalpha(m.resize((n, n), Image.LANCZOS)); q.save(OUT + f'head_{u}.png', optimize=True)
+if __name__ == '__main__':
+    for u in sys.argv[1:] or AT: figure(u); portrait(u)

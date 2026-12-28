@@ -11,6 +11,7 @@
         "Game.Boot",
         "Game.Comfort",
         "Game.Config",
+        "Game.Menu",
         "Game.Sim",
         "Game.Sim.FromConfig",
         "Game.Strings",
