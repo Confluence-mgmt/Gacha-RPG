@@ -34,8 +34,13 @@ namespace Game.Sim.Tests
                     (5956567893182096193UL, 10307932542174756588UL), // gauge from half of the health up
                     (16352155260750391482UL, 5103834905583956943UL), // zero defense
                     (3784625738200646347UL, 69420894099425767UL), // zero defense against a curve that starts at zero
+                    (3858859451180408854UL, 16314586323444716379UL), // gauge at half of an odd health
+                    (13453213059554950688UL, 1031068968720278736UL), // a Continue heals the survivors to the full
+                    (2049816668356206842UL, 9621754494154065975UL), // a Continue heals the survivors to a share of their health
+                    (541455913042189788UL, 15666405424208410626UL), // the skill is ready in the first tick of a wave
+                    (1999343553432744945UL, 14927626378250412469UL), // the skill of a wave before is not ready
                 },
-                Sample = 16068461681561151278UL,
+                Sample = 14792218040752191374UL,
                 Made = new ulong[]
                 {
                     17128725722089587438UL, // a stage
@@ -53,6 +58,10 @@ namespace Game.Sim.Tests
                     10307240146442484899UL, // the Weekly Raid with a rule
                     17835977113002528757UL, // the Arena
                     7679100145574024846UL, // the Arena from before T-070
+                    4920495421693299606UL, // odd numbers, and walkers who hardly move
+                    12213844427555896579UL, // abilities that only revive, and some that nearly do
+                    16694836198640128696UL, // the Arena with odd numbers
+                    12567757088967641855UL, // the Arena from before T-070 with three items and dear Arts
                 },
             },
         };
