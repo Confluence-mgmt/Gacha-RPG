@@ -1,6 +1,6 @@
 {
     "name": "Game.Comfort",
     "rootNamespace": "Game.Comfort",
-    "references": [],
+    "references": ["Game.Strings", "Game.App"],
     "autoReferenced": true
 }

@@ -33,7 +33,7 @@ namespace Game.ArenaScreens.Tests
 
         /// <summary>Boot takes away what stands there when the account is deleted.</summary>
         [Test]
-        public void TheTapsGoWithTheAccount() => CollectionAssert.Contains(AccountPlaces.All(), System.IO.Path.Combine(Application.persistentDataPath, "arena-taps"));
+        public void TheTapsGoWithTheAccount() => CollectionAssert.Contains(AccountPlaces.All(), System.IO.Path.Combine(PhoneFolder.Path, "arena-taps"));
 
         /// <summary>From Home through these buttons. Each is tapped until the next one is there.</summary>
         private IEnumerator Open(params string[] way)
