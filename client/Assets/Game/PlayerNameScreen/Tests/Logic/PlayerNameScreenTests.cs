@@ -92,11 +92,18 @@ namespace Game.PlayerNameScreen.Tests
         {
             using var menu = new PaperMenu();
             menu.Player.Name = Named("Luna");
-            var answers = new System.Threading.Tasks.TaskCompletionSource<bool>();
-            menu.Server.Slow = () => menu.Server.Calls.Any(c => c.EndsWith("GetMyName", StringComparison.Ordinal)) ? answers.Task : System.Threading.Tasks.Task.CompletedTask;
+            var held = new List<System.Threading.Tasks.TaskCompletionSource<bool>>(); // one for each: of two that wait for the same, .NET sends one to another thread
+            var slow = menu.Server.Slow;
+            menu.Server.Slow = () =>
+            {
+                if (!menu.Server.Calls.Any(c => c.EndsWith("GetMyName", StringComparison.Ordinal))) return System.Threading.Tasks.Task.CompletedTask;
+                held.Add(new System.Threading.Tasks.TaskCompletionSource<bool>());
+                return held.Last().Task;
+            };
             menu.Start();
             Assert.AreEqual(State.Loading, menu.Part("Top/Name").State);
-            answers.SetResult(true);
+            menu.Server.Slow = slow;
+            foreach (var answer in held.ToArray()) answer.SetResult(true);
             menu.Pass(1000);
             Assert.AreEqual((State.Normal, "Luna"), (menu.Part("Top/Name").State, menu.Part("Top/Name").Text));
         }

@@ -38,7 +38,9 @@
         "Game.ArenaScreens",
         "Game.ArenaScreens.Tests",
         "Game.MenuPages.Tests",
-        "Game.Home"
+        "Game.Home",
+        "Game.ShopScreens",
+        "Game.ShopScreens.Tests"
     ],
     "overrideReferences": true,
     "autoReferenced": false,

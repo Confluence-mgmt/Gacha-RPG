@@ -65,7 +65,9 @@ namespace Game.Menu.Tests
             for (var i = 0; i < 200; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.Fault);
             menu.Desk.Refresh();
             menu.Pass(5000);
-            Assert.That(menu.Server.Calls.Length, Is.LessThanOrEqualTo(6));
+            // Seven since T-165: the own name is the seventh thing that is asked for. The rule is that nothing is asked for twice.
+            Assert.That(menu.Server.Calls.Length, Is.LessThanOrEqualTo(7));
+            CollectionAssert.AllItemsAreUnique(menu.Server.Calls);
             Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
             menu.Server.Accidents.Clear();
             menu.Tap("Yes");
