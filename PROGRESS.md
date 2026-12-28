@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T00:42Z | T-105: completeness review, one gap on iPhone
+Heartbeat: 2026-12-28T01:03Z | T-164: close the class of pretending names
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: builder of T-164 (last repair), two strict reviews of PR 179, builders 
 | T-171 | PR 180: review 1 repaired at `61a1d8fe`; True Arts is knight 1, close cut, chosen by the person; in Super Arts the arm now covers the chin, it goes back to the free face the person liked; then a blind judge for the shapes and review 2 | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: completeness refused `66ea2465`: on iPhone the app cannot tell that a parent still has to approve (decided: a small call "this start waits" for the own open start), two money promises without a test, how long rows of a gone account stay; waits for the attacker, then one repair (strict) | claude/T-105-purchases |
-| T-164 | PR 176: last repair done at `641afb1d`, both strict reviewers look again | claude/T-164-player-names |
+| T-164 | PR 176: attacker at `641afb1d`: numbers and rewards settled, mixed look-alikes ("Pl4yerlll") and staff words ("Gamemaster") still pass; one comparison for all of them is being built; other languages are left to T-174 | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
