@@ -57,8 +57,9 @@ namespace Game.RoomScreens
                 if (_drawer != null || !(_session.Room is { } room)) return null;
                 switch (room.Stage)
                 {
+                    case RoomStage.Lobby when room.Gathers: return null;
                     case RoomStage.Lobby: return Desk.Words.Text(_session.You?.Ready == true ? TextIds.NotReady : _session.IsHost && Waited(room).All(s => s.Number == room.You) ? TextIds.Start : TextIds.Ready);
-                    case RoomStage.Countdown: return _session.IsHost ? Desk.Words.Text(TextIds.Stop) : null;
+                    case RoomStage.Countdown: return _session.IsHost && !room.Gathers ? Desk.Words.Text(TextIds.Stop) : null;
                     case RoomStage.Fighting: return MayWatch ? Desk.Words.Text(TextIds.ToTheFight) : null;
                     case RoomStage.Results: return Desk.Words.Text(TextIds.Again);
                     default: return null;
@@ -96,8 +97,11 @@ namespace Game.RoomScreens
             var energy = Stages.Row(Desk, Stage) is { } stage ? Stages.Cost(Desk, stage) : 0;
             yield return Make.Part("Stage", "panel", "top", 20, 166, 607, 182, e =>
                 (e.Text, e.Text2) = (Stages.Name(Desk, Stage), words.Text(_session.IsHost ? TextIds.YouPay : TextIds.HostPays, ("energy", energy))));
-            if (room.Stage == RoomStage.Lobby) yield return Make.Part("Invite", "second-button", "top", 667, 162, 395, 94, e => (e.Icon, e.Text) = ("friend", words.Text(TextIds.Invite)));
-            yield return Make.Part("Code", "name-plate", "top", 667, 269, 395, 63, e => (e.Text, e.Role) = (room.Code, "section"));
+            // Whoever comes into a room of the search comes through the search: its code opens nothing.
+            var invites = room.Kind != RoomKind.Public;
+            if (invites && room.Stage == RoomStage.Lobby) yield return Make.Part("Invite", "second-button", "top", 667, 162, 395, 94, e => (e.Icon, e.Text) = ("friend", words.Text(TextIds.Invite)));
+            if (invites) yield return Make.Part("Code", "name-plate", "top", 667, 269, 395, 63, e => (e.Text, e.Role) = (room.Code, "section"));
+            if (room.Kind == RoomKind.Public && room.Stage != RoomStage.Results || IsFight(room)) yield return RoomPlaces.Boss();
             for (var number = 0; number < Most; number++)
                 foreach (var e in Column(room, number)) yield return e;
             yield return Make.Text("News", "top", 40, 1176, 1000, 52, _news ?? Waits(room), "section", "center");
@@ -110,13 +114,23 @@ namespace Game.RoomScreens
             var x = First + Step * number;
             if (!(room.Seats.FirstOrDefault(s => s.Number == number) is { } seat))
             {
-                if (room.Stage == RoomStage.Lobby)
+                if (room.Borrowed.FirstOrDefault(b => b.Seat == number) is { } lent)
+                    foreach (var e in Lent(lent, x)) yield return e;
+                else if (room.Kind == RoomKind.Public)
+                {
+                    if (room.Stage != RoomStage.Results)
+                    {
+                        foreach (var e in RoomPlaces.FreeSeat("Lent/" + number, number, x, words.Text(TextIds.Borrowed))) yield return e;
+                        yield return Make.Part("Player/" + number, "name-plate", "top", x, 729, Wide, 49, e => (e.Text, e.Role, e.Tint) = (RoomPlaces.Seat(Desk, number), "label", RoomPlaces.Colors[number % RoomPlaces.Colors.Length]));
+                    }
+                }
+                else if (room.Stage == RoomStage.Lobby)
                     yield return Make.Part("Free/" + number, "icon-button", "top", x, 386, Wide, 339, e => (e.Icon, e.Text, e.Tint) = ("plus", words.Text(TextIds.Invite), "tab"));
                 yield break;
             }
             var you = number == room.You;
-            var units = seat.Units.Take(Math.Max(1, seat.Brings)).ToArray();
-            var crossed = _session.IsHost && !you && (room.Stage == RoomStage.Lobby || room.Stage == RoomStage.Countdown);
+            var units = seat.Units.Take(Math.Max(1, Brings(room, seat))).ToArray();
+            var crossed = _session.IsHost && !you && !room.Gathers && (room.Stage == RoomStage.Lobby || room.Stage == RoomStage.Countdown);
             yield return Make.Part("Unit/" + number, units.Length > 0 ? "unit-card" : "icon-button", "top", x, 386, Wide, 339, e =>
             {
                 if (units.Length > 0) (e.Form, e.Art, e.Icon, e.Text) = ("team", Things.Figure(units[0].Unit), Things.ElementOf(Desk.Config, units[0].Unit), words.Text(TextIds.Level, ("level", units[0].Level)));
@@ -124,7 +138,7 @@ namespace Game.RoomScreens
                 if (number == room.Host) (e.Flag, e.FlagTint) = (words.Text(TextIds.Host), "support");
                 if (crossed) e.HitNumbers = new float[] { x, 490, Wide, 235 }; // below the room of the cross
             });
-            var sign = !seat.Here ? TextIds.Away : seat.Ready && room.Stage != RoomStage.Results ? TextIds.IsReady : null;
+            var sign = !seat.Here ? room.Gathers ? TextIds.Coming : TextIds.Away : seat.Ready && room.Stage != RoomStage.Results ? TextIds.IsReady : null;
             if (sign != null)
                 yield return Make.Part("Sign/" + number, "name-plate", "top", x, 558, Wide, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(sign), "section", seat.Here ? "element_earth" : "off"));
             yield return Make.Part("Player/" + number, "name-plate", "top", x, 729, Wide, 49, e =>
@@ -155,6 +169,22 @@ namespace Game.RoomScreens
                 });
         }
 
+        /// <summary>In a room of the search borrowed heroes take the free places first, and the players bring more only when there are too few of those.</summary>
+        private int Brings(RoomInfo room, RoomSeat seat) =>
+            room.Kind != RoomKind.Public ? seat.Brings
+            : _session.Fight is { } fight ? fight.Info.Units.Count(u => u.PlayerSlot == seat.Number)
+            : 1;
+
+        /// <summary>A hero that somebody lends who is not here. It says so, and whose it is.</summary>
+        private IEnumerable<Element> Lent(RoomBorrowed lent, float x)
+        {
+            var words = Desk.Words;
+            if (_session.Fight?.Info.Units.FirstOrDefault(u => u.PlayerSlot == lent.Seat) is { } unit)
+                yield return Make.Part("Lent/" + lent.Seat, "unit-card", "top", x, 386, Wide, 339, e =>
+                    (e.Form, e.Art, e.Icon, e.Text, e.Text2) = ("team", Things.Figure(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit), words.Text(TextIds.Borrowed), lent.Name == "" ? "#" + PlayerNames.Digits(lent.Tag) : PlayerNames.Plain(lent.Name)));
+            yield return Make.Part("Player/" + lent.Seat, "name-plate", "top", x, 729, Wide, 49, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.SeatOther, ("seat", lent.Seat + 1), ("tag", PlayerNames.Digits(lent.Tag))), "label", "off"));
+        }
+
         private IEnumerable<Element> Below(RoomInfo room)
         {
             var words = Desk.Words;
@@ -169,9 +199,10 @@ namespace Game.RoomScreens
             else if (_drawer != null)
                 foreach (var e in Drawer()) yield return e;
             else if (room.Stage == RoomStage.Fighting)
-                yield return Make.Part("Fight", "panel", "bottom", 60, 1640, 960, 232, e => (e.Text, e.Text2) = (words.Text(TextIds.Fight), words.Text(TextIds.FightAbout, ("time", Clock()))));
-            else if (room.Stage == RoomStage.Lobby)
+                yield return Make.Part("Fight", "panel", "bottom", 60, 1688, 960, 184, e => (e.Text, e.Text2) = (words.Text(TextIds.Fight), words.Text(MayWatch ? TextIds.FightLeft : TextIds.FightAbout)));
+            else if (room.Stage == RoomStage.Lobby && !room.Gathers)
                 yield return Make.Part("Units", "second-button", "over", 800, 1892, 262, 132, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.Units)));
+            if (room.Stage == RoomStage.Fighting && _session.Line != RoomLine.Lost && _drawer == null) yield return Make.Text("Fight/Clock", "bottom", 700, 1700, 296, 80, Clock(), "title", "right");
             if (room.Stage == RoomStage.Countdown)
             {
                 yield return Make.Part("Count/Strip", "art", "middle", 0, 1010, 1080, 320, e => (e.Art, e.Tint) = ("band", "shade"));
@@ -222,6 +253,7 @@ namespace Game.RoomScreens
 
         private string? Waits(RoomInfo room)
         {
+            if (room.Gathers && room.Stage == RoomStage.Lobby) return Desk.Words.Text(TextIds.Gathers);
             if (room.Stage != RoomStage.Lobby || room.Seats.Length < 2) return null;
             var waits = Waited(room).ToArray();
             return waits.Length == 0 ? null
@@ -257,7 +289,7 @@ namespace Game.RoomScreens
             }
             if (_session.Room is { } now)
             {
-                if (_session.Line == RoomLine.Open && now.Stage == RoomStage.Lobby && !_asks && (_due || !_sent && _session.You?.Units.Length == 0) && Desk.Player.Loaded) Bring();
+                if (_session.Line == RoomLine.Open && now.Stage == RoomStage.Lobby && !now.Gathers && !_asks && (_due || !_sent && _session.You?.Units.Length == 0) && Desk.Player.Loaded) Bring();
                 var number = now.Stage == RoomStage.Countdown ? Seconds() : now.Stage == RoomStage.Fighting ? (_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond : -1;
                 if (number != _shown) (_shown, fresh) = (number, true);
             }
@@ -391,6 +423,11 @@ namespace Game.RoomScreens
                 if (!CountsDown && _session.Room?.Seats.FirstOrDefault(s => id == "Unit/" + s.Number) is { Name: { Length: > 0 } } seat)
                     new NameReport(Desk, NamePlace.Room, Guid.Empty, seat.Name, seat.Tag, null, InTheLine).Open(Desk.Words.Text(MenuPages.TextIds.ReportSeat, ("seat", seat.Number + 1)));
             }
+            else if (id.StartsWith("Lent/", StringComparison.Ordinal))
+            {
+                if (!CountsDown && _session.Room?.Borrowed.FirstOrDefault(b => id == "Lent/" + b.Seat) is { Name: { Length: > 0 } } lent)
+                    new NameReport(Desk, NamePlace.Room, Guid.Empty, lent.Name, lent.Tag, null, InTheLine).Open(Desk.Words.Text(TextIds.SeatBorrowed, ("seat", lent.Seat + 1)));
+            }
             else if (id.StartsWith("Say/", StringComparison.Ordinal))
             {
                 _drawer = _drawer == id ? null : id;
@@ -445,7 +482,7 @@ namespace Game.RoomScreens
 
         private void Choose()
         {
-            if (_session.Room?.Stage != RoomStage.Lobby || _session.Line != RoomLine.Open) return;
+            if (!(_session.Room is { Stage: RoomStage.Lobby, Gathers: false }) || _session.Line != RoomLine.Open) return;
             Desk.Open(new UnitsPopUp(_mine ?? RoomPlaces.Team(Desk, Most), Math.Max(1, _session.You?.Brings ?? 1), Most, Bring));
         }
 
@@ -507,7 +544,7 @@ namespace Game.RoomScreens
                 return true;
             }
             var words = Desk.Words;
-            var about = IsFight(room) ? TextIds.LeaveFight : room.Stage == RoomStage.Countdown ? TextIds.LeaveCountdown : TextIds.LeaveLobby;
+            var about = IsFight(room) ? TextIds.LeaveFight : room.Kind == RoomKind.Public ? TextIds.LeaveGroup : room.Stage == RoomStage.Countdown ? TextIds.LeaveCountdown : TextIds.LeaveLobby;
             Desk.Open(new SurePopUp(words.Text(TextIds.Leave), words.Text(about), words.Text(TextIds.LeaveYes), GoAway));
             return false;
         }

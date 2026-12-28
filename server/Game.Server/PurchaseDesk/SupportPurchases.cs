@@ -9,6 +9,10 @@ using Npgsql;
 
 namespace Game.Server.PurchaseDesks;
 
+/// <param name="Pulled">So many pulls were made for it.</param>
+/// <param name="PartIsBack">The store had paid a part back before. That share goes right after.</param>
+internal sealed record GivenPurchase(long Crystals, int Pulled, bool PartIsBack);
+
 /// <summary>What support does with purchases. Each has its line in the log, a refused one too. No call of a player leads here.</summary>
 internal sealed class SupportPurchases(
     NpgsqlDataSource database, ChangeHandler changes, SeenPurchases purchases, Stores stores, PurchaseDesk desk, ClosingJob closings, RefundJob refunds, StoreMoments moments, AdminJob job, TimeProvider clock,
@@ -33,8 +37,8 @@ internal sealed class SupportPurchases(
     /// Gives a held purchase to the account that it is held for, through the same booking as any other: the store is asked anew, the first
     /// double, the monthly count and the word to the store are as always, and so are age and country.
     /// </summary>
-    /// <returns>Why not, or null and how many crystals it gave.</returns>
-    public async Task<(string? Refused, long Crystals)> GiveAsync(AdminWho who, Guid purchase)
+    /// <returns>Why not, or null and what became of it.</returns>
+    public async Task<(string? Refused, GivenPurchase? Given)> GiveAsync(AdminWho who, Guid purchase)
     {
         const string Action = "purchase.give";
         SeenPurchase? held = null;
@@ -42,7 +46,7 @@ internal sealed class SupportPurchases(
         {
             held = await purchases.FindAsync(purchase, CancellationToken.None) ?? throw new NotGivenException("no_purchase");
             if (held.Step != PaymentStep.Held) throw new NotGivenException("not_held");
-            if (held.Why == WhyHeld.AccountGone) throw new NotGivenException("no_player");
+            if (held.IsGone || held.Why == WhyHeld.AccountGone) throw new NotGivenException("held_account_gone");
             var asked = await moments.NowAsync(CancellationToken.None);
             var says = await AskAsync((await purchases.KeyAsync(purchase, CancellationToken.None))!); // before the change, which may ask nobody outside
             if (says.State != StoreState.Paid) throw new NotGivenException("held_not_paid");
@@ -63,7 +67,8 @@ internal sealed class SupportPurchases(
             if (!isFirst) throw new NotGivenException("not_held"); // the answer of somebody who was faster
             closings.Wake();
             refunds.Wake();
-            return (null, crystals);
+            // What the store had said of a refund before counts from now on, so a part of it goes again.
+            return (null, new(crystals, (await purchases.FindAsync(purchase, CancellationToken.None))?.Pulled ?? 0, says.PaidBack > 0 || says.PiecesLeft != null));
         }
         catch (NotGivenException e)
         {
@@ -71,13 +76,55 @@ internal sealed class SupportPurchases(
         }
         catch (RefusedException e)
         {
-            return await RefuseAsync(e.Status == StatusCode.FailedPrecondition && held is { Sandbox: true } ? "held_sandbox" : "try_again");
+            return await RefuseAsync(e.Status == StatusCode.FailedPrecondition && held is { Sandbox: true } ? "held_sandbox" : "held_broke");
+        }
+        catch (Exception e)
+        {
+            log.LogError(e, "Held purchase {Purchase} could not be given to {Player}", purchase, held?.Player);
+            // It may have gone at this very moment.
+            return await RefuseAsync(await IsGoneAsync() ? "held_account_gone" : "held_broke");
         }
 
-        async Task<(string?, long)> RefuseAsync(string why)
+        async Task<bool> IsGoneAsync() => (await purchases.FindAsync(purchase, CancellationToken.None))?.IsGone == true;
+
+        async Task<(string?, GivenPurchase?)> RefuseAsync(string why)
         {
             await job.RecordAsync(who, new(Action, why, held?.Player) { About = held?.Id });
-            return (why, 0);
+            return (why, null);
+        }
+    }
+
+    /// <summary>
+    /// Puts a held one away of which the store says that it is over: the money went back, and nothing was given. The row stays as it was, so if the
+    /// store calls it paid after all, whoever brings it then has it judged anew. The line in the log says what the store said.
+    /// </summary>
+    /// <returns>Why not, or null.</returns>
+    public async Task<string?> CloseAsync(AdminWho who, Guid purchase)
+    {
+        const string Action = "purchase.close";
+        SeenPurchase? held = null;
+        try
+        {
+            held = await purchases.FindAsync(purchase, CancellationToken.None) ?? throw new NotGivenException("no_purchase");
+            if (!held.CanBeClosed) throw new NotGivenException("not_held");
+            var asked = await moments.NowAsync(CancellationToken.None);
+            var says = await LookAsync((await purchases.KeyAsync(purchase, CancellationToken.None))!);
+            if (says is { State: not StoreState.Over }) throw new NotGivenException("held_still_paid");
+            // The player reads in the own list that the money went back.
+            if (says != null && !await refunds.HearAsync(says, asked, always: true, CancellationToken.None)) throw new NotGivenException("held_broke");
+            return await job.ActAsync(who, async (command, cancel) =>
+            {
+                await using var close = command("UPDATE purchase_payments SET closed_at = @now WHERE id = @id AND step = 2 AND closed_at IS NULL");
+                close.Parameters.AddWithValue("id", purchase);
+                close.Parameters.AddWithValue("now", clock.GetUtcNow().ToUniversalTime());
+                var isDone = await close.ExecuteNonQueryAsync(cancel) == 1; // else somebody was faster
+                return new(Action, isDone ? says == null ? "store_forgot" : "store_over" : "not_held", held.Player) { Done = isDone, About = purchase };
+            });
+        }
+        catch (NotGivenException e)
+        {
+            await job.RecordAsync(who, new(Action, e.Why, held?.Player) { About = held?.Id });
+            return e.Why;
         }
     }
 
@@ -129,16 +176,19 @@ internal sealed class SupportPurchases(
         return (found.Count == 0 ? "order_not_here" : null, found);
     }
 
-    private async Task<StorePurchase> AskAsync(StoreKey key)
+    private async Task<StorePurchase> AskAsync(StoreKey key) => await LookAsync(key) ?? throw new NotGivenException("held_not_paid");
+
+    /// <returns>Null: the store does not know it any more.</returns>
+    private async Task<StorePurchase?> LookAsync(StoreKey key)
     {
         try
         {
-            var says = await stores.AskAsync(key.Store, (store, limit) => store.CheckKnownAsync(key, limit), CancellationToken.None) ?? throw new NotGivenException("held_not_paid");
-            return says.Key == key && says.IsSane(key.Store) ? says : throw new StoreAwayException($"{key.Store} said something that makes no sense");
+            var says = await stores.AskAsync(key.Store, (store, limit) => store.CheckKnownAsync(key, limit), CancellationToken.None);
+            return says == null || (says.Key == key && says.IsSane(key.Store)) ? says : throw new StoreAwayException($"{key.Store} said something that makes no sense");
         }
         catch (StoreAwayException e)
         {
-            log.LogWarning(e, "{Store} could not be asked about a held purchase, so it was not given", key.Store);
+            log.LogWarning(e, "{Store} could not be asked about a held purchase, so nothing was done", key.Store);
             throw new NotGivenException("store_away");
         }
     }
@@ -148,7 +198,7 @@ internal sealed class SupportPurchases(
 
     private static string WhyNot(WhyHeld? why) => why switch
     {
-        WhyHeld.AccountGone => "no_player",
+        WhyHeld.AccountGone => "held_account_gone",
         WhyHeld.NoGoods => "held_no_goods",
         WhyHeld.NotAllowed => "held_not_allowed",
         WhyHeld.NotKnownYet => "held_not_known",

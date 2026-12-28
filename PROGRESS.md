@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:08Z | T-194: one more repair
+Heartbeat: 2026-12-28T18:22Z | The person is back: PR 263 may merge
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,18 +24,15 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
-| T-189 | PR 248 at `3e7d83bd`: review session_018x5PzhCJ19tw7P5RxB5gkw, builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
-| T-190, T-191 | PR 250 at `9b1ec6cd`: review session_018x5PzgYryz4KFwXSr38TjM, builder session_018x5PzdBoci13zyvUysCjBd. PR 252 at `6fba2b33`: review session_018x5PzhFEc5Ptb9QBeW68bp, builder session_018x5PzhY58VYnSHZbVD8QJV (must join T-074: SimVersion in StrangerSearch) | claude/T-190-by-itself, claude/T-191-strangers |
-| T-192 | PR 251 at `bd4d2794`: review session_018x5Pzg1PPXCjmRgewxWdXm, builder session_018x5PzetAHYgkatwURwbAVZ | claude/T-192-auto-settings |
-| T-194, T-195 | PR 249 at `f429086c`: review session_018x5Pze4NAnSQfLjhQaYMX4, builder session_018x5PzfbescjC3QvxaQyfgu. PR 256 at `744812c5`: review session_018x5PzeN1pQbGeEeBf1HTmD, builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
+| T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
+| T-207 | PR 271 APPROVED at `12163a58`: merging alone (task bg2ql95rs). Builder session_018x5PzehcHGPBb41ZFFnaqt | claude/T-207-room-test |
+| T-201, T-204 | T-201: PR 272 at `85cb4597`, green, review session_018x5PzdcBKzacucS9qxGdZF, builder session_018x5PzfQrVsvDg6yv8W7ANi. T-204 strict: PR 275, builder session_018x5Pze9M4srXMJMUAGK9nH, needs a review AND an attack | claude/T-201-loose-ends, claude/T-204-refund-loop |
+| T-189 | PR 248 at `091f1ff2`: red (4 tests of T-195 cannot call its two pictures). Builder session_018x5PzdqxYx6STvtN2JJFfv repairs, then a look at only that | claude/T-189-first-session |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
-| T-183 | Strict. PR 258 at `509c284c`: attacker session_018x5Pzf8BeAbePAdzuJ9xcC, completeness session_018x5PzdQCzaHq5N38jdpTwB, builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
-| T-198 | PR 260 at `32479240`: review session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
-| T-185, T-134 | PR 239 APPROVED at `7400700b`: group away-13. T-134: builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-185-power-counts, claude/T-134-kits |
+| T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
-| T-202, T-203 | T-202 PR 263: repair asked 16:08 (the find must be named before the app may pass), reviewer session_018x5PzftLV83bakcERbvjmi, builder session_018x5Pzf7e9Uar3LCyau6mCF. T-203 PR 262: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
+| T-202 | PR 263 APPROVED at `df68b2b8`, green; the person said yes on 28 December, 18:23 ("if its ready to merge and in scope ... yes it can merge to main"): merging right after PR 271 (task br9a8f880), then phone.yml. Builder session_018x5Pzf7e9Uar3LCyau6mCF | claude/T-202-phone-key |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -64,7 +61,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 160 | Three red things in Unity (handoff, part 4) |
+| 171 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

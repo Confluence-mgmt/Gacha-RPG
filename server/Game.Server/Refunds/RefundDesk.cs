@@ -31,13 +31,27 @@ public sealed class RefundDesk(
 
         var share = RefundedShare.From(said.Share, said.PiecesLeft, payment.Pieces);
         var takes = await kind.RefundAsync(change, new(key, offer, payment.Pieces, payment.Crystals, share));
-        var wanted = kind.CountsTheShare ? takes : share.Of(takes);
+        var wanted = kind.CountsTheShare ? takes.Crystals : share.Of(takes.Crystals);
         await MoveAsync(change, request, key, wanted);
+        await TellAsync(change, request, takes);
         if (await spending.RefundAsync(change, payment.CountId!.Value.ToString(), payment.Cents - share.Of(payment.Cents)) is { } unknown)
             throw new InvalidOperationException($"A payment that was given is not in the monthly count: {unknown}");
         await RefundRows.DoneAsync(change, key, said.Turn);
         return true;
     }
+
+    /// <summary>
+    /// What ended besides the crystals, in a letter of its own: also a part of the money that takes no crystal can take a day. It says only what
+    /// is new since the last word of the store.
+    /// </summary>
+    private async Task TellAsync(Change change, IChangeRequest request, RefundTakes takes)
+    {
+        if (takes.Days != 0) await MailAsync(change, request, takes.Days > 0 ? "Refunds.DaysGone" : "Refunds.DaysBack", new MailFact { Name = "days", Count = Math.Abs(takes.Days) });
+        if (takes.Tickets != 0) await MailAsync(change, request, takes.Tickets > 0 ? "Refunds.TicketGone" : "Refunds.TicketBack", new MailFact { Name = "tickets", Count = Math.Abs(takes.Tickets) });
+    }
+
+    private Task MailAsync(Change change, IChangeRequest request, string reason, params MailFact[] facts) =>
+        box.MailAsync(change, request, reason, [Gift.Goods(WalletItems.Gold, settings.Value.MailGold)], facts);
 
     private async Task MoveAsync(Change change, IChangeRequest request, StoreKey key, long wanted)
     {
@@ -67,8 +81,7 @@ public sealed class RefundDesk(
         var reason = wanted > before
             ? moved == all ? Taken : moved > 0 ? "Refunds.PartOwed" : "Refunds.AllOwed"
             : moved == all ? Back : moved > 0 ? "Refunds.BackAndFree" : owes ? "Refunds.OwedLess" : "Refunds.Free";
-        await box.MailAsync(change, request, reason,
-            [Gift.Goods(WalletItems.Gold, settings.Value.MailGold)],
-            [new() { Name = "crystals", Count = all }, new() { Name = "moved", Count = moved }, new() { Name = "owed", Count = last.CrystalsOwed }]);
+        await MailAsync(change, request, reason,
+            new MailFact { Name = "crystals", Count = all }, new MailFact { Name = "moved", Count = moved }, new MailFact { Name = "owed", Count = last.CrystalsOwed });
     }
 }

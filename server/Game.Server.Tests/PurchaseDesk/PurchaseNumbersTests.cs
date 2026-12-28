@@ -28,6 +28,9 @@ public sealed class PurchaseNumbersTests(PostgresFixture postgres)
         using var ben = await shop.BuyerAsync();
         using var tester = await shop.BuyerAsync();
         await ExecuteAsync(shop.Server.Database, "INSERT INTO purchase_testers (player_id) VALUES (@me)", ("me", tester.Id));
+        // One that support has closed waits for nobody any more.
+        await ExecuteAsync(shop.Server.Database,
+            "INSERT INTO purchase_payments (store, sandbox, key, player_id, product, pieces, step, reason, cents, crystals, doubled, paid_at, booked_at, closed_at) VALUES (1, false, 'closed', @me, 'p', 1, 2, 2, 499, 0, false, now(), now(), now())", ("me", anna.Id));
 
         var half = await anna.PayAsync();
         await anna.DeliverAsync(half);

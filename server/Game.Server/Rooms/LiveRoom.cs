@@ -30,6 +30,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
     private readonly Dictionary<Guid, RoomPhone> _phones = [];
     private readonly Dictionary<Guid, RoomChoice> _choices = [];
     private readonly Dictionary<Guid, string> _names = []; // only of those who have one
+    private BorrowedFighter[] _borrowed = []; // of the fight that runs or was the last, with the names as they are now
     private int _shown = -1; // the Version that the phones have
     private int _tidied = -1;
     private Guid _asked; // the fight whose start is under way
@@ -105,6 +106,13 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
                 changed = true;
                 Name(player, name);
             }
+            for (var i = 0; i < _borrowed.Length; i++)
+            {
+                if (!players.Contains(_borrowed[i].Owner)) continue;
+                var name = names.GetValueOrDefault(_borrowed[i].Owner, NameBook.None);
+                changed |= name != _borrowed[i].Name;
+                _borrowed[i] = _borrowed[i] with { Name = name };
+            }
             foreach (var player in _names.Keys.Where(player => Room.SeatOf(player) is null).ToArray()) _names.Remove(player);
             // Without a phone in it there is nobody to tell. The first one gets the room when it comes in, and not only if the Version is a new one.
             if (!changed || _isBroken || _phones.Count == 0) return;
@@ -116,7 +124,13 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
     /// <summary>Everybody who sits here, and the owners of the borrowed units, of whom only the number and the name are known.</summary>
     public (IReadOnlyList<Guid> Seats, IReadOnlyList<(int Tag, string Name)> Owners) People()
     {
-        lock (Room.Gate) return ([.. Room.Seats.Select(seat => seat.Player)], [.. (_playing?.Paid.Order.Borrowed ?? []).Select(one => (one.Tag, one.Name))]);
+        lock (Room.Gate) return ([.. Room.Seats.Select(seat => seat.Player)], [.. _borrowed.Select(one => (one.Tag, one.Name))]);
+    }
+
+    /// <summary>Whose names stand on the screens of this room: everybody who sits here, and the owners of the borrowed units.</summary>
+    public IReadOnlyCollection<Guid> Named()
+    {
+        lock (Room.Gate) return [.. Room.Seats.Select(seat => seat.Player), .. _borrowed.Select(one => one.Owner)];
     }
 
     /// <summary>For RaidRooms.Join, which holds the gate already: takes the seat, and tells this phone all there is.</summary>
@@ -182,9 +196,9 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         {
             Room.Began(paid.Order.FightId, paid.Fight, now);
             if (Room.Fight != paid.Fight) return false;
-            _playing = new(paid, now);
+            (_playing, _borrowed) = (new(paid, now), [.. paid.Order.Borrowed]);
             Show(now); // before the fight, so that a phone knows the seats
-            foreach (var phone in _phones.Values) phone.Show(screen => screen.OnFight(paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));
+            foreach (var phone in _phones.Values) TellFight(phone, paid);
             return true;
         }
     }
@@ -254,8 +268,17 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now, phone.GoneAt, phone.AppGoneAt); // it hung up on the way in, and found no room to say so
         Show(now);
         // Up to this tick. The next steps have no input from before it: an input is told in the same round in which it is played.
-        if (_playing is { } playing) phone.Show(screen => screen.OnFight(playing.Paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));
+        if (_playing is { } playing) TellFight(phone, playing.Paid);
     }
+
+    private void TellFight(RoomPhone phone, PaidFight paid)
+    {
+        var info = paid.ToInfo(Room.SeatOf(phone.Player)!.Number);
+        info.Borrowed = Borrowed();
+        phone.Show(screen => screen.OnFight(info));
+    }
+
+    private RoomBorrowed[] Borrowed() => [.. _borrowed.Select(one => new RoomBorrowed { Seat = one.Seat, Tag = one.Tag, Name = one.Name })];
 
     /// <summary>13.4 counts from the last sign of life. When the next one comes over the same connection, the player has the units back. A pause of the server is no silence of a phone.</summary>
     private void Listen(RoomPhone phone, long now)
@@ -320,8 +343,9 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         TellSteps();
         playing.IsOver = true;
         var (order, fight) = (playing.Paid.Order, playing.Paid.Fight);
+        var praise = fight.PraiseOf(order.Fighters.Select(one => one.Seat));
         return new(new(order.FightId, fight.IsWon ? RoomEnds.Won : RoomEnds.Lost, fight.Tick, fight.Hash,
-            [.. order.Fighters.Select(one => new FighterReport(one.Player, fight.HasLeft(one.Seat), fight.Acted(one.Seat), fight.DamageOf(one.Seat)))]));
+            [.. order.Fighters.Select(one => new FighterReport(one.Player, fight.HasLeft(one.Seat), fight.Acted(one.Seat), fight.DamageOf(one.Seat), praise.TryGetValue(one.Seat, out var best) ? best : null))]));
     }
 
     private RoomWork.End Cancel()
@@ -356,6 +380,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         }
         foreach (var player in _choices.Keys.Where(player => Room.SeatOf(player) is null).ToArray()) _choices.Remove(player);
         if (Room.Phase == RoomPhase.Closed) return;
+        if (Room.Phase == RoomPhase.Lobby) _borrowed = [];
 
         var seats = Room.Seats.Select(seat => new RoomSeat
         {
@@ -389,6 +414,8 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
                 StartsInMs = Room.Phase == RoomPhase.Countdown ? (int)Math.Max(0, Room.StartsAt - now) : 0,
                 Problem = Room.Problem,
                 Off = Room.Problem == null ? null : _off,
+                Gathers = Room.StartsByItself,
+                Borrowed = Borrowed(),
             };
             phone.Show(screen => screen.OnRoom(info));
         }

@@ -84,6 +84,10 @@ namespace Game.Quests
             public int Team { get; set; }
 
             public bool Auto { get; set; } = true;
+
+            /// <summary>What was chosen last for fights that follow by themselves: on to the next stage, and how many. 0: no limit.</summary>
+            public bool Next { get; set; }
+            public int Many { get; set; } = 5;
         }
     }
 }

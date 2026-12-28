@@ -222,18 +222,25 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
         if (things > MostThings || gifts.Count > MostThings) throw new ArgumentException($"{Math.Max(things, gifts.Count)} things at once", nameof(gifts));
     }
 
+    /// <summary>Which of these units would become tokens if they came now, and how many. It only looks.</summary>
+    /// <param name="command">Makes a command for the connection in use. @me is the player.</param>
+    public async Task<IReadOnlyList<(string Unit, int Tokens)>> TokensForAsync(Func<string, NpgsqlCommand> command, IReadOnlyCollection<string> units, CancellationToken cancel) =>
+        units.Count == 0 ? [] : [.. (await PlacingAsync(command, cancel)).Give(units.Select(unit => Gift.Unit(unit, 1))).Where(one => one.As == ReceivedAs.UnitAsTokens).Select(one => (one.Gift.Id, one.Tokens))];
+
     /// <summary>The caller holds the player's lock, so nobody else can take the last place meanwhile.</summary>
-    private async Task<Placing> PlacingAsync(Change change, IReadOnlyDictionary<string, long>? held = null)
+    private Task<Placing> PlacingAsync(Change change, IReadOnlyDictionary<string, long>? held = null) => PlacingAsync(change.Command, change.Cancel, held);
+
+    private async Task<Placing> PlacingAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel, IReadOnlyDictionary<string, long>? held = null)
     {
-        await using var read = change.Command(
+        await using var read = command(
             """
             SELECT unit, count(*)::integer, max(breaks), max(tier) FROM units WHERE player_id = @me GROUP BY unit
             UNION ALL SELECT NULL, count(*)::integer, 0, 0 FROM equipment WHERE player_id = @me
             UNION ALL SELECT '', unit_places_bought, item_places_bought, 0 FROM players WHERE id = @me
             """);
-        await using var row = await read.ExecuteReaderAsync(change.Cancel);
+        await using var row = await read.ExecuteReaderAsync(cancel);
         var (unitsFree, itemsFree, grown) = (rules.UnitPlaces, rules.ItemPlaces, new Dictionary<string, Grown>(StringComparer.Ordinal));
-        while (await row.ReadAsync(change.Cancel))
+        while (await row.ReadAsync(cancel))
         {
             if (row.IsDBNull(0)) itemsFree -= row.GetInt32(1);
             else if (row.GetString(0).Length == 0)

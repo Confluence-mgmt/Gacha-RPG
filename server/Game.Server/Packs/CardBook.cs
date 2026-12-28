@@ -11,6 +11,9 @@ public sealed record Card(long Number, long Crystals, int Days, int Kept, int Re
 {
     public int ToCome => Math.Max(0, Kept - Reached);
 
+    /// <summary>So many days are paid for and not taken: those that are ready and those to come.</summary>
+    public int Left => Math.Max(0, Kept - Given);
+
     public int Ready => Math.Max(0, Math.Min(Reached, Kept) - Given);
 }
 

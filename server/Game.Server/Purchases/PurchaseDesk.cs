@@ -37,6 +37,7 @@ public sealed class PurchaseDesk(
 
         var start = purchase.PurchaseId is { } id ? await PurchaseRows.StartAsync(mine.Command, id, mine.Cancel) : null;
         var owner = known?.Player ?? start?.Player ?? mine.PlayerId;
+        var named = start?.Id;
         if (bySupport && (start == null || start.Offer != OfferOf(purchase)?.Id)) (purchase, start) = (purchase with { PurchaseId = null }, null);
         // Held for somebody since we looked: the next try finds that player.
         var change = owner == mine.PlayerId ? mine : other?.PlayerId == owner ? other : throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
@@ -50,7 +51,7 @@ public sealed class PurchaseDesk(
         var now = clock.GetUtcNow();
         if (purchase.PaidAt > now) purchase = purchase with { PaidAt = now };
 
-        var payment = await JudgeAsync(change, isHere && !bySupport && change == mine, purchase, start);
+        var payment = (await JudgeAsync(change, isHere && !bySupport && change == mine, purchase, start)) with { NamedStart = named };
         // First of all, so that of two who bring it at once only one goes on.
         if (!await PurchaseRows.ClaimAsync(change.Command, payment, now, change.Cancel))
             return Receipt(await PurchaseRows.PaymentAsync(change.Command, purchase.Key, change.Cancel) ?? throw new InvalidOperationException("A payment that is there is gone"), mine.PlayerId);
@@ -64,7 +65,7 @@ public sealed class PurchaseDesk(
             await spending.PaidAsync(change, payment.CountId!.Value.ToString(), payment.Cents);
             await GoodsOf(offer)!.GiveAsync(change, request, payment.Key, payment.Start, offer, payment.Pieces, payment.Doubled);
         }
-        else if (payment.Step == PaymentStep.Held && known?.Why != payment.Why)
+        else if (payment.Step == PaymentStep.Held && (known?.Why != payment.Why || known is { IsClosed: true }))
         {
             // The answer of the player settles that one, and nobody of ours has to look.
             log.Log(payment.Why == WhyHeld.NotKnownYet ? LogLevel.Warning : LogLevel.Critical,

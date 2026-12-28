@@ -159,6 +159,7 @@ internal sealed class StandInApple : IAsyncDisposable
         app.MapPost("/inApps/v1/transactions/{id}/finish", (HttpContext http, string id) => made!.HearAsync(http, id, true));
         app.MapPost("/inApps/v1/notifications/history", (HttpContext http) => made!.HistoryAsync(http));
         app.MapGet("/inApps/v2/refund/lookup/{id}", (HttpContext http, string id) => made!.RefundsAsync(http, id));
+        app.MapGet("/inApps/v1/lookup/{order}", (HttpContext http, string order) => made!.OrderAsync(http, order));
         app.MapFallback("{*path}", (HttpContext http) => // without the pattern it would pass over whatever looks like a file
         {
             made!.Lost.Enqueue(http.Request.Path);
@@ -297,6 +298,20 @@ internal sealed class StandInApple : IAsyncDisposable
             ["hasMore"] = all.Length > skip + Page,
             ["revision"] = $"r{Math.Min(all.Length, skip + Page)}",
         }.ToJsonString());
+    }
+
+    /// <summary>The number on a receipt, and what stands on it.</summary>
+    public ConcurrentDictionary<string, JsonObject[]> Orders { get; } = new();
+
+    /// <summary>Look Up Order ID. Apple's page: it is not there in the sandbox, and an order that it does not know is status 1 without a list.</summary>
+    private async Task OrderAsync(HttpContext http, string order)
+    {
+        var sandbox = http.Connection.LocalPort == addresses[1].Port;
+        Calls.Enqueue($"order {(sandbox ? "sandbox" : "real")}");
+        if (await IsRefusedAsync(http)) return;
+        if (sandbox) http.Response.StatusCode = 404;
+        else if (!Orders.TryGetValue(order, out var bought)) await SayAsync(http, 200, "{\"status\":1}");
+        else await SayAsync(http, 200, new JsonObject { ["status"] = 0, ["signedTransactions"] = new JsonArray([.. bought.Select(one => (JsonNode)Chain.Sign(one))]) }.ToJsonString());
     }
 
     /// <summary>What the phone gets.</summary>

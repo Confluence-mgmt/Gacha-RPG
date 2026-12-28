@@ -109,6 +109,89 @@ public sealed class MyPurchasesTests : IClassFixture<PurchaseServer>
         Assert.Equal((MyPurchaseState.Held, ""), (await OneAsync(buyer)) is var strange ? (strange.State, strange.Offer) : default);
     }
 
+    /// <summary>One purchase is one line. Its start was waited for, and then it was held or went back: that start is not told as "not paid" beside it.</summary>
+    [Theory]
+    [InlineData(PurchaseStore.Apple, "twice", MyPurchaseState.Held)]
+    [InlineData(PurchaseStore.Google, "twice", MyPurchaseState.MoneyBack)]
+    [InlineData(PurchaseStore.Google, "other product", MyPurchaseState.Held)]
+    [InlineData(PurchaseStore.Apple, "other product", MyPurchaseState.Held)]
+    public async Task HeldStandsOnce(PurchaseStore store, string why, MyPurchaseState state)
+    {
+        const string Once = "starter_pack";
+        var offer = why == "twice" ? Once : "crystals_13";
+        using var buyer = await _shop.BuyerAsync();
+        var id = await buyer.StartAsync(offer, store);
+        if (store == PurchaseStore.Apple) await buyer.Purchases.SayPurchaseWaits(new() { RequestId = Guid.NewGuid(), PurchaseId = id, Store = store });
+        var proof = _shop.Store(store).Sell(offer, id, _shop.Now, store == PurchaseStore.Apple ? StoreState.Paid : StoreState.Waits);
+        if (store == PurchaseStore.Google) await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Waiting, (await OneAsync(buyer)).State);
+        if (why == "twice") await buyer.DeliverAsync(_shop.Apple.Sell(Once, null, _shop.Now.AddDays(-1)));
+        var others = (await ReadAsync(buyer)).Purchases.Length - 1;
+
+        // It comes while it is waited for, and long after.
+        _shop.Store(store).Now(proof, one => one with { State = StoreState.Paid, Product = why == "twice" ? Once : "crystals_999" });
+        for (var i = 0; i < 2; i++)
+        {
+            await buyer.DeliverAsync(proof);
+            var list = (await ReadAsync(buyer)).Purchases;
+            Assert.Equal((others + 1, state, store), (list.Length, list[0].State, list[0].Store));
+            Assert.DoesNotContain(list, one => one.State is MyPurchaseState.NotPaid or MyPurchaseState.Waiting or MyPurchaseState.Begun);
+            _shop.Now += TimeSpan.FromHours(73);
+            await _shop.Starts.RunOnceAsync(default);
+        }
+    }
+
+    /// <summary>The store leaves our id out when the purchase comes once more. Which start it was is known from the first time, so there is no second line.</summary>
+    [Fact]
+    public async Task ItsStartStaysKnown()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await buyer.PayAsync(state: StoreState.Waits);
+        await buyer.DeliverAsync(proof);
+        _shop.Google.Now(proof, one => one with { State = StoreState.Paid, Product = "crystals_999" });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Held, (await OneAsync(buyer)).State);
+        _shop.Google.Now(proof, one => one with { PurchaseId = null });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Held, (await OneAsync(buyer)).State);
+        _shop.Google.Now(proof, one => one with { Product = "crystals_13" });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Given, (await OneAsync(buyer)).State);
+    }
+
+    /// <summary>Support gives it although it was started for something else. It arrived, so its start is not told as "not paid" beside it.</summary>
+    [Fact]
+    public async Task WhatSupportGaveStandsOnce()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var id = await buyer.StartAsync("crystals_5");
+        var proof = _shop.Google.Sell("crystals_5", id, _shop.Now, StoreState.Waits);
+        await buyer.DeliverAsync(proof);
+        _shop.Google.Now(proof, one => one with { State = StoreState.Paid, Product = "crystals_13" });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Held, (await OneAsync(buyer)).State);
+        await using (var scope = _shop.Server.Services.CreateAsyncScope())
+            await _shop.Server.Services.GetRequiredService<Game.Server.Data.ChangeHandler>().RunForJobAsync("Test.Support", DateOnly.FromDateTime(_shop.Now.UtcDateTime), buyer.Id,
+                (change, request) => scope.ServiceProvider.GetRequiredService<PurchaseDesk>().BookAsync(change, null, request, _shop.Google.Of(proof), bySupport: true), default);
+        Assert.Equal((MyPurchaseState.Given, 26L), (await OneAsync(buyer)) is var one ? (one.State, one.Crystals) : default);
+    }
+
+    /// <summary>Two were paid for one start: what still waits is told, also when the other one is held.</summary>
+    [Fact]
+    public async Task AnotherOneThatWaitsIsStillTold()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var id = await buyer.StartAsync();
+        var (waits, held) = (_shop.Google.Sell("crystals_13", id, _shop.Now, StoreState.Waits), _shop.Google.Sell("crystals_999", id, _shop.Now));
+        await buyer.DeliverAsync(waits);
+        await buyer.DeliverAsync(held);
+        Assert.Equal([MyPurchaseState.Waiting, MyPurchaseState.Held], (await ReadAsync(buyer)).Purchases.Select(one => one.State).Order());
+        // Both held: two purchases, two lines.
+        _shop.Google.Now(waits, one => one with { State = StoreState.Paid, Product = "crystals_999" });
+        await buyer.DeliverAsync(waits);
+        Assert.Equal([MyPurchaseState.Held, MyPurchaseState.Held], (await ReadAsync(buyer)).Purchases.Select(one => one.State));
+    }
+
     /// <summary>A part, all of it, and the refund taken back: at each moment what holds then.</summary>
     [Fact]
     public async Task ShowsARefund()

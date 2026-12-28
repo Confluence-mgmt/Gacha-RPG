@@ -1,3 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+
 namespace Game.Config.Validator;
 
 /// <summary>power.json: every hero is held to the budget that he was made with (docs/POWER_PLAN.md, parts 2 to 4, ruling R82).</summary>
@@ -7,7 +11,8 @@ public static class PowerCheck
     public const int NoEnd = 100;
 
     /// <summary>One number of a hero beside its limit.</summary>
-    public sealed record Measure(PowerLimit What, int Value, int Min, int Max, string Of)
+    /// <param name="Row">The row of skills.json or effects.json that has it. Null: the whole hero.</param>
+    public sealed record Measure(PowerLimit What, int Value, int Min, int Max, string Of, string? Row = null)
     {
         public bool Holds => Value >= Min && Value <= Max;
     }
@@ -18,7 +23,7 @@ public static class PowerCheck
     public static IReadOnlyList<Measure> MeasuresOf(GameConfig config, BudgetRules rules, PowerBudget budget, PowerRoleLimits role, HeroPower hero, Unit unit)
     {
         var year = YearOf(rules, hero);
-        var (damage, breaks) = new PowerCounter(config, rules).Of(unit);
+        var (damage, breaks, _, _) = new PowerCounter(config, rules).Of(unit);
         var p = hero.Points;
         var four = unit.Stars < 5;
         int Up(long most) => (int)(most * (10_000 + ((long)budget.YearBp * year)) / 10_000);
@@ -34,7 +39,7 @@ public static class PowerCheck
             new(PowerLimit.Gauge, p.Gauge, 0, Column(role.Gauge), word),
             new(PowerLimit.Support, p.Support, 0, Column(role.Support), word),
             new(PowerLimit.Survival, p.Survival, 0, Column(role.Survival), word),
-            new(PowerLimit.Price, p.Price, int.MinValue, Column(role.Price), word),
+            new(PowerLimit.Price, p.Price, budget.LeastPrice, Column(role.Price), word),
         };
 
         var kit = KitOf(config, unit);
@@ -43,8 +48,8 @@ public static class PowerCheck
         {
             foreach (var skill in kit.Where(skill => skill.Kind == kind))
             {
-                all.Add(new(effects, EffectsOf(config, skill), 0, budget.ButtonEffects, $"one button ({skill.Id})"));
-                if (power is { } what) all.Add(new(what, skill.PowerBp ?? 0, 0, top, $"the launch, the rest of the span is for later years ({skill.Id})"));
+                all.Add(new(effects, EffectsOf(config, skill), 0, budget.ButtonEffects, $"one button ({skill.Id})", skill.Id));
+                if (power is { } what) all.Add(new(what, skill.PowerBp ?? 0, 0, top, $"the launch, the rest of the span is for later years ({skill.Id})", skill.Id));
             }
         }
         Button(ActionKind.Skill, PowerLimit.SkillEffects, null, 0);
@@ -52,16 +57,39 @@ public static class PowerCheck
         Button(ActionKind.TrueArts, PowerLimit.TrueArtsEffects, PowerLimit.TrueArtsPower, budget.TopsBp.TrueArts);
         Button(ActionKind.SuperArts, PowerLimit.SuperArtsEffects, PowerLimit.SuperArtsPower, budget.TopsBp.SuperArts);
         foreach (var effect in kit.SelectMany(skill => skill.Effects).Select(a => Known(config, a)).OfType<Effect>().Where(e => e.Stacks && e.AmountBp != null).Distinct())
-            all.Add(new(PowerLimit.Layers, effect.MaxStacks ?? NoEnd, 0, budget.Layers, $"one bonus ({effect.Id}{(effect.MaxStacks == null ? ", without an end" : "")})"));
-        // A limit that two rows of a hero pass is one entry: the worst of them.
-        return [.. all.GroupBy(m => m.What).Select(same => same.MaxBy(m => m.Value)!)];
+            all.Add(new(PowerLimit.Layers, effect.MaxStacks ?? NoEnd, 0, budget.Layers, $"one bonus ({effect.Id}{(effect.MaxStacks == null ? ", without an end" : "")})", effect.Id));
+        return all;
     }
 
     /// <summary>All rows of a hero, also those that take the place of others in his state.</summary>
-    private static List<Skill> KitOf(GameConfig config, Unit unit)
+    internal static List<Skill> KitOf(GameConfig config, Unit unit)
     {
         Skill? Find(string? id) => id != null && config.Tables.SkillTable.TryFindById(id, out var skill) ? skill : null;
         return [.. new[] { unit.Basic, unit.Skill, unit.Arts, unit.TrueArts, unit.SuperArts }.Concat(unit.Passives).SelectMany(id => new[] { Find(id), Find(Find(id)?.InStance) }).OfType<Skill>().Distinct()];
+    }
+
+    /// <summary>
+    /// What stands for the kit in his line: his numbers at level 90 and every row that he has, but not pictures, hits and lengths, which change with the film and
+    /// not with his strength. A key that is not there counts for nothing, so a new one that he does not use leaves it as it is.
+    /// </summary>
+    public static string Fingerprint(GameConfig config, Unit unit)
+    {
+        var rows = KitOf(config, unit);
+        var effects = rows.SelectMany(skill => skill.Effects).Select(a => Known(config, a)).OfType<Effect>().Distinct().OrderBy(e => e.Id, StringComparer.Ordinal);
+        var text = JsonConvert.SerializeObject(
+            new
+            {
+                unit.Stats90,
+                unit.CriticalChanceBp,
+                unit.Element,
+                unit.Race,
+                unit.Stars,
+                unit.Resist,
+                Rows = rows.Select(skill => skill with { Art = null, Hits = [], DurationTicks = 0 }),
+                Effects = effects,
+            },
+            new JsonSerializerSettings { DefaultValueHandling = DefaultValueHandling.Ignore });
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12];
     }
 
     /// <summary>As the plan counts: a state and its second stage are one, and so is the resistance against several ailments in one place.</summary>
@@ -142,25 +170,29 @@ internal sealed partial class LinkCheck
         if (budget.Roles.FirstOrDefault(r => r.Role == hero.Role) is not { } role) { Say($"budget {budget.Version} has no limits for a {hero.Role}"); return; }
         if (!role.Of.Contains(unit.Role)) Say($"is a {hero.Role}, but {unit.Role} in units.json. Allowed is {string.Join(", ", role.Of)}");
 
-        var (damage, breaks) = new PowerCounter(config, rules).Of(unit);
+        var (damage, breaks, _, _) = new PowerCounter(config, rules).Of(unit);
+        if (PowerCheck.Fingerprint(config, unit) is var kit && hero.Kit != kit)
+            Say($"the kit was changed: it is {kit}, his line was written for {hero.Kit}. Look again at gauge, support, survival and price. \"--power\" prints the line with these left empty");
         if (hero.Points.Damage != damage) Say($"points.damage says {hero.Points.Damage}, the kit comes to {damage}. It is counted, not typed");
         if (hero.Points.Break != breaks) Say($"points.break says {hero.Points.Break}, the kit comes to {breaks}. It is counted, not typed");
 
         var measures = PowerCheck.MeasuresOf(config, rules, budget, role, hero, unit);
-        foreach (var twice in hero.Over.GroupBy(o => o.What).Where(g => g.Count() > 1)) Say($"over names {twice.Key} {twice.Count()} times");
+        foreach (var twice in hero.Over.GroupBy(o => (o.What, o.Row)).Where(g => g.Count() > 1)) Say($"over names {twice.Key.What}{Of(twice.Key.Row)} {twice.Count()} times");
         foreach (var over in hero.Over)
         {
             if (over.Era < hero.ReleaseEra) Say($"over {over.What} is from {over.Era}, before he was there");
             if (over.Era == Tier.Ascended && AscensionIsClosed) Say($"over {over.What} is from {over.Era}, but \"ascension\" in stages.json is closed");
-            if (measures.All(m => m.What != over.What || m.Holds)) Say($"over {over.What} is not needed: he keeps this limit. Take the entry away");
+            if (measures.All(m => m.What != over.What || m.Row != over.Row || m.Holds)) Say($"over {over.What}{Of(over.Row)} is not needed: he keeps this limit there. Take the entry away");
         }
         foreach (var m in measures.Where(m => !m.Holds))
         {
             var limit = m.Value > m.Max ? $"above the {m.Max}" : $"below the {m.Min}";
-            var over = hero.Over.FirstOrDefault(o => o.What == m.What);
-            if (over == null) Say($"{m.What} is {m.Value}, {limit} of {m.Of}. If that is meant, \"over\" needs an entry with value, era and reason");
+            var over = hero.Over.FirstOrDefault(o => o.What == m.What && o.Row == m.Row);
+            if (over == null) Say($"{m.What} is {m.Value}, {limit} of {m.Of}. If that is meant, \"over\" needs an entry with {(m.Row == null ? "" : $"row \"{m.Row}\", ")}value, era and reason");
             else if (over.Value != m.Value) Say($"{m.What} is {m.Value}, {limit} of {m.Of}, and its entry in \"over\" is for {over.Value}");
         }
+
+        static string Of(string? row) => row == null ? "" : $" of {row}";
     }
 
     /// <summary>Two heroes of one role who are best at the same, less than a year apart: one of them would be of no use.</summary>

@@ -17,14 +17,18 @@ Both are kinds of offers (`IOfferGoods`): bought, booked and refunded by `Purcha
 | A share after a part of it | So many days are still paid for and still come. The share of the 10 goes, and of the taken days only those above `kept`. Both rounded for the player |
 | All again when the refund is taken back | What was taken comes back, and the days that never came come from then on |
 
+A refund that ends days or the ticket says so to the player: `Refunds/README.md`.
+
 So `PlayerCards.RefundAsync` counts the share itself (`CountsTheShare`). With "a share of what was received" half a refund would end the card and take 28 days that are paid for.
 
 ## The Starter Pack
 
 Once for each player, for ever, also after a refund: the unit stays, so a second one would be free. `StarterPacks.IsOneTooManyAsync` says so to `PurchaseStarts` (`purchases_only_once`, before the store is asked) and to `PurchaseDesk` (`WhyHeld.OnlyOnce`: Google gives the money back, Apple's is held with a critical line for support). Two pieces in one purchase are one too many too.
 
+**Nothing in the ticket is chance.** The unit is chosen, and its first Luck is always the best that a summon can bring (`StarterPacks.Luck`). Whoever has a unit with every break gets tokens for one more. `TicketInfo.Luck` and `AsTokens` say both before the purchase and before the choice.
+
 The ticket is the row in `starter_packs` and lies in no wallet and no box. `GetPacks` shows its units before the purchase. A refund of all of the money takes a ticket that was not used; a part does not, because one ticket has no parts.
 
 ## When the account goes
 
-The two tables go with it, `purchase_payments` stays. The warning before it counts the days of cards that are left, also those that were not taken. It does not name an unused ticket.
+The two tables go with it, `purchase_payments` stays. The warning before it counts the days of cards that are left, also those that were not taken. It names an unused ticket too, and so does the card that chooses between two accounts (`PacksLeave`).

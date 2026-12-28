@@ -24,7 +24,7 @@ namespace Game.UiKit
 
         public string Id { get; }
         public PieceKind Kind { get; }
-        public Box Box { get; }
+        public Box Box { get; internal set; }
         public string Picture { get; set; } = "";
 
         /// <summary>A token of a color, "" leaves the picture as it is painted.</summary>
@@ -38,6 +38,9 @@ namespace Game.UiKit
         public float Turn { get; set; }
         public string Text { get; set; } = "";
         public string Role { get; set; } = "";
+
+        /// <summary>How many times as large as its role says: Larger. It can change with the words beside it.</summary>
+        public float Scale { get; set; } = 1;
 
         /// <summary>Another color than the one of the role, or "".</summary>
         public string WordColor { get; set; } = "";
@@ -57,7 +60,7 @@ namespace Game.UiKit
         public Box? Window { get; set; }
 
         /// <summary>
-        /// What was built for the other one serves for this one too: only text, share, turn, place, and picture and tint of a plain picture may
+        /// What was built for the other one serves for this one too: only text and its size, share, turn, place, and picture and tint of a plain picture may
         /// be new. x and y: how far all of the part has moved since.
         /// </summary>
         public bool SameBuild(Piece other, float x = 0, float y = 0) =>
@@ -67,7 +70,7 @@ namespace Game.UiKit
         public bool SamePaint(Piece other) => Picture == other.Picture && Tint == other.Tint;
 
         public bool SameContent(Piece other, float x = 0, float y = 0) =>
-            Text == other.Text && Share.Equals(other.Share) && Turn.Equals(other.Turn) && Near(Box.X, other.Box.X + x) && Near(Box.Y, other.Box.Y + y) && Near(Box.Width, other.Box.Width) && Near(Box.Height, other.Box.Height);
+            Text == other.Text && Scale.Equals(other.Scale) && Share.Equals(other.Share) && Turn.Equals(other.Turn) && Near(Box.X, other.Box.X + x) && Near(Box.Y, other.Box.Y + y) && Near(Box.Width, other.Box.Width) && Near(Box.Height, other.Box.Height);
 
         private static bool Near(float a, float b) => Math.Abs(a - b) < .01f;
     }
