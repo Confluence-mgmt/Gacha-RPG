@@ -18,7 +18,9 @@ def hero(u):
     im = Image.open(WORK + f'cut_{u}.png').convert('RGBA')
     a = np.asarray(im).astype('f4').copy(); k = im.height / 1400; y, x = np.mgrid[0:im.height, 0:im.width]; x, y = x / k, y / k
     # The ground under u07 ends with the painting: only a round piece at the foot of the shield stays. Under the boot of u04 were crumbs of it.
-    if u == 'u07': a[..., 3] *= np.where((y > 1130) & (x < 600), np.clip((1 - np.hypot((x - 345) / 330, (y - 1190) / 200)) / .4, 0, 1), np.where(x >= 600, np.clip((1330 - y) / 8, 0, 1), np.clip(x / 20, 0, 1)))
+    if u == 'u07':
+        sole = np.interp(x, (612, 640, 680, 716, 736, 752, 796, 800, 802, 1008, 1012, 1020), (1262, 1272, 1275, 1263, 1251, 1256, 1247, 1238, 1226, 1226, 1260, 1319))
+        a[..., 3] *= np.where((y > 1130) & (x < 612), np.maximum(np.clip((1 - np.hypot((x - 335) / 300, (y - 1190) / 200)) / .4, 0, 1), np.where(x > 330, np.clip((1205 - y) / 25, 0, 1), 0)), np.where(x >= 612, np.clip((sole + 1 - y) / 2, 0, 1), np.clip(x / 20, 0, 1)))
     if u == 'u04': a[..., 3] *= np.where(x > 840, np.clip((1346 - (x - 862) * .1 - y) / 2, 0, 1) * np.where(y > 1300, np.clip((990 - x) / 2, 0, 1), 1), 1)
     if u == 'u14':  # sleeve and cuff stay, the hand goes; so does the ring where the tips of the fingers lie on it
         ring = (np.hypot((x - 609) / 393, (y - 399) / 368) < 1) & (np.hypot((x - 609) / 330, (y - 399) / 303) > 1)
