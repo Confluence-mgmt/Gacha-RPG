@@ -270,6 +270,25 @@ namespace Game.Results.Tests
             Assert.IsFalse(_menu.Desk.Page is AfterPage, "it is told once");
         }
 
+        /// <summary>The sum is heard while it runs up, and then no more.</summary>
+        [Test]
+        public void TheSumIsHeard()
+        {
+            _menu.Start();
+            var (before, heard) = (Cues.Listener, new List<Cue>());
+            Cues.Listener = heard.Add;
+            try
+            {
+                _menu.Desk.Go(new SumPage(new ByItselfRun(Guid.NewGuid(), Easy, new long[0], false, 0, 1, new Unlock[0])));
+                _menu.Pass(SumPage.RunMs + 1000);
+                CollectionAssert.Contains(heard, Cue.Count);
+                heard.Clear();
+                _menu.Pass(1000);
+                Assert.IsEmpty(heard);
+            }
+            finally { Cues.Listener = before; }
+        }
+
         /// <summary>A box that is full already gets no fights that nobody looks at.</summary>
         [Test]
         public void NotWithAFullBox()

@@ -233,7 +233,7 @@ public sealed class ReportTests
         Assert.Equal((0, 2_000), Count([new(1, 0, 2_100), new(1, 3, 2_100)], Gauge(1, 0, 2_000), Gauge(1, 0, 2_100), Gauge(1, 3, 700)));
     }
 
-    /// <summary>The generators of the shipped team by hand: Maren 2.1 in A and Oriel 1.4 in NoAilment, for all four.</summary>
+    /// <summary>The generators of the shipped team by hand: Maren 2 in A and Oriel 1.25 in Light, for all four.</summary>
     [Fact]
     public void WhatGeneratorsPay()
     {
@@ -246,7 +246,7 @@ public sealed class ReportTests
             battle.Step();
         }
 
-        Assert.Equal(2 * 4 * (2_100 + 1_400), paid.Sum(p => p.Amount));
+        Assert.Equal(2 * 4 * (2_000 + 1_250), paid.Sum(p => p.Amount));
         Assert.Equal([1, 3], paid.Select(p => p.Source).Distinct().Order());
     }
 
@@ -259,18 +259,24 @@ public sealed class ReportTests
 
     // ---- What new units do
 
-    /// <summary>Ruling R48: the first of the four settings that wins at least 70% at the level of the stage. The two before it surely do not.</summary>
+    /// <summary>
+    /// Ruling R48, and since T-134 the time counts too: the first of the four settings that wins at least 70% at the level of the stage in the time of the stage. The first two surely do not win. The third
+    /// keeps all Arts for the boss: with the gauge of an awakened team that means two waves with a full gauge that nobody uses, and twice the time.
+    /// </summary>
     [Fact]
     public void ANewUnitHasTheFirstSettingThatWins()
     {
         const AutoMode On = AutoMode.On, Boss = AutoMode.BossOnly;
-        AutoMode[] wanted = [On, Boss, On, On, On];
+        AutoMode[] wanted = [On, On, On, On, On];
         Assert.All(SetupFromConfig.Make(Kit.Config, Id, Party.Shipped.Make(Kit.Config, 70, Fight.AutoOf(Style.NewUnits))).Players, p => Assert.Equal(wanted, p.Auto.Modes));
-        Assert.Equal(wanted, Settings.All[2].Modes);
+        Assert.Equal(wanted, Settings.All[3].Modes);
 
         var bench = new Bench(Kit.Config, Party.Shipped);
-        foreach (var modes in new AutoMode[][] { [Boss, Boss, Boss, Boss, Boss], [On, Boss, Boss, Boss, Boss] })
-            Assert.True(bench.Play(Giant, Style.Auto, Kit.Fights, 0, new AutoSetup { Modes = modes }).WinInterval(Kit.Sure).High < 7_000);
+        StageReport Of(params AutoMode[] modes) => bench.Play(Giant, Style.Auto, Kit.Fights, 0, new AutoSetup { Modes = modes });
+        Assert.True(Of(Boss, Boss, Boss, Boss, Boss).WinInterval(Kit.Sure).High < 7_000);
+        Assert.True(Of(On, Boss, Boss, Boss, Boss).WinInterval(Kit.Sure).High < 7_000);
+        var third = Of(On, Boss, On, On, On);
+        Assert.True(third.TickInterval(Kit.Sure).Low / 30 > 1.2 * third.TargetSeconds, $"{third.Ticks / 30:0} s");
     }
 
     /// <summary>The boss of a week is never fought without its rules, so its numbers must not be found without them.</summary>

@@ -34,7 +34,7 @@ public sealed class PackRefundTests(PostgresFixture postgres)
         Assert.Equal("16, 0, 0", await buyer.HasAsync());
         await shop.RefundAsync(starter, 100_000);
         Assert.Equal("0, 0, 14", await buyer.HasAsync());
-        Assert.Equal(TicketState.TakenBack, (await NoAsync(PacksErrorCodes.NoTicket, () => buyer.UseAsync("u02"))).Ticket.State);
+        Assert.Equal(TicketState.TakenBack, (await NoAsync(PacksErrorCodes.NoTicket, () => buyer.UseAsync("u05"))).Ticket.State);
         Assert.Empty((await buyer.Player.Phone.BoxAsync()).Units);
         var goods = (await buyer.Player.Phone.Service<IWalletService>().GetWallet()).Items.ToDictionary(item => item.Item, item => item.Count);
         Assert.Equal((10, 20), (goods["xp_big"], goods["enhance_small"]));
@@ -73,7 +73,7 @@ public sealed class PackRefundTests(PostgresFixture postgres)
         Assert.Equal("2, 25", await buyer.CardAsync()); // the one before the refund, and today
         shop.Now += TimeSpan.FromDays(100);
         Assert.Equal((27 * 2, "100, 0, 0"), ((await buyer.TakeAsync()).Crystals, await buyer.HasAsync()));
-        await buyer.UseAsync("u02");
+        await buyer.UseAsync("u05");
     }
 
     /// <summary>The next card moves up when the one before it ends.</summary>
@@ -156,7 +156,7 @@ public sealed class PackRefundTests(PostgresFixture postgres)
             {
                 try
                 {
-                    await buyer.UseAsync("u02");
+                    await buyer.UseAsync("u05");
                 }
                 catch (Grpc.Core.RpcException e) when (e.Status.Detail == PacksErrorCodes.NoTicket)
                 {

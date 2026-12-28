@@ -716,6 +716,28 @@ namespace Game.Results.Tests
             Assert.AreEqual(121, _menu.Desk.Player.Daily.Energy.Points);
         }
 
+        /// <summary>The numbers are heard while they run, and the new rank once: when the bar begins anew, or with the tap that ends it all.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ANewRankIsHeard(bool taps)
+        {
+            var (before, heard) = (Cues.Listener, new System.Collections.Generic.List<Cue>());
+            Cues.Listener = heard.Add;
+            try
+            {
+                _calls.Also = reply => reply.Rank!.After = new RankProgress { Rank = 43, Xp = 100, Need = 9000 };
+                Fight(Easy);
+                if (taps) Tap(EndPage.Anywhere);
+                else _menu.Pass(ResultPage.RunMs);
+                CollectionAssert.Contains(heard, Cue.Count);
+                Assert.AreEqual(1, heard.Count(c => c == Cue.LevelUp));
+                heard.Clear();
+                _menu.Pass(1000);
+                Assert.IsEmpty(heard);
+            }
+            finally { Cues.Listener = before; }
+        }
+
         /// <summary>Nothing dropped: no empty chest falls. Very much dropped: the same things together, so that all find room.</summary>
         [Test]
         public void NothingAndVeryMuch()

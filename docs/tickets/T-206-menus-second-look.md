@@ -12,7 +12,7 @@
 
 **Stays out of:** the server, painted art, the Unity picture list
 
-**Blocked by:** T-189, T-192, T-195, T-200, T-205, T-215, T-227
+**Blocked by:** T-189, T-192, T-195, T-200, T-205, T-215, T-227, T-234
 
 **Done when:**
 1. The gold line of the shared header runs through no word on any phone or tablet (`Menu/Logic/TopBar.cs`, part `Top`: "roof" to "top", first checked on glasses with more than 140 above the safe area) → `TopBarTests.NoLineThroughWords`

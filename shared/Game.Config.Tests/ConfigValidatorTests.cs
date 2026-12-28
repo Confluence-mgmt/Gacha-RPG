@@ -67,7 +67,7 @@ public class ConfigValidatorTests
         foreach (var id in new[] { "u05_basic", "u05_true", "u05_super" })
             Assert.Contains("always has", Assert.Single(Without(id, r => { r.Remove("hits"); r.Remove("powerBp"); })));
         var late = Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]!["arts"]!["effectsAtTick"] = 80));
-        Assert.Equal(["u02_arts", "u05_arts"], late.Where(p => p.Reason.Contains("ends before tick 80")).Select(p => p.Id));
+        Assert.Equal(["u05_arts"], late.Where(p => p.Reason.Contains("ends before tick 80")).Select(p => p.Id));
         foreach (var kind in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
             foreach (var key in new[] { "durationTicks", "hits" })
                 Assert.Contains(Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]![kind]![key]!["min"] = 1_000)), p => p.File == "combat");
@@ -152,7 +152,7 @@ public class ConfigValidatorTests
         Named("growth", "raid_core", "nobody can use it", "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
 
         // And once the tier is open, no open banner may feature somebody of it.
-        var other = Sample.Change(Sample.Ascension(Sample.Shipped), "banners", r => ((JObject)r["banners"]![0]!).Remove("closed"));
+        var other = Sample.Change(Sample.Ascension(Sample.Shipped), "banners", r => ((JArray)r["banners"]!).AddFirst(ConfigLoader.Parse(Sample.Shipped, "banners")["banners"]![0]!.DeepClone()));
         Assert.Contains(Check(other), p => p.Id == "ba_limited_01" && p.Reason.Contains("features u01, which is Ascended. The hero of a banner has 5 stars", StringComparison.Ordinal));
 
         // One without a line for its hero needs others of the best tier.
@@ -161,7 +161,6 @@ public class ConfigValidatorTests
             var open = Check(Sample.Change(Sample.Shipped, "banners", r =>
             {
                 var banner = (JObject)r["banners"]![0]!;
-                banner.Remove("closed");
                 (banner["pool"], banner["ratesBp"]) = (JArray.Parse(pool), JObject.Parse("""{ "star5": 10000 }"""));
             }));
             Assert.Equal(isMissing, open.Any(p => p.Id == "ba_limited_01" && p.Reason.Contains("a limited banner needs other Star5 units in the pool", StringComparison.Ordinal)));
@@ -178,21 +177,25 @@ public class ConfigValidatorTests
     }
 
     /// <summary>The limited banner as it opens one day: 4-star heroes, an end, and the day on which its hero comes to the standard banner. 182 days lie between.</summary>
+    /// <summary>All heroes but u01, whom the limited banner sells.</summary>
+    private static readonly string[] Everybody = [.. ConfigLoader.Load(Sample.Shipped).Tables.UnitTable.All.Select(unit => unit.Id).Where(id => id != "u01")];
+
     private static ConfigFiles OpenLimited(Action<JObject>? banners = null, Action<JObject>? units = null)
     {
         var files = Sample.Change(Sample.Shipped, "banners", r =>
         {
+            // The two that these tests are about stand first: the limited one, and the standard one with everybody but its hero.
+            foreach (var later in r["banners"]!.Where(b => (string?)b["id"] is "ba_limited_02" or "ba_limited_03").ToList()) later.Remove();
             var (limited, standard) = ((JObject)r["banners"]![0]!, (JObject)r["banners"]![1]!);
-            limited.Remove("closed");
             (limited["startsAt"], limited["endsAt"]) = ("2099-03-01T04:00:00Z", "2099-03-15T04:00:00Z");
             limited["promisedFrom"] = "2099-09-13T04:00:00Z";
             limited["pool"] = new JArray("u04", "u05", "u4x");
-            standard.Remove("closed");
-            standard["pool"]!.First!.Remove(); // u01
-            ((JArray)standard["pool"]!).Add("u4x");
+            limited["ratesBp"] = JObject.Parse("""{ "hero": 100, "star5": 600, "star4": 9300 }""");
+            standard["ratesBp"] = JObject.Parse("""{ "star5": 700, "star4": 9300 }""");
+            standard["pool"] = new JArray(Everybody.Append("u4x"));
             banners?.Invoke(r);
         });
-        files = Sample.Change(files, "stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!.First!.Remove());
+        files = Sample.Change(files, "stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"] = new JArray(Everybody));
         return Sample.Change(files, "units", r =>
         {
             var four = (JObject)r["units"]!.Single(u => (string?)u["id"] == "u05").DeepClone();
@@ -200,6 +203,7 @@ public class ConfigValidatorTests
             (four["id"], four["stars"], four["tier"]) = ("u4x", 4, "star4");
             four["passives"] = new JArray(four["passives"]!.Take(2));
             ((JArray)r["units"]!).Add(four);
+            foreach (var row in r["units"]!.Cast<JObject>()) foreach (var key in new[] { "standardFrom", "unearnable" }) row.Remove(key);
             r["units"]![0]!["standardFrom"] = "2099-09-13T04:00:00Z";
             units?.Invoke(r);
         });
@@ -416,17 +420,27 @@ public class ConfigValidatorTests
 
     /// <summary>Section 21 for who they are, and nothing of a kit is missing.</summary>
     [Theory]
-    [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, null)]
+    [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, GaugeCategory.Independent)]
     [InlineData("u02", Element.Water, Race.Spirit, DamageType.Magic, Role.Supporter, GaugeCategory.A)]
+    [InlineData("u03", Element.Dark, Race.Demon, DamageType.Physical, Role.Attacker, GaugeCategory.Dark)]
     [InlineData("u04", Element.Earth, Race.Beast, DamageType.Physical, Role.Breaker, null)]
-    [InlineData("u05", Element.Light, Race.God, DamageType.Magic, Role.Healer, GaugeCategory.NoAilment)]
+    [InlineData("u05", Element.Light, Race.God, DamageType.Magic, Role.Healer, GaugeCategory.Light)]
     [InlineData("u06", Element.Fire, Race.Beast, DamageType.Physical, Role.SubAttacker, GaugeCategory.Fire)]
+    [InlineData("u07", Element.Earth, Race.Human, DamageType.Physical, Role.Defender, null)]
+    [InlineData("u08", Element.Fire, Race.Spirit, DamageType.Magic, Role.SubAttacker, GaugeCategory.B)]
+    [InlineData("u10", Element.Water, Race.Beast, DamageType.Physical, Role.Attacker, null)]
+    [InlineData("u14", Element.Light, Race.God, DamageType.Magic, Role.Supporter, GaugeCategory.Skill)]
+    [InlineData("u15", Element.Dark, Race.Demon, DamageType.Magic, Role.Supporter, GaugeCategory.B)]
     public void ShippedUnitsAreComplete(string id, Element element, Race race, DamageType type, Role role, GaugeCategory? gauge)
     {
         var tables = ConfigLoader.Load(Sample.Shipped).Tables;
         var unit = tables.UnitTable.FindById(id);
         Assert.Equal((5, Tier.Awakened, element, race, type, role, gauge), (unit.Stars, unit.Tier, unit.Element, unit.Race, unit.DamageType, unit.Role, unit.Gauge));
-        Assert.Equal(Budgets[role], (unit.Stats90.Hp, unit.Stats90.Atk, unit.Stats90.Def));
+        // "A kit may move up to 8% between stats" (7.4): what one of them gains another one loses.
+        var (hp, atk, def) = Budgets[role];
+        double[] moved = [unit.Stats90.Hp / (double)hp, unit.Stats90.Atk / (double)atk, unit.Stats90.Def / (double)def];
+        Assert.All(moved, share => Assert.InRange(share, 0.919, 1.081));
+        Assert.InRange(moved.Sum(), 2.94, 3.005);
         Assert.Equal(3, unit.Passives.Count);
         Assert.Equal(3, unit.Slots.Count);
         // Ruling R92 in place of the frames of add-on 9.2 and spec 15.6: seconds, and the last hit half a second before the end, so the hero is free
@@ -1073,7 +1087,8 @@ public class ConfigValidatorTests
     }
 
     /// <summary>
-    /// Whatever a team brings, a skill waits at least half of its cooldown. Four units; the shortest cooldown of the game is the 13 s of u01.
+    /// Whatever a team brings, a skill waits at least half of its cooldown. Four units; the shortest cooldown is the 13 s of u01 and that of u05 is 16 s, as this test makes them (Waits): it is
+    /// about the rule and must not move with a hero.
     /// </summary>
     [Theory]
     // Four of u05 in a team, each gives it to all: 4 on the 16 s of its own skill. Three beside a u01 are 3 on 13 s, which is less.
@@ -1099,16 +1114,26 @@ public class ConfigValidatorTests
         Assert.Contains(Problems(1_000_000), IsCut);
 
         static bool IsCut(ConfigProblem p) => p.Reason.Contains("come off the", StringComparison.Ordinal);
-        IReadOnlyList<ConfigProblem> Problems(int cut) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(new JObject
+        IReadOnlyList<ConfigProblem> Problems(int cut) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r =>
         {
-            ["id"] = "ef_cut",
-            ["kind"] = "cooldown_cut",
-            ["stacks"] = false,
-            ["cooldownMs"] = cut,
-        })), "skills", r =>
+            NoFasterItems(r);
+            ((JArray)r["effects"]!).Add(new JObject { ["id"] = "ef_cut", ["kind"] = "cooldown_cut", ["stacks"] = false, ["cooldownMs"] = cut });
+        }), "skills", r =>
         {
+            Waits(r);
             foreach (var id in skills.Split(' ')) Give(r, id, "ef_cut", target);
         }));
+    }
+
+    /// <summary>Heroes of today make items faster. In these tests nobody does but the row that they bring.</summary>
+    private static void NoFasterItems(JObject effects)
+    {
+        foreach (var row in effects["effects"]!.Where(row => (string?)row["kind"] == "equipment_speed_up")) row["kind"] = "def_up";
+    }
+
+    private static void Waits(JObject skills)
+    {
+        foreach (var row in skills["skills"]!.Where(row => (string?)row["kind"] == "skill")) row["cooldownMs"] = (string?)row["id"] switch { "u01_skill" => 13_000, "u05_skill" => 16_000, _ => 14_000 };
     }
 
     /// <summary>
@@ -1130,9 +1155,11 @@ public class ConfigValidatorTests
         {
             var rows = (JArray)r["effects"]!;
             rows.Add(new JObject { ["id"] = "ef_cut", ["kind"] = "cooldown_cut", ["stacks"] = false, ["cooldownMs"] = cut });
+            NoFasterItems(r);
             if (faster) rows.Add(new JObject { ["id"] = "ef_fast", ["kind"] = "equipment_speed_up", ["stacks"] = false, ["amountBp"] = 100, ["durationMs"] = 1_000 });
         }), "skills", r =>
         {
+            Waits(r);
             foreach (var id in new[] { "eq_tuning_fork_use", "eq_worn_tuning_fork_use" })
                 if (r["skills"]!.SingleOrDefault(s => (string?)s["id"] == id) is { } fork) fork["cooldownMs"] = cooldown;
             Give(r, "eq_tuning_fork_use", "ef_cut", "allies");
@@ -1194,11 +1221,11 @@ public class ConfigValidatorTests
             var burning = Burning(_ => { }, _ => { });
             var (skills, effects) = (ConfigLoader.Parse(burning, "skills"), ConfigLoader.Parse(burning, "effects"));
             change(skills, effects);
-            var problems = Check(Sample.Shipped.With("skills", skills.ToString()).With("effects", effects.ToString()));
+            var problems = Check(Sample.Before.With("skills", skills.ToString()).With("effects", effects.ToString()));
             Assert.True(problems.Any(p => p.File == file && p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), reason + "\n" + string.Join("\n", problems));
         }
 
-        static ConfigFiles Burning(Action<JObject> skills, Action<JObject> effects) => Sample.Change(Sample.Change(Sample.Shipped, "effects", r =>
+        static ConfigFiles Burning(Action<JObject> skills, Action<JObject> effects) => Sample.Change(Sample.Change(Sample.Before, "effects", r =>
         {
             ((JArray)r["effects"]!).Merge(JArray.Parse("""
                 [{ "id": "u01_ignite", "kind": "stance", "stacks": false, "durationMs": 180000 }, { "id": "u01_white", "kind": "stance_up", "stacks": false },
@@ -1335,8 +1362,8 @@ public class ConfigValidatorTests
         ["bosses.bigAttackWarningMs"] = 2000,
         ["bosses.castCancelledBy"] = "broken paralysis freeze faint",
         // 6.10
-        // The damage of 60 to 90 is measured (T-147, tools/balance --rows). The spec has 7,570, 9,360, 11,200 and 13,700, from before heroes had super_arts.
-        ["combat.difficulty.points"] = "1>435>960>460>new_team 15>823>1816>1850>new_team 30>1238>2733>3550>end_of_story 45>1654>3649>5500>end_of_story 60>2069>4566>8000>end_of_story 70>2346>5178>16000>end_of_story 80>2623>5789>17000>raid_ready 90>2900>6400>17900>raid_ready",
+        // The damage of 50 to 90 is measured (T-147, with the kits of T-134: tools/balance --rows). The spec has 7,570, 9,360, 11,200 and 13,700, from before heroes had super_arts.
+        ["combat.difficulty.points"] = "1>435>960>460>new_team 15>823>1816>1850>new_team 30>1238>2733>3550>end_of_story 45>1654>3649>5500>end_of_story 60>2069>4566>16200>end_of_story 70>2346>5178>26500>end_of_story 80>2623>5789>28100>raid_ready 90>2900>6400>29600>raid_ready",
         ["combat.difficulty.targets"] = "mob>3>8>300>500 elite>1>15>600>600>2000 story_boss>1>45>800>800>3500 giant_boss_advanced>1>60>800>800>4500 "
             + "giant_boss_pro>1>90>1000>1000>6000 giant_boss_awakened>1>120>1200>1200>7500 weekly_raid>1>180>1200>1200>8500",
         ["combat.difficulty.limits.timeBp"] = 2000,
@@ -1344,7 +1371,7 @@ public class ConfigValidatorTests
         ["combat.battle.passivesBeforeAwakening"] = 2,
         // Ruling R48
         ["combat.auto.newUnitSlots.skill"] = "on",
-        ["combat.auto.newUnitSlots.arts"] = "boss_only",
+        ["combat.auto.newUnitSlots.arts"] = "on", // T-134: with Arts for the boss only two waves of the giant take half of the time
         ["combat.auto.newUnitSlots.equipment"] = "on",
         // Ruling R29
         ["combat.damage.criticalDamageUpOnSuper"] = true,

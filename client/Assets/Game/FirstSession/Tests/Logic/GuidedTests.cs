@@ -34,7 +34,7 @@ namespace Game.FirstSession.Tests
             all.Menu.Start();
             var menu = all.Menu;
             var hero = menu.Player.Units.First(u => u.Unit == all.Info.Starter);
-            Assert.AreEqual("Make Maren Sol stronger", menu.Part("Head").Text);
+            Assert.AreEqual("Make Pell Quickwick stronger", menu.Part("Head").Text);
             Assert.AreEqual("1", menu.Part("Level/Now").Text);
             Assert.AreEqual("5", menu.Part("Level/Then").Text, "what the server says it will be");
             all.Tap("Go", 600);
@@ -42,7 +42,7 @@ namespace Game.FirstSession.Tests
             Assert.AreEqual(PaperMenu.Words.Text(TextIds.LevelDone), menu.Part("Head").Text);
             Assert.IsFalse(menu.Has("Go"), "a moment for it");
             menu.Pass(3000);
-            Assert.AreEqual("A weapon for Maren Sol", menu.Part("Head").Text);
+            Assert.AreEqual("A weapon for Pell Quickwick", menu.Part("Head").Text);
             Assert.AreEqual(PaperMenu.Words.Name("item.eq_worn_storm_glass"), menu.Part("Item/Name").Text, "the one that fits");
             all.Tap("Go", 600);
             Assert.AreEqual(hero.Id, menu.Player.Items.Single(i => i.WornBy != 0).WornBy);
@@ -105,7 +105,7 @@ namespace Game.FirstSession.Tests
                 Assert.IsFalse(all.Menu.Has("Stage"), "after " + 50 * i + " ms");
                 all.Menu.Pass(50);
             }
-            Assert.AreEqual("Make Maren Sol stronger", all.Menu.Part("Head").Text, all.Menu.Desk.Page + " " + string.Join(", ", all.Menu.Ids));
+            Assert.AreEqual("Make Pell Quickwick stronger", all.Menu.Part("Head").Text, all.Menu.Desk.Page + " " + string.Join(", ", all.Menu.Ids));
         }
 
         /// <summary>The level is done, and these items are there: his id for each that somebody has on.</summary>
@@ -118,11 +118,18 @@ namespace Game.FirstSession.Tests
             player.Items.Clear();
             foreach (var (id, item, byHim, byOther) in items)
             {
-                player.Items.Add(new ItemInfo { Id = id, Item = item, Level = 1, WornBy = byHim ? hero.Id : byOther ? other.Id : 0 });
+                player.Items.Add(new ItemInfo { Id = id, Item = item, Level = 1, WornBy = byHim ? hero.Id : byOther ? other.Id : 0, Slot = byHim ? PlaceFor(hero.Unit, item) : 0 });
                 if (byHim || byOther) all.Server.WornBefore.Add(id);
             }
             all.Menu.Start();
             return (all, hero.Id, other.Id);
+        }
+
+        private static int PlaceFor(string unit, string item)
+        {
+            var tables = PaperMenu.Config.Tables;
+            var type = tables.EquipmentTable.FindById(item).Type;
+            return tables.UnitTable.FindById(unit).Slots.ToList().FindIndex(slot => slot.Type == type);
         }
 
         /// <summary>The better one is another hero's. It is not taken from him.</summary>
@@ -224,18 +231,18 @@ namespace Game.FirstSession.Tests
             Assert.IsFalse(all.Menu.Has("Stage"), "the answer of before");
             all.Menu.Hold = false;
             all.Menu.Pass(1000);
-            Assert.AreEqual("Make Maren Sol stronger", all.Menu.Part("Head").Text);
+            Assert.AreEqual("Make Pell Quickwick stronger", all.Menu.Part("Head").Text);
         }
 
         /// <summary>The hero he chose stands in it, also beside a luckier one who does the same: the other three do not sit where he belongs.</summary>
         [Test]
-        public void TheChosenOneIsInTheTeam([Values("u01", "u02", "u04")] string chosen)
+        public void TheChosenOneIsInTheTeam([Values("u07", "u08", "u10")] string chosen)
         {
             using var all = new SessionCalls(SessionStep.FirstStages);
             var player = all.Menu.Player;
             all.Info.Starter = chosen;
             foreach (var u in player.Units) u.Luck = u.Unit == chosen ? 0 : 50;
-            // u06 hits as u01 does, and one more of each for the others.
+            // One more of some kinds: u09 is nobody that this app knows.
             foreach (var like in new[] { "u07", "u08", "u09", "u10" }) player.Units.Add(new UnitInfo { Id = 900 + player.Units.Count, Unit = like, Level = 1, Luck = 60, Tier = player.Units[0].Tier });
             all.Menu.Start();
             var team = player.Teams.Single().Units.Select(id => player.Units.Single(u => u.Id == id).Unit).ToArray();

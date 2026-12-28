@@ -179,8 +179,8 @@ public sealed class RealFirstSessionTests(PostgresFixture postgres, ITestOutputH
                 Until(() => _desk.PopUp is ScenePopUp, "the scene");
                 while (_desk.PopUp is ScenePopUp) { Pass(3); Tap("Anywhere"); }
                 Took("The scene, read to its end");
-                Until(() => Has("Hero/u02"), "three heroes");
-                Tap("Hero/u02", Chooses / 2);
+                Until(() => Has("Hero/u08"), "three heroes");
+                Tap("Hero/u08", Chooses / 2);
                 Tap("Go", Chooses / 2);
                 Tap("Yes", Reads);
                 Until(() => Has("Portal"), "the portal");

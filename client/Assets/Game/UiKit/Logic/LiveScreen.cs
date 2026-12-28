@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Game.App;
 
 namespace Game.UiKit
 {
@@ -146,7 +147,11 @@ namespace Game.UiKit
 
         public void LetGo(string id, bool inside)
         {
-            if (_stage.Release(id, _now, inside)) Tapped?.Invoke(id);
+            if (!_stage.Release(id, _now, inside)) return;
+            var e = _elements[id];
+            // What is dull says why it does not go. The dark behind a box is no button, and what is pulled has a sound of its own.
+            if (e.Part != "scrim" && !e.Pull) Cues.Say(e.Tint == "off" && !e.Leads ? Cue.Refused : Cue.Tap);
+            Tapped?.Invoke(id);
         }
 
         public void Dispose() => _surface?.Dispose();
@@ -230,7 +235,11 @@ namespace Game.UiKit
             {
                 var (from, to, since) = roll.Value;
                 var text = _motion.Rolled(from, to, _now - since).ToString("N0", CultureInfo.InvariantCulture);
-                if (_elements[roll.Key].Text != text) Alter(roll.Key, e => e.Text = text);
+                if (_elements[roll.Key].Text != text)
+                {
+                    Alter(roll.Key, e => e.Text = text);
+                    Cues.Say(Cue.Count);
+                }
                 if (_now - since >= _motion.RollTime(from, to)) _rolling.Remove(roll.Key);
             }
             foreach (var id in _elements.Keys)

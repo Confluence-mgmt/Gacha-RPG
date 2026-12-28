@@ -23,32 +23,17 @@
     ]
   },
   "heroes": [
-    {
-      "id": "u01", "role": "fighter", "points": { "damage": 63, "break": 11, "gauge": 0, "support": 1, "survival": 0, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short", "kit": "043b045a43f0",
-      "over": [
-        { "what": "sum", "value": 75, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" },
-        { "what": "layers", "row": "u01_ember", "value": 100, "era": "awakened", "reason": "u01_ember has no end written, but with 30 s every 13 s there are never more than three. T-134 takes it out" }
-      ]
-    },
-    {
-      "id": "u02", "role": "supporter", "points": { "damage": 35, "break": 7, "gauge": 30, "support": 8, "survival": 0, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short", "kit": "4c8c0673f85e",
-      "over": [{ "what": "sum", "value": 80, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" }]
-    },
-    {
-      "id": "u04", "role": "breaker", "points": { "damage": 38, "break": 18, "gauge": 0, "support": 0, "survival": 6, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "only_while_broken", "poor": "no_break_bar", "kit": "507b43d334b1",
-      "over": [{ "what": "sum", "value": 62, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" }]
-    },
-    {
-      "id": "u05", "role": "healer", "points": { "damage": 27, "break": 3, "gauge": 15, "support": 0, "survival": 52, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "hard_hits", "poor": "waves", "kit": "7151af30cc33"
-    },
-    {
-      "id": "u06", "role": "supporter", "points": { "damage": 40, "break": 10, "gauge": 16, "support": 7, "survival": 0, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "one_element", "poor": "waves", "replaces": "u02", "kit": "e5c515f8184f",
-      "over": [{ "what": "sum", "value": 73, "era": "awakened", "reason": "The kit is from before the plan. He is number eleven and gets his budget before he is released" }]
-    }
+    { "id": "u01", "role": "fighter", "points": { "damage": 70, "break": 10, "gauge": 4, "support": 12, "survival": 0, "price": -3 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short", "kit": "52bcf906115f" },
+    { "id": "u02", "role": "supporter", "points": { "damage": 33, "break": 9, "gauge": 30, "support": 16, "survival": 2, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "waves", "kit": "a7fc2a7430e2" },
+    { "id": "u03", "role": "fighter", "points": { "damage": 77, "break": 9, "gauge": 8, "support": 6, "survival": 5, "price": -9 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "short", "poor": "long", "kit": "c2cb012b61c9" },
+    { "id": "u04", "role": "breaker", "points": { "damage": 36, "break": 33, "gauge": 5, "support": 13, "survival": 3, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "only_while_broken", "poor": "waves", "kit": "12417e602f00" },
+    { "id": "u05", "role": "healer", "points": { "damage": 27, "break": 4, "gauge": 15, "support": 0, "survival": 48, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "hard_hits", "poor": "waves", "kit": "c3a70c9ff6e4" },
+    { "id": "u06", "role": "supporter", "points": { "damage": 40, "break": 10, "gauge": 16, "support": 7, "survival": 0, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "one_element", "poor": "waves", "replaces": "u02", "kit": "e5c515f8184f",
+      "over": [{ "what": "sum", "value": 73, "era": "awakened", "reason": "The kit is from before the plan. He is number eleven and gets his budget before he is released" }] },
+    { "id": "u07", "role": "tank", "points": { "damage": 27, "break": 24, "gauge": 0, "support": 2, "survival": 50, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "no_healer", "poor": "only_while_broken", "kit": "350df46daa7f" },
+    { "id": "u08", "role": "debuffer", "points": { "damage": 49, "break": 12, "gauge": 12, "support": 24, "survival": 2, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "one_element", "poor": "waves", "kit": "76e32eb435ca" },
+    { "id": "u10", "role": "fighter", "points": { "damage": 54, "break": 12, "gauge": 5, "support": 10, "survival": 9, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "only_while_broken", "poor": "waves", "kit": "ce630b5e8287" },
+    { "id": "u14", "role": "supporter", "points": { "damage": 38, "break": 8, "gauge": 20, "support": 22, "survival": 3, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "one_damage_type", "poor": "long", "kit": "6bd50fa194ec" },
+    { "id": "u15", "role": "supporter", "points": { "damage": 50, "break": 8, "gauge": 20, "support": 8, "survival": 4, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "waves", "poor": "no_break_bar", "kit": "e9387f822d20" }
   ]
 }

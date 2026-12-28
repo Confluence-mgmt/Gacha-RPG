@@ -147,8 +147,8 @@ public sealed class StarterPackTests(PurchaseServer shop, PostgresFixture postgr
         foreach (var units in Enumerable.Repeat(Gift.Unit("u01", 1), places).Chunk(100)) await buyer.Player.Phone.GiveAsync(units);
         // Later copies of one unit may have become tokens, so fill up what is left with others.
         for (var free = places - (await buyer.Player.Phone.BoxAsync()).Units.Length; free > 0; free--) await buyer.Player.Phone.GiveAsync(Gift.Unit("u06", 1));
-        var line = Assert.Single((await buyer.UseAsync("u02")).Received.Lines);
-        Assert.Equal((ReceivedAs.UnitInMail, "u02"), (line.As, line.Id));
+        var line = Assert.Single((await buyer.UseAsync("u04")).Received.Lines);
+        Assert.Equal((ReceivedAs.UnitInMail, "u04"), (line.As, line.Id));
         Assert.Equal("Packs.UseTicket", (await buyer.Player.Phone.MailAsync()).Single(mail => mail.Id == line.MailId).Reason);
     }
 }

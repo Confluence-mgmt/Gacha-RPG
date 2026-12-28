@@ -18,7 +18,7 @@ public sealed record MeasuredRow(int Level, int Written, double Measured, double
 public sealed class Rows
 {
     /// <summary>From here on the numbers are measured. Below they are those of section 6.10.</summary>
-    public const int From = 60;
+    public const int From = 50;
 
     /// <summary>So far a row may be from what is measured, as a share.</summary>
     public const double Room = 0.03;

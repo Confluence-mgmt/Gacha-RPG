@@ -12,6 +12,7 @@
     { "id": "hollow_mountain_3", "stage": "raid_hollow_mountain_3", "always": [{ "kind": "currency", "id": "gold", "count": 3000 }, { "kind": "material", "id": "enhance_large", "count": 2 }], "full": [{ "kind": "material", "id": "raid_core", "count": 2 }], "crystals": 3 },
     { "id": "hollow_mountain_4", "stage": "raid_hollow_mountain_4", "always": [{ "kind": "currency", "id": "gold", "count": 4000 }, { "kind": "material", "id": "enhance_large", "count": 2 }], "full": [{ "kind": "material", "id": "raid_core", "count": 2 }, { "kind": "material", "id": "break_stone", "count": 1 }], "crystals": 3 },
     { "id": "hollow_mountain_5", "stage": "raid_hollow_mountain_5", "always": [{ "kind": "currency", "id": "gold", "count": 5000 }, { "kind": "material", "id": "enhance_large", "count": 3 }], "full": [{ "kind": "material", "id": "raid_core", "count": 3 }, { "kind": "material", "id": "break_stone", "count": 1 }], "crystals": 3, "frame": "frame_hollow_mountain" },
+    { "id": "fire_giant_first", "stage": "fire_giant_first" },
     { "id": "fire_giant_advanced", "stage": "fire_giant_advanced" }
   ],
   "bosses": [

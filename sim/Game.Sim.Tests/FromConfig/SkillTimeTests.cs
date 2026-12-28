@@ -10,7 +10,8 @@ namespace Game.Sim.Tests
 {
     /// <summary>
     /// Ruling R92: an ability takes the time of the recordings and strikes several times. What a player gets out of one use stays the
-    /// same. Each shipped ability is used once against a boss who does nothing, and beside it the same one as it was before: one hit.
+    /// same. Each ability of that day is used once against a boss who does nothing, and beside it the same one as it was before: one hit.
+    /// What holds for any ability is asked of those that are shipped today too: their names begin with "now ".
     /// </summary>
     public class SkillTimeTests
     {
@@ -42,15 +43,25 @@ namespace Game.Sim.Tests
         /// </summary>
         private static readonly Dictionary<string, int> Raised = new() { ["u01_super"] = 250, ["u02_true"] = 603, ["u02_super"] = 672, ["u06_arts"] = 755, ["u06_true"] = 964, ["u06_super"] = 986 };
 
-        private static readonly GameConfig Config = ConfigLoader.Load(ConfigKit.Shipped);
+        private const string Now = "now ";
+
+        private static readonly GameConfig Shipped = ConfigLoader.Load(ConfigKit.Shipped), OfThatDay = ConfigLoader.Load(ConfigKit.Before);
+
+        private static ConfigFiles FilesOf(string id) => id.StartsWith(Now, StringComparison.Ordinal) ? ConfigKit.Shipped : ConfigKit.Before;
+        private static GameConfig ConfigOf(string id) => id.StartsWith(Now, StringComparison.Ordinal) ? Shipped : OfThatDay;
+        private static string Name(string id) => id.StartsWith(Now, StringComparison.Ordinal) ? id.Substring(Now.Length) : id;
 
         public static IEnumerable<object[]> WithHits => Before.Keys.Select(id => new object[] { id });
         public static IEnumerable<object[]> AllOfThem => WithHits.Append(new object[] { "u02_arts" }).Append(new object[] { "u05_skill" }).Append(new object[] { "u05_arts" });
 
+        public static IEnumerable<object[]> AndThoseOfToday => AllOfThem.Concat(AbilitiesOf(Shipped.Tables.UnitTable.All).Select(id => new object[] { Now + id }));
+
+        private static IEnumerable<string> AbilitiesOf(IEnumerable<Game.Config.Unit> units) => units.SelectMany(unit => new[] { unit.Skill, unit.Arts, unit.TrueArts, unit.SuperArts }).OfType<string>();
+
         [Fact]
         public void NoneIsForgotten()
         {
-            string[] shipped = Config.Tables.UnitTable.All.SelectMany(unit => new[] { unit.Skill, unit.Arts, unit.TrueArts, unit.SuperArts }).OfType<string>().OrderBy(id => id, StringComparer.Ordinal).ToArray();
+            string[] shipped = AbilitiesOf(OfThatDay.Tables.UnitTable.All.Where(unit => new[] { "u01", "u02", "u04", "u05", "u06" }.Contains(unit.Id))).OrderBy(id => id, StringComparer.Ordinal).ToArray();
             Assert.Equal(shipped, AllOfThem.Select(row => (string)row[0]).OrderBy(id => id, StringComparer.Ordinal));
         }
 
@@ -59,7 +70,7 @@ namespace Game.Sim.Tests
         public void SameWhole(string id)
         {
             ActionConfig now = Action(id), before = AsBefore(id);
-            Assert.Equal(SimInfo.FullBp, Config.Tables.SkillTable.FindById(id).Hits.Sum(hit => hit.ShareBp));
+            Assert.Equal(SimInfo.FullBp, ConfigOf(id).Tables.SkillTable.FindById(id).Hits.Sum(hit => hit.ShareBp));
             Assert.Equal(before.Hits[0].BreakDamage, now.Hits.Sum(hit => hit.BreakDamage));
             if (!Raised.ContainsKey(id)) Assert.Equal(before.Hits[0].RateBp, now.Hits.Sum(hit => hit.RateBp));
 
@@ -93,17 +104,17 @@ namespace Game.Sim.Tests
 
         /// <summary>So that no ability strengthens its own later hits. One without hits brings it when it did before.</summary>
         [Theory]
-        [MemberData(nameof(AllOfThem))]
+        [MemberData(nameof(AndThoseOfToday))]
         public void EffectsWithTheLastHit(string id)
         {
             ActionConfig now = Action(id);
             if (now.Hits.Length == 0)
             {
-                int then = id == "u05_skill" ? 12 : 19;
+                int then = now.Slot == ActionSlot.Skill ? 12 : 19;
                 Assert.Equal(then, now.EffectsAtTick);
                 List<BattleEvent> events = Use(Start(id, now, hurt: true), now, 170);
                 int start = events.Single(e => e.Type == BattleEventType.ActionStarted).Tick;
-                BattleEventType[] seen = { BattleEventType.Healed, BattleEventType.BuffStarted };
+                BattleEventType[] seen = { BattleEventType.Healed, BattleEventType.BuffStarted, BattleEventType.BarrierStarted };
                 Assert.Equal(new[] { start + then }, events.Where(e => seen.Contains(e.Type)).Select(e => e.Tick).Distinct());
                 // Whatever its length.
                 Assert.Equal(then, Action(id, row => row["durationTicks"] = 100).EffectsAtTick);
@@ -112,7 +123,7 @@ namespace Game.Sim.Tests
 
             Assert.Equal(now.Hits[^1].AtTick, now.EffectsAtTick);
             Assert.All(now.Hits.SkipLast(1), hit => Assert.Empty(hit.Effects));
-            Assert.Equal(Config.Tables.SkillTable.FindById(id).Effects.Count, now.Effects.Length + now.Hits[^1].Effects.Length);
+            Assert.Equal(ConfigOf(id).Tables.SkillTable.FindById(Name(id)).Effects.Count, now.Effects.Length + now.Hits[^1].Effects.Length);
             // All hits but the last are as strong as without any effect.
             ActionConfig bare = now with { Effects = Array.Empty<EffectConfig>(), Hits = now.Hits.Select(hit => hit with { Effects = Array.Empty<EffectConfig>() }).ToArray() };
             long[] Each(ActionConfig action) => Use(Start(id, action, seed: 5), action, 170).Where(e => e.Type == BattleEventType.Hit).Select(e => e.Amount).ToArray();
@@ -124,7 +135,7 @@ namespace Game.Sim.Tests
         [Fact]
         public void AnOldVersionKeepsItsMoment()
         {
-            ConfigFiles old = ConfigKit.Changed(ConfigKit.Shipped, "combat", root =>
+            ConfigFiles old = ConfigKit.Changed(ConfigKit.Before, "combat", root =>
             {
                 foreach (string kind in new[] { "skill", "arts" }) ((JObject)root["rules"]!["actions"]![kind]!).Remove("effectsAtTick");
             });
@@ -133,7 +144,7 @@ namespace Game.Sim.Tests
         }
 
         [Theory]
-        [MemberData(nameof(AllOfThem))]
+        [MemberData(nameof(AndThoseOfToday))]
         public void CutOffBringsNothing(string id)
         {
             ActionConfig now = Action(id);
@@ -175,6 +186,7 @@ namespace Game.Sim.Tests
             }
 
             // Nobody cut it off, and all of it came.
+            if (id.StartsWith(Now, StringComparison.Ordinal)) return;
             if (now.Slot != ActionSlot.Skill || id == "u05_skill" || id == "u01_skill" || id == "u04_skill") Assert.True(id == "u06_skill" || Brings(Use(Start(id, now, hurt: true), now, 200)), id);
         }
 
@@ -236,7 +248,7 @@ namespace Game.Sim.Tests
 
         private static BattleSetup Setup(GameConfig config, string id)
         {
-            Game.Config.Unit unit = config.Tables.UnitTable.FindById(id.Substring(0, 3));
+            Game.Config.Unit unit = config.Tables.UnitTable.FindById(Name(id).Substring(0, 3));
             return SetupFromConfig.Make(config, "fire_giant_advanced", new[]
             {
                 new PlayerUnit { UnitId = unit.Id, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk, Defense = unit.Stats90.Def, StartX = 15_000, StartY = 2_000, Auto = new AutoSetup { Modes = AutoBench.AllOff } },
@@ -245,8 +257,8 @@ namespace Game.Sim.Tests
 
         private static ActionConfig Action(string id, Action<JToken>? change = null)
         {
-            GameConfig config = change == null ? Config : ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Shipped, "skills", root => change(root["skills"]!.Single(row => (string?)row["id"] == id))));
-            return Setup(config, id).Players[0].Unit.ActionIn(Slots[id.Substring(4)])!;
+            GameConfig config = change == null ? ConfigOf(id) : ConfigLoader.Load(ConfigKit.Changed(FilesOf(id), "skills", root => change(root["skills"]!.Single(row => (string?)row["id"] == Name(id)))));
+            return Setup(config, id).Players[0].Unit.ActionIn(Slots[Name(id).Substring(4)])!;
         }
 
         /// <summary>One hit with all of it, and what it brings in the same moment.</summary>
@@ -261,7 +273,7 @@ namespace Game.Sim.Tests
         {
             BattleConfig rules = ConfigKit.Rules(ConfigKit.Shipped);
             if (criticalBp is { } always) rules = rules with { Damage = rules.Damage with { CriticalChanceMinBp = always, CriticalChanceMaxBp = always } };
-            BattleSetup setup = Setup(Config, id);
+            BattleSetup setup = Setup(ConfigOf(id), id);
             UnitSetup hero = setup.Players[0] with { Unit = setup.Players[0].Unit with { Actions = new[] { action } } };
             UnitConfig boss = Kit.Boss with { MaxHealth = 2_000_000_000, Defense = 1_000, Break = new BreakSpec { BarMax = 100_000 }, Movement = new MovementSpec { Style = MovementStyle.Melee, HalfWidthMilli = 1_000 } };
             Battle battle = Battle.Create(rules, new BattleSetup { Players = friend ? new[] { hero, hero with { UnitSlot = 1, Unit = hero.Unit with { Actions = Array.Empty<ActionConfig>(), Passives = Array.Empty<EffectConfig>() } } } : new[] { hero }, Waves = new[] { new WaveSetup { Enemies = new[] { FightKit.At(boss, 17_500, 2_000) } } } }, seed);

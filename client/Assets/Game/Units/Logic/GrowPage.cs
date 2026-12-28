@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
@@ -25,6 +26,7 @@ namespace Game.Units
 
         /// <summary>For so long after the show the main button does not hear: a tap that was meant for the show came too late, or was the second half of a double tap.</summary>
         public const float Deaf = 500;
+        private const float FlashFrom = Threads - 200;
         private const float Share = .6f; // of a step in which the bar runs. The rest it stands.
         private const int MostSteps = 5;
 
@@ -147,6 +149,7 @@ namespace Game.Units
             if (_before == null) return;
             _since += milliseconds;
             var end = Math.Max(SaysTo, RunFrom + StepTime * (_steps - 1 + Share) + UpFor);
+            Hear(_since - milliseconds);
             var phase = _since < Flash ? 0 : _since < RunFrom ? 1 : _since < WordTo ? 2 : _since < SaysTo ? 3 : 4;
             var sheet = Sheet();
             if (_since >= end || sheet == null)
@@ -165,6 +168,16 @@ namespace Game.Units
             foreach (var e in _phase == 0 ? Lights() : _since >= RunFrom ? Moving(sheet) : Array.Empty<Element>()) Change(e);
         }
 
+        /// <summary>The light, the word, and each step at the moment its two words come. before: how far the show was one picture ago.</summary>
+        private void Hear(float before)
+        {
+            bool Now(float at) => before < at && _since >= at;
+            if (Now(FlashFrom)) Cues.Say(Cue.Flash);
+            if (Now(Flash)) Cues.Say(Cue.GrowWord);
+            for (var i = 0; i < _steps; i++)
+                if (Now(RunFrom + (i + Share) * StepTime)) Cues.Say(Cue.LevelUp);
+        }
+
         /// <summary>
         /// It is done: the values run from how they were to how they are. before: the sheet right before the answer was put in.
         /// steps: how many it went up, such as levels. from: the places that the material lay on.
@@ -176,6 +189,7 @@ namespace Game.Units
             _steps = Math.Max(1, Math.Min(MostSteps, steps));
             _since = 0;
             _phase = 0;
+            Cues.Say(Cue.Grow);
             _from = Enumerable.Range(0, before.Places.Length).Where(i => before.Places[i].Icon != null || before.Places[i].Card != null).Select(PlaceAt).ToArray();
             Show();
         }
@@ -342,7 +356,7 @@ namespace Game.Units
                     var size = t >= 1 || _since <= 0 ? 2 : 44 - 12 * tail;
                     yield return Make.Part("Light/" + i + "/" + tail, "art", "top", x + (toX - x) * t + bow - size / 2f, y + (toY - y) * t - size / 2f, size, size, e => (e.Art, e.Tint) = ("orb_on", "ready"));
                 }
-            var flash = Math.Max(0, Math.Min(1, (_since - (Threads - 200)) / (Flash - Threads + 200)));
+            var flash = Math.Max(0, Math.Min(1, (_since - FlashFrom) / (Flash - FlashFrom)));
             var wide = Math.Max(2, 520 * (float)Math.Sin(Math.PI * flash));
             yield return Make.Part("Flash", "art", "top", toX - wide / 2, toY - wide / 2, wide, wide, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
         }

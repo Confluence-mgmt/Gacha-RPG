@@ -23,7 +23,7 @@ namespace Game.FirstSession.Tests
             var portal = (RevealPopUp)menu.Desk.PopUp!;
             Assert.AreEqual(11, portal.Now.Cards.Count);
             CollectionAssert.AreEqual(all.Free.Drawn.Select(d => d.Id).OrderBy(i => i), portal.Now.Cards.Select(c => c.Id).OrderBy(i => i));
-            Assert.AreEqual(4, portal.Now.Cards.Count(c => c.IsNew), "one of each that he has not: the starter is his already");
+            Assert.AreEqual(SessionServer.Pool.Length - 1, portal.Now.Cards.Count(c => c.IsNew), "one of each that he has not: the starter is his already");
             FirstSessionTests.See(all);
             Assert.AreEqual(11, Came(menu), "each hero once, and how often");
             Assert.AreEqual(all.Free.Drawn.Select(d => d.Id).Distinct().Count(), menu.Ids.Count(i => i.StartsWith("Card/")));
