@@ -37,8 +37,13 @@ namespace Game.MoneyShop.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator MoneyShopPicture() => Captures.Of("money-shop", () => Open("Pack/crystals_13", "Top/More"));
 
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator MoneyShopBuyPicture() => Captures.Of("money-shop-buy", () => Open("Buy", "Top/More", "Pack/crystals_13"));
+        /// <summary>The window before the store, with the price of the store on its button. No picture of its own: their time is short, and MoneyShopTests.TextsFit measures it.</summary>
+        [UnityTest]
+        public IEnumerator TheWindowHasThePriceOfTheStore()
+        {
+            yield return Open("Buy", "Top/More", "Pack/crystals_13");
+            Assert.AreEqual("5,99 \u20ac", Finger.Part("Buy")!.Text2);
+        }
 
         /// <summary>Signed in and at Home, then through these buttons, and there when the last one is.</summary>
         private static IEnumerator Open(string there, params string[] taps)
