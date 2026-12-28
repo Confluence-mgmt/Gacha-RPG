@@ -211,7 +211,7 @@ namespace Game.Effects
                 // As long as a hit-stop holds him back his fire stands too, closed as it is, and then goes on where he does. As in the film: "freezes stop everything".
                 var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
-                age = Math.Max(Math.Min(age, IsAFlash(line) ? Drawn : Struck), age - late);
+                age = Math.Max(Math.Min(age, IsACut(line) ? Drawn : T("STRUCK", Struck)), age - late);
                 _glow = GlowOf(line, age, stays);
                 Draw(play, him, line, AgeOf(line, age, stays));
                 _glow = 1;
@@ -225,7 +225,7 @@ namespace Game.Effects
         private const double New = .35;
 
         /// <summary>So long a comet takes to go out when its line is over: gone at once it would be a turn of the light in every place it crossed.</summary>
-        private const float Fades = .25f;
+        private static readonly float Fades = T("FADES", .1f);
 
         /// <summary>Fire that comes so soon after another one belongs to its row, and after a row of more than so many still a little later.</summary>
         private const double Soon = .34, AtOnce = .06;
@@ -234,7 +234,7 @@ namespace Game.Effects
         private const float Drawn = .06f;
 
         /// <summary>The film holds everything so long after a hit.</summary>
-        private const float Struck = .02f;
+        private const float Struck = .03f;
 
         public static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
         private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", .75f), TailIn = T("TAILIN", 1), Held = T("HELD", 3);

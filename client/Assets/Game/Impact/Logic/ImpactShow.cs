@@ -258,7 +258,7 @@ namespace Game.Impact
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
             // As long as the dark of a sheet is there, also when its ability is over: the rims go with it.
-            _shapes?.Draw(seconds, _red >= 0 ? _dark : 0, ReducedFlashes);
+            _shapes?.Draw(seconds, _red >= 0 && _camera is not { IsASkill: true } ? _dark : 0, ReducedFlashes);
             StayWeak(seconds);
             if (_effects is { Painted: { } })
             {
@@ -372,9 +372,9 @@ namespace Game.Impact
                 if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time, SlotOf(what).Weight)) isRefused = true;
                 // A plain hit has a few pieces of its element in place of the plain sparks.
                 var flies = (brings.OnTarget && !isRefused) || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
-                if (what.Type == BattleEventType.Hit && _motion?.Of(what.Source) is { Sheet: { Ability: { } } })
+                if (what.Type == BattleEventType.Hit && _motion?.Of(what.Source) is { Sheet: { Ability: { } } } play)
                 {
-                    _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest, _effects is { Painted: { } });
+                    _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest, _effects is { Painted: { } }, UntilTheNext(play, what.HitIndex));
                     if (SlotOf(what).IsHeaviest) _camera!.Strike(what.Source, what.Target);
                 }
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
@@ -450,6 +450,13 @@ namespace Game.Impact
                 }
             }
             return false;
+        }
+
+        /// <summary>In seconds: when the same one strikes him again. Never: none.</summary>
+        private static float UntilTheNext(SheetPlay play, int hit)
+        {
+            var hits = play.Sheet.Hits;
+            return hit >= 0 && hit + 1 < hits.Length ? (float)(hits[hit + 1] - hits[hit]) : float.PositiveInfinity;
         }
 
         // In seconds: what a core burns, and then the rest before the next one.

@@ -31,6 +31,9 @@ namespace Game.Impact
         /// <summary>In seconds of the fight: so long he is dark, longer after the heaviest blow, and then so long until he has his own colors.</summary>
         public const float Stays = .12f, StaysLong = .30f, Goes = .25f;
 
+        /// <summary>Painted blows that follow each other so soon find him still dark.</summary>
+        public const float Together = 1;
+
         /// <summary>So much of his own color goes, and how strong the rim is: always while the field is dark, and more when he is struck.</summary>
         public const float Mix = .46f, RimAlways = .30f, RimStruck = .65f, HaloMost = .92f;
 
@@ -81,11 +84,14 @@ namespace Game.Impact
         public StruckLook Of(int figure) => _looks[figure];
 
         /// <param name="givesWay">His blow brings painted fire. In the last gate the rim would take a turn that the fire needs, so there is none (ruling R105).</param>
-        public void Strike(int target, bool isHeaviest, bool givesWay = false)
+        /// <param name="next">So many seconds until the same one strikes him again.</param>
+        public void Strike(int target, bool isHeaviest, bool givesWay = false, float next = float.PositiveInfinity)
         {
             if (!_fight.Figures[target].IsEnemy) return; // a hero of ours keeps his colors: whom he is hurt by, one sees by his drawing
             var now = _fight.Clock.Time;
             var stays = isHeaviest ? StaysLong : Stays;
+            // His own colors between two blows that follow each other would be two turns of the light, and the fire of the second one needs them (ruling R107).
+            if (givesWay && next < Together) stays = Math.Max(stays, next + .05f);
             // A light blow after a heavy one takes nothing away from it.
             if (_at[target] + (_stays[target] * SimInfo.TicksPerSecond) > now + (stays * SimInfo.TicksPerSecond)) return;
             (_at[target], _stays[target], _isWithoutRim[target]) = (now, stays, givesWay);

@@ -19,6 +19,9 @@ namespace Game.Impact
         /// <summary>The heaviest blow throws the camera at the enemy, as in the film ("big"): so much, there within so many seconds, and gone by itself.</summary>
         public const float Punch = .13f, PunchIn = .03f, PunchGoes = 6, PunchHigh = .32f;
 
+        /// <summary>A dark is there at the latest after so long: a slow one is still a turn of the light when the great blow comes a second later (ruling R85).</summary>
+        private const float ComesIn = .05f;
+
         /// <summary>So many seconds from one ability to the next, or back when one is cut off.</summary>
         public const float Changes = .2f;
 
@@ -65,6 +68,9 @@ namespace Game.Impact
         /// <summary>He still strikes, or his dark is still to be seen: until then nobody else darkens the field.</summary>
         public bool IsDarkening { get; private set; }
 
+        /// <summary>The dark is that of a Skill: the field is still to be seen.</summary>
+        public bool IsASkill { get; private set; }
+
         /// <summary>Before anything asks for the view.</summary>
         /// <param name="isStill">No camera moves (Comfort).</param>
         public void Follow(float seconds, bool isStill, FieldLayout layout)
@@ -72,6 +78,7 @@ namespace Game.Impact
             var isOther = Choose();
             var play = _leader < 0 ? null : _motion.Of(_leader);
             _shades = play != null && (!play.IsFinished || HasVeil(play)) ? play : Skill();
+            IsASkill = _shades != null && _shades != play;
             IsDarkening = _shades != null && _fight.Moment.Kind != MomentKind.Between;
             if (isStill)
             {
@@ -145,7 +152,7 @@ namespace Game.Impact
             void Lay(VeilLine line, float most, float red, float green, float blue)
             {
                 if (!play.Shows(line, out var age) || (isWhole && age >= line.Lasts)) return;
-                var much = Math.Min(most, line.Much) * (isWhole ? 1 : Window(age, line.Comes, line));
+                var much = Math.Min(most, line.Much) * (isWhole ? 1 : Window(age, Math.Min(line.Comes, ComesIn), line));
                 var color = FilmColor.Read(line.Color);
                 all = (all.Stays * (1 - much), (all.Red * (1 - much)) + (FilmColor.PartOf(color, 0) * red * much), (all.Green * (1 - much)) + (FilmColor.PartOf(color, 1) * green * much),
                     (all.Blue * (1 - much)) + (FilmColor.PartOf(color, 2) * blue * much));
