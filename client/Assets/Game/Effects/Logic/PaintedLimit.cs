@@ -6,7 +6,7 @@ namespace Game.Effects
     /// <summary>
     /// How strong painted fire may be (ruling R103: film 7 sets the limits, and passes them unchanged). It has drawing in it, dark beside bright: so the whole counts and not a single
     /// place, as an even veil does. Film 7 has at the most .32 of light over the field, .41 over a half of it, and 34 of 324 places nearly white. How much of the field is hidden has
-    /// no limit: at the end of the Super Arts the film hides .98 of it behind the enemy, and he can be made out. What lies before him is thinned (PaintedShow, Shield).
+    /// no limit: at the end of the SuperArts the film hides .98 of it behind the enemy, and he can be made out. What lies before him is thinned (PaintedShow, Shield).
     /// </summary>
     public static class FireLimits
     {
