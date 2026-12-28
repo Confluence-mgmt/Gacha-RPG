@@ -39,6 +39,9 @@ namespace Game.Effects
         /// <summary>A place that would lose less than this needs none of them.</summary>
         private const float WorthOne = .3f;
 
+        /// <summary>Fire flickers. What is less than this and goes back on what came within the last second waits, so that the next blow still has its turn.</summary>
+        private const float WorthATurn = .2f;
+
         /// <summary>With fewer flashes no place gets stronger than this, by light or cover.</summary>
         private const float Calm = .2f;
 
@@ -189,7 +192,11 @@ namespace Game.Effects
                     (_isFree[i], free) = (true, free - 1);
                     continue;
                 }
-                if (IsWell(i, _may[i])) continue;
+                if (IsWell(i, _may[i]))
+                {
+                    _isHeld[i] = Change(i, _may[i]) < WorthATurn && IsATurn(i, _may[i]);
+                    continue;
+                }
                 var most = _may[i];
                 var least = Math.Max(_held.Light[i] / Math.Max(.001f, _all.Light[i]), (1 - _held.Stays[i]) / Math.Max(.001f, 1 - _all.Stays[i])); // less than there was is no better than to stay
                 var isFound = false;
@@ -205,7 +212,7 @@ namespace Game.Effects
                     }
                     _isHeld[i] = true;
                 }
-                _loses[i] = isFound ? (most - _may[i]) * _all.StrongAt(i) : Math.Max(Math.Abs((_all.Light[i] * most) - _held.Light[i]), Math.Abs(((1 - _all.Stays[i]) * most) - 1 + _held.Stays[i]));
+                _loses[i] = isFound ? (most - _may[i]) * _all.StrongAt(i) : Change(i, most);
                 _full[i] = most;
             }
             var isWell = free >= -Kept;
@@ -304,6 +311,21 @@ namespace Game.Effects
         /// <summary>The question of the gate, for one place with such a share of all that wants to be there.</summary>
         private bool IsWell(int place, float share) => IsWell(place, _all.Light[place] * share, (1 - _all.Stays[place]) * share);
 
+        private float Change(int place, float share) =>
+            Math.Max(Math.Abs((_all.Light[place] * share) - _held.Light[place]), Math.Abs(((1 - _all.Stays[place]) * share) - 1 + _held.Stays[place]));
+
+        /// <summary>Here it would turn back what turned within the last second.</summary>
+        private bool IsATurn(int place, float share)
+        {
+            float cover = (1 - _all.Stays[place]) * share, black = (((_behind.Light[place] * (1 - cover)) + (_all.Light[place] * share)) * _over.Stays[place]) + _over.Light[place], part = _behind.Stays[place] * (1 - cover) * _over.Stays[place];
+            for (var g = 0; g < Grounds; g++)
+            {
+                var at = (place * Grounds) + g;
+                if (_now - _turns[at * Turns] < Second && TurnOf(_eyes[at], LightOn(black, part, g)) != 0) return true;
+            }
+            return false;
+        }
+
         private bool IsWell(int place, float light, float cover)
         {
             var isLess = light <= _on.LightWas[place] + 1e-6f && 1 - cover >= _on.StaysWas[place] - 1e-6f && _behind.IsLess(place) && _over.IsLess(place);
@@ -396,6 +418,13 @@ namespace Game.Effects
         /// that alone is a flash too many the edge is sharp.
         /// </summary>
         public bool IsSmall(in EffectQuad quad) => quad.Width * quad.Height * quad.Flat < _wide * _high;
+
+        /// <summary>None of it is on the glass.</summary>
+        public bool IsOutside(in EffectQuad quad)
+        {
+            var reach = (quad.Width + quad.Height) / 2;
+            return quad.X + reach < _left || quad.Y + reach < _top || quad.X - reach > _left + (_wide * LightGate.Columns) || quad.Y - reach > _top + (_high * LightGate.Rows);
+        }
 
         /// <summary>A piece this large is small.</summary>
         public float Place => Math.Min(_wide, _high) * .97f;

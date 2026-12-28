@@ -573,7 +573,7 @@ namespace Game.Effects
                     if (there <= .004f) continue;
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, rimLight / many, bodyLight / many);
                     Measure(ref quad);
-                    if (quad.Width < .5f || quad.Height < .5f) continue;
+                    if (quad.Width < .5f || quad.Height < .5f || _limit.IsOutside(quad)) continue;
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween);
                     var hot = HotOf(quad.Painted);
                     if (_limit.Wants(quad, wanted.Rim + (wanted.Body * hot), LightOf(wanted, hot))) _count++;
