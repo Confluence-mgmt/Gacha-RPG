@@ -27,7 +27,7 @@ namespace Game.BattleOverlay
 
         // A chain seen from the side: one link flat, the next one on its edge.
         private const float LinkWide = 50, LinkHigh = 38, LinkStep = 62, JointWide = 32, JointHigh = 14;
-        private const int MostLinks = 6;
+        private const int MostLinks = 12, MostApart = 5;
 
         // The stamp behind the largest bonus.
         private const float StampHigh = 42, StampBeside = 16, StampAfter = 14;
@@ -44,7 +44,7 @@ namespace Game.BattleOverlay
         private readonly Func<string, string, float> _width;
         private readonly List<Box> _places = new List<Box>();
         private Group _band = null!, _chain = null!, _count = null!, _said = null!;
-        private readonly Mark[] _links = new Mark[MostLinks], _empty = new Mark[MostLinks], _bright = new Mark[MostLinks], _joints = new Mark[MostLinks - 1];
+        private readonly Mark[] _links = new Mark[MostLinks], _empty = new Mark[MostLinks], _joints = new Mark[MostLinks - 1];
         private readonly int _slots;
         private readonly FlowRules _rules;
         private Mark _flame = null!, _plate = null!, _rim = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!;
@@ -52,14 +52,14 @@ namespace Game.BattleOverlay
         private string _bonusText = "";
         private long _arts;
         private int _order, _shownOrder;
-        private float _age = float.PositiveInfinity, _since, _wide, _numberWide, _wordsWide, _bonusWide, _mostWide, _scale;
+        private float _age = float.PositiveInfinity, _since, _wide, _numberWide, _wordsWide, _bonusWide, _mostWide, _step, _scale;
         private bool _isMissing, _isMost, _isFitted, _isNew, _isMore, _shines;
 
         internal ChainPanel(FightWords words, Func<string, string, float> width, FlowRules rules)
         {
             (_words, _width, _title, _mostText, _rules) = (words, width, words[TextIds.Chain], words[TextIds.ChainMost], rules);
             // As many as it takes to the largest bonus. More Arts keep it, and light no more.
-            _slots = rules.ArtsChainStepBp <= 0 ? 2 : Math.Min(MostLinks, 1 + (rules.ArtsChainMaxBp + rules.ArtsChainStepBp - 1) / rules.ArtsChainStepBp);
+            _slots = rules.ArtsChainStepBp <= 0 ? 2 : Math.Min(MostApart, 1 + (rules.ArtsChainMaxBp + rules.ArtsChainStepBp - 1) / rules.ArtsChainStepBp);
         }
 
         /// <summary>It stands there now.</summary>
@@ -89,13 +89,12 @@ namespace Game.BattleOverlay
             _stamp = _said.Picture("/Stamp", place, "ribbon", "danger");
             _most = _said.Word("/Most", place, "label", "center", _mostText);
             _chain = sheet.Add("Chain/Links", place);
+            for (var i = 0; i < MostLinks - 1; i++) _joints[i] = _chain.Picture("/Joint " + (i + 1), place, "pill", "ready");
             for (var i = 0; i < MostLinks; i++)
             {
-                _empty[i] = Pill(_chain, "/Empty " + (i + 1), "well");
+                _empty[i] = _chain.Picture("/Empty " + (i + 1), place, "edge_chosen", "ready");
                 _links[i] = Pill(_chain, "/Link " + (i + 1), "chosen");
-                _bright[i] = _chain.Picture("/Bright " + (i + 1), place, "pill", "crystal");
             }
-            for (var i = 0; i < MostLinks - 1; i++) _joints[i] = _chain.Picture("/Joint " + (i + 1), place, "pill", "ready");
             // Its own place, and then all others from the top down, first in the middle.
             _places.Clear();
             _places.Add(place);
@@ -191,8 +190,9 @@ namespace Game.BattleOverlay
             (_bonusWide, _mostWide) = (_width(_bonusText, _bonusMark.Role), _width(_mostText, _most.Role) + 2 * StampBeside);
             _stamp.On = _most.On = _isMost;
             _rim.On = _isMost;
-            var links = Math.Max(_slots, Math.Min(MostLinks, _arts));
-            _wordsWide = Math.Max(Math.Max(_width(_title, _titleMark.Role), LinkWide + (links - 1) * LinkStep), _bonusWide + (_isMost ? StampAfter + _mostWide : 0));
+            var links = (int)Math.Max(_slots, Math.Min(MostLinks, _arts));
+            _wordsWide = Math.Max(Math.Max(_width(_title, _titleMark.Role), LinkWide + (Math.Min(links, MostApart) - 1) * LinkStep), _bonusWide + (_isMost ? StampAfter + _mostWide : 0));
+            _step = Math.Min(LinkStep, (_wordsWide - LinkWide) / (links - 1)); // a long chain lies closer together
             _wide = _numberWide + Between + _wordsWide;
             _scale = Math.Min(Math.Min(Largest, Smallest + Grows * (_arts - 2)), _places[0].Width / (_wide + 2 * (Beside + Glow)));
         }
@@ -235,6 +235,7 @@ namespace Game.BattleOverlay
             _said.Y = y - _said.Box.MiddleY;
             _said.Scale = size;
             float saidX = _said.Box.MiddleX - _wordsWide / 2, saidY = _said.Box.MiddleY;
+            _titleMark.On = goes >= 1; // the links fly over it when the chain breaks
             _titleMark.Box = new Box(saidX, saidY + TitleAt - TitleHigh / 2, _wordsWide, TitleHigh);
             _bonusMark.Box = new Box(saidX, saidY + BonusAt - BonusHigh / 2, _bonusWide, BonusHigh);
             _stamp.Box = new Box(_bonusMark.Box.Right + StampAfter, _bonusMark.Box.MiddleY - StampHigh / 2, _mostWide, StampHigh);
@@ -244,7 +245,7 @@ namespace Game.BattleOverlay
 
             _band.On = _shines;
             _band.Alpha = Math.Min(Part(_since / ThereSeconds), Part(2 * goes));
-            _flame.Alpha = .6f * calm;
+            _flame.Alpha = Math.Min(1, .5f + .1f * (_arts - 2)) * calm; // it glows more with every one
             float wide = (_wide + 2 * Beside) * size, glow = Glow * size, top = y + TitleAt * size, high = (PlateBottom - TitleAt) * size;
             _plate.Box = new Box(_place.MiddleX - wide / 2, top, wide, high);
             _rim.Box = _plate.Box.Grown((3 + 7 * strikes) * size); // at the largest bonus each blow goes through its rim
@@ -255,32 +256,25 @@ namespace Game.BattleOverlay
             _since += seconds;
         }
 
-        /// <summary>
-        /// One gold link for each Arts, the newest one just closing, and empty ones up to the largest bonus. Beyond that each Arts still adds one, a bright one, and when there is no
-        /// room for more it makes the next old one bright. At the end the chain breaks: the links fly apart.
-        /// </summary>
+        /// <summary>One gold link for each Arts, the newest one just closing, and hollow ones up to the largest bonus. At the end the chain breaks: the links fly apart.</summary>
         private void Links(float x, float y, float size, float whole, float breaks)
         {
             _chain.On = true;
             _chain.Alpha = Part(_since / ThereSeconds) * (1 - breaks * breaks * breaks);
             var all = (int)Math.Max(_slots, Math.Min(MostLinks, _arts));
-            var brightened = (int)Math.Min(MostLinks, Math.Max(0, _arts - Math.Max(_slots, MostLinks)));
-            var newest = _arts <= Math.Max(_slots, MostLinks) ? _arts - 1 : (_arts - 1 - Math.Max(_slots, MostLinks)) % MostLinks;
+            var newest = Math.Min(_arts, all) - 1;
             for (var i = 0; i < MostLinks; i++)
             {
-                var isThere = i < all;
-                var isBright = isThere && i < _arts && (i >= _slots || i < brightened);
-                _empty[i].On = isThere && i >= _arts;
-                _links[i].On = isThere && i < _arts && !isBright;
-                _bright[i].On = isBright;
-                var larger = whole * (1 + (i == newest ? .6f * (1 - Soft(_age / LinkSeconds)) : 0));
-                float middleX = x + (LinkWide / 2 + i * LinkStep + (i - (all - 1) / 2f) * 44 * breaks) * whole, middleY = y - (i % 2 == 0 ? 80 : 44) * breaks * whole;
+                _empty[i].On = i < all && i >= _arts;
+                _links[i].On = i < all && i < _arts;
+                var larger = whole * (1 + (i == newest ? .35f * (1 - Soft(_age / LinkSeconds)) : 0));
+                float middleX = x + (LinkWide / 2 + i * _step + (i - (all - 1) / 2f) * 44 * breaks) * whole, middleY = y - (i % 2 == 0 ? 80 : 44) * breaks * whole;
                 middleX = Math.Min(_place.Right - LinkWide / 2 * larger, Math.Max(_place.X + LinkWide / 2 * larger, middleX)); // not over a button
-                _empty[i].Box = _links[i].Box = _bright[i].Box = new Box(middleX - LinkWide * larger / 2, middleY - LinkHigh * larger / 2, LinkWide * larger, LinkHigh * larger);
+                _empty[i].Box = _links[i].Box = new Box(middleX - LinkWide * larger / 2, middleY - LinkHigh * larger / 2, LinkWide * larger, LinkHigh * larger);
                 if (i == MostLinks - 1) continue;
                 _joints[i].On = i < all - 1 && breaks == 0;
                 _joints[i].Tint = i + 1 < _arts ? "ready" : "off";
-                _joints[i].Box = new Box(x + (LinkWide / 2 + i * LinkStep + (LinkStep - JointWide) / 2) * size, y - JointHigh / 2 * size, JointWide * size, JointHigh * size);
+                _joints[i].Box = new Box(x + (LinkWide / 2 + (i + .5f) * _step - JointWide / 2) * size, y - JointHigh / 2 * size, JointWide * size, JointHigh * size);
             }
         }
 

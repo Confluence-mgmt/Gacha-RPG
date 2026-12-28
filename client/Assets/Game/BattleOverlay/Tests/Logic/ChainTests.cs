@@ -232,6 +232,27 @@ namespace Game.BattleOverlay.Tests
             Assert.Greater(numbers, 60 * 5);
         }
 
+        /// <summary>The name of an item that a hero uses stands over his head. Where the count is, it stands right under it.</summary>
+        [Test]
+        public void TheNameOfAnItemStaysOffIt([Values(0, 1, 2)] int glass)
+        {
+            var it = new Chained(Together(), glass, 3);
+            var chain = it.Desk.BoxOf("Chain/Band");
+            var seen = 0;
+            for (var i = 0; i < 60 * 8; i++)
+            {
+                if (i % 40 == 0) it.Taps(i / 40 % 3);
+                if (i % 10 == 0) it.Fight.Press(new BattleInput(0, 3, 0, InputAction.Equip1 + i / 10 % 3));
+                var hero = it.Fight.PlaceSeen(it.Desk.Field, it.Fight.Figures[3]);
+                it.Fight.Gate.View = new FieldView(0, hero.X - chain.MiddleX, hero.HeadY - chain.Bottom - 20);
+                it.Desk.Picture();
+                if (!it.IsOn) continue;
+                if (it.Desk.Overlay.Sheet.Groups.Any(g => g.On && g.Id.StartsWith("Used ", StringComparison.Ordinal))) seen++;
+                it.Covers();
+            }
+            Assert.Greater(seen, 20);
+        }
+
         /// <summary>A cut-in hides its place while the Arts strikes. It strikes when that goes, whole.</summary>
         [Test]
         public void ItWaitsForTheCutIn()
@@ -405,12 +426,13 @@ namespace Game.BattleOverlay.Tests
             }
         }
 
-        /// <summary>The newest link closes while the number strikes. Beyond the largest bonus each Arts still changes the chain: first it gets longer, then link after link gets bright.</summary>
+        /// <summary>The newest link closes while the number strikes. As many links as the number says, also beyond the largest bonus, and none under a word.</summary>
         [Test]
         public void EachArtsChangesTheChain()
         {
             var it = new Chained(Together());
             var seen = new List<string>();
+            var glow = 0f;
             for (var arts = 1; arts <= 10; arts++)
             {
                 it.Taps((arts - 1) % 4);
@@ -419,10 +441,16 @@ namespace Game.BattleOverlay.Tests
                 var widths = it.LinkWidths();
                 it.Desk.Rest(.4f);
                 var after = it.LinkWidths();
-                Assert.AreEqual(1, widths.Zip(after, (a, b) => a > b * 1.3f).Count(isLarger => isLarger), "one closes, at {0}", arts);
+                Assert.AreEqual(1, widths.Zip(after, (a, b) => a > b * 1.2f).Count(isLarger => isLarger), "one closes, at {0}", arts);
                 seen.Add(it.Chain);
+                Assert.AreEqual(it.Count.Text, it.Lit.ToString());
+                foreach (var link in it.Pieces().Where(p => p.Id.StartsWith("Chain/Links/Link", StringComparison.Ordinal)))
+                    foreach (var word in it.Words()) Assert.IsTrue(link.Box.Within(word.Box.Grown(-6)) == null, "{0} {1} lies on {2} {3}", link.Id, link.Box, word.Text, word.Box);
+                var light = it.Desk.Group("Chain/Band").Marks[0].Alpha;
+                Assert.IsTrue(light > glow || arts > 7, "it glows more with each");
+                glow = light;
             }
-            CollectionAssert.AreEqual(new[] { "oo..", "ooo.", "oooo", "oooo*", "oooo**", "*ooo**", "**oo**", "***o**", "******" }, seen);
+            CollectionAssert.AreEqual(new[] { "oo..", "ooo.", "oooo", "ooooo", "oooooo", "ooooooo", "oooooooo", "ooooooooo", "oooooooooo" }, seen);
         }
 
         /// <summary>The guard of all light knows that it stays longer with each link. A player who wants less flashes has less light behind it.</summary>
@@ -694,13 +722,13 @@ namespace Game.BattleOverlay.Tests
             public Mark Title => Desk.Group("Chain/Words")["/Title"];
             public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
 
-            /// <summary>From the left: an empty link, a gold one, a bright one.</summary>
-            public string Chain => string.Concat(Enumerable.Range(1, 6).Select(i => Mark("Empty", i).On ? "." : Mark("Link", i).On ? "o" : Mark("Bright", i).On ? "*" : ""));
+            /// <summary>From the left: a hollow link, a gold one.</summary>
+            public string Chain => string.Concat(Enumerable.Range(1, 12).Select(i => Mark("Empty", i).On ? "." : Mark("Link", i).On ? "o" : ""));
             public int Links => Chain.Length;
             public int Lit => Chain.Count(c => c != '.');
             public bool JointsHold => Mark("Joint", 1).On;
             public float Apart => Mark("Link", 2).Box.X - Mark("Link", 1).Box.Right;
-            public float[] LinkWidths() => Enumerable.Range(1, 6).Select(i => Mark("Link", i).Box.Width).ToArray();
+            public float[] LinkWidths() => Enumerable.Range(1, 12).Select(i => Mark("Link", i).Box.Width).ToArray();
             private Mark Mark(string kind, int i) => Desk.Group("Chain/Links")["/" + kind + " " + i];
 
             /// <summary>It says that the bonus grows no more, by a word and by its rim.</summary>
