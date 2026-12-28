@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Game.Strings;
 
@@ -39,6 +40,26 @@ namespace Game.Purchases
         NotGood,
     }
 
+    public enum StoreAnswer
+    {
+        /// <summary>There is none on this phone.</summary>
+        NoStore,
+        /// <summary>It did not say what it has.</summary>
+        Silent,
+        Looked,
+    }
+
+    /// <summary>What "Deliver again" found.</summary>
+    public sealed class StoreLook
+    {
+        public StoreLook(StoreAnswer answer, IReadOnlyList<(PurchaseNews News, string Offer)>? found = null) => (Answer, Found) = (answer, found ?? Array.Empty<(PurchaseNews, string)>());
+
+        public StoreAnswer Answer { get; }
+
+        /// <summary>How each of them stands, and its id in money.json by the word of the store, also when our server said none. Empty: not known. Call Read for what was shown.</summary>
+        public IReadOnlyList<(PurchaseNews News, string Offer)> Found { get; }
+    }
+
     /// <summary>One thing to tell the player.</summary>
     public sealed class PurchaseNews
     {
@@ -65,6 +86,10 @@ namespace Game.Purchases
 
         /// <summary>Whose news it is. A newer one takes the place of an older one.</summary>
         internal string About { get; set; } = "";
+
+        /// <summary>How a purchase went on, and not only what came of a tap.</summary>
+        internal bool IsOfAPurchase => End == PurchaseEnd.Arrived || End == PurchaseEnd.NotConfirmed || End == PurchaseEnd.Held || End == PurchaseEnd.NotPaid || End == PurchaseEnd.MoneyBack
+            || End == PurchaseEnd.OtherAccount || End == PurchaseEnd.NotGood || End == PurchaseEnd.WaitOver;
 
         /// <param name="time">Writes a time for the player. Null: day, hour and minute where the phone is.</param>
         public string Text(StringTable words, Func<long, string>? time = null)
