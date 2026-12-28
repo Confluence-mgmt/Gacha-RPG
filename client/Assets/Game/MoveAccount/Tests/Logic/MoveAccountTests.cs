@@ -375,6 +375,8 @@ namespace Game.MoveAccount.Tests
             menu.Start();
             Tap(menu, "Tabs/Menu");
             Assert.IsFalse(menu.Has("Column/Linking"));
+            Look(menu);
+            Assert.IsTrue(menu.Has("Column/Linking"), "and as soon as it is known, it stands there");
         }
 
         /// <summary>A linked account that counts as a child's since then (R81): nothing new, but its owner can still see and lock out.</summary>

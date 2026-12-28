@@ -90,7 +90,11 @@ namespace Game.MoveAccount
             try
             {
                 var links = await desk.Server.Service<ILinkingService>().GetLinks();
-                if (desk.Server.Player == player) Take(player, links);
+                if (desk.Server.Player != player) return;
+                var before = (IsThere, Mark);
+                Take(player, links);
+                // The menu may stand there already, without the button.
+                if (before != (IsThere, Mark) && desk.Way.Place == "Menu" && desk.Page is { } page) desk.Load(page);
             }
             catch (RpcException) { } // it asks again
             finally { _asks = false; }

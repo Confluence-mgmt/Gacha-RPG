@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Game.Menu;
 using Game.UiKit;
 
@@ -33,6 +34,13 @@ namespace Game.MenuPages
                     Desk.Sign(e, place);
                 });
             }
+        }
+
+        /// <summary>Which places there are and what waits there may be known only now.</summary>
+        public override Task LoadAsync()
+        {
+            Show();
+            return Task.CompletedTask;
         }
 
         public override void Tapped(string id)

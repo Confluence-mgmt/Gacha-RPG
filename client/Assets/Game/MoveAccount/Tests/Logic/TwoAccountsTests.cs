@@ -444,6 +444,27 @@ namespace Game.MoveAccount.Tests
             Assert.AreEqual(Other, SignIn.Player);
         }
 
+        /// <summary>The network goes right after the switch, so nobody can sign in yet. The first account is out all the same: nothing goes out with its session.</summary>
+        [Test]
+        public async Task WithoutANetworkTheFirstOneIsOutToo()
+        {
+            using var run = Start();
+            var (server, connection) = (run.Menu.Server, run.Menu.Desk.Server);
+            var next = run.Phone.NextForSwitch(run.First, Guid.NewGuid(), null, 1, "")!;
+            server.LetIn(next.Secret, Other);
+            server.Offline = true;
+            Assert.IsTrue(run.Phone.Arrive(Other, 1));
+            await Settled(run.Flow);
+            Assert.AreEqual((StartStep.Offline, false, Guid.Empty), (run.Flow.Step, SignIn.IsIn, connection.Player));
+            server.Offline = false;
+            var before = server.Arrived.Count;
+            try { await connection.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() }); }
+            catch (InvalidOperationException) { }
+            Assert.AreEqual(before, server.Arrived.Count);
+            await run.Flow.RunAsync();
+            Assert.AreEqual((StartStep.Ready, Other), (run.Flow.Step, SignIn.Player));
+        }
+
         /// <summary>The app comes back to the front, asks for the state, and at that moment the switch comes. What the old question brings does not stay.</summary>
         [Test]
         public async Task ASwitchBesideARefresh([Values(1, 2, 3)] int answers)
