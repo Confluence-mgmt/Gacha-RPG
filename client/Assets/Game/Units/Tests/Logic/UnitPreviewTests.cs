@@ -69,6 +69,31 @@ namespace Game.Units.Tests
             }
         }
 
+        /// <summary>T-216: each of the ten in the shape he is painted in (1050 x 1694), and right of the values, so that no flame lies behind a number.</summary>
+        [Test]
+        public void EachHeroStandsBesideTheValues()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var unit in HeroArt.Painted.Where(u => PaperMenu.Config.Tables.UnitTable.TryFindById(u, out _)))
+                {
+                    using var menu = new PaperMenu(glass, Places());
+                    Many(menu.Player);
+                    menu.Player.Units.Single(u => u.Id == 101).Unit = unit;
+                    menu.Start();
+                    menu.Tap("Tabs/Units");
+                    menu.Pass(1000);
+                    menu.Tap("Units_list");
+                    menu.Pass(1000);
+                    menu.Desk.Go(new UnitPage(101));
+                    menu.Pass(1000);
+                    menu.WritePieces("Unit-" + unit, name);
+                    var picture = menu.Place("Picture/101");
+                    Assert.AreEqual(1050 / 1694f, picture.Width / picture.Height, .003f, name + " " + unit);
+                    foreach (var i in new[] { 0, 1, 2 })
+                        Assert.That(menu.Place("Value/" + i + "/Worn").Right, Is.LessThanOrEqualTo(picture.X + 30 / 1050f * picture.Width + 3), name + " " + unit);
+                }
+        }
+
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()
