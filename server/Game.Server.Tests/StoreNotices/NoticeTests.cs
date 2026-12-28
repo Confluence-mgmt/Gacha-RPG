@@ -120,6 +120,7 @@ public sealed class NoticeTests(PostgresFixture postgres)
         {
             var (before, used) = (await HeldAsync(buyer), await buyer.UsedAsync());
             const int Pieces = 3;
+            await buyer.SparedAsync();
             var id = await buyer.StartAsync(store: name);
             var isWaiting = name == PurchaseStore.Google && random.Next(2) == 0;
             var proof = store.Sell("crystals_13", id, shop.Now, isWaiting ? StoreState.Waits : StoreState.Paid, Pieces);

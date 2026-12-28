@@ -35,6 +35,7 @@ namespace Game.MoneyPages.Tests
                 m.Has(MyPurchaseState.MoneyBack);
                 m.Has(MyPurchaseState.Given, p => (p.IsTest, p.Crystals) = (true, 13));
                 m.Has(MyPurchaseState.Given, p => p.Crystals = 0, "monthly_card");
+                m.Has(MyPurchaseState.Forgotten);
                 m.Has((MyPurchaseState)99);
             });
             var expected = new (string Pack, string State, string? Came, string[] Story, bool Refund)[]
@@ -53,6 +54,7 @@ namespace Game.MoneyPages.Tests
                 ("13 crystals", "Money goes back", null, new[] { "nothing was given" }, false),
                 ("13 crystals", "Arrived", "+13", new[] { "only a test" }, false),
                 ("Monthly Card", "Arrived", null, new[] { "This has arrived." }, true),
+                ("13 crystals", "Unknown to the store", null, new[] { "nothing was given", "has not told us that money went back", "ask the store", "support" }, true),
                 ("13 crystals", "Update to see more", null, new[] { "update the game" }, false),
             };
             for (var i = 0; i < expected.Length; i++)

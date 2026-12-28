@@ -174,6 +174,8 @@ public class MoneyConfigTests
         ["the unit of a limited banner"] = Offer("starter_pack", "u01 is the featured unit of ba_limited_01", o => ((JArray)o["choiceOf"]!).Add("u01")),
         ["a unit that is no 5-star"] = new("starter_pack", "u02 is Ascended, the ticket is for 5-star units", r => r["units"]!.Single(u => (string?)u["id"] == "u02")["tier"] = "ascended", "units"),
         ["an alarm too late for Google"] = Rule("closingAlarmHours", 72, "rules.closingAlarmHours"),
+        ["a pause after the first refund"] = Rule("refundPauseCount", 1, "rules.refundPauseCount"),
+        ["a refund that counts longer than the stores are asked about it"] = Rule("refundPauseDays", 181, "rules.refundPauseDays"),
         ["less time than a parent has"] = Rule("waitingOpenHours", 23, "rules.waitingOpenHours"),
         ["a start that is over at once"] = Rule("startOpenMinutes", 0, "rules.startOpenMinutes"),
         ["less time than cash has"] = Rule("waitingOpenHours", 47, "rules.waitingOpenHours"),
@@ -206,7 +208,8 @@ public class MoneyConfigTests
     {
         var times = Shipped.Money!;
         Assert.Equal((60, 72, 24), (times.StartOpenMinutes, times.WaitingOpenHours, times.ClosingAlarmHours));
-        foreach (var key in new[] { "startOpenMinutes", "waitingOpenHours", "closingAlarmHours" })
+        Assert.Equal((3, 90), (times.RefundPauseCount, times.RefundPauseDays));
+        foreach (var key in new[] { "startOpenMinutes", "waitingOpenHours", "closingAlarmHours", "refundPauseCount", "refundPauseDays" })
             Assert.Contains(Check(Sample.Change(Sample.Shipped, "money", r => ((JObject)r["rules"]!).Remove(key))), p => p.File == "money" && p.Reason.Contains($"{key}: is missing", StringComparison.Ordinal));
     }
 

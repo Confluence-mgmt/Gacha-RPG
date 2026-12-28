@@ -41,6 +41,16 @@ public sealed class MigrationTests(PostgresFixture postgres)
         await DoneAsync(database);
     }
 
+    /// <summary>Half a second, below the second after which Postgres looks for a deadlock. A server waits longer for its own locks.</summary>
+    [Fact]
+    public async Task HalfASecondForALock()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var source = Database.OpenForMigrations(database);
+        await using var read = source.CreateCommand("SHOW lock_timeout");
+        Assert.Equal("500ms", await read.ExecuteScalarAsync());
+    }
+
     /// <summary>
     /// Two that hold what the other one wants. A player's change has the closings and then wants the payments; the file has the payments and wants the
     /// closings. The migration lets go before Postgres has to stop one of the two, and the change of the player goes through.

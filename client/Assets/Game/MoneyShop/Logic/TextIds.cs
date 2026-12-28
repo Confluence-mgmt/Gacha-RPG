@@ -32,6 +32,10 @@ namespace Game.MoneyShop
         public const string StarterTokens = "money_shop.starter_tokens";
         public const string TicketTokens = "money_shop.ticket_tokens";
         public const string OwesPull = "money_shop.owes_pull";
+        public const string PausedTitle = "money_shop.paused_title";
+        public const string Paused = "money_shop.paused";
+        public const string PausedShort = "money_shop.paused_short";
+        public const string Support = "money_shop.support";
         public const string RSure = "money_shop.r_sure";
         public const string RBest = "money_shop.r_best";
         public const string RSureIn = "money_shop.r_sure_in";
