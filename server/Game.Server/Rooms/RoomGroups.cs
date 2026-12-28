@@ -14,9 +14,10 @@ public sealed record GroupMember(Guid Player, IReadOnlyList<long> Units, RoomCho
 
 /// <summary>A copy of the unit of somebody who is not there.</summary>
 /// <param name="Tag">Of the owner, for the label.</param>
-/// <param name="Name">Of the owner too. Empty: none.</param>
+/// <param name="Name">Of the owner too, as it was at the start. Empty: none.</param>
 /// <param name="Unit">With this seat as its PlayerSlot. Without its id and its Luck.</param>
-public sealed record BorrowedFighter(int Seat, int Tag, BattleUnit Unit, string Name = "");
+/// <param name="Owner">For the server alone: the name can change or go while they fight.</param>
+public sealed record BorrowedFighter(int Seat, int Tag, BattleUnit Unit, string Name = "", Guid Owner = default);
 
 /// <summary>What the rooms ask of Matching/. Registered with AddScoped.</summary>
 public interface IRoomGroups
@@ -50,6 +51,9 @@ public sealed partial class RaidRoom
     /// anybody: all of them said yes to this raid and to whoever comes.
     /// </summary>
     public bool IsGathering => _gatherMs is not null && Phase != RoomPhase.Closed;
+
+    /// <summary>What the phones hear of it. False at once when the start fails for a reason that the players have to look at, or the fight is there: not only with the next <see cref="Advance"/>.</summary>
+    public bool StartsByItself => IsGathering && Phase is RoomPhase.Lobby or RoomPhase.Countdown or RoomPhase.Starting && Problem is null or RoomsErrorCodes.Changed;
 
     /// <summary>For the matchmaking, which counts them. Call it without the gate.</summary>
     /// <returns>Whoever went before the first fight, and whether more can come.</returns>

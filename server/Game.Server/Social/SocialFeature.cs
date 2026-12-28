@@ -17,6 +17,7 @@ internal sealed class SocialFeature : IFeature
         services.AddScoped<SocialPeople>();
         services.AddScoped<FriendStore>();
         services.AddScoped<PlayerFriends>();
+        services.TryAddScoped<IFriendRooms, NoFriendRooms>();
         services.AddOptions<GuildSettings>().BindConfiguration("Guilds").ValidateDataAnnotations().ValidateOnStart();
         services.AddScoped(s => GuildTerms.From(s.GetRequiredService<GameConfig>()));
         services.TryAddScoped<IGuildRooms, NoGuildRooms>();

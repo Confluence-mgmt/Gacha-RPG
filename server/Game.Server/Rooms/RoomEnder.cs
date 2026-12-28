@@ -80,7 +80,12 @@ public sealed class RoomEnder(
             // Again, now that nobody else is at it.
             var me = (await RoomStore.LoadAsync(change, fight)).Players.Single(one => one.Player == player);
             if (me.State == RoomStore.Paid) return RoomStore.Reward(await RoomStore.RewardAsync(change, fight));
-            var reward = new RoomReward { Fight = fight, Outcome = RoomEnds.ToOutcome(saved.Result) };
+            var reward = new RoomReward
+            {
+                Fight = fight,
+                Outcome = RoomEnds.ToOutcome(saved.Result),
+                Praises = [.. saved.Players.Where(one => one.Praise is not null).Select(one => new RoomPraise { Seat = one.Seat, Tag = FriendReplies.Tag(one.Player), Kind = one.Praise!.Value.Kind, Amount = one.Praise.Value.Amount })],
+            };
             if (won)
             {
                 var calendar = new GameCalendar(daily.DayStartsAtUtcHour, daily.WeekStartsOn);
