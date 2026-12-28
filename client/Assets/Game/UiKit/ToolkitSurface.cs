@@ -275,7 +275,11 @@ namespace Game.UiKit
             s.whiteSpace = WhiteSpace.NoWrap;
             s.overflow = Overflow.Visible;
             s.unityTextAlign = p.Align == "left" ? TextAnchor.MiddleLeft : p.Align == "right" ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
-            if (outline > 0) s.unityTextOutlineColor = _art.Color(role.Outline);
+            if (outline > 0)
+            {
+                s.unityTextOutlineWidth = outline;
+                s.unityTextOutlineColor = _art.Color(role.Outline);
+            }
             return label;
         }
 

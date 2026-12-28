@@ -44,7 +44,6 @@ namespace Game.UiKit
             o["color"] = look.Color(color).Hex;
             o["lines"] = new JArray(ink(p).Select(Numbers));
             o["tokens"] = new JObject { ["color"] = "color." + color, ["size"] = role.SizeName, ["font"] = "font." + (role.Family == look.Font("text") ? "text" : "heading") };
-            if (p.Scale != 1) ((JObject)o["tokens"]!).Remove("size"); // larger for this player: Larger
             return o;
         }
 

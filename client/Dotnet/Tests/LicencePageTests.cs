@@ -66,6 +66,7 @@ namespace Game.Client.Tests
                 ["client/Packages/manifest.json"] = "Unity's packages: NoneIsMissing reads the list of them",
                 ["client/NuGet"] = "the C# packages: the same",
                 ["sim/Game.Sim/Core/RngStreams.cs"] = "public domain",
+                ["client/Assets/Game/MenuPages/Resources/Licences"] = "the texts of the page itself",
             };
             var rows = File.ReadAllLines(Path.Combine(Repo, "docs/BORROWED.md")).Where(l => l.StartsWith("| ", StringComparison.Ordinal)).Select(l => l.Split('|')).Where(c => c.Length > 5).ToArray();
             Assert.Greater(rows.Length, 30);

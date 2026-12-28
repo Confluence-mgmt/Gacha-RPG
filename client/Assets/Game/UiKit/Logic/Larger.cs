@@ -36,6 +36,15 @@ namespace Game.UiKit
         {
             var words = layout.Elements.Where(e => e.Part == "text" && e.Rect.Width > 1).ToArray();
             var rooms = new Dictionary<string, Box>(StringComparer.Ordinal);
+            // One line may reach a little over its place where nothing is written, up to half the way to the next words.
+            foreach (var e in words.Where(e => !e.On))
+            {
+                var r = e.Rect;
+                var free = r.Height * Over;
+                foreach (var o in words)
+                    if (o != e && o.At == e.At && o.Rect.X < r.Right && r.X < o.Rect.Right) free = Math.Min(free, Math.Max(0, Math.Max(o.Rect.Y - r.Bottom, r.Y - o.Rect.Bottom)) / 2);
+                rooms[e.Id] = r.Part(0, -free, r.Width, r.Height + 2 * free);
+            }
             for (var i = 0; i < words.Length; i++)
                 for (var j = 0; j < i; j++)
                 {
@@ -44,6 +53,15 @@ namespace Game.UiKit
                     if (both.Height * 2 > Math.Min(a.Rect.Height, b.Rect.Height)) SameLine(a.Rect.X <= b.Rect.X ? (a, b) : (b, a), rooms);
                     else OneUnderTheOther(a.Rect.Y <= b.Rect.Y ? (a, b) : (b, a), both.Height, rooms);
                 }
+            // Many words end where something else begins that stands over them, such as the button at the foot of a box.
+            for (var i = 0; i < layout.Elements.Count; i++)
+            {
+                var e = layout.Elements[i];
+                if (!(e.Part == "text" ? e.On : e.Text2 != null && (e.Part == "panel" || e.Part == "pop-up"))) continue;
+                var r = e.Rect;
+                var ends = layout.Elements.Skip(i + 1).Where(o => o.At == e.At && o.Part != "text" && o.Rect.Y > r.Y + r.Height / 4 && r.Within(o.Rect) != null).Select(o => o.Rect.Y).DefaultIfEmpty(r.Bottom).Min();
+                if (ends < r.Bottom) Narrow(e, r.Part(0, 0, r.Width, ends - r.Y), rooms);
+            }
             return rooms;
         }
 
@@ -69,7 +87,7 @@ namespace Game.UiKit
         private static void Narrow(Element e, Box to, Dictionary<string, Box> rooms) =>
             rooms[e.Id] = rooms.TryGetValue(e.Id, out var had) ? had.Within(to) ?? new Box(to.X, to.Y, 0, 0) : to;
 
-        private const float Beside = 10;
+        private const float Beside = 10, Over = .3f;
 
         /// <summary>From as high as drawn to taller. Plates, lines and the places of words stretch, signs and faces keep their shape.</summary>
         internal static void Stretch(IReadOnlyList<Piece> pieces, float top, float taller, Look look)
@@ -83,24 +101,49 @@ namespace Game.UiKit
             }
         }
 
-        /// <summary>Every word as large as wanted, or as its place allows.</summary>
+        /// <summary>
+        /// Every word as large as wanted, or as its place allows. They grow step by step, each in its turn, so two lines of one button share the room
+        /// between them, and none grows under a sign that lies over it: the lock, the tick, how many wait.
+        /// </summary>
         internal static void Fit(IReadOnlyList<Piece> pieces, Look look, Box? room)
         {
-            foreach (var p in pieces)
-                if (p.Kind == PieceKind.Word) p.Scale = ScaleOf(p, look, room ?? p.Box);
+            var words = pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "").ToList();
+            var signs = pieces.Where(p => p.Counts == "mark" && p.Box.Width > 0 && p.Kind == PieceKind.Picture).ToArray();
+            if (words.Count == 0) return;
+            // Of the part. A word that stands alone has only its room: right under it another one may begin.
+            var whole = pieces[0].Box;
+            var steps = (int)Math.Round((look.LetterScale - 1) / Step);
+            for (var step = 1; step <= steps; step++)
+                for (var i = words.Count - 1; i >= 0; i--)
+                {
+                    var (p, before, scale) = (words[i], words[i].Scale, 1 + step * Step);
+                    var place = !(room is { } r) ? p.Box : p == pieces[0] ? r : p.Box.Within(r) ?? new Box(p.Box.X, p.Box.Y, 0, 0);
+                    var was = InkOf(p, look);
+                    p.Scale = scale;
+                    var edge = look.Role(p).OutlineWidth;
+                    var ink = InkOf(p, look);
+                    if (Fits(p, look.Role(p), look.Measure!) && Fits(p, look.Role(p), look.Measure!, place)
+                        && (p == pieces[0] ? High(ink.Grown(edge / 2), place) : High(ink, whole) || High(ink, p.Box))
+                        && !signs.Any(s => Meet(ink.Grown(edge), s.Box) && !Meet(was.Grown(edge), s.Box))
+                        && !pieces.Any(o => o != p && o.Kind == PieceKind.Word && o.Text != "" && InkOf(o, look) is var other && Meet(ink, other) && !Meet(was, other))) continue;
+                    p.Scale = before; // and there it stays
+                    words.RemoveAt(i);
+                }
         }
 
-        private static float ScaleOf(Piece p, Look look, Box room)
+        private static bool High(Box ink, Box inside) => ink.Y >= inside.Y - .5f && ink.Bottom <= inside.Bottom + .5f;
+
+        private static bool Meet(Box a, Box b) => a.Within(b) is { } both && both.Width > .5f && both.Height > .5f;
+
+        /// <summary>Where the letters are, without their outline: capitals in the middle of a line, a little more above for an l, and more below for a g.</summary>
+        private static Box InkOf(Piece p, Look look)
         {
-            if (p.Text == "") return 1;
-            var role = look.Role(p.Role);
+            var role = look.Role(p);
             var measure = look.Measure!;
-            for (var steps = (int)Math.Round((look.LetterScale - 1) / Step); steps > 0; steps--)
-            {
-                var scale = 1 + steps * Step;
-                if (Fits(p, role.Sized(scale), measure, room)) return scale;
-            }
-            return 1;
+            var lines = p.Lines ? Wrap.Lines(p.Text, p.Box.Width, s => measure(s, role)) : new[] { p.Text };
+            float wide = lines.Max(l => measure(l, role)), line = role.Size * Wrap.Lead, first = p.Lines ? p.Box.Y + line / 2 : p.Box.MiddleY;
+            var x = p.Align == "left" ? p.Box.X : p.Align == "right" ? p.Box.Right - wide : p.Box.MiddleX - wide / 2;
+            return new Box(x, first - .42f * role.Size, wide, .98f * role.Size + (lines.Count - 1) * line);
         }
 
         /// <summary>Whether words in these letters stay inside their place.</summary>

@@ -48,7 +48,8 @@ namespace Game.MenuPages.Tests
         public IEnumerator LargeOptionsPicture()
         {
             GameComfort.Use(new ComfortSettings(_comfort, Debug.LogWarning) { TextSize = TextSize.VeryLarge, ElementShapes = true });
-            return Captures.Of("options-large", () => Open("Volume/music", "Tabs/Menu", "Column/Options"));
+            return Captures.Of("options-large", () => Open("Volume/music", "Tabs/Menu", "Column/Options"),
+                exceptions: "[{ \"check\": \"token\", \"id\": \"*\", \"reason\": \"larger than the tokens say, because the player wants it\" }]");
         }
 
         [UnityTest, Category(Captures.Category)]
