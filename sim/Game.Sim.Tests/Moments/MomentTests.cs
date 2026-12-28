@@ -90,6 +90,13 @@ namespace Game.Sim.Tests
             battle.State.Units[0].Health = 0;
             battle.State.Units[0].Alive = false;
             Assert.Equal(new[] { 2 }, Risen(Fall(battle, 2)));
+
+            // Of two who call, the second does not spend his on the one who lay there before.
+            battle = Start(Kit.Unit, Tank, Kit.Unit, Tank);
+            battle.State.Units[0].Health = 0;
+            battle.State.Units[0].Alive = false;
+            Assert.Equal(new[] { 2 }, Risen(Fall(battle, 2)));
+            Assert.Equal((1L, 0L), (battle.State.Units[1].Moments.Spent, battle.State.Units[3].Moments.Spent));
         }
 
         [Fact]
