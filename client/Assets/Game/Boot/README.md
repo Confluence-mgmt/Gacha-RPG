@@ -30,7 +30,7 @@ When the account is gone, whoever finds it out, the first page comes in front in
 - `GameConnection.DeletionMoved` comes before the deletion leaves the phone. `PhoneNotes` writes it down then, so also an app that ends right there knows it.
 - A deletion at once is never kept for the next start: nothing is deleted a second time, or long after the yes. While the app runs, Retry sends the same request.
 - **Gone from the phone:** the session, `account.txt`, waiting requests (also an answer about the age), the age band, kept pulls, the end of a fight that waits (`result`), the taps of an open one (`taps`), the folder of a file that is being handed over (`HandOver/README.md`). A new place on the phone that
-  belongs to the account goes into `BootFeature.Make`, or its feature says it to `Game.App.AccountPlaces`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it.
+  belongs to the account goes into `BootFeature.Make`, or its feature says it to `Game.App.AccountPlaces`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it. What an older version may have left of it in Unity's public folder goes too (`PhoneFolder.OldOfTheAccount`).
 - What the phone keeps for itself: `comfort.json`, the speed of a fight, `cut-ins.json` (which cut-ins it has shown how often, and how they are wanted).
 - **The secret of the device stays** (R46, `IPrivacyService`): it opens nothing of the old account, and by it the server remembers the age band of this
   phone. Without it, deleting and starting again would be a way to another age. The page for personal data says so to the player.
