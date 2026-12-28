@@ -6,12 +6,12 @@ namespace Game.Sim
         public void AdvanceTimers(BattleContext ctx)
         {
             foreach (UnitState unit in ctx.State.Units)
-                if (unit.Present) StanceFlow.AdvanceTimer(ctx, unit);
+                if (unit.Present && unit.Stance.Stage > 0) StanceFlow.AdvanceTimer(ctx, unit);
             ctx.Modules.Status.AdvanceStatusTimers(ctx);
             ctx.Modules.Break.AdvanceBreakTimers(ctx);
             foreach (UnitState unit in ctx.State.Units)
             {
-                if (!unit.Present) continue;
+                if (!unit.Present || !unit.Action.IsAnyReadyIn(ctx.Tick)) continue;
                 for (int slot = (int)ActionSlot.Skill; slot < ActionState.Slots; slot++)
                     if (unit.Action.ReadyAt((ActionSlot)slot) == ctx.Tick && HasCooldown(unit, (ActionSlot)slot))
                         ctx.Emit(new BattleEvent(BattleEventType.CooldownReady, unit.Index) { Kind = slot });
