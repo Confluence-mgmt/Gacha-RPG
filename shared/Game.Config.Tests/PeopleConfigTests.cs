@@ -21,7 +21,7 @@ public class PeopleConfigTests
         ["a name that does not fit"] = ("social", "names", "do not fit, or not into 15 bytes", r => r["names"]!["maxBytes"] = 15),
         ["a name with more letters at least than at most"] = ("social", "names", "17 to 16 letters do not fit", r => r["names"]!["minLetters"] = 17),
         ["a letter as a mark"] = ("social", "texts", "the mark \"x\" is none", r => r["texts"]!["marks"] = "-x"),
-        ["a bad word with a space"] = ("social", "badWords", "\"so bad\" has other signs than letters", r => r["badWords"] = Bad("so bad")),
+        ["a bad word with a space"] = ("social", "badWords", "\"so bad\" has letters or signs that no name has", r => r["badWords"] = Bad("so bad")),
         ["a word that is bad and allowed"] = ("social", "allowedWords", "is bad and allowed", r => (r["badWords"], r["allowedWords"]) = (Bad("blorp"), new JArray("Blorp"))),
         ["a player's name that does not fit"] = ("player_names", "name", "2 to 12 letters do not fit, or not into 11 bytes", r => r["rules"]!["name"]!["maxBytes"] = 11),
         ["a letter as a mark in a player's name"] = ("player_names", "name", "the mark \"x\" is none", r => r["rules"]!["name"]!["marks"] = "x"),
@@ -31,6 +31,15 @@ public class PeopleConfigTests
         ["a word that is reserved and allowed, with an accent"] = ("social", "allowedWords", "\"\u00C4dmin\" is reserved and allowed", r => r["allowedWords"] = new JArray("\u00C4dmin")),
         ["a word that is bad and allowed, with an accent"] = ("social", "allowedWords", "\"Bl\u00F8rp\" is bad and allowed", r => (r["badWords"], r["allowedWords"]) = (Bad("blorp"), new JArray("Bl\u00F8rp"))),
         ["a reserved word that is harmless too"] = ("player_names", "harmless", "\"Syst\u00E9m\" is reserved and allowed", r => ((JArray)r["rules"]!["harmless"]!).Add("Syst\u00E9m")),
+        ["a word reserved inside others of one letter"] = ("player_names", "reservedInside", "\"aAa\" has only one letter", r => ((JArray)r["rules"]!["reservedInside"]!).Add("aAa")),
+        ["a reserved word that is a number in letters"] = ("player_names", "reserved", "\"Lol\" looks like a number", r => ((JArray)r["rules"]!["reserved"]!).Add("Lol")),
+        ["a word reserved inside others that is a number in letters"] = ("player_names", "reservedInside", "\"Olli\" looks like a number", r => ((JArray)r["rules"]!["reservedInside"]!).Add("Olli")),
+        ["a harmless word with a sign"] = ("player_names", "harmless", "\"Ad-min\" has letters or signs that no name has", r => ((JArray)r["rules"]!["harmless"]!).Add("Ad-min")),
+        ["a harmless word in another script"] = ("player_names", "harmless", "\"\u0436admin\" has letters or signs that no name has", r => ((JArray)r["rules"]!["harmless"]!).Add("\u0436admin")),
+        ["a harmless word with a long s"] = ("player_names", "harmless", "\"\u017Fysadmin\" has letters or signs that no name has", r => ((JArray)r["rules"]!["harmless"]!).Add("\u017Fysadmin")),
+        ["a harmless word with two letters in one"] = ("player_names", "harmless", "\"\u0132admin\" has letters or signs that no name has", r => ((JArray)r["rules"]!["harmless"]!).Add("\u0132admin")),
+        ["a bad word in another script"] = ("social", "badWords", "\"\u0436blorp\" has letters or signs that no name has", r => r["badWords"] = Bad("\u0436blorp")),
+        ["an allowed word in another script"] = ("social", "allowedWords", "\"\u0436blorp\" has letters or signs that no name has", r => r["allowedWords"] = new JArray("\u0436blorp")),
         ["a harmless word with nothing reserved in it"] = ("player_names", "harmless", "\"Wolf\" has no reserved word in it", r => ((JArray)r["rules"]!["harmless"]!).Add("Wolf")),
         ["a telephone number as a name"] = ("player_names", "-", "mostDigits: number too big", r => r["rules"]!["mostDigits"] = 7),
         ["a name without a letter"] = ("player_names", "-", "leastLetters: number too small", r => r["rules"]!["leastLetters"] = 0),
@@ -72,6 +81,13 @@ public class PeopleConfigTests
         var (file, id, reason, change) = Cases[name];
         var problems = Check(Sample.Change(Sample.Shipped, file, change));
         Assert.True(problems.Exists(p => p.File == file && p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), string.Join("\n", problems));
+    }
+
+    [Fact]
+    public void AHarmlessWordIsNotBadToo()
+    {
+        var files = Sample.Change(Sample.Shipped, "social", r => r["badWords"] = Bad("systematic"));
+        Assert.Contains(Check(files), p => p is { File: "player_names", Id: "harmless", Reason: "\"Systematic\" is bad and allowed" });
     }
 
     /// <summary>13.5, 13.6, 18.4 and 23 of the spec, and the ticket of guilds. The others are ours: config/README.md.</summary>

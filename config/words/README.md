@@ -1,7 +1,7 @@
 # Words that no name may have
 
 For content moderation, and for nothing else. The server refuses the name of a guild, and what a guild says about itself, when one of these
-words is in it. Names of players come through the same filter as soon as players have names. **The files contain insults and sexual words.**
+words is in it. Names of players come through the same filter (`server/Game.Server/PlayerNames/`). **The files contain insults and sexual words.**
 
 - **Written by ourselves.** The well-known lists are under CC BY (LDNOOBW), or do not say where their words come from. None is copied.
 - One file for each language. The filter always uses all of them, whatever language the player has.

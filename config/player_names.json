@@ -5,8 +5,8 @@
     "changeDays": 30,
     "leastLetters": 1,
     "mostDigits": 5,
-    "reserved": ["Player", "Mod", "GM", "Staff", "Server"],
-    "reservedInside": ["Admin", "Support", "Moderator", "System"],
-    "harmless": ["Badminton", "Ecosystem", "Subsystem", "Systematic", "Systemic", "Systemize", "Supported", "Supporter", "Supporting", "Supportive"]
+    "reserved": ["Player", "Mod", "Mods", "Modteam", "Themod", "Themods", "Gamemod", "Gamemods", "GM", "GMs", "GMteam", "TheGM", "Devteam", "Developer", "Developers", "Official", "Server"],
+    "reservedInside": ["Admin", "Support", "Moderator", "System", "Gamemaster", "Staff"],
+    "harmless": ["BadMind", "Badminton", "BroadMind", "DeadMind", "DeadMiner", "Dreadminer", "Ecosystem", "Falstaff", "Flagstaff", "HeadMind", "LeadMiner", "MadMind", "MadMiner", "MadMinnie", "Quarterstaff", "RoadMiner", "Staffel", "Stafford", "Subsystem", "Supported", "Supporter", "Supporting", "Supportive", "Systematic", "Systemic", "Systemize", "Systems"]
   }
 }

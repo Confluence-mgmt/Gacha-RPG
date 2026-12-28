@@ -88,10 +88,10 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         }
         // Whoever has no name is "Player" and a number, so nobody can look like that, or like us. The answer is the same as for a word.
         foreach (var ours in new[] { "Player", "player 123", "P1ayer 10020", "PLAYER.7", "Admin", "Adm\u00EEn 01", "Support", "System 2", "5upport", "Sy5tem", "4dmin", "Pl4yer 1234", "Syst3m", "Support Team", "The Admin", "Admin Bob", "GM", "GM Bob", "Mod", "M0d 7", "Moderator", "Staff",
-            "Playerl23456", "Playerlll", "Playero", "Piayer 1234", "Adminl", "Supportl", "Moderatorl", "supportteam", "gameadmin", "theadmin", "sysadmin", "Moderators", "SUPPORTTEAM" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
+            "Playerl23456", "Playerlll", "Playero", "Piayer 1234", "Adminl", "Supportl", "Moderatorl", "supportteam", "gameadmin", "theadmin", "sysadmin", "Moderators", "SUPPORTTEAM", "The Piayer", "Pl4yerlll", "Playerl2E4S", "GameAdmin" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
         Assert.Equal("Wolf", (await player.Phone.MyNameAsync()).Name);
         Assert.DoesNotContain(log.Lines, line => line.Contains("Wolf", StringComparison.Ordinal)); // not a good one either
-        foreach (var fine in new[] { "Players", "Observer", "Ecosystem", "Bob", "Modest", "Supporter", "Badminton", "Systematic", "Kai2015", "Wolf12345" })
+        foreach (var fine in new[] { "Players", "Observer", "Ecosystem", "Bob", "Modest", "Modi", "MadMind", "Supporter", "Badminton", "Systematic", "Kai2015", "Wolf12345" })
         {
             using var other = new PrivacyPlayer(server, await server.NewPlayerAsync());
             await other.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);

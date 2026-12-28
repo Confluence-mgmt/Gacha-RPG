@@ -10,21 +10,16 @@ namespace Game.Server.PlayerNames;
 public sealed class NameTerms
 {
     private readonly NameFilter filter;
-    private readonly HashSet<string> reserved;
+    private readonly ReservedNames reserved;
     private readonly int leastLetters;
     private readonly int mostDigits;
 
     private NameTerms(PlayerNameRules rules, SocialNumbers social)
     {
-        // The reserved ones beside the bad ones: so the filter reads a digit as a letter in them too, and the answer is the same, so that
-        // nobody finds the words by comparing the two.
-        BadWord[] bad =
-        [
-            .. social.BadWords.Select(word => new BadWord(word.Word, word.WholeOnly)),
-            .. rules.Reserved.Select(word => new BadWord(word, WholeOnly: true)), .. rules.ReservedInside.Select(word => new BadWord(word, WholeOnly: false)),
-        ];
+        // The filter finds these inside a longer word too. Its answer is the same as for a reserved name, so that nobody finds the words by comparing.
+        BadWord[] bad = [.. social.BadWords.Select(word => new BadWord(word.Word, word.WholeOnly)), .. rules.ReservedInside.Select(word => new BadWord(word, WholeOnly: false))];
         filter = new(new(rules.Name.MinLetters, rules.Name.MaxLetters, rules.Name.MaxBytes, rules.Name.Marks, bad, [.. social.AllowedWords, .. rules.Harmless]), WordList.Shipped);
-        reserved = [.. rules.Reserved.Concat(rules.ReservedInside).Select(word => WithoutNumber(NameFilter.KeyOf(word)))];
+        reserved = new(rules.Reserved.Concat(rules.ReservedInside));
         (leastLetters, mostDigits) = (rules.LeastLetters, rules.MostDigits);
         ChangeEvery = TimeSpan.FromDays(rules.ChangeDays);
     }
@@ -49,8 +44,7 @@ public sealed class NameTerms
             NameRefusal.BadWord => PlayerNamesErrorCodes.NotPossible,
             _ => throw new InvalidOperationException($"No answer for {reason}"),
         });
-        // What looks like one with a number behind it: "Playerlll" and "Piayer 1234" look like "Player 111" and "Player 1234".
-        if (reserved.Contains(WithoutNumber(answer.Key!))) throw Refused(PlayerNamesErrorCodes.NotPossible);
+        if (reserved.Has(answer.Name!)) throw Refused(PlayerNamesErrorCodes.NotPossible);
         // A telephone number leads to a person, and children read these names.
         if (answer.Name!.Count(char.IsLetter) < leastLetters || answer.Name!.Count(char.IsDigit) > mostDigits) throw Refused(PlayerNamesErrorCodes.TooManyDigits);
         return (answer.Name!, answer.Key!);
@@ -60,7 +54,4 @@ public sealed class NameTerms
     public string? Search(string typed) => filter.Search(typed);
 
     internal static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
-
-    /// <summary>In a key a 0 is an o and a 1 is an l, and so is an i. So a number can be letters there.</summary>
-    private static string WithoutNumber(string key) => key.TrimEnd('l', 'o', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
 }
