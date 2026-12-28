@@ -257,6 +257,32 @@ namespace Game.Sim.Tests
             Assert.All(battle.State.Units.Take(2), unit => Assert.Equal((0L, 1, 1), (unit.Stats[StatKind.AttackUp], unit.Status.Against, unit.Status.Running.Count)));
         }
 
+        /// <summary>A passive and a timed one with the same question about the enemy: R39 holds, so the larger counts and not both.</summary>
+        [Fact]
+        public void TheSmallerOneWaitsAgainstTheEnemyToo()
+        {
+            EffectConfig large = FightKit.Buff(1, StatKind.DamageUp, 6_000, SimInfo.Forever) with { OnlyIf = If(ConditionKind.EnemyBroken) };
+            void Broken(Battle battle) => battle.State.Units[1].Break.IsBroken = true;
+            long[] one = Blow(Broken, new[] { large });
+            Assert.Equal(one, Blow(battle => { Broken(battle); battle.Give(large with { Id = 2, RateBp = 2_000, DurationTicks = 90 }, 0, 0); }, new[] { large }));
+            Assert.True(Blow(battle => { Broken(battle); battle.Give(large with { Id = 2, RateBp = 9_000, DurationTicks = 90 }, 0, 0); }, new[] { large })[0] > one[0]);
+        }
+
+        /// <summary>One row may stand twice in a kit with two questions. Which of them runs is a difference between two fights.</summary>
+        [Fact]
+        public void TheQuestionIsInTheHash()
+        {
+            ulong Of(EffectCondition? condition)
+            {
+                var hash = new StateHasher();
+                new RunningEffect { Effect = new EffectConfig { Id = 5, OnlyIf = condition } }.AddTo(ref hash);
+                return hash.Value;
+            }
+
+            EffectCondition?[] all = { null, If(ConditionKind.NoAilment), If(ConditionKind.OwnHealthUnder, 5_000), If(ConditionKind.OwnHealthUnder, 5_001), IfBleeds(1), IfBleeds(2), IfBleeds(2) with { StatusKind = StatusKind.Burn } };
+            Assert.Equal(all.Length, all.Select(Of).Distinct().Count());
+        }
+
         /// <summary>What a heal or a burn is worth is asked without an enemy. The healer who is hurt himself is not the enemy either.</summary>
         [Fact]
         public void AgainstNobody()

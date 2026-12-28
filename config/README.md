@@ -58,7 +58,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - **`onlyIf`** on an entry of `skills.effects` (T-129): it comes, or counts, only if this holds. `when` is something else: the moment of a passive. One question for each entry, `is`:
   `own_health_at_least`, `own_health_under`, `enemy_health_under` with `healthBp`; `enemy_has_status` with `status` and, if it has levels, `level` or above; `no_ailment`, `enemy_broken`,
   `critical` (a hit of this action was) and `first_use` (of this ability in the fight). "Own" is always the unit whose ability it is, also when the team gets the bonus. The same words in `auto.conditions` mean the same.
-  A bonus (all kinds with `amountBp` from `atk_up` to `status_resistance_up`, and `super_critical`) with a question about oneself counts while it holds; one for the own side with a question about the enemy counts against such enemies only, and must be one
+  A bonus (every kind that raises or lowers a value while it lasts, such as `atk_up`, `mitigation`, `status_resistance_up`) with a question about oneself counts while it holds; one for the own side with a question about the enemy counts against such enemies only, and must be one
   that makes hits stronger. Everything else is asked once, when it comes. "At half health or less" is `enemy_health_under` 5001. A bonus that asks adds to one that does not, also when neither stacks.
   Refused: on `revive`; anything but a bonus on a passive that is always there; `critical` and `first_use` on a passive.
 - `combat.actions.*.durationTicks` and `hits` say how long an ability of the kind lasts and how many hits it has, if it has any (ruling R92, measured in
