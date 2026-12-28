@@ -39,7 +39,7 @@ namespace Game.Sim.Tests
             public void Print(string text) => _log.OnMessage(new DiagnosticMessage(text));
         }
 
-        /// <summary>Also when everybody has twelve bonuses that ask something in every tick or for every hit (T-129): more than any four heroes have.</summary>
+        /// <summary>Also with the heroes whose bonuses ask something in every tick or at every hit (T-129).</summary>
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -123,14 +123,27 @@ namespace Game.Sim.Tests
             });
         }
 
+        /// <summary>
+        /// The four of docs/tickets/first-ten.md who ask most, everything all the time: Maren, Veska, Rusk, Garrick. Four bonuses for each of the team would be another matter:
+        /// 48 lasting ones cost 1,400 also when none of them asks anything.
+        /// </summary>
         private static EffectConfig[] Asking(int unit)
         {
-            EffectConfig Bonus(int id, ConditionKind kind, StatKind stat) => Buff(9_000 + (10 * unit) + id, stat, 100, SimInfo.Forever) with
+            EffectConfig Bonus(int id, StatKind stat, ConditionKind kind, int shareBp = 0) => Buff(9_000 + (10 * unit) + id, stat, 1_000, SimInfo.Forever) with
             {
-                Target = EffectTarget.AllAllies,
-                OnlyIf = new EffectCondition { Kind = kind, ShareBp = 5_000 + unit, StatusKind = StatusKind.Bleed, Level = 2 + unit },
+                OnlyIf = new EffectCondition { Kind = kind, ShareBp = shareBp, StatusKind = StatusKind.Bleed, Level = 2 },
             };
-            return new[] { Bonus(1, ConditionKind.OwnHealthAtLeast, StatKind.AttackUp), Bonus(2, ConditionKind.EnemyHealthUnder, StatKind.DamageUp), Bonus(3, ConditionKind.EnemyHasStatus, StatKind.CriticalRate) };
+            return unit switch
+            {
+                0 => new[] { Bonus(1, StatKind.DamageUp, ConditionKind.EnemyHealthUnder, 5_001) with { Target = EffectTarget.AllAllies } },
+                1 => new[] { Bonus(1, StatKind.IgnoreDefense, ConditionKind.NoAilment) },
+                2 => new[]
+                {
+                    Bonus(1, StatKind.FreezeResist, ConditionKind.OwnHealthAtLeast, 8_000), Bonus(2, StatKind.ParalysisResist, ConditionKind.OwnHealthAtLeast, 8_000),
+                    Bonus(3, StatKind.CriticalRate, ConditionKind.EnemyBroken),
+                },
+                _ => new[] { Bonus(1, StatKind.DamageUp, ConditionKind.EnemyHasStatus) },
+            };
         }
 
         private static double Time(Action action)

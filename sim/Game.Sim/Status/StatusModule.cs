@@ -255,11 +255,12 @@ namespace Game.Sim
             bool changed = false;
             for (int i = 0; i < list.Count; i++)
             {
-                if (list[i].Effect.OnlyIf == null) continue;
-                bool off = IsOff(ctx.State.Units[list[i].Source], list[i].Effect);
-                if (off == list[i].Off) continue;
-                list[i].Off = off;
-                Elect(list, list[i]);
+                ref RunningEffect run = ref list[i];
+                if (run.Effect.OnlyIf == null) continue;
+                bool off = IsOff(ctx.State.Units[run.Source], run.Effect);
+                if (off == run.Off) continue;
+                run.Off = off;
+                Elect(list, run);
                 changed = true;
             }
 
@@ -428,7 +429,7 @@ namespace Game.Sim
                         status.Set(run.Effect.StatusKind, true);
                         unit.Stats[StatKind.DamageTakenUp] += DamageTaken(ctx.Config.Status.Of(run.Effect.StatusKind), run.Level);
                         break;
-                    case EffectKind.StatBuff when ConditionFlow.IsAgainst(run.Effect): status.Against++; break;
+                    case EffectKind.StatBuff when ConditionFlow.IsAgainst(run.Effect): status.Against |= StatsAgainst.Bit(run.Effect.StatKind); break;
                     case EffectKind.StatBuff: unit.Stats[run.Effect.StatKind] += run.Effect.RateBp; break;
                     case EffectKind.Taunt: status.IsTaunting = true; break;
                 }

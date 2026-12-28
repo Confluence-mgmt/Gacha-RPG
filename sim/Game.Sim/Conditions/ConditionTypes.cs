@@ -37,10 +37,8 @@ namespace Game.Sim
 
         public void AddTo(ref StateHasher hash)
         {
-            hash.Add((int)Kind);
-            hash.Add(ShareBp);
-            hash.Add((int)StatusKind);
-            hash.Add(Level);
+            // One step for all four, because a running effect adds it in every tick. Kinds and statuses are fewer than 32.
+            hash.Add((int)Kind + (32 * (int)StatusKind) + (1_024 * Level), ShareBp);
         }
     }
 }

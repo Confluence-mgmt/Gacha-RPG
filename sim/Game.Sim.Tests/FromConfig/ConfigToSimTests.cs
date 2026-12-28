@@ -408,7 +408,7 @@ namespace Game.Sim.Tests
             Assert.All(ConfigKit.Setup(ConfigKit.Full).Players.SelectMany(unit => unit.Unit.Passives), effect => Assert.Null(effect.OnlyIf));
 
             Battle battle = Battle.Create(RulesFromConfig.Make(config), setup, 3);
-            Assert.Equal(new[] { (1_004L, 2), (1_004L, 1) }, battle.State.Units.Take(2).Select(unit => (unit.Stats[StatKind.MagicResistUp], unit.Status.Against)));
+            Assert.Equal(new[] { (1_004L, true, 3), (1_004L, true, 2) }, battle.State.Units.Take(2).Select(unit => (unit.Stats[StatKind.MagicResistUp], unit.Status.Against != 0, unit.Status.Running.Count)));
             battle.Play(9, new BattleInput(1, 0, 0, InputAction.Skill));
             Assert.All(battle.State.Units.Take(2), unit => Assert.True(unit.Status.Barrier > 0));
             battle.State.Units[0].Health = 1;

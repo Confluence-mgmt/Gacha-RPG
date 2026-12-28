@@ -225,7 +225,7 @@ namespace Game.Sim.Tests
         private T Any<T>() where T : struct, Enum
         {
             T[] all = Enum.GetValues<T>();
-            int known = !_old ? all.Length : typeof(T) == typeof(EffectKind) ? (int)EffectKind.CooldownCut + 1 : typeof(T) == typeof(StatKind) ? (int)StatKind.MoveSpeedUp + 1  : typeof(T) == typeof(AutoCondition) ? (int)AutoCondition.EnemiesAtLeast + 1 : all.Length;
+            int known = !_old ? all.Length : typeof(T) == typeof(EffectKind) ? (int)EffectKind.CooldownCut + 1 : typeof(T) == typeof(StatKind) ? (int)StatKind.MoveSpeedUp + 1 : typeof(T) == typeof(AutoCondition) ? (int)AutoCondition.EnemiesAtLeast + 1 : all.Length;
             return all[_random.Next(known)];
         }
 

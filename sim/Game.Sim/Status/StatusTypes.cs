@@ -127,8 +127,8 @@ namespace Game.Sim
         /// <summary>Enemies go for it first.</summary>
         public bool IsTaunting;
 
-        /// <summary>How many buffs count only against some enemies. They are not in UnitState.Stats: <see cref="StatsAgainst"/> adds them.</summary>
-        public int Against;
+        /// <summary>One bit for each StatKind of a buff that counts only against some enemies. It is not in UnitState.Stats: <see cref="StatsAgainst"/> adds it.</summary>
+        public long Against;
 
         /// <summary>A boss resists this stun before this tick, because it was hit by one.</summary>
         public int ResistsUntil(StatusKind kind) => _resistsUntil[(int)kind];
@@ -160,7 +160,9 @@ namespace Game.Sim
         {
             hash.Add(ActiveMask);
             hash.Add(Barrier);
-            hash.Add(IsTaunting ? 1 : 0, Against);
+            hash.Add(IsTaunting);
+            // Only where it says something, so that every fight from before it was there keeps its hash.
+            if (Against != 0) hash.Add(Against);
             hash.AddAll(Running);
             foreach (int tick in _resistsUntil) hash.Add(tick);
             foreach (int bp in _resistBp) hash.Add(bp);

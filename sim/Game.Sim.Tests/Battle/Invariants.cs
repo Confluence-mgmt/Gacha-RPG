@@ -77,17 +77,17 @@ namespace Game.Sim.Tests
             System.Span<long> sums = stackalloc long[StatKinds.Count];
             foreach (StatValue stat in unit.Config.BaseStats) sums[(int)stat.Kind] += stat.Bp;
             RefList<RunningEffect> list = unit.Status.Running;
-            int against = 0;
+            long against = 0;
             for (int i = 0; i < list.Count && unit.Alive; i++)
             {
                 if (list[i].Effect.Kind != EffectKind.StatBuff || list[i].Waits || list[i].Off) continue;
                 // Those that count only against some enemies are in no sheet.
                 if (list[i].Effect.OnlyIf?.Kind is ConditionKind.EnemyBroken or ConditionKind.EnemyHealthUnder or ConditionKind.EnemyHasStatus
-                    && list[i].Effect.Target is not (EffectTarget.HitTarget or EffectTarget.AllEnemies)) against++;
+                    && list[i].Effect.Target is not (EffectTarget.HitTarget or EffectTarget.AllEnemies)) against |= 1L << (int)list[i].Effect.StatKind;
                 else sums[(int)list[i].Effect.StatKind] += list[i].Effect.RateBp;
             }
 
-            if (against != unit.Status.Against) return $"{unit.Status.Against} buffs against some enemies, there are {against}";
+            if (against != unit.Status.Against) return $"the kinds {unit.Status.Against:x} count against some enemies, it should be {against:x}";
             for (int kind = 0; kind < sums.Length; kind++)
             {
                 // Bleed adds to this one by its level.

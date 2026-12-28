@@ -254,7 +254,7 @@ namespace Game.Sim.Tests
             Battle battle = Start(Kit.Unit with { Passives = new[] { FightKit.Buff(1, StatKind.AttackUp, 5_000, SimInfo.Forever) with { Target = EffectTarget.AllAllies, OnlyIf = If(ConditionKind.EnemyBroken) } } });
             Enemy(battle).Break.IsBroken = true;
             battle.Step();
-            Assert.All(battle.State.Units.Take(2), unit => Assert.Equal((0L, 1, 1), (unit.Stats[StatKind.AttackUp], unit.Status.Against, unit.Status.Running.Count)));
+            Assert.All(battle.State.Units.Take(2), unit => Assert.Equal((0L, 1L << (int)StatKind.AttackUp, 1), (unit.Stats[StatKind.AttackUp], unit.Status.Against, unit.Status.Running.Count)));
         }
 
         /// <summary>A passive and a timed one with the same question about the enemy: R39 holds, so the larger counts and not both.</summary>

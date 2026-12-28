@@ -13,7 +13,10 @@ namespace Game.Sim
             _enemy = enemy;
         }
 
-        public long this[StatKind kind] => _own.Status.Against == 0 || _enemy == null ? _own.Stats[kind] : _own.Stats[kind] + Extra(_enemy, kind);
+        public long this[StatKind kind] => _enemy == null || (_own.Status.Against & Bit(kind)) == 0 ? _own.Stats[kind] : _own.Stats[kind] + Extra(_enemy, kind);
+
+        /// <summary>Two kinds that are 64 apart share one. That costs a look and changes nothing.</summary>
+        internal static long Bit(StatKind kind) => 1L << (int)kind;
 
         private long Extra(UnitState enemy, StatKind kind)
         {
