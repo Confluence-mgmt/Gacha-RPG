@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:09Z | T-105: completeness approved, hints into the tickets
+Heartbeat: 2026-12-28T03:11Z | T-164: approved by both, merging
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 
 | T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
 | T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
 | T-105 | PR 179: completeness APPROVED `fc66d07d`; the attacker takes the closing look, then merge (strict) | claude/T-105-purchases |
-| T-164 | PR 176 at `38c07996`: both strict reviewers read the last small diff (word list, tests, README), then merge | claude/T-164-player-names |
+| T-164 | PR 176: both strict reviewers approved `38c07996`; being merged. Leftover: "PiayerlBob" as a test name for `Closes` (ReservedNames.cs:68) | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
