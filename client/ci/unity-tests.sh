@@ -72,6 +72,7 @@ run() {
   fi
   wait "$pid" 2> /dev/null || code=$?
   running=
+  echo $((SECONDS - began)) > "$log/$name.took"
   [ -z "$hung" ] || code=124
   # A group that grows meets its limit one day on a slow machine, and that looks like a test that hangs (run 52299310318: 232 s of 240 on a quick one before).
   # GitHub shows this line on the page of the run, also of a green one.
@@ -201,6 +202,18 @@ screens = [t for t in took if t[0] > 0 and not t[1].startswith("Gallery(")]
 if not screens: sys.exit(print("pictures: what a screen costs is not known: no screen was drawn"))
 cost, dearest = sum(s for s, _ in screens) / len(screens), max(screens)
 print(f"pictures: a screen costs {cost:.1f} s in all its sizes ({len(screens)} screens, the dearest {dearest[0]:.1f} s: {dearest[1]}), the gallery {gallery:.0f} s, {len(files)} start{'s' * (len(files) != 1)} of Unity")
+# The same prices that NoPictureIsLeftOut counts with, so that whoever corrects them reads them here. A start: what a call took beside its tests.
+calls = [[l.replace(",", "").split() for l in open(f.removesuffix("xml") + "shown", errors="replace") if l.startswith("pictures price: ")] for f in files]
+mean = lambda all: sum(all) / len(all)
+for kind in ("page", "fight"):
+    each = [l for call in calls for l in call if l[2] == kind]
+    if not each: continue
+    parts = ", ".join(f"{part} {mean([float(l[i + 1]) for l in each]):.1f}" for i, part in enumerate(each[0]) if i > 5 and i % 2 == 0)
+    print(f"pictures: measured, a {kind} {mean([float(l[3]) for l in each]):.1f} s ({len(each)} of them): {parts}")
+if any(calls): print(f"pictures: measured, the first screen of a call {mean([float(call[0][3]) for call in calls if call]):.1f} s")
+if gallery: print("pictures: measured, the gallery " + " + ".join(f"{s:.0f}" for s, name in took if name.startswith("Gallery(")) + " s")
+starts = [int(open(f.removesuffix("xml") + "took").read()) - sum(float(c.get("duration") or 0) for c in ET.parse(f).getroot().iter("test-case")) for f in files]
+print(f"pictures: measured, a start {sum(starts) / len(starts):.1f} s, the longest {max(starts):.1f}")
 print(f"pictures: room for {max(0, int((latest - now) / cost))} screens more: nothing new starts after {latest} s")
 P
   echo "pictures: $(find Build/captures -name picture.png 2> /dev/null | wc -l) made in $SECONDS s"
