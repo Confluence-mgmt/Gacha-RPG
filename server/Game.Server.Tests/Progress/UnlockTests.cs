@@ -271,6 +271,12 @@ public sealed class UnlockTests(PostgresFixture postgres, UnlockWorld world) : I
                 async (change, _) => (await scope.ServiceProvider.GetRequiredService<Game.Server.Ranks.IPlayerRanks>().EarnAsync(change, 100_000)).After.Rank, default);
         Assert.Contains("Guilds", await bob.OpenedAsync(), StringComparison.Ordinal);
 
+        // Used the first time, when only the stage was won: from then on it is open whatever the config asks for later.
+        using var dan = await UnlockWorld.PlayerAsync(world.Rooms);
+        await ExecuteAsync(world.Rooms.Server.Database, "INSERT INTO progress_stages (player_id, stage, won_at) VALUES (@me, 's1_5', now())", ("me", dan.Id));
+        await (await UnlockWorld.Cases[Feature.EquipmentUpgrade].Ready(dan))[0].Do();
+        Assert.Contains("EquipmentUpgrade", await dan.OpenedAsync(), StringComparison.Ordinal);
+
         // A level that a battle gave, and then the unit is used up for another one: what it has opened is written down before it is gone.
         using var cid = await UnlockWorld.PlayerAsync(world.Later);
         var (hero, food) = (await cid.UnitAsync(UnitTier.Awakened, 1), await cid.UnitAsync(UnitTier.Awakened, 90));
