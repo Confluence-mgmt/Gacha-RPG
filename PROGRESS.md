@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:31Z | T-203 in review
+Heartbeat: 2026-12-28T17:32Z | T-203 in review, now in the table
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -35,7 +35,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-200 | PR 266 APPROVED at `c310c33d`, clashes with main in one test file: builder session_018x5PzgTgw7zTqDjXJQdUX3 joins by hand, then a look at only that | claude/T-200-ranking-look |
 | T-205 | PR 268 APPROVED at `13cdb60e`, green: group away-18 (running). Builder session_018x5PzhDvDyCyWtyKZ1Dmtj | claude/T-205-server-check-room |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
-| T-202, T-203 | T-202 PR 263 APPROVED at `df68b2b8`, green. NOT merged: auto mode refused the merge at 16:36, it waits for the person's yes. T-203 PR 262: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
+| T-202, T-203 | T-202 PR 263 APPROVED at `df68b2b8`, green. NOT merged: auto mode refused the merge at 16:36, it waits for the person's yes. T-203 PR 262 at `1ca5f6a8`, green: review session_018x5PzfsuRnEvSphFmnPjwP, builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
