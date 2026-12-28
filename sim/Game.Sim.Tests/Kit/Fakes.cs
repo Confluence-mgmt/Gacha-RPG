@@ -102,6 +102,8 @@ namespace Game.Sim.Tests
         public UnitState RedirectHit(BattleContext ctx, UnitState target) => Redirect?.Invoke(target) ?? target;
 
         public long AbsorbWithBarrier(BattleContext ctx, UnitState target, long amount) => Math.Max(0, amount - Absorbs);
+
+        public void HealByDamage(BattleContext ctx, UnitState unit, long shareBp) { }
     }
 
     public sealed class FakeAuto : BattleModule, IAuto

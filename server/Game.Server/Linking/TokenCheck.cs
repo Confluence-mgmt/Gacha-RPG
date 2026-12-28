@@ -14,6 +14,13 @@ namespace Game.Server.Linking;
 /// <param name="Subject">The number by which the provider calls the user.</param>
 public sealed record ProvenLogin(string Provider, string Subject)
 {
+    /// <summary>When the provider signed it, by its clock. It says nothing about whose login it is, so two that differ only here are the same.</summary>
+    public DateTimeOffset SignedInAt { get; init; }
+
+    public bool Equals(ProvenLogin? other) => other is not null && (Provider, Subject) == (other.Provider, other.Subject);
+
+    public override int GetHashCode() => HashCode.Combine(Provider, Subject);
+
     /// <summary>So that no log holds the number of a user.</summary>
     public override string ToString() => $"{nameof(ProvenLogin)} at {Provider}";
 }
@@ -33,6 +40,24 @@ public sealed class TokenCheck(ProviderKeys keys, IOptions<LinkingSettings> sett
     private static readonly JsonWebTokenHandler Handler = new() { MaximumTokenSizeInBytes = MostLetters, MapInboundClaims = false };
 
     internal async Task<ProvenLogin> CheckAsync(LoginMaker maker, string token, string number, CancellationToken cancel)
+    {
+        var good = await SignedAsync(maker, token, needsEnd: true, cancel);
+        try
+        {
+            if (!good.TryGetPayloadValue<string>(JwtRegisteredClaimNames.Nonce, out var nonce) || !IsNonceOf(number, nonce)
+                || !good.TryGetPayloadValue<string>(JwtRegisteredClaimNames.Sub, out var subject) || !IsSubject(subject))
+                throw NotProven();
+            return new(maker.Name, subject) { SignedInAt = new(good.IssuedAt, TimeSpan.Zero) };
+        }
+        catch (Exception e) when (e is not RefusedException)
+        {
+            throw NotProven();
+        }
+    }
+
+    /// <summary>Signed by this maker, for us and for nobody else, and at a time that can be. What it says is still to be read.</summary>
+    /// <param name="needsEnd">A sign-in runs out. A notice of Apple has no end (LinkEnding/AppleNotices.cs).</param>
+    internal async Task<JsonWebToken> SignedAsync(LoginMaker maker, string token, bool needsEnd, CancellationToken cancel)
     {
         // Three parts: one with five is encrypted, and neither sends such.
         if (token.Length > MostLetters || token.Count(letter => letter == '.') != 2) throw NotProven();
@@ -58,25 +83,25 @@ public sealed class TokenCheck(ProviderKeys keys, IOptions<LinkingSettings> sett
             ValidIssuers = maker.Issuers,
             ValidAudiences = settings.Value.Of(maker.Provider).ClientIdList,
             IgnoreTrailingSlashWhenValidatingAudience = false,
-            LifetimeValidator = (from, until, _, _) => until > now && (from == null || from <= now + ClocksApart),
+            LifetimeValidator = (from, until, _, _) => (until > now || (until == null && !needsEnd)) && (from == null || from <= now + ClocksApart),
         });
         if (!result.IsValid || result.SecurityToken is not JsonWebToken good) throw NotProven();
 
         try
         {
             if (good.Audiences.Count() != 1 // one of ours beside a stranger's: it was made for somebody else too
-                || !good.TryGetPayloadValue<long>(JwtRegisteredClaimNames.Iat, out _) || good.IssuedAt > now + ClocksApart
-                || !good.TryGetPayloadValue<string>(JwtRegisteredClaimNames.Nonce, out var nonce) || !IsNonceOf(number, nonce)
-                || !good.TryGetPayloadValue<string>(JwtRegisteredClaimNames.Sub, out var subject) || subject is not { Length: > 0 and <= MostSubjectLetters }
-                || subject.Any(letter => letter is < '!' or > '~'))
+                || !good.TryGetPayloadValue<long>(JwtRegisteredClaimNames.Iat, out _) || good.IssuedAt > now + ClocksApart)
                 throw NotProven();
-            return new(maker.Name, subject);
+            return good;
         }
         catch (Exception e) when (e is not RefusedException)
         {
             throw NotProven();
         }
     }
+
+    /// <summary>The number of a user, as both makers describe it.</summary>
+    internal static bool IsSubject([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? text) => text is { Length: > 0 and <= MostSubjectLetters } && !text.Any(letter => letter is < '!' or > '~');
 
     /// <summary>What goes into the window of the provider. Its token comes back with it, and does not give the number away.</summary>
     internal static string NonceOf(string number) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(number)));

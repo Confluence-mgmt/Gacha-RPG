@@ -58,7 +58,8 @@ internal static class ChoicePhones
             await using var read = source.CreateCommand($"SELECT to_jsonb(t)::text FROM {table} t");
             await using var row = await read.ExecuteReaderAsync();
             while (await row.ReadAsync())
-                if (row.GetString(0) is var text && players.Any(player => text.Contains(player.ToString(), StringComparison.Ordinal))) rows.Add($"{table}: {text}");
+                if (row.GetString(0) is var text && players.Any(player => text.Contains(player.ToString(), StringComparison.Ordinal)))
+                    rows.Add($"{table}: {System.Text.RegularExpressions.Regex.Replace(text, "\"signed_in_at\": \"[^\"]+\"", "")}"); // each sign-in writes when it was, also one that only looks
         }
         return [.. rows];
     }

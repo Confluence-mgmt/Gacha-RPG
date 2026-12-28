@@ -93,7 +93,7 @@ namespace Game.Boot.Tests
             var client = Path.Combine(Repo, "client");
             var settings = File.ReadAllText(Path.Combine(client, "ProjectSettings/ProjectSettings.asset"));
             var libraries = Directory.GetDirectories(Path.Combine(client, "Assets"), "*.androidlib", SearchOption.AllDirectories);
-            Assert.AreEqual(2, libraries.Length);
+            Assert.AreEqual(3, libraries.Length);
             foreach (var library in libraries)
             {
                 Assert.IsTrue(File.Exists(Path.Combine(library, "src/main/AndroidManifest.xml")), library);

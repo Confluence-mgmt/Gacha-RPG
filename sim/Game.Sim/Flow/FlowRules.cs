@@ -25,5 +25,8 @@ namespace Game.Sim
         /// <summary>What each link adds to the damage, and the most that all of them add.</summary>
         public int ArtsChainStepBp { get; init; }
         public int ArtsChainMaxBp { get; init; }
+
+        /// <summary>So much faster the cooldown of an item can run at most, whatever adds up: 10,000 is twice as fast. 0: always at the usual speed.</summary>
+        public int ItemSpeedUpMaxBp { get; init; }
     }
 }
