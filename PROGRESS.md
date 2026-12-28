@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T23:31Z | T-234 and T-235: what the robot found in the first days
+Heartbeat: 2026-12-28T23:32Z | Who builds T-234
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,6 +28,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Merge | T-197 is on main. Next name away-29 | main |
 | Unity | FIRST FILES FOR THE PERSON are ready, both on `15390878`, kept until 4 Jan: phone run 52396248157 (game-apk) and playtest run 52396251798 (game-for-windows). Client run 52402147089 (T-134) runs | main |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
+| T-234, then T-235 | The robot's first finds; Gifts first: builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
 | T-213 | The robot that plays the first days: builder session_018x5PzfvmL9WPKf1f8r24XG, sends its first finds early | claude/T-213-first-days |
 | T-134, second PR | PR 299 at `57b9c895`, green, review session_018x5PzfWt9RpwS8rYUY53VZ, builder session_018x5PzeVrMQe48WBWyCCw5X. Repairs ThePlayerWhoIsAloneCanPlay, which on main wins by luck | claude/T-134-wall |
 | T-219, T-230 | T-219: PR 296 at `dece7896`, review session_018x5PzfcD7dyr9DEsq4WKZt. T-230: PR 300, one part red, builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
