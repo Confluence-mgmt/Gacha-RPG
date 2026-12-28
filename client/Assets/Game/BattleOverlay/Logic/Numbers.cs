@@ -123,7 +123,7 @@ namespace Game.BattleOverlay
                 }
                 var life = (float)(now - n.Born);
                 var figure = _fight.Figures[n.Target];
-                var place = _fight.Place(layout, figure);
+                var place = _fight.PlaceSeen(layout, figure);
                 // Healing rises, damage falls.
                 var way = n.Kind == NumberKind.Healed ? -Rises * life : n.Kind == NumberKind.Total ? 0 : Falls * life;
                 var y = place.HeadY + (figure.IsGiant ? place.Height * .3f : 0) - High * .55f + Rows[n.Aside] * RowHigh + way;
@@ -195,7 +195,7 @@ namespace Game.BattleOverlay
 
         private bool LieTogether(int target, int row, Number other)
         {
-            var (a, b) = (_fight.Place(_layout!, _fight.Figures[target]), _fight.Place(_layout!, _fight.Figures[other.Target]));
+            var (a, b) = (_fight.PlaceSeen(_layout!, _fight.Figures[target]), _fight.PlaceSeen(_layout!, _fight.Figures[other.Target]));
             return Math.Abs(a.X - b.X) < 200 && Math.Abs(a.HeadY + Rows[row] * RowHigh - b.HeadY - Rows[other.Aside] * RowHigh) < RowHigh * .8f;
         }
 

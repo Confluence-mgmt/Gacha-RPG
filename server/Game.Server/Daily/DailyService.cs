@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Progress;
 using Grpc.Core;
 using MagicOnion;
 using Npgsql;
@@ -10,7 +11,7 @@ using Npgsql;
 namespace Game.Server.Daily;
 
 public sealed class DailyService(
-    NpgsqlDataSource database, ChangeHandler changes, DailyBook book, DailyStore store, PlayerMissions missions, PlayerBox box)
+    NpgsqlDataSource database, ChangeHandler changes, DailyBook book, DailyStore store, PlayerMissions missions, PlayerBox box, IPlayerUnlocks unlocks)
     : PlayerServiceBase<IDailyService>(changes), IDailyService
 {
     public async UnaryResult<DailyInfo> GetDaily()
@@ -60,6 +61,8 @@ public sealed class DailyService(
     private Task<DailyReply> ClaimAsync<TRequest>(string call, TRequest request, Func<MissionState, DateTimeOffset, DailyAnswer<MissionChange>> claim)
         where TRequest : IChangeRequest => ChangeAsync(call, request, async change =>
     {
+        // What was done before that is counted all the same, and waits here.
+        await unlocks.NeedAsync(change, Feature.DailyMissions);
         var state = await store.LoadAsync(change, missions: true);
         var answer = claim(state.Missions, state.Now);
         if (answer.Change is not { } done)

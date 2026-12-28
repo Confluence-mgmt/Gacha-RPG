@@ -89,6 +89,32 @@ class Motion(unittest.TestCase):
         """Film and app never drift apart: whoever changes a sheet writes motion.json again."""
         self.assertEqual(motion.write("u01"), (motion.TOOLS / "app/u01/motion.json").read_text(encoding="utf-8"), "run: tools/art/post/run.sh motion u01 --out tools/motion/app/u01")
 
+    def test_he_moves_in_the_app_as_in_the_film(self):
+        """Line for line, what play.py draws of him (body, draw_body) against the file that ships. What the packer drops is seen here."""
+        app = motion.PROJECT / "client/Assets/Art/Units/u01/Resources/Motion/u01/motion.json"
+        shipped, swings = json.loads(app.read_text(encoding="utf-8"))["actions"], 0
+        for name, theirs in shipped.items():
+            film = FILM[{"basic": "attack", "true_arts": "true", "super_arts": "super", "hit": "hurt", "ko": "fall", "victory": "win"}.get(name, name)]
+            x, lines = links.HOME, {}
+            for b in film["body"]:
+                x = b.get("x", x)
+                lines[round(b["at"], 4)] = b | {"x": x}
+            for k in theirs["body"]:
+                began = k["at"] == theirs["start"] and k["at"] not in lines  # the drawing that stood there already
+                b = lines[max(at for at in lines if at <= k["at"])] if began else lines[k["at"]]
+                where, go = f"{name} at {k['at']}", 0 if began or k["at"] == theirs["start"] and b["at"] < k["at"] else b.get("go", 0)
+                self.assertEqual((b["pose"], b.get("y", 0), go), (k["pose"], k["up"], k["go"]), where)
+                self.assertAlmostEqual(motion.way(b["x"]), k["way"], 3, where)
+                self.assertEqual((b.get("ease", "out"), b.get("rot", 0), b.get("punch", 1), b.get("shade", 1)), (k.get("ease", "out"), k.get("rot", 0), k.get("punch", 1), k.get("shade", 1)), where)
+                self.assertEqual(tuple(bool(b.get(w)) for w in ("right", "stiff", "behind")), tuple(k.get(w, False) for w in ("mirror", "stiff", "behind")), where)
+                self.assertEqual(4 if go and b.get("look") != "plain" else 0, k.get("ghosts", 0), where)
+                self.assertEqual(b["look"] if b.get("look") in ("tense", "fire") else None, k.get("look"), where)
+                # Coat and hair swing after a way, and after a blow that throws him on the spot.
+                film_swings, app_swings = (not stiff and bool(on) for stiff, on in ((b.get("stiff"), go or b.get("flash")), (k.get("stiff"), k["go"] or k.get("swings"))))
+                self.assertEqual(film_swings, app_swings, where)
+                swings += not go and app_swings
+        self.assertGreaterEqual(swings, 5)
+
     def test_nothing_is_missing(self):
         p = self.parts
         for name, d in self.doc["drawings"].items():
@@ -112,6 +138,23 @@ class Motion(unittest.TestCase):
         self.refused("nobody knows: dance", parts.collect, act(enemy=[{"pose": "dance"}]), self.dir)
         self.refused("name arts_sky", parts.collect, act(showcase={"kind": "arts", "layers": ["sky"]}), self.dir)
         self.refused("prep.py", parts.collect, self.doc, self.dir / "nowhere")
+
+    def test_only_the_hero(self):
+        """What the app can show before the effects are there: the same drawings at the same places, and nothing else. A poor home does for it."""
+        home, out = self.dir / "hero", self.dir / "only_hero"
+        (home / "pic").mkdir(parents=True)
+        (home / "pic/poses.npz").write_bytes((self.dir / "pic/poses.npz").read_bytes())
+        mb = parts.write_drawings("u01", out, home)
+        self.assertEqual({"drawings": self.mb["drawings"]}, mb)
+        self.assertEqual(["motion.json", "motion_drawings_0.png", "motion_parts.json"], sorted(p.name for p in out.iterdir()))
+        self.assertEqual((self.out / "motion_drawings_0.png").read_bytes(), (out / "motion_drawings_0.png").read_bytes())
+        found = json.loads((out / "motion_parts.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.parts["drawings"], found["drawings"])
+        self.assertEqual({"motion_drawings_0.png": self.parts["atlases"]["motion_drawings_0.png"]}, found["atlases"])
+        with np.load(home / "pic/poses.npz") as z: poses = dict(z)
+        poses["hit"] = poses["hit"] * 0
+        np.savez(home / "pic/poses.npz", **poses)
+        self.refused("hit .* is empty", parts.write_drawings, "u01", out, home)
 
     def test_a_missing_or_empty_picture_leaves_the_old_pack(self):
         home = self.dir / "poor"

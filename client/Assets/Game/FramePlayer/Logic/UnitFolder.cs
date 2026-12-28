@@ -31,6 +31,9 @@ namespace Game.FramePlayer
         /// <summary>Is this one of the atlases? The packer also leaves pictures for the reviewer in the folder: they never go into the app.</summary>
         public static bool IsAtlas(string assetPath) => Regex.IsMatch(assetPath, $@"\A{Root}/[^/]+/([^/]+/)?atlas_\d+\.png\z");
 
+        /// <summary>The drawings of a hero in true pixels, from the packer of the score sheets (Motion). They lie in Resources, so every build has them.</summary>
+        public static bool IsDrawings(string assetPath) => Regex.IsMatch(assetPath, $@"\A{Root}/[^/]+/Resources/Motion/[^/]+/motion_drawings_\d+\.png\z");
+
         /// <summary>The unit a file belongs to, or null.</summary>
         public static string? UnitOf(string assetPath) => Regex.Match(assetPath, $@"\A{Root}/([^/]+)/([^/]+/)?({Regex.Escape(FrameSet.FileName)}|{Regex.Escape(Figure.PartsFileName)}|atlas_\d+\.png)\z") is { Success: true } match
             ? match.Groups[1].Value : null;
