@@ -9,7 +9,7 @@ first= second= rest=
 for class in LicenceTests PublicLogTests UnityTestsScriptTests; do # they wait for programs
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
-for class in CameraPictures EffectsTests ImpactTests ScreenshotTests; do # they play whole fights
+for class in CameraPictures EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
 case ${CHECK_PART:-all} in client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${rest:1}") ;; *) only=() ;; esac

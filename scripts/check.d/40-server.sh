@@ -9,7 +9,7 @@ first= second= third= rest=
 for folder in Configs Matching Rooms; do
   first+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
-for folder in Arena Data Selling Social; do
+for folder in Arena Data PlayerNames Selling Social; do
   second+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
 for folder in Admin Battles Equipment Growth Privacy Summon; do

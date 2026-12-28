@@ -141,9 +141,17 @@ class CheckParts(unittest.TestCase):
             self.assertLessEqual(slowest, 9 * 60, f"{part} takes too long: move something to another part, see the list of its slowest classes")
             self.assertLessEqual(slowest * 1.5, limit, f"{part}: a slow machine would be cut off")
 
+    def test_nunit_never_runs_more_than_it_is_asked(self):
+        """From 2,000 chosen tests on it runs the whole project and does not say so."""
+        project = ROOT / "client/Dotnet/Tests"
+        self.assertIn("<RunSettingsFilePath>$(MSBuildProjectDirectory)/nunit.runsettings</RunSettingsFilePath>", (project / "Game.Client.Tests.csproj").read_text(encoding="utf-8-sig"))
+        self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
+
     folders = {"server-1": ["server/Game.Server.Tests"], "server-2": ["server/Game.Server.Tests"], "server-3": ["server/Game.Server.Tests"],
-               "server-4": ["server/Game.Server.Tests"], "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests"],
+               "server-4": ["server/Game.Server.Tests"], "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"],
                "client-3": ["client/Dotnet/Tests"]}
+    # These run whole, and what is said to them besides.
+    whole = {"client/Dotnet/ServerTests": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
 
     def test_a_red_run_makes_the_part_red(self):
         for part in self.parts:
@@ -165,8 +173,8 @@ class CheckParts(unittest.TestCase):
             asked = [one[1:] for one in pretend(part)[2] if one[0] == "dotnet"]
             self.assertEqual([["test", folder] for folder in folders], [one[:2] for one in asked])
             for one in asked:
-                step = next((step for step, own in self.cut.items() if part in own and one[1] != "client/Dotnet/ServerTests"), None)
-                own = ["--filter", self.filters(step, part)] if step else []
+                step = next((step for step, own in self.cut.items() if part in own and one[1] not in self.whole), None)
+                own = ["--filter", self.filters(step, part)] if step else self.whole[one[1]]
                 self.assertEqual(own, one[2:2 + len(own)])
                 rest = one[2 + len(own):]
                 loggers = [rest[i + 1].split(";")[0] for i, word in enumerate(rest) if word == "--logger"]

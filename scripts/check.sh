@@ -25,6 +25,7 @@ for step in scripts/check.d/[0-9]*.sh; do
     scripts/check.d/45-client-server.sh) owner=client-1 ;;
     scripts/check.d/50-client.sh) owner=client-1:client-2:client-3 ;;
     scripts/check.d/60-art.sh) owner=art ;;
+    scripts/check.d/65-economy.sh) owner=client-2 ;; # two and a half minutes that "tools" has no room for
     *) owner=tools ;;
   esac
   case all:$owner: in *"$part":*) ;; *) continue ;; esac
