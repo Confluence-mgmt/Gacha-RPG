@@ -21,6 +21,9 @@ namespace Game.Effects
         /// <summary>Whoever is no giant is so much smaller than the enemy of the film, and what burns on him too.</summary>
         private const float OnSomebodySmall = .62f;
 
+        /// <summary>So many who paint at once get fewer sparks each and larger pieces: together they still are more than one alone.</summary>
+        private const int Crowd = 3;
+
         /// <summary>A blow whose fire is this much wider needs the brightest moment for itself, if it comes within so many seconds.</summary>
         private const float Greater = 1.3f;
         private const double Soon = .85;
@@ -32,7 +35,7 @@ namespace Game.Effects
         private readonly PaintedLimit _limit = new PaintedLimit(MostPieces);
         private readonly Wanted[] _wanted = new Wanted[MostPieces];
         private readonly EffectLine?[] _core;
-        private int _count, _between, _pictures;
+        private int _count, _between, _pictures, _plays;
         private EffectSheet _under = null!, _over = null!;
         private FieldLayout _layout = null!;
 
@@ -82,8 +85,10 @@ namespace Game.Effects
             _pictures = 0;
             for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
             for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
-            foreach (var figure in _fight.Figures)
-                if (figure.IsGiant && figure.Unit.Present && _fight.Place(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
+            for (var i = 0; i < _core.Length; i++)
+                if (_fight.Figures[i] is { IsGiant: true } figure && figure.Unit.Present && _fight.Place(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
+            _plays = 0;
+            for (var i = 0; i < _core.Length; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
             for (var i = 0; i < _core.Length; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
@@ -315,7 +320,7 @@ namespace Game.Effects
         {
             var comes = line.What == "gather";
             var count = line.Count ?? (comes ? 46 : 60);
-            if (_count > MostPieces / 3) count /= 2; // four heroes at once
+            if (_plays >= Crowd) count /= 3;
             float reach = (line.Reach ?? (comes ? .45f : .5f)) * Width * _scale, up = (comes ? 0 : line.Up ?? .25f) * Width * _scale, falls = (line.Gravity ?? 0) * Width * _scale, spreads = line.Spread ?? 6.28f, wide = (line.Wide ?? 0) * Width * _scale;
             var lasts = (float)line.Lasts;
             for (var i = 0u; i < count; i++)
@@ -408,6 +413,7 @@ namespace Game.Effects
             var largest = Math.Max((picture.Right - picture.Left) * wide / picture.Wide, (picture.Bottom - picture.Top) * wide / picture.Wide * tall);
             // Hardly larger than a place, or the light could not be another one in each.
             var pieces = largest > 600 ? 16 : largest > 300 ? 8 : largest > 140 ? 4 : largest > 90 ? 2 : 1;
+            if (_plays >= Crowd && pieces > 1) pieces /= 2;
             _pictures++;
             var step = PaintedBook.Fine / pieces;
             for (var row = 0; row < pieces; row++)
