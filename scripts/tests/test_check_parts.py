@@ -84,7 +84,7 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(every, sorted(steps("all")))
         self.assertEqual(set(every), {step for part in self.parts for step in steps(part)})
 
-    cut = {"40-server": [f"server-{n}" for n in range(1, 7)], "50-client": ["client-1", "client-2", "client-3"]}
+    cut = {"40-server": [f"server-{n}" for n in range(1, 7)], "50-client": [f"client-{n}" for n in range(1, 5)]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -116,6 +116,8 @@ class CheckParts(unittest.TestCase):
             self.assertGreater(len(projects[step]), 50)
             new = {"40-server": {"Game.Server.Tests.BrandNew.SomeTests.", "Game.Server.Tests.SomeTests."},
                    "50-client": {"Game.Client.Tests.SomeTests.", "Game.BrandNew.Tests.SomeTests."}}[step]
+            # And one whose name begins or ends like one that a part names.
+            new |= {name[:-1] + "More." for name in projects[step]} | {re.sub(r"(\w+)\.$", r"More\1.", name) for name in projects[step]}
             filters = {part: self.filters(step, part) for part in own}
             for name in sorted(projects[step] | new):
                 self.assertEqual(1, sum(picks(only, name + "Method") for only in filters.values()), f"{name} runs in none of the parts, or in two")
@@ -139,9 +141,20 @@ class CheckParts(unittest.TestCase):
             slowest = max(map(int, times))
             self.assertGreater(min(map(int, times)), 30, part)
             self.assertLessEqual(slowest, 9 * 60, f"{part} takes too long: move something to another part, see the list of its slowest classes")
-            if part in self.cut["40-server"]:  # it grows fastest: in one day from 450 s to past the 15 minutes (T-205)
+            if part.startswith(("server-", "client-")):  # they grow fastest: each in one day from 450 s to the end of the 15 minutes (T-205, T-209)
                 self.assertLessEqual(slowest, 8 * 60, f"{part} takes too long: move a folder to another part, see the list of its slowest classes")
             self.assertLessEqual(slowest * 1.5, limit, f"{part}: a slow machine would be cut off")
+
+    def test_the_limits_stay(self):
+        """More time or more rights would hide what this is for: a part that grows is cut (T-209)."""
+        workflow = (ROOT / ".github/workflows/check.yml").read_text()
+        part, last = workflow.split("\n  check:\n")
+        self.assertEqual(["15"], re.findall(r"timeout-minutes: *(.*)", part))
+        self.assertEqual(["5"], re.findall(r"timeout-minutes: *(.*)", last))
+        self.assertEqual(["\npermissions:\n  contents: read\n"], re.findall(r"\n *permissions:.*\n(?: +.*\n)*", workflow))
+        self.assertEqual({"actions/checkout@v4"}, set(re.findall(r"uses: *(.*)", workflow)))
+        self.assertNotIn("secrets", workflow)
+        self.assertIn("          persist-credentials: false\n", part)
 
     def test_nunit_never_runs_more_than_it_is_asked(self):
         """From 2,000 chosen tests on it runs the whole project and does not say so."""
@@ -149,8 +162,8 @@ class CheckParts(unittest.TestCase):
         self.assertIn("<RunSettingsFilePath>$(MSBuildProjectDirectory)/nunit.runsettings</RunSettingsFilePath>", (project / "Game.Client.Tests.csproj").read_text(encoding="utf-8-sig"))
         self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
 
-    folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"],
-               "client-3": ["client/Dotnet/Tests"]}
+    folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, **{part: ["client/Dotnet/Tests"] for part in cut["50-client"]},
+               "client-5": ["client/Dotnet/ServerTests", "tools/economy/Game.Economy.Tests"]}
     # These run whole, and what is said to them besides.
     whole = {"client/Dotnet/ServerTests": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
 
@@ -192,7 +205,8 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(["'[ \"${{ needs.part.result }}\" = success ]'"], re.findall(r"run: (.*)", last))
 
     def test_a_missing_list_changes_nothing(self):
-        for part, folders in self.folders.items():
+        for part in (part for own in self.cut.values() for part in own):
+            folders = self.folders[part]
             self.assertIn("Some.Tests", pretend(part)[1])
             for trx in (None, "half a <UnitTestResult testId=", LIST.replace('testId="1"', 'testId="2"')):
                 with self.subTest(part=part, trx=trx):

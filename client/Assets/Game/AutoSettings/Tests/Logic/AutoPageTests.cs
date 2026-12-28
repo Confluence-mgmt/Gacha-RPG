@@ -405,6 +405,46 @@ namespace Game.AutoSettings.Tests
             }
         }
 
+        /// <summary>
+        /// The question that every page with Battle asks gets no answer. A server from before it knows no settings, so nobody has any: no word and no wait.
+        /// A lost line is told, and the next taps ask once more and begin the fight: none begins with other settings than the player chose.
+        /// </summary>
+        [TestCase(FakeServer.Accident.UnknownCall)]
+        [TestCase(FakeServer.Accident.LostOnTheWay)]
+        public void NoAnswerLocksNoFight(FakeServer.Accident accident)
+        {
+            var (settings, open) = (QuestFight.Settings, QuestFight.Open);
+            try
+            {
+                QuestFight.Settings = new KeptAutos();
+                QuestFight.Open = _ => true;
+                using var menu = new PaperMenu(Quests.Tests.ScreenshotTests.Everything());
+                var calls = new QuestCalls(menu.Player, PaperMenu.Config);
+                menu.Player.Energy.Points = 100;
+                menu.Start();
+                menu.Desk.Go(QuestPlaces.Quests);
+                menu.Pass(1000);
+                menu.Server.Accidents.Enqueue(FakeServer.Accident.None); // the config
+                for (var i = 0; i < 10; i++) menu.Server.Accidents.Enqueue(accident); // a lost line is tried again a few times, quietly
+                Tap(menu, "Stage/" + QuestCalls.Next);
+                menu.Pass(1000);
+                Assert.Less(menu.Server.Accidents.Count, 10, "it asked");
+                menu.Server.Accidents.Clear(); // the line is back
+                Assert.AreEqual(accident == FakeServer.Accident.UnknownCall, menu.Desk.PopUp == null);
+                if (menu.Desk.PopUp != null)
+                {
+                    Tap(menu, MenuFrame.Close, MenuFrame.Main);
+                    Assert.IsEmpty(calls.Started, "this tap asks once more");
+                }
+                Tap(menu, MenuFrame.Main);
+                Assert.IsTrue(calls.Started.Single().Auto.All(a => a == null));
+            }
+            finally
+            {
+                (QuestFight.Settings, QuestFight.Open) = (settings, open);
+            }
+        }
+
         /// <summary>The button on the page of the hero: dull and with a word while it is switched off, and not there when nobody brings the page.</summary>
         [Test]
         public void TheButtonOfTheHero()

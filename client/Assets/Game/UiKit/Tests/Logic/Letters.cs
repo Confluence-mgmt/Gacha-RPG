@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,12 +13,14 @@ namespace Game.UiKit.Tests
     /// </summary>
     public static class Letters
     {
-        private static readonly Dictionary<string, Func<char, float>> Fonts = new Dictionary<string, Func<char, float>>();
+        // Kept, because a page with large words asks for the same ones thousands of times (T-209).
+        private static readonly ConcurrentDictionary<string, byte[]> Files = new ConcurrentDictionary<string, byte[]>();
+        private static readonly ConcurrentDictionary<string, Func<char, float>> Fonts = new ConcurrentDictionary<string, Func<char, float>>();
+        private static readonly ConcurrentDictionary<(string Family, int Weight, string Words), float> Known = new ConcurrentDictionary<(string Family, int Weight, string Words), float>();
 
         public static float Width(string words, Role role)
         {
-            if (!Fonts.TryGetValue(role.FontFile, out var one)) Fonts[role.FontFile] = one = Font(role.FontFile + ".ttf");
-            return words.Sum(one) * role.Size;
+            return Known.GetOrAdd((role.Family, role.Weight, words), key => key.Words.Sum(Fonts.GetOrAdd(role.FontFile, file => Font(file + ".ttf")))) * role.Size;
         }
 
         /// <summary>The font has a picture of this sign.</summary>
@@ -62,7 +65,7 @@ namespace Game.UiKit.Tests
             return c => Two(bytes, hmtx + 4 * Math.Min(glyph(c), wide - 1)) / units;
         }
 
-        private static byte[] Bytes(string file) => File.ReadAllBytes(Path.Combine(KitFiles.LookFile(Look.Plain), file));
+        private static byte[] Bytes(string file) => Files.GetOrAdd(file, name => File.ReadAllBytes(Path.Combine(KitFiles.LookFile(Look.Plain), name)));
         private static int Two(byte[] bytes, int at) => bytes[at] << 8 | bytes[at + 1];
         private static int Four(byte[] bytes, int at) => Two(bytes, at) << 16 | Two(bytes, at + 2);
 

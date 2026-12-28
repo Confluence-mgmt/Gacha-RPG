@@ -187,6 +187,37 @@
       "flags": []
     }
   },
+  "odd": {
+    "combat": {
+      "rules": {
+        "movement": {"walkMilliPerSecond": 29, "dashMilliPerSecond": 24029},
+        "gauge": {"max": 101, "maxAwakened": 299, "maxAscended": 307, "hp50ThresholdBp": 4999},
+        "damage": {"contentBp": 10007}
+      }
+    },
+    "skills": {
+      "skills": [
+        {"id": "z_back", "kind": "arts", "durationTicks": 10, "effects": [{"effect": "w_revive", "chanceBp": 10000, "target": "other_allies"}]},
+        {"id": "z_back_drained", "kind": "true_arts", "durationTicks": 10, "effects": [{"effect": "y_drain", "chanceBp": 10000, "target": "self"}, {"effect": "w_revive", "chanceBp": 10000, "target": "other_allies"}]},
+        {"id": "z_back_hits", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 1000, "durationTicks": 10, "area": {"type": "all"}, "hits": [{"atTick": 5, "shareBp": 10000}], "effects": [{"effect": "w_revive", "chanceBp": 10000, "target": "other_allies"}]},
+        {"id": "z_back_paid", "kind": "skill", "cooldownMs": 12000, "durationTicks": 10, "effects": [{"effect": "w_spend", "chanceBp": 10000, "target": "self"}, {"effect": "w_revive", "chanceBp": 10000, "target": "other_allies"}]},
+        {"id": "z_break", "kind": "arts", "breakValue": 7, "durationTicks": 10, "effects": [{"effect": "w_revive", "chanceBp": 10000, "target": "other_allies"}]},
+        {"id": "z_paid", "kind": "skill", "cooldownMs": 12000, "durationTicks": 10, "effects": [{"effect": "w_spend", "chanceBp": 10000, "target": "self"}]},
+        {"id": "z_third", "kind": "equipment", "cooldownMs": 25001, "breakValue": 303, "durationTicks": 7, "effects": [{"effect": "w_revive", "chanceBp": 10000, "target": "other_allies"}]}
+      ]
+    },
+    "equipment": {
+      "equipment": [
+        {"id": "eq_z_third", "stars": 5, "type": "magic", "stats": {"hp": 3, "atk": 0, "def": 0}, "skill": "z_third"}
+      ]
+    },
+    "units": {
+      "units": [
+        {"id": "u_z_back", "stars": 5, "tier": "awakened", "element": "fire", "race": "human", "damageType": "physical", "role": "healer", "movement": "melee", "stats90": {"hp": 1, "atk": 1, "def": 1}, "skill": "z_back_paid", "arts": "z_back", "trueArts": "z_back_drained", "superArts": "z_back_hits", "passives": [], "slots": []},
+        {"id": "u_z_nearly", "stars": 5, "tier": "star5", "element": "fire", "race": "human", "damageType": "physical", "role": "healer", "movement": "melee", "stats90": {"hp": 1, "atk": 1, "def": 1}, "skill": "z_paid", "arts": "z_break", "passives": [], "slots": []}
+      ]
+    }
+  },
   "parties": {
     "party": [
       {"UnitId": "u_hero", "MaxHealth": 9000, "Attack": 5000, "Defense": 700, "UnitSlot": 0, "StartX": 4000, "StartY": 1500, "Equipment": [null, "eq_potion", "eq_knife"]},
@@ -212,6 +243,15 @@
     ],
     "state": [
       {"UnitId": "u_state", "MaxHealth": 9000, "Attack": 5000, "Defense": 700, "UnitSlot": 0, "StartX": 4000, "StartY": 1500, "Auto": {"Modes": ["Off", "Off", "Off", "Off", "Off"]}}
+    ],
+    "revives": [
+      {"UnitId": "u_z_back", "MaxHealth": 9001, "Attack": 5001, "Defense": 701, "UnitSlot": 0, "StartX": 4001, "StartY": 1501},
+      {"UnitId": "u_z_nearly", "MaxHealth": 8001, "Attack": 4001, "Defense": 801, "UnitSlot": 1, "StartX": 3001, "StartY": 2001}
+    ],
+    "three": [
+      {"UnitId": "u_hero", "MaxHealth": 9001, "Attack": 5001, "Defense": 701, "UnitSlot": 0, "Tier": "Star5", "Equipment": ["eq_potion", "eq_knife", "eq_z_third"], "Auto": {"Arts": "SuperArts", "Modes": ["On", "BossOnly", "Off", "On", "BossOnly"]}},
+      {"UnitId": "u_hero", "MaxHealth": 8001, "Attack": 4001, "Defense": 801, "UnitSlot": 1, "Tier": "Awakened", "Equipment": ["eq_z_third", null, "eq_knife"], "Auto": {"Arts": "SuperArts", "Modes": ["BossOnly", "On", "BossOnly", "Off", "On"]}},
+      {"UnitId": "u_hero", "MaxHealth": 7001, "Attack": 3001, "Defense": 901, "UnitSlot": 2, "Tier": "Ascended", "Equipment": [null, null, "eq_z_third"], "Auto": {"Arts": "SuperArts", "Modes": ["Off", "Off", "On", "On", "On"]}}
     ],
     "grown": [
       {"UnitId": "u_hero", "MaxHealth": 9000, "Attack": 5000, "Defense": 700, "UnitSlot": 0, "Tier": "Star4"},
