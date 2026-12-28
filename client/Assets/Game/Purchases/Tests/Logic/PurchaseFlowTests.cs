@@ -1019,10 +1019,29 @@ namespace Game.Purchases.Tests
         {
             var phone = new Phone(new PretendShop(PurchaseStore.Google), _folder);
             phone.Front.Prices["crystals_13"] = " ";
-            CollectionAssert.AreEqual(new[] { ("crystals_5", "2,29 \u20ac") }, phone.Flow.PricesAsync().Result.Select(p => (p.Key, p.Value)));
+            CollectionAssert.AreEqual(new[] { ("crystals_5", "2,29 \u20ac", 2.29m) }, phone.Flow.PricesAsync().Result.Select(p => (p.Key, p.Value.Text, p.Value.Amount)));
             phone.Front.Fault = new InvalidOperationException("no");
             Assert.IsEmpty(phone.Flow.PricesAsync().Result);
             Assert.IsEmpty(new Phone(phone.Shop, _folder, hasStore: false).Flow.PricesAsync().Result);
+        }
+
+        /// <summary>The files go with a deleted account. What memory still knew of it would be written to the phone again with the next note.</summary>
+        [Test]
+        public void ADeletedAccountLeavesNoNotes()
+        {
+            var phone = new Phone(new PretendShop(PurchaseStore.Google), _folder);
+            var player = phone.Player!.Value;
+            var folder = Path.Combine(_folder, "own-notes");
+            var notes = new WaitNotes(folder, _ => { });
+            var flow = new PurchaseFlow(phone.Connection, phone.Front, () => Task.FromResult(Phone.Config.Value), notes, _ => { }, () => TimeSpan.Zero);
+            notes.Add(new WaitNote(player, "crystals_5", Guid.NewGuid(), long.MaxValue));
+            notes.Told(player, "key-1", PurchaseEnd.Arrived);
+            flow.ForgetAccount();
+            Assert.IsEmpty(notes.Of(player));
+            Assert.IsFalse(notes.WasTold(player, "key-1", PurchaseEnd.Arrived));
+            Directory.Delete(folder, true);
+            notes.Save();
+            Assert.IsEmpty(new WaitNotes(folder, _ => { }).Of(player));
         }
 
         [Test]
