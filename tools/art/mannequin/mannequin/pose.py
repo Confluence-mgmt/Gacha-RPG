@@ -237,6 +237,7 @@ class Pose:
     def _fingers(self, s, job):
         hand, kind = self.bones.hand[s], job["job"]
         closed = kind in ("shaft", "string", "handle")
+        beside = None  # how the finger before this one is bent
         if closed:
             radius = self.held(s, job)[2]
             centre, axis = self._grip_centre(s, radius, kind), hand["lies"]
@@ -245,7 +246,7 @@ class Pose:
             points = [self.bones.head[n] for n in names] + [np.array(self.bones.facts["tips"][f"{finger}.{s}"])]
             # the fingers of a hand at rest stand a little apart; a hand that holds something closes them
             apart = turned_about(hand["palm"], hand["reach"], points[1] - points[0])
-            together = about(hand["palm"], -apart * (.75 if closed or kind == "fist" else .35))
+            together = about(hand["palm"], -apart * (.75 if closed or kind == "fist" else job.get("together", .35)))
             points = [points[0] + together @ (p - points[0]) for p in points]
             hinges = [unit(cross(points[j + 1] - points[j], hand["palm"])) for j in range(3)]
             if closed and not (kind == "string" and finger == 5):
@@ -255,15 +256,15 @@ class Pose:
             else:
                 angles = [c + {2: -6, 3: 0, 4: 3, 5: 2}[finger] for c in job.get("curl", [8, 14, 10])]
             if kind == "hip":
-                angles = self._lay(s, points, hinges, angles)
+                angles = beside = self._lay(s, points, hinges, beside or angles, job.get("cloth", RESTS) + FINGER)
             for name, hinge, angle in zip(names, hinges, angles):
                 self.own[name] = about(together.T @ hinge, angle)
             self.own[names[0]] = together @ self.own[names[0]]
         self._thumb(s, job, closed)
         self._spread()
 
-    def _lay(self, s, points, hinges, wanted, gap=RESTS + FINGER):
-        """Bends a finger so that it lies on the body: near it, never in it."""
+    def _lay(self, s, points, hinges, wanted, gap):
+        """Bends a finger so that it lies on the body: near it, never in it, and much as 'wanted', the finger beside it."""
         middles, radii, names = self.balls()
         wrist = f"wrist.{s}"
         near = np.array([n.startswith(TRUNK) for n in names])
@@ -273,20 +274,17 @@ class Pose:
         if not close.any():  # a hand in the air, with nothing to lie on
             return wanted
         middles, radii = middles[close], radii[close]
-        best = None
-        for a in range(-20, 66, 4):
-            first = about(hinges[0], a)
-            for b in range(4, 71, 6):
-                second = first @ about(hinges[1], b)
-                for c in range(2, 45, 7):
-                    ways = [t @ (points[j + 1] - points[j]) for j, t in enumerate((first, second, second @ about(hinges[2], c)))]
-                    ends = points[0] + np.cumsum(ways, 0)
-                    spots = np.concatenate([ends - ways, ends - np.array(ways) / 2, ends])
-                    away = (np.linalg.norm(spots[:, None] - middles[None], axis=2) - radii).min(1) - gap
-                    cost = 40 * np.minimum(away, 0) @ np.minimum(away, 0) + away[3:] @ away[3:] + 2e-5 * ((np.array([a, b, c]) - wanted) ** 2).sum()
-                    if best is None or cost < best[0]:
-                        best = cost, (a, b, c)
-        return best[1]
+        tries = np.array([(a, b, c) for a in range(-16, 41, 4) for b in range(4, 45, 5) for c in range(4, 29, 6)])
+        turns, ends, ways = np.eye(3)[None], points[0][None], []
+        for j in range(3):
+            bend = {a: about(hinges[j], a) for a in set(tries[:, j].tolist())}
+            turns = turns @ np.array([bend[a] for a in tries[:, j].tolist()])
+            ways.append(turns @ (points[j + 1] - points[j]))
+        ends = points[0] + np.cumsum(ways, 0)
+        spots = np.concatenate([ends - ways, ends - np.array(ways) / 2, ends]).transpose(1, 0, 2)
+        away = (np.linalg.norm(spots[:, :, None] - middles, axis=3) - radii).min(2) - gap
+        cost = 40 * (np.minimum(away, 0) ** 2).sum(1) + (away[:, 3:] ** 2).sum(1) + 3e-4 * ((tries - np.array(wanted)) ** 2).sum(1)
+        return tuple(tries[np.argmin(cost)].tolist())
 
     @staticmethod
     def _close(points, hinges, centre, axis, gap):
@@ -314,7 +312,7 @@ class Pose:
         points = [self.bones.head[n] for n in names] + [np.array(self.bones.facts["tips"][f"1.{s}"])]
         ways = [points[j + 1] - points[j] for j in range(3)]
         if kind == "hip":
-            goal = points[0] + unit(-hand["reach"] * .15 + hand["across"] * .8 + hand["palm"] * .75) * 1.05
+            goal = points[0] + unit(np.array(job.get("thumb", [-.15, .8, .75])) @ [hand["reach"], hand["across"], hand["palm"]]) * 1.05
         elif closed and kind != "string":
             radius = self.held(s, job)[2]
             goal = self._grip_centre(s, radius) + hand["lies"] * .27 + unit(hand["palm"] + hand["reach"] * .35) * (radius + .16)

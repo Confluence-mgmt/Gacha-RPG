@@ -44,6 +44,8 @@ class Picture(unittest.TestCase):
                 pose, _ = studio.pose(told, (64, 64))
                 size, turn, middle = told["weapon"]["size"], pose.shaft["turn"], pose.shaft["middle"]
                 parts = {p["name"]: p for p in studio.parts(pose)}
+                plate = np.concatenate([p["points"] for n, p in parts.items() if n.startswith("plate")]).mean(0)
+                self.assertLess(np.linalg.norm(plate - pose.at("upperarm01.L")), 1.0, "her plate is on her left shoulder")
                 limbs = sum(v for k, v in studio.dress.share.items() if k.startswith(("wrist", "finger", "metacarpal", "lowerarm")))
                 skin = parts["skin"]["points"]
                 cloth = [parts[k]["points"] for k in ("suit", "belt", "collar")]

@@ -47,6 +47,12 @@ LIMITS = {
     "finger in the shaft": (-.05, 9, "tenths of a metre between shaft and the nearest finger; below 0 inside (ours: 5 mm is what flesh gives way)"),
     "thumb before the palm": (.05, 9, "tenths of a metre the tip of the thumb lies on the inner side of the hand; below 0 it is turned back (ours)"),
     "hand off the hip": (0, .9, "tenths of a metre from the palm to the hip (ours: half a hand)"),
+    "laid finger bend": (0, 45, "degrees at each joint of a finger that lies on the body (ours: a hand at rest is almost open; a folded finger has 60 and more)"),
+    "laid finger beside the next": (0, 25, "degrees the same joint differs from that of the finger beside it (ours: resting fingers bend together)"),
+    "laid finger seen": (.80, 99, "how much of a finger, thumb too, the lens sees, against the longest-seen finger of this hand, each by its own length "
+                                  "(ours: a hand laid on the hip is read by its five fingers)"),
+    "laid finger behind cloth": (0, .15, "share of its points, from the root to the tip, that lie behind cloth as it is drawn; only draw asks it (ours: a sleeve or fold "
+                                         "may take a nail's breadth)"),
     "finger in the body": (.03, 99, "tenths of a metre between skin of a finger and skin of the trunk (ours: .03 is the cloth between)"),
     "arm in the body": (0, 99, "tenths of a metre between the lower half of the upper arm, forearm or fist and the trunk (ours)"),
     "eye off the point": (0, 1.5, "degrees between where an eye points and the named point (ours: a tenth of an iris)"),
@@ -135,6 +141,14 @@ def measure(pose, camera):
         say("hands in the picture", s, np.minimum(seen, 1 - seen).min())
         say("finger in the body", s, min(trunk(line) for line in _fingers(pose, s)) - FINGER)
         if job["job"] == "hip":
+            bends = np.array([[between(a, b) for a, b in zip(row, row[1:])] for row in _bones_of_fingers(pose, s)])
+            for finger, row in enumerate(bends, 2):
+                say("laid finger bend", f"{s} {finger}", row.max())
+                if finger < 5:
+                    say("laid finger beside the next", f"{s} {finger}", np.abs(row - bends[finger - 1]).max())
+            shown = _digits_seen(pose, s, camera)
+            for finger, value in enumerate(shown, 1):
+                say("laid finger seen", f"{s} {finger}", value / max(shown))
             hand = pose.at(f"wrist.{s}", bones.hand[s]["wrist"] * .4 + np.mean(bones.hand[s]["roots"], 0) * .6)
             hip = bones.head[f"upperleg01.{s}"]
             crest = pose.at("root", [sign * (abs(hip[0]) + .55), hip[1] + 1.1, hip[2]])
@@ -258,7 +272,7 @@ def _free(point, way, things):
 
 
 def covered(pose, camera, parts, spot=.12):
-    """For draw: the same with the triangles that are drawn, hair too. Skin is left out: hands and arms are in measure()."""
+    """For draw: the face, and fingers laid on the body, against the triangles that are drawn, hair too. Skin is left out: measure() knows it."""
     a, b, c = [], [], []
     for part in parts:
         if part["name"] in ("skin", "eyeball", "iris", "lashes", "brow", "teeth"):
@@ -268,19 +282,23 @@ def covered(pose, camera, parts, spot=.12):
         for into, corner in zip((a, b, c), ways.T):
             into.append(points[corner])
     a, b, c = (camera.seen(np.concatenate(v)) for v in (a, b, c))
+
+    def hidden(point, gap):
+        x, y, deep = camera.seen(point)[0]
+        e, f, g = ((q[:, 0] - x) * (r[:, 1] - y) - (r[:, 0] - x) * (q[:, 1] - y) for q, r in ((b, c), (c, a), (a, b)))
+        whole = e + f + g
+        inside = (np.abs(whole) > 1e-12) & (e * whole >= 0) & (f * whole >= 0) & (g * whole >= 0)
+        depth = (e * a[:, 2] + f * b[:, 2] + g * c[:, 2])[inside] / whole[inside]
+        return bool((depth < deep - gap).any())
     out = []
+    turns = np.radians(np.arange(0, 360, 30))
     for name, middle in _marks(pose).items():
-        hits = []
-        for angle in np.arange(0, 360, 30):
-            for far in (.5, 1):
-                turn = np.radians(angle)
-                x, y, deep = camera.seen(middle + (camera.right * np.cos(turn) + camera.up * np.sin(turn)) * spot * far)[0]
-                e, f, g = ((q[:, 0] - x) * (r[:, 1] - y) - (r[:, 0] - x) * (q[:, 1] - y) for q, r in ((b, c), (c, a), (a, b)))
-                whole = e + f + g
-                inside = (np.abs(whole) > 1e-12) & (e * whole >= 0) & (f * whole >= 0) & (g * whole >= 0)
-                depth = (e * a[:, 2] + f * b[:, 2] + g * c[:, 2])[inside] / whole[inside]
-                hits.append(bool((depth < deep - .1).any()))
+        hits = [hidden(middle + (camera.right * np.cos(t) + camera.up * np.sin(t)) * spot * far, .1) for t in turns for far in (.5, 1)]
         out.append(("face behind the picture's parts", name, float(np.mean(hits))))
+    for s in "LR":
+        if pose.told["hands"][s]["job"] == "hip":
+            for finger, line in enumerate(_fingers(pose, s), 1):  # the skin of a finger lies nearer to us than its middle
+                out.append(("laid finger behind cloth", f"{s} {finger}", float(np.mean([hidden(p, FINGER) for p in line]))))
     return judge(out)
 
 
@@ -315,6 +333,41 @@ def _fingers(pose, s):
     for f in range(1, 6):
         ends = [pose.at(f"finger{f}-{j}.{s}") for j in (1, 2, 3)] + [pose.end(f"finger{f}-3.{s}")]
         out.append(np.concatenate([a + (b - a) * np.linspace(0, 1, 5)[:, None] for a, b in zip(ends[f == 1:], ends[(f == 1) + 1:])]))
+    return out
+
+
+def _bones_of_fingers(pose, s):
+    """For the four fingers: the way of the hand toward this finger, then of its three bones."""
+    out = []
+    for f in range(2, 6):
+        ends = [pose.at(f"finger{f}-{j}.{s}") for j in (1, 2, 3)] + [pose.end(f"finger{f}-3.{s}")]
+        ways = [b - a for a, b in zip(ends, ends[1:])]
+        palm = pose.turn[f"wrist.{s}"] @ pose.bones.hand[s]["palm"]
+        flat = ways[0] - palm * (ways[0] @ palm)  # a fan is no bend
+        out.append([flat, *ways])
+    return out
+
+
+def _digits_seen(pose, s, camera):
+    """For thumb and fingers: length in the picture of what neither palm, other fingers nor body hide, by the real length."""
+    lines = _fingers(pose, s)
+    middles, radii, names = pose.balls()
+    mine = np.array([n.startswith(TRUNK) for n in names])
+    wrist = pose.at(f"wrist.{s}")
+    out = []
+    for i, line in enumerate(lines):
+        things = [(middles[mine], radii[mine])]
+        for j in range(5):
+            if j != i:
+                things.append((lines[j], np.full(len(lines[j]), FINGER)))
+            if j:
+                hand = wrist + (lines[j][0] - wrist) * np.linspace(.2, .95, 10)[:, None]
+                things.append((hand, np.full(10, .13)))
+        things = np.concatenate([a for a, _ in things]), np.concatenate([b for _, b in things])
+        free = np.array([_free(p, unit(camera.place - p), things) > 0 for p in line])
+        flat = camera.seen(line)[:, :2]
+        long = np.linalg.norm(np.diff(flat, axis=0), axis=1) * camera.wide
+        out.append(float((long * (free[1:] & free[:-1])).sum() / np.linalg.norm(np.diff(line, axis=0), axis=1).sum()))
     return out
 
 

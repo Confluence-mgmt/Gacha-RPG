@@ -19,7 +19,8 @@ from mannequin import __main__ as command
 from mannequin import checks, files
 from mannequin.camera import Camera
 from mannequin.pose import Pose, Skeleton
-from mannequin.turns import about, between
+from mannequin.dress import Dress
+from mannequin.turns import about, between, swing
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 BONES = Skeleton(files.skeleton("u01"))
@@ -201,6 +202,10 @@ def bones(change, x):
     return Skeleton(told)
 
 
+def hip(**more):
+    return changed(SOUND, hands={"L": {**SOUND["hands"]["L"], **more}})
+
+
 def bend(finger, joint, by, s="R"):
     """Opens (or closes) one joint of a finished hand."""
     def hook(pose):
@@ -258,7 +263,7 @@ EDGES = [
     ("shoulder forward", "R", 30, (29.68, 29.97), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
     ("shoulder forward", "R", -30, (-29.68, -30.09), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
     ("wrist bend, grip", "R", 30, (20.62, 21.09), lambda x: (TRUE, turn("wrist.R", [0, 1, 0], -x))),
-    ("wrist bend, resting", "L", 80, (46.41, 47.81), lambda x: (SOUND, turn("wrist.L", [0, 0, 1], -x))),
+    ("wrist bend, resting", "L", 80, (30, 33), lambda x: (SOUND, turn("wrist.L", [0, 1, 0], x))),
     ("forearm turn", "R", 82, (23.91, 25.23), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
     ("forearm turn", "R", -82, (-147.4, -148.1), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
     ("hand off the shaft", "R", .06, (0.05, 0.0625), lambda x: (TRUE, slip(x))),
@@ -270,8 +275,11 @@ EDGES = [
     ("finger off the shaft", "R", .15, (33.75, 37.5), lambda x: (TRUE, bend(5, 2, -x))),
     ("finger in the shaft", "R", -.05, (6.25, 8.125), lambda x: (TRUE, bend(3, 1, x))),
     ("thumb before the palm", "R", .05, (0.5547, 0.5625), lambda x: (TRUE, turn("finger1-1.R", [0, 1, 0], -90 * x))),
-    ("hand off the hip", "L", .9, (0.6824, 0.693), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
-    ("finger in the body", "L", .03, (0.2242, 0.2156), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
+    ("hand off the hip", "L", .9, (0.5828, 0.5938), lambda x: hip(shift=[x, .25, .05])),
+    ("finger in the body", "L", .03, (-0.003125, -0.01875), lambda x: hip(shift=[x, .25, .05])),
+    ("laid finger bend", "L 5", 45, (34.45, 35.0), lambda x: (SOUND, bend(5, 2, x, "L"))),
+    ("laid finger beside the next", "L 4", 25, (26.72, 27.19), lambda x: (SOUND, bend(5, 2, x, "L"))),
+    ("laid finger seen", "L 5", .80, (60, 64), lambda x: (SOUND, bend(5, 1, x, "L"))),
     ("arm in the body", "R", 0, (0.4609, 0.4688), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 - x, 2.8 - 2.6 * x])),
     ("eye off the point", "L", 1.5, (1.547, 1.562), lambda x: (TRUE, turn("eye.L", [0, 1, 0], x))),
     ("eye turned", "R", 32, (0.3359, 0.3398), lambda x: changed(TRUE, gaze=[-30 * x, 6, 26 - 20 * x])),
@@ -315,8 +323,8 @@ for told_as, check, low, high in (("front", "thigh forward", -18, 133), ("out", 
     EDGES += [(check, "R", limit, (limit * .97, limit * 1.03), lambda x, key=told_as: changed(TRUE, legs={"R": {"front": 0, "out": 0, "turn": 0, "knee": 6, key: x}}))
               for limit in (low, high)]
 # Ends of a limit that no body can pass, because the number stops there by itself
-# "face behind the picture's parts" has its bad ones in Face, because it needs parts that are drawn.
-NEVER = {("face behind the picture's parts", 0), ("face behind the picture's parts", .10), ("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
+# "face behind the picture's parts" and "laid finger behind cloth" have their bad ones in Face and Laid, because they need parts that are drawn.
+NEVER = {("laid finger behind cloth", 0), ("laid finger behind cloth", .15), ("laid finger bend", 0), ("laid finger beside the next", 0), ("face behind the picture's parts", 0), ("face behind the picture's parts", .10), ("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
          ("fist against the shaft", 0), ("reach missed", 0), ("fingers closed", 330), ("finger off the shaft", 0), ("hand off the hip", 0), ("eye off the point", 0),
          ("eye turned", 0), ("knee missing", 0), ("blade toward the lens", -90), ("weapon in the picture", 1), ("blade seen", 1), ("hands in the picture", 1),
          ("face hidden", 0), ("plate on the wrong side", 0), ("blade unbroken", 0)}
@@ -359,18 +367,21 @@ def edge(name, who, body, x):
 class Report(unittest.TestCase):
     """The form in which tools/art/jobs (T-170, README, "The mannequin") takes a mannequin."""
 
-    def drawn(self, name, folder):
+    def drawn(self, name, folder, more=(), code=0):
         def render(_, parts, camera, told, raw, samples):
             Image.new("RGBA", camera.size, (120, 120, 120, 255)).save(raw)
         far = {"name": "hair", "points": np.array([[50.0, 50, 0], [51, 50, 0], [50, 51, 0]]), "faces": [[0, 1, 2]]}
         studio = mock.Mock(skeleton=BONES)
-        studio.parts.return_value = [far]
+        studio.parts.return_value = [far, *more]
         studio.pose.side_effect = lambda told, size: (Pose(BONES, told).aim(Camera(told["camera"], size).place), Camera(told["camera"], size))
         source, out = HERE / f"poses/{name}.json", pathlib.Path(folder) / f"{name}.png"
         order = argparse.Namespace(pose=[str(source)], size=200, anyway=False, out=str(out), blender="none", samples=1)
         with mock.patch("mannequin.picture.Studio", return_value=studio), mock.patch.object(files, "assets"), \
                 mock.patch("mannequin.picture.draw", side_effect=render), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(0, command.draw(order))
+            self.assertEqual(code, command.draw(order))
+        if code:
+            self.assertFalse(out.exists())
+            return None
         return source, out, json.loads(out.with_suffix(".json").read_text())
 
     def test_draw_writes_what_the_buying_tool_reads(self):
@@ -390,6 +401,19 @@ class Report(unittest.TestCase):
                     self.assertEqual({"check", "who", "value", "from", "to", "sound"}, set(check))
                     self.assertTrue(all(type(check[k]) in (int, float) and np.isfinite(check[k]) for k in ("value", "from", "to")), check)
                     self.assertIs(True, check["sound"])
+
+    def test_draw_refuses_a_strand_of_hair_before_an_eye(self):
+        pose, camera = stand(SOUND)
+        for eye in ("eye L", "eye R"):
+            spot = checks._marks(pose)[eye]
+            way = camera.place - spot
+            middle = spot + way / np.linalg.norm(way) * 2
+            strand = {"name": "hair", "points": np.array([middle + camera.right * x + camera.up * y for x, y in ((-.06, -.3), (.06, -.3), (.06, .3), (-.06, .3))]),
+                      "faces": [[0, 1, 2, 3]]}
+            said = io.StringIO()
+            with self.subTest(eye), tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(said):
+                self.drawn("u01_arts", folder, [strand], code=1)
+            self.assertIn("face behind the picture's parts", said.getvalue())
 
     def test_arms_only_when_left_and_right_are_beyond_doubt(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -421,6 +445,103 @@ class Face(unittest.TestCase):
         self.assertEqual(["chin"], [who for _, who, *_, sound in lock(0) if not sound])
         behind = [{"name": "hair", "points": np.array([chin - camera.back * 3 + v for v in ([-1, -1, 0], [1, -1, 0], [0, 1, 0])]), "faces": [[0, 1, 2]]}]
         self.assertTrue(all(line[-1] for line in checks.covered(pose, camera, behind)))
+
+
+class Laid(unittest.TestCase):
+    """A hand on the hip shows five digits. In commit 722fcad0 the little one was folded double under the palm, and the hand read as four."""
+
+    def fold(self, *fingers, by=((1, 55), (2, 60))):
+        def hook(pose):
+            for finger in fingers:
+                for joint, angle in by:
+                    bend(finger, joint, angle, "L")(pose)
+        return hook
+
+    def test_wrong_bodies_the_hand_of_722fcad0(self):
+        """Its place on the hip, and the little finger bent by 64, 70 and 9 degrees."""
+        told = hip(shift=[.25, 0, 0], elbow=130, fingers=[-.45, -.45, .75], palm=[-1, .1, -.35], together=.35, cloth=.15, thumb=[-.15, .8, .75])
+
+        def little(pose):
+            root = pose.turn["wrist.L"].T @ pose.turn["finger4-1.L"]
+            pose._set("finger5-1.L", pose.turn["wrist.L"] @ root)
+            for joint, angle in ((1, 55), (2, 62)):
+                bend(5, joint, angle, "L")(pose)
+        self.assertLessEqual({"laid finger bend", "laid finger beside the next", "laid finger seen"}, set(wrong(told, little)))
+
+    def test_wrong_bodies_each_finger_folded_away(self):
+        for finger in (2, 3, 4, 5):
+            with self.subTest(finger):
+                pose, camera = stand(SOUND, self.fold(finger))
+                bad = {(n, w) for n, w, *_, sound in checks.judge(checks.measure(pose, camera)) if not sound}
+                self.assertIn(("laid finger bend", f"L {finger}"), bad)
+                self.assertIn(("laid finger seen", f"L {finger}"), bad)
+                self.assertIn("laid finger beside the next", {n for n, _ in bad})
+
+    def test_wrong_bodies_a_thumb_under_the_palm(self):
+        def under(pose):
+            hand = BONES.hand["L"]
+            pose._set("finger1-1.L", pose.turn["wrist.L"] @ about(hand["reach"], 0) @ swing(
+                BONES.head["finger1-2.L"] - BONES.head["finger1-1.L"], -hand["across"] + hand["palm"] * .6))
+            pose._set("finger1-2.L", pose.turn["finger1-1.L"])
+            pose._set("finger1-3.L", pose.turn["finger1-1.L"])
+        pose, camera = stand(SOUND, under)
+        self.assertIn(("laid finger seen", "L 1"), {(n, w) for n, w, *_, sound in checks.judge(checks.measure(pose, camera)) if not sound})
+
+    def test_wrong_bodies_a_finger_under_the_coat_as_it_is_drawn(self):
+        pose, camera = stand(SOUND)
+        line = checks._fingers(pose, "L")[4]
+        way = camera.place - line.mean(0)
+        middle = line.mean(0) + way / np.linalg.norm(way) * .3
+
+        def coat(shift):
+            points = [middle + camera.right * (x + shift) + camera.up * y for x, y in ((-.3, -.5), (.3, -.5), (.3, .5), (-.3, .5))]
+            return [who for name, who, *_, sound in checks.covered(pose, camera, [{"name": "skirt", "points": np.array(points), "faces": [[0, 1, 2, 3]]}]) if not sound]
+        self.assertIn("L 5", coat(0))
+        self.assertEqual([], coat(3))
+
+
+class Plate(unittest.TestCase):
+    """Her plate is worn on her left shoulder: at the right of the picture. Not only told so, but drawn so."""
+
+    def test_the_drawn_plate_lies_outside_and_on_top_of_its_shoulder(self):
+        for name, told in POSES.items():
+            pose, _ = stand(told)
+            for side, sign in (("L", 1), ("R", -1)):
+                with self.subTest(f"{name} {side}"):
+                    middle = np.concatenate([p["points"] for p in Dress._plate(pose, side)]).mean(0)
+                    a, b = pose.at(f"upperarm01.{side}"), pose.at(f"lowerarm01.{side}")
+                    arm = (b - a) / np.linalg.norm(b - a)
+                    off = middle - a
+                    self.assertLess(np.linalg.norm(off), 1.0)
+                    out = pose.turn["spine01"] @ np.array([sign, .75, .15])  # away from the neck and up, but for the way of the arm
+                    self.assertGreater((off - arm * (off @ arm)) @ (out - arm * (out @ arm)), 0)
+
+    def test_the_face_check_knows_the_side_of_the_plate(self):
+        pose, _ = stand(SOUND)
+        for worn, other in (("L", "R"), ("R", "L")):
+            pose.told = {**SOUND, "plate": {"worn": worn, "right": worn}}
+            points, _ = checks._before_the_face(pose, None)
+            pose.told = {**SOUND, "plate": {"worn": None, "right": None}}
+            bare, _ = checks._before_the_face(pose, None)
+            plate = np.array([p for p in points if np.linalg.norm(bare - p, axis=1).min() > 1e-9])
+            self.assertGreater(len(plate), 100)
+            near, far = (np.linalg.norm(plate - pose.at(f"upperarm01.{s}"), axis=1).mean() for s in (worn, other))
+            self.assertLess(near, 1.3)
+            self.assertGreater(far, 2.0)
+
+
+class Words(unittest.TestCase):
+    def test_a_word_that_nobody_reads_is_refused(self):
+        raw = json.loads((HERE / "poses/u01_arts.json").read_text())
+        for where, key in ((("camera",), "rol"), ((), "colour"), (("hands", "L"), "along"), (("legs", "R"), "kne"), (("weapon",), "strikes"), (("shoulders", "L"), "down")):
+            told = copy.deepcopy(raw)
+            inner = told
+            for step in where:
+                inner = inner[step]
+            inner[key] = 1
+            with self.subTest(key), self.assertRaises(ValueError) as stop:
+                files.pose(told)
+            self.assertIn(".".join((*where, key)), str(stop.exception))
 
 
 class SameBody(unittest.TestCase):

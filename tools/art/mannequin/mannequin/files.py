@@ -29,9 +29,35 @@ def skeleton(name):
     return read(HERE / "heroes" / f"{name}.skeleton.json")
 
 
+ANGLES = "turn lean side"
+KNOWS = {  # every word a pose file may use. One that nobody reads would be a mistake that nobody sees.
+    "": "hero step action feeling gaze camera hips chest head shoulders weapon hands legs cut face brows hair coat light",
+    "camera": "look wide lens below roll turn", "hips": ANGLES, "chest": ANGLES, "head": ANGLES,
+    "shoulders": "L R", "shoulders.*": "up front", "legs": "L R", "legs.*": "front out turn knee foot", "brows": "L R",
+    "weapon": "at points flat looks leaves radius", "weapon.looks": "grip blade bands light grey",
+    "hands": "L R", "hands.*": "job elbow",
+    "hands.* shaft": "along roll near thumb", "hands.* handle": "at way radius roll near thumb", "hands.* string": "at way radius roll near thumb",
+    "hands.* fist": "at fingers palm", "hands.* hip": "shift fingers palm curl together cloth thumb",
+    "hair": "wind length lift wild spread locks lock wave curls parting tongues together edge seed",
+    "coat": "right back left length folds waves twist tail tongues", "light": "from power rim sky"}
+
+
+def _known(told, where="", rule=""):
+    allowed = KNOWS[rule].split()
+    if rule == "hands.*":
+        allowed += KNOWS.get(f"hands.* {told.get('job')}", "").split()
+    for key, value in told.items():
+        if key not in allowed:
+            raise ValueError(f"{where}{key}: no such word in a pose file. There is: {', '.join(allowed)}")
+        inner = next((r for r in (f"{rule}.{key}".strip("."), f"{rule}.*") if r in KNOWS), None)
+        if isinstance(value, dict) and inner:
+            _known(value, f"{where}{key}.", inner)
+
+
 def pose(path_or_told):
     """A pose with the size of its hero's weapon added."""
     told = json.loads(json.dumps(path_or_told)) if isinstance(path_or_told, dict) else read(path_or_told)
+    _known(told)
     dress = hero(told["hero"])
     told["plate"] = {"worn": dress["dress"].get("plate"), "right": dress["one_side"]["plate"]}
     if told.get("weapon"):
