@@ -224,6 +224,37 @@ public class ConfigValidatorTests
         }
     }
 
+    /// <summary>T-146, done when 1: the limits of docs/POWER_PLAN.md, typed in from its part 2 by hand, and one whole line for every hero. More: PowerTests.</summary>
+    [Fact]
+    public void PowerFile()
+    {
+        var config = ConfigLoader.Load(Sample.Shipped);
+        var budget = Assert.Single(config.Power!.Budgets);
+        Assert.Equal((1, Tier.Awakened, 90, 105, 75, 85, 8_000), (budget.Version, budget.Era, budget.Sum.Min, budget.Sum.Max, budget.Star4Sum.Min, budget.Star4Sum.Max, budget.Star4ColumnBp));
+        Assert.Equal((14, 1, 20, 3, 2, 300), (budget.KitEffects, budget.KitEffectsYear, budget.KitEffectsMost, budget.ButtonEffects, budget.Layers, budget.YearBp));
+        Assert.Equal(new PowerTops { Arts = 2_500_000, TrueArts = 6_000_000, SuperArts = 15_000_000 }, budget.TopsBp);
+        var other = budget.OtherColumns;
+        Assert.Equal(12, other);
+        // Damage, break, gauge, support, survival, price.
+        Assert.Equal(
+            [
+                (PowerRole.Fighter, 90, 12, 12, 12, 12, 12), (PowerRole.Breaker, 45, 35, 12, 22, 12, 12), (PowerRole.Supporter, 50, 12, 32, 28, 12, 12),
+                (PowerRole.Healer, 30, 25, 15, 12, 55, 12), (PowerRole.Tank, 30, 25, 15, 12, 55, 12), (PowerRole.Debuffer, 55, 12, 12, 32, 12, 12),
+            ],
+            budget.Roles.Select(r => (r.Role, r.Damage ?? other, r.Break ?? other, r.Gauge ?? other, r.Support ?? other, r.Survival ?? other, r.Price ?? other)));
+        // 33% of attack a second at 3 gauge a second, 8 for wide area, 10 break a second, 0.45 for each percent.
+        Assert.Equal((3_300, 3_000, 8, 10, 450), (config.Power.Count.DamagePointBp, config.Power.Count.GaugeMilliPerSecond, config.Power.Count.WidePoints, config.Power.Count.BreakPoint, config.Power.Count.BarCutPointMilli));
+
+        Assert.Equal(config.Tables.UnitTable.All.Select(unit => unit.Id), config.Tables.HeroPowerTable.All.Select(hero => hero.Id));
+        foreach (var key in new[] { "role", "points", "releaseEra", "budgetVersion", "best", "poor" })
+            Assert.Contains(Check(Sample.Only(Sample.Shipped, "power", r => ((JObject)r["heroes"]![0]!).Remove(key))), p => p is { File: "power", Id: "u01" } && p.Reason.Contains($"{key}: is missing", StringComparison.Ordinal));
+        foreach (var key in new[] { "damage", "break", "gauge", "support", "survival", "price" })
+            Assert.Contains(Check(Sample.Only(Sample.Shipped, "power", r => ((JObject)r["heroes"]![0]!["points"]!).Remove(key))), p => p is { File: "power", Id: "u01" } && p.Reason.Contains($"{key}: is missing", StringComparison.Ordinal));
+        // The three that not everybody has are read too.
+        var line = ConfigLoader.Load(Sample.Only(Sample.Shipped, "power", r => (r["heroes"]![0]!["releasedAt"], r["heroes"]![0]!["raisedAt"], r["heroes"]![0]!["replaces"]) = ("a", "b", "c"))).Tables.HeroPowerTable.FindById("u01");
+        Assert.Equal(("a", "b", "c"), (line.ReleasedAt, line.RaisedAt, line.Replaces));
+    }
+
     /// <summary>Section 21 for who they are, and nothing of a kit is missing.</summary>
     [Theory]
     [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, null)]
