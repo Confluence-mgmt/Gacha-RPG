@@ -99,14 +99,19 @@ namespace Game.Effects
             }
             _viewOfShown = _fight.Gate.View;
             _plays = 0;
+            var isSaving = false;
             for (var i = 0; i < _heroes; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
             for (var i = 0; i < _heroes; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
-                if (_motion.Of(i) is { } play) Draw(play, i);
+                if (_motion.Of(i) is not { } play) continue;
+                Draw(play, i);
+                var hits = play.Sheet.Hits;
+                isSaving |= hits.Length > 1 && hits[hits.Length - 1] - play.Seconds is > .02 and < 1.05;
             }
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
+            _limit.IsSaving = isSaving;
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;

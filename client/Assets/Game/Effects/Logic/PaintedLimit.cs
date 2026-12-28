@@ -83,6 +83,11 @@ namespace Game.Effects
             _on.Forget();
         }
 
+        /// <summary>Within a second the last blow of an ability comes, the strongest one. Of the turns that a place may have so many stay for it.</summary>
+        public bool IsSaving { get; set; }
+
+        private const int Saved = 1;
+
         /// <summary>A new picture. The clock is a real one.</summary>
         /// <param name="view">The places are those of the glass, as for the gate: when the camera is near, less of the field lies in each.</param>
         /// <param name="behind">The dark and all else that lies behind the fire in this picture.</param>
@@ -110,7 +115,7 @@ namespace Game.Effects
             Find(quad);
             var tint = EffectSheet.Tints[(int)quad.Element];
             float light = tint * quad.Light, core = (tint + ((1 - tint) * .65f)) * quad.Core;
-            _items[_count++] = new Item { A = SpotAt(quad.X, quad.Y), Middle = Found(), IsSmall = _finds == 1, IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds, Own = 1 };
+            _items[_count++] = new Item { A = SpotAt(quad.X, quad.Y), Middle = Found(), IsSmall = _finds == 1, IsSpark = true, IsCut = quad.Cell == EffectCell.Leaf, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds, Own = 1 };
             for (var i = 0; i < _finds; i++) _entries[_end++] = new Entry { At = _found[i].At, Cover = _found[i].There * quad.Cover, Light = (light * _found[i].There) + (core * _found[i].Hot) };
             return true;
         }
@@ -273,7 +278,7 @@ namespace Game.Effects
             for (var i = 0; i < _count; i++)
             {
                 ref var item = ref _items[i];
-                if (item.IsKept || item.End - item.First < 2) continue;
+                if (item.IsKept || item.End - item.First < 2 || (item.IsCut && share > 0)) continue;
                 for (var k = item.First; k < item.End; k++)
                 {
                     if (!_isWrong[_entries[k].At] || (_entries[k].Cover + _entries[k].Light) * item.Own < Step / 4) continue;
@@ -313,7 +318,7 @@ namespace Game.Effects
         {
             var isLess = light <= _on.LightWas[place] + 1e-6f && 1 - cover >= _on.StaysWas[place] - 1e-6f && _behind.IsLess(place) && _over.IsLess(place);
             var isBare = _part[place] > 1 - Step && _black[place] < Step;
-            var must = isLess ? GetsLess : isBare ? Comes : ComesOnTop;
+            var must = (isLess ? GetsLess : isBare ? Comes : ComesOnTop) - (IsSaving ? Saved : 0);
             var black = (((_behind.Light[place] * (1 - cover)) + light) * _over.Stays[place]) + _over.Light[place];
             var part = _behind.Stays[place] * (1 - cover) * _over.Stays[place];
             for (var g = 0; g < Grounds; g++)
@@ -389,8 +394,8 @@ namespace Game.Effects
 
         private const int Nodes = LightGate.Columns + 1;
 
-        /// <summary>From a place that may have nothing the fire comes back within a third of the next one.</summary>
-        private const float Sure = 3;
+        /// <summary>From a place that may have nothing the fire comes back within a fifth of the next one.</summary>
+        private const float Sure = 5;
 
         /// <summary>Less than this is nothing, for whoever ends beside it.</summary>
         private const float Bare = .2f;
@@ -516,7 +521,8 @@ namespace Game.Effects
 
         // ---- Lights
 
-        private float Of(in Item item, in Spot spot) => item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
+        /// <summary>The cut of a blow is there or not: a pale one would be a stain.</summary>
+        private float Of(in Item item, in Spot spot) => item.IsCut ? 1 : item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
 
         private float New(in Spot middle, in Spot spot) => _isSharp[Nearest(middle)] ? Of(middle) : Math.Min(Of(middle), Of(spot));
 
@@ -607,7 +613,7 @@ namespace Game.Effects
         private struct Item
         {
             public Spot A, Middle;
-            public bool IsSpark, IsKept, IsBetween, IsSmall, IsWhole;
+            public bool IsSpark, IsKept, IsBetween, IsSmall, IsWhole, IsCut;
             public int First, End;
             public float Own;
         }
