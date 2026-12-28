@@ -16,6 +16,8 @@ public sealed class PurchasesModel : AdminPage
 
     internal IReadOnlyList<OpenRefund>? Refunds { get; private set; }
 
+    internal IReadOnlyList<StoreQuestion>? Questions { get; private set; }
+
     internal IReadOnlyList<(Guid Player, DateTimeOffset MarkedAt)>? Testers { get; private set; }
 
     internal IReadOnlyList<Guid> FixedTesters => Game.Get<IOptions<PurchasesSettings>>().Value.TesterIds;
@@ -80,6 +82,7 @@ public sealed class PurchasesModel : AdminPage
         Held = await TryAsync(purchases.HeldAsync);
         Late = await TryAsync(purchases.LateAsync);
         Refunds = await TryAsync(purchases.RefundsAsync);
+        Questions = await TryAsync(purchases.QuestionsAsync);
         Testers = await TryAsync(Game.Get<SupportPurchases>().TestersAsync);
     }
 

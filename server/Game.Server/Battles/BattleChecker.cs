@@ -32,6 +32,14 @@ public sealed class BattleChecker(
     /// <summary>Refuses what is impossible, and only then plays it again.</summary>
     public async Task<Verdict> CheckAsync(Guid player, SavedBattle battle, FinishBattleRequest request, CancellationToken cancel)
     {
+        var verdict = await CheckBySimAsync(player, battle, request, cancel);
+        if (!battle.IsOfAnotherSim || verdict.Result == BattleResult.Won) return verdict;
+        log.LogInformation("Battle {Token} is not counted: it began with version {Began} of the sim, and this server has {Ours}", battle.Token, battle.SimVersion, SimInfo.Version);
+        return new(BattleResult.CannotCheck, verdict.Replayed, null);
+    }
+
+    private async Task<Verdict> CheckBySimAsync(Guid player, SavedBattle battle, FinishBattleRequest request, CancellationToken cancel)
+    {
         if (!Replay.IsPossible(request.Taps, request.Ticks, battle.Units.Length)) throw BadLog();
         GameConfig config;
         try

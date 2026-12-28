@@ -113,7 +113,7 @@ namespace Game.RoomScreens
         }
 
         public Task<RoomAnswer?> CreateAsync(string raid, RoomKind kind) =>
-            SitAsync(hub => hub.Create(new CreateRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = _config, Raid = raid, Kind = kind }));
+            SitAsync(hub => hub.Create(new CreateRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = _config, SimVersion = SimInfo.Version, Raid = raid, Kind = kind }));
 
         public Task<RoomAnswer?> JoinAsync(string code) => SitAsync(hub => hub.Join(Way(code, null)));
         public Task<RoomAnswer?> JoinAsync(Guid friend) => SitAsync(hub => hub.Join(Way("", friend)));
@@ -309,7 +309,7 @@ namespace Game.RoomScreens
             Way(_config, code, friend);
 
         internal static JoinRoomRequest Way(string config, string code, Guid? friend) =>
-            new JoinRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = config, Code = code, Friend = friend };
+            new JoinRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = config, SimVersion = SimInfo.Version, Code = code, Friend = friend };
 
         private async void Watch(IRoomHub hub, Ear ear)
         {

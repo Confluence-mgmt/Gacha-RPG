@@ -207,6 +207,7 @@ internal sealed record Fighter(TestServer Server, TestPlayer Player, long Ace, l
         Stage = stage,
         Units = [Ace, Mate],
         ConfigHash = BattleHash,
+        SimVersion = Sim.SimInfo.Version,
     };
 
     public string BattleHash => ((Game.Server.Configs.ServerConfig)Server.Services.GetService(typeof(Game.Server.Configs.ServerConfig))!).LiveHash.ToString();

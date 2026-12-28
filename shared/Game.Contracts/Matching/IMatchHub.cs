@@ -71,6 +71,9 @@ namespace Game.Contracts
 
         /// <summary>To every region of the config that the phone reaches.</summary>
         [Key(6)] public RegionDelay[] Delays { get; set; } = Array.Empty<RegionDelay>();
+
+        /// <summary>As in StartBattleRequest.</summary>
+        [Key(7)] public int SimVersion { get; set; }
     }
 
     [MessagePackObject]
