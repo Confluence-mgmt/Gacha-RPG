@@ -79,6 +79,9 @@ namespace Game.Contracts
 
         /// <summary>By id, not in the order of a screen.</summary>
         [Key(1)] public PurchaseOfferInfo[] Offers { get; set; } = Array.Empty<PurchaseOfferInfo>();
+
+        /// <summary>Buying is paused until then, because money went back for too many purchases (PurchasesErrorCodes.Paused). Null: it is not.</summary>
+        [Key(2)] public long? PausedUntilMs { get; set; }
     }
 
     [MessagePackObject]
@@ -233,6 +236,8 @@ namespace Game.Contracts
         Held = 5,
         /// <summary>This account may not have it. Nothing was given, and the store was or will be told to pay back.</summary>
         MoneyBack = 6,
+        /// <summary>It could not be given, and by now the store does not know it any more. Nobody has said that money went back. Support has put it away.</summary>
+        Forgotten = 7,
     }
 
     /// <summary>How much of the money the store has paid back, by its newest word.</summary>
@@ -311,5 +316,11 @@ namespace Game.Contracts
         /// no other pull can be bought directly.
         /// </summary>
         public const string OwesPull = "purchases_owes_pull";
+
+        /// <summary>
+        /// The money for several purchases went back in a short time, so nothing can be bought for a while: PurchasesInfo.PausedUntilMs. What was begun
+        /// before still arrives, and everything else in the game goes on. Support can end it.
+        /// </summary>
+        public const string Paused = "purchases_paused";
     }
 }

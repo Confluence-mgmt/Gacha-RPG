@@ -36,6 +36,7 @@ namespace Game.Home
         /// <summary>What a thing is for, by its id or its kind. Alone: one that nobody has words for.</summary>
         public const string About = "home.about";
 
+        public const string GoOn = "home.go_on";
         public const string Missions = "home.missions";
         public const string MissionsToday = "home.missions_today";
         public const string MissionsNone = "home.missions_none";

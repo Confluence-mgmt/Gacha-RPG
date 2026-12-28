@@ -194,7 +194,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | merged |
 | T-187 | The page of the arena ranking | serial | T-071 | merged |
 | T-188 | The sentences of items, second look | serial | T-180 | merged |
-| T-189 | The first twelve minutes on screen | serial | none | in flight |
+| T-189 | The first twelve minutes on screen | serial | none | merged |
 | T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
 | T-192 | Auto plays the way I like | parallel | none | merged |
@@ -202,16 +202,16 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
-| T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
+| T-197 | The menus sound | parallel | T-189, T-194, T-195 | in flight |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | merged |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
 | T-200 | The ranking page looks like ours | parallel | T-187 | merged |
 | T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | merged |
 | T-202 | The last check of the app names what it finds | parallel | T-173 | merged |
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | merged |
-| T-204 | Refunds again and again, before the shop opens | serial | T-183 | in flight |
+| T-204 | Refunds again and again, before the shop opens | serial | T-183 | merged |
 | T-205 | The server's check has room again | parallel | none | merged |
-| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215 | todo |
+| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
 | T-208 | The Arts Chain, second look | serial | T-198 | in flight |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
@@ -221,7 +221,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210 | todo |
 | T-214 | A place in every fight | parallel | none | in flight |
 | T-215 | The painted heroes in the menus | parallel | none | in flight |
-| T-216 | Each place has its own banner | serial | T-189, T-210 | todo |
+| T-216 | Each place has its own banner | serial | T-189, T-210 | in flight |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
 | T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225 | todo |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | todo |
@@ -232,3 +232,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | in flight |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
+| T-227 | The Auto page is readable in Unity | serial | none | in flight |

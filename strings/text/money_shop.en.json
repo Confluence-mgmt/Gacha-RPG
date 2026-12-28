@@ -93,6 +93,10 @@
   "money_shop.month": "Left of your limit: {left} of {limit}",
   "money_shop.row_measure_many": "1 summon: {one} crystals, {times} summons: {many} crystals",
   "money_shop.row_later": "Per summon, later packs: {later}",
+  "money_shop.paused_title": "Buying is paused",
+  "money_shop.paused": "The money for several of your purchases went back to you in a short time. So you cannot buy anything until {time}. Everything else in the game goes on. Do you think this is wrong? Write to support.",
+  "money_shop.paused_short": "Paused for now",
+  "money_shop.support": "Support",
   "money_shop.r_went": "Went to your debt",
   "money_shop.r_have": "Crystals you have"
 }

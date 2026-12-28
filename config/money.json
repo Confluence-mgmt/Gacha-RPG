@@ -1,6 +1,6 @@
 {
   "$schema": "schemas/money.schema.json",
-  "rules": { "startOpenMinutes": 60, "waitingOpenHours": 72, "closingAlarmHours": 24 },
+  "rules": { "startOpenMinutes": 60, "waitingOpenHours": 72, "closingAlarmHours": 24, "refundPauseCount": 3, "refundPauseDays": 90 },
   "offers": [
     { "id": "crystals_5", "kind": "crystal_pack", "apple": "crystals_5", "google": "crystals_5", "usCents": 199, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 5 }], "firstDouble": true },
     { "id": "crystals_13", "kind": "crystal_pack", "apple": "crystals_13", "google": "crystals_13", "usCents": 499, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 13 }], "firstDouble": true },

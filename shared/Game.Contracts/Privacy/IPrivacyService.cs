@@ -309,6 +309,9 @@ namespace Game.Contracts
 
         /// <summary>The ticket of a Starter Pack that was paid for and not used. It ends with the account.</summary>
         [Key(9)] public bool Ticket { get; set; }
+
+        /// <summary>Always true from the server. It comes back as false from an app that does not know Ticket, and only then nobody holds it against the player.</summary>
+        [Key(10)] public bool KnowsTicket { get; set; }
     }
 
     /// <summary>

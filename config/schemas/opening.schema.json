@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "opening.json",
+  "description": "The first fight of a new player: four fully grown heroes against the giant of a stage. Only the app plays it, it gives nothing and the server does not know it. Whoever changes a number runs OpeningFightTests: they play it in many ways and nobody may lose it. See client/Assets/Game/FirstSession/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stage", "seed", "heroes", "skill", "arts", "break", "giant", "gaugeGainBp", "firstLessonMs", "helpAfterMs", "endAfterMs"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "stage": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Of stages.json. Only its last battle is played, the one with the giant." },
+    "seed": { "type": "integer", "minimum": 1, "description": "Always the same dice, so the lessons always come at the same moments." },
+    "heroes": { "type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }, "description": "At level 90, with an item that fits in each slot." },
+    "skill": { "type": "string", "description": "Whose skill the first lesson is about. One of heroes, like the next two." },
+    "arts": { "type": "string" },
+    "break": { "type": "string", "description": "The skill of this one breaks the giant, right before its big attack." },
+    "giant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["health", "attackBp", "breakBar", "orbMs"],
+      "properties": {
+        "health": { "type": "integer", "minimum": 1 },
+        "attackBp": { "type": "integer", "minimum": 0, "maximum": 10000, "description": "Share of its own attack." },
+        "breakBar": { "type": "integer", "minimum": 1, "description": "More than the first two lessons take from it, and no more than that and the skill of the third." },
+        "orbMs": { "type": "integer", "minimum": 100, "description": "Time of one orb. At the fifth one it prepares its big attack, and the third lesson comes." }
+      }
+    },
+    "gaugeGainBp": { "type": "integer", "minimum": 0, "description": "So much faster the gauges of the heroes fill." },
+    "firstLessonMs": { "type": "integer", "minimum": 0, "description": "A look at the giant, before anything is asked." },
+    "helpAfterMs": { "type": "integer", "minimum": 1000, "description": "After the lessons: whoever taps nothing for so long gets Auto." },
+    "endAfterMs": { "type": "integer", "minimum": 1000, "description": "So long after the lessons Auto comes also for whoever taps, so that nobody stands there for ever." }
+  }
+}

@@ -46,7 +46,7 @@ namespace Game.ArenaScreens
             var name = Name(desk, p);
             // Its height is such that the chin ends above the name, on a high card and on a low one. The place stands in the rays above the head.
             yield return Ground(id, b);
-            yield return Make.Part(id + "/Face", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height * 1.4f - 213, e => (e.Art, e.Form) = (p.Portrait == "" ? Face(p) : Menu.Things.Face(p.Portrait).Replace("face", "bust"), "cover"));
+            yield return Make.Part(id + "/Face", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height * 1.4f - 213, e => (e.Art, e.Form) = (p.Portrait == "" ? Face(p) : Menu.Things.Bust(p.Portrait), "cover"));
             foreach (var e in Card(id, p.Place, b, CanLook(p))) yield return e;
             // The longest names go on in a second line. Smaller letters nobody could read. The digits stand in the window that a tap opens.
             var role = PlayerNames.Role(desk.Look, name, b.Width - 36, "numberBig", "number", "label");

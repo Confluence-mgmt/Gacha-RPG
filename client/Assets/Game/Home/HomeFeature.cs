@@ -1,3 +1,4 @@
+using Game.Comfort;
 using Game.Menu;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace Game.Home
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
         {
+            HomePage.Still = () => GameComfort.Settings.ReducedShake;
             foreach (var place in HomePlaces.All()) MenuPlaces.Add(place);
         }
     }

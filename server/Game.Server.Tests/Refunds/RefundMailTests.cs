@@ -1,10 +1,12 @@
 using System.Text.RegularExpressions;
 using Game.Contracts;
 using Game.Server.Admin;
+using Game.Server.Refunds;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Configs;
 using Game.Server.Tests.Packs;
 using Game.Server.Tests.Purchases;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.Packs.PackSteps;
 
 namespace Game.Server.Tests.Refunds;
@@ -49,6 +51,43 @@ public sealed class RefundMailTests(PurchaseServer shop) : IClassFixture<Purchas
         await shop.RefundAsync(proof, 100_000);
         await ToldAsync(buyer, ["Refunds.DaysGone: days 29", "Refunds.Taken: crystals 12, moved 12, owed 0"]);
         Assert.Equal(0, (await buyer.Player.WarningAsync(DeletionChoice.Now)).CardDays);
+    }
+
+    /// <summary>After a part of the money the warning before a deletion names the days that are still paid for: those that are ready and were not taken, and those to come.</summary>
+    [Fact]
+    public async Task DaysLeftAfterAPartRefund()
+    {
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.BuyAsync(Card);
+        await buyer.TakeAsync();
+        shop.Now += TimeSpan.FromDays(5);
+        await shop.RefundAsync(proof, 50_000); // 15 of 30 stay, one was taken
+        Assert.Equal("5, 9", await buyer.CardAsync());
+        Assert.Equal(14, (await buyer.Player.WarningAsync(DeletionChoice.Now)).CardDays);
+        await shop.RefundAsync(proof, 90_000); // three stay, and two of them are ready
+        Assert.Equal(("2, 0", 2), (await buyer.CardAsync(), (await buyer.Player.WarningAsync(DeletionChoice.Now)).CardDays));
+    }
+
+    /// <summary>Pieces go back one by one, and one of them comes again: each time only what is new.</summary>
+    [Fact]
+    public async Task PiecesThatComeBack()
+    {
+        using var buyer = await shop.BuyerAsync();
+        var proof = shop.Google.Sell(Card, await buyer.StartAsync(Card), shop.Now, pieces: 3); // 90 days and 30 crystals
+        await buyer.DeliverAsync(proof);
+        await IsToldAsync(2, "Refunds.DaysGone: days 30", "Refunds.Taken: crystals 10, moved 10, owed 0");
+        await IsToldAsync(1, "Refunds.DaysGone: days 30", "Refunds.Taken: crystals 10, moved 10, owed 0");
+        await IsToldAsync(2, "Refunds.DaysBack: days 30", "Refunds.Back: crystals 10, moved 10, owed 0");
+        await IsToldAsync(2);
+        Assert.Equal(("20, 0, 0", "1, 59"), (await buyer.HasAsync(), await buyer.CardAsync()));
+
+        async Task IsToldAsync(int left, params string[] letters)
+        {
+            shop.Now += TimeSpan.FromSeconds(1);
+            await shop.Server.Services.GetRequiredService<RefundJob>().SayAsync(StoreRefund.OfPiecesLeft(shop.Google.Of(proof).Key, left, shop.Now), default);
+            await shop.SettledAsync();
+            await ToldAsync(buyer, letters);
+        }
     }
 
     /// <summary>The words themselves: "gone" is gone and "back" is back.</summary>

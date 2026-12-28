@@ -1,0 +1,31 @@
+{
+    "name": "Game.FirstSession",
+    "rootNamespace": "Game.FirstSession",
+    "references": [
+        "Game.App",
+        "Game.BattleOverlay",
+        "Game.BattleView",
+        "Game.Comfort",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Effects",
+        "Game.Equip",
+        "Game.FramePlayer",
+        "Game.HandOver",
+        "Game.Home",
+        "Game.Impact",
+        "Game.Menu",
+        "Game.MenuPages",
+        "Game.Motion",
+        "Game.Net",
+        "Game.Quests",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Story",
+        "Game.Strings",
+        "Game.SummonScreens",
+        "Game.UiKit",
+        "Game.Units"
+    ],
+    "autoReferenced": true
+}

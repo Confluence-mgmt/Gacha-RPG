@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T19:44Z | Round 1 of the test team is complete
+Heartbeat: 2026-12-28T20:14Z | Android app built, last check runs; T-215 goes back
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,15 +25,14 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| T-204 | PR 275 APPROVED twice at `cb141b85c5286af981722fc4724c6c6bb5561c66`, green: merge once the phone run has begun. Builder session_018x5Pze9M4srXMJMUAGK9nH, review session_018x5PzdkRuoh5fhovDHZ99i, attack session_018x5PzhHVnQJotJmNnU2nnx | claude/T-204-refund-loop |
-| T-189 | PR 248 APPROVED at `92fcf6653263036949e99a405d9dcbf66af3d91e`, in group away-22. Builder session_018x5PzdqxYx6STvtN2JJFfv, review session_018x5PzhCJ19tw7P5RxB5gkw | claude/T-189-first-session |
-| Merge | Group away-22 (PR 275 T-204, PR 248 T-189 at `92fcf665`, all approved, green) starts by itself when the phone run has begun. Next name away-23 | main |
-| Unity | Run 52366093248 on main `690c280e`: ALL TESTS PASSED (first time since 17:13), its pictures are being made; read it whole when done. The phone run 52366169472 waits behind it: MERGE NOTHING that touches client/, sim/ or shared/ until it has begun | main |
-| T-208 | PR 276 repaired at `6c4c7517`, green; second look by session_018x5Pzd4Fwa4FNmDfQCkSjx. Builder session_018x5PzgZEojFXqocpzNkW37 | claude/T-208-chain-look |
+| Merge | Nothing runs. T-189 and T-204 are on main (`ec724ff8`). Next name away-23 | main |
+| Unity | Run 52366093248 on main `690c280e`, read whole: all tests passed, 353 of 354 pictures good, one red (`unit-auto`, contrast 4.1 of 4.5): T-227 repairs it. The Android run 52366169472 has begun (19:53) | claude/T-227-auto-readable |
+| T-208 | PR 276 third small round (line too thin, line wrong behind a cut-in; judges 11, 10, 10): builder session_018x5PzgZEojFXqocpzNkW37, then session_018x5Pzd4Fwa4FNmDfQCkSjx | claude/T-208-chain-look |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
-| T-211 (PR 280), T-212 | The whole game in BlueStacks: builder session_018x5PzdHZe261Fkz3hktDMz. The ten figures in the app: builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
-| T-214, T-215 | Painted places in the fight: builder session_018x5Pzh7H8EpEvD8pp2eM4J. Painted heroes in the menus: builder session_018x5Pzd95fRBZa9p8XHUvzo. After them T-216 to T-220 (free, from the test team) | claude/T-214-fight-places, claude/T-215-painted-heroes |
+| T-211 | PR 280 at `230063a0`, check and Windows trial green (run 52373088456); review session_018x5PzfdKbAzqb3R3uu3tJq runs. Builder session_018x5PzdHZe261Fkz3hktDMz. After the merge: start `phone` and `playtest` on the same commit. T-212: PR 282, builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
+| T-214, T-215 | T-214: PR 283 at `c8ccdf44`, green, review session_018x5PzfojuCj4v5nLLHbQEf runs, builder session_018x5Pzh7H8EpEvD8pp2eM4J. T-215: PR 281, request changes sent (u07 edge, u15 fingers, u14 arm, tests), builder session_018x5Pzd95fRBZa9p8XHUvzo, then session_018x5PzgryeNnGrTJN4m9Mcz | claude/T-214-fight-places, claude/T-215-painted-heroes |
+| T-197, T-216 | Sounds of the menus; banners, town and Home: builders "Build T-197", "Build T-216", just started | claude/T-197-sound, claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
@@ -48,7 +47,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-227 |
+| Ticket | T-228 |
 | Ruling | R112 |
 | Migration | 0049 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
@@ -63,7 +62,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 176 | Three red things in Unity (handoff, part 4) |
+| 178 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
