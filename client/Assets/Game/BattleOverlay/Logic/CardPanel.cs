@@ -19,7 +19,7 @@ namespace Game.BattleOverlay
         private static readonly string[] LevelTints = { "ready", "main", "crystal" };
 
         // The emblem of what can be paid, for each level: the light round it, its plate, what glows in the plate, the word.
-        private static readonly string[] BlazeTints = { "danger", "danger", "magic" }, PlateTints = { "physical", "danger", "magic" }, CoreTints = { "main", "main", "crystal" }, WordColors = { "chosen", "new", "crystal" };
+        private static readonly string[] BlazeTints = { "danger", "support", "crystal" }, PlateTints = { "physical", "danger", "magic" }, CoreTints = { "main", "main", "crystal" }, WordColors = { "chosen", "new", "crystal" };
         private static readonly string[] BurnTints = { "danger", "magic", "crystal" };
 
         private readonly Figure _figure;
