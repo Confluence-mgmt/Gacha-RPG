@@ -79,7 +79,15 @@ public sealed class UnlockWorld(PostgresFixture postgres) : IAsyncLifetime
         ]), SocialErrorCodes.RankTooLow),
         [Feature.Coop] = new(async player => [await player.RoomCallAsync(), await player.RoomCallAsync(Giant)]),
         [Feature.WeeklyRaid] = new(async player => [await player.RoomCallAsync()]),
-        [Feature.GiantBosses] = new(async player => [await player.RoomCallAsync(Giant)]),
+        [Feature.GiantBosses] = new(async player =>
+        {
+            var unit = await player.UnitAsync(UnitTier.Awakened, 90);
+            return
+            [
+                await player.RoomCallAsync(Giant),
+                new(() => player.Phone.Service<IBattleService>().StartBattle(new() { RequestId = Guid.NewGuid(), Stage = Giant, Units = [unit], ConfigHash = player.World.Hash, SimVersion = Sim.SimInfo.Version }).ResponseAsync),
+            ];
+        }),
         [Feature.Arena] = new(player => Task.FromResult<UnlockCall[]>([new(() => player.Arena.OpenArena(new() { RequestId = Guid.NewGuid() }).ResponseAsync)])),
         [Feature.Awakening] = new(async player =>
         {
@@ -199,6 +207,9 @@ internal sealed class UnlockPlayer(RoomServer world, TestPlayer account) : IDisp
     public RoomServer World => world;
 
     public Guid Id => account.Id;
+
+    /// <summary>With it the net code of the app signs in.</summary>
+    public byte[] Secret => account.Secret;
 
     public TestClient Phone => phone;
 
