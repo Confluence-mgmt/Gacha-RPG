@@ -10,6 +10,10 @@ namespace Game.MoneyShop
         public const string PullsLeft = "money_shop.pulls_left";
         public const string PullsOnly = "money_shop.pulls_only";
         public const string PullsOnlyLeft = "money_shop.pulls_only_left";
+        public const string RowMeasure = "money_shop.row_measure";
+        public const string RowPulls = "money_shop.row_pulls";
+        public const string RowPullsLeft = "money_shop.row_pulls_left";
+        public const string RowEach = "money_shop.row_each";
         public const string CardAbout = "money_shop.card_about";
         public const string StarterAbout = "money_shop.starter_about";
         public const string Bought = "money_shop.bought";
@@ -49,6 +53,7 @@ namespace Game.MoneyShop
         public const string EndWaits = "money_shop.end.waits";
         public const string EndNot = "money_shop.end.not";
         public const string EndOther = "money_shop.end.other";
+        public const string CardOwes = "money_shop.card_owes";
         public const string OwesNow = "money_shop.owes_now";
         public const string OwesNothing = "money_shop.owes_nothing";
         public const string PriceInstead = "money_shop.price_instead";

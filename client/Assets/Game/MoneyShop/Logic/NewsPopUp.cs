@@ -38,7 +38,8 @@ namespace Game.MoneyShop
             var isPull = Desk.Config.Tables.MoneyOfferTable.TryFindById(_news.Offer, out var offer) && offer.Kind == Config.OfferKind.DirectPull;
             var arrived = _news.End == PurchaseEnd.Arrived && _news.Crystals > 0;
             var text = PackWords.Paragraphs(_news.Text(words), arrived && isPull ? words.Text(TextIds.PriceInstead) : null,
-                !arrived || _owed <= 0 ? null : Desk.Player.CrystalsOwed > 0 ? words.Text(TextIds.OwesNow, ("owed", Written.Number(Desk.Player.CrystalsOwed))) : words.Text(TextIds.OwesNothing));
+                !arrived || Desk.Player.CrystalsOwed >= _owed ? null // not before the wallet says it
+                    : words.Text(Desk.Player.CrystalsOwed > 0 ? TextIds.OwesNow : TextIds.OwesNothing, ("pays", Written.Number(_owed - Desk.Player.CrystalsOwed)), ("owed", Written.Number(Desk.Player.CrystalsOwed))));
             // What came is in the words already, by its number.
             var pack = arrived || _news.Offer.Length == 0 ? null : Said.Pack(Desk, _news.Offer);
             var high = Said.High(Desk, text, 840);
@@ -51,7 +52,7 @@ namespace Game.MoneyShop
             y += pack == null ? 0 : 70;
             foreach (var e in Said.Paragraphs(Desk, "Words", "middle", y, 840, text, "center")) yield return e;
             var mine = title == TextIds.EndPaid || title == TextIds.EndHeld || title == TextIds.EndOther;
-            yield return Make.Part("Close", mine ? "second-button" : "main-button", "middle", mine ? 110 : 330, top + all - 176, mine ? 410 : 420, 130, e => e.Text = words.Text(Menu.TextIds.Close));
+            yield return Make.Part("Close", "second-button", "middle", mine ? 110 : 330, top + all - 176, mine ? 410 : 420, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             if (mine) yield return Make.Part("Mine", "second-button", "middle", 560, top + all - 176, 410, 130, e => e.Text = words.Text(TextIds.MyPurchases));
         }
 

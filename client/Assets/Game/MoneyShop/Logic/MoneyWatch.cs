@@ -94,7 +94,7 @@ namespace Game.MoneyShop
             var words = desk.Words;
             var count = Written.Number(came.Crystals);
             var text = came.Days > 1 ? words.Text(TextIds.CardCameDays, ("count", count), ("days", came.Days)) : words.Text(TextIds.CardCame, ("count", count));
-            if (desk.Player.CrystalsOwed > 0) text += "\n" + words.Text(TextIds.OwesNow, ("owed", Written.Number(desk.Player.CrystalsOwed)));
+            if (desk.Player.CrystalsOwed > 0) text += "\n" + words.Text(TextIds.CardOwes, ("owed", Written.Number(desk.Player.CrystalsOwed)));
             desk.Open(new MessagePopUp(words.Text(MoneyPages.TextIds.PackCard), text, words.Text(Menu.TextIds.Close)));
         }
 

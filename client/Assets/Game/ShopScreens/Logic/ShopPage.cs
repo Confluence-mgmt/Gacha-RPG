@@ -39,7 +39,7 @@ namespace Game.ShopScreens
             var player = Desk.Player;
             foreach (var (id, word, count, y) in new[] { ("Paid", TextIds.Paid, player.CrystalsPaid, 198), ("Free", TextIds.Free, player.CrystalsFree, 253) })
             {
-                yield return Make.Text(id, "top", 640, y, 96, 54, words.Text(word), "label");
+                yield return Make.Text(id, "top", 620, y, 118, 54, words.Text(word), "label");
                 yield return Make.Part(id + "/Sign", "art", "top", 740, y + 7, 40, 40, e => (e.Art, e.Tint) = ("icon_crystal", "crystal"));
                 yield return Make.Text(id + "/Count", "top", 784, y, 154, 54, player.Loaded ? Written.Number(count) : null, "number", "right");
             }

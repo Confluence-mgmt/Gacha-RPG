@@ -89,12 +89,13 @@ namespace Game.MoneyShop.Tests
             BannerView.Beside = new DirectDoor();
             Menu.Player.WithShops();
             Summon = new FakeSummon(Menu.Player, false);
+            foreach (var page in Summon.Banners) (page.Info.PriceSingle, page.Info.PriceMulti) = (5, 50); // as in config, where the packs are measured by it
             foreach (var page in Summon.Banners.Take(2))
                 page.Info.Direct = new DirectPullInfo
                 {
                     Offers = new[] { new DirectPullOffer { Id = "pull_1", Pulls = 1, UsCents = 199 }, new DirectPullOffer { Id = "pull_11", Pulls = 11, UsCents = 1999 } },
-                    WorstCasePulls = page.Info.Featured == null ? 0 : 160,
-                    WorstCaseCents = page.Info.Featured == null ? 0 : 31840,
+                    WorstCasePulls = page.Info.FeaturedWithin,
+                    WorstCaseCents = page.Info.Featured == null ? 0 : 29054,
                 };
             Packs = new FakePacks(Menu.Player);
             var shop = Money.Shop;

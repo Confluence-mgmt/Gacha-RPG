@@ -24,21 +24,37 @@ namespace Game.MoneyShop
         /// <summary>One summon alone, on the dearest banner that there is. Eleven at once cost less, so nobody gets fewer than this says.</summary>
         public static long OnePull(MenuDesk desk) => desk.Config.Tables.BannerTable.All.Where(b => b.Closed == null).Select(b => (long)b.CrystalsSingle).DefaultIfEmpty(0).Max();
 
-        /// <summary>How many summons, and what one costs in the money of the player. Null: there is no banner.</summary>
-        public static string? Pulls(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price)
+        /// <summary>The same in two short lines, for a row: how many, and what one costs. Null: nobody can say it.</summary>
+        public static (string? Count, string? Each) Lines(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price)
         {
             var one = OnePull(desk);
             var all = All(offer, isDouble);
+            if (one <= 0 || all <= 0) return (null, null);
+            var count = MenuWords.Number(all / one);
+            var each = price == null ? null : StoreMoney.Times(price, one, all);
+            return (all % one == 0 ? desk.Words.Text(TextIds.RowPulls, ("count", count)) : desk.Words.Text(TextIds.RowPullsLeft, ("count", count), ("left", all % one)),
+                each == null ? null : desk.Words.Text(TextIds.RowEach, ("price", each)));
+        }
+
+        /// <summary>How many summons, and what one costs in the money of the player. Null: there is no banner, or a debt takes all of it.</summary>
+        /// <param name="debt">So many of the crystals never reach him.</param>
+        public static string? Pulls(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price, long debt = 0)
+        {
+            var one = OnePull(desk);
+            var all = All(offer, isDouble) - debt;
             if (one <= 0 || all <= 0) return null;
             var (count, left) = (MenuWords.Number(all / one), all % one);
             var each = price == null ? null : StoreMoney.Times(price, one, all);
             return each == null
-                ? left == 0 ? desk.Words.Text(TextIds.PullsOnly, ("count", count)) : desk.Words.Text(TextIds.PullsOnlyLeft, ("count", count), ("left", left))
-                : left == 0 ? desk.Words.Text(TextIds.Pulls, ("count", count), ("price", Said.Whole(each))) : desk.Words.Text(TextIds.PullsLeft, ("count", count), ("left", left), ("price", Said.Whole(each)));
+                ? left == 0 ? desk.Words.Text(TextIds.PullsOnly, ("one", one), ("count", count)) : desk.Words.Text(TextIds.PullsOnlyLeft, ("one", one), ("count", count), ("left", left))
+                : left == 0 ? desk.Words.Text(TextIds.Pulls, ("one", one), ("count", count), ("price", Said.Whole(each))) : desk.Words.Text(TextIds.PullsLeft, ("one", one), ("count", count), ("left", left), ("price", Said.Whole(each)));
         }
 
         public static string Title(MenuDesk desk, MoneyOffer offer, bool isDouble) =>
             offer.Kind == OfferKind.CrystalPack ? desk.Words.Text(TextIds.Crystals, ("count", MenuWords.Number(Now(offer, isDouble)))) : Said.Pack(desk, offer.Id);
+
+        /// <summary>What a pack gives, by name and number.</summary>
+        public static string Inside(MenuDesk desk, MoneyOffer offer) => string.Join(", ", offer.Gives.Select(g => g.Id == Crystals ? desk.Words.Text(TextIds.Crystals, ("count", MenuWords.Number(g.Count))) : MenuWords.Number(g.Count) + " " + Things.Name(desk.Words, g.Id ?? "")));
 
         /// <summary>All of it in whole sentences, for the window.</summary>
         public static string What(MenuDesk desk, MoneyOffer offer, bool isDouble)
@@ -47,7 +63,7 @@ namespace Game.MoneyShop
             var now = MenuWords.Number(Now(offer, isDouble));
             if (offer.Daily is { } daily) return words.Text(TextIds.WhatCard, ("now", now), ("each", daily.Crystals), ("days", daily.Days), ("count", MenuWords.Number(All(offer, isDouble))));
             if (offer.ChoiceOf.Count > 0)
-                return words.Text(TextIds.WhatStarter, ("things", string.Join(", ", offer.Gives.Select(g => g.Id == Crystals ? words.Text(TextIds.Crystals, ("count", MenuWords.Number(g.Count))) : MenuWords.Number(g.Count) + " " + Things.Name(words, g.Id ?? "")))));
+                return words.Text(TextIds.WhatStarter, ("things", Inside(desk, offer)));
             return isDouble ? words.Text(TextIds.WhatFirst, ("count", now), ("once", MenuWords.Number(Now(offer, false)))) : words.Text(TextIds.What, ("count", now));
         }
 

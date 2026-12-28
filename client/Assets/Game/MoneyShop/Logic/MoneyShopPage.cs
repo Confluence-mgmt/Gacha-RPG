@@ -18,7 +18,7 @@ namespace Game.MoneyShop
     public sealed class MoneyShopPage : MenuPage
     {
         private const string Pack = "Pack/";
-        private const float High = 232, Gap = 16, Wide = 446;
+        private const float High = 238, Gap = 16, Wide = 446, Line = 44;
 
         private bool _asked;
 
@@ -62,6 +62,11 @@ namespace Game.MoneyShop
                 y += 320;
             }
             var packs = all.Where(o => o.Offer.Kind == OfferKind.CrystalPack).ToArray();
+            if (packs.Length > 0 && PackWords.OnePull(Desk) is > 0 and var measure)
+            {
+                yield return Make.Part("Measure", "name-plate", "list", 208, y + 8, 664, 66, e => (e.Text, e.Role) = (words.Text(TextIds.RowMeasure, ("one", measure)), "body"));
+                y += 94;
+            }
             for (var i = 0; i < packs.Length; i++)
             {
                 foreach (var e in Row(packs[i].Offer, packs[i].Info, y, 84 + 48f * i / Math.Max(1, packs.Length - 1))) yield return e;
@@ -117,19 +122,15 @@ namespace Game.MoneyShop
 
         private static string MenuNumber(long count) => Written.Number(count, 100_000_000);
 
-        /// <summary>What it is, if its name does not say it, how many summons that is, and what one costs.</summary>
-        private string About(MoneyOffer offer, PurchaseOfferInfo info)
-        {
-            var words = Desk.Words;
-            var about = offer.Daily is { } daily ? words.Text(TextIds.CardAbout, ("now", PackWords.Now(offer, false)), ("each", daily.Crystals), ("days", daily.Days)) + " "
-                : offer.ChoiceOf.Count > 0 ? words.Text(TextIds.StarterAbout, ("now", PackWords.Now(offer, false))) + " " : "";
-            return about + PackWords.Pulls(Desk, offer, info.IsDouble, Book.PriceOf(offer.Id));
-        }
+        /// <summary>What is in it, if its name does not say it.</summary>
+        private string? About(MoneyOffer offer) =>
+            offer.Daily is { } daily ? Desk.Words.Text(TextIds.CardAbout, ("now", PackWords.Now(offer, false)), ("each", daily.Crystals), ("days", daily.Days))
+            : offer.ChoiceOf.Count > 0 ? Desk.Words.Text(TextIds.StarterAbout, ("things", PackWords.Inside(Desk, offer))) : null;
 
-        private static float AboutAt(PurchaseOfferInfo info) => info.IsDouble ? 134 : 82;
+        /// <summary>Where the two lines about summons stand in it.</summary>
+        private float LinesAt(MoneyOffer offer, PurchaseOfferInfo info) => About(offer) is { } about ? 82 + Said.High(Desk, about, Wide, "quiet") + 4 : info.IsDouble ? 132 : 82;
 
-        /// <summary>Higher only for a price of many digits.</summary>
-        private float RowHigh(MoneyOffer offer, PurchaseOfferInfo info) => Math.Max(High, AboutAt(info) + Said.High(Desk, About(offer, info), Wide, "quiet") + 20);
+        private float RowHigh(MoneyOffer offer, PurchaseOfferInfo info) => LinesAt(offer, info) + 2 * Line + 18;
 
         private IEnumerable<Element> Row(MoneyOffer offer, PurchaseOfferInfo info, float y, float size)
         {
@@ -142,9 +143,12 @@ namespace Game.MoneyShop
             yield return Make.Part(id + "/Plate", "panel", "list", 60, y, 960, high);
             yield return Make.Part(id + "/Sign", "art", "list", 144 - size / 2, y + high / 2 - size / 2, size, size, e => (e.Art, e.Tint) = isPack ? ("icon_crystal", "crystal") : (offer.Kind == OfferKind.MonthlyCard ? "icon_chest" : "icon_gift", "sign"));
             yield return Make.Text(id + "/Title", "list", 224, y + 14, 440, 66, PackWords.Title(Desk, offer, info.IsDouble), "section");
-            if (info.IsDouble) yield return Make.Part(id + "/First", "name-plate", "list", 224, y + 82, 400, 46, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.First, ("once", Written.Number(PackWords.Now(offer, false)))), "small", "heal"));
-            var top = AboutAt(info);
-            yield return Make.Text(id + "/Pulls", "list", 224, y + top, Wide, high - top - 10, About(offer, info), "quiet", "left", true);
+            if (info.IsDouble) yield return Make.Part(id + "/First", "name-plate", "list", 224, y + 82, 400, 46, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.First, ("once", Written.Number(PackWords.Now(offer, false)))), "small", "title"));
+            if (About(offer) is { } about) yield return Make.Text(id + "/About", "list", 224, y + 82, Wide, Said.High(Desk, about, Wide, "quiet"), about, "quiet", "left", true);
+            var top = y + LinesAt(offer, info);
+            var (count, each) = PackWords.Lines(Desk, offer, info.IsDouble, price);
+            yield return Make.Text(id + "/Pulls", "list", 224, top, Wide, Line, count, "quiet");
+            yield return Make.Text(id + "/Each", "list", 224, top + Line, Wide, Line, each, PlayerNames.Role(Desk.Look, each ?? "", Wide, "label", "small"));
             yield return Make.Part(id, waits ? "second-button" : "main-button", "list", 676, y + high / 2 - 62, 320, 124, e =>
             {
                 e.Text = waits ? words.Text(TextIds.WaitsShort) : price?.Text ?? words.Text(TextIds.NoPrice);
