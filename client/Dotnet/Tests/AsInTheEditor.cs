@@ -10,6 +10,8 @@ using Game.AutoSettings;
 using Game.Comfort;
 using Game.Contracts;
 using Game.CutInOptions;
+using Game.FirstSession;
+using Game.Home;
 using Game.Impact;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -74,6 +76,10 @@ namespace Game.Client.Tests
             var scenes = new StageScenes(() => new TaskCompletionSource<string>().Task, new StoryMemory(In("story"), () => SignIn.Player, Ignore), _ => true, Reports.Add);
             (QuestPlaces.Scenes, QuestPlaces.ReadAgain) = (scenes.Tick, scenes.ReadAgain);
             BannerView.Beside = new DirectDoor();
+            SessionPlaces.Memory = new SessionMemory(In("first-session"), () => SignIn.Player, Ignore);
+            HomePage.Session = SessionPlaces.Runs;
+            Opening.Read = () => File.ReadAllTextAsync(Path.Combine(PaperMenu.Repo, OpeningFile.Path));
+            Opening.Report = Reports.Add;
             RoomPlaces.ShowFight = RoomFights.Show;
             RoomPlaces.Report = Reports.Add;
             ArenaFights.Report = Reports.Add;
@@ -82,7 +88,7 @@ namespace Game.Client.Tests
             OptionsPage.Settings = () => comfort;
             OptionsPage.CutIns = new CutInChoice(() => cutIns);
             LicencesPage.Read = LicenceFiles.Read;
-            RevealPopUp.Still = () => comfort.ReducedShake;
+            RevealPopUp.Still = SessionPage.Still = HomePage.Still = () => comfort.ReducedShake;
             RevealPopUp.Calm = () => comfort.ReducedFlashes;
         }
 
@@ -119,6 +125,7 @@ namespace Game.Client.Tests
         private static readonly Dictionary<string, string> NeedsUnity = new Dictionary<string, string>
         {
             ["QuestFight.Open"] = "loads the Battle scene; a test that begins a fight brings its own",
+            ["Opening.Open"] = "loads the Battle scene; a test that begins the first fight brings its own",
             ["RoomFights.Leave"] = "leaves the Battle scene, and does nothing without one",
             ["ByItself.Awake"] = "keeps the glass of the phone lit",
             ["MoneyPlaces.Flow"] = "null in Unity too, until a scene has somebody signed in",
