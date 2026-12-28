@@ -201,6 +201,7 @@ namespace Game.Effects
         {
             Under.Dim(screens, share);
             Over.Dim(screens, share);
+            if (!screens) Painted?.IsShown(share);
         }
 
         /// <summary>The last gate held something back: it stays as it was in the picture before.</summary>
@@ -208,6 +209,7 @@ namespace Game.Effects
         {
             Under.Keep(screens, rest);
             Over.Keep(screens, rest);
+            if (rest) Painted?.IsNotShown();
             HasScreen = Under.Screens + Over.Screens > 0;
         }
 

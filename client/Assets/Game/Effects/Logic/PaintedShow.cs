@@ -66,11 +66,19 @@ namespace Game.Effects
 
         internal void Forget() => _limit.Forget();
 
+        /// <summary>The limits of light let only this share of it through.</summary>
+        internal void IsShown(float share) => _limit.Shown *= share;
+
+        /// <summary>The picture before stays instead.</summary>
+        internal void IsNotShown() => _limit.IsShown = false;
+
         /// <summary>Once for each picture, when everything else is on the two sheets.</summary>
         internal void Draw(double now, bool isCalm, FieldLayout layout, EffectSheet under, EffectSheet over)
         {
             (_count, _layout, _under, _over, _between) = (0, layout, under, over, int.MaxValue);
+            _limit.End();
             _limit.Begin(now, layout);
+            if ((_fight.Clock.Holds & Hold.CutIn) != 0) _limit.SomethingElseShone(now);
             _pictures = 0;
             for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
             for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
@@ -84,7 +92,6 @@ namespace Game.Effects
             _limit.Solve(isCalm);
             for (var i = 0; i < _count; i++)
                 if (Has(_wanted[i], out var quad)) (quad.IsBetween ? over : under).Add(quad);
-            _limit.End();
         }
 
         private void Draw(SheetPlay play, int figure)
@@ -307,6 +314,7 @@ namespace Game.Effects
         {
             var comes = line.What == "gather";
             var count = line.Count ?? (comes ? 46 : 60);
+            if (_count > MostPieces / 2) count /= 2; // four heroes at once
             float reach = (line.Reach ?? (comes ? .45f : .5f)) * Width * _scale, up = (comes ? 0 : line.Up ?? .25f) * Width * _scale, falls = (line.Gravity ?? 0) * Width * _scale, spreads = line.Spread ?? 6.28f, wide = (line.Wide ?? 0) * Width * _scale;
             var lasts = (float)line.Lasts;
             for (var i = 0u; i < count; i++)
@@ -398,7 +406,7 @@ namespace Game.Effects
             float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), mirror = _way * (isFlipped ? -1 : 1);
             var largest = Math.Max((picture.Right - picture.Left) * wide / picture.Wide, (picture.Bottom - picture.Top) * wide / picture.Wide * tall);
             // No larger than a place, or the light could not be another one in each. With many heroes at once the last ones have larger pieces.
-            var pieces = largest > 500 && _count < MostPieces / 3 ? 16 : largest > 250 && _count < MostPieces * 2 / 3 ? 8 : largest > 125 ? 4 : largest > 62 ? 2 : 1;
+            var pieces = largest > 600 && _count < MostPieces / 4 ? 16 : largest > 250 && _count < MostPieces / 2 ? 8 : largest > 125 ? 4 : largest > 62 ? 2 : 1;
             _pictures++;
             var step = PaintedBook.Fine / pieces;
             for (var row = 0; row < pieces; row++)

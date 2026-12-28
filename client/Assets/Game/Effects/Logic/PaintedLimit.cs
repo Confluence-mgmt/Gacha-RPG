@@ -27,6 +27,9 @@ namespace Game.Effects
         private const float Step = .07f, Counted = .12f, Brightest = .9f, StaysBelow = .055f, GetsLess = .97f;
         private const double Second = 1.07;
 
+        /// <summary>The gate lets 27 places go on whatever happens there: a few less.</summary>
+        private const int NearTheHit = 22;
+
         /// <summary>Sparks and lines may take this much of the room in a place, the painted fire has the rest.</summary>
         private const float ForSparks = .6f;
 
@@ -48,8 +51,8 @@ namespace Game.Effects
         private readonly (int At, float There, float Hot)[] _on = new (int, float, float)[LightGate.Places];
         private readonly float[] _corners = new float[8]; // of one piece: the shares of its rims, and of the rest
         private int _found, _count, _end;
-        private double _now, _coreAt = double.NegativeInfinity;
-        private float _wide = 60, _high = 60, _x, _y, _area, _box;
+        private double _now, _coreAt = double.NegativeInfinity, _usedUntil = double.NegativeInfinity;
+        private float _wide = 60, _high = 60, _shareWas = 1, _x, _y, _area, _box;
 
         public PaintedLimit(int most)
         {
@@ -63,7 +66,9 @@ namespace Game.Effects
             for (var i = 0; i < _turns.Length; i++) _turns[i] = double.NegativeInfinity;
             Array.Clear(_lightWas, 0, _lightWas.Length);
             Array.Clear(_coverWas, 0, _coverWas.Length);
-            _coreAt = double.NegativeInfinity;
+            _counted.Clear();
+            (Shown, IsShown) = (1, true);
+            (_coreAt, _usedUntil, _shareWas) = (double.NegativeInfinity, double.NegativeInfinity, 1);
         }
 
         /// <summary>A new picture. The clock is a real one.</summary>
@@ -278,10 +283,12 @@ namespace Game.Effects
                 float light = _counted.Light[i], cover = _counted.CoverAt(i);
                 if ((light == _lightWas[i] && cover == _coverWas[i]) || (light <= _lightWas[i] && cover <= _coverWas[i])) continue;
                 var may = _coverWas[i] < Step && _lightWas[i] < Step ? Comes : ComesOnTop;
+                float right = (((i % LightGate.Columns) + .5f) * _wide) - _x, down = (((i / LightGate.Columns) + .5f) * _high) - _y;
+                var isUsed = _now < _usedUntil && ((right * right) + (down * down)) * (float)Math.PI > NearTheHit * _wide * _high;
                 for (var g = 0; g < Grounds; g++)
                 {
                     var at = (i * Grounds) + g;
-                    if (TurnOf(_eyes[at], LightOn(i, g)) == 0 || _now - _turns[(at * Turns) + may - 1] >= Second) continue;
+                    if (TurnOf(_eyes[at], LightOn(i, g)) == 0 || (!isUsed && _now - _turns[(at * Turns) + may - 1] >= Second)) continue;
                     ref var dark = ref _eyes[i * Grounds];
                     ref var white = ref _eyes[(i * Grounds) + Grounds - 1];
                     if (isStrict) (_mostLight[i], _mostCover[i]) = (Math.Min(_mostLight[i], _lightWas[i] * GetsLess), Math.Min(_mostCover[i], _coverWas[i] * GetsLess));
@@ -360,11 +367,28 @@ namespace Game.Effects
             return above + ((under - above) * spot.Low);
         }
 
-        /// <summary>The picture is as it will be.</summary>
+        /// <summary>How much of the picture came to the glass after all, and whether any of it did.</summary>
+        public float Shown = 1;
+        public bool IsShown = true;
+
+        /// <summary>
+        /// The last gate counts what others do too, such as a cut-in that comes and goes, and that cannot be seen here. So for a second after that new light
+        /// comes only near the hit: that is no more than the gate lets through whatever was there before.
+        /// </summary>
+        public void SomethingElseShone(double at) => _usedUntil = at + Second;
+
+        /// <summary>The picture before is on the glass, and this is what the eye saw.</summary>
         public void End()
         {
+            var share = Shown;
+            var isShown = IsShown;
+            (Shown, IsShown) = (1, true);
+            if (!isShown || share < _shareWas - .02f) SomethingElseShone(_now);
+            if (!isShown) return;
+            _shareWas = share;
             for (var i = 0; i < LightGate.Places; i++)
             {
+                (_counted.Light[i], _counted.Stays[i]) = (_counted.Light[i] * share, 1 - (_counted.CoverAt(i) * share));
                 (_lightWas[i], _coverWas[i]) = (_counted.Light[i], _counted.CoverAt(i));
                 for (var g = 0; g < Grounds; g++)
                 {
