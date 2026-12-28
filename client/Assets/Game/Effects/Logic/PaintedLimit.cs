@@ -110,7 +110,7 @@ namespace Game.Effects
             Find(quad);
             var tint = EffectSheet.Tints[(int)quad.Element];
             float light = tint * quad.Light, core = (tint + ((1 - tint) * .65f)) * quad.Core;
-            _items[_count++] = new Item { A = SpotAt(quad.X, quad.Y), IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds, Own = 1 };
+            _items[_count++] = new Item { A = SpotAt(quad.X, quad.Y), Middle = Found(), IsSmall = _finds == 1, IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds, Own = 1 };
             for (var i = 0; i < _finds; i++) _entries[_end++] = new Entry { At = _found[i].At, Cover = _found[i].There * quad.Cover, Light = (light * _found[i].There) + (core * _found[i].Hot) };
             return true;
         }
@@ -129,8 +129,8 @@ namespace Game.Effects
                 B = SpotAt(p.B.X, p.B.Y),
                 C = SpotAt(p.C.X, p.C.Y),
                 D = SpotAt(p.D.X, p.D.Y),
-                Middle = MiddleOf(quad.X, quad.Y),
-                IsSmall = IsSmall(quad),
+                Middle = Found(),
+                IsSmall = _finds == 1,
                 IsKept = isKept,
                 IsBetween = quad.IsBetween,
                 StrongA = p.A.Rim,
@@ -147,7 +147,7 @@ namespace Game.Effects
 
         private bool HasRoom() => _count < _items.Length && _entries.Length - _end >= LightGate.Places;
 
-        /// <summary>All of it is there: from here on <see cref="At"/> and <see cref="Stays"/> say how much of it may be shown.</summary>
+        /// <summary>All of it is there: from here on <see cref="Share"/> says how much of it may be shown.</summary>
         public void Solve(bool isCalm)
         {
             Fill(_share, 1);
@@ -193,7 +193,7 @@ namespace Game.Effects
                 }
                 if (IsWell(i, _may[i]))
                 {
-                    _isHeld[i] = Change(i, _may[i]) < WorthATurn && IsATurn(i, _may[i]);
+                    _isHeld[i] = _all.StrongAt(i) > Step && Change(i, _may[i]) < WorthATurn && IsATurn(i, _may[i]); // a scrap alone does not wait
                     continue;
                 }
                 var most = _may[i];
@@ -294,10 +294,6 @@ namespace Game.Effects
                 }
             }
         }
-
-        /// <summary>What is left of something larger than a place, beside the share of its places.</summary>
-        /// <param name="item">Counted from <see cref="Begin"/> on.</param>
-        public float Own(int item) => _items[item].Own;
 
         /// <summary>Six turns within a second: such a place counts for the gate whatever happens there.</summary>
         private bool IsUsed(int place)
@@ -408,16 +404,6 @@ namespace Game.Effects
 
         private static int Nearest(in Spot spot) => spot.At + (spot.Right > .5f ? 1 : 0) + (spot.Low > .5f ? LightGate.Columns : 0);
 
-        /// <summary>Here the fire of the picture before stays. For each corner it is yes or no: a share of a share would wear it away.</summary>
-        public bool Stays(float x, float y) => _isHeld[Nearest(SpotAt(x, y))];
-
-        /// <summary>
-        /// Smaller than a place: the gate counts all of it in the one where its middle is. So it has no more than the share of this place, and nothing comes into one that
-        /// may have nothing. Its corners fade toward such a place, and what stays there fades out over this one, or one would see where the places end. Where
-        /// that alone is a flash too many the edge is sharp.
-        /// </summary>
-        public bool IsSmall(in EffectQuad quad) => quad.Width * quad.Height * quad.Flat < _wide * _high;
-
         /// <summary>None of it is on the glass.</summary>
         public bool IsOutside(in EffectQuad quad)
         {
@@ -426,18 +412,25 @@ namespace Game.Effects
         }
 
         /// <summary>A piece this large is small.</summary>
-        public float Place => Math.Min(_wide, _high) * .97f;
+        public float Place => Math.Min(_wide, _high) * .92f;
 
-        /// <summary>The share of a small piece whose middle is at <paramref name="x"/> and <paramref name="y"/>, in one of its corners.</summary>
-        public float Small(float x, float y, in PaintedCorner corner, bool isKept) => Of(new Item { IsSmall = true, IsKept = isKept, Middle = MiddleOf(x, y) }, SpotAt(corner.X, corner.Y));
+        /// <summary>
+        /// How much of something may be shown, of a piece at this corner. A light is asked for its middle. What the gate counts in one place alone has no more than the
+        /// share of this place, so nothing comes into one that may have nothing. Its corners fade toward such a place, and what stays there fades out over this one, or
+        /// one would see where the places end. Where that alone is a flash too many the edge is sharp. What is there from the picture before is there or not: a share of
+        /// a share would wear it away.
+        /// </summary>
+        /// <param name="item">Counted from <see cref="Begin"/> on.</param>
+        public float Share(int item, float x, float y) => _items[item].Own * Of(_items[item], SpotAt(x, y));
 
-        private Spot MiddleOf(float x, float y)
+        /// <summary>The place that the last one was found in, or was the first of.</summary>
+        private Spot Found()
         {
-            var spot = SpotAt(x, y);
-            return new Spot { At = spot.At, Right = spot.Right > .5f ? 1 : 0, Low = spot.Low > .5f ? 1 : 0 };
+            int at = _finds == 0 ? 0 : _found[0].At, right = at % LightGate.Columns == LightGate.Columns - 1 ? 1 : 0, low = at / LightGate.Columns == LightGate.Rows - 1 ? 1 : 0;
+            return new Spot { At = at - right - (low * LightGate.Columns), Right = right, Low = low };
         }
 
-        /// <summary>As <see cref="Stays"/>, but beside the place that stays it fades out.</summary>
+        /// <summary>Beside a place that stays it fades out.</summary>
         private float HeldIn(in Spot spot)
         {
             int at = spot.At, below = at + LightGate.Columns;
@@ -446,9 +439,6 @@ namespace Game.Effects
 
             float One(int place) => _isHeld[place] ? 1 : 0;
         }
-
-        /// <summary>The share that may be shown here. Between the places it goes over from one to the other.</summary>
-        public float At(float x, float y) => Of(SpotAt(x, y));
 
         /// <summary>From one place to the next it goes over quickly, or every place that may have nothing would take half of those round it.</summary>
         private static float Steep(float part) => Math.Min(1, Math.Max(0, ((part - .5f) * 3) + .5f));
@@ -474,7 +464,7 @@ namespace Game.Effects
             _finds = 0;
             var shape = EffectAtlas.CoarseOf(quad.Cell);
             var share = quad.Width * quad.Height * quad.Flat / (_wide * _high);
-            if (IsSmall(quad))
+            if (share < 1)
             {
                 var ((column, last), (row, lowest)) = (_places.Across(quad.X - (_wide / 2), quad.X + (_wide / 2)), _places.Down(quad.Y - (_high / 2), quad.Y + (_high / 2)));
                 if (column <= last && row <= lowest) _found[_finds++] = ((row * LightGate.Columns) + column, shape[EffectAtlas.CoarseMean] * share, shape[EffectAtlas.CoarseMean + 1] * share);

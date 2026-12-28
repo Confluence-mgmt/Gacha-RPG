@@ -98,7 +98,6 @@ namespace Game.Effects
                 _wanted[_count++] = piece;
             }
             _viewOfShown = _fight.Gate.View;
-            var kept = _count;
             _plays = 0;
             for (var i = 0; i < _heroes; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
             for (var i = 0; i < _heroes; i++)
@@ -113,7 +112,7 @@ namespace Game.Effects
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
             for (var i = 0; i < _count; i++)
             {
-                if (!Has(i, i < kept, out var quad)) continue;
+                if (!Has(i, out var quad)) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
                 (_next[_coming], _next[_coming++].Quad) = (_wanted[i], quad);
@@ -625,15 +624,14 @@ namespace Game.Effects
         private const float Thinnest = .3f;
 
         /// <summary>As much of it as may be.</summary>
-        /// <param name="isKept">It is one of the picture before.</param>
-        private bool Has(int item, bool isKept, out EffectQuad quad)
+        private bool Has(int item, out EffectQuad quad)
         {
             ref var wanted = ref _wanted[item];
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
-                if (isKept) return _limit.Stays(quad.X, quad.Y);
-                var share = _limit.At(quad.X, quad.Y) * _limit.Own(item);
+                var share = _limit.Share(item, quad.X, quad.Y);
+                if (share == 1) return true;
                 if (share <= .004f) return false;
                 // A line gets thinner, not paler.
                 if (quad.Cell == EffectCell.Ember)
@@ -646,8 +644,6 @@ namespace Game.Effects
                 return true;
             }
             float rim = 0, body = 0;
-            var isSmall = _limit.IsSmall(quad);
-            float own = _limit.Own(item), x = quad.X, y = quad.Y;
             Weaken(ref quad.Painted.A);
             Weaken(ref quad.Painted.B);
             Weaken(ref quad.Painted.C);
@@ -659,7 +655,7 @@ namespace Game.Effects
 
             void Weaken(ref PaintedCorner corner)
             {
-                var share = own * (isSmall ? _limit.Small(x, y, corner, isKept) : !isKept ? _limit.At(corner.X, corner.Y) : _limit.Stays(corner.X, corner.Y) ? 1 : 0);
+                var share = _limit.Share(item, corner.X, corner.Y);
                 corner.Rim = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Rim * share);
                 corner.Body = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Body * share);
                 rim += corner.Rim / 4;
