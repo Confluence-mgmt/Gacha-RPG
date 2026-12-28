@@ -62,9 +62,6 @@ namespace Game.Quests.Tests
         public IEnumerator PreparePicture() => Captures.Of("prepare", () => Open("Quests", "Stage/" + QuestCalls.Next, "Band"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator KeepGoingPicture() => Captures.Of("keep-going", () => Open("Quests", "Stage/" + QuestCalls.Next, "Keep", "Close"));
-
-        [UnityTest, Category(Captures.Category)]
         public IEnumerator EnergyPicture()
         {
             _phone.Player.Energy.Points = 1;

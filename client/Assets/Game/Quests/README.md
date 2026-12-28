@@ -59,11 +59,11 @@ run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/G
 | `Quests-mode` | 133 to 135, 143 | two tall cards beside each other, words and energy below | two ways, not three: no room of strangers yet |
 | `Quests-energy` | 139 | dark sheet, two lines, rows with what is held and Use, Cancel, afterwards the same page | only the refill: we have no energy items. It costs crystals, so it asks first |
 | `Quests-prepare` | 146 to 150 | plate with stars, magnifier, four cards, arrows and dots, round Equipment, band with the cost, Back, Battle, Auto | no food, no items: that room in the band is free. "Teams" leads to T-079 |
-| `Quests-keep`, `Quests-keep-next` | none | - | ours: many fights by themselves. Its button stands in the free room of the band of Prepare |
+| `Quests-keep`, `Quests-keep-next` | none | - | ours: many fights by themselves. No picture from Unity: their time is used up (`NoPictureIsLeftOut`). Its button stands in the free room of the band of Prepare |
 | `Quests-open` | none | - | ours: the server keeps a fight that was not finished |
 
-`ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Nine pictures (`stages`, `stage-details`, `chapter`,
-`map`, `exploring`, `alone-or-together`, `prepare`, `keep-going`, `prepare-energy`) come from Unity after each merge.
+`ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Eight pictures (`stages`, `stage-details`, `chapter`,
+`map`, `exploring`, `alone-or-together`, `prepare`, `prepare-energy`) come from Unity after each merge.
 
 ## What the server does not say yet
 

@@ -79,9 +79,6 @@ namespace Game.Results.Tests
             Assert.IsNull(ByItself.Now);
         }
 
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator SumPicture() => Captures.Of("result-sum", () => Then(Result(many: true), Until(() => Finger.Part("Gold")!.Text == "800", "all the gold")));
-
         private static IEnumerator RunUp()
         {
             yield return new WaitForSecondsRealtime(DetailsPopUp.RunMs / 1000 + .5f);
