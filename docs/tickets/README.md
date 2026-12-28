@@ -215,7 +215,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
 | T-208 | The Arts Chain, second look | serial | T-198 | in flight |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
-| T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | in flight |
+| T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | merged |
 | T-211 | The whole game in BlueStacks | serial | T-202, T-210 | in flight |
 | T-212 | The ten heroes stand in the app as they are | parallel | none | in flight |
 | T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210 | todo |
