@@ -242,7 +242,8 @@ namespace Game.AutoSettings.Tests
         {
             _saved[105] = new BattleAuto
             {
-                Modes = new[] { (int)AutoMode.Off, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.On }, Arts = (int)AutoArts.SuperArts,
+                Modes = new[] { (int)AutoMode.Off, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.On },
+                Arts = (int)AutoArts.SuperArts,
                 Rules = new[] { Rule(AutoCondition.EnemyBroken, 0, ActionSlot.Skill), Rule(AutoCondition.OwnHealthUnder, 3700, ActionSlot.SuperArts), Rule(AutoCondition.WaveIs, 1, ActionSlot.Equip2), Rule(AutoCondition.EnemyHasStatus, Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Bleed, 2), ActionSlot.Arts) },
             };
             using var menu = Open(105); // no star of awakening yet, and nothing worn
