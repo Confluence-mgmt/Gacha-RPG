@@ -50,7 +50,7 @@ internal sealed record OpenRefund(DateTimeOffset SaidAt, PurchaseStore Store, bo
 internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config, TimeProvider clock)
 {
     /// <summary>
-    /// Of a refund r and its payment p: so many cents are paid back, rounded down as in <see cref="RefundedShare"/>. Null without a refund.
+    /// Of a refund r and its payment p: so many cents are paid back, rounded down as in <see cref="RefundedShare"/>.
     /// </summary>
     internal const string PaidBack =
         "CASE WHEN r.share IS NOT NULL THEN p.cents * r.share / 100000 ELSE p.cents * (p.pieces - least(p.pieces, r.pieces_left)) / p.pieces END";
@@ -128,7 +128,7 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
             $"""
             SELECT p.place, p.id, p.player_id, p.store, p.sandbox, p.product, p.offer, p.pieces, p.cents, p.crystals, p.doubled, p.step, p.reason, p.paid_at,
                 EXISTS (SELECT FROM purchase_closings c WHERE (c.store, c.sandbox, c.key) = (p.store, p.sandbox, p.key) AND {ClosingJob.Late}),
-                {PaidBack}, CASE WHEN r.turn > r.done_turn THEN {RefundsFeature.OpenText} ELSE '' END
+                CASE WHEN r.id IS NOT NULL THEN {PaidBack} END, CASE WHEN r.turn > r.done_turn THEN {RefundsFeature.OpenText} ELSE '' END
             FROM ({which}) p LEFT JOIN refunds r USING (store, sandbox, key) ORDER BY {order}
             """);
         ClosingJob.AddLate(read, Alarm, clock.GetUtcNow());

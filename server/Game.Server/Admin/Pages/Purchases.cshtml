@@ -23,17 +23,15 @@
   async Task Table(IReadOnlyList<SeenPurchase> purchases)
   {
     <div class="table"><table>
-      <tr><th>Paid (UTC)</th><th>Store</th><th>What</th><th>Pieces</th><th>Price</th><th>Crystals</th><th>How it stands</th><th>Money back</th><th>Player</th><th></th></tr>
+      <tr><th>Paid (UTC)</th><th>Store</th><th>What</th><th>Price</th><th>How it stands</th><th>Money back</th><th>Player</th><th></th></tr>
       @foreach (var one in purchases)
       {
         <tr>
           <td>@AdminWords.Time(one.PaidAt)</td>
           <td>@SeenPurchases.Store(one.Store, one.Sandbox)</td>
-          <td>@one.What</td>
-          <td>@AdminWords.Number(one.Pieces)</td>
+          <td>@(one.Pieces > 1 ? $"{AdminWords.Number(one.Pieces)} x " : "")@one.What</td>
           <td>@SeenPurchases.Dollars(one.Cents)</td>
-          <td>@AdminWords.Number(one.Crystals)</td>
-          <td>@one.Stands</td>
+          <td>@one.Stands@(one.Crystals > 0 ? $", {AdminWords.Number(one.Crystals)} crystals" : "")</td>
           <td>@(one.PaidBack is { } back ? SeenPurchases.Dollars(back) : "") @one.Refund</td>
           <td>@{ await Player(one.Player); }</td>
           <td>

@@ -80,7 +80,7 @@ public sealed class PurchaseNumbersTests(PostgresFixture postgres)
         async Task<Dictionary<string, long>> WholeAsync(DateOnly on)
         {
             var values = new Dictionary<string, long>();
-            foreach (var key in PurchaseNumbers.All.Select(number => number.Key))
+            foreach (var key in PurchaseNumbers.All.Select(number => number.Key).Append("crystals_owed"))
                 values[key] = await ScalarAsync<long>(shop.Server.Database, "SELECT value FROM daily_numbers WHERE day = @day AND number = @key AND about = ''", ("day", on), ("key", key));
             return values;
         }
