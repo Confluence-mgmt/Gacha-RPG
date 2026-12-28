@@ -37,6 +37,16 @@ public interface INameDesk
     /// <summary>The open ones, in the order in which they should be looked at.</summary>
     Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel);
 
+    /// <summary>How many lines there are in all, for the page to say what it leaves out. Null: nobody counts them.</summary>
+    Task<long?> CountAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => Task.FromResult<long?>(null);
+
+    /// <summary>Those that support found fine, the last first. Each can come back to the desk.</summary>
+    Task<IReadOnlyList<NameReport>> FineAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) => Task.FromResult<IReadOnlyList<NameReport>>([]);
+
+    /// <summary>It was found fine by mistake: all reports about this name are open again.</summary>
+    /// <returns>False: it is not one of FineAsync any more. Null: there never was one.</returns>
+    Task<bool?> ReopenAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel) => Task.FromResult<bool?>(null);
+
     /// <summary>For a button that takes a name away because of a report: another supporter may have found the name fine since the page was opened.</summary>
     /// <returns>False: the report is not open any more. Null: there never was one.</returns>
     Task<bool?> IsOpenAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel) => Task.FromResult<bool?>(true);
@@ -46,7 +56,7 @@ public interface INameDesk
     /// <param name="admin">The login of the page, for the feature's own history.</param>
     Task<NameReset> ResetAsync(Func<string, NpgsqlCommand> command, Guid about, Guid mark, string admin, CancellationToken cancel);
 
-    /// <summary>There is nothing wrong with the name.</summary>
+    /// <summary>There is nothing wrong with the name, or it is another one by now.</summary>
     /// <returns>False: the report is not open any more. Null: there never was one.</returns>
     Task<bool?> CloseAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel);
 }
@@ -75,12 +85,13 @@ internal static class NameDesks
         return new(Action, Player: reset.Tell) { About = about };
     });
 
-    public static Task<string?> CloseAsync(AdminJob job, AdminWho who, INameDesk? desk, Guid report) => job.ActAsync(who, async (command, cancel) =>
-    {
-        const string Action = "name.close";
-        return desk == null ? new(Action, "bad_form") : await desk.CloseAsync(command, report, cancel) is { } closed
-            ? new(Action, closed ? "" : "no_report") { About = report } : new(Action, "no_report");
-    });
+    public static Task<string?> CloseAsync(AdminJob job, AdminWho who, INameDesk? desk, Guid report) => OneAsync(job, who, report, "name.close", desk == null ? null : desk.CloseAsync);
+
+    public static Task<string?> ReopenAsync(AdminJob job, AdminWho who, INameDesk? desk, Guid report) => OneAsync(job, who, report, "name.reopen", desk == null ? null : desk.ReopenAsync);
+
+    private static Task<string?> OneAsync(AdminJob job, AdminWho who, Guid report, string action, Func<Func<string, NpgsqlCommand>, Guid, CancellationToken, Task<bool?>>? act) => job.ActAsync(who, async (command, cancel) =>
+        act == null ? new(action, "bad_form") : await act(command, report, cancel) is { } done
+            ? new(action, done ? "" : "no_report") { About = report } : new(action, "no_report"));
 
     /// <summary>
     /// The lock of the player, as a change has it, so that no deletion of the account runs beside a reset and leaves the notice

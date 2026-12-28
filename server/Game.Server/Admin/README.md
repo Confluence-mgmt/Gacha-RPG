@@ -92,7 +92,7 @@ The table with the reports belongs to that feature, and so do its lines in `AddP
 - **The player who gets the mail** is locked first, before the guild or whatever has the name: `NameDesks.HoldAsync`. Else a deletion of the account at the same moment would leave the notice behind.
 - **A notice that cannot be sent** is tried each minute and holds up no other. After `Game:RequestDays` - 1 days it ends (`given_up_at`) and the log says so.
 - **Guilds**: `GuildNameDesk`, over `GuildNames` in `Social/`. The leader gets the mail.
-- **Players**: `PlayerNameDesk` in `PlayerNames/`. The name goes and nothing comes in its place. One line for each name, what the most players reported first; closing it closes all reports about that name. Who reported stands on the page of the player, and only there. The button there needs no report.
+- **Players**: `PlayerNameDesk` in `PlayerNames/`. The name goes and nothing comes in its place. One line for each name, what the most players reported first; closing it closes all reports about that name. Who reported stands on the page of the player, and only there. The button there needs no report. With more names than fit, half of the page is for those that wait the longest. What was found fine by mistake is put back from the list below.
 
 ## Numbers
 

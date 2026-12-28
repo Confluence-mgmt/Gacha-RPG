@@ -5,6 +5,7 @@ using System.Linq;
 using Game.App;
 using Game.Contracts;
 using Game.Menu;
+using Game.MenuPages;
 using Game.Quests;
 using Game.RoomScreens;
 using Game.UiKit;
@@ -75,6 +76,11 @@ namespace Game.ArenaScreens
         /// <summary>The role for it: ours in the letters of a heading, a player in those that have every letter.</summary>
         internal static string RoleOf(MenuDesk desk, ArenaOpponent opponent, string ours, float width) =>
             opponent.House == null && opponent.Tag != 0 ? PlayerNames.Role(desk.Look, NameOf(desk, opponent), width, "numberBig", "number", "label", "small") : ours;
+
+        /// <summary>Null: a team of ours, or somebody without a name to be seen.</summary>
+        /// <param name="entry">Of the opponent in the list, or of the fight.</param>
+        internal static NameReport? ReportOf(MenuDesk desk, ArenaOpponent opponent, Guid entry, Action? again = null) =>
+            opponent.House == null && opponent.Tag != 0 && opponent.Name != "" ? new NameReport(desk, NamePlace.Arena, entry, opponent.Name, opponent.Tag, again) : null;
 
         internal static int TeamSize(MenuDesk desk) => desk.Config.Arena?.Rules.TeamSize ?? desk.Config.Combat.Battle.UnitsPerParty;
 

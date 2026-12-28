@@ -12,8 +12,7 @@
 
 **Stays out of:** the server, the sim, fights alone
 
-**Blocked by:** T-082, T-134, T-135, T-137
-
+**Blocked by:** T-082, T-134, T-135, T-137, T-180
 **Done when:**
 1. `IFightSource` says whether the line is lost; a fight alone never says so → `LostLineTests.AloneNeverLost`
 2. After one second without a line a short, calm word stands over the field and goes when the line is back; it does not cover the units and does not flash → `LostLineTests.ComesAndGoes`

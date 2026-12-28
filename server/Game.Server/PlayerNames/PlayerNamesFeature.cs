@@ -13,7 +13,7 @@ public sealed record NameTermsNow(NameTerms? Now);
 internal sealed class PlayerNamesFeature : IFeature
 {
     private const string At = "to_char(reported_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')";
-    private const string Became = "CASE result WHEN 'taken' THEN 'the name was taken away' WHEN 'fine' THEN 'closed: nothing wrong' ELSE 'open' END";
+    private const string Became = "CASE result WHEN 'taken' THEN 'the name was taken away' WHEN 'fine' THEN 'closed: nothing wrong' WHEN 'changed' THEN 'closed: it was another name by then' ELSE 'open' END";
 
     public void AddServices(IServiceCollection services)
     {

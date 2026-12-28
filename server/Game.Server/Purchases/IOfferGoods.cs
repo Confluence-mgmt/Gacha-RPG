@@ -1,6 +1,7 @@
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Data;
+using Game.Server.Refunds;
 using Game.Server.Wallet;
 
 namespace Game.Server.Purchases;
@@ -20,7 +21,18 @@ public interface IOfferGoods
     /// <param name="payment">Which one it is, for whatever has to be found again after a refund.</param>
     /// <param name="start">The start that it paid. Null: none, or one that was paid before.</param>
     Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble);
+
+    /// <summary>
+    /// What a refund of all of it takes, in crystals. A part takes its share of that, and the code in Refunds/ does the taking. It asks in the
+    /// change of whoever got the goods, each time that the store says something else about the money. A kind that still runs, or has something
+    /// unused, ends that here, or lets it go on when <see cref="RefundedShare.IsNone"/>. Units, items and gold always stay.
+    /// </summary>
+    Task<long> RefundAsync(Change change, RefundedPurchase purchase);
 }
+
+/// <param name="Crystals">All that CrystalsOf said when it was booked.</param>
+/// <param name="Share">So much of the money is back now.</param>
+public sealed record RefundedPurchase(StoreKey Payment, MoneyOffer Offer, int Pieces, long Crystals, RefundedShare Share);
 
 internal sealed class CrystalPacks(PlayerWallet wallet) : IOfferGoods
 {
@@ -31,4 +43,6 @@ internal sealed class CrystalPacks(PlayerWallet wallet) : IOfferGoods
 
     public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) =>
         wallet.GivePaidCrystalsAsync(change, request, "Purchases.CrystalPack", CrystalsOf(offer, pieces, isDouble));
+
+    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult(purchase.Crystals);
 }

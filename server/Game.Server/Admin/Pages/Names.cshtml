@@ -5,8 +5,8 @@
 {
   <p class="box stop" role="alert">@Model.Problem Nothing was changed.</p>
 }
-<p>Names that players reported. Of players what the most reported comes first, of guilds the oldest. Who reported a player is on the page of that player. "Take it away": a guild gets a made-up name and an empty text, a player has no name any more. Whoever had it gets a mail that says so, without the old name.</p>
-@foreach (var (kind, whenNone, reports) in Model.Desks)
+<p>Names that players reported. Of players what the most reported comes first, of guilds the oldest. When there are too many players for the page, the second half of it has those that wait the longest, so none is pushed away. Who reported a player is on the page of that player. "Take it away": a guild gets a made-up name and an empty text, a player has no name any more. Whoever had it gets a mail that says so, without the old name.</p>
+@foreach (var (kind, whenNone, reports, all, fine) in Model.Desks)
 {
   <h2>@kind</h2>
   @if (reports == null)
@@ -17,8 +17,9 @@
   @if (reports.Count == 0)
   {
     <p>@whenNone</p>
-    continue;
   }
+  else
+  {
   <div class="table"><table>
     <tr><th>Reported (UTC)</th><th>Name</th><th>Text</th><th>What about it</th><th>Reported by</th><th>Id</th><th></th></tr>
     @foreach (var report in reports)
@@ -52,9 +53,38 @@
       </tr>
     }
   </table></div>
-  @if (reports.Count == NamesModel.Most)
+  }
+  @if (all > reports.Count)
+  {
+    <p>These are @reports.Count of @all names. The others come up when some of these are done.</p>
+  }
+  else if (all == null && reports.Count == NamesModel.Most)
   {
     <p>There may be more. They come up when some of these are done.</p>
+  }
+  @if (fine.Count > 0)
+  {
+    <h3>Found fine</h3>
+    <p>The last @fine.Count, the newest first. If one of them was a mistake, put it back: it is open again with all its reports.</p>
+    <div class="table"><table>
+      <tr><th>Found fine (UTC)</th><th>Name</th><th>Reported by</th><th>Id</th><th></th></tr>
+      @foreach (var one in fine)
+      {
+        <tr>
+          <td>@AdminWords.Time(one.At)</td>
+          <td>@one.Name</td>
+          <td>@one.Reporters</td>
+          <td>@one.About</td>
+          <td>
+            <form method="post" action="/Names?handler=reopen">
+              <input type="hidden" name="kind" value="@kind"><input type="hidden" name="report" value="@one.Id">
+              <button>Put it back</button>
+              @Html.AntiForgeryToken()
+            </form>
+          </td>
+        </tr>
+      }
+    </table></div>
   }
 }
 @if (Model.NotThere.Count > 0)
