@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:19Z | T-200 begun; no merge before Unity run 52335204487 has started
+Heartbeat: 2026-12-28T16:24Z | T-204: refunds again and again
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
