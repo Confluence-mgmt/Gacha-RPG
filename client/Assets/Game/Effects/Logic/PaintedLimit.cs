@@ -33,6 +33,7 @@ namespace Game.Effects
         /// <summary>
         /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Kept"/> of them the fire does not
         /// give away by itself, for what turns whatever it does. And <see cref="Others"/> are never used: Impact lays other things there too.
+        /// Places that turn whatever the fire does can take from those, but <see cref="Spare"/> always stay free.
         /// </summary>
         private const int Kept = 7, Others = 5, OfACrowd = 11, Spare = 3;
 
