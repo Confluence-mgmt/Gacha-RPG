@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:50Z | T-189 approved, T-207 in review
+Heartbeat: 2026-12-28T17:57Z | T-198 is done, T-208 begins
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,6 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-189 | PR 248 APPROVED at `091f1ff2`, last parts of the check running: group away-20. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
-| T-198 | PR 260 APPROVED at `82963432`, green: merging alone (task bulhcg9xd). Layout goes to T-208 (exception to R106, see there). Builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | T-200 | PR 266: approved at `c310c33d`; join and larger words at `b8b45639`, looked at by session_018x5PzdkX7jxM9DfxXU5uZo. Builder session_018x5PzgTgw7zTqDjXJQdUX3 | claude/T-200-ranking-look |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
@@ -63,7 +62,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 168 | Three red things in Unity (handoff, part 4) |
+| 169 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
