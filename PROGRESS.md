@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T06:58Z | T-170 is on main; three more builders; repairs of T-159 and T-098
+Heartbeat: 2026-12-28T07:02Z | T-165 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 112 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 113 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests, builders on cloud machines. What is approved goes into main first.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -28,7 +28,6 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-098 | PR 191: review 1: an old age answer could reach the new account when its file cannot be deleted; repair in session_018x5PzdFGEUmMj1FNAU4S7E, then reviewer session_018x5PzhTiSP1TKSd5PB8Cwz | claude/T-098-first-start |
 | T-131 | The burning state: builder in session_018x5PzfRVStps23vPHNwjui | claude/T-131-burning-state |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
-| T-165 | PR 188: approved 784a8f564b7da81c69f71783141811b0f6475056, waits for its turn to merge (after 189, 185) |
 | T-174 | PR 186: both reviewers approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57, merge after 189, 185, 188; leftovers are T-175 |
 | T-129 | Effects with a condition: builder in session_018x5PzhXHkw4FbBA8yMZapo | claude/T-129-conditions |
 | T-163 | The enemy takes part: builder in session_018x5PzhhgaYB89qtCBpecih | claude/T-163-enemy |
@@ -71,7 +70,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 112 | Three red things in Unity (handoff, part 4) |
+| 113 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report (away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back)
 
