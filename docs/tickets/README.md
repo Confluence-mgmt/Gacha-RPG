@@ -233,5 +233,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
-| T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | in flight |
+| T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | in flight |
