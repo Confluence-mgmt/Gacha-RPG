@@ -77,41 +77,47 @@ namespace Game.Effects.Tests
             if (Math.Abs(all) < 1e-6f) return;
             var picture = a.Page > 0 ? PictureOf(a, b, c) : null;
             int left = Math.Max(0, (int)Math.Min(ax, Math.Min(bx, cx))), right = Math.Min(Side - 1, (int)Math.Max(ax, Math.Max(bx, cx))), top = Math.Max(0, (int)Math.Min(ay, Math.Min(by, cy))), bottom = Math.Min(Side - 1, (int)Math.Max(ay, Math.Max(by, cy)));
+            // What is the same for each look is worked out once: this runs millions of times in a fight.
+            float[] parts = picture?.Parts ?? _shapes[(int)quad.Cell], adds = _adds, stays = _stays;
+            var (from, low, to, up) = picture != null ? (picture.U0, picture.V0, picture.U1, picture.V1) : EffectAtlas.Within(quad.Cell);
+            var fine = picture != null ? PaintedBook.Fine : EffectAtlas.Fine;
+            float acrossU = fine / (to - from), acrossV = fine / (up - low);
+            // Of the gold what it really is, of the elements as Impact has them.
+            float tint = quad.IsGold ? .519f : EffectSheet.Tints[(int)quad.Element], hot = quad.IsGold ? .831f : tint + ((1 - tint) * .65f), plain = tint * a.Light;
+            float stepS = (cy - ay) / all, stepT = (ay - by) / all;
             for (var y = top; y <= bottom; y++)
+            {
+                float px = left + .5f - ax, py = y + .5f - ay, firstS = ((px * (cy - ay)) - ((cx - ax) * py)) / all, firstT = (((bx - ax) * py) - (px * (by - ay))) / all;
                 for (var x = left; x <= right; x++)
                 {
-                    float px = x + .5f - ax, py = y + .5f - ay, s = ((px * (cy - ay)) - ((cx - ax) * py)) / all, t = (((bx - ax) * py) - (px * (by - ay))) / all;
+                    float s = firstS + ((x - left) * stepS), t = firstT + ((x - left) * stepT);
                     if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) continue;
-                    float u = a.U + ((b.U - a.U) * s) + ((c.U - a.U) * t), v = a.V + ((b.V - a.V) * s) + ((c.V - a.V) * t);
-                    float core = a.Core + ((b.Core - a.Core) * s) + ((c.Core - a.Core) * t), cover = a.Cover + ((b.Cover - a.Cover) * s) + ((c.Cover - a.Cover) * t);
+                    var column = (int)((a.U + ((b.U - a.U) * s) + ((c.U - a.U) * t) - from) * acrossU);
+                    var row = (int)((a.V + ((b.V - a.V) * s) + ((c.V - a.V) * t) - low) * acrossV);
+                    column = column < 0 ? 0 : column >= fine ? fine - 1 : column;
+                    row = row < 0 ? 0 : row >= fine ? fine - 1 : row;
+                    float core = a.Core + ((b.Core - a.Core) * s) + ((c.Core - a.Core) * t), cover = a.Cover + ((b.Cover - a.Cover) * s) + ((c.Cover - a.Cover) * t), goes, light;
                     if (picture != null)
                     {
-                        var at = ((Within((v - picture.V0) / (picture.V1 - picture.V0)) * PaintedBook.Fine) + Within((u - picture.U0) / (picture.U1 - picture.U0))) * 4;
-                        Put(y, x, (core * picture.Parts[at]) + (cover * picture.Parts[at + 1]), (core * picture.Parts[at + 2]) + (cover * picture.Parts[at + 3]));
-                        continue;
+                        var part = ((row * fine) + column) * 4;
+                        (goes, light) = ((core * parts[part]) + (cover * parts[part + 1]), (core * parts[part + 2]) + (cover * parts[part + 3]));
                     }
-                    var (from, low, to, up) = EffectAtlas.Within(quad.Cell);
-                    var shape = _shapes[(int)quad.Cell];
-                    var part = ((Within((v - low) / (up - low)) * EffectAtlas.Fine) + Within((u - from) / (to - from))) * 2;
-                    // Of the gold what it really is, of the elements as Impact has them.
-                    float tint = quad.IsGold ? .519f : EffectSheet.Tints[(int)quad.Element], hot = quad.IsGold ? .831f : tint + ((1 - tint) * .65f);
-                    Put(y, x, Math.Min(EffectSheet.HidesAtMost, shape[part] * cover), (tint * a.Light * shape[part]) + (hot * core * shape[part + 1]));
+                    else
+                    {
+                        var part = ((row * fine) + column) * 2;
+                        (goes, light) = (Math.Min(EffectSheet.HidesAtMost, parts[part] * cover), (plain * parts[part]) + (hot * core * parts[part + 1]));
+                    }
+                    var at = (y * Side) + x;
+                    adds[at] = (adds[at] * (1 - goes)) + light;
+                    stays[at] *= 1 - goes;
                 }
+            }
 
             (float X, float Y) At(in EffectCorner corner)
             {
                 var (x, y) = _view.OnGlass((corner.X * EffectSheet.UnitsForOne) + (layout.Width / 2), (layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne));
                 return (x / wide, y / high);
             }
-        }
-
-        private static int Within(float share) => Math.Max(0, Math.Min(PaintedBook.Fine - 1, (int)(share * PaintedBook.Fine)));
-
-        private void Put(int y, int x, float goes, float light)
-        {
-            var at = (y * Side) + x;
-            _adds[at] = (_adds[at] * (1 - goes)) + light;
-            _stays[at] *= 1 - goes;
         }
 
         private PaintedPicture PictureOf(in EffectCorner a, in EffectCorner b, in EffectCorner c)
