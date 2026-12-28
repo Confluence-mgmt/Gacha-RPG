@@ -64,9 +64,9 @@ namespace Game.Impact.Tests
                 if (desk.Fight.Moment.Kind == MomentKind.Between && desk.Fight.Clock.Time - desk.Fight.Moment.Since > 45) Take("way", desk, show, bodies);
                 if (desk.Overlay.End.Phase != Game.BattleOverlay.EndPhase.Standing) return desk.Overlay.End.Phase == Game.BattleOverlay.EndPhase.Fighting;
                 since++;
-                if (since == 12) desk.Overlay.Give(new Game.BattleOverlay.LootGiven(3, 50, 12_800));
-                if (since == 12 + 45) Take("loot-lies", desk, show, bodies);
-                if (since == 12 + 128) Take("loot", desk, show, bodies);
+                if (since == 4) desk.Overlay.Give(new Game.BattleOverlay.LootGiven(3, 50, 12_800));
+                if (since == 4 + 45) Take("loot-lies", desk, show, bodies);
+                if (since == 4 + 126) Take("loot", desk, show, bodies);
                 return true;
             });
             var (tapped, said) = (0, "");
