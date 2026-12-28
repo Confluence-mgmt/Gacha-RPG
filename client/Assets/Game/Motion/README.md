@@ -49,11 +49,16 @@ if (motion.Bodies?.Of(i) is { } shot)              // null: no drawings. Ask ane
 - **T-160 (effects)**: `play.Shows(line, out age)` for what and when, `BodyShow.Width` for a length of the sheet, `shot.X` and `shot.Y` for whatever clings to him. In front of him: his order (`Fight.Place(...).Order + shot.Order`) and one more.
 - **T-161 (camera, darkness)**: the bodies stand in the space of the camera like every figure, so zoom and shake take them along. Shadows are at order 0.
 - **Where the app has to differ from the film**: the edge is that of the enemy who is meant, however wide. He keeps the place of his blow until `tail`, then the rest of the sheet leads him to where the sim has him by now, also when the sheet gave way to
-  walking. Where the sheet knows no way he slides there in .12 s. While the party walks to the next battle he stands on his feet. In the rows at the back **a leap in which he hangs in the air is lower**, so that his head stays on the glass.
+  walking. Where the sheet knows no way he slides there in .12 s. **The last blow of a battle is seen to its end** like every other; only a sheet with a blow still to come lets him walk along to the next battle. In the rows at the back
+  **a leap in which he hangs in the air is lower**, so that his head stays on the glass, and the way out at the top ends at the edge of the glass when it does in the film: there he is gone for .23 s, here for .22 to .24 s on every glass and in every row.
   Before a boss he is always in front.
 - **After-images are light** and ask the last gate (`LightSheet.Bodies`). "Fewer flashes": none.
+- **Colors**: the film mixes the numbers of a picture, the project adds up light (Linear). `BodyLight` turns one into the other, for the shader, the shadow and the gate. Over the field an after-image is at most .04 (of 1) beside the film. `LightTests`
+  reads the numbers of the film out of `play.py`.
 - **Whole pixels**: `BodyPixels` doubles or leaves out whole rows and columns, and moves hair and coat by whole pixels. `Resources/MotionBody.shader` does the same, `BodyTests.TheShaderReadsTheSame` compares the two texts.
-- **Memory**: 4.5 MB for a hero, without loss. ASTC 6x6 would take .5 MB and gives 23 of 100 pixels another color, ASTC 4x4 1.1 MB and 3 of 100. Freed with the scene.
+- **Memory**: 4.5 MB for a hero, without loss. ASTC 6x6 would take .5 MB and gives 23 of 100 pixels another color, ASTC 4x4 1.1 MB and 3 of 100. So four heroes
+  cost 18 MB, an arena of eight different ones 36 MB, and all ten at once would cost 45 MB. **Only the heroes of the running fight may be loaded**: never a list of all, and nothing kept from one fight to the next. `MotionPictures` frees them with the scene.
+- **A sheet that does not fit the config** is left out. Whoever looks on gets a warning, a test run does not, but `MotionScreen.Unfit` lists it.
 
 ### Five moments, film and app
 
@@ -63,7 +68,7 @@ Boss of the test fight, canvas 1080 x 1920, back half of the field, config of T-
 |---|---|---|---|---|
 | `skill`, 1.40 s, second swing | `sm_over` | 273 x 248 | 52 | 52 |
 | `arts`, 1.07 s, first dash has struck | `hit` | 264 x 252 | 0 | 0 |
-| `true_arts`, 1.62 s, the dive begins | `fall`, tint of fire, 4 after-images | 272 x 248 | 453 | 341, lower because of the row |
+| `true_arts`, 1.62 s, the dive begins | `fall`, tint of fire, 4 after-images | 272 x 248 | 453 | 335, lower because of the row |
 | `super_arts`, 3.30 s, the blade is pressed in | `press`, freed | 256 x 256 | 0 | 0 |
 | `super_arts`, 5.25 s, stands free | `free`, freed | 256 x 256 | 0 | 0, already on his way home |
 

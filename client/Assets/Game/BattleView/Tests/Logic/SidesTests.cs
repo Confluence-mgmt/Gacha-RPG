@@ -139,7 +139,7 @@ namespace Game.BattleView.Tests
         public void NobodyWalksBackwardsIntoAFight(bool arena)
         {
             var (most, first) = (0f, "");
-            foreach (var (name, fight) in Fights(arena))
+            foreach (var (name, fight) in Fights(arena).Concat(Others(arena)))
             {
                 var back = new float[fight.Figures.Count];
                 Play(fight, 3_000, (_, _) =>
