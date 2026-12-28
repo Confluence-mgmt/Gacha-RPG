@@ -219,7 +219,9 @@ namespace Game.HandOver.Tests
 
             // Nothing in the project opens the folders of the app: no other manifest, no change of the finished iOS project, no file of settings.
             var all = Directory.GetFiles(Path.Combine(client, "Assets"), "*", SearchOption.AllDirectories).Select(f => f.Replace('\\', '/')).Where(f => !f.Contains("/Tests/") && !f.Contains("/Plugins/NuGet/")).ToArray();
-            Assert.AreEqual(new[] { "AndroidManifest.xml" }, all.Where(f => Regex.IsMatch(f, @"(Manifest\.xml|\.plist|\.entitlements|\.gradle)$")).Select(f => Path.GetFileName(f)).ToArray());
+            const string signIn = "Game/SignIn/Plugins/GoogleSignIn.androidlib/"; // its manifest is empty: SignInBuildTests.BridgesAreInTheBuild
+            Assert.That(all.Where(f => Regex.IsMatch(f, @"(Manifest\.xml|\.plist|\.entitlements|\.gradle)$")).Select(f => f.Substring(f.IndexOf("/Assets/", StringComparison.Ordinal) + 8)),
+                Is.EquivalentTo(new[] { "Plugins/HandOver/HandOver.androidlib/src/main/AndroidManifest.xml", signIn + "build.gradle", signIn + "src/main/AndroidManifest.xml" }));
             foreach (var file in all.Where(f => Regex.IsMatch(f, @"\.(cs|mm|m|h|java|kt|xml)$")))
                 StringAssert.DoesNotMatch("UIFileSharingEnabled|LSSupportsOpeningDocumentsInPlace|UISupportsDocumentBrowser|FileProvider|MANAGE_EXTERNAL_STORAGE", File.ReadAllText(file), file);
             var settings = File.ReadAllText(Path.Combine(client, "ProjectSettings/ProjectSettings.asset"));
