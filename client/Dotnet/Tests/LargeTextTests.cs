@@ -62,6 +62,9 @@ namespace Game.Client.Tests
         /// <summary>Pages with so much in fixed places that only half of their words can grow. Everything on them fits. A page comes in here only with its reason.</summary>
         private static readonly Dictionary<string, string> Tight = new()
         {
+            ["Rooms-"] = "the lobby: four seats beside each other, and names and READY fill their plates already",
+            ["Name-room"] = "the same, with the widest names",
+            ["Report-room"] = "the same",
             ["Equip-columns"] = "four heroes beside each other, each with three values in rows of 34 and six things",
         };
 
@@ -69,7 +72,7 @@ namespace Game.Client.Tests
         /// on one button, long words on small ones, numbers beside a name.</summary>
         private static void AssertItGrows(Page page)
         {
-            var share = Tight.TryGetValue(page.Name.Split(' ')[0], out _) ? .5f : 2 / 3f;
+            var share = Tight.Keys.Any(k => page.Name.StartsWith(k, StringComparison.Ordinal)) ? .5f : 2 / 3f;
             var words = page.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text.Any(char.IsLetterOrDigit)).ToArray();
             Assert.GreaterOrEqual(words.Count(w => w.Scale >= 1.1f), (int)(words.Length * share), Grown(page));
         }

@@ -17,7 +17,13 @@ namespace Game.MenuPages
         internal static string File(string path) => (Read ?? throw new InvalidOperationException("nobody said where the texts are"))(path);
 
         /// <summary>The list ends here, over Back and the main button.</summary>
-        internal const float AboveBack = 1880;
+        private const float AboveBack = 1880;
+
+        /// <summary>Nothing that is read or tapped lies under Back, and a line shows where the list ends.</summary>
+        internal static IEnumerable<Element> EndOfList()
+        {
+            yield return Make.Part("Above", "art", "bottom", 60, AboveBack, 960, 4, e => (e.Art, e.Tint) = ("line", "edge"));
+        }
 
         private const string Row = "Licence/";
         private const float Top = 563, About = 150;
@@ -38,10 +44,13 @@ namespace Game.MenuPages
             for (var i = 0; i < _all.Length; i++)
             {
                 var one = _all[i];
-                yield return Make.Part(Row + i, "list-row", "list", 60, Top + About + 20 + 166 * i, 960, 150, e => (e.Text, e.Text2) = (one.Name, one.By + ", " + one.Kind));
+                yield return Make.Part(Row + i, "list-row", "list", 60, Top + About + 20 + 166 * i, 960, 150, e => (e.Icon, e.Text, e.Text2) = (SignOf(one), one.Name, one.By + ", " + one.Kind));
             }
-            yield return Make.Room("Above", "bottom", AboveBack); // a row that takes a tap may not lie under Back
+            foreach (var e in EndOfList()) yield return e;
         }
+
+        /// <summary>Letters, the engine, a library, or a piece of code.</summary>
+        private static string SignOf(Licence one) => one.Covers[0].Split(':')[0] switch { "font" => "book", "unity" => "settings", "nuget" => "chest", _ => "star" };
 
         public override void Tapped(string id)
         {
@@ -84,7 +93,7 @@ namespace Game.MenuPages
                 yield return Make.Text("Text/" + _at + "/" + i, "list", 92, y, Wide, highs[i], shown[i], Words, "left", true);
                 y += highs[i] + 24;
             }
-            yield return Make.Room("Above", "bottom", LicencesPage.AboveBack);
+            foreach (var e in LicencesPage.EndOfList()) yield return e;
             if (_pages.Count > 1) yield return Make.Part("Earlier", "icon-button", "over", 850, 1896, 124, 124, e =>
             {
                 e.Icon = "before";

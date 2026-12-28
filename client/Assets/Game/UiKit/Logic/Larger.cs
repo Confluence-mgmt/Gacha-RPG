@@ -123,7 +123,7 @@ namespace Game.UiKit
                     var edge = look.Role(p).OutlineWidth;
                     var ink = InkOf(p, look);
                     if (Fits(p, look.Role(p), look.Measure!) && Fits(p, look.Role(p), look.Measure!, place)
-                        && (p == pieces[0] ? High(ink.Grown(edge / 2), place) : High(ink, whole) || High(ink, p.Box))
+                        && (p == pieces[0] ? High(ink.Grown(edge / 2), place) : High(ink.Grown(edge), whole) || High(ink, p.Box))
                         && !signs.Any(s => Meet(ink.Grown(edge), s.Box) && !Meet(was.Grown(edge), s.Box))
                         && !pieces.Any(o => o != p && o.Kind == PieceKind.Word && o.Text != "" && InkOf(o, look) is var other && Meet(ink, other) && !Meet(was, other))) continue;
                     p.Scale = before; // and there it stays

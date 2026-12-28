@@ -113,7 +113,7 @@ namespace Game.UiKit
                 {
                     layers[i].text = piece.Text;
                     Lay(layers[i], piece.Box, node.Box);
-                    Size(layers[i], role, kinds[i], line);
+                    Size(layers[i], role, kinds[i].Outline, line.ToMiddle + kinds[i].Down);
                 }
                 _words[piece.Id][0] = line;
                 return;
@@ -255,7 +255,7 @@ namespace Game.UiKit
                 for (var i = 0; i < kinds.Count; i++)
                 {
                     Lay(line.Layers[i], box, node.Box);
-                    Size(line.Layers[i], role, kinds[i], line);
+                    Size(line.Layers[i], role, kinds[i].Outline, line.ToMiddle + kinds[i].Down);
                     node.Drawing.Add(line.Layers[i]);
                 }
                 lines.Add(line);
@@ -275,20 +275,20 @@ namespace Game.UiKit
             s.whiteSpace = WhiteSpace.NoWrap;
             s.overflow = Overflow.Visible;
             s.unityTextAlign = p.Align == "left" ? TextAnchor.MiddleLeft : p.Align == "right" ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
+            return label;
+        }
+
+        /// <summary>What goes with the size of the letters: it can be new when the words are.</summary>
+        private void Size(Label label, Role role, float outline, float down)
+        {
+            var s = label.style;
+            s.fontSize = role.Size;
+            s.translate = new Translate(0, down);
             if (outline > 0)
             {
                 s.unityTextOutlineWidth = outline;
                 s.unityTextOutlineColor = _art.Color(role.Outline);
             }
-            return label;
-        }
-
-        /// <summary>What goes with the size of the letters: it can be new when the words are.</summary>
-        private static void Size(Label label, Role role, MenuLettering kind, Line line)
-        {
-            label.style.fontSize = role.Size;
-            if (kind.Outline > 0) label.style.unityTextOutlineWidth = kind.Outline;
-            label.style.translate = new Translate(0, line.ToMiddle + kind.Down);
         }
 
         private static VisualElement Place(string id, Box box, Box from)

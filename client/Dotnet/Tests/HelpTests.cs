@@ -25,7 +25,7 @@ namespace Game.Client.Tests
         [Test]
         public void EveryAnswerIsThereAndFits()
         {
-            CollectionAssert.IsSubsetOf(new[] { "elements", "break", "arts", "grow", "rooms" }, HelpPage.Questions.Select(q => q.Id));
+            CollectionAssert.IsSubsetOf(new[] { "elements", "break", "arts", "grow", "rooms" }, HelpPage.Questions);
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, MenuPagesPlaces.All().ToArray());
@@ -36,7 +36,7 @@ namespace Game.Client.Tests
                 menu.Pass(1000);
                 Assert.IsTrue(menu.Tap("Column/Help"), "a button leads there");
                 menu.Pass(1000);
-                foreach (var (id, _) in HelpPage.Questions)
+                foreach (var id in HelpPage.Questions)
                 {
                     StringAssert.EndsWith("?", menu.Part("Help/" + id).Text);
                     Assert.AreEqual(Says(id), menu.Part("Words/" + id).Text);

@@ -15,11 +15,8 @@ namespace Game.MenuPages
     /// </summary>
     public sealed class HelpPage : MenuPage
     {
-        /// <summary>From the first question to the last, with the sign of each: "" where the answer has pictures of its own. The words: menu_pages.help.[id].</summary>
-        public static readonly (string Id, string Icon)[] Questions =
-        {
-            ("fight", "blade"), ("elements", ""), ("arts", "up"), ("break", "shield"), ("grow", "book"), ("rooms", "friend"), ("energy", "energy"),
-        };
+        /// <summary>From the first question to the last. The words: menu_pages.help_title.[id] and menu_pages.help.[id].</summary>
+        public static readonly string[] Questions = { "fight", "elements", "arts", "break", "grow", "rooms", "energy" };
 
         private const float Top = 563, Between = 20, Head = 112, Under = 28, RowHigh = 104;
 
@@ -34,19 +31,19 @@ namespace Game.MenuPages
         public override IEnumerable<UiKit.Element> Parts()
         {
             var y = Top;
-            foreach (var (id, icon) in Questions)
+            foreach (var id in Questions)
             {
                 var about = Words(Desk.Words, Desk.Config, id);
                 var beats = id == "elements" ? Desk.Config.Combat.Elements.Beats : Array.Empty<ElementPair>(); // as the fight has them
                 var words = WordRoom.High(about, 896, Desk.Look.Role("body").Size);
                 var high = Head + RowHigh * beats.Count + words + Under;
                 yield return Make.Part("Help/" + id, "panel", "list", 60, y, 960, high, e => e.Text = Desk.Words.Text(TextIds.HelpTitle + id));
-                if (icon != "") yield return Make.Part("Sign/" + id, "art", "list", 932, y + 24, 60, 60, e => (e.Art, e.Tint) = ("icon_" + icon, "sign"));
                 for (var i = 0; i < beats.Count; i++)
                     foreach (var part in Row(beats[i], y + Head + RowHigh * i)) yield return part;
                 yield return Make.Text("Words/" + id, "list", 92, y + Head + RowHigh * beats.Count, 896, words, about, "body", "left", true);
                 y += high + Between;
             }
+            foreach (var e in LicencesPage.EndOfList()) yield return e;
         }
 
         /// <summary>The badge and the name of one element, a word, and those of the other.</summary>
@@ -55,9 +52,9 @@ namespace Game.MenuPages
             var row = "Beats/" + Id(beats.Attacker);
             yield return Make.Part(row + "/A", "element-badge", "list", 100, y + 8, 80, 80, e => e.Icon = Id(beats.Attacker));
             yield return Make.Text(row + "/NameA", "list", 196, y + 18, 180, 60, Desk.Words.Name("element." + Id(beats.Attacker)), "number");
-            yield return Make.Text(row + "/Word", "list", 384, y + 18, 290, 60, Desk.Words.Text(TextIds.HelpBeats), "quiet", "center");
-            yield return Make.Part(row + "/B", "element-badge", "list", 690, y + 8, 80, 80, e => e.Icon = Id(beats.Target));
-            yield return Make.Text(row + "/NameB", "list", 786, y + 18, 180, 60, Desk.Words.Name("element." + Id(beats.Target)), "number");
+            yield return Make.Text(row + "/Word", "list", 376, y + 18, 150, 60, Desk.Words.Text(TextIds.HelpBeats), "body", "center");
+            yield return Make.Part(row + "/B", "element-badge", "list", 560, y + 8, 80, 80, e => e.Icon = Id(beats.Target));
+            yield return Make.Text(row + "/NameB", "list", 656, y + 18, 180, 60, Desk.Words.Name("element." + Id(beats.Target)), "number");
         }
 
         private static string Id(CombatElement element) => element.ToString().ToLowerInvariant();
