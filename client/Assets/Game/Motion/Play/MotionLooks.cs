@@ -70,7 +70,7 @@ namespace Game.Motion
             for (var i = 0; i < pixels.Length; i++)
             {
                 var far = new Vector2((((i % size) + .5f) / size * 2) - 1, (((i / size) + .5f) / size * 2) - 1).magnitude;
-                pixels[i].a = (byte)(255 * Mathf.Clamp01(1 - far)); // the rest stays black
+                pixels[i].a = (byte)Mathf.RoundToInt(255 * BodyLight.ShadowAt(far)); // the rest stays black
             }
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             texture.SetPixels32(pixels);
@@ -90,6 +90,7 @@ namespace Game.Motion
         private const int MostGhosts = 4;
 
         private static readonly int Shape = Shader.PropertyToID("_Shape"), Sway = Shader.PropertyToID("_Sway"), Glow = Shader.PropertyToID("_Glow"), Adds = Shader.PropertyToID("_Adds");
+        // As they are written in a picture: the shader makes light of them (BodyLight).
         private static readonly Vector4 GhostGlow = new Vector4(BodyShot.GhostRed, BodyShot.GhostGreen, BodyShot.GhostBlue, BodyShot.GhostMix);
         private static readonly Vector4 FireGlow = new Vector4(BodyShot.FireRed, BodyShot.FireGreen, BodyShot.FireBlue, BodyShot.FireMix);
 
@@ -125,9 +126,9 @@ namespace Game.Motion
             var (sprite, feet) = _pictures.Of(picture);
             var order = shot.Order + place.Order;
             var isTurned = _holder.localScale.x < 0;
-            var frame = (float)_figure.Body.Frame;
-            var stretch = body == null ? Vector2.one : new Vector2(place.Columns / frame, place.Rows / frame);
-            var size = new Vector3(place.LooksRight != isTurned && body != null ? -stretch.x : stretch.x, stretch.y, 1);
+            var (wideOf, highOf, turn) = body == null ? (1, 1, 0) : place.Under(isTurned, _figure.Body.Frame);
+            var stretch = new Vector2(Mathf.Abs(wideOf), highOf);
+            var size = new Vector3(wideOf, highOf, 1);
             var glow = place.IsFire ? FireGlow : Vector4.zero;
             Paint(_body, sprite, body == null ? Vector2.zero : new Vector2(place.X - place.HomeX, place.Ground - place.Y), 0, glow, 0, shot.Opacity);
             for (var i = 0; i < MostGhosts; i++)
@@ -140,7 +141,7 @@ namespace Game.Motion
             var wide = body == null ? BodyShot.ShadowWide : place.ShadowWidth;
             _shadow.transform.localPosition = Under(new Vector2(body == null ? 0 : place.X - place.HomeX, 0), 0);
             _shadow.transform.localScale = new Vector3(wide, BodyShot.ShadowHigh, 1) / (_holder.localScale.y * 100);
-            Fade(_shadow, (body == null ? BodyShot.ShadowStrong : place.ShadowAlpha) * shot.Opacity);
+            Fade(_shadow, BodyLight.Shadow(body == null ? BodyShot.ShadowStrong : place.ShadowAlpha) * shot.Opacity);
             _shadow.sortingOrder = UnderAll;
 
             void Paint(SpriteRenderer drawn, Sprite what, Vector2 from, int behind, Vector4 color, float adds, float alpha)
@@ -148,7 +149,7 @@ namespace Game.Motion
                 drawn.sprite = what;
                 drawn.transform.localPosition = Under(from, behind);
                 drawn.transform.localScale = size;
-                drawn.transform.localEulerAngles = new Vector3(0, 0, -place.Rot);
+                drawn.transform.localEulerAngles = new Vector3(0, 0, turn);
                 Fade(drawn, alpha);
                 drawn.sortingOrder = order;
                 drawn.GetPropertyBlock(_block);

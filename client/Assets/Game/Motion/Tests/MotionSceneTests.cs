@@ -27,6 +27,10 @@ namespace Game.Motion.Tests
             Assert.IsTrue(shader.isSupported || !TestGlass.CanDraw, "this device can run it");
         }
 
+        /// <summary>The way of a pixel through the shader is compared with the film in LightTests, for a glass that adds up light.</summary>
+        [Test]
+        public void TheProjectIsLinear() => Assert.AreEqual(ColorSpace.Linear, QualitySettings.activeColorSpace);
+
         [UnityTest]
         public IEnumerator SheComesInAndStrikes()
         {
@@ -43,13 +47,22 @@ namespace Game.Motion.Tests
             Assert.IsNull(holder.Find("Plain"));
             Assert.AreEqual("Game/Motion", body.sharedMaterial.shader.name);
             Assert.IsNotNull(body.sprite);
-            var eye = Frame().Camera;
+            var (feet, seen, aside) = (new Vector3[30], new BodyShot[30], new Vector2[30]);
             for (var picture = 0; picture < 30; picture++)
             {
                 yield return null;
-                var shot = bodies.Of(index)!.Value;
-                var y = (body.transform.position.y - eye.transform.position.y + eye.orthographicSize) * 100;
-                Assert.AreEqual(Battle()!.Layout!.Height - shot.Y, y, .02f, "her feet are where BodyShow says");
+                // In the field: Impact shakes it and goes nearer, and she goes along.
+                feet[picture] = Battle()!.Field!.InverseTransformPoint(body.transform.position) * 100;
+                seen[picture] = bodies.Of(index)!.Value;
+                aside[picture] = new Vector2(fight.Figures[index].AsideX, fight.Figures[index].AsideY); // whom a blow trembles
+            }
+            for (var picture = 0; picture < 30; picture++)
+            {
+                var (shot, layout) = (seen[picture], Battle()!.Layout!);
+                if (shot.Picture == null) continue;
+                var close = aside[picture] == Vector2.zero ? .02f : 1; // that lies between two pixels
+                Assert.AreEqual(shot.X + aside[picture].x - (layout.Width / 2), feet[picture].x, close, "her feet are where BodyShow says");
+                Assert.AreEqual((layout.Height / 2) - shot.Y - aside[picture].y, feet[picture].y, close, "her feet are where BodyShow says");
             }
         }
 

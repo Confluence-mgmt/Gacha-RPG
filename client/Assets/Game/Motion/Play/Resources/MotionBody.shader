@@ -10,7 +10,7 @@ Shader "Game/Motion"
         [HideInInspector] _Flip ("Flip", Vector) = (1, 1, 1, 1)
         [PerRendererData] _Shape ("Rows and columns to one of the art, and the soles in the atlas", Vector) = (1, 1, 0, 0)
         [PerRendererData] _Sway ("Pixels that coat and hair hang behind", Float) = 0
-        [PerRendererData] _Glow ("A color, and how much of it", Vector) = (0, 0, 0, 0)
+        [PerRendererData] _Glow ("A color as in a picture, and how much of it", Vector) = (0, 0, 0, 0)
         [PerRendererData] _Adds ("1: only light, nothing is covered", Float) = 0
     }
     SubShader
@@ -55,6 +55,14 @@ Shader "Game/Motion"
                 return Round(sway * end * Max(hair * .75, coat));
             }
 
+            // The colors of the film: Motion/Logic/Play/BodyLight.cs. There they mix as in a picture, here on the glass light is added up.
+            static const float Ground = .22;
+            float3 Power(float3 value, float by) { return pow(abs(value), by); }
+            float3 Light(float3 film) { return film * (film * (film * .305306 + .682171) + .0125229); }
+            float3 Film(float3 light) { return max(1.055 * Power(light, .4166667) - .055, 0); }
+            float3 Mixed(float3 art, float3 glow, float mix) { return Film(art) + (glow - Film(art)) * mix; }
+            float3 Added(float3 film, float alpha) { return Light(Ground + film * alpha) - Light(Ground); }
+
             // One pixel of the stretched picture, by its number from the soles. Asked in the middle of a pixel of the art, where every filter says the same.
             float4 Read(float2 pixel)
             {
@@ -77,7 +85,9 @@ Shader "Game/Motion"
                 float4 low = lerp(Read(first), Read(first + float2(1, 0)), part.x);
                 float4 high = lerp(Read(first + float2(0, 1)), Read(first + float2(1, 1)), part.x);
                 float4 art = lerp(low, high, part.y);
-                art.rgb = lerp(art.rgb, art.a * _Glow.rgb, _Glow.a) * here.color.a;
+                float3 film = Mixed(art.rgb / max(art.a, .0001), _Glow.rgb, _Glow.a);
+                float3 covers = (_Glow.a > 0 ? Light(film) * art.a : art.rgb) * here.color.a; // without a color each pixel is that of the art
+                art.rgb = _Adds > 0 ? Added(film, here.color.a) * art.a : covers;
                 art.a *= here.color.a * (1 - _Adds);
                 return art;
             }

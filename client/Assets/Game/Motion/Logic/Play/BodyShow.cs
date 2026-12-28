@@ -28,6 +28,9 @@ namespace Game.Motion
         /// <summary>From here on "up" leads out of the glass, however high the phone is: a leap of the film ends above its upper edge.</summary>
         private const float Leaves = .8f;
 
+        /// <summary>Here his soles pass the upper edge in the film: the ground lies 983 of 1080 below it.</summary>
+        private const float TopOfFilm = 983f / 1080;
+
         /// <summary>He hangs in the air when he rests there for longer than so many seconds. Then there is so much room above a standing head: his own is higher in a leap, and his weapon may go out.</summary>
         private const double Hangs = .1;
         private const float Above = 64;
@@ -99,8 +102,6 @@ namespace Game.Motion
         /// <summary>After-images are light. When the gate says no, they stay away until his next line.</summary>
         private bool Shine()
         {
-            // What the color of an after-image adds, in linear light.
-            const float light = .32f;
             var sheet = _fight.Gate.Paint(LightSheet.Bodies);
             var isDark = true;
             foreach (var seat in _seats)
@@ -111,9 +112,10 @@ namespace Game.Motion
                 for (var i = 1; i <= shot.Ghosts; i++)
                 {
                     var (x, y, alpha) = shot.Ghost(i, _perUnit);
+                    var light = BodyLight.OfGhost(alpha);
                     var ((left, right), (top, bottom)) = (sheet.Across(x - (place.Width / 2), x + (place.Width / 2)), sheet.Down(y - place.Height, y));
                     for (var row = top; row <= bottom; row++)
-                        for (var column = left; column <= right; column++) sheet.Lay(column, row, 0, alpha * light);
+                        for (var column = left; column <= right; column++) sheet.Lay(column, row, 0, light);
                 }
             }
             if (_fight.Gate.Shows()) return true;
@@ -149,8 +151,9 @@ namespace Game.Motion
             else if (before != null)
             {
                 // The sheet gives way to the walk home in the middle of its last hop. The hop goes on, and lands where the sim has him.
-                seat.GoesHome = seat.Seconds >= before.Tail - Early && before.Ability != null && figure.Unit.Alive && !figure.IsHelpless && (figure.Pose == Pose.Move || figure.Pose == Pose.Idle);
+                // Its last second is that of the picture before: at 2x and 30 pictures a second the tail began long after it.
                 seat.Seconds += passed;
+                seat.GoesHome = seat.Seconds >= before.Tail - Early && before.Ability != null && figure.Unit.Alive && !figure.IsHelpless && (figure.Pose == Pose.Move || figure.Pose == Pose.Idle);
                 if (!seat.GoesHome || seat.Seconds >= seat.HomeAt(before))
                 {
                     isOther = true;
@@ -168,8 +171,11 @@ namespace Game.Motion
             return Draw(seat, line, seat.IsBare);
         }
 
-        /// <summary>On the way to the next battle the sim waits, up to three seconds, and strikes the next enemy with the blows that are left. Meanwhile he stands on his feet at his place.</summary>
-        private bool Waits(SheetPlay play) => _fight.Moment.Kind == MomentKind.Between && play.Sheet.Ability != null && !play.IsFinished;
+        /// <summary>
+        /// On the way to the next battle the sim waits, up to three seconds, and strikes the next enemy with the blows that are left. Meanwhile he stands on his feet at his place.
+        /// When his last blow has ended the battle none is left: it is seen to its end like any other.
+        /// </summary>
+        private bool Waits(SheetPlay play) => _fight.Moment.Kind == MomentKind.Between && play.Sheet.Ability != null && play.IsPending(_fight.State.Tick);
 
         /// <summary>Where he comes from, where he is, and whether he is still on the way. X on the canvas, up from the ground.</summary>
         private (float X, float Up, bool Moves, float FromX, float FromUp) PlaceOf(Seat seat)
@@ -193,25 +199,35 @@ namespace Game.Motion
             return line.Way <= 1 ? home + ((edge - home) * line.Way) : edge + (ahead * wide * (line.Way - 1));
         }
 
-        private float UpOf(Seat seat, BodyLine line)
+        /// <summary>
+        /// How high he is. The film has as much room above him as a leap needs. In the app the rows at the back begin high on the glass: there he would hang beyond its edge. So
+        /// where he hangs he is lower there, by as much as his head needs, and from there on up the way ends at the edge of the glass when that of the film does. Beyond it he goes
+        /// no further than in the film. So he is gone as long as there, .23 s, and never for more than .30 s (docs/MOTION.md).
+        /// </summary>
+        private static float UpOf(Seat seat, BodyLine line)
         {
-            var low = Low(seat);
-            if (line.Up <= Leaves) return line.Up * Width * low;
-            var above = Math.Max(Width, seat.Home.FeetY + (seat.Figure.Body.Frame * FieldLayout.ArtPixel / 4f));
-            return (Leaves * Width * low) + ((line.Up - Leaves) / (1 - Leaves) * (above - (Leaves * Width * low)));
+            const float top = TopOfFilm * Width;
+            float ground = seat.Home.FeetY, up = line.Up * Width;
+            var (hangs, leaves) = HangsAt(seat.Sheet!);
+            var low = hangs == 0 ? 1 : Math.Min(1, Math.Max(0, seat.Home.HeadY - Above) / hangs);
+            var isLow = hangs > 0 && leaves && ground < top;
+            var (knee, edge) = (isLow ? hangs : Leaves * Width, isLow ? ground : Math.Max(top, ground));
+            if (up <= knee) return up * low;
+            if (up <= top) return (knee * low) + ((up - knee) / (top - knee) * (edge - (knee * low)));
+            return edge + ((up - top) * Math.Min(1, edge / top));
         }
 
-        /// <summary>
-        /// The film has as much room above him as a leap needs. In the app the row at the back begins high on the glass, and there he would hang beyond its edge.
-        /// So the whole leap is lower there, by as much as his head needs. 1: as in the film.
-        /// </summary>
-        private static float Low(Seat seat)
+        /// <summary>The highest place at which he rests in the air, in units of the canvas. 0: nowhere. And whether he goes out at the top at all.</summary>
+        private static (float Up, bool Leaves) HangsAt(MotionSheet sheet)
         {
-            var body = seat.Sheet!.Body;
-            var highest = 0f;
+            var body = sheet.Body;
+            var (highest, leaves) = (0f, false);
             for (var i = 0; i + 1 < body.Length; i++)
+            {
+                leaves |= body[i].Up > TopOfFilm;
                 if (body[i].Up <= Leaves && body[i].Up > highest && body[i + 1].At - body[i].At - body[i].Go > Hangs) highest = body[i].Up;
-            return highest == 0 ? 1 : Math.Min(1, Math.Max(0, seat.Home.HeadY - Above) / (highest * Width));
+            }
+            return (highest * Width, leaves);
         }
 
         /// <summary>The edge of the one it is aimed at, and how wide he is from there to the other one.</summary>
@@ -243,7 +259,7 @@ namespace Game.Motion
                 rows += (int)Math.Round(frame / 10.0 * Math.Exp(-age * 22) * (line.Punch ?? 1));
                 columns = 2 * (int)Math.Round(frame / 2.0 * Math.Sqrt((double)frame / rows));
                 var rests = age - line.Go;
-                if (line.Go > 0 && !line.Stiff && rests >= 0) sway = rests < .05 ? 5 : rests < .10 ? 3 : rests < .15 ? -2 : 0;
+                if ((line.Go > 0 || line.Swings) && !line.Stiff && rests >= 0) sway = rests < .05 ? 5 : rests < .10 ? 3 : rests < .15 ? -2 : 0;
                 if (moves) ghosts = line.Ghosts;
                 shade = line.Shade ?? 1;
                 if (line.Look == BodyLook.Tense) tremble = FieldLayout.ArtPixel * (float)Math.Round(1.25 * Noise(seat.Seconds));
@@ -287,21 +303,24 @@ namespace Game.Motion
             var comes = figure.ArrivalAt(_fight.Clock.Time);
             var pose = _fight.Moment.Kind == MomentKind.Between && figure.Unit.Alive ? Pose.Idle : !figure.IsEnemy && comes >= 0 && comes < 1 ? Pose.Move : figure.Pose;
             var ticks = Math.Max(0, time - figure.PoseSince);
-            var name = pose switch
-            {
-                Pose.Ko => "lying",
-                Pose.Victory => "win",
-                Pose.Idle => figure.IsHelpless ? "kneel" : "idle",
-                Pose.Move => figure.IsHelpless ? "kneel" : "run",
-                Pose.Hit => "hurt",
-                Pose.Guard => "press",
-                // A blow whose sheet does not belong to this config: he strikes where he stands.
-                _ => (ticks / Poses.Ticks(pose)) switch { < .35 => "wind_far", < .8 => "hit", < 1 => "haul", _ => "rest" },
-            };
+            var name = NameOf(pose, figure.IsHelpless, ticks / Poses.Ticks(pose));
             var drawings = seat.Sheets.Drawings;
             if (!drawings.TryGetValue(name, out var drawing)) drawings.TryGetValue("idle", out drawing);
             return drawing?.Of(WeaponState.Whole)?.At(ticks / SimInfo.TicksPerSecond);
         }
+
+        /// <param name="share">Of the usual length of the pose.</param>
+        public static string NameOf(Pose pose, bool isHelpless, double share) => pose switch
+        {
+            Pose.Ko => "lying",
+            Pose.Victory => "win",
+            Pose.Idle => isHelpless ? "kneel" : "idle",
+            Pose.Move => isHelpless ? "kneel" : "run",
+            Pose.Hit => "hurt",
+            Pose.Guard => "press",
+            // A blow whose sheet does not belong to this config: he strikes where he stands.
+            _ => share switch { < .35 => "wind_far", < .8 => "hit", < 1 => "haul", _ => "rest" },
+        };
 
         private static double Noise(double seconds) => (Math.Sin((seconds * 53) + FirstPhase) * .6) + (Math.Sin((seconds * 91) + SecondPhase) * .4);
 

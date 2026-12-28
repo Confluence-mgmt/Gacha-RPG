@@ -42,7 +42,8 @@ namespace Game.BattleView.Tests
             int near = 0, wrong = 0;
             var gaps = new List<float>();
             var first = "";
-            foreach (var (name, fight) in Fights(arena))
+            // Others too: every hit of the times of T-156 that was drawn on the wrong side is in one of these.
+            foreach (var (name, fight) in Fights(arena).Concat(Others(arena)))
                 Play(fight, 3_000, (_, _) =>
                 {
                     foreach (var (source, target) in Hits(fight))
@@ -115,8 +116,9 @@ namespace Game.BattleView.Tests
                         var step = Math.Abs(figure.ColumnAt(1) - figure.ColumnAt(0) - (figure.XAt(1) - figure.XAt(0)));
                         if (step <= .5f) continue;
                         var where = $"{name}, tick {fight.State.Tick}: {figure.Id} in {figure.Pose}";
-                        // Somebody comes at him, stands before him or ran past him, or he had no reason.
-                        Assert.IsTrue(fight.Figures.Any(f => f.IsEnemy != figure.IsEnemy && f.Unit.Alive && f.Unit.Present && Math.Abs(f.XAt(1) - figure.XAt(1)) < 16_000 &&
+                        // Somebody comes at him, stands before him or ran past him, or he had no reason. Whoever falls from a hit of this very tick was there when it fell.
+                        var fallen = Hits(fight).Where(h => h.Source == figure).Select(h => h.Target).ToArray();
+                        Assert.IsTrue(fight.Figures.Any(f => f.IsEnemy != figure.IsEnemy && (f.Unit.Alive || fallen.Contains(f)) && f.Unit.Present && Math.Abs(f.XAt(1) - figure.XAt(1)) < 16_000 &&
                             (f.XAt(1) != f.XAt(0) || Math.Abs(f.XAt(1) - figure.XAt(1)) <= Near)), where);
                         if (glides[i].Way == 0) slid++;
                         glides[i].Way += step;
@@ -267,6 +269,26 @@ namespace Game.BattleView.Tests
                         fight = new Fight(fight.Rules, fight.Setup with { Waves = new[] { new WaveSetup { Enemies = theirs } } }, (ulong)seed, ids.Concat(ids).ToArray(), new[] { 1 });
                     }
                     yield return ($"{(arena ? "arena " : "")}{stage.Id}, seed {seed}, {string.Join(" ", team.Select(t => t.UnitId))}", fight);
+                }
+        }
+
+        /// <summary>Other stages and seeds than the ones the numbers of Figure.StepAside were found with, and in the Arena another team on the other side.</summary>
+        private static IEnumerable<(string Name, Fight Fight)> Others(bool arena)
+        {
+            var count = 0;
+            foreach (var stage in Shipped.Value.Tables.StageTable.All.Where((_, i) => i % 5 == 2))
+                foreach (var seed in new[] { 11, 12, 13 })
+                {
+                    var dice = new Random((++count * 97) + seed);
+                    var team = Grown(Units.OrderBy(_ => dice.Next()).Take(4).ToArray());
+                    var fight = new FightOrder(stage.Id, team, (ulong)seed).Start(Shipped.Value);
+                    if (arena)
+                    {
+                        var other = Grown(Units.OrderBy(_ => dice.Next()).Take(4).ToArray());
+                        var theirs = new FightOrder(stage.Id, other, (ulong)seed).Start(Shipped.Value).Setup.Players.Select(p => p with { StartX = fight.Rules.Movement.FieldWidthMilli - p.StartX }).ToArray();
+                        fight = new Fight(fight.Rules, fight.Setup with { Waves = new[] { new WaveSetup { Enemies = theirs } } }, (ulong)seed, team.Concat(other).Select(p => p.UnitId).ToArray(), new[] { 1 });
+                    }
+                    yield return ($"{(arena ? "other arena " : "other ")}{stage.Id}, seed {seed}", fight);
                 }
         }
 

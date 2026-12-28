@@ -281,7 +281,7 @@ namespace Game.BattleView
             {
                 var comesAt = !isStart ? now + Moment.NextComeAt : figure.IsEnemy ? now - Figure.ArriveTicks : now + (figure.Unit.Slot * Moment.ComesEvery);
                 var foe = Figure.Foe.None;
-                foreach (var other in _figures) foe = foe.With(figure, other);
+                foreach (var other in _figures) foe = foe.With(figure, other, _figures);
                 figure.Read(Events, foe, now, comesAt, Clock.TicksWait, State.Outcome);
             }
             for (var i = 0; i < Events.Count && !_skips; i++)

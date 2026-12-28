@@ -70,8 +70,11 @@ namespace Game.Motion.Tests
                         double at = (double)k["at"]!, go = (double)k["go"]!, q = go > 0 ? Math.Min(1, Math.Max(0, (t - at) / go)) : 1;
                         var e = (string?)k["ease"] == "in" ? q * q : 1 - Math.Pow(1 - q, 3);
                         double X(JToken line) => (double)line["way"]! is var way && way <= 1 ? home.X + ((edge - home.X) * way) : edge - (wide * (way - 1));
-                        // Over .8 he leaves the glass, on a high one too.
-                        double Up(JToken line) => (double)line["up"]! is var h && h <= .8 ? h * 1080 * low : (864 * low) + ((h - .8) / .2 * (Math.Max(1080, home.FeetY + 128) - (864 * low)));
+                        // The film's edge, 983 above its ground, is that of the glass. When that is nearer all from where he hangs up to it is shorter.
+                        double hangs = kind == MotionAction.TrueArts ? 432 : 0, ground = home.FeetY;
+                        var isLow = hangs > 0 && ground < 983;
+                        double knee = isLow ? hangs : 864, top = isLow ? ground : Math.Max(983, ground);
+                        double Up(JToken line) => (double)line["up"]! * 1080 is var h && h <= knee ? h * low : h <= 983 ? (knee * low) + ((h - knee) / (983 - knee) * (top - (knee * low))) : top + ((h - 983) * Math.Min(1, top / 983));
                         var (x, up) = (X(p) + ((X(k) - X(p)) * e), Up(p) + ((Up(k) - Up(p)) * e));
                         var where = $"{word} at {t:0.000} on glass {glass}";
                         Assert.AreEqual(0, Off(shot.X * perUnit), .003f, where + ": whole pixels");
@@ -103,7 +106,8 @@ namespace Game.Motion.Tests
                         Assert.AreEqual(.6 * (1 - Math.Min(1, (shot.Ground - shot.Y) / (.6 * 1080))), shot.ShadowAlpha, .002, where);
                         Assert.GreaterOrEqual(home.Order + shot.Order, enemy.Order, where + ": he strikes in front of him");
                         var rests = t - at - go;
-                        Assert.AreEqual(go == 0 || rests < 0 || k["stiff"] != null ? 0 : rests < .05 ? 5 : rests < .1 ? 3 : rests < .15 ? -2 : 0, shot.Sway, where);
+                        if (k["swings"] != null && go == 0 && shot.Sway != 0) seen.Add("swings");
+                        Assert.AreEqual((go == 0 && k["swings"] == null) || rests < 0 || k["stiff"] != null ? 0 : rests < .05 ? 5 : rests < .1 ? 3 : rests < .15 ? -2 : 0, shot.Sway, where);
                         foreach (var what in new[] { "smear", "mirror" }) if (k[what] != null) seen.Add(what);
                         if (shot.IsFire) seen.Add("fire");
                         if (shot.Ghosts > 0)
@@ -116,42 +120,73 @@ namespace Game.Motion.Tests
                         }
                     }
                 }
-            CollectionAssert.AreEquivalent(new[] { "none", "tense", "smear", "mirror", "fire", "ghosts" }, seen);
+            CollectionAssert.AreEquivalent(new[] { "none", "tense", "smear", "mirror", "fire", "ghosts", "swings" }, seen);
             TheOthersFollowTheirsToo();
         }
 
-        /// <summary>In the film he hangs in the air and gathers fire. The rows at the back begin high on the glass: there too his head stays on it, and he still leaves it at the top.</summary>
+        /// <summary>
+        /// In the film he hangs in the air and gathers fire, and before that he is gone for .23 s. In each of the four rows, which begin high on the glass at the back: his head stays on
+        /// it where he hangs, he leaves it at the top, and nobody looks for him longer than .30 s (docs/MOTION.md).
+        /// </summary>
         [Test]
         public void HeHangsWhereHeIsSeen()
         {
+            var film = 0;
+            for (var t = 0f; t < 3; t += .001f) if (FilmUp("true_arts", t) is not { } up || up >= 983.0 / 1080) film++;
+            Assert.AreEqual(234, film, 3, "thousandths of a second in the film: the ground lies 983 below its upper edge");
+
             var highest = float.MaxValue;
             for (var glass = 0; glass < Glasses.Length; glass++)
-                foreach (var row in new[] { 0f, .5f, 1f })
+            {
+                var rows = new HashSet<int>();
+                for (var hero = 0; hero < 4; hero++)
                 {
-                    var whole = Scene.Make(Scene.FromAfar);
-                    var depth = (int)(row * whole.Rules.Movement.FieldDepthMilli);
-                    var setup = whole.Setup with { Players = new[] { whole.Setup.Players[0] with { StartY = depth } } };
-                    var fight = new Fight(whole.Rules, setup, 1, new[] { "u01", "en_x" }, new[] { 1, 2 });
-                    fight.SkipMoment();
-                    var scene = new Scene(fight);
+                    var fight = Four("boss", 1_000_000_000_000);
+                    var show = new MotionShow(fight, Scene.Config, Sheets, text => Assert.Fail(text));
+                    var bodies = new BodyShow(fight, show, Sheets);
                     var (layout, perUnit) = Glass(glass, fight);
-                    var bodies = Bodies(scene, layout, perUnit);
-                    scene.Perform(InputAction.TrueArts, MotionAction.TrueArts);
-                    var (hangs, leaves) = (0, 0);
-                    for (; scene.Now is { } now && now.Seconds < 1.64; fight.Pass(Picture))
+                    bodies.Fit(layout, perUnit);
+                    rows.Add((int)fight.Place(layout, fight.Figures[hero]).FeetY);
+                    fight.Press(new BattleInput(0, 0, hero, InputAction.TrueArts));
+                    for (var i = 0; i < 4_000 && show.Of(hero)?.Action != MotionAction.TrueArts; i++) { fight.Pass(Picture); bodies.Of(hero); }
+                    var (hangs, gone, top) = (0, 0f, 0f);
+                    for (; show.Of(hero) is { Action: MotionAction.TrueArts } now; fight.Pass(1f / 240))
                     {
-                        var shot = bodies.Of(Scene.Hero)!.Value;
-                        if (shot.Picture != null && shot.Y < 0) leaves++;
-                        if (now.Seconds < 1.32) continue;
-                        Assert.Greater(shot.Y - (FieldLayout.ArtPixel * 125), 0, $"glass {glass}, row {row}, {now.Seconds:0.00}");
+                        var shot = bodies.Of(hero)!.Value;
+                        if (shot.Picture == null || shot.Y <= 0) gone += 1f / 240;
+                        if (now.Seconds < .95) top = Math.Max(top, shot.Ground - shot.Y);
+                        if (now.Seconds < 1.32 || now.Seconds > 1.59) continue;
+                        Assert.Greater(shot.Y - (FieldLayout.ArtPixel * 125), 0, $"glass {glass}, hero {hero}, {now.Seconds:0.00}");
                         Assert.Greater(shot.Ground - shot.Y, 150, "still high");
                         highest = Math.Min(highest, shot.Y);
                         hangs++;
                     }
-                    Assert.Greater(hangs, 5);
-                    Assert.Greater(leaves, 0, "out at the top");
+                    Assert.Greater(hangs, 20);
+                    Assert.Greater(top, fight.Place(layout, fight.Figures[hero]).FeetY - 1, "out at the top");
+                    Assert.That(gone, Is.InRange(.15f, .27f), $"glass {glass}, hero {hero}");
+                    TestContext.Out.WriteLine($"glass {glass}, hero {hero}: gone for {gone:0.000} s");
+                    bodies.Stop();
                 }
+                Assert.AreEqual(4, rows.Count, "four rows");
+            }
             TestContext.Out.WriteLine($"feet at {highest} at the highest");
+        }
+
+        private static float WayTo(float home, in FigurePlace enemy, float way)
+        {
+            var (edge, wide) = (enemy.X + (.68f * enemy.Width / 2), .68f * enemy.Width);
+            return way <= 1 ? home + ((edge - home) * way) : edge - (wide * (way - 1));
+        }
+
+        /// <summary>play.py, body: how high he is, a share of 1080. Null: he is not drawn.</summary>
+        private static double? FilmUp(string word, double t)
+        {
+            var body = (JArray)File["actions"]![word]!["body"]!;
+            var i = Enumerable.Range(0, body.Count).Where(j => (double)body[j]["at"]! <= t).DefaultIfEmpty(0).Last();
+            var (k, p) = (body[i], body[Math.Max(0, i - 1)]);
+            if ((string)k["pose"]! == "none") return null;
+            double go = (double)k["go"]!, q = go > 0 ? Math.Min(1, (t - (double)k["at"]!) / go) : 1, e = (string?)k["ease"] == "in" ? q * q : 1 - Math.Pow(1 - q, 3);
+            return (double)p["up"]! + (((double)k["up"]! - (double)p["up"]!) * e);
         }
 
         /// <summary>A boss is wide, and at arm's length one stands before the middle of him. In the film nobody ever vanishes behind him: neither when he walks up nor when he is struck.</summary>
@@ -308,6 +343,236 @@ namespace Game.Motion.Tests
             Assert.Greater(waited, 60);
         }
 
+        /// <summary>
+        /// The last blow ends the battle, or the whole fight. It is seen like every other: he stays before the enemy with the drawings of his sheet until its tail, and then hops home or
+        /// has won.
+        /// </summary>
+        [Test]
+        public void TheLastBlowIsSeen([Values(InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts)] InputAction tap, [Values(1, 2)] int speed, [Values] bool isTheEnd)
+        {
+            var kind = Scene.Tapped.Single(t => t.Tap == tap).Action;
+            var scene = new Scene(Scene.Make(Scene.OnlyTaps, enemies: isTheEnd ? new[] { 1 } : new[] { 1, 1 }));
+            if (speed == 2) scene.Fight.Clock.NextSpeed();
+            var (layout, perUnit) = Glass(0, scene.Fight);
+            var bodies = Bodies(scene, layout, perUnit);
+            scene.Perform(tap, kind);
+            bodies.Of(Scene.Hero);
+            var sheet = scene.Now!.Sheet;
+            var stands = scene.Fight.Place(layout, scene.Fight.Figures[Scene.Hero]).X;
+            var last = Scene.Abilities.Values.Select(a => a.Hits).ElementAt((int)kind).Last();
+            scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Now!.Ticks >= last - 1);
+            scene.Fight.State.Units[Scene.Enemy].Health = 1;
+            scene.Until(() => bodies.Of(Scene.Hero) != null && !scene.Fight.State.Units[Scene.Enemy].Alive);
+            Assert.AreEqual(isTheEnd, scene.Fight.State.Outcome == BattleOutcome.Victory);
+            var (pictures, up) = (0, 0f);
+            for (; scene.Now is { } now && now.Action == kind && now.Seconds < sheet.Tail; scene.Fight.Pass(Picture))
+            {
+                var shot = bodies.Of(Scene.Hero)!.Value;
+                var line = sheet.Body[sheet.BodyAt(now.Seconds)];
+                CollectionAssert.Contains(line.Drawing!.Of(sheet.WeaponAt(now.Seconds))!.Pictures, shot.Picture, $"{now.Seconds:0.00}");
+                if (now.Seconds >= line.At + line.Go) Assert.AreEqual(WayTo(stands, scene.Fight.Place(layout, scene.Fight.Figures[Scene.Enemy]), line.Way), shot.X, 6, $"{now.Seconds:0.00}: he stands at the enemy");
+                pictures++;
+            }
+            Assert.GreaterOrEqual(pictures, 28 / speed, "half a second");
+            for (var i = 0; i < 100; i++, scene.Fight.Pass(Picture)) up = Math.Max(up, bodies.Of(Scene.Hero)!.Value is var shot ? shot.Ground - shot.Y : 0);
+            Assert.AreEqual(scene.Fight.Place(layout, scene.Fight.Figures[Scene.Hero]).X, bodies.Of(Scene.Hero)!.Value.X, 1.1f, "at home");
+            if (!isTheEnd) Assert.Greater(up, 30, "he hopped");
+            if (isTheEnd) Assert.AreEqual(MotionAction.Victory, scene.Now!.Action);
+        }
+
+        /// <summary>He walks already in the sim while his sheet has its last hop before it. He makes it however few pictures there are.</summary>
+        [Test]
+        public void HeHopsHomeAtEverySpeed([Values(24, 30, 60, 120)] int pictures, [Values(1, 2)] int speed, [Values(MotionAction.Skill, MotionAction.Basic)] MotionAction kind)
+        {
+            var (hops, seen) = (0, 0);
+            var scene = new Scene(Scene.Make(kind == MotionAction.Basic ? null : Scene.OnlyTaps));
+            if (speed == 2) scene.Fight.Clock.NextSpeed();
+            var (layout, perUnit) = Glass(0, scene.Fight);
+            var bodies = Bodies(scene, layout, perUnit);
+            for (var turn = 0; turn < 12; turn++)
+            {
+                if (kind == MotionAction.Skill) scene.Tap(InputAction.Skill);
+                scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Now?.Action == kind, 1f / pictures);
+                scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Now?.Action != kind, 1f / pictures);
+                if (scene.Now != null || scene.Fight.Figures[Scene.Hero].Pose != Pose.Move) continue; // he strikes again at once
+                seen++;
+                var up = 0f;
+                for (var i = 0; i <= .25f * pictures / speed; i++)
+                {
+                    var shot = bodies.Of(Scene.Hero)!.Value;
+                    up = Math.Max(up, shot.Ground - shot.Y);
+                    scene.Fight.Pass(1f / pictures);
+                }
+                if (up > 15) hops++;
+            }
+            Assert.Greater(seen, 5);
+            Assert.AreEqual(seen, hops, $"{pictures} pictures a second at {speed}x");
+        }
+
+        /// <summary>A sheet whose held blow lies on the way: he walks home in the sim already, and is seen where he struck until the tail.</summary>
+        [Test]
+        public void HeHoldsHisPlaceOnTheWayToo()
+        {
+            var file = (JObject)File.DeepClone();
+            foreach (var line in file["actions"]!["skill"]!["body"]!.Where(l => (double)l["way"]! > .5)) line["way"] = .5;
+            var sheets = MotionSheets.Read(file.ToString(), "u01");
+            var scene = new Scene(Scene.Make(Scene.OnlyTaps), sheets);
+            var (layout, perUnit) = Glass(0, scene.Fight);
+            var bodies = new BodyShow(scene.Fight, scene.Show, id => id == "u01" ? sheets : null);
+            bodies.Fit(layout, perUnit);
+            scene.Perform(InputAction.Skill, MotionAction.Skill);
+            scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Now!.IsFinished);
+            var (held, walked, stood, pictures) = (bodies.Of(Scene.Hero)!.Value.X, 0f, scene.Fight.Figures[Scene.Hero].ColumnAt(1), 0);
+            for (; scene.Now is { } now && now.Seconds < now.Sheet.Tail - .03; scene.Fight.Pass(Picture), pictures++)
+            {
+                Assert.AreEqual(held, bodies.Of(Scene.Hero)!.Value.X, 1.01f);
+                walked = Math.Abs(scene.Fight.Figures[Scene.Hero].ColumnAt(1) - stood);
+            }
+            Assert.Greater(pictures, 2);
+            Assert.Greater(walked, 100, "the sim walks already");
+        }
+
+        /// <summary>The one he is aimed at falls and the next one stands elsewhere, or he is stunned in the middle of a blow: he is there within .12 s and nowhere he jumps. On a long way he leaves after-images.</summary>
+        [Test]
+        public void WhereNoWayLeadsHeSlides()
+        {
+            var whole = Scene.Make(Scene.FromAfar, enemies: new[] { 2 });
+            var enemies = whole.Setup.Waves[0].Enemies;
+            var far = whole.Setup with { Waves = new[] { new WaveSetup { Enemies = new[] { enemies[0] with { StartX = enemies[1].StartX + 7_000 }, enemies[1] } } } };
+            var fight = new Fight(whole.Rules, far, 1, new[] { "u01", "en_x", "en_x" }, new[] { 1, 2 });
+            fight.SkipMoment();
+            var scene = new Scene(fight);
+            var (layout, perUnit) = Glass(0, fight);
+            var bodies = Bodies(scene, layout, perUnit);
+            scene.Perform(InputAction.Arts, MotionAction.Arts);
+            var first = scene.Now!.Target;
+            scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Now!.Ticks >= 36.9);
+            var before = bodies.Of(Scene.Hero)!.Value.X;
+            fight.State.Units[first].Health = 1;
+            scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Now!.Target != first);
+            var x = before;
+            var (ghosts, pictures) = (0, 0);
+            for (; scene.Now!.Ticks < 45; fight.Pass(Picture))
+            {
+                var shot = bodies.Of(Scene.Hero)!.Value;
+                Assert.Less(Math.Abs(shot.X - x), 240, "the other one stands 315 further away, and nowhere he jumps");
+                if (shot.Ghosts == 4) ghosts++;
+                x = shot.X;
+                pictures++;
+            }
+            Assert.Greater(pictures, 6);
+            var next = fight.Place(layout, fight.Figures[scene.Now.Target]);
+            Assert.Greater(Math.Abs(x - before), 200, "the other one stands far away");
+            Assert.AreEqual(next.X, x, next.Width, "and he is at that one");
+            Assert.That(ghosts, Is.InRange(3, 9), "after-images as long as he is on the way");
+        }
+
+        /// <summary>Struck again and again, he flinches anew each time, and his body goes on from where it was.</summary>
+        [Test]
+        public void EachBlowThrowsHimAnew()
+        {
+            var scene = new Scene(Scene.Make(Scene.OnlyTaps, e => e with { Actions = Bites(1).Select(b => b with { CooldownTicks = 0, DurationTicks = 10, Hits = b.Hits.Select(h => h with { AtTick = 1 }).ToArray() }).ToArray() }, hasFriend: true));
+            var (layout, perUnit) = Glass(0, scene.Fight);
+            var bodies = Bodies(scene, layout, perUnit);
+            scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Now?.Action == MotionAction.Hit);
+            var (again, was, seconds) = (0, float.NaN, 0d);
+            for (var i = 0; i < 600; i++, scene.Fight.Pass(Picture))
+            {
+                var shot = bodies.Of(Scene.Hero)!.Value;
+                var beside = shot.X - scene.Fight.Place(layout, scene.Fight.Figures[Scene.Hero]).X;
+                if (scene.Now is { Action: MotionAction.Hit } now)
+                {
+                    if (now.Seconds < seconds - .1)
+                    {
+                        again++;
+                        // The sheet begins at his place, and he was thrown 16 back already.
+                        Assert.Less(Math.Abs(beside - was), 11, $"picture {i}: no jump, {was:0} to {beside:0}");
+                    }
+                    seconds = now.Seconds;
+                }
+                else seconds = 0;
+                was = beside;
+            }
+            Assert.Greater(again, 5);
+        }
+
+        /// <summary>The glass is turned or folded while he is on his way: he is where the new one has him, and nothing of the old one is left.</summary>
+        [Test]
+        public void AnotherGlassForgetsTheWay()
+        {
+            var scene = new Scene(Scene.Make(Scene.FromAfar, e => e with { Actions = Bites(1).Select(b => b with { CooldownTicks = 10_000, DurationTicks = 60, Hits = b.Hits.Select(h => h with { AtTick = 34 }).ToArray(), Effects = new[] { Scene.Ailment(Game.Sim.StatusKind.Faint, Game.Sim.EffectTarget.HitTarget, 90) } }).ToArray() }));
+            var (layout, perUnit) = Glass(0, scene.Fight);
+            var bodies = Bodies(scene, layout, perUnit);
+            scene.Perform(InputAction.Skill, MotionAction.Skill);
+            scene.Until(() => bodies.Of(Scene.Hero) != null && scene.Fight.Figures[Scene.Hero].IsHelpless && scene.Now == null);
+            var home = scene.Fight.Place(layout, scene.Fight.Figures[Scene.Hero]).X;
+            Assert.Greater(Math.Abs(bodies.Of(Scene.Hero)!.Value.X - home), 50, "he is on his way home");
+            StringAssert.StartsWith("kneel", bodies.Of(Scene.Hero)!.Value.Picture, "whoever is stunned does not stand");
+            (layout, perUnit) = Glass(2, scene.Fight);
+            bodies.Fit(layout, perUnit);
+            var place = scene.Fight.Place(layout, scene.Fight.Figures[Scene.Hero]);
+            var shot = bodies.Of(Scene.Hero)!.Value;
+            Assert.AreEqual((FieldLayout.OnPixels(place.X, place.FeetY, perUnit), 0), ((shot.X, shot.Y), shot.Ghosts));
+        }
+
+        /// <summary>The drawing for whoever plays no sheet. Nobody guards in the sim yet, but the art knows it.</summary>
+        [Test]
+        public void ADrawingForEveryPose()
+        {
+            var names = new Dictionary<Pose, string> { [Pose.Idle] = "idle", [Pose.Move] = "run", [Pose.Hit] = "hurt", [Pose.Guard] = "press", [Pose.Victory] = "win", [Pose.Ko] = "lying" };
+            foreach (Pose pose in Enum.GetValues(typeof(Pose)))
+            {
+                Assert.AreEqual(names.TryGetValue(pose, out var name) ? name : "wind_far", BodyShow.NameOf(pose, false, 0));
+                foreach (var share in new[] { 0, .5, .9, 2 }) Assert.IsTrue(Scene.Sheets.Drawings.ContainsKey(BodyShow.NameOf(pose, false, share)), $"{pose}");
+            }
+            CollectionAssert.AreEqual(new[] { "wind_far", "hit", "haul", "rest" }, new[] { .3, .7, .9, 1.1 }.Select(share => BodyShow.NameOf(Pose.Skill, false, share)));
+            Assert.AreEqual(("kneel", "kneel"), (BodyShow.NameOf(Pose.Idle, true, 0), BodyShow.NameOf(Pose.Move, true, 0)));
+        }
+
+        /// <summary>
+        /// A pixel of the drawing goes through what Unity does with it: mirrored and stretched, turned, laid under a holder that may be mirrored itself. It comes out where the film puts it
+        /// (play.py, pc.put: right mirrors, rot turns with the clock).
+        /// </summary>
+        [Test]
+        public void MirroredAndTurnedAsInTheFilm()
+        {
+            var seen = new HashSet<(bool, bool)>();
+            // No sheet of the film turns him yet, so one does here.
+            var file = (JObject)File.DeepClone();
+            file["actions"]!["skill"]!["body"]![2]!["rot"] = 25;
+            file["actions"]!["arts"]!["body"]!.First(l => l["mirror"] != null)["rot"] = -40;
+            var sheets = MotionSheets.Read(file.ToString(), "u01");
+            var scene = new Scene(Scene.Make(Scene.FromAfar), sheets);
+            var (layout, perUnit) = Glass(0, scene.Fight);
+            var bodies = new BodyShow(scene.Fight, scene.Show, id => id == "u01" ? sheets : null);
+            bodies.Fit(layout, perUnit);
+            foreach (var (_, kind, tap) in Scene.Tapped)
+            {
+                scene.Perform(tap, kind);
+                for (; scene.Now?.Action == kind; scene.Fight.Pass(Picture))
+                {
+                    var shot = bodies.Of(Scene.Hero)!.Value;
+                    if (shot.Picture == null) continue;
+                    var line = scene.Now.Sheet.Body[scene.Now.Sheet.BodyAt(scene.Now.Seconds)];
+                    seen.Add((line.Mirror, line.Rot != 0));
+                    foreach (var isTurned in new[] { false, true }) // the holder of an enemy is
+                    {
+                        var (wide, high, turn) = shot.Under(isTurned, 256);
+                        var (px, py) = (-90.0, 60.0); // before him and up, y up
+                        var (a, holder) = (turn * Math.PI / 180 * 1, isTurned ? -1 : 1);
+                        double x = px * wide, y = py * high;
+                        // A mirrored holder turns the other way round too: as the enemies of the same drawing do.
+                        (x, y) = (holder * ((x * Math.Cos(a)) - (y * Math.Sin(a))), (x * Math.Sin(a)) + (y * Math.Cos(a)));
+                        var r = line.Rot * Math.PI / 180 * holder;
+                        double fx = px * shot.Columns / 256 * (line.Mirror ? -1 : 1), fy = -py * shot.Rows / 256; // y down
+                        Assert.AreEqual((fx * Math.Cos(r)) - (fy * Math.Sin(r)), x, .001, $"{kind} at {scene.Now.Seconds:0.00}, turned {isTurned}");
+                        Assert.AreEqual((fx * Math.Sin(r)) + (fy * Math.Cos(r)), -y, .001, $"{kind} at {scene.Now.Seconds:0.00}, turned {isTurned}");
+                    }
+                }
+            }
+            Assert.IsTrue(seen.Any(s => s.Item1) && seen.Any(s => s.Item2), "both are in the sheets");
+        }
+
         /// <summary>Whoever has no drawings is not touched, and whoever has them but plays no sheet stands and walks where Fight.Place says. His feet and rows are as ever.</summary>
         [Test]
         public void WithoutASheet()
@@ -356,6 +621,9 @@ namespace Game.Motion.Tests
                     foreach (var picture in drawing.Of(state)?.Pictures ?? Array.Empty<string>())
                     {
                         var part = parts.Of(picture);
+                        var (soleX, soleY) = part.FeetOf(feet);
+                        Assert.AreEqual((feet.FeetX, feet.FeetY), (soleX - part.X + part.OffsetX, soleY - part.Y + part.OffsetY), picture + ": his soles on the same place of the frame in every drawing");
+                        if (picture == "idle0") Assert.AreEqual(part.Y + part.Height, soleY, 4, "and there he ends when he stands");
                         Assert.AreEqual(feet.Frame, part.Frame, picture);
                         Assert.IsTrue(part.X >= MotionParts.Border && part.Y >= MotionParts.Border && part.X + part.Width <= width - MotionParts.Border && part.Y + part.Height <= height - MotionParts.Border, picture + ": with room around it for hair that hangs behind");
                     }
@@ -412,6 +680,7 @@ namespace Game.Motion.Tests
         public void AfterImagesAskTheGate()
         {
             var ghosts = new int[3];
+            var loud = 0;
             for (var run = 0; run < 3; run++)
             {
                 var fight = Four("boss", 1_000_000_000_000);
@@ -419,6 +688,7 @@ namespace Game.Motion.Tests
                 var (layout, perUnit) = Glass(0, fight);
                 fight.Gate.Fit(layout);
                 var bodies = new BodyShow(fight, show, Sheets) { ReducedFlashes = run == 1 };
+                var shown = typeof(LightGate).GetField("_shown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
                 bodies.Fit(layout, perUnit);
                 for (var picture = 0; picture < 60 * 12; picture++)
                 {
@@ -427,11 +697,27 @@ namespace Game.Motion.Tests
                     // The whole field blinks: the gate has nothing left to give.
                     if (run == 2) { fight.Gate.Paint(LightSheet.Words).Lay(LightBox.Everywhere, 1, picture / 8 % 2 == 0 ? .5f : 0); fight.Gate.Shows(); }
                     fight.Pass(Picture);
+                    var shots = Enumerable.Range(0, 4).Select(h => bodies.Of(h)!.Value).ToArray();
+                    if (run == 0 && shots.Any(s => s.Ghosts > 0))
+                    {
+                        // The middle of each after-image: there the gate has heard at least all that this one adds.
+                        var heard = ((LightMap[])shown.GetValue(fight.Gate)!)[(int)LightSheet.Bodies];
+                        foreach (var shot in shots)
+                            for (var i = 1; i <= shot.Ghosts; i++)
+                            {
+                                var (x, y, alpha) = shot.Ghost(i, perUnit);
+                                var ((column, _), (row, _)) = (heard.Across(x, x), heard.Down(y - 100, y - 100));
+                                if (y < 100) continue;
+                                Assert.GreaterOrEqual(heard.Adds[(row * LightGate.Columns) + column], BodyLight.OfGhost(alpha) - .001f, $"picture {picture}, number {i}");
+                                loud++;
+                            }
+                    }
                     ghosts[run] += Enumerable.Range(0, 4).Sum(h => bodies.Of(h)!.Value.Ghosts);
                 }
             }
             TestContext.Out.WriteLine($"after-images: {ghosts[0]}, with fewer flashes {ghosts[1]}, beside something that blinks {ghosts[2]}");
             Assert.Greater(ghosts[0], 100);
+            Assert.Greater(loud, 100);
             Assert.AreEqual(0, ghosts[1]);
             Assert.Less(ghosts[2], ghosts[0]);
         }

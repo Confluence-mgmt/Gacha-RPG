@@ -22,7 +22,8 @@ namespace Game.Motion
                 // The clear border comes along: hair that hangs behind goes a little beyond its drawing. Textures begin at the bottom.
                 const int border = MotionParts.Border;
                 var rect = new Rect(part.X - border, atlas.height - part.Y - part.Height - border, part.Width + (2 * border), part.Height + (2 * border));
-                var feet = new Vector2(part.X + body.FeetX - part.OffsetX, atlas.height - (part.Y + body.FeetY - part.OffsetY));
+                var (feetX, feetY) = part.FeetOf(body);
+                var feet = new Vector2(feetX, atlas.height - feetY);
                 var pivot = new Vector2((feet.x - rect.x) / rect.width, (feet.y - rect.y) / rect.height);
                 _sprites.Add(one.Key, (Sprite.Create(atlas, rect, pivot, 100, 0, SpriteMeshType.FullRect), feet));
             }

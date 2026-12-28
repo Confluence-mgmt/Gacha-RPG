@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.BattleView;
 
 namespace Game.Motion
 {
@@ -18,6 +19,9 @@ namespace Game.Motion
         public int OffsetX { get; }
         public int OffsetY { get; }
         public int Frame { get; }
+
+        /// <summary>Where the soles are in the atlas, pixels from its top left. They may lie beside the piece.</summary>
+        public (int X, int Y) FeetOf(in Body body) => (X + body.FeetX - OffsetX, Y + body.FeetY - OffsetY);
     }
 
     /// <summary>The motion_parts.json beside a motion.json: the drawings of the hero. What else it holds belongs to whoever paints that.</summary>

@@ -84,6 +84,9 @@ namespace Game.Motion
             return (x, y, GhostLight * (1 - back));
         }
 
+        /// <summary>How the drawing is laid under a holder that may be turned itself, as Unity counts: y up, degrees against the clock.</summary>
+        public (float Wide, float High, float Turn) Under(bool isTurned, int frame) => ((LooksRight != isTurned ? -1 : 1) * Columns / (float)frame, Rows / (float)frame, -Rot);
+
         /// <summary>A place on the drawing, such as Drawing.Tip: pixels of the art from the soles, y up.</summary>
         public (float X, float Y) At(float[] pixels) => (X + ((LooksRight ? -pixels[0] : pixels[0]) * FieldLayout.ArtPixel), Y - (pixels[1] * FieldLayout.ArtPixel));
     }
