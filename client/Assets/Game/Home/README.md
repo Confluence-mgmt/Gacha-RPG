@@ -22,6 +22,10 @@ Measured there: the figure changes after 5.5 s and takes .65 s for it, slow, fas
 
 The figure stands on a lit stone (`home_ground`, painted from the floor in `home_heroes`) between the round buttons. `HomePage.Filled` is the part of its
 rectangle that a painting may fill: `HeroRoomTests` holds every hero to it, and `ScreenshotTests` every button, so nothing covers a head, a boot or a weapon.
+Tamsin (u06) has only a shadow of another shape: `HeroArt.Stand` gives it its own frame with the feet on the same line.
+
+The login reward (`LoginPopUp`) comes up once a day. The day is remembered in the folder `home` on the phone (`LoginNotes`), so "Later" also counts after a new start.
+
 The first game puts "Continue" on this page for everyone, so there is one layout and not a second one without it.
 
 `Turning` is where figure and offer are between two of them, as a number without a step: a swipe during a change goes on from there. The offers lie on each

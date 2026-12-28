@@ -14,7 +14,7 @@ hash that says whether a fight is the same (`ConfigFiles.OfFights`), so no fight
 **Nothing foreign**: the server sends words, never a picture, an address or code. A picture or a place that `Looks` does not know is one of ours, or no button. The kit
 draws letters without markup. The config refuses anything that looks like an address (`tools/validator/NewsCheck.cs`).
 
-**On Home**: the card `Event` is the event that ends first. While none runs it is the next one of the config, from two weeks before, and a tap says when it begins. Open banners, further events and the news are offers (`MenuPlaces.AddBanners`), in this order. An event that is over leads to its shop.
+**On Home**: the card `Event` is the event that ends first. While none runs it is the next one of the config, from two weeks before, and a tap says when it begins. When its time has come but the server has not answered since, it stays there without a time, and a tap leads to Exploring. Open banners, further events and the news are offers (`MenuPlaces.AddBanners`), in this order. An event that is over leads to its shop.
 An offer opens its own banner, event, shop or story: those pages look at `With`.
 What is over goes in that moment, by the clock of the server, also without an answer.
 

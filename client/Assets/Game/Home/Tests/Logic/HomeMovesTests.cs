@@ -247,6 +247,98 @@ namespace Game.Home.Tests
             }
         }
 
+        /// <summary>The day is remembered on the phone: "Later", and the app is started again. Another player on the same phone has his own.</summary>
+        [Test]
+        public void LaterCountsAfterANewStartOfTheApp()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "login-" + Guid.NewGuid().ToString("N"));
+            var (me, other) = (Guid.NewGuid(), Guid.NewGuid());
+            var problems = new List<string>();
+            try
+            {
+                Assert.IsTrue(Comes(me, 0));
+                Assert.IsFalse(Comes(me, 0), "the same day");
+                Assert.IsTrue(Comes(other, 0), "another account");
+                Assert.IsFalse(Comes(me, 0), "and it is still known of the first one");
+                Assert.IsTrue(Comes(me, 1), "the next day");
+                foreach (var file in Directory.GetFiles(folder)) File.WriteAllText(file, "broken");
+                Assert.IsTrue(Comes(me, 1), "a file that nobody can read counts as none");
+                Assert.IsEmpty(problems);
+                Directory.Delete(folder, true);
+                File.WriteAllText(folder, "a file lies where the folder should be");
+                Assert.IsTrue(Comes(me, 1), "it cannot be written: it comes all the same");
+                Assert.AreEqual(1, problems.Count);
+            }
+            finally
+            {
+                LoginPopUp.Notes = null;
+                if (File.Exists(folder)) File.Delete(folder);
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            }
+
+            bool Comes(Guid player, int day)
+            {
+                LoginPopUp.Notes = new LoginNotes(folder, problems.Add); // as after a new start
+                using var menu = new PaperMenu(HomePlaces.All().Append(Calendar).ToArray());
+                Rewards(menu.Player);
+                menu.Player.DayEndsAtMs = menu.Server.TimeMs + 40_000_000 + day * 86_400_000L;
+                menu.Server.LetIn(new byte[32], player);
+                menu.Start();
+                menu.Pass(2000);
+                var there = menu.Desk.PopUp is LoginPopUp;
+                if (there) menu.Tap("Close");
+                menu.Pass(3000);
+                Assert.IsNull(menu.Desk.PopUp);
+                return there;
+            }
+        }
+
+        /// <summary>Without a new start: the next account gets its own, and one that was claimed elsewhere meanwhile leaves the glass.</summary>
+        [Test]
+        public void TheLoginRewardBelongsToTheAccount()
+        {
+            using var menu = new PaperMenu(HomePlaces.All().Append(Calendar).ToArray());
+            Rewards(menu.Player);
+            menu.Start();
+            menu.Pass(2000);
+            Assert.IsInstanceOf<LoginPopUp>(menu.Desk.PopUp);
+            menu.Tap("Close");
+            menu.Pass(3000);
+            Assert.IsNull(menu.Desk.PopUp);
+
+            var secret = new byte[32];
+            secret[0] = 1;
+            menu.Server.LetIn(secret, Guid.NewGuid());
+            Assert.IsTrue(menu.Desk.Server.LoginAsync(secret).IsCompleted);
+            menu.Desk.Refresh();
+            menu.Pass(3000);
+            Assert.IsInstanceOf<LoginPopUp>(menu.Desk.PopUp, "it was shown to somebody else");
+
+            menu.Player.Login.CanClaim = false; // on his tablet
+            menu.Desk.Refresh();
+            menu.Pass(2000);
+            Assert.IsNull(menu.Desk.PopUp);
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "ClaimLogin");
+        }
+
+        /// <summary>Tamsin is not painted yet and her shadow has another shape: she keeps it, and stands on the same ground.</summary>
+        [Test]
+        public void EachFigureKeepsItsShape()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var (unit, shape) in new[] { ("u01", 1050 / 1694f), ("u06", 720 / 864f) })
+                {
+                    using var menu = new PaperMenu(glass, HomePlaces.All());
+                    foreach (var u in menu.Player.Units) u.Unit = unit;
+                    menu.Start();
+                    var (figure, ground) = (menu.Place("Figure"), menu.Place("Figure/Ground"));
+                    Assert.AreEqual(shape, figure.Width / figure.Height, .003f, name + " " + unit);
+                    var feet = unit == "u06" ? figure.Bottom : figure.Y + HomePage.FootLine * figure.Height;
+                    Assert.AreEqual(ground.Y + HomePage.FootLine * ground.Height, feet, unit == "u06" ? .03f * ground.Height : 1f, name + " " + unit); // the stone is .1 of it deep, and a low glass shortens her a little less
+                    menu.WritePieces("Shape-" + unit, name);
+                }
+        }
+
         [Test]
         public void ItLeadsToAllDays()
         {

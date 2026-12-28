@@ -23,13 +23,17 @@ namespace Game.Home
         /// <summary>The day it was shown last, for each player, as long as the app runs.</summary>
         private static readonly ConditionalWeakTable<MenuWay, Days> Told = new ConditionalWeakTable<MenuWay, Days>();
 
+        /// <summary>The same on the phone, for the next start of the app. The feature sets it.</summary>
+        public static LoginNotes? Notes { get; set; }
+
         /// <summary>Whether it is to come up now. It answers true once a day.</summary>
         public static bool IsDue(MenuDesk desk)
         {
             var daily = desk.Player.Daily;
             if (!desk.Player.Loaded || !daily.Login.CanClaim || daily.Login.Tracks.Length == 0) return false;
             if (!(MenuPlaces.Find(AllDays) is { } place) || desk.WhyNot(place) != null) return false;
-            return Told.GetOrCreateValue(desk.Way).IsNew(desk.Server.Player, (daily.DayEndsAtMs + 43_200_000) / 86_400_000);
+            var (player, day) = (desk.Server.Player, (daily.DayEndsAtMs + 43_200_000) / 86_400_000);
+            return Told.GetOrCreateValue(desk.Way).IsNew(player, day) && (Notes == null || Notes.IsNew(player, day));
         }
 
         public override IEnumerable<Element> Parts()

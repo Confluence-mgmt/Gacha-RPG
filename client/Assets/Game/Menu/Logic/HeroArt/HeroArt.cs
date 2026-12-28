@@ -20,6 +20,20 @@ namespace Game.Menu
 
         private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal) { "u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15" };
 
+        /// <summary>Where the feet stand, as a share of the height of a painting.</summary>
+        public const float FootLine = 1606 / 1694f;
+
+        /// <summary>
+        /// The room for the whole picture of a hero inside that of a painting (1050 x 1694), with the feet on the same line. Tamsin's shadow is 720 x 864 with her
+        /// feet at the lower edge, and keeps that shape: a little wider than the room, because the picture is empty at both sides.
+        /// </summary>
+        public static (float X, float Y, float Width, float Height) Stand(string unit, float x, float y, float width, float height)
+        {
+            if (unit != Tamsin) return (x, y, width, height);
+            float wide = width * 1.1f, high = wide * 864 / 720;
+            return (x + (width - wide) / 2, y + height * FootLine - high, wide, high);
+        }
+
         public static IReadOnlyCollection<string> Painted => Known;
 
         /// <param name="kind">Figure, Face, Bust or Head.</param>

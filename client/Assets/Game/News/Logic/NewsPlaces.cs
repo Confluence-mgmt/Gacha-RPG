@@ -16,16 +16,19 @@ namespace Game.News
             yield return new MenuPlace(Event, desk =>
             {
                 if (watch.Event is { } one) desk.Go(new EventListPage(one));
+                else if (watch.Coming is { } begun && HasBegun(desk, begun)) desk.Go(QuestPlaces.Exploring, begun.Id); // that page asks the server
                 else if (watch.Coming is { } next)
-                    desk.Open(new MessagePopUp(desk.Words.Name("event." + next.Id), desk.Words.Text(TextIds.StartsAbout, ("time", desk.Left(next.StartsAtMs))), desk.Words.Text(Menu.TextIds.Close)));
+                    desk.Open(new MessagePopUp(desk.Words.Name("event." + next.Id), desk.Words.Text(TextIds.StartsAbout, ("time", desk.Left(NewsWatch.Begins(next)))), desk.Words.Text(Menu.TextIds.Close)));
             })
             {
                 Picture = _ => (watch.Event?.Id ?? watch.Coming?.Id) is { } id ? BannerArt.CardOfEvent(id) : null,
                 IsThere = () => watch.Event != null || watch.Coming != null,
                 Name = desk => watch.Event is { } one ? ExploringPage.NameOf(desk, one) : watch.Coming is { } next ? desk.Words.Name("event." + next.Id) : null,
-                Line = desk => watch.Event is { } one ? desk.Left(NewsWatch.Ends(desk, one)) : watch.Coming is { } next ? desk.Words.Text(TextIds.Starts, ("time", desk.Left(next.StartsAtMs))) : null,
+                Line = desk => watch.Event is { } one ? desk.Left(NewsWatch.Ends(desk, one)) : watch.Coming is { } next && !HasBegun(desk, next) ? desk.Words.Text(TextIds.Starts, ("time", desk.Left(NewsWatch.Begins(next)))) : null,
             };
         }
+
+        private static bool HasBegun(MenuDesk desk, Game.Config.GameEvent one) => NewsWatch.Begins(one) <= desk.Now.ToUnixTimeMilliseconds();
 
         public static void Bring(NewsWatch watch)
         {

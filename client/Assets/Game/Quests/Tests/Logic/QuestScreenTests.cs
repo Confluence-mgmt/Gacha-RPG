@@ -543,6 +543,49 @@ namespace Game.Quests.Tests
             Assert.AreEqual("A fight", Stages.Name(_menu.Desk, "s9_99"));
         }
 
+        /// <summary>The line below a name says what is won there, and it is true: held against what the config drops. An event without a currency for energy promises none.</summary>
+        [Test]
+        public void EachBannerSaysWhatOneGets()
+        {
+            var says = new Dictionary<string, (string Line, Func<string, bool> Is)>
+            {
+                ["d_xp"] = ("XP to make your units stronger", id => id.StartsWith("xp_", StringComparison.Ordinal)),
+                ["d_gold"] = ("Gold for everything you raise", id => id == "gold"),
+                ["d_gear"] = ("Powder to enhance your equipment", id => id.StartsWith("enhance_", StringComparison.Ordinal)),
+                ["d_evolve_fire"] = ("What a unit needs to evolve", id => id.EndsWith("_fire", StringComparison.Ordinal)),
+            };
+            var market = _calls.Events.Single(e => e.Id == "ev_market_01");
+            _menu.Start();
+            Go("Exploring");
+            Assert.AreEqual("Spend energy and win " + Things.Name(PaperMenu.Words, "market_bell"), _menu.Part("Event/ev_market_01").Text3);
+            Tap("Pages/giants");
+            Assert.AreEqual("Souls, gold and strong gear", _menu.Part("Giant/" + QuestCalls.Giant).Text3);
+            var seen = new List<string>();
+            foreach (var tab in new[] { "material", "training" })
+            {
+                Tap("Pages/" + tab);
+                foreach (var id in Ids("Daily/"))
+                {
+                    var kind = id.Substring("Daily/".Length);
+                    seen.Add(kind);
+                    Assert.AreEqual(says[kind].Line, _menu.Part(id).Text3, kind);
+                    var drops = PaperMenu.Config.Tables.StageTable.All.Where(s => s.Id.StartsWith(kind + "_", StringComparison.Ordinal)).SelectMany(s => s.Drops)
+                        .SelectMany(d => PaperMenu.Config.Tables.DropTable.FindById(d).Entries).Where(e => e.Reward.Kind != Game.Config.RewardKind.Nothing).Select(e => e.Reward.Id!).ToArray();
+                    Assert.IsNotEmpty(drops, kind);
+                    Assert.IsTrue(drops.All(says[kind].Is), kind + ": " + string.Join(" ", drops));
+                }
+            }
+            CollectionAssert.AreEquivalent(says.Keys, seen);
+
+            market.CurrencyPerEnergy = 0;
+            Go("Exploring");
+            Tap("Pages/events");
+            Assert.IsNull(_menu.Part("Event/ev_market_01").Text3, "no currency for energy, so none is promised");
+            (market.CurrencyPerEnergy, market.Earning) = (1, false);
+            Go("Exploring");
+            Assert.IsNull(_menu.Part("Event/ev_market_01").Text3, "only its shop is open");
+        }
+
         /// <summary>All names of the calendar and what they bring, all shrines, and all chapters with their goals.</summary>
         [Test]
         public void TheWordsOfEachBannerFit()

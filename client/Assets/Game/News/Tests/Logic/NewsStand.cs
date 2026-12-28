@@ -36,7 +36,7 @@ namespace Game.News.Tests
             Events = new List<EventInfo> { Event("ev_rope_01", "sh_rope", "rope_strand", now - Day, now + 5 * Day + 60_000) };
             player.Server
                 .Read("INewsService/GetNews", () => new GetNewsReply { NowMs = now, News = News.ToArray() })
-                .Read("IShopsService/GetEvents", () => EventsAreAway ? throw new RpcException(new Status(StatusCode.Unavailable, "away")) : new GetEventsReply { NowMs = now, Events = Events.ToArray() });
+                .Read("IShopsService/GetEvents", () => EventsAreAway ? throw new RpcException(new Status(StatusCode.Unavailable, "away")) : new GetEventsReply { NowMs = _server.TimeMs, Events = Events.ToArray() });
         }
 
         public FakeSummon Summon { get; }
@@ -77,7 +77,8 @@ namespace Game.News.Tests
 
         /// <param name="real">The pages of the summons and of exploring are the real ones.</param>
         /// <param name="now">Another moment, in ms.</param>
-        public NewsStand(Glass? glass = null, string? folder = null, bool real = false, long now = 0)
+        /// <param name="spread">1: this phone asks as late as any.</param>
+        public NewsStand(Glass? glass = null, string? folder = null, bool real = false, long now = 0, float spread = 0)
         {
             _ownFolder = folder == null;
             _folder = folder ?? NewFolder();
@@ -90,7 +91,7 @@ namespace Game.News.Tests
             Server = new FakeNews(Menu.Player);
             Menu.Server.LetIn(new byte[32], Me); // the same player after each start of the app, or no test would see what is remembered
             Server.Summon.Clock = () => Menu.Desk.Now.ToUnixTimeMilliseconds();
-            Watch = new NewsWatch(new SeenNotes(_folder, Problems.Add), () => 0);
+            Watch = new NewsWatch(new SeenNotes(_folder, Problems.Add), () => spread);
             NewsPlaces.Bring(Watch);
         }
 

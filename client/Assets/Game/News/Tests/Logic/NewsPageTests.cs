@@ -324,6 +324,28 @@ namespace Game.News.Tests
             }
         }
 
+        /// <summary>Each banner of the news opens the story whose title it shows.</summary>
+        [Test]
+        public void ANewsBannerOpensItsOwnStory()
+        {
+            using var stand = new NewsStand().Start();
+            foreach (var story in stand.Server.News.Where(n => n.Kind != "event").ToArray())
+            {
+                for (var i = 0; stand.Menu.Part("Banner").Text != story.Title && i < 8; i++)
+                {
+                    stand.Menu.Swipe("Banner", 1);
+                    stand.Pass(400);
+                }
+                Assert.AreEqual(story.Title, stand.Menu.Part("Banner").Text);
+                stand.Tap("Banner");
+                stand.Pass(1000);
+                Assert.IsInstanceOf<StoryPage>(stand.Menu.Desk.Page, story.Id);
+                Assert.AreEqual((story.Title, story.Text), (stand.Menu.Part("Story").Text, stand.Menu.Part("Words").Text));
+                stand.Menu.Desk.Go("Home");
+                stand.Pass(1500);
+            }
+        }
+
         /// <summary>For our own eyes: UiKit/Preview~/preview.mjs.</summary>
         [Test]
         public void PiecesForThePreview()

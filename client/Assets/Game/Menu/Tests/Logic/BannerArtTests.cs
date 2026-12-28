@@ -45,6 +45,7 @@ namespace Game.Menu.Tests
                 Assert.DoesNotThrow(() => KitFiles.Plain().Role(BannerArt.NameIn(element)), element);
             }
             foreach (var kind in config.StageTable.All.Where(s => s.Daily != null).Select(s => s.Id).Concat(new[] { "d_new", "" })) CollectionAssert.Contains(all, BannerArt.OfDaily(kind), kind);
+            CollectionAssert.AreEqual(new[] { "banner_u01", "banner_u02", "banner_u07", "banner_u05", "banner_u15" }, new[] { "fire", "water", "earth", "light", "dark" }.Select(e => BannerArt.HeroOfDaily("d_evolve_" + e)), "who stands before each shrine");
             Assert.IsNull(BannerArt.Hero("u99"), "nobody stands in for one who is not painted");
             Assert.IsNull(BannerArt.Hero(null));
         }

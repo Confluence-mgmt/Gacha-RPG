@@ -24,7 +24,7 @@ namespace Game.Home
         /// Where the figures stand: the painted ones have one foot line and reach over at most so much of their frame (Art/Heroes). So none of them has the banner over
         /// the head or the glowing button over a boot, on any glass. Behind them lies the ground, in the same frame.
         /// </summary>
-        public const float FigureTop = 498, FigureHigh = 858, FigureWide = 532, FootLine = 1606 / 1694f;
+        public const float FigureTop = 498, FigureHigh = 858, FigureWide = 532, FootLine = HeroArt.FootLine;
 
         /// <summary>What of the frame a figure fills: left, top, right and bottom as shares. A test holds the pictures against it.</summary>
         public static readonly float[] Filled = { 29 / 1050f, 159 / 1694f, 1021 / 1050f, 1620 / 1694f };
@@ -224,7 +224,8 @@ namespace Game.Home
         private Element Standing(string id, UnitInfo unit, float aside)
         {
             var more = IsCalm ? 1 : 1 + FigureRises * (1 - (float)Math.Cos(_breath * Math.PI * 2 / FigureBreath)) / 2;
-            return Make.Part(id, "art", "between", 540 - FigureWide * more / 2 + aside, FigureTop + FigureHigh * FootLine * (1 - more), FigureWide * more, FigureHigh * more, e =>
+            var (x, y, wide, high) = HeroArt.Stand(unit.Unit, 540 - FigureWide * more / 2 + aside, FigureTop + FigureHigh * FootLine * (1 - more), FigureWide * more, FigureHigh * more);
+            return Make.Part(id, "art", "between", x, y, wide, high, e =>
             {
                 e.Art = Things.Figure(unit.Unit);
                 if (id == Figure) (e.HitNumbers, e.Swipe) = (new float[] { 256, 600, 580, 600 }, Figure);
