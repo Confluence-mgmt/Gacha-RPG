@@ -24,6 +24,8 @@
 7. The number of the build shows only in a test build, and not over a title
 8. Two fresh blind judges on Home, chapter, exploring, missions and town: at least 12 of 14, or only painted art missing
 9. The hero on Home changes in about .65 s, softly (film 6.9 to 12.6); the banners slide instead of jumping; a swipe during a change does not jump
+10. Prepare shows the level of the stage
+11. The login reward of the day comes up by itself on Home, once a day and never over the first session; today it is only a mark on the Menu tab, and days without a tap do not count
 
 **Must-hold:** 3, 4, 5, 6
 

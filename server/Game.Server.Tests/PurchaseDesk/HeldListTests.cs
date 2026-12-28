@@ -122,6 +122,28 @@ public sealed partial class HeldListTests(PostgresFixture postgres)
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(shop.Server.Database, "UPDATE purchase_payments SET step = 3"));
     }
 
+    /// <summary>
+    /// While the store is asked somebody else gives it, or closes it: then nothing is closed, and the word and the moment of the first one stay.
+    /// </summary>
+    [Theory]
+    [InlineData("UPDATE purchase_payments SET closed_at = '2027-01-01Z', closed_why = 1")]
+    [InlineData("UPDATE purchase_payments SET step = 3, closed_at = NULL")]
+    public async Task OnlyWhatIsStillOpenIsClosed(string meanwhile)
+    {
+        await using var shop = await DeskServer.OwnAsync(postgres);
+        using var buyer = await shop.BuyerAsync();
+        using var browser = await shop.Server.LoggedInAsync();
+        var held = shop.Google.Sell("crystals_13", Guid.NewGuid(), shop.Now);
+        await buyer.DeliverAsync(held);
+        shop.Google.Forget(held);
+        var id = await ScalarAsync<Guid>(shop.Server.Database, "SELECT id FROM purchase_payments");
+        shop.Google.Before = (what, _) => what == "check" ? ExecuteAsync(shop.Server.Database, meanwhile) : Task.CompletedTask;
+        var before = await shop.Server.LogEndAsync();
+        Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync(Page, "/Purchases?handler=close", ("purchase", id.ToString()))).Status);
+        Assert.Equal(["purchase.close false not_held"], await shop.Server.LogAsync(before));
+        Assert.Equal(1, await shop.CountAsync("purchase_payments WHERE closed_at = '2027-01-01Z' AND closed_why = 1 OR step = 3 AND closed_at IS NULL"));
+    }
+
     private static string HeldPart(string page) => page.Split("<h2>Held purchases</h2>")[1].Split("<h2>")[0];
 
     [GeneratedRegex("name=\"purchase\" value=\"([^\"]+)\"")]

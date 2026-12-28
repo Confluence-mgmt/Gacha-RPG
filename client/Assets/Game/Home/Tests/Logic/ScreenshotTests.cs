@@ -34,7 +34,7 @@ namespace Game.Home.Tests
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
-                using var menu = new PaperMenu(glass, Everything());
+                using var menu = new PaperMenu(glass, Everything().Where(p => p.Id != "Continue").ToArray()); // which the reference has not
                 MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "The Reed Market") { UntilMs = menu.Server.TimeMs + 200_000_000 } });
                 menu.Start();
                 var side = (glass.Width - 1080) / 2;
@@ -59,6 +59,13 @@ namespace Game.Home.Tests
                 Assert.AreEqual(glass.Width / 2, menu.Place("Figure").MiddleX, 1, name);
                 Assert.AreEqual(225 + glass.Above, menu.Place("Figure").Y, 30, name);
                 Assert.AreEqual(1240 + glass.Height - glass.Below - 1871, menu.Place("Figure").Bottom, 60, name);
+                // With the glowing button it stands as high, and its feet are over it and not behind it.
+                using var led = new PaperMenu(glass, Everything());
+                led.Start();
+                Assert.AreEqual(glass.Width / 2, led.Place("Figure").MiddleX, 1, name);
+                Assert.AreEqual(225 + glass.Above, led.Place("Figure").Y, 60, name);
+                Assert.LessOrEqual(led.Place("Figure").Bottom, led.Place("Continue").Y + 1, name);
+                Assert.Greater(led.Place("Figure").Height, .65f * menu.Place("Figure").Height, name + ": and still large");
             }
         }
 

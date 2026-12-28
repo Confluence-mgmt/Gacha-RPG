@@ -146,7 +146,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | merged |
-| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
+| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156, T-226 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | merged |
@@ -158,7 +158,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
-| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
@@ -211,7 +211,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | merged |
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | in flight |
 | T-205 | The server's check has room again | parallel | none | merged |
-| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215 | todo |
+| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
 | T-208 | The Arts Chain, second look | serial | T-198 | in flight |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
@@ -223,9 +223,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-215 | The painted heroes in the menus | parallel | none | in flight |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | todo |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
-| T-218 | Figures on lit platforms | serial | T-206, T-212, T-215 | todo |
+| T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225 | todo |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | todo |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
 | T-221 | I see that my hits feed the Arts | serial | T-219 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |
 | T-223 | Chests that open | serial | T-206 | todo |
+| T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | in flight |
+| T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
+| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
+| T-227 | The Auto page is readable in Unity | serial | none | in flight |

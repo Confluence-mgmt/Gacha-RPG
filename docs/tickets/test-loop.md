@@ -46,3 +46,11 @@ The person's order of 28 December 2026: "create an internal test flow where u ca
 ## Round 1, Feel (28 December, 19:05)
 
 Read from the code against the film, 30 pictures a second; not seen moving. Menus 6, fight 4, rewards 5, summon 5, growing 6. **Order and timing are mostly right; the show is thin:** no energy balls, no loot, numbers all at once, weak shake, flat victory. The film is silent, so sound cannot be compared; ours has 11 sounds for the fight and the portal only. Tickets T-221 to T-223, new lines in T-197, T-206, T-216, T-218, T-219.
+
+## Round 1, Fights and Growth (28 December, 19:20)
+
+Real server, about 1,100 fights and 12,320 summons. **Held:** no wallet fault, nothing paid twice or lost, chances as written, server and phone always agree, no fight without end. **Two blockers:** the giant cannot be fought alone (T-224); every new player gets stuck at 1-10 (T-134). Works 8 to 10 almost everywhere, clear 5 to 9, fun 4 to 6: that is the next work. Tickets T-224, T-225, ruling R111, new lines in T-134, T-141, T-145, T-216, T-223.
+
+## Round 1, Days (28 December, 19:45)
+
+A bot played 30 days on the real server with a moved clock, 15, 60 minutes and everything. Works 7, clear 5, **"I want to come back tomorrow" 3.** The 60 stages are over on day 1 (everything), 2 (60 minutes) or 5 (15 minutes); after that about a crystal a day and little to do; the first awakened hero on day 11, 6 or 4. The same giant blocker as Fights (T-224). Ticket T-226, new lines in T-206 and T-216. **Round 1 is complete: 13 new tickets, 2 blockers.** Round 2 when T-134, T-206, T-214 to T-217 and T-224 to T-226 are in.

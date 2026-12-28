@@ -19,6 +19,7 @@
 2. Reward icons fly one after another (.05 s apart) in a bow, and the counter lights up as each arrives and counts up
 3. A tap still skips all of it, and nothing waits longer than before
 4. The light limits of R85 hold
+5. A defeat leads somewhere: next to the reason stands a button to the page that helps (Units, Equipment)
 
 **Must-hold:** 1, 3
 
