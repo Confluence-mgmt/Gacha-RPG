@@ -89,7 +89,7 @@ namespace Game.RaidScreens
 
             yield return Make.Part("Mine", "list-row", "bottom", First.X, 1577, First.Width, 114, e =>
             {
-                (e.Form, e.Tint) = ("button", "title");
+                (e.Form, e.Tint) = ("still", "title");
                 if (ranking == null) (e.Text, e.State) = ("", State.Loading);
                 else Fill(e, ranking.Me);
             });
@@ -125,7 +125,7 @@ namespace Game.RaidScreens
 
         private Element Row(int index)
         {
-            var e = new Element { Part = "list-row", Form = "button" }; // it only shows
+            var e = new Element { Part = "list-row", Form = "still" }; // it only shows
             if (_who != "me")
             {
                 if (!(At(index) is { } place)) return e;

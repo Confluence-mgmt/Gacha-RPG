@@ -130,7 +130,7 @@ namespace Game.ArenaScreens
                 y += 220;
             }
             // He may not come up in the list again.
-            if (Report != null) yield return Make.Part(NameReport.Button, "second-button", "bottom", 44, 1909, 270, 112, e => e.Text = words.Text(MenuPages.TextIds.ReportPlayer));
+            if (Report != null) yield return Make.Part(NameReport.Button, "second-button", "bottom", 800, 1909, 262, 112, e => e.Text = words.Text(MenuPages.TextIds.ReportPlayer));
             if (_reply == null) yield break;
             foreach (var line in _reply.Received.Lines)
             {

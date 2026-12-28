@@ -83,11 +83,11 @@ namespace Game.RoomScreens
                 yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
                 if (met.Name != "") // two lines of a row need more height than there is
                 {
-                    yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 426, 42, PlayerNames.Plain(met.Name), "label");
-                    yield return Make.Text("Met/" + i + "/Digits", "middle", 186, top + 55, 426, 36, "#" + PlayerNames.Digits(met.Tag), "small");
+                    yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 386, 42, PlayerNames.Plain(met.Name), "label");
+                    yield return Make.Text("Met/" + i + "/Digits", "middle", 186, top + 55, 386, 36, "#" + PlayerNames.Digits(met.Tag), "small");
                 }
                 if (met.IsFriend || _asked.Contains(met.Id)) yield return Make.Text("Met/" + i + "/Is", "middle", 600, top + 22, 326, 58, words.Text(met.IsFriend ? TextIds.IsFriend : TextIds.Asked), "label", "right");
-                else yield return Make.Part("Ask/" + i, "second-button", "middle", 622, top + 7, 310, 88, e => e.Text = words.Text(TextIds.Ask));
+                else yield return Make.Part("Ask/" + i, "second-button", "middle", 580, top + 7, 352, 88, e => e.Text = words.Text(TextIds.Ask));
             }
             var both = _again != null;
             yield return Make.Part("Close", "second-button", "middle", both ? 110 : 330, 1740, both ? 410 : 420, 130, e => e.Text = words.Text(TextIds.Done));
