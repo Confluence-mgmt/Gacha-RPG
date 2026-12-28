@@ -156,7 +156,7 @@ internal sealed class StandInApple : IAsyncDisposable
         StandInApple? made = null;
         app.MapGet("/inApps/v1/transactions/{id}", (HttpContext http, string id) => made!.HearAsync(http, id, false));
         app.MapPost("/inApps/v1/transactions/{id}/finish", (HttpContext http, string id) => made!.HearAsync(http, id, true));
-        app.MapFallback((HttpContext http) =>
+        app.MapFallback("{*path}", (HttpContext http) => // without the pattern it would pass over whatever looks like a file
         {
             made!.Lost.Enqueue(http.Request.Path);
             http.Response.StatusCode = 404;
