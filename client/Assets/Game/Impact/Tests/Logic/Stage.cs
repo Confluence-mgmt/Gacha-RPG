@@ -49,6 +49,15 @@ namespace Game.Impact.Tests
         /// <summary>One unit each.</summary>
         public static BattleSetup OfFourPlayers(BattleSetup setup) => setup with { Players = setup.Players.Select((p, i) => p with { PlayerSlot = i, UnitSlot = 0 }).ToArray() };
 
+        /// <summary>
+        /// The health of the enemies on the day this was written, whatever the balance makes of it later (T-147). For a test that needs a fight which comes to
+        /// a certain moment, and not how strong anybody is.
+        /// </summary>
+        public static BattleSetup WithSetHealth(BattleSetup setup) => setup with
+        {
+            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e with { Unit = e.Unit with { MaxHealth = e.Unit.IsBoss ? 561_600 : w.Enemies.Length == 1 ? 140_400 : 24_960 } }).ToArray() }).ToArray(),
+        };
+
         /// <summary>One whose Break bar is empty soon.</summary>
         public static BattleSetup WithAWeakBoss(BattleSetup setup) => setup with
         {

@@ -7,6 +7,9 @@ namespace Game.Balance;
 /// <summary>Many fights of one stage by one player, added up.</summary>
 public sealed record StageReport(Stage Stage, Style Style, int PartyLevel, int TargetSeconds, IReadOnlyList<FightLog> Fights)
 {
+    /// <summary>Who plays, when no limit holds for it. Null: a line like the others.</summary>
+    public string? OnlyToLookAt { get; init; }
+
     private IEnumerable<FightLog> Won => Fights.Where(f => f.Won);
 
     public double WinBp => 10_000.0 * Won.Count() / Fights.Count;
@@ -65,14 +68,15 @@ public sealed class Bench(GameConfig config, Party party)
 
     /// <summary>The same seeds every time, so the same config gives the same table.</summary>
     /// <param name="auto">Left out: the settings of this player.</param>
-    public StageReport Play(Stage stage, Style style, int fights, int levelsLower = 0, AutoSetup? auto = null)
+    /// <param name="plans">What each saves gauge for by hand. Left out: the button that auto play uses.</param>
+    public StageReport Play(Stage stage, Style style, int fights, int levelsLower = 0, AutoSetup? auto = null, IReadOnlyList<Plan>? plans = null)
     {
         var level = Math.Max(1, stage.Level!.Value - levelsLower);
         var rules = RulesFromConfig.Make(config);
         var setup = SetupFromConfig.Make(config, stage.Id, party.Make(config, level, auto ?? Fight.AutoOf(style)));
         if (RulesOf(stage) is { Length: > 0 } raid) setup = RaidSetup.With(setup, raid);
         var logs = new FightLog[fights];
-        Parallel.For(0, fights, i => logs[i] = Fight.Play(config, rules, setup, (ulong)i + 1, style));
+        Parallel.For(0, fights, i => logs[i] = Fight.Play(config, rules, setup, (ulong)i + 1, style, plans));
         return new(stage, style, level, stage.Waves.Sum(SecondsOf), logs);
     }
 }
