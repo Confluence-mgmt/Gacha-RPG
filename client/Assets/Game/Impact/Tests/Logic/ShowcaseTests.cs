@@ -1,0 +1,423 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.BattleView;
+using Game.Sim;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using ActionSlot = Game.Sim.ActionSlot;
+
+namespace Game.Impact.Tests
+{
+    /// <summary>The painted cut-ins (rulings R88, R95): three steps, their lengths, and the band in a fight together.</summary>
+    [Parallelizable(Fights.AtOnce)]
+    public sealed class ShowcaseTests
+    {
+        private static readonly ActionSlot[] Levels = { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts };
+
+        /// <summary>One picture of a cut-in.</summary>
+        private sealed class Shot
+        {
+            public float Ms, Size, FaceX, FaceY, Name;
+            public LightBox Box;
+            public bool HasFigure, HasPanel, HasFrame, HasAura;
+            public LightBox Panel;
+            public int Shade;
+            public Piece[] Over = Array.Empty<Piece>();
+        }
+
+        private static List<Shot> Play(ActionSlot level, int phone, bool isTogether = false, Action<SheetStage>? change = null, ShowcaseBook? book = null, int hero = 0)
+        {
+            var stage = Bring(phone, isTogether, book);
+            change?.Invoke(stage);
+            stage.Show.Call(hero, level);
+            return Watch(stage);
+        }
+
+        private static SheetStage Bring(int phone, bool isTogether = false, ShowcaseBook? book = null, CutInMode mode = CutInMode.Full)
+        {
+            var stage = new SheetStage(isTogether ? "u01 u02" : "u01", phone, isTogether, mode);
+            stage.Show.Hang("u01", book ?? Paintings.AllThree());
+            stage.Rest(1.2f);
+            return stage;
+        }
+
+        private static List<Shot> Watch(SheetStage stage, Action<Shot>? each = null)
+        {
+            var shots = new List<Shot>();
+            for (var i = 0; i < 60 * 6 && (stage.Show.CutIn.IsOn || i == 0); i++)
+            {
+                stage.Next();
+                if (!stage.Show.CutIn.IsOn) break;
+                shots.Add(Look(stage));
+                each?.Invoke(shots[shots.Count - 1]);
+            }
+            return shots;
+        }
+
+        private static Shot Look(SheetStage stage)
+        {
+            var over = stage.Show.Over.ToArray();
+            var painting = Paintings.Shipped().Of(ActionSlot.Arts)!;
+            var hers = over.Where(p => p.Layer != null && p.Alpha > 0 && !p.IsGhost).ToArray();
+            var shot = new Shot { Ms = stage.Show.CutIn.Time * 1000, Over = over, Name = stage.Show.Name.Alpha, HasAura = over.Any(p => p.Layer != null && p.IsGhost && p.Alpha > 0) };
+            if (hers.Length > 0 && hers[0].Shows(out var box, out _))
+                (shot.HasFigure, shot.Box, shot.Size, shot.Shade, shot.FaceX, shot.FaceY) = (true, box, hers[0].Width, hers[0].Shade & 0xffffff, hers[0].X + ((painting.FaceX - .5f) * hers[0].Width), hers[0].Y + ((painting.FaceY - .5f) * hers[0].Height));
+            var panel = over[CutInShow.PanelAt];
+            (shot.HasPanel, shot.Panel) = (panel.Alpha > 0, LightBox.Around(panel.X, panel.Y, panel.Width, panel.Height));
+            shot.HasFrame = over.Skip(CutInShow.FrameAt).Take(CutInShow.FrameCount).Count(p => p.Alpha > .3f && p.Picture == ImpactPicture.Glow) == 2;
+            return shot;
+        }
+
+        // ---- 1
+
+        /// <summary>Arts calm on a band, True Arts the whole picture in motion, Super Arts first close and then wide in its own frame. On every phone.</summary>
+        [Test]
+        public void ThreeSteps([Values(0, 1, 2)] int phone)
+        {
+            var layout = new SheetStage("u01", phone).Layout;
+            float wide = layout.Width, high = layout.FieldHeight;
+            var (arts, whole, super) = (Play(ActionSlot.Arts, phone), Play(ActionSlot.TrueArts, phone), Play(ActionSlot.SuperArts, phone));
+            float Area(LightBox b) => (b.Right - b.Left) * (b.Bottom - b.Top) / (wide * high);
+
+            // Arts: a band and no more, she stands in it in her own colors, and hardly moves.
+            var stands = arts.Where(s => s.Ms > 300 && s.Ms < 660).ToArray();
+            Assert.IsTrue(stands.Length > 15 && stands.All(s => s.HasFigure && s.HasPanel && !s.HasFrame && !s.HasAura));
+            Assert.Less(stands.Max(s => Area(s.Panel)), .5f, "the fight is seen above and below it");
+            Assert.IsTrue(stands.All(s => s.Shade == 0xffffff && Math.Abs(s.Box.Bottom - s.Panel.Bottom) < 1), "she is cut where the band ends");
+            Assert.IsTrue(stands.All(s => s.Box.Top < s.Panel.Top), "and her head comes out of it");
+            Assert.Less(stands.Max(s => s.Size) / stands.Min(s => s.Size), 1.03f, "calm");
+
+            // True Arts: all of the field, much too large and red at first, then it snaps to its place and goes on growing.
+            var first = whole.First(s => s.HasFigure);
+            var settled = whole.Where(s => s.Ms > 500 && s.Ms < 960).ToArray();
+            Assert.IsTrue(settled.All(s => s.HasFigure && Area(s.Panel) > .99f && s.HasAura && !s.HasFrame));
+            Assert.That(first.Size / settled[0].Size, Is.InRange(1.3f, 1.65f));
+            Assert.Less(ImpactRows.LightOf((1 << 24) | first.Shade), .3f, "in one dark color");
+            Assert.IsTrue(settled.All(s => s.Shade == 0xffffff));
+            Assert.Greater(settled.Last().Size / settled[0].Size, 1.03f, "in motion");
+            Assert.IsTrue(whole.Any(s => s.HasFigure && s.Box.Right < wide * .8f), "an edge uncovers it");
+
+            // Super Arts: whole for a moment, so that one sees who it is, close, and then wide between two burning lines.
+            var who = super.First(s => s.HasFigure);
+            var close = super.Where(s => s.Ms > 240 && s.Ms < 500).ToArray();
+            var wideOnes = super.Where(s => s.Ms > 700 && s.Ms < 1700).ToArray();
+            Assert.Less(who.Ms, 110);
+            Assert.IsTrue(close.All(s => s.HasFigure && s.HasFrame) && wideOnes.All(s => s.HasFigure && s.HasFrame && s.HasAura));
+            Assert.Greater(close.Min(s => s.Size) / wideOnes[0].Size, 1.8f, "close");
+            Assert.Less(who.Size / wideOnes[0].Size, 1.2f);
+            Assert.That(close.Last().FaceX, Is.InRange(wide * .4f, wide * .6f), "and it ends at the face");
+            Assert.That(close.Last().FaceY, Is.InRange(high * .3f, high * .6f));
+            Assert.IsTrue(wideOnes.All(s => s.Shade == 0xffffff && s.Panel.Left > 20 && s.Panel.Right < wide - 20), "a frame of its own");
+
+            // The steps: each covers more than the last or stands longer, and in each the face is in sight and nothing ends inside the field.
+            Assert.Less(arts.Last().Ms, whole.Last().Ms);
+            Assert.Less(whole.Last().Ms, super.Last().Ms);
+            Assert.IsTrue(stands.All(s => s.FaceX > wide * .3f && s.FaceX < wide * .7f && s.FaceY > s.Panel.Top - 60 && s.FaceY < (s.Panel.Top + s.Panel.Bottom) / 2));
+            foreach (var shot in settled.Concat(wideOnes))
+            {
+                Assert.That(shot.FaceX, Is.InRange(wide * .3f, wide * .7f));
+                Assert.That(shot.FaceY, Is.InRange(high * .1f, high * .5f));
+            }
+            foreach (var shot in settled.Concat(wideOnes)) Assert.IsTrue(Covers(shot), $"{shot.Ms}: the painting fills its place");
+        }
+
+        private static bool Covers(Shot s) => s.Box.Left <= s.Panel.Left + .01f && s.Box.Right >= s.Panel.Right - .01f && s.Box.Top <= s.Panel.Top + .01f && s.Box.Bottom >= s.Panel.Bottom - .01f;
+
+        /// <summary>Four layers never go farther against each other than their drawings bear, and none shows its edge.</summary>
+        [Test]
+        public void LayersStayWithinTheirDrawing([Values(0, 1, 2)] int phone)
+        {
+            var all = JObject.Parse(Paintings.Json);
+            var one = (JObject)all["arts"]!["layers"]![0]!;
+            float[] moves = { 0, 30f / 2048, 10f / 2048, 10f / 2048 };
+            all["true"] = new JObject { ["face"] = all["arts"]!["face"]!.DeepClone(), ["layers"] = new JArray(moves.Select((m, i) => { var l = (JObject)one.DeepClone(); (l["file"], l["moves"]) = ("layer_" + i, m); return l; })) };
+            all["super"] = all["true"]!.DeepClone();
+            var book = ShowcaseBook.Read(all.ToString(), "u01");
+            foreach (var level in new[] { ActionSlot.TrueArts, ActionSlot.SuperArts })
+            {
+                float least = 0, most = 0;
+                foreach (var shot in Play(level, phone, book: book))
+                {
+                    var layers = shot.Over.Where(p => p.Layer != null && !p.IsGhost && p.Alpha > 0).ToArray();
+                    if (layers.Length == 0) continue;
+                    CollectionAssert.AreEqual(new[] { "layer_0", "layer_1", "layer_2", "layer_3" }, layers.Select(l => l.Layer!.File), "from the back to the front");
+                    for (var i = 1; i < 4; i++) Assert.LessOrEqual(Math.Abs(layers[i].X - layers[i - 1].X), (moves[i] * layers[i].Width) + .01f);
+                    if (shot.HasPanel && shot.Ms > 600 && shot.Box.Right >= shot.Panel.Right - .01f)
+                        foreach (var layer in layers) Assert.IsTrue(layer.X - (layer.Width / 2) <= shot.Panel.Left && layer.X + (layer.Width / 2) >= shot.Panel.Right, "no edge of a layer is seen");
+                    var apart = (layers[3].X - layers[0].X) / layers[0].Width;
+                    (least, most) = (Math.Min(least, apart), Math.Max(most, apart));
+                }
+                Assert.Greater(most - least, .01f, "they do move");
+            }
+        }
+
+        // ---- 2
+
+        [Test]
+        public void Lengths()
+        {
+            var lengths = Fights.Config.Combat.CutIn;
+            foreach (var level in Levels)
+            {
+                float whole = lengths.Of(level), still = Fights.Config.Impact!.CutIns.Of(level).StillMs;
+                Assert.AreEqual(whole + still, Held(level, CutInMode.Full), 45, level + ": as long as the config says");
+                Assert.AreEqual((whole + still) / 2, Held(level, CutInMode.Short), 45, level + ": half");
+                Assert.AreEqual(0, Held(level, CutInMode.Off), level + ": off");
+                // A short one is a whole one in less time: she comes, stands in her own colors, and goes.
+                var stage = Bring(0, mode: CutInMode.Short);
+                stage.Show.Call(0, level);
+                var shots = Watch(stage);
+                Assert.Greater(shots.Count(s => s.HasFigure && s.Shade == 0xffffff && s.Panel.Bottom - s.Panel.Top > 400) * SheetStage.Picture * 1000, whole * .12f, level + ": seen");
+                Assert.LessOrEqual(shots.Last(s => s.HasPanel).Ms, (whole / 2) + 20);
+
+                // A tap ends it, whenever it comes, and it leaves on its way.
+                foreach (var at in new[] { .02f, .1f, .2f, .3f, .5f, .75f })
+                {
+                    stage = Bring(0);
+                    stage.Show.Call(0, level);
+                    if (at * 1000 > whole) continue;
+                    stage.Rest(at);
+                    stage.Show.EndCutIn();
+                    var left = 0f;
+                    for (; stage.Fight.Clock.IsHeld; left += SheetStage.Picture * 1000) stage.Next();
+                    Assert.LessOrEqual(left, Fights.Config.Impact!.CutIns.Of(level).ExitMs + 40, $"{level} at {at}");
+                    // When so much changed in this second that its going would be one flash too many, the gate keeps its picture until there is room (R85).
+                    var stays = 0f;
+                    for (; stage.Show.Over.Any(p => p.Alpha > 0); stays += SheetStage.Picture) stage.Next();
+                    Assert.Less(stays, stage.Show.HeldBack[(int)LightSheet.CutIn] > 0 ? .4f : .01f, $"{level} at {at}: nothing of it stays");
+                }
+            }
+
+            float Held(ActionSlot level, CutInMode mode)
+            {
+                var stage = Bring(0, mode: mode);
+                stage.Show.Call(0, level);
+                var held = 0f;
+                for (; stage.Fight.Clock.IsHeld; held += SheetStage.Picture * 1000) stage.Next();
+                return held;
+            }
+        }
+
+        /// <summary>Twice in a row, on the last picture, while a page is open, when nothing runs, and when another one waits: a tap is never too much.</summary>
+        [Test]
+        public void TapsAtOddMoments()
+        {
+            var stage = Bring(0);
+            stage.Show.EndCutIn();
+            Assert.IsFalse(stage.Show.CutIn.IsOn);
+            stage.Show.Call(0, ActionSlot.SuperArts);
+            stage.Rest(.8f);
+            stage.Fight.Clock.Set(Hold.Player, true);
+            stage.Show.EndCutIn();
+            stage.Fight.Clock.Set(Hold.Player, false);
+            stage.Rest(.5f);
+            Assert.IsTrue(stage.Show.CutIn.IsOn, "a finger on a page is none for it");
+            var left = 0f;
+            for (; stage.Show.CutIn.IsOn; left += SheetStage.Picture)
+            {
+                stage.Show.EndCutIn(); // a finger that drums must not hold it
+                stage.Next();
+            }
+            Assert.Less(left, .25f);
+
+            // The next one that waits has its turn.
+            stage = Bring(0);
+            stage.Show.Call(0, ActionSlot.Arts);
+            stage.Rest(.2f);
+            stage.Show.Call(0, ActionSlot.TrueArts);
+            stage.Next();
+            stage.Show.EndCutIn();
+            stage.Rest(.1f);
+            Assert.AreEqual(ActionSlot.TrueArts, stage.Show.CutIn.Level);
+            Assert.IsTrue(stage.Fight.Clock.IsHeld);
+        }
+
+        // ---- 3
+
+        /// <summary>Nothing waits there, so only the band comes, over all heads: no figure, no number of a hit and no blow is behind it.</summary>
+        [Test]
+        public void Together([Values(0, 1, 2)] int phone, [Values(1, 2, 3)] int ability)
+        {
+            var stage = Bring(phone, true);
+            var (tap, _) = SheetStage.Abilities[ability];
+            stage.Tap(0, tap);
+            int hits = 0, seen = 0;
+            stage.Fight.Ticked += () => hits += Enumerable.Range(0, stage.Fight.Events.Count).Count(i => stage.Fight.Events[i].Type == BattleEventType.Hit);
+            for (var i = 0; i < 60 * 4; i++)
+            {
+                stage.Next();
+                Assert.IsFalse(stage.Fight.Clock.IsHeld, "nothing stops");
+                if (!stage.Show.CutIn.IsOn) continue;
+                var lowest = stage.Show.Over.Where(p => p.Alpha > 0 && p.Picture != ImpactPicture.Shard).Select(FootOf).DefaultIfEmpty(0).Max();
+                if (stage.Show.Over.Any(p => p.Alpha > 0 && p.Layer != null)) seen++;
+                foreach (var figure in stage.Fight.Figures.Where(f => f.Unit.Present))
+                    Assert.LessOrEqual(lowest, stage.Fight.PlaceOnGlass(stage.Layout, figure).HeadY - 80, $"{figure.Id} at {i}");
+                Assert.IsTrue(stage.Show.Name.Alpha <= 0 || stage.Show.Name.Y < lowest);
+            }
+            Assert.Greater(seen, 30, "the band is there");
+            Assert.Greater(hits, 0);
+
+            static float FootOf(Piece p) => p.Layer != null ? (p.Shows(out var box, out _) ? box.Bottom : 0) : p.Y + (p.Height / 2);
+        }
+
+        /// <summary>An enemy who reaches to the top of the field leaves no room: then only nothing comes, and not a band before his face.</summary>
+        [Test]
+        public void NoRoomOverTheHeads()
+        {
+            var stage = Bring(0, true);
+            var over = new Piece[CutInShow.Pieces];
+            WordPlace name = default, level = default;
+            foreach (var clear in new[] { -50f, 0, ShowcaseShow.LeastBand - 1 })
+            {
+                ShowcaseShow.Draw(over, ref name, ref level, 400, 800, ActionSlot.Arts, Fights.Config.Impact!.CutIns.Arts, Paintings.Shipped().Of(ActionSlot.Arts)!, "element_fire", "element_fire", true, true, false, false, 1, clear, stage.Layout);
+                Assert.IsTrue(over.All(p => !(p.Alpha > 0)) && !(name.Alpha > 0), clear.ToString());
+            }
+        }
+
+        // ---- What is not there, and what is wrong
+
+        /// <summary>A step without a painting, and a hero without any, has the very cut-in of today, picture by picture.</summary>
+        [Test]
+        public void WhereNoPaintingIsAllStaysAsItWas()
+        {
+            foreach (var level in Levels)
+            {
+                var hasOne = Paintings.Shipped().Of(level) != null;
+                Assert.AreEqual(level == ActionSlot.Arts, hasOne, "the other two are painted later (R95). When one comes, say so here");
+                var (with, without) = (new SheetStage("u01", 0, mode: CutInMode.Full), new SheetStage("u01", 0, mode: CutInMode.Full));
+                with.Show.Hang("u01", Paintings.Shipped());
+                without.Show.Hang("u02", Paintings.AllThree());
+                foreach (var stage in new[] { with, without })
+                {
+                    stage.Rest(1);
+                    stage.Show.Call(0, level);
+                }
+                var isSame = true;
+                for (var i = 0; i < 150; i++)
+                {
+                    with.Next();
+                    without.Next();
+                    Assert.IsFalse(without.Show.Over.Any(p => p.Layer != null && p.Alpha > 0));
+                    isSame &= with.Show.Over.SequenceEqual(without.Show.Over);
+                }
+                Assert.AreEqual(!hasOne, isSame, level.ToString());
+            }
+        }
+
+        [TestCase("{", "is not JSON")]
+        [TestCase("{\"unit\":\"u02\"}", "'unit' must be 'u01'")]
+        [TestCase("{\"unit\":\"u01\",\"ultra\":{}}", "nobody knows 'ultra'")]
+        [TestCase("{\"unit\":\"u01\",\"arts\":[]}", "must be an object")]
+        [TestCase("{\"unit\":\"u01\",\"arts\":{\"face\":[1],\"layers\":[]}}", "two numbers")]
+        [TestCase("{\"unit\":\"u01\",\"arts\":{\"face\":[0.5,0.2],\"layers\":[]}}", "1 to 4")]
+        [TestCase("{\"unit\":\"u01\",\"arts\":{\"face\":[0.5,1.2],\"layers\":[{}]}}", "from 0 to 1")]
+        [TestCase("{\"unit\":\"u01\",\"arts\":{\"face\":[0.5,0.2],\"layers\":[{\"from\":\"x\"}]}}", "'file' must be a text")]
+        [TestCase("{\"unit\":\"u01\",\"arts\":{\"face\":[0.5,0.2],\"layers\":[{\"file\":\"../a\"}]}}", "without a folder")]
+        [TestCase("{\"unit\":\"u01\",\"arts\":{\"face\":[0.5,0.2],\"layers\":[{\"file\":\"a\",\"from\":\"b\",\"light\":\"00\"}]}}", "must be 1024 digits")]
+        public void AWrongFileSaysWhatIsWrong(string json, string what) =>
+            StringAssert.Contains(what, Assert.Throws<FormatException>(() => ShowcaseBook.Read(json, "u01"))!.Message);
+
+        [Test]
+        public void AMissingPictureTakesOnlyItsStep()
+        {
+            var all = JObject.Parse(Paintings.Json);
+            all["true"] = all["arts"]!.DeepClone();
+            all["true"]!["layers"]![0]!["file"] = "not_there";
+            var book = ShowcaseBook.Read(all.ToString(), "u01");
+            CollectionAssert.AreEquivalent(new[] { "showcase_arts_figure", "not_there" }, book.Files);
+            book.Without("not_there");
+            Assert.IsNull(book.Of(ActionSlot.TrueArts));
+            Assert.IsNotNull(book.Of(ActionSlot.Arts));
+            var layers = new List<ShowcaseLayer>();
+            book.Hold("showcase_arts_figure", layers.Add);
+            CollectionAssert.AreEqual(book.Of(ActionSlot.Arts)!.Layers, layers);
+        }
+
+        /// <summary>Whatever is shipped comes from an approved picture and never from one that the person has refused, and it is there.</summary>
+        [Test]
+        public void OnlyApprovedPaintingsAreShipped()
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(Fights.Project, "client/Assets/Art/Units"), ShowcaseBook.FileName, SearchOption.AllDirectories))
+            {
+                var unit = Path.GetFileName(Path.GetDirectoryName(file)!);
+                var json = File.ReadAllText(file);
+                foreach (var name in ShowcaseBook.Read(json, unit).Files) Assert.IsTrue(File.Exists(Path.Combine(Path.GetDirectoryName(file)!, name + ".png")), name);
+                foreach (var from in JObject.Parse(json).Descendants().OfType<JProperty>().Where(p => p.Name == "from").Select(p => (string)p.Value!))
+                {
+                    Assert.IsTrue(File.Exists(Path.Combine(Fights.Project, from)), from);
+                    foreach (var refused in new[] { "showcase_super", "showcase_true_3", "showcase_true_layer" }) StringAssert.DoesNotContain(refused, from, "refused by R95 and R96");
+                }
+            }
+        }
+
+        // ---- R85 and R87 hold for paintings too
+
+        /// <summary>Alone the gate lets every one of them through whole: nothing is taken away, nothing stands still, on every phone and with fewer flashes too.</summary>
+        [Test]
+        public void TheGateLetsThemThrough([Values(0, 1, 2)] int phone, [Values] bool isCalm)
+        {
+            foreach (var level in Levels)
+                foreach (var isTogether in new[] { false, true })
+                {
+                    var stage = Bring(phone, isTogether);
+                    stage.Show.ReducedFlashes = isCalm;
+                    stage.Show.Call(0, level);
+                    var brightest = 0f;
+                    var (held, before) = ("", 0);
+                    var shots = Watch(stage, shot =>
+                    {
+                        if (stage.Show.HeldBack[(int)LightSheet.CutIn] is var now && now > before) held += $" {shot.Ms:0}"; before = now;
+                        var map = new LightMap();
+                        map.Fit(stage.Layout.Width, stage.Layout.FieldHeight);
+                        foreach (var piece in shot.Over) LightPainter.Lay(map, piece);
+                        brightest = Math.Max(brightest, map.Adds.Count(a => a > LightLimits.NearlyWhite) / (float)LightGate.Places);
+                    });
+                    var what = $"{level} {phone} together {isTogether}";
+                    Assert.AreEqual(0, stage.Show.HeldBack[(int)LightSheet.CutIn], what + " at" + held);
+                    Assert.IsTrue(shots.Any(s => s.HasFigure && s.HasPanel), what);
+                    Assert.Less(brightest, .05f, what + ": never a white screen");
+                }
+        }
+
+        /// <summary>One after the other, as fast as a finger can, on every ground: never too many flashes on a large part of the glass (WCAG 2.3.1).</summary>
+        [Test]
+        public void NoFlashLimitIsBroken([Values] CutInMode mode, [Values(1, 2, 3, 4)] int seed)
+        {
+            if (mode == CutInMode.Off) mode = CutInMode.Full;
+            var grounds = new float?[] { null, .2f, .5f, 1 };
+            var fight = Fights.Start((ulong)seed);
+            var screen = new WholeScreen(fight, false, grounds, new SeenCutIns(null, _ => { }) { Mode = mode }).WithSheets().WithPaintings();
+            var hero = fight.Figures.First(f => f.Id == "u01").Unit.Index;
+            for (var i = 0; i < 60 * 14; i++)
+            {
+                if (i % (20 + (seed * 13)) == 0) screen.Show.Call(hero, Levels[i / 20 % 3]);
+                if (seed > 2 && i % 29 == 0) screen.Show.EndCutIn();
+                screen.Next();
+            }
+            for (var g = 0; g < grounds.Length; g++) Assert.Less(screen.LargestThrice(g).Area, WholeScreen.LargeArea, $"ground {g} at {screen.LargestThrice(g).At}");
+            Assert.LessOrEqual(screen.MostBegan, 3, screen.WhichBegan);
+        }
+
+        /// <summary>Law 3: with paintings, without them, tapped away or not, the fight ends the same.</summary>
+        [Test]
+        public void TheFightStaysTheSame()
+        {
+            var hashes = new HashSet<ulong>();
+            foreach (var how in new[] { 0, 1, 2 })
+            {
+                var fight = Fights.Start(5);
+                var stage = Stage.Of(fight);
+                if (how > 0) stage.Show.Hang("u01", Paintings.AllThree());
+                for (var i = 0; fight.State.Tick < 900 && !fight.IsOver && i < 60 * 200; i++)
+                {
+                    if (how == 2 && i % 7 == 0) stage.Show.EndCutIn();
+                    stage.Next();
+                }
+                hashes.Add(fight.Hash);
+            }
+            Assert.AreEqual(1, hashes.Count);
+        }
+    }
+}

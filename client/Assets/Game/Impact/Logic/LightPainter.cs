@@ -5,9 +5,9 @@ using Game.Effects;
 namespace Game.Impact
 {
     /// <summary>Puts what covers the field on the sheets of the last gate, as coarse as the gate sees: each picture in 16 x 16 parts.</summary>
-    internal static class LightPainter
+    public static class LightPainter
     {
-        private const int Fine = 16;
+        private const int Fine = ShowcaseLayer.Fine;
 
         // How much of each part of a picture is there, and how much light it brings. Worked out once, on the first fight.
         private static readonly float[][] Pieces = Array.ConvertAll((ImpactPicture[])Enum.GetValues(typeof(ImpactPicture)), Coarse);
@@ -19,17 +19,20 @@ namespace Game.Impact
         public static void Lay(LightMap map, in Piece piece)
         {
             if (!(piece.Alpha > 0) || piece.Picture == ImpactPicture.Spark || piece.Picture == ImpactPicture.Shard) return;
-            var picture = Pieces[(int)piece.Picture];
+            var picture = piece.Layer?.Light ?? Pieces[(int)piece.Picture];
             var tint = ImpactRows.LightOf(piece);
             var place = new Place(map, piece.X, piece.Y, piece.Width, piece.Height, 1, piece.Turn);
             for (var row = place.Top; row <= place.Bottom; row++)
                 for (var column = place.Left; column <= place.Right; column++)
                 {
-                    if (!place.Finds(map, column, row, out var u, out var v)) continue;
+                    if (!place.Finds(map, column, row, out var u, out var v) || !IsWithin(piece, map.MiddleOf(column, row))) continue;
                     var at = (((int)(v * Fine) * Fine) + (int)(u * Fine)) * 2;
                     if (picture[at] > 0) map.Lay(column, row, picture[at] * piece.Alpha, picture[at + 1] * piece.Alpha * tint);
                 }
         }
+
+        private static bool IsWithin(in Piece piece, (float X, float Y) at) =>
+            piece.Layer == null || (at.X >= piece.Within.Left && at.X < piece.Within.Right && at.Y >= piece.Within.Top && at.Y < piece.Within.Bottom);
 
         /// <summary>The effects, as their shader does it: light is added, and the dark and the stone of the earth take some away first.</summary>
         /// <param name="isScreen">Only what lies over the whole field, or only the rest.</param>

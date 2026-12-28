@@ -12,5 +12,13 @@
     "where": "Resources/Motion/u01/motion.json",
     "sources": "tools/motion/scores/u01, the film that the founder approved (R98)",
     "licence": "ours"
+  },
+  "showcases": {
+    "where": "Resources/Showcase/u01/showcase_arts_figure.png, its line in showcase.json. The True Arts and the Super Arts have no painting yet: the pictures that were made are refused (R95)",
+    "tool": "art-src/u01/showcase/app.py u01 arts figure art-src/units/u01/still/showcase_arts_cut/showcase_arts_cut.png .485 .19",
+    "sources": "art-src/units/u01/still/showcase_arts_cut, asset.json there: model, prompt, date, terms, cost. The picture the founder approved (R96)",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3"
   }
 }
