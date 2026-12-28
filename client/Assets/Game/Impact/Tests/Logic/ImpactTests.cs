@@ -342,7 +342,7 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>Also what a fight has counted and not saved yet: its end must not bring it back. How the player wants them stays.</summary>
-        [Test, NonParallelizable] // AccountPlaces is one for all
+        [Test, Parallelizable(ParallelScope.None)] // AccountPlaces is one for all
         public void TheCountsGoWithTheAccount()
         {
             var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
@@ -363,7 +363,7 @@ namespace Game.Impact.Tests
             Assert.AreEqual((CutInMode.Short, false), (new SeenCutIns(file, fails).Mode, new SeenCutIns(file, fails).HalfAfterTen));
         }
 
-        [Test, NonParallelizable] // a real file says so to AccountPlaces, and there is one of that
+        [Test, Parallelizable(ParallelScope.None)] // a real file says so to AccountPlaces, and there is one of that
         public void SeenCutInsAreKept()
         {
             var file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "cut-ins.json");
