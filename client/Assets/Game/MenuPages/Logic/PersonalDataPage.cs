@@ -39,6 +39,11 @@ namespace Game.MenuPages
                     words.Text(now.Deletion.CanTakeBack ? TextIds.RunningUntil : TextIds.RunningNoWay, ("day", Said.Day(now.Deletion.EndsAtMs)), ("time", Desk.Left(now.Deletion.EndsAtMs)), ("latest", Said.Day(now.Deletion.LatestAtMs)))));
                 if (now.Deletion.CanTakeBack) yield return Make.Part("Keep", "main-button", "list", 188, y + 290, 704, 130, e => e.Text = words.Text(TextIds.Keep));
                 y += 460;
+                if (now.Deletion.LiveLinks.Length > 0 && MenuPlaces.Find(MenuPagesPlaces.EndLinks) != null)
+                {
+                    yield return Make.Part("EndLinks", "second-button", "list", 188, y, 704, 130, e => e.Text = words.Text(TextIds.EndLinks));
+                    y += 150;
+                }
             }
             if (HandOver?.Invoke() is { } files)
             {
@@ -85,6 +90,7 @@ namespace Game.MenuPages
         {
             if (!(_privacy is { } now)) return;
             if (id == "Delete") Desk.Go(new DeletionPage());
+            else if (id == "EndLinks") Desk.Go(MenuPagesPlaces.EndLinks, now.Deletion);
             else if (id == "Keep")
                 _ = Desk.ChangeAsync(new KeepAccountRequest { RequestId = Guid.NewGuid() }, (s, r) => s.Service<IPrivacyService>().KeepAccount(r), deletion =>
                 {
