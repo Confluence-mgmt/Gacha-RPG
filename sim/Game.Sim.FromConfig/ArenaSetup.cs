@@ -92,7 +92,7 @@ namespace Game.Sim.FromConfig
             ActionConfig? below = null, above = null;
             foreach (ActionConfig action in unit.Unit.Actions)
             {
-                if (action.InStance || action.Slot < ActionSlot.Arts || action.Slot > ActionSlot.SuperArts || action.GaugeCostMilli > most) continue;
+                if (action.Slot < ActionSlot.Arts || action.Slot > ActionSlot.SuperArts || action.GaugeCostMilli > most) continue;
                 if (action.Slot > chosen) above = above == null || action.Slot < above.Slot ? action : above;
                 else below = below == null || action.Slot > below.Slot ? action : below;
             }

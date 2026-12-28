@@ -496,11 +496,22 @@ namespace Game.Sim.Tests
         [Fact]
         public void ADefenderHasItToo()
         {
-            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            (UnitConfig hero, List<int> began) = Defend(ConfigKit.Full);
+            Assert.Equal(new[] { (ActionSlot.EnemySkill2, false), (ActionSlot.EnemySkill2, true) }, hero.Actions.Where(action => action.Slot >= ActionSlot.EnemySkill2).Select(action => (action.Slot, action.InStance)));
+            Assert.True(began.Count > 2);
+            Assert.Equal(began.Skip(1).Select(_ => hero.ActionIn(ActionSlot.EnemySkill2, true)!.Id).Prepend(hero.ActionIn(ActionSlot.EnemySkill2)!.Id), began);
+
+            // Without a blow in its place he keeps his gauge while he burns.
+            Assert.Single(Defend(ConfigKit.Changed(ConfigKit.Full, "skills", root => ((JObject)root["skills"]!.Single(row => (string?)row["id"] == "v_light")).Remove("inStance"))).Began);
+        }
+
+        /// <summary>Ten seconds of a fight, and which Arts the defender began. Nobody falls, and his gauge is always full.</summary>
+        private static (UnitConfig Hero, List<int> Began) Defend(ConfigFiles files)
+        {
+            GameConfig config = ConfigLoader.Load(files);
             PlayerUnit[] team = { ConfigKit.State[0] with { MaxHealth = 1_000_000_000, Auto = new AutoSetup { Arts = AutoArts.TrueArts } } };
             (BattleConfig rules, BattleSetup setup) = ArenaSetup.Make(config, team, team, SimInfo.FullBp, SimInfo.FullBp);
             UnitConfig hero = setup.Waves[0].Enemies[0].Unit;
-            Assert.Equal(new[] { (ActionSlot.EnemySkill2, false), (ActionSlot.EnemySkill2, true) }, hero.Actions.Where(action => action.Slot >= ActionSlot.EnemySkill2).Select(action => (action.Slot, action.InStance)));
             Battle battle = Battle.Create(rules, setup, 1);
             UnitState her = battle.State.Units[1];
             var began = new List<int>();
@@ -512,8 +523,7 @@ namespace Game.Sim.Tests
                 began.AddRange(battle.Events.All(BattleEventType.ActionStarted).Where(e => e.Source == 1 && e.Kind == (int)ActionSlot.EnemySkill2).Select(e => e.ActionId));
             }
 
-            Assert.True(began.Count > 2);
-            Assert.Equal(began.Skip(1).Select(_ => hero.ActionIn(ActionSlot.EnemySkill2, true)!.Id).Prepend(hero.ActionIn(ActionSlot.EnemySkill2)!.Id), began);
+            return (hero, began);
         }
 
         [Fact]

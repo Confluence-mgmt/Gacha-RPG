@@ -97,6 +97,33 @@ namespace Game.Sim.Tests
                     }
         }
 
+        /// <summary>A call that asks for the state finds nobody outside of it, and one that is on its way without the state helps nobody, so the others do not wait for it.</summary>
+        [Fact]
+        public void ACallThatAsksForTheState()
+        {
+            ActionConfig Call(int stage) => Kit.Action(ActionSlot.TrueArts) with { OnlyRevives = true, Hits = Array.Empty<HitConfig>(), Effects = new[] { StandUp with { Stage = stage } } };
+            var auto = new AutoSetup { Modes = AutoBench.Only(AutoSlot.Arts, AutoMode.On) };
+            var bench = new AutoBench(auto, With(Call(1)), new[] { Kit.Boss });
+            bench.Ally.Health = 0;
+            Assert.Null(bench.Next());
+            bench.Unit.Stance.Stage = 1;
+            Assert.Equal(ActionSlot.TrueArts, bench.Next()?.Slot);
+
+            foreach (int stage in new[] { 0, 1 })
+            {
+                BattleSetup setup = Kit.Setup(new[] { With(Call(0)), With(Call(1)), Kit.Unit }, Kit.Boss);
+                setup.Players[0] = setup.Players[0] with { Auto = auto };
+                var actions = new FakeActions();
+                BattleContext now = Kit.Context(Kit.Fakes(auto: new AutoModule(), actions: actions), setup);
+                UnitState helper = now.State.Units[1];
+                (helper.Action.Phase, helper.Action.Slot, helper.Stance.Stage) = (ActionPhase.Performing, ActionSlot.TrueArts, stage);
+                now.State.Units[2].Health = 0;
+                now.NextTick();
+                now.Modules.Auto.ApplyAutoRules(now);
+                Assert.Equal(1 - stage, actions.Started.Count(one => one.Unit == 0));
+            }
+        }
+
         /// <summary>A skill that lights it goes before the Arts. What the player has switched off stays off, and a rule of his decides for itself (R38).</summary>
         [Fact]
         public void ThePlayerStillDecides()

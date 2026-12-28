@@ -116,7 +116,7 @@ namespace Game.Sim
 
         // Saving for Arts that cost more than the unit can hold would last for ever.
         private static bool CanEver(UnitState unit, ActionSlot action) =>
-            unit.ActionIn(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
+            unit.Config.ActionIn(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
 
         private static ulong HashOf(AutoRule[] rules)
         {

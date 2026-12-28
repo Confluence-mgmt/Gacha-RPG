@@ -149,6 +149,34 @@ namespace Game.Sim.Tests
             }
         }
 
+        /// <summary>Whoever keeps a distance goes in as far as the tapped one needs, also when the state is over before she is there.</summary>
+        [Fact]
+        public void SheWalksForWhatWasTapped()
+        {
+            UnitConfig archer = Kaeda with
+            {
+                Movement = new MovementSpec { Style = MovementStyle.Ranged, SpeedMilli = 200 },
+                Actions = new[] { Ignite, Blow with { Area = new AreaSpec(), ReachMilli = 2_000 } },
+            };
+            Battle battle = Start(archer);
+            (battle.State.Units[0].Stance.Stage, battle.State.Units[0].Stance.Until, battle.State.Units[0].Gauge.Milli) = (1, 5, 200_000);
+            List<BattleEvent> events = battle.Play(200, Tap(battle, InputAction.TrueArts));
+            BattleEvent began = events.Single(e => e.Type == BattleEventType.ActionStarted);
+            Assert.Equal((11, true), (began.ActionId, began.Tick > 5));
+        }
+
+        /// <summary>A cooldown is that of the one that was used, and only one that has one says that it is over.</summary>
+        [Fact]
+        public void EachHasItsOwnCooldown()
+        {
+            Battle battle = Start(Kaeda with { Actions = new[] { Ignite, Blow with { CooldownTicks = 20 } } });
+            Assert.DoesNotContain(Use(battle, InputAction.TrueArts), e => e.Type == BattleEventType.CooldownReady);
+            int tapped = battle.State.Tick + 1;
+            List<BattleEvent> events = Use(battle, InputAction.TrueArts);
+            events.AddRange(battle.Play(tapped + 40));
+            Assert.Equal(tapped + 20, events.Single(e => e.Type == BattleEventType.CooldownReady).Tick);
+        }
+
         // ---- What asks for a stage
 
         [Fact]
