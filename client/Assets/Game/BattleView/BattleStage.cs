@@ -109,7 +109,7 @@ namespace Game.BattleView
             var withLight = !figure.IsEnemy && arrival >= 0 && arrival < 1;
             var withBar = visible && WithPlainSigns && figure.Unit.Alive;
             one.Light.enabled = withLight;
-            one.Shadow.enabled = visible;
+            one.Shadow.enabled = visible && one.Look is not IOwnShadow;
             one.BarBack.enabled = one.BarFill.enabled = withBar;
             if (!visible && !withLight) return;
 

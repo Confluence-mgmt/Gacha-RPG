@@ -5,6 +5,7 @@
         "Game.App",
         "Game.BattleView",
         "Game.Boot",
+        "Game.Comfort",
         "Game.Config",
         "Game.Contracts",
         "Game.Motion",
@@ -13,6 +14,8 @@
         "Game.Sim.FromConfig",
         "Game.Strings",
         "Game.UiKit",
+        "Game.UiKit.ArtLab",
+        "Game.UiKit.Tests",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

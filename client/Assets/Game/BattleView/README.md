@@ -30,7 +30,7 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 
 | Question | Answer |
 |---|---|
-| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. A team waits further apart than in the sim (`Logic/Stands.cs`) and keeps almost to its rows, so in depth two of them are always at least 48 pixels apart, in every fight (56 where no team stands on the other side). That is only in the picture, `State` has the real place. Whoever has walked 4.5 units, or has an enemy within 2.5, is drawn there: from 9 units on he goes there step by step, no faster than he walks (in the Arena up to 1.5 times), so the picture never swaps the sides of two who fight (`SidesTests`) |
+| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. A team waits further apart than in the sim (`Logic/Stands.cs`) and keeps almost to its rows, so in depth two of them are always at least 48 pixels apart, in every fight (56 where no team stands on the other side). That is only in the picture, `State` has the real place. Whoever has walked 4.5 units, or has an enemy within 2.5, is drawn there: from 9 units on he goes there step by step, no faster than he walks (in the Arena up to 1.5 times), so the picture never swaps the sides of two who fight (`SidesTests`). Whoever strikes keeps his ground, unless somebody runs at him and would else be drawn behind his back |
 | Where may I put things? | `screen.Layout`: the field ends at `FieldHeight`, everything below is free. Ask in each picture, a tablet can be turned into a window of another size. `frame.Menu` begins at the top of the safe area, the canvas at the top of the screen |
 | What happened? | `fight.Ticked`: after each tick, with `fight.Events` and `fight.State` of just this tick. At 2x there are two in one picture, so do not look in Update |
 | Which hits are shown now? | `fight.Strikes`, with the time since when |
@@ -74,7 +74,7 @@ figure run `Tests/silhouettes.py`. The same limits hold for the eight figures in
 Set `BattleLooks.Art` in the Register method of a feature. `Make(figure, holder)` puts sprites under the holder and returns who shows them. Null: no
 art for this one, it stays a plain shape. The holder stands at the feet with the right size and side, if a sprite has 100 pixels per unit, its pivot
 at the feet (`figure.Body.FeetX`, `FeetY`, from the top left of its picture) and looks to the left. The sprites that are there when `Make` returns get the
-material of the figures; one that comes later takes `sharedMaterial` from them. `FigureShot.Pose` has the names of
+material of the figures; one that comes later takes `sharedMaterial` from them. A look that leaves its place (Motion) is an `IOwnShadow`: then the stage draws no shadow. `FigureShot.Pose` has the names of
 `animation.json` (`Poses.Name`), `Ticks` counts 30 a second since the pose began. A frame at 24 a second is `Ticks / 30 * 24`: then the picture
 of the hit falls on the tick of the hit.
 

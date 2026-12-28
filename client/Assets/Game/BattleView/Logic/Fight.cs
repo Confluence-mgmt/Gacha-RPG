@@ -269,15 +269,6 @@ namespace Game.BattleView
             if (Source?.HashAfter(tick) is { } hash && hash != Hash) Differ(Source, tick);
         }
 
-        /// <summary>Across the field, in the sim. None: endlessly far.</summary>
-        private float NearestEnemy(Figure figure)
-        {
-            var nearest = float.PositiveInfinity;
-            foreach (var other in _figures)
-                if (other.IsEnemy != figure.IsEnemy && other.Unit.Present && other.Unit.Alive) nearest = Math.Min(nearest, Math.Abs((float)other.Unit.Movement.X - figure.Unit.Movement.X));
-            return nearest;
-        }
-
         private void Read(bool isStart)
         {
             var now = Clock.Time;
@@ -285,10 +276,13 @@ namespace Game.BattleView
             for (var i = 0; i < Events.Count && !isStart; i++)
                 if (Events[i].Type == BattleEventType.WaveStarted) Moment = new Moment(MomentKind.Between, now, Events[i].Kind, State.WaveCount);
             Clock.TicksWait = Moment.Kind != MomentKind.None;
+            foreach (var figure in _figures) figure.Go();
             foreach (var figure in _figures)
             {
                 var comesAt = !isStart ? now + Moment.NextComeAt : figure.IsEnemy ? now - Figure.ArriveTicks : now + (figure.Unit.Slot * Moment.ComesEvery);
-                figure.Read(Events, NearestEnemy(figure), now, comesAt, Clock.TicksWait, State.Outcome);
+                var foe = Figure.Foe.None;
+                foreach (var other in _figures) foe = foe.With(figure, other, _figures);
+                figure.Read(Events, foe, now, comesAt, Clock.TicksWait, State.Outcome);
             }
             for (var i = 0; i < Events.Count && !_skips; i++)
             {

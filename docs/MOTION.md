@@ -107,7 +107,7 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 
 ### The data of an ability
 
-`client/Assets/Art/Units/<unit>/motion.json`, beside `animation.json`. `tools/art/post/run.sh motion u01 --out <folder>` writes it out of the very sheets the film plays (`tools/motion/scores/u01`), and refuses, in words and before it writes anything, a sheet with an unknown field, word or drawing (`score.py`) and every file the reader of the app would refuse (`reader.py`: the same rules a second time, so whoever changes one changes both). At most 12 hits (R92), 150 lines of a kind and 256 KB. The present one of Kaeda: `tools/motion/app/u01/motion.json`; a test holds it against the sheets.
+`client/Assets/Art/Units/<unit>/Resources/Motion/<unit>/motion.json`, with `motion_parts.json` and the drawings of the hero beside it (`--drawings`), so that every build has them: 4.5 MB for a hero, packed without loss. `tools/art/post/run.sh motion u01 --out <folder>` writes it out of the very sheets the film plays (`tools/motion/scores/u01`), and refuses, in words and before it writes anything, a sheet with an unknown field, word or drawing (`score.py`) and every file the reader of the app would refuse (`reader.py`: the same rules a second time, so whoever changes one changes both). At most 12 hits (R92), 150 lines of a kind and 256 KB. The present one of Kaeda: `tools/motion/app/u01/motion.json`; a test holds it against the sheets.
 
 ```json
 { "unit": "u01", "pixel": 2,
@@ -141,7 +141,7 @@ The actions are called as in `animation.json` and the config: `basic`, `skill`, 
 | `tail` | Half a second after the last hit. From here on anything else may begin |
 | `body`: `way` | 0: where the figure stands. 1: at the enemy's edge, which is his middle and .68 of half his width. 2: as far behind his middle as 1 is before it. Below 1 it is a share of the way there, above 1 a share of the way through him. So it is right for every size of enemy, on every phone and in every row |
 | `body`: `go` | Seconds on the way from the last place to this one, fast first; with `"ease": "in"` slow first. 0: he is there at once |
-| `body`: the rest | `look` (`tense`: he trembles, `fire`: he glows), `ghosts` (so many pictures of him on the way), `smear`, `mirror`, `rot`, `punch` (how much the drawing is stretched when it comes, 1 is usual), `stiff` (coat and hair do not swing after), `shade` (width of the shadow), `behind` (he passes behind the enemy) |
+| `body`: the rest | `look` (`tense`: he trembles, `fire`: he glows), `ghosts` (so many pictures of him on the way), `smear`, `mirror`, `rot`, `punch` (how much the drawing is stretched when it comes, 1 is usual), `stiff` (coat and hair do not swing after), `swings` (they do, although `go` is 0: `flash` in the sheets of the film), `shade` (width of the shadow), `behind` (he passes behind the enemy) |
 | `from` | What `x` and `y` are counted from: `enemy` (his middle, on the ground), `hero` (his soles where the body line at that moment leads him), `weapon` (its tip, out of `drawings`), `field` (the middle of the field, on the ground). `x1`, `y1`: where a comet flies to |
 | `enemy` | Which drawing of him stands from `at` for so long. Between two drawings there is always a short one: `struck` or `sink`. No line: he stands |
 | `lean` | He leans back by `rot`, gives way by `x` and sinks by `sink` (a share of his height) |

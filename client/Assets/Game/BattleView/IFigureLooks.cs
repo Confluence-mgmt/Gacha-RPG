@@ -34,6 +34,11 @@ namespace Game.BattleView
         void Show(in FigureShot shot);
     }
 
+    /// <summary>A look that leaves its place on the ground, and so draws its own shadow. Then the stage draws none.</summary>
+    public interface IOwnShadow
+    {
+    }
+
     /// <summary>
     /// Where the art comes in (T-034). Make puts its sprites under the holder. The holder stands at the feet, is turned to the
     /// right side and has the right size, when a sprite has 100 pixels per unit, its pivot at the feet (Figure.Body) and looks to the
