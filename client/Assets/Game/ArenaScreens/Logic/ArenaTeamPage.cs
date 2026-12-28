@@ -45,7 +45,7 @@ namespace Game.ArenaScreens
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Theirs/Name", "name-plate", "top", 140, 496, 800, 84, e => (e.Text, e.Role, e.Tint) = (ArenaPlaces.NameOf(Desk, _against), "title", "danger"));
+            yield return Make.Part("Theirs/Name", "name-plate", "top", 140, 496, 800, 84, e => (e.Text, e.Role, e.Tint) = (ArenaPlaces.NameOf(Desk, _against), ArenaPlaces.RoleOf(Desk, _against, "title", 788), "danger"));
             yield return Make.Text("Theirs/Power", "top", 140, 586, 800, 52, words.Text(TextIds.Power, ("power", Written.Number(_against.Power))), "number", "center");
             foreach (var e in ArenaPlaces.Team(Desk, "Theirs", _against.Units, 644)) yield return e;
             yield return Make.Text("Versus", "top", 340, 1012, 400, 72, words.Text(TextIds.Versus), "title", "center");
