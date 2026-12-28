@@ -143,7 +143,7 @@ namespace Game.Effects.Tests
                         (core, cover) = (Math.Min(EffectSheet.PaintedHidesAtMost, core), Math.Min(EffectSheet.PaintedHidesAtMost, cover));
                         var part = ((row * fine) + column) * 4;
                         goes = (core * parts[part]) + (cover * parts[part + 1]);
-                        light = PaintedBook.LightIn(quad.Painted.Light, goes, (core * parts[part + 2]) + (cover * parts[part + 3]));
+                        light = PaintedBook.LightIn(quad.Painted.Light, goes, (core * parts[part + 2]) + (cover * parts[part + 3])) * a.Light;
                     }
                     else
                     {

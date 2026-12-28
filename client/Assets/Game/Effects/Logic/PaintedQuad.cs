@@ -26,6 +26,9 @@ namespace Game.Effects
         /// <summary>The row of its light. Below 0: as it is painted.</summary>
         public int Light;
 
+        /// <summary>So much of its light is left. It gets darker as fire does, from pale over orange to red, and stays as closed as it was.</summary>
+        public float Glow;
+
         /// <summary>Upper left, lower left, lower right and upper right of the picture, wherever that is turned to.</summary>
         public PaintedCorner A, B, C, D;
 

@@ -31,7 +31,7 @@ Shader "Game/Effects"
             struct Corner
             {
                 float4 place : POSITION;
-                half4 tint : COLOR;      // of the element, linear; a: how strong
+                half4 tint : COLOR;      // of the element, linear; a: how strong. Painted: a: how much of its light is left
                 float4 where : TEXCOORD0; // xy: in the atlas, z: how white, w: how much it covers
                 float2 painted : TEXCOORD1; // x: from which atlas, 0 is none, y: in which light, below 0 as it is painted
             };
@@ -58,9 +58,8 @@ Shader "Game/Effects"
                 return made;
             }
 
-            // PaintedBook and Tools~/painted.py have the same steps and lights in numbers. Where only a part of it may be there it gets holes and does not get thin,
-            // for thin fire is mist: the alpha says which pixel comes first, over a soft edge of one quarter. What is thin all the same goes over from pale into
-            // orange of the same lightness: a thin yellow over the violet sky would be gray.
+            // PaintedBook and Tools~/painted.py have the same steps and lights in numbers. The first quarter of the alpha is the soft edge of the picture, the rest is what the storm shows there:
+            // up to .7 how light, and above it the thin bright edge. Tint a: so much of its light is left. It gets darker as fire does, from pale over orange to red, and stays closed.
             half4 Painted(Point here)
             {
                 float4 at = float4(here.uv, 0, 0);
@@ -70,22 +69,24 @@ Shader "Game/Effects"
                 else if (here.painted.x < 2.5) color = tex2Dlod(_Page2, at);
                 else if (here.painted.x < 3.5) color = tex2Dlod(_Page3, at);
                 else color = tex2Dlod(_Page4, at);
-                half soft = saturate(color.a * 4), order = saturate((color.a - .25) / .75);
+                half soft = saturate(color.a * 4), depth = saturate((color.a - .25) / .75);
                 half light = dot(pow(max(color.rgb, .0001), .4545), half3(.35, .45, .2));
                 half rim = smoothstep(.34, .46, light) * (1 - smoothstep(.74, .86, light));
                 UNITY_BRANCH
                 if (here.painted.y > -.5)
                 {
-                    half4 other = tex2Dlod(_Lights, float4((saturate(light) * 63 + .5) / 64, (here.painted.y + .5) / 18, 0, 0));
-                    half edge = saturate(1 - abs(soft * 2 - 1.1) * 1.6) * other.a;
-                    color.rgb = lerp(other.rgb, half3(.8, .57, .17), edge);
-                    rim = max(rim, edge);
+                    half isStorm = step(abs(frac(here.painted.y / 3) - .3333), .1); // the second of each three rows
+                    half edge = saturate((depth - .7) / .3) * isStorm;
+                    half step_ = lerp(saturate(light), saturate(depth / .7), isStorm);
+                    half4 other = tex2Dlod(_Lights, float4((step_ * 63 + .5) / 64, (here.painted.y + .5) / 18, 0, 0));
+                    color.rgb = lerp(other.rgb, half3(1, .71, .21), edge);
                 }
-                half share = lerp(here.painted.w, here.painted.z, rim) / .97;
-                half there = saturate((order - 1 + share) * 6 + .5) * saturate(share * 8);
-                half pale = saturate(color.g / max(color.r, .001) * 1.6 - .2) * step(color.b, color.r);
-                color.rgb *= 1 + (1 - there) * pale * half3(.9, -.32, -.85);
-                there *= soft * .97;
+                const half3 seen = half3(.2126, .7152, .0722);
+                half blue = color.b * here.tint.a * here.tint.a, all = dot(color.rgb, seen) * here.tint.a;
+                half green = max((all - seen.x * color.r - seen.z * blue) / seen.y, .04 * color.r);
+                half3 cooler = half3(color.r, green, blue);
+                color.rgb = lerp(cooler * all / max(dot(cooler, seen), .0001), color.rgb, step(.999, here.tint.a));
+                half there = min(.97, lerp(here.painted.w, here.painted.z, rim)) * soft;
                 return half4(color.rgb * there, there);
             }
 

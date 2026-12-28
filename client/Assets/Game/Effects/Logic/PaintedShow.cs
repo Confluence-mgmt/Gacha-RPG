@@ -190,8 +190,11 @@ namespace Game.Effects
             // What burns already stays before what comes: else each blow of a row would darken the one before it, and that is a flash more.
             // Only a great blow lies over the cuts before it.
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
-                for (var i = effects.Length - 1; i >= 0; i--)
+                for (var k = effects.Length - 1; k >= 0; k--)
+                {
+                    var i = Under == 1 ? k : effects.Length - 1 - k;
                     if (IsACut(effects[i])) Lay(effects[i], layer);
+                }
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 for (var i = effects.Length - 1; i >= 0; i--)
                     if (IsAFlash(effects[i]) && !IsACut(effects[i])) Lay(effects[i], layer);
@@ -203,7 +206,7 @@ namespace Game.Effects
             {
                 if (line.Layer != layer) return;
                 var stays = (float)StaysFor(effects, line);
-                if (play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : stays)) Draw(play, him, line, AgeOf(line, age, stays));
+                if (play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : stays)) { _glow = GlowOf(line, age, stays); Draw(play, him, line, AgeOf(line, age, stays)); _glow = 1; }
             }
         }
 
@@ -217,19 +220,28 @@ namespace Game.Effects
         private const double Soon = .34, SoonAfterMany = .6;
         private const int Many = 3;
 
-        /// <summary>From this age on it waits for the next one, still bright.</summary>
-        private const float Bright = .09f;
+        internal static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
+        private static readonly float Hold = T("HOLD", 1), Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), Under = T("UNDER", 0);
 
-        /// <summary>How much of it is left. It burns out flame by flame, all in one drawing: the next one would be darker here and brighter there, and that flickers.</summary>
-        private static float BurnsOut(EffectLine line, float age)
+        /// <summary>At this age it is the last drawing that is closed. There it waits for the next one.</summary>
+        private const float Bright = .05f;
+
+        private static int DrawingOf(EffectLine line, float age)
         {
-            var bright = BrightFor(line);
-            return (float)Math.Pow(1 - Part((age - bright) / Math.Max(.01f, (float)line.Lasts - bright)), BurnsFaster);
+            var part = Math.Min(1, age / Math.Max(.01f, (float)line.Lasts));
+            var isNew = age < (line.Hot ?? 0);
+            if (line.What == "cone") return isNew ? 4 : Math.Min(12, 4 + (int)(Math.Pow(part, .9) * 9));
+            var at = Math.Min(12, (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3));
+            return isNew ? Math.Min(at, line.What switch { "burst" => 4, "pillar" => 3, _ => 1 }) : at;
         }
 
-        private static float BrightFor(EffectLine line) => Math.Min(.5f * (float)line.Lasts, Math.Max(Bright, line.Hot ?? 0));
-
-        private const double BurnsFaster = 1.8;
+        private static float BrightFor(EffectLine line)
+        {
+            var closed = IsACut(line) ? 3 : line.What == "pillar" ? 4 : 4;
+            var at = Math.Max(Bright, line.Hot ?? 0);
+            while (at > .02f && DrawingOf(line, at) > closed) at -= .005f;
+            return at;
+        }
 
         private static bool IsACut(EffectLine line) => line.What is "slash_a" or "slash_b";
         private static bool IsAFlash(EffectLine line) => IsACut(line) || line.What is "burst" or "pillar" or "cone";
@@ -241,7 +253,13 @@ namespace Game.Effects
         private double StaysFor(EffectLine[] lines, EffectLine line)
         {
             if (line.What == "comet" && _plays < Crowd) return Fades;
-            if (!IsAFlash(line) || _plays >= Crowd) return 0;
+            if (!IsAFlash(line) || _plays >= Crowd || Hold == 0) return 0;
+            if (Hold == 2)
+            {
+                var soon = double.MaxValue;
+                foreach (var next in lines) if (IsAFlash(next) && next.At > line.At + .06) soon = Math.Min(soon, next.At);
+                return soon - line.At < Soon ? soon - line.At : 0;
+            }
             // The row it belongs to, from its first one on: a row of many uses up the flashes of its second, so it stays until the great blow after it.
             var (first, last, many) = (line.At, line.At, 1);
             for (var isMore = true; isMore;)
@@ -263,6 +281,12 @@ namespace Game.Effects
                 (last, isMore) = (soonest, true);
             }
             return Math.Max(0, last - line.At);
+        }
+
+        private static float GlowOf(EffectLine line, float age, float stays)
+        {
+            if (!IsAFlash(line) || stays <= 0) return 1;
+            return 1 - ((1 - Cool) * Part((age - BrightFor(line)) / CoolIn));
         }
 
         private static float AgeOf(EffectLine line, float age, float stays)
@@ -558,9 +582,9 @@ namespace Game.Effects
                 case "pillar":
                     {
                         var isSlash = line.What[0] == 's';
-                        var i = isSlash ? 2 : 4;
+                        var i = DrawingOf(line, age);
                         var size = wide * (1 + ((line.Grow ?? .12f) * .3f));
-                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, (line.Alpha ?? 1) * BurnsOut(line, age), light, line.Flip,
+                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, line.Alpha ?? 1, light, line.Flip,
                             isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
                         var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
                         Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
@@ -568,8 +592,7 @@ namespace Game.Effects
                     }
                 case "cone":
                     {
-                        const int i = 4;
-                        Put(_book.Of("pillar")[i], x, y, wide, tall, turn, 1, .5f, BurnsOut(line, age), light, false, Form.Cone, age);
+                        Put(_book.Of("pillar")[DrawingOf(line, age)], x, y, wide, tall, turn, 1, .5f, 1, light, false, Form.Cone, age);
                         break;
                     }
                 case "comet":
@@ -790,6 +813,7 @@ namespace Game.Effects
 
         private readonly (float X, float Y)[] _still;
         private int _figure;
+        private float _glow = 1;
 
         private const int MostInARow = 32;
 
@@ -867,7 +891,7 @@ namespace Game.Effects
                     ref var quad = ref wanted.Quad;
                     ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
                     ref var p = ref quad.Painted;
-                    (p.Page, p.Light, wanted.Picture) = (picture.Page, light, picture);
+                    (p.Page, p.Light, p.Glow, wanted.Picture) = (picture.Page, light, _glow, picture);
                     (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
@@ -993,7 +1017,7 @@ namespace Game.Effects
         }
 
         /// <summary>The light of a piece as Impact counts it, when all of it is there.</summary>
-        private static float LightOf(in Wanted piece) => piece.RimLight + (piece.BodyLight * piece.Hot);
+        private static float LightOf(in Wanted piece) => (piece.RimLight + (piece.BodyLight * piece.Hot)) * piece.Quad.Painted.Glow;
 
         /// <summary>Impact makes light of Core with the color of the element: so much of it (LightPainter).</summary>
         private static float LightOfCore(Element element) => EffectSheet.Tints[(int)element] + ((1 - EffectSheet.Tints[(int)element]) * .65f);

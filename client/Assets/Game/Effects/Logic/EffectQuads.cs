@@ -219,6 +219,7 @@ namespace Game.Effects
             V = at.V,
             Core = at.Rim,
             Cover = at.Body,
+            Light = quad.Glow,
             Page = quad.Page,
             Tone = quad.Light,
         };
