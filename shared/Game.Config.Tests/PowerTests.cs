@@ -432,6 +432,8 @@ public class PowerTests
     // Two with a time: the newest, though it is weaker. The skill comes about 7 s after super_arts and takes its 60 s away.
     [InlineData(69, "u01_skill", """{ "kind": "critical_up", "amountBp": 6000, "durationMs": 10000 }""")]
     [InlineData(80, "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 20000 }""", "u01_super", """{ "kind": "damage_up", "amountBp": 5000, "durationMs": 60000 }""")]
+    // Two at the same moment, from one ability: the later line.
+    [InlineData(69, "u01_skill", """{ "kind": "damage_up", "amountBp": 4000, "durationMs": 13000 }""", "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }""")]
     // Half of the uses, but each lasts for three.
     [InlineData(85, "u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 40000, "chance": 5000 }""")]
     // The skill sooner: by itself, and by super_arts.
