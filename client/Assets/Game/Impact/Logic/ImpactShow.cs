@@ -295,7 +295,7 @@ namespace Game.Impact
         private bool HasRoomForAStar(StrikeRules row, int target)
         {
             if (target < 0 || row.FlashSize < LargeStar) return true;
-            var place = _fight.Place(_layout!, _fight.Figures[target]);
+            var place = _fight.PlaceSeen(_layout!, _fight.Figures[target]);
             var size = row.FlashSize * StarFills;
             return _guard.AskHere(LightBox.Around(place.X, place.FeetY - (place.Height / 2), size, size), row.FlashMs / Ms);
         }
@@ -668,7 +668,7 @@ namespace Game.Impact
                 {
                     var figure = _fight.Figures[k];
                     if (!figure.IsGiant || !figure.Unit.Present) continue;
-                    var place = _fight.Place(_layout, figure);
+                    var place = _fight.PlaceSeen(_layout, figure);
                     share = Math.Min(share, _strength.OnABoss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height)));
                 }
                 if (share == 1) break;

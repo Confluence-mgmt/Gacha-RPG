@@ -70,7 +70,7 @@ namespace Game.Impact
             if (target < 0) return;
 
             var figure = _fight.Figures[target];
-            var place = _fight.Place(layout, figure);
+            var place = _fight.PlaceSeen(layout, figure);
             var middle = place.FeetY - (place.Height / 2);
             (FocusX, FocusY) = (place.X, middle);
             if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time + (row.FreezeMs / TickMs));
@@ -84,7 +84,7 @@ namespace Game.Impact
         /// <summary>The plain sparks of a hit.</summary>
         public void Throw(StrikeRules row, int target, Element element, FieldLayout layout)
         {
-            var place = _fight.Place(layout, _fight.Figures[target]);
+            var place = _fight.PlaceSeen(layout, _fight.Figures[target]);
             var count = row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1));
             for (var i = 0; i < count; i++)
             {
