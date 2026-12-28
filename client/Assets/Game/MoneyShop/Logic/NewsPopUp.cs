@@ -43,7 +43,7 @@ namespace Game.MoneyShop
             {
                 var paid = _owed - Desk.Player.CrystalsOwed;
                 rows.Add(words.Text(TextIds.RCrystals), Written.Number(_news.Crystals));
-                rows.Add(words.Text(TextIds.RDebt), "-" + Written.Number(paid), true);
+                rows.Add(words.Text(TextIds.RWent), "-" + Written.Number(paid), true);
                 rows.Add(words.Text(TextIds.RKeep), Written.Number(Math.Max(0, _news.Crystals - paid)));
                 rows.Cut();
                 rows.Add(words.Text(TextIds.ROwes), Written.Number(Desk.Player.CrystalsOwed), Desk.Player.CrystalsOwed > 0);

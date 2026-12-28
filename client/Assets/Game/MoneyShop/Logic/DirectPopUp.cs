@@ -90,6 +90,7 @@ namespace Game.MoneyShop
                         rows.Add(words.Text(TextIds.DirectWorst, ("what", DirectDoor.Name(Desk, offer))), Written.Number((within + offer.Pulls - 1) / Math.Max(1, offer.Pulls)) + " x " + Said.Whole(price.Text));
             }
             rows.Cut();
+            rows.Add(words.Text(TextIds.RHave), Written.Number(Desk.Player.Crystals));
             if (spending is { LimitCents: { } limit, LeftCents: { } left }) rows.Add(words.Text(TextIds.RLeft), words.Text(TextIds.ROf, ("left", Said.Dollars(left)), ("limit", Said.Dollars(limit))));
             return rows;
         }

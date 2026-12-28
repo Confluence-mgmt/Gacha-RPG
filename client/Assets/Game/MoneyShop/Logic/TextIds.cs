@@ -8,6 +8,8 @@ namespace Game.MoneyShop
         public const string CardEach = "money_shop.card_each";
         public const string CardAfter = "money_shop.card_after";
         public const string StarterUnit = "money_shop.starter_unit";
+        public const string RWent = "money_shop.r_went";
+        public const string RHave = "money_shop.r_have";
         public const string RCrystals = "money_shop.r_crystals";
         public const string RFirst = "money_shop.r_first";
         public const string RNow = "money_shop.r_now";

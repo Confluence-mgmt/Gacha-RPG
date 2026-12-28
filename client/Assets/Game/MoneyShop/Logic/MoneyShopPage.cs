@@ -159,14 +159,14 @@ namespace Game.MoneyShop
             }
             var lines = PackWords.Lines(Desk, offer, info.IsDouble, price);
             for (var i = 0; i < lines.Count; i++)
-                yield return Make.Text(id + "/Line/" + i, "list", 246, at + Line * i, Wide, Line, lines[i].Text, PlayerNames.Role(Desk.Look, lines[i].Text, Wide, lines[i].Strong ? "label" : "quiet", lines[i].Strong ? "small" : "smallQuiet"));
+                yield return Make.Text(id + "/Line/" + i, "list", 246, at + Line * i, Wide, Line, lines[i].Text, lines[i].Strong ? PlayerNames.Role(Desk.Look, lines[i].Text, Wide, "label", "small") : "smallQuiet");
             var quiet = waits || against != null || IsAllForDebt(offer, info); // the button that calls is only for what he can have and keep
             yield return Make.Part(id, quiet ? "second-button" : "main-button", "list", 676, y + high / 2 - 62, 320, 124, e =>
             {
                 e.Text = waits ? words.Text(TextIds.WaitsShort) : price?.Text ?? words.Text(TextIds.NoPrice);
                 e.Role = PackWords.PriceRole(Desk, e.Text, 292);
-                if (waits) e.Tint = "off"; // it still answers: a tap says until when
-                else if (price == null) e.State = Book.Prices == null || !_asked ? State.Loading : State.Disabled;
+                if (price == null && !waits) e.State = Book.Prices == null || !_asked ? State.Loading : State.Disabled;
+                else if (waits || against != null) e.Tint = "off"; // it still answers: a tap says until when, or by how much
             });
         }
 
