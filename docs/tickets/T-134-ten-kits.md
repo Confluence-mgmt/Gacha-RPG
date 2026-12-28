@@ -38,3 +38,5 @@
 **From T-133:** `KitWords` does not say "up to", "each second", "in this blow" or "at most two layers" yet: needed before a kit uses them, else the unit page misleads.
 
 **From the review of T-133:** the first kits need the words "up to" for a growing bonus and "each second" for a price; tests that auto play keeps a revive with a price each second and that `StanceFlow.IsWasted` ignores such a price.
+
+**From the review of T-070 (Arena defenders):** 22 pairings are known as lopsided (`NoTeamIsUnbeatable`): house_07 wins every fight, house_08 none; the cheapest Arts lose 35 to 65% when only one side uses them (R104); healing teams defend by running out the clock (142 of 1,000 mirror fights): settle all three with the numbers of the heroes, and add a house team that only the new way of playing refuses, so that `Shown` in `ArenaTerms.cs` has a test.
