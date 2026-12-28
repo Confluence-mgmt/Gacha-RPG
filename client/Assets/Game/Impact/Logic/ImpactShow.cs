@@ -230,8 +230,40 @@ namespace Game.Impact
             // As long as the dark of a sheet is there, also when its ability is over: the rims go with it.
             _shapes?.Draw(seconds, _red >= 0 ? _dark : 0, ReducedFlashes);
             StayWeak(seconds);
+            if (_effects is { Painted: { } })
+            {
+                ShowThePainted();
+                _effects.Paint(_time, ReducedFlashes, _layout, _behind, _with, _before);
+            }
             GoThroughTheGate();
+            if (_effects is { Painted: { } })
+            {
+                ShowThePainted();
+                _effects.Seen(_behind, _with, _before);
+            }
             CountCutIn();
+        }
+
+        // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
+        private readonly LightMap _behind = new LightMap(), _with = new LightMap(), _before = new LightMap();
+
+        private void ShowThePainted()
+        {
+            Empty(_behind, _view);
+            Empty(_with, _view);
+            Empty(_before, default);
+            Lay(_behind, LightSheet.Dark);
+            Lay(_behind, LightSheet.Element);
+            Lay(_behind, LightSheet.Struck);
+            Lay(_with, LightSheet.Target);
+            Lay(_before, LightSheet.CutIn);
+
+            void Empty(LightMap map, in FieldView view)
+            {
+                map.Clear();
+                map.Fit(_layout!.Width, _layout.FieldHeight);
+                map.See(view);
+            }
         }
 
         /// <summary>The next sound whose time has come. False: none, or it is quiet.</summary>

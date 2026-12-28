@@ -34,6 +34,12 @@ namespace Game.Effects
 
         /// <summary>A piece of a painted picture, if it is one.</summary>
         public PaintedQuad Painted;
+
+        internal void Dim(float share)
+        {
+            (Cover, Light, Core) = (Cover * share, Light * share, Core * share);
+            if (Painted.Page > 0) Painted.Dim(share);
+        }
     }
 
     /// <summary>One corner, as the graphics card gets it.</summary>
@@ -106,10 +112,7 @@ namespace Game.Effects
         {
             for (var i = screens ? 0 : Screens; i < (screens ? Screens : Count); i++)
             {
-                _quads[i].Cover *= share;
-                _quads[i].Light *= share;
-                _quads[i].Core *= share;
-                if (_quads[i].Painted.Page > 0) _quads[i].Painted.Dim(share);
+                _quads[i].Dim(share);
             }
         }
 

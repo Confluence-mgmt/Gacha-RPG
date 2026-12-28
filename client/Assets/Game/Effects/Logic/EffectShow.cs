@@ -16,7 +16,7 @@ namespace Game.Effects
         public const float ScreenSeconds = .42f;
 
         /// <summary>The most quads in one picture, for the buffers.</summary>
-        public const int MostUnder = 900, MostOver = 1700;
+        public const int MostUnder = 1700, MostOver = 2600;
 
         /// <summary>
         /// How much of the glass changes by a tenth or more when an effect of size 1 is on somebody of full height, in square units, measured on
@@ -248,8 +248,16 @@ namespace Game.Effects
                 _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .4f) * comes * share, isLit ? 1 : .1f);
                 EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
             }
-            Painted?.Draw(now, isCalm, layout, Under, Over);
         }
+
+        /// <summary>
+        /// And then the painted fire, when all else that covers the field is known: it comes as strong as there is room for it (PaintedLimit).
+        /// </summary>
+        /// <param name="behind">The dark and what else lies behind it, <paramref name="on"/> the light in the same place, <paramref name="over"/> what lies before it, all as the last gate sees it.</param>
+        public void Paint(double now, bool isCalm, FieldLayout layout, LightMap behind, LightMap on, LightMap over) => Painted?.Draw(now, isCalm, layout, Under, Over, behind, on, over);
+
+        /// <summary>This is on the glass now, after the gate.</summary>
+        public void Seen(LightMap behind, LightMap on, LightMap over) => Painted?.Seen(behind, on, over);
 
         public void Clear()
         {

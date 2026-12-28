@@ -24,10 +24,6 @@ namespace Game.Effects
         /// <summary>So many who paint at once get fewer sparks each and larger pieces: together they still are more than one alone.</summary>
         private const int Crowd = 3;
 
-        /// <summary>A blow whose fire is this much wider needs the brightest moment for itself, if it comes within so many seconds.</summary>
-        private const float Greater = 1.3f;
-        private const double Soon = .85;
-
         /// <summary>So many pictures a second of the fire round a hero who gathers strength.</summary>
         private const float AuraPictures = 1.5f;
 
@@ -35,19 +31,10 @@ namespace Game.Effects
         private readonly MotionShow _motion;
         private readonly BodyShow _bodies;
         private readonly PaintedBook _book;
-        private readonly PaintedLimit _limit = new PaintedLimit(MostPieces);
-        private readonly Wanted[] _wanted = new Wanted[MostPieces];
-        /// <summary>The soft dark round an enemy in the dark of a sheet (StruckShow in Impact) covers so much of his box.</summary>
-        private const float Shadow = 1.05f;
-
-        /// <summary>In a dark like this the turns of all else count too. The dark of a Skill is a thin one.</summary>
-        private const float Deep = .5f;
-        private const float DarkGoesIn = .4f;
-        private readonly EffectLine?[] _core;
-        private readonly float[] _quarters = new float[4]; // of a piece: how much more of the picture is there than in the middle of it
-        private double _darkAt = double.NegativeInfinity;
-        private int _count, _between, _pictures, _plays;
-        private EffectSheet _under = null!, _over = null!;
+        private readonly PaintedLimit _limit = new PaintedLimit(MostPieces * 2);
+        private readonly Wanted[] _wanted = new Wanted[MostPieces * 2];
+        private readonly int _heroes;
+        private int _count, _between, _plays;
         private FieldLayout _layout = null!;
 
         // Of the line that is laid now.
@@ -59,7 +46,7 @@ namespace Game.Effects
         public PaintedShow(Fight fight, MotionShow motion, BodyShow bodies, PaintedBook book)
         {
             (_fight, _motion, _bodies, _book) = (fight, motion, bodies, book);
-            _core = new EffectLine?[fight.Figures.Count];
+            _heroes = fight.Figures.Count;
         }
 
         /// <summary>
@@ -80,45 +67,37 @@ namespace Game.Effects
 
         internal void Forget()
         {
-            _darkAt = double.NegativeInfinity;
             _limit.Forget();
+            (_stood, _isShown) = (0, false);
         }
 
-        /// <summary>The limits of light let only this share of it through.</summary>
-        internal void IsShown(float share) => _limit.Shown *= share;
-
-        /// <summary>The picture before stays instead.</summary>
-        internal void IsNotShown() => _limit.IsShown = false;
+        /// <summary>This picture came to the glass. The three maps are as for <see cref="Draw(double, bool, FieldLayout, EffectSheet, EffectSheet, LightMap, LightMap, LightMap)"/>, now with the fire.</summary>
+        internal void Seen(LightMap behind, LightMap on, LightMap over)
+        {
+            if (_isShown) (_shown, _next, _stood, _isShown) = (_next, _shown, _coming, false);
+            Shine(behind);
+            _limit.See(behind, on, over);
+        }
 
         /// <summary>Once for each picture, when everything else is on the two sheets.</summary>
-        internal void Draw(double now, bool isCalm, FieldLayout layout, EffectSheet under, EffectSheet over)
+        /// <param name="behind">What lies behind the fire, <paramref name="on"/> the same place as it, and <paramref name="over"/> it.</param>
+        internal void Draw(double now, bool isCalm, FieldLayout layout, EffectSheet under, EffectSheet over, LightMap behind, LightMap on, LightMap above)
         {
-            (_count, _layout, _under, _over, _between) = (0, layout, under, over, int.MaxValue);
-            _limit.End();
-            _limit.Begin(now, layout, _fight.Gate.View);
-            if ((_fight.Clock.Holds & Hold.CutIn) != 0) _limit.SomethingElseShone(now);
-            FollowTheDark(now);
-            _pictures = 0;
-            for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
-            for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
-            for (var i = 0; i < _core.Length; i++)
-                if (_fight.Figures[i] is { IsGiant: true } figure && figure.Unit.Present && _fight.PlaceSeen(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
-            for (var i = 0; i < _core.Length; i++)
-                if (_fight.Figures[i] is { IsEnemy: true } foe && foe.Unit.Present && _fight.PlaceSeen(layout, foe) is var at)
-                    _limit.Shape(LightBox.Around(at.X, at.FeetY - (at.Height / 2), at.Width * Shadow, at.Height * Shadow), foe.IsDark);
-            for (var i = 0; i < _core.Length; i++)
+            (_count, _layout, _between) = (0, layout, int.MaxValue);
+            Shine(behind);
+            _limit.Begin(now, layout, _fight.Gate.View, behind, on, above);
+            for (var i = 0; i < _stood; i++)
             {
-                if (_bodies.Of(i) is not { Picture: { } } shot) continue;
-                var his = _fight.PlaceSeen(layout, _fight.Figures[i]);
-                for (var k = 1; k <= shot.Ghosts; k++)
-                {
-                    var (x, y, alpha) = shot.Ghost(k, 1);
-                    _limit.Ghost(LightBox.Around(x, y - (his.Height / 2), his.Width, his.Height), BodyLight.OfGhost(alpha));
-                }
+                ref var piece = ref _shown[i];
+                StayOnTheGlass(ref piece.Quad, _fight.Gate.View);
+                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * HotOf(piece.Quad.Painted)), LightOf(piece, HotOf(piece.Quad.Painted)), true))) break;
+                _wanted[_count++] = piece;
             }
+            _viewOfShown = _fight.Gate.View;
+            var kept = _count;
             _plays = 0;
-            for (var i = 0; i < _core.Length; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
-            for (var i = 0; i < _core.Length; i++)
+            for (var i = 0; i < _heroes; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
+            for (var i = 0; i < _heroes; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
                 if (_motion.Of(i) is { } play) Draw(play, i);
@@ -126,18 +105,71 @@ namespace Game.Effects
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
             _limit.Solve(isCalm);
+            _coming = 0;
+            int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
             for (var i = 0; i < _count; i++)
-                if (Has(_wanted[i], out var quad)) (quad.IsBetween ? over : under).Add(quad);
+            {
+                if (!Has(_wanted[i], i < kept, out var quad)) continue;
+                if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
+                (quad.IsBetween ? over : under).Add(quad);
+                (_next[_coming], _next[_coming++].Quad) = (_wanted[i], quad);
+            }
+            (_isShown, _viewOfShown) = (true, _fight.Gate.View);
         }
 
-        /// <summary>Whether the dark of a sheet lies behind the fire. When its ability is over it goes.</summary>
-        private void FollowTheDark(double now)
+        private FieldView _viewOfShown;
+
+        /// <summary>The camera moves on, and what stays from the picture before does not go with it: else it would be somewhere else.</summary>
+        private void StayOnTheGlass(ref EffectQuad quad, FieldView view)
         {
-            for (var i = 0; i < _core.Length; i++)
-                if (_motion.Of(i) is { } play)
-                    foreach (var line in play.Sheet.Dark)
-                        if (line.Much > Deep && play.Shows(line, out _)) _darkAt = now;
-            if (_darkAt > now - DarkGoesIn) _limit.Dark(_darkAt < now);
+            if (view.Is(_viewOfShown)) return;
+            var size = _viewOfShown.Zoom / view.Zoom;
+            (quad.X, quad.Y) = Move(quad.X, quad.Y);
+            (quad.Width, quad.Height) = (quad.Width * size, quad.Height * size);
+            if (quad.Painted.Page == 0) return;
+            ref var p = ref quad.Painted;
+            (p.A.X, p.A.Y) = Move(p.A.X, p.A.Y);
+            (p.B.X, p.B.Y) = Move(p.B.X, p.B.Y);
+            (p.C.X, p.C.Y) = Move(p.C.X, p.C.Y);
+            (p.D.X, p.D.Y) = Move(p.D.X, p.D.Y);
+
+            (float X, float Y) Move(float x, float y)
+            {
+                var at = _viewOfShown.OnGlass(x, y);
+                return view.InField(at.X, at.Y);
+            }
+        }
+
+        // The fire of the picture before, as it was on the glass: where a new one would be a flash too many it stays.
+        private Wanted[] _shown = new Wanted[MostPieces], _next = new Wanted[MostPieces];
+        private int _stood, _coming;
+        private bool _isShown;
+
+        /// <summary>The last gate held it back.</summary>
+        internal void IsNotShown() => _isShown = false;
+
+        /// <summary>It came with less light.</summary>
+        internal void IsShown(float share)
+        {
+            for (var i = 0; i < _coming; i++) _next[i].Quad.Dim(share);
+        }
+
+        /// <summary>The after-images of whoever leaps, as Motion shows them to the gate (BodyShow, Shine): a sheet that nobody else can see.</summary>
+        private void Shine(LightMap map)
+        {
+            for (var i = 0; i < _heroes; i++)
+            {
+                if (_bodies.Of(i) is not { Picture: { } } shot) continue;
+                var his = _fight.Place(_layout, _fight.Figures[i]);
+                for (var k = 1; k <= shot.Ghosts; k++)
+                {
+                    var (x, y, alpha) = shot.Ghost(k, 1);
+                    var light = BodyLight.OfGhost(alpha);
+                    var ((left, right), (top, bottom)) = (map.Across(x - (his.Width / 2), x + (his.Width / 2)), map.Down(y - his.Height, y));
+                    for (var row = top; row <= bottom; row++)
+                        for (var column = left; column <= right; column++) map.Lay(column, row, 0, light);
+                }
+            }
         }
 
         private void Draw(SheetPlay play, int figure)
@@ -147,7 +179,6 @@ namespace Game.Effects
             _element = him.Unit.Config.Element;
             // The film shows a hero, who looks to the left.
             _way = him.IsEnemy ? -1 : 1;
-            if (IsGreaterToCome(play)) _limit.Save();
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 foreach (var line in effects)
                     if (line.Layer == layer && play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : 0)) Draw(play, him, line, age);
@@ -184,9 +215,34 @@ namespace Game.Effects
                     break;
             }
             if (_isBetween) _between = Math.Min(_between, OrderOf(place, shot, target));
-            Follow(line, play, age, target);
+            Shield(target);
             var unit = Width * _scale;
             Lay(line, age, x + (_way * line.X * unit), y - (line.Y * unit), ground, (line.Width ?? .6f) * unit);
+        }
+
+        // Before a giant the fire is thin: only its hot heart stays, and he can be made out through it. As in the film (play.py, put: thin).
+        private const float GlowOverHim = .1f;
+
+        /// <summary>So much of his box is he: half as wide and high, as an egg, and so soft at its edge.</summary>
+        private const float HisWidth = .42f, HisHeight = .46f, HisEdge = .3f;
+
+        private float _rest, _heart, _hisX, _hisY, _hisWide, _hisHigh;
+
+        /// <summary>Whom the fire of this line may not hide.</summary>
+        private void Shield(int target)
+        {
+            _hisWide = 0;
+            if (target < 0 || !_fight.Figures[target].IsGiant) return;
+            var his = _fight.PlaceSeen(_layout, _fight.Figures[target]);
+            (_hisX, _hisY, _hisWide, _hisHigh) = (his.X, his.FeetY - (his.Height / 2), his.Width * HisWidth, his.Height * HisHeight);
+        }
+
+        /// <summary>1: it lies on him, 0: beside him.</summary>
+        private float OnHim(float x, float y)
+        {
+            if (_hisWide <= 0) return 0;
+            float right = (x - _hisX) / _hisWide, down = (y - _hisY) / _hisHigh;
+            return Part((1 + (HisEdge / 2) - (float)Math.Sqrt((right * right) + (down * down))) / HisEdge);
         }
 
         /// <summary>One place behind him, or one before the enemy when he strikes from behind that one.</summary>
@@ -195,40 +251,6 @@ namespace Game.Effects
             var his = place.Order + (shot?.Order ?? 0);
             var foe = target < 0 ? int.MinValue : _fight.Place(_layout, _fight.Figures[target]).Order;
             return his < foe ? foe + 1 : his - 1;
-        }
-
-        /// <summary>The strongest place goes with the last great fire of a hit.</summary>
-        private void Follow(EffectLine line, SheetPlay play, float age, int target)
-        {
-            if (line.Hit < 0 || target < 0 || !IsGreat(line)) return;
-            if (age < .02f) _limit.Begins();
-            var isNew = age < .1f && _core[play.Figure] != line && _limit.HasCore && !HasGreater(line, play);
-            if (!isNew) return;
-            _core[play.Figure] = line;
-            _limit.Core();
-        }
-
-        private static bool IsGreat(EffectLine line) => line.What is "slash_a" or "slash_b" or "burst" or "pillar" or "cone";
-
-        /// <summary>Within a second comes a blow that is greater than what burns now.</summary>
-        private static bool IsGreaterToCome(SheetPlay play)
-        {
-            float now = 0, comes = 0;
-            foreach (var line in play.Sheet.Effects)
-            {
-                if (line.Hit < 0 || !IsGreat(line)) continue;
-                if (play.Shows(line, out _)) now = Math.Max(now, line.Width ?? .6f);
-                else if (play.Sheet.Hits[line.Hit] - play.Seconds is > 0 and < PaintedLimit.Second) comes = Math.Max(comes, line.Width ?? .6f);
-            }
-            return comes > now * Greater;
-        }
-
-        private static bool HasGreater(EffectLine line, SheetPlay play)
-        {
-            var hits = play.Sheet.Hits;
-            foreach (var other in play.Sheet.Effects)
-                if (other.Hit > line.Hit && IsGreat(other) && other.Width > line.Width * Greater && hits[other.Hit] - hits[line.Hit] < Soon) return true;
-            return false;
         }
 
         // ---- The rules of the film. A picture has its middle, or another point of it, at x and y, and is so wide.
@@ -240,6 +262,8 @@ namespace Game.Effects
             var turn = _way * line.Rot * (float)Math.PI / 180;
             var tall = line.Tall ?? 1;
             var light = PaintedBook.LightOf(_element, line.Tone);
+            var thin = line.What switch { "slash_a" or "slash_b" => line.Thin ?? .58f, "comet" => .3f, "burst" or "pillar" or "cone" => line.Thin ?? .75f, _ => 0 };
+            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), 1 - (thin / 4)) : (1, 1);
             switch (line.What)
             {
                 case "slash_a":
@@ -455,9 +479,10 @@ namespace Game.Effects
 
         private void Add(EffectCell cell, float x, float y, float wide, float high, float degrees, float flat, float light, float core, float cover)
         {
-            if (wide < 1 || high < 1 || _count == MostPieces) return;
+            if (wide < 1 || high < 1 || _count == _wanted.Length) return;
             ref var wanted = ref _wanted[_count];
             var isGold = _element == Element.Fire;
+            if (_isBetween && cover == 0) (light, core) = (light * Over(x, y), core * Over(x, y));
             if (isGold) (light, core) = (light * EffectSheet.GoldLight, core * EffectSheet.GoldCore);
             wanted.Quad = new EffectQuad
             {
@@ -479,6 +504,8 @@ namespace Game.Effects
             if (_limit.Sparks(wanted.Quad)) _count++;
         }
 
+        private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
+
         private enum Form { Whole, SlashA, SlashB, Cone }
 
         /// <summary>A picture in pieces. Each corner knows how much of it is there.</summary>
@@ -495,13 +522,11 @@ namespace Game.Effects
             // Hardly larger than a place, or the light could not be another one in each.
             var pieces = largest > 600 ? 16 : largest > 300 ? 8 : largest > 140 ? 4 : largest > 90 ? 2 : 1;
             if (_plays >= Crowd && pieces > 1) pieces /= 2;
-            _pictures++;
             var step = PaintedBook.Fine / pieces;
             for (var row = 0; row < pieces; row++)
                 for (var column = 0; column < pieces; column++)
                 {
                     float rim = 0, body = 0, rimLight = 0, bodyLight = 0;
-                    Array.Clear(_quarters, 0, _quarters.Length);
                     for (var i = 0; i < step * step; i++)
                     {
                         var at = ((((row * step) + (i / step)) * PaintedBook.Fine) + (column * step) + (i % step)) * 4;
@@ -509,9 +534,8 @@ namespace Game.Effects
                         body += picture.Parts[at + 1];
                         rimLight += picture.Parts[at + 2];
                         bodyLight += picture.Parts[at + 3];
-                        _quarters[(i / step * 2 / step * 2) + (i % step * 2 / step)] += picture.Parts[at] + picture.Parts[at + 1];
                     }
-                    if (rim + body < .02f * step * step || _count == MostPieces) continue;
+                    if (rim + body < .02f * step * step || _count == _wanted.Length) continue;
                     ref var wanted = ref _wanted[_count];
                     ref var quad = ref wanted.Quad;
                     (quad.Painted.Page, quad.Painted.Light) = (picture.Page, light);
@@ -520,18 +544,15 @@ namespace Game.Effects
                     quad.Painted.B = Corner(left, bottom);
                     quad.Painted.C = Corner(right, bottom);
                     quad.Painted.D = Corner(right, top);
-                    var there = (quad.Painted.A.Body + quad.Painted.B.Body + quad.Painted.C.Body + quad.Painted.D.Body) / 4;
+                    var there = (quad.Painted.A.Rim + quad.Painted.B.Rim + quad.Painted.C.Rim + quad.Painted.D.Rim) / 4;
                     if (there <= .004f) continue;
                     var many = (float)(step * step);
-                    for (var i = 0; i < _quarters.Length; i++) _quarters[i] = step == 1 ? 1 : _quarters[i] * 4 / (rim + body);
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, rimLight / many, bodyLight / many);
                     Measure(ref quad);
                     if (quad.Width < .5f || quad.Height < .5f) continue;
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween);
-                    float hot = CountedLight * wanted.RimLight, rest = CountedLight * wanted.BodyLight;
-                    var tint = EffectSheet.Tints[(int)_element];
-                    var counted = (tint + ((1 - tint) * .65f)) / Dimmest;
-                    if (_limit.Wants(quad, _pictures, new PaintedLimit.Amount(wanted.Rim, hot * counted, hot), new PaintedLimit.Amount(wanted.Body, rest * counted, rest), _quarters)) _count++;
+                    var hot = HotOf(quad.Painted);
+                    if (_limit.Wants(quad, wanted.Rim + (wanted.Body * hot), LightOf(wanted, hot))) _count++;
                 }
 
             PaintedCorner Corner(float across, float down)
@@ -553,16 +574,27 @@ namespace Game.Effects
                     strong *= Part((float)(((isA ? .5 : 0) + ((age + .017) / .055 * (isA ? 5.6 : 6)) - angle) * 3));
                 }
                 float moveX = (pixelX - (pointX * frameWide)) * one * mirror, moveY = (pixelY - (pointY * frameHigh)) * one * tall;
+                float nowX = x + (moveX * cos) - (moveY * sin), nowY = y + (moveX * sin) + (moveY * cos), onHim = _isBetween ? OnHim(nowX, nowY) : 0;
                 return new PaintedCorner
                 {
-                    X = x + (moveX * cos) - (moveY * sin),
-                    Y = y + (moveX * sin) + (moveY * cos),
+                    X = nowX,
+                    Y = nowY,
                     U = picture.U0 + (across * (picture.U1 - picture.U0)),
                     V = picture.V0 + (down * (picture.V1 - picture.V0)),
-                    Rim = strong,
-                    Body = strong,
+                    Rim = strong * (1 - (onHim * (1 - _heart))),
+                    Body = strong * (1 - (onHim * (1 - _rest))),
                 };
             }
+        }
+
+        /// <summary>How much of its rest there is beside its heart. The limit counts with the heart alone.</summary>
+        private static float HotOf(in PaintedQuad quad) => (quad.A.Body + quad.B.Body + quad.C.Body + quad.D.Body) / (quad.A.Rim + quad.B.Rim + quad.C.Rim + quad.D.Rim);
+
+        /// <summary>The light of a piece as Impact counts it.</summary>
+        private static float LightOf(in Wanted piece, float hot)
+        {
+            var tint = EffectSheet.Tints[(int)piece.Quad.Element];
+            return CountedLight(piece.Quad.Element) * (piece.RimLight + (piece.BodyLight * hot)) * (tint + ((1 - tint) * .65f)) / Dimmest;
         }
 
         /// <summary>Where a piece is, as a plain turned box: so the limits of light see it.</summary>
@@ -580,19 +612,20 @@ namespace Game.Effects
         private const float Dimmest = .72f;
 
         /// <summary>The pictures are measured in fire. Another light can be brighter.</summary>
-        private float CountedLight => _element == Element.Fire ? 1 : 1.6f;
+        private static float CountedLight(Element element) => element == Element.Fire ? 1 : 1.6f;
 
         /// <summary>Thinner than this a line would be none.</summary>
         private const float Thinnest = .3f;
 
         /// <summary>As much of it as may be.</summary>
-        private bool Has(in Wanted wanted, out EffectQuad quad)
+        /// <param name="isKept">It is one of the picture before.</param>
+        private bool Has(in Wanted wanted, bool isKept, out EffectQuad quad)
         {
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
-                var (_, rest, sparks) = _limit.At(quad.X, quad.Y);
-                var share = PaintedLimit.IsGlow(quad) ? rest : sparks;
+                if (isKept) return _limit.Stays(quad.X, quad.Y);
+                var share = _limit.At(quad.X, quad.Y);
                 if (share <= .004f) return false;
                 // A line gets thinner, not paler.
                 if (quad.Cell == EffectCell.Ember)
@@ -610,15 +643,15 @@ namespace Game.Effects
             Weaken(ref quad.Painted.C);
             Weaken(ref quad.Painted.D);
             quad.Cover = (wanted.Rim * rim) + (wanted.Body * body);
-            quad.Core = ((wanted.RimLight * rim) + (wanted.BodyLight * body)) * CountedLight / Dimmest;
+            quad.Core = ((wanted.RimLight * rim) + (wanted.BodyLight * body)) * CountedLight(quad.Element) / Dimmest;
             quad.Light = 0;
             return quad.Cover > .003f;
 
             void Weaken(ref PaintedCorner corner)
             {
-                var (hot, rest, _) = _limit.At(corner.X, corner.Y);
-                corner.Rim = Math.Min(EffectSheet.HidesAtMost, corner.Rim * hot);
-                corner.Body = Math.Min(EffectSheet.HidesAtMost, corner.Body * rest);
+                var share = isKept ? _limit.Stays(corner.X, corner.Y) ? 1 : 0 : _limit.At(corner.X, corner.Y);
+                corner.Rim = Math.Min(EffectSheet.HidesAtMost, corner.Rim * share);
+                corner.Body = Math.Min(EffectSheet.HidesAtMost, corner.Body * share);
                 rim += corner.Rim / 4;
                 body += corner.Body / 4;
             }
