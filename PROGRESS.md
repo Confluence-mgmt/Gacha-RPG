@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T06:45Z | R102: ten more tickets start on cloud machines
+Heartbeat: 2026-12-28T06:47Z | Ten builders at work
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,17 +20,27 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-160; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-160; on extra cloud machines (the person said yes on 28 December): the sessions named below; they never message, read them with list_events (kinds result). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: run-up of film 7 built at `6cd70655`, film sent to the person; last look only at it in session_018x5PzhYPjPLgULunrGPNvM | claude/T-159-body-on-its-path |
 | T-170 | PR 185: both reviewers approved 7b0d11307ff49118397c6019dab86f22bb47ab6b; merge after PR 190 (PR 189 first if it is approved by then) | claude/T-170-the-tool-refuses |
-| T-098 | PR 191 at `7af2a055`: review 1 on a cloud machine | claude/T-098-first-start |
-| T-131 | The burning state, with the leftovers of T-130: builder on a cloud machine of its own | claude/T-131-burning-state |
+| T-098 | PR 191 at `7af2a055`: review 1 in session_018x5PzhTiSP1TKSd5PB8Cwz; builder session_018x5PzdFGEUmMj1FNAU4S7E already pushed `4bf34e0e` | claude/T-098-first-start |
+| T-131 | The burning state: builder in session_018x5PzfRVStps23vPHNwjui | claude/T-131-burning-state |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-165 | PR 188: approved 784a8f564b7da81c69f71783141811b0f6475056, waits for its turn to merge (after 189, 185) |
 | T-174 | PR 186: both reviewers approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57, merge after 189, 185, 188; leftovers are T-175 |
+| T-129 | Effects with a condition: builder in session_018x5PzhXHkw4FbBA8yMZapo | claude/T-129-conditions |
+| T-163 | The enemy takes part: builder in session_018x5PzhhgaYB89qtCBpecih | claude/T-163-enemy |
+| T-161 | Camera and darkness of film 7: builder in session_018x5Pzhds9BtAKjuaDvSwZF | claude/T-161-camera-darkness |
+| T-041 | Black shapes of all 23 heroes, nothing bought: builder in session_018x5PzfusVyWJurwk79VzFp | claude/T-041-outlines |
+| T-104 | Crystals owed, strict, migration 0024 or 0032: builder in session_018x5PzfvZv9kVkWzBQtxoKK | claude/T-104-crystals-owed |
+| T-118 | Deleting a linked account, strict, migration 0033: builder in session_018x5Pzg5FoePWLaGwG1FVr9 | claude/T-118-link-ending |
+| T-069 | Locked features refuse: builder in session_018x5PzfVp9UbmmUuWW5LvXy | claude/T-069-locked-refuse |
+| T-100 | Files on the phone are private: builder in session_018x5PzhBS9hq8KZorDVL8Jb | claude/T-100-private-files |
+| T-113 | The app's side of a purchase, strict: builder in session_018x5PzedYTFkhKtfYiJZrdq | claude/T-113-app-purchase |
+| T-168 | Support ends a login, strict, migration 0034: builder in session_018x5PzdASmVCq39DV96S64N | claude/T-168-login-desk |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -46,7 +56,7 @@ Only the orchestrator hands these out.
 |---|---|
 | Ticket | T-175 |
 | Ruling | R100 |
-| Migration | 0032 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Migration | 0035 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -66,3 +76,4 @@ Only the orchestrator hands these out.
 - Their words on Kaeda: "The latest animations and Film 7 stuff look great"; the bare right side of the film puzzled them. Next film: only with effects, side by side.
 - Android: PR 189 is merged. When `client` is green on a main that holds PR 184 too, start phone.yml once (terms: R101), read the result, repair, and have the file ready with short steps.
 - Not without them: any purchase (True Arts picture: plan ready, at most 1.00 dollar), T-009, sharing, their computer.
+- They want far more than three things done in these ten hours: "20 or 30 more tickets" as a rough size. Next to start: T-107, T-106, T-120, T-175 (after PR 186), T-132 (after T-131).
