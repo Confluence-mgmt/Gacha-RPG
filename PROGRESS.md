@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:30Z | away-18 begun; T-200 joins main
+Heartbeat: 2026-12-28T17:31Z | T-203 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
