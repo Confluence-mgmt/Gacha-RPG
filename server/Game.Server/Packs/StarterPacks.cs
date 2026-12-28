@@ -13,7 +13,7 @@ using Npgsql;
 namespace Game.Server.Packs;
 
 /// <summary>The Starter Pack, once for each player whatever becomes of it: crystals, materials and a ticket for one unit out of a list.</summary>
-public sealed class StarterPacks(GameConfig config, PlayerWallet wallet, PlayerBox box, SummonTerms terms, SummonDice dice, TimeProvider clock) : IOfferGoods
+public sealed class StarterPacks(GameConfig config, PlayerWallet wallet, PlayerBox box, SummonTerms terms, TimeProvider clock) : IOfferGoods
 {
     private const string Reason = "Packs.StarterPack";
 
@@ -33,10 +33,12 @@ public sealed class StarterPacks(GameConfig config, PlayerWallet wallet, PlayerB
     }
 
     /// <summary>All the crystals. Materials and a unit that was chosen stay. One ticket has no parts, so it goes only with all of the money.</summary>
-    public async Task<long> RefundAsync(Change change, RefundedPurchase purchase)
+    public async Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase)
     {
+        var before = await PackRows.StarterAsync(change.Command, change.Cancel);
         await PackRows.TakeBackStarterAsync(change, purchase.Payment, purchase.Share.IsAll);
-        return purchase.Crystals;
+        var tickets = before is not { Unit: null } || before.TakenBack == purchase.Share.IsAll ? 0 : purchase.Share.IsAll ? 1 : -1;
+        return new(purchase.Crystals, Tickets: tickets);
     }
 
     public async Task<Received> UseTicketAsync(Change change, IChangeRequest request, string unit)
@@ -46,21 +48,29 @@ public sealed class StarterPacks(GameConfig config, PlayerWallet wallet, PlayerB
         if (pack is null or { TakenBack: true }) throw Refused(PacksErrorCodes.NoTicket);
         if (!UnitsOf(pack.Offer).Contains(unit, StringComparer.Ordinal)) throw Refused(PacksErrorCodes.NotOffered);
         await PackRows.UseTicketAsync(change, unit, clock.GetUtcNow());
-        // As one from a summon, also its first Luck.
-        return await box.GiveAsync(change, request, "Packs.UseTicket",
-            [Gift.Unit(unit, terms.StartLuckLowest + dice.Below(terms.StartLuckHighest - terms.StartLuckLowest + 1))]);
+        return await box.GiveAsync(change, request, "Packs.UseTicket", [Gift.Unit(unit, Luck)]);
     }
 
+    /// <summary>
+    /// The first Luck of the chosen unit: the best that a summon can bring. Always the same and said before the purchase, so that nothing that is
+    /// paid for here hangs on chance.
+    /// </summary>
+    private int Luck => terms.StartLuckHighest;
+
     /// <summary>Who has none sees what the one for sale would offer.</summary>
-    internal TicketInfo ToInfo(StarterRow? pack)
+    internal async Task<TicketInfo> ToInfoAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
+        var pack = await PackRows.StarterAsync(command, cancel);
         var offer = pack?.Offer ?? config.Tables.MoneyOfferTable.All.FirstOrDefault(one => one.Kind == Kind && one.Closed == null)?.Id ?? "";
+        var units = UnitsOf(offer);
         return new()
         {
             State = pack switch { null => TicketState.None, { Unit: not null } => TicketState.Used, { TakenBack: true } => TicketState.TakenBack, _ => TicketState.Ready },
             Offer = offer,
-            Units = UnitsOf(offer),
+            Units = units,
             Chosen = pack?.Unit,
+            Luck = Luck,
+            AsTokens = [.. (await box.TokensForAsync(command, units, cancel)).Select(one => new TicketTokens { Unit = one.Unit, Count = one.Tokens })],
         };
     }
 

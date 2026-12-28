@@ -21,9 +21,10 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 - **Whoever asked a store about a whole purchase** calls `HearAsync`, which says it with `SayAsync` and answers whether that counts now. If not, another server began to ask later and was quicker: ask the store again.
 - **The first purchase of a size stays used**: `purchase_payments.doubled` never changes.
 - **One that fails** is tried again after 1, 2, 4 ... 60 minutes, and from the sixth time on the line is critical. The others go on.
+- **Days of the card and the ticket** have a letter of their own (`Refunds.DaysGone`, `DaysBack`, `TicketGone`, `TicketBack`), because a small part of the money can take a day and no crystal. It says only what is new since the last word of the store: the days that do not come any more. Days that were taken go back as crystals.
 - **The mail** has a gold coin in it (`Refunds:MailGold`), because the mailbox carries nothing without a thing, and its numbers in `MailInfo.Facts`: `crystals` (all that the refund is about), `moved` (of them out of the wallet or into it), `owed` (now, altogether). Each case has its own reason and text, so that none says that something went or came back which only changed the debt.
 
 ## For later
 
-- **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, and ends what still runs. It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`). A kind that counts the share itself says `CountsTheShare`, as the Monthly Card does.
+- **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, ends what still runs, and says what that was (`RefundTakes`). It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`). A kind that counts the share itself says `CountsTheShare`, as the Monthly Card does.
 - **Refunds may start only when no old server runs any more**: `server/README.md`, "For the ticket that puts this online".

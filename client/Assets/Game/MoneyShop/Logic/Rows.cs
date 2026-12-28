@@ -34,6 +34,9 @@ namespace Game.MoneyShop
         public IEnumerable<Element> Parts(MenuDesk desk, string id, float y)
         {
             var i = 0;
+            // One size for all words of a table: the largest in which each of them fits beside its number.
+            var words = new[] { "body", "quiet", "smallQuiet" };
+            var role = words.FirstOrDefault(r => Trimmed().All(row => row == null || PlayerNames.Wide(row.Value.Label) * desk.Look.Role(r).Size <= Wide - ValueWide(desk, row.Value.Value) - 10)) ?? words[words.Length - 1];
             foreach (var row in Trimmed())
             {
                 var name = id + "/" + i++;
@@ -43,13 +46,17 @@ namespace Game.MoneyShop
                     y += Line;
                     continue;
                 }
-                var value = PlayerNames.Role(desk.Look, it.Value, 440, "number", "label", "small");
-                var wide = Math.Min(460, PlayerNames.Wide(it.Value) * desk.Look.Role(value).Size + 6);
-                yield return Make.Text(name, "middle", 120, y, Wide - wide - 10, High - 4, it.Label, PlayerNames.Role(desk.Look, it.Label, Wide - wide - 10, "body", "quiet", "smallQuiet"));
+                var value = ValueRole(desk, it.Value);
+                var wide = ValueWide(desk, it.Value);
+                yield return Make.Text(name, "middle", 120, y, Wide - wide - 10, High - 4, it.Label, role);
                 yield return Make.Text(name + "/Value", "middle", 960 - wide, y, wide, High - 4, it.Value, it.Warns && value == "number" ? "low" : value, "right");
                 y += High;
             }
         }
+
+        private static string ValueRole(MenuDesk desk, string value) => PlayerNames.Role(desk.Look, value, 440, "number", "label", "small");
+
+        private static float ValueWide(MenuDesk desk, string value) => Math.Min(460, PlayerNames.Wide(value) * desk.Look.Role(ValueRole(desk, value)).Size + 6);
 
         private IEnumerable<(string Label, string Value, bool Warns)?> Trimmed() => _all.Count > 0 && _all[_all.Count - 1] == null ? _all.Take(_all.Count - 1) : _all;
     }

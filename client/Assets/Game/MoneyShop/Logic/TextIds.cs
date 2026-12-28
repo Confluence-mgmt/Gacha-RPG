@@ -28,6 +28,10 @@ namespace Game.MoneyShop
         public const string RLimitNote = "money_shop.r_limit_note";
         public const string CardMissed = "money_shop.card_missed";
         public const string StarterChoose = "money_shop.starter_choose";
+        public const string StarterLuck = "money_shop.starter_luck";
+        public const string StarterTokens = "money_shop.starter_tokens";
+        public const string TicketTokens = "money_shop.ticket_tokens";
+        public const string OwesPull = "money_shop.owes_pull";
         public const string RSure = "money_shop.r_sure";
         public const string RBest = "money_shop.r_best";
         public const string RSureIn = "money_shop.r_sure_in";

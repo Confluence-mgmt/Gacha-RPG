@@ -20,8 +20,12 @@ public static class Database
     public static NpgsqlDataSource Open(string connectionString) =>
         Open(connectionString, SessionLimits + " -c default_transaction_read_only=on");
 
-    /// <summary>For migrations: may write, and may take its time.</summary>
-    public static NpgsqlDataSource OpenForMigrations(string connectionString) => Open(connectionString, "", noTimeLimit: true);
+    /// <summary>
+    /// For migrations: may write, and may take its time, but not while it waits for a lock. Players still play on the servers of before, everybody
+    /// who comes after it queues behind such a wait, and two that wait for each other stand still. So it gives way soon, sooner than Postgres looks
+    /// for a deadlock (deadlock_timeout, a second), and <see cref="Migrator"/> tries again.
+    /// </summary>
+    public static NpgsqlDataSource OpenForMigrations(string connectionString) => Open(connectionString, "-c lock_timeout=500ms", noTimeLimit: true);
 
     /// <summary>Only for ChangeHandler and for housekeeping that no player asked for.</summary>
     internal static async Task<NpgsqlTransaction> BeginWriteAsync(this NpgsqlConnection connection, CancellationToken cancel)

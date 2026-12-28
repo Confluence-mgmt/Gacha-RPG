@@ -3,7 +3,8 @@ namespace Game.Server.Privacy;
 /// <summary>What the player loses. Read under the player's lock.</summary>
 /// <param name="CardDays">Paid days of a monthly card that are still to come.</param>
 /// <param name="OpenPayments">Payments the store has not ended.</param>
-public sealed record Losses(long PaidCrystals, long FreeCrystals, int CardDays, int OpenPayments, bool LeadsGuild);
+/// <param name="Ticket">A paid ticket that was not used.</param>
+public sealed record Losses(long PaidCrystals, long FreeCrystals, int CardDays, int OpenPayments, bool LeadsGuild, bool Ticket = false);
 
 /// <summary>Two buttons with a confirmation each. The value goes with the call, so the first button twice is never the second.</summary>
 public enum DeletionWay

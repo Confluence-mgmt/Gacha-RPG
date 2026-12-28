@@ -41,7 +41,8 @@ namespace Game.MoneyPages
             var text = words.Text(TextIds.Stop);
             // It may fit by now, when the month or the limit has changed in this very moment. Then only what is always true is said.
             if (_now is { LimitCents: { } limit, LeftCents: { } left } now && _cents is { } cents && cents > left)
-                text += Said.Gap + words.Text(TextIds.StopNumbers, ("pack", Said.Pack(Desk, _offer)), ("dollars", Said.Dollars(cents)), ("left", Said.Dollars(left)), ("limit", Said.Dollars(limit)), ("time", Said.Time(now.NextMonthAtMs)));
+                text += Said.Gap + words.Text(TextIds.StopNumbers, ("pack", Said.Pack(Desk, _offer)), ("dollars", Said.Dollars(cents)), ("left", Said.Dollars(left)), ("limit", Said.Dollars(limit)), ("time", Said.Time(now.NextMonthAtMs)))
+                    + (now.WaitingCents > 0 ? Said.Gap + words.Text(TextIds.StopWaits, ("waits", Said.Dollars(now.WaitingCents))) : "");
             var high = Said.High(Desk, text, 840);
             var all = high + 380;
             var top = 1140 - all / 2;

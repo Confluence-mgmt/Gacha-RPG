@@ -99,6 +99,82 @@ namespace Game.Purchases.Tests
             Assert.AreEqual(1, shop.Papers.Single().Finished, "it is over, whatever the store says again");
         }
 
+        /// <summary>
+        /// T-183: each start counts for the limit until it is over. The answer to one got lost, so the player taps again: it is the same start, and one
+        /// counts. After a no, for another pack, for another player or when the first one is nearly over it is a new one.
+        /// </summary>
+        [Test]
+        public void ATapAfterNoAnswerIsTheSameStart()
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            void LoseTheStart()
+            {
+                shop.Server.Accidents.Enqueue(FakeServer.Accident.None); // the country is asked before each start
+                for (var i = 0; i < 4; i++) shop.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer); // the connection itself tries so often
+            }
+            LoseTheStart();
+            Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Buy().End);
+            Assert.AreEqual((1, 1), (shop.Starts.Count, shop.Held));
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+            Assert.AreEqual((1, 0), (shop.Starts.Count, shop.Held), "the same one, and it is paid");
+
+            // For the next purchase a new one, although it is the same pack.
+            Assert.AreEqual(PurchaseEnd.Cancelled, phone.Buy(InTheWindow.Cancels).End);
+            Assert.AreEqual(2, shop.Starts.Count);
+
+            // Nearly over: its window would stay open longer than it counts.
+            LoseTheStart();
+            Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Buy().End);
+            phone.Later(TimeSpan.FromMinutes(51));
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+            Assert.AreEqual(4, shop.Starts.Count);
+
+            // Another pack is another start.
+            LoseTheStart();
+            Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Buy().End);
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy(offer: "crystals_13").End);
+            Assert.AreEqual(6, shop.Starts.Count);
+            Assert.AreEqual(shop.Starts.Count, shop.Starts.Select(s => s.Id).Distinct().Count());
+
+            // Somebody else signs in and taps the same pack: never with the start of the one before.
+            LoseTheStart();
+            Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Buy().End);
+            phone.SignIn("you");
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+            Assert.AreEqual((8, shop.Player, 10L), (shop.Starts.Count, shop.Starts[7].Player, shop.Crystals[shop.Player]));
+        }
+
+        /// <summary>A no of the server ends the request: the next tap is a new one. And a lost start for one banner is never taken for the same banner with other chances.</summary>
+        [Test]
+        public void ARefusedStartAndAnotherBannerAreNewStarts()
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            Guid[] Asked()
+            {
+                return shop.Server.Arrived.Where(a => a.Call.EndsWith("/StartPurchase", StringComparison.Ordinal)).Select(a => MessagePack.MessagePackSerializer.Deserialize<StartPurchaseRequest>(a.Bytes).RequestId).ToArray();
+            }
+            shop.Gate = PrivacyErrorCodes.OverLimit;
+            Assert.AreEqual(PurchaseEnd.Refused, phone.Buy().End);
+            shop.Gate = null;
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+            Assert.AreEqual(2, Asked().Distinct().Count());
+
+            BannerInfo Seen(string id, string version, int pulls) => new BannerInfo { Id = id, Version = version, Counters = new PullCounters { Pulls = pulls } };
+            foreach (var (then, now) in new[] { (Seen("a", "1", 0), Seen("a", "2", 0)), (Seen("a", "2", 0), Seen("b", "2", 0)), (Seen("b", "2", 0), Seen("b", "2", 1)) })
+            {
+                shop.Server.Accidents.Enqueue(FakeServer.Accident.None);
+                for (var i = 0; i < 4; i++) shop.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+                Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Flow.BuyAsync("crystals_5", then).Result.End);
+                var before = shop.Starts.Count;
+                Assert.AreEqual(PurchaseEnd.Arrived, phone.Flow.BuyAsync("crystals_5", now).Result.End);
+                Assert.AreEqual(before + 1, shop.Starts.Count);
+                var asked = shop.Starts[before].Asked;
+                Assert.AreEqual((now.Id, now.Version, now.Counters.Pulls), (asked.Banner, asked.BannerVersion, asked.SeenPulls));
+            }
+        }
+
         // Criterion 2
 
         /// <summary>

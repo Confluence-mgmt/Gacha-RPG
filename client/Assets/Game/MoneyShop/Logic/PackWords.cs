@@ -142,6 +142,18 @@ namespace Game.MoneyShop
             return rows;
         }
 
+        /// <summary>What a choice brings besides the unit itself, as the server says it: its first Luck, and for whom tokens come instead.</summary>
+        internal static string? OfTheTicket(MenuDesk desk, IReadOnlyCollection<string> units)
+        {
+            if (units.Count == 0 || !(MoneyBook.Now.Packs?.Ticket is { } ticket)) return null;
+            return Paragraphs(ticket.AsTokens.Where(t => units.Contains(t.Unit)).GroupBy(t => t.Count).Select(same => Tokens(desk, TextIds.StarterTokens, same.Key, same.Select(t => t.Unit)))
+                .Prepend(ticket.Luck > 0 ? desk.Words.Text(TextIds.StarterLuck, ("luck", ticket.Luck)) : null).ToArray());
+        }
+
+        /// <param name="units">One, or several of which each comes as so many.</param>
+        internal static string Tokens(MenuDesk desk, string text, int count, IEnumerable<string> units) =>
+            desk.Words.Text(text, ("name", string.Join(", ", units.Select(unit => Things.Name(desk.Words, unit)))), ("count", MenuWords.Number(count)), ("token", Things.Name(desk.Words, "dupe_token")));
+
         public static string Paragraphs(params string?[] parts) => string.Join(Said.Gap, parts.Where(p => !string.IsNullOrEmpty(p)));
 
         /// <summary>The largest letters in which a price fits on its button. A price is never cut.</summary>
