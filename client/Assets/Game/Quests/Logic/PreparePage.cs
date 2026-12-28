@@ -42,8 +42,7 @@ namespace Game.Quests
         /// <summary>The server plays the fight with this one, and the app has to have the same.</summary>
         public override async Task LoadAsync()
         {
-            var version = await Desk.Server.Service<IPlayerService>().GetConfigVersion();
-            _config = version.ContentHash;
+            _config = await QuestFight.BeforeAsync(Desk);
             Show();
         }
 
@@ -81,6 +80,7 @@ namespace Game.Quests
             {
                 var cost = Stages.Cost(Desk, stage);
                 yield return Make.Text("Cost", "bottom", 560, 1580, 470, 60, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
+                if (ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "bottom", 40, 1590, 400, 124, e => (e.Icon, e.Text) = ("auto", words.Text(TextIds.KeepGoing)));
                 if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "bottom", 560, 1650, 470, 56, words.Text(TextIds.EnergyShort), "low", "right");
             }
             yield return Make.Part("Auto", "tick-box", "over", 826, 1892, 132, 132, e => (e.Text, e.On) = (words.Text(TextIds.Auto), QuestPlaces.ChoiceOf(Desk).Auto));
@@ -102,6 +102,7 @@ namespace Game.Quests
         public override void Tapped(string id)
         {
             if (id == MenuFrame.Main) Begin();
+            else if (id == "Keep") Desk.Open(new ByItselfPopUp(_stage, ByItself.NextOf(Desk, _stage) == null ? null : _stage, KeepGoing));
             else if (id == "Look") Desk.Open(new StagePopUp(_stage));
             else if (id == "Story") QuestPlaces.ReadAgain?.Invoke(Desk, _stage)?.Invoke();
             else if (id == "Before") Turn(-1);
@@ -117,15 +118,27 @@ namespace Game.Quests
 
         private void Begin()
         {
-            if (!Desk.Player.Loaded || QuestPlaces.IsShut(Desk, _stage)) return;
+            if (Ready() is { } team) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config!, () => _config = null);
+        }
+
+        private void KeepGoing(string first, bool next, int most)
+        {
+            if (Ready() is { } team) ByItself.Begin(Desk, first, team, next, most, _config!, () => _config = null);
+        }
+
+        /// <summary>Null: no fight can begin now, and the player was told why.</summary>
+        private long[]? Ready()
+        {
+            if (!Desk.Player.Loaded || QuestPlaces.IsShut(Desk, _stage)) return null;
             if (_config == null)
             {
                 Desk.Load(this); // the question failed, or the config is another one by now
-                return;
+                return null;
             }
             var team = Team();
-            if (team.Length == 0) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Team, ("number", Number)), Desk.Words.Text(TextIds.TeamEmpty), Desk.Words.Text(Menu.TextIds.Close)));
-            else if (!QuestPlaces.IsShort(Desk, _stage)) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config, () => _config = null);
+            if (team.Length > 0) return QuestPlaces.IsShort(Desk, _stage) ? null : team;
+            Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Team, ("number", Number)), Desk.Words.Text(TextIds.TeamEmpty), Desk.Words.Text(Menu.TextIds.Close)));
+            return null;
         }
 
         private void Turn(int way)
