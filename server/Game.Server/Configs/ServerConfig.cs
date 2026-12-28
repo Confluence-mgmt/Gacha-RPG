@@ -38,7 +38,7 @@ public sealed class ServerConfig
 
     public GameConfig Live => Store.Current!; // Load never returns one without
 
-    /// <summary>Of the live one. What a battle or room keeps, to find its config again: ConfigArchive.</summary>
+    /// <summary>Of the live one, without the news: they change no fight. What a battle or room keeps, to find its config again: ConfigArchive.</summary>
     public ContentHash LiveHash { get; }
 
     /// <summary>The number that Publish gave to the live one, also when there is a newer one by now. 0 before that.</summary>
@@ -55,7 +55,7 @@ public sealed class ServerConfig
         var problems = store.Upload(files);
         if (problems.Count > 0)
             throw new InvalidOperationException($"The config in {folder} is not good:\n  {string.Join("\n  ", problems)}");
-        return new ServerConfig(store, ContentOf(files));
+        return new ServerConfig(store, ContentOf(files.OfFights()));
     }
 
     /// <summary>
@@ -94,7 +94,7 @@ public sealed class ServerConfig
         Number = newest;
     }
 
-    internal static byte[] Hash(ConfigFiles files) => SHA256.HashData(ContentOf(files));
+    internal static byte[] Hash(ConfigFiles files) => SHA256.HashData(ContentOf(files.OfFights()));
 
     /// <summary>The bytes whose SHA-256 ConfigFiles.Version is the first half of. A test holds the two together.</summary>
     internal static byte[] ContentOf(ConfigFiles files)

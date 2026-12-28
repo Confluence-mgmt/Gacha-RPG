@@ -199,8 +199,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
 | T-192 | Auto plays the way I like | parallel | none | merged |
 | T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201 | todo |
-| T-194 | News, and what runs just now | parallel | none | in flight |
-| T-195 | Options that do something, and help | parallel | none | in flight |
+| T-194 | News, and what runs just now | parallel | none | merged |
+| T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | in flight |

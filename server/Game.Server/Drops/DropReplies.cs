@@ -9,7 +9,7 @@ internal static class DropReplies
     /// <param name="rules">Null: the stage gives nothing.</param>
     public static StageDropsPage Page(GameConfig config, Stage stage, StageDrops<Reward>? rules, DropTerms terms, ClearCounter counter)
     {
-        if (rules is null) return new() { StageId = stage.Id, ConfigVersion = config.Version };
+        if (rules is null) return new() { StageId = stage.Id, ConfigVersion = config.FightVersion };
         var shown = rules.Show();
         return new()
         {
@@ -31,7 +31,7 @@ internal static class DropReplies
             NewUnitLuckFrom = shown.Slots.StartLowest,
             NewUnitLuckTo = shown.Slots.StartHighest,
             HalvedKeepsPercent = DropTable.Percent(terms.HalvedKeepsBp),
-            ConfigVersion = config.Version,
+            ConfigVersion = config.FightVersion,
         };
     }
 

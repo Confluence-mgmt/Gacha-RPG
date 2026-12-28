@@ -132,6 +132,12 @@ namespace Game.Quests
 
         public EventListPage(EventInfo it) => _event = it;
 
+        private long Now => Desk.Now.ToUnixTimeMilliseconds();
+
+        /// <summary>By the clock too: it may end while the page is open.</summary>
+        private bool Earning => _event.Earning && Now < _event.EndsAtMs;
+        private bool IsShopOpen => Now < _event.ShopClosesAtMs;
+
         public override async Task LoadAsync()
         {
             var events = await Desk.Server.Service<IShopsService>().GetEvents();
@@ -141,23 +147,23 @@ namespace Game.Quests
             Show();
         }
 
-        protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : !_event.Earning ? Array.Empty<Stage>()
+        protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : !Earning ? Array.Empty<Stage>()
             : _event.Stages.Select(s => Stages.Row(Desk, s.Stage)).Where(s => s != null).Select(s => s!).OrderByDescending(s => s.Level).ToArray();
 
         protected override bool IsTogether(Stage stage) => _event.Stages.Any(s => s.Stage == stage.Id && s.CoopBoss);
 
-        protected override string Nothing => !_event.Earning ? Desk.Words.Text(TextIds.ShopOnly)
+        protected override string Nothing => !Earning ? Desk.Words.Text(IsShopOpen ? TextIds.ShopOnly : TextIds.TabNone + "events")
             : Desk.Words.Text(TextIds.Earn, ("count", _event.CurrencyPerEnergy), ("thing", Things.Name(Desk.Words, _event.Currency)));
 
         protected override (IEnumerable<Element> Parts, float First) Head() => (new[] { Make.Part("Event", "banner-card", "list", 20, 512, 1040, 200, e =>
         {
             (e.Text, e.Tag, e.Art) = (ExploringPage.NameOf(Desk, _event), Desk.Words.Text(TextIds.KindEvent), "place");
-            e.Text2 = Desk.Words.Text(TextIds.Left, ("time", Desk.Left(_event.Earning ? _event.EndsAtMs : _event.ShopClosesAtMs)));
+            e.Text2 = !Earning && !IsShopOpen ? Desk.Words.Text(TextIds.Closed) : Desk.Words.Text(TextIds.Left, ("time", Desk.Left(Earning ? _event.EndsAtMs : _event.ShopClosesAtMs)));
         }) }, 752);
 
         public override IEnumerable<Element> Parts()
         {
-            if (MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
+            if ((Earning || IsShopOpen) && MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
                 yield return Make.Part("Exchange", "second-button", "top", 684, 370, 390, 112, e =>
                 {
                     (e.Text, e.Text2, e.Icon) = (Desk.Words.Text(TextIds.Exchange), Written.Number(_event.Held, 100_000), "star");

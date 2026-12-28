@@ -81,6 +81,31 @@ public sealed class LiveBorrowTests(PostgresFixture postgres)
         }
     }
 
+    /// <summary>The whole way: a unit is lent, the server starts again with other news, and somebody else goes into a fight with it.</summary>
+    [Fact]
+    public async Task OtherNewsTakeNobodyAway()
+    {
+        string database, saved;
+        int owner;
+        await using (var before = await MatchServer.StartAsync(postgres))
+        {
+            var one = (await before.SeekersAsync(1))[0];
+            await LiveMatchTests.LendAsync(before, one);
+            (database, saved, owner) = (before.Server.Database, await UnitAsync(before, one), one.Player.Tag);
+        }
+        var files = Game.Config.ConfigFiles.FromFolder(RoomServer.Content.Value);
+        Assert.NotEmpty(Game.Config.ConfigLoader.Load(files).Tables.NewsItemTable.All);
+        await using var after = await RoomServer.OnAsync(database, null, MatchKnobsFeature.Setting, ("Matching:RoundMs", "60000"),
+            (RoomServer.Content.Name, TestConfig.Write(files.With("news", """{ "news": [] }"""))));
+        var me = (await after.SeekersAsync(1))[0];
+        await after.AloneAsync(me);
+        var fight = me.Player.Fight!;
+        Assert.Contains(owner, fight.Borrowed.Select(one => one.Tag));
+        var copy = JsonSerializer.Deserialize<BattleUnit>(saved)!;
+        var borrowed = fight.Units.Single(unit => unit.PlayerSlot == fight.Borrowed.Single(one => one.Tag == owner).Seat);
+        Assert.Equal((copy.Unit, copy.MaxHealth, copy.Attack, copy.Defense), (borrowed.Unit, borrowed.MaxHealth, borrowed.Attack, borrowed.Defense));
+    }
+
     /// <summary>A child can be in a room alone. Nothing of that is saved, and what was saved before is gone.</summary>
     [Fact]
     public async Task NeverOfAChild()
