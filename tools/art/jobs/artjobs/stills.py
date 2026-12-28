@@ -26,7 +26,7 @@ def add(root, unit, name, source, tool, model, prompt, terms_page, terms_read_on
               "review": None, "changes": [], "pretend": pretend}
     # Checked in a side folder first: a refused picture never reaches its place.
     guard.check_text(" ".join([source.name, tool, model, prompt]), "still")
-    for text in guard._hidden_text(source): guard.check_text(text, f"text inside {source.name}")
+    for text in guard.hidden_text(source): guard.check_text(text, f"text inside {source.name}")
     new.mkdir(parents=True)
     shutil.copyfile(source, new / target.name)
     record.write(new, {**papers, "file": record.file_of(new / target.name)})

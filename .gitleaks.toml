@@ -55,6 +55,7 @@ keywords = ["password", "passwd", "pwd"]
     '''^\{[\w.:()\[\]]+\}$''', '''^<[\w -]+>$''', '''^[@:%][A-Za-z_]+%?$''',
     '''^[A-Za-z]+(?:[ ,]+[A-Za-z]+)+[.:!?]*$''',  # words on the screen: Enter your password
     '''^[a-z._-]*password[a-z._-]*$''',  # the name of a text or a field: login.password.title
+    '''^wörd-of-nobody$''',  # made up, never a password: it stands in commit e1876fe3 of tools/phone/test_phone.py (T-173), and history is not rewritten
   ]
   [[rules.allowlists]]
   regexTarget = "match"
