@@ -52,7 +52,7 @@ public sealed class AppleNotices(TokenCheck tokens, LinkDesk desk, ChangeHandler
         if (notice == null) return NoticeEnd.NotApples;
         if (notice.Kind is not ("consent-revoked" or "account-deleted")) return NoticeEnd.Nothing; // about mail, and we have no address
 
-        // Its day belongs to its name, so that one that is sent twice is done once: only then can the player have signed in again meanwhile.
+        // Its day belongs to its name, so that one that is sent twice is done once.
         var at = notice.At - ClocksApart;
         if (clock.GetUtcNow() - at > TimeSpan.FromDays(Math.Max(1, settings.Value.RequestDays - 2)))
         {
@@ -64,7 +64,7 @@ public sealed class AppleNotices(TokenCheck tokens, LinkDesk desk, ChangeHandler
             owner = await LinkDesk.OwnerAsync(sql => new(sql, connection), notice.Login, cancel);
         if (owner is not { } player) return NoticeEnd.Nothing;
         var changed = await changes.RunForJobAsync(Job + notice.Name, DateOnly.FromDateTime(at.UtcDateTime), player,
-            (change, _) => desk.EndedByProviderAsync(change, notice.Login, notice.Kind == "account-deleted"), cancel);
+            (change, _) => desk.EndedByProviderAsync(change, notice.Login, notice.HappenedAt, notice.Kind == "account-deleted"), cancel);
         return changed ? NoticeEnd.TakenOff : NoticeEnd.Nothing;
     }
 
@@ -79,17 +79,25 @@ public sealed class AppleNotices(TokenCheck tokens, LinkDesk desk, ChangeHandler
             // The page shows an object. Apple is known to send a text with that object in it, so both are read.
             using var inside = JsonDocument.Parse(events.ValueKind == JsonValueKind.String ? events.GetString()! : events.GetRawText());
             if (Text(inside.RootElement, "type") is not { } kind || Text(inside.RootElement, "sub") is not { } subject || !TokenCheck.IsSubject(subject)) return null;
-            return new(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(id))), kind, new(maker.Name, subject), new(token.IssuedAt, TimeSpan.Zero));
+            return new(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(id))), kind, new(maker.Name, subject), new(token.IssuedAt, TimeSpan.Zero), HappenedAt(inside.RootElement, token));
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
             return null;
         }
 
+        // The page shows seconds. Milliseconds are read too, in whole seconds as a sign-in has them. Nothing happens after it was told.
+        static DateTimeOffset HappenedAt(JsonElement events, JsonWebToken token)
+        {
+            var told = new DateTimeOffset(token.IssuedAt, TimeSpan.Zero).ToUnixTimeSeconds();
+            var at = events.TryGetProperty("event_time", out var time) && time.ValueKind == JsonValueKind.Number && time.TryGetInt64(out var number) && number > 0 ? number : told;
+            return DateTimeOffset.FromUnixTimeSeconds(Math.Min(told, at > 100_000_000_000 ? at / 1000 : at));
+        }
         static string? Text(JsonElement of, string name) => of.TryGetProperty(name, out var text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
     }
 
     /// <param name="Name">A check sum of Apple's number for it.</param>
     /// <param name="At">When Apple signed it.</param>
-    private sealed record Notice(string Name, string Kind, ProvenLogin Login, DateTimeOffset At);
+    /// <param name="HappenedAt">What it is about.</param>
+    private sealed record Notice(string Name, string Kind, ProvenLogin Login, DateTimeOffset At, DateTimeOffset HappenedAt);
 }

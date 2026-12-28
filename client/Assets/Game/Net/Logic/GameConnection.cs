@@ -204,14 +204,15 @@ namespace Game.Net
             return new AsyncUnaryCall<TResponse>(answer, Task.FromResult(new Metadata()), () => StatusOf(answer), () => new Metadata(), () => { });
         }
 
-        /// <summary>Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved).</summary>
-        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now });
+        /// <summary>Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved). Nor the code of a sign-in.</summary>
+        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now } || request is EndLoginRequest);
 
         /// <summary>An answer to the age question waits. Nobody is asked for another one meanwhile.</summary>
         public bool IsAgeWaiting => _waiting.Age != null;
 
         /// <summary>The account that this phone had is gone, and with it everything that waits.</summary>
-        public void DropWaiting() => _waiting.Drop();
+        /// <returns>False: the next start would send some of it. Nobody new may begin before that is over.</returns>
+        public bool DropWaiting() => _waiting.Drop();
 
         /// <summary>Is this the last word on the request? Not for the age question when the server takes no answers now, or has a fault.</summary>
         private static bool IsLastWord(string call, RpcException e) => ServerFaults.Of(e) != ServerFault.NoAnswer && ServerFaults.Of(e) != ServerFault.NotLoggedIn
@@ -261,7 +262,8 @@ namespace Game.Net
             (DeletedPlayer, IsDeletionSure, AccountEndsAtMs) = (_player, sure, null);
             (IsSignedOut, _deletionOpen, _token, _secret, _login, _player) = (true, 0, null, null, null, Guid.Empty);
             _round++;
-            _waiting.Drop();
+            // It may still be there, and then the month and year that were typed count. If not, StartFlow drops them after the login.
+            _waiting.Drop(butAge: !sure);
             DeletionMoved?.Invoke();
         }
 

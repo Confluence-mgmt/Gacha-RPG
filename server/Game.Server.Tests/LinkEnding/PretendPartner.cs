@@ -47,7 +47,7 @@ internal sealed class PretendPartner : ILinkPartner
         var token = $"r{Guid.NewGuid():N}.pretend";
         tokens[token] = subject;
         Tokens.Enqueue(token);
-        return new(subject, token);
+        return new(subject, DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()), token);
     }
 
     public async Task RevokeAsync(TradedCode traded, CancellationToken cancel)

@@ -22,8 +22,9 @@ public interface ILinkPartner
 
 /// <summary>What a code brought. It lives in this one call and is written nowhere.</summary>
 /// <param name="Subject">Whose login it is, from the identity token in the same answer. The code itself does not say it.</param>
+/// <param name="SignedInAt">When that token was signed ("iat"), by the clock of the provider.</param>
 /// <param name="Token">With this the link can be ended.</param>
-public sealed record TradedCode(string Subject, string Token)
+public sealed record TradedCode(string Subject, DateTimeOffset SignedInAt, string Token)
 {
     public override string ToString() => nameof(TradedCode);
 }

@@ -67,8 +67,6 @@ public sealed partial class LinkEndingTests(LinkServer world) : IClassFixture<Li
             Assert.Equal(phone.Id, back.Id);
             var now = await LookAsync(back);
             Assert.True(now is { IsRunning: true, CanTakeBack: true });
-            // The others are over with that, as their own days say. For the next round they are not.
-            await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() + interval '1 hour' WHERE player_id = @me AND kept_until IS NOT NULL", ("me", phone.Id));
             Assert.False((await Privacy(back).KeepAccount(new() { RequestId = Guid.NewGuid() })).IsRunning);
             await NotAtOnceAsync();
             await DeleteAsync(phone, DeletionChoice.AfterWait);
@@ -98,20 +96,38 @@ public sealed partial class LinkEndingTests(LinkServer world) : IClassFixture<Li
         }
     }
 
-    /// <summary>All of a login that was taken off is over as the days say, once no deletion holds it any more.</summary>
-    [Fact]
-    public async Task TakenBackTheDaysCountAsBefore()
+    /// <summary>
+    /// The phones were told: the account goes in 14 days, and this login opens it until then. A thief who asks one day before the days of the
+    /// owner's login are over, takes it back one day after them and then deletes at once would make both untrue. So the login stays to the
+    /// day that was promised, however often somebody asks and takes back.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public async Task TakenBackALoginStaysToThePromisedDay(int rounds)
     {
         var (first, subject) = await world.LinkedAsync();
-        using var phone = first;
-        await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, subject));
-        await DeleteAsync(phone, DeletionChoice.AfterWait);
-        await PassAsync(phone, days: 13);
-        await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() - interval '1 day' WHERE player_id = @me", ("me", phone.Id));
-        Assert.Single((await phone.LookAsync()).Logins);
-        await Privacy(phone).KeepAccount(new() { RequestId = Guid.NewGuid() });
-        Assert.Empty((await phone.LookAsync()).Logins);
-        Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Apple, subject))).Found);
+        using var thief = first;
+        await thief.UnlinkAsync(Apple, await thief.ProveAsync(Apple, subject));
+        await DaysAsync(thief, 13);
+        for (var round = 0; round < rounds; round++)
+        {
+            var planned = await DeleteAsync(thief, DeletionChoice.AfterWait);
+            await DaysAsync(thief, 2); // the login's own days are over
+            var promised = Assert.Single((await thief.LookAsync()).Logins).KeptUntilMs;
+            Assert.InRange(promised!.Value, planned.LatestAtMs - (2 * 86_400_000L) - 5000, planned.LatestAtMs);
+            await Privacy(thief).KeepAccount(new() { RequestId = Guid.NewGuid() });
+            Assert.Equal(promised, Assert.Single((await thief.LookAsync()).Logins).KeptUntilMs);
+            Assert.Equal(PrivacyErrorCodes.HasLogin, (await WarningAsync(thief, DeletionChoice.Now)).Refused);
+            await DaysAsync(thief, (int)Math.Floor((promised.Value - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) / 86_400_000.0)); // the last day of it
+            await Server.Services.GetRequiredService<LinkNumbersJob>().RunOnceAsync(default);
+            Assert.Equal(PrivacyErrorCodes.HasLogin, (await WarningAsync(thief, DeletionChoice.Now)).Refused);
+        }
+        using (var owner = await world.SignInAsync(Apple, subject)) Assert.Equal(thief.Id, owner.Id);
+        // After the promised day it is over, as for every login that was taken off.
+        await thief.UnlinkAsync(Apple, await thief.ProveAsync(Apple, subject));
+        await DaysAsync(thief, 15);
+        Assert.Null((await WarningAsync(thief, DeletionChoice.Now)).Refused);
     }
 
     /// <summary>"At once" stays for whom the phone is the only proof there is. What had run out before they asked does not come back.</summary>
@@ -135,6 +151,10 @@ public sealed partial class LinkEndingTests(LinkServer world) : IClassFixture<Li
             Assert.Null((await WarningAsync(phone, DeletionChoice.Now)).Refused);
             await DeleteAsync(phone, DeletionChoice.AfterWait);
             Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Apple, subject))).Found);
+            // Nor does taking the deletion back bring it back.
+            await Privacy(phone).KeepAccount(new() { RequestId = Guid.NewGuid() });
+            Assert.Empty((await phone.LookAsync()).Logins);
+            await DeleteAsync(phone, DeletionChoice.AfterWait);
             var warning = await WarningAsync(phone, DeletionChoice.Now);
             Assert.Equal((null, Apple), (warning.Refused, Assert.Single(warning.Running.LiveLinks)));
             Assert.Empty(warning.Running.EndsWithCode); // there is no login any more that a code could be for
@@ -157,6 +177,13 @@ public sealed partial class LinkEndingTests(LinkServer world) : IClassFixture<Li
     private static Task PassAsync(LinkPhone phone, int days) => ExecuteAsync(phone.Server.Database,
         "UPDATE privacy_deletions SET asked_at = asked_at - @days, ends_at = ends_at - @days, latest_at = latest_at - @days WHERE player_id = @me",
         ("days", TimeSpan.FromDays(days)), ("me", phone.Id));
+
+    /// <summary>The same, for the logins that were taken off as well.</summary>
+    private static async Task DaysAsync(LinkPhone phone, int days)
+    {
+        await PassAsync(phone, days);
+        await ExecuteAsync(phone.Server.Database, "UPDATE account_links SET kept_until = kept_until - @days WHERE player_id = @me", ("days", TimeSpan.FromDays(days)), ("me", phone.Id));
+    }
 
     /// <summary>The wait is over, and the job of the server does it.</summary>
     private static async Task GoesAsync(LinkPhone phone)

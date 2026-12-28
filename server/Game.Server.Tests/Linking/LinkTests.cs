@@ -649,7 +649,7 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         await ExecuteAsync(server.Database, "ALTER TABLE link_news_gone RENAME TO link_news");
         Answer(await phone.LookAsync());
 
-        Assert.Equal("player_id provider subject id kept_until provider_ended provider_gone", await ScalarAsync<string>(server.Database,
+        Assert.Equal("player_id provider subject id kept_until signed_in_at provider_ended_at provider_gone", await ScalarAsync<string>(server.Database,
             "SELECT string_agg(column_name, ' ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'account_links'"));
         await using var source = NpgsqlDataSource.Create(server.Database);
         var tables = new List<string>();

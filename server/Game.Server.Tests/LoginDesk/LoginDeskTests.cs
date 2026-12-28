@@ -392,7 +392,7 @@ public sealed partial class LoginDeskTests(LinkServer world) : IClassFixture<Lin
         var (first, apple) = await BuyerAsync();
         using var phone = first;
         await phone.LinkAsync(Google, LinkServer.NewSubject(), await phone.ProveAsync(Apple, apple));
-        await ExecuteAsync(Database, "UPDATE account_links SET provider_ended = true, provider_gone = true WHERE player_id = @me AND provider = 'google'", ("me", phone.Id));
+        await ExecuteAsync(Database, "UPDATE account_links SET provider_ended_at = now(), provider_gone = true WHERE player_id = @me AND provider = 'google'", ("me", phone.Id));
         Assert.Equal((HttpStatusCode.Conflict, 1L), ((await EndAsync(phone.Id, await IdAsync(apple), Guid.NewGuid(), Receipt)).Status, await RowsAsync(apple)));
     }
 

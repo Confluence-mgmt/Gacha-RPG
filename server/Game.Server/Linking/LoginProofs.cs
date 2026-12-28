@@ -39,7 +39,7 @@ public sealed class LoginProofs(TokenCheck tokens, LinkNumbersJob numbers, IOpti
         using var place = await PlaceAsync(who, cancel);
         byte[] only = SHA256.HashData([.. Encoding.UTF8.GetBytes(call), 0, .. Wire.ReceivedHash(request)]);
         if (!await numbers.UseAsync(maker, number, who, only, cancel)) throw new RefusedException(StatusCode.FailedPrecondition, LinkingErrorCodes.NumberOver);
-        await numbers.LivesThereAsync(login, cancel);
+        await numbers.LivesThereAsync(login, isNow: false, cancel);
         return login;
     }
 
