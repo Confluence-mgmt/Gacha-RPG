@@ -694,7 +694,7 @@ namespace Game.ArenaScreens.Tests
                 var ratings = Enumerable.Range(0, 8).Select(i => "Rating/" + i).Concat(new[] { "Near/0/Rating", "Me/Rating", "Near/2/Rating" }).Select(Digits).ToArray();
                 StringAssert.Contains("1", string.Concat(ratings.SelectMany(r => r).Select(d => d.Text)), "the narrow one is among them");
                 Even(ratings);
-                Assert.AreEqual(Menu.Place("Rows/Rating").Right, ratings[0][0].Box.Right, 2);
+                Assert.AreEqual(Menu.Place("Rows/Rating").Right, ratings[0][0].Box.Right, 3);
                 Assert.AreEqual((2582 + more).ToString("N0", System.Globalization.CultureInfo.InvariantCulture), Number("Rating/0"));
                 Even(Enumerable.Range(0, 6).Select(i => Digits("Place/" + i)));
                 Even(new[] { "Near/0/Place", "Me/Place", "Near/2/Place" }.Select(Digits));
@@ -716,11 +716,65 @@ namespace Game.ArenaScreens.Tests
                 foreach (var digits in all)
                 {
                     Assert.IsTrue(digits.All(d => d.Text.Length == 1), string.Concat(digits.Select(d => d.Text)));
-                    Assert.AreEqual(1, digits.Where(d => char.IsDigit(d.Text[0])).Select(d => Math.Round(d.Box.Width, 2)).Distinct().Count());
-                    CollectionAssert.AreEqual(all[0].Select(d => Math.Round(d.Box.X, 2)), digits.Select(d => Math.Round(d.Box.X, 2)));
-                    for (var i = 1; i < digits.Length; i++) Assert.AreEqual(digits[i - 1].Box.X, digits[i].Box.Right, .01f, "one beside the other");
+                    // The middle of each digit stands below that of the one above it, and two digits beside each other are always as far apart.
+                    for (var i = 0; i < digits.Length; i++) Assert.AreEqual(all[0][i].Box.MiddleX, digits[i].Box.MiddleX, .02f);
+                    var apart = Enumerable.Range(1, digits.Length - 1).Where(i => char.IsDigit(digits[i].Text[0]) && char.IsDigit(digits[i - 1].Text[0])).Select(i => digits[i - 1].Box.MiddleX - digits[i].Box.MiddleX).ToArray();
+                    foreach (var way in apart) Assert.AreEqual(apart[0], way, .02f);
+                    for (var i = 1; i < digits.Length; i++) Assert.LessOrEqual(digits[i].Box.Right, digits[i - 1].Box.X + .01f, "none reaches into the next");
                 }
             }
+        }
+
+        /// <summary>For a player who wants larger words the ratings and the places in the list are larger, and all digits of a column by the same step: a narrow 1 not more than the 4 beside it.</summary>
+        [Test]
+        public void LargeDigitsStayEven()
+        {
+            _app.Dispose();
+            KitFiles.LetterScale = 1.3f;
+            try
+            {
+                _app = new ArenaApp();
+                foreach (var p in Ranking.Now) p.Rating += 10_000;
+                Go();
+                var digits = Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "" && (p.Id.Contains("Rating.") || p.Id.Contains("Place."))).ToArray();
+                Assert.AreEqual(10, digits.Select(d => d.Text).Where(t => char.IsDigit(t[0])).Distinct().Count(), "all ten are there");
+                // The places at the foot, 54 high already, have no more height in their low rows: there all of them stay as drawn.
+                foreach (var (column, foot, least) in new[] { ("Rating.", false, 1.1f), ("Rating.", true, 1.1f), ("Place.", false, 1.1f), ("Place.", true, 1f) })
+                {
+                    var scales = digits.Where(d => d.Id.Contains(column) && foot == !d.Id.StartsWith(column, StringComparison.Ordinal)).Select(d => (d.Text, d.Scale)).Distinct().ToArray();
+                    Assert.AreEqual(1, scales.Select(d => d.Scale).Distinct().Count(), column + " " + string.Join(" ", scales));
+                    Assert.GreaterOrEqual(scales[0].Scale, least, column);
+                }
+            }
+            finally { KitFiles.LetterScale = 1; }
+        }
+
+        /// <summary>With larger words the list is taller, and the cards of the first three with it: the hero, the name and the rating stay on them.</summary>
+        [TestCase(1f)]
+        [TestCase(1.3f)]
+        public void TheCardsHoldTheirWords(float letters)
+        {
+            KitFiles.LetterScale = letters;
+            try
+            {
+                foreach (var (name, glass) in PaperMenu.Glasses)
+                {
+                    _app.Dispose();
+                    _app = new ArenaApp(glass);
+                    Go();
+                    for (var i = 0; i < 3; i++)
+                    {
+                        Box Drawn(string id) => Menu.Pieces.Single(p => p.Id == "First/" + i + id).Box;
+                        var card = Drawn("");
+                        foreach (var id in new[] { "/Ground", "/Face", "/Name", "/Rating" })
+                        {
+                            Assert.GreaterOrEqual(Drawn(id).Y, card.Y, name + " " + i + id);
+                            Assert.LessOrEqual(Drawn(id).Bottom, card.Bottom, name + " " + i + id);
+                        }
+                    }
+                }
+            }
+            finally { KitFiles.LetterScale = 1; }
         }
 
         // ---- 4

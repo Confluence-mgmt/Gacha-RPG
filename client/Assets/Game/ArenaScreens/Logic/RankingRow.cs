@@ -69,7 +69,7 @@ namespace Game.ArenaScreens
         /// <summary>How wide the metal at the edge of a card is.</summary>
         private const float Rim = 12;
 
-        private static Element Ground(string id, Box b) => Make.Part(id + "/Ground", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height - 2 * Rim, e => (e.Art, e.Tint) = ("pill", "title"));
+        private static Element Ground(string id, Box b) => Make.Part(id + "/Ground", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height - 2 * Rim, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", "title"));
 
         /// <summary>The metal, and the place in the middle of its upper edge: the first one on the crest of the Masters, the others on a medal.</summary>
         private static IEnumerable<Element> Card(string id, int place, Box b, bool taps)
@@ -78,7 +78,7 @@ namespace Game.ArenaScreens
             var first = place == 1;
             yield return Make.Part(id, "art", "list", b.X, b.Y, b.Width, b.Height, e =>
             {
-                (e.Art, e.Tint) = ("card_podium", first ? "chosen" : metal);
+                (e.Art, e.Form, e.Tint) = ("card_podium", "plate", first ? "chosen" : metal);
                 if (taps) e.HitNumbers = new[] { b.X, b.Y, b.Width, b.Height };
             });
             // Both carry the crystal of our world. The middle of the ring is at 56 and 52 of 100 of its picture, that of the shield at 50 and 57.
@@ -141,7 +141,7 @@ namespace Game.ArenaScreens
                 ("Medal", new Box(84 - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) == null ? "clear" : "disc", Tint = Metal(p.Place) }),
             }
             // The change stands below the place, because it is one of places and not of the rating. Without one the place stands in the middle.
-            .Concat(Cells("Place", new Box(12, 6, 146, 64), places, "center", (_, p, __) => Written.Number(p.Place, 1_000_000), (p, moves) => low || !Changed(p, moves) ? middle - 38 : 0, "numberBig", "number", "label", "small"))
+            .Concat(Cells("Place", new Box(8, 6, 152, 64), places, "center", (_, p, __) => Written.Number(p.Place, 1_000_000), (p, moves) => low || !Changed(p, moves) ? middle - 38 : 0, "numberBig", "number", "label", "small"))
             .Concat(new (string Name, Box Box, Func<MenuDesk, ArenaRankingPlace, bool, Element> Fill)[]
             {
                 ("Moved", new Box(6, 68, 90, 42), (desk, p, moves) => Word(low || !Changed(p, moves) || p.PlaceBefore == 0 ? "" : Moved(p), "label", "right")),
@@ -170,12 +170,22 @@ namespace Game.ArenaScreens
                 var at = text.Length - 1 - i;
                 var right = align == "right" ? box.Width : (box.Width + Wide(text) * size) / 2;
                 var digit = Word(text[at].ToString(), role, "center");
-                digit.Numbers = new[] { right - Wide(text.Substring(at)) * size, down(p, moves), Wide(text[at].ToString()) * size, box.Height };
+                var (cell, own) = (Wide(text[at].ToString()) * size, Grows(text[at]) * size);
+                digit.Numbers = new[] { right - Wide(text.Substring(at)) * size + (cell - own) / 2, down(p, moves), own, box.Height };
                 return digit;
             })));
 
-        /// <summary>In heights of the letters: a little more than the widest digit has, so that the dark edge of one does not lie on the next, and half of it for a comma.</summary>
-        private static float Wide(string number) => number.Sum(sign => char.IsDigit(sign) ? .56f : char.IsLetter(sign) ? .8f : .29f);
+        /// <summary>In heights of the letters: what the widest digit has when it is a tenth larger, and half of it for a comma. So the dark edge of one never lies on the next.</summary>
+        private static float Wide(string number) => number.Sum(sign => char.IsDigit(sign) ? .61f : char.IsLetter(sign) ? .8f : .29f);
+
+        /// <summary>
+        /// For a player who wants larger words the kit lets each word grow as far as its own place goes (UiKit/Logic/Larger.cs), and no page hears of it. A narrow 1 would become
+        /// larger than the 4 beside it. So each digit has 112 of 100 of its own width, in the middle of its room, and all of them end at the same size, a tenth larger.
+        /// </summary>
+        private static float Grows(char sign) => 1.12f * (char.IsDigit(sign) ? Own[sign - '0'] : sign == ',' ? .238f : .7f);
+
+        /// <summary>How wide the digits 0 to 9 are in the font for numbers. RankingPageTests.LargeDigitsStayEven holds them against it.</summary>
+        private static readonly float[] Own = { .511f, .319f, .499f, .487f, .544f, .488f, .488f, .451f, .49f, .482f };
 
         private static Element Called(MenuDesk desk, ArenaRankingPlace p, float width, bool here) => Word(here ? Name(desk, p) : "", PlayerNames.Role(desk.Look, Name(desk, p), width, "number", "label", "small"), "left");
 

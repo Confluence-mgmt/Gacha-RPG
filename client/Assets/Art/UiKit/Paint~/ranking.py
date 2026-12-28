@@ -50,6 +50,8 @@ inside.alpha_composite(Image.fromarray(g))
 keep = Image.new('L', card.size, 255); ImageDraw.Draw(keep).polygon([(box[0] + 14, box[1]), (box[2] - 14, box[1]), (box[2], box[1] + 14), (box[2], box[3] - 14), (box[2] - 14, box[3]), (box[0] + 14, box[3]), (box[0], box[3] - 14), (box[0], box[1] + 14)], fill=0)
 new = Image.new('RGBA', card.size); new.paste(inside, box[:2])
 new.paste(card, mask=keep)
+# As large as it stands on the page, with a line under slice in look.json: for a player with larger words the kit makes a list taller, and stretches only what has one.
+new = new.convert('RGBa').resize((320, 354), Image.LANCZOS).convert('RGBA')
 new.save(P + 'card_podium.png', optimize=True)
 
 # ---- Somebody under a hood, before the rays that all portraits have.
