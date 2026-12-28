@@ -8,7 +8,7 @@ This page is written by a program, `tools/economy`. It lets 1,000 invented playe
 - **Yes.** He wins a Weekly Raid within three weeks. 100% do by day 21, the middle one on day 15.
 - **Yes.** He gets about 600 free crystals in the first month, and 200 to 240 in each one after it. He gets 600 in month 1, 224 in month 2, 224 in month 3, on average over 7 start dates.
 - **No.** Everything that comes in is also good for something, still in the last month. These only pile up: gold, soul, break stone, enhance large, enhance small, giant fire fragment, xp big.
-- **Yes.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 64% won by hand and 72% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
+- **No.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 34% won by hand and 44% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
 
 ## What a player has
 
@@ -135,6 +135,8 @@ The same free player who comes every day, with nothing changed but his visits. M
   - What would repair it: Awakening costs 5, a daily player gets about 280 a month, and only two of the five units use them at all. It needs a second use, for example a shop line or a recipe that takes them.
 - xp big can only grow. In the last month free_casual got 6,868 each and used 156, free_daily got 20,945 each and used 0, card_buyer got 21,190 each and used 0, big_spender got 21,126 each and used 0.
   - What would repair it: No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that goes to level 90 uses about 1,830 of these. One a month would use a little less than a tenth of what a free daily player gets, so that alone does not turn it green: the stages also have to give fewer, or a second use is needed.
+- Free daily players who come to fire_giant_advanced for the first time win only 34% of 50 real fights by hand, and 44% on auto.
+  - What would repair it: No single number does it. Since T-147 the giant has health for an awakened team (16,000 damage a second at level 70, measured, and not 9,360), and whoever comes for the first time comes for what awakens his heroes: 34% by hand and 44% on auto, 64% and 72% before. Tried: a contentBp of 11,500 brings 48% by hand, and then an awakened team is done in 59 s of 83. One fight cannot be right for both. It needs an easier giant of its own for the first awakening, or that material from the story of level 65 to 70.
 - No banner with units is open yet, the config says so itself. All crystals go into equipment, nobody pulls a unit, and nobody gets a dupe token.
 - Nobody ever got any of these: dupe token, kite ribbon, giant dark fragment, giant water fragment, large dark, large fire, large light, medium dark, medium fire, medium light, small dark, small earth, small fire, small light, small water, xp dark, xp fire, xp light.
 - The config itself says that these have no use yet, so they are not counted as a fault: large dark, medium dark, raid core, small dark, xp dark.

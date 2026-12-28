@@ -73,7 +73,7 @@ public sealed class UseCounter(int players)
     /// <summary>One line for each unit and slot of each fight of the player who counts.</summary>
     public static string Table(GameConfig config, Party party, IEnumerable<StageReport> reports) => Text.Table(
         ["stage, player, ability", "uses a fight", "hits lost", "bring nothing", "fell", "stunned", "wave over", "damage of the team"],
-        reports.Where(r => r.Style != Style.Auto && !Report.IsLower(r)).SelectMany(r =>
+        reports.Where(Report.Counts).SelectMany(r =>
         {
             var units = party.UnitsAt(r.PartyLevel);
             double all = Math.Max(1, r.Fights.Sum(f => f.Damage.Sum()));

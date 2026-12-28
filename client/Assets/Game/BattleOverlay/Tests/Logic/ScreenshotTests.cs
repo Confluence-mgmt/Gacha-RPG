@@ -275,6 +275,24 @@ namespace Game.BattleOverlay.Tests
             }
         }
 
+        /// <summary>The page of an item speaks of this fight: where heals are worth less, as in the Arena, it says so. And a hero on whom nothing works has a page that says that.</summary>
+        [Test]
+        public void ThePageKnowsItsFight()
+        {
+            var heal = new EffectConfig { Kind = EffectKind.Heal, Basis = AmountBasis.TargetMaxHealth, RateBp = 2500, Target = EffectTarget.AllAllies };
+            foreach (var (left, says) in new[] { (SimInfo.FullBp, "25%"), (8000, "20%") })
+            {
+                var desk = new Desk(Fights.Start(1, s => Fights.WithUnit(s, 0, u => u with { Actions = u.Actions.Select(a => a.Slot != ActionSlot.Equip2 ? a : a with { Hits = Array.Empty<HitConfig>(), Effects = new[] { heal } }).ToArray() }),
+                    r => r with { Status = r.Status with { HealingBp = left } }));
+                Read(desk, "Item 5");
+                StringAssert.StartsWith("Healing of " + says + " of their full health for all allies\n", desk.Group("Reading")["/Words"].Text);
+            }
+            var empty = new Desk(Fights.WithAState());
+            empty.TakeAllAway();
+            Read(empty, "Card 1");
+            Assert.AreEqual("Nothing works on this unit now.", empty.Group("Reading")["/Words"].Text);
+        }
+
         /// <summary>T-180: whatever an item or a card has to say stands wholly on its page, on each glass, and the page wholly on the glass and over the cards. What has no room is counted.</summary>
         [Test]
         public void EveryTextOfAnItemHasRoom()

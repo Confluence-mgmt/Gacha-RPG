@@ -15,6 +15,31 @@ public class ConfigValidatorTests
         Assert.Empty(Check(Sample.Shipped));
     }
 
+    /// <summary>
+    /// T-188: every kind of the schema has the numbers that say how much it is, or the check refuses it. A new kind is red here until somebody says what it needs, and one that needs nothing stands in the list.
+    /// </summary>
+    [Fact]
+    public void NoEmptyAmount()
+    {
+        var without = new[] { "status", "cleanse", "cover", "taunt", "super_critical", "stance", "stance_up", "equipment_ready" }; // there or not, or its strength stands in status.json
+        var others = new Dictionary<string, string[]>
+        {
+            ["gauge_gift"] = ["gauge"],
+            ["gauge_per_second"] = ["gaugeMilliPerSecond"],
+            ["cooldown_cut"] = ["cooldownMs"],
+            ["break_damage"] = ["breakValue"],
+            ["break_bar_cut"] = ["amountBp", "raidAmountBp"],
+        };
+        var kinds = JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "config/schemas/effects.schema.json"))).SelectToken("properties.effects.items.properties.kind.enum")!.Select(k => (string)k!).ToArray();
+        Assert.Empty(without.Concat(others.Keys).Except(kinds));
+        foreach (var kind in kinds)
+        {
+            var reasons = Check(Sample.Changed("effects", r => ((JArray)r["effects"]!).Add(new JObject { ["id"] = "x_empty", ["kind"] = kind, ["stacks"] = false }))).Where(p => p.Id == "x_empty").Select(p => p.Reason).ToArray();
+            foreach (var key in without.Contains(kind) ? [] : others.GetValueOrDefault(kind, ["amountBp"])) Assert.Contains(reasons, r => r.StartsWith(key + " is missing"));
+            if (without.Contains(kind)) Assert.DoesNotContain(reasons, r => r.Contains("amountBp"));
+        }
+    }
+
     /// <summary>Ruling R92: how long an ability lasts and how often it strikes. The first hero has the times of the recordings, tick by tick.</summary>
     [Fact]
     public void TimesOfAbilities()
@@ -1310,7 +1335,8 @@ public class ConfigValidatorTests
         ["bosses.bigAttackWarningMs"] = 2000,
         ["bosses.castCancelledBy"] = "broken paralysis freeze faint",
         // 6.10
-        ["combat.difficulty.points"] = "1>435>960>460>new_team 15>823>1816>1850>new_team 30>1238>2733>3550>end_of_story 45>1654>3649>5500>end_of_story 60>2069>4566>7570>end_of_story 70>2346>5178>9360>end_of_story 80>2623>5789>11200>raid_ready 90>2900>6400>13700>raid_ready",
+        // The damage of 60 to 90 is measured (T-147, tools/balance --rows). The spec has 7,570, 9,360, 11,200 and 13,700, from before heroes had super_arts.
+        ["combat.difficulty.points"] = "1>435>960>460>new_team 15>823>1816>1850>new_team 30>1238>2733>3550>end_of_story 45>1654>3649>5500>end_of_story 60>2069>4566>8000>end_of_story 70>2346>5178>16000>end_of_story 80>2623>5789>17000>raid_ready 90>2900>6400>17900>raid_ready",
         ["combat.difficulty.targets"] = "mob>3>8>300>500 elite>1>15>600>600>2000 story_boss>1>45>800>800>3500 giant_boss_advanced>1>60>800>800>4500 "
             + "giant_boss_pro>1>90>1000>1000>6000 giant_boss_awakened>1>120>1200>1200>7500 weekly_raid>1>180>1200>1200>8500",
         ["combat.difficulty.limits.timeBp"] = 2000,
