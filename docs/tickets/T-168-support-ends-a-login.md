@@ -23,3 +23,5 @@
 **Must-hold:** 1, 3, 4
 
 **Notes:** A short guide on the page: how support tells the owner from a thief (first login of the account, receipts of purchases, the day the account began), and that in doubt nothing is ended. Strict review (R11). Also one line in the tests of T-150: three kept logins, `LinkWaitsUntilMs` names the day on which all but one have run out.
+
+**From T-118:** 0034 still has the old lock line; harmless behind 0033 in one change, alone it could end in a deadlock. Migrate at a quiet hour: 0033 waits up to 35 s for its lock.
