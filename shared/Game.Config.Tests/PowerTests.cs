@@ -141,6 +141,10 @@ public class PowerTests
             Assert.Equal(damage, Count(files).Damage);
             AsFought(files, "u01");
         }
+        // The second stage: without a state there is nothing to lift, so the first skill lights it and only the next one lifts it.
+        var second = Many(Sample.Shipped, "u01_skill", """{ "kind": "stance_up" }""", "u01_skill", """{ "kind": "stance", "durationMs": 130000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 10000, "stage": 2 }""");
+        Assert.InRange(Count(second).Damage, 80, 85);
+        AsFought(second, "u01");
         // A kit that points at nothing is refused with a word, and does not stop the check.
         foreach (var key in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
             Assert.Contains(Check(Kit("units", "u01", u => u[key] = "u01_gone")), p => p is { File: "units", Id: "u01" } && p.Reason.Contains("u01_gone", StringComparison.Ordinal));
