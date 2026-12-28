@@ -37,6 +37,9 @@ namespace Game.Effects
         /// </summary>
         private const int Others = 5, Spare = 3;
 
+        /// <summary>Of each piece the place of its middle is counted: on the glass it can be so much more.</summary>
+        private const float Unseen = .02f;
+
         /// <summary>With fewer flashes no place gets stronger than this, by light or cover.</summary>
         private const float Calm = .18f;
 
@@ -258,7 +261,7 @@ namespace Game.Effects
                     if ((half == 1 && i % LightGate.Columns >= LightGate.Columns / 2) || (half == 2 && i % LightGate.Columns < LightGate.Columns / 2) || (half == 3 && i >= LightGate.Places / 2) || (half == 4 && i < LightGate.Places / 2)) continue;
                     (light, places) = (light + _map.Light[i], places + 1);
                 }
-                share = Math.Min(share, (half > 0 ? FireLimits.OverAHalf : FireLimits.OverTheField) * places / Math.Max(.001f, light));
+                share = Math.Min(share, ((half > 0 ? FireLimits.OverAHalf : FireLimits.OverTheField) - Unseen) * places / Math.Max(.001f, light));
             }
             while (share > .1f && NearlyWhite(share) > (int)(FireLimits.WhiteShare * LightGate.Places)) share -= .05f;
             return share;
