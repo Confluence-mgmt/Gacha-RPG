@@ -32,6 +32,7 @@ internal static class SummonReplies
             SureAt = shown.SureAt ?? 0,
             FeaturedWithin = shown.FeaturedWithin ?? 0,
             FeaturedSharePercent = shown.FeaturedSharePercent,
+            StandardFromMs = banner.StandardFrom?.ToUnixTimeMilliseconds() ?? 0,
             Choice = new() { After = shown.ChoiceAfter ?? 0, Taken = state.ChoiceTaken, Ready = banner.Rules.CanChoose(counters, state.ChoiceTaken) },
         };
     }
@@ -44,7 +45,7 @@ internal static class SummonReplies
 
     public static PulledOne One(Pulled pulled) => new() { Id = pulled.Id, Tier = Tier(pulled.Tier), Featured = pulled.Featured };
 
-    public static SummonTier Tier(PullTier tier) => tier switch
+    public static SummonTier Tier(PullTier tier) => SummonBook.ShownAs(tier) switch
     {
         PullTier.Star3 => SummonTier.Star3,
         PullTier.Star4 => SummonTier.Star4,
@@ -57,6 +58,7 @@ internal static class SummonReplies
     {
         Tier = Tier(tier.Tier),
         Percent = tier.Percent,
+        OfBanner = tier.Tier == PullTier.Hero,
         Items = [.. tier.Items.Select(item => new ItemChance { Id = item.Id, Featured = item.Featured, Percent = item.Percent })],
     })];
 }

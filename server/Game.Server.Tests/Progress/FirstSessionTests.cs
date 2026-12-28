@@ -111,6 +111,20 @@ public sealed class FirstSessionTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Spec.Report(state, Beginner, (GrowthDeed)7));
     }
 
+    /// <summary>T-144: the free draw gives 5-star heroes of the standard banner, so nobody meets there whom only a limited one sells.</summary>
+    [Fact]
+    public void StandardHeroes()
+    {
+        var config = Game.Config.ConfigLoader.Load(TestConfig.Shipped);
+        var free = config.Story!.FirstSession.FreeSummon;
+        var standard = config.Tables.BannerTable.All.Where(banner => banner.Kind == Game.Config.BannerKind.Standard).SelectMany(banner => banner.Pool).ToHashSet(StringComparer.Ordinal);
+        Assert.NotEmpty(free.Pool);
+        Assert.All(free.Pool, id => Assert.Contains(id, standard));
+        var line = Assert.Single(ProgressTerms.From(config).FreeBanner!.Tiers);
+        Assert.Equal((Game.Server.Summon.PullTier.Star5, 10_000), (line.Tier, line.ChanceBp));
+        Assert.Equal(free.Pool, line.Pool);
+    }
+
     [Fact]
     public void OneStarter()
     {
