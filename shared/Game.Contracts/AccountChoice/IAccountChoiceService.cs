@@ -106,7 +106,7 @@ namespace Game.Contracts
 
         [Key(4)] public long CrystalsFree { get; set; }
 
-        /// <summary>After a refund. 0 until the server knows debts (T-104).</summary>
+        /// <summary>After a refund, as in Balances.</summary>
         [Key(5)] public long CrystalsOwed { get; set; }
 
         /// <summary>Paid days of a monthly card that are still to come.</summary>

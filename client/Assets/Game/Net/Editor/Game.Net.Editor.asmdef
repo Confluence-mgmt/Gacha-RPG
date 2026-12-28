@@ -1,7 +1,7 @@
 {
     "name": "Game.Net.Editor",
     "rootNamespace": "Game.Net.Editor",
-    "references": ["Game.Contracts", "Game.Net"],
+    "references": ["Game.App", "Game.Strings", "Game.Contracts", "Game.Net"],
     "includePlatforms": ["Editor"],
     "autoReferenced": false
 }
