@@ -207,7 +207,9 @@ namespace Game.Units.Tests
             menu.Tap("Member/1/2");
             menu.Pass(1000);
             var twin = CardOf(menu, 111);
-            Assert.AreEqual(("off", "Same hero"), (menu.Part(twin).Tint, menu.Part(twin).Flag));
+            Assert.AreEqual(("off", "Double"), (menu.Part(twin).Tint, menu.Part(twin).Flag));
+            string Face(string card) => menu.Pieces.Single(p => p.Id == card + "/Face").Tint;
+            Assert.AreEqual(("off", ""), (Face(twin), Face(CardOf(menu, 101))), "and it looks like that");
             foreach (var other in new long[] { 101, 102, 104, 105 }) Assert.AreNotEqual("off", menu.Part(CardOf(menu, other)).Tint, other.ToString());
             menu.Tap(twin);
             menu.Pass(300);

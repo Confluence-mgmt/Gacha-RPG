@@ -248,14 +248,15 @@ namespace Game.UiKit
             p.Badge("/Element", medium ? b.Part(4, b.Height - 160, 52, 52) : b.Part(4, b.Height - 58, 52, 52), e.Icon ?? "fire", "mark");
         }
 
-        /// <summary>One of five beside each other in a list: element, level, how far it is awakened. on: it is locked. A sign of its state sits at its foot.</summary>
+        /// <summary>One of five beside each other in a list: element, level, how far it is awakened. on: it is locked. A sign of its state sits at its foot. Tint "off": it cannot be chosen, and a tap says why.</summary>
         private static void ListCard(Pen p)
         {
             var e = p.E;
             var b = p.Box;
+            var dull = e.Tint == "off";
             p.MarksFrom = b.Height - 48;
-            p.Plate("card", ElementTint(e));
-            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", "", "art"); // square like the card: one that covers would be built again when the row walks
+            p.Plate("card", dull ? "off" : ElementTint(e));
+            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
             p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
             p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
             p.Badge("/Element", b.Part(4, 28, 48, 48), e.Icon ?? "fire", "mark");

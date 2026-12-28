@@ -94,7 +94,7 @@
   "units.no_material": "You have nothing that can be used here.",
   "units.material_first": "Tap \"Select\" and choose what to use up, or tap \"Use what I have\".",
   "units.set_first": "Tap what you want to use up first.",
-  "units.same_hero": "Same hero",
+  "units.same_hero": "Double",
   "units.places_full": "{count} go in at once. Take one out first.",
   "units.set": "Set",
   "units.set_count": "Set {count}",
