@@ -38,6 +38,14 @@ namespace Game.MenuPages
         public const string YearEmpty = "menu_pages.year_empty";
         public const string Sound = "menu_pages.sound";
         public const string LetterSize = "menu_pages.letter_size";
+        public const string LetterSizeAbout = "menu_pages.letter_size_about";
+        public const string CutIns = "menu_pages.cut_ins";
+        public const string CutInsAbout = "menu_pages.cut_ins_about";
+        public const string Help = "menu_pages.help";
+        public const string HelpBeats = "menu_pages.help_beats";
+        public const string Licences = "menu_pages.licences";
+        public const string LicencesAbout = "menu_pages.licences_about";
+        public const string NextPage = "menu_pages.next_page";
         public const string AutoSellAbout = "menu_pages.auto_sell_about";
         public const string AutoSellGold = "menu_pages.auto_sell_gold";
         public const string AutoSellAsk = "menu_pages.auto_sell_ask";
@@ -170,6 +178,15 @@ namespace Game.MenuPages
 
         /// <summary>The word on a button of the column.</summary>
         public const string Column = "menu_pages.button.";
+
+        /// <summary>A TextSize in small letters.</summary>
+        public const string LetterSizes = "menu_pages.letter_size.";
+
+        /// <summary>A CutInMode in small letters.</summary>
+        public const string CutInModes = "menu_pages.cut_ins.";
+
+        /// <summary>The question over an answer: HelpPage.Questions. The answer itself is Help, a dot and the same id.</summary>
+        public const string HelpTitle = "menu_pages.help_title.";
 
         /// <summary>1 to 12.</summary>
         public const string Months = "menu_pages.month.";

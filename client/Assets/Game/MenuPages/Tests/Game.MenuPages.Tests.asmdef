@@ -13,6 +13,7 @@
         "Game.Boot.Tests",
         "Game.Comfort",
         "Game.HandOver",
+        "Game.Impact",
         "Game.ShopScreens.Tests",
         "Game.MenuPages",
         "Game.Menu.Tests",

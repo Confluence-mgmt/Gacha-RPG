@@ -1,6 +1,7 @@
 using Game.App;
 using Game.Comfort;
 using Game.HandOver;
+using Game.Impact;
 using Game.Menu;
 using Game.Net;
 using UnityEngine;
@@ -23,6 +24,8 @@ namespace Game.MenuPages
         {
             foreach (var place in MenuPagesPlaces.All()) MenuPlaces.Add(place);
             OptionsPage.Settings = () => GameComfort.Settings;
+            OptionsPage.CutIns = () => ImpactFeature.CutIns;
+            LicencesPage.Read = path => (Resources.Load<TextAsset>(path) ?? throw new System.InvalidOperationException("there is no text " + path)).text;
             SupportPage.Copy = words => GUIUtility.systemCopyBuffer = words;
             PersonalDataPage.HandOver = () => HandOverFeature.Files;
             Typing.Start = PhoneKeyboard.Open;

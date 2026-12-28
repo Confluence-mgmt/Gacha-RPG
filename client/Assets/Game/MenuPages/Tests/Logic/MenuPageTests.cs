@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Game.App;
 using Game.Boot;
 using Game.Comfort;
+using Game.Impact;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -34,12 +35,14 @@ namespace Game.MenuPages.Tests
             _settings = new ComfortSettings(Path.Combine(_folder, "comfort.json"), _ => { });
             _before = OptionsPage.Settings;
             OptionsPage.Settings = () => _settings;
+            (OptionsPage.CutIns, LicencesPage.Read) = (() => new SeenCutIns(null, _ => { }), LicenceFiles.Read);
         }
 
         [TearDown]
         public void RealSettings()
         {
             OptionsPage.Settings = _before;
+            (OptionsPage.CutIns, LicencesPage.Read) = (null, null);
             SignIn.Changed -= EndTheMenus;
             SignIn.Leave();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
@@ -66,12 +69,12 @@ namespace Game.MenuPages.Tests
         {
             using var menu = Open(out _, out _);
             Assert.IsFalse(menu.Has("Back"));
-            foreach (var none in new[] { "Help", "Linking", "GiftCode" }) Assert.IsFalse(menu.Has("Column/" + none), none);
+            foreach (var none in new[] { "Linking", "GiftCode" }) Assert.IsFalse(menu.Has("Column/" + none), none);
             var first = menu.Place("Column/Player");
-            Assert.AreEqual(first.Y + 570, menu.Place("Column/Options").Y, .01f, "the room of help stays free");
+            Assert.AreEqual(first.Y + 570, menu.Place("Column/Options").Y, .01f, "player, friends, help, options");
             foreach (var (id, title, part) in new[]
             {
-                ("Player", "Player", "Rank"), ("Friends", "Friends", "Mine"), ("Options", "Options", "Volume/music"), ("AutoSell", "Auto sell", "Sell/3"),
+                ("Player", "Player", "Rank"), ("Friends", "Friends", "Mine"), ("Help", "Help", "Words/elements"), ("Options", "Options", "Volume/music"), ("Licences", "Licences", "Licence/0"), ("AutoSell", "Auto sell", "Sell/3"),
                 ("LoginRewards", "Login rewards", "Day/login_new/0"), ("Support", "Support", "Number/Words"), ("PersonalData", "Personal data", "Delete"),
             })
             {
@@ -105,10 +108,6 @@ namespace Game.MenuPages.Tests
             menu.Pass(50);
             Assert.That(_settings.VoiceVolume, Is.InRange(50, 90));
             Assert.AreEqual(100, _settings.EffectsVolume, "only the one under the finger");
-
-            // Nobody reads these two yet, and a switch that does nothing is not shown.
-            Assert.IsFalse(menu.Ids.Any(i => i.StartsWith("Letters/", StringComparison.Ordinal)));
-            Assert.IsFalse(menu.Has("Switch/shapes"));
         }
 
         /// <summary>Turning it on is asked, because nothing brings a sold piece back. The switch says only what the server says.</summary>

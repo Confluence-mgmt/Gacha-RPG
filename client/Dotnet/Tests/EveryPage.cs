@@ -19,7 +19,7 @@ namespace Game.Client.Tests
         /// <summary>Tall-Quests-list and so on, what is painted there from the back to the front, and for which look.</summary>
         internal sealed record Page(string Name, IReadOnlyList<Piece> Pieces, Look Look, Glass Glass);
 
-        private const float Largest = 1.3f;
+        public const float Largest = 1.3f;
         private static readonly MethodInfo Writes = typeof(PreviewFile).GetMethod(nameof(PreviewFile.Write))!;
         private static readonly Dictionary<(MethodInfo, bool), Dictionary<string, Page>> Walked = new();
 
