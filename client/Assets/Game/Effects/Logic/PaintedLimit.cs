@@ -61,7 +61,6 @@ namespace Game.Effects
         private readonly double[] _turns = new double[LightGate.Places * Grounds * Turns]; // the last ones first
         private readonly bool[] _isFree = new bool[LightGate.Places], _isHeld = new bool[LightGate.Places], _isWrong = new bool[LightGate.Places], _isSharp = new bool[LightGate.Places];
         private readonly (int At, float There, float Hot)[] _found = new (int, float, float)[LightGate.Places];
-        internal static int DBGR, DBGF;
         private int _finds, _count, _end, _most;
         private double _now;
         private float _ofACut = 1;
@@ -283,7 +282,6 @@ namespace Game.Effects
                 if (isFull) full++;
                 _isWrong[i] = isFull && !_isFree[i];
             }
-            DBGR=round; DBGF=full;
             // Better a few more than nothing new at all, and no more than there are when nothing new comes is always well. What was looked at is what comes: nothing changes after this.
             if (round >= 2 && (full <= _most - (IsCrowd ? OfACrowd : Others) || (round > Patience + 2 && IsWellForTheGate()))) return false;
             for (var i = 0; i < LightGate.Places; i++)
