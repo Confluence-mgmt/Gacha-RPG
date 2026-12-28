@@ -9,27 +9,46 @@ jobs until somebody has looked; one overlooked would spend money the person took
 """
 import re
 
-from . import PROJECT, Refused
+from . import PROJECT, Refused, amount
+
+
+def _plain(line):
+    """Without the signs that only make it look nice."""
+    return re.sub(r"\s+", " ", re.sub(r"[*_`~]|<[^>]*>|&nbsp;", " ", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)))
+
+
+def odd_rows(text):
+    """The rows of a table whose first cell is no ruling. Such a row may be a newer word on money that nobody would count."""
+    for line in text.splitlines():
+        plain = _plain(line).strip()
+        if plain.count("|") < 2: continue
+        first = plain.removeprefix("|").split("|")[0].strip()
+        if first == "#" or re.fullmatch(r"[\s|:-]+", plain) or re.fullmatch(r"R ?\d+", first, re.I): continue
+        yield plain[:80]
 
 
 def rows_of(text):
-    """(number, title, all of it) of each line that begins with a ruling, in a table or not, without the signs that only make it look nice."""
+    """(number, title, all of it) of each line that begins with a ruling, in a table or not."""
     for line in text.splitlines():
-        plain = re.sub(r"\s+", " ", re.sub(r"[*_`~]|<[^>]*>|&nbsp;", " ", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)))
+        plain = _plain(line)
         found = re.match(r"[\W_]*R\s?(\d+)\b(.*)", plain, re.I)
         if found: yield int(found[1]), next((c for c in found[2].split("|") if re.search(r"\w", c)), ""), plain
 
 
 def is_money(title, row):
     """Is it about the money for art? A title with a word for money is enough, or a sum of credit anywhere in the row."""
-    return bool(re.search(r"\b(money|budget|credits?|dollars?|usd|purse|spend\w*|costs?|funds?|fal)\b|\$", title, re.I) or re.search(r"\d\s?(dollars?|usd) of credit|(credit|budget|money) (at|with) fal|\bfal\.ai\b.*(\d\s?(dollars?|usd)\b|\$\s?\d)", row, re.I))
+    return bool(re.search(r"\b(money|budget|credits?|dollars?|usd|purse|spend\w*|costs?|funds?|fal|buy\w*|bought|purchas\w*|pay\w*|paid|pictures only)\b|\$", title, re.I) or re.search(r"\d\s?(dollars?|usd) of credit|(credit|budget|money) (at|with) fal|\bfal\.ai\b.*(\d\s?(dollars?|usd)\b|\$\s?\d)", row, re.I))
 
 
 def check(limits, rulings=PROJECT / "docs" / "RULINGS.md"):
+    amount(limits.get("usd_trial"), "settings.json: usd_trial")
     by = limits.get("usd_trial_ruling")
     if not isinstance(by, str) or not re.fullmatch(r"R\d+", by): raise Refused("settings.json: usd_trial names no ruling. Beside it stands usd_trial_ruling, such as \"R89\": the ruling in docs/RULINGS.md in which the person gave the money")
-    try: rows = list(rows_of(rulings.read_text(encoding="utf-8")))
+    try: text = rulings.read_text(encoding="utf-8")
     except (OSError, ValueError): raise Refused("docs/RULINGS.md cannot be read, so nobody knows how much money may be spent") from None
+    odd = next(odd_rows(text), None)
+    if odd: raise Refused(f"docs/RULINGS.md: the first cell of this row is not R<number>, so nobody knows whether it is a newer word on money: {odd}")
+    rows = list(rows_of(text))
     mine = [r for r in rows if r[0] == int(by[1:])]
     if not mine: raise Refused(f"settings.json: the ruling {by} is not in docs/RULINGS.md")
     if len(mine) > 1: raise Refused(f"docs/RULINGS.md: {by} stands there {len(mine)} times. Which one counts?")

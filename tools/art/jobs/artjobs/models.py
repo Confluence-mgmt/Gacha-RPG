@@ -9,6 +9,8 @@ from . import JOBS, SETTINGS, Refused
 
 MODELS = json.loads((JOBS / "models.json").read_text(encoding="utf-8"))["models"]
 PICTURES = SETTINGS["pictures"]
+# Refusals before the provider took the request (no request number) that say nothing about the action, such as a wrong key.
+NOT_A_TRY = {"auth", "quota", "rate_limit", "entitlement", "invalid_request", "not_sent", "no_key"}
 
 
 def seller(name): return "PixelLab" if name.startswith("pixellab/") else "fal.ai"

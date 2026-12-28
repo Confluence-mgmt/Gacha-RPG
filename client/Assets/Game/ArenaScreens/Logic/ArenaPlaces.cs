@@ -68,8 +68,13 @@ namespace Game.ArenaScreens
 
         internal static IEnumerable<ItemCount> Counts(IEnumerable<Game.Config.Cost> gives) => gives.Select(g => new ItemCount { Item = g.Id, Count = g.Count });
 
-        /// <summary>A team of ours is called one of ours. Nobody learns who another player is.</summary>
-        internal static string NameOf(MenuDesk desk, ArenaOpponent opponent) => desk.Words.Text(opponent.House != null ? TextIds.House : TextIds.Opponent);
+        /// <summary>A team of ours is called one of ours. Tag 0: somebody whom the server does not show, and it does not say why.</summary>
+        internal static string NameOf(MenuDesk desk, ArenaOpponent opponent) =>
+            opponent.House == null && opponent.Tag != 0 ? PlayerNames.Short(desk.Words, opponent.Name, opponent.Tag) : desk.Words.Text(opponent.House != null ? TextIds.House : TextIds.Opponent);
+
+        /// <summary>The role for it: ours in the letters of a heading, a player in those that have every letter.</summary>
+        internal static string RoleOf(MenuDesk desk, ArenaOpponent opponent, string ours, float width) =>
+            opponent.House == null && opponent.Tag != 0 ? PlayerNames.Role(desk.Look, NameOf(desk, opponent), width, "numberBig", "number", "label", "small") : ours;
 
         internal static int TeamSize(MenuDesk desk) => desk.Config.Arena?.Rules.TeamSize ?? desk.Config.Combat.Battle.UnitsPerParty;
 
