@@ -533,6 +533,8 @@ namespace Game.BattleOverlay.Tests
             {
                 it.Desk.Picture();
                 Assert.IsTrue(it.IsOn && it.JointsHold);
+                var band = it.Desk.Group("Chain/Band");
+                if (it.Begun.Count == 2 && it.Fight.State.Tick - it.Fight.State.ArtsChainTick < 5) Assert.Greater(band["/Time"].Box.Width, band["/Track"].Box.Width * .9f, "its time is full again as soon as it begins");
             }
             Assert.AreEqual("3", it.Count.Text);
             var last = new Chained(Together(hitsAt: new[] { 5, 100, 5, 5 }));
@@ -699,7 +701,7 @@ namespace Game.BattleOverlay.Tests
                 it.Taps(arts - 1);
                 it.Desk.Until(() => it.Hits.Count == arts);
             }
-            var (broke, first, lowest) = (0, 0f, 0f);
+            var (broke, first, lowest, high) = (0, 0f, 0f, 0f);
             for (var i = 0; i < 600 && it.IsOn; i++)
             {
                 it.LinksLieOnThePlate();
@@ -710,8 +712,8 @@ namespace Game.BattleOverlay.Tests
                     var halves = it.Pieces().Where(p => p.Id.StartsWith("Chain/Links/Half", StringComparison.Ordinal)).ToArray();
                     Assert.AreEqual(2, halves.Length);
                     Assert.Greater(halves[1].Box.X - halves[0].Box.Right, 8, "a gap that is seen from its first picture on");
-                    if (broke++ == 0) first = halves.Max(h => h.Box.Y);
-                    lowest = Math.Max(lowest, halves.Max(h => h.Box.Y));
+                    if (broke++ == 0) (first, high) = (halves.Max(h => h.Box.MiddleY), it.Plate.Box.Height);
+                    if (it.Plate.Box.Height > high - 1) lowest = halves.Max(h => h.Box.MiddleY); // while it has its full size
                 }
                 it.Desk.Picture();
             }
