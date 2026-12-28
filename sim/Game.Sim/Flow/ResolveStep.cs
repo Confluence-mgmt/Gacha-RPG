@@ -6,6 +6,7 @@ namespace Game.Sim
         public void ResolveHits(BattleContext ctx)
         {
             for (int i = 0; i < ctx.PendingHits.Count; i++) Resolve(ctx, ctx.PendingHits[i]);
+            MomentFlow.AfterHits(ctx);
         }
 
         // The source may have fallen to 0 in this very tick. Its hit still counts: hits of one tick are simultaneous.

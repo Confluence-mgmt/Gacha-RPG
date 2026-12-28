@@ -60,7 +60,7 @@ namespace Game.ArenaScreens
                 (e.Art, e.Form) = ("place", "cover");
                 e.HitNumbers = new[] { 0f, 0, 1080, 2340 };
             });
-            yield return Make.Part("Theirs/Name", "name-plate", "top", 140 - aside, 420, 800, 88, e => (e.Text, e.Role, e.Tint) = (ArenaPlaces.NameOf(Desk, _info.Against), "title", "danger"));
+            yield return Make.Part("Theirs/Name", "name-plate", "top", 140 - aside, 420, 800, 88, e => (e.Text, e.Role, e.Tint) = (ArenaPlaces.NameOf(Desk, _info.Against), ArenaPlaces.RoleOf(Desk, _info.Against, "title", 788), "danger"));
             yield return Make.Text("Theirs/Power", "top", 140 - aside, 516, 800, 56, words.Text(TextIds.Power, ("power", Written.Number(_info.Against.Power))), "number", "center");
             foreach (var e in ArenaPlaces.Team(Desk, "Theirs", _info.Theirs.Select(u => u.Unit).ToArray(), 590, null, -aside)) yield return e;
             yield return Make.Part("Versus/Strip", "art", "top", 0, 1010, 1080, 150, e => (e.Art, e.Tint) = ("band", "shade"));

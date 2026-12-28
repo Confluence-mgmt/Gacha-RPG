@@ -2,6 +2,8 @@
     "name": "Game.Home.Tests",
     "rootNamespace": "Game.Home.Tests",
     "references": [
+        "Game.BuildInfo",
+        "Game.TestBuild",
         "Game.UiKit.ArtLab",
         "Game.Sim.FromConfig",
         "Game.Sim",

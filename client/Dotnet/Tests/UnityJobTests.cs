@@ -280,12 +280,37 @@ namespace Game.Client.Tests
             Assert.AreEqual(1, Jobs().Count(), "sign_in.py wants both steps in every job of this workflow");
         }
 
-        /// <summary>ci/sign_in.py knows the runs of client.yml only. Whoever signs in elsewhere has to teach it that first.</summary>
+        /// <summary>ci/sign_in.py knows the runs of these workflows only. Whoever signs in elsewhere has to teach it that first.</summary>
         [Test]
         public void NoOtherWorkflowSignsIn()
         {
-            foreach (var file in Directory.GetFiles(Path.Combine(Repo, ".github/workflows")).Where(f => Path.GetFileName(f) != "client.yml"))
+            var known = Regex.Matches(Regex.Match(ClientFolder.Read("ci/sign_in.py"), @"(?m)^WORKFLOWS = \((.*)\)$").Groups[1].Value, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
+            Assert.AreEqual(new[] { "client.yml", "phone.yml" }, known, "PhoneJobTests looks after the second one");
+            foreach (var file in Directory.GetFiles(Path.Combine(Repo, ".github/workflows")).Where(f => !known.Contains(Path.GetFileName(f))))
                 StringAssert.DoesNotMatch("licence\\.sh|UNITY_|environment:|group: unity", File.ReadAllText(file), file);
+        }
+
+        /// <summary>One account, so a refusal in one workflow stops the other too, and the way out is the same.</summary>
+        [Test]
+        public void ARefusalInOneWorkflowStopsTheOther()
+        {
+            foreach (var asks in new[] { false, true })
+            {
+                PretendGitHub Before(string? take, bool refusedOnPhone)
+                {
+                    var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Add(2, "completed", "success", "workflow_dispatch", "c", 2, ("success", "success")).OfPhone(2);
+                    github.Add(3, "completed", "failure", "workflow_dispatch", "c", 3, (take, "success")).Add(9, "in_progress", null, "workflow_dispatch", "c", 9, (null, null));
+                    if (refusedOnPhone) github.OfPhone(3);
+                    return asks ? github.OfPhone(9) : github;
+                }
+                foreach (var refusedOnPhone in new[] { false, true })
+                {
+                    using (var github = Before("failure", refusedOnPhone)) Expect(false, github, "refused", bad: "job 31");
+                    using (var github = Before("failure", refusedOnPhone)) Expect(true, github, "allowed again", again: "31\n");
+                    using (var github = Before("success", refusedOnPhone)) Expect(true, github, "red for another reason");
+                }
+                using (var github = Before("success", true)) Expect(false, github, "no answer about the other workflow", change: () => File.Delete(github.Folder + "/answers/phone-workflow_dispatch"));
+            }
         }
 
         [Test]

@@ -44,7 +44,6 @@
   "leaving.title": "This account will be deleted",
   "leaving.body": "On {day}. Until then you can keep it. If a payment is still under way, it may take until {latest}.",
   "leaving.body_no_way": "There is no way back. A payment is still under way, so it ends on {latest} at the latest.",
-  "battle.test_fight": "Test fight",
   "battle.loading": "Loading...",
   "battle.cannot_start": "This fight cannot start. Go back and try again.",
   "battle.wave": "Wave {wave} of {waves}",

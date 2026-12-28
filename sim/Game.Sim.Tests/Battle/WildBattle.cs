@@ -10,6 +10,7 @@ namespace Game.Sim.Tests
     public sealed class WildBattle
     {
         private readonly Random _random;
+        private readonly Random _moments;
         private readonly bool _old;
         private int _id = 1;
 
@@ -18,6 +19,8 @@ namespace Game.Sim.Tests
         {
             _old = old;
             _random = new Random(number);
+            // Drawn apart, so that everything else in these fights is as it was.
+            _moments = new Random(~number);
             Ticks = ticks;
             Seed = (ulong)_random.NextInt64();
             Setup = new BattleSetup
@@ -111,6 +114,7 @@ namespace Game.Sim.Tests
                     DamageOnlyFrom = boss && _random.Next(8) == 0 ? Any<DamageType>() : null,
                 },
                 Passives = Many(0, 3, () => Effect(true)),
+                Moments = _old ? Array.Empty<MomentConfig>() : Enumerable.Range(0, _moments.Next(4)).Select(_ => Moment()).ToArray(),
                 Actions = slots.Where(slot => slot == ActionSlot.Basic || _random.Next(4) > 0).Select(Action).ToArray(),
             };
         }
@@ -180,6 +184,26 @@ namespace Game.Sim.Tests
                 StackGroup = _random.Next(3),
             };
         }
+
+        /// <summary>Any two effects, also those that the config refuses, and mostly one that calls back.</summary>
+        private MomentConfig Moment() => new MomentConfig
+        {
+            When = (Moment)_moments.Next(3),
+            OncePerFight = _moments.Next(4) > 0,
+            Effects = Enumerable.Range(0, 2).Select(_ => new EffectConfig
+            {
+                Id = 100_000 + _moments.Next(1_000),
+                Kind = _moments.Next(2) == 0 ? EffectKind.Revive : (EffectKind)_moments.Next(Enum.GetValues<EffectKind>().Length),
+                Target = (EffectTarget)_moments.Next(Enum.GetValues<EffectTarget>().Length),
+                ChanceBp = _moments.Next(3) == 0 ? 5_000 : SimInfo.FullBp,
+                DurationTicks = _moments.Next(1, 200),
+                Amount = _moments.Next(1, 3_000),
+                RateBp = _moments.Next(1, 4_000),
+                Basis = AmountBasis.TargetMaxHealth,
+                StatKind = (StatKind)_moments.Next(StatKinds.Count),
+                StackGroup = _moments.Next(3),
+            }).ToArray(),
+        };
 
         private T Any<T>() where T : struct, Enum
         {

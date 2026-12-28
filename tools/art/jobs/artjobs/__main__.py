@@ -1,4 +1,5 @@
 """Art jobs: a job file in, one picture or clip and its asset.json out. The kinds of jobs are in README.md.
+Bought is only by docs/ART_NORTH_STAR.md: a job of the kind "paint". Every other kind runs with --pretend.
 
   check  <job.json>             what a paid run would do and cost. Sends nothing
   run    <job.json> --pretend   the whole way with a pretend provider. Free, needs no key
@@ -6,10 +7,15 @@
   resume <job.json>             fetches a clip that was paid but did not come back in time
   close  <job.json> --why ...   ends a request the provider has lost. It stays counted as paid and as a try
   cancel <job.json>             asks the provider to stop. It stays counted as paid until a bill says otherwise
+  sheets <asset.json> ...       the enlarged parts and the words for the observers, from the boxes. Measures the eyes
+  verdict <asset.json>          what follows from what was seen. With --seen <file>: a trial that writes nothing; with --keep too: writes it down, once
+  ask    <asset.json> --into .. ONE page for the person: the picture and each open point, enlarged, with its number
+  answer <asset.json> ...       writes down the person's answers: a word for every number of that page
   still  ...                    takes a picture into art-src/ with its papers
   frame  <clip's asset.json>    takes one frame out of a clip, as a guide for a pose
   review <asset.json> ...       approves or rejects, by the founder or a reviewer
   change <asset.json> ...       writes down an edit made by hand
+  restore <unit>                brings back what the tool kept in the folder of git: lines, pictures, papers, verdicts
   settle                        asks for the true cost of what was sent
   status                        tries and money for each unit
   demo   <folder>               draws a stand-in still and runs a pretend job there
@@ -21,7 +27,8 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, record, stills
+from . import JOBS, PROJECT, SETTINGS, Refused, gate, guard, keys, record, stills, verdict
+from .brief import NORTH
 from .demo import poses
 from .job import JobFailed, Studio, load
 from .pretend import draw_still
@@ -39,11 +46,28 @@ def demo(root):
 
 
 def show(out, about):
-    cost = about["cost"]
-    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {SETTINGS['limits']['tries_trial' if 'trial' in about else 'tries']}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh review {out / 'asset.json'}")
+    cost, paint = about["cost"], about["kind"] == "paint"
+    most = NORTH["limits"][about["stage"]] if paint else SETTINGS["limits"]["tries_trial" if "trial" in about else "tries"]
+    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {most}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh {'sheets' if paint else 'review'} {out / 'asset.json'}{' --boxes boxes.json --into <folder> (README: Seen, asked, decided)' if paint else ''}")
 
 
-    for words in about.get("look_here", ()): print(f"look here: {words}")
+    for words in [*about.get("look_here", ()), *([f"{about['wrong_file']}. It is paid, it can never pass or go along"] if about.get("wrong_file") else [])]: print(f"look here: {words}")
+
+
+def told(now, asked, mend):
+    """What decide() says, for a person."""
+    print(f"{now['state']}{': ' + ', '.join(now['nos']) if now['nos'] else ''}")
+    for part, (word, why) in now["rules"].items(): print(f"  {part}: {word} ({why})")
+    for part, says in now["person"].items(): print(f"  {part}: the person says {says}")
+    for part in now["open"]: print(f"  open: {part}: {asked.get(part, part)}")
+    if mend: print(f"may be repaired, once: {', '.join(mend)}")
+
+
+def told_file(path, needed, more):
+    try: seen = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError): raise Refused(f"{path} cannot be read") from None
+    if not isinstance(seen, dict) or not needed <= set(seen) <= needed | more: raise Refused(f"{path} holds {' and '.join(sorted(needed))}, and shows for a picture without a brief. Nothing else: a verdict is not typed in")
+    return seen
 
 
 def main(words):
@@ -59,6 +83,22 @@ def main(words):
             how.add_argument("--send", action="store_true")
         else: c.add_argument("--pretend", action="store_true")
         if name == "close": c.add_argument("--why", required=True)
+    c = sub.add_parser("verdict")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--seen", type=Path, help="a file with boxes and seen, and shows for a picture without a brief (README)")
+    c.add_argument("--keep", action="store_true", help="write it down. Each picture is judged once")
+    c = sub.add_parser("sheets")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--boxes", type=Path, required=True, help="a file with boxes, and shows for a picture without a brief (README)")
+    c.add_argument("--into", type=Path, required=True)
+    c = sub.add_parser("ask")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--into", type=Path, required=True)
+    c = sub.add_parser("answer")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--says", required=True, help='a word for every number of the page: "1 fine 2 fine 3 no"')
+    c.add_argument("--words", required=True, help="what the person really said")
+    c.add_argument("--on", required=True, help="the day of the answer, 2026-12-31")
     c = sub.add_parser("still")
     for name in ("unit", "name", "file", "tool", "model", "prompt-file", "terms-page", "terms-read-on"): c.add_argument("--" + name, required=True)
     c.add_argument("--usd", type=float, required=True)
@@ -77,6 +117,7 @@ def main(words):
     c.add_argument("--what", dest="edit", required=True)
     c.add_argument("--by", choices=record.WHO, required=True)
     for name in ("settle", "status"): sub.add_parser(name).add_argument("--pretend", action="store_true")
+    sub.add_parser("restore").add_argument("unit")
     c = sub.add_parser("demo")
     c.add_argument("folder", type=Path)
     c.add_argument("--poses", action="store_true", help="key poses in the three ways of the trial, instead of a clip")
@@ -92,11 +133,33 @@ def main(words):
         out, about = studio.close(job, a.why) if a.what == "close" else getattr(studio, a.what)(job)
         if about["file"]: show(out, about)
         else: print(f"closed as {about['outcome']}: {out / 'asset.json'}")
+    elif a.what in ("verdict", "sheets", "ask", "answer"):
+        paper = a.paper.resolve()
+        if a.what == "ask":
+            for one in verdict.sheet(root, paper, a.into): print(f"{one['number']}: {one['text']}")
+            print(f"show the person this page, and these numbers: {a.into / 'sheet.png'}")
+            return
+        if a.what == "sheets":
+            seen = told_file(a.boxes, {"boxes"}, {"shows", "seen"})
+            print(verdict.eyes(root, paper, seen["boxes"], seen.get("shows")))
+            for one in verdict.observers(root, paper, seen["boxes"], seen.get("shows"), a.into): print(f"{one['part']}: {one['folder'] / 'words.txt'}, {one['observers']} fresh judge{'s' if one['observers'] > 1 else ''}")
+            return
+        if a.what == "answer": verdict.answer(root, paper, a.says, a.words, a.on)
+        elif a.seen:
+            seen = told_file(a.seen, {"boxes", "seen"}, {"shows"})
+            print(verdict.trial(root, paper, seen["boxes"], seen["seen"], seen.get("shows")))
+            if not a.keep: print("complete, and nothing was written. The same with --keep writes it down, once"); return
+            verdict.write(root, paper, seen["boxes"], seen["seen"], seen.get("shows"))
+        now = verdict.decide(root, paper)
+        about = record.read(paper)
+        told(now, now["asked"], gate.may_mend(Studio(root, pretend=(root / "artifacts") in paper.parents), about, now))
     elif a.what == "still":
         print(stills.add(root, a.unit, a.name, Path(a.file), a.tool, a.model, Path(a.prompt_file).read_text(encoding="utf-8").strip(), a.terms_page, a.terms_read_on, a.usd, a.reference))
     elif a.what == "frame": print(stills.frame(root, a.paper.resolve(), a.number, a.name))
     elif a.what == "review": print(record.review(a.paper, a.verdict, a.by, a.why)["review"])
     elif a.what == "change": print(record.change(a.paper, a.edit, a.by)["changes"][-1])
+    elif a.what == "restore":
+        for file in studio.restore(a.unit): print(f"back: {file}")
     elif a.what == "settle": print(f"requests without a bill yet: {studio.settle()}")
     elif a.what == "status":
         for unit in studio.units():

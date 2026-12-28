@@ -36,7 +36,7 @@ namespace Game.Sim.FromConfig
             if (WhyNot(effect, isPassive, isEnemy) is { } reason) throw new ConfigToSimException("effect " + row.Id, reason);
             // With 0 ticks it would end in the tick it came. And a row without an end belongs to a passive: on both, one would replace the other.
             if (row.DurationMs == null && !isPassive && NeedsTime(effect.Kind))
-                throw new ConfigToSimException("effect " + row.Id, "it needs \"durationMs\" on everything but a passive");
+                throw new ConfigToSimException("effect " + row.Id, "it needs \"durationMs\" on everything but a passive that is always there");
             return effect;
         }
 
