@@ -49,7 +49,7 @@ public sealed class CarefulPlayer(GameConfig config, BattleSetup setup)
             if (!unit.CanAct || (unit.Action.Phase != ActionPhase.None && unit.Action.Slot != ActionSlot.Basic)) continue;
             foreach (var input in Order)
             {
-                var action = unit.Config.ActionIn(ActionSlot.Skill + (int)input);
+                var action = unit.ActionIn(ActionSlot.Skill + (int)input);
                 if (action == null || state.Tick + 1 < unit.Action.ReadyAt(action.Slot) || unit.Gauge.Milli < action.GaugeCostMilli) continue;
                 var does = What(action);
                 if (!Wants(does, action, boss, lowest, healed, protects, stunned)) continue;

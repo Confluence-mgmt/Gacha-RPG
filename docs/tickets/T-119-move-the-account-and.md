@@ -28,3 +28,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Uses the kept text `menu_pages.button.linking`. Waiting requests belong to an account: `AccountPlaces` gets the new places. A few lines in `Boot/` and `MenuPages/`: list them. Strict review (R11), because of line 4. From the review of T-117: the app must make a truly fresh secret for `GoOn`; one the server remembers as a teenager's is answered with `account_choice_changed` each time. From the review of T-082: `ResendWaitingAsync` in `client/Assets/Game/Net/Logic/GameConnection.cs` must stop as soon as another player is signed in; today the remaining waiting requests of the old player go out under the new token (tiny window). With a test.
+
+**From the review of T-118:** words for: how to end a link by hand (`LiveLinks`), news kinds 4 and 5, `OnlyThisPhone`, `EndLogin`, "ended by support", a deletion taken back.

@@ -53,7 +53,9 @@
               "break_damage_up",
               "break_damage_taken_up",
               "break_bar_cut",
-              "healing_up"
+              "healing_up",
+              "stance",
+              "stance_up"
             ]
           },
           "stacks": { "type": "boolean" },
