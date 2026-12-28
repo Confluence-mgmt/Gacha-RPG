@@ -28,3 +28,5 @@
 **Notes:** Line 7 adds dollars to the pulls of spec 11.4, on the safe side until the lawyer answers. A few lines in `Summon/` to reach the roller and one field in the answer of the banner: list them in the report. Strict review (R11).
 
 From the closing review of T-105: `StartPurchase` knows no banner and `CrystalsOf` cannot see whether it is over; both are needed here, and an offer that can refuse (T-110). This ticket may touch `Purchases/` for that. No existing row changes.
+
+**From the review of T-108:** "{crystals} crystals were spent" is untrue for a pull bought with money: own words. Keep `AKindWithoutGoodsIsHeld` when the real pulls replace `TestPulls`.

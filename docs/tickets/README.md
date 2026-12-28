@@ -112,18 +112,18 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-104 | Crystals owed after a refund | serial | none | merged |
 | T-105 | The book of purchases | serial | T-103 | merged |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | approved 39331ae9 |
-| T-107 | Purchases of Google are checked | parallel | T-105 | approved c04e935c |
-| T-108 | A refund takes back what it gave | serial | T-104, T-105 | review |
-| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | todo |
-| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | in flight |
+| T-107 | Purchases of Google are checked | parallel | T-105 | merged |
+| T-108 | A refund takes back what it gave | serial | T-104, T-105 | approved 72ccdf22 |
+| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | in flight |
+| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | review |
 | T-111 | A pull bought directly with money | parallel | T-105, T-108 | in flight |
 | T-112 | Purchases on the admin page | parallel | T-105, T-108 | in flight |
 | T-113 | The app's side of a purchase | parallel | T-105 | approved 7e20d4ae |
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
-| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
+| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | in flight |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
-| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | review |
+| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | approved f4430fa2 |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | review |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | approved e546cd65 |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
@@ -138,9 +138,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-130 | Things that happen by themselves | serial | T-129 | merged |
 | T-131 | The burning state | serial | T-130, T-156 | merged |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | approved 56dbd8ce |
-| T-133 | Strength that grows | serial | T-132, T-156, T-176 | review |
+| T-133 | Strength that grows | serial | T-132, T-156, T-176 | approved ab6da65b |
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175 | todo |
-| T-135 | The fight shows what the kits do | parallel | T-131, T-133 | in flight |
+| T-135 | The fight shows what the kits do | parallel | T-131, T-133 | review |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
@@ -165,7 +165,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | merged |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | merged |
-| T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | in flight |
+| T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | review |
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | merged |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | review |
 | T-163 | The enemy takes part | parallel | T-159 | in flight |
@@ -182,4 +182,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-174 | A bad name can be reported | serial | T-164 | merged |
 | T-175 | The button that reports a name | parallel | T-165, T-174 | approved fd5d3a18 |
 | T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | approved c8e27b98 |
-| T-177 | A bad name cannot hide | parallel | T-174, T-175 | in flight |
+| T-177 | A bad name cannot hide | parallel | T-174, T-175 | review |
