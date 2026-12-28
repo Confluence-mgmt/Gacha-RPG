@@ -9,7 +9,7 @@
     "rules": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "changeDays", "leastLetters", "mostDigits", "reserved", "reservedInside", "harmless"],
+      "required": ["name", "changeDays", "reports", "leastLetters", "mostDigits", "reserved", "reservedInside", "harmless"],
       "properties": {
         "name": {
           "type": "object",
@@ -23,6 +23,16 @@
           }
         },
         "changeDays": { "type": "integer", "minimum": 1, "maximum": 365, "description": "After a change so long until the next one. The first name is no change" },
+        "reports": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["perDay", "keepDays"],
+          "description": "A player reports the name of another one, and support looks at it",
+          "properties": {
+            "perDay": { "type": "integer", "minimum": 1, "maximum": 100, "description": "So many names one player can report in 24 hours. The same one again does not count" },
+            "keepDays": { "type": "integer", "minimum": 1, "maximum": 365, "description": "So long a report stays after support closed it. An open one stays until then" }
+          }
+        },
         "leastLetters": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Real letters, no digits. A number alone is no name" },
         "mostDigits": { "type": "integer", "minimum": 0, "maximum": 6, "description": "In the whole name. A telephone number has 7 or more" },
         "reserved": {
