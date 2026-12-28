@@ -1,5 +1,5 @@
-# The heroes of the first session as they stand in a fight, enlarged by whole pixels out of our own battle stills in art-src, the face of Rusk on
-# a ground like that of the other faces, Tamsin as a shadow, and the soft light behind the one place to tap. Nothing is bought or fetched.
+# The heroes of the first session as they stand in a fight, enlarged by whole pixels out of our own battle stills in art-src,
+# Tamsin as a shadow, and the soft light behind the one place to tap. Nothing is bought or fetched.
 #   python3 -I client/Assets/Game/FirstSession/Preview~/figures.py      from the root of the repo; needs Pillow and numpy
 import numpy as np
 from PIL import Image,ImageDraw
@@ -11,11 +11,7 @@ def hero(unit):
 for unit in ('u01','u02','u04','u05'):
     a=hero(unit);sheet=Image.new('RGBA',(WIDE,HIGH));sheet.paste(a,((WIDE-a.width)//2,HIGH-a.height))
     sheet.resize((WIDE*TIMES,HIGH*TIMES),Image.NEAREST).save(MENU+f'hero_{unit}.png',optimize=True)
-# Rays as behind the painted faces, in the green of Earth. Head and shoulders, the middle of the head at 49 of 100 from the top (UiKit/README.md).
-S=640;ground=Image.new('RGB',(S*2,S*2),(24,140,92));d=ImageDraw.Draw(ground)
-for i in range(0,36,2):d.pieslice((-S,-S,S*3,S*3),i*10,i*10+10,fill=(86,190,132))
-ground=ground.resize((S,S),Image.LANCZOS).convert('RGBA');a=hero('u04');head=a.crop((38,0,118,72)).resize((80*7,72*7),Image.NEAREST)
-ground.alpha_composite(head,(40,S-72*7));ground.convert('RGB').save(MENU+'face_u04.png',optimize=True)
+S=640  # the face of Rusk that stood here is painted now (client/Assets/Art/Heroes)
 # Tamsin is not painted yet: she stands there as her own shadow out of art-src/outlines, in the light of her fire, in pixels like the others.
 def shadow(high):
     a=Image.open('art-src/outlines/shapes/u06.png').convert('L').point(lambda v:255-v);a=a.resize((round(a.width*high/a.height),high),Image.LANCZOS)

@@ -121,37 +121,15 @@ namespace Game.UiKit.Tests
         }
 
         /// <summary>
-        /// The lightest part of a gray picture where words can lie, 0 to 1: the middle half across, three fifths down. Eight bits a color, not
-        /// interlaced. https://www.w3.org/TR/png-3/#9Filters
+        /// The lightest part of a gray picture where words can lie, 0 to 1: the middle half across, three fifths down.
         /// </summary>
         private static float Lightest(byte[] file)
         {
-            int Four(int at) => file[at] << 24 | file[at + 1] << 16 | file[at + 2] << 8 | file[at + 3];
-            int wide = Four(16), high = Four(20), step = file[25] == 6 ? 4 : file[25] == 2 ? 3 : throw new NotSupportedException("color type " + file[25]);
-            Assert.AreEqual((8, 0), ((int)file[24], (int)file[28]));
-            using var packed = new System.IO.MemoryStream();
-            for (var at = 8; at < file.Length; at += Four(at) + 12)
-                if (file[at + 4] == 'I' && file[at + 5] == 'D') packed.Write(file, at + 8, Four(at));
-            packed.Position = 2; // the head of zlib
-            using var rows = new System.IO.MemoryStream();
-            using (var unzip = new System.IO.Compression.DeflateStream(packed, System.IO.Compression.CompressionMode.Decompress)) unzip.CopyTo(rows);
-            var data = rows.ToArray();
-            byte[] above = new byte[wide * step], row = new byte[wide * step];
+            var (wide, step, rows) = ReadableWords.Rows(file);
             var most = 0f;
-            for (var y = 0; y < high; y++)
-            {
-                var from = y * (wide * step + 1);
-                for (var i = 0; i < row.Length; i++)
-                {
-                    int left = i < step ? 0 : row[i - step], up = above[i], corner = i < step ? 0 : above[i - step], guess = left + up - corner;
-                    int a = Math.Abs(guess - left), b = Math.Abs(guess - up), c = Math.Abs(guess - corner);
-                    row[i] = (byte)(data[from + 1 + i] + (data[from] switch { 0 => 0, 1 => left, 2 => up, 3 => (left + up) / 2, _ => a <= b && a <= c ? left : b <= c ? up : corner }));
-                }
-                if (y >= high / 5 && y < high * 4 / 5)
-                    for (var x = wide / 4; x < wide * 3 / 4; x++)
-                        most = Math.Max(most, (.2126f * row[x * step] + .7152f * row[x * step + 1] + .0722f * row[x * step + 2]) / 255);
-                (above, row) = (row, above);
-            }
+            foreach (var row in rows.Take(rows.Length * 4 / 5).Skip(rows.Length / 5))
+                for (var x = wide / 4; x < wide * 3 / 4; x++)
+                    most = Math.Max(most, (.2126f * row[x * step] + .7152f * row[x * step + 1] + .0722f * row[x * step + 2]) / 255);
             return most;
         }
 

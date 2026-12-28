@@ -31,7 +31,7 @@ namespace Game.UiKit.Tests
         }
 
 
-        /// <summary>1.3: every page that a test builds has the largest words. Only LargeTextTests sets it, and sets it back.</summary>
+        /// <summary>1.3: every page that a test builds has the largest words. Whoever sets it, as LargeTextTests does, sets it back.</summary>
         public static float LetterScale { get; set; } = 1;
 
         /// <summary>The same for the shapes of the elements.</summary>
