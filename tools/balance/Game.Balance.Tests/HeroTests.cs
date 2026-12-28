@@ -322,7 +322,7 @@ public sealed class HeroTests
     public void TheFirstTen()
     {
         const int Fights = 120;
-        var bench = Bench(Kit.Shipped, Fights, new(8, 24));
+        var bench = Bench(Kit.Shipped, Fights, new(8, 12));
         var heroes = Kit.Config.Tables.HeroPowerTable.All.Where(hero => hero.Id != "u06").ToList();
         Assert.Equal(["u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"], heroes.Select(hero => hero.Id));
         Unit UnitOf(string id) => bench.Live.Single(unit => unit.Id == id);
