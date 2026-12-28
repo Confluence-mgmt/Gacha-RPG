@@ -317,7 +317,7 @@ namespace Game.PlayerNameScreen.Tests
             using var menu = new PaperMenu();
             Assert.AreEqual("ABCDE\u0301\nFGHIJ", PlayerNames.Broken(menu.Look, "ABCDE\u0301FGHIJ", 1, "small"));
             Assert.AreEqual("AAAA?", PlayerNames.Plain("AAAA\uD83D\uDE00"), "one sign, one question mark");
-            Assert.AreEqual("AAAA?", PlayerNames.Plain("AAAA\uD83D"), "half a sign");
+            Assert.AreEqual("AAAA?", PlayerNames.Plain("AAAA\uD83D\uDE00".Substring(0, 5)), "half a sign");
         }
 
         /// <summary>Another phone changed it a moment ago: the window says the day, and the words stay.</summary>
