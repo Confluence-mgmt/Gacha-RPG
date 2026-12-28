@@ -99,8 +99,12 @@ namespace Game.Sim.Tests
             {
                 foreach (bool holds in new[] { false, true })
                 {
-                    var (ctx, actions) = Bench(new AutoSetup { Modes = AutoBench.AllOn, Rules = Enumerable.Range((int)ActionSlot.Skill, 7)
-                        .Where(slot => slot != (int)ActionSlot.TrueArts && slot != (int)ActionSlot.SuperArts).Select(slot => AutoBench.Rule(condition, value, (ActionSlot)slot)).ToArray() });
+                    var (ctx, actions) = Bench(new AutoSetup
+                    {
+                        Modes = AutoBench.AllOn,
+                        Rules = Enumerable.Range((int)ActionSlot.Skill, 7)
+                        .Where(slot => slot != (int)ActionSlot.TrueArts && slot != (int)ActionSlot.SuperArts).Select(slot => AutoBench.Rule(condition, value, (ActionSlot)slot)).ToArray()
+                    });
                     (holds ? yes : not)(ctx.State.Units);
                     Assert.True(Next(ctx, actions) is { } next ? holds && next.Target == target : !holds, $"{condition}, {holds}");
                 }
