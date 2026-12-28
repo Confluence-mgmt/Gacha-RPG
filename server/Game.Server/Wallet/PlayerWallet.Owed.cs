@@ -1,5 +1,6 @@
 using Game.Contracts;
 using Game.Server.Data;
+using Npgsql;
 
 namespace Game.Server.Wallet;
 
@@ -17,6 +18,25 @@ public sealed partial class PlayerWallet
     private const string TakenBackLine = Ours + "TakenBack";
     private const string DebtPaidLine = Ours + "DebtPaid";
     private const string ComesBackLine = Ours + "ComesBack";
+
+    /// <summary>
+    /// Is anything still owed of these that were taken back? Not of one that was undone, or for which the crystals were there, and not when the
+    /// player owed nothing at any moment since: then that debt was paid, and one of now comes from something else. It only looks.
+    /// </summary>
+    /// <param name="command">Makes a command for the connection in use. @me is the player.</param>
+    /// <param name="takenBack">The ids that TakeBackCrystalsAsync got.</param>
+    internal static async Task<bool> IsStillOwedAsync(Func<string, NpgsqlCommand> command, IReadOnlyCollection<Guid> takenBack, CancellationToken cancel)
+    {
+        await using var read = command(
+            """
+            SELECT EXISTS (
+                SELECT FROM crystals_taken_back t WHERE t.player_id = @me AND t.id = ANY(@ids) AND t.undone_at IS NULL AND t.owed > 0
+                    AND NOT EXISTS (SELECT FROM crystals_owed_ledger l WHERE l.player_id = @me AND l.balance_after = 0
+                        AND l.id > (SELECT max(o.id) FROM crystals_owed_ledger o WHERE o.player_id = @me AND o.request_id = t.request_id AND o.change > 0)))
+            """);
+        read.Parameters.AddWithValue("ids", takenBack.ToArray());
+        return (bool)(await read.ExecuteScalarAsync(cancel))!;
+    }
 
     /// <summary>
     /// Takes back crystals whose money was given back: bought ones, then free ones, and the rest is owed. It never refuses for want

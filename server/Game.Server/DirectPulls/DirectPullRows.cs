@@ -1,6 +1,7 @@
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Wallet;
 using MessagePack;
 using Npgsql;
 
@@ -76,16 +77,15 @@ internal static class DirectPullRows
     /// </summary>
     public static async Task<bool> OwesOneAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
-        await using var read = command(
+        var refunds = new List<Guid>();
+        await using (var read = command(
             """
-            SELECT EXISTS (
-                SELECT FROM refund_parts r JOIN purchase_payments p USING (store, sandbox, key) JOIN direct_pulls d ON d.start_id = p.start_id
-                    JOIN crystals_taken_back t ON t.id = r.id
-                WHERE r.player_id = @me AND r.undone_at IS NULL AND d.rolled_at IS NOT NULL AND t.owed > 0
-                    AND NOT EXISTS (SELECT FROM crystals_owed_ledger l WHERE l.player_id = @me AND l.balance_after = 0
-                        AND l.id > (SELECT max(o.id) FROM crystals_owed_ledger o WHERE o.player_id = @me AND o.request_id = t.request_id AND o.change > 0)))
-            """);
-        return (bool)(await read.ExecuteScalarAsync(cancel))!;
+            SELECT r.id FROM refund_parts r JOIN purchase_payments p USING (store, sandbox, key) JOIN direct_pulls d ON d.start_id = p.start_id
+            WHERE r.player_id = @me AND r.undone_at IS NULL AND d.rolled_at IS NOT NULL
+            """))
+        await using (var row = await read.ExecuteReaderAsync(cancel))
+            while (await row.ReadAsync(cancel)) refunds.Add(row.GetGuid(0));
+        return refunds.Count > 0 && await PlayerWallet.IsStillOwedAsync(command, refunds, cancel);
     }
 
     /// <param name="command">Makes a command for the connection in use. @me is the player.</param>
