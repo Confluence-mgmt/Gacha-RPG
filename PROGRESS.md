@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T11:46Z | Notes: the second group is on main
+Heartbeat: 2026-12-28T11:49Z | Notes: T-183 holds the leftovers of T-112 too
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
