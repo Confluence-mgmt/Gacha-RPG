@@ -73,6 +73,23 @@ namespace Game.Impact.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        /// <summary>The dark shape and the rim of whoever is struck: made for the largest wave, under nobody and not to be seen, until somebody with a score sheet strikes. When and how strong: RimTests.</summary>
+        [UnityTest]
+        public IEnumerator TheShapesOfTheStruckAreReady()
+        {
+            var shader = Resources.Load<Shader>("Struck");
+            Assert.IsNotNull(shader, "it lies in Resources, so every build has it");
+            Assert.IsTrue(shader.isSupported || !TestGlass.CanDraw, "this device can run it");
+            yield return Ready();
+            var screen = _it.GetComponent<BattleScreen>();
+            var fight = screen.Fight!;
+            var struck = screen.Field!.Find("Struck");
+            Assert.IsNotNull(struck);
+            Assert.AreEqual(fight.Setup.Waves.Max(w => w.Enemies.Length), struck.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Shapes"));
+            Assert.IsFalse(struck.GetComponentsInChildren<SpriteRenderer>(true).Any(s => s.enabled));
+            for (var i = 0; i < fight.Figures.Count; i++) Assert.IsNotNull(screen.HolderOf(i), "figure " + i);
+        }
+
         [UnityTest]
         public IEnumerator WhenItCannotStartTheFightGoesOn()
         {
