@@ -114,9 +114,11 @@ namespace Game.Net
         }
 
         /// <summary>Everything, whoever's it is: the account is gone.</summary>
-        public void Drop()
+        /// <param name="butAge">Nobody is sure of that: the answer to the age question stays.</param>
+        public void Drop(bool butAge = false)
         {
-            foreach (var request in _waiting.Values.ToArray()) Done(request);
+            foreach (var request in _waiting.Values.ToArray())
+                if (!butAge || request.Call != AgeCall) Done(request);
         }
 
         /// <summary>What to send again for this player, the oldest first. What may not be sent any more is dropped here.</summary>

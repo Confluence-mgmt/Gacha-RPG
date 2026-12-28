@@ -261,7 +261,8 @@ namespace Game.Net
             (DeletedPlayer, IsDeletionSure, AccountEndsAtMs) = (_player, sure, null);
             (IsSignedOut, _deletionOpen, _token, _secret, _login, _player) = (true, 0, null, null, null, Guid.Empty);
             _round++;
-            _waiting.Drop();
+            // It may still be there, and then the month and year that were typed count. If not, StartFlow drops them after the login.
+            _waiting.Drop(butAge: !sure);
             DeletionMoved?.Invoke();
         }
 
