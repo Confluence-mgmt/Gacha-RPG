@@ -51,6 +51,7 @@ namespace Game.ArenaScreens
         public const string RankingEndsEmpty = "arena.ranking.ends_empty";
         public const string RankingFailed = "arena.ranking.failed";
         public const string RankingFailedAbout = "arena.ranking.failed_about";
+        public const string RankingFrom = "arena.ranking.from";
         public const string RankingGap = "arena.ranking.gap";
         public const string RankingHidden = "arena.ranking.hidden";
         public const string RankingLast = "arena.ranking.last";

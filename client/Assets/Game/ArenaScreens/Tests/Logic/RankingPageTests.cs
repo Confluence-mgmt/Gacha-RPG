@@ -111,6 +111,11 @@ namespace Game.ArenaScreens.Tests
             _app.Tap("Fight");
             Assert.IsInstanceOf<ArenaPage>(_app.Page);
             Go();
+            _app.Tap("Near/Open");
+            _app.Tap("Opponents");
+            Assert.IsInstanceOf<ArenaPage>(_app.Page);
+            Assert.IsNull(Menu.Desk.PopUp);
+            Go();
             _app.Tap("Season/last");
             StringAssert.Contains("900", Menu.Part("Gap").Text);
             ArenaPlaces.Info!.LastSeason!.Month = 10;
@@ -156,7 +161,7 @@ namespace Game.ArenaScreens.Tests
                 var p = Ranking.Now[i + 3];
                 var before = 1 + Ranking.Now.Count(o => o.Before > p.Before);
                 Assert.AreEqual(p.Before == 0 ? "icon_new" : before > i + 4 ? "icon_up" : before < i + 4 ? "icon_down" : "clear", Menu.Part("Sign/" + i).Art);
-                Assert.AreEqual(p.Before == 0 ? Words("arena.ranking.new") : before == i + 4 ? "" : Math.Abs(before - i - 4).ToString(), Menu.Part("Moved/" + i).Text);
+                Assert.AreEqual(p.Before == 0 ? Words("arena.ranking.new") : before == i + 4 ? "" : (before - i - 4).ToString("+0;-0"), Menu.Part("Moved/" + i).Text);
             }
             Ranking.Moves = false;
             Again();
@@ -236,12 +241,42 @@ namespace Game.ArenaScreens.Tests
                     Menu.Pass(50);
                     foreach (var row in Rows()) seen[row.Key] = row.Value;
                 }
-                var top = Enumerable.Range(0, 3).Select(i => Menu.Part("First/" + i + "/Name").Text + Menu.Part("First/" + i + "/Tag").Text);
-                CollectionAssert.AreEquivalent(Ranking.Now.Select(Called), top.Concat(seen.Values.Select(v => v.Name)));
+                var top = Enumerable.Range(0, 3).Select(i => Menu.Part("First/" + i + "/Name").Text!);
+                CollectionAssert.AreEquivalent(Ranking.Now.Select(Called), Ranking.Now.OrderByDescending(p => p.Rating).Take(3).Select(Called).Concat(seen.Values.Select(v => v.Name)));
+                CollectionAssert.AreEqual(Ranking.Now.OrderByDescending(p => p.Rating).Take(3).Select(p => p.Name), top);
                 var places = seen.OrderBy(v => v.Key).Select(v => int.Parse(v.Value.Place)).ToArray();
                 CollectionAssert.AreEqual(places.OrderBy(p => p), places);
                 Assert.AreEqual(seen.Values.Single(v => v.Name.StartsWith(Words("arena.you") + "#", StringComparison.Ordinal)).Place, Menu.Part("Me/Place").Text, "the own place at the foot is that of the list");
             }
+        }
+
+        /// <summary>Somebody falls far while the next page comes: the one who moved up over its end is there at once, and not only when the player gets to where the other one fell.</summary>
+        [TestCase(1, 20)]
+        [TestCase(2, 20)]
+        [TestCase(2, 70)]
+        public void NobodyIsLeftOutMeanwhile(int page, int who)
+        {
+            Ranking.Fill(400, 0);
+            Go();
+            Ranking.Before = r =>
+            {
+                if (r.Page == page) Ranking.Now[who].Rating = 100;
+            };
+            var seen = Rows();
+            for (var y = 0; y < 5800 + 6700 * (page - 1); y += 300)
+            {
+                Menu.Scroll(y);
+                Menu.Pass(100);
+            }
+            Assert.AreEqual(page, Ranking.Asked.Max(r => r.Page));
+            for (var y = 0; y < 5800 + 6700 * (page - 1); y += 300)
+            {
+                Menu.Scroll(y);
+                Menu.Pass(100);
+                foreach (var row in Rows()) seen[row.Key] = row.Value;
+            }
+            var now = Ranking.Now.OrderByDescending(p => p.Rating).Select(Called).ToArray();
+            CollectionAssert.AreEqual(now.Skip(3).Take(50 * page), Enumerable.Range(3, 50 * page).Select(i => seen[i].Name));
         }
 
         /// <summary>Two people with the same name and the same six digits are two, and they do not make the app ask for ever.</summary>
@@ -257,7 +292,7 @@ namespace Game.ArenaScreens.Tests
             var asked = Ranking.Asked.Count;
             Menu.Pass(20_000);
             Assert.AreEqual(asked, Ranking.Asked.Count);
-            Assert.Less(asked, 25);
+            Assert.Less(asked, 14, "all over again once, and not with every page");
         }
 
         /// <summary>The last place that can be turned to is 1,000.</summary>
@@ -285,6 +320,9 @@ namespace Game.ArenaScreens.Tests
             {
                 Menu.Scroll(y);
                 Menu.Pass(16);
+                var there = Rows();
+                var top = (int)((y - (ArenaRankingPage.FirstRow - 656)) / ArenaRankingPage.Down) + 3;
+                for (var i = top; i < top + 6; i++) Assert.IsTrue(there.ContainsKey(i), "no row " + i + " at " + y);
             }
             Assert.Less(Menu.Built(), 40, "15 rows of ten pieces went by"); // 17 on the day it was written
         }
@@ -299,6 +337,10 @@ namespace Game.ArenaScreens.Tests
             Assert.IsTrue(Menu.Has("Coming/0"));
             _app.Tap("Season/now");
             Assert.IsTrue(Menu.Has("First/0"), "it is still here");
+            Menu.LetOneCome();
+            Menu.Pass(300);
+            StringAssert.Contains("December", Menu.Part("When").Text);
+            Assert.AreEqual(Words("arena.rating", ("rating", "2,603")), Menu.Part("First/0/Rating").Text);
             Menu.Hold = false;
             Menu.Pass(1000);
             StringAssert.Contains("December", Menu.Part("When").Text);
@@ -313,7 +355,7 @@ namespace Game.ArenaScreens.Tests
         {
             foreach (var i in new[] { 1, 4, 5, 42 }) Ranking.Now[i].IsHidden = true;
             Go();
-            Assert.AreEqual((Words("arena.ranking.hidden"), "icon_units", ""), (Menu.Part("First/1/Name").Text, Menu.Part("First/1/Face").Art, Menu.Part("First/1/Tag").Text));
+            Assert.AreEqual((Words("arena.ranking.hidden"), "icon_units"), (Menu.Part("First/1/Name").Text, Menu.Part("First/1/Face").Art));
             Assert.AreEqual(Words("arena.rating", ("rating", "2,596")), Menu.Part("First/1/Rating").Text);
             Assert.IsFalse(Menu.Tap("First/1"));
             foreach (var row in new[] { 1, 2 })
@@ -389,6 +431,9 @@ namespace Game.ArenaScreens.Tests
             Go();
             Assert.AreEqual((Words("arena.ranking.empty"), Words("arena.ranking.empty_about", ("wins", 5))), (Menu.Part("Free").Text, Menu.Part("Free/About").Text));
             Assert.IsFalse(Menu.Tap("First/0"));
+            var best = PaperMenu.Config.Arena!.Places[0];
+            StringAssert.Contains("x" + best.Gives[0].Count, Menu.Part("First/0/Gives").Text);
+            StringAssert.Contains(Words("arena.ranking.from", ("rating", best.MinRating.ToString("N0", System.Globalization.CultureInfo.InvariantCulture))), Menu.Part("First/0/Gives").Text);
             _app.Tap("Season/last");
             Assert.IsTrue(Menu.Has("First/0"));
 
@@ -466,7 +511,7 @@ namespace Game.ArenaScreens.Tests
         {
             Ranking.Fill(30, 0);
             Go();
-            Assert.AreEqual(Words("arena.ranking.no_master", ("league", Words("arena.league.fighter", ("rank", "E")))), Menu.Part("Me").Text2);
+            Assert.AreEqual(Words("arena.ranking.no_master", ("league", Words("arena.league.fighter", ("rank", "E"))), ("way", Words("arena.badges", ("count", 4), ("most", 5)))), Menu.Part("Me").Text2);
             Assert.IsFalse(Menu.Has("Near/Open"));
             _app.Tap(MenuFrame.Back);
             (_app.Arena.Info.League, _app.Arena.Info.SeasonWins) = (ArenaLeague.Master, 3);
@@ -529,7 +574,7 @@ namespace Game.ArenaScreens.Tests
                     Look("Arena-page");
                     _app.Tap("Ranking");
                     Look("Ranking-page");
-                    Menu.Scroll(900);
+                    Menu.Scroll(ArenaRankingPage.FirstRow - 660 + 3 * ArenaRankingPage.Down);
                     Menu.Pass(200);
                     Look("Ranking-list");
                     _app.Tap("Near/Open");

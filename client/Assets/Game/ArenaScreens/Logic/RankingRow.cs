@@ -48,31 +48,34 @@ namespace Game.ArenaScreens
                 (e.Art, e.Tint) = ("button", p.Place == 1 ? "chosen" : metal); // the look has painted that one in gold
                 if (CanLook(p)) e.HitNumbers = new[] { b.X, b.Y, b.Width, b.Height };
             });
-            var face = b.Height - 238;
+            // The longest names go on in a second line. Smaller letters nobody could read. The digits stand in the window that a tap opens.
+            var role = PlayerNames.Role(desk.Look, name, b.Width - 28, "numberBig", "number", "label");
+            var two = PlayerNames.Wide(name) * desk.Look.Role(role).Size > b.Width - 28;
+            if (two) role = "small";
+            var face = b.Height - (two ? 222 : 202);
             var x = b.MiddleX - face / 2;
             yield return Make.Part(id + "/Frame", "art", "list", x - 8, b.Y + 18, face + 16, face + 16, e => (e.Art, e.Tint) = ("pill", "well"));
             yield return Make.Part(id + "/Face", "art", "list", x + 5, b.Y + 31, face - 10, face - 10, e => e.Art = Face(p));
             yield return Make.Part(id + "/Edge", "art", "list", x - 8, b.Y + 18, face + 16, face + 16, e => (e.Art, e.Tint) = ("edge_chosen", metal));
             yield return Make.Part(id + "/Medal", "art", "list", b.MiddleX - 58, b.Y + face - 26, 116, 116, e => (e.Art, e.Tint) = ("disc", metal));
             yield return Make.Text(id + "/Place", "list", b.MiddleX - 50, b.Y + face - 1, 100, 66, Written.Number(p.Place), "title", "center");
-            // The longest names go on in a second line. Smaller letters nobody could read.
-            var role = PlayerNames.Role(desk.Look, name, b.Width - 28, "numberBig", "number", "label", "small");
-            var two = PlayerNames.Wide(name) * desk.Look.Role(role).Size > b.Width - 28;
-            yield return Make.Text(id + "/Name", "list", b.X + 14, b.Bottom - (two ? 167 : 152), b.Width - 28, two ? 73 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 28, role) : name, role, "center", two);
-            yield return Make.Text(id + "/Tag", "list", b.X + 14, b.Bottom - 95, b.Width - 28, 36, Digits(p), "smallQuiet", "center");
-            yield return Make.Text(id + "/Rating", "list", b.X + 14, b.Bottom - 60, b.Width - 28, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "number", "center");
+            yield return Make.Text(id + "/Name", "list", b.X + 14, b.Bottom - (two ? 133 : 114), b.Width - 28, two ? 73 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 28, role) : name, role, "center", two);
+            yield return Make.Text(id + "/Rating", "list", b.X + 14, b.Bottom - 60, b.Width - 28, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "label", "center");
         }
 
         /// <summary>One of the first three plates while nobody stands on it.</summary>
-        public static IEnumerable<Element> Free(string id, int place, Box b)
+        public static IEnumerable<Element> Free(MenuDesk desk, string id, int place, Box b)
         {
             var metal = Metal(place)!;
             var x = b.MiddleX - 100;
             yield return Make.Part(id, "art", "list", b.X, b.Y, b.Width, b.Height, e => (e.Art, e.Tint) = ("button", place == 1 ? "chosen" : metal));
-            yield return Make.Part(id + "/Frame", "art", "list", x, b.Y + 60, 200, 200, e => (e.Art, e.Tint) = ("pill", "well"));
-            yield return Make.Part(id + "/Edge", "art", "list", x, b.Y + 60, 200, 200, e => (e.Art, e.Tint) = ("edge_chosen", metal));
-            yield return Make.Part(id + "/Medal", "art", "list", b.MiddleX - 70, b.Y + 90, 140, 140, e => (e.Art, e.Tint) = ("disc", metal));
-            yield return Make.Text(id + "/Place", "list", b.MiddleX - 50, b.Y + 127, 100, 66, Written.Number(place), "title", "center");
+            yield return Make.Part(id + "/Frame", "art", "list", x, b.Y + 24, 200, 200, e => (e.Art, e.Tint) = ("pill", "well"));
+            yield return Make.Part(id + "/Edge", "art", "list", x, b.Y + 24, 200, 200, e => (e.Art, e.Tint) = ("edge_chosen", metal));
+            yield return Make.Part(id + "/Medal", "art", "list", b.MiddleX - 70, b.Y + 54, 140, 140, e => (e.Art, e.Tint) = ("disc", metal));
+            yield return Make.Text(id + "/Place", "list", b.MiddleX - 50, b.Y + 91, 100, 66, Written.Number(place), "title", "center");
+            // What whoever stands here at the end of the season gets.
+            var gives = desk.Config.Arena?.Places.FirstOrDefault(p => p.UpTo == null || p.UpTo >= place);
+            if (gives != null) yield return Make.Text(id + "/Gives", "list", b.X + 16, b.Y + 240, b.Width - 32, b.Height - 252, string.Join("\n", ArenaPlaces.Counts(gives.Gives).Select(g => ArenaPlaces.Things(desk, new[] { g })).Concat(gives.MinRating > 0 ? new[] { desk.Words.Text(TextIds.RankingFrom, ("rating", Written.Number(gives.MinRating))) } : Array.Empty<string>())), "small", "center", true);
         }
 
         /// <summary>What is missing, on a plate between the player and whoever stands above: words of gold and the sign for up.</summary>
@@ -139,7 +142,7 @@ namespace Game.ArenaScreens
         private static string Sign(ArenaRankingPlace p, bool moves) => !moves || p.PlaceBefore == p.Place ? "clear" : p.PlaceBefore == 0 ? "icon_new" : p.PlaceBefore > p.Place ? "icon_up" : "icon_down";
 
         /// <summary>So many places since the week began. New: was not in the ranking then.</summary>
-        private static string Moved(MenuDesk desk, ArenaRankingPlace p, bool moves) => !moves ? "" : p.PlaceBefore == 0 ? desk.Words.Text(TextIds.RankingNew) : p.PlaceBefore == p.Place ? "" : Written.Number(Math.Abs(p.PlaceBefore - p.Place));
+        private static string Moved(MenuDesk desk, ArenaRankingPlace p, bool moves) => !moves ? "" : p.PlaceBefore == 0 ? desk.Words.Text(TextIds.RankingNew) : p.PlaceBefore == p.Place ? "" : ArenaPlaces.Signed(p.PlaceBefore - p.Place);
 
         private static Element Word(string text, string role, string align) => new Element { Part = "text", Text = text, Role = role, Align = align };
     }
