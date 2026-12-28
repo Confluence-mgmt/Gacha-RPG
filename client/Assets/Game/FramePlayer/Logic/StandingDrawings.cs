@@ -14,14 +14,17 @@ namespace Game.FramePlayer
         private const int Fps = 24;
 
         /// <summary>The text of an animation.json with "idle" in it. Throws FormatException when the files hold no such drawing.</summary>
+        /// <param name="unit">Whose they have to be: nobody gets those of somebody else.</param>
         /// <param name="motion">motion.json</param>
         /// <param name="parts">motion_parts.json</param>
         /// <param name="feetX">The ground between the feet in each drawing: Body.FeetX, FeetY.</param>
-        public static string Animation(string motion, string parts, int feetX, int feetY)
+        public static string Animation(string unit, string motion, string parts, int feetX, int feetY)
         {
             try
             {
-                JObject places = JObject.Parse(parts), stands = (JObject)JObject.Parse(motion)["drawings"]!["idle"]!;
+                JObject places = JObject.Parse(parts), sheets = JObject.Parse(motion);
+                if ((string?)sheets["unit"] != unit || (string?)places["unit"] != unit) throw new FormatException($"{unit} would wear the drawings of {sheets["unit"]}");
+                JObject stands = (JObject)sheets["drawings"]!["idle"]!;
                 var each = Fps / (int)stands["fps"]!;
                 var sprites = stands["pictures"]!.Select(p => places["drawings"]![(string)p!]![0]!).ToArray();
                 return new JObject

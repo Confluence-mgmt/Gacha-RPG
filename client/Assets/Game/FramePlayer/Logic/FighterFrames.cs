@@ -24,6 +24,7 @@ namespace Game.FramePlayer
 
         public FighterFrames(Figure art, Fighter fighter)
         {
+            if (art.Name != fighter.Id) throw new FormatException($"{fighter.Id} would wear the figure of {art.Name}"); // then he stays a plain shape
             _fighter = fighter;
             var poses = (Pose[])Enum.GetValues(typeof(Pose));
             _actions = new FigureAction[poses.Length];
@@ -44,6 +45,9 @@ namespace Game.FramePlayer
 
         /// <summary>From his place to his feet, in pixels of the art, as the files look: below 0 is to the enemy.</summary>
         public ArtPoint Feet { get; private set; }
+
+        /// <summary>And so far to the right of that lies the middle of his shadow: a staff or a ring may push him to the side of his canvas.</summary>
+        public double Shade { get; private set; }
 
         /// <summary>For each picture of the screen. Makes no garbage but for a new action.</summary>
         public void Show(Pose pose, float ticks, bool isHelpless)
@@ -66,6 +70,8 @@ namespace Game.FramePlayer
             IsDown = pose == Pose.Ko && Frame > Action.Frames / 2;
             var path = _sets[at].Path;
             Feet = path.Count == 0 ? default : path[Frame - 1];
+            var shade = _sets[at].Shade;
+            Shade = shade.Count == 0 ? 0 : shade[Frame - 1];
         }
     }
 }

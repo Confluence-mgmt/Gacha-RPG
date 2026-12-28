@@ -17,9 +17,9 @@ def picture(line, size=(1080, 1474)):
     im = Image.new("RGBA", size, (43, 54, 79, 255)); d = ImageDraw.Draw(im); d.rectangle((0, 330, 1080, 600), fill=(59, 69, 92)); d.rectangle((0, 600, 1080, size[1]), fill=(74, 79, 87))
     rows = [r.split(" ") for r in line.split("|")]; who = sorted((r for r in rows if r[0] != "*"), key=lambda r: int(r[5])); hit = {int(r[1]) for r in rows if r[0] == "*"}
     for unit, x, y, scale, flip, order, wide, high, health, action, frame, down, aside in who:
-        x, y, scale, flip, wide, high, aside = float(x), float(y), float(scale), flip == "1", float(wide), float(high), float(aside)
+        x, y, scale, flip, wide, high = float(x), float(y), float(scale), flip == "1", float(wide), float(high); shade, _, aside = aside.partition("~"); shade, aside = float(shade), float(aside or 0); side = (shade - aside) * scale * (-1 if flip else 1)
         if action != "-": x += aside * scale * (-1 if flip else 1)
-        dark = Image.new("RGBA", size); ImageDraw.Draw(dark).ellipse((x - wide * .55, y - wide * .15, x + wide * .55, y + wide * .15), fill=(0, 0, 0, 90)); im.alpha_composite(dark)
+        dark = Image.new("RGBA", size); ImageDraw.Draw(dark).ellipse((x + side - wide * .55, y - wide * .15, x + side + wide * .55, y + wide * .15), fill=(0, 0, 0, 90)); im.alpha_composite(dark)
         if action == "-": d.rounded_rectangle((x - wide * .4, y - high, x + wide * .4, y), 40, fill=(150, 90, 84))
         else:
             say, atlas = art(unit); s = say["actions"][action]["sprites"][int(frame) - 1]; rx, ry, w, h = s["rect"]; ox, oy = s["offset"]; cut = atlas.crop((rx, ry, rx + w, ry + h)); k = round(scale)

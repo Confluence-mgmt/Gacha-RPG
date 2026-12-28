@@ -32,6 +32,20 @@ namespace Game.FramePlayer.Tests
             return fight;
         }
 
+        /// <summary>Measured in the approved stills: from the first to the last pixel of both boots, their middle, seen from the ground point of the canvas.</summary>
+        private static readonly Dictionary<string, double> BootsBesideTheMiddle = new Dictionary<string, double>
+        {
+            ["u02"] = 15,
+            ["u03"] = 0,
+            ["u04"] = 0,
+            ["u05"] = -9,
+            ["u07"] = 12,
+            ["u08"] = 29,
+            ["u10"] = -1,
+            ["u14"] = -26,
+            ["u15"] = 10,
+        };
+
         [TestCaseSource(nameof(Heroes))]
         public void EveryHeroHasAFigure(string unit)
         {
@@ -41,6 +55,9 @@ namespace Game.FramePlayer.Tests
             Assert.IsTrue(set.IsPixels, "his atlas may not be packed with loss");
             Assert.AreEqual(24, set.Fps);
             foreach (Pose pose in Enum.GetValues(typeof(Pose))) Assert.IsTrue(art.Has(Poses.Name(pose)), Poses.Name(pose));
+            // His shadow lies under his boots, also when a staff or a ring pushes him to the side of his canvas. Every boot is in the lowest rows of the still.
+            Assert.AreEqual(BootsBesideTheMiddle[unit], set.Actions["idle"].Shade[0], 1.5, "his shadow is not under him");
+            Assert.AreEqual(0, set.Actions["ko"].Shade[15], "he lies in the middle");
             Assert.IsTrue(art.Has(FighterFrames.Dazed) && art.Has(FighterFrames.Cast));
 
             // One pixel of the atlas is one of the approved figure: so many rows from his head to his feet, or more with a hat or a staff. His soles on the ground, as in his still.
@@ -80,12 +97,22 @@ namespace Game.FramePlayer.Tests
 
             var hers = Path.Combine(Units, "u01/Resources/Motion/u01");
             var body = Body.Of("u01", false);
-            var kaeda = Figure.Read("u01", null, _ => StandingDrawings.Animation(File.ReadAllText(hers + "/motion.json"), File.ReadAllText(hers + "/motion_parts.json"), body.FeetX, body.FeetY));
+            var kaeda = Figure.Read("u01", null, _ => StandingDrawings.Animation("u01", File.ReadAllText(hers + "/motion.json"), File.ReadAllText(hers + "/motion_parts.json"), body.FeetX, body.FeetY));
             var stands = kaeda.Parts[0].Set.Actions["idle"].Pictures;
             Assert.AreEqual(4, stands.Distinct().Count(), "she breathes");
             Assert.That(stands[0].PivotY * stands[0].Height, Is.InRange(-1.0, 3.01));
             Assert.IsTrue(kaeda.Parts[0].Set.Atlases.All(a => File.Exists(Path.Combine(hers, a.File))));
-            Assert.Throws<FormatException>(() => StandingDrawings.Animation("{}", "{}", 0, 0));
+            Assert.Throws<FormatException>(() => StandingDrawings.Animation("u01", "{}", "{}", 0, 0));
+            Assert.Throws<FormatException>(() => StandingDrawings.Animation("u04", File.ReadAllText(hers + "/motion.json"), File.ReadAllText(hers + "/motion_parts.json"), body.FeetX, body.FeetY), "Kaeda is no Rusk");
+
+            // In the fight: whatever is loaded for him, he shows it only when it is his own. And both places ask for him by his own name.
+            var fight = Start(7, Heroes.Take(4).ToArray());
+            foreach (var figure in fight.Figures.Take(4))
+                foreach (var unit in Heroes)
+                    if (unit == figure.Id) Assert.DoesNotThrow(() => _ = new FighterFrames(Read(unit), figure));
+                    else Assert.Throws<FormatException>(() => _ = new FighterFrames(Read(unit), figure), $"{figure.Id} in the figure of {unit}");
+            StringAssert.Contains("UnitLibrary.Load(figure.Id) is { } pictures", File.ReadAllText(Path.Combine(DrawnUnits.Project, "Assets/Game/FramePlayer/Fight/FrameLooks.cs")));
+            StringAssert.Contains("(UnitLibrary.Load(unit) ?? DrawingsOf(unit)) is { } pictures && pictures.Figure.Name == unit ?", File.ReadAllText(Path.Combine(DrawnUnits.Project, "Assets/Game/FramePlayer/Pages/PageFigure.cs")));
         }
 
         private static string Sum(string file)
@@ -158,13 +185,13 @@ namespace Game.FramePlayer.Tests
         [Test]
         public void EveryMomentHasAPicture()
         {
-            var fight = Start(7);
+            var fight = Start(7, "u04", DrawnUnits.Unit);
             var frames = new FighterFrames(Read("u04"), fight.Figures[0]);
             frames.Show(Pose.Ko, 60, false);
             Assert.AreEqual(("ko", 16, true), (frames.Action.Name, frames.Frame, frames.IsDown));
             frames.Show(Pose.Idle, 0, true);
             Assert.AreEqual((FighterFrames.Dazed, false), (frames.Action.Name, frames.IsDown));
-            var drawn = new FighterFrames(DrawnUnits.Read(DrawnUnits.Unit), fight.Figures[0]);
+            var drawn = new FighterFrames(DrawnUnits.Read(DrawnUnits.Unit), fight.Figures[1]);
             drawn.Show(Pose.Idle, 500, true);
             Assert.AreEqual("idle", drawn.Action.Name);
             Assert.AreEqual(default(ArtPoint), drawn.Feet);
@@ -188,7 +215,7 @@ namespace Game.FramePlayer.Tests
             CollectionAssert.AreEquivalent(Heroes, units, "Kaeda has her own drawings (Motion), and nobody else is here");
             var stage = File.ReadAllText(Path.Combine(DrawnUnits.Project, "Assets/Game/BattleView/BattleStage.cs"));
             StringAssert.Contains("BattleLooks.Art == null ? null : BattleLooks.Art.Make(figure, Holder) ?? BattleLooks.Second?.Make(figure, Holder)", stage);
-            StringAssert.Contains("Look = art ?? new PlainFigure(", stage);
+            StringAssert.IsMatch(@"Look = art \?\? .*new PlainFigure\(", stage);
         }
 
         /// <summary>The effects of his element come as before: whoever has art brings his own list, and it is that of the stand-in.</summary>
@@ -233,7 +260,7 @@ namespace Game.FramePlayer.Tests
                     if (at < shown.Length)
                     {
                         shown[at].Show(figure.Pose, (float)(fight.Clock.Time - figure.PoseSince), figure.IsHelpless);
-                        what = FormattableString.Invariant($"{shown[at].Action.Name} {shown[at].Frame} {(shown[at].IsDown ? 1 : 0)} {shown[at].Feet.X}");
+                        what = FormattableString.Invariant($"{shown[at].Action.Name} {shown[at].Frame} {(shown[at].IsDown ? 1 : 0)} {shown[at].Feet.X + shown[at].Shade}~{shown[at].Feet.X}");
                     }
                     row.Add(FormattableString.Invariant($"{figure.Id} {place.X:0.#} {place.FeetY:0.#} {place.Scale:0.##} {(place.Flipped ? 1 : 0)} {place.Order} {place.Width:0} {place.Height:0} {figure.HealthShare:0.00} {what}"));
                 }

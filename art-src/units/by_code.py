@@ -92,6 +92,11 @@ class Hero:
         o = self.copy(*boxes); o[o[..., 0].astype(int) - o[..., 2] < 18] = 0
         return o
 
+    def under_him(self, action, i):
+        """Where his shadow lies, from the ground between the feet of the canvas: under his boots, and under all of him when he lies."""
+        if action == "ko" and i > 1: return 0
+        seen = [np.nonzero(f[..., 3].any(0))[0] for f in self.feet]; return int(round((min(s.min() for s in seen) + max(s.max() for s in seen)) / 2)) - FOOT[0]
+
     def at(self, x, y): return x + self.by[0], y + self.by[1]
     def cut(self): pass
     def weapon(self, on, p, dx, dy, front): pass
@@ -346,7 +351,7 @@ class Garrick(Hero):
     element, bow = "water", 1      # more, and his chin is behind the shaft
     boots = (((92, 220, 115, 235),), ((145, 220, 163, 235),))
     head, waist, hem = (99, 117, 155, 166), 200, 217
-    def in_his_hands(self, on): self.weapon(on, dict(slide=-11), 0, 0, True)      # he holds it still, no longer behind him than his cape
+    def beside(self, o, share): self.flat_on_the_ground(o, self.glaive, -26 * share, -20)
 
     keep = ((110, 144, 133, 162), (99, 180, 108, 188), (162, 150, 170, 158))
 
@@ -359,11 +364,12 @@ class Garrick(Hero):
         for i in range(84, 185):                       # the shaft as it is where nothing touches it, nine rows, all along the line: so no splinter of him comes along
             other = 190 + i % 2; down = (other - i) // 2; middle = 142 if other == 190 else 142
             for j in range(middle - 4, middle + 5): self.glaive[self.at(i, j + down)[::-1]] = self.still[self.at(other, j)[::-1]]
-        for i in range(108, 164):                      # what the shaft hides of him: his clothes from above and from below, up to the middle
+        for i in range(108, 164):                      # what the shaft hides of him: his clothes
             column, at = self.body[:, self.at(i, 0)[0]], [self.at(0, j)[1] for j in range(round(237 - .5 * i) - 7, round(237 - .5 * i) + 9)]
             full = [r for r in at if column[r, 3]]; hole = [r for r in at if not column[r, 3]]
             if not full or not hole or min(full) > min(hole) or max(full) < max(hole): continue
-            for r in hole: column[r] = column[min(full, key=lambda f: abs(f - r))]
+            low = max(hole) + 1
+            for r in hole: column[r] = column[2 * low - r]      # his clothes below it, mirrored: a texture, where the nearest pixel alone would be stripes
         self.fists = fists
 
     def weapon(self, on, p, dx, dy, front):
@@ -475,7 +481,7 @@ def pack(h, all_of_it, out):
     doc = {"unit": h.unit, "fps": 24, "pixels": True, "pivot": list(FOOT), "frame_size": [WIDE, HIGH], "atlases": [{"file": "atlas_0.png", "size": [width, sheet.shape[0]]}], "anchors": {"weapon": tip}, "actions": {}}
     for name, rows in all_of_it.items():
         doc["actions"][name] = {"frames": len(rows), "loop": name in LOOPS, **({"loop_from": LOOPS[name]} if LOOPS.get(name, 1) > 1 else {}), "hits": [HITS[name]] if name in HITS else [],
-                                "effects": lent["actions"].get(name, {}).get("effects", []), "path": [[x, up] for _, x, up in rows],
+                                "effects": lent["actions"].get(name, {}).get("effects", []), "path": [[x, up] for _, x, up in rows], "shade": [h.under_him(name, i) for i in range(len(rows))],
                                 "sprites": [dict(atlas=0, rect=[*place[i], cuts[i].shape[1], cuts[i].shape[0]], offset=[x, y]) for i, x, y in sprites[name]]}
     text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"") + "\n")
     (out / "asset.json").write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,

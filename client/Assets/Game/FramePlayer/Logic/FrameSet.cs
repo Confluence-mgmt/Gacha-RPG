@@ -95,7 +95,7 @@ namespace Game.FramePlayer
     /// <summary>One action of one set. Frames count from 1 (ruling R26).</summary>
     public sealed class SetAction
     {
-        internal SetAction(string name, FramePicture[] pictures, bool loop, int loopFrom, int? smear, int[] hits, FrameEffect[] effects, ArtPoint[] path)
+        internal SetAction(string name, FramePicture[] pictures, bool loop, int loopFrom, int? smear, int[] hits, FrameEffect[] effects, ArtPoint[] path, double[] shade)
         {
             Name = name;
             Pictures = pictures;
@@ -105,6 +105,7 @@ namespace Game.FramePlayer
             Hits = hits;
             Effects = effects;
             Path = path;
+            Shade = shade;
         }
 
         public string Name { get; }
@@ -123,6 +124,9 @@ namespace Game.FramePlayer
         /// shadow or hangs something on him. Empty: he stays where he is.
         /// </summary>
         public IReadOnlyList<ArtPoint> Path { get; }
+
+        /// <summary>One for each frame: so far to the right of his feet's place lies the middle of his shadow, for whoever stands beside the middle of his canvas. Empty: 0.</summary>
+        public IReadOnlyList<double> Shade { get; }
     }
 
     /// <summary>One animation.json: what the packer of tools/art/post wrote for a unit, or for one part of a boss.</summary>
@@ -190,11 +194,12 @@ namespace Game.FramePlayer
                 var loop = row.Flag("loop");
                 var path = row.Has("path") ? row.List("path").Select(p => p.Numbers(2)).Select(p => new ArtPoint(p[0], p[1])).ToArray() : Array.Empty<ArtPoint>();
                 if (path.Length > 0 && path.Length != frames) throw row.Fault($"{frames} frames, but 'path' has {path.Length}");
+                var shade = row.Has("shade") ? row.Numbers("shade", frames) : Array.Empty<double>();
                 return new SetAction(action, pictures, loop, loop && row.Has("loop_from") ? row.Whole("loop_from", 1, frames) : 1,
                     row.Has("smear") ? row.Whole("smear", 1, frames) : (int?)null,
                     row.List("hits").Select(h => h.Whole(1, frames)).Distinct().OrderBy(h => h).ToArray(),
                     row.List("effects").Select(e => new FrameEffect(e.Whole("frame", 1, frames), e.Text("id"), e.Text("at"),
-                        places.TryGetValue(e.Text("at"), out var place) ? place : throw e.Fault($"nobody knows the place '{e.Text("at")}'"))).ToArray(), path);
+                        places.TryGetValue(e.Text("at"), out var place) ? place : throw e.Fault($"nobody knows the place '{e.Text("at")}'"))).ToArray(), path, shade);
             }
 
             var actions = file.Entries("actions").ToDictionary(a => a.Name, a => Action(a.Name, a.Value), StringComparer.Ordinal);

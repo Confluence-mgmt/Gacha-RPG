@@ -38,7 +38,7 @@ namespace Game.FramePlayer
         }
 
         /// <param name="times">Units of the design for one pixel of the art. 2: as large as in a fight (R75). Whole numbers stay sharp.</param>
-        public static PageFigure? Of(string unit, float times = 2) => (UnitLibrary.Load(unit) ?? DrawingsOf(unit)) is { } pictures ? new PageFigure(pictures, times) : null;
+        public static PageFigure? Of(string unit, float times = 2) => (UnitLibrary.Load(unit) ?? DrawingsOf(unit)) is { } pictures && pictures.Figure.Name == unit ? new PageFigure(pictures, times) : null;
 
         /// <summary>His soles, in units of the design from the left and the bottom of his parent.</summary>
         public void Stand(float x, float up) => (style.left, style.bottom, style.width, style.height) = (x, up, 0, 0);
@@ -83,7 +83,7 @@ namespace Game.FramePlayer
             if (motion == null || parts == null) return null;
             var body = Body.Of(unit, false);
             var art = ScriptableObject.CreateInstance<UnitArt>();
-            var json = StandingDrawings.Animation(motion.text, parts.text, body.FeetX, body.FeetY);
+            var json = StandingDrawings.Animation(unit, motion.text, parts.text, body.FeetX, body.FeetY);
             art.Parts = new[] { new UnitArt.PartArt { Set = unit, Json = json, Atlases = FrameSet.Read(json, unit).Atlases.Select(a => Resources.Load<Texture2D>("Motion/" + unit + "/" + a.File.Replace(".png", ""))).ToArray() } };
             var pictures = new UnitPictures(unit, art);
             Drawn.Add(unit, (pictures, art));

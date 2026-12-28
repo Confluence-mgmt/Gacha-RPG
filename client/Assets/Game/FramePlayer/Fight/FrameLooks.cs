@@ -65,7 +65,7 @@ namespace Game.FramePlayer.InFight
             float x = (float)_frames.Feet.X, up = (float)_frames.Feet.Y;
             // Numbers, bars and effects go with him.
             _figure.Drawn = x * _holder.localScale.x;
-            _shadow.transform.localPosition = new Vector3(x, 0, 0) / UnitPictures.PixelsPerUnit;
+            _shadow.transform.localPosition = new Vector3(x + (float)_frames.Shade, 0, 0) / UnitPictures.PixelsPerUnit;
             var size = _wide * ShadowWide * (1 - Math.Min(.5f, up / HighUp)) / UnitPictures.PixelsPerUnit;
             _shadow.transform.localScale = new Vector3(size, size * ShadowFlat, 1);
             _shadow.color = KitArt.OfASheet(0, ShadowDark * shot.Opacity);
