@@ -218,6 +218,7 @@
   "units.ignited": "While ignited: {what}",
   "units.ignited_more": "While ignited to stage {stage}: {what}",
   "units.instead": "While ignited, instead: {what}",
+  "units.sentence": "{what}.",
   "units.who.hit": "the target",
   "units.who.self": "this unit",
   "units.who.ally": "one ally",

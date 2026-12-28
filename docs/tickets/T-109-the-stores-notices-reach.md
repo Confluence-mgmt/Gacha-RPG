@@ -31,3 +31,11 @@
 **From the reviews of T-107 (28 December):** two waiting purchases with one start id count twice against the limit of the player, and if one is cancelled the count is 0 and the pack free while the other still waits: no money is lost, only the own limit and the hold on a deletion. Needs a migration. One test that a wrong `IsDevelopment()` in `GoogleFeature.cs` is noticed. README of StoreGoogle: the right for one app is "View financial data"; add payments profile, test track build, `Purchases:Testers`, 200,000 calls a day.
 
 **From the attack on T-107 (28 December):** a purchase without our id, delivered before the age question is answered, is refunded for good and a promo code is lost: hold it until age and country are known. A server without Google settings takes closings from the one that has them. A held purchase keeps its old piece count (3 stored, 2 given). Nothing here may be open when the shop opens (T-127).
+
+**From the last review of T-113:** decide whether a purchase of Apple that ends as `NotPaid` is ever finished; today it stays in the store's list.
+
+**From the review of T-108:** call only `RefundJob.SayAsync`, with the moment before the store was asked. Who runs support cannot undo a refund; only `SayAsync` with share 0 does.
+
+**From the repair of T-108:** if Google takes back the refund of a piece that was paid back before the booking, the player has paid for that piece and does not get it: solve it, or multi-quantity stays off at Google.
+
+**From the attack on T-108:** `asOf` comes from each server's own clock: with clocks up to 60 s apart a newer word can wait until the nightly job. `AppleTransaction.ToPurchase` must return `Paid` with `PaidBack` on a partial refund.
