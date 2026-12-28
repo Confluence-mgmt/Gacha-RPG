@@ -35,7 +35,7 @@ namespace Game.BattleOverlay.Tests
                 Assert.AreEqual((links + 1).ToString(), it.Count.Text);
                 Assert.AreEqual("+" + Math.Min(30, links * 10) + "% damage", it.Bonus.Text);
                 Assert.AreEqual(links >= 3, it.IsMost);
-                Assert.AreEqual((links + 1, Math.Max(4, links + 1)), (it.Lit, it.Links), "a link for each, and empty ones up to the most");
+                Assert.AreEqual((Math.Min(3, links), 3), (it.Lit, it.Links), "a link for each step of the bonus, and hollow ones up to the largest");
                 Assert.AreEqual("Arts Chain", it.Title.Text);
                 it.LiesApart();
                 var struck = it.High;
@@ -414,46 +414,162 @@ namespace Game.BattleOverlay.Tests
                 it.Desk.Until(() => it.IsOn);
                 Assert.Less(it.Desk.Group("Chain/Words").Alpha, .1f, "the number is first");
                 it.Desk.Rest(.4f);
-                var (last, whole, broke) = (0, it.Apart, 0f);
+                var (last, whole, broke) = (0, it.Apart, 0);
                 Assert.AreEqual(1, it.Desk.Group("Chain/Words").Alpha);
                 Assert.IsTrue(it.JointsHold);
                 for (; it.IsOn && last < 600; last++)
                 {
                     foreach (var id in new[] { "Chain/Count", "Chain/Words" }) Assert.GreaterOrEqual(it.Desk.Group(id).Alpha, .75f, id);
                     if (it.JointsHold) Assert.AreEqual(whole, it.Apart, .1f);
-                    else broke = it.Apart - whole;
+                    else
+                    {
+                        // A still of this moment shows one thing that goes, and no loose parts: all is on the plate, and nothing shines any more.
+                        broke++;
+                        Assert.AreEqual(0, it.Lit, "its links go out");
+                        Assert.Less(it.Apart, 12, "they come loose, and do not fly");
+                        it.LinksLieOnThePlate();
+                        Assert.GreaterOrEqual(it.Desk.Group("Chain/Band").Alpha, .75f, "the plate goes with its words");
+                    }
                     it.Desk.Picture();
                 }
-                Assert.Greater(broke, 25, "the chain breaks, and its links fly apart");
+                Assert.Greater(broke, 15, "the chain breaks");
                 it.Desk.Rest(4);
             }
         }
 
-        /// <summary>The newest link closes while the number strikes. As many links as the number says, also beyond the largest bonus, and none under a word.</summary>
+        /// <summary>
+        /// The row has as many places as the bonus has steps, so when it is full it says the same as MAX: there is no more. Only the number goes on, and with it the light, and each
+        /// blow goes through the frame. The newest link closes while the number strikes, and none lies under a word.
+        /// </summary>
         [Test]
-        public void EachArtsChangesTheChain()
+        public void LinksEndAtTheCap()
         {
             var it = new Chained(Together());
             var seen = new List<string>();
-            var glow = 0f;
+            var (glow, before) = (0f, 0);
+            var frames = new List<(string Picture, float High)>();
             for (var arts = 1; arts <= 10; arts++)
             {
                 it.Taps((arts - 1) % 4);
                 it.Desk.Until(() => it.Hits.Count == arts);
                 if (arts == 1) continue;
-                var widths = it.LinkWidths();
+                var (widths, struck) = (it.LinkWidths(), it.Plate.Box.Height);
                 it.Desk.Rest(.4f);
                 var after = it.LinkWidths();
-                Assert.AreEqual(1, widths.Zip(after, (a, b) => a > b * 1.2f).Count(isLarger => isLarger), "one closes, at {0}", arts);
+                Assert.AreEqual(it.Lit - before, widths.Zip(after, (a, b) => a > b * 1.2f).Count(isLarger => isLarger), "only a new one closes, at {0}", arts);
+                before = it.Lit;
                 seen.Add(it.Chain);
-                Assert.AreEqual(it.Count.Text, it.Lit.ToString());
-                foreach (var link in it.Pieces().Where(p => p.Id.StartsWith("Chain/Links/Link", StringComparison.Ordinal)))
-                    foreach (var word in it.Words()) Assert.IsTrue(link.Box.Within(word.Box.Grown(-6)) == null, "{0} {1} lies on {2} {3}", link.Id, link.Box, word.Text, word.Box);
+                Assert.AreEqual(arts.ToString(), it.Count.Text, "the number goes on");
+                Assert.AreEqual(it.Chain.All(c => c == 'o'), it.IsMost, "full is MAX, and MAX is full");
+                if (arts > 4) Assert.Greater(struck, it.Plate.Box.Height + 4, "each blow goes through the frame");
+                frames.Add((it.Plate.Picture, it.Plate.Box.Height));
+                it.LinksLieOnThePlate();
+                foreach (var link in it.Pieces().Where(p => p.Id.StartsWith("Chain/Links/", StringComparison.Ordinal)))
+                    foreach (var word in it.Words()) Assert.IsTrue(link.Box.Within(word.Box.Grown(-4)) == null, "{0} {1} lies on {2} {3}", link.Id, link.Box, word.Text, word.Box);
                 var light = it.Desk.Group("Chain/Band").Marks[0].Alpha;
                 Assert.IsTrue(light > glow || arts > 7, "it glows more with each");
                 glow = light;
             }
-            CollectionAssert.AreEqual(new[] { "oo..", "ooo.", "oooo", "ooooo", "oooooo", "ooooooo", "oooooooo", "ooooooooo", "oooooooooo" }, seen);
+            CollectionAssert.AreEqual(new[] { "o..", "oo.", "ooo", "ooo", "ooo", "ooo", "ooo", "ooo", "ooo" }, seen);
+            Assert.AreEqual(frames[0].Picture, frames[1].Picture);
+            Assert.AreNotEqual(frames[1].Picture, frames[2].Picture, "a thicker frame at MAX");
+            Assert.Greater(frames[2].High, frames[1].High, "and a larger one");
+        }
+
+        /// <summary>A bonus with more steps than there is room for: the row fills in proportion, and is full at the largest bonus and not before.</summary>
+        [Test]
+        public void ManyStepsShareThePlaces([Values(500, 700, 1250)] int step)
+        {
+            var it = new Chained(Together(step: step, most: 10_000));
+            var (steps, last) = ((10_000 + step - 1) / step, 0);
+            for (var links = 0; links <= steps + 1; links++)
+            {
+                it.Taps(links % 2);
+                it.Desk.Until(() => it.Hits.Count == links + 1);
+                if (links == 0) continue;
+                Assert.AreEqual(5, it.Links);
+                Assert.GreaterOrEqual(it.Lit, Math.Max(1, last));
+                Assert.AreEqual(links >= steps, it.Lit == 5, "at {0} of {1}", links, steps);
+                Assert.AreEqual(links >= steps, it.IsMost);
+                last = it.Lit;
+            }
+        }
+
+        /// <summary>MAX is good news: in the letters of the counter, on gold, and nowhere the red of a warning.</summary>
+        [Test]
+        public void MaxIsNoWarning()
+        {
+            var it = new Chained(Together());
+            for (var arts = 1; arts <= 4; arts++)
+            {
+                it.Taps(arts - 1);
+                it.Desk.Until(() => it.Hits.Count == arts);
+            }
+            Assert.IsTrue(it.IsMost);
+            var look = Desk.Look;
+            var most = it.Desk.Group("Chain/Words")["/Most"];
+            Assert.AreEqual(look.Role(it.Count.Role).FontFile, look.Role(most.Role).FontFile);
+            foreach (var piece in it.Pieces())
+                foreach (var red in new[] { "danger", "alarm", "low", "physical" })
+                {
+                    Assert.AreNotEqual(red, piece.Tint, piece.Id);
+                    Assert.AreNotEqual(red, piece.WordColor, piece.Id);
+                    StringAssert.DoesNotEndWith("-" + red, piece.Picture, piece.Id);
+                }
+        }
+
+        /// <summary>The frame is of the family of the Menu button beside it: all four corners of the kit's metal, and it stands on the same line.</summary>
+        [Test]
+        public void ItsFrameIsThatOfTheKit([Values(0, 1, 2)] int glass)
+        {
+            var it = new Chained(Together(), glass);
+            for (var arts = 1; arts <= 5; arts++)
+            {
+                it.Taps((arts - 1) % 4);
+                it.Desk.Until(() => it.Hits.Count == arts);
+                if (arts == 1) continue;
+                it.Desk.Rest(.4f);
+                Assert.IsTrue(it.Plate.Picture == (arts < 4 ? "panel-panel" : "popup-raised") && Desk.Look.Has(it.Plate.Picture), it.Plate.Picture);
+                Assert.AreEqual("sign", it.Plate.Tint, "in its own colors");
+                Assert.AreEqual(it.Desk.BoxOf("Menu").MiddleY, it.Plate.Box.MiddleY, 2, "on one line with Menu");
+                Assert.GreaterOrEqual(it.Desk.BoxOf("Menu").X - it.Plate.Box.Right, 30, "and apart from it");
+            }
+        }
+
+        /// <summary>
+        /// The ring warns of the giant's great blow. The counter stands clearly apart from it, and no number and no name of an item ever lies on it, with a chain or without one.
+        /// </summary>
+        [Test]
+        public void NothingOnTheRing([Values(0, 1, 2)] int glass, [Values(0f, .35f)] float near)
+        {
+            var (both, numbers, alone) = (0, 0, 0);
+            foreach (var seed in new ulong[] { 1, 2 })
+            {
+                var it = new Chained(Together(seed, isFilm: true), glass, 3);
+                for (var i = 0; i < 60 * 30 && !it.Fight.IsOver; i++)
+                {
+                    if (i < 60 * 20 && i % 40 == 0) it.Taps(i / 40 % 4);
+                    if (i % 10 == 0) it.Fight.Press(new BattleInput(0, 3, 0, InputAction.Equip1 + i / 10 % 3));
+                    it.Fight.Gate.View = FieldView.Around(i / 150 % 2 * it.Desk.Glass.Width, i / 300 % 2 * it.Desk.Field.FieldHeight, near);
+                    it.Desk.Picture();
+                    if (!it.Desk.Group("Next blow").On) continue;
+                    var pieces = it.Desk.Overlay.Sheet.Pieces().ToArray();
+                    var ring = pieces.Where(p => p.Id.StartsWith("Next blow", StringComparison.Ordinal)).ToArray();
+                    foreach (var word in pieces.Where(p => p.Id.StartsWith("Hits/", StringComparison.Ordinal) || p.Id.StartsWith("Used ", StringComparison.Ordinal)))
+                    {
+                        numbers++;
+                        if (!it.IsOn) alone++;
+                        foreach (var part in ring) Assert.IsNull(word.Box.Within(part.Box), "tick {0}: {1} {2} lies on {3} {4}", it.Fight.State.Tick, word.Id, word.Box, part.Id, part.Box);
+                    }
+                    if (!it.IsOn) continue;
+                    both++;
+                    foreach (var mine in it.Pieces().Where(p => p.Id != "Chain/Band/Glow"))
+                        foreach (var part in ring) Assert.IsNull(mine.Box.Within(part.Box.Grown(24)), "{0} {1} is close to {2} {3}", mine.Id, mine.Box, part.Id, part.Box);
+                }
+            }
+            Assert.Greater(both, 60 * 10);
+            Assert.Greater(numbers, 60 * 10);
+            Assert.Greater(alone, 60, "also after the chain has gone");
         }
 
         /// <summary>The guard of all light knows that it stays longer with each link. A player who wants less flashes has less light behind it.</summary>
@@ -570,6 +686,58 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(("2", "+10% damage"), (it.Count.Text, it.Bonus.Text));
             it.Desk.Rest(3);
             Assert.IsFalse(it.IsOn);
+        }
+
+        /// <summary>On a turned glass the light stands in a new place, where other light may have been: it is asked for again. When the guard says no there, only the words stand.</summary>
+        [Test]
+        public void ATurnedGlassAsksForItsLightAgain([Values] bool isFree)
+        {
+            var it = new Chained(Together());
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.IsOn);
+            it.Desk.Rest(1.1f);
+            Assert.IsTrue(it.Desk.Group("Chain/Band").On);
+            if (!isFree) for (var i = 0; i < 6; i++) it.Fight.Flashes.Change();
+            it.Desk.Fit();
+            it.Desk.Picture();
+            Assert.IsTrue(it.IsOn);
+            Assert.AreEqual(isFree, it.Desk.Group("Chain/Band").On);
+        }
+
+        /// <summary>Its place belongs to it only while it stands there. After that numbers fly there again, also when a cut-in hides it.</summary>
+        [Test]
+        public void ItsPlaceIsFreeWhenItHasGone()
+        {
+            var it = new Chained(Together());
+            Assert.IsNull(it.Desk.Overlay.Chain.Taken);
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.IsOn);
+            Assert.IsNotNull(it.Desk.Overlay.Chain.Taken);
+            it.Fight.Gate.Paint(LightSheet.CutIn).Lay(LightBox.Everywhere, 0, .9f);
+            Assert.IsTrue(it.Fight.Gate.Shows());
+            it.Desk.Picture();
+            Assert.IsNull(it.Desk.Overlay.Chain.Taken, "nobody sees it");
+            it.Fight.Gate.Paint(LightSheet.CutIn).Lay(LightBox.Everywhere, 0, 0);
+            Assert.IsTrue(it.Fight.Gate.Shows());
+            it.Desk.Picture();
+            Assert.IsNotNull(it.Desk.Overlay.Chain.Taken);
+            it.Desk.Rest(3);
+            Assert.IsNull(it.Desk.Overlay.Chain.Taken);
+        }
+
+        /// <summary>An overlay that was stopped hears nothing more, neither ticks that are seen nor those that are skipped.</summary>
+        [Test]
+        public void AStoppedOverlayHearsNothing()
+        {
+            var fight = Together();
+            object?[] Heard() => new[] { "Ticked", "Skipped" }.Select(name => typeof(Fight).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(fight)).Select(d => (object?)(d as Delegate)?.GetInvocationList().Length).ToArray();
+            var before = Heard();
+            var desk = new Desk(fight);
+            Assert.AreNotEqual(before[1], Heard()[1], "it listens");
+            desk.Overlay.Stop();
+            CollectionAssert.AreEqual(before, Heard());
         }
 
         /// <summary>It can be counted before the first picture of a fight that the server runs.</summary>
@@ -726,16 +894,17 @@ namespace Game.BattleOverlay.Tests
             public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
 
             /// <summary>From the left: a hollow link, a gold one.</summary>
-            public string Chain => string.Concat(Enumerable.Range(1, 12).Select(i => Mark("Empty", i).On ? "." : Mark("Link", i).On ? "o" : ""));
+            public string Chain => string.Concat(Enumerable.Range(1, 5).Select(i => !Mark("Link", i).On ? "" : Mark("Link", i).Picture == "chain_link" ? "o" : "."));
             public int Links => Chain.Length;
             public int Lit => Chain.Count(c => c != '.');
             public bool JointsHold => Mark("Joint", 1).On;
             public float Apart => Mark("Link", 2).Box.X - Mark("Link", 1).Box.Right;
-            public float[] LinkWidths() => Enumerable.Range(1, 12).Select(i => Mark("Link", i).Box.Width).ToArray();
+            public float[] LinkWidths() => Enumerable.Range(1, 5).Select(i => Mark("Link", i).On ? Mark("Link", i).Box.Width : 0).ToArray();
             private Mark Mark(string kind, int i) => Desk.Group("Chain/Links")["/" + kind + " " + i];
 
-            /// <summary>It says that the bonus grows no more, by a word and by its rim.</summary>
-            public bool IsMost => Desk.Group("Chain/Words")["/Most"].On && Desk.Group("Chain/Band")["/Rim"].On;
+            /// <summary>It says that the bonus grows no more, by a word and by a thicker frame.</summary>
+            public bool IsMost => Desk.Group("Chain/Words")["/Most"].On && Plate.Picture == "popup-raised";
+            public Mark Plate => Desk.Group("Chain/Band")["/Plate"];
 
             /// <summary>How high the letters of the count are on the glass.</summary>
             public float High => Desk.Look.Role(Count.Role).Size * Desk.Group("Chain/Count").Scale;
@@ -757,6 +926,12 @@ namespace Game.BattleOverlay.Tests
             public IEnumerable<Piece> Pieces() => Desk.Overlay.Sheet.Pieces().Where(p => p.Id.StartsWith("Chain/", StringComparison.Ordinal));
             public IEnumerable<Piece> Words() => Pieces().Where(p => p.Kind == PieceKind.Word);
             public float ScaleOf(Piece piece) => Desk.Group(piece.Id.Substring(0, piece.Id.LastIndexOf('/'))).Scale;
+
+            public void LinksLieOnThePlate()
+            {
+                foreach (var link in Pieces().Where(p => p.Id.StartsWith("Chain/Links/", StringComparison.Ordinal)))
+                    Assert.IsTrue(Plate.Box.Holds(link.Box.X, link.Box.Y) && Plate.Box.Holds(link.Box.Right, link.Box.Bottom), "{0} {1} is beside {2}", link.Id, link.Box, Plate.Box);
+            }
 
             /// <summary>Its words do not lie on each other.</summary>
             public void LiesApart()

@@ -108,8 +108,9 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>For the overlay, and for tests that look at one number alone.</summary>
-        /// <param name="taken">Where no number may lie now. Null: they may be everywhere.</param>
-        public void Draw(FieldLayout layout, double now, Box? taken = null)
+        /// <param name="taken">Where no number may lie now: the Arts Chain. Null: it is not there.</param>
+        /// <param name="ring">The same for the ring that warns of the next great blow.</param>
+        public void Draw(FieldLayout layout, double now, Box? taken = null, Box? ring = null)
         {
             _layout = layout;
             foreach (var n in _all)
@@ -135,7 +136,7 @@ namespace Game.BattleOverlay
                 var there = Math.Min(1, (stays - age) / GoesTicks);
                 n.Group.Scale = (n.Kind == NumberKind.Total ? 1.3f : 1) * (1 + .35f * pop * pop) * (.55f + .45f * there);
                 n.Group.Alpha = .75f + .25f * there;
-                if (taken is { } free) StayBelow(n.Group, free);
+                StayBelow(n.Group, taken, ring);
             }
             // In a crowd two can still meet, for figures walk: then the one that matters more, or is newer, can be read.
             foreach (var n in _all)
@@ -146,8 +147,15 @@ namespace Game.BattleOverlay
                 }
         }
 
-        /// <summary>Whatever would lie on this place goes right under it.</summary>
-        internal static void StayBelow(Group group, Box place)
+        /// <summary>Whatever would lie on one of these two goes right under it, and if that is the other one, under that too.</summary>
+        internal static void StayBelow(Group group, Box? one, Box? other)
+        {
+            if (one is { } a) StayBelow(group, a);
+            if (other is { } b) StayBelow(group, b);
+            if (one is { } again) StayBelow(group, again);
+        }
+
+        private static void StayBelow(Group group, Box place)
         {
             float middle = group.Box.MiddleX + group.X, wide = group.Box.Width * group.Scale / 2, more = group.Box.Height * (group.Scale - 1) / 2;
             float top = group.Box.Y + group.Y - more, bottom = group.Box.Bottom + group.Y + more;

@@ -15,6 +15,9 @@ namespace Game.BattleOverlay
     public sealed class Overlay
     {
         private const int Rings = 4;
+
+        /// <summary>How much larger the ring of the next blow is when it beats, and how far the Arts Chain stays away from it.</summary>
+        private const float RingGrows = 8, ChainApart = 38;
         private const float RingSeconds = 0.35f, GlowSeconds = 0.35f, NoFlash = 0.25f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
 
         /// <summary>Ticks after the last wave has fallen: the strip and the rules of the boss come with the light, the large word strikes while the line still stands.</summary>
@@ -50,6 +53,7 @@ namespace Game.BattleOverlay
         private Group? _reading;
         private TouchPlace _read;
         private Box _strip;
+        private Box? _ring; // where it warns now: no number and no name lies on it
         private float _now, _glowSince = float.PositiveInfinity;
         private double _lastSince = double.NegativeInfinity;
         private double _autoUntil;
@@ -153,7 +157,7 @@ namespace Game.BattleOverlay
             _dark = sheet.Add("Dark", new Box(0, 0, glass.Width, field.FieldHeight + 40));
             _dark.Picture("", _dark.Box, "ground", "shade");
             // Under the bars over the heads, should there ever be no free place.
-            Chain.Fit(sheet, At("Chain").Element, At("Chain").Box, Math.Min(field.BandBottom, At("Rules/1").Box.Y), At("Menu").Box, At("Speed").Box, At("Next blow").Box.Grown(10));
+            Chain.Fit(sheet, At("Chain").Element, At("Chain").Box, Math.Min(field.BandBottom, At("Rules/1").Box.Y), At("Menu").Box, At("Speed").Box, At("Next blow").Box.Grown(ChainApart));
             _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words)).ToArray();
             _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
             Numbers.Fit(sheet);
@@ -235,8 +239,14 @@ namespace Game.BattleOverlay
             var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
             Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, _tags, Fight.Flashes, Fight.Gate, Calm);
-            Numbers.Draw(_field, time, Chain.Taken);
-            foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
+            var ring = false;
+            foreach (var boss in _bosses)
+            {
+                boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
+                ring |= boss.IsRingShown;
+            }
+            _ring = ring ? At("Next blow").Box.Grown(RingGrows) : (Box?)null;
+            Numbers.Draw(_field, time, Chain.Taken, _ring);
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
             for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm, Fight.Flashes);
@@ -450,7 +460,7 @@ namespace Game.BattleOverlay
                 group.Y = Math.Max(8, place.HeadY - 62); // not out of the glass when the camera is near
                 group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);
                 group.Scale = 1 + .2f * Math.Max(0, 1 - since / .12f);
-                if (Chain.Taken is { } taken) Numbers.StayBelow(group, taken);
+                Numbers.StayBelow(group, Chain.Taken, _ring);
             }
         }
 
