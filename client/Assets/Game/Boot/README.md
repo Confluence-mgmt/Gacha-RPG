@@ -56,7 +56,7 @@ When the account is gone, whoever finds it out, the first page comes in front in
   Only a deletion takes it from the phone. Another player number alone does not, and a lost key does not: `PhoneNotes.Anew` remembers that the player
   chose the new account, until the first login with it is complete.
 - No answer: no way into the game, and the server opens only what the youngest may do. If the server takes no answers now (`AgeRefused`), the game goes on like that.
-- `SayCountry` is not sent here: only paid things need it, and the app cannot read the country of the store before there are purchases.
+- `SayCountry` is not sent here: only paid things need it, and `Purchases/README.md` sends it.
 
 ## What the stores ask
 
