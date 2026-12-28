@@ -28,6 +28,7 @@ cover or gauge per second needs one.
 |---|---|---|
 | `Core` | Battle, context, random, hash, events, inputs | T-003, then T-018 |
 | `Config`, `State`, `Seams` | Types everybody shares | T-003, then T-018 |
+| `Moments` | Passives that come with a moment. Called by `Flow` | T-130 |
 | `Flow` | Steps 1, 3, 5, 6, 8, 10, 11, 12; starting actions; routing effects; Continue | T-003, then T-018 |
 | `Movement` `Damage` `Gauge` `Break` `Status` `Auto` | One module each | T-012 to T-017, side by side |
 
@@ -61,11 +62,11 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 | 3 | Enemy choices | `EnemyStep`: `IBreak.AdvanceBossGauge`, then enemy skills |
 | 4 | Movement | `IMovement.MoveUnits` |
 | 5 | Actions reach their hit tick | `ActionStep` → `IMovement.InReach`, `CollectTargets`; writes `ctx.PendingHits`, applies nothing |
-| 6 | Damage and break | `ResolveStep`, see below; writes `ctx.LandedHits` |
+| 6 | Damage and break | `ResolveStep`, see below; writes `ctx.LandedHits`. Then the moment `WasHit` |
 | 7 | Ether orbs | `IGauge.DropEther`, reads `ctx.LandedHits` |
 | 8 | Timers | `TimerStep`: `IStatus.AdvanceStatusTimers`, then `IBreak.AdvanceBreakTimers`, then cooldown events |
 | 9 | Gauge per second | `IGauge.GainPerSecond` |
-| 10 | Deaths, revives | `DeathStep` → `OnDeath`, `OnRevive` |
+| 10 | Deaths, revives | `DeathStep` → `OnDeath`, `OnRevive`. Then the moments `SelfFell` and `AllyFell` |
 | 11 | Wave or battle end | `WaveStep` → `OnWaveStart` |
 | 12 | Hash | `HashStep` |
 
@@ -147,6 +148,24 @@ what a unit gains by itself, without an effect.
 - **Continue.** `BattleInput.Continue(State.Tick + 1, playerSlot)` in the next `Step` after a defeat, and only there: it counts from
   then on in `State.Continues`, fails the bonus goals (`State.BonusGoalsFailed`), gives everybody full health and starts the time limit anew.
   Wave, enemies and gauge stay as they were. The price, and how often it is allowed, is the business of the server: it writes the input.
+
+## Moments
+
+`UnitConfig.Moments`: passives that are not always there but come when an ally fell, when the unit fell itself, or when it was hit (`MomentFlow`).
+
+- **No action.** A stun, a Seal or an action that runs does not matter. It costs nothing and cancels nothing. What a moment brings makes no
+  other moment in the same tick, so nothing calls itself. It is a rule for both sides, so also for the defenders of the Arena.
+- **Order in step 10.** Everybody at 0 falls. Whom an action of this tick called back stands up. Then `SelfFell` of all who fell, then `AllyFell`
+  of all who stood through this tick, each by the order of the units. Whoever fell in this tick sees nobody else fall in it. Only then step 11 looks for a
+  defeat: a whole team that falls together goes on if one of them calls the others back.
+- **`AllyFell`** comes once for each ally who fell. An effect for one ally that calls back is for this very one, not for one who lay there before.
+  So of two who fell the lowest slot stands up, and of two who can call the second keeps it.
+- **Whoever is called back stands at once**, and gets the effects that are written after it.
+- **`WasHit`** comes at the end of step 6, once for each action of an enemy, whatever its hits and whoever they were aimed at. A barrier that takes
+  everything does not matter. No miss, no hit without damage, no damage over time, and not the hit that brings him to 0.
+- **`OncePerFight`** is spent when the moment is of use: one that calls back waits for somebody to call, any other for somebody who gets something.
+  A chance that fails is spent. No fall, no wave and no Continue gives it back. `MomentState.Spent` and `HitBy` are in the hash only where they
+  say something, and the moments in the start number only where a unit has one: older fights keep both.
 
 ## Auto play
 

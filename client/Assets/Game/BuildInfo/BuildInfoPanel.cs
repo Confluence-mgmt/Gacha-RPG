@@ -1,11 +1,9 @@
 using System;
-using System.Threading.Tasks;
 using Game.App;
 using Game.Boot;
 using Game.Net;
 using Game.UiKit;
 using UnityEngine;
-using UnityEngine.Networking;
 
 namespace Game.BuildInfo
 {
@@ -31,7 +29,7 @@ namespace Game.BuildInfo
         {
             try
             {
-                var commit = await ReadCommitAsync();
+                var commit = await BuildLine.CommitAsync();
                 if (this == null) return; // the scene is gone already
                 _frame = frame;
                 _line = new BuildInfoLine(Application.version, commit, BootFeature.Flow, GameNet.Server, Debug.LogException);
@@ -58,23 +56,6 @@ namespace Game.BuildInfo
                 _strip = KitScreen.Open(_frame, new ScreenLayout(LabelName, new[] { line }), KitSystem.Menu, Way.Fade, layer: Layer);
             }
             else _strip.Change(LabelName, e => e.Text = text);
-        }
-
-        private static async Task<string> ReadCommitAsync()
-        {
-#if UNITY_EDITOR
-            await Task.CompletedTask;
-            return GitCommit.Read(Application.dataPath, Debug.LogWarning);
-#else
-            // On Android the file lies inside the packed app, and only a web request can open it there. On iOS it wants a scheme.
-            var place = Application.streamingAssetsPath + "/" + GitCommit.File;
-            using var request = UnityWebRequest.Get(place.Contains("://") ? place : "file://" + place);
-            var work = request.SendWebRequest();
-            while (!work.isDone) await Task.Yield();
-            if (request.result == UnityWebRequest.Result.Success) return request.downloadHandler.text;
-            Debug.LogWarning(GitCommit.File + ": " + request.error);
-            return "";
-#endif
         }
     }
 }

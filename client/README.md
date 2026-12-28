@@ -9,7 +9,7 @@ first run had one red test, the second none: 2 in edit mode, 27 in play mode. Wh
 
 | Proved in Unity | Still open |
 |---|---|
-| Everything compiles, `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings` too: `ClientBuildCheck.Compiles` | `ClientBuild` for iOS and Android: never run. The job installs neither of the two build modules |
+| Everything compiles, `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings` too: `ClientBuildCheck.Compiles` | `ClientBuild.Android`: its first run is the first start of `phone.yml` (`tools/phone/README.md`). `ClientBuild.Ios`: never run |
 | The four scenes load, Boot and Home too: `SceneTests.FourScenesLoad` | A phone: IL2CPP, frame rate, touch. How it looks: the pictures of every run, drawn by a computer |
 | `ProjectSetup` ran and made the URP assets. Portrait, versions, ARM64, Force Text: `PortraitOnlyOnTheRightPhones` | Whether a run with the committed files changes them again: the log of the next run names each file ("not as in the repo") |
 | Unity calls a `Register` method: `SceneTests.FeatureRegistersItself` | |
@@ -67,6 +67,7 @@ public sealed class ComfortFeature : IFeature
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs`
   compares them as Unity does, so such a test is red here too. It does not see: `Within` on tuples, `Has.Property(...).EqualTo(tuple)`,
   `IsNotEmpty(null)`, `IsOrdered` with nulls, `AllItemsAreUnique` and `Assert.That(() => tuple, ...)`. There the two can still differ.
+  What this NUnit does not have at all, such as `[NonParallelizable]` or `Assert.Multiple`, is red in `AssemblyWallsTests`, which compiles against NUnit 3.5.
   And a variable of the type `ActualValueDelegate<int>` in `Assert.That` is always red here: it is compared itself and not what it returns. Write the lambda there.
 - dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
   `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
@@ -85,7 +86,7 @@ goes wrong comes as `RpcException`: `ServerFaults.Of` says what it means for the
 **The address** is in `Assets/Game/Net/Resources/app-settings.json`: `server`, and `store` for the Update button. A build for players
 writes its own before it starts. No secret goes in there. `http` is refused, except for this machine and the house (10.x, 172.16-31.x,
 192.168.x), and a build that is not a development build refuses it altogether: `Net/Editor/SettingsBeforeTheBuild.cs`. For
-`ClientBuild` that is `-development`. Committed is `http://localhost:5000`: on a phone nobody is there, so it shows "No connection".
+`ClientBuild.Ios` that is `-development`; `ClientBuild.Android` gets the address with `-server` and puts the file back afterwards (`BuildInfo/Logic/BuildOrder.cs`). Committed is `http://localhost:5000`: on a phone nobody is there, so it shows "No connection".
 
 **The device secret** is the whole account, and only the phone has it: iOS Keychain (`Net/Plugins/DeviceSecret.mm`), Android Keystore
 (`Net/Plugins/DeviceSecretStore.java`). In the editor a stand-in keeps it in `Library`. It cannot get into an app.
@@ -192,7 +193,7 @@ return the next run waits for step 2 below. After one between them, with the lic
 
 It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32), for the whole development (R53).
 
-**After a refusal nothing signs in again.** Each run first asks GitHub how the last sign-in ended (`ci/sign_in.py`). Only "taken and
+**After a refusal nothing signs in again**, here and in `phone.yml`, which makes the files for phones: it is one account, one licence and one queue. Each run first asks GitHub how the last sign-in ended (`ci/sign_in.py`). Only "taken and
 given back, both well" lets it go on. Red, cut off or without an answer counts as refused: a code, a captcha, a wrong password, but
 also a network that failed just then, or somebody who stopped the run in the middle of it. A run that ended in GitHub's own first
 steps, or before the sign-in, does not count, if GitHub's list says so for certain. If it does not, the run counts as refused too,

@@ -31,7 +31,7 @@ Finds bad hands, eyes and limbs before a person sees the picture (`docs/ART_NORT
 
 Everything is in `exams/1` and `exams/2`: faults, questions, rules, key, answers. `run.sh score --kept exams/2` counts it again, by the rules of that exam. A test holds a fingerprint of both folders.
 
-**How they were asked.** Each judge got one sentence, "Open the file .../words.txt and do exactly what it says", and nothing else. In exam 2 all were started within about half a minute, not two at a time. Seat 10 was replaced (below).
+**How they were asked.** Each judge got one message and nothing else. In exam 2: "Open the file .../words.txt and do exactly what it says". In exam 1 it went on: "It is your whole task. Open nothing but that file and the pictures it names. Your final answer is only the JSON object it asks for." In exam 2 all were started within about half a minute, not two at a time. Seat 10 was replaced (below).
 
 ### Each miss and its cause
 
@@ -69,7 +69,7 @@ Everything is in `exams/1` and `exams/2`: faults, questions, rules, key, answers
 
 ```
 tools/art/judge/run.sh parts <picture> --out <folder> [--boxes boxes.json]       eyes, hands, legs enlarged beside showcase_arts_2
-tools/art/judge/run.sh hue <picture> [--card 118] [--boxes boxes.json]           hue of the two eyes, against each other and the card
+tools/art/judge/run.sh hue <picture> [--card 94] [--boxes boxes.json]           hue of the two eyes, against each other and the card
 tools/art/judge/run.sh outside <before> <after> --box X Y WIDE HIGH | --mask m.png     what a repair changed outside its spot
 tools/art/judge/run.sh plant --out <folder> [--only g01 g12]                     the planted faults, each beside its sound twin
 tools/art/judge/run.sh prove                                                     plants all again, compares with planted.json

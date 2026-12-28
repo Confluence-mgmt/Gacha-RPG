@@ -11,7 +11,8 @@ https://docs.github.com/en/rest/actions/workflow-jobs
 import json, os, re, subprocess, sys, time
 from pathlib import Path
 
-WORKFLOW = "client.yml"
+# Every workflow that signs in, each with both steps in every job. A refusal in one stops them all: it is one account. "state" tells of the first alone.
+WORKFLOWS = ("client.yml", "phone.yml")
 GUARD, TAKE, BACK = "Was the last sign-in refused", "Take the licence", "Give the licence back"  # steps of the job. The last two sign in
 # GitHub is asked for these alone. A copy of the repo can add as many runs with other events as it likes, also from a branch it calls main,
 # and they would push ours off the end of the list.
@@ -43,8 +44,8 @@ def pages(path, name):
         number += 1
 
 
-def runs():
-    found = [run for event in EVENTS for run in pages(f"workflows/{WORKFLOW}/runs?branch=main&event={event}&", "workflow_runs")]
+def runs(workflows=WORKFLOWS):
+    found = [run for workflow in workflows for event in EVENTS for run in pages(f"workflows/{workflow}/runs?branch=main&event={event}&", "workflow_runs")]
     if any(run["event"] not in EVENTS for run in found): raise NoAnswer("GitHub did not filter its list")
     return found
 
@@ -96,7 +97,7 @@ def guard():
 def state(commit):
     """(one of the five words, what else there is to say) for the run of exactly this commit."""
     stopped = ""
-    for run in sorted((run for run in runs() if run["head_sha"] == commit), key=lambda run: run["run_number"], reverse=True):
+    for run in sorted((run for run in runs(WORKFLOWS[:1]) if run["head_sha"] == commit), key=lambda run: run["run_number"], reverse=True):
         jobs, tries = pages(f"runs/{run['id']}/jobs?filter=latest&", "jobs"), list(sign_ins(run))
         taken = any(job["steps"] or job["runner_id"] for job in jobs)
         if run["status"] != "completed": return ("running", run["html_url"]) if taken else ("not started", f"it waits for its turn: {run['html_url']}")
