@@ -6,7 +6,7 @@ set -euo pipefail
 . scripts/check.d/postgres.sh
 first= second= third= fourth= fifth= rest=
 # About a sixth of the time each, see the list of the slowest classes at the end of a run. Move a folder when a part takes too long.
-# The last part has the most room, because a new folder falls into it by itself.
+# A new folder falls into the last part by itself, until somebody names it here.
 for folder in Limits Rooms Selling; do
   first+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
@@ -19,7 +19,7 @@ done
 for folder in Admin Battles Packs Privacy; do
   fourth+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
-for folder in Equipment Growth LinkEnding StoreGoogle StoreNotices Summon; do
+for folder in Equipment Growth LinkEnding StoreNotices Summon; do
   fifth+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
 case ${CHECK_PART:-all} in
