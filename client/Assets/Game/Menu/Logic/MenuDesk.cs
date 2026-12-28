@@ -104,6 +104,9 @@ namespace Game.Menu
         /// <summary>The times of the look, for what a page moves itself.</summary>
         public Look Look => _glass.Look;
 
+        /// <summary>A small phone or a tablet, where a page may leave something out. It can change while a page stands, so ask in Tick too.</summary>
+        public bool IsLow => _glass.High > 0 && _glass.High < 2000;
+
         /// <summary>The page that stands there, or is about to come.</summary>
         public MenuPage? Page => Way.Now;
 

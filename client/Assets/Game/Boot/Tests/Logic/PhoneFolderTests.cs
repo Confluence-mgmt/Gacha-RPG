@@ -34,6 +34,7 @@ namespace Game.Boot.Tests
         [SetUp]
         public void NewPhone()
         {
+            LoginWindows.Use(null); // no window for a sign-in on this phone, so a new one makes a guest at once. The editor has its stand-ins: FirstStartTests
             SignIn.Leave();
             _said.Clear();
             _band = null;
