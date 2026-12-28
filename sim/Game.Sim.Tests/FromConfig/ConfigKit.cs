@@ -152,7 +152,7 @@ namespace Game.Sim.Tests
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "h_basic", "skill": "h_skill", "arts": "h_arts", "trueArts": "h_true", "superArts": "h_super",
                     "passives": ["p_one", "p_two"], "gauge": "no_ailment", "criticalChanceBp": 506, "resist": [{ "status": "blind", "bp": 3100 }, { "status": "curse", "bp": 3200 }],
                     "slots": [{ "type": "magic", "start": 5, "max": 5, "startAwakened": 5, "maxAwakened": 5 }] },
-                  { "id": "u_plain", "stars": 4, "farmed": true, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
+                  { "id": "u_plain", "stars": 4, "farmed": true, "unearnable": "left the banners", "standardFrom": "2027-09-13T04:00:00Z", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] },
                   { "id": "u_words", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "breaker", "movement": "melee",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive", "w_moment"], "slots": [] },

@@ -21,6 +21,8 @@ internal static class Sample
     public static ConfigFiles Ascension(ConfigFiles files)
     {
         files = Change(files, "units", r => r["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended");
+        // No banner sells a stronger class (ruling R83).
+        files = Change(files, "banners", r => r["banners"]!.Single(row => (string?)row["id"] == "ba_standard_01")["pool"]!.Single(id => (string?)id == "u01").Remove());
         files = Change(files, "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
         return Change(files, "stages", r =>
         {

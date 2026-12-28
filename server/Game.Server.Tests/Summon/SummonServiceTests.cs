@@ -542,8 +542,8 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     {
         var id = new Guid("11111111-2222-3333-4444-555555555555");
         var counters = new PullCounters { SinceBest = 3, FeaturedSure = true, Pulls = 9 };
-        TierChance[] tiers = [new() { Tier = SummonTier.Ascended, Percent = "7.60", Items = [new() { Id = "ua", Featured = true, Percent = "7.6000" }] }];
-        const string Tiers = """[[4,"7.60",[["ua",true,"7.6000"]]]]""";
+        TierChance[] tiers = [new() { Tier = SummonTier.Ascended, Percent = "7.60", Items = [new() { Id = "ua", Featured = true, Percent = "7.6000" }], OfBanner = true }];
+        const string Tiers = """[[4,"7.60",[["ua",true,"7.6000"]],true]]""";
         var info = new BannerInfo
         {
             Id = "b",
@@ -561,8 +561,9 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
             FeaturedWithin = 16,
             FeaturedSharePercent = "50.00",
             Choice = new() { After = 10, Taken = true },
+            StandardFromMs = 18,
         };
-        var infoText = $$"""["b","v",2,"ua",1,2,5,6,7,[3,true,9],[4,true,false,{{Tiers}},[]],8,16,"50.00",[10,true,false]]""";
+        var infoText = $$"""["b","v",2,"ua",1,2,5,6,7,[3,true,9],[4,true,false,{{Tiers}},[]],8,16,"50.00",[10,true,false],18]""";
         Wire(infoText, info);
         Wire($"[11,[{infoText}]]", new GetBannersReply { NowMs = 11, Banners = [info] });
         Wire($"[12,{infoText},[[60,{Tiers},[]]]]", new BannerPage { NowMs = 12, Info = info, Rows = [new() { FromPull = 60, Each = tiers }] });
