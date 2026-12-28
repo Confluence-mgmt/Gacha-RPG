@@ -1,22 +1,34 @@
 #!/usr/bin/env bash
 # The server's tests, on a real Postgres 16 that they start and remove themselves.
-# CHECK_PART is server-1 to server-4, or anything else for all. The last part is "in none of the others", so no test is left out.
+# CHECK_PART is server-1 to server-6, or anything else for all. The last part is "in none of the others", so no test is left out.
 set -euo pipefail
 . scripts/check.d/lib.sh
 . scripts/check.d/postgres.sh
-first= second= third= rest=
-# About a quarter of the time each, see the list of the slowest classes at the end of a run. Move a folder when a part takes too long.
-for folder in Configs Matching Rooms; do
+first= second= third= fourth= fifth= rest=
+# About a sixth of the time each, see the list of the slowest classes at the end of a run. Move a folder when a part takes too long.
+for folder in Rooms Selling; do
   first+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
-for folder in Arena Data PlayerNames Selling Social; do
+for folder in Arena Matching PlayerNames; do
   second+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
-for folder in Admin Battles Equipment Growth Privacy Summon; do
+for folder in Configs Data Social; do
   third+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
+for folder in Admin Battles Equipment Privacy; do
+  fourth+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
+done
+for folder in Growth LinkEnding StoreGoogle StoreNotices Summon; do
+  fifth+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
+done
 case ${CHECK_PART:-all} in
-  server-1) only=(--filter "${first:1}") ;; server-2) only=(--filter "${second:1}") ;; server-3) only=(--filter "${third:1}") ;; server-4) only=(--filter "${rest:1}") ;; *) only=() ;;
+  server-1) only=(--filter "${first:1}") ;;
+  server-2) only=(--filter "${second:1}") ;;
+  server-3) only=(--filter "${third:1}") ;;
+  server-4) only=(--filter "${fourth:1}") ;;
+  server-5) only=(--filter "${fifth:1}") ;;
+  server-6) only=(--filter "${rest:1}") ;;
+  *) only=() ;;
 esac
 found=server/Game.Server.Tests/bin/Debug/net10.0/one-connection.txt # TestServer.cs writes it. The tests of the watch itself do too
 rm -f "$found"
