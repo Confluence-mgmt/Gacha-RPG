@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T18:19Z | R107: the flash rule stands above film 7
+Heartbeat: 2026-12-28T18:22Z | The person is back: PR 263 may merge
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,7 +32,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
-| T-202 | PR 263 APPROVED at `df68b2b8`, green. NOT merged: auto mode refused the merge at 16:36, it waits for the person's yes. Builder session_018x5Pzf7e9Uar3LCyau6mCF | claude/T-202-phone-key |
+| T-202 | PR 263 APPROVED at `df68b2b8`, green; the person said yes on 28 December, 18:23 ("if its ready to merge and in scope ... yes it can merge to main"): merging right after PR 271 (task br9a8f880), then phone.yml. Builder session_018x5Pzf7e9Uar3LCyau6mCF | claude/T-202-phone-key |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
