@@ -113,6 +113,12 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         }
     }
 
+    /// <summary>Everybody who sits here, and the owners of the borrowed units, of whom only the number and the name are known.</summary>
+    public (IReadOnlyList<Guid> Seats, IReadOnlyList<(int Tag, string Name)> Owners) People()
+    {
+        lock (Room.Gate) return ([.. Room.Seats.Select(seat => seat.Player)], [.. (_playing?.Paid.Order.Borrowed ?? []).Select(one => (one.Tag, one.Name))]);
+    }
+
     /// <summary>For RaidRooms.Join, which holds the gate already: takes the seat, and tells this phone all there is.</summary>
     /// <param name="isNewest">Whether the player has no newer connection. Asked with the gate held, so that an older phone can never
     /// take the seat back from a newer one.</param>

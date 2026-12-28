@@ -32,6 +32,8 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | The list of payments keeps Apple's transaction id or Google's purchase token for ever, also after the account is deleted. We cannot see from it who paid, but the store can. May we keep it, for how long, and must the text of the deletion name it? | It stays, so that late money is recognised and nothing is given twice. The reason in the export says so | T-105 |
 | Words that support took away from a guild (name, text) stay with us as proof, also after the player who typed them deleted the account. We do not keep who typed them. For how long may we? | They stay | T-056 |
 | A player who chose a name counts as a child later. May the name stay stored? | No player sees it any more, not even its owner. It stays until the account is deleted or support takes it away: until then support still sees it, and the export of the account contains it | T-164 |
+| Players can report the name of another player. Must the file with the data of the reported one say that somebody reported it, when that can lead to whoever did? | The file says in general that it leaves such reports out. The one who reported finds the own reports in theirs, without the name of the other | T-174 |
+| How long may we keep a report about a name after support has closed it? | 90 days, or until one of the two accounts is deleted. An open one stays until support has looked at it | T-174 |
 | Apps made with Unity may send Unity some data about the phone by themselves. What must the privacy text say about it? | Reports to Unity we find are switched off where that is possible (T-008) | T-006 |
 
 

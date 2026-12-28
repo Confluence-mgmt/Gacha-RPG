@@ -45,6 +45,15 @@ public sealed class ArenaNames(NpgsqlDataSource database, NameBook names, Player
         if (fight is { Against: { House: null } against }) lines[fight.Token] = against;
         if (lines.Count == 0) return;
 
+        var shown = await ShownAsync(command, me, [.. lines.Keys], cancel);
+        var named = await names.ReadAsync(command, shown.Values, cancel);
+        foreach (var (line, rival) in shown) (lines[line].Tag, lines[line].Name) = (FriendReplies.Tag(rival), named.GetValueOrDefault(rival, NameBook.None));
+    }
+
+    /// <summary>Who may be recognised behind these lines of this player, by the id of the line or the token of the fight.</summary>
+    /// <param name="command">Makes a command for the connection in use.</param>
+    public async Task<IReadOnlyDictionary<Guid, Guid>> ShownAsync(Func<string, NpgsqlCommand> command, Guid me, Guid[] lines, CancellationToken cancel)
+    {
         var rivals = new Dictionary<Guid, Guid>();
         await using (var read = command(
             """
@@ -55,13 +64,11 @@ public sealed class ArenaNames(NpgsqlDataSource database, NameBook names, Player
             """))
         {
             read.Parameters.AddWithValue("player", me);
-            read.Parameters.AddWithValue("lines", lines.Keys.ToArray());
+            read.Parameters.AddWithValue("lines", lines);
             await using var row = await read.ExecuteReaderAsync(cancel);
             while (await row.ReadAsync(cancel)) rivals[row.GetGuid(0)] = row.GetGuid(1);
         }
         var (who, at) = (await players.ReadAsync(command, [me, .. rivals.Values], cancel), clock.GetUtcNow());
-        var shown = rivals.Where(one => access.AskWith(Feature.CoopWithStrangers, who[me], who[one.Value], at).Allows(Feature.CoopWithStrangers)).ToArray();
-        var named = await names.ReadAsync(command, shown.Select(one => one.Value), cancel);
-        foreach (var (line, rival) in shown) (lines[line].Tag, lines[line].Name) = (FriendReplies.Tag(rival), named.GetValueOrDefault(rival, NameBook.None));
+        return rivals.Where(one => access.AskWith(Feature.CoopWithStrangers, who[me], who[one.Value], at).Allows(Feature.CoopWithStrangers)).ToDictionary();
     }
 }
