@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T18:22Z | The person is back: PR 263 may merge
+Heartbeat: 2026-12-28T18:35Z | Five pull requests in review, T-210 first
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,11 +25,11 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| T-207 | PR 271 APPROVED at `12163a58`: merging alone (task bg2ql95rs). Builder session_018x5PzehcHGPBb41ZFFnaqt | claude/T-207-room-test |
-| T-201, T-204 | T-201: PR 272 at `85cb4597`, green, review session_018x5PzdcBKzacucS9qxGdZF, builder session_018x5PzfQrVsvDg6yv8W7ANi. T-204 strict: PR 275, builder session_018x5Pze9M4srXMJMUAGK9nH, needs a review AND an attack | claude/T-201-loose-ends, claude/T-204-refund-loop |
-| T-189 | PR 248 at `091f1ff2`: red (4 tests of T-195 cannot call its two pictures). Builder session_018x5PzdqxYx6STvtN2JJFfv repairs, then a look at only that | claude/T-189-first-session |
-| Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
-| Unity | PR 253 is on main since away-12: the next client run must prove it | main |
+| T-201, T-204 | T-201: PR 272 at `85cb4597`, green, review session_018x5PzdcBKzacucS9qxGdZF, builder session_018x5PzfQrVsvDg6yv8W7ANi. T-204 strict: PR 275 at `ab9c5d5a`, needs BOTH: review session_018x5PzdkRuoh5fhovDHZ99i, attack session_018x5PzhHVnQJotJmNnU2nnx; builder session_018x5Pze9M4srXMJMUAGK9nH | claude/T-201-loose-ends, claude/T-204-refund-loop |
+| T-189 | PR 248: repair `71f1afea` is right; the join with T-200 breaks the ranking page (missing bust pictures). Builder session_018x5PzdqxYx6STvtN2JJFfv repairs; merges only after T-210, joined once more; then a look at only the change by session_018x5PzhCJ19tw7P5RxB5gkw | claude/T-189-first-session |
+| Merge | PR 263 alone (task br9a8f880). Next group name away-21; order: T-210 first, then T-201, T-209, T-208, T-204, T-189 as they are approved | main |
+| Unity, T-210 | MAIN IS RED since 17:13 (runs 52345394674, 52352698018, 52356384375). T-210 repairs it: PR 278 at `29fcf584`, builder session_018x5PzfwSkNVAkxhhsWrLC8, review session_018x5PzfyEQJwNNJWPTUdfzB. Merge first, then read the whole Unity run | claude/T-210-unity-green |
+| T-208, T-209 | T-208: PR 276 at `94a71306`, builder session_018x5PzgZEojFXqocpzNkW37, review session_018x5Pzd4Fwa4FNmDfQCkSjx. T-209: PR 277 at `093d3cf9`, builder session_018x5PzdUdtwiR8LP3qAZCJS, review session_018x5PzfDMSx5csDYcA6Kb2C | claude/T-208-chain-look, claude/T-209-client-check-room |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
 | T-202 | PR 263 APPROVED at `df68b2b8`, green; the person said yes on 28 December, 18:23 ("if its ready to merge and in scope ... yes it can merge to main"): merging right after PR 271 (task br9a8f880), then phone.yml. Builder session_018x5Pzf7e9Uar3LCyau6mCF | claude/T-202-phone-key |
@@ -61,7 +61,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 171 | Three red things in Unity (handoff, part 4) |
+| 172 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
