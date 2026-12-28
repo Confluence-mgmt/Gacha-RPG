@@ -7,6 +7,8 @@
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Only StoreGoogle/ knows it: its namespace "Google" would hide names of ours in every project that builds on this one. -->
+    <PackageReference Include="Google.Apis.AndroidPublisher.v3" PrivateAssets="compile" />
     <PackageReference Include="LogicLooper" />
     <PackageReference Include="MagicOnion.Server" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
