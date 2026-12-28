@@ -104,7 +104,7 @@ public sealed class PlaytestTests : IDisposable
         using var older = new Player(Usual, Computer.Config);
         await older.LookAsync();
         using var phone = new Player(Usual, Computer.Config);
-        await (await phone.ServiceAsync<IPrivacyService>()).AnswerAge(new() { RequestId = Guid.NewGuid(), Year = 1990, Month = 6, Salt = new byte[32] }); // a guild asks for it
+        await (await phone.ServiceAsync<IPrivacyService>()).AnswerAge(new() { RequestId = Guid.NewGuid(), Year = 1990, Month = 6, Salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32) }); // a guild asks for it
         await phone.LookAsync(); // the very first minute, before any fight: later is no harder, and ADayOfPlaying has it
         Assert.Contains(await ClosedAsync(phone), one => one.What == Unlock.Arena);
 
