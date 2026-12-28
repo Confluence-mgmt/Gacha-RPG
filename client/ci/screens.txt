@@ -32,9 +32,6 @@ menu
 missions
 money-shop
 my-purchases
-news
-news-opened
-news-story
 options
 overlay-defeat
 overlay-drag

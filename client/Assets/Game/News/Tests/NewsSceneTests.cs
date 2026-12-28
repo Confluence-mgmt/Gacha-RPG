@@ -36,16 +36,17 @@ namespace Game.News.Tests
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
 
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator NewsPicture() => Captures.Of("news", () => Open("News/rope", "News"));
+        /// <summary>No picture for ci/screens.txt: the time for all pictures is used up (NoPictureIsLeftOut), and a screen costs nine seconds of it.</summary>
+        [UnityTest]
+        public IEnumerator FromHomeToOnePieceOfNews()
+        {
+            yield return Open("Words", "News", "News/rope");
+            StringAssert.Contains("Rope Strands", Finger.Part("Words")!.Text);
+            Assert.IsNotNull(Finger.Part("Main"));
+        }
 
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator StoryPicture() => Captures.Of("news-story", () => Open("Words", "News", "News/rope"));
-
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator OpenedPicture() => Captures.Of("news-opened", OpenOpened);
-
-        private IEnumerator OpenOpened()
+        [UnityTest]
+        public IEnumerator WhatHasOpenedIsSaid()
         {
             // This phone has looked before, and nothing was open then.
             _phone.Player.Progress.Unlocks = ((Unlock[])Enum.GetValues(typeof(Unlock))).Select(u => new UnlockInfo { What = u, Rank = 10 }).ToArray();
