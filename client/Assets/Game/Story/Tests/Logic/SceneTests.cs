@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Game.BattleView;
 using Game.Menu;
@@ -224,6 +225,36 @@ namespace Game.Story.Tests
             // No line is written that nobody says.
             var written = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, "strings/text/story.en.json"))).Properties().Select(p => p.Name).ToArray();
             CollectionAssert.AreEquivalent(texts, written.Where(w => w != TextIds.Skip && w != TextIds.SkipAll && !w.StartsWith(TextIds.Name, StringComparison.Ordinal)));
+        }
+
+        /// <summary>
+        /// Each line belongs to its stage by its key, and to its speaker by the script that the person reads. Without this a scene can stand at another
+        /// stage, or two heroes can change their lines, and every other test is content.
+        /// </summary>
+        [Test]
+        public void EveryLineIsWhereTheScriptHasIt()
+        {
+            const string where = "docs/handoff/story-lines.md";
+            var script = new List<string>();
+            var (stage, when, number) = ("", "", 0);
+            foreach (var line in File.ReadAllLines(Path.Combine(PaperMenu.Repo, where)))
+            {
+                if (Regex.Match(line, @"^\*\*(\d+)-(\d+) ") is { Success: true } place) (stage, when) = ($"s{place.Groups[1].Value}_{place.Groups[2].Value}", "");
+                else if (Regex.Match(line, @"^> \*(before|after) the fight") is { Success: true } scene) (when, number) = (scene.Groups[1].Value, 0);
+                else if (Regex.Match(line, @"^> \*\*(.+?):\*\* (.+?)\s*$") is { Success: true } said) script.Add($"story.{stage}.{when}.{++number} {said.Groups[1].Value}: {said.Groups[2].Value}");
+            }
+            var file = StoryFile.Parse(Real);
+            var app = file.Scenes.SelectMany(scene => scene.Lines.Select((line, i) =>
+            {
+                Assert.AreEqual($"story.{scene.Stage}.{scene.When}.{i + 1}", line.Text, "the key says where it is said");
+                Assert.IsTrue(line.Who == scene.Left || line.Who == scene.Right, line.Text + ": " + line.Who + " does not stand there");
+                return $"{line.Text} {NameOf(line.Who)}: {PaperMenu.Words.Text(line.Text)}";
+            })).ToArray();
+            Assert.IsNotEmpty(app);
+            CollectionAssert.AreEqual(script, app, "config/story.json with strings/text/story.en.json, against " + where);
+
+            // As the script calls him: "Kaeda Voss" is Kaeda.
+            static string NameOf(string who) => (PaperMenu.Words.HasText(TextIds.Name + who) ? PaperMenu.Words.Text(TextIds.Name + who) : PaperMenu.Words.Name("unit." + who)).Replace("Saint ", "").Split(' ', ',')[0];
         }
 
         /// <summary>A unit has its name from the names of the units. Here is only who is no unit yet, and he goes from here when he is one.</summary>
