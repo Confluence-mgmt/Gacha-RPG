@@ -1,0 +1,105 @@
+using System.Linq;
+using Game.Contracts;
+using Game.Menu.Tests;
+using Game.Quests;
+using NUnit.Framework;
+
+namespace Game.FirstSession.Tests
+{
+    /// <summary>The first battles, and between them a level and an item.</summary>
+    public sealed class GuidedTests
+    {
+        [Test]
+        public void ATeamByItself()
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            all.Menu.Start();
+            var menu = all.Menu;
+            var team = menu.Player.Teams.Single();
+            Assert.AreEqual(1, team.Number);
+            Assert.AreEqual(4, team.Units.Distinct().Count(u => u != 0));
+            Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Member/")));
+            Assert.AreEqual(PaperMenu.Words.Name("stage.s1_1"), menu.Part("Stage").Text);
+            all.Tap("Go");
+            var fight = all.Opened.Single();
+            Assert.AreEqual("s1_1", fight.Stage);
+            Assert.AreEqual(4, fight.Party.Count);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "SaveTeam"));
+        }
+
+        [Test]
+        public void ALevelAndAnItem()
+        {
+            using var all = new SessionCalls(SessionStep.Grow);
+            all.Menu.Start();
+            var menu = all.Menu;
+            var hero = menu.Player.Units.First(u => u.Unit == all.Info.Starter);
+            Assert.AreEqual("Make Maren Sol stronger", menu.Part("Head").Text);
+            Assert.AreEqual("1", menu.Part("Level").Text);
+            Assert.AreEqual("5", menu.Part("Level").Text2, "what the server says it will be");
+            all.Tap("Go", 600);
+            Assert.AreEqual(5, menu.Player.Units.Single(u => u.Id == hero.Id).Level);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.LevelDone), menu.Part("Head").Text);
+            Assert.IsFalse(menu.Has("Go"), "a moment for it");
+            menu.Pass(3000);
+            Assert.AreEqual("A weapon for Maren Sol", menu.Part("Head").Text);
+            Assert.AreEqual(PaperMenu.Words.Name("item.eq_worn_storm_glass"), menu.Part("Item/Name").Text, "the one that fits");
+            all.Tap("Go", 600);
+            Assert.AreEqual(hero.Id, menu.Player.Items.Single(i => i.WornBy != 0).WornBy);
+            menu.Pass(3000);
+            Assert.AreEqual(SessionStep.LaterStages, all.Step);
+            Assert.AreEqual(PaperMenu.Words.Name("stage.s1_2"), menu.Part("Stage").Text);
+        }
+
+        /// <summary>He has given all of it away: then the first battle brings it once more, and nobody is stuck.</summary>
+        [Test]
+        public void NothingToGrowWith()
+        {
+            using var all = new SessionCalls(SessionStep.Grow);
+            all.Menu.Player.Wallet.Remove("xp_small");
+            all.Menu.Player.Items.Clear();
+            all.Menu.Start();
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.NoneTitle), all.Menu.Part("Head").Text);
+            all.Tap("Go");
+            Assert.AreEqual("s1_1", all.Opened.Single().Stage);
+            all.PlayTheFight();
+            all.ThroughTheResult();
+            all.Menu.Pass(1000);
+            Assert.AreEqual("1", all.Menu.Part("Level").Text);
+        }
+
+        /// <summary>No energy is a wait and never an offer.</summary>
+        [Test]
+        public void NoEnergy()
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            all.Menu.Player.Energy.Points = 0;
+            all.Menu.Player.Energy.StoryFreeUntilMs = 0;
+            all.Menu.Start();
+            StringAssert.StartsWith("Not enough energy", all.Menu.Part("Line").Text);
+            all.Tap("Go");
+            Assert.IsNull(all.Menu.Desk.PopUp);
+            CollectionAssert.IsEmpty(all.Opened);
+        }
+
+        /// <summary>A lost fight costs nothing but time: he stands before the same one again.</summary>
+        [Test]
+        public void LostOnce()
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            all.Results.Says = BattleResult.Lost;
+            all.Menu.Start();
+            all.Tap("Go");
+            all.PlayTheFight();
+            all.ThroughTheResult();
+            all.Menu.Pass(1000);
+            Assert.AreEqual(SessionStep.FirstStages, all.Step);
+            Assert.AreEqual(PaperMenu.Words.Name("stage.s1_1"), all.Menu.Part("Stage").Text);
+            all.Results.Says = null;
+            all.Tap("Go");
+            all.PlayTheFight();
+            all.ThroughTheResult();
+            Assert.AreEqual(SessionStep.Grow, all.Step);
+        }
+    }
+}

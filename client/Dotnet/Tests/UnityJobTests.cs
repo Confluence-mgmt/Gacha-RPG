@@ -690,7 +690,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
             foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*SceneTests.cs", SearchOption.AllDirectories))
             {
                 var pictures = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => i.Expression.ToString() == "Captures.Of").ToArray();
-                var fight = Path.GetFileName(file) is "BattleSceneTests.cs" or "OverlaySceneTests.cs" or "ImpactSceneTests.cs";
+                var fight = Path.GetFileName(file) is "BattleSceneTests.cs" or "OverlaySceneTests.cs" or "ImpactSceneTests.cs" or "FirstFightSceneTests.cs";
                 foreach (var picture in pictures) Assert.AreEqual(fight, picture.ArgumentList.Arguments.Any(a => a.ToString() == "eachAnew: true"), picture.ArgumentList.Arguments[0].ToString());
             }
         }

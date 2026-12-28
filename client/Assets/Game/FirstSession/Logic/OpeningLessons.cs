@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.BattleOverlay;
+using Game.BattleView;
+using Game.Menu;
+using Game.Sim;
+using Game.Strings;
+using Game.UiKit;
+using Element = Game.UiKit.Element;
+
+namespace Game.FirstSession
+{
+    public enum Lesson
+    {
+        Skill,
+        Arts,
+        Break,
+        /// <summary>All three are done: the rest of the fight is his.</summary>
+        Free,
+    }
+
+    /// <summary>
+    /// The three lessons of the first fight. At the right moment the fight stands still, one card is bright and all other controls are dark and out of
+    /// reach, and one sentence below that card says what to do. The player does it with the real card, and the fight goes on. The sentence lies under the
+    /// cards, over items that nobody needs yet: so it never lies over the card, the giant or its bars.
+    /// No Unity in it: CoachScreen calls Pass and shows Layout.
+    /// </summary>
+    public sealed class OpeningLessons
+    {
+        /// <summary>The first card, and how far it is to the next one: the places of fight.layout.json.</summary>
+        private const float CardX = 3, CardY = 1473, CardWidth = 258, CardHigh = 268, CardStep = 271;
+
+        /// <summary>So far beside the drawn screen that it reaches the edge of a tablet too.</summary>
+        private const float Beside = 500;
+
+        /// <summary>In ticks. From the tap of the last lesson until he is free, so that he sees the giant break.</summary>
+        private const int SeesItBreak = 60;
+
+        private readonly Overlay _overlay;
+        private readonly OpeningFile _file;
+        private readonly StringTable _words;
+        private readonly int[] _columns;
+        private readonly Figure _giant;
+        private float _since;
+        private int _freeFrom = -1, _lastTap, _heard;
+
+        public OpeningLessons(Overlay overlay, OpeningFile file, StringTable words)
+        {
+            (_overlay, _file, _words) = (overlay, file, words);
+            _columns = new[] { file.Skill, file.Arts, file.Break }.Select(id => file.Heroes.TakeWhile(h => h != id).Count()).ToArray();
+            _giant = overlay.Fight.Figures.First(f => f.IsGiant);
+        }
+
+        /// <summary>The faces of these very heroes on their cards: the places of the fight lend the four of the look, and a lesson names one of them. After each Overlay.Fit.</summary>
+        public void Faces()
+        {
+            for (var i = 0; i < _overlay.Mine.Count; i++) _overlay.Sheet.Groups.First(g => g.Id == "Card " + (i + 1))["/Face"].Picture = Things.Face(_overlay.Mine[i].Id);
+        }
+
+        /// <summary>For a player who wants less movement: the light stands still.</summary>
+        public bool Still { get; set; }
+
+        public Lesson Now { get; private set; }
+
+        /// <summary>The fight stands still until he has done it.</summary>
+        public bool Waits { get; private set; }
+
+        /// <summary>The card that it is about.</summary>
+        public int Column => _columns[Math.Min((int)Now, _columns.Length - 1)];
+
+        private Fight Fight => _overlay.Fight;
+        private UnitState Hero => _overlay.Mine[Column].Unit;
+        private ActionSlot Slot => Now == Lesson.Arts ? ActionSlot.Arts : ActionSlot.Skill;
+
+        /// <summary>Once for each picture, after the fight and the overlay.</summary>
+        public void Pass(float seconds)
+        {
+            _since += seconds;
+            if (Fight.IsOver) Go(Lesson.Free);
+            if (Now == Lesson.Free)
+            {
+                Help();
+                return;
+            }
+            if (Waits)
+            {
+                if (Fight.Waiting.Any(i => i.UnitSlot == Hero.Setup.UnitSlot && i.Action == (Now == Lesson.Arts ? InputAction.Arts : InputAction.Skill))) Go(Now + 1);
+                else Fight.Clock.Set(Hold.Reading, true); // again: who has read the text of a card has let go of it
+            }
+            else if (_freeFrom >= 0)
+            {
+                if (Fight.State.Tick >= _freeFrom) Go(Lesson.Free);
+            }
+            else if (IsTime())
+            {
+                (Waits, _since) = (true, 0);
+                Fight.Clock.Set(Hold.Reading, true);
+            }
+        }
+
+        /// <summary>The moment for the next lesson: what it asks for can be done now, and does what the sentence says.</summary>
+        private bool IsTime()
+        {
+            if (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None || _overlay.Hands.RefusalOf(Column, Slot) != ActionRefusal.None) return false;
+            return Now switch
+            {
+                Lesson.Skill => Fight.State.Tick >= Ticks(_file.FirstLessonMs),
+                Lesson.Arts => true, // the gauge is full
+                // It is about to strike, and the blow before has landed: now one skill breaks it.
+                _ => _giant.Unit.Break.Orbs >= Fight.Rules.Break.OrbsToCast && _overlay.Mine.All(f => f.Unit.Action.Phase == ActionPhase.None || f.Unit.Action.Slot == ActionSlot.Basic),
+            };
+        }
+
+        private void Go(Lesson next)
+        {
+            var waited = Waits;
+            Waits = false;
+            if (waited) Fight.Clock.Set(Hold.Reading, _overlay.Hands.Reading.Kind != PlaceKind.None);
+            if (next == Lesson.Free && _freeFrom < 0)
+            {
+                _freeFrom = Fight.State.Tick + SeesItBreak;
+                if (!Fight.IsOver) return; // he sees it first
+            }
+            if (Now == next) return;
+            (Now, _since) = (next, 0);
+            if (next == Lesson.Free) (_lastTap, _heard) = (Fight.State.Tick, Fight.Inputs.Count);
+        }
+
+        /// <summary>
+        /// Nobody stands there for ever: whoever taps nothing for a while gets Auto, and after a while everybody does. It is his own button, so he sees
+        /// it go on and can turn it off again.
+        /// </summary>
+        private void Help()
+        {
+            var tick = Fight.State.Tick;
+            for (; _heard < Fight.Inputs.Count; _heard++)
+                if (Fight.Inputs[_heard].Action != InputAction.SetAuto) _lastTap = tick;
+            if (Fight.IsOver || Fight.Clock.IsHeld || _overlay.IsAuto) return;
+            var late = tick - _freeFrom >= Ticks(_file.EndAfterMs);
+            if (tick - _lastTap < Ticks(_file.HelpAfterMs) && !late) return;
+            _lastTap = tick;
+            _overlay.Hands.Tapped(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Auto));
+        }
+
+        private static int Ticks(int milliseconds) => milliseconds * SimInfo.TicksPerSecond / 1000;
+
+        /// <summary>What lies over the controls now. Null: nothing. The parts are the same as long as Now and Waits are, and only the light among them moves.</summary>
+        public ScreenLayout? Layout() => Now == Lesson.Free ? null : new ScreenLayout("lesson", Waits ? Asks().ToArray() : Between().ToArray());
+
+        /// <summary>Between two lessons he watches: all controls are a little dark.</summary>
+        private static IEnumerable<Element> Between()
+        {
+            yield return Make.Part("Dark/All", "scrim", "bottom", -Beside, 1454, 1080 + 2 * Beside, 1000);
+            yield return AutoOff();
+        }
+
+        private static Element AutoOff() => Make.Part("Dark/Auto", "scrim", "bottom", 894, 1278, 186, 88);
+
+        private IEnumerable<Element> Asks()
+        {
+            var (x, right) = (CardX + CardStep * Column, CardX + CardStep * Column + CardWidth);
+            yield return Make.Part("Dark/Left", "scrim", "bottom", -Beside, 1454, Beside + x - 5, 294);
+            yield return Make.Part("Dark/Right", "scrim", "bottom", right + 5, 1454, 1080 + Beside - right - 5, 294);
+            yield return Make.Part("Dark/Below", "scrim", "bottom", -Beside, 1748, 1080 + 2 * Beside, 1000);
+            yield return AutoOff();
+            foreach (var e in Lights()) yield return e;
+            var word = TextIds.Lesson + Now.ToString().ToLowerInvariant();
+            yield return Make.Part("Arrow", "art", "bottom", x + CardWidth / 2 - 40, 1752, 80, 80, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
+            yield return Make.Part("Say", "panel", "bottom", 40, 1836, 1000, 226, e => (e.Text, e.Text2) = (_words.Text(word), _words.Text(word + TextIds.LessonLine, ("hero", Things.Name(_words, _file.Heroes[Column]).Split(' ')[0]))));
+        }
+
+        /// <summary>What moves while it waits: the frame of the card breathes, and a sign shows what the finger does. CoachScreen paints these anew for each picture.</summary>
+        public IEnumerable<Element> Lights()
+        {
+            var x = CardX + CardStep * Column;
+            var grow = Still ? 6 : 6 + 7 * (float)Math.Sin(_since * Math.PI * 2 / 1.1);
+            yield return Make.Part("Frame", "art", "bottom", x - grow, CardY - grow, CardWidth + 2 * grow, CardHigh + 2 * grow, e => (e.Art, e.Tint) = ("edge_chosen", "ready"));
+            var middle = x + CardWidth / 2;
+            if (Now == Lesson.Arts)
+            {
+                // Three arrows one after the other go up over the card, as the finger does.
+                for (var i = 0; i < 3; i++)
+                {
+                    var age = Still ? .3f + .3f * i : (_since + .22f * i) % 1.1f / 1.1f;
+                    var size = 40 + 110 * (float)Math.Sin(Math.PI * Math.Min(1, age));
+                    yield return Make.Part("Finger/" + (i + 1), "art", "bottom", middle - size / 2, CardY + 210 - 300 * age - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
+                }
+            }
+            else
+            {
+                var way = Still ? .7f : Math.Min(1, _since % 1.1f / .7f);
+                var size = Still || _since % 1.1f < .7f ? 60 + 130 * way : 2;
+                yield return Make.Part("Finger", "art", "bottom", middle - size / 2, CardY + 80 - size / 2, size, size, e => (e.Art, e.Tint) = ("tap_ring", "ready"));
+            }
+        }
+    }
+}
