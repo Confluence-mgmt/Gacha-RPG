@@ -54,7 +54,7 @@ public sealed class ReservedNameTests
     [InlineData("Gamemaster, Game Master, Mods, modteam, themod, gmteam, staffteam, gamestaff, Dev Team, Developer, Official, Mod Team, GM Team, The GM, thegm, Gamemods, Developers, GMs")]
     [InlineData("Devs, Thedev, Thedevs, Gamedev, Gamedevs, Headdev, Headdevs, Teamdev, Teamdevs, Headmod, Headmods, Supermod, Supermods, Chatmod, Chatmods, Teammod, Teammods, Helpmod, Helpmods, Livemod, Livemods, Globalmod, Globalmods, Helpdesk, Helpteam, Gameteam, Chatteam")]
     [InlineData("The Dev, Game Dev 7, Head Mod, Help Desk, h3lpdesk, Sup3rm0d 12, Game Team, Help Staff, livesupport")]
-    [InlineData("GameAdmin, gameadmin, SysAdmin, sysadmin, The Admin, theadmin, TheAdMin, BroadAdmin, Modll, Modoo 1, Modl2, GMll, Mod2E4S, Mod 0l, Staf, Piayerl Bob, PiayerlBob")]
+    [InlineData("GameAdmin, gameadmin, SysAdmin, sysadmin, The Admin, theadmin, TheAdMin, BroadAdmin, Modll, Modoo 1, Modl2, GMll, Mod2E4S, Mod 0l, Staf, Piayerl Bob, PiayerlBob, PiayerBob")]
     // Good names, but too near to ours: README.md beside NameTerms.
     [InlineData("Mood, Mooood, Modo 7, MODI 7, Players7, GladMinna, Distaff, The Devil, Game Mode 7, Oficial, D\u00E9velopper")]
     public void Refused(string names)
@@ -84,7 +84,7 @@ public sealed class ReservedNameTests
 
     /// <summary>Seven digits or more, some of them as words or as letters that look like them, in one row. What fits into 12 signs and has at most 5 real digits.</summary>
     [Theory]
-    [InlineData("12345 onetwo, 12345OneTwo, One2345Two67, 0171 onetwo6, 1OneOne2345, zero1717one8, 12345 unodos, Uno Dos34567, 12345undeux, 12345 UnDeux, 12345umdois, 1234 umdois5, 12345meiaum, 12345seiuno, 01einszwo345")]
+    [InlineData("12345 onetwo, 12345OneTwo, One2345Two67, 0171 onetwo6, 1OneOne2345, zero1717one8, 12345 unodos, Uno Dos34567, 12345undeux, 12345 UnDeux, 12345umdois, 1234 umdois5, 12345meiaum, 12345seiuno, 12345un u n, 01einszwo345")]
     // The last two are good names that lose: README.md beside NameTerms.
     [InlineData("O17l2E45, OI7I2345, O171 23 4S6, O1S1 Z34 5G, 0l7l-23-4S6, 1O2O3O4, 2l3l4l5, O12l345, I2B4S67, 0l 7l 23 4, 12345lO, 12345 lO, O1711OO, 01OO234, O.17l.2E45, Io 12345, lo12345")]
     public void NumbersInLetters(string names)
@@ -101,7 +101,7 @@ public sealed class ReservedNameTests
         ["de"] = "Lukas, J\u00FCrgen, Kr\u00FCmel, Schattenwolf, Drachenherz, Eisb\u00E4r, Sternchen, Mondlicht, Ritter Kunz, Kr\u00E4uterhexe, Donnerkeil, Zwerg, Elfe, Elf, Zw\u00F6lf, Spielerin, Mitspieler, Spielkind, Spieluhr, Spielplatz, Spielfreude, Topspieler, Hilfe, Helfer, Kunde, Kundin, Dienstag, Leiter, Mitte, Mitarbeit, Entwicklung, Modern, Verwalter, Betreuer, Personal, Offizier, Beispiel, Eins Zwei, EinsZweiDrei, Null Acht 15, Achterbahn, Dreizack, Neunauge, Siebenstein, Sechser, Vierauge, Otto 1999, Heidi2008, Silbe, Elisabeth",
         ["pt"] = "Jo\u00E3o, Concei\u00E7\u00E3o, In\u00EAs, Tiago, Lobo Mau, Drag\u00E3o, Estrela, Trov\u00E3o, Guerreiro, Princesa, Cavaleiro, Raposa, Jogada, Jogadora, Jogadores, Jogo, Ajuda, Ajudante, Equipe, Equipa Azul, Suportar, Suporta, Moderno, Mestre, Assistente, Servidor, Atento, Atender, Um Dois Tr\u00EAs, Um Dois 3, Dois, Meia Noite, Meia Lua, Sete, Oito, Oitenta, Nove, Novela, Zero, Cinco, Seis, Umbigo, Beb\u00EA 2011, Bia2004, Gigi 2007, Lili1998, Bolo, Biscoito",
         ["it"] = "Giulia, Niccol\u00F2, Lupo Nero, Drago, Stella, Fulmine, Guerriero, Regina, Cavaliere, Volpe, Gattino, Aiuto, Aiutante, Squadra, Squadra Blu, Giocata, Gioco, Giocattolo, Moderato, Modena, Ufficiale, Ufficio, Assistente, Maestro, Personale, Sistina, Sistemare, Uno Due Tre, Unodue3, Quattro, Cinque, Sei, Sei Bella, Sette, Settembre, Otto, Nove, Novella, Trentino, Dueville, Seiano, Zeronove, Bimbo 2010, Lello1990, Olio, Gigio88, Zio Tobia, Isola, Bolla",
-        ["numbers"] = "Al 2015, Al2015, Io 2015, Io2015, Bo12345, Bo 12345, Si 12345, Leo 1990, Oli2015, Elias 2015, Elias2015, Tobias 99, Isabel2001, Bella2015, Ella12345, Seven2015, Zero12345, Uno 12345, Uno12345, One 2015, G1GA2015, B3L1A, S4S4 99, 1337 Boss, 1337 B0SS, T0B1A5, R2B2 C3, 4 is 2019, Lo12345, Lea 1 2 3 4, 20 Zero 15, A1B2C3D4E5, Kai 20 15, 7 Zero 2015, 12345 oneida, 1234 Sixtus1, Simone12345, Simone 12345",
+        ["numbers"] = "Al 2015, Al2015, Io 2015, Io2015, Bo12345, Bo 12345, Si 12345, Leo 1990, Oli2015, Elias 2015, Elias2015, Tobias 99, Isabel2001, Bella2015, Ella12345, Seven2015, Zero12345, Uno 12345, Uno12345, One 2015, G1GA2015, B3L1A, S4S4 99, 1337 Boss, 1337 B0SS, T0B1A5, R2B2 C3, 4 is 2019, Lo12345, Lea 1 2 3 4, 20 Zero 15, A1B2C3D4E5, Kai 20 15, 7 Zero 2015, 12345 oneida, 1234 Sixtus1, 12345untrend, Bone12345six, 12345Ilse, Simone12345, Simone 12345",
     };
 
     /// <summary>A filter that is too strict hurts more players than one that is too soft.</summary>

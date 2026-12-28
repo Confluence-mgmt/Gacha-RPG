@@ -46,7 +46,7 @@ internal static class NumberInLetters
     private static IEnumerable<int> WordsAt(List<NameFilter.Cell> cells, int at, int[] row) =>
         from word in Words
         let end = at + word.Length
-        where end <= cells.Count && word.Select((letter, i) => cells[at + i].Letter == letter && (i == 0 || !cells[at + i].Start)).All(same => same)
+        where end <= cells.Count && word.Select((letter, i) => cells[at + i].Letter == letter).All(same => same)
             && (cells[end - 1].Closes || row[end] > 0)
         select end;
 
