@@ -643,6 +643,48 @@ public sealed class NameReportTests(PostgresFixture postgres)
         Task<string> ResultsAsync() => ScalarAsync<string>(world.Database, "SELECT string_agg(DISTINCT name || ' ' || coalesce(result, 'open'), ', ' ORDER BY name || ' ' || coalesce(result, 'open')) FROM name_reports");
     }
 
+    /// <summary>Found fine, and later taken away from the page of the player after all: then nothing says any more that nothing was wrong.</summary>
+    [Fact]
+    public async Task FineAndThenTakenAway()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var (ann, bert) = (await world.PlayerAsync(), await world.PlayerAsync(Rude));
+        await world.ReportAsync(ann, bert, Rude);
+        await world.CloseAsync(await world.FirstAsync(Rude));
+        Assert.Contains("closed: nothing wrong", (await world.Browser.FindAsync(bert.Id.ToString())).Text);
+        await bert.Phone.NameAsync("Kindbert"); // of that one nobody took anything away
+        await world.ReportAsync(ann, bert, "Kindbert");
+        await world.CloseAsync(await world.FirstAsync("Kindbert"));
+        world.Clock.Now = PrivacySamples.Now.AddMinutes(1);
+        Assert.Equal(HttpStatusCode.Redirect, (await world.TakeAsync(bert, await world.MarkAsync("Kindbert"), null)).Status);
+        Assert.Equal((1L, 1L), (await world.CountAsync("name = 'Kindbert' AND result = 'taken'"), await world.CountAsync($"name = '{Rude}' AND result = 'fine'")));
+        Assert.Equal(1L, await world.CountAsync("done_at > reported_at")); // the days until it is deleted count from now
+        Assert.Contains("the name was taken away", (await world.Browser.FindAsync(bert.Id.ToString())).Text);
+    }
+
+    /// <summary>The last 50 that were found fine, the newest first. A name is text there too, and the log says in words what the button did.</summary>
+    [Fact]
+    public async Task TheListOfFine()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var one = await world.PlayerAsync();
+        await ExecuteAsync(world.Database,
+            """
+            WITH who AS (SELECT gen_random_uuid() AS id, gen_random_uuid() AS mark, i, 'Kind<b>' || i AS name FROM generate_series(1, 52) AS i),
+                made AS (INSERT INTO players (id) SELECT id FROM who RETURNING id),
+                named AS (INSERT INTO player_names (player_id, name, key, tag, mark, chosen_at) SELECT id, name, 'kind', 100000 + i, mark, @now FROM who JOIN made USING (id))
+            INSERT INTO name_reports (by_id, about_id, mark, name, place, reported_at, done_at, result)
+            SELECT @by, id, mark, name, 1, @now - i * interval '1 minute', @now + i * interval '1 minute', 'fine' FROM who JOIN made USING (id)
+            """, ("by", one.Id), ("now", PrivacySamples.Now));
+        var page = await world.DeskAsync();
+        Assert.DoesNotContain("<b>", page);
+        var fine = page.Split("<h3>Found fine</h3>")[1];
+        Assert.Contains("The last 50,", fine);
+        Assert.Equal(Enumerable.Range(3, 50).Reverse().Select(i => $"Kind&lt;b&gt;{i}"), fine.Split("<tr>").Skip(2).Select(row => row.Split("<td>")[2].Split("</td>")[0]));
+        Assert.Equal(HttpStatusCode.Redirect, (await world.ReopenAsync(await world.FirstAsync("Kind<b>52"))).Status);
+        Assert.Contains("Put a name back on the desk that was found fine", (await world.Browser.GetAsync("/Log")).Text);
+    }
+
     /// <summary>The button says which report it belongs to: only so the server can tell that somebody closed it since the page was opened.</summary>
     [Fact]
     public async Task TheButtonCarriesItsReport()

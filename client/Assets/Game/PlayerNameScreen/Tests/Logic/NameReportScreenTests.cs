@@ -112,6 +112,7 @@ namespace Game.PlayerNameScreen.Tests
             ["raid-friends"] = (glass, name) => Raid(glass, name, "friends"),
             ["arena"] = (glass, name) => Arena(glass, name, null),
             ["arena-no-tries"] = (glass, name) => Arena(glass, name, ArenaErrorCodes.NoTries),
+            ["arena-no-defense"] = (glass, name) => Arena(glass, name, ArenaErrorCodes.NoDefense),
             ["arena-end"] = ArenaEnd,
         };
 
@@ -228,7 +229,9 @@ namespace Game.PlayerNameScreen.Tests
             var app = new ArenaApp(glass);
             var his = app.Arena.Info.Opponents[0];
             (his.Name, his.Tag) = (name, 4242);
-            if (refused != null) (app.Arena.Info.Refused, app.Arena.Info.Tries) = (refused, 0);
+            if (refused != null) app.Arena.Info.Refused = refused;
+            if (refused == ArenaErrorCodes.NoTries) app.Arena.Info.Tries = 0;
+            if (refused == ArenaErrorCodes.NoDefense) app.Arena.Info.Defense = Array.Empty<long>();
             var stand = new Stand(app.Menu, app) { Person = "Row/0", From = NamePlace.Arena, Entry = his.Id, Tag = 4242, Asks = "OpenArena" };
             app.Go();
             return stand;
@@ -346,6 +349,58 @@ namespace Game.PlayerNameScreen.Tests
                 Assert.AreEqual(RoomStage.Countdown, room.Stage);
                 Assert.IsNull(stand.Menu.Desk.PopUp);
             }
+        }
+
+        /// <summary>No window opens over the countdown either: not by a tap on a seat, and not when the answer to a report comes only then. The line of the room says it.</summary>
+        [Test]
+        public void NothingOpensOverTheCountdown([Values(null, ErrorCodes.NotFound)] string? refuses)
+        {
+            using var stand = Room(PaperMenu.Glasses[0].Glass, Raw, false);
+            var room = stand.Rooms!.Mine!;
+            stand.Calls.Refuses = refuses;
+            stand.Tap("Unit/1", Report);
+            var late = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            stand.Menu.Server.Slow = () => late.Task; // the answer is on its way
+            Assert.IsTrue(stand.Menu.Tap(Yes));
+            foreach (var seat in room.Seats) room.Ready(seat, true);
+            stand.Pass(500);
+            Assert.AreEqual(RoomStage.Countdown, room.Stage);
+            late.SetResult(true);
+            stand.Pass(500);
+            Assert.AreEqual(1, stand.Calls.Sent.Count);
+            Assert.AreEqual(RoomStage.Countdown, room.Stage);
+            Assert.IsNull(stand.Menu.Desk.PopUp);
+            var line = stand.Menu.Pieces.Single(p => p.Kind == PieceKind.Word && p.Text == Words(refuses == null ? "report.thanks_about" : "menu.refused_title"));
+            Assert.IsTrue(Letters.Fit(line, stand.Menu.Look));
+            stand.Menu.Tap("Unit/1");
+            stand.Pass(100);
+            Assert.IsNull(stand.Menu.Desk.PopUp, "the window about somebody");
+        }
+
+        /// <summary>The thank you that is there already goes when the countdown begins, and so does the word that the name is gone.</summary>
+        [Test]
+        public void TheThankYouMakesRoom([Values(null, ErrorCodes.NotFound)] string? refuses)
+        {
+            using var stand = Room(PaperMenu.Glasses[0].Glass, Raw, false);
+            var room = stand.Rooms!.Mine!;
+            stand.Calls.Refuses = refuses;
+            stand.Tap("Unit/1", Report, Yes);
+            Assert.IsInstanceOf<MessagePopUp>(stand.Menu.Desk.PopUp);
+            foreach (var seat in room.Seats) room.Ready(seat, true);
+            stand.Pass(500);
+            Assert.AreEqual(RoomStage.Countdown, room.Stage);
+            Assert.IsNull(stand.Menu.Desk.PopUp);
+        }
+
+        /// <summary>Without a defense team the window about somebody has the way to one as well. A team of ours leads there at once, as before.</summary>
+        [Test]
+        public void WithoutADefenseBothCanBeDone()
+        {
+            using var stand = Arena(PaperMenu.Glasses[0].Glass, Raw, ArenaErrorCodes.NoDefense);
+            stand.Tap(stand.Person);
+            Assert.AreEqual(Words("refused." + ArenaErrorCodes.NoDefense), stand.Menu.Part("Words").Text);
+            stand.Tap("Defend");
+            Assert.IsInstanceOf<UnitsPopUp>(stand.Menu.Desk.PopUp);
         }
 
         // ---- 2

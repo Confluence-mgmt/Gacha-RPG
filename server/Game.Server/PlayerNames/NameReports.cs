@@ -135,11 +135,11 @@ public static class NameReports
         return await row.ReadAsync(cancel) ? (row.GetGuid(0), row.GetGuid(1), row.GetBoolean(2)) : null;
     }
 
-    /// <summary>All open ones about this name.</summary>
+    /// <summary>All open ones about this name. When it was taken away, also those that were found fine before: that is not true any more.</summary>
     /// <returns>False: there was none.</returns>
     public static async Task<bool> CloseAsync(Func<string, NpgsqlCommand> command, Guid about, Guid mark, string result, DateTimeOffset now, CancellationToken cancel)
     {
-        await using var close = command("UPDATE name_reports SET done_at = @now, result = @result WHERE about_id = @about AND mark = @mark AND done_at IS NULL");
+        await using var close = command("UPDATE name_reports SET done_at = @now, result = @result WHERE about_id = @about AND mark = @mark AND (done_at IS NULL OR (@result = 'taken' AND result = 'fine'))");
         close.Parameters.AddWithValue("about", about);
         close.Parameters.AddWithValue("mark", mark);
         close.Parameters.AddWithValue("result", result);

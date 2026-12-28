@@ -39,6 +39,7 @@ The app sends what the answer with the name carried: from which place, the entry
 | Very many accounts report one player | Nothing happens by itself. It is one line on the page, with the number of players |
 | A crowd reports harmless names, so that a bad one falls off the page | When there are more than fit, half of the page is for those that wait the longest, the page says how many there are in all, and the rest is on further pages |
 | Support found a name fine by mistake | "Found fine" on the page: "Put it back" opens all its reports again. Not when the name is another one by now |
+| A name was found fine, and is taken away later from the page of the player | Its reports say `taken` from then on, not that nothing was wrong |
 | Support closes the report about a name that is gone | It becomes `changed` and not `fine`: nobody has judged it |
 | They go on after support found the name fine | A report of this same name is then closed from the start, and the answer is the same as ever. When all closed ones have run out (`reports.keepDays`), or with another name, it comes up again |
 | The player changes the name after the report | The report has the name of then. The page says that it is another one by now, and has no button that takes one away |
