@@ -8,7 +8,7 @@
 
 **Borrows:** The cut into parts of T-205
 
-**Owns:** `scripts/check.d/50-client.sh`, `scripts/check.d/times.txt`, `scripts/tests/test_check_parts.py`, `scripts/check.sh`, `.github/workflows/check.yml`, `client/Dotnet/Tests/StandIns.cs`
+**Owns:** `scripts/check.d/50-client.sh`, `scripts/check.d/times.txt`, `scripts/tests/test_check_parts.py`, `scripts/check.sh`, `.github/workflows/check.yml`, `client/Dotnet/Tests/LargeTextTests.cs`, `client/Dotnet/Tests/ShapeTests.cs`, `client/Dotnet/Tests/EveryPage.cs`, `client/Dotnet/Tests/StandIns.cs`
 
 **Stays out of:** every time limit, `client/ci`, the pages themselves
 

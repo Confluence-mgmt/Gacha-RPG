@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:58Z | T-189 repaired once more, T-209 begins
+Heartbeat: 2026-12-28T17:59Z | T-209 owns the slow tests
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
