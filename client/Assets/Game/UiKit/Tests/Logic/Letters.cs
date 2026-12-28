@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,12 +13,12 @@ namespace Game.UiKit.Tests
     /// </summary>
     public static class Letters
     {
-        private static readonly Dictionary<string, Func<char, float>> Fonts = new Dictionary<string, Func<char, float>>();
+        private static readonly ConcurrentDictionary<string, Func<char, float>> Fonts = new ConcurrentDictionary<string, Func<char, float>>();
+        private static readonly ConcurrentDictionary<(string Family, int Weight, string Words), float> Known = new ConcurrentDictionary<(string Family, int Weight, string Words), float>();
 
         public static float Width(string words, Role role)
         {
-            if (!Fonts.TryGetValue(role.FontFile, out var one)) Fonts[role.FontFile] = one = Font(role.FontFile + ".ttf");
-            return words.Sum(one) * role.Size;
+            return Known.GetOrAdd((role.Family, role.Weight, words), key => key.Words.Sum(Fonts.GetOrAdd(role.FontFile, file => Font(file + ".ttf")))) * role.Size;
         }
 
         /// <summary>The font has a picture of this sign.</summary>

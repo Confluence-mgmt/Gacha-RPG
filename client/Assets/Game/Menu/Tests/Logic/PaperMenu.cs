@@ -198,12 +198,14 @@ namespace Game.Menu.Tests
         private IEnumerable<Piece> Moved()
         {
             foreach (var screen in _screens.OrderBy(s => s.Layer))
+            {
+                var of = screen.Live.Pieces.ToLookup(p => Owner(screen.Layout, p)); // asked once for each piece: a page has hundreds
                 foreach (var e in Composer.Order(screen.Layout.Elements))
                 {
                     var pose = screen.Paint.Poses[e.Id];
                     if (pose.Alpha <= 0) continue;
                     var up = e.At == Placing.List ? screen.Live.ListAt * screen.Placing.ListTaller : 0;
-                    foreach (var p in screen.Live.Pieces.Where(p => Owner(screen.Layout, p) == e.Id))
+                    foreach (var p in of[e.Id])
                         yield return new Piece(p.Id, p.Kind, new Box(p.Box.X + pose.Side, p.Box.Y + pose.Move - up, p.Box.Width, p.Box.Height))
                         {
                             Picture = p.Picture,
@@ -223,6 +225,7 @@ namespace Game.Menu.Tests
                             Window = p.Window,
                         };
                 }
+            }
         }
 
         /// <summary>Top/Gold/Icon belongs to Top/Gold and not to Top, which is a part of its own.</summary>
