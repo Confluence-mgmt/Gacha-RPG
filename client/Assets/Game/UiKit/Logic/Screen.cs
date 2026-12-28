@@ -175,17 +175,26 @@ namespace Game.UiKit
         public const string List = "list";
         private const float Air = 10;
         private readonly Glass _glass;
+        private readonly ScreenLayout _layout;
+        private readonly float _letters;
         private readonly float _fieldTop, _fieldEnd, _floor, _listEnd;
 
-        public Placing(Glass glass, ScreenLayout layout)
+        /// <param name="letters">Look.LetterScale. Where there is room to grow, a list that moves and a pop-up, rows get as much taller, so that their words fit.</param>
+        public Placing(Glass glass, ScreenLayout layout, float letters = 1)
         {
-            _glass = glass;
+            (_glass, _layout, _letters) = (glass, layout, letters);
             // The field reaches from the lowest thing that hangs at the top to the highest one that stands at the bottom.
             _fieldTop = layout.Elements.Where(e => e.At == "top" || e.At == "roof").Select(e => e.Rect.Bottom).DefaultIfEmpty(DrawnAbove).Max();
             _fieldEnd = layout.Elements.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight - DrawnBelow).Min();
             _listEnd = layout.Elements.Where(e => e.At == List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
             _floor = layout.Elements.Where(e => e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight).Min();
+            if (letters <= 1) return;
+            ListTaller = Larger.ListGrows(layout) ? letters : 1;
+            _middleTaller = MiddleRoom(layout, letters);
         }
+
+        /// <summary>The same for words of another size.</summary>
+        public Placing With(float letters) => letters == _letters ? this : new Placing(_glass, _layout, letters);
 
         private float Up => _glass.Above - DrawnAbove;
         private float Down => _glass.Height - _glass.Below - (DrawnHeight - DrawnBelow);
@@ -194,7 +203,30 @@ namespace Game.UiKit
         public Box Window => new Box(0, _fieldTop + Up + Air, _glass.Width, _fieldEnd + Down - _fieldTop - Up - 2 * Air);
 
         /// <summary>How far a finger can push the list up.</summary>
-        public float ListWay => Math.Max(0, _listEnd + Up + Air - Window.Bottom);
+        public float ListWay => Math.Max(0, Listed(_listEnd) + Up + Air - Window.Bottom);
+
+        /// <summary>How many times as high as drawn a list is, for larger words.</summary>
+        public float ListTaller { get; } = 1;
+        private readonly float _middleTaller = 1;
+
+        /// <summary>How many times as high as drawn this part is.</summary>
+        public float Taller(Element e) => !Larger.Grows(e) ? 1 : e.At == List ? ListTaller : e.At == "middle" ? _middleTaller : 1;
+
+        /// <summary>A height of the list, as drawn, to where it is in a taller one.</summary>
+        private float Listed(float y) => _fieldTop + (y - _fieldTop) * ListTaller;
+
+        /// <summary>What stands in the middle grows to both sides, up to what hangs at the top and stands at the bottom.</summary>
+        private float MiddleRoom(ScreenLayout layout, float letters)
+        {
+            var parts = layout.Elements.Where(e => e.At == "middle").Select(e => e.Rect).ToArray();
+            if (parts.Length == 0 || layout.Elements.Any(e => e.At == "field" || e.At == "between" || e.At == List)) return 1;
+            float middle = _glass.Safe.MiddleY, above = middle - (_fieldTop + Up + Air), below = _fieldEnd + Down - Air - middle;
+            float up = DrawnMiddle - parts.Min(r => r.Y), down = parts.Max(r => r.Bottom) - DrawnMiddle;
+            var most = Math.Min(up > 0 ? above / up : letters, down > 0 ? below / down : letters);
+            return Math.Max(1, Math.Min(letters, most));
+        }
+
+        private const float DrawnMiddle = (DrawnAbove + DrawnHeight - DrawnBelow) / 2;
 
         public Box Rect(Element e)
         {
@@ -206,13 +238,13 @@ namespace Game.UiKit
                 case "fill": return new Box(0, 0, _glass.Width, _glass.Height);
                 case "roof": return new Box(x, 0, width, r.Bottom + Up);
                 case "sky": return new Box(0, 0, _glass.Width, Math.Min(_glass.Height, _floor + Down + 8)); // a little under the edge of the floor
-                case "top":
-                case List: return new Box(x, r.Y + Up, width, r.Height);
+                case "top": return new Box(x, r.Y + Up, width, r.Height);
+                case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, ListTaller);
                 case "over":
                 case "bottom": return new Box(x, r.Y + Down, width, r.Height);
                 case "tall": return new Box(x, r.Y + Up, width, r.Height + Down - Up);
                 case "floor": return new Box(x, r.Y + Down, width, _glass.Height - (r.Y + Down)); // down to the edge of the glass
-                case "middle": return new Box(x, _glass.Safe.MiddleY + r.MiddleY - (DrawnAbove + DrawnHeight - DrawnBelow) / 2 - r.Height / 2, width, r.Height);
+                case "middle": return Grown(e, x, _glass.Safe.MiddleY + (r.MiddleY - DrawnMiddle) * _middleTaller, width, _middleTaller);
                 case "between":
                     var tall = r.Height + Down - Up;
                     return new Box(_glass.Width / 2 + r.MiddleX - DrawnWidth / 2 - r.Width * tall / r.Height / 2, r.Y + Up, r.Width * tall / r.Height, tall);
@@ -222,6 +254,13 @@ namespace Game.UiKit
                     return new Box(_glass.Width / 2 + (r.MiddleX - DrawnWidth / 2) * small - w / 2, top + (r.MiddleY - _fieldTop) * share - h / 2, w, h);
                 default: throw new FormatException(e.Id + ": nobody knows the place '" + e.At + "'");
             }
+        }
+
+        /// <summary>Around its middle: as high as drawn, or taller if it has words that grow.</summary>
+        private static Box Grown(Element e, float x, float middle, float width, float taller)
+        {
+            var high = e.Rect.Height * (Larger.Grows(e) ? taller : 1);
+            return new Box(x, middle - high / 2, width, high);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using Game.App;
+using Game.Comfort;
 using UnityEngine;
 
 namespace Game.UiKit
@@ -17,6 +18,7 @@ namespace Game.UiKit
         private int _layer;
         private string _look = Look.Plain;
         private string? _worn;
+        private float _letters = 1;
         private KitArt _art = null!;
         private IKitSurface _surface = null!;
         private (float Width, float Height, float Left, float Top, float SafeWidth, float SafeHeight) _glass;
@@ -117,9 +119,11 @@ namespace Game.UiKit
             }
             var glass = Measure();
             if (glass.Width <= 0 || glass.Height <= 0) return; // the canvas has no size before its first frame
-            if (!_live.Built || glass != _glass)
+            // The player can set the size of the words while this screen stands there.
+            var letters = GameComfort.Settings.TextScale;
+            if (!_live.Built || glass != _glass || letters != _letters)
             {
-                _glass = glass;
+                (_glass, _letters) = (glass, letters);
                 Build();
             }
             if (!Frozen) Now += Time.unscaledDeltaTime * 1000;
@@ -139,7 +143,7 @@ namespace Game.UiKit
             _surface = _system == KitSystem.Menu
                 ? new ToolkitSurface(_frame.Menu, _glass.Left, _glass.Top, _glass.Width, _glass.Height, _art, _layer)
                 : (IKitSurface)new CanvasSurface(_frame.Safe, (RectTransform)_frame.Safe.parent, _art);
-            _live.Build(_surface, _art.Look, Glass());
+            _live.Build(_surface, _letters > 1 ? _art.Look.WithLetters(_letters, _art.Width) : _art.Look, Glass());
             if (before != null) KitArt.All.Return(before); // after the new one is there: the same look is not made again
         }
 

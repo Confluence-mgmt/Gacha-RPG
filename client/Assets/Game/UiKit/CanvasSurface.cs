@@ -100,6 +100,7 @@ namespace Game.UiKit
                 var word = _words[piece.Id][0];
                 Lay(word.rectTransform, piece.Box, node.Box, .5f, .5f);
                 word.text = piece.Text;
+                word.fontSize = _art.Look.Role(piece).Size;
                 return;
             }
             var graphic = node.Drawn[piece.Id];
@@ -198,8 +199,7 @@ namespace Game.UiKit
 
         private void Word(Piece p, RectTransform parent, Box from)
         {
-            var role = _art.Look.Role(p.Role);
-            var words = new List<TextMeshProUGUI>();
+                        var words = new List<TextMeshProUGUI>();
             foreach (var (line, box) in _art.Lines(p))
             {
                 var rect = Rect(p.Id, parent);
@@ -209,6 +209,7 @@ namespace Game.UiKit
                 holder.SetActive(false);
                 var text = holder.AddComponent<TextMeshProUGUI>();
                 _art.Dress(text, p.Role, p.WordColor);
+                text.fontSize = _art.Look.Role(p).Size;
                 text.alignment = p.Align == "left" ? TextAlignmentOptions.CaplineLeft : p.Align == "right" ? TextAlignmentOptions.CaplineRight : TextAlignmentOptions.Capline;
                 text.text = line;
                 holder.SetActive(true);

@@ -23,7 +23,16 @@ namespace Game.UiKit.Tests
         public static string Repo => Path.GetFullPath(Path.Combine(Assets, "../.."));
 
         public static string LookFile(string name) => Path.Combine(name == "Tiny" ? Path.Combine(Assets, "Game/UiKit/Tests/Resources/Looks") : Path.Combine(Assets, "Art/UiKit/Resources/Looks"), name);
-        public static Look Plain() => Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(LookFile(Look.Plain), "look.json")));
+        public static Look Plain()
+        {
+            var look = Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(LookFile(Look.Plain), "look.json")));
+            return LetterScale > 1 ? look.WithLetters(LetterScale, Letters.Width) : look;
+        }
+
+
+        /// <summary>1.3: every page that a test builds has the largest words. Only LargeTextTests sets it, and sets it back.</summary>
+        public static float LetterScale { get; set; } = 1;
+
         public static Look Tiny() => Look.Parse("Tiny", File.ReadAllText(Path.Combine(LookFile("Tiny"), "look.json")), Plain());
         public static ScreenLayout Layout(string screen) => ScreenLayout.Parse(Data(screen + ".layout.json"), Words);
         public static IReadOnlyList<ScreenLayout> GalleryPages() => Gallery.Pages(Data("gallery.json"), Words);
