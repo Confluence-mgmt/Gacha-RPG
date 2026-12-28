@@ -181,6 +181,10 @@ namespace Game.Effects
             Lay(_fire, false);
             Stood++;
             LetTheSparksWait();
+            if (FullForTheGate(_map) <= allowed) return;
+            // What stays is no flash. So it is the cut of the blade and its sparks, and they come with the fire or not at all.
+            _ofACut = 0;
+            Fill(_sparks, 0);
 
             bool IsWell(float share, int allowed)
             {

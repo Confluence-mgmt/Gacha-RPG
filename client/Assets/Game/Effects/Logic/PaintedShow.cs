@@ -210,6 +210,11 @@ namespace Game.Effects
         private const double Soon = .34, SoonAfterMany = .6;
         private const int Many = 3;
 
+        /// <summary>The cuts of a long row all burn at once here, and in the film one after the other. So from the third one on each is thinner: together they are still more than in the film.</summary>
+        private const int FullOnes = 2;
+        private const float OfARow = .55f;
+        private float _ofTheRow = 1;
+
         /// <summary>From this age on it waits for the next one, still bright.</summary>
         private const float Bright = .09f;
 
@@ -234,6 +239,7 @@ namespace Game.Effects
         /// </summary>
         private double StaysFor(EffectLine[] lines, EffectLine line)
         {
+            _ofTheRow = 1;
             if (!IsAFlash(line) || _plays >= Crowd) return 0;
             // The row it belongs to, from its first one on: a row of many uses up the flashes of its second, so it stays until the great blow after it.
             var (first, last, many) = (line.At, line.At, 1);
@@ -244,6 +250,7 @@ namespace Game.Effects
                     if (IsAFlash(next) && next.At < first && next.At >= first - Soon) (first, isMore) = (next.At, true);
             }
             last = first;
+            var before = 0;
             for (var isMore = true; isMore;)
             {
                 var from = last;
@@ -253,8 +260,10 @@ namespace Game.Effects
                     if (IsAFlash(next) && next.At > from) soonest = Math.Min(soonest, next.At);
                 if (soonest > from + (many > Many ? SoonAfterMany : Soon)) break;
                 if (soonest > from + .06) many++;
+                if (soonest <= line.At && soonest > from + .06) before++;
                 (last, isMore) = (soonest, true);
             }
+            if (IsACut(line) && before >= FullOnes) _ofTheRow = OfARow;
             return Math.Max(0, last - line.At);
         }
 
@@ -558,7 +567,7 @@ namespace Game.Effects
                         var isSlash = line.What[0] == 's';
                         var i = isSlash ? 2 : 4;
                         var size = wide * (1 + ((line.Grow ?? .12f) * .3f));
-                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, (line.Alpha ?? 1) * BurnsOut(line, age), light, line.Flip,
+                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, (line.Alpha ?? 1) * _ofTheRow * BurnsOut(line, age), light, line.Flip,
                             isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
                         var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
                         Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
