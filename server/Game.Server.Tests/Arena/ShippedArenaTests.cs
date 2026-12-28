@@ -165,7 +165,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
 
         static BattleUnit Placed(BattleUnit unit, int slot)
         {
-            var copy = Assert.Single(ArenaFight.Shown([unit]));
+            var copy = Assert.Single(ArenaFight.Shown(Shipped, [unit]));
             copy.UnitSlot = slot;
             return copy;
         }
@@ -192,10 +192,10 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
 
     private static (bool Won, int Seconds) Play(IReadOnlyList<BattleUnit> attackers, IReadOnlyList<BattleUnit> defenders, int seed, Attacker who)
     {
-        var mine = ArenaFight.Shown(attackers);
+        var mine = ArenaFight.Shown(Shipped, attackers);
         if (who != Attacker.NewUnits)
             foreach (var unit in mine) unit.Auto = new() { Modes = [.. Enumerable.Repeat((int)(who == Attacker.AllOn ? AutoMode.On : AutoMode.Off), 5)] };
-        var beginning = ArenaFight.Begin(Shipped, mine, defenders, Terms.DamageBp, Terms.HealingBp, (ulong)seed);
+        var beginning = ArenaFight.Begin(Shipped, mine, ArenaFight.Shown(Shipped, defenders), Terms.DamageBp, Terms.HealingBp, (ulong)seed);
         var (battle, hands, taps) = (beginning.Create(), new CarefulPlayer(Shipped, beginning.Setup), new List<BattleInput>());
         while (battle.State.Outcome == BattleOutcome.Running)
         {
