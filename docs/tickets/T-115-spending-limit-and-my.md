@@ -25,3 +25,5 @@
 **Must-hold:** 1, 4, 5
 
 **Notes:** Needs one more reading call in the contracts of T-105; if it is not there yet, it comes with this ticket. Normal review.
+
+**From the review of T-108:** no call shows the player a refunded purchase yet.

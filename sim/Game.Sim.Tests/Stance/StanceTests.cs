@@ -267,6 +267,63 @@ namespace Game.Sim.Tests
             Assert.Equal((7_000L, 1L), (battle.State.Units[0].Gauge.Milli, battle.State.Units[0].Moments.Spent));
         }
 
+        /// <summary>A light while it burns, and a lift with nothing to lift, are of no use: the "once" is kept for the time when they are.</summary>
+        [Fact]
+        public void AMomentIsNotSpentForNothing()
+        {
+            foreach (EffectConfig effect in new[] { Light, Raise })
+            {
+                for (int stage = 0; stage <= StanceState.Most; stage++)
+                {
+                    var moment = new MomentConfig { When = Moment.AllyFell, OncePerFight = true, Effects = new[] { effect } };
+                    Battle battle = Start(setup: Kit.Setup(new[] { Kaeda with { Moments = new[] { moment } }, Kit.Unit, Kit.Unit }, Rock));
+                    if (stage > 0) (battle.State.Units[0].Stance.Stage, battle.State.Units[0].Stance.Until) = (stage, Long);
+                    battle.State.Units[1].Health = 0;
+                    battle.Step();
+                    bool isOfUse = stage == (effect == Light ? 0 : 1);
+                    Assert.Equal((isOfUse ? stage + 1 : stage, isOfUse ? 1L : 0L), (battle.State.Units[0].Stance.Stage, battle.State.Units[0].Moments.Spent));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Two abilities on one button are two things to a player, each with a text of its own. So each has a first use of its own: the light does not use up that of
+        /// the blow, and a second state does not give it back.
+        /// </summary>
+        [Fact]
+        public void EachHasItsOwnFirstUse()
+        {
+            EffectConfig first = new EffectConfig { Id = 6, Kind = EffectKind.GaugeGift, Target = EffectTarget.OtherAllies, Amount = 5_000, OnlyIf = new EffectCondition { Kind = ConditionKind.FirstUse } };
+            Battle battle = Start(Kaeda with { Actions = new[] { Ignite with { Effects = new[] { Light, first } }, Blow with { Effects = new[] { first } } } });
+            long Now() => battle.State.Units[1].Gauge.Milli;
+            Use(battle, InputAction.TrueArts);
+            Assert.Equal(5_000, Now());
+            Use(battle, InputAction.TrueArts);
+            Assert.Equal(10_000, Now());
+            Use(battle, InputAction.TrueArts);
+            battle.Play(Of(battle).Until);
+            Use(battle, InputAction.TrueArts);
+            Assert.Equal(1, Of(battle).Stage);
+            Use(battle, InputAction.TrueArts);
+            Assert.Equal(10_000, Now());
+        }
+
+        /// <summary>Both are asked: the stage and the question.</summary>
+        [Fact]
+        public void AStageAndAQuestion()
+        {
+            EffectCondition healthy = new EffectCondition { Kind = ConditionKind.OwnHealthAtLeast, ShareBp = 5_000 };
+            EffectConfig gift = new EffectConfig { Id = 6, Kind = EffectKind.GaugeGift, Target = EffectTarget.OtherAllies, Amount = 5_000, Stage = 1, OnlyIf = healthy };
+            foreach ((bool lit, long health, bool holds) in new[] { (true, 1_000L, true), (true, 499, false), (false, 1_000, false) })
+            {
+                Battle battle = Start(Kaeda with { Passives = new[] { Strong with { OnlyIf = healthy } }, Actions = new[] { Ignite, Kit.Action(ActionSlot.Skill, 13) with { Area = Everywhere, Effects = new[] { gift } } } });
+                if (lit) Use(battle, InputAction.TrueArts);
+                battle.State.Units[0].Health = health;
+                Use(battle, InputAction.Skill);
+                Assert.Equal((holds ? 5_000L : 0, holds ? 2_500L : 0), (battle.State.Units[1].Gauge.Milli, battle.State.Units[0].Stats[StatKind.AttackUp]));
+            }
+        }
+
         // ---- Waves, falls, Continue
 
         [Fact]
