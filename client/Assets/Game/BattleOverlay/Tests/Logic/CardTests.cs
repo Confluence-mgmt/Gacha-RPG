@@ -170,6 +170,7 @@ namespace Game.BattleOverlay.Tests
 
             // When it can be used a tick says so, and not only the bar.
             Assert.AreEqual((true, true), (card.IsReady, g["/Skill/Ready"].On));
+            Assert.AreEqual("progress", g["/SkillBar/Fill"].Tint);
             desk.Fight.Press(new BattleInput(0, 0, 0, InputAction.Skill));
             desk.Rest(1);
             Assert.AreEqual((false, false), (card.IsReady, g["/Skill/Ready"].On));

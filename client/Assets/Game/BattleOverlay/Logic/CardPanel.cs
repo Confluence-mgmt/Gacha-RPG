@@ -158,6 +158,7 @@ namespace Game.BattleOverlay
             Burn(unit, burns, calm, guard);
             _skillReady.On = IsReady;
             _skill.WordColor = IsReady ? "chosen" : "quiet";
+            _skillFill.Tint = IsReady ? "progress" : "skill"; // the gold is that of the frame
             _face.Tint = IsDead ? "off" : IsReady ? "" : "faded";
             var down = gestures != null && gestures.IsDown(new TouchPlace(PlaceKind.Card, column));
             _shook += seconds;
