@@ -18,10 +18,11 @@ namespace Game.Effects
         private const float Lightest = .6f;
 
         /// <summary>
-        /// The last gate counts for each place how often it turned from brighter to darker or back within a second, on several grounds, and holds back a fourth
-        /// flash. So a place that turned twice already gets no brighter until that is over: it may only fade.
+        /// The last gate counts for each place how often it turned from brighter to darker or back within a second, on several grounds, and holds back what
+        /// could begin a fourth flash. So where nothing is a place may have turned three times before it gets brighter once more, and twice where something is.
         /// </summary>
-        private const int Grounds = 3;
+        private const int Grounds = 5;
+        private const float Bare = .06f;
         private const double Second = 1.08;
         private const float Step = .055f;
 
@@ -34,8 +35,10 @@ namespace Game.Effects
         private readonly LightMap _places = new LightMap(); // only for where they are
         // What is there: the light that came, and how much of what is behind stays. And the same without all that is painted.
         private readonly float[] _adds = new float[LightGate.Places], _stays = new float[LightGate.Places], _addsBefore = new float[LightGate.Places], _staysBefore = new float[LightGate.Places];
-        private readonly float[] _most = new float[LightGate.Places], _less = new float[LightGate.Places];
-        private readonly float[] _heart = new float[LightGate.Places], _body = new float[LightGate.Places], _sparks = new float[LightGate.Places], _level = new float[LightGate.Places];
+        private readonly float[] _mostLight = new float[LightGate.Places], _mostCover = new float[LightGate.Places], _less = new float[LightGate.Places];
+        private readonly float[] _heart = new float[LightGate.Places], _body = new float[LightGate.Places], _sparks = new float[LightGate.Places];
+        private readonly float[] _light = new float[LightGate.Places], _cover = new float[LightGate.Places]; // of the picture before
+        private readonly bool[] _rises = new bool[LightGate.Places];
         private readonly Eye[] _eyes = new Eye[LightGate.Places * Grounds];
         private readonly (int At, float There, float Hot)[] _on = new (int, float, float)[LightGate.Places];
         private int _found;
@@ -46,8 +49,10 @@ namespace Game.Effects
 
         public void Forget()
         {
-            for (var i = 0; i < _eyes.Length; i++) _eyes[i] = new Eye { Far = i % Grounds / (Grounds - 1f), Last = double.NegativeInfinity, Before = double.NegativeInfinity };
-            Array.Clear(_level, 0, _level.Length);
+            for (var i = 0; i < _eyes.Length; i++) _eyes[i] = new Eye { Far = i % Grounds / (Grounds - 1f), Last = double.NegativeInfinity, Second = double.NegativeInfinity, Third = double.NegativeInfinity, Fourth = double.NegativeInfinity };
+            Array.Clear(_light, 0, _light.Length);
+            Array.Clear(_cover, 0, _cover.Length);
+            Array.Clear(_rises, 0, _rises.Length);
             _coreAt = double.NegativeInfinity;
         }
 
@@ -128,18 +133,18 @@ namespace Game.Effects
             if (_box > 0 && age >= MomentSeconds) _area = Math.Min(_area, BossShare * _box);
             for (var i = 0; i < LightGate.Places; i++)
             {
-                (_most[i], _less[i]) = (1, 1);
+                (_mostLight[i], _mostCover[i], _less[i]) = (1, 1, 1);
                 if (_heart[i] == 0 && _body[i] == 0 && _sparks[i] == 0) { (_heart[i], _body[i], _sparks[i]) = (1, 1, 1); continue; }
                 float right = ((i % LightGate.Columns) + .5f) * _wide - _x, down = ((i / LightGate.Columns) + .5f) * _high - _y;
                 var limit = ((right * right) + (down * down)) * (float)Math.PI < _area ? most : Around;
                 if (isCalm) limit *= .6f;
-                if (!MayRise(i)) limit = Math.Min(limit, Math.Max(_level[i], Step / 2));
-                _most[i] = limit;
+                var (light, cover) = MayRise(i) ? (limit, limit) : (Math.Min(limit, Math.Max(_light[i], Step / 2)), Math.Min(limit, Math.Max(_cover[i], Step / 2)));
+                (_mostLight[i], _mostCover[i]) = (light, cover);
                 var stay = _stays[i];
-                var free = Math.Max(0, Math.Min(limit - _adds[i], limit - 1 + stay));
+                var free = Math.Max(0, Math.Min(light - _adds[i], cover - 1 + stay));
                 var sparks = Math.Min(_sparks[i], free * (_heart[i] == 0 && _body[i] == 0 ? 1 : ForSparks));
                 _sparks[i] = _sparks[i] > 0 ? sparks / _sparks[i] : 1;
-                var room = Math.Min(1 - ((1 - limit) / stay), (limit - _adds[i] - sparks) / Lightest);
+                var room = Math.Min(1 - ((1 - cover) / stay), (light - _adds[i] - sparks) / Lightest);
                 if (room <= 0) { (_heart[i], _body[i]) = (0, 0); continue; }
                 var stays = (float)Math.Log(1 - Math.Min(.99f, room));
                 // (1 - a) to the power of f is no more than 1 - f * a, for each piece: so all pieces with this share of theirs stay within the room.
@@ -150,35 +155,35 @@ namespace Game.Effects
         }
 
         /// <summary>
-        /// It was laid with these shares, to try. A piece takes them from the places round it, so in some there still is too much: less there, and all of it goes
-        /// again. The last time it takes them as they are, and the least of <see cref="Less"/>.
+        /// It was laid with these shares, to try. A piece takes them from the places round it, so in some there still is too much: less there, a little less beside
+        /// it, and all of it goes again.
         /// </summary>
         /// <returns>All is well.</returns>
-        public bool Correct(bool isLast)
+        public bool Correct()
         {
             var isWell = true;
             for (var i = 0; i < LightGate.Places; i++)
             {
                 _less[i] = 1;
-                if (_adds[i] > _most[i] && _adds[i] > _addsBefore[i]) _less[i] = Math.Max(0, (_most[i] - _addsBefore[i]) / (_adds[i] - _addsBefore[i]));
-                if (1 - _stays[i] > _most[i] && _stays[i] < _staysBefore[i])
-                    _less[i] = Math.Min(_less[i], _staysBefore[i] <= 1 - _most[i] ? 0 : (float)(Math.Log((1 - _most[i]) / _staysBefore[i]) / Math.Log(_stays[i] / _staysBefore[i])));
-                isWell &= _less[i] > .99f;
-                if (isLast) continue;
-                (_heart[i], _body[i], _sparks[i]) = (_heart[i] * _less[i], _body[i] * _less[i], _sparks[i] * _less[i]);
+                if (_adds[i] > _mostLight[i] && _adds[i] > _addsBefore[i]) _less[i] = Math.Max(0, (_mostLight[i] - _addsBefore[i]) / (_adds[i] - _addsBefore[i]));
+                var least = 1 - _mostCover[i];
+                if (_stays[i] < least && _stays[i] < _staysBefore[i]) _less[i] = Math.Min(_less[i], _staysBefore[i] <= least ? 0 : (float)(Math.Log(least / _staysBefore[i]) / Math.Log(_stays[i] / _staysBefore[i])));
+                isWell &= _less[i] > .98f;
             }
+            if (!isWell)
+                for (var row = 0; row < LightGate.Rows; row++)
+                    for (var column = 0; column < LightGate.Columns; column++)
+                    {
+                        var i = (row * LightGate.Columns) + column;
+                        var beside = 1f;
+                        for (var y = Math.Max(0, row - 1); y <= Math.Min(LightGate.Rows - 1, row + 1); y++)
+                            for (var x = Math.Max(0, column - 1); x <= Math.Min(LightGate.Columns - 1, column + 1); x++) beside = Math.Min(beside, _less[(y * LightGate.Columns) + x]);
+                        var less = Math.Min(_less[i], (float)Math.Sqrt(beside));
+                        (_heart[i], _body[i], _sparks[i]) = (_heart[i] * less, _body[i] * less, _sparks[i] * less);
+                    }
             Array.Copy(_addsBefore, _adds, _adds.Length);
             Array.Copy(_staysBefore, _stays, _stays.Length);
             return isWell;
-        }
-
-        /// <summary>What is still too much where this piece lies: the share of it that may stay.</summary>
-        public float Less(in EffectQuad quad)
-        {
-            Find(quad);
-            var least = 1f;
-            for (var i = 0; i < _found; i++) least = Math.Min(least, _less[_on[i].At]);
-            return least;
         }
 
         /// <summary>The share of the two that may be shown here. Between the places it goes over from one to the other.</summary>
@@ -196,24 +201,29 @@ namespace Game.Effects
         {
             for (var i = 0; i < LightGate.Places; i++)
             {
-                _level[i] = Math.Max(_adds[i], 1 - _stays[i]);
+                var cover = 1 - _stays[i];
+                if (_adds[i] > _light[i] + .002f || cover > _cover[i] + .002f) _rises[i] = true;
+                else if (_adds[i] < _light[i] - .002f || cover < _cover[i] - .002f) _rises[i] = false;
+                (_light[i], _cover[i]) = (_adds[i], cover);
                 for (var g = 0; g < Grounds; g++)
                 {
                     ref var eye = ref _eyes[(i * Grounds) + g];
                     var light = _adds[i] + (_stays[i] * g / (Grounds - 1));
                     if (eye.Way * (light - eye.Far) >= 0 && eye.Way != 0) eye.Far = light; // further the same way
-                    else if (Math.Abs(light - eye.Far) > Step) (eye.Way, eye.Far, eye.Before, eye.Last) = (Math.Sign(light - eye.Far), light, eye.Last, _now);
+                    else if (Math.Abs(light - eye.Far) > Step) (eye.Way, eye.Far, eye.Fourth, eye.Third, eye.Second, eye.Last) = (Math.Sign(light - eye.Far), light, eye.Third, eye.Second, eye.Last, _now);
                 }
             }
         }
 
-        /// <summary>It is on its way up already, or did not turn too often.</summary>
+        /// <summary>It did not turn too often. If it is on its way up already, that turn was counted before.</summary>
         private bool MayRise(int place)
         {
+            var isBare = _light[place] < Bare && _cover[place] < Bare;
             for (var g = 0; g < Grounds; g++)
             {
                 ref var eye = ref _eyes[(place * Grounds) + g];
-                if (_now - eye.Before < Second && _now - eye.Last > .1) return false;
+                var isCounted = _rises[place] && _now - eye.Last < .12;
+                if (_now - (isCounted ? eye.Fourth : isBare ? eye.Fourth : eye.Third) < Second) return false;
             }
             return true;
         }
@@ -254,12 +264,12 @@ namespace Game.Effects
                 }
         }
 
-        /// <summary>How bright a place is on one ground: which way it goes, how far it came, and when it turned the last two times.</summary>
+        /// <summary>How bright a place is on one ground: which way it goes, how far it came, and when it turned the last times.</summary>
         private struct Eye
         {
             public int Way;
             public float Far;
-            public double Last, Before;
+            public double Last, Second, Third, Fourth;
         }
     }
 }

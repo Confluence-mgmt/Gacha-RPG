@@ -33,7 +33,7 @@ namespace Game.Effects
         private readonly Wanted[] _wanted = new Wanted[MostPieces];
         private readonly EffectLine?[] _core;
         // So often the shares are looked at again.
-        private const int Rounds = 4;
+        private const int Rounds = 6;
 
         private int _count, _between;
         private EffectSheet _under = null!, _over = null!;
@@ -86,12 +86,12 @@ namespace Game.Effects
             _limit.Solve(isCalm);
             for (var round = 1; round <= Rounds; round++)
             {
-                for (var i = 0; i < _count; i++) if (Has(_wanted[i], 1, out var quad)) _limit.Others(quad);
-                if (_limit.Correct(round == Rounds)) break;
+                for (var i = 0; i < _count; i++) if (Has(_wanted[i], out var quad)) _limit.Others(quad);
+                if (_limit.Correct()) break;
             }
             for (var i = 0; i < _count; i++)
             {
-                if (!Has(_wanted[i], _limit.Less(_wanted[i].Quad), out var quad)) continue;
+                if (!Has(_wanted[i], out var quad)) continue;
                 _limit.Others(quad);
                 (quad.IsBetween ? over : under).Add(quad);
             }
@@ -482,13 +482,13 @@ namespace Game.Effects
             quad.Turn = (float)(Math.Atan2(-down, right) * 180 / Math.PI);
         }
 
-        /// <summary>As much of it as may be. And no more than this share of that.</summary>
-        private bool Has(in Wanted wanted, float share, out EffectQuad quad)
+        /// <summary>As much of it as may be.</summary>
+        private bool Has(in Wanted wanted, out EffectQuad quad)
         {
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
-                share *= _limit.At(quad.X, quad.Y).Sparks;
+                var share = _limit.At(quad.X, quad.Y).Sparks;
                 (quad.Light, quad.Core, quad.Cover) = (quad.Light * share, quad.Core * share, quad.Cover * share);
                 return share > .004f;
             }
@@ -507,8 +507,8 @@ namespace Game.Effects
             void Weaken(ref PaintedCorner corner)
             {
                 var (hot, rest, _) = _limit.At(corner.X, corner.Y);
-                corner.Heart = Math.Min(EffectSheet.HidesAtMost, corner.Heart * hot) * share;
-                corner.Body = Math.Min(EffectSheet.HidesAtMost, corner.Body * rest) * share;
+                corner.Heart = Math.Min(EffectSheet.HidesAtMost, corner.Heart * hot);
+                corner.Body = Math.Min(EffectSheet.HidesAtMost, corner.Body * rest);
                 heart += corner.Heart / 4;
                 body += corner.Body / 4;
             }
