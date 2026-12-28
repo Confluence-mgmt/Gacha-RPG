@@ -37,7 +37,7 @@ public class PowerTests
     private static (int Damage, int Break) Count(ConfigFiles files, string id = "u01")
     {
         var config = ConfigLoader.Load(files);
-        var (damage, breaks, _) = new PowerCounter(config, config.Power!).Of(config.Tables.UnitTable.FindById(id));
+        var (damage, breaks, _, _) = new PowerCounter(config, config.Power!).Of(config.Tables.UnitTable.FindById(id));
         return (damage, breaks);
     }
 
@@ -57,17 +57,18 @@ public class PowerTests
         var super = 12.31 * (1.20 + Ember) * ((.3992 * Hit(Usual)) + (.6008 * Hit(AfterSuper)));
         var skill = 32.0 / 13 * Hit(Usual) * ((.209 * (1.10 + Ember)) + (.791 * (1.10 + Fresh)));
         var basic = .5 * Free * Hit(Usual) * (1.10 + Ember);
+        // By averages it is 64. On the clock the skill waits now and then until super_arts is over: 63.
         Assert.InRange(Curve * (super + skill + basic) / .33, 63.5, 64.4);
         // Skill 900 every 13 s, and Arts, 1,500 every 33.3 s: better for the bar than super_arts, 3,000 every 100 s.
         const double Broken = ((900 / 13.0) + (1500 / (100 / 3.0))) / 10;
         Assert.InRange(Broken, 11.4, 11.5);
-        Assert.Equal((64, 11), Count(Sample.Shipped));
+        Assert.Equal((63, 11), Count(Sample.Shipped));
 
         // Typed is refused, one too much and one too little, and so is a kit that was changed without its line.
-        foreach (var (key, right) in new[] { ("damage", 64), ("break", 11) })
+        foreach (var (key, right) in new[] { ("damage", 63), ("break", 11) })
             foreach (var typed in new[] { right - 1, right + 1 })
                 Says(Line("u01", h => h["points"]![key] = typed), "u01", $"points.{key} says {typed}, the kit comes to {right}");
-        Says(Kit("skills", "u01_super", s => s["powerBp"] = 14_000_000), "u01", "points.damage says 64, the kit comes to 71");
+        Says(Kit("skills", "u01_super", s => s["powerBp"] = 14_000_000), "u01", "points.damage says 63, the kit comes to 71");
         Says(Kit("skills", "u01_skill", s => s["breakValue"] = 1800), "u01", "points.break says 11, the kit comes to 18");
     }
 
@@ -76,16 +77,16 @@ public class PowerTests
     // Always there: 10% more attack is 5% more damage at 3,100, along the curve.
     [InlineData("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000 }""", "", 67)]
     // For others it stands in the column support, also when he is one of them.
-    [InlineData("u01_p1", "allies", """{ "kind": "atk_up", "amountBp": 1000 }""", "", 64)]
-    [InlineData("u01_skill", "hit", """{ "kind": "damage_taken_up", "amountBp": 5000, "durationMs": 13000 }""", "", 64)]
-    // 13 of 13 s, then half of that; and longer than the skill waits is not more than always.
-    [InlineData("u01_skill", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 13000 }""", "", 67)]
-    [InlineData("u01_skill", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 6500 }""", "", 66)]
+    [InlineData("u01_p1", "allies", """{ "kind": "atk_up", "amountBp": 1000 }""", "", 63)]
+    [InlineData("u01_skill", "hit", """{ "kind": "damage_taken_up", "amountBp": 5000, "durationMs": 13000 }""", "", 63)]
+    // 13 of 13 s; half of that is less than half, because the great blows mostly come in the other half; and longer than the skill waits is not more than always.
+    [InlineData("u01_skill", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 13000 }""", "", 66)]
+    [InlineData("u01_skill", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 6500 }""", "", 64)]
     [InlineData("u01_skill", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 130000 }""", "", 67)]
     // Layers: two at once, and not three.
     [InlineData("u01_skill", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 39000, "stacks": true, "maxStacks": 2 }""", "", 70)]
     // Those that do not stack: the larger one, never both. u01_edge has 10% already.
-    [InlineData("u01_p2", "self", """{ "kind": "physical_damage_up", "amountBp": 1000 }""", "", 64)]
+    [InlineData("u01_p2", "self", """{ "kind": "physical_damage_up", "amountBp": 1000 }""", "", 63)]
     [InlineData("u01_p2", "self", """{ "kind": "physical_damage_up", "amountBp": 2000 }""", "", 69)]
     // Half: it grows with lost health, or is against one race. By health of the enemy: as long as that lasts.
     [InlineData("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 2000, "mostAtHealthBp": 3000 }""", "", 67)]
@@ -94,21 +95,21 @@ public class PowerTests
     // Any other question counts in full. The price is a column of its own.
     [InlineData("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000 }""", """, "onlyIf": { "is": "no_ailment" }""", 67)]
     // Of the wrong kind, element or person.
-    [InlineData("u01_p1", "self", """{ "kind": "magic_damage_up", "amountBp": 5000 }""", "", 64)]
-    [InlineData("u01_p1", "self", """{ "kind": "element_damage_up", "element": "water", "amountBp": 5000 }""", "", 64)]
+    [InlineData("u01_p1", "self", """{ "kind": "magic_damage_up", "amountBp": 5000 }""", "", 63)]
+    [InlineData("u01_p1", "self", """{ "kind": "element_damage_up", "element": "water", "amountBp": 5000 }""", "", 63)]
     [InlineData("u01_p1", "self", """{ "kind": "element_damage_up", "element": "fire", "amountBp": 1000 }""", "", 69)]
-    [InlineData("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 5000, "onlyElement": "water" }""", "", 64)]
+    [InlineData("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 5000, "onlyElement": "water" }""", "", 63)]
     // Only in its own blow: not on skill and basic attack.
     [InlineData("u01_super", "self", """{ "kind": "damage_up", "amountBp": 1000, "thisAction": true }""", "", 68)]
     // All defense gone: 6/5 on what is not critical.
     [InlineData("u01_p1", "self", """{ "kind": "ignore_def", "amountBp": 10000 }""", "", 71)]
-    [InlineData("u01_p1", "self", """{ "kind": "critical_damage_up", "amountBp": 10000 }""", "", 86)]
+    [InlineData("u01_p1", "self", """{ "kind": "critical_damage_up", "amountBp": 10000 }""", "", 85)]
     // 100% chance, and never more than that. On the first passive the 15% of the second one take its place: the later one counts, not the larger one (R39).
-    [InlineData("u01_p1", "self", """{ "kind": "critical_up", "amountBp": 10000 }""", "", 64)]
+    [InlineData("u01_p1", "self", """{ "kind": "critical_up", "amountBp": 10000 }""", "", 63)]
     [InlineData("u01_p3", "self", """{ "kind": "critical_up", "amountBp": 10000 }""", "", 82)]
-    [InlineData("u01_p1", "self", """{ "kind": "super_critical" }""", "", 103)]
+    [InlineData("u01_p1", "self", """{ "kind": "super_critical" }""", "", 101)]
     // A button that is not pressed brings nothing.
-    [InlineData("u01_true", "self", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 60000 }""", "", 64)]
+    [InlineData("u01_true", "self", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 60000 }""", "", 63)]
     public void BonusesOfHisOwn(string skill, string target, string effect, string more, int damage) => Assert.Equal((damage, 11), Count(With(skill, target, effect, more)));
 
     [Fact]
@@ -117,25 +118,35 @@ public class PowerTests
         // Every button on all enemies is 8 more, three of four are none.
         static void Wide(JObject r) { foreach (var id in new[] { "u01_skill", "u01_arts", "u01_true", "u01_super" }) Row(r["skills"]!, id)["area"] = new JObject { ["type"] = "all" }; }
         var wide = Sample.Only(Sample.Shipped, "skills", Wide);
-        Assert.Equal((72, 11), Count(wide));
-        Assert.Equal((64, 11), Count(Kit("skills", "u01_true", s => s["area"]!["type"] = "single", wide)));
+        Assert.Equal((71, 11), Count(wide));
+        Assert.Equal((63, 11), Count(Kit("skills", "u01_true", s => s["area"]!["type"] = "single", wide)));
 
         // A shorter bar at arrival: 0.45 for each percent, so 20% is 9. What an effect adds to the bar counts as the break of its row.
-        Assert.Equal((64, 20), Count(With("u01_p1", "enemies", """{ "kind": "break_bar_cut", "amountBp": 2000, "raidAmountBp": 1000 }""")));
-        Assert.Equal((64, 21), Count(With("u01_skill", "hit", """{ "kind": "break_damage", "breakValue": 1300 }""")));
+        Assert.Equal((63, 20), Count(With("u01_p1", "enemies", """{ "kind": "break_bar_cut", "amountBp": 2000, "raidAmountBp": 1000 }""")));
+        Assert.Equal((63, 21), Count(With("u01_skill", "hit", """{ "kind": "break_damage", "breakValue": 1300 }""")));
         // The plan has no point for more break by a bonus: that is in the column support.
-        Assert.Equal((64, 11), Count(With("u01_p1", "self", """{ "kind": "break_damage_up", "amountBp": 5000 }""")));
+        Assert.Equal((63, 11), Count(With("u01_p1", "self", """{ "kind": "break_damage_up", "amountBp": 5000 }""")));
         // The table of docs/tickets/first-ten.md says 24 for the tank: skill 1,800 every 12 s, Arts 3,000.
         Assert.Equal(24, Count(Kit("skills", "u04_arts", s => s["breakValue"] = 3000, Kit("skills", "u04_skill", s => (s["breakValue"], s["cooldownMs"]) = (1800, 12_000))), "u04").Break);
     }
 
-    /// <summary>In a state another row is on the button, and a bonus that asks for the state counts half: somebody has to light it.</summary>
+    /// <summary>In a state another row is on the button, and a bonus that asks for the state is there as long as it. Here the skill lights it, for free.</summary>
     [Fact]
     public void TheStateCounts()
     {
-        var files = Lit(15_000_000);
-        Assert.Equal(76, Count(files).Damage);
-        Assert.Equal(67, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 2000 }""", """, "stage": 1""")).Damage);
+        // For ten rounds of the skill, so nearly always. For 20 s: a light while it burns changes nothing, so only every second skill lights it. For half a round.
+        foreach (var (ms, damage) in new[] { (130_000, 81), (20_000, 77), (6_500, 71) })
+        {
+            var files = Many(Lit(15_000_000), "u01_skill", $$"""{ "kind": "stance", "durationMs": {{ms}} }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 2000, "stage": 1 }""");
+            Assert.Equal(damage, Count(files).Damage);
+            AsFought(files, "u01");
+        }
+        // A kit that points at nothing is refused with a word, and does not stop the check.
+        foreach (var key in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
+            Assert.Contains(Check(Kit("units", "u01", u => u[key] = "u01_gone")), p => p is { File: "units", Id: "u01" } && p.Reason.Contains("u01_gone", StringComparison.Ordinal));
+        Assert.Contains(Check(Sample.Only(Sample.Shipped, "combat", r => r["rules"]!["damage"]!["criticalChanceMinBp"] = 10_001)), p => p.File == "combat");
+        // Nothing ever lights it, so neither the row nor the bonus is ever there.
+        Assert.Equal(63, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 2000 }""", """, "stage": 1""", Lit(15_000_000))).Damage);
     }
 
     /// <summary>Done when 3: hero, column and number, whichever limit it is.</summary>
@@ -157,7 +168,7 @@ public class PowerTests
         Says(Line("u05", h => h["points"]!["price"] = -16), "u05", "Price is -16, below the -15 of a Healer");
         Assert.DoesNotContain(Check(Line("u05", h => h["points"]!["price"] = -15)), p => p.Reason.Contains("Price is", StringComparison.Ordinal));
         // The counted ones are held to it by what the kit comes to, whatever is typed.
-        Says(Kit("skills", "u05_super", s => s["powerBp"] = 13_000_000), "u05", "Damage is 34, above the 30 of a Healer");
+        Says(Kit("skills", "u05_super", s => s["powerBp"] = 13_000_000), "u05", "Damage is 35, above the 30 of a Healer");
         Says(Kit("skills", "u05_true", s => s["breakValue"] = 4000, With("u05_p1", "enemies", """{ "kind": "break_bar_cut", "amountBp": 5000, "raidAmountBp": 1 }""")), "u05", "Break is 29, above the 25 of a Healer");
 
         // Effects: 3 on a button, 14 in a kit.
@@ -175,7 +186,8 @@ public class PowerTests
 
         // A hero with 4 stars: 75 to 85 in all, and eight tenths of each column.
         var four = Sample.Only(Sample.Shipped, "units", r => (Row(r["units"]!, "u05")["stars"], Row(r["units"]!, "u05")["tier"]) = (4, "star4"));
-        Says(four, "u05", "Sum is 97, above the 85 of a Healer of year 0 with 4 stars");
+        // Without room for 300 gauge he has only his Arts, and those heal.
+        Says(four, "u05", "Sum is 71, below the 75 of a Healer of year 0 with 4 stars");
         Says(four, "u05", "Survival is 52, above the 44 of");
         Says(four, "u05", "Gauge is 15, above the 12 of");
     }
@@ -394,12 +406,12 @@ public class PowerTests
     /// <summary>T-185, done when 2: attack counts along a / (a + 3,500). On a straight line 100% more came to 136, and the fight gave 84.</summary>
     [Theory]
     [InlineData(1_000, 67)]
-    [InlineData(3_000, 73)]
-    [InlineData(10_000, 87)]
+    [InlineData(3_000, 72)]
+    [InlineData(10_000, 86)]
     public void AttackAsInTheFight(int amountBp, int damage)
     {
         double Curve(double attack) => attack / (attack + 3_500);
-        Assert.InRange(64.1 * Curve(3_100 * (1 + (amountBp / 10_000.0))) / Curve(3_100), damage - .6, damage + .6);
+        Assert.InRange(63.4 * Curve(3_100 * (1 + (amountBp / 10_000.0))) / Curve(3_100), damage - .6, damage + .6);
         Assert.Equal(damage, Count(With("u01_p1", "self", $$"""{ "kind": "atk_up", "amountBp": {{amountBp}} }""")).Damage);
         // What stands in units.json goes along the same curve.
         Assert.Equal(damage, Count(Kit("units", "u01", u => u["stats90"]!["atk"] = 3_100 * (10_000 + amountBp) / 10_000)).Damage);
@@ -424,35 +436,102 @@ public class PowerTests
 
     /// <summary>T-185, done when 2 and 5: what meets on one hero counts as the fight has it (R39), each case against the sim.</summary>
     [Theory]
-    [InlineData(103, "u01_p1", """{ "kind": "super_critical" }""")]
-    [InlineData(87, "u01_p1", """{ "kind": "atk_up", "amountBp": 10000 }""")]
+    [InlineData(101, "u01_p1", """{ "kind": "super_critical" }""")]
+    [InlineData(86, "u01_p1", """{ "kind": "atk_up", "amountBp": 10000 }""")]
     // Two that are always there: the later one, though it is smaller. The other way round the larger one.
-    [InlineData(64, "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""")]
-    [InlineData(80, "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""")]
+    [InlineData(63, "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""")]
+    [InlineData(79, "u01_p3", """{ "kind": "critical_up", "amountBp": 1500 }""", "u01_p3", """{ "kind": "critical_up", "amountBp": 8000 }""")]
     // Two with a time: the newest, though it is weaker. The skill comes about 7 s after super_arts and takes its 60 s away.
-    [InlineData(69, "u01_skill", """{ "kind": "critical_up", "amountBp": 6000, "durationMs": 10000 }""")]
-    [InlineData(80, "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 20000 }""", "u01_super", """{ "kind": "damage_up", "amountBp": 5000, "durationMs": 60000 }""")]
+    [InlineData(67, "u01_skill", """{ "kind": "critical_up", "amountBp": 6000, "durationMs": 10000 }""")]
+    [InlineData(79, "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 20000 }""", "u01_super", """{ "kind": "damage_up", "amountBp": 5000, "durationMs": 60000 }""")]
     // Two at the same moment, from one ability: the later line.
-    [InlineData(69, "u01_skill", """{ "kind": "damage_up", "amountBp": 4000, "durationMs": 13000 }""", "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }""")]
+    [InlineData(67, "u01_skill", """{ "kind": "damage_up", "amountBp": 4000, "durationMs": 13000 }""", "u01_skill", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }""")]
     // Half of the uses, but each lasts for three.
-    [InlineData(85, "u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 40000, "chance": 5000 }""")]
+    [InlineData(84, "u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 40000, "chance": 5000 }""")]
     // The skill sooner: by itself, and by super_arts.
-    [InlineData(76, "u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
-    [InlineData(65, "u01_super", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
+    [InlineData(75, "u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
+    [InlineData(64, "u01_super", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
     public void WhatStacks(int damage, params string[] pairs)
     {
-        var files = Sample.Shipped;
+        var files = Many(Sample.Shipped, pairs);
+        Assert.Equal(damage, Count(files).Damage);
+        AsFought(files, "u01");
+    }
+
+    /// <summary>u01 with more effects, each on a row of his.</summary>
+    /// <param name="pairs">The row of skills.json, then the effect. In it: "chance", "stage" and "onlyIf" of the line that brings it.</param>
+    private static ConfigFiles Many(ConfigFiles files, params string[] pairs)
+    {
         for (var i = 0; i < pairs.Length; i += 2)
         {
             var row = JObject.Parse(pairs[i + 1]);
             var on = new JObject { ["effect"] = $"ef_{i}", ["chanceBp"] = row["chance"] ?? 10_000, ["target"] = "self" };
-            row.Remove("chance");
-            (row["id"], row["stacks"]) = ($"ef_{i}", false);
+            foreach (var key in new[] { "stage", "onlyIf" }) if (row[key] is { } value) on[key] = value.DeepClone();
+            foreach (var key in new[] { "chance", "stage", "onlyIf" }) row.Remove(key);
+            (row["id"], row["stacks"]) = ($"ef_{i}", row["stacks"] ?? false);
             files = Sample.Only(files, "effects", r => ((JArray)r["effects"]!).Add(row));
-            files = Kit("skills", pairs[i], s => ((JArray)s["effects"]!).Add(on), files);
+            files = Kit("skills", pairs[i], s => ((JArray)(s["effects"] ??= new JArray())).Add(on), files);
         }
-        Assert.Equal(damage, Count(files).Damage);
-        AsFought(files, "u01");
+        return files;
+    }
+
+    /// <summary>From the review of PR 239: short bonuses reach only the hits that come in their time, and what comes once in a fight is not always there.</summary>
+    [Theory]
+    // For 5 of every 13 s: the skill that brings them is mostly the only great blow in that time.
+    [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 20000, "durationMs": 5000 }""")]
+    [InlineData("u01_super", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 45000 }""")]
+    // On the basic attack: gone before the next great blow, or not.
+    [InlineData("u01_basic", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 1000 }""")]
+    [InlineData("u01_basic", """{ "kind": "atk_up", "amountBp": 5000, "durationMs": 4000 }""")]
+    // Its first use only, and only after a critical hit of the same use.
+    [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 13000, "onlyIf": { "is": "first_use" } }""")]
+    [InlineData("u01_skill", """{ "kind": "atk_up", "amountBp": 10000, "durationMs": 13000, "onlyIf": { "is": "critical" } }""")]
+    // A small one with an end, on a passive, does not take the place of a great one without an end.
+    [InlineData("u01_p3", """{ "kind": "atk_up", "amountBp": 10000 }""", "u01_p3", """{ "kind": "atk_up", "amountBp": 1, "durationMs": 100 }""")]
+    // The basic attack takes time off the skill, and a skill never comes before the one before it is over.
+    [InlineData("u01_basic", """{ "kind": "cooldown_cut", "cooldownMs": 12000 }""")]
+    [InlineData("u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 13000 }""")]
+    public void OnAClock(params string[] pairs) => AsFought(Many(Sample.Shipped, pairs), "u01");
+
+    /// <summary>Kaeda as docs/tickets/first-ten.md wants her, as far as it is about her own damage: true_arts lights her for 180 s and does nothing else.</summary>
+    /// <param name="price">What the state is worth in place of the numbers there, so that lighting it pays: attack in basis points.</param>
+    private static ConfigFiles Kaeda(int price = 2_500)
+    {
+        var files = Sample.Only(Sample.Shipped, "skills", r =>
+        {
+            var (skill, arts, light, super) = (Row(r["skills"]!, "u01_skill"), Row(r["skills"]!, "u01_arts"), Row(r["skills"]!, "u01_true"), Row(r["skills"]!, "u01_super"));
+            foreach (var id in new[] { "u01_skill", "u01_arts", "u01_true", "u01_super", "u01_p1", "u01_p2", "u01_p3" }) Row(r["skills"]!, id)["effects"] = new JArray();
+            (skill["powerBp"], skill["breakValue"], skill["cooldownMs"]) = (270_000, 700, 12_000);
+            (arts["powerBp"], arts["breakValue"], super["powerBp"], super["breakValue"]) = (2_500_000, 1_200, 14_000_000, 2_200);
+            var lit = (JObject)light.DeepClone();
+            (lit["id"], lit["powerBp"], lit["breakValue"]) = ("u01_true_lit", 6_000_000, 2_000);
+            foreach (var key in new[] { "element", "damageType", "powerBp", "breakValue", "area", "hits" }) light.Remove(key);
+            light["inStance"] = "u01_true_lit";
+            ((JArray)r["skills"]!).Add(lit);
+        });
+        return Many(files,
+            "u01_true", """{ "kind": "stance", "durationMs": 180000 }""",
+            "u01_arts", """{ "kind": "stance_up" }""",
+            "u01_super", """{ "kind": "ignore_def", "amountBp": 10000, "durationMs": 45000 }""",
+            "u01_super", """{ "kind": "damage_up", "amountBp": 2000, "durationMs": 45000 }""",
+            "u01_p1", """{ "kind": "element_damage_up", "element": "fire", "amountBp": 1000 }""",
+            "u01_p2", $$"""{ "kind": "atk_up", "amountBp": {{price}}, "stage": 1 }""",
+            "u01_p3", """{ "kind": "arts_damage_up", "amountBp": 3500, "stage": 2 }""");
+    }
+
+    /// <summary>
+    /// From the review of PR 239: the 200 gauge for the light bring no damage, and the state ends. Played by auto she does less than without it, so the count is that
+    /// of a player who leaves it. Where the state is worth it, it counts for the time in which it is there.
+    /// </summary>
+    [Fact]
+    public void TheStateHasItsPrice()
+    {
+        AsFought(Kaeda(), "u01");
+        AsFought(Kaeda(30_000), "u01");
+        Assert.Contains("  counted without his state: lighting it costs more damage than it brings", Print(Kaeda()).Lines);
+        Assert.DoesNotContain(Print(Kaeda(30_000)).Lines, line => line.Contains("without his state", StringComparison.Ordinal));
+        Assert.True(PowerFight.Of(Kaeda(), "u01", neverLit: false, alone: true) < PowerFight.Of(Kaeda(), "u01", neverLit: true, alone: true));
+        Assert.True(PowerFight.Of(Kaeda(30_000), "u01", neverLit: false, alone: true) > PowerFight.Of(Kaeda(30_000), "u01", neverLit: true, alone: true));
     }
 
     /// <summary>T-185, done when 3: the columns by hand were written for one kit. Another one needs another look.</summary>
@@ -510,10 +589,10 @@ public class PowerTests
         var stronger = Kit("skills", "u01_super", s => s["powerBp"] = 13_000_000);
         var printed = Print(stronger).Lines;
         var hero = JObject.Parse(printed[0]);
-        Assert.Equal((67, 11), ((int)hero["points"]!["damage"]!, (int)hero["points"]!["break"]!));
+        Assert.Equal((66, 11), ((int)hero["points"]!["damage"]!, (int)hero["points"]!["break"]!));
         foreach (var key in new[] { "gauge", "support", "survival", "price" }) Assert.Equal(JTokenType.Null, hero["points"]![key]!.Type);
         Assert.Equal("  the kit was changed. Before: gauge 0, support 1, survival 0, price 0", printed[1]);
-        Assert.Equal(("sum", 79, ""), ((string?)hero["over"]![0]!["what"], (int)hero["over"]![0]!["value"]!, (string?)hero["over"]![0]!["reason"]));
+        Assert.Equal(("sum", 78, ""), ((string?)hero["over"]![0]!["what"], (int)hero["over"]![0]!["value"]!, (string?)hero["over"]![0]!["reason"]));
         Assert.StartsWith("u01_ember has no end", (string?)hero["over"]![1]!["reason"], StringComparison.Ordinal);
         Assert.Contains(Check(Power(r => Row(r["heroes"]!, "u01").Replace(hero), stronger)), p => p.File == "power");
 
@@ -534,8 +613,8 @@ public class PowerTests
         Assert.Same(Sample.Shipped, PowerLines.Fitting(Sample.Shipped, "none"));
         var stronger = PowerLines.Fitting(Kit("skills", "u05_super", s => s["powerBp"] = 13_000_000), "a test wrote this kit");
         var hero = ConfigLoader.Load(stronger).Tables.HeroPowerTable.FindById("u05");
-        Assert.Equal((34, 52, FightKind.HardHits), (hero.Points.Damage, hero.Points.Survival, hero.Best));
-        Assert.Equal((PowerLimit.Damage, null, 34, "a test wrote this kit"), Assert.Single(hero.Over) is var over ? (over.What, over.Row, over.Value, over.Reason) : default);
+        Assert.Equal((35, 52, FightKind.HardHits), (hero.Points.Damage, hero.Points.Survival, hero.Best));
+        Assert.Equal((PowerLimit.Damage, null, 35, "a test wrote this kit"), Assert.Single(hero.Over) is var over ? (over.What, over.Row, over.Value, over.Reason) : default);
         Assert.Empty(Check(stronger));
         Assert.Empty(Check(PowerLines.Fitting(Power(r => r["heroes"] = new JArray()), "a test wrote this kit")));
     }
@@ -547,20 +626,20 @@ public class PowerTests
         static ConfigFiles Combat(Action<JObject> damage, ConfigFiles? files = null) => Sample.Only(files ?? Sample.Shipped, "combat", r => damage((JObject)r["rules"]!["damage"]!));
         static ConfigFiles Chance(ConfigFiles files, string skill) => Kit("skills", skill, s => s["effects"]!.Last!["chanceBp"] = 5_000, files);
 
-        // The chance of a bonus: 10% are 5 points, half of the time not quite 3. That of break_damage: half of 1,300 every 13 s is 5 points.
-        Assert.Equal(67, Count(Chance(With("u01_skill", "self", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }"""), "u01_skill")).Damage);
-        Assert.Equal(69, Count(With("u01_skill", "self", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }""")).Damage);
+        // The chance of a bonus: 10% are 4 points, half of the uses are 2. That of break_damage: half of 1,300 every 13 s is 5 points.
+        Assert.Equal(65, Count(Chance(With("u01_skill", "self", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }"""), "u01_skill")).Damage);
+        Assert.Equal(67, Count(With("u01_skill", "self", """{ "kind": "damage_up", "amountBp": 1000, "durationMs": 13000 }""")).Damage);
         Assert.Equal(16, Count(Chance(With("u01_skill", "hit", """{ "kind": "break_damage", "breakValue": 1300 }"""), "u01_skill")).Break);
 
-        // A passive with a moment that comes again and again has all its layers, once in a fight has one.
+        // A passive with a moment that comes again and again has all its layers. What comes once in a fight, nobody knows when, has no part.
         ConfigFiles Moment(bool once) => Kit("skills", "u01_p1", s => { s["when"] = "was_hit"; if (once) s["oncePerFight"] = true; s["effects"]!.First!.Remove(); },
             With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 5000, "stacks": true, "maxStacks": 2 }"""));
         var without = Count(Kit("skills", "u01_p1", s => s["effects"] = new JArray())).Damage;
-        Assert.Equal((59, 62, 65), (without, Count(Moment(true)).Damage, Count(Moment(false)).Damage));
+        Assert.Equal((58, 58, 64), (without, Count(Moment(true)).Damage, Count(Moment(false)).Damage));
 
         // Only for a race: his own, and another one.
         Assert.Equal(67, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000, "onlyRace": "human" }""")).Damage);
-        Assert.Equal(64, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000, "onlyRace": "spirit" }""")).Damage);
+        Assert.Equal(63, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000, "onlyRace": "spirit" }""")).Damage);
 
         // Two that do not stack: one of them counts, but one with a question stands beside one without.
         var one = With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000 }""");
@@ -573,11 +652,30 @@ public class PowerTests
         Assert.Equal((67, 70), (Count(Twice(null)).Damage, Count(Twice("no_ailment")).Damage));
 
         // For which Arts "Arts damage up" counts, and whether critical damage up counts for a super critical. Without the keys: for all.
-        Assert.Equal(60, Count(Combat(d => d["artsDamageUpOn"] = new JArray("arts", "true_arts"))).Damage);
-        Assert.Equal(64, Count(Combat(d => d.Remove("artsDamageUpOn"))).Damage);
+        Assert.Equal(59, Count(Combat(d => d["artsDamageUpOn"] = new JArray("arts", "true_arts"))).Damage);
+        Assert.Equal(63, Count(Combat(d => d.Remove("artsDamageUpOn"))).Damage);
         var super = Kit("skills", "u01_p1", s => ((JArray)s["effects"]!).Add(JObject.Parse("""{ "effect": "u01_more", "chanceBp": 10000, "target": "self" }""")),
             Sample.Only(With("u01_p1", "self", """{ "kind": "super_critical" }"""), "effects", r => ((JArray)r["effects"]!).Add(JObject.Parse("""{ "id": "u01_more", "kind": "critical_damage_up", "stacks": false, "amountBp": 10000 }"""))));
-        Assert.Equal((125, 103, 125), (Count(super).Damage, Count(Combat(d => d["criticalDamageUpOnSuper"] = false, super)).Damage, Count(Combat(d => d.Remove("criticalDamageUpOnSuper"), super)).Damage));
+        Assert.Equal((123, 101, 123), (Count(super).Damage, Count(Combat(d => d["criticalDamageUpOnSuper"] = false, super)).Damage, Count(Combat(d => d.Remove("criticalDamageUpOnSuper"), super)).Damage));
+
+        // A bonus that grows with lost health stands beside one that does not: 10% and half of 20% are 20%, and not the larger of the two.
+        Assert.Equal(70, Count(Many(Sample.Shipped, "u01_p1", """{ "kind": "atk_up", "amountBp": 1000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 2000, "mostAtHealthBp": 3000 }""")).Damage);
+
+        // Time off the skill: named where it is in neither number, for others and on a button that is not pressed, and only there.
+        static IEnumerable<string> Named(ConfigFiles files)
+        {
+            var config = ConfigLoader.Load(files);
+            return new PowerCounter(config, config.Power!).Of(config.Tables.UnitTable.FindById("u01")).Left.Select(l => $"{l.Effect.Id} {l.Skill.Id}");
+        }
+        const string Cut = """{ "kind": "cooldown_cut", "cooldownMs": 2000 }""";
+        Assert.Contains("ef_new u01_skill", Named(With("u01_skill", "other_allies", Cut)));
+        Assert.Contains("ef_new u01_true", Named(With("u01_true", "self", Cut)));
+        foreach (var on in new[] { "u01_basic", "u01_skill", "u01_super" }) Assert.DoesNotContain($"ef_new {on}", Named(With(on, "self", Cut)));
+        // What comes once in a fight is named too: a first use, a passive with an end, a moment that comes once.
+        Assert.Contains("ef_new u01_skill", Named(With("u01_skill", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 5000 }""", """, "onlyIf": { "is": "first_use" }""")));
+        Assert.Contains("ef_new u01_p1", Named(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 1000, "durationMs": 5000 }""")));
+        Assert.Contains("ef_new u01_p1", Named(Moment(true)));
+        Assert.DoesNotContain("ef_new u01_p1", Named(Moment(false)));
 
         // Never above 1,000: that is where the schema ends.
         Assert.Equal((1000, 1000), Count(Kit("skills", "u01_skill", s => (s["powerBp"], s["breakValue"]) = (900_000_000, 90_000), With("u01_skill", "hit", """{ "kind": "break_damage", "breakValue": 100000 }"""))));

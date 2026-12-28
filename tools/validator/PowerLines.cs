@@ -35,7 +35,8 @@ public static class PowerLines
             to.WriteLine(line.ToString(Formatting.None));
             if (config.Tables.HeroPowerTable.TryFindById(unit.Id, out var old) && old.Kit != (string?)line["kit"])
                 to.WriteLine($"  the kit was changed. Before: gauge {old.Points.Gauge}, support {old.Points.Support}, survival {old.Points.Survival}, price {old.Points.Price}");
-            var left = new PowerCounter(config, config.Power!).Of(unit).Left;
+            var (_, _, left, leavesHisState) = new PowerCounter(config, config.Power!).Of(unit);
+            if (leavesHisState) to.WriteLine("  counted without his state: lighting it costs more damage than it brings");
             to.WriteLine($"  not counted: {(left.Count == 0 ? "nothing" : string.Join(", ", left.Select(l => $"{l.Effect.Id} ({Word(l.Effect.Kind)}, {l.Skill.Id})")))}");
         }
         return true;
@@ -80,7 +81,7 @@ public static class PowerLines
 
     private static void Fit(GameConfig config, BudgetRules rules, Unit unit, JObject line, string? reason)
     {
-        var (damage, breaks, _) = new PowerCounter(config, rules).Of(unit);
+        var (damage, breaks, _, _) = new PowerCounter(config, rules).Of(unit);
         if (line["points"] is not JObject points) line["points"] = points = [];
         (points["damage"], points["break"]) = (damage, breaks);
         var kit = PowerCheck.Fingerprint(config, unit);

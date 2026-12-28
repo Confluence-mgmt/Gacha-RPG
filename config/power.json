@@ -24,10 +24,10 @@
   },
   "heroes": [
     {
-      "id": "u01", "role": "fighter", "points": { "damage": 64, "break": 11, "gauge": 0, "support": 1, "survival": 0, "price": 0 },
+      "id": "u01", "role": "fighter", "points": { "damage": 63, "break": 11, "gauge": 0, "support": 1, "survival": 0, "price": 0 },
       "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short", "kit": "043b045a43f0",
       "over": [
-        { "what": "sum", "value": 76, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" },
+        { "what": "sum", "value": 75, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" },
         { "what": "layers", "row": "u01_ember", "value": 100, "era": "awakened", "reason": "u01_ember has no end written, but with 30 s every 13 s there are never more than three. T-134 takes it out" }
       ]
     },

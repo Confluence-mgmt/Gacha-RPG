@@ -389,22 +389,26 @@ from the plan once more in `ConfigValidatorTests.PowerFile`.
 limit that is passed. Copy the line. What only a person can say is empty in it, and the check refuses an empty place: the reason of a new entry or of a new value, and, when the kit is not the one that
 `kit` stands for, the four columns that are not counted. Beneath each line stand the old values and every effect that is in neither of the two counted columns.
 
-**How damage and break are counted** (`tools/validator/PowerCounter.cs`). It is reckoned, not played, but `PowerTests.CountedAsFought` holds it against the sim: one hero alone against a wall, 3 gauge a
-second (`count.gaugeMilliPerSecond`), no orbs, no items. **Allowed distance: 1 point and 2%.** He uses his basic attack when nothing else runs, his skill as soon as it is ready, and always the one button that
-brings most.
+**How damage and break are counted** (`tools/validator/PowerCounter.cs`, `PowerClock.cs`). Damage is counted on a clock: one hero alone against a wall for twenty minutes, tick by tick in the order of the
+sim, 3 gauge a second (`count.gaugeMilliPerSecond`), no orbs, no items, and a critical hit counts for as much as it brings on average. He does what auto play does: his skill as soon as it is ready, always the
+one kind of Arts that brings most, and his basic attack when nothing else runs. `PowerTests.CountedAsFought` holds it against the sim itself. **Allowed distance: 1 point and 2%.**
 
 - **Damage:** one point is 33% of what the **standard attack** does in a second, for all heroes the same. Attack counts along the curve of the damage formula, a / (a + `attackHalf`): 100% more attack is 36% more
-  damage. The standard is 3,400, **ours**: with it the counter comes nearest to the column "Damage" in `docs/tickets/first-ten.md` (2.8 points off on average; the plan reckoned without the curve).
+  damage. The standard is 3,400, **ours**: with it the counter comes near to the column "Damage" in `docs/tickets/first-ten.md`, although the plan reckoned without the curve.
 - Only bonuses for `self` count. What allies get, and what makes the enemy weaker, is in the column support.
-- A bonus with a time counts for the part of the time in which it is there. What an ability brings for the hero himself comes with its last hit, and that hit has it already.
-- Of those that do not stack one counts, as in a fight (R39): with a time the newest, also a weaker one; of two passives the later one; of a passive and one with a time the larger one.
-- `cooldown_cut` for `self` makes the skill come sooner.
-- A bonus counts half (`count.partlyBp`, **ours**) if it asks for a state, is against one race, or grows with lost health. `enemy_health_under` counts for that share of the time. Any other question counts in
-  full; what it costs to get the answer yes is in the column price. A passive with a moment counts as if the moment came all the time.
+- A bonus counts for the hits that come while it is there. What an ability brings for the hero himself comes with its last hit, and that hit has it already.
+- Of those that do not stack one counts, as in a fight (R39): with an end the newest, also a weaker one; of two passives without an end the later one; of one with and one without an end the larger one.
+- **A state** costs what lights it, and counts for the time in which it is there. Whoever does more without it is counted without it, and `--power` says so: Kaeda as she stands in `first-ten.md` comes to 68 that way,
+  not to 79. Her light takes 200 gauge every 180 s and does no damage.
+- `cooldown_cut` for `self` makes the skill come sooner, on whichever ability it stands.
+- A bonus counts half (`count.partlyBp`, **ours**) if it is against one race or grows with lost health. `enemy_health_under` counts for that share of the time. `first_use` and `critical` are asked as in a fight.
+  Any other question counts in full; what it costs to get the answer yes is in the column price. A passive with a moment counts as if the moment came all the time.
+- What comes only **once in a fight** (a first use, a passive with `durationMs` or `oncePerFight`) is worth nearly nothing in twenty minutes. `--power` names it: it belongs in the columns by hand.
+- **Real fights last 45 to 180 s and bring less damage a second than the count:** the gauge begins empty, so the first `super_arts` comes after 100 s. The points compare heroes, they do not foretell a fight.
 - Critical hits and `ignore_def` are counted with the numbers of `combat.damage` against an enemy with 1,000 defense (`count.standardDefense`).
 - 8 more if every button hits all enemies.
 - **Break:** one point is 10 a second, from the skill and the best button for the bar, plus what `break_damage` adds; and 0.45 for each percent of `break_bar_cut`. It meets all ten numbers in `first-ten.md`.
-  `break_damage_up` has no point there: it belongs in support.
+  `break_damage_up` has no point there: it belongs in support. With a state or a `cooldown_cut` the clock counts the break too.
 - **Not seen:** two kinds of Arts in turn, such as a long bonus from `true_arts` before `super_arts`, ailments, and faster items. The fights of T-147 see them.
 
 **How effects are counted:** every line of `skills.effects` in the kit, also in the rows of a state. `stance_up` belongs to its `stance`, and `status_resistance_up` against several ailments in one place is one.

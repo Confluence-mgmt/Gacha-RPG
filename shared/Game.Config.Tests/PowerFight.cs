@@ -5,32 +5,44 @@ namespace Game.Config.Tests;
 
 /// <summary>
 /// The yardstick of the power counter: the sim itself (T-185). One hero alone against a wall that never falls, with a steady gauge and nothing else that
-/// brings any: no orbs, no gifts, no generators of his own. Of the three kinds of Arts always the same one, whichever brings most. The seeds are fixed, so it says the same every time.
+/// brings any: no orbs, no gifts, no generators of his own. Of the three kinds of Arts always the same one, whichever brings most. A hero with a
+/// state is played twice, once by auto, which always lights it, and once by somebody who never does: the better of the two is what he can do. The seeds are fixed, so it says the same every time.
 /// </summary>
 internal static class PowerFight
 {
-    private const int Second = 30, Seconds = 1_200, Fights = 12;
+    private const int Second = 30, Seconds = 1_200, Fights = 48;
 
     /// <summary>Not looked at: the hero runs to the wall, everything is ready at once and his gauge is empty. A few seconds more than one round of the skill.</summary>
     private const int Before = 20;
 
     /// <param name="alone">True: only what the counter counts. What allies get and what weakens the enemy is in the column support, so it is left out.</param>
     /// <returns>Damage a second, in shares of one blow of 100% with the standard attack at the standard defense.</returns>
-    public static double Of(ConfigFiles files, string id, bool alone = true)
+    public static double Of(ConfigFiles files, string id, bool alone = true) => new[] { false, true }.Max(neverLit => Of(files, id, neverLit, alone));
+
+    /// <param name="neverLit">He never comes into his state. 0 for whoever has none, or lights it with his skill.</param>
+    public static double Of(ConfigFiles files, string id, bool neverLit, bool alone)
     {
         var config = ConfigLoader.Load(files);
+        var unit = config.Tables.UnitTable.FindById(id);
+        bool Lights(string? skill) => skill != null && config.Tables.SkillTable.FindById(skill).Effects.Any(e => config.Tables.EffectTable.FindById(e.Effect).Kind == EffectKind.Stance);
+        var kinds = Enum.GetValues<Game.Sim.AutoArts>().ToList();
+        if (neverLit)
+        {
+            if (Lights(unit.Skill) || !new[] { unit.Arts, unit.TrueArts, unit.SuperArts }.Any(Lights)) return 0;
+            kinds.RemoveAll(kind => Lights(new[] { unit.Arts, unit.TrueArts, unit.SuperArts }[(int)kind]));
+        }
         // One fight says which button brings most, the others say how much.
-        var best = Enum.GetValues<Game.Sim.AutoArts>().MaxBy(arts => Play(config, id, arts, alone, 1));
-        return Enumerable.Range(1, Fights).AsParallel().Average(seed => Play(config, id, best, alone, (ulong)seed));
+        var best = kinds.MaxBy(arts => Play(config, id, arts, neverLit, alone, 1));
+        return Enumerable.Range(1, Fights).AsParallel().Average(seed => Play(config, id, best, neverLit, alone, (ulong)seed));
     }
 
-    private static double Play(GameConfig config, string id, Game.Sim.AutoArts arts, bool alone, ulong seed)
+    private static double Play(GameConfig config, string id, Game.Sim.AutoArts arts, bool neverLit, bool alone, ulong seed)
     {
         var (count, unit) = (config.Power!.Count, config.Tables.UnitTable.FindById(id));
         var party = new PlayerUnit { UnitId = id, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk, Defense = unit.Stats90.Def, Auto = new() { Modes = [.. Enumerable.Repeat(AutoMode.On, 5)], Arts = arts } };
         var setup = SetupFromConfig.Make(config, config.Tables.StageTable.All[0].Id, [party]);
         var hero = setup.Players[0].Unit;
-        EffectConfig[] Kept(EffectConfig[] effects) => [.. effects.Where(e => e.Kind is not (Game.Sim.EffectKind.GaugeGift or Game.Sim.EffectKind.GaugePerSecond) && (!alone || e.Target == Game.Sim.EffectTarget.Self))];
+        EffectConfig[] Kept(EffectConfig[] effects) => [.. effects.Where(e => e.Kind is not (Game.Sim.EffectKind.GaugeGift or Game.Sim.EffectKind.GaugePerSecond) && !(neverLit && e.Kind == Game.Sim.EffectKind.Stance) && (!alone || e.Target == Game.Sim.EffectTarget.Self))];
         var steady = new EffectConfig { Id = 999_999, Kind = Game.Sim.EffectKind.GaugePerSecond, Target = Game.Sim.EffectTarget.Self, Amount = count.GaugeMilliPerSecond, GaugeCategory = Game.Sim.GaugeCategory.Independent, DurationTicks = SimInfo.Forever };
         hero = hero with
         {

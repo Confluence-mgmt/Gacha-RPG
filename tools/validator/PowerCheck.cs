@@ -23,7 +23,7 @@ public static class PowerCheck
     public static IReadOnlyList<Measure> MeasuresOf(GameConfig config, BudgetRules rules, PowerBudget budget, PowerRoleLimits role, HeroPower hero, Unit unit)
     {
         var year = YearOf(rules, hero);
-        var (damage, breaks, _) = new PowerCounter(config, rules).Of(unit);
+        var (damage, breaks, _, _) = new PowerCounter(config, rules).Of(unit);
         var p = hero.Points;
         var four = unit.Stars < 5;
         int Up(long most) => (int)(most * (10_000 + ((long)budget.YearBp * year)) / 10_000);
@@ -170,7 +170,7 @@ internal sealed partial class LinkCheck
         if (budget.Roles.FirstOrDefault(r => r.Role == hero.Role) is not { } role) { Say($"budget {budget.Version} has no limits for a {hero.Role}"); return; }
         if (!role.Of.Contains(unit.Role)) Say($"is a {hero.Role}, but {unit.Role} in units.json. Allowed is {string.Join(", ", role.Of)}");
 
-        var (damage, breaks, _) = new PowerCounter(config, rules).Of(unit);
+        var (damage, breaks, _, _) = new PowerCounter(config, rules).Of(unit);
         if (PowerCheck.Fingerprint(config, unit) is var kit && hero.Kit != kit)
             Say($"the kit was changed: it is {kit}, his line was written for {hero.Kit}. Look again at gauge, support, survival and price. \"--power\" prints the line with these left empty");
         if (hero.Points.Damage != damage) Say($"points.damage says {hero.Points.Damage}, the kit comes to {damage}. It is counted, not typed");
