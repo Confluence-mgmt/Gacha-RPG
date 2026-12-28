@@ -432,7 +432,7 @@ namespace Game.UiKit
             p.Plate("card", p.E.Tint ?? "edge");
             p.Picture("/Art", b.Grown(-10), p.E.Art ?? "place", "", "art", true);
             if (p.E.Tint == "off") p.Picture("/Dull", b.Grown(-10), "ground", "scrim", "art"); // not open yet
-            var room = b.Width * (b.Width < 700 ? .94f : .64f);
+            var room = b.Width * (b.Width < 700 ? .94f : .70f);
             if (p.E.Icon != null && p.State != State.Loading)
             {
                 var high = b.Height + 8;

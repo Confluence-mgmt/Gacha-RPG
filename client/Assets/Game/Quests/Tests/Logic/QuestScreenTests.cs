@@ -539,6 +539,38 @@ namespace Game.Quests.Tests
             Assert.AreEqual("A fight", Stages.Name(_menu.Desk, "s9_99"));
         }
 
+        /// <summary>All names of the calendar and what they bring, all shrines, and all chapters with their goals.</summary>
+        [Test]
+        public void TheWordsOfEachBannerFit()
+        {
+            _calls.Events.Clear();
+            foreach (var e in PaperMenu.Config.Tables.GameEventTable.All.Where(e => PaperMenu.Words.HasName("event." + e.Id)))
+                _calls.Events.Add(new Contracts.EventInfo { Id = e.Id, Kind = EventKind.Collection, Earning = true, CurrencyPerEnergy = 1, Currency = e.Currency!, Shop = e.Shop!, EndsAtMs = _menu.Server.TimeMs + 13 * 86_400_000L, ShopClosesAtMs = _menu.Server.TimeMs + 20 * 86_400_000L });
+            _menu.Player.Progress.Daily = PaperMenu.Config.Tables.StageTable.All.Where(s => s.Daily != null).Select(s => new DailyStageInfo { Id = s.Id, Element = s.Daily!.Element?.ToString().ToLowerInvariant() }).ToArray();
+            _menu.Player.Progress.Stages = PaperMenu.Config.Tables.StageTable.All.Where(s => s.Story != null).Select(s => new StageInfo { Id = s.Id, Won = true, Goals = new[] { new StageGoalInfo { Done = true }, new StageGoalInfo { Done = true }, new StageGoalInfo { Done = true } } }).ToArray();
+            _menu.Start();
+            void Fit(string prefix, int least)
+            {
+                var words = _menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                Assert.That(words.Length, Is.GreaterThanOrEqualTo(least), prefix);
+                CollectionAssert.IsEmpty(words.Where(p => !Letters.Fit(p, _menu.Look)).Select(p => p.Id + " " + p.Text));
+            }
+            Go("Exploring");
+            Fit("Event/", 14);
+            Tap("Pages/giants");
+            Fit("Giant/", 2);
+            Tap("Pages/material");
+            Fit("Daily/", 12);
+            Tap("Pages/training");
+            Fit("Daily/", 4);
+            foreach (var chapter in new[] { 1, 2, 3 })
+            {
+                Go("World");
+                Tap("Chapter/" + chapter);
+                Fit("Place/", 10);
+            }
+        }
+
         [Test]
         public void BeforeTheFightItsLevelIsSaid()
         {
