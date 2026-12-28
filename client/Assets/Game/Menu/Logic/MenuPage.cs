@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Game.App;
 using Game.UiKit;
 
 namespace Game.Menu
@@ -61,6 +62,9 @@ namespace Game.Menu
 
         /// <summary>Way.Fade between the menus and the quest places.</summary>
         public virtual Way Way => Way.Page;
+
+        /// <summary>What plays while it is in front. Null: what plays under it goes on, and under a page that is the music of Home.</summary>
+        public virtual Track? Music => null;
 
         /// <summary>
         /// Everything on it that is not the frame. Rects as docs/REFERENCE_TOUR.md has them, 140 more at the top, 369 more at the

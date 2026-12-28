@@ -46,6 +46,23 @@ namespace Game.SummonScreens.Tests
         }
 
         [Test]
+        public void ItHasItsOwnMusic()
+        {
+            var (before, heard) = (Game.App.Cues.MusicListener, new System.Collections.Generic.List<Game.App.Track>());
+            Game.App.Cues.MusicListener = (track, _) => heard.Add(track);
+            try
+            {
+                using var menu = Open(_folder).Menu;
+                menu.Start();
+                Assert.AreEqual(Game.App.Track.Home, heard.Last());
+                menu.Tap("Tabs/Summon");
+                menu.Pass(700);
+                Assert.AreEqual(Game.App.Track.Summon, heard.Last());
+            }
+            finally { Game.App.Cues.MusicListener = before; }
+        }
+
+        [Test]
         public void List()
         {
             var (menu, summon) = Open(_folder);

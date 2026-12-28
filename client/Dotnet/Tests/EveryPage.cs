@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Game.UiKit;
@@ -90,23 +91,69 @@ namespace Game.Client.Tests
 
         private static readonly Dictionary<MethodBase, MethodBase[]> Known = new();
 
-        /// <summary>The methods whose token stands in its code. A number that looks like one only makes us run a test too many.</summary>
+        /// <summary>The methods that its code calls, makes or points at.</summary>
         private static MethodBase[] Named(MethodBase method)
         {
             if (Known.TryGetValue(method, out var known)) return known;
             var found = new List<MethodBase>();
             var code = method.GetMethodBody()?.GetILAsByteArray() ?? Array.Empty<byte>();
-            for (var i = 1; i + 4 <= code.Length; i++)
+            foreach (var token in MethodTokens(code))
             {
-                if (code[i + 3] is not (0x06 or 0x2B) || code[i - 1] is not (0x28 or 0x6F or 0x73 or 0x06)) continue; // call, callvirt, newobj, ldftn
                 try
                 {
-                    var to = method.Module.ResolveMethod(BitConverter.ToInt32(code, i), method.DeclaringType!.GetGenericArguments(), method.IsGenericMethod ? method.GetGenericArguments() : null)!;
+                    var to = method.Module.ResolveMethod(token, method.DeclaringType!.GetGenericArguments(), method.IsGenericMethod ? method.GetGenericArguments() : null)!;
                     if (to.Module == method.Module) found.Add(to is MethodInfo { IsGenericMethod: true } g ? g.GetGenericMethodDefinition() : to);
                 }
                 catch (Exception e) when (e is ArgumentException or BadImageFormatException) { }
             }
             return Known[method] = found.ToArray();
+        }
+
+        private static readonly Dictionary<short, OpCode> Codes = typeof(OpCodes).GetFields(BindingFlags.Static | BindingFlags.Public).Select(f => (OpCode)f.GetValue(null)!).ToDictionary(c => c.Value);
+
+        /// <summary>
+        /// Instruction by instruction, as ECMA-335 lays them out. Whoever looks at every byte takes a number or the way of a jump for a call by chance: one such number in Letters.Glyphs
+        /// once led 500 tests to a page they never drew, only because the methods of the assembly had been numbered anew.
+        /// </summary>
+        internal static IEnumerable<int> MethodTokens(byte[] code)
+        {
+            for (var i = 0; i < code.Length;)
+            {
+                var op = Codes[code[i] == 0xFE ? (short)(0xFE00 | code[i + 1]) : code[i]];
+                i += op.Size;
+                if (op.OperandType == OperandType.InlineMethod) yield return BitConverter.ToInt32(code, i);
+                i += op.OperandType switch
+                {
+                    OperandType.InlineNone => 0,
+                    OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+                    OperandType.InlineVar => 2,
+                    OperandType.InlineI8 or OperandType.InlineR => 8,
+                    OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(code, i),
+                    _ => 4,
+                };
+            }
+        }
+    }
+
+    public sealed class EveryPageTests
+    {
+        /// <summary>Each of these numbers looks like a call when one looks at every byte.</summary>
+        [Test]
+        public void ANumberIsNoCall()
+        {
+            var code = new byte[]
+            {
+                0x20, 0x28, 0x11, 0x00, 0x00, // ldc.i4, and with the next ones 28 11 00 00 06
+                0x06, // ldloc.0
+                0x21, 0x28, 0x22, 0x00, 0x00, 0x06, 0x73, 0x01, 0x00, // ldc.i8
+                0x45, 0x02, 0x00, 0x00, 0x00, 0x28, 0x33, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, // switch with two ways
+                0x28, 0x44, 0x00, 0x00, 0x06, // call
+                0xFE, 0x06, 0x55, 0x00, 0x00, 0x06, // ldftn
+                0x6F, 0x66, 0x00, 0x00, 0x2B, // callvirt
+                0x73, 0x77, 0x00, 0x00, 0x06, // newobj
+                0x2A, // ret
+            };
+            CollectionAssert.AreEqual(new[] { 0x06000044, 0x06000055, 0x2B000066, 0x06000077 }, EveryPage.MethodTokens(code));
         }
     }
 }
