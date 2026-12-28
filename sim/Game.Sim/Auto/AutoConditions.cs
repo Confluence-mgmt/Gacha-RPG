@@ -11,9 +11,11 @@ namespace Game.Sim
             {
                 case AutoCondition.EnemyBroken:
                 case AutoCondition.BossOrbsAtLeast:
+                case AutoCondition.EnemyHasStatus:
                     target = FirstEnemy(ctx, rule);
                     return target != null;
-                case AutoCondition.OwnHealthUnder: return IsUnder(unit, rule.Value);
+                case AutoCondition.OwnHealthUnder: return ConditionFlow.IsUnder(unit, rule.Value);
+                case AutoCondition.OwnHealthAtLeast: return !ConditionFlow.IsUnder(unit, rule.Value);
                 case AutoCondition.AnyAllyHealthUnder: return AnyAllyUnder(ctx, rule.Value);
                 case AutoCondition.OwnGaugeAtLeast: return unit.Gauge.Milli >= rule.Value;
                 case AutoCondition.WaveIs: return ctx.State.Wave + 1 == rule.Value;
@@ -35,9 +37,12 @@ namespace Game.Sim
             {
                 UnitState enemy = ctx.State.Units[i];
                 if (!enemy.Targetable) continue;
-                bool fits = rule.Condition == AutoCondition.EnemyBroken
-                    ? enemy.Break.IsBroken
-                    : enemy.Config.IsBoss && enemy.Break.Orbs >= rule.Value;
+                bool fits = rule.Condition switch
+                {
+                    AutoCondition.EnemyBroken => enemy.Break.IsBroken,
+                    AutoCondition.EnemyHasStatus => ConditionFlow.HasStatus(enemy, rule.Status, rule.Level),
+                    _ => enemy.Config.IsBoss && enemy.Break.Orbs >= rule.Value,
+                };
                 if (fits) return enemy;
             }
 
@@ -47,11 +52,9 @@ namespace Game.Sim
         private static bool AnyAllyUnder(BattleContext ctx, long shareBp)
         {
             for (int i = 0; i < ctx.State.PlayerCount; i++)
-                if (ctx.State.Units[i].Targetable && IsUnder(ctx.State.Units[i], shareBp)) return true;
+                if (ctx.State.Units[i].Targetable && ConditionFlow.IsUnder(ctx.State.Units[i], shareBp)) return true;
             return false;
         }
-
-        private static bool IsUnder(UnitState unit, long shareBp) => unit.Health * SimInfo.FullBp < shareBp * unit.MaxHealth;
 
         private static int CountEnemies(BattleContext ctx)
         {
