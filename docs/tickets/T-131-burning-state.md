@@ -26,3 +26,5 @@
 **Must-hold:** 1, 3, 5
 
 **Notes:** In the reference game the first use does no damage. If the playtest finds that dull, one config value gives it damage.
+
+**From the review of T-130 (PR 190, 28 December), first of all in this ticket:** 1. `EffectFlow.Reaches`: two units with `was_hit` and `revive` for one ally, hit in the same tick with one ally down, both spend their "once": without a named ally, skip whoever already has `ReviveHealth > 0`. 2. More than 64 moments on one unit pass the validator and then the fight throws: refuse in `SetupFromConfig` with a `ConfigToSimException`. 3. Tests for two breaks nobody noticed: standing up already in step 6 (`MomentFlow.Come`); `HitBy` keeping the number of an enemy from an earlier wave (`IsSomebodys` without `Present`). 4. `KitWords.cs`: the unit page must say "when an ally falls" and "once a fight" before T-134.
