@@ -226,8 +226,8 @@ namespace Game.Effects
         /// <summary>A row has at most so many glows, for the order in which they are laid.</summary>
         private const int Glows = 4;
 
-        /// <summary>The fire of a sheet that is over goes out in a third of the time it has: before the dark behind it leaves, or both would turn in the same places.</summary>
-        private const float GoesOut = 3;
+        /// <summary>The fire of a sheet that is over goes out in half of the time it has: before the dark behind it leaves, or both would turn in the same places.</summary>
+        private const float GoesOut = 2;
 
         /// <summary>So long after its hit a blow is new.</summary>
         private const double New = .35;
