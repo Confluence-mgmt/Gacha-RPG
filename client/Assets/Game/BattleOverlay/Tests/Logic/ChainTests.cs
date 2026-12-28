@@ -96,14 +96,18 @@ namespace Game.BattleOverlay.Tests
             Assert.Less(it.High, high);
         }
 
-        /// <summary>Who only heals is a link too. There is no blow, so nothing is said of damage.</summary>
+        /// <summary>Who only heals is a link too, at the moment when the healing comes and not at the end of his long gesture. There is no blow, so nothing is said of damage.</summary>
         [Test]
         public void AnArtsWithoutABlowIsCountedWithoutABonus()
         {
             var it = new Chained(Together(hitsAt: new[] { 5, -1, 5, 5 }));
             it.Taps(0);
             it.Taps(1);
-            it.Desk.Until(() => it.IsOn);
+            it.Desk.Until(() => it.Begun.Count == 1);
+            it.Desk.Rest(.5f);
+            Assert.IsFalse(it.IsOn, "his hands are still up");
+            it.Desk.Rest(.25f);
+            Assert.IsTrue(it.IsOn);
             Assert.AreEqual("2", it.Count.Text);
             Assert.IsFalse(it.Bonus.On);
             it.Taps(2);
@@ -307,8 +311,9 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <param name="hitsAt">When the Arts of each one strike, in ticks after they begin. Below 0: they only heal.</param>
+        /// <param name="isFilm">With the Arts of the config, as they are.</param>
         /// <param name="isWhole">All battles of the stage, else only that of the boss.</param>
-        internal static Fight Together(ulong seed = 1, int[]? hitsAt = null, int players = 4, bool hasChain = true, bool isWhole = false, int step = 1000, int most = 3000, long bossHealth = 0, long health = 1_000_000_000)
+        internal static Fight Together(ulong seed = 1, int[]? hitsAt = null, int players = 4, bool hasChain = true, bool isWhole = false, int step = 1000, int most = 3000, long bossHealth = 0, long health = 1_000_000_000, bool isFilm = false)
         {
             var order = Fights.Start(seed);
             var setup = Fights.WithoutAuto(order.Setup);
@@ -322,7 +327,7 @@ namespace Game.BattleOverlay.Tests
                     {
                         MaxHealth = health,
                         Attack = isWhole ? 300 : p.Unit.Attack,
-                        Actions = p.Unit.Actions.Select(a => a.Slot != ActionSlot.Arts || (hitsAt == null && isWhole) ? a : Striking(a, hitsAt?[i] ?? 5)).ToArray(),
+                        Actions = p.Unit.Actions.Select(a => a.Slot != ActionSlot.Arts || (hitsAt == null && (isWhole || isFilm)) ? a : Striking(a, hitsAt?[i] ?? 5)).ToArray(),
                     },
                 }).ToArray(),
             };
@@ -339,7 +344,8 @@ namespace Game.BattleOverlay.Tests
         private static ActionConfig Striking(ActionConfig arts, int at) => arts with
         {
             ReachMilli = 100_000,
-            DurationTicks = Math.Max(10, at + 5),
+            DurationTicks = at < 0 ? 80 : Math.Max(10, at + 5),
+            EffectsAtTick = at < 0 ? 19 : 0,
             Hits = at < 0 ? Array.Empty<HitConfig>() : new[] { new HitConfig { AtTick = at, RateBp = 10_000 } },
             Effects = at < 0 ? new[] { new EffectConfig { Id = 903, Kind = EffectKind.Heal, Target = EffectTarget.AllAllies, Amount = 10 } } : Array.Empty<EffectConfig>(),
         };

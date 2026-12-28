@@ -232,7 +232,7 @@ namespace Game.BattleOverlay
             DrawMoment(time);
             var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
-            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, _tags, Fight.Flashes);
+            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, _tags, Fight.Flashes, Calm);
             Numbers.Draw(_field, time);
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // The recording counts through cut-ins. Only what the player stops himself stops it.
@@ -309,7 +309,7 @@ namespace Game.BattleOverlay
                 _autoSent = null;
             }
             Numbers.Read(now);
-            Chain.Read(Fight.Events);
+            Chain.Read(Fight.Events, Fight.State.Units);
             var events = Fight.Events;
             Array.Clear(_gifted, 0, _gifted.Length);
             for (var i = 0; i < events.Count; i++)

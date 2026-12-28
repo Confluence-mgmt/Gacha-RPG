@@ -17,7 +17,7 @@ namespace Game.BattleOverlay
         private const float StaysSeconds = 2.2f, GoesSeconds = .2f, StrikesSeconds = .16f, ComesSeconds = .14f, WordsAfter = .05f;
 
         /// <summary>The second Arts, and how much larger each one more is, up to the largest.</summary>
-        private const float Smallest = .8f, Grows = .1f, Largest = 1.2f;
+        private const float Smallest = .84f, Grows = .12f, Largest = 1.2f;
 
         // Of the largest letters: how much larger they come, how far the words come from, what is beside, between and behind them.
         private const float Strikes = .6f, From = 46, Between = 20, Beside = 56, Edge = 8, High = 128;
@@ -25,13 +25,13 @@ namespace Game.BattleOverlay
         /// <summary>No more Arts than that are between their beginning and their first blow at once.</summary>
         private const int MostWaiting = 16;
 
-        private readonly (int Serial, long Links, long Bonus, int Order)[] _waiting = new (int, long, long, int)[MostWaiting];
+        private readonly (int Serial, int Unit, long Links, long Bonus, int Order)[] _waiting = new (int, int, long, long, int)[MostWaiting];
         private readonly string _title;
         private readonly FightWords _words;
         private readonly Func<string, string, float> _width;
         private readonly List<Box> _places = new List<Box>();
         private Group _band = null!, _count = null!, _said = null!;
-        private Mark _flame = null!, _core = null!, _number = null!, _titleMark = null!, _bonusMark = null!;
+        private Mark _flame = null!, _plate = null!, _number = null!, _titleMark = null!, _bonusMark = null!;
         private Box _place;
         private string _bonusText = "";
         private long _arts, _bonus;
@@ -49,7 +49,7 @@ namespace Game.BattleOverlay
         {
             _band = sheet.Add("Chain/Band", place);
             _flame = _band.Picture("", place, "band", "danger");
-            _core = _band.Picture("/Core", place, "band", "support");
+            _plate = _band.Picture("/Plate", place, "band_points", "danger");
             _count = sheet.Add("Chain/Count", place);
             _number = _count.Word("/Number", place, element.Role ?? "battle");
             _said = sheet.Add("Chain/Words", place);
@@ -74,7 +74,7 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>After each tick of the sim.</summary>
-        internal void Read(EventLog events)
+        internal void Read(EventLog events, IReadOnlyList<UnitState> units)
         {
             for (var i = 0; i < events.Count; i++)
             {
@@ -83,12 +83,12 @@ namespace Game.BattleOverlay
                 {
                     case BattleEventType.ArtsChained:
                         _order++;
-                        _waiting[_order % MostWaiting] = (e.ActionSerial, e.Amount, e.Extra, _order);
+                        _waiting[_order % MostWaiting] = (e.ActionSerial, e.Source, e.Amount, e.Extra, _order);
                         break;
                     case BattleEventType.Hit:
                         Strike(e.ActionSerial, true);
                         break;
-                    case BattleEventType.ActionFinished: // without a blow, so nothing hits harder
+                    case BattleEventType.ActionFinished: // it struck nobody
                         Strike(e.ActionSerial, false);
                         break;
                     case BattleEventType.ActionCancelled:
@@ -96,9 +96,16 @@ namespace Game.BattleOverlay
                         break;
                 }
             }
+            // Who only helps has no blow: his link counts when his help comes. Nothing of his hits harder, so there is no bonus to tell.
+            for (var i = 0; i < MostWaiting; i++)
+            {
+                if (_waiting[i].Order == 0) continue;
+                var unit = units[_waiting[i].Unit];
+                if (unit.Action.Serial == _waiting[i].Serial && unit.Action.EffectsDone && unit.RunningAction is { } action && action.Hits.Length == 0) Strike(_waiting[i].Serial, false);
+            }
         }
 
-        private (int Serial, long Links, long Bonus, int Order) Take(int serial)
+        private (int Serial, int Unit, long Links, long Bonus, int Order) Take(int serial)
         {
             for (var i = 0; i < MostWaiting; i++)
             {
@@ -136,7 +143,8 @@ namespace Game.BattleOverlay
         }
 
         /// <param name="tags">With their bars, already where they are in this picture.</param>
-        internal void Draw(float seconds, IReadOnlyList<EnemyTag> tags, FlashGuard guard)
+        /// <param name="calm">1, or less when the player wants no flashes.</param>
+        internal void Draw(float seconds, IReadOnlyList<EnemyTag> tags, FlashGuard guard, float calm)
         {
             var isOn = IsOn;
             _count.On = _said.On = isOn;
@@ -174,9 +182,10 @@ namespace Game.BattleOverlay
 
             _band.On = _shines;
             _band.Alpha = Math.Min(comes, goes);
+            _flame.Alpha = .85f * calm;
             var wide = Math.Min(_place.Width, (_wide + 2 * Beside) * _scale) * (.4f + .6f * comes);
-            _flame.Box = new Box(_place.MiddleX - wide / 2, y - 50 * _scale, wide, 100 * _scale);
-            _core.Box = new Box(_place.MiddleX - wide * .36f, y - 34 * _scale, wide * .72f, 68 * _scale);
+            _flame.Box = new Box(_place.MiddleX - wide / 2, y - 66 * _scale, wide, 132 * _scale);
+            _plate.Box = new Box(_place.MiddleX - wide / 2 + 14 * _scale, y - 52 * _scale, wide - 28 * _scale, 104 * _scale);
 
             _age += seconds;
             _since += seconds;
