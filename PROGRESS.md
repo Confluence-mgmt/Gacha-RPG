@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T23:18Z | T-170 begins; Unity is green
+Heartbeat: 2026-12-28T01:20Z | T-171: blind judge of the shapes
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,16 +20,16 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: two strict reviews of PR 176, builders of T-105 (repair), T-156 (drawing), T-159 and T-171 (repair). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: attacker of PR 185, review of PR 184, review 2 of PR 180, builders of T-105 and T-164 (last repairs), T-156 (drawing). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
-| T-170 | The buying tool refuses whatever skipped a step (strict); in work | claude/T-170-the-tool-refuses |
-| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 refused `6ceb928d`: it still lets bad bodies pass (fingers in the hip, guard through the shoulder, draws another body than it checks); repair runs, then review 2. True Arts is knight 1, close cut, chosen by the person | claude/T-171-mannequin |
+| T-159 | PR 184: Kaeda moves by the sheet of film 7, built at `47712d65`, both flaws of T-137 repaired, review 1 runs; no Unity has seen it yet; effects T-160, camera and darkness T-161, her long abilities need T-156 | claude/T-159-body-on-its-path |
+| T-170 | PR 185: built at `2fb4c71f` (strict); the attacker runs, then a second reviewer. T-171 writes the fields it reads. No yes to any sum exists | claude/T-170-the-tool-refuses |
+| T-171 | PR 180: repaired at `722fcad0`, face free in all three poses with a check for it, writes the fields the buying tool reads; review 2 runs; the blind judge read Arts and Super Arts right, the knight's sword is not seen in the bare shape: condition for the brief, in the ticket | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
-| T-105 | PR 179: refused by the attacker at `8c219b58` (a waiting payment falls out of the limit; `Finish` on money back; one broken store delays the other; five gaps in tests); repair runs, then two fresh reviews of the whole (strict). Decided: money that was taken is never refused by the own monthly limit, it is counted | claude/T-105-purchases |
-| T-164 | PR 176: repaired at `49a6a121` (A to H), the whole is reviewed again by an attacker and a second fresh reviewer (strict) | claude/T-164-player-names |
+| T-105 | PR 179: the fresh attacker approved `66ea2465`, completeness refused; last repair runs (a parent's approval on iPhone, tests for closed offers, small ones), then both look once more (strict) | claude/T-105-purchases |
+| T-164 | PR 176: attacker at `641afb1d`: numbers and rewards settled, mixed look-alikes ("Pl4yerlll") and staff words ("Gamemaster") still pass; one comparison for all of them is being built; other languages are left to T-174 | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 

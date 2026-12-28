@@ -23,3 +23,5 @@
 **Must-hold:** 1, 4
 
 **Notes:** Must be there before the first real player from outside. Strict review (R11). The stores ask for a way to report what players write.
+
+From the reviews of T-164: names that pretend in other languages ("Spieler", "Soporte") and telephone numbers written in letters are not caught by the filter; they are for this ticket.

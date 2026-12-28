@@ -27,3 +27,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Plain C# behind an interface for the store, with a stand-in that plays all cases. The stand-in is not in a release build. Google forbids keeping the country it reports: line 7 needs a look at what the server stores (three days today), noted for T-123. Strict review (R11).
+
+From the strict review of T-105: Apple says `.pending` without a transaction; the app then calls "this start waits" (added in T-105), so that the start is held as long as a parent may take.
