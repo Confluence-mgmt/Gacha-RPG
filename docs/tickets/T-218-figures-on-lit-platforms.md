@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the server's rules, the Unity picture list and its limits
 
-**Blocked by:** T-206, T-212, T-215, T-225
+**Blocked by:** T-206, T-212, T-215, T-225, T-235
 
 **Done when:**
 1. `FiguresStandOnPlatforms`: Units, Prepare and Equipment show the pixel figures on glowing platforms before one strip in the team's color, no boxes; a free place is a dim platform with a small plus
