@@ -75,28 +75,30 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             var title = _outcome switch { RoomOutcome.Won => TextIds.Won, RoomOutcome.Lost => TextIds.LostGame, RoomOutcome.Cancelled => TextIds.Cancelled, _ => _again == null ? TextIds.Over : TextIds.FightOver };
-            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), "title"));
-            yield return Make.Text("Fought", "middle", 90, 422, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
+            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), _outcome == RoomOutcome.Won ? "battle" : "title"));
+            yield return Make.Text("Fought", "middle", 90, 442, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
             var notes = Notes().ToArray();
             var people = People();
             var peopleAt = PeopleFrom + 112 * (MostPeople - people.Length);
             // What is left of the sheet stands between its parts. The buttons stay where they are: what comes later must not push them under a finger.
             // Those who did it stand there, unless so much was won that there is no room for them.
-            var heroes = (_reward?.Praises ?? Array.Empty<RoomPraise>()).All(p => _heroes.ContainsKey(p.Seat)) && Height(notes, true) <= peopleAt - 496;
-            var gap = Math.Max(0, Math.Min(110, (peopleAt - 496 - Height(notes, heroes)) / 4));
-            var y = 496f + gap / 4;
+            var heroes = (_reward?.Praises ?? Array.Empty<RoomPraise>()).All(p => _heroes.ContainsKey(p.Seat)) && Height(notes, true) <= peopleAt - 66 - 514;
+            var gap = Math.Max(0, Math.Min(110, (peopleAt - 66 - 514 - Height(notes, heroes)) / 4));
+            if (people.Length > 0) yield return Make.Text("Met", "middle", 90, peopleAt - 66, 900, 56, words.Text(TextIds.FoughtWith), "section", "center");
+            var y = 514f + gap / 4;
             var praises = _reward?.Praises ?? Array.Empty<RoomPraise>();
             for (var i = 0; i < praises.Length; i++)
             {
                 var (praise, x) = (praises[i], 540 - 116 * praises.Length + 232 * i);
                 var (icon, tint) = Signs.TryGetValue(praise.Kind, out var sign) ? sign : ("star", "star");
                 yield return Make.Part("Praise/" + i + "/Who", "name-plate", "middle", x + 6, y, 220, 49, e => (e.Text, e.Role, e.Tint) = (Who(praise), "label", RoomPlaces.Colors[praise.Seat % RoomPlaces.Colors.Length]));
-                var amount = praise.Amount > 0 ? Written.Number(praise.Amount, 100_000) : null;
+                var amount = praise.Amount > 0 ? Written.Number(praise.Amount, 10_000_000) : null;
                 var at = y + 58;
                 if (heroes)
                 {
                     var hero = _heroes[praise.Seat];
                     yield return Make.Part("Praise/" + i, "unit-card", "middle", x + 10, at, 212, 280, e => (e.Form, e.Art, e.Icon, e.Text) = ("team", Game.Menu.Things.Figure(hero), Game.Menu.Things.ElementOf(Desk.Config, hero), amount));
+                    if (amount != null) yield return Make.Text("Praise/" + i + "/Unit", "middle", x + 20, at + 220, 192, 44, words.Text(TextIds.PraiseUnit + praise.Kind), "small", "center");
                     yield return Make.Part("Praise/" + i + "/Sign", "art", "middle", x + 146, at + 12, 66, 66, e => e.Art = "icon_" + icon);
                     at += 284;
                 }
@@ -124,11 +126,16 @@ namespace Game.RoomScreens
                     y += 60;
                 }
             }
-            yield return Make.Text("Notes", "middle", 90, y, 900, Math.Min(250, peopleAt - 20 - y), string.Join("\n", notes), "body", "center", true);
+            yield return Make.Text("Notes", "middle", 90, y, 900, Math.Min(250, peopleAt - 70 - y), string.Join("\n", notes), "body", "center", true);
             for (var i = 0; i < people.Length; i++)
             {
                 var (met, top) = (people[i], peopleAt + 112 * i);
-                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
+                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e =>
+                {
+                    (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null);
+                    // The hero that he had with him, where it is known whose it was.
+                    if (praises.FirstOrDefault(p => p.Tag == met.Tag) is { } his && _heroes.TryGetValue(his.Seat, out var with)) e.Art = Game.Menu.Things.Face(with);
+                });
                 if (met.Name != "") // two lines of a row need more height than there is
                 {
                     yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 386, 42, PlayerNames.Plain(met.Name), "label");
@@ -161,7 +168,8 @@ namespace Game.RoomScreens
         {
             var drops = reward.Loot.Own.Concat(reward.Loot.Luck).Where(t => t.Kind != DropKind.Nothing).Select(t => (t.Id, Count: (long)t.Count)).ToList();
             var known = new HashSet<string>(drops.Select(d => d.Id));
-            var more = reward.Received.Lines.Where(l => !known.Contains(l.Id)).Concat(reward.Raid?.Received.Lines ?? Array.Empty<ReceivedLine>()).Select(l => (l.Id, l.Count));
+            var more = reward.Received.Lines.Where(l => !known.Contains(l.Id)).Concat(reward.Raid?.Received.Lines ?? Array.Empty<ReceivedLine>()).Select(l => (l.Id, l.Count))
+                .Concat(reward.First.Gives.Select(g => (Id: g.Item, Count: (long)g.Count)));
             return drops.Concat(more).GroupBy(t => t.Id).Select(g => (g.Key, g.Sum(t => t.Count))).Take(MostThings).ToArray();
         }
 

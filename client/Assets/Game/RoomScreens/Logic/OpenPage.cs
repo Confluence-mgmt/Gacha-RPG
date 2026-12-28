@@ -39,14 +39,16 @@ namespace Game.RoomScreens
                     for (var who = 1; who < RoomPlaces.Outlines.Length; who++)
                     {
                         var hero = RoomPlaces.Outlines[who];
-                        yield return Make.Part(id + "/Hero/" + who, "art", "top", 330 + 162 * who, y + 14, 185, 222, e => e.Art = hero);
+                        yield return Make.Part(id + "/Hero/" + who, "art", "top", 208 + 124 * who, y + 22, 175, 210, e => e.Art = hero);
                     }
+                if (i == 0) yield return Make.Part(id + "/Boss", "art", "top", 706, y + 10, 232, 232, e => e.Art = "boss"); // they stand before him
+                yield return Make.Part(id + "/Go", "art", "top", 940, y + height / 2 - 28, 56, 56, e => e.Art = "icon_next");
                 yield return Make.Text(id + "/Name", "top", 81, y + height - 148, 460, 70, words.Text(text), "title");
                 yield return Make.Text(id + "/About", "top", 81, y + height - 74, 900, 62, words.Text(about), "label");
             }
             if (Stages.Row(Desk, Stage) is not { } stage) yield break;
             yield return Make.Part("Ground", "panel", "top", 57, 1444, 971, 136); // the words below lie on it
-            yield return Make.Text("About", "top", 81, 1454, 920, 114, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
+            yield return Make.Text("About", "top", 81, 1460, 920, 108, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
         }
 
         public override void Tapped(string id)

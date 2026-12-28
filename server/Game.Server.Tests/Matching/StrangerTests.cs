@@ -61,6 +61,21 @@ public sealed class StrangerTests(PostgresFixture postgres)
         Assert.Equal(1, server.Line().WaitingCount);
     }
 
+    /// <summary>They wait already when one of them blocks the other, and a moment later the group would have been full.</summary>
+    [Fact]
+    public async Task BlockedWhileTheyWait()
+    {
+        await using var server = await MatchServer.StartAsync(postgres);
+        var all = await server.SeekersAsync(4);
+        await MatchServer.JoinAsync(all[..3]);
+        await server.LookAsync();
+        await BlockAsync(server, all[2], all[0]);
+        await all[3].JoinAsync();
+        foreach (var wait in new[] { 0, 5_000, 10_000 }) await server.LookAsync(wait);
+        Assert.All(all, one => Assert.Null(one.Found));
+        Assert.Equal(4, server.Line().WaitingCount);
+    }
+
     /// <summary>Nobody was there, he looked for a minute, was asked twice and went: no energy is gone, nothing is owed, no room is left.</summary>
     [Fact]
     public async Task LookingCostsNothing()

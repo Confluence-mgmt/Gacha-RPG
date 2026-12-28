@@ -57,7 +57,7 @@ namespace Game.RoomScreens
         public static IEnumerable<Element> FreeSeat(string id, int seat, float x, string words)
         {
             yield return Make.Part(id, "panel", "top", x, 386, 257, 339);
-            yield return Make.Part(id + "/Outline", "art", "top", x + 36, 402, 185, 222, e => (e.Art, e.Tint) = (Outlines[seat % Outlines.Length], "shade"));
+            yield return Make.Part(id + "/Outline", "art", "top", x + 36, 402, 185, 222, e => (e.Art, e.Tint) = (Outlines[seat % Outlines.Length], "tab"));
             yield return Make.Text(id + "/Is", "top", x + 8, 626, 241, 84, words, "label", "center", true);
         }
 

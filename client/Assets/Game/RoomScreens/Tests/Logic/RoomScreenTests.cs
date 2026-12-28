@@ -180,7 +180,7 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual("The fight is on", _menu.Part("Fight").Text);
             Room.Steps(Sim.SimInfo.TicksPerSecond * 61);
             Pass(100);
-            StringAssert.StartsWith("01:01", _menu.Part("Fight").Text2);
+            Assert.AreEqual("01:01", _menu.Part("Fight/Clock").Text);
 
             // The end, for everybody in his own time.
             Room.End(RoomOutcome.Won, Win());
@@ -1380,7 +1380,7 @@ namespace Game.RoomScreens.Tests
         [Test]
         public void EveryTextIsThere()
         {
-            foreach (var field in typeof(TextIds).GetFields().Where(f => f.Name != nameof(TextIds.Phrase) && f.Name != nameof(TextIds.No) && f.Name != nameof(TextIds.Closed) && f.Name != nameof(TextIds.ClosedAbout) && f.Name != nameof(TextIds.Praise) && f.Name != nameof(TextIds.PraiseAbout)))
+            foreach (var field in typeof(TextIds).GetFields().Where(f => f.Name != nameof(TextIds.Phrase) && f.Name != nameof(TextIds.No) && f.Name != nameof(TextIds.Closed) && f.Name != nameof(TextIds.ClosedAbout) && f.Name != nameof(TextIds.Praise) && f.Name != nameof(TextIds.PraiseAbout) && f.Name != nameof(TextIds.PraiseUnit)))
                 Assert.IsTrue(PaperMenu.Words.HasText((string)field.GetValue(null)!), field.Name);
             for (var i = 0; i < RoomPlaces.Phrases; i++) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Phrase + i), "phrase " + i);
             // What the fight itself refuses belongs to its view, and nobody taps in it yet.

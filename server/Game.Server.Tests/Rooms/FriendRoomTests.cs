@@ -25,6 +25,10 @@ public sealed class FriendRoomTests(PostgresFixture postgres)
         Assert.Null(await SeenAsync(server, ann, bob)); // a guest has no room of his own to show
         Assert.DoesNotContain((await FriendsAsync(server, joe)).Friends, one => one.Room is not null); // a stranger has nobody in the list at all
 
+        // Joe knows Bob, and not Ann: it is not Bob's room to let him into.
+        await BefriendAsync(server, joe, bob);
+        Assert.Null(await SeenAsync(server, joe, bob));
+
         // Somebody who sits there has blocked him, or he that one. Then there is no room, and nobody says why.
         foreach (var (who, whom) in new[] { (bob, cid), (cid, bob) })
         {

@@ -164,10 +164,12 @@ namespace Game.RoomScreens.Tests
                     Pass(21_000);
                     Assert.IsTrue(menu.Tap(MenuFrame.Main));
                     Look("group", null, 1700);
+                    RoomPlaces.ShowFight = (_, __) => false; // he has left the view of the fight, and it leads back in
                     Pass(3000);
                     var group = rooms.Mine!;
                     group.Steps(30 * 83);
                     Look("borrowed");
+                    RoomPlaces.ShowFight = null;
                     foreach (var (tag, unit) in new[] { (222_222, "u05"), (333_333, "u04"), (444_444, "u02") }) group.Sit(tag).Units[0].Unit = unit;
                     var win = Samples.Win(menu.Player);
                     win.Praises = Samples.Praises();

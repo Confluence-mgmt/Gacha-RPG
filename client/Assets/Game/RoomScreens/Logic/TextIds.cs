@@ -48,7 +48,6 @@ namespace Game.RoomScreens
         public const string OnceMoreAbout = "rooms.once_more_about";
         public const string LookAgain = "rooms.look_again";
         public const string SeatFree = "rooms.seat_free";
-        public const string SeatLooks = "rooms.seat_looks";
         public const string SeatFound = "rooms.seat_found";
         public const string Borrowed = "rooms.borrowed";
         public const string SeatBorrowed = "rooms.seat_borrowed";
@@ -86,6 +85,7 @@ namespace Game.RoomScreens
         public const string Starting = "rooms.starting";
         public const string Fight = "rooms.fight";
         public const string FightAbout = "rooms.fight_about";
+        public const string FightLeft = "rooms.fight_left";
         public const string ToTheFight = "rooms.to_the_fight";
         public const string OtherView = "rooms.other_view";
         public const string OtherViewAbout = "rooms.other_view_about";
@@ -157,6 +157,8 @@ namespace Game.RoomScreens
         /// <summary>With the name of a RoomPraiseKind behind it: what somebody did best, and how much of it.</summary>
         public const string Praise = "rooms.praise.";
         public const string PraiseAbout = "rooms.praise_about.";
+        public const string PraiseUnit = "rooms.praise_unit.";
+        public const string FoughtWith = "rooms.fought_with";
         public const string Done = "rooms.done";
     }
 }

@@ -54,6 +54,10 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 | Left the line too often, off, an update, another phone | which of them, and for how long | Look again, or Go on here |
 | Another phone took the seat | he plays there | Go on here. It never takes the seat back by itself |
 
+**Judged blind** on 28 December 2026, three rounds of five pages on three kinds of glass (open, search, offer, borrowed, praise), of 14: 7, 10, 10, 8, 7, then 9, 11, 10, 8, 9, then 8, 11, 10, 8, 9. Below the 12 of the ticket. After the last round
+came the arrow on Anyone, the faces in the rows and other words beside "To the fight". What is left hangs on the kit and on pictures: buttons and panels have the same frame, painted and pixel figures stand side by side, the giant has no ground and no beaten
+pose, some things have only a flat sign.
+
 ## The view of the fight
 
 The server runs the fight (`RaidFight`), and the phone only shows it. `RoomPage` calls `RoomPlaces.ShowFight` when a fight begins, `RoomFights` opens the Battle scene, and `ServerFight` is the

@@ -166,7 +166,7 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual("Looking for players", Text("Says"));
             Pass(400);
             Says("Nobody yet", "borrowed heroes");
-            Assert.AreEqual("Free", Text("Seat/1/Is"), "nobody is looked for behind the question");
+            Assert.AreEqual("Borrowed hero", Text("Seat/1/Is"), "that is what is offered");
             Assert.AreEqual("Start for 15 energy", Text(MenuFrame.Main));
 
             // Not now: he waits on, and is asked again.
@@ -192,8 +192,8 @@ namespace Game.RoomScreens.Tests
                 Assert.AreEqual("Borrowed hero", Text("Lent/" + seat));
             }
             Assert.AreEqual("2P 777001", Text("Player/1"));
-            Assert.AreEqual("Marlow", Text("Name/1"));
-            Assert.IsFalse(_menu.Has("Name/2"), "who has no name has none here either");
+            Assert.AreEqual("Marlow", _menu.Part("Lent/1").Text2);
+            Assert.AreEqual("#777002", _menu.Part("Lent/2").Text2, "who has no name has none here either");
             Assert.AreEqual(0, room.Seats.Count(s => !s.IsPlayer));
         }
 
@@ -437,7 +437,7 @@ namespace Game.RoomScreens.Tests
         {
             foreach (var code in typeof(MatchingErrorCodes).GetFields().Select(f => (string)f.GetValue(null)!)) Assert.IsNotNull(RoomPlaces.Why(_menu.Desk, code), code);
             foreach (RoomPraiseKind kind in Enum.GetValues(typeof(RoomPraiseKind)))
-                Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Praise + kind) && PaperMenu.Words.HasText(TextIds.PraiseAbout + kind), kind.ToString());
+                Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Praise + kind) && PaperMenu.Words.HasText(TextIds.PraiseAbout + kind) && PaperMenu.Words.HasText(TextIds.PraiseUnit + kind), kind.ToString());
         }
 
         /// <summary>On the sheet each has one praise, in his color, and a tap says how much it was.</summary>
@@ -454,6 +454,8 @@ namespace Game.RoomScreens.Tests
             Pass(500);
             Assert.AreEqual("4P You", Text("Praise/3/Who"));
             Assert.AreEqual("1P 222222", Text("Praise/0/Who"));
+            Assert.AreEqual("1,284,300", Text("Praise/0"));
+            Assert.AreEqual("damage", Text("Praise/0/Unit"));
             Assert.AreEqual("Kept us alive", Text("Praise/1/Is"));
             Tap("Praise/0");
             Assert.IsInstanceOf<MessagePopUp>(_menu.Desk.PopUp);

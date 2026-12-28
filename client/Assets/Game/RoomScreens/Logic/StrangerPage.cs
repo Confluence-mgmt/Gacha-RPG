@@ -63,27 +63,27 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             yield return Make.Part("Stage", "panel", "top", 20, 166, 1040, 182, e => (e.Text, e.Text2) = (Stages.Name(Desk, Stage), words.Text(TextIds.SearchCost, ("energy", Energy))));
-            yield return RoomPlaces.Boss(772, 400);
+            yield return RoomPlaces.Boss(742, 462);
             for (var i = 0; i < Most; i++)
                 foreach (var e in Column(i)) yield return e;
             var (title, about) = Says();
             var isWait = _search?.State == SearchState.Waiting || _search?.State == SearchState.Connecting;
-            yield return Make.Part("Says", "panel", "top", 60, 1140, 960, isWait ? 470 : 290, e => (e.Text, e.Text2) = (title, isWait ? null : about));
+            yield return Make.Part("Says", "panel", "top", 60, 1176, 960, isWait ? 440 : 290, e => (e.Text, e.Text2) = (title, isWait ? null : about));
             if (!isWait) yield break;
             // How long already, and how far it is until he can start in any case.
             var waited = _search?.WaitedMs ?? 0;
-            yield return Make.Text("Waited", "top", 100, 1240, 880, 130, Written.Clock(TimeSpan.FromSeconds((int)(waited / 1000))), "battle", "center");
-            yield return Until();
-            yield return Make.Text("About", "top", 100, 1454, 880, 140, about, "body", "center", true);
+            yield return Make.Text("Waited", "top", 100, 1272, 880, 130, Written.Clock(TimeSpan.FromSeconds((int)(waited / 1000))), "battle", "center");
+            if (!IsOffered) yield return Until();
+            yield return Make.Text("About", "top", 100, IsOffered ? 1430 : 1480, 880, 122, about, "body", "center", true);
             if (!IsOffered) yield return Make.Part("Stop", "second-button", "over", 300, 1892, 480, 132, e => e.Text = words.Text(TextIds.StopSearch));
             else yield return Make.Part("Wait", "second-button", "over", 800, 1892, 262, 132, e => e.Text = words.Text(TextIds.KeepLooking));
         }
 
-        /// <summary>How far it is until the next offer. Full while there is one.</summary>
+        /// <summary>How far it is until the next offer. It is not there while there is one.</summary>
         private Element Until()
         {
             var every = Math.Max(1f, Numbers?.OfferAfterMs ?? 1);
-            return Make.Part("Until", "progress-bar", "top", 100, 1366, 880, 84, e => (e.Text, e.Value, e.Tint) = ("", IsOffered || _search?.Fills == true ? 1 : (_search?.WaitedMs ?? 0) % every / every, "progress"));
+            return Make.Part("Until", "progress-bar", "top", 100, 1392, 880, 84, e => (e.Text, e.Value, e.Tint) = ("", _search?.Fills == true ? 1 : (_search?.WaitedMs ?? 0) % every / every, "progress"));
         }
 
         private IEnumerable<Element> Column(int seat)
@@ -97,9 +97,8 @@ namespace Game.RoomScreens
             else
             {
                 var found = _search?.State == SearchState.Found && seat < (_search.Found?.Players ?? Most);
-                var borrowed = _search?.Fills == true && !found;
-                var looks = _search is { State: SearchState.Waiting, Offered: false } || _search?.State == SearchState.Connecting;
-                foreach (var e in RoomPlaces.FreeSeat("Seat/" + seat, seat, x, words.Text(borrowed ? TextIds.Borrowed : found ? TextIds.SeatFound : looks ? TextIds.SeatLooks : TextIds.SeatFree))) yield return e;
+                var borrowed = (_search?.Fills == true || IsOffered) && !found;
+                foreach (var e in RoomPlaces.FreeSeat("Seat/" + seat, seat, x, words.Text(borrowed ? TextIds.Borrowed : found ? TextIds.SeatFound : TextIds.SeatFree))) yield return e;
             }
             yield return Make.Part("Player/" + seat, "name-plate", "top", x, 729, Wide, 49, e =>
                 (e.Text, e.Role, e.Tint) = (seat == 0 ? words.Text(TextIds.SeatYou, ("seat", 1)) : RoomPlaces.Seat(Desk, seat), "label", RoomPlaces.Colors[seat % RoomPlaces.Colors.Length]));
@@ -170,7 +169,7 @@ namespace Game.RoomScreens
             if (_room != null) Arrive(milliseconds);
             else if (_search.State == SearchState.Found && !_enters && (_again -= milliseconds) <= 0) EnterAsync();
             if (fresh) Show();
-            else if (_search?.State == SearchState.Waiting) Change(Until()); // it goes on without a jump
+            else if (_search?.State == SearchState.Waiting && !IsOffered) Change(Until()); // it goes on without a jump
         }
 
         /// <summary>The room holds his seat for some seconds. When the line breaks now, it is tried again until the server says how it is.</summary>
