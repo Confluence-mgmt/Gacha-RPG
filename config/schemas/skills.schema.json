@@ -127,6 +127,12 @@
                     "enemies",
                     "other_allies"
                   ]
+                },
+                "stage": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2,
+                  "description": "Only while the unit is in its state, at this stage or above. Left out: always"
                 }
               }
             }
@@ -137,6 +143,11 @@
             "description": "Passives only. Left out: it is always there"
           },
           "oncePerFight": { "type": "boolean", "description": "Only with when" },
+          "inStance": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "The skill that takes the place of this one while the unit is in its state. Same kind, same gauge"
+          },
           "art": {
             "type": "object",
             "additionalProperties": false,

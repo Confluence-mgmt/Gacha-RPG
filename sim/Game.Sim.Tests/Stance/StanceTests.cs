@@ -17,10 +17,13 @@ namespace Game.Sim.Tests
         private static readonly EffectConfig Spring = FightKit.Generator(4, GaugeCategory.Independent, 1_000, SimInfo.Forever) with { Target = EffectTarget.Self, Stage = 1 };
         private static readonly EffectConfig White = FightKit.Buff(5, StatKind.ArtsDamageUp, 3_500, SimInfo.Forever) with { Stage = 2 };
 
+        /// <summary>Nobody has to walk for it.</summary>
+        private static readonly AreaSpec Everywhere = new AreaSpec { Shape = AreaShape.All };
+
         /// <summary>Lights her in the sixth tick, lasts eleven, does no damage.</summary>
         private static readonly ActionConfig Ignite = Kit.Action(ActionSlot.TrueArts, 10) with { GaugeCostMilli = 200_000, Hits = Array.Empty<HitConfig>(), Effects = new[] { Light }, EffectsAtTick = 5 };
-        private static readonly ActionConfig Blow = Kit.Action(ActionSlot.TrueArts, 11) with { GaugeCostMilli = 200_000, InStance = true, Hits = new[] { 2, 8 }.Select(at => new HitConfig { AtTick = at, RateBp = SimInfo.FullBp }).ToArray() };
-        private static readonly ActionConfig Slash = Kit.Action(ActionSlot.Arts, 12) with { GaugeCostMilli = 100_000, Effects = new[] { Raise } };
+        private static readonly ActionConfig Blow = Kit.Action(ActionSlot.TrueArts, 11) with { GaugeCostMilli = 200_000, InStance = true, Area = Everywhere, Hits = new[] { 2, 8 }.Select(at => new HitConfig { AtTick = at, RateBp = SimInfo.FullBp }).ToArray() };
+        private static readonly ActionConfig Slash = Kit.Action(ActionSlot.Arts, 12) with { GaugeCostMilli = 100_000, Area = Everywhere, Effects = new[] { Raise } };
 
         private static readonly UnitConfig Kaeda = Kit.Unit with
         {
@@ -98,7 +101,7 @@ namespace Game.Sim.Tests
         [Fact]
         public void OtherAction()
         {
-            Battle battle = Start();
+            Battle battle = Start(Kaeda with { Passives = Array.Empty<EffectConfig>() });
             int[] Began(List<BattleEvent> events) => events.Where(e => e.Type == BattleEventType.ActionStarted).Select(e => e.ActionId).ToArray();
             int Hits(List<BattleEvent> events) => events.Count(e => e.Type == BattleEventType.Hit);
 
@@ -133,7 +136,7 @@ namespace Game.Sim.Tests
             {
                 var movement = new FakeMovement();
                 BattleModules modules = Kit.Fakes(movement: movement, status: new StatusModule());
-                Battle battle = Battle.Create(Kit.Config, Kit.Setup(new[] { Kaeda }, Rock), 1, modules);
+                Battle battle = Battle.Create(Kit.Config, Kit.Setup(new[] { Kaeda with { Actions = new[] { Ignite, Blow with { Area = new AreaSpec() } } } }, Rock), 1, modules);
                 (battle.State.Units[0].Stance.Stage, battle.State.Units[0].Stance.Until, battle.State.Units[0].Gauge.Milli) = (1, 5, 200_000);
                 movement.Reaches = false;
                 battle.Play(10, Tap(battle, InputAction.TrueArts));
@@ -200,7 +203,7 @@ namespace Game.Sim.Tests
             EffectConfig wound = FightKit.Ailment(8, StatusKind.Bleed, SimInfo.FullBp) with { Level = 1, Stage = 2 };
             UnitConfig hero = Kaeda with
             {
-                Actions = new[] { Ignite, Kit.Action(ActionSlot.Skill, 13) with { Effects = new[] { gift, shout }, Hits = new[] { new HitConfig { RateBp = 1, Effects = new[] { wound } } } }, Slash },
+                Actions = new[] { Ignite, Kit.Action(ActionSlot.Skill, 13) with { Area = Everywhere, Effects = new[] { gift, shout }, Hits = new[] { new HitConfig { RateBp = 1, Effects = new[] { wound } } } }, Slash },
             };
             Battle battle = Start(hero);
             (long Gauge, long Damage, bool Bleeds) Got() => (battle.State.Units[1].Gauge.Milli, battle.State.Units[1].Stats[StatKind.DamageUp], battle.State.Units[2].Status.Has(StatusKind.Bleed));

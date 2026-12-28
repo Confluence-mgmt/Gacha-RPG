@@ -59,7 +59,7 @@ namespace Game.Sim
 
             ActionRefusal refusal = actions.Check(ctx, unit, slot);
             if (refusal != ActionRefusal.None) return refusal;
-            ActionConfig config = unit.Config.ActionIn(slot)!;
+            ActionConfig config = unit.ActionIn(slot)!;
             if (slot >= ActionSlot.Equip1 && EffectFlow.IsForOneAlly(config))
             {
                 UnitState? ally = ctx.State.Find(unit.Side, input.TargetSlot);
