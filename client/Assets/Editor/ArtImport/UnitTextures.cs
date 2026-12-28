@@ -8,7 +8,7 @@ namespace Game.Editor.ArtImport
 {
     /// <summary>
     /// Every atlas in Assets/Art/Units, and every painting before an ability, is ASTC 6x6 on both phones (15.6), whatever its .meta says, and a unit that is wrong or takes
-    /// too much memory says so in the log. The drawings of a hero in true pixels (Motion) stay as they are: ASTC 6x6 puts 23 of 100 of
+    /// too much memory says so in the log. A hero in true pixels (Motion, or "pixels" in his animation.json) stays as he is: ASTC 6x6 puts 23 of 100 of
     /// their pixels in another color, green on the bright blade. That costs 4.5 MB for each hero, in place of 0.5.
     /// </summary>
     public sealed class UnitTextures : AssetPostprocessor
@@ -17,11 +17,11 @@ namespace Game.Editor.ArtImport
         public static readonly string[] Phones = { "iPhone", "Android" };
 
         /// <summary>One higher after every change here: then Unity imports all atlases again.</summary>
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         private void OnPreprocessTexture()
         {
-            var isTrue = UnitFolder.IsDrawings(assetPath);
+            var isTrue = UnitFolder.IsDrawings(assetPath) || UnitFolder.IsPixels(assetPath);
             if (!isTrue && !UnitFolder.IsAtlas(assetPath) && !UnitFolder.IsShowcase(assetPath)) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
