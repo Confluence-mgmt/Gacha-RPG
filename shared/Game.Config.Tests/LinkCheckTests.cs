@@ -88,4 +88,24 @@ public class LinkCheckTests
         Assert.Empty(Slip("u05_skill", "allies", """{ "kind": "heal", "amountBp": 5000 }"""));
         Says(Slip("u05_skill", "allies", """{ "kind": "heal", "amountBp": 200 }"""), "effects", "ef_slip", "a heal of 200 is outside 500 to 5000", "u05 (u05_skill)");
     }
+
+    /// <summary>The great blow of a boss stands in no list of skills. And one row in many hands does not fill the screen.</summary>
+    [Fact]
+    public void WhoHasTheEffect()
+    {
+        const string Slipped = """{ "kind": "break_damage", "breakValue": 100 }""";
+        Says(Slip("en_fire_giant_eruption", "hit", Slipped), "effects", "ef_slip", "fire_giant_advanced (en_fire_giant_eruption)");
+        // Today's row on all abilities of u05, and wrong on each.
+        var many = new ConfigValidator().Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(JObject.Parse(
+            """{ "id": "ef_slip", "kind": "healing_up", "stacks": false, "amountBp": 100, "durationMs": 5000 }"""))), "skills", r =>
+        {
+            foreach (var id in new[] { "u05_skill", "u05_arts", "u05_true", "u05_super" })
+            {
+                var on = (JObject)r["skills"]!.Single(s => (string?)s["id"] == id);
+                on["effects"] ??= new JArray();
+                ((JArray)on["effects"]!).Add(new JObject { ["effect"] = "ef_slip", ["chanceBp"] = 10_000, ["target"] = "enemies" });
+            }
+        }));
+        Says(many, "effects", "ef_slip", "It is on u05 (u05_skill), u05 (u05_arts), u05 (u05_true) and 1 more");
+    }
 }
