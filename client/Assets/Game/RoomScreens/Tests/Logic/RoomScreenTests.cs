@@ -1087,6 +1087,27 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual(ready ? calls : calls + 1, _rooms.Calls.Count(c => c == "ChooseUnits"), "asked once");
         }
 
+        /// <summary>Somebody new sits there and has not chosen yet: perhaps he brings the healer, so nobody changes anything until he has.</summary>
+        [Test]
+        public void NobodyChangesWhileSomebodyChooses()
+        {
+            var room = Guest(222_222, 333_333, 444_444);
+            var healer = room.Seats[1];
+            (room.Seats[0].Units, healer.Units, room.Seats[2].Units) = (Units("u02"), Units("u05"), Units("u06"));
+            Room.Moved();
+            Pass(500);
+            var calls = _rooms.Calls.Count(c => c == "ChooseUnits");
+            foreach (var chosen in new[] { new RoomUnit[0], Units("u05") })
+            {
+                healer.Units = chosen;
+                Room.Moved();
+                Pass(500);
+                Assert.AreEqual(104, Room.Brought[0]);
+                Assert.IsFalse(_menu.Has("NobodyHeals"));
+            }
+            Assert.AreEqual(calls, _rooms.Calls.Count(c => c == "ChooseUnits"));
+        }
+
         private FakeSeat Sit(int tag, string unit)
         {
             var seat = Room.Sit(tag);
