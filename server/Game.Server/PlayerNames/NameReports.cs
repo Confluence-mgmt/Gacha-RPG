@@ -73,8 +73,9 @@ public static class NameReports
     /// <summary>
     /// What the most players reported comes first, then the oldest. When there are more than fit, half of the places are for those that wait
     /// the longest: a crowd that reports harmless names can fill the first half, but whatever is reported comes up in its turn.
+    /// The rest follows on further pages.
     /// </summary>
-    public static async Task<IReadOnlyList<OpenNameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel)
+    public static async Task<IReadOnlyList<OpenNameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int skip, int most, CancellationToken cancel)
     {
         await using var read = command(
             """
@@ -85,12 +86,13 @@ public static class NameReports
                     CASE WHEN count(*) OVER () > @most THEN @most / 2 ELSE @most END AS loud
                 FROM names
             ), shown AS (
-                SELECT *, row_number() OVER (ORDER BY by_count > loud, CASE WHEN by_count > loud THEN by_age ELSE by_count END) AS at FROM placed ORDER BY at LIMIT @most
+                SELECT *, row_number() OVER (ORDER BY by_count > loud, CASE WHEN by_count > loud THEN by_age ELSE by_count END) AS at FROM placed ORDER BY at LIMIT @most OFFSET @skip
             )
             SELECT (array_agg(r.id ORDER BY r.number))[1], r.about_id, r.mark, min(r.name), count(*), array_agg(DISTINCT r.place), min(r.reported_at), bool_and(n.name IS NULL OR n.mark <> r.mark)
             FROM shown s JOIN name_reports r ON r.about_id = s.about_id AND r.mark = s.mark AND r.done_at IS NULL LEFT JOIN player_names n ON n.player_id = r.about_id
             GROUP BY s.at, r.about_id, r.mark ORDER BY s.at
             """);
+        read.Parameters.AddWithValue("skip", skip);
         read.Parameters.AddWithValue("most", most);
         return await ReadAsync(read, cancel);
     }
@@ -134,11 +136,11 @@ public static class NameReports
         return await row.ReadAsync(cancel) ? (row.GetGuid(0), row.GetGuid(1), row.GetBoolean(2)) : null;
     }
 
-    /// <summary>All open ones about this name.</summary>
+    /// <summary>All open ones about this name. When it was taken away, also those that were found fine before: that is not true any more.</summary>
     /// <returns>False: there was none.</returns>
     public static async Task<bool> CloseAsync(Func<string, NpgsqlCommand> command, Guid about, Guid mark, string result, DateTimeOffset now, CancellationToken cancel)
     {
-        await using var close = command("UPDATE name_reports SET done_at = @now, result = @result WHERE about_id = @about AND mark = @mark AND done_at IS NULL");
+        await using var close = command("UPDATE name_reports SET done_at = @now, result = @result WHERE about_id = @about AND mark = @mark AND (done_at IS NULL OR (@result = 'taken' AND result = 'fine'))");
         close.Parameters.AddWithValue("about", about);
         close.Parameters.AddWithValue("mark", mark);
         close.Parameters.AddWithValue("result", result);

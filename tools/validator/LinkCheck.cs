@@ -410,7 +410,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     private void CheckBanner(Banner b)
     {
         var kind = b.Kind == BannerKind.Equipment ? RewardKind.Equipment : RewardKind.Unit;
-        var sum = (long)b.RatesBp.Ascended + b.RatesBp.Star5 + b.RatesBp.Star4 + b.RatesBp.Star3;
+        var sum = (long)b.RatesBp.Hero + b.RatesBp.Ascended + b.RatesBp.Star5 + b.RatesBp.Star4 + b.RatesBp.Star3;
         if (sum != Whole) Bad("banners", b.Id, $"the rates add up to {sum}, not {Whole}");
         if (b.Featured != null) Need("banners", b.Id, Exists(kind, b.Featured), $"{Name(kind)} \"{b.Featured}\"");
         if (b.Kind == BannerKind.Limited && b.Featured == null) Bad("banners", b.Id, "a limited banner needs featured");
@@ -458,7 +458,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
             var kind = b.Kind == BannerKind.Equipment ? RewardKind.Equipment : RewardKind.Unit;
             // A featured share of 0 means that the banner never gives it.
             if (b.Featured != null && b.FeaturedShareBp > 0) sources.Add((kind, b.Featured));
-            foreach (var id in b.Pool.Where(id => RateOf(b, kind, id) > 0)) sources.Add((kind, id));
+            foreach (var id in PoolOf(b).Where(id => RateOf(b, kind, id) > 0)) sources.Add((kind, id));
         }
         // Only drops that a stage really gives.
         var used = tables.StageTable.All.SelectMany(s => s.LuckTable is { } luck ? s.Drops.Append(luck) : s.Drops).ToHashSet(StringComparer.Ordinal);
@@ -492,7 +492,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         }
         foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
         // Section 9.3: two caps for Luck. Whoever is only won or bought is farmed.
-        var summoned = OpenBanners.Where(b => b.Kind != BannerKind.Equipment).SelectMany(b => b.Featured is { } best ? b.Pool.Append(best) : b.Pool).Concat(config.Story?.FirstSession.FreeSummon.Pool ?? []).ToHashSet(StringComparer.Ordinal);
+        var summoned = OpenBanners.Where(b => b.Kind != BannerKind.Equipment).SelectMany(b => b.Featured is { } best ? PoolOf(b).Append(best) : PoolOf(b)).Concat(config.Story?.FirstSession.FreeSummon.Pool ?? []).ToHashSet(StringComparer.Ordinal);
         foreach (var u in tables.UnitTable.All.Where(u => !u.Starter && !u.Farmed && u.Unearnable == null && sources.Contains((RewardKind.Unit, u.Id)) && !summoned.Contains(u.Id)))
             Bad("units", u.Id, "comes from no banner, no free summon and is no starter, so it is farmed. Say so with \"farmed\": true, or it gets the Luck cap of a summoned one");
         foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);

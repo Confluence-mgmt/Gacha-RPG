@@ -19,6 +19,9 @@ namespace Game.App
         /// <summary>What an older version may have left of the account in the old folder. Boot takes it away with the account.</summary>
         public static string[] OldOfTheAccount() => PrivateFolder.OldOfTheAccount(Path, Old);
 
+        /// <summary>The note of the player in the old folder, when it could not be moved and is not over. Null: there is none that counts.</summary>
+        public static string? OldAccountNote() => PrivateFolder.OldAccountNote(Path, Old, Report);
+
         private static void Report(string text) => Debug.LogWarning("phone folder: " + text);
 
         private static string Old => Application.persistentDataPath;
@@ -45,7 +48,7 @@ namespace Game.App
         private static void Register()
         {
             _path = null;
-            AccountPlaces.AddMemory("PhoneFolder", () => PrivateFolder.AccountIsGone(Path, Old, Report));
+            AccountPlaces.AddMemory("PhoneFolder", band => PrivateFolder.AccountIsGone(Path, Old, Report, band));
         }
     }
 }

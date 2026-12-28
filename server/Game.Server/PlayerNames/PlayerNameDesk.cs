@@ -18,8 +18,10 @@ public sealed class PlayerNameDesk(NameStore store, NameTermsNow terms, TimeProv
     public string By => "name, with the number behind it when several have the same one";
 
     /// <summary>One line for each name, however many reported it. Who they are is on the page of the player.</summary>
-    public async Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) =>
-        [.. (await NameReports.OpenAsync(command, most, cancel)).Select(open => new NameReport(open.First, open.About, open.Mark, open.Name,
+    public Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) => FromAsync(command, 0, most, cancel);
+
+    public async Task<IReadOnlyList<NameReport>> FromAsync(Func<string, NpgsqlCommand> command, int skip, int most, CancellationToken cancel) =>
+        [.. (await NameReports.OpenAsync(command, skip, most, cancel)).Select(open => new NameReport(open.First, open.About, open.Mark, open.Name,
             $"seen in: {string.Join(", ", open.From.Select(NameReports.Words))}", open.At) { Reporters = open.Reporters, IsOld = open.IsOld })];
 
     public async Task<long?> CountAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => await NameReports.CountOpenAsync(command, cancel);
