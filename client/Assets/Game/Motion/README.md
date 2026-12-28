@@ -78,7 +78,11 @@ Boss of the test fight, canvas 1080 x 1920, back half of the field. "Up" in unit
 | `super_arts`, 3.30 s, the blade is pressed in | `press`, freed | 256 x 256 | 0 | 0 |
 | `super_arts`, 5.25 s, stands free | `free`, freed | 256 x 256 | 0 | 0, already on his way home |
 
-What the film has and this has not: effects, numbers of the hit, stop and leaning of the enemy (T-160), camera, darkness and color behind them (T-161), and the art of an enemy. The first .06 to .16 s of the run in `basic` and `skill` lie before `start`: here he covers them in the bridge of .12 s. Hit-stop is caught up again, so he is home .1 to .3 s earlier.
+What the film has and this has not: effects, numbers of the hit (T-160), camera, darkness and color behind them (T-161), and the art of an enemy (T-033). The first .06 to .16 s of the run in `basic` and `skill` lie before `start`: here he covers them in the bridge of .12 s. Hit-stop is caught up again, so he is home .1 to .3 s earlier.
+
+## The enemy (`Logic/Enemy`, `Enemy`)
+
+His drawings, the wind-up, how he takes a blow: `Enemy/README.md`.
 
 ## How the time runs
 

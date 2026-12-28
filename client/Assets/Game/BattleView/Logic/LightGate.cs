@@ -9,6 +9,8 @@ namespace Game.BattleView
         Dark,
         /// <summary>The light of an element over the whole field.</summary>
         Element,
+        /// <summary>The dark on an enemy who was hit (Motion).</summary>
+        Enemies,
         /// <summary>The after-images of whoever leaps (Motion).</summary>
         Bodies,
         /// <summary>All that burns on the ones who are hit.</summary>
