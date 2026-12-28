@@ -36,7 +36,8 @@ internal static class AdminWords
         ["switch.text"] = "Changed the text of something that is off",
         ["switch.on"] = "Switched something on again",
         ["name.reset"] = "Took a name away",
-        ["name.close"] = "Closed a report: the name is fine",
+        ["name.close"] = "Closed a report: the name is fine, or was another one by then",
+        ["name.reopen"] = "Put a name back on the desk that was found fine",
     };
 
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)

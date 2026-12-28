@@ -125,35 +125,37 @@ namespace Game.MenuPages
             {
                 case "waiting":
                     var asks = f.Waiting[index];
-                    Choose(PlayerNames.Full(words, asks.Name, asks.Tag), words.Text(TextIds.AsksYou),
+                    Choose(PlayerNames.Full(words, asks.Name, asks.Tag), Report(asks.Id, asks.Name, asks.Tag), words.Text(TextIds.AsksYou),
                         ("Accept", words.Text(TextIds.Accept), "main-button", () => Entry(asks.Id, (s, r) => s.Service<IFriendService>().AcceptFriend(r))),
                         ("Decline", words.Text(TextIds.Decline), "second-button", () => Entry(asks.Id, (s, r) => s.Service<IFriendService>().DeclineFriend(r))),
                         ("Block", words.Text(TextIds.Block), "danger-button", () => Block(asks.Id, asks.Name, asks.Tag)));
                     break;
                 case "sent":
                     var sent = f.Sent[index];
-                    Choose(Asked(sent), words.Text(TextIds.TakeBackAbout), ("TakeBack", words.Text(TextIds.TakeBack), "second-button", () => Entry(sent.Id, (s, r) => s.Service<IFriendService>().TakeBack(r))));
+                    Choose(Asked(sent), Report(sent.Id, sent.Name, sent.Tag), words.Text(TextIds.TakeBackAbout), ("TakeBack", words.Text(TextIds.TakeBack), "second-button", () => Entry(sent.Id, (s, r) => s.Service<IFriendService>().TakeBack(r))));
                     break;
                 case "met":
                     var met = f.Met[index];
                     var block = ("Block", words.Text(TextIds.Block), "danger-button", (Action)(() => Block(met.Id, met.Name, met.Tag)));
-                    if (met.IsFriend) Choose(PlayerNames.Full(words, met.Name, met.Tag), words.Text(TextIds.MetFriend), block);
-                    else Choose(PlayerNames.Full(words, met.Name, met.Tag), words.Text(TextIds.MetInBattle), ("Ask", words.Text(TextIds.AskFriend), "main-button", () => Ask(new AskFriendRequest { RequestId = Guid.NewGuid(), MetId = met.Id }, null)), block);
+                    if (met.IsFriend) Choose(PlayerNames.Full(words, met.Name, met.Tag), Report(met.Id, met.Name, met.Tag), words.Text(TextIds.MetFriend), block);
+                    else Choose(PlayerNames.Full(words, met.Name, met.Tag), Report(met.Id, met.Name, met.Tag), words.Text(TextIds.MetInBattle), ("Ask", words.Text(TextIds.AskFriend), "main-button", () => Ask(new AskFriendRequest { RequestId = Guid.NewGuid(), MetId = met.Id }, null)), block);
                     break;
                 case "blocked":
                     var blocked = f.Blocked[index];
-                    Choose(PlayerNames.Full(words, blocked.Name, blocked.Tag), words.Text(TextIds.UnblockAbout), ("Unblock", words.Text(TextIds.Unblock), "second-button", () => Entry(blocked.Id, (s, r) => s.Service<IFriendService>().Unblock(r))));
+                    Choose(PlayerNames.Full(words, blocked.Name, blocked.Tag), Report(blocked.Id, blocked.Name, blocked.Tag), words.Text(TextIds.UnblockAbout), ("Unblock", words.Text(TextIds.Unblock), "second-button", () => Entry(blocked.Id, (s, r) => s.Service<IFriendService>().Unblock(r))));
                     break;
                 default:
                     var friend = f.Friends[index];
-                    Choose(PlayerNames.Full(words, friend.Name, friend.Tag), words.Text(TextIds.FriendSince, ("day", Said.Day(friend.SinceMs))),
+                    Choose(PlayerNames.Full(words, friend.Name, friend.Tag), Report(friend.Id, friend.Name, friend.Tag), words.Text(TextIds.FriendSince, ("day", Said.Day(friend.SinceMs))),
                         ("Unfriend", words.Text(TextIds.Unfriend), "danger-button", () => Desk.Open(new SurePopUp(words.Text(TextIds.Unfriend), words.Text(TextIds.UnfriendAsk, ("player", PlayerNames.Full(words, friend.Name, friend.Tag))), words.Text(TextIds.Unfriend), () => Entry(friend.Id, (s, r) => s.Service<IFriendService>().Unfriend(r))))),
                         ("Block", words.Text(TextIds.Block), "danger-button", () => Block(friend.Id, friend.Name, friend.Tag)));
                     break;
             }
         }
 
-        private void Choose(string title, string text, params (string, string, string, Action)[] choices) => Desk.Open(new ChoicesPopUp(title, text, choices) { OfAPlayer = true });
+        private void Choose(string title, NameReport report, string text, params (string, string, string, Action)[] choices) => Desk.Open(new ChoicesPopUp(title, text, choices.Concat(report.Choice()).ToArray()) { OfAPlayer = true });
+
+        private NameReport Report(Guid entry, string name, int tag) => new NameReport(Desk, NamePlace.Friends, entry, name, tag, () => Desk.Load(this));
 
         private void Entry<TReply>(Guid entry, Func<Game.Net.GameConnection, FriendEntryRequest, MagicOnion.UnaryResult<TReply>> call) => Do(new FriendEntryRequest { RequestId = Guid.NewGuid(), EntryId = entry }, call);
 

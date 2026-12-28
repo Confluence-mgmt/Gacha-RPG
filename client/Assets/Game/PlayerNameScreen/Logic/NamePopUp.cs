@@ -91,6 +91,7 @@ namespace Game.PlayerNameScreen
         private bool Refused(RpcException refusal)
         {
             var code = ServerFaults.CodeOf(refusal);
+            if (!Stands) return false; // closed meanwhile: then the desk says it
             if (code == PrivacyErrorCodes.NotForThisAccount) Desk.Close(this); // the account is a child's since the page came up
             if (code == null || !code.StartsWith("player_names_", StringComparison.Ordinal) || !Desk.Words.HasText(Menu.TextIds.Refused + code)) return false;
             _wrong = Desk.Words.Text(Menu.TextIds.Refused + code);
