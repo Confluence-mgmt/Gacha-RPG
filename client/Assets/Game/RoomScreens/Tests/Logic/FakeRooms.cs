@@ -383,6 +383,7 @@ namespace Game.RoomScreens.Tests
     public sealed class FakeSeat
     {
         public int Number, Tag;
+        public string Name = "";
         public bool IsPlayer, Here = true, Ready;
         public long LostMs;
         public RoomUnit[] Units = Array.Empty<RoomUnit>();
@@ -635,7 +636,7 @@ namespace Game.RoomScreens.Tests
                 StartsInMs = Stage == RoomStage.Countdown ? (int)_left : 0,
                 Problem = Problem,
                 Off = Off,
-                Seats = Seats.Select(s => new RoomSeat { Number = s.Number, Tag = s.Tag, Here = s.Here, Ready = s.Ready, Brings = Brings(s), Units = s.Units }).ToArray(),
+                Seats = Seats.Select(s => new RoomSeat { Number = s.Number, Tag = s.Tag, Name = s.Name, Here = s.Here, Ready = s.Ready, Brings = Brings(s), Units = s.Units }).ToArray(),
             };
             _all.Tell(r => r.OnRoom(MessagePackSerializer.Deserialize<RoomInfo>(MessagePackSerializer.Serialize(info))));
         }

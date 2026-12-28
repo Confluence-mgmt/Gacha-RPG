@@ -34,6 +34,7 @@ namespace Game.Net.Tests
             server.Daily = Daily;
             server
                 .Read("IWalletService/GetWallet", All)
+                .Read("IPlayerNameService/GetMyName", () => Name)
                 .Read("IRanksService/GetRank", () => new RankInfo { Now = Rank, LastRank = 100 })
                 .Read("ISwitchesService/GetSwitches", () => new GetSwitchesReply { NowMs = server.TimeMs, Maintenance = Maintenance, Off = Off.ToArray() })
                 .Read("IPlayerService/GetConfigVersion", () => new GetConfigVersionReply { Version = 1, ContentHash = new string('a', 64) })
@@ -63,6 +64,9 @@ namespace Game.Net.Tests
             ["dupe_token"] = 5,
             ["enhance_small"] = 220,
         };
+
+        /// <summary>None yet. NameCalls (PlayerNameScreen) chooses one.</summary>
+        public MyNameReply Name { get; set; } = new MyNameReply { Tag = 999_999 };
 
         public RankProgress Rank { get; set; } = new RankProgress { Rank = 42, Xp = 5030, Need = 8120 };
         public EnergyInfo Energy { get; set; }

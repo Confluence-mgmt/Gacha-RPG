@@ -70,6 +70,11 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def fetched(path):
+    """The picture itself, not the note Git LFS leaves in its place. Without this the note looks like a file somebody swapped."""
+    if path.is_file() and path.stat().st_size < 1024 and path.read_bytes().startswith(b"version https://git-lfs"): raise Refused(f"{path.parent.name}/{path.name}: only its note of Git LFS lies here, not the picture. Fetch it: git lfs pull")
+
+
 def inside(root, name, where):
     """The file a record names, and never one outside art-src/."""
     if not isinstance(name, str) or not name: raise Refused(f"{where}: needs the path of a file")
@@ -78,7 +83,7 @@ def inside(root, name, where):
     return path
 
 
-def _hidden_text(path):
+def hidden_text(path):
     """Titles, comments and prompts that travel inside a picture file."""
     try:
         with Image.open(path) as img:
@@ -98,20 +103,21 @@ def check_picture(root, name, where, sha=None, seen=()):
     rel = path.relative_to(root.resolve()).as_posix()
     if rel in seen: raise Refused(f"{where}: {rel} is made from itself")
     # The names of our own actions would trip the word check, so they are taken out of the path first.
-    check_text(" / ".join(p for p in rel.split("/") if p not in SETTINGS["actions"]), f"{where}, the file name")
+    check_text(" / ".join(p for p in rel.split("/") if re.sub(r"-(draft|final|repair)$", "", p) not in SETTINGS["actions"]), f"{where}, the file name")
     if not path.is_file(): raise Refused(f"{where}: there is no file {rel}")
     paper = path.parent / "asset.json"
     if not paper.is_file():
         raise Refused(f"{where}: {rel} has no asset.json beside it. Without a record of where it came from it may not be used (laws 7 and 8)")
     try: record = json.loads(paper.read_text(encoding="utf-8"))
     except ValueError: raise Refused(f"{where}: the asset.json of {rel} cannot be read") from None
+    fetched(path)
     real = sha256(path)
     if (record.get("file") or {}).get("name") != path.name or record["file"].get("sha256") != real or (sha and sha != real):
         raise Refused(f"{where}: {rel} is not the file its record describes. It was changed or swapped, so record it again")
     missing = [k for k in ("tool", "date", "terms") if not record.get(k)]
     if missing: raise Refused(f"{where}: the record of {rel} does not say: {', '.join(missing)}")
     check_text(json.dumps([record.get(k) for k in ("tool", "model", "prompt", "changes", "note")], ensure_ascii=False), f"{where}, the record of {rel}")
-    for text in _hidden_text(path): check_text(text, f"{where}, text inside {rel}")
+    for text in hidden_text(path): check_text(text, f"{where}, text inside {rel}")
     for ref in record.get("references") or []:
         if not isinstance(ref, dict): raise Refused(f"{where}: the record of {rel} lists a source without path and sha256")
         check_picture(root, ref.get("path"), f"{where}, a source of {rel}", ref.get("sha256") or "missing", (*seen, rel))

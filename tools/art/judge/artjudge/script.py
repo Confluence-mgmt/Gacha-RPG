@@ -46,6 +46,57 @@ def eyes(pic, left, right, card=None, limits=None):
     return {**out, "verdict": verdict}
 
 
+def iris_hue(pic, iris):
+    """(hue, "coloured") of the iris alone, or (None, "grey" or "dark"). `hue` above is what the two exams were measured with, and it is not changed.
+
+    Skin, lashes, rim, pupil and highlight lie in the marked ellipse too, and marks are off by some pixels. So the outer rim is left out, then
+    everything pale or dark, then every colour but the one that fills most. What counts is the middle value of that one, never an average."""
+    x0, y0, rx, ry = iris
+    top_, left_ = max(0, int(y0 - ry)), max(0, int(x0 - rx))
+    y, x = np.mgrid[top_:min(pic.shape[0], int(y0 + ry) + 2), left_:min(pic.shape[1], int(x0 + rx) + 2)]
+    spot = pic[y, x][((x - x0) / rx) ** 2 + ((y - y0) / ry) ** 2 <= INNER ** 2].astype(float) / 255
+    if not len(spot):
+        return None, "dark"
+    high, low = spot.max(axis=1), spot.min(axis=1)
+    wide = high - low
+    lit = high > .2
+    good = lit & (wide > .25 * high)
+    if good.sum() < max(5, .1 * len(spot)):
+        return None, "grey" if lit.sum() > .5 * len(spot) else "dark"
+    r, g, b = spot[good].T
+    high, wide = high[good], wide[good]
+    angle = np.where(high == r, (g - b) / wide % 6, np.where(high == g, (b - r) / wide + 2, (r - g) / wide + 4)) * 60 % 360
+    off = lambda middle: (angle - middle + 180) % 360 - 180
+    fullest = max(range(0, 360, 5), key=lambda m: wide[np.abs(off(m)) <= 20].sum())
+    near = np.abs(off(fullest)) <= 30
+    order = np.argsort(off(fullest)[near])
+    share = np.cumsum(wide[near][order])
+    return float((fullest + off(fullest)[near][order][np.searchsorted(share, share[-1] / 2)]) % 360), "coloured"
+
+
+INNER = .85  # of each radius
+
+
+def look_at(pic, left, right, card=None, limits=None):
+    """As `eyes`, by `iris_hue`. An eye that is plainly grey is "no" beside a coloured one or against a card that names a colour. One that is too dark to tell: "look"."""
+    limits = limits or {"between_eyes": 15, "card_look": 15, "card_no": 25, "look_under": 12}
+    (a, one), (b, other) = iris_hue(pic, left), iris_hue(pic, right)
+    out = {"left": a, "right": b, "between": apart(a, b), "seen": [one, other]}
+    far = [d for d in (apart(a, card), apart(b, card)) if d is not None]
+    out["from_card"] = max(far) if far else None
+    out["across"] = 2 * min(*left[2:], *right[2:])
+    grey = "grey" in (one, other) and (card is not None or "coloured" in (one, other))
+    if out["across"] < limits["look_under"] or not grey and "dark" in (one, other):
+        verdict = "look"
+    elif grey or (out["between"] or 0) > limits["between_eyes"] or far and max(far) > limits["card_no"]:
+        verdict = "no"
+    elif out["between"] is None or far and max(far) > limits["card_look"]:
+        verdict = "look"
+    else:
+        verdict = "fine"
+    return {**out, "verdict": verdict}
+
+
 def outside(before, after, spot):
     """What a repair changed outside its spot. spot: a box (x, y, wide, high) or a mask of the size of the picture (over 0 is inside)."""
     if before.shape != after.shape:
