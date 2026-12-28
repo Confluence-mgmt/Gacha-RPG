@@ -270,6 +270,12 @@ namespace Game.Contracts
 
         /// <summary>With the text for the player, when Problem is one of SwitchesErrorCodes.</summary>
         [Key(10)] public SwitchedOff? Off { get; set; }
+
+        /// <summary>
+        /// Only in a public room, until its first fight begins: the group of IMatchHub is still coming. It starts by itself, with whoever is
+        /// there, and until then nobody chooses, says ready or removes anybody: that is "rooms_started".
+        /// </summary>
+        [Key(11)] public bool Gathers { get; set; }
     }
 
     [MessagePackObject]
@@ -438,6 +444,45 @@ namespace Game.Contracts
 
         /// <summary>The player's own units that got XP, as they are now. Empty after a defeat, and for a win from before rooms gave any.</summary>
         [Key(8)] public UnitInfo[] Units { get; set; } = Array.Empty<UnitInfo>();
+
+        /// <summary>
+        /// For each player who fought to the end, this one too, the one thing that they did best, by their seats. Also after a defeat. The same for
+        /// everybody. Nobody for a borrowed unit. Empty for a fight from before there was praise.
+        /// </summary>
+        [Key(9)] public RoomPraise[] Praises { get; set; } = Array.Empty<RoomPraise>();
+    }
+
+    /// <summary>What somebody can be praised for. The names stand in the database: never rename them, and new ones come at the end.</summary>
+    public enum RoomPraiseKind
+    {
+        /// <summary>To the end with the others, and nothing else to tell. The amount is 0.</summary>
+        Company,
+        /// <summary>Health that the enemies lost.</summary>
+        Damage,
+        /// <summary>Health that this player's units gave back to the team.</summary>
+        Healing,
+        /// <summary>Taken off the break bars.</summary>
+        Breaking,
+        /// <summary>Health lost for others: blows that were meant for them.</summary>
+        Covering,
+        /// <summary>So often an Arts joined the chain of the others.</summary>
+        Chaining,
+        /// <summary>Health that this player's units lost to the enemies.</summary>
+        Enduring,
+    }
+
+    [MessagePackObject]
+    public sealed class RoomPraise
+    {
+        /// <summary>RoomSeat.Number in that fight.</summary>
+        [Key(0)] public int Seat { get; set; }
+
+        /// <summary>As RoomSeat.Tag. The seat can be somebody else's by now.</summary>
+        [Key(1)] public int Tag { get; set; }
+
+        [Key(2)] public RoomPraiseKind Kind { get; set; }
+
+        [Key(3)] public long Amount { get; set; }
     }
 
     [MessagePackObject]

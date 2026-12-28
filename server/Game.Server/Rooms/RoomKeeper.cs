@@ -243,12 +243,25 @@ public sealed partial class RoomKeeper(
     // ---- What the job, the page of a guild and the end of the server ask
 
     /// <summary>The rooms of this guild in which this member could still sit down, as far as the rooms themselves know.</summary>
-    public IReadOnlyList<GuildRoom> RoomsFor(Guid guild, Guid viewer)
+    public IReadOnlyList<OpenRoom> RoomsFor(Guid guild, Guid viewer)
     {
-        var found = new List<GuildRoom>();
+        var found = new List<OpenRoom>();
         foreach (var live in _live.Values.Where(live => live.Guild == guild))
             lock (live.Room.Gate)
                 if (live.Room.HasSeatFor(viewer)) found.Add(new(live.Room.Code, live.Room.Raid, live.Room.Host, [.. live.Room.Seats.Select(seat => seat.Player)]));
+        return found;
+    }
+
+    /// <summary>The rooms for friends of which one of these is the host, and in which this friend could still sit down, as far as the rooms themselves know.</summary>
+    public IReadOnlyList<OpenRoom> RoomsOf(IReadOnlyCollection<Guid> hosts, Guid viewer)
+    {
+        var found = new List<OpenRoom>();
+        foreach (var host in hosts)
+        {
+            if (rooms.Of(host) is not { } room || _live.GetValueOrDefault(room)?.Kind != RoomKind.Friends) continue;
+            lock (room.Gate)
+                if (room.Host == host && room.HasSeatFor(viewer)) found.Add(new(room.Code, room.Raid, host, [.. room.Seats.Select(seat => seat.Player)]));
+        }
         return found;
     }
 

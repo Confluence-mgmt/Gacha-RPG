@@ -320,8 +320,9 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         TellSteps();
         playing.IsOver = true;
         var (order, fight) = (playing.Paid.Order, playing.Paid.Fight);
+        var praise = fight.PraiseOf(order.Fighters.Select(one => one.Seat));
         return new(new(order.FightId, fight.IsWon ? RoomEnds.Won : RoomEnds.Lost, fight.Tick, fight.Hash,
-            [.. order.Fighters.Select(one => new FighterReport(one.Player, fight.HasLeft(one.Seat), fight.Acted(one.Seat), fight.DamageOf(one.Seat)))]));
+            [.. order.Fighters.Select(one => new FighterReport(one.Player, fight.HasLeft(one.Seat), fight.Acted(one.Seat), fight.DamageOf(one.Seat), praise.TryGetValue(one.Seat, out var best) ? best : null))]));
     }
 
     private RoomWork.End Cancel()
@@ -389,6 +390,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
                 StartsInMs = Room.Phase == RoomPhase.Countdown ? (int)Math.Max(0, Room.StartsAt - now) : 0,
                 Problem = Room.Problem,
                 Off = Room.Problem == null ? null : _off,
+                Gathers = Room.StartsByItself,
             };
             phone.Show(screen => screen.OnRoom(info));
         }

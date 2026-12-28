@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace Game.Server.Social;
 
-public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, FriendPlaces places, SocialPeople people, NameBook names, EntryNames entries)
+public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, FriendPlaces places, SocialPeople people, NameBook names, EntryNames entries, IFriendRooms rooms)
     : PlayerServiceBase<IFriendService>(changes), IFriendService
 {
     private readonly FriendBook book = new(terms.Friends);
@@ -34,6 +34,16 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     [Asks(Feature.Friends)]
     public async UnaryResult<GetFriendsReply> GetFriends()
     {
+        var (reply, friends) = await LookAsync();
+        // Not inside the look: this asks the database again, and whoever holds one connection must not wait for another (server/README.md).
+        var open = friends.Length == 0 ? null : await rooms.OpenAsync(PlayerId, friends, Cancel);
+        for (var i = 0; i < friends.Length; i++) reply.Friends[i].Room = open!.GetValueOrDefault(friends[i]);
+        return reply;
+    }
+
+    /// <returns>And who the friends are, in the same order.</returns>
+    private async Task<(GetFriendsReply Reply, Guid[] Friends)> LookAsync()
+    {
         await using var connection = await database.OpenConnectionAsync(Cancel);
         // One view for all the reads, or a friend could still be there as a request.
         await using var view = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, Cancel);
@@ -49,7 +59,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         string Name(Guid other) => named.GetValueOrDefault(other, NameBook.None);
         // The oldest first, with those that were taken back.
         var counting = rows.Asks.Where(ask => ask.From == me).ToArray();
-        return new()
+        return (new()
         {
             Code = await FriendStore.CodeAsync(Command, Cancel),
             MostFriends = terms.Friends.MostFriends,
@@ -62,7 +72,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
             SentCount = counting.Length,
             MostSent = terms.Friends.MostSent,
             NextSendMs = counting.Length < terms.Friends.MostSent ? 0 : counting[^terms.Friends.MostSent].At.AddDays(terms.Friends.RequestDays).ToUnixTimeMilliseconds(),
-        };
+        }, [.. friends.Select(row => row.Other(me))]);
 
         NpgsqlCommand Command(string sql) => new(sql, connection, view) { Parameters = { new("me", me) } };
     }

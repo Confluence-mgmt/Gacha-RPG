@@ -98,6 +98,23 @@ namespace Game.Contracts
 
         /// <summary>Empty: this player has none. Show "Player" and the Tag then, and never say why: IPlayerNameService.</summary>
         [Key(5)] public string Name { get; set; } = "";
+
+        /// <summary>
+        /// Only in GetFriends: the room for friends of which this friend is the host, if the player who asks could sit down in it now. Join it with
+        /// JoinRoomRequest.Friend. Null: there is none. Why, nobody says.
+        /// </summary>
+        [Key(6)] public FriendRoomInfo? Room { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class FriendRoomInfo
+    {
+        /// <summary>The id in stages.json.</summary>
+        [Key(0)] public string Stage { get; set; } = "";
+
+        [Key(1)] public int Players { get; set; }
+
+        [Key(2)] public int MostPlayers { get; set; }
     }
 
     [MessagePackObject]

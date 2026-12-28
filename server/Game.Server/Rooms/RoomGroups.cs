@@ -51,6 +51,9 @@ public sealed partial class RaidRoom
     /// </summary>
     public bool IsGathering => _gatherMs is not null && Phase != RoomPhase.Closed;
 
+    /// <summary>What the phones hear of it. False at once when the start fails for a reason that the players have to look at, or the fight is there: not only with the next <see cref="Advance"/>.</summary>
+    public bool StartsByItself => IsGathering && Phase is RoomPhase.Lobby or RoomPhase.Countdown or RoomPhase.Starting && Problem is null or RoomsErrorCodes.Changed;
+
     /// <summary>For the matchmaking, which counts them. Call it without the gate.</summary>
     /// <returns>Whoever went before the first fight, and whether more can come.</returns>
     internal (IReadOnlyList<(Guid Player, bool OnPurpose)> Gone, bool IsOver) GroupNews()
