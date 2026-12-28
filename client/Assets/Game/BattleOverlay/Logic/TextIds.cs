@@ -90,7 +90,6 @@ namespace Game.BattleOverlay
         public const string ShareOf = "battle.what.share_of";
         public const string Health = "battle.what.health";
         public const string HowMuch = "battle.how.percent";
-        public const string UpTo = "battle.how.up_to";
         public const string ByDamage = "battle.how.by_damage";
         public const string AddsUp = "battle.how.adds_up";
         public const string AddsUpTo = "battle.how.adds_up_to";
@@ -116,7 +115,11 @@ namespace Game.BattleOverlay
         public const string Choose = "battle.item.choose";
         public const string IsReplaced = "battle.item.is_replaced";
         public const string NotTogether = "battle.item.not_together";
-        public const string AskedAnew = "battle.item.asked_anew";
+        public const string To = "battle.item.to";
+        public const string LiftsYou = "battle.item.lifts_you";
+        public const string AilsYou = "battle.item.ails_you";
+        public const string IfYouAfter = "battle.if.you_after";
+        public const string WhoFellOrWeakest = "battle.who.ally_fell_or_weakest";
         public const string WhoFell = "battle.who.ally_fell";
         public const string WhoOneFallen = "battle.who.one_fallen";
         public const string WhoOthersFallen = "battle.who.others_fallen";

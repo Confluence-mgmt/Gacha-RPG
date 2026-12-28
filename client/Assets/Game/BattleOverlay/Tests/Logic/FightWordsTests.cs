@@ -53,7 +53,7 @@ namespace Game.BattleOverlay.Tests
             Is("Skill ready 1.5 s sooner for yourself", one with { Kind = EffectKind.CooldownCut, Amount = 45 });
             Is("All enemies arrive with a 20% shorter Break bar, once in a fight", new EffectConfig { Kind = EffectKind.BreakBarCut, RateBp = 2000, Target = EffectTarget.AllEnemies });
             Is("You ignite, 180 s", one with { Kind = EffectKind.Stance, DurationTicks = 5400 });
-            Is("You burn on at stage 2, if ignited", one with { Kind = EffectKind.StanceUp });
+            Is("You go on to stage 2, if ignited", one with { Kind = EffectKind.StanceUp });
 
             // What works each second says so, and what it costs.
             var share = one with { Basis = AmountBasis.TargetMaxHealth, RateBp = 150 };
@@ -65,8 +65,8 @@ namespace Game.BattleOverlay.Tests
 
             // One that grows is worth nothing at full health.
             Is("Attack up (30%) for yourself, 10 s", Buff(StatKind.AttackUp));
-            Is("Attack up (up to 30%, all of it at 25% of your health) for yourself, 10 s", Buff(StatKind.AttackUp) with { MostAtHealthBp = 2500 });
-            Is("Attack up (12.5%) for all allies (adds up, 3 at most), 10 s", Buff(StatKind.AttackUp, EffectTarget.AllAllies) with { RateBp = 1250, CanStack = true, MaxStacks = 3 });
+            Is("Attack up (up to 30%) for yourself, 10 s. All of it at 25% of your health or less", Buff(StatKind.AttackUp) with { MostAtHealthBp = 2500 });
+            Is("Attack up (12.5%) for all allies, 10 s. Adds up, 3 at most", Buff(StatKind.AttackUp, EffectTarget.AllAllies) with { RateBp = 1250, CanStack = true, MaxStacks = 3 });
 
             // For this blow and for no other.
             CollectionAssert.AreEqual(new[] { "Critical chance up (100%) in this blow" }, SaysInTheBlow(Buff(StatKind.CriticalRate) with { RateBp = 10_000, DurationTicks = 0 }));
@@ -107,7 +107,7 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual("Poison for all enemies, 10 s, only if under 30% health", Asks(poison, If(ConditionKind.EnemyHealthUnder, 3000)));
 
             Assert.AreEqual("5 gauge for all allies (Fire only)", Says(heal with { OnlyElement = Element.Fire }).Single());
-            Assert.AreEqual("5 gauge for all allies (Fire only) (Beasts only)", Says(heal with { OnlyElement = Element.Fire, OnlyRace = Race.Beast }).Single());
+            Assert.AreEqual("5 gauge for all allies (Fire Beasts only)", Says(heal with { OnlyElement = Element.Fire, OnlyRace = Race.Beast }).Single());
             Assert.AreEqual("5 gauge for all allies, if you are ignited to stage 2", Says(heal with { Stage = 2 }).Single());
 
             CollectionAssert.AreEqual(new[] { "Attack up (30%) for yourself (Fire only) in this blow" }, SaysInTheBlow(Buff(StatKind.AttackUp) with { DurationTicks = 0, OnlyElement = Element.Fire }));
@@ -152,7 +152,7 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(Deserves(lights, Rules), OnlyLine(lights));
             var lifts = Blow(new EffectConfig { Kind = EffectKind.StanceUp, Target = EffectTarget.Self });
             Assert.AreEqual(0, trial.Play(lifts, new World()).Count, "nothing to lift");
-            Assert.AreEqual(("You burn on at stage 2, if ignited", 1L), (OnlyLine(lifts), trial.Play(lifts, new World { Stage = 1 })[Trial.Stance].Most[0]));
+            Assert.AreEqual(("You go on to stage 2, if ignited", 1L), (OnlyLine(lifts), trial.Play(lifts, new World { Stage = 1 })[Trial.Stance].Most[0]));
 
             var shorter = Blow(new EffectConfig { Kind = EffectKind.BreakBarCut, RateBp = 2000, Target = EffectTarget.AllEnemies });
             var bar = trial.Play(shorter, new World { Uses = new[] { 2, 12 } })[Trial.Bar];
@@ -176,7 +176,7 @@ namespace Game.BattleOverlay.Tests
                 // An ailment comes and goes, a tick less stays.
                 var often = came.Steps.Values.First().Count / (effect.Kind == EffectKind.Ailment ? 2.0 : 1) / uses.Length;
                 Assert.AreEqual(.25, often, .05, "{0}: {1} times, the last in tick {2}", effect.Kind, came.Steps.Values.First().Count, came.Steps.Values.First().Last());
-                StringAssert.Contains(" (25% chance)", OnlyLine(action));
+                StringAssert.EndsWith(". 25% chance", OnlyLine(action));
             }
         }
 
@@ -234,7 +234,7 @@ namespace Game.BattleOverlay.Tests
                 // They stand 500 apart, each in a row of its own, 400 deeper than the one before.
                 var action = Blow(new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Seal, Target = EffectTarget.HitTarget, DurationTicks = 60 }) with { Area = new AreaSpec { Shape = shape, WidthMilli = 1200, DepthMilli = 900 } };
                 Assert.AreEqual(reached, new Trial(Rules).Play(action, new World())[Trial.Status + (int)StatusKind.Seal].Who, "{0}", shape);
-                CollectionAssert.AreEqual(new[] { "100% physical damage " + blow, "Seal for " + who + ", 2 s", "Again after 0.1 s" }, Words.Lines(action, Rules));
+                CollectionAssert.AreEqual(new[] { "100% physical damage " + blow, "Seal for " + who + ", 2 s", "Ready again after 0.1 s" }, Words.Lines(action, Rules));
             }
             StringAssert.EndsWith("to all enemies, but not to those that float", Words.Lines(new ActionConfig { Hits = new[] { new HitConfig { RateBp = 1 } }, Area = new AreaSpec { Shape = AreaShape.All, IsGround = true } }).First());
         }
@@ -256,7 +256,7 @@ namespace Game.BattleOverlay.Tests
             foreach (var (rules, share, most) in new[] { (Rules, "10%", "5%"), (arena, "8%", "4%") })
             {
                 var back = Blow() with { Bonuses = new[] { Buff(StatKind.HealByDamage) with { RateBp = 1000, DurationTicks = 0 } } };
-                Assert.AreEqual("You get " + share + " of the damage done back as health (no more than " + most + " of full health for each action) in this blow", OnlyLine(back, rules));
+                Assert.AreEqual("You get " + share + " of the damage done back as health in this blow. No more than " + most + " of full health for each action", OnlyLine(back, rules));
                 foreach (var (power, isMost) in new[] { (1_000_000L, false), (100_000_000_000L, true) })
                 {
                     var changes = new Trial(rules).Play(back with { Hits = new[] { new HitConfig { AtTick = 1, RateBp = power } } }, new World());
@@ -333,23 +333,37 @@ namespace Game.BattleOverlay.Tests
         {
             var revive = new EffectConfig { Id = 1, Kind = EffectKind.Revive, RateBp = 3000, Target = EffectTarget.LowestHealthAlly };
             var gift = new EffectConfig { Id = 2, Kind = EffectKind.GaugeGift, Amount = 5000, Target = EffectTarget.LowestHealthAlly };
+            var guard = new EffectConfig { Id = 3, Kind = EffectKind.StatBuff, StatKind = StatKind.DamageTakenDown, RateBp = 1000, DurationTicks = 300, Target = EffectTarget.LowestHealthAlly };
+            const string ally = "When an ally falls, once in a fight: ", own = "When you fall, once in a fight: ", brings = "Brings the one who fell back with 30% health", either = "the one who fell or else the ally with the least health";
+            // Who fell is of Water, all others of Fire.
             foreach (var (when, effects, back, gifted, lines) in new[]
             {
-                (Moment.AllyFell, new[] { revive, gift }, "1", "1", new[] { "When an ally falls, once in a fight: Brings the one who fell back with 30% health", "When an ally falls, once in a fight: 5 gauge for the one who fell" }),
-                (Moment.AllyFell, new[] { gift }, "", "2", new[] { "When an ally falls, once in a fight: 5 gauge for the ally with the least health" }),
-                (Moment.SelfFell, new[] { revive with { Target = EffectTarget.OtherAllies }, gift }, "3", "2", new[] { "When you fall, once in a fight: Brings all other fallen allies back with 30% health", "When you fall, once in a fight: 5 gauge for the ally with the least health" }),
+                (Moment.AllyFell, new[] { revive, gift }, "1", "1", new[] { ally + brings, ally + "5 gauge for the one who fell" }),
+                (Moment.AllyFell, new[] { gift }, "", "2", new[] { ally + "5 gauge for the ally with the least health" }),
+                (Moment.AllyFell, new[] { revive, gift with { OnlyElement = Element.Fire } }, "1", "2", new[] { ally + brings, ally + "5 gauge for " + either + " (Fire only)" }),
+                (Moment.AllyFell, new[] { revive, gift with { OnlyElement = Element.Water } }, "1", "1", new[] { ally + brings, ally + "5 gauge for " + either + " (Water only)" }),
+                (Moment.AllyFell, new[] { revive, gift with { OnlyRace = Race.Human } }, "1", "1", new[] { ally + brings, ally + "5 gauge for " + either + " (Humans only)" }),
+                (Moment.AllyFell, new[] { revive with { ChanceBp = 1 }, gift }, "", "2", new[] { ally + brings + ". 0.01% chance", ally + "5 gauge for " + either }),
+                (Moment.AllyFell, new[] { revive with { ChanceBp = 9999 }, gift }, "1", "1", new[] { ally + brings + ". 99.99% chance", ally + "5 gauge for " + either }),
+                (Moment.AllyFell, new[] { revive with { OnlyElement = Element.Fire }, gift }, "", "", new[] { ally + "Brings the one who fell (Fire only) back with 30% health", ally + "5 gauge for " + either }),
+                (Moment.AllyFell, new[] { revive with { OnlyElement = Element.Water }, gift }, "1", "1", new[] { ally + "Brings the one who fell (Water only) back with 30% health", ally + "5 gauge for " + either }),
+                (Moment.AllyFell, new[] { revive, gift, guard }, "1", "1", new[] { ally + brings, ally + "5 gauge for the one who fell", ally + "The one who fell takes 10% less damage, 10 s" }),
+                (Moment.AllyFell, new[] { gift, guard }, "", "2", new[] { ally + "5 gauge for the ally with the least health", ally + "The ally with the least health takes 10% less damage, 10 s" }),
+                (Moment.SelfFell, new[] { revive with { Target = EffectTarget.OtherAllies }, gift }, "3", "2", new[] { own + "Brings all other fallen allies back with 30% health", own + "5 gauge for the ally with the least health" }),
             })
             {
                 var moment = new MomentConfig { When = when, OncePerFight = true, Effects = effects };
-                UnitSetup Unit(int slot) => new UnitSetup { UnitSlot = slot, StartX = 1000 + slot, Unit = new UnitConfig { MaxHealth = 1000, Moments = slot == 0 ? new[] { moment } : Array.Empty<MomentConfig>() } };
-                var state = Battle.Create(Rules, new BattleSetup { Players = Enumerable.Range(0, 4).Select(Unit).ToArray(), Waves = new[] { new WaveSetup { Enemies = new[] { Unit(9) } } } }, 1) is var battle ? battle.State : null!;
+                UnitSetup Unit(int slot) => new UnitSetup { UnitSlot = slot, StartX = 1000 + slot, Unit = new UnitConfig { MaxHealth = 1000, Element = slot == 1 ? Element.Water : Element.Fire, Moments = slot == 0 ? new[] { moment } : Array.Empty<MomentConfig>() } };
+                var battle = Battle.Create(Rules, new BattleSetup { Players = Enumerable.Range(0, 4).Select(Unit).ToArray(), Waves = new[] { new WaveSetup { Enemies = new[] { Unit(9) } } } }, 1);
+                var state = battle.State;
                 // The third one is badly hurt, the fourth one fell long ago.
                 state.Units[2].Health = 100;
                 (state.Units[3].Health, state.Units[3].Alive) = (0, false);
                 state.Units[when == Moment.SelfFell ? 0 : 1].Health = 0;
                 battle.Step();
                 string Which(Func<UnitState, bool> isSo) => string.Join(" ", state.Units.Where(isSo).Select(u => u.Index));
-                Assert.AreEqual((back, gifted), (Which(u => u.Alive && u.Health == 300), Which(u => u.Gauge.Milli == 5000)), lines[0]);
+                Assert.AreEqual((back, gifted), (Which(u => u.Alive && u.Health == 300), Which(u => u.Gauge.Milli == 5000)), string.Join(" | ", lines));
+                if (effects.Contains(guard)) Assert.AreEqual(gifted, Which(u => u.Stats[StatKind.DamageTakenDown] > 0));
                 CollectionAssert.AreEqual(lines, Words.Lines(moment, Rules));
             }
             // Nobody fell just now, and nobody chooses.
@@ -375,6 +389,48 @@ namespace Game.BattleOverlay.Tests
                 Assert.AreEqual(burns[Trial.Stance].Ticks[0], burns[key].Ticks[0], "as long as the state");
                 Assert.AreEqual("Attack up (30%) for yourself, while you are ignited" + end, OnlyLine(Blow(passive)));
             }
+        }
+
+        /// <summary>An ailment without an end stays when the state of its giver goes, so it is no "while".</summary>
+        [Test]
+        public void AnAilmentStaysAfterTheState()
+        {
+            var action = Blow(new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Bleed, Level = 1, Stage = 1, DurationTicks = SimInfo.Forever, Target = EffectTarget.HitTarget });
+            Assert.AreEqual(1, new Trial(Rules).Play(action, new World { Stage = 1, StageUntil = 20 }, 0, 100)[Trial.Status + (int)StatusKind.Bleed].Last[5], "long after the state");
+            Assert.AreEqual("Bleed +1 for the enemy it hits, until healed, if you are ignited", OnlyLine(action));
+        }
+
+        /// <summary>
+        /// The answer to a question about oneself is the one after the effects that came before. Each pair is played at healths around the edge: a sentence says "after the effects above" exactly where the
+        /// first one can change whether the second one comes.
+        /// </summary>
+        [Test]
+        public void WhatComesBeforeCounts()
+        {
+            var trial = new Trial(Rules);
+            var self = new EffectConfig { Id = 1, Target = EffectTarget.Self, Basis = AmountBasis.TargetMaxHealth, RateBp = 1000 };
+            var firsts = new[]
+            {
+                self with { Kind = EffectKind.Heal }, self with { Kind = EffectKind.Heal, Target = EffectTarget.AllAllies }, self with { Kind = EffectKind.Heal, Target = EffectTarget.OtherAllies },
+                self with { Kind = EffectKind.Heal, Target = EffectTarget.LowestHealthAlly }, self with { Kind = EffectKind.Heal, DurationTicks = 60 }, self with { Kind = EffectKind.SpendHealth },
+                self with { Kind = EffectKind.Cleanse }, self with { Kind = EffectKind.Ailment, StatusKind = StatusKind.Poison }, self with { Kind = EffectKind.CooldownCut, Amount = 1 },
+                self with { Kind = EffectKind.Heal, OnlyIf = new EffectCondition { Kind = ConditionKind.Critical } },
+            };
+            var turned = 0;
+            foreach (var first in firsts)
+                foreach (var kind in new[] { ConditionKind.OwnHealthUnder, ConditionKind.OwnHealthAtLeast, ConditionKind.NoAilment })
+                    foreach (var isBonus in new[] { false, true })
+                    {
+                        var asks = (isBonus ? Buff(StatKind.AttackUp) with { DurationTicks = 60 } : new EffectConfig { Kind = EffectKind.StanceUp }) with { Id = 2, Target = EffectTarget.Self, OnlyIf = new EffectCondition { Kind = kind, ShareBp = kind == ConditionKind.NoAilment ? 0 : 5000 } };
+                        bool Comes(int health, bool isAiling, params EffectConfig[] effects) =>
+                            trial.Play(Blow(effects), new World { Stage = 1, OwnHealth = health, IsAiling = isAiling, CriticalBp = SimInfo.FullBp }, -1).ContainsKey(isBonus ? Trial.Stats + (int)StatKind.AttackUp : Trial.Stance);
+                        var isTurned = new[] { 4500, 5500 }.Any(h => new[] { false, true }.Any(a => Comes(h, a, first, asks) != Comes(h, a, asks)));
+                        var line = Words.Lines(Blow(first, asks), Rules).ElementAt(2);
+                        // A bonus asks all the time, so it says nothing of what came before.
+                        Assert.AreEqual(isTurned && !isBonus, line.EndsWith(" after the effects above"), "{0}, {1}: {2}", first.Kind, first.Target, line);
+                        if (isTurned && !isBonus) turned++;
+                    }
+            Assert.AreEqual(10, turned, "three heals and a price for two questions of health, and two for the ailments");
         }
 
         /// <summary>
@@ -413,22 +469,45 @@ namespace Game.BattleOverlay.Tests
                                 else Assert.AreEqual((later.Most[unit], later.Ticks[unit]), (together.Most[unit], together.Ticks[unit]), "the later one, as if there were no other");
                             }
                         }
-                        const string note = ", but where both come, the next of its kind counts";
+                        const string note = ", but if both come, only the last one counts";
                         var lines = Words.Lines(both, Rules).Skip(1).Reverse().Skip(1).Reverse().ToArray();
                         var name = kind.Kind + ": " + a + ", " + b;
                         if (kind.CanStack) meets = false;
                         Assert.AreEqual(isLeft || kind.CanStack ? 2 : 1, lines.Length, name);
                         StringAssert.Contains("" + ones[1].RateBp / 100 + "%", lines[^1], name);
-                        if (lines.Length > 1) Assert.AreEqual((true, meets), (lines[0].Contains(ones[0].RateBp / 100 + "%"), lines[0].EndsWith(note)), name);
+                        if (lines.Length > 1) Assert.AreEqual((true, meets), (lines[0].Contains(ones[0].RateBp / 100 + "%"), lines[0].Contains(note)), name);
                         StringAssert.DoesNotContain(note, lines[^1]);
                         checks++;
                     }
             Assert.AreEqual(4 * 16 + 4, checks);
 
+            // What comes at once takes no place and has none, in both orders. Two prices are one. And one that adds up stands beside one that does not.
+            var now = heal with { Id = 1, RateBp = 1000, Target = EffectTarget.Self };
+            var each = heal with { Id = 2, RateBp = 200, DurationTicks = 150, Target = EffectTarget.Self };
+            var price = new EffectConfig { Id = 1, Kind = EffectKind.Drain, Basis = AmountBasis.TargetMaxHealth, RateBp = 300, DurationTicks = 90, Target = EffectTarget.Self };
+            var plain = Buff(StatKind.AttackUp) with { Id = 1, RateBp = 300, DurationTicks = 60 };
+            foreach (var (first, last, change, says) in new[]
+            {
+                (each, now, 2000, new[] { "Healing of 2% of your full health each second for yourself, 5 s", "Healing of 10% of your full health for yourself" }),
+                (now, each, 2000, new[] { "Healing of 10% of your full health for yourself", "Healing of 2% of your full health each second for yourself, 5 s" }),
+                (price, price with { Id = 2, RateBp = 100 }, -300, new[] { "Costs 1% of your full health each second, 3 s" }),
+                (plain, plain with { Id = 2, RateBp = 100, CanStack = true, StackGroup = 2 }, 400, new[] { "Attack up (3%) for yourself, 2 s", "Attack up (1%) for yourself, 2 s. Adds up" }),
+                (plain with { CanStack = true, StackGroup = 1 }, plain with { Id = 2, RateBp = 100 }, 400, new[] { "Attack up (3%) for yourself, 2 s. Adds up", "Attack up (1%) for yourself, 2 s" }),
+            })
+            {
+                var action = Blow(first, last);
+                var (key, did) = Fact(trial.Play(action, new World { OwnHealth = 5000 }));
+                Assert.AreEqual(change, key == Trial.Health ? did!.Last[0] * SimInfo.FullBp / Trial.HealthOf(0) : did!.Most[0], string.Join(" | ", says));
+                CollectionAssert.AreEqual(says, Words.Lines(action, Rules).Skip(1).Take(says.Length));
+                Assert.AreEqual(says.Length + 2, Words.Lines(action, Rules).Count());
+            }
+            // Two calls for the weakest ally find two, if one of them asks for an element.
+            Assert.AreEqual(2, Words.Lines(new ActionConfig { Effects = new[] { plain with { Target = EffectTarget.LowestHealthAlly, OnlyElement = Element.Fire }, plain with { Target = EffectTarget.LowestHealthAlly } } }).Count());
+
             // A later one that may not come takes nothing away for sure.
             var strong = Buff(StatKind.AttackUp);
             foreach (var weak in new[] { strong with { RateBp = 100, ChanceBp = 5000 }, strong with { RateBp = 100, OnlyElement = Element.Water }, strong with { RateBp = 100, OnlyRace = Race.God }, strong with { RateBp = 100, Stage = 1 } })
-                StringAssert.EndsWith("the next of its kind counts", Words.Lines(new ActionConfig { Effects = new[] { strong, weak } }).First());
+                StringAssert.EndsWith("only the last one counts", Words.Lines(new ActionConfig { Effects = new[] { strong, weak } }).First());
             // Those are two things.
             foreach (var other in new[] { strong with { MostAtHealthBp = 5000 }, strong with { OnlyIf = new EffectCondition { Kind = ConditionKind.NoAilment } }, strong with { StatKind = StatKind.DamageUp } })
             {
@@ -443,7 +522,8 @@ namespace Game.BattleOverlay.Tests
                 var paid = trial.Play(Blow(Gauge(1, 2000), Gauge(2, 1000)), new World())[Trial.Gauge].Last[0];
                 Assert.AreEqual(note == "" ? 9000 : 6000, paid);
                 var lines = Words.Lines(new ActionConfig { Effects = new[] { Gauge(1, 2000), Gauge(2, 1000) } }).ToArray();
-                Assert.AreEqual((false, note != ""), (lines[0].EndsWith("add up"), lines[1].EndsWith(note == "" ? "?" : note)));
+                CollectionAssert.AreEqual(note == "" ? new[] { "2 gauge each second for yourself, 3 s. Adds up", "1 gauge each second for yourself, 3 s. Adds up" }
+                    : new[] { "2 gauge each second for yourself, 3 s", "1 gauge each second for yourself, 3 s" + note }, lines);
             }
         }
 
@@ -462,7 +542,7 @@ namespace Game.BattleOverlay.Tests
                         var asks = Blow(effect with { Target = target, OnlyIf = condition });
                         var who = Fact(trial.Play(asks, Sides(condition).Yes)).Change!.Who;
                         var isLost = who != Fact(trial.Play(Blow(effect with { Target = target }), new World())).Change!.Who;
-                        Assert.AreEqual(isLost, OnlyLine(asks).EndsWith(", asked anew for each ally in turn"), OnlyLine(asks));
+                        Assert.AreEqual(isLost, OnlyLine(asks).Contains(effect.Kind == EffectKind.Heal ? ", but if it lifts you over that, the allies after you get nothing" : ", but if you get it, the allies after you do not"), OnlyLine(asks));
                         if (isLost) anew++;
                         if (isLost) Assert.AreEqual("0", who, "only the giver, who stands before the others");
                     }
@@ -475,20 +555,20 @@ namespace Game.BattleOverlay.Tests
         {
             string Of(StatKind stat, EffectTarget target) => Says(Buff(stat, target) with { RateBp = 1000 }).Single();
             Assert.AreEqual("All enemies take 10% more damage, 10 s", Of(StatKind.DamageTakenUp, EffectTarget.AllEnemies));
-            Assert.AreEqual("The enemy it hits takes 10% more Break, 10 s", Of(StatKind.BreakDamageTakenUp, EffectTarget.HitTarget));
+            Assert.AreEqual("The enemy it hits takes 10% more Break damage, 10 s", Of(StatKind.BreakDamageTakenUp, EffectTarget.HitTarget));
             Assert.AreEqual("All other allies take 10% less damage, 10 s", Of(StatKind.DamageTakenDown, EffectTarget.OtherAllies));
-            Assert.AreEqual("One ally takes 10% less damage (drag it to choose), 10 s", Of(StatKind.DamageTakenDown, EffectTarget.LowestHealthAlly));
+            Assert.AreEqual("One ally takes 10% less damage, 10 s. Drag it to choose", Of(StatKind.DamageTakenDown, EffectTarget.LowestHealthAlly));
             Assert.AreEqual("You ignore 10% of defense, 10 s", Of(StatKind.IgnoreDefense, EffectTarget.Self));
-            Assert.AreEqual("You ignore up to 10% of defense (all of it at 30% of your health) (50% chance), 10 s", Says(Buff(StatKind.IgnoreDefense) with { RateBp = 1000, MostAtHealthBp = 3000, ChanceBp = 5000 }).Single());
+            Assert.AreEqual("You ignore up to 10% of defense, 10 s. All of it at 30% of your health or less. 50% chance", Says(Buff(StatKind.IgnoreDefense) with { RateBp = 1000, MostAtHealthBp = 3000, ChanceBp = 5000 }).Single());
 
             string Asks(ConditionKind kind, int share) => Says(Buff(StatKind.AttackUp) with { OnlyIf = new EffectCondition { Kind = kind, ShareBp = share } }).Single();
             Assert.AreEqual("Attack up (30%) for yourself, 10 s, while you are at full health", Asks(ConditionKind.OwnHealthAtLeast, 10_000));
             Assert.AreEqual("Attack up (30%) for yourself, 10 s, while you are below full health", Asks(ConditionKind.OwnHealthUnder, 10_000));
 
             var one = new EffectConfig { Target = EffectTarget.LowestHealthAlly, DurationTicks = 300 };
-            Assert.AreEqual("You take the hits for one ally (drag it to choose), 10 s", Says(one with { Kind = EffectKind.Cover }).Single());
+            Assert.AreEqual("You take the hits for one ally, 10 s. Drag it to choose", Says(one with { Kind = EffectKind.Cover }).Single());
             Assert.AreEqual("Enemies go for you first, 10 s", Says(one with { Kind = EffectKind.Taunt, Target = EffectTarget.Self }).Single());
-            Assert.AreEqual("Brings one fallen ally back with 25% health (drag it to choose)", Says(one with { Kind = EffectKind.Revive, RateBp = 2500, DurationTicks = 0 }).Single());
+            Assert.AreEqual("Brings one fallen ally back with 25% health. Drag it to choose", Says(one with { Kind = EffectKind.Revive, RateBp = 2500, DurationTicks = 0 }).Single());
 
             // Each who with each thing that somebody does: all there, and with the right ending.
             foreach (EffectTarget target in Enum.GetValues(typeof(EffectTarget)))
@@ -514,7 +594,7 @@ namespace Game.BattleOverlay.Tests
                     Assert.AreEqual(ticks == 30 ? 1 : 0, pays?.Steps[0].Count ?? 0);
                     var line = OnlyLine(action);
                     Assert.AreEqual(ticks == 30, line.Contains(" each second") && line.EndsWith(", 1 s"), line);
-                    if (ticks == 29) StringAssert.StartsWith("Again after", line);
+                    if (ticks == 29) StringAssert.StartsWith("Ready again after", line);
                 }
         }
 
@@ -798,7 +878,7 @@ namespace Game.BattleOverlay.Tests
                     var most = effect.MostAtHealthBp / 100;
                     Must(At(most * 100 - 1) == At(1) && At(most * 100 + 1) < At(1), "from there on it is all of it");
                     bonus = At(1);
-                    extra = "all of it at " + most + "% of your health";
+                    extra = "All of it at " + most + "% of your health or less";
                 }
             }
 
@@ -810,7 +890,7 @@ namespace Game.BattleOverlay.Tests
                 // What pays goes on at the seconds of the first one, so what is counted is how often it pays in the second after the last use.
                 var times = isPaid ? thrice.Steps[unit].Count(s => s > 23 && s < 54) : thrice.Most[unit] / (double)change.Most[unit];
                 // Twice sure is sure.
-                if (times > 1.01 && key != Trial.Stats + (int)StatKind.SuperCritical) up = times > 2.9 ? " (adds up)" : " (adds up, 2 at most)";
+                if (times > 1.01 && key != Trial.Stats + (int)StatKind.SuperCritical) up = times > 2.9 ? "Adds up" : "Adds up, 2 at most";
                 Must(Math.Abs(times - Math.Round(times)) < .02, // a blow goes into a barrier
                     "it is " + times + " times as much");
             }
@@ -820,11 +900,15 @@ namespace Game.BattleOverlay.Tests
             {
                 if (!isSpecial) break;
                 var others = world.With(w => (w.Element, w.Race) = element ? (w.Element == Element.Fire ? Element.Water : Element.Fire, w.Race) : (w.Element, w.Race == Race.Human ? Race.Beast : Race.Human));
-                if (Fact(trial.Play(action, others)).Change == null) only += " (" + (element ? world.Element.ToString() : world.Race + "s") + " only)";
+                if (Fact(trial.Play(action, others)).Change == null) only = element ? " (" + world.Element + " only)" : only == null ? " (" + world.Race + "s only)" : only.Replace(" only", " " + world.Race + "s only");
             }
-            var line = Sentence(key, change, rules, isPaid ? change.Steps[unit].Count : 0, bonus, who, only, extra) + up;
-            if (change.Who != second?.Who) line += " (drag it to choose)";
-            if (effect.Target == EffectTarget.HitTarget) line = line.Replace(" (drag it to choose)", ""); // the enemy is hit, whichever it is
+            var line = Sentence(key, change, isPaid ? change.Steps[unit].Count : 0, bonus, who, only, extra);
+            // What follows behind the first sentence. An enemy is hit, whichever it is, but an ally is chosen.
+            var notes = string.Concat(new[]
+            {
+                extra, key == Trial.Stats + (int)StatKind.HealByDamage ? "No more than " + Percent(rules.Status.HealByDamageMaxBp) + "% of full health for each action" : null, up,
+                change.Who != second?.Who && effect.Target != EffectTarget.HitTarget ? "Drag it to choose" : null,
+            }.Where(n => n != null).Select(n => ". " + n));
             if (key >= Trial.Status && change.Last[unit] > 0 && key < Trial.Stats) line += ", until healed";
             else if (isPaid) line += ", " + Seconds(Math.Max(effect.DurationTicks, change.Steps[unit].Count * 30)) + " s"; // the part of a second that pays nothing cannot be seen
             else if (key >= Trial.Status && change.Most[unit] > 0 || key == Trial.Barrier || key == Trial.Taunt || key == Trial.Cover || key == Trial.Stance) line += ", " + Seconds(change.Ticks[unit]) + " s";
@@ -840,11 +924,11 @@ namespace Game.BattleOverlay.Tests
                 }
                 if (!Pays(w => { w.IsAiling = w.AreAlliesAiling = true; w.Chosen = w.Others = (10_000, false, StatusKind.Seal, 1); })) line += ", while free of ailments";
             }
-            if (state == null) return line;
+            if (state == null) return line + notes;
             line += ", " + Question(trial, action, effect, world, no, state, key, change.Who);
             // Right at the edge what the one who acts gets himself may be the end of it for the others.
             var edge = yes.With(w => (w.Element, w.Race) = (world.Element, world.Race));
-            return effect.Kind == EffectKind.Cleanse || Fact(trial.Play(action, edge)).Change?.Who == change.Who ? line : line + ", asked anew for each ally in turn";
+            return effect.Kind == EffectKind.Cleanse || Fact(trial.Play(action, edge)).Change?.Who == change.Who ? line + notes : line + (effect.Kind == EffectKind.Heal ? ", but if it lifts you over that, the allies after you get nothing" : "?") + notes;
         }
 
         /// <summary>With the "no" nothing comes. And is it asked once or all the time, and of whom?</summary>
@@ -883,10 +967,11 @@ namespace Game.BattleOverlay.Tests
                 return changes.Count > 0;
             });
             if (!Counts(w => w)) return null;
-            var line = Bonus(effect.StatKind, effect.RateBp, Rules, "yourself", null, null).Replace(" for yourself", "") + " in this blow";
-            if (state == null) return line;
+            var line = Bonus(effect.StatKind, effect.RateBp, "yourself", null, null).Replace(" for yourself", "") + " in this blow";
+            var note = effect.StatKind == StatKind.HealByDamage ? ". No more than " + Percent(Rules.Status.HealByDamageMaxBp) + "% of full health for each action" : "";
+            if (state == null) return line + note;
             Must(!(Counts(no!)), "it counts though that is not so");
-            return line + ", against enemies that are " + state;
+            return line + ", against enemies that are " + state + note;
         }
 
         /// <summary>A world in which the answer is yes, what makes it a no with the least change, and how a player would say it. Nothing is taken from the words of the game.</summary>
@@ -937,7 +1022,7 @@ namespace Game.BattleOverlay.Tests
 
         /// <param name="most">The most that it is at any health.</param>
         /// <param name="payments">How often it paid, or 0 when it came at once or is there for a while.</param>
-        private static string Sentence(int key, Change change, BattleConfig rules, int payments, long most, string who, string? only, string? grows)
+        private static string Sentence(int key, Change change, int payments, long most, string who, string? only, string? grows)
         {
             var each = payments > 0 ? " each second" : "";
             var amount = change.Last.Values.First() / Math.Max(1, payments);
@@ -948,7 +1033,7 @@ namespace Game.BattleOverlay.Tests
                 var units = change.Last.Keys.ToArray();
                 return Percent(Math.Abs(value) * SimInfo.FullBp / Trial.HealthOf(units[0])) + "% of " + (units.Length == 1 && units[0] == 0 ? "your" : "their") + " full health";
             }
-            if (key >= Trial.Stats) return Bonus((StatKind)(key - Trial.Stats), most, rules, who, only, grows);
+            if (key >= Trial.Stats) return Bonus((StatKind)(key - Trial.Stats), most, who, only, grows);
             if (key >= Trial.Status)
             {
                 var status = (StatusKind)(key - Trial.Status);
@@ -962,7 +1047,7 @@ namespace Game.BattleOverlay.Tests
                 case Trial.Alive: return "Brings " + who + only + " back with 2.5% health";
                 case Trial.Stance: return "You ignite";
                 case Trial.Gauge: return (amount / 1000m).ToString("0.##") + " gauge" + each + them;
-                case Trial.Bar: return Math.Abs(amount) + " Break" + them;
+                case Trial.Bar: return Math.Abs(amount) + " Break damage to " + who + only;
                 case Trial.ItemReady: return "You" + only + " can use all items again at once, once in a fight";
                 case Trial.SkillReady: return "Skill ready " + -amount / 30m + " s sooner" + them;
                 case Trial.Health: return amount > 0 ? "Healing of " + Of(amount) + each + them : "Costs " + Of(amount) + each + (only == null ? "" : them);
@@ -971,14 +1056,14 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <summary>That "more" is more and "less" is less, and which number is read for what: EveryStatIsCalledWhatItDoes and PlainEnglish.</summary>
-        private static string Bonus(StatKind stat, long bp, BattleConfig rules, string who, string? only, string? grows)
+        private static string Bonus(StatKind stat, long bp, string who, string? only, string? grows)
         {
             var percent = Percent(bp) + "%";
             var does = stat switch
             {
                 StatKind.DamageTakenUp => " take @ more damage",
                 StatKind.DamageTakenDown => " take @ less damage",
-                StatKind.BreakDamageTakenUp => " take @ more Break",
+                StatKind.BreakDamageTakenUp => " take @ more Break damage",
                 StatKind.IgnoreDefense => " ignore @ of defense",
                 StatKind.HealByDamage => " get @ of the damage done back as health",
                 _ => null,
@@ -987,11 +1072,10 @@ namespace Game.BattleOverlay.Tests
             {
                 var subject = who == "yourself" ? "You" : char.ToUpperInvariant(who[0]) + who.Substring(1);
                 if (who.StartsWith("one ") || who.StartsWith("the ")) does = does.Replace(" take ", " takes ").Replace(" ignore ", " ignores ").Replace(" get ", " gets ");
-                return subject + only + does.Replace("@", (grows == null ? "" : "up to ") + percent) + (grows == null ? "" : " (" + grows + ")")
-                    + (stat == StatKind.HealByDamage ? " (no more than " + Percent(rules.Status.HealByDamageMaxBp) + "% of full health for each action)" : "");
+                return subject + only + does.Replace("@", (grows == null ? "" : "up to ") + percent);
             }
             var name = Texts.Text(TextIds.StatOf + stat);
-            return name + (stat == StatKind.SuperCritical ? "" : grows == null ? " (" + percent + ")" : " (up to " + percent + ", " + grows + ")") + " for " + who + only;
+            return name + (stat == StatKind.SuperCritical ? "" : grows == null ? " (" + percent + ")" : " (up to " + percent + ")") + " for " + who + only;
         }
 
         private static string Seconds(int ticks) => (ticks / 30.0).ToString("0.#");

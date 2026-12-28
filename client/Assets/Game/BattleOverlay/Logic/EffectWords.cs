@@ -32,11 +32,15 @@ namespace Game.BattleOverlay
             foreach (var line in Together(action.Effects.Concat(action.Hits.SelectMany(h => h.Effects)), (e, _) => Who(e, hits, TextIds.WhoAlly, TextIds.WhoFallen, TextIds.WhoAllFallen))) yield return line;
         }
 
-        /// <summary>What comes by itself. Nobody chooses an ally then: a revive is for the one who fell, and what comes after it finds him standing.</summary>
+        /// <summary>
+        /// What comes by itself. Nobody chooses an ally then: a revive is for the one who fell, and what comes after it finds him standing. If it is not sure that he stands, or that he may get it, it is for
+        /// him or else for the weakest one.
+        /// </summary>
         public IEnumerable<string> Lines(MomentConfig moment)
         {
             var isAlly = moment.When == Moment.AllyFell;
-            string Whom(EffectConfig effect, IReadOnlyList<EffectConfig> before) => Who(effect, TextIds.WhoHit, isAlly && before.Any(IsSureRevive) ? TextIds.WhoFell : TextIds.WhoWeakest,
+            string Whom(EffectConfig effect, IReadOnlyList<EffectConfig> before) => Who(effect, TextIds.WhoHit, !isAlly || !before.Any(b => b.Kind == EffectKind.Revive) ? TextIds.WhoWeakest
+                    : before.Any(IsSureRevive) && effect.OnlyElement == null && effect.OnlyRace == null ? TextIds.WhoFell : TextIds.WhoFellOrWeakest,
                 isAlly ? TextIds.WhoFell : TextIds.WhoOneFallen, moment.When == Moment.SelfFell ? TextIds.WhoOthersFallen : TextIds.WhoAllFallen);
             foreach (var line in Together(moment.Effects, Whom)) yield return Text(moment.OncePerFight ? TextIds.OnOnce : TextIds.On, ("when", Text(TextIds.WhenOf + moment.When)), ("line", line));
         }
@@ -56,17 +60,25 @@ namespace Game.BattleOverlay
                 var effect = all[i];
                 var later = all.Skip(i + 1).Where(l => TakesThePlace(l, effect) && Meet(l, effect)).ToArray();
                 if (later.Any(l => AlwaysMeets(l, effect))) continue;
-                var line = Line(effect, who(effect, all.Take(i).ToArray()));
-                if (later.Length > 0) line = Text(TextIds.Asks, ("line", line), ("question", Text(TextIds.IsReplaced)));
-                if (all.Take(i).Any(e => IsSameGauge(e, effect) && Meet(e, effect))) line = Text(TextIds.Asks, ("line", line), ("question", Text(TextIds.NotTogether)));
-                yield return line;
+                var before = all.Take(i).ToArray();
+                yield return Line(effect, who(effect, before), false, before.Any(b => MayTurn(b, effect.OnlyIf)),
+                    later.Length > 0 ? Text(TextIds.IsReplaced) : null, before.Any(e => IsSameGauge(e, effect) && Meet(e, effect)) ? Text(TextIds.NotTogether) : null);
             }
         }
 
         /// <summary>The same question as Game.Sim's StatusModule.Replaces, for two that come from one giver.</summary>
         private static bool TakesThePlace(EffectConfig later, EffectConfig effect) =>
             later.Kind == effect.Kind && !effect.CanStack && !later.CanStack && later.StatKind == effect.StatKind && later.MostAtHealthBp > 0 == effect.MostAtHealthBp > 0 && Equals(later.OnlyIf, effect.OnlyIf)
-            && effect.DurationTicks > 0 && (effect.Kind == EffectKind.StatBuff || effect.Kind == EffectKind.Barrier || effect.Kind == EffectKind.Heal || effect.Kind == EffectKind.Drain);
+            // What comes at once is over at once: it takes no place and has none to lose.
+            && effect.DurationTicks > 0 && later.DurationTicks > 0 && (effect.Kind == EffectKind.StatBuff || effect.Kind == EffectKind.Barrier || effect.Kind == EffectKind.Heal || effect.Kind == EffectKind.Drain);
+
+        /// <summary>One that comes before may change the health or the ailments of the giver, and with them the answer to a question about himself that is asked after it. What waits for a critical hit comes last.</summary>
+        private static bool MayTurn(EffectConfig before, EffectCondition? asked)
+        {
+            if (asked == null || before.OnlyIf?.Kind == ConditionKind.Critical || !(before.Target == EffectTarget.Self || before.Target == EffectTarget.AllAllies || before.Target == EffectTarget.LowestHealthAlly)) return false;
+            if (asked.Kind == ConditionKind.NoAilment) return before.Kind == EffectKind.Ailment || before.Kind == EffectKind.Cleanse;
+            return (asked.Kind == ConditionKind.OwnHealthUnder || asked.Kind == ConditionKind.OwnHealthAtLeast) && ((before.Kind == EffectKind.Heal && before.DurationTicks == 0) || before.Kind == EffectKind.SpendHealth);
+        }
 
         /// <summary>Of one category only one fills the gauge at a time.</summary>
         private static bool IsSameGauge(EffectConfig a, EffectConfig b) =>
@@ -81,6 +93,8 @@ namespace Game.BattleOverlay
         /// <summary>Does everybody who gets the first one get the later one too?</summary>
         private static bool AlwaysMeets(EffectConfig later, EffectConfig effect) => later.ChanceBp >= SimInfo.FullBp && later.Stage <= effect.Stage
             && (later.OnlyElement == null || later.OnlyElement == effect.OnlyElement) && (later.OnlyRace == null || later.OnlyRace == effect.OnlyRace)
+            // Two calls for the weakest ally find the same one only if they may take the same ones.
+            && (effect.Target != EffectTarget.LowestHealthAlly || later.Target != effect.Target || (later.OnlyElement == effect.OnlyElement && later.OnlyRace == effect.OnlyRace))
             && (later.Target == effect.Target || later.Target == EffectTarget.AllAllies || later.Target == EffectTarget.AllEnemies);
 
         /// <summary>What it is, without for whom and how long. Those that are no thing one has are in <see cref="Core"/> only.</summary>
@@ -126,22 +140,37 @@ namespace Game.BattleOverlay
         /// <summary>For a generator: it pays only while whoever has it is well.</summary>
         public string Now(EffectConfig generator) => Asks(What(generator), WhileTheyAre(generator));
 
-        private string Line(EffectConfig effect, string who, bool isForThisBlow = false)
+        /// <param name="isAfter">What comes before it may change the answer to its question.</param>
+        /// <param name="buts">What else has to be known, or null.</param>
+        private string Line(EffectConfig effect, string who, bool isForThisBlow = false, bool isAfter = false, params string?[] buts)
         {
             var line = Core(effect, who, isForThisBlow);
-            if (!isForThisBlow && AddsUp(effect)) line = effect.MaxStacks > 0 && effect.Kind != EffectKind.GaugePerSecond ? Text(TextIds.AddsUpTo, ("what", line), ("most", effect.MaxStacks)) : Text(TextIds.AddsUp, ("what", line));
-            if (effect.ChanceBp < SimInfo.FullBp) line = Text(TextIds.Chance, ("what", line), ("percent", Percent(effect.ChanceBp)));
-            if (who == TextIds.WhoAlly || who == TextIds.WhoFallen) line = Text(TextIds.Choose, ("line", line));
             if (isForThisBlow) line = Text(TextIds.InThisBlow, ("what", line));
             var ticks = effect.Kind == EffectKind.Ailment && effect.DurationTicks == 0 ? _rules.Status.Of(effect.StatusKind).DurationTicks : Lasts(effect.Kind) ? effect.DurationTicks : 0;
             if (ticks == SimInfo.Forever) line = effect.Kind == EffectKind.Ailment ? Text(TextIds.UntilHealed, ("line", line)) : line;
             else if (ticks > 0) line = Text(TextIds.Time, ("line", line), ("seconds", Seconds(ticks)));
-            line = Asks(Asks(line, WhileTheyAre(effect)), Question(effect));
-            if (IsAskedAnew(effect)) line = Asks(line, Text(TextIds.AskedAnew));
-            if (effect.Stage <= 0) return line;
-            // One without an end goes with the state. Any other is asked once, when it comes, and then has its own time.
+            line = Asks(Asks(Asks(line, WhileTheyAre(effect)), Question(effect, isAfter)), Stage(effect));
+            if (IsAskedAnew(effect)) line = Asks(line, Text(effect.Kind == EffectKind.Heal ? TextIds.LiftsYou : TextIds.AilsYou));
+            foreach (var but in buts) line = Asks(line, but);
+            return string.Join(". ", Notes(effect, who, isForThisBlow).Prepend(line));
+        }
+
+        /// <summary>How much and how often, each a short sentence of its own behind the first one.</summary>
+        private IEnumerable<string> Notes(EffectConfig effect, string who, bool isForThisBlow)
+        {
+            if (effect.MostAtHealthBp > 0) yield return Text(TextIds.AllAt, ("health", Percent(effect.MostAtHealthBp)));
+            if (effect.StatKind == StatKind.HealByDamage) yield return Text(TextIds.MostEach, ("most", Percent(Healed(_rules.Status.HealByDamageMaxBp))));
+            if (!isForThisBlow && AddsUp(effect)) yield return effect.MaxStacks > 0 && effect.Kind != EffectKind.GaugePerSecond ? Text(TextIds.AddsUpTo, ("most", effect.MaxStacks)) : Text(TextIds.AddsUp);
+            if (effect.ChanceBp < SimInfo.FullBp) yield return Text(TextIds.Chance, ("percent", Percent(effect.ChanceBp)));
+            if (who == TextIds.WhoAlly || who == TextIds.WhoFallen) yield return Text(TextIds.Choose);
+        }
+
+        /// <summary>One without an end goes with the state. Any other is asked once, when it comes, and then has its own time.</summary>
+        private string? Stage(EffectConfig effect)
+        {
+            if (effect.Stage <= 0) return null;
             var isWhile = effect.DurationTicks == SimInfo.Forever && effect.Kind != EffectKind.Ailment;
-            return Asks(line, effect.Stage == 1 ? Text(isWhile ? TextIds.WhileIgnited : TextIds.IfIgnited) : Text(isWhile ? TextIds.WhileIgnitedMore : TextIds.IfIgnitedMore, ("stage", effect.Stage)));
+            return effect.Stage == 1 ? Text(isWhile ? TextIds.WhileIgnited : TextIds.IfIgnited) : Text(isWhile ? TextIds.WhileIgnitedMore : TextIds.IfIgnitedMore, ("stage", effect.Stage));
         }
 
         /// <summary>Who gets what. Most are "this for them". Where that is no English, they are the ones who do it.</summary>
@@ -169,9 +198,8 @@ namespace Game.BattleOverlay
                     var isHeal = effect.StatKind == StatKind.HealByDamage;
                     var how = Text(TextIds.HowMuch, ("percent", Percent(isHeal ? Healed(effect.RateBp) : effect.RateBp)));
                     if (effect.MostAtHealthBp > 0) how = Text(TextIds.AsMuchAs, ("how", how));
-                    var line = Does(TextIds.DoesOf + effect.StatKind, ("how", how));
-                    if (effect.MostAtHealthBp > 0) line = Text(TextIds.AllAt, ("what", line), ("health", Percent(effect.MostAtHealthBp)));
-                    return isHeal ? Text(TextIds.MostEach, ("what", line), ("most", Percent(Healed(_rules.Status.HealByDamageMaxBp)))) : line;
+                    return Does(TextIds.DoesOf + effect.StatKind, ("how", how));
+                case EffectKind.BreakDamage: return Text(TextIds.To, ("what", What(effect)), ("who", whom));
                 default: return ForThem(What(effect));
             }
 
@@ -183,7 +211,7 @@ namespace Game.BattleOverlay
             stat == StatKind.DamageTakenUp || stat == StatKind.DamageTakenDown || stat == StatKind.BreakDamageTakenUp || stat == StatKind.IgnoreDefense || stat == StatKind.HealByDamage;
 
         /// <summary>"You" and "all" take, "one" takes.</summary>
-        private static bool IsOne(string who) => who == TextIds.WhoHit || who == TextIds.WhoHitMany || who == TextIds.WhoAlly || who == TextIds.WhoWeakest || who == TextIds.WhoFell;
+        private static bool IsOne(string who) => who == TextIds.WhoHit || who == TextIds.WhoHitMany || who == TextIds.WhoAlly || who == TextIds.WhoWeakest || who == TextIds.WhoFell || who == TextIds.WhoFellOrWeakest;
 
         /// <summary>
         /// The sim asks again for each of a team, in the order of their places, and what the one who gives it got himself may have changed the answer: a heal that lifts him, or an ailment. A bonus asks
@@ -192,11 +220,12 @@ namespace Game.BattleOverlay
         private static bool IsAskedAnew(EffectConfig effect) => effect.Target == EffectTarget.AllAllies && effect.OnlyIf is { } condition
             && ((effect.Kind == EffectKind.Heal && effect.DurationTicks == 0 && condition.Kind == ConditionKind.OwnHealthUnder) || (effect.Kind == EffectKind.Ailment && condition.Kind == ConditionKind.NoAilment));
 
-        /// <summary>The element and the race that it is for, if it names them.</summary>
+        /// <summary>The element and the race that it is for, if it names them: "all allies (Fire Humans only)".</summary>
         private string Only(string whom, EffectConfig effect)
         {
-            if (effect.OnlyElement is { } element) whom = Text(TextIds.Only, ("who", whom), ("only", _table.Name("element." + element.ToString().ToLowerInvariant())));
-            return effect.OnlyRace is { } race ? Text(TextIds.Only, ("who", whom), ("only", Text(TextIds.RaceOf + race.ToString().ToLowerInvariant()))) : whom;
+            var element = effect.OnlyElement is { } e ? _table.Name("element." + e.ToString().ToLowerInvariant()) : null;
+            var race = effect.OnlyRace is { } r ? Text(TextIds.RaceOf + r.ToString().ToLowerInvariant()) : null;
+            return element == null && race == null ? whom : Text(TextIds.Only, ("who", whom), ("only", string.Join(" ", new[] { element, race }.Where(o => o != null))));
         }
 
         /// <param name="hits">For whoever is hit. Then for one ally, for one who has fallen, and for all who have.</param>
@@ -220,7 +249,7 @@ namespace Game.BattleOverlay
         private string Asks(string line, string? question) => question == null ? line : Text(TextIds.Asks, ("line", line), ("question", question));
 
         /// <summary>The sim asks a bonus that asks about its giver all the time, one for the own side for each enemy, and everything else once (Game.Sim.EffectCondition).</summary>
-        private string? Question(EffectConfig effect)
+        private string? Question(EffectConfig effect, bool isAfter = false)
         {
             if (!(effect.OnlyIf is { } condition)) return null;
             string state;
@@ -240,7 +269,7 @@ namespace Game.BattleOverlay
                 default: throw new ArgumentOutOfRangeException(nameof(effect), condition.Kind, "nobody has written what it asks");
             }
             var isBonus = effect.Kind == EffectKind.StatBuff;
-            return Text(!Signs.AsksAboutEnemy(condition) ? isBonus ? TextIds.WhileYou : TextIds.IfYou
+            return Text(!Signs.AsksAboutEnemy(condition) ? isBonus ? TextIds.WhileYou : isAfter ? TextIds.IfYouAfter : TextIds.IfYou
                 : effect.Target == EffectTarget.HitTarget || effect.Target == EffectTarget.AllEnemies ? TextIds.IfThey
                 : isBonus ? TextIds.Against : TextIds.IfTarget, ("state", state));
         }
@@ -293,7 +322,8 @@ namespace Game.BattleOverlay
             // It is there or not.
             if (stat == StatKind.SuperCritical) return name;
             if (stat == StatKind.HealByDamage) bp = Healed(bp);
-            var how = mostAtHealthBp > 0 ? Text(TextIds.UpTo, ("percent", Percent(bp)), ("health", Percent(mostAtHealthBp))) : Text(TextIds.HowMuch, ("percent", Percent(bp)));
+            var how = Text(TextIds.HowMuch, ("percent", Percent(bp)));
+            if (mostAtHealthBp > 0) how = Text(TextIds.AsMuchAs, ("how", how));
             if (stat == StatKind.HealByDamage) how = Text(TextIds.ByDamage, ("how", how), ("most", Percent(Healed(_rules.Status.HealByDamageMaxBp))));
             return Text(TextIds.Stat, ("stat", name), ("how", how));
         }

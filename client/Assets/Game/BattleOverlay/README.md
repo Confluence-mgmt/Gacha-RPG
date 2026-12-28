@@ -43,7 +43,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 ## For others
 
 - **Whoever writes kits, and a point for the sim:** something at once for the whole team with a question about oneself is asked anew for each of them, in the order of their places (`EffectFlow.Apply`, `Give`, `ConditionFlow.Comes`).
-  "Heals all if you are under half" may lift the giver over half when it is his turn, and those behind him get nothing; an ailment for all "if you are free of ailments" the same. The sentence says "asked anew for each ally in turn". To
+  "Heals all if you are under half" may lift the giver over half when it is his turn, and those behind him get nothing; an ailment for all "if you are free of ailments" the same. The sentence says "but if it lifts you over that, the allies after you get nothing". To
   ask once for all, the sim would have to answer before the first one gets it. That changes fights, so it is a ticket of its own (`FightWordsTests.AskedAnewForEach` finds the cases).
 - **Continue for crystals** (whoever starts fights at the server): set `BattleOverlayFeature.AskToContinue`. It gets the fight and the id of the request, and says true when it is paid.
   Each defeat has one id, the same at every try: the server must take the crystals once for it and answer every later try with the same yes. False means "refused, nothing paid".
