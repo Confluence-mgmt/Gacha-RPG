@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Net.Tests;
@@ -14,11 +15,23 @@ namespace Game.Purchases.Tests
     {
         private string _folder = "";
 
+        private SynchronizationContext? _unity;
+
+        /// <summary>Unity has a queue for whatever goes on after a wait. Without it all goes on at once, as these tests expect, and none can wait for itself.</summary>
         [SetUp]
-        public void NewFolder() => Directory.CreateDirectory(_folder = Path.Combine(Path.GetTempPath(), "purchases-" + Guid.NewGuid().ToString("N")));
+        public void NewFolder()
+        {
+            _unity = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            Directory.CreateDirectory(_folder = Path.Combine(Path.GetTempPath(), "purchases-" + Guid.NewGuid().ToString("N")));
+        }
 
         [TearDown]
-        public void NoFolder() => Directory.Delete(_folder, true);
+        public void NoFolder()
+        {
+            SynchronizationContext.SetSynchronizationContext(_unity);
+            Directory.Delete(_folder, true);
+        }
 
         // Criterion 1
 
