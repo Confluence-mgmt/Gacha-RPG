@@ -103,7 +103,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | merged |
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | merged |
 | T-097 | The Unity licence always comes back | parallel | T-073 | merged |
-| T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
+| T-098 | First start: what the last review left over | parallel | T-089, T-029 | in flight |
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
@@ -135,7 +135,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
 | T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | todo |
-| T-130 | Things that happen by themselves | serial | T-129 | todo |
+| T-130 | Things that happen by themselves | serial | T-129 | in flight |
 | T-131 | The burning state | serial | T-130, T-156 | todo |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | todo |
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |

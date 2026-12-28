@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T04:59Z | R100: what a player sees first, two rounds of review; T-173 and T-160 start
+Heartbeat: 2026-12-28T05:01Z | Extra cloud machines: T-173, T-098, T-130
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,13 +20,15 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), review 2 of PR 184, review of PR 187, builders of T-173, T-160, T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-170 (repair), review 2 of PR 184, review of PR 187, builders of T-160, T-165, T-174; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: on top of PR 183 at `8c82a325`; review 2 runs, with a comparison move by move with film 7 (the person asked whether the moves were changed: no, same score sheets) | claude/T-159-body-on-its-path |
 | T-170 | PR 185: both strict reviewers refused `a3aaf2ea` (a rejection by the person did not stop a final or a repair; honest mistakes could leave the tool stuck; the measure showcase_arts_2 could be refused by marks 2 px off; README); one repair for all runs, with ONE numbered sheet for the person. First picture will be True Arts: reckoned .13 to .30, at most 1.00 dollar. No yes to any sum exists | claude/T-170-the-tool-refuses |
-| T-173 | First Android build: builder starts now (R100), with one fight that needs no server | claude/T-173-android-build |
+| T-173 | First Android build, with one fight that needs no server (R100): builder on a cloud machine of its own | claude/T-173-android-build |
+| T-098 | What the first start left over; blocks T-161 (camera of film 7): builder on a cloud machine of its own | claude/T-098-first-start |
+| T-130 | Things that happen by themselves, first step to the kits of the ten heroes: builder on a cloud machine of its own | claude/T-130-by-themselves |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-165 | Name screen: builder starts from main with T-164; client only |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
