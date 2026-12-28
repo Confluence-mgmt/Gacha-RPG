@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.BattleView;
+using Game.Menu;
 using Game.Sim;
 using Game.UiKit;
 using Element = Game.UiKit.Element;
@@ -42,6 +43,7 @@ namespace Game.BattleOverlay
             var e = element.Copy();
             var kind = figure.Unit.Config.Element;
             e.Icon = kind == Sim.Element.Neutral ? "light" : kind.ToString().ToLowerInvariant();
+            e.Art = Things.Face(figure.Id); // his own, and not that of the place
             // Built with everything on it. What does not count now is switched off, not taken away.
             Group = sheet.Add(e, box);
             _plate = Group[""];

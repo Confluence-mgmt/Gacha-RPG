@@ -220,7 +220,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-212 | The ten heroes stand in the app as they are | parallel | none | in flight |
 | T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | todo |
 | T-214 | A place in every fight | parallel | none | merged |
-| T-215 | The painted heroes in the menus | parallel | none | in flight |
+| T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | in flight |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
 | T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225 | todo |
@@ -232,6 +232,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | in flight |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
-| T-227 | The Auto page is readable in Unity | serial | none | in flight |
-| T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | in flight |
+| T-227 | The Auto page is readable in Unity | serial | none | merged |
+| T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | in flight |
