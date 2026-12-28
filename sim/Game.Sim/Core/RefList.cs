@@ -23,6 +23,9 @@ namespace Game.Sim
             }
         }
 
+        /// <summary>For a loop from 0 to <see cref="Count"/> that adds and removes nothing. What stands behind Count means nothing.</summary>
+        internal T[] Items => _items;
+
         public void Add(in T item)
         {
             T copy = item;
@@ -49,8 +52,10 @@ namespace Game.Sim
     {
         public static void AddAll<T>(ref this StateHasher hash, RefList<T> list) where T : struct, IHashed
         {
-            hash.Add(list.Count);
-            for (int i = 0; i < list.Count; i++) list[i].AddTo(ref hash);
+            int count = list.Count;
+            hash.Add(count);
+            T[] items = list.Items;
+            for (int i = 0; i < count; i++) items[i].AddTo(ref hash);
         }
     }
 }
