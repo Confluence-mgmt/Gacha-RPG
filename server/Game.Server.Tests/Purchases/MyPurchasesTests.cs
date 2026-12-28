@@ -165,7 +165,7 @@ public sealed class MyPurchasesTests : IClassFixture<PurchaseServer>
     {
         using var buyer = await _shop.BuyerAsync();
         var at = _shop.Now;
-        for (var i = 0; i < 47; i++) await buyer.DeliverAsync(_shop.Google.Sell("crystals_5", null, i < 30 ? at : at.AddSeconds(-i), pieces: i + 1));
+        for (var i = 0; i < 47; i++) await buyer.DeliverAsync(_shop.Google.Sell("crystals_5", null, i < 45 ? at : at.AddSeconds(-i), pieces: i + 1));
         await buyer.StartAsync(); // at the same moment too
 
         var (seen, pages) = (new List<MyPurchaseInfo>(), 0);

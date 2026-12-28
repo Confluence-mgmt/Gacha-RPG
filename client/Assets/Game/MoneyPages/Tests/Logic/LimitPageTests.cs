@@ -63,6 +63,24 @@ namespace Game.MoneyPages.Tests
             Assert.AreEqual("$100.00", Numbers(on)[0]);
         }
 
+        /// <summary>The yes lies where the button before it lay. A second quick tap there says nothing.</summary>
+        [Test]
+        public void TwoQuickTapsAreNoYes()
+        {
+            using var on = new MoneyMenu(MoneyPlaces.Limit);
+            on.Tap("Change");
+            on.Tap("Amount");
+            on.Money.Keys.Type("25");
+            on.Menu.Pass(100);
+            Assert.IsTrue(on.Menu.Tap("Set"));
+            on.Menu.Pass(300);
+            Assert.IsFalse(on.Menu.Tap("Yes"));
+            on.Menu.Pass(1000);
+            Assert.AreEqual(5000, on.Money.Limit);
+            on.Tap("Yes");
+            Assert.AreEqual(2500, on.Money.Limit);
+        }
+
         [Test]
         public void WithoutALimit()
         {
@@ -162,11 +180,14 @@ namespace Game.MoneyPages.Tests
             Assert.AreEqual("Monthly limit", on.Menu.Part("Title").Text);
 
             // The limit is higher by now: no number that does not fit is said.
-            on.Money.Limit = null;
-            _ = LimitStop.BuyAsync(on.Menu.Desk, on.Money.Phone.Flow, "crystals_13");
-            on.Menu.Pass(1000);
-            StringAssert.DoesNotContain("$", on.Says("Words"));
-            on.Tap("Close");
+            foreach (var limit in new long?[] { 50_000, null })
+            {
+                on.Money.Limit = limit;
+                _ = LimitStop.BuyAsync(on.Menu.Desk, on.Money.Phone.Flow, "crystals_13");
+                on.Menu.Pass(1000);
+                StringAssert.DoesNotContain("$", on.Says("Words"));
+                on.Tap("Close");
+            }
 
             // Every other end is for the shop to tell, and what may be bought is bought.
             on.Money.Shop.Gate = PrivacyErrorCodes.CountryClosed;
