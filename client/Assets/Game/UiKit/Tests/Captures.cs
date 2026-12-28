@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Game.App;
 using NUnit.Framework;
 using UnityEngine;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Game.UiKit.Tests
 {
@@ -21,6 +22,9 @@ namespace Game.UiKit.Tests
         public const string Category = "Pictures";
 
         private const float Patience = 30;
+
+        // The look of all screens, kept until this Unity ends. Else each change of the scene throws its letters and pictures away, and the next page makes them again.
+        private static KitArt? _look;
 
         /// <summary>
         /// name: the folder of the screen, small letters, digits and dashes. open: loads the scene and ends when the screen stands and
@@ -43,12 +47,15 @@ namespace Game.UiKit.Tests
         private static IEnumerator EachGlass(string name, Func<IEnumerator> open, string state, string exceptions, bool eachAnew, List<MonoBehaviour> asleep)
         {
             MustDrawWhereAsked();
+            var clock = Stopwatch.StartNew();
             var opened = false;
             foreach (var glass in TestGlass.All)
             {
                 TestGlass.Phone(glass);
+                clock.Restart();
                 if (eachAnew || !opened) yield return open();
                 opened = true;
+                TestGlass.Count(clock, TestGlass.Part.Opening);
                 var paper = new TestGlass(UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single(), glass);
                 yield return Save(paper, name, glass.Name, state, exceptions, asleep);
                 if (eachAnew) Wake(asleep);
@@ -73,6 +80,7 @@ namespace Game.UiKit.Tests
         /// <summary>asleep: what else counts the time gets into it and stays still, until Wake.</summary>
         private static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, List<MonoBehaviour> asleep)
         {
+            var clock = Stopwatch.StartNew();
             for (var i = 0; i < 3; i++) yield return null; // the canvas takes its new size
             var screens = Screens();
             var end = Time.realtimeSinceStartup + Patience;
@@ -94,6 +102,7 @@ namespace Game.UiKit.Tests
             foreach (var other in waiting) other.enabled = false;
             asleep.AddRange(waiting);
             yield return null;
+            TestGlass.Count(clock, TestGlass.Part.Settling);
 
             byte[]? picture = null, bare = null;
             if (TestGlass.CanDraw)
@@ -103,7 +112,7 @@ namespace Game.UiKit.Tests
                 if (screens.Length > 0)
                 {
                     foreach (var screen in screens) screen.ShowWords(false);
-                    yield return paper.Picture(p => second = p);
+                    yield return paper.Picture(p => second = p, screens.All(s => s.DrawnBy == KitSystem.Menu));
                     foreach (var screen in screens) screen.ShowWords(true);
                 }
                 picture = TestGlass.Packed(first!);
@@ -113,9 +122,11 @@ namespace Game.UiKit.Tests
                     if (paper.Words() != "") Assert.IsFalse(picture!.SequenceEqual(bare!), $"{name} on {glass}: the words did not go");
                 }
             }
+            clock.Restart();
             CaptureFolder.Write(Path.Combine("Build", TestGlass.CanDraw ? "captures" : "layouts"), name, glass, state, paper.Words(),
                 screens.Select(s => (s.name.Replace("KitScreen ", ""), s.Describe(picture, bare))).ToArray(), picture, bare,
                 "Assets/Art/UiKit/Resources/Looks/Plain/look.json", exceptions);
+            TestGlass.Count(clock, TestGlass.Part.Writing);
         }
 
         /// <summary>
@@ -129,9 +140,10 @@ namespace Game.UiKit.Tests
         private static KitScreen[] Screens() => UnityEngine.Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None)
             .OrderBy(s => s.DrawnBy == KitSystem.Menu).ThenBy(s => s.Layer).ThenBy(s => s.transform.GetSiblingIndex()).ToArray();
 
-        /// <summary>The job says that this machine draws. If Unity thinks otherwise, a green test without a picture would hide it.</summary>
+        /// <summary>Before the first picture of a test. The job says that this machine draws. If Unity thinks otherwise, a green test without a picture would hide it.</summary>
         internal static void MustDrawWhereAsked()
         {
+            _look ??= KitArt.All.Rent(Look.Plain);
             if (Environment.GetEnvironmentVariable("GAME_PICTURES") == "1") Assert.IsTrue(TestGlass.CanDraw, "Unity started without a graphics device: no picture can be made");
         }
     }
