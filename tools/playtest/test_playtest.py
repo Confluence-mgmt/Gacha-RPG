@@ -1,0 +1,82 @@
+"""The folder for Windows (T-211), as far as it can be proved without Windows. The real one is made and tried in .github/workflows/playtest.yml, the program in Game.Playtest.Tests."""
+import base64, hashlib, re, sys, unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import make, try_on_windows
+
+ROOT = HERE.parents[1]
+# Put together here, so that no text in the repo looks like a key.
+KEY = b"-----%s PRIVATE KEY-----\n" % b"BEGIN" + base64.b64encode(b"".join(hashlib.sha256(bytes([i])).digest() for i in range(8))) + b"\n-----%s PRIVATE KEY-----" % b"END"
+read = lambda name: (ROOT / name).read_text(encoding="utf-8")
+code = lambda text: "\n".join(line for line in (re.sub(r"(^|\s)#.*$", "", line).rstrip() for line in text.splitlines()) if line)
+
+
+class Package(unittest.TestCase):
+    def test_only_what_a_server_needs(self):
+        for name in ("bin/postgres.exe", "bin/icudt67.dll", "lib/plpgsql.dll", "lib/utf8_and_win.dll", "share/postgres.bki", "share/postgresql.conf.sample", "share/timezone/Europe/Berlin", "share/extension/plpgsql.control"):
+            self.assertEqual(name, make.wanted("pgsql/" + name))
+        for name in ("bin/psql.exe", "bin/stackbuilder.exe", "lib/plpython3.dll", "lib/pgcrypto.dll", "lib/libpq.lib", "share/locale/de/a.mo", "share/extension/hstore.sql", "pgAdmin 4/python/python.exe", "include/a.h"):
+            self.assertIsNone(make.wanted("pgsql/" + name))
+
+    def test_a_licence_nobody_knows(self):
+        nuspec = lambda inside: f'<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata><authors>Some  one</authors>{inside}<projectUrl>https://example.com</projectUrl></metadata></package>'
+        self.assertEqual(("MIT", "https://example.com", "Some one"), make.licence_of(nuspec('<license type="expression">MIT</license>')))
+        self.assertIsNone(make.licence_of(nuspec('<license type="file">L.txt</license>'))[0])
+        self.assertIsNone(make.licence_of(nuspec(""))[0])
+        self.assertNotIn(None, make.GOOD)
+        self.assertFalse([name for name in make.GOOD if "GPL" in name])
+
+    def test_a_key_stops_it(self):
+        google = b"\0".join(sorted(make.AROUND_A_KEY["Google.Apis.Auth.dll"]))
+        find = lambda name, data: make.check_app.keys([(name, data)], {}, [], make.AROUND_A_KEY)
+        self.assertEqual([], find("program/Google.Apis.Auth.dll", google))
+        self.assertTrue(find("program/Another.dll", google))
+        self.assertTrue(find("program/Another.dll", KEY))
+        self.assertTrue(find("program/Google.Apis.Auth.dll", google + b"\0token = " + b"ghp" + b"_" + hashlib.sha256(b"made up").hexdigest()[:36].encode()))
+
+
+class Clicks(unittest.TestCase):
+    def test_four_files(self):
+        """Each calls the program with its word, works from any folder, and says what to do when somebody opens it inside the zip."""
+        words = {"Start": "start", "Stop": "stop", "Gifts": "gifts", "Start over": "start-over"}
+        self.assertEqual(set(words), {file.stem for file in (HERE / "windows").iterdir()})
+        program = read("tools/playtest/Game.Playtest/Program.cs")
+        for name, word in words.items():
+            text = read(f"tools/playtest/windows/{name}.cmd")
+            self.assertTrue(text.isascii())
+            self.assertIn(f'\n"%~dp0program\\Game.Playtest.exe" {word}\n', text)
+            self.assertIn("Extract all", text)
+            self.assertIn(f'["{word}"] =>', program)
+
+    def test_the_page_and_the_window_say_the_same(self):
+        page = read("tools/playtest/README.md").partition("\n---\n")[0]
+        for word in ("Start", "Stop", "Gifts", "Start over", "READY", "Server address", "10.0.2.2", "PRIVATE", "Extract all", "aka.ms/vs/17/release/vc_redist.x64.exe", "real money"): self.assertIn(word, page)
+        self.assertIn("tools/playtest/README.md", read("tools/phone/README.md"))
+        self.assertIn(f"Port = {try_on_windows.PORT};", read("tools/playtest/Game.Playtest/House.cs"))
+
+    def test_who_listens(self):
+        said = "  TCP    127.0.0.1:28211   0.0.0.0:0   LISTENING\n  TCP    10.1.0.4:28211   0.0.0.0:0  LISTENING\n  TCP  127.0.0.1:28211  127.0.0.1:5 ESTABLISHED\n  TCP    0.0.0.0:445   0.0.0.0:0  LISTENING\n"
+        self.assertEqual(["127.0.0.1", "10.1.0.4"], try_on_windows.listening(said, 28211))
+        self.assertEqual([True, False, False], [try_on_windows.private(one) for one in ("172.16.0.1", "0.0.0.0", "8.8.8.8")])
+
+
+class Workflow(unittest.TestCase):
+    def test_small_rights_and_no_login(self):
+        text = code(read(".github/workflows/playtest.yml"))
+        self.assertIn("permissions:\n  contents: read\nconcurrency:", text)
+        self.assertEqual(1, text.count("permissions:"))
+        self.assertNotRegex(text, r"(?i)secrets|environment:|unity|github\.token|pull_request_target|continue-on-error|github\.event")
+        self.assertRegex(text, r"\non:\n  workflow_dispatch:\n  pull_request:\n    paths:\n      - tools/playtest/\*\*\n      - \.github/workflows/playtest\.yml\npermissions")
+        self.assertEqual([], [line for line in text.splitlines() if "run:" in line and "${{" in line])
+        for action in re.findall(r"uses: (.+)", text): self.assertRegex(action, r"^actions/(checkout|upload-artifact|download-artifact)@[0-9a-f]{40}$")
+        self.assertTrue(all(int(minutes) < 15 for minutes in re.findall(r"timeout-minutes: (\d+)", text)))
+        self.assertEqual(text.count("runs-on:"), text.count("timeout-minutes:"))
+
+    def test_handed_over_after_the_search_and_the_try(self):
+        steps = re.findall(r"(make\.py|try_on_windows\.py|name: not-tried-yet|name: game-for-windows)", code(read(".github/workflows/playtest.yml")))
+        self.assertEqual(["make.py", "name: not-tried-yet", "name: not-tried-yet", "try_on_windows.py", "name: game-for-windows"], steps)
+
+
+if __name__ == "__main__": unittest.main()

@@ -2,6 +2,9 @@
 
 For the person who tries it. No programming, about ten minutes the first time.
 
+This page is about the app. **To play the whole game** you also need the game server on your Windows computer, a second file from the same day: `tools/playtest/README.md`. Start that one first.
+Without it the app offers one fight and nothing more.
+
 ## 1. Get the file
 
 1. Open the page of the finished run on GitHub: **Actions**, then **phone** on the left, then the newest one with a green tick. You must be signed in to GitHub.
@@ -46,16 +49,17 @@ Afterwards you can switch off "Allow from this source" again.
 ## 3. What you see
 
 1. For a moment Unity's own sign, then the start screen with the name of the game.
-2. **"No connection"**. That is right: there is no server yet that the game could reach.
-3. At the bottom **Play a fight**. It needs no server and no account: a team of four with Kaeda in front, three waves, a Fire Giant at the end. **The figures are plain shapes** in this
-   version, also Kaeda: her painted figure comes into the app with a later one.
-4. You win or lose, see the results, and can fight again. **Leave** brings you back to the start screen.
+2. **With the game server** (its window says READY): the game asks for a month and a year of birth, and then it begins. In BlueStacks it finds the server by itself.
+3. **"No connection"**: it does not find the server. On a phone that is right the first time. Tap **Server address** at the bottom. For BlueStacks on the same computer there is a button. For a phone type the number that the
+   window of the server shows, such as 192.168.1.20. The game keeps it. More: `tools/playtest/README.md`, 5.
+4. **Play a fight** at the bottom needs no server and no account: a team of four with Kaeda in front, three waves, a Fire Giant at the end. **The figures are plain shapes** in this
+   version, also Kaeda: her painted figure comes into the app with a later one. **Leave** brings you back to the start screen.
 5. Small in the corner at the bottom left: version, **number of the build** and commit, such as `v0.1.0 · 12 · 1a2b3c4d`. Say this line when something is wrong.
 
 ## 4. A newer version
 
 Each run signs its file with a new throwaway key, so Android takes it for another maker's and refuses to put it over the old one. **Delete the old test version first**, then install the
-new one. Nothing worth keeping is lost: a test version keeps only the speed of the fight and such things.
+new one. **The new one begins with a new player**, because the key to the old one was in the old app. **Gifts** (`tools/playtest/README.md`, 4) gives the new player everything at once.
 
 The test version is an app of its own (`dev.gacharpg.test`). It can lie beside the real game later.
 
@@ -63,7 +67,7 @@ The test version is an app of its own (`dev.gacharpg.test`). It can lie beside t
 
 # For whoever builds it
 
-- **Start:** GitHub, Actions, phone, Run workflow, branch main. The field for the server may stay empty. Never while another Unity run waits: of those that wait, GitHub keeps only the newest.
+- **Start:** GitHub, Actions, phone, Run workflow, branch main. Leave the field for the server empty: then the app looks for the server of `tools/playtest` on the computer that BlueStacks runs on. Start `playtest` on the same commit too, so that the two fit together. Never while another Unity run waits: of those that wait, GitHub keeps only the newest.
 - **What it does:** `install-android.sh` puts Unity's Android part and the JDK, SDK and NDK from `android-parts.txt` (each with its checksum) into the Unity that `client/ci/install-unity.sh` brings.
   `client/ci/unity-tests.sh phone` builds. `check_app.py` unpacks both files, searches them for keys, looks at what Google asks, and whether the manifests of our own libraries are in them (no backup, the window for saving a file). Only then they are handed over.
 - **Google's terms:** Unity's list names Google's licence terms for the SDK and NDK (https://developer.android.com/studio/terms). Whoever installs these parts agrees to them.

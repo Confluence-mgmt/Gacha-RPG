@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Tries the folder that somebody downloads, on a Windows machine, the way a person uses it. Only for .github/workflows/playtest.yml: it ends programs by force.
+
+  python -I tools/playtest/try_on_windows.py <folder game> <folder robot>
+
+Two days of playing in a folder with a space, an "&" and other letters. In between everything that goes wrong at home: a second Start, the computer is switched off, a program sits on the port, the window is closed.
+GitHub's user is an administrator, which Postgres refuses, so that is tried too.
+"""
+import hashlib, os, re, shutil, signal, socket, subprocess, sys, tempfile, time
+from pathlib import Path
+
+PORT = 28211  # House.Port
+NEW_WINDOW = 0x10  # CREATE_NEW_CONSOLE: each double click has a window of its own
+
+
+def say(words): print(f"try: {words}", flush=True)
+
+
+def need(good, words):
+    if not good: raise SystemExit(f"try: RED, {words}")
+
+
+def private(address):
+    a, b = [int(part) for part in address.split(".")[:2]]
+    return a in (127, 10) or (a, b) == (192, 168) or a == 172 and 16 <= b < 32
+
+
+def listening(said, port):
+    """The addresses on which somebody waits at this port, from what netstat -an says."""
+    return [found[1] for line in said.splitlines() if (found := re.match(rf"\s*TCP\s+(\S+):{port}\s+\S+\s+LISTENING", line))]
+
+
+def sums(folder):
+    return {str(file.relative_to(folder)): hashlib.sha256(file.read_bytes()).hexdigest() for file in folder.rglob("*") if file.is_file()}
+
+
+class Computer:
+    def __init__(self, game, robot, home, temp):
+        self.game, self.robot, self.home, self.temp, self.windows, self.said = game, robot, home, temp, [], []
+        self.env = {**os.environ, "PLAYTEST_HOME": str(home)} if home else dict(os.environ)
+
+    def click(self, name, typed=None):
+        """A double click. (process, file with what the window says)"""
+        out, keys = self.temp / f"window-{len(self.said)}.txt", self.temp / f"typed-{len(self.said)}.txt"
+        keys.write_text(typed or "", encoding="utf-8")
+        self.said.append(out)
+        # /s and one more pair of quotes: https://learn.microsoft.com/windows-server/administration/windows-commands/cmd
+        with open(out, "wb") as to, open(keys, "rb") as typing:
+            process = subprocess.Popen(f'cmd /s /c ""{self.game / (name + ".cmd")}""', stdin=typing, stdout=to, stderr=to, env=self.env, creationflags=NEW_WINDOW)
+        self.windows.append(process)
+        return process, out
+
+    def text(self, out): return out.read_text(encoding="utf-8", errors="replace")
+
+    def start(self, command=None):
+        """Until READY."""
+        begin = time.monotonic()
+        process, out = command() if command else self.click("Start")
+        while "Version " not in self.text(out):
+            need(process.poll() is None and time.monotonic() - begin < 240, "Start did not get READY:\n" + self.text(out) + self.logs())
+            time.sleep(0.3)
+        need("READY" in self.text(out), self.text(out))
+        say(f"READY after {time.monotonic() - begin:.0f} s")
+        return process, out
+
+    def does(self, name, words, typed=None, code=0):
+        process, out = self.click(name, typed)
+        try: ended = process.wait(120)
+        except subprocess.TimeoutExpired: ended = "nothing after two minutes"
+        need(ended == code and words in self.text(out), f"{name} ended with {ended}:\n{self.text(out)}{self.logs()}")
+        say(f"{name}: {words}")
+
+    def ends(self, process, out):
+        try: process.wait(60)
+        except subprocess.TimeoutExpired: need(False, "the window did not end:\n" + self.text(out))
+        need(not (self.world() / "postmaster.pid").exists(), "the database did not end cleanly")
+
+    def play(self, what, port=PORT):
+        done = subprocess.run([str(self.robot / "Game.Playtest.Robot.exe"), what, f"http://127.0.0.1:{port}", str(self.game / "program/config"), str(self.temp / "note.json")], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
+        need(done.returncode == 0, f"the player could not {what}:\n{done.stdout}{done.stderr}{self.logs()}")
+        say(done.stdout.strip().replace("\n", " | "))
+
+    def world(self): return (self.home or Path(os.environ["LOCALAPPDATA"], "GamePlaytest")) / "world"
+
+    def database(self): return [line.strip() for line in (self.world() / "postmaster.pid").read_text().splitlines()]
+
+    def logs(self):
+        return "".join(f"\n--- {name}\n" + "\n".join((self.world().parent / name).read_text(encoding="utf-8", errors="replace").splitlines()[-40:]) for name in ("database.log", "server.log") if (self.world().parent / name).exists())
+
+
+def force(pid, tree=True):
+    subprocess.run(["taskkill", "/F", *(["/T"] if tree else []), "/PID", str(pid)], check=True, stdout=subprocess.DEVNULL)
+
+
+def main(game, robot):
+    temp = Path(tempfile.mkdtemp(dir="C:\\"))
+    place = temp / "Ein Spiel für Жанна & Co"
+    shutil.copytree(game, place)
+    before = sums(place)
+    home = temp / "Benutzer Müller Ж" / "GamePlaytest"
+    home.parent.mkdir()
+    pc = Computer(place, robot, home, temp)
+
+    pc.does("Gifts", "Double click Start", code=1)
+    window = pc.start()
+    said = subprocess.run(["netstat", "-an", "-p", "TCP"], capture_output=True, text=True, check=True).stdout
+    game_at, base_at = listening(said, PORT), listening(said, pc.database()[3])
+    say(f"the game listens on {game_at}, the database on {base_at}")
+    need("127.0.0.1" in game_at and all(map(private, game_at)) and base_at == ["127.0.0.1"], "somebody outside could reach it")
+    pc.play("play")
+    pc.does("Gifts", "Sent to the newest player")
+    pc.play("pull")
+    pc.does("Start", "running already")
+    pc.play("check")
+    pc.does("Stop", "Everything is saved")
+    pc.ends(*window)
+
+    say("the next day")
+    window = pc.start()
+    pc.play("check")
+    say("the program is ended by force, and the database lives on")
+    force(window[0].pid)
+    window = pc.start()
+    pc.play("check")
+    say("the computer is switched off")
+    base = pc.database()[0]
+    force(window[0].pid)
+    force(base)
+    time.sleep(2)
+
+    say("another program sits on the port, and then the window is closed")
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", PORT))
+        other.listen()
+        def alone():
+            out = temp / "alone.txt"
+            pc.said.append(out)
+            with open(out, "wb") as to: return subprocess.Popen([str(place / "program/Game.Playtest.exe"), "start"], stdin=subprocess.DEVNULL, stdout=to, stderr=to, env=pc.env, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP), out
+        window = pc.start(alone)
+        need(f"10.0.2.2:{PORT + 1}" in pc.text(window[1]), "it does not say the other port:\n" + pc.text(window[1]))
+        pc.play("check", PORT + 1)
+        window[0].send_signal(signal.CTRL_BREAK_EVENT)
+        pc.ends(*window)
+
+    pc.does("Start over", "Nothing was changed", "no\n")
+    pc.does("Start over", "Double click Start", "yes\n")
+    window = pc.start()
+    pc.play("fresh")
+    pc.does("Stop", "Everything is saved")
+    pc.ends(*window)
+
+    key = (home / "database-key.txt").read_text().strip()
+    need(len(key) == 64, "there is no key")
+    for file in [*pc.said, home / "server.log", home / "database.log"]: need(key.lower() not in pc.text(file).lower(), f"the key of the database stands in {file.name}")
+    need(sums(place) == before, "the folder of the game is not as it was")
+
+    say("where it lies on a real computer")
+    pc = Computer(place, robot, None, temp)
+    window = pc.start()
+    pc.does("Stop", "Everything is saved")
+    pc.ends(*window)
+    say("GREEN")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    sys.stdout.reconfigure(encoding="utf-8")
+    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())

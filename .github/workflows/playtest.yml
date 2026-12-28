@@ -1,0 +1,57 @@
+# The whole game for a Windows computer, to be played in BlueStacks: one folder with our server, its config and Postgres (T-211). tools/playtest/README.md
+# It knows no login and no key, signs in to nothing, and has nothing to do with Unity and its queue. The app itself comes from phone.yml: start both on the same commit of main.
+# The repo is public: everybody with a GitHub account can download what this hands over.
+name: playtest
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/playtest/**
+      - .github/workflows/playtest.yml
+permissions:
+  contents: read
+concurrency:
+  group: playtest-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  make:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: bash scripts/setup.sh
+      # Everybody can download it, so all of it is searched for keys before it leaves this machine.
+      - name: Make it and look through it
+        run: python3 -I tools/playtest/make.py "$RUNNER_TEMP/playtest"
+      - name: Pass it on to Windows
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: not-tried-yet
+          path: ${{ runner.temp }}/playtest
+          if-no-files-found: error
+          retention-days: 1
+  try:
+    needs: make
+    runs-on: windows-2025
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: not-tried-yet
+          path: ${{ runner.temp }}/playtest
+      # Start it, play, get gifts, pull, the next day, a hard end, a new game: as a person would.
+      - name: Try it on Windows
+        shell: bash
+        run: python -I tools/playtest/try_on_windows.py "$RUNNER_TEMP/playtest/game" "$RUNNER_TEMP/playtest/robot"
+      - name: Hand it over
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: game-for-windows
+          path: ${{ runner.temp }}/playtest/game
+          if-no-files-found: error
+          retention-days: 7
