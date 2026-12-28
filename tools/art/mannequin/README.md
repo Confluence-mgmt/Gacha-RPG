@@ -59,9 +59,9 @@ Only a sword can be drawn. The hands for a bow and a shield work and are tested;
 
 ![Black shapes](pictures/kaeda_shapes.png)
 
-Arts, True Arts, Super Arts. A fresh judge read the set before this one (another True Arts) as "relaxed, cocky and sure of itself", "a charge or a guard before a strike" and "the wind-up for a heavy downward cut", calm to violent. **Owed:** a fresh judge for this set; the maker does not judge his own work.
+Arts, True Arts, Super Arts. A fresh judge who knew nothing of the game read this set (28 December) as "relaxed, cocky and sure of itself", "stern and composed" and "tense, either about to strike or posing in triumph". All three were told apart. Most alike, "by a small margin": Arts and Super Arts, because the sword lies at nearly the same slant; the hand on the hip and the wind part them. Super Arts was the most violent; the other two were "close", True Arts the calmer one.
 
-Known and accepted: in the shape of True Arts the sword vanishes before the body. Colour and light of the painted picture have to carry it: the blade brighter than coat and trousers.
+Known and accepted: in the shape of True Arts the judge saw no weapon and no hands, because they lie before the body. Colour and light of the painted picture have to carry it: the blade brighter than coat and trousers, the hands apart from the chest.
 
 ## Licences
 
