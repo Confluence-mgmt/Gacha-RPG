@@ -10,8 +10,18 @@ Reached by Auto on the page of the hero (`UnitPlaces.Auto`). The server keeps it
 
 ## For whoever begins a fight
 
-`UnitAutos.ForAsync(server, units)` gives one `BattleAuto?` for each unit, ready for `StartBattleRequest.Auto`, `SetDefenseRequest.Auto` and their like. Null is a new hero's.
-With the tick for Auto taken away, everything stays Off as before, and nobody needs to ask.
+`KeptAutos`: `LoadAsync(desk)` when the page comes up, `Of(unit)` for each unit at the start, ready for `StartBattleRequest.Auto`, `SetDefenseRequest.Auto` and
+their like. Null is a new hero's. With the tick for Auto taken away everything stays Off as before, and nobody needs to ask.
+
+It has the two methods of `IAutoSettings` in `Quests/` (T-190). When both are on main, `Game.Quests` goes into the references of the asmdef, and into `AutoSettingsFeature`:
+
+```csharp
+private sealed class ForQuests : KeptAutos, IAutoSettings { }
+// in Register:
+QuestFight.Settings = new ForQuests();
+```
+
+The team page of the Arena and the room of a raid send `Auto` too, and can use it in the same way.
 
 ## Looked at
 

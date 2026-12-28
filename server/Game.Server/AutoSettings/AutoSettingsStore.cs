@@ -16,17 +16,19 @@ public sealed class AutoSettingsStore(GameConfig config) : IUnitAuto
 
     public async Task<BattleAuto?[]> OfAsync(Change change, IReadOnlyList<long> units)
     {
+        if (units.Count == 0) return [];
         var there = await ReadAsync(new(change.Command, change.Cancel), units);
         return [.. units.Select(there.GetValueOrDefault)];
     }
 
-    /// <summary>Those of the units that are there and of this player.</summary>
+    /// <param name="units">None: all for which something is saved.</param>
+    /// <returns>Those of the units that are there and of this player.</returns>
     internal async Task<Dictionary<long, BattleAuto?>> ReadAsync(Source source, IReadOnlyList<long> units)
     {
         await using var read = source.Command(
             """
             SELECT u.id, a.modes, a.arts, a.rules::text FROM units u LEFT JOIN auto_settings a ON (a.player_id, a.unit_id) = (u.player_id, u.id)
-            WHERE u.player_id = @me AND u.id = ANY(@units)
+            WHERE u.player_id = @me AND CASE WHEN cardinality(@units) = 0 THEN a.unit_id IS NOT NULL ELSE u.id = ANY(@units) END
             """);
         read.Parameters.AddWithValue("units", units.ToArray());
         var there = new Dictionary<long, BattleAuto?>();

@@ -91,6 +91,7 @@ public sealed class AutoSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         await BoxSamples.RefusedAsync(BattleErrorCodes.BadAuto, () => there.SaveAsync(auto));
         // What was saved before stops no start and no page: it is as with a new unit.
         Assert.Null(await there.AutoAsync());
+        Assert.Empty((await there.Calls.GetAutoSettings(new())).Units);
         Assert.Null((await OfAsync(newer, phone.Player.Id, phone.Unit)).Single());
         Assert.NotNull(await phone.AutoAsync());
     }
@@ -113,6 +114,9 @@ public sealed class AutoSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         // The whole team at once, in the order asked for, each with its own.
         var team = await other.Calls.GetAutoSettings(new() { UnitIds = [phone.Mate, phone.Unit] });
         Assert.Equal([(phone.Mate, "null"), (phone.Unit, Text(auto))], team.Units.Select(one => (one.UnitId, Text(one.Auto))));
+
+        // Without a name: all that have something, for a page on which the team can still change.
+        Assert.Equal([(phone.Unit, Text(auto))], (await other.Calls.GetAutoSettings(new())).Units.Select(one => (one.UnitId, Text(one.Auto))));
 
         // Changed there, and the first one has it. Null takes everything back.
         await other.SaveAsync(new() { Modes = [Off] });
@@ -139,7 +143,8 @@ public sealed class AutoSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         }
         Assert.Null((await OfAsync(_server, stranger.Player.Id, phone.Unit)).Single());
         Assert.Equal(Text(auto), Text(await phone.AutoAsync()));
-        foreach (var wrong in new long[][] { [], null!, [phone.Unit, phone.Unit], [.. Enumerable.Range(1, 41).Select(id => (long)id)] })
+        Assert.Empty((await stranger.Calls.GetAutoSettings(new())).Units);
+        foreach (var wrong in new long[][] { null!, [phone.Unit, phone.Unit], [.. Enumerable.Range(1, 41).Select(id => (long)id)] })
             await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () => await phone.Calls.GetAutoSettings(new() { UnitIds = wrong }));
     }
 

@@ -17,7 +17,7 @@ namespace Game.AutoSettings.Tests
             UnitAutoSettings Of(long id) => player.Units.All(u => u.Id != id) ? throw FakeServer.Refused(ErrorCodes.NotFound)
                 : new UnitAutoSettings { UnitId = id, Auto = saved.TryGetValue(id, out var auto) ? auto : null };
             player.Server
-                .Read<GetAutoSettingsRequest, GetAutoSettingsReply>("IAutoSettingsService/GetAutoSettings", r => new GetAutoSettingsReply { Units = r.UnitIds.Select(Of).ToArray() })
+                .Read<GetAutoSettingsRequest, GetAutoSettingsReply>("IAutoSettingsService/GetAutoSettings", r => new GetAutoSettingsReply { Units = (r.UnitIds.Length > 0 ? r.UnitIds : saved.Keys.ToArray()).Select(Of).ToArray() })
                 .Change<SaveAutoSettingsRequest, UnitAutoSettings>("IAutoSettingsService/SaveAutoSettings", r =>
                 {
                     if (r.Auto != null && AutoCheck.Find(RulesFromConfig.Make(PaperMenu.Config).Auto, ToSim(r.Auto)) != AutoProblem.None) throw FakeServer.Refused(BattleErrorCodes.BadAuto);

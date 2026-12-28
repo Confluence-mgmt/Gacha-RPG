@@ -10,7 +10,7 @@ namespace Game.Contracts
     /// </summary>
     public interface IAutoSettingsService : IService<IAutoSettingsService>
     {
-        /// <summary>Some units, such as a team, in the order asked for.</summary>
+        /// <summary>Of some units, in the order asked for, or of all that have any.</summary>
         UnaryResult<GetAutoSettingsReply> GetAutoSettings(GetAutoSettingsRequest request);
 
         /// <summary>From now on. A fight that has begun goes on as it began. BattleErrorCodes.BadAuto for what no fight would take.</summary>
@@ -22,7 +22,7 @@ namespace Game.Contracts
     {
         public const int Most = 40;
 
-        /// <summary>1 to Most ids in the box, each once.</summary>
+        /// <summary>Up to Most ids in the box, each once. None: every unit for which something is saved, and no other.</summary>
         [Key(0)] public long[] UnitIds { get; set; } = Array.Empty<long>();
     }
 

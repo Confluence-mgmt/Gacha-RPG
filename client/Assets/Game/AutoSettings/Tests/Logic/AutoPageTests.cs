@@ -327,16 +327,29 @@ namespace Game.AutoSettings.Tests
             Assert.IsFalse(alone.Has(UnitPlaces.Auto));
         }
 
-        /// <summary>Done when 5, on the phone: what a start sends, one for each hero in the order of the team.</summary>
+        /// <summary>
+        /// Done when 5, on the phone: what a start sends for each hero. It is loaded before, for the whole box, because the team can still change on
+        /// that page. What was there before stays until the new answer has come, and a question that fails is told by whoever asked.
+        /// </summary>
         [Test]
         public void ForAStart()
         {
             var auto = new BattleAuto { Modes = new[] { 2, 2, 2, 2, 2 }, Rules = new[] { Rule(AutoCondition.WaveIs, 2, ActionSlot.Skill) } };
             _saved[104] = auto;
             using var menu = Make();
-            var all = UnitAutos.ForAsync(menu.Desk.Server, new long[] { 104, 101 }).Result;
-            Assert.AreEqual((2, Said(auto), true), (all.Length, Said(all[0]!), all[1] == null));
-            Assert.IsEmpty(UnitAutos.ForAsync(menu.Desk.Server, new long[0]).Result);
+            var kept = new KeptAutos();
+            Assert.IsNull(kept.Of(104));
+            Assert.IsTrue(kept.LoadAsync(menu.Desk).IsCompleted);
+            Assert.AreEqual((Said(auto), true), (Said(kept.Of(104)!), kept.Of(101) == null));
+
+            _saved.Remove(104); // on another phone
+            _saved[101] = auto;
+            menu.Server.Offline = true;
+            Assert.IsTrue(kept.LoadAsync(menu.Desk).IsFaulted);
+            Assert.IsNotNull(kept.Of(104));
+            menu.Server.Offline = false;
+            Assert.IsTrue(kept.LoadAsync(menu.Desk).IsCompleted);
+            Assert.AreEqual((true, Said(auto)), (kept.Of(104) == null, Said(kept.Of(101)!)));
         }
 
         /// <summary>No word runs out of its place: each fits in its lines on the narrow page, also the longest names.</summary>

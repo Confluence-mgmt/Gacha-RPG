@@ -4,7 +4,7 @@ One row in `auto_settings` for each unit whose player changed something: On, Bos
 saves for, and up to five rules in their order. No row: as a new unit has it (`combat.auto`, ruling R48).
 
 - **What may be saved** is what a start takes: `Fighters.Allows`, the same question in both places. Behind it is `AutoCheck` of the sim, and the conditions that the config offers.
-- **The app** asks `GetAutoSettings` for its team and puts the answers into `StartBattleRequest.Auto`, `SetDefenseRequest.Auto` and their like, as they are.
+- **The app** asks `GetAutoSettings` before a fight, for all units at once, and puts the answers into `StartBattleRequest.Auto`, `SetDefenseRequest.Auto` and their like, as they are.
 - **On the server**, `IUnitAuto.OfAsync(change, units)` gives the same to a feature that has no phone to ask.
 - **A config that offers less than before** stops no start: what does not fit any more counts as not saved, until it fits again or is saved anew.
 - **A unit that is used up** takes its settings along (`ON DELETE CASCADE`: they have no history and mean nothing alone).

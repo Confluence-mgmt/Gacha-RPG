@@ -77,10 +77,10 @@ namespace Game.AutoSettings
             foreach (AutoSlot slot in Enum.GetValues(typeof(AutoSlot)))
             {
                 var kinds = slot == AutoSlot.Arts && plan != null && _book.Arts.Count > 1 && !_book.HasRule(plan, slot); // what has a rule does not save for anything else
-                var high = kinds ? 282 : 146;
+                var high = kinds ? 288 : 146;
                 foreach (var e in Row(slot, plan, y, high)) yield return e;
                 if (kinds)
-                    foreach (var e in Kinds(plan!, y + 144)) yield return e;
+                    foreach (var e in Kinds(plan!, y + 150)) yield return e;
                 y += high + 8;
             }
 

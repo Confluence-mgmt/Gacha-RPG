@@ -17,9 +17,10 @@ public sealed class AutoSettingsService(NpgsqlDataSource database, ChangeHandler
 {
     public async UnaryResult<GetAutoSettingsReply> GetAutoSettings(GetAutoSettingsRequest request)
     {
-        if (request?.UnitIds is not { Length: > 0 and <= GetAutoSettingsRequest.Most } ids || ids.Distinct().Count() != ids.Length) throw RefusedException.BadRequest();
+        if (request?.UnitIds is not { Length: <= GetAutoSettingsRequest.Most } ids || ids.Distinct().Count() != ids.Length) throw RefusedException.BadRequest();
         var me = PlayerId;
         var there = await store.ReadAsync(new(sql => Command(sql, me), Cancel), ids);
+        if (ids.Length == 0) return new() { Units = [.. there.Where(one => one.Value is not null).OrderBy(one => one.Key).Select(one => new UnitAutoSettings { UnitId = one.Key, Auto = one.Value })] };
         return there.Count == ids.Length ? new() { Units = [.. ids.Select(id => new UnitAutoSettings { UnitId = id, Auto = there[id] })] } : throw RefusedException.NotFound();
     }
 
