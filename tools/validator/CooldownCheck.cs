@@ -31,7 +31,7 @@ internal sealed partial class LinkCheck
             var cooldown = Find(skill.InStance) is { } other ? Math.Min(skill.CooldownMs, other.CooldownMs) : skill.CooldownMs;
             var all = self + ((config.Combat.Battle.UnitsPerParty - 1) * fromOne);
             if (2 * all > cooldown && all > 0)
-                Bad("units", unit.Id, $"in the worst team {all} ms come off the {cooldown} ms of its skill, more than half of it: from {string.Join(", ", mine.Concat(others).Distinct())}");
+                Bad("units", unit.Id, $"in the worst team {all} ms come off the {cooldown} ms of its skill, more than half of it: from {string.Join(", ", mine.Concat(others).Distinct())}. At most {cooldown / 2} ms are allowed");
         }
     }
 
@@ -44,13 +44,15 @@ internal sealed partial class LinkCheck
         var skill = Both(unit.Skill).MaxBy(One);
         var arts = new[] { unit.Arts, unit.TrueArts, unit.SuperArts }.SelectMany(Both).MaxBy(One);
         var item = items.MaxBy(One);
-        return (One(skill) + One(arts) + (ItemsOfAUnit * One(item)), [.. new[] { skill, arts, item }.Where(s => One(s) > 0).Select(s => s!.Id)]);
+        return (One(skill) + One(arts) + (ItemsOfAUnit * One(item)), [.. new[] { skill, arts, item }.Where(s => One(s) > 0).Select(s => $"{s!.Id} ({string.Join(", ", s.Effects.Where(IsCut).Select(a => a.Effect).Distinct())})")]);
     }
 
     /// <summary>What one use takes off one unit: itself, or another one.</summary>
     private long Cut(Skill skill, bool own) => skill.Effects
         .Where(a => a.Target != (own ? EffectTarget.OtherAllies : EffectTarget.Self))
-        .Sum(a => tables.EffectTable.TryFindById(a.Effect, out var effect) && effect.Kind == EffectKind.CooldownCut ? (long)(effect.CooldownMs ?? 0) : 0);
+        .Where(IsCut).Sum(a => (long)(tables.EffectTable.FindById(a.Effect).CooldownMs ?? 0));
+
+    private bool IsCut(AppliedEffect applied) => tables.EffectTable.TryFindById(applied.Effect, out var effect) && effect.Kind == EffectKind.CooldownCut;
 
     private Skill? Find(string? id) => id != null && tables.SkillTable.TryFindById(id, out var skill) ? skill : null;
 }
