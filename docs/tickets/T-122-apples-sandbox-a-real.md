@@ -24,3 +24,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Tests that need Apple run on demand, not in `check.sh`. The founder makes keys and puts them into the secret store; they never pass through a chat or a file. Strict review (R11).
+
+**From the reviews of T-106 (28 December):** if Apple changes its root (the pinned one ends 30 April 2039), honest purchases get `purchases_not_good` with only a warning: a critical line, and room for a list of roots. A lone `\ud800` or a certificate with a broken key throws instead of "not good": catch in `AppleSignature.cs`. No test guards `IsDevelopment()` in `AppleFeature.cs:13` and `LinkingFeature.cs:15`, nor the same line for Google. For the owner: bank and tax forms, sandbox test accounts, `Purchases:Testers` (also for Apple's own testers), and only the account holder or an admin can make the key. Is a second "finish" harmless?
