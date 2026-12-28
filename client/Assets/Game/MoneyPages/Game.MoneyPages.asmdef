@@ -1,0 +1,6 @@
+{
+    "name": "Game.MoneyPages",
+    "rootNamespace": "Game.MoneyPages",
+    "references": ["Game.App", "Game.BattleView", "Game.Comfort", "Game.Config", "Game.Contracts", "Game.HandOver", "Game.Menu", "Game.MenuPages", "Game.Net", "Game.Purchases", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit"],
+    "autoReferenced": true
+}

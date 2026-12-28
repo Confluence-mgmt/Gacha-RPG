@@ -33,6 +33,7 @@ public sealed class PurchaseStarts(
                 IsDouble = offer.FirstDouble && !doubled.Contains(offer.Id),
                 Waits = IsWaiting(state, offer, now),
                 Refused = WhyNot(offer, store, state, now),
+                UsCents = offer.UsCents,
             })],
         };
     }

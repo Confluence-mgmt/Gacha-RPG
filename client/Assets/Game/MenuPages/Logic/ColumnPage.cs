@@ -14,7 +14,7 @@ namespace Game.MenuPages
         public static readonly string[] Slots =
         {
             MenuPagesPlaces.Player, MenuPagesPlaces.Friends, "Help", MenuPagesPlaces.Options, MenuPagesPlaces.AutoSell, MenuPagesPlaces.LoginRewards, "Linking", "GiftCode",
-            MenuPagesPlaces.Support, MenuPagesPlaces.PersonalData,
+            MenuPagesPlaces.Support, MenuPagesPlaces.PersonalData, "Purchases", "SpendingLimit",
         };
 
         private const string Row = "Column/";
