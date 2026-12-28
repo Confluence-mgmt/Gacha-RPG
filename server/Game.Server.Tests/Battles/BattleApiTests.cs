@@ -244,6 +244,26 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(BattleResult.Won, (await there.FinishAsync(next.Play(BattleSamples.Newer))).Result);
     }
 
+    /// <summary>It began on a server that still had the news in the hash and in what it kept. The one after the update finds it, and pays.</summary>
+    [Fact]
+    public async Task AFightFromBeforeTheNewsWereLeftOutIsPaid()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        var info = await fighter.StartAsync();
+        var files = Game.Config.ConfigFiles.FromFolder(BattleSamples.Content.Value);
+        Assert.Contains("news", files.Present);
+        var hash = await ConfigArchiveTests.StoreAsync(_database, System.Text.Encoding.UTF8.GetString(ServerConfig.ContentOf(files)));
+        Assert.NotEqual(info.ConfigHash, hash.ToString());
+        await _server.DisposeAsync();
+        await ExecuteAsync(_database, $"ALTER TABLE battles DISABLE TRIGGER guard_battle; UPDATE battles SET config_hash = decode('{hash}', 'hex') WHERE id = '{info.Token}'; ALTER TABLE battles ENABLE ALWAYS TRIGGER guard_battle");
+
+        await using var updated = await TestServer.StartAsync(_database, BattleSamples.Content);
+        using var there = fighter.On(updated);
+        Assert.Equal(hash.ToString(), (await there.Battles.GetOpenBattle()).Battle!.ConfigHash);
+        Assert.Equal(BattleResult.Won, (await there.FinishAsync(info.Play())).Result);
+        Assert.Equal(3, await there.HeldAsync("ma_tooth"));
+    }
+
     [Fact]
     public async Task VersionIsTheOneThatRuns()
     {

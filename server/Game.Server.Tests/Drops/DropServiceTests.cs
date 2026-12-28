@@ -387,7 +387,44 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal("Goods dupe_token 7, Unit u5 1", BoxSamples.Show(reply.Received));
         Assert.Equal(("Currency dupe_token 7", "Unit u5 1"), (Show(reply.Loot.Own), Show(reply.Loot.Luck)));
         Assert.Equal(1, _log.Lines.Count(line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(request.Fight.ToString()) && line.Contains("no unit \"u4\"")));
-        Assert.Equal(old.Version, await ScalarAsync<string>(_server.Database, "SELECT config_version FROM drop_fights WHERE id = @id", ("id", request.Fight)));
+        Assert.Equal(old.FightVersion, await ScalarAsync<string>(_server.Database, "SELECT config_version FROM drop_fights WHERE id = @id", ("id", request.Fight)));
+    }
+
+    /// <summary>
+    /// Two of one room are paid one after the other, and between them the server starts with other news. It is the same fight, so the second gets the
+    /// same Luck drops. Also when the row of the first is from before the news were left out: then it holds the version with them.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OtherNewsBetweenTwoPlayers(bool isRowFromBefore)
+    {
+        using var first = await _server.WinnerAsync();
+        using var second = await _server.WinnerAsync();
+        using var third = await _server.WinnerAsync();
+        var before = Load(Files);
+        var after = isRowFromBefore ? before : Load(Files.With("news", """{ "news": [] }"""));
+        Assert.Equal((isRowFromBefore, before.FightVersion), (before.Version == after.Version, after.FightVersion));
+        Assert.NotEqual(before.Version, before.FightVersion);
+        _server.Knobs().Dice = Always(0);
+        var fight = Guid.NewGuid();
+        WinRequest Won() => new() { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [first.Id, second.Id, third.Id], Luck = [[90], [90], [90]] };
+
+        _server.Knobs().FightConfig = before;
+        var one = await first.WinAsync(Won());
+        if (isRowFromBefore)
+            await ExecuteAsync(_server.Database, $"ALTER TABLE drop_fights DISABLE TRIGGER append_only; UPDATE drop_fights SET config_version = '{before.Version}' WHERE id = '{fight}'; ALTER TABLE drop_fights ENABLE ALWAYS TRIGGER append_only");
+        _server.Knobs().FightConfig = after;
+        var two = await second.WinAsync(Won());
+        Assert.NotEmpty(one.Loot.Luck);
+        Assert.Equal(Show(one.Loot.Luck), Show(two.Loot.Luck));
+        Assert.NotEmpty(two.Received.Lines);
+
+        // Other numbers are another fight still.
+        _server.Knobs().FightConfig = Load(Changed("drops", drops => drops.Row("d_side")["entries"]![0]!["reward"]!["count"] = 8));
+        await Assert.ThrowsAsync<RpcException>(() => third.WinAsync(Won()));
+        _server.Knobs().FightConfig = after;
+        Assert.Equal(Show(one.Loot.Luck), Show((await third.WinAsync(Won())).Loot.Luck));
     }
 
     /// <summary>The unit's first Luck too is that of the config that the fight began with.</summary>
