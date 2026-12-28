@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T06:21Z | T-170: both reviewers approved
+Heartbeat: 2026-12-28T06:23Z | T-174: attacker approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,7 +31,7 @@ Running: builder of T-159 (run-up), builder of T-160; both reviewers of PR 186; 
 | T-130 | PR 190: approved 03f1d5b6f0f61963e513f7e1d9044a37a7eaf8f5, merge runs; leftovers stand in T-131 | claude/T-130-by-themselves |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-165 | PR 188: built at `784a8f56`, review 1 runs |
-| T-174 | PR 186: built at `f5d2b6a9`, strict: attacker and completeness review run |
+| T-174 | PR 186 at f5d2b6a9af5678863c5ae91c3de52fcfd5952a57: attacker APPROVED, completeness review runs |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
