@@ -488,18 +488,18 @@ namespace Game.RoomScreens
         }
 
         private long[] Offer() => _session.Room is { } room && _session.You is { } you
-            ? RoomOffer.Make(Desk.Config, RoomPlaces.Team(Desk, int.MaxValue).Select(Desk.Player.Unit).Select(u => u!).ToArray(), Along(room), you.Number, Math.Max(1, you.Brings), Most)
+            ? RoomOffer.Make(Desk.Config, RoomPlaces.Team(Desk, int.MaxValue).Select(Desk.Player.Unit).Select(u => u!).ToArray(), Along(room), you.Number, Math.Max(1, Brings(room, you)), Most)
             : RoomPlaces.Team(Desk, Most);
 
         /// <summary>
-        /// Somebody came, went or chose, and now the room lacks another one of his. Not when he has chosen himself or has said that he is ready,
-        /// and not while somebody still chooses: that one may bring what is missing.
+        /// Somebody came, went or chose, and now the room lacks another one of his. Only instead of heroes that this page has offered itself: those
+        /// that he chose here, in the search or before the app was closed stay. Not when he has said that he is ready, and not while somebody still chooses: that one may bring what is missing.
         /// </summary>
         private bool LacksOther(RoomInfo room)
         {
             if (!_look) return false;
             _look = false;
-            if (_byHand || !(_session.You is { Ready: false } you) || room.Seats.Any(s => s.Units.Length == 0)) return false;
+            if (!_sent || _byHand || !(_session.You is { Ready: false } you) || room.Seats.Any(s => s.Units.Length == 0)) return false;
             var now = Along(room)[you.Number];
             return !Offer().Take(now.Length).Select(id => Desk.Player.Unit(id)!.Unit).OrderBy(u => u, StringComparer.Ordinal).SequenceEqual(now.OrderBy(u => u, StringComparer.Ordinal));
         }
@@ -510,7 +510,7 @@ namespace Game.RoomScreens
         private void Choose()
         {
             if (!(_session.Room is { Stage: RoomStage.Lobby, Gathers: false }) || _session.Line != RoomLine.Open) return;
-            Desk.Open(new UnitsPopUp(_mine ?? Offer(), Math.Max(1, _session.You?.Brings ?? 1), Most, Bring));
+            Desk.Open(new UnitsPopUp(_mine ?? RoomPlaces.Team(Desk, Most), Math.Max(1, _session.You?.Brings ?? 1), Most, Bring));
         }
 
         private void Ask(Func<RoomSession, Task<RoomAnswer?>> ask) => _ = AskAsync(ask);

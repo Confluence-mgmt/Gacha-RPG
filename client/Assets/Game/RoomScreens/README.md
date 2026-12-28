@@ -32,7 +32,8 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 `RoomOffer` puts first what the room lacks: a healer, one who guards (a defender, else a breaker), a supporter, an attacker. From the team chosen last, else the strongest of the box.
 
 - Each phone decides for its own player, from the units of all seats. Two that bring the same see it at the same moment: the later seat gives way, so they never swap for ever (`PhonesNeverSwapForEver`).
-- It is offered again when somebody comes, goes or chooses. Not to whoever has chosen himself or is ready, and not while somebody still chooses.
+- It is offered again when somebody comes, goes or chooses. Not to whoever is ready, and not while somebody still chooses.
+- Only what the page has offered itself is ever replaced. Heroes that were on his seat when he came in (from the search, or after the app was closed) can be chosen by hand, and nobody can tell: they stay.
 - Alone in his room, a team that has all four stays as he made it.
 - "Nobody heals" stands there while nobody who comes along is a healer. It goes by the role: the server does not say who wears an item that heals.
 - Any healer is better than none, so there is no least level. Two players, new units on auto, 200 fights with the giant each, 28 December 2026, all with the items of `tools/balance`:

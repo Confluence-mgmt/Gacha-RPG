@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Game.Config;
 using Game.Contracts;
@@ -44,6 +45,18 @@ namespace Game.RoomScreens.Tests
 
             string One(string[] liked, params string[] others) =>
                 Offer(liked, others.Select((u, i) => (u, i)).ToDictionary(o => o.i, o => new[] { o.u }).Concat(new[] { new KeyValuePair<int, string[]>(9, new string[0]) }).ToDictionary(o => o.Key, o => o.Value), 9, 1)[0];
+        }
+
+        /// <summary>Nobody in the game is a defender yet. As soon as there is one, he guards and not the breaker, wherever he stands in the team.</summary>
+        [Test]
+        public void ADefenderComesBeforeABreaker()
+        {
+            var files = ConfigFiles.FromFolder(Path.Combine(PaperMenu.Repo, "config"));
+            var units = files.Text("units")!;
+            StringAssert.Contains("\"sub_attacker\"", units);
+            var config = ConfigLoader.Load(files.With("units", units.Replace("\"sub_attacker\"", "\"defender\"")));
+            var liked = new[] { Breaker, Second }.Select((kind, i) => FakePlayer.Unit(100 + i, kind, 4, 80)).ToArray();
+            CollectionAssert.AreEqual(new long[] { 101, 100 }, RoomOffer.Make(config, liked, new Dictionary<int, string[]> { [0] = new[] { Healer }, [1] = new string[0] }, 1, 1, 4));
         }
 
         /// <summary>A team that has all four stands as the player made it. One without a healer gets the one he has.</summary>

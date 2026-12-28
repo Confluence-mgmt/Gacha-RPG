@@ -547,6 +547,23 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual("You are back in your room", _menu.Part("News").Text);
         }
 
+        /// <summary>T-224, from the review: the app was closed while his seat was held. What he had chosen by hand is on it, and stays.</summary>
+        [Test]
+        public void TheHeroOfBeforeIsStillThere()
+        {
+            var room = _rooms.Open(Giant, RoomKind.Code, 222_222, 333_333, 444_444);
+            foreach (var seat in room.Seats) seat.Units = Units("u01");
+            room.SeatPlayer(new long[] { 102 });
+            _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(1500);
+            Assert.IsInstanceOf<RoomPage>(_menu.Desk.Page);
+            Assert.AreEqual("Nobody heals", _menu.Part("NobodyHeals").Text);
+            room.Moved();
+            Pass(1000);
+            CollectionAssert.AreEqual(new long[] { 102 }, room.Brought);
+            CollectionAssert.DoesNotContain(_rooms.Calls, "ChooseUnits");
+        }
+
         /// <summary>The room was opened, and the phone never heard of it: it finds out by itself, and there is only one room.</summary>
         [Test]
         public void ALostAnswerIsNoSecondRoom()
@@ -1060,6 +1077,11 @@ namespace Game.RoomScreens.Tests
             Room.Moved();
             Pass(500);
             CollectionAssert.AreEqual(new long[] { 101 }, Room.Brought);
+            var calls = _rooms.Calls.Count(c => c == "ChooseUnits");
+            guests[0].Units = Units("u01");
+            Room.Moved();
+            Pass(2000);
+            Assert.AreEqual(calls, _rooms.Calls.Count(c => c == "ChooseUnits"), "nor is his own sent again and again");
             foreach (var guest in guests) Room.Ready(guest, true);
             Pass(700);
             Tap(MenuFrame.Main, 300);

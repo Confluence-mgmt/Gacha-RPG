@@ -254,8 +254,8 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
         await Closed(ProgressErrorCodes.NotToday, "n_sun");
         await EnterAsync(walker, "n_moon");
 
-        // All as if they were not there: an event, one that is for nothing alone (only a line in raids.json, and no boss), and one that never was. The Weekly Raid: GiantAloneTests.
-        foreach (var stage in new[] { "v_fair", "nobody", "made_up" })
+        // All as if they were not there: an event, one with only a line in raids.json and no boss, one with neither, and one that never was. The Weekly Raid: GiantAloneTests.
+        foreach (var stage in new[] { "v_fair", "nobody", "t_x", "made_up" })
             await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => EnterAsync(walker, stage));
 
         async Task Closed(string code, string stage)

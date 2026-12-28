@@ -89,6 +89,12 @@ namespace Game.RoomScreens.Tests
                 {
                     Assert.IsTrue(menu.Has("NobodyHeals"), page + " on " + name);
                     menu.WritePieces("Rooms-nobody-heals-" + page, name);
+                    var note = menu.Place("NobodyHeals");
+                    foreach (var id in menu.Ids.Where(id => new[] { "Say/", "More/", "Unit/", "Player/", "Free/", "Count/Strip", "News", "Units", MenuFrame.Main, MenuFrame.Back }.Any(start => id.StartsWith(start, StringComparison.Ordinal))).ToArray())
+                    {
+                        var other = menu.Place(id);
+                        Assert.IsFalse(note.X < other.Right && other.X < note.Right && note.Y < other.Bottom && other.Y < note.Bottom, "it lies over " + id + ", " + page + " on " + name);
+                    }
                     Apart(menu, page + " on " + name);
                 }
             }
