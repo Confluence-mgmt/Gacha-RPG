@@ -56,15 +56,9 @@ namespace Game.BattleOverlay
         public const string Cleanse = "battle.what.cleanse";
         public const string Gauge = "battle.what.gauge";
         public const string GaugeSecond = "battle.what.gauge_second";
-        public const string Push = "battle.what.push";
         public const string Break = "battle.what.break";
-        public const string Revive = "battle.what.revive";
         public const string Spend = "battle.what.spend";
         public const string Cooldown = "battle.what.cooldown";
-        public const string ItemsReady = "battle.what.items_ready";
-        public const string BreakBar = "battle.what.break_bar";
-        public const string Stance = "battle.what.stance";
-        public const string StanceUp = "battle.what.stance_up";
 
         /// <summary>What a unit reads about itself now.</summary>
         public const string StanceNow = "battle.what.stance_now";
@@ -78,7 +72,6 @@ namespace Game.BattleOverlay
         public const string HitsLine = "battle.item.hits_line";
         public const string HitsAll = "battle.item.hits_all";
         public const string Ground = "battle.item.ground";
-        public const string To = "battle.item.to";
         public const string From = "battle.item.from";
         public const string InThisBlow = "battle.item.in_this_blow";
         public const string Time = "battle.item.time";
@@ -87,17 +80,16 @@ namespace Game.BattleOverlay
         public const string Only = "battle.item.only";
         public const string On = "battle.item.on";
         public const string OnOnce = "battle.item.on_once";
+        public const string WhoOf = "battle.who.";
         public const string WhoHitMany = "battle.who.hit_many";
         public const string WhoFallen = "battle.who.ally_fallen";
         public const string WhoAllFallen = "battle.who.allies_fallen";
         public const string WhoWeakest = "battle.who.ally_weakest";
-        public const string CoverFor = "battle.what.cover_for";
         public const string EachSecond = "battle.what.each_second";
         public const string More = "battle.what.more";
         public const string ShareOf = "battle.what.share_of";
         public const string Health = "battle.what.health";
         public const string HowMuch = "battle.how.percent";
-        public const string UpTo = "battle.how.up_to";
         public const string ByDamage = "battle.how.by_damage";
         public const string AddsUp = "battle.how.adds_up";
         public const string AddsUpTo = "battle.how.adds_up_to";
@@ -119,6 +111,40 @@ namespace Game.BattleOverlay
         public const string IsBroken = "battle.is.broken";
         public const string IsAiling = "battle.is.ailing";
         public const string IsAilingFrom = "battle.is.ailing_from";
+
+        public const string Choose = "battle.item.choose";
+        public const string IsReplaced = "battle.item.is_replaced";
+        public const string NotTogether = "battle.item.not_together";
+        public const string To = "battle.item.to";
+        public const string LiftsYou = "battle.item.lifts_you";
+        public const string AilsYou = "battle.item.ails_you";
+        public const string IfYouAfter = "battle.if.you_after";
+        public const string WhoFellOrWeakest = "battle.who.ally_fell_or_weakest";
+        public const string WhoFell = "battle.who.ally_fell";
+        public const string WhoOneFallen = "battle.who.one_fallen";
+        public const string WhoOthersFallen = "battle.who.others_fallen";
+        public const string You = "battle.who.you";
+        public const string CoverFor = "battle.does.cover";
+        public const string GoFor = "battle.does.taunt";
+        public const string Brings = "battle.does.revive";
+        public const string Pushes = "battle.does.push";
+        public const string Arrive = "battle.does.break_bar";
+        public const string ItemsReady = "battle.does.items_ready";
+        public const string Stance = "battle.does.stance";
+        public const string StanceUp = "battle.does.stance_up";
+        public const string AsMuchAs = "battle.how.as_much_as";
+        public const string AllAt = "battle.how.all_at";
+        public const string MostEach = "battle.how.most_each";
+        public const string WhileIgnited = "battle.if.while_ignited";
+        public const string WhileIgnitedMore = "battle.if.while_ignited_more";
+        public const string IsFull = "battle.is.full";
+        public const string IsNotFull = "battle.is.not_full";
+
+        /// <summary>With a StatKind behind it. All that begin so have a second one with ".one" behind it, for when only one does it.</summary>
+        public const string DoesOf = "battle.does.";
+
+        /// <summary>The same who, as the ones who do it. With what stands behind battle.who.</summary>
+        public const string SubjectOf = "battle.subject.";
 
         /// <summary>Of strings/text/arena.en.json: how the place is called everywhere else too.</summary>
         public const string Arena = "arena.title";

@@ -15,6 +15,31 @@ public class ConfigValidatorTests
         Assert.Empty(Check(Sample.Shipped));
     }
 
+    /// <summary>
+    /// T-188: every kind of the schema has the numbers that say how much it is, or the check refuses it. A new kind is red here until somebody says what it needs, and one that needs nothing stands in the list.
+    /// </summary>
+    [Fact]
+    public void NoEmptyAmount()
+    {
+        var without = new[] { "status", "cleanse", "cover", "taunt", "super_critical", "stance", "stance_up", "equipment_ready" }; // there or not, or its strength stands in status.json
+        var others = new Dictionary<string, string[]>
+        {
+            ["gauge_gift"] = ["gauge"],
+            ["gauge_per_second"] = ["gaugeMilliPerSecond"],
+            ["cooldown_cut"] = ["cooldownMs"],
+            ["break_damage"] = ["breakValue"],
+            ["break_bar_cut"] = ["amountBp", "raidAmountBp"],
+        };
+        var kinds = JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "config/schemas/effects.schema.json"))).SelectToken("properties.effects.items.properties.kind.enum")!.Select(k => (string)k!).ToArray();
+        Assert.Empty(without.Concat(others.Keys).Except(kinds));
+        foreach (var kind in kinds)
+        {
+            var reasons = Check(Sample.Changed("effects", r => ((JArray)r["effects"]!).Add(new JObject { ["id"] = "x_empty", ["kind"] = kind, ["stacks"] = false }))).Where(p => p.Id == "x_empty").Select(p => p.Reason).ToArray();
+            foreach (var key in without.Contains(kind) ? [] : others.GetValueOrDefault(kind, ["amountBp"])) Assert.Contains(reasons, r => r.StartsWith(key + " is missing"));
+            if (without.Contains(kind)) Assert.DoesNotContain(reasons, r => r.Contains("amountBp"));
+        }
+    }
+
     /// <summary>Ruling R92: how long an ability lasts and how often it strikes. The first hero has the times of the recordings, tick by tick.</summary>
     [Fact]
     public void TimesOfAbilities()
