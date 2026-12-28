@@ -145,7 +145,7 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
   `Matching/`, which opens it by `RoomGroups.cs`. Nobody can open one or come in with its code.
 - Host and guests need co-op unlocked, and the Giant Bosses for a raid with a boss: `IRoomGate`, which is `Progress/StageEntry`. Asked when a room is opened, a raid is chosen
   and somebody sits down, and at the start for all. Nobody needs to have won a certain stage. The door of `Battles/` stays shut for every raid.
-- The others are a number of the seat and the tag that friends show (`FriendReplies.Tag`). No player id, no unit id and no Luck of somebody else.
+- The others are a number of the seat, the tag that friends show (`FriendReplies.Tag`) and the name if they have one (`PlayerNames/`; `RoomJob` looks again in each round, so one that was taken away goes from the screens). No player id, no unit id and no Luck of somebody else.
 - After `WrongCodes` wrong codes in `WrongCodesSeconds` no code works for that player, not even a right one.
 
 ## For other features

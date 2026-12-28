@@ -1,0 +1,21 @@
+{
+ "_": "What the exam holds besides the 30 planted faults and their sound twins. A sheet that would be the same twice is asked once and counts once; 'sound' fills up to 32 different ones. 'apart' is shown and told, and never counted: showcases the questions were written with, and key_u08, whose open hand was painted with five fingers beside the thumb and which we noticed ourselves.",
+ "sound": [
+  {"picture": "key_u08b", "view": "figure", "where": null},
+  {"picture": "key_3", "view": "arm", "where": "right"},
+  {"picture": "key_5b", "view": "arm", "where": "left"},
+  {"picture": "key_u03", "view": "leg", "where": "right"}
+ ],
+ "refused": [
+  {"picture": "key_u04b", "view": "figure", "where": null, "reason": "hand_size", "says": "R86: his hands are bigger than his arms"},
+  {"picture": "key_u04c", "view": "figure", "where": null, "reason": "hand_size", "says": "R86: his hands are bigger than his arms"}
+ ],
+ "apart": [
+  {"picture": "showcase_super_3", "view": "figure", "where": null},
+  {"picture": "showcase_super_7", "view": "figure", "where": null},
+  {"picture": "showcase_super_8", "view": "figure", "where": null},
+  {"picture": "showcase_super_9", "view": "figure", "where": null},
+  {"picture": "showcase_true_3", "view": "figure", "where": null},
+  {"picture": "key_u08", "view": "hand", "where": "left"}
+ ]
+}

@@ -29,7 +29,7 @@ public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsy
 - **A new version of the app is not the guard, the server is.** `IPrivacyService.GetPrivacy` tells the app which doors to show.
 - Whoever asks the table directly uses `answer.Allows(feature)`. Only the table can make an answer that says yes.
 - A new feature gets a name in `Feature`. It is closed until the config has a row for it, and counts as between two players until it is named in `ForOneAlone`.
-- The player who is refused because of the other one gets the same answer as for somebody who does not exist or who blocks. No answer, list or name may show who is a child, so everybody starts with a made-up name.
+- The player who is refused because of the other one gets the same answer as for somebody who does not exist or who blocks. No answer, list or name may show who is a child. So nobody begins with a name: without one everybody is "Player" and six digits, whether they are a child, never chose one, or had it taken away (`PlayerNames/`).
 
 ## The values, in `regions.json`
 
@@ -103,6 +103,6 @@ A text that somebody here wrote about a player is the player's to see, and goes 
 
 ## For later
 
-- **Money (Phase 7):** `PlayerSpending.StartAsync` before the store is asked, `PaidAsync` for every payment, `CancelAsync`, `RefundAsync`. A refund that arrives before its payment gives `UnknownPurchase`: keep the notice and play it again, or the money stays counted. Whether an item is random is what the shop config says, never the phone.
+- **Money (Phase 7):** `PlayerSpending.StartAsync` before the store is asked, `WaitsAsync` when the store waits for cash or a parent, `PaidAsync` for every payment, `CancelAsync`, `RefundAsync`. A refund that arrives before its payment gives `UnknownPurchase`: keep the notice and play it again, or the money stays counted. Whether an item is random is what the shop config says, never the phone.
 - **Linking:** ask `Feature.Linking`. A linked player proves who they are again before "at once", since nothing leads back and the phone may be stolen: Apple allows such a step. Tell all linked devices and addresses of a deletion with a wait at once, with the way back. An account and a device that are joined: `AgeState.Join`.
 - **The web:** Google wants a page on which a deletion can be asked for without the app.

@@ -15,6 +15,14 @@
     <input type="hidden" name="player" value="@player"><p><button>Send this player a gift</button></p>
     @Html.AntiForgeryToken()
   </form>
+  @if (Model.NameMark is { } mark)
+  {
+    <form method="post" action="/Names?handler=reset">
+      <input type="hidden" name="kind" value="Players"><input type="hidden" name="about" value="@player"><input type="hidden" name="mark" value="@mark">
+      <p><button>Take the name away</button></p>
+      @Html.AntiForgeryToken()
+    </form>
+  }
   @foreach (var (panel, rows) in Model.Panels)
   {
     <h2>@panel.Title</h2>

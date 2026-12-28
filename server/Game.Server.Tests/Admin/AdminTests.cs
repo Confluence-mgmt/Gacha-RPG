@@ -52,7 +52,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
             Assert.DoesNotContain("987654", page.Text);
             Assert.DoesNotContain("<td>ua</td>", page.Text);
             Assert.Contains("Guild", parts["Not on this page yet"]);
-            Assert.DoesNotContain("Name and reports", parts["Not on this page yet"]); // a feature brought it
+            foreach (var brought in new[] { "Shops", "Name and reports" }) Assert.DoesNotContain(brought, parts["Not on this page yet"]); // a feature brought it
             Assert.Equal(["Broken"], parts.Where(part => part.Value.Contains("could not be read", StringComparison.Ordinal)).Select(part => part.Key)); // and one that fails hides nothing
         }
         Assert.Equal(4, await ScalarAsync<long>(_server.Database,

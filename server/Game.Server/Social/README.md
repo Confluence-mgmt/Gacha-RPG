@@ -100,4 +100,5 @@ The player's own reasons are told: too young, stage not won, account leaves.
 - A win counts for the guild in which the player was at the beginning, if they are still there. Old wins do not go along into another guild, the steps that were paid do.
 - A feature that locks guilds and friends in one change locks `friend_books` first.
 - Online is the last `SayHere`, which the app repeats while it is open. Only friends see it, and only yes or no.
-- Players have no names yet. `Tag` is a number that tells them apart until then.
+- Names of players come from `PlayerNames/`. Two can have the same one, and some have none, so `Tag` is always there too.
+- **Accepted:** somebody who was blocked still sees the blocker's new name wherever the number was shown before, such as in the list of the last battles or in the guild. A name that goes from there would tell about the block.

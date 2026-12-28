@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T21:58Z | T-137 is on main, T-159 begins
+Heartbeat: 2026-12-28T03:38Z | T-156: approved, merging
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 103 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 107 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -20,17 +20,16 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: merge of PR 182, strict review of PR 179, builders of T-156, T-159, T-164 (repair), T-171 (PR 180) and T-172 (PR 181). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: both reviewers of PR 185, review 3 of PR 180, merge of PR 183, builders of T-159 (repair), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
-| T-171 | PR 180: the mannequin works at `5c417edb`; Super and True Arts get more force, then review 1; the person looks at the poses | claude/T-171-mannequin |
-| T-172 | PR 181: exam 1 held with 18 fresh judges, NOT passed: 24 of 30, 2 false alarms in 32 (forearm 0 of 3, gaze 4 of 6, knee 2 of 3, all else found). Better questions and a second exam with new faults are being built | claude/T-172-judges-exam |
-| T-169 | PR 182: approved at `2ff6bf68`, merges after PR 170 | claude/T-169-portal-sound |
-| T-156 | PR 183: config, sim and balance are done; the samples of the server tests are being adapted; then a fresh builder cures eight client tests on the same branch (light, garbage, boss outline 43% instead of 60%) | claude/T-156-ability-times |
-| T-105 | PR 179: built at `8c219b58`, two strict reviews (attacker first) | claude/T-105-purchases |
-| T-164 | PR 176: refused by both reviewers at `0db3461c`, repair A to H runs; then the whole change is reviewed again (strict) | claude/T-164-player-names |
+| T-159 | PR 184: review 1 refused `47712d65` (last hit of a battle not shown, hop home lost at 30 fps and 2x, red together with PR 183, colours in Unity too dull, gone from the glass .38 s in True Arts); repair runs. Order: PR 183 is merged first, then main joined here | claude/T-159-body-on-its-path |
+| T-170 | PR 185: repaired at `a3aaf2ea`, a reference is judged by its own card; attacker (round 2) and completeness reviewer run (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
+| T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
+| T-165 | Name screen: builder starts from main with T-164; client only |
+| T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
+| T-156 | PR 183: approved `f65f2f4e`; being merged. Right behind it one small PR: the great light falls on the heaviest blow (on a tie the last), as in film 7; tests for `TheLastComes` (ImpactShow.cs) and "somebody else is already reviving" (EffectFlow.cs:102-160); seed 3 for the boss outline; a u06 party in `PaceStays` | claude/T-156-ability-times |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -46,7 +45,7 @@ Only the orchestrator hands these out.
 |---|---|
 | Ticket | T-175 |
 | Ruling | R100 |
-| Migration | 0031 (0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Migration | 0032 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -59,4 +58,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 103 | Three red things in Unity (handoff, part 4) |
+| 107 | Three red things in Unity (handoff, part 4) |

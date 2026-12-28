@@ -1,4 +1,5 @@
 using Game.Contracts;
+using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Game.Server.Rooms;
 using Game.Server.Social;
@@ -23,7 +24,7 @@ internal sealed class RaidDamage : IRoomEnds
 /// The ranking as one player sees it. Reads only, with one connection. A place is never left out: whoever may not meet this player
 /// stands there without a tag, and nobody learns whether that is a child, a block or an account that goes.
 /// </summary>
-public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends, PlayersWho players, AccessTable access, TimeProvider clock)
+public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends, PlayersWho players, AccessTable access, TimeProvider clock, NameBook names)
 {
     private const int First = 100;
 
@@ -44,6 +45,7 @@ public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends
         }
         else mine = null;
         var shown = await ShownAsync(Command, me, mates, [.. top.Select(one => one.Player).Where(one => one != me && !mates.Contains(one))], cancel);
+        var named = await names.ReadAsync(Command, shown, cancel);
         return new()
         {
             Boss = week.Boss,
@@ -60,6 +62,7 @@ public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends
             Value = one.Value,
             IsMe = one.Player == me,
             IsFriend = mates.Contains(one.Player),
+            Name = named.GetValueOrDefault(one.Player, NameBook.None), // of those who are shown alone
         };
     }
 
