@@ -883,6 +883,8 @@ namespace Game.Impact
         private bool ComesWithLess(LightSheet sheet)
         {
             if (sheet == LightSheet.Dark || sheet == LightSheet.Flash || sheet == LightSheet.Struck) return false;
+            // A painting that lost its panel or its figure in the middle would look broken. It stands still until there is room.
+            if (sheet == LightSheet.CutIn && _painting != null) return false;
             for (var i = sheet == LightSheet.CutIn ? _stripped + 1 : 0; i < (sheet == LightSheet.CutIn ? 3 : Weaker.Length); i++)
             {
                 if (sheet == LightSheet.CutIn) CutInShow.Bare(_over, _stripped = i);

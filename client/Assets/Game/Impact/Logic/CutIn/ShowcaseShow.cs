@@ -27,7 +27,7 @@ namespace Game.Impact
         private const int Trail = Showcase.MostLayers;
 
         // Colors that lie over a painting, 0xRRGGBB: it is multiplied by them, so none can make it brighter.
-        private const int White = 0xffffff, Red = 0xff2a14, Deep = 0xc41c10, Orange = 0xff9440, Warm = 0xffc25e;
+        private const int White = 0xffffff, Red = 0xff2a14, Deep = 0xa01408, Orange = 0xff9440, Warm = 0xffc25e;
 
         /// <summary>What must not be hidden in a fight together: the band needs so much room over it.</summary>
         public const float LeastBand = 130;
@@ -86,8 +86,9 @@ namespace Game.Impact
                 // Two thin lines of light along its edges, the upper one as steep as the band is.
                 var slope = BandSlope * open;
                 var turn = -(float)(Math.Atan2(slope, layout.Width) * 180 / Math.PI);
-                HitShow.Put(ref over[FrameAt], ImpactPicture.Square, middle, center - half + (slope / 2), layout.Width * 1.02f, 6, turn, .9f * Part(open * 4), "gold");
-                HitShow.Put(ref over[FrameAt + 1], ImpactPicture.Square, middle, center + half, layout.Width, 6, 0, .9f * Part(open * 4), "gold");
+                // The upper one runs behind her head.
+                HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, center - half + (slope / 2), layout.Width * 1.02f, 6, turn, .9f * Part(open * 4), "gold");
+                HitShow.Put(ref over[FrameAt], ImpactPicture.Square, middle, center + half, layout.Width, 6, 0, .9f * Part(open * 4), "gold");
             }
             if (!hasFigure) return;
             var comes = at.IsStill ? 1 : Settle(at.Ms / at.Entry);
@@ -111,7 +112,7 @@ namespace Game.Impact
             // An edge of fire runs over the field, and behind it is the picture. At the end the next edge takes it away again.
             // It has more than half in its first picture: that is the moment for which the guard was asked.
             var opens = at.IsStill ? 1 : Mix(.52f, 1, Settle(at.Ms / 130));
-            var edge = at.Ms < 0 ? 0 : at.Leaves > 0 ? Ease(at.Leaves / .8f) : opens;
+            var edge = at.Ms < 0 ? 0 : at.Leaves > 0 ? Ease(at.Leaves) : opens;
             var within = at.Ms < 0 ? default : at.Leaves > 0 ? new LightBox(0, 0, wide * (1 - edge), foot) : new LightBox(0, 0, wide * edge, foot);
             Streaks(over, layout, at, 40, foot - 40, at.Ms < at.Entry ? .9f : .55f, 2.6f, at.Ms < 0 ? 1 : 1 - at.Leaves, false);
             if (at.Ms < 0) return;
@@ -156,8 +157,10 @@ namespace Game.Impact
             var within = new LightBox(middle - half, 0, middle + half, foot);
             if (panel != null) HitShow.Put(ref over[PanelAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, 1, panel);
             // When she stands there whole, all else is night, and only she and the frame burn.
-            if (panel != null) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, isWide ? .72f : .45f, Dark);
-            if (isWide) Streaks(over, layout, at, middle - half + 30, middle + half - 30, .6f, .8f, gone, true);
+            if (panel != null) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, isWide ? .72f : .85f, Dark);
+            // A fire behind her breast lights the night, as wide as the pane.
+            if (panel != null && isWide) HitShow.Put(ref over[BorderAt + 1], ImpactPicture.Glow, middle, foot * .5f, half * 2, foot * 1.1f, 0, .6f * gone, "gold");
+            if (isWide) Streaks(over, layout, at, middle - half + 30, middle + half - 30, .85f, .8f, gone, true);
             // It flickers less than what counts as a change of light: twice a second for so long would be too many.
             var burns = .92f + (.03f * (float)Math.Sin(at.Ms * .013f));
             for (var i = 0; i < 2 && panel != null; i++)
@@ -189,6 +192,7 @@ namespace Game.Impact
                 Painting(over, whole.Nearer(1.1f - (.05f * at.Ms / at.Colored)), painting, 0, Deep, 1, within);
                 return;
             }
+            // All of this is so dark and even that no place of it changes its light enough to count: so there is room for the jump that follows.
             // Close: the look runs along her weapon up to the face, all in one color.
             var goes = Smooth((at.Ms - seen) / (at.Colored - seen) * 1.15f);
             Painting(over, Close(goes), painting, 0, Deep, 1, within);
@@ -203,8 +207,8 @@ namespace Game.Impact
             {
                 // From the grip past the shoulder to the face, as places of the painting.
                 float x, y;
-                if (along < .5f) (x, y) = (Mix(-.19f, -.14f, along * 2), Mix(.4f, .16f, along * 2));
-                else (x, y) = (Mix(-.14f, 0, (along * 2) - 1), Mix(.16f, .02f, (along * 2) - 1));
+                if (along < .5f) (x, y) = (Mix(-.27f, -.16f, along * 2), Mix(.2f, .1f, along * 2));
+                else (x, y) = (Mix(-.16f, 0, (along * 2) - 1), Mix(.1f, .02f, (along * 2) - 1));
                 var size = whole.Size * Mix(2.3f, 2.1f, along);
                 return new Spot(middle - (x * size), (foot * .46f) - (y * size), size, painting);
             }

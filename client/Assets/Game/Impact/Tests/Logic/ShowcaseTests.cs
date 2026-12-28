@@ -99,6 +99,9 @@ namespace Game.Impact.Tests
             Assert.Greater(settled.Last().Size / settled[0].Size, 1.03f, "in motion");
             Assert.IsTrue(whole.Any(s => s.HasFigure && s.Box.Right < wide * .8f), "an edge uncovers it");
 
+            float Aura(Shot s) => s.Over.Where(p => p.IsGhost && p.Layer != null).Sum(p => p.Alpha);
+            Assert.Less(settled.Max(Aura) - settled.Min(Aura), .03f, "the aura never blinks");
+
             // Super Arts: whole for a moment, so that one sees who it is, close, and then wide between two burning lines.
             var who = super.First(s => s.HasFigure);
             var close = super.Where(s => s.Ms > 240 && s.Ms < 500).ToArray();
@@ -171,6 +174,8 @@ namespace Game.Impact.Tests
                 var shots = Watch(stage);
                 Assert.Greater(shots.Count(s => s.HasFigure && s.Shade == 0xffffff && s.Panel.Bottom - s.Panel.Top > 400) * SheetStage.Picture * 1000, whole * .12f, level + ": seen");
                 Assert.LessOrEqual(shots.Last(s => s.HasPanel).Ms, (whole / 2) + 20);
+
+                if (level == ActionSlot.Arts) Assert.IsFalse(shots.Any(s => s.Ms > 175 && s.Ms < 260 && s.HasAura), "she stands in half of the time too");
 
                 // A tap ends it, whenever it comes, and it leaves on its way.
                 foreach (var at in new[] { .02f, .1f, .2f, .3f, .5f, .75f })
@@ -260,6 +265,18 @@ namespace Game.Impact.Tests
             Assert.Greater(hits, 0);
 
             static float FootOf(Piece p) => p.Layer != null ? (p.Shows(out var box, out _) ? box.Bottom : 0) : p.Y + (p.Height / 2);
+        }
+
+        /// <summary>Of somebody else's Arts only the name comes, painting or not.</summary>
+        [Test]
+        public void TheOthersSayOnlyTheirNames()
+        {
+            var stage = Bring(0, true);
+            stage.Show.Hang("u02", ShowcaseBook.Read(Paintings.Json.Replace("u01\",", "u02\","), "u02"));
+            stage.Show.Call(1, ActionSlot.Arts);
+            var shots = Watch(stage, shot => Assert.IsTrue(shot.Name <= 0 || stage.Show.Name.Y > stage.Layout.FieldHeight / 2, "in the bar at the foot, as ever"));
+            Assert.IsTrue(shots.Any(s => s.Name > .9f));
+            Assert.IsFalse(shots.Any(s => s.HasFigure || s.HasPanel));
         }
 
         /// <summary>An enemy who reaches to the top of the field leaves no room: then only nothing comes, and not a band before his face.</summary>
@@ -379,6 +396,45 @@ namespace Game.Impact.Tests
                     Assert.IsTrue(shots.Any(s => s.HasFigure && s.HasPanel), what);
                     Assert.Less(brightest, .05f, what + ": never a white screen");
                 }
+        }
+
+        /// <summary>The same as a player has it: she is tapped, and what burns at her feet shines beside her cut-in, whenever the tap comes.</summary>
+        [Test]
+        public void TheGateLetsThemThroughInAFight([Values(0, 1, 2)] int phone, [Values(1, 2, 3)] int ability, [Values(.3f, .5f, 1.7f)] float after)
+        {
+            var stage = new SheetStage("u01", phone, mode: CutInMode.Full);
+            stage.Show.Hang("u01", Paintings.AllThree());
+            stage.Rest(after);
+            stage.Tap(0, SheetStage.Abilities[ability].Tap);
+            stage.Until(() => stage.Show.CutIn.IsOn);
+            var shots = Watch(stage);
+            Assert.AreEqual(0, stage.Show.HeldBack[(int)LightSheet.CutIn]);
+            Assert.IsTrue(shots.Where(s => s.Ms > 100 && s.Ms < Fights.Config.Combat.CutIn.Of(Levels[ability - 1]) - 20).All(s => s.HasFigure && s.HasPanel), "from the first picture to the last");
+        }
+
+        /// <summary>When the gate refuses it, because something else has flashed too often, a painting stands still or is not there yet. It never loses its panel or her.</summary>
+        [Test]
+        public void ARefusedPaintingKeepsItsParts([Values(1, 2, 3)] int ability)
+        {
+            var stage = Bring(0);
+            stage.Show.Call(0, Levels[ability - 1]);
+            var isOn = false;
+            var both = 0;
+            for (var i = 0; stage.Show.CutIn.IsOn; i++)
+            {
+                if (i < 40 && i % 5 == 0)
+                {
+                    var map = stage.Fight.Gate.Paint(LightSheet.Words);
+                    if (isOn = !isOn) map.Lay(new LightBox(0, 0, stage.Layout.Width, stage.Layout.FieldHeight), 1, .5f);
+                    stage.Fight.Gate.Shows();
+                }
+                stage.Next();
+                var shot = Look(stage);
+                Assert.AreEqual(shot.HasPanel, shot.HasFigure, $"at {shot.Ms}");
+                if (shot.HasPanel) both++;
+            }
+            Assert.Greater(stage.Show.HeldBack[(int)LightSheet.CutIn], 0, "it was refused");
+            Assert.Greater(both, 0);
         }
 
         /// <summary>One after the other, as fast as a finger can, on every ground: never too many flashes on a large part of the glass (WCAG 2.3.1).</summary>
