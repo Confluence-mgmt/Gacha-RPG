@@ -44,7 +44,7 @@ def like_an_emulator(address, port):
 
 
 def hears(to, port, caller=None):
-    """Does the server say anything to somebody who begins as every HTTP/2 client does? caller: the address that the call comes from."""
+    """Does the server say anything to somebody who begins as every HTTP/2 client does? caller: the address that the call comes from. Red when the call does not even arrive."""
     with socket.socket() as line:
         line.settimeout(10)
         if caller: line.bind((caller, 0))
@@ -53,6 +53,41 @@ def hears(to, port, caller=None):
             line.sendall(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + b"\0\0\0\4\0\0\0\0\0")
             return bool(line.recv(9))
         except ConnectionError: return False
+
+
+OUTSIDE = "203.0.113.7"  # an address for examples (RFC 5737). Nobody in a house has it
+
+
+def reaches(to, caller):
+    """Does a call from this address really arrive there? Asked of a server that lets everybody in and says who called. "No way there" is no answer to whether ours hangs up."""
+    with socket.socket() as open_to_all, socket.socket() as line:
+        open_to_all.bind((to, 0))
+        open_to_all.listen()
+        open_to_all.settimeout(5)
+        line.settimeout(5)
+        try:
+            line.bind((caller, 0))
+            line.connect(open_to_all.getsockname())
+            served, seen = open_to_all.accept()
+            with served: served.sendall(b"come in")
+            return seen[0] == caller and line.recv(7) == b"come in"
+        except OSError: return False
+
+
+def from_outside(addresses):
+    """Gives this computer the address of a stranger too, and finds the one of the server that a call from there reaches. Windows by itself sends nothing from the address of one adapter over another
+    one ("strong host"): https://learn.microsoft.com/powershell/module/nettcpip/set-netipinterface"""
+    shell = lambda command: subprocess.run(["powershell", "-NoProfile", "-Command", command], check=True)
+    add = f"New-NetIPAddress -IPAddress {OUTSIDE} -PrefixLength 32 -PolicyStore ActiveStore"
+    ways = (("on the loopback adapter", f"{add} -InterfaceAlias 'Loopback Pseudo-Interface 1' | Out-Null"),
+            ("from one adapter to another", "Get-NetIPInterface -AddressFamily IPv4 | Set-NetIPInterface -WeakHostSend Enabled -WeakHostReceive Enabled"))
+    for name, command in ways:
+        shell(command)
+        for _ in range(10):  # Windows looks first whether somebody else has the address
+            for to in addresses:
+                if reaches(to, OUTSIDE): say(f"a call from {OUTSIDE} reaches {to} ({name}): an open server there answers it"); return to
+            time.sleep(1)
+    need(False, f"no call from {OUTSIDE} reaches this computer, so nobody knows whether the server hangs up")
 
 
 def unzip(game, temp, place):
@@ -146,13 +181,12 @@ def main(game, robot):
     game_at, base_at = listening(said, PORT), listening(said, pc.database()[3])
     say(f"the game listens on {game_at}, the database on {base_at}")
     need("127.0.0.1" in game_at and all(map(private, game_at)) and base_at == ["127.0.0.1"], "somebody outside could reach it")
-    # An address for examples (RFC 5737), as if a router passed a call from the internet on.
-    subprocess.run(["netsh", "interface", "ipv4", "add", "address", "Loopback Pseudo-Interface 1", "203.0.113.7", "255.255.255.255"], check=True)
-    time.sleep(4)  # Windows looks first whether somebody else has it
-    inside = next(address for address in game_at if address not in ("127.0.0.1", pc.at))
-    need(hears(inside, PORT), "the server does not answer a caller in the house")
-    need(not hears(inside, PORT, "203.0.113.7"), "the server talks to a caller from outside")
-    say("a caller from 203.0.113.7 is hung up on")
+    # As if a router passed a call from the internet on.
+    to = from_outside([address for address in game_at if address != pc.at])
+    need(hears(to, PORT), "the server does not answer a caller in the house")
+    need(not hears(to, PORT, OUTSIDE), "the server talks to a caller from outside")
+    need(reaches(to, OUTSIDE), "the way of the call from outside was gone meanwhile")
+    say(f"our server at {to} answers a caller in the house and hangs up on {OUTSIDE}")
     pc.play("play")
     pc.does("Gifts", "Sent to the newest player")
     pc.play("pull")

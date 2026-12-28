@@ -75,6 +75,13 @@ class Clicks(unittest.TestCase):
     def test_the_players_way_is_that_of_the_app(self):
         self.assertEqual(("10.0.2.2", try_on_windows.PORT), try_on_windows.of_the_app(ROOT))
 
+    def test_no_way_there_is_not_hung_up_on(self):
+        """The Windows run asks a server that lets everybody in first. Here with addresses of this machine: Linux has all of 127."""
+        self.assertTrue(try_on_windows.reaches("127.0.0.1", "127.0.0.9"))
+        self.assertFalse(try_on_windows.reaches("127.0.0.1", try_on_windows.OUTSIDE), "an address that this machine does not have")
+        with self.assertRaises(OSError): try_on_windows.hears("127.0.0.1", 1)
+        with self.assertRaises(OSError): try_on_windows.hears("127.0.0.1", 1, try_on_windows.OUTSIDE)
+
     def test_who_listens(self):
         said = "  TCP    127.0.0.1:28211   0.0.0.0:0   LISTENING\n  TCP    10.1.0.4:28211   0.0.0.0:0  LISTENING\n  TCP  127.0.0.1:28211  127.0.0.1:5 ESTABLISHED\n  TCP    0.0.0.0:445   0.0.0.0:0  LISTENING\n"
         self.assertEqual(["127.0.0.1", "10.1.0.4"], try_on_windows.listening(said, 28211))

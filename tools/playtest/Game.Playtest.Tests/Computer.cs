@@ -81,7 +81,7 @@ public sealed class Computer : IDisposable
         var (said, fault) = (process.StandardOutput.ReadToEnd(), process.StandardError.ReadToEnd());
         process.WaitForExit();
         // It has to have come to the door: a sudo that asks for a password proves nothing.
-        Assert.True(said.Trim() == "b''" || fault.Contains("PermissionError", StringComparison.Ordinal) || fault.Contains("ConnectionResetError", StringComparison.Ordinal) || fault.Contains("BrokenPipeError", StringComparison.Ordinal), said + fault);
+        Assert.True(said.Trim() == "b''" || fault.Contains("ConnectionResetError", StringComparison.Ordinal) || fault.Contains("BrokenPipeError", StringComparison.Ordinal), said + fault);
     }
 
     private void Control(string word, params string[] more)

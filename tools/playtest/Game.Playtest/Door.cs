@@ -31,6 +31,7 @@ public static class Door
             }
             catch (OperationCanceledException) { }
             catch (IOException) { } // the caller is gone
+            catch (UnauthorizedAccessException) { } // it was another user. The door stays, for the right one
         }
     }
 

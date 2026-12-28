@@ -171,6 +171,7 @@ public sealed class PlaytestTests : IDisposable
 
     /// <summary>Another user of the same computer, and a program without the word for it, get nothing out of the door.</summary>
     [Fact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task TheDoorIsForTheSameUserOnly()
     {
         var asked = new System.Collections.Concurrent.ConcurrentQueue<string>();
@@ -182,6 +183,8 @@ public sealed class PlaytestTests : IDisposable
             return Task.FromResult((true, "yes"));
         }, stop.Token);
         Assert.Equal((true, "yes"), await Door.AskAsync(name, "me"));
+        // On Linux the rights of its file would keep others out by themselves. Windows has none, so they go: now the door itself has to look who comes.
+        File.SetUnixFileMode(Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + name), (UnixFileMode)0b111_111_111);
         Computer.AsAnotherUser("python3", "-I", "-c", "import socket,sys\ns=socket.socket(socket.AF_UNIX)\ns.connect(sys.argv[1])\ns.sendall(b'other\\n')\ns.settimeout(5)\nprint(s.recv(99))",
             Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + name));
         Assert.Equal((true, "yes"), await Door.AskAsync(name, "me again"));
