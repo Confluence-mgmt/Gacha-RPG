@@ -332,13 +332,15 @@ namespace Game.Effects
         /// <summary>What is larger than a place, as a glow is, has a share of its own too: where one of its places may not have it, it gets weaker as a whole.</summary>
         private void Dampen(float share)
         {
+            // At last every scrap counts: a place that has to stay, and gets a hair of light all the same, is one that gets brighter.
+            var scrap = share > 0 ? Step / 4 : 1e-4f;
             for (var i = 0; i < _count; i++)
             {
                 ref var item = ref _items[i];
                 if (item.IsKept || item.End - item.First < 2 || (item.IsCut && share > 0)) continue;
                 for (var k = item.First; k < item.End; k++)
                 {
-                    if (!_isWrong[_entries[k].At] || (_entries[k].Cover + _entries[k].Light) * item.Own < Step / 4) continue;
+                    if (!_isWrong[_entries[k].At] || (_entries[k].Cover + _entries[k].Light) * item.Own < scrap) continue;
                     item.Own *= share;
                     break;
                 }
