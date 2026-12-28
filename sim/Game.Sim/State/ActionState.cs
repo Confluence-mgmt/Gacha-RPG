@@ -17,8 +17,8 @@ namespace Game.Sim
         public const int NoTarget = -1;
 
         private readonly int[] _readyAt = new int[Slots];
-        private readonly int[] _firstUse = new int[2 * Slots];
         private readonly int[] _aheadBp = new int[Slots];
+        private readonly int[] _firstUse = new int[2 * Slots];
 
         public ActionPhase Phase;
 
