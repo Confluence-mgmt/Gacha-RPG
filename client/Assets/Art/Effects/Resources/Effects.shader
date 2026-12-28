@@ -82,7 +82,7 @@ Shader "Game/Effects"
                     rim = max(rim, edge);
                 }
                 half share = lerp(here.painted.w, here.painted.z, rim) / .85;
-                half there = saturate((order - 1 + share) * 6 + share);
+                half there = saturate((order - 1 + share) * 6 + .5) * saturate(share * 8);
                 half pale = saturate(color.g / max(color.r, .001) * 1.6 - .2) * step(color.b, color.r);
                 color.rgb *= 1 + (1 - there) * pale * half3(.9, -.32, -.85);
                 there *= soft * .85;

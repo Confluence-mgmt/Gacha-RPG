@@ -82,6 +82,8 @@ namespace Game.Effects
             _pictures = 0;
             for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
             for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
+            foreach (var figure in _fight.Figures)
+                if (figure.IsGiant && figure.Unit.Present && _fight.Place(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
             for (var i = 0; i < _core.Length; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
@@ -154,12 +156,11 @@ namespace Game.Effects
         private void Follow(EffectLine line, SheetPlay play, float age, int target)
         {
             if (line.Hit < 0 || target < 0 || !IsGreat(line)) return;
+            if (age < .02f) _limit.Begins();
             var isNew = age < .1f && _core[play.Figure] != line && _limit.HasCore && !HasGreater(line, play);
-            if (isNew) _core[play.Figure] = line;
-            if (_core[play.Figure] != line) return;
-            var foe = _fight.Figures[target];
-            var at = _fight.Place(_layout, foe);
-            _limit.Core(at.X + (_way * .025f * Width), at.FeetY - (at.Height * .45f), foe.IsGiant ? at.Width * at.Height : 0, isNew);
+            if (!isNew) return;
+            _core[play.Figure] = line;
+            _limit.Core();
         }
 
         private static bool IsGreat(EffectLine line) => line.What is "slash_a" or "slash_b" or "burst" or "pillar" or "cone";

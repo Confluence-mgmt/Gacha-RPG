@@ -74,7 +74,7 @@ def order(p):
 
 def shown(alpha, share):
     """Effects.shader, how much of a pixel there is."""
-    return np.clip(alpha * 4, 0, 1) * np.clip((np.clip((alpha - .25) / .75, 0, 1) - 1 + share) * HARD + share, 0, 1)
+    return np.clip(alpha * 4, 0, 1) * np.clip((np.clip((alpha - .25) / .75, 0, 1) - 1 + share) * HARD + .5, 0, 1) * min(1, share * 8)
 
 
 def coarse(p):
@@ -85,7 +85,7 @@ def coarse(p):
     light = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) @ np.float32([.2126, .7152, .0722])
     rows, columns = [np.linspace(0, n, FINE + 1).astype(int) for n in p.shape[:2]]
     most = np.zeros((FINE, FINE, 4), "f4")
-    for share in (.2, .4, .6, .8, 1):
+    for share in (.1, .25, .4, .6, .8, 1):
         s = shown(a, share) / share
         all_ = np.dstack([rim * s, (1 - rim) * s, rim * s * light, (1 - rim) * s * light])
         # A part of a small stone can be less than a pixel wide.
