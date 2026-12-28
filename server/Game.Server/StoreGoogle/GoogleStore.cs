@@ -1,0 +1,231 @@
+using System.Net;
+using Game.Contracts;
+using Game.Server.Purchases;
+using Google;
+using Google.Apis.AndroidPublisher.v3;
+using Google.Apis.AndroidPublisher.v3.Data;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2.Responses;
+using Google.Apis.Http;
+using Google.Apis.Requests;
+using Google.Apis.Services;
+using Microsoft.Extensions.Options;
+using IHttpClientFactory = Google.Apis.Http.IHttpClientFactory;
+
+namespace Game.Server.StoreGoogle;
+
+/// <summary>
+/// Google Play, asked with Google's own client. Only what its pages describe counts as an answer: everything else is thrown, which the
+/// callers take as "later". Which pages these are, and what is not on them: README.md.
+/// </summary>
+public sealed class GoogleStore : IStore, IDisposable
+{
+    /// <summary>The longest that the book can hold as a key.</summary>
+    private const int MostLetters = 1000;
+
+    private const string Paid = "PURCHASED", Waits = "PENDING", Over = "CANCELLED", Consumed = "CONSUMPTION_STATE_CONSUMED";
+
+    /// <summary>
+    /// With these Google says that a token is none of this app. They stand on no page of it. A reason that is not here is "later", which
+    /// gives nothing either.
+    /// </summary>
+    private static readonly (HttpStatusCode Status, string Reason)[] NoSuchToken =
+        [(HttpStatusCode.BadRequest, "invalid"), (HttpStatusCode.NotFound, "purchaseTokenNotFound"), (HttpStatusCode.Gone, "purchaseTokenNoLongerValid")];
+
+    private readonly AndroidPublisherService google;
+    private readonly string package;
+    private readonly TimeProvider clock;
+    private readonly ILogger<GoogleStore> log;
+
+    public GoogleStore(IOptions<GoogleSettings> settings, IOptions<PurchasesSettings> purchases, TimeProvider clock, ILogger<GoogleStore> log)
+    {
+        (package, this.clock, this.log) = (settings.Value.Package, clock, log);
+        var key = GoogleKey.Read(settings.Value.Key).Key ?? throw new InvalidOperationException("The key of Google was not checked");
+        var standIn = settings.Value.Address.TrimEnd('/');
+        var clients = new Clients(TimeSpan.FromSeconds(purchases.Value.StoreSeconds));
+        // Nothing here tries again by itself: the app and the closing job do, with their own pauses.
+        google = new(new BaseClientService.Initializer
+        {
+            HttpClientInitializer = new ServiceAccountCredential(new ServiceAccountCredential.Initializer(key.Account, standIn.Length > 0 ? $"{standIn}/token" : GoogleKey.LoginAddress)
+            {
+                KeyId = key.Id,
+                Scopes = [AndroidPublisherService.Scope.Androidpublisher],
+                HttpClientFactory = clients,
+                DefaultExponentialBackOffPolicy = ExponentialBackOffPolicy.None,
+            }.FromPrivateKey(key.Pem)),
+            HttpClientFactory = clients,
+            DefaultExponentialBackOffPolicy = ExponentialBackOffPolicy.None,
+            ApplicationName = "game-server",
+            BaseUri = standIn.Length > 0 ? $"{standIn}/" : null,
+        });
+    }
+
+    public PurchaseStore Store => PurchaseStore.Google;
+
+    public bool GivesMoneyBack => true;
+
+    public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
+    {
+        // "." and ".." are no names in an address but steps in it: they would ask Google something else.
+        if (proof.Length > MostLetters || proof is "." or "..") return null;
+        ProductPurchaseV2 said;
+        try
+        {
+            said = await LookAsync(proof, cancel);
+        }
+        catch (GoogleSaidNoException e) when (NoSuchToken.Contains((e.Status, e.Reason)))
+        {
+            return null;
+        }
+
+        var line = LineOf(said);
+        var (state, pieces) = (StateOf(said), line.ProductOfferDetails?.Quantity ?? 1); // the older page: "If not present, the quantity is 1"
+        if (pieces < 1) throw new GoogleTroubleException("names a purchase of no pieces");
+        // What was paid back piece by piece before we heard of it. Without an order nobody paid, so nothing can be paid back either.
+        if (state == StoreState.Paid && !string.IsNullOrEmpty(said.OrderId) && line.ProductOfferDetails?.RefundableQuantity is { } left)
+        {
+            if (left < 0 || left > pieces) throw new GoogleTroubleException("names more pieces to pay back than were bought");
+            (state, pieces) = left == 0 ? (StoreState.Over, pieces) : (StoreState.Paid, left);
+        }
+        return new(new(PurchaseStore.Google, said.TestPurchaseContext != null, proof), state, line.ProductId, pieces, IdOf(said.ObfuscatedExternalAccountId), PaidAt(said, state));
+    }
+
+    /// <summary>Consuming tells Google too that the purchase arrived, and the player can buy the same again.</summary>
+    public async Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel)
+    {
+        var said = await LookAsync(purchase.Key, cancel);
+        var line = LineOf(said, product);
+        switch (StateOf(said))
+        {
+            case StoreState.Over:
+                log.LogWarning("Google took a purchase of {Product} back before it was told that it had arrived. Nothing is left to close", product);
+                return;
+            case StoreState.Paid when line.ProductOfferDetails?.ConsumptionState == Consumed:
+                return; // by an earlier try whose answer was lost, or by the app
+            case StoreState.Paid:
+                await TellAsync("consume", google.Purchases.Products.Consume(package, product, purchase.Key), cancel);
+                return;
+            default:
+                throw new GoogleTroubleException("says that a purchase waits which was paid before");
+        }
+    }
+
+    public async Task GiveMoneyBackAsync(StoreKey purchase, string product, CancellationToken cancel)
+    {
+        var said = await LookAsync(purchase.Key, cancel);
+        LineOf(said, product);
+        switch (StateOf(said))
+        {
+            case StoreState.Over: return;
+            case StoreState.Waits: throw new GoogleTroubleException("says that a purchase waits which was paid before");
+        }
+        if (string.IsNullOrEmpty(said.OrderId))
+        {
+            // A promo code or a gift of Google's. Nobody paid, and Google takes back by itself what is not consumed in three days.
+            log.LogWarning("A purchase of {Product} at Google that is refused has no order, so there is no money to give back", product);
+            return;
+        }
+
+        var order = await AskAsync("order", google.Orders.Get(package, said.OrderId), cancel);
+        if (order.OrderId != said.OrderId || order.PurchaseToken is { } token && token != purchase.Key) throw new GoogleTroubleException("answered with the order of another purchase");
+        switch (order.State)
+        {
+            case "REFUNDED" or "CANCELED": return;
+            case "PROCESSED" or "PARTIALLY_REFUNDED":
+                var refund = google.Orders.Refund(package, said.OrderId);
+                refund.Revoke = true;
+                await TellAsync("refund", refund, cancel);
+                return;
+            default: throw new GoogleTroubleException("names no state of an order in which money can go back"); // or it is on its way
+        }
+    }
+
+    public void Dispose() => google.Dispose();
+
+    private Task<ProductPurchaseV2> LookAsync(string token, CancellationToken cancel) => AskAsync("look", google.Purchases.Productsv2.Getproductpurchasev2(package, token), cancel);
+
+    private static StoreState StateOf(ProductPurchaseV2 said) => said.PurchaseStateContext?.PurchaseState switch
+    {
+        Paid => StoreState.Paid,
+        Waits => StoreState.Waits,
+        Over => StoreState.Over,
+        _ => throw new GoogleTroubleException("names no state of the purchase that we know"),
+    };
+
+    /// <param name="product">What it must be, if that is known.</param>
+    private static ProductLineItem LineOf(ProductPurchaseV2 said, string? product = null)
+    {
+        if (said.ProductLineItem is not { Count: 1 } lines || string.IsNullOrEmpty(lines[0]?.ProductId)) throw new GoogleTroubleException("does not name exactly one product");
+        return product == null || lines[0].ProductId == product ? lines[0] : throw new GoogleTroubleException("names another product than before");
+    }
+
+    private static Guid? IdOf(string? text) => string.IsNullOrEmpty(text) ? null : Guid.TryParse(text, out var id) ? id : Guid.Empty;
+
+    /// <summary>When it became paid, which is when Google's three days begin. What is not paid has no such time.</summary>
+    private DateTimeOffset PaidAt(ProductPurchaseV2 said, StoreState state)
+    {
+        if (state != StoreState.Paid) return clock.GetUtcNow();
+        try
+        {
+            if (said.PurchaseCompletionTimeDateTimeOffset is { } at) return at;
+        }
+        catch (FormatException)
+        {
+            // Below.
+        }
+        throw new GoogleTroubleException("does not say when it was paid");
+    }
+
+    /// <summary>For what Google answers with an empty body. A page of something in between is no yes.</summary>
+    private static async Task TellAsync(string what, ClientServiceRequest<string> request, CancellationToken cancel)
+    {
+        if ((await AskAsync(what, request, cancel)).Trim() is not ("" or "{}")) throw new GoogleTroubleException($"answered a {what} with something");
+    }
+
+    /// <summary>Nothing of the error goes on but its kind: the client puts the answer and the address into it, and those hold the token.</summary>
+    private static async Task<T> AskAsync<T>(string what, ClientServiceRequest<T> request, CancellationToken cancel) where T : class
+    {
+        try
+        {
+            return await request.ExecuteAsync(cancel) ?? throw new GoogleTroubleException($"answered a {what} with nothing");
+        }
+        catch (GoogleApiException e)
+        {
+            throw new GoogleSaidNoException(what, e.HttpStatusCode, Plain(e.Error?.Errors?.FirstOrDefault()?.Reason));
+        }
+        catch (TokenResponseException e)
+        {
+            throw new GoogleTroubleException($"did not let our service account in: {Plain(e.Error?.Error)}");
+        }
+        catch (Exception e) when (e is not GoogleTroubleException && !cancel.IsCancellationRequested)
+        {
+            throw new GoogleTroubleException($"could not be asked to {what}: {e.GetType().Name}");
+        }
+    }
+
+    /// <summary>A code word of Google's, or nothing: it comes from outside and goes into the log.</summary>
+    private static string Plain(string? word) => word is { Length: > 0 and <= 64 } && word.All(letter => char.IsAsciiLetter(letter) || letter == '_') ? word : "no reason";
+
+    /// <summary>A sign-in or a question that hangs ends with the time that a store has, and nobody is sent elsewhere with our pass.</summary>
+    private sealed class Clients(TimeSpan most) : HttpClientFactory, IHttpClientFactory
+    {
+        ConfigurableHttpClient IHttpClientFactory.CreateHttpClient(CreateHttpClientArgs args)
+        {
+            var client = CreateHttpClient(args);
+            client.MessageHandler.FollowRedirect = false;
+            client.MessageHandler.NumTries = 2; // the second one is for a pass that ran out: the client gets a new one and asks again
+            client.Timeout = most;
+            return client;
+        }
+    }
+}
+
+/// <summary>Something that Google said or did not say. Never with a token, a key or its own words in it.</summary>
+public class GoogleTroubleException(string what) : Exception($"Google {what}");
+
+public sealed class GoogleSaidNoException(string what, HttpStatusCode status, string reason) : GoogleTroubleException($"refused a {what} with {(int)status}, {reason}")
+{
+    public HttpStatusCode Status => status;
+
+    public string Reason => reason;
+}
