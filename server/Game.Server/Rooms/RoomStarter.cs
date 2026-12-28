@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Game.Config;
 using Game.Contracts;
+using Game.Server.AutoSettings;
 using Game.Server.Battles;
 using Game.Server.Box;
 using Game.Server.Configs;
@@ -19,7 +20,7 @@ namespace Game.Server.Rooms;
 /// <summary>Makes a fight out of an order: who may fight together, the units as they are now, and the energy of the host.</summary>
 public sealed class RoomStarter(
     ChangeHandler changes, GameConfig config, ServerConfig server, RoomTerms terms, RoomDoor door, RoomStore store, Fighters fighters, IRoomGate gate, RoomSwitch isOn, PlayerGuild guild,
-    IPlayerEnergy energy, EventEarnings events, DropBook drops, TimeProvider clock, ILogger<RoomStarter> log)
+    IPlayerEnergy energy, EventEarnings events, DropBook drops, TimeProvider clock, IUnitAuto autos, ILogger<RoomStarter> log)
 {
     /// <summary>The name of the change, and the reason that others see for it. Stored: never rename it.</summary>
     private const string Name = "Rooms.Start";
@@ -33,7 +34,7 @@ public sealed class RoomStarter(
         CheckTeam(found, units.Length);
         return new(
             [.. found.Select(unit => new RoomUnit { Unit = unit.Unit, Tier = (int)unit.State.Tier, Level = unit.State.Level })],
-            units.Zip(auto.Length == 0 ? new BattleAuto?[units.Length] : auto).ToDictionary(one => one.First, one => one.Second));
+            units.Zip(auto.Length == 0 ? await autos.OfAsync(player, units, cancel) : auto).ToDictionary(one => one.First, one => one.Second));
     }
 
     /// <returns>The fight, paid and written down. Or whoever has to leave the room before there can be one.</returns>
