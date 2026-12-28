@@ -140,7 +140,8 @@ namespace Game.SummonScreens
             if (info.SureAt > 0) yield return (words.Text(TextIds.CarriesOn), null, "quiet");
 
             // The table is for somebody without the promise. Who holds it has the chances above, and reads that these come after it.
-            if (info.Counters.FeaturedSure)
+            // With one hero on the banner the promise is one of an older banner, and there is nobody else whom it could keep away.
+            if (info.Counters.FeaturedSure && best?.OfBanner != true)
             {
                 yield return ("", null, "body");
                 yield return (words.Text(TextIds.AfterPromise, ("name", name)), null, "label");

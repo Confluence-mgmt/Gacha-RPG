@@ -86,6 +86,7 @@
   "refused.arena_not_offered": "Your list is another one by now. Choose again.",
   "refused.arena_not_opened": "Open the arena once more.",
   "refused.arena_opponent_gone": "This opponent cannot be fought any more. Choose another one.",
+  "refused.arena_ranking_over": "The season has ended while you were looking. Here is the ranking from the top again.",
   "refused.arena_season_closes": "The season ends in a moment, and a fight would not be over in time. Come back when the new one begins.",
   "refused.arena_season_turns": "The season is over, and the table is being made. This takes a few minutes."
 }

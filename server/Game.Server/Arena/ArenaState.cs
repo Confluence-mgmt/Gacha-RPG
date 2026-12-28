@@ -115,6 +115,11 @@ public sealed record Candidate(Guid Player, ArenaClass Class, int Season, long P
 
 public sealed record HouseTeam(string Id, long Power);
 
+/// <summary>What the ranking needs of a player: ArenaBook.MarkOf.</summary>
+/// <param name="Ranked">In the ranking, and in the table if the season ended now.</param>
+/// <param name="Week">The start of this week, for the places that it began with. Null: nothing to compare with.</param>
+public readonly record struct RankMark(bool Ranked, DateTimeOffset? Week);
+
 public enum ArenaRefusal
 {
     /// <summary>The player rank is too low.</summary>

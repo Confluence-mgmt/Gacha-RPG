@@ -379,5 +379,8 @@ namespace Game.Contracts
 
         /// <summary>No unit, or too many.</summary>
         public const string BadTeam = "arena_bad_team";
+
+        /// <summary>The month of this ranking has ended while the player turned its pages. Begin again with page 0.</summary>
+        public const string RankingOver = "arena_ranking_over";
     }
 }

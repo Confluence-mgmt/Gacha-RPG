@@ -21,6 +21,7 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - **One hero on the banner** (ruling R83): the server marks his line with `TierChance.OfBanner`. He has 5 stars like others, but the count, the sure
   one and the first sentence are about him by name, and the line of the others reads "Other 5-star heroes". The page of chances says when he
   comes to the standard banner, which players know as "Always here", and that he is not stronger (`RatesPageTests`).
+  A promise from an older banner ("the next one is the featured one") says nothing here, so its sentence is left out (`ChancesTests`).
 
 ## The portal
 
