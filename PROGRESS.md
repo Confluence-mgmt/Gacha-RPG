@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:31Z | T-170: strict round 2
+Heartbeat: 2026-12-28T03:38Z | T-156: approved, merging
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,7 +20,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: both reviewers of PR 185, review 3 of PR 180, review 1 of PR 183, builders of T-159 (repair), T-165, T-174; nothing being merged. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: both reviewers of PR 185, review 3 of PR 180, merge of PR 183, builders of T-159 (repair), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
@@ -29,7 +29,7 @@ Running: both reviewers of PR 185, review 3 of PR 180, review 1 of PR 183, build
 | T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
 | T-165 | Name screen: builder starts from main with T-164; client only |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
-| T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
+| T-156 | PR 183: approved `f65f2f4e`; being merged. Right behind it one small PR: the great light falls on the heaviest blow (on a tie the last), as in film 7; tests for `TheLastComes` (ImpactShow.cs) and "somebody else is already reviving" (EffectFlow.cs:102-160); seed 3 for the boss outline; a u06 party in `PaceStays` | claude/T-156-ability-times |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 

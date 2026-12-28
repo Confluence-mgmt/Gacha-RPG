@@ -161,7 +161,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
-| T-156 | Abilities get the time they need | serial | T-128, T-155 | review |
+| T-156 | Abilities get the time they need | serial | T-128, T-155 | approved f65f2f4e127f6b322a4a459fa0767917fc1e1142 |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | merged |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | in flight |
