@@ -54,7 +54,7 @@ def curve(p,n=160):
     """a smooth line through points, x y in shares"""
     p=np.float32(p); t=np.linspace(0,1,len(p)); u=np.linspace(0,1,n); from_=[np.polyfit(t,p[:,k],min(len(p)-1,5)) for k in(0,1)]; return np.stack([np.polyval(c,u) for c in from_],-1).astype('f4')
 def slash_a(i,h=660,w=888):
-    a=np.linspace(-1.12,1.18,160)*np.pi*.62; xy=np.stack([(.56-np.cos(a)*.34+.10*(np.abs(a)/2)**3)*w,(.5+np.sin(a)*.44)*h],-1).astype('f4'); u=np.linspace(0,1,160); wide=w*.082*np.sin(np.pi*u)**.8*(1-.35*GO[i]); return band(xy,wide,h,w,11,GO[i],-1)
+    a=np.linspace(-1.12,1.18,160)*np.pi*.62; xy=np.stack([(.57-np.cos(a)*.33+.10*(np.abs(a)/2)**3)*w,(.5+np.sin(a)*.39)*h],-1).astype('f4'); u=np.linspace(0,1,160); wide=w*.082*np.sin(np.pi*u)**.8*(1-.35*GO[i]); return band(xy,wide,h,w,11,GO[i],-1)
 def slash_b(i,n=760):
     xy=curve([(.16,.22),(.42,.07),(.72,.10),(.86,.32),(.70,.62),(.38,.84),(.04,.95)])*n; u=np.linspace(0,1,160); wide=n*.062*np.sin(np.pi*u**.9)**.8*(1-.35*GO[i]); return band(xy,wide,n,n,21,GO[i],1)
 def splash(i,n=760):
@@ -93,15 +93,15 @@ def drop(k,n=180):
     """a heavy round drop, drawn out in its flight"""
     r=np.random.default_rng(80+k); yy,xx=np.mgrid[0:n,0:n].astype('f4'); X,Y=(xx/n-.5)*2,(yy/n-.5)*2; L=r.uniform(1,1.7); y=Y*(1 if k%3 else .9); w=.50*np.clip(1-np.clip(-y,0,1)/(.95),0,1)**.8/ (L**.4); m=np.clip((w-np.hypot(X,np.maximum(y,0)*1.15)*(y>=0)-np.abs(X)*(y<0))*n*.4+.5,0,1)*(np.abs(Y)<.96)
     f=.35+.3*step(-.2,.5,Y); p=paint(m,f,[(n*.42,n*.47,n*.05)],rim=6); return p
-def great_wave(h=560,w=1500):
-    """The sea stands up at the horizon: three rows of waves behind each other, the last one a wall with a crest that falls over. In place of the cities of the fire."""
-    out=np.zeros((h,w,4),'f4'); yy,xx=np.mgrid[0:h,0:w].astype('f4'); r=np.random.default_rng(91)
-    for j,(base,tall,n) in enumerate(((.02,.50,3),(.40,.28,5),(.66,.16,8))):
-        x=np.arange(w)/w; k=np.zeros(w)
-        for c in(np.arange(n)+.5+r.uniform(-.2,.2,n))/n: d=(x-c)*n; k=np.maximum(k,np.where(d<0,np.exp(-(d*3.6)**2),np.exp(-(d*1.7)**2)))
-        top=(base+tall*(1-k)+.02*(noise(8,w,92+j,20,1)[0]-.5))*h; m=np.clip(yy-top[None],0,1); f=sample(noise(256,256,95+j,10,4),xx/w*2+(yy-top)/h*.5,(yy-top)/h*1.6); p=paint(m,f*.72,rim=4); p[...,:3]*=(.45,.62,.8)[j]
-        s=[(X,top[int(X)]+r.uniform(0,10),r.uniform(5,20)*(.4+k[int(X)])*(1.2-.25*j)) for X in r.uniform(0,w-1,170)]; b,l=lobes(h,w,s); q=(SHADE*.6+(FOAM*.86-SHADE*.6)*l[...,None]); p=p*(1-b[...,None])+np.dstack([q*b[...,None],b]); out=out*(1-p[...,3:])+p
-    return out.clip(0,1)
+def great_wave(wave,h=560,w=1500):
+    """The sea stands up at the horizon: breakers behind each other over a dark swell. wave: the crescent, painted or by numbers. In place of the cities of the fire."""
+    out=np.zeros((h,w,4),'f4'); yy,xx=np.mgrid[0:h,0:w].astype('f4')
+    def lay(p): nonlocal out; out=out*(1-p[...,3:])+p
+    for j,(line,swell,row) in enumerate(((.42,26,((.10,.40,.62),(.44,.34,.74),(.80,.40,.64))),(.66,20,((.26,.62,.44),(.62,.60,.50),(.97,.63,.42))),(.84,12,()))):
+        for cx,cy,z in row:   # the crescent turned over, so that it breaks to the left
+            hh,ww=wave.shape[:2]; k=z*h*1.15/hh; t=np.radians(-26); c,q=np.cos(t),np.sin(t); A=np.float32([[-c*k,-q*k,0],[-q*k,c*k,0]]); A[:,2]=np.float32([cx*w,cy*h])-A[:,:2]@np.float32([ww/2,hh/2]); p=cv2.warpAffine(wave.astype('f4'),A,(w,h),flags=cv2.INTER_AREA); lay(p*np.float32([(.50,.72)[j]]*3+[1]))
+        top=line*h+swell*np.sin(xx/w*(9+5*j)+j*2)+swell*.5*np.sin(xx/w*(23+7*j)+j); d=yy-top; m=np.clip(d,0,1); f=sample(noise(256,256,95+j,3,14),xx/w*2+j*.3,d/h*2.2); p=paint(m,f*.78,rim=3); p[...,:3]*=(.42,.60,.80)[j]; lay(p)
+    return (out*np.clip((h-yy)/(h*.14),0,1)[...,None]).clip(0,1)
 MADE=dict(slash_a=(slash_a,13),slash_b=(slash_b,13),burst=(splash,13),pillar=(pillar,13),comet=(comet,4),aura=(aura,2))
 # painted pictures on black -> the thirteen drawings: which one shows, and how far it has come apart
 PLAN=[(0,0),(0,0),(0,.02),(0,.12),(0,.30),(0,.55),(1,0),(1,.20),(1,.45),(2,0),(2,.30),(2,.60),(2,.82)]

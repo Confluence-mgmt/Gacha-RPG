@@ -1,0 +1,1030 @@
+{
+ "ability": "Super Arts",
+ "name": "All the Water There Is",
+ "length": 6.7,
+ "body": [
+  {
+   "at": 0,
+   "pose": "press",
+   "x": 0.8,
+   "go": 0.04,
+   "look": "tense"
+  },
+  {
+   "at": 0.26,
+   "pose": "raise",
+   "x": 0.79,
+   "y": 0.04,
+   "go": 0.07,
+   "look": "plain"
+  },
+  {
+   "at": 0.38,
+   "pose": "high",
+   "x": 0.775,
+   "y": 0.3,
+   "go": 0.26,
+   "look": ""
+  },
+  {
+   "at": 1.0,
+   "pose": "command",
+   "x": 0.775,
+   "y": 0.3,
+   "flash": 1,
+   "look": "tense"
+  },
+  {
+   "at": 1.8,
+   "pose": "high",
+   "x": 0.77,
+   "y": 0.31,
+   "go": 0.08,
+   "look": "tense"
+  },
+  {
+   "at": 2.6,
+   "pose": "command",
+   "x": 0.775,
+   "y": 0.31,
+   "flash": 1,
+   "look": "tense"
+  },
+  {
+   "at": 3.4,
+   "pose": "float",
+   "x": 0.775,
+   "y": 0.32,
+   "go": 0.08,
+   "look": "tense"
+  },
+  {
+   "at": 3.86,
+   "pose": "high",
+   "x": 0.77,
+   "y": 0.36,
+   "go": 0.12,
+   "look": "tense"
+  },
+  {
+   "at": 4.19,
+   "pose": "bring",
+   "x": 0.74,
+   "y": 0.24,
+   "go": 0.06,
+   "flash": 1,
+   "look": ""
+  },
+  {
+   "at": 4.82,
+   "pose": "sink",
+   "x": 0.77,
+   "y": 0.08,
+   "go": 0.26,
+   "look": "plain"
+  },
+  {
+   "at": 5.12,
+   "pose": "calm",
+   "x": 0.8,
+   "y": 0,
+   "go": 0.1,
+   "look": "plain"
+  },
+  {
+   "at": 6.28,
+   "pose": "idle",
+   "x": 0.8,
+   "look": "plain"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.02,
+   "what": "gather",
+   "w": 0.24,
+   "reach": 0.5,
+   "n": 70,
+   "x": 0.691,
+   "y": 0.202,
+   "for": 0.26,
+   "from": "hero"
+  },
+  {
+   "at": 0.26,
+   "what": "ring",
+   "x": 0.79,
+   "y": -0.005,
+   "w": 1.0,
+   "flat": 0.25,
+   "thick": 28,
+   "for": 0.38,
+   "from": "hero"
+  },
+  {
+   "at": 0.27,
+   "what": "pillar",
+   "x": 0.79,
+   "y": -0.05,
+   "w": 0.34,
+   "tall": 1.0,
+   "layer": "under",
+   "for": 0.62,
+   "from": "enemy"
+  },
+  {
+   "at": 0.27,
+   "what": "rocks",
+   "x": 0.79,
+   "y": 0.0,
+   "n": 8,
+   "reach": 0.6,
+   "size": 40,
+   "seed": 58,
+   "from": "hero"
+  },
+  {
+   "at": 0.44,
+   "what": "towers",
+   "x": 0.5,
+   "w": 1.18,
+   "layer": "back",
+   "for": 4.1,
+   "from": "field"
+  },
+  {
+   "at": 0.62,
+   "what": "aura",
+   "x": 0.775,
+   "w": 0.36,
+   "layer": "mid",
+   "for": 0.5,
+   "from": "hero"
+  },
+  {
+   "at": 0.74,
+   "what": "glint",
+   "w": 0.8,
+   "x": 0.7,
+   "y": 0.554,
+   "for": 0.22,
+   "from": "weapon"
+  },
+  {
+   "at": 0.9,
+   "what": "crack",
+   "x": 0.36,
+   "w": 1.7,
+   "layer": "floor",
+   "for": 4.2,
+   "from": "enemy"
+  },
+  {
+   "at": 0.9,
+   "what": "comet",
+   "x": 0.17500000000000002,
+   "y": 0.92,
+   "x1": 0.34,
+   "y1": 0.1,
+   "w": 0.72,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 1.0,
+   "what": "pillar",
+   "x": 0.34,
+   "y": -0.05,
+   "w": 0.42,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "",
+   "flip": "",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 1.0,
+   "what": "burst",
+   "x": 0.34,
+   "y": 0.1,
+   "w": 0.62,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 1.0,
+   "what": "rocks",
+   "x": 0.34,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 60,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 1.0,
+   "what": "embers",
+   "x": 0.34,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 60,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 1.2999999999999998,
+   "what": "comet",
+   "x": 0.45,
+   "y": 0.92,
+   "x1": 0.24,
+   "y1": 0.1,
+   "w": 0.75,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 1.4,
+   "what": "pillar",
+   "x": 0.24,
+   "y": -0.05,
+   "w": 0.45999999999999996,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "storm",
+   "flip": "h",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.4,
+   "what": "burst",
+   "x": 0.24,
+   "y": 0.1,
+   "w": 0.65,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.4,
+   "what": "rocks",
+   "x": 0.24,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 61,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.4,
+   "what": "embers",
+   "x": 0.24,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 61,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.7,
+   "what": "comet",
+   "x": 0.35,
+   "y": 0.92,
+   "x1": 0.44,
+   "y1": 0.1,
+   "w": 0.78,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 1.8,
+   "what": "pillar",
+   "x": 0.44,
+   "y": -0.05,
+   "w": 0.5,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "",
+   "flip": "",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.8,
+   "what": "burst",
+   "x": 0.44,
+   "y": 0.1,
+   "w": 0.6799999999999999,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.8,
+   "what": "rocks",
+   "x": 0.44,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 62,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.8,
+   "what": "embers",
+   "x": 0.44,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 62,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 2.1,
+   "what": "comet",
+   "x": 0.5549999999999999,
+   "y": 0.92,
+   "x1": 0.3,
+   "y1": 0.1,
+   "w": 0.8099999999999999,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 2.2,
+   "what": "pillar",
+   "x": 0.3,
+   "y": -0.05,
+   "w": 0.54,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "storm",
+   "flip": "h",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 3
+  },
+  {
+   "at": 2.2,
+   "what": "burst",
+   "x": 0.3,
+   "y": 0.1,
+   "w": 0.71,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 3
+  },
+  {
+   "at": 2.2,
+   "what": "rocks",
+   "x": 0.3,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 63,
+   "from": "enemy",
+   "hit": 3
+  },
+  {
+   "at": 2.2,
+   "what": "embers",
+   "x": 0.3,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 63,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 3
+  },
+  {
+   "at": 2.5,
+   "what": "comet",
+   "x": 0.17500000000000004,
+   "y": 0.92,
+   "x1": 0.4,
+   "y1": 0.1,
+   "w": 0.84,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 2.6,
+   "what": "pillar",
+   "x": 0.4,
+   "y": -0.05,
+   "w": 0.58,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "",
+   "flip": "",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.6,
+   "what": "burst",
+   "x": 0.4,
+   "y": 0.1,
+   "w": 0.74,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.6,
+   "what": "rocks",
+   "x": 0.4,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 64,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.6,
+   "what": "embers",
+   "x": 0.4,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 64,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.9,
+   "what": "comet",
+   "x": 0.32,
+   "y": 0.92,
+   "x1": 0.2,
+   "y1": 0.1,
+   "w": 0.87,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 3.0,
+   "what": "pillar",
+   "x": 0.2,
+   "y": -0.05,
+   "w": 0.62,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "storm",
+   "flip": "h",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 5
+  },
+  {
+   "at": 3.0,
+   "what": "burst",
+   "x": 0.2,
+   "y": 0.1,
+   "w": 0.77,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 5
+  },
+  {
+   "at": 3.0,
+   "what": "rocks",
+   "x": 0.2,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 65,
+   "from": "enemy",
+   "hit": 5
+  },
+  {
+   "at": 3.0,
+   "what": "embers",
+   "x": 0.2,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 65,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 5
+  },
+  {
+   "at": 3.3,
+   "what": "comet",
+   "x": 0.585,
+   "y": 0.92,
+   "x1": 0.36,
+   "y1": 0.1,
+   "w": 0.8999999999999999,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 3.4,
+   "what": "pillar",
+   "x": 0.36,
+   "y": -0.05,
+   "w": 0.6599999999999999,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "",
+   "flip": "",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 6
+  },
+  {
+   "at": 3.4,
+   "what": "burst",
+   "x": 0.36,
+   "y": 0.1,
+   "w": 0.8,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 6
+  },
+  {
+   "at": 3.4,
+   "what": "rocks",
+   "x": 0.36,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 66,
+   "from": "enemy",
+   "hit": 6
+  },
+  {
+   "at": 3.4,
+   "what": "embers",
+   "x": 0.36,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 66,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 6
+  },
+  {
+   "at": 3.6999999999999997,
+   "what": "comet",
+   "x": 0.13,
+   "y": 0.92,
+   "x1": 0.28,
+   "y1": 0.1,
+   "w": 0.9299999999999999,
+   "for": 0.11,
+   "from": "enemy"
+  },
+  {
+   "at": 3.8,
+   "what": "pillar",
+   "x": 0.28,
+   "y": -0.05,
+   "w": 0.7,
+   "tall": 1.0,
+   "layer": "under",
+   "tone": "storm",
+   "flip": "h",
+   "for": 0.7,
+   "from": "enemy",
+   "hit": 7
+  },
+  {
+   "at": 3.8,
+   "what": "burst",
+   "x": 0.28,
+   "y": 0.1,
+   "w": 0.83,
+   "layer": "mid",
+   "thin": 0.7,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 7
+  },
+  {
+   "at": 3.8,
+   "what": "rocks",
+   "x": 0.28,
+   "y": 0.1,
+   "n": 6,
+   "reach": 0.7,
+   "size": 44,
+   "seed": 67,
+   "from": "enemy",
+   "hit": 7
+  },
+  {
+   "at": 3.8,
+   "what": "embers",
+   "x": 0.28,
+   "y": 0.08,
+   "n": 26,
+   "reach": 0.5,
+   "seed": 67,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 7
+  },
+  {
+   "at": 3.88,
+   "what": "gather",
+   "w": 0.34,
+   "reach": 0.7,
+   "n": 110,
+   "seed": 15,
+   "x": 0.695,
+   "y": 0.614,
+   "for": 0.3,
+   "from": "hero"
+  },
+  {
+   "at": 4.02,
+   "what": "glint",
+   "w": 1.0,
+   "x": 0.695,
+   "y": 0.614,
+   "for": 0.18,
+   "from": "weapon"
+  },
+  {
+   "at": 4.207000000000001,
+   "what": "slash_a",
+   "x": 0.4,
+   "y": 0.36,
+   "w": 1.55,
+   "rot": -14,
+   "thin": 0.62,
+   "slim": 24,
+   "for": 0.55,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.237,
+   "what": "pillar",
+   "x": 0.12,
+   "y": -0.06,
+   "w": 1.05,
+   "tall": 1.15,
+   "layer": "under",
+   "hot": 0.12,
+   "for": 1.5,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.247000000000001,
+   "what": "pillar",
+   "x": 0.62,
+   "y": -0.06,
+   "w": 1.05,
+   "tall": 1.2,
+   "layer": "under",
+   "flip": "h",
+   "hot": 0.12,
+   "for": 1.5,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.247000000000001,
+   "what": "burst",
+   "x": 0.36,
+   "y": 0.26,
+   "w": 2.0,
+   "hot": 0.12,
+   "layer": "under",
+   "for": 1.0,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.267,
+   "what": "ring",
+   "x": 0.36,
+   "y": 0.26,
+   "w": 2.2,
+   "thick": 32,
+   "color": "#bfefff",
+   "for": 0.45,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.277,
+   "what": "ring",
+   "x": 0.37,
+   "y": 0.02,
+   "w": 3.0,
+   "flat": 0.22,
+   "thick": 40,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.267,
+   "what": "rocks",
+   "x": 0.37,
+   "y": 0.1,
+   "n": 34,
+   "reach": 1.3,
+   "size": 110,
+   "seed": 77,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.267,
+   "what": "embers",
+   "x": 0.37,
+   "y": 0.2,
+   "n": 120,
+   "reach": 1.1,
+   "seed": 51,
+   "for": 1.9,
+   "from": "enemy",
+   "hit": 8
+  },
+  {
+   "at": 4.3870000000000005,
+   "what": "embers",
+   "x": 0.45,
+   "y": 0.9,
+   "n": 150,
+   "reach": 0.05,
+   "seed": 61,
+   "for": 2.3,
+   "up": -0.9,
+   "wide": 1.3,
+   "from": "enemy",
+   "hit": 8
+  }
+ ],
+ "hits": [
+  {
+   "at": 1.0,
+   "push": 0.012,
+   "numbers": [
+    12060
+   ],
+   "flash": 1,
+   "row": 0,
+   "life": 0.3,
+   "punch": 0,
+   "cut": 74,
+   "y": 0.24
+  },
+  {
+   "at": 1.4,
+   "push": -0.012,
+   "numbers": [
+    15075
+   ],
+   "flash": 0,
+   "row": 1,
+   "life": 0.3,
+   "punch": 0,
+   "cut": -70,
+   "y": 0.29
+  },
+  {
+   "at": 1.8,
+   "push": 0.012,
+   "numbers": [
+    18090
+   ],
+   "flash": 0,
+   "row": 2,
+   "life": 0.3,
+   "punch": 0,
+   "cut": 82,
+   "y": 0.33999999999999997
+  },
+  {
+   "at": 2.2,
+   "push": -0.012,
+   "numbers": [
+    24120
+   ],
+   "flash": 0,
+   "row": 3,
+   "life": 0.3,
+   "punch": 0,
+   "cut": -66,
+   "y": 0.39
+  },
+  {
+   "at": 2.6,
+   "push": 0.012,
+   "numbers": [
+    30150
+   ],
+   "flash": 0,
+   "row": 4,
+   "life": 0.3,
+   "punch": 0,
+   "cut": 64,
+   "y": 0.24
+  },
+  {
+   "at": 3.0,
+   "push": -0.012,
+   "numbers": [
+    36180
+   ],
+   "flash": 0,
+   "row": 5,
+   "life": 0.3,
+   "punch": 0,
+   "cut": -80,
+   "y": 0.29
+  },
+  {
+   "at": 3.4,
+   "push": 0.012,
+   "numbers": [
+    45225
+   ],
+   "flash": 0,
+   "row": 1,
+   "life": 0.3,
+   "punch": 0,
+   "cut": -68,
+   "y": 0.33999999999999997
+  },
+  {
+   "at": 3.8,
+   "push": -0.012,
+   "numbers": [
+    54270
+   ],
+   "flash": 0,
+   "row": 2,
+   "life": 0.3,
+   "punch": 0,
+   "cut": 72,
+   "y": 0.39
+  },
+  {
+   "at": 4.267,
+   "push": 0.09,
+   "big": 1,
+   "numbers": [
+    266330
+   ],
+   "ny": 0.72,
+   "cut": -28
+  }
+ ],
+ "freeze": [
+  {
+   "at": 1.02,
+   "for": 0.06
+  },
+  {
+   "at": 4.287,
+   "for": 0.18
+  }
+ ],
+ "dark": [
+  {
+   "at": 0.0,
+   "much": 0.7,
+   "color": "#04102a",
+   "for": 0.5,
+   "in": 0.1,
+   "out": 0.2
+  },
+  {
+   "at": 0.4,
+   "much": 0.9,
+   "color": "#020818",
+   "for": 3.84,
+   "in": 0.35,
+   "out": 0.03
+  },
+  {
+   "at": 4.247000000000001,
+   "much": 0.84,
+   "color": "#041a3c",
+   "for": 1.9,
+   "in": 0.02,
+   "out": 0.7,
+   "hit": 8
+  }
+ ],
+ "camera": [
+  {
+   "at": 0.1,
+   "zoom": 1.18,
+   "x": 0.74,
+   "y": 0.3,
+   "go": 0.4,
+   "back": 0.16,
+   "for": 0.62,
+   "from": "hero"
+  },
+  {
+   "at": 3.86,
+   "zoom": 1.12,
+   "x": 0.6,
+   "y": 0.44,
+   "go": 0.2,
+   "back": 0.08,
+   "for": 0.32,
+   "from": "hero"
+  },
+  {
+   "at": 4.767,
+   "zoom": 1.08,
+   "x": 0.52,
+   "y": 0.24,
+   "go": 0.6,
+   "back": 0.4,
+   "for": 0.9,
+   "from": "enemy"
+  }
+ ],
+ "shake": [
+  {
+   "at": 1.0,
+   "much": 0.007,
+   "for": 2.7
+  },
+  {
+   "at": 4.257000000000001,
+   "much": 0.034,
+   "for": 0.42
+  }
+ ],
+ "giant": [
+  {
+   "at": 1.0,
+   "pose": "hurt",
+   "hit": 0
+  },
+  {
+   "at": 5.0,
+   "pose": "knee",
+   "hit": 8
+  }
+ ],
+ "total": {
+  "at": 5.4,
+  "sum": 501500,
+  "for": 1.05
+ },
+ "stagger": [
+  {
+   "at": 4.307,
+   "rot": -6,
+   "x": -0.02,
+   "sink": 0.06,
+   "for": 0.7
+  }
+ ],
+ "rules": "see rules.json"
+}

@@ -4,7 +4,7 @@ import sys,numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
 HAIR={'red': lambda r,g,b: (r>130)&(g<90)&(b<60)&(r-g>90),
-      'violet': lambda r,g,b: (b>125)&(b-g>45)&(r-g>15)&(b-r>10)&(r>85)}  # u02: the light violet of the hair, not the deep violet of hood and cape
+      'violet': lambda r,g,b: (b>125)&(b-g>45)&(r-g>15)&(b-r>10)&(r>110)}  # u02: the light violet of the hair, not the deep violet of hood and cape
 def hair(a,color='red'):
     """Width and height of the largest patch of hair in a figure of whole numbers, RGBA."""
     r,g,b,al=[a[...,k] for k in range(4)]; L,k=nd.label(nd.binary_dilation(nd.binary_opening((al>0)&HAIR[color](r,g,b),np.ones((3,3)))))

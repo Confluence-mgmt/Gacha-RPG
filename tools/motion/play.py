@@ -37,9 +37,9 @@ def col(c): return lit(*plain_col(c))
 yy,xx=np.mgrid[0:H,0:W].astype('f4')
 def giant_parts(giant):
     _a=giant[...,3].astype('f4'); h,w=_a.shape; q=200/max(h,w); _h=cv2.GaussianBlur(cv2.copyMakeBorder(cv2.resize(_a,(round(w*q),round(h*q)),interpolation=cv2.INTER_AREA),25,25,25,25,cv2.BORDER_CONSTANT),(0,0),7)
-    _w=np.clip(cv2.GaussianBlur(cv2.dilate(_a,np.ones((11,11))),(0,0),2.2)*1.15,0,1); return dict(im=giant,halo=np.dstack([_h*.10,_h*.01,_h*.02,_h]).astype('f4'),rim=np.dstack([_w,_w*.93,_w*.55,_w]).astype('f4'),s=1/q)
+    _w=np.clip(cv2.GaussianBlur(cv2.dilate(_a,np.ones((11,11))),(0,0),2.2)*1.15,0,1); return dict(im=giant,halo=np.dstack([_h*v for v in((.01,.03,.10) if WET else (.10,.01,.02))]+[_h]).astype('f4'),rim=np.dstack([_w,_w*.93,_w*.55,_w]).astype('f4'),s=1/q)
 G={'stand':giant_parts(giant),**{n:giant_parts(np.load(P+f'giant_{n}.npy')) for n in('hurt','knee','windup','punch','struck','sink')}}
-SC={n:np.load(P+f'{n}.npy') for n in () if WET else ('arts_cut','true_layer_back','true_layer_fire','true_layer_figure','true_layer_blade','super_layer_back','super_layer_figure','super_layer_hand')}
+SC={n:np.load(P+f'{n}.npy') for n in (() if WET else ('arts_cut','true_layer_back','true_layer_fire','true_layer_figure','true_layer_blade','super_layer_back','super_layer_figure','super_layer_hand'))}
 LEAD=dict(arts=1.55,true=1.0,super=1.38)
 class Pic:
     def __init__(s,cam): s.f=np.zeros((H,W,3),'f4'); s.add=np.zeros((H,W,3),'f4'); s.lin=np.zeros((H,W,3),'f4'); s.z,s.cx,s.cy,s.dx,s.dy,s.r=cam; s.any=False; s.bm=s.hm=None; s.whole=1; s.veil=0; s.words=[]; s.cov=np.zeros((H,W),'f4')
@@ -199,8 +199,8 @@ def toned(name,i,tone):
     return _c[k]
 def cone_of(i,tone):
     k=('cone',i,tone)
-    if k not in _c:   # the column laid down and spread: its foot is the point of the cone
-        a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(26+284*u**.8,1); fade=np.clip((u-.02)/.08,0,1)[...,None]; _c[k]=cv2.remap(a,(.5+v*.42).astype('f4')*w,(.95-u*.93).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
+    if k not in _c:   # the column laid down and spread: its foot is the point of the cone. Water leaves the lantern as a full stream, not as a point
+        a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(95+215*u**.55 if WET else 26+284*u**.8,1); fade=np.clip((u-.02)/(.03 if WET else .08),0,1)[...,None]; _c[k]=cv2.remap(a,(.5+v*.42).astype('f4')*w,(.95-u*.93).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
     return _c[k]
 def towers():
     if 'tw' not in _c: _c['tw']=np.load(P+'towers.npy') if WET else towers_drawing()   # the sea that stands up at the horizon, or the burning cities

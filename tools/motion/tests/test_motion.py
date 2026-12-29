@@ -11,6 +11,9 @@ os.environ['MOTION_HOME'] = HOME.name
 sys.path.insert(0, str(HERE))
 import drawings  # noqa: E402
 import lineup  # noqa: E402
+import links  # noqa: E402
+import staff  # noqa: E402
+import water  # noqa: E402
 
 POSES = 'lift coil wind strike hit press haul rest idle0 idle1 idle2 idle3 wind_far through run hurt leap tuck kneel win lying back fall run_b lunge plant free'.split()
 SMEARS = 'sm_over sm_down sm_back'.split()
@@ -223,14 +226,15 @@ class Motion(unittest.TestCase):
         finally: play.SC.update(was)
 
     def test_the_sheets_are_those_of_their_writer(self):
-        """score_u01.py writes exactly the sheets that lie here, so nobody mends one of them by hand."""
-        with tempfile.TemporaryDirectory() as folder:
-            for f in ('score_u01.py', 'links.py', 'weapon_u01.json'): (Path(folder) / f).write_bytes((HERE / f).read_bytes())
-            (Path(folder) / 'scores/u01').mkdir(parents=True)
-            subprocess.run([sys.executable, '-I', f'{folder}/score_u01.py'], check=True)
-            made = {p.name: p.read_text() for p in Path(folder, 'scores/u01').iterdir()}
-        self.assertEqual(8, len(made))
-        self.assertEqual(made, {p.name: p.read_text() for p in (HERE / 'scores/u01').iterdir()})
+        """score_u01.py and score_u02.py write exactly the sheets that lie here, so nobody mends one of them by hand."""
+        for unit in ('u01', 'u02'):
+            with self.subTest(unit=unit), tempfile.TemporaryDirectory() as folder:
+                for f in (f'score_{unit}.py', 'links.py', f'weapon_{unit}.json'): (Path(folder) / f).write_bytes((HERE / f).read_bytes())
+                (Path(folder) / f'scores/{unit}').mkdir(parents=True)
+                subprocess.run([sys.executable, '-I', f'{folder}/score_{unit}.py'], check=True)
+                made = {p.name: p.read_text() for p in Path(folder, f'scores/{unit}').iterdir()}
+                self.assertEqual(8, len(made))
+                self.assertEqual(made, {p.name: p.read_text() for p in (HERE / f'scores/{unit}').iterdir()})
 
     def test_a_large_effect_is_never_white(self):
         """The effect pictures here are pure white; what arrives on the picture is a deep yellow, a thin one a pale yellow."""
@@ -280,13 +284,14 @@ class Motion(unittest.TestCase):
 
     def test_score_sheets_fit(self):
         """Everything a sheet names is there, inside its length, and the sum is right."""
+        drawn = {p.stem[7:]: json.loads(p.read_text())['drawings'] for p in HERE.glob('weapon_u*.json')}
         for file in glob.glob(str(HERE / 'scores/*/*.json')):
             s = json.loads(Path(file).read_text())
             with self.subTest(file=Path(file).name):
                 times = [b['at'] for b in s['body']]
                 self.assertEqual(sorted(times), times)
                 self.assertLess(times[-1], s['length'])
-                self.assertLessEqual({b['pose'] for b in s['body']} - {'idle', 'none'}, set(POSES + SMEARS))
+                self.assertLessEqual({b['pose'] for b in s['body']} - {'idle', 'none'}, set(POSES + SMEARS) | set(drawn.get(Path(file).parent.name, [])))
                 self.assertLessEqual({g['pose'] for g in s.get('giant', [])}, {'stand'} | {g[6:] for g in GIANTS[1:]})
                 self.assertLessEqual({w['state'] for w in s.get('weapon', [])}, {0, 1, 2})
                 self.assertTrue(all(0 <= h['at'] < s['length'] for h in s.get('hits', [])))
@@ -328,6 +333,56 @@ class Motion(unittest.TestCase):
             self.assertIn(job['drawings'][0]['shows'], job['prompt'])
             self.assertIn('black background', job['prompt'])
             self.assertEqual(1 if name[-2:] in ('_2', '_3') else 0, len(job['references']))
+
+    def test_water_has_a_body_a_rim_and_foam(self):
+        """It is no blue fire: dark inside, a pale line at the edge, white foam; and it goes by coming apart, not by getting darker."""
+        for name, (make, many) in water.MADE.items():
+            first = make(0)
+            there = first[..., 3] > .9
+            light = first[..., :3] @ np.float32([.35, .45, .2])
+            self.assertGreater(float((light[there] < .35).mean()), .12, f'{name}: a dark body')
+            self.assertGreater(float((light[there] > .75).mean()), .04, f'{name}: rim and foam')
+            self.assertTrue((first[..., 2][there] + .02 >= first[..., 0][there]).all(), f'{name}: nothing warm')
+            self.assertTrue((first[..., :3] <= first[..., 3:] + 1e-4).all(), f'{name}: colors are multiplied with their alpha')
+            if many == 13:
+                whole = [float((make(i)[..., 3] > .5).mean()) for i in (3, 7, 12)]
+                self.assertGreater(whole[0], whole[1]); self.assertGreater(whole[1], whole[2]); self.assertGreater(whole[2], 0)
+
+    def test_painted_water_comes_apart_in_thirteen_drawings(self):
+        a = np.zeros((90, 120, 3), 'f4'); a[20:70, 20:100] = (.02, .10, .34); a[40:50, 20:100] = (.9, 1, 1)
+        out = water.sequence('pillar', [a, a * .9, a * .8])
+        self.assertEqual((13, 90, 120, 4), out.shape)
+        self.assertGreater(out[0, 30, 60, 3], .9, 'the darkest blue is still water')
+        self.assertEqual(0, out[0, 5, 5, 3])
+        self.assertLess(float(out[12, ..., 3].sum()), float(out[0, ..., 3].sum()) * .5)
+
+    def test_light_of_water_is_cold_and_as_strong(self):
+        self.assertEqual((.2, .5, .9), links.cold((.2, .5, .9)))
+        r, g, b = links.cold((1, .42, .08))
+        self.assertLess(r, g); self.assertLess(g, b); self.assertEqual(1, b)
+
+    def test_the_staff_is_turned_in_whole_pixels(self):
+        a = np.zeros((256, 256, 4), 'u1')  # a staff with a lantern in the places it has in her still, a hand, an arm and a body
+        a[84:232, 93:99] = (110, 78, 60, 255); a[84:232, 96] = (90, 60, 48, 255); a[84:232, [93, 98]] = (30, 22, 30, 255)
+        a[78:84, 66:99] = (110, 78, 60, 255); a[80:88, 69:72] = (220, 170, 70, 255); a[88:136, 56:84] = (90, 170, 230, 255); a[88:92, 56:84] = (200, 150, 60, 255)
+        a[166:176, 92:104] = (245, 190, 150, 255); a[166:178, 104:125] = (90, 55, 145, 255); a[128:232, 122:172] = (90, 55, 145, 255)
+        parts = staff.cut(a)
+        again, tip = staff.lay(parts[2], parts, {'guard': [95.5, 171], 'turn': 0, 'swing': 0})
+        self.assertLess(int((again != a).any(-1).sum()), 40, 'put back as it was, it is the still again')
+        self.assertEqual((69.5, 110.0), tip)
+        colors = {tuple(c) for c in a[a[..., 3] > 0]}
+        level, (x, y) = staff.lay(parts[2], parts, {'guard': [95.5, 171], 'turn': 90, 'swing': 0, 'grip': 40})
+        self.assertLessEqual({tuple(c) for c in level[level[..., 3] > 0]}, colors)
+        self.assertLess(x, 60); self.assertGreater(y, 171, 'the lantern hangs down')
+
+    def test_the_sheets_of_maren_strike_when_the_sim_does(self):
+        """R92: the hits stand in config/skills.json, 30 ticks a second, and she never leaves the picture."""
+        skills = {s['id']: s for s in json.loads((ROOT / 'config/skills.json').read_text())['skills']}
+        for name, key in dict(attack='basic', skill='skill', arts='arts', true='true', super='super').items():
+            sheet = json.loads((HERE / f'scores/u02/{name}.json').read_text())
+            ticks = [h['atTick'] for h in skills[f'u02_{key}']['hits']]
+            self.assertEqual(ticks, [round((h['at'] - sheet.get('start', 0)) * 30) for h in sheet['hits']], name)
+            self.assertNotIn('none', {b['pose'] for b in sheet['body']})
 
     def test_hair_is_measured_in_the_color_of_the_hero(self):
         """The same block of hair in red and in violet has the same size, and the dark violet cape beside it is no hair."""
