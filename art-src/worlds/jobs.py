@@ -2,7 +2,7 @@
 
 python3 -I art-src/worlds/jobs.py hound stand > job.json        first the still, drawn over the size guide
 python3 -I art-src/worlds/jobs.py hound moves_a > job.json      then the sheets, after the still
-A second try of some drawings: jobs.py hound moves_a_2 strike   only these drawings, and the first sheet goes along as the measure of the size
+A second try of some drawings: jobs.py hound moves_a_2 strike   only these drawings
 """
 import json
 import sys
@@ -30,13 +30,17 @@ SIDES = ("TWO drawings of this one figure on one picture, one in the left half a
 # What the drawings of a body start from, when it is no longer the first try: the size guide, and the still that all sheets are drawn after.
 GUIDES, STANDS = {"hound": "guide_2"}, {"hound": "stand_2"}
 
+# A rough plan of the poses of a sheet, where words alone gave a tame one: it goes along as the second picture.
+PLANS = {("hound", "moves_a"): "guide_moves_a"}
+PLAN = "Picture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, plates, collar, fur, paws and finish are those of picture 1.\n"
+
 BODIES = {
     "hound": {
         "person": "a large lean war dog, dark smoke grey coat, three riveted crimson steel plates with a thin lighter edge along the back, a crimson steel mask from brow to nose, dark grey pointed ears, a dark nose, a broad collar of glowing orange embers, bright orange eyes, strong jaws, a long tail. One muscular animal, legs taper, no segments, no machine: heavy shoulder and thigh, the elbow close to the chest, the hock bent back, a narrow lower leg, a rounded paw with toes, short fur over the muscles and no line across a leg where it bends.",
         "size": "about 155 squares long and 78 high", "manner": "fast and dangerous, a real dog with exactly four legs and one tail", "room": "let the tail be shorter or bent instead.",
         "stand": ("the dog stands ready to spring, head a little lowered, ears up, lips drawn back", "the closed jaws point to the right", "hips and shoulders level, all four paws flat on one ground line"),
         "sheets": {"moves_a": (ROWS, {
-            "wind_up": ("the dog crouches back before the leap, head low between the shoulders, teeth bared, ears laid back", "the jaws point to the right, slightly open", "the hips are pushed far back and low, all four paws on the ground, front legs stretched to the right"),
+            "wind_up": ("the dog crouches very deep before the leap, the back slopes steeply down from the high rump to the low shoulders, head low just above the front paws, teeth bared, ears laid flat back", "the jaws point to the right, slightly open", "the chest nearly touches the ground, the rump is high, the weight lies on the folded hind legs, the front legs lie stretched flat to the right"),
             "strike": ("the dog lunges and bites, body stretched long to the right, jaws wide open, plates and tail streaming back", "the open jaws reach far to the right", "hind paws push off the ground at the left, front paws are in the air and reach forward")}),
             "moves_b": (ROWS, {
             "struck": ("the dog is struck hard from the right, head thrown back and up, eyes squeezed shut, back arched", "the jaws are open in pain and point up", "the body leans back to the left, hind legs buckle, one front paw is off the ground"),
@@ -83,7 +87,9 @@ def job(body, name, only=()):
         layout, drawings = about["sheets"][base]
         if only: drawings = {k: v for k, v in drawings.items() if k in only}
         words, along = SHEET, [HOME.format(body, f"{STANDS.get(body, 'stand')}/level-0-1/generated.png")]
-        if only: along.append(HOME.format(body, f"{base}/level-0-1/generated.png"))
+        if (body, base) in PLANS:
+            along.append(HOME.format(body, "{0}/{0}.png".format(PLANS[body, base])))
+            words = words.replace("They are key drawings", PLAN + "They are key drawings")
         many, places = layout
         if len(drawings) == 1: many, places = "ONE drawing of this one figure, alone in the middle of the picture.", ("The drawing",)
         more = {"many": many, **{k: about[k] for k in ("size", "manner", "room")}}

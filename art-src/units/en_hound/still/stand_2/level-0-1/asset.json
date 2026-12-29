@@ -80,7 +80,13 @@
     "estimate_usd": 0.645,
     "basis": "at most 1923 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator: one animal, legs taper, real paws. The blind judges come later",
+    "date": "2026-12-29T06:40:27Z",
+    "sha256": "5f83665e18e81bd484f4319c3548c1b910ae8deba75a601e532429d4028d4dd1"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,
