@@ -240,7 +240,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-232 | Expedition | serial | T-216, T-226 | todo |
 | T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
 | T-234 | What the robot found in the first days | serial | none | merged |
-| T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | in flight |
+| T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | merged |
 | T-236 | Two tests that fail by themselves | serial | none | in flight |
 | T-237 | The way on after the first wall | serial | T-216, T-235 | in flight |
 | T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |
