@@ -39,15 +39,34 @@ namespace Game.FirstSession
         {
             var next = desk.Player.Progress.Next;
             if (!desk.Player.Loaded || next.Kind == NextKind.FirstSession || next.Stage == null) return null;
-            var step = AfterTheStory.Next(desk);
-            if (step != null && step.Stage == null) return desk.Words.Text(TextIds.NextWake, ("hero", Things.Name(desk.Words, desk.Player.Unit(step.Wakes)!.Unit)));
-            var stage = step?.Stage ?? next.Stage;
-            if (LostFights.Help(desk, stage) != null) return desk.Words.Text(TextIds.NextGrow);
-            if (LostFights.Yard(desk, stage) is { } yard) return desk.Words.Text(TextIds.NextYard, ("stage", Stages.Name(desk, yard)));
-            if (Gear(desk, stage) != null) return desk.Words.Text(TextIds.NextGear);
-            if (step?.Goal is { } goal) return desk.Words.Text(TextIds.NextGoal, ("goal", Stages.Asks(desk, goal)));
+            return Next(desk, next.Stage).Line;
+        }
+
+        /// <summary>
+        /// What helps most now, in the one order there is: what the button says, and where it leads. The very stage that the server names, or after the story what helps most; after a defeat there first the
+        /// books that would help, or the yard that has them, and before a hard fight Auto equip.
+        /// </summary>
+        private static (string Line, Action Go) Next(MenuDesk desk, string named)
+        {
+            var words = desk.Words;
+            var after = AfterTheStory.Next(desk);
+            var step = after ?? new NextStep(named);
+            if (!(step.Stage is { } stage)) return (words.Text(TextIds.NextWake, ("hero", Things.Name(words, desk.Player.Unit(step.Wakes)!.Unit))), () => AfterTheStory.Go(desk, step));
+            if (LostFights.Help(desk, stage) is { } help) return (words.Text(TextIds.NextGrow), () => LostFights.Train(desk, stage, help.Weakest, help.Team));
+            if (LostFights.Yard(desk, stage) is { } yard) return (words.Text(TextIds.NextYard, ("stage", Stages.Name(desk, yard))), () => desk.Go(new PreparePage(yard)));
+            if (Gear(desk, stage) is { } item) return (words.Text(TextIds.NextGear), () =>
+            {
+                Memory.Mine().HasSeenGear(item);
+                desk.Way.Push(desk.Way.Place, new PreparePage(stage)); // behind Finish lies the page with Battle
+                desk.Go(new ColumnsPage(PreparePage.NumberOf(desk)));
+            });
             var isDaily = desk.Player.Progress.Daily.Any(d => d.Id == stage);
-            return desk.Words.Text(step == null ? TextIds.NextStory : step.IsGiant ? TextIds.NextGiant : isDaily ? TextIds.NextDaily : TextIds.NextGoals, ("stage", Stages.Name(desk, stage)));
+            var line = step.Goal is { } goal ? words.Text(TextIds.NextGoal, ("goal", Stages.Asks(desk, goal)))
+                : words.Text(after == null ? TextIds.NextStory : step.IsGiant ? TextIds.NextGiant : isDaily ? TextIds.NextDaily : TextIds.NextGoals, ("stage", Stages.Name(desk, stage)));
+            return (line, () =>
+            {
+                if (!QuestPlaces.IsShut(desk, stage) && !QuestPlaces.IsShort(desk, stage)) AfterTheStory.Go(desk, step);
+            });
         }
 
         /// <summary>
@@ -61,27 +80,14 @@ namespace Game.FirstSession
             return BetterGear.Newest(desk, team) is { } item && item > Memory.Mine().SeenGear ? item : (long?)null;
         }
 
-        /// <summary>To the page with Battle of the very stage that the server names, or after the story to what helps most, and after a defeat there first to the books that would help, before a hard one to Auto equip. A kind or a stage of a newer server: to the list.</summary>
+        /// <summary>A kind or a stage of a newer server, or a result that he has not seen yet: to the list.</summary>
         private static void GoOn(MenuDesk desk)
         {
             if (!desk.Player.Loaded) return;
             var next = desk.Player.Progress.Next;
             if (next.Kind == NextKind.FirstSession) desk.Go(Session);
             else if (next.Stage == null || Stages.Row(desk, next.Stage) == null || QuestFight.Result?.Invoke(null) != null) desk.Go(QuestPlaces.Quests);
-            else
-            {
-                var step = AfterTheStory.Next(desk) ?? new NextStep(next.Stage);
-                if (step.Stage == null) AfterTheStory.Go(desk, step);
-                else if (LostFights.Help(desk, step.Stage) is { } help) LostFights.Train(desk, step.Stage, help.Weakest, help.Team);
-                else if (LostFights.Yard(desk, step.Stage) is { } yard) desk.Go(new PreparePage(yard));
-                else if (Gear(desk, step.Stage) is { } item)
-                {
-                    Memory.Mine().HasSeenGear(item);
-                    desk.Way.Push(desk.Way.Place, new PreparePage(step.Stage)); // behind Finish lies the page with Battle
-                    desk.Go(new ColumnsPage(PreparePage.NumberOf(desk)));
-                }
-                else if (!QuestPlaces.IsShut(desk, step.Stage) && !QuestPlaces.IsShort(desk, step.Stage)) AfterTheStory.Go(desk, step);
-            }
+            else Next(desk, next.Stage).Go();
         }
     }
 }

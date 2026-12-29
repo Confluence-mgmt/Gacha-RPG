@@ -18,17 +18,32 @@ namespace Game.Equip
         public static long? Newest(MenuDesk desk, IEnumerable<UnitInfo?> team)
         {
             if (!desk.Player.Loaded || !(MenuPlaces.FindThere(UnitPlaces.Columns) is { } place) || desk.WhyNot(place) != null) return null;
-            var free = desk.Player.Items.Where(i => i.WornBy == 0).ToArray();
-            return team.Where(u => u != null).SelectMany(u => free.Where(i => Helps(desk, u!, i))).Select(i => (long?)i.Id).Max();
+            // Home asks with every picture while something moves there, and a bag may hold thousands: once through all of them, and then only through what is free.
+            var free = new List<(ItemInfo Item, Equipment Row)>();
+            var worn = new Dictionary<long, List<ItemInfo>>();
+            foreach (var unit in team) if (unit != null) worn[unit.Id] = new List<ItemInfo>();
+            foreach (var item in desk.Player.Items)
+                if (item.WornBy != 0)
+                {
+                    if (worn.TryGetValue(item.WornBy, out var his)) his.Add(item);
+                }
+                else if (Row(desk, item) is { } row) free.Add((item, row));
+            long? newest = null;
+            foreach (var unit in team)
+                if (unit != null && UnitCards.Row(desk, unit.Unit) is { } hero)
+                {
+                    var slots = hero.Slots.Select((s, at) => ((int)s.Type, SlotStars.Of(desk, unit, at, unit.Breaks) ?? 0)).ToArray();
+                    foreach (var (item, row) in free)
+                        if (!(item.Id <= newest) && Helps(desk, slots, worn[unit.Id], item, row)) newest = item.Id;
+                }
+            return newest;
         }
 
-        private static bool Helps(MenuDesk desk, UnitInfo unit, ItemInfo item)
+        private static bool Helps(MenuDesk desk, (int Type, int Stars)[] slots, List<ItemInfo> worn, ItemInfo item, Equipment row)
         {
-            if (!(Row(desk, item) is { } row) || !(UnitCards.Row(desk, unit.Unit) is { } hero)) return false;
-            var worn = desk.Player.Items.Where(i => i.WornBy == unit.Id).ToArray();
-            for (var slot = 0; slot < hero.Slots.Count; slot++)
+            for (var slot = 0; slot < slots.Length; slot++)
             {
-                if ((int)hero.Slots[slot].Type != (int)row.Type || !(SlotStars.Of(desk, unit, slot, unit.Breaks) is { } stars) || row.Stars > stars) continue;
+                if (slots[slot].Type != (int)row.Type || row.Stars > slots[slot].Stars) continue;
                 if (worn.Any(i => i.Slot != slot && i.Item == item.Item)) continue; // nobody wears the same twice
                 var has = worn.FirstOrDefault(i => i.Slot == slot);
                 if (has == null || Row(desk, has) is { } old && (row.Stars, item.Level, item.Breaks).CompareTo((old.Stars, has.Level, has.Breaks)) > 0) return true;
