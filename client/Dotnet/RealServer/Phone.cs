@@ -133,6 +133,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         OptionsPage.CutIns = new CutInChoice(() => cutIns);
         SessionPlaces.Memory = new(In("first-session"), () => SignIn.Player, Report);
         HomePage.Session = SessionPlaces.Runs;
+        LoginPopUp.Notes = new(In("home"), Report);
         Opening.Read = () => Task.FromResult(Text(OpeningFile.Path));
         QuestFight.Open = Opening.Open = order =>
         {
@@ -144,7 +145,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         PersonalDataPage.HandOver = () => _files;
         _comfort = new(In("comfort.json"), Report);
         OptionsPage.Settings = () => _comfort;
-        HomePage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
+        HomePage.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
         RevealPopUp.Calm = () => _comfort.ReducedFlashes;
         LicencesPage.Read = Resource;
         SupportPage.Copy = RoomPlaces.Copy = text => Clipboard = text;

@@ -2,7 +2,9 @@
 
 What a new player meets from 29 December 2026 to 4 January 2027. The robot plays with the app's own pages on the real server with a real database, all on one computer (T-213, `client/Dotnet/RealServer/`). It does what the game offers and lets Auto fight. It does not think ahead, so a clever person gets further. Its fights are real, its dice are other ones each time: numbers differ a little from run to run.
 
-**Result: there is no page without a way out, no fault of the app or the server, and nothing that stops the game for good. There are two walls (1-10 and 3-10), and after the story little is left to do.**
+**Result: there is no page without a way out, no fault of the app or the server, and nothing that stops the game for good. There are walls at the last fight of each world (1-10, 2-10, 3-10), and after the story little is left to do.**
+
+**Since then** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before.
 
 ## Where it stands still
 
@@ -37,7 +39,17 @@ Each was played again through the same calls. "Annoys" means one can go on; "sma
 **Cause:** about 15 to 20 big and 80 to 100 small books lie unused. "Use what I have" gives all of them to one hero, and then it was lost three times out of three. `results.lost_body` (`strings/text/results.en.json`) names a higher level, but no place.
 **Smallest repair:** after a defeat with books in the bag a button to Enhance, or the glowing button leads there first.
 
-### 2. Annoys: the last boss of the story is a second wall, and training hardly helps (T-237)
+### 2. Annoys, for some it nearly blocks: 2-10 and 3-10 are walls, worst for a team without healer and shield (T-237)
+**Without a healer:** one of about fifteen players got no healer from the free summon and stood at 2-10 for five evenings: 66 fights, none won. Played again with set levels, 12 fights each, all on Auto:
+
+| Team at 2-10 | Level 26 | Level 32 | Level 38 |
+|---|---|---|---|
+| Pell, Sable, Oriel (heals), Rusk | 8 | 12 | 12 |
+| Pell, Sable, Garrick, Rusk | **0** | **0** | 8 |
+| Pell, Sable, Garrick, Dorrin (shield) | 12 | 12 | 12 |
+
+If the summon gives each of its seven heroes alike, about one new player in six has no healer. "Auto team" takes Rusk or Dorrin by strength (`client/Assets/Game/Units/Logic/AutoTeam.cs`), so somebody can own Dorrin and still lose; nothing says that a healer or a shield is missing.
+
 **Steps:** go on with the glowing button up to 3-10. **Measured**, four new players, 20 minutes each evening, books shared by all four, training after every two defeats:
 
 | Boss | Team level at the first meeting, average of each player | Tries until won |
@@ -46,7 +58,7 @@ Each was played again through the same calls. "Annoys" means one can go on; "sma
 | 3-10 | 43, 39, 39, 37 (all four: 39) | 20, 1, 14, 7 |
 
 3-10 is made for level 60. The robot stood there at 41 to 44 and won 4 of 42 fights; between them its level rose by one or less. Part of that is the robot: it goes back after a single training fight, and never plays won stages again for books.
-**Smallest repair:** a matter of balance (T-134): people come here at about 39, not at 50.
+**Smallest repair:** the free summon always brings a healer; "Auto team" takes the shield when nobody heals; the page after a defeat says who is missing. The bosses themselves are a matter of balance: people come to 3-10 at about 39, not at 50.
 
 ### 3. Annoys: 8 of 11 heroes ask for something that nobody can get (T-237)
 **Steps:** Units, Evolve, a hero of water, earth, light or dark at level 70. **Sees:** 30 Waking Embers and 5 fragments of the water or the dark giant. These giants do not exist yet, and the page does not say so. The other way, 180 Embers, hides behind the button "Other way (1/2)". At 2 to 4 Embers for 14 energy that is about 1,000 energy for one hero.
@@ -91,6 +103,7 @@ On a server without a guild, as on the person's own computer, that is the first 
 The free summon brings doubles, and each of them ends in "The same unit cannot stand in a team twice". They are not dull before. `UnitListPage.cs`.
 
 ## What was not looked at
+- Not every button: on some pages a few stay unpressed, because a bar at the foot led away and the robot did not find back. Most of them on the lists of heroes, the training yards and the entrance of an Arena fight. Each run says which.
 - How anything looks, moves or sounds, and whether a finger reaches it: there is no glass here.
 - The first fight itself: it only counts as played. `OpeningFightTests` plays it.
 - The real phone, its keyboard and its key store; BlueStacks.

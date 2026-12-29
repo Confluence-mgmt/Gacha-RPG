@@ -42,7 +42,8 @@ public static class Hand
         phone.Battle("Go");
         phone.Until(() => phone.Desk.Player.Progress.Next.Stage == "s1_3" && phone.Has("Go"), "1-3");
         phone.Battle("Go");
-        phone.Until(() => phone.Desk.Page is HomePage && phone.Has("Continue"), "Home");
+        phone.Until(() => phone.Desk.Page is HomePage, "Home");
+        phone.GoHome();
         Assert.Equal(SessionStep.Finished, phone.Desk.Player.Progress.Session.Step);
     }
 
@@ -104,6 +105,7 @@ public static class Hand
         {
             phone.Settle();
             if (phone.Desk.Page is EndPage) phone.ReadResult();
+            else if (phone.Desk.PopUp is LoginPopUp && phone.Has("Claim")) phone.Tap("Claim"); // the reward of the day comes by itself
             else phone.Desk.BackPressed();
             phone.Settle();
         }
@@ -116,7 +118,7 @@ public static class Hand
         for (var i = 0; i < 5; i++)
         {
             phone.GoHome();
-            phone.Pass(.5f);
+            phone.Pass(1.5f);
             if (phone.Has(button)) break;
         }
         phone.Tap(button);

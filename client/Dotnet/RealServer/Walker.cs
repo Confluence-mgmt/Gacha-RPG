@@ -56,6 +56,8 @@ public sealed partial class Walker(Phone phone, Action<string> log)
             if (_seen.Add(page)) LookAt(page);
             if (Next(page) is { } button)
             {
+                phone.Settle();
+                if (phone.HasFight || Page() != page || !phone.Has(button.Id)) continue; // what turns by itself, such as the banners of Home, has just turned
                 Press(page, button);
                 continue;
             }
@@ -133,8 +135,8 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         if (Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/")) yield return e.Id;
     }
 
-    /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider.</summary>
-    private static readonly string[] NoButtons = ["Shade", "Night", "Water", "Stage/Ground", "Volume/effects"];
+    /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider, and the next banner while it slides in.</summary>
+    private static readonly string[] NoButtons = ["Shade", "Night", "Water", "Stage/Ground", "Volume/effects", "Banner/Next"];
 
     private bool Fresh(string page, Element e)
     {
@@ -188,7 +190,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     [
         "ColumnsPage@Columns: nothing happens on [Tabs/", "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [Mo", // "Most" too, where one is the most
         "ItemEnhancePage@Equip_enhance: nothing happens on [Place/",
-        "ItemBreakPage@Equip_break: nothing happens on [Place/", "StoryPage@News: nothing happens on [Story ", "MissionsPage@Missions: nothing happens on [Today ", "BreathPopUp: there is not a word on it", "RoomPage@Room: nothing happens on [More/",
+        "ItemBreakPage@Equip_break: nothing happens on [Place/", "ArenaTeamPage@Arena: nothing happens on [Theirs/", "ArenaEndPage@Arena: nothing happens on [Mine/", "ArenaEndPage@Arena: nothing happens on [Theirs/", "MissionsPage@Starter: nothing happens on [Today ", "StoryPage@News: nothing happens on [Story ", "MissionsPage@Missions: nothing happens on [Today ", "BreathPopUp: there is not a word on it", "RoomPage@Room: nothing happens on [More/",
     ];
 
     private void Find(string what)

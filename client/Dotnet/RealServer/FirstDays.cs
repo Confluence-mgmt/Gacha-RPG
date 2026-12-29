@@ -14,18 +14,14 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
     public static Task NewAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play) => PlayAsync(postgres, output, play, async () => _new ??= await MakeAsync(postgres, phone => phone.FirstSession()));
 
     /// <summary>
-    /// The same after two double clicks on "Gifts" and an evening: a team of four at level 70 with items, the story won, rank 20, one hero awake. Only
-    /// the story and the rank are written into the database, all else is played.
+    /// The same after two double clicks on "Gifts" and an evening: a team of four at level 70 with items, the story won, one hero awake. Only
+    /// the story is written into the database, all else is played.
     /// </summary>
     public static Task GrownAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play) => PlayAsync(postgres, output, play, async () =>
     {
         if (_grown != null) return _grown.Value;
         await NewAsync(postgres, output, (_, _, _) => { });
-        return (_grown = await MakeAsync(postgres, phone =>
-        {
-            for (var i = 0; i < 60 && phone.Desk.Player.Count("soul") < 30; i++) phone.Giant("fire_giant_first"); // where else a new player has them from
-            phone.Awaken(phone.Desk.Player.Team[0].Id);
-        }, await MakeAsync(postgres, Grow, _new))).Value;
+        return (_grown = await MakeAsync(postgres, phone => phone.Awaken(phone.Desk.Player.Team[0].Id), await MakeAsync(postgres, Grow, _new))).Value;
 
         static void Grow(World world, Phone phone)
         {
@@ -40,7 +36,7 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
             phone.Tap("Columns");
             phone.Tap("Auto");
             phone.Tap("Finish");
-            phone.Wait(world.WinTheStoryAsync(phone.Net.Player, 20));
+            phone.Wait(world.WinTheStoryAsync(phone.Net.Player));
         }
     });
 
@@ -97,7 +93,6 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
         phone.Wait(world.PassAsync(new DateTimeOffset(2027, 1, 4, 18, 0, 0, TimeSpan.Zero) - world.Now));
         using var then = new Phone(world, box);
         then.Start();
-        then.GoHome();
         Walk(then, 60);
     });
 

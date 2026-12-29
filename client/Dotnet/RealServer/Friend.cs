@@ -36,7 +36,7 @@ public sealed class Friend : IDisposable
             INSERT INTO progress (player_id, step, starter, draws, rolls, drawn, drawn_with, kept, leveled_up, equipped)
             VALUES (@me, 'Finished', 'u01', 1, 1, '[{ "Id": "u01", "Tier": "Star5" }]', 0, true, true, true)
             """, ("me", friend.Net.Player));
-        await world.WinTheStoryAsync(friend.Net.Player, 20);
+        await world.WinTheStoryAsync(friend.Net.Player);
         await world.GiveGiftsAsync();
         var box = friend.Net.Service<IBoxService>();
         var mail = (await box.GetMail(new())).Mail;

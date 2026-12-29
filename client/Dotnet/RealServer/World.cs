@@ -112,12 +112,11 @@ public sealed class World : IAsyncDisposable
         Assert.True(ok, words);
     }
 
-    /// <summary>As if this player had won the whole story and reached that rank. TheWholeStory really plays it.</summary>
-    public async Task WinTheStoryAsync(Guid player, int rank)
+    /// <summary>As if this player had won the whole story. TheWholeStory really plays it.</summary>
+    public async Task WinTheStoryAsync(Guid player)
     {
         var stages = Config.ConfigLoader.Load(Config.ConfigFiles.FromFolder(Path.Combine(Repo, "config"))).Tables.StageTable.All.Where(stage => stage.Story != null).Select(stage => stage.Id).ToArray();
         await PostgresFixture.ExecuteAsync(Database, "INSERT INTO progress_stages (player_id, stage, won_at) SELECT @me, unnest(@stages), now() ON CONFLICT (player_id, stage) DO UPDATE SET won_at = now() WHERE progress_stages.won_at IS NULL", ("me", player), ("stages", stages));
-        await PostgresFixture.ExecuteAsync(Database, "UPDATE players SET rank = @rank WHERE id = @me", ("me", player), ("rank", rank));
     }
 
     private static readonly Type Gifts = typeof(Playtest.PlaytestServer).Assembly.GetType("Game.Playtest.Gifts", true)!;
