@@ -41,13 +41,17 @@ namespace Game.Effects.Tests
         /// <param name="isCalm">Fewer flashes.</param>
         /// <param name="enemyHealth">0: he never falls.</param>
         /// <param name="isRested">As in the film: nobody strikes in the second before an ability.</param>
-        public PaintedStage(Element[] party, bool isPainted = true, bool isCalm = false, bool hasBoss = true, float height = 1871, int enemyHealth = 0, bool isRested = false)
+        /// <param name="phoneOf">Each hero belongs to another player, and this is the phone of that one. Null: all of them are one player's.</param>
+        public PaintedStage(Element[] party, bool isPainted = true, bool isCalm = false, bool hasBoss = true, float height = 1871, int enemyHealth = 0, bool isRested = false, int? phoneOf = null)
         {
+            _isRoom = phoneOf != null;
             _isRested = isRested;
             var whole = FightOrder.Test(Config, 2).Start(Config);
             var hero = whole.Setup.Players[0];
             var players = party.Select((element, i) => whole.Setup.Players[i] with
             {
+                PlayerSlot = _isRoom ? i : whole.Setup.Players[i].PlayerSlot,
+                UnitSlot = _isRoom ? 0 : whole.Setup.Players[i].UnitSlot,
                 Unit = hero.Unit with { Element = element, MaxHealth = 1_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = hero.Unit.Actions.Select(a => a with { Element = element, GaugeCostMilli = 0, CooldownTicks = a.Slot != ActionSlot.Basic ? 0 : isRested ? 100_000 : a.CooldownTicks }).ToArray() },
                 Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() },
             }).ToArray();
@@ -61,13 +65,13 @@ namespace Game.Effects.Tests
             Bodies.Fit(Layout, 1);
             Effects = new EffectShow(Fight, new EffectBook(Fight, _ => null, element => element == Element.Neutral ? null : File.ReadAllText(InRepo($"client/Assets/Art/Effects/Resources/StandInEffects/{element.ToString().ToLowerInvariant()}/animation.json")), Said.Add));
             if (isPainted) Effects.Painted = Painted = new PaintedShow(Fight, Motion, Bodies, Book);
-            Show = new ImpactShow(Fight, Config.Impact!, Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Effects) { ReducedFlashes = isCalm };
+            Show = new ImpactShow(Fight, Config.Impact!, Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, phoneOf ?? 0, Effects) { ReducedFlashes = isCalm };
             Show.Follow(Motion, Bodies);
             Show.Fit(Layout);
             Fight.SkipMoment();
         }
 
-        private readonly bool _isRested;
+        private readonly bool _isRested, _isRoom;
 
         public static GameConfig Config => Shipped.Value;
         /// <summary>His shape and size in film 7 (ruling R105), measured by tools/motion/check.py.</summary>
@@ -85,7 +89,7 @@ namespace Game.Effects.Tests
         public List<string> Said { get; } = new List<string>();
         public Figure Enemy => Fight.Figures[Fight.Figures.Count - 1];
 
-        public void Tap(int hero, InputAction action) => Fight.Press(new BattleInput(0, 0, hero, action));
+        public void Tap(int hero, InputAction action) => Fight.Press(_isRoom ? new BattleInput(0, hero, 0, action) : new BattleInput(0, 0, hero, action));
 
         public void Next()
         {

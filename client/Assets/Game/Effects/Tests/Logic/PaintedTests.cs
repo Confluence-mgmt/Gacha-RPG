@@ -274,6 +274,60 @@ namespace Game.Effects.Tests
             Assert.Greater(most, 5);
         }
 
+        /// <summary>
+        /// A room of friends who all have painted fire: on each phone one's own is painted, whatever the others do, and theirs takes the small shapes (T-239). Whose is painted does not change in a
+        /// fight, for a fire that changes in the middle of a blow would be a flash of its own.
+        /// </summary>
+        [Test]
+        public void InARoomOnlyOnesOwnFireIsPainted([Values(0, 1)] int phone)
+        {
+            var stage = new PaintedStage(new[] { Element.Fire, Element.Fire }, phoneOf: phone);
+            var (own, others) = (Play(phone), Play(1 - phone));
+            TestContext.Out.WriteLine($"one's own: {own.Painted} painted pieces at most and {own.Small} small shapes; the other: {others.Painted} and {others.Small}");
+            Assert.Greater(own.Painted, 100);
+            Assert.AreEqual(0, others.Painted);
+            Assert.Greater(others.Small, 5, "nobody strikes without any fire");
+
+            (int Painted, int Small) Play(int hero)
+            {
+                for (var i = 0; i < 240; i++) stage.Next(); // what burned before is out
+                stage.Tap(hero, InputAction.Arts);
+                var (painted, small, began) = (0, 0, false);
+                for (var i = 0; i < 600; i++)
+                {
+                    stage.Next();
+                    var isOn = stage.Motion.Of(hero)?.Action == MotionAction.Arts;
+                    if (began && !isOn) break;
+                    if (!(began |= isOn)) continue;
+                    var isAlone = stage.Motion.Of(1 - hero) == null && stage.Motion.Leaving(1 - hero) == null; // the basic attacks go on by themselves
+                    small = Math.Max(small, stage.Quads.Count(q => q.Cell != EffectAtlas.Whole));
+                    if (isAlone || hero != phone) painted = Math.Max(painted, isAlone ? stage.Quads.Count(q => q.Painted.Page > 0) : 0);
+                }
+                Assert.IsTrue(began);
+                return (painted, small);
+            }
+        }
+
+        /// <summary>Whose hero has no sheet still sees painted fire, that of the first friend who has one.</summary>
+        [Test]
+        public void WhoHasNoneSeesThatOfTheFirstFriend()
+        {
+            var stage = new PaintedStage(new[] { Element.Fire, Element.Fire }, phoneOf: 3);
+            var most = new int[2];
+            for (var hero = 0; hero < 2; hero++)
+            {
+                for (var i = 0; i < 240; i++) stage.Next();
+                stage.Tap(hero, InputAction.Arts);
+                for (var i = 0; i < 240; i++)
+                {
+                    stage.Next();
+                    if (stage.Motion.Of(1 - hero) == null && stage.Motion.Leaving(1 - hero) == null) most[hero] = Math.Max(most[hero], stage.Quads.Count(q => q.Painted.Page > 0));
+                }
+            }
+            Assert.Greater(most[0], 100);
+            Assert.AreEqual(0, most[1]);
+        }
+
         /// <summary>A .meta file here holds only a guid. Whatever this rule does not say Unity chooses itself: a cube map, for a picture, and then no atlas is found.</summary>
         [TestCase("textureShape = TextureImporterShape.Texture2D")]
         [TestCase("npotScale = TextureImporterNPOTScale.None")]
@@ -287,6 +341,85 @@ namespace Game.Effects.Tests
             var rule = File.ReadAllText(PaintedStage.InRepo("client/Assets/Game/Effects/Editor/PaintedTextures.cs"));
             StringAssert.Contains("importer." + line, rule.Replace("settings.", "importer."));
             StringAssert.Contains("\"Assets/Art/Effects/Resources/PaintedEffects/\"", rule);
+        }
+
+        /// <summary>
+        /// A room of friends who each strike with one ability after the other, as people play: how often the field is filled, how long a picture takes, and that it makes no garbage. The first
+        /// two are what a phone gets hot of (T-239).
+        /// </summary>
+        // The clock and the counter of bytes also see what others do. So nobody runs beside it.
+        [Parallelizable(ParallelScope.None)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(4)]
+        public void BudgetOfARoom(int heroes)
+        {
+            const int pictures = 60 * 34, ability = 480, first = 700; // each ability once in that time; the first pictures are compiled while they run
+            var stage = new PaintedStage(Enumerable.Repeat(Element.Fire, heroes).ToArray(), phoneOf: 0);
+            var taps = new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts };
+            var corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
+            var (colors, times, fills, bytes, painted) = (new float[18], new List<double>(), new List<float>(), 0L, 0);
+            for (var picture = 0; picture < pictures; picture++)
+            {
+                for (var hero = 0; hero < heroes; hero++)
+                    if (picture % ability == hero * 100) stage.Tap(hero, taps[((picture / ability) + hero) % taps.Length]);
+                stage.Fight.Pass(PaintedStage.Picture);
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                var began = System.Diagnostics.Stopwatch.GetTimestamp();
+                stage.Show.Draw(PaintedStage.Picture);
+                var took = System.Diagnostics.Stopwatch.GetTimestamp() - began;
+                var made = GC.GetAllocatedBytesForCurrentThread() - before;
+                while (stage.Show.TakeSound(out _)) { }
+                if (picture < first) continue;
+                times.Add(took * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+                bytes += made;
+                fills.Add(Fill(stage.Effects.Under) + Fill(stage.Effects.Over));
+                painted = Math.Max(painted, stage.Quads.Count(q => q.Painted.Page > 0));
+            }
+            times.Sort();
+            TestContext.Out.WriteLine($"{heroes}: the field is filled {fills.Average():0.00} times and {fills.Max():0.0} at most; {times.Average():0.00} ms a picture, {times[times.Count * 95 / 100]:0.00} in the slowest 5 of 100; {bytes / (float)times.Count:0.0} bytes a picture; {painted} painted pieces at most");
+            Assert.Greater(painted, 100, "there was something to look at");
+            Assert.Less(fills.Average(), 3, "times the whole field, on average");
+            Assert.Less(fills.Max(), 8, "times the whole field");
+            Assert.Less(times.Average(), MostMs, "ms for a picture, on average");
+            Assert.Less(times[times.Count * 95 / 100], MostMs * 4, "ms for a slow picture");
+            Assert.Less(bytes / times.Count, 8, "bytes for each picture");
+
+            // Only what lies in the field costs anything there: a glow can be larger than it.
+            float Fill(EffectSheet sheet)
+            {
+                var (count, area) = (sheet.Write(corners, colors, stage.Layout, null), 0f);
+                for (var i = 0; i < count * 4; i += 4) area += InTheField(corners[i], corners[i + 1], corners[i + 2], stage.Layout) + InTheField(corners[i], corners[i + 2], corners[i + 3], stage.Layout);
+                return area / (stage.Layout.Width * stage.Layout.FieldHeight);
+            }
+        }
+
+        /// <summary>For one picture on the machine of the tests, that is several times as quick as a phone. A picture has 16.7.</summary>
+        private const double MostMs = 2;
+
+        private static float InTheField(in EffectCorner a, in EffectCorner b, in EffectCorner c, FieldLayout layout)
+        {
+            var shape = new List<(float X, float Y)> { On(a), On(b), On(c) };
+            for (var side = 0; side < 4 && shape.Count > 2; side++)
+            {
+                var next = new List<(float X, float Y)>();
+                for (var i = 0; i < shape.Count; i++)
+                {
+                    var (from, to) = (shape[i], shape[(i + 1) % shape.Count]);
+                    float one = Inside(from), two = Inside(to), part = one / (one - two);
+                    if (one >= 0) next.Add(from);
+                    if ((one >= 0) != (two >= 0)) next.Add((from.X + ((to.X - from.X) * part), from.Y + ((to.Y - from.Y) * part)));
+                }
+                shape = next;
+
+                float Inside((float X, float Y) at) => side switch { 0 => at.X, 1 => layout.Width - at.X, 2 => at.Y, _ => layout.FieldHeight - at.Y };
+            }
+            var area = 0f;
+            for (var i = 2; i < shape.Count; i++)
+                area += Math.Abs(((shape[i - 1].X - shape[0].X) * (shape[i].Y - shape[0].Y)) - ((shape[i].X - shape[0].X) * (shape[i - 1].Y - shape[0].Y))) / 2;
+            return area;
+
+            (float X, float Y) On(in EffectCorner corner) => ((corner.X * EffectSheet.UnitsForOne) + (layout.Width / 2), (layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne));
         }
 
         /// <summary>
