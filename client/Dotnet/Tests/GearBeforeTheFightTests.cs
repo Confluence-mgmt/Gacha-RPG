@@ -105,6 +105,50 @@ namespace Game.Client.Tests
             Assert.IsInstanceOf<PreparePage>(_menu.Desk.Page);
         }
 
+        /// <summary>After a defeat with a better item there as well: first the books, then the yard, then the items, and the button says each time where it leads.</summary>
+        [Test]
+        public void BooksAndYardComeFirst()
+        {
+            var books = _menu.Player.Wallet.Where(w => w.Key.StartsWith("xp_", StringComparison.Ordinal)).ToDictionary(w => w.Key, w => w.Value);
+            foreach (var book in books.Keys) _menu.Player.Wallet[book] = 0;
+            LostFights.Lost(Hard, UnitsPage.TeamOf(_menu.Desk, 1).Where(u => u != null).Select(u => u!.Id).ToArray());
+            void Leads<T>(string line, string? title = null)
+            {
+                _menu.Desk.Refresh();
+                ToHome();
+                Assert.AreEqual(line, Line());
+                Tap("Continue");
+                Assert.IsInstanceOf<T>(_menu.Desk.Page);
+                if (title != null) Assert.AreEqual(title, _menu.Desk.Page!.Title);
+            }
+            var yard = PaperMenu.Words.Name("stage.d_xp_1");
+            Leads<PreparePage>("Win books: " + yard, yard);
+            foreach (var (book, count) in books) _menu.Player.Wallet[book] = count;
+            Leads<EnhancePage>("Your books help first");
+            LostFights.Won(Hard);
+            Leads<ColumnsPage>(Says);
+        }
+
+        /// <summary>Home asks with every picture while a banner slides. Three thousand items took a fifth of a second each time, now it is a thousandth or two.</summary>
+        [Test]
+        public void AFullBagCostsNothing()
+        {
+            for (var i = 0; i < 3000; i++) _menu.Player.Items.Add(new ItemInfo { Id = 1000 + i, Item = "eq_worn_clapper_spear", Level = 1 });
+            _menu.Desk.Refresh();
+            _menu.Pass(1000);
+            var team = UnitsPage.TeamOf(_menu.Desk, 1);
+            Assert.IsNotNull(BetterGear.Newest(_menu.Desk, team));
+            var best = double.MaxValue; // the best of many: another program may take the time of one
+            for (var i = 0; i < 20; i++)
+            {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                BetterGear.Newest(_menu.Desk, team);
+                best = Math.Min(best, clock.Elapsed.TotalMilliseconds);
+            }
+            TestContext.Out.WriteLine($"{best:0.00} ms");
+            Assert.Less(best, 20);
+        }
+
         /// <summary>From the team page it is as it was: Finish is what he sees first.</summary>
         [Test]
         public void ThePageItselfIsAsBefore()
