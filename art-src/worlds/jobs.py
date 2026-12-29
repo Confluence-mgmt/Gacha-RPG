@@ -1,0 +1,93 @@
+"""The jobs for the four bodies of world 1 (T-241), by R116 and docs/MOTION.md, "Buying". It buys nothing: tools/art/jobs/run.sh does.
+
+python3 -I art-src/worlds/jobs.py hound stand > job.json        first the still, drawn over the size guide
+python3 -I art-src/worlds/jobs.py hound moves_a > job.json      then the sheets, after the still
+A second try of some drawings: jobs.py hound moves_a_2 strike   only these drawings, and the first sheet goes along as the measure of the size
+"""
+import json
+import sys
+
+HOME, MEASURE = "art-src/units/en_{}/still/{}", "art-src/units/u01/still/battle/level-0-4/generated.png"
+STAND = """True pixel art: one battle figure of a game for phones, a grid of 256 by 256 large flat squares, seen from the side and a little from the front. It faces RIGHT.
+Picture 1 is a rough plan of colored blocks. It says only the size, the place, the proportions and the direction: copy these exactly, the feet on the same line, nothing larger and nothing smaller, and redraw every part as a finished figure. Picture 2 is another figure of the same game. Take from it only the finish: the size of the squares, the dark outline one square wide, three clear steps of shading for each material, few calm shapes. Take nothing else from it: no face, no hair, no clothes, no weapon.
+The figure: {person}
+{poses}
+Light comes from above and a little from the left. It must be read at once when it is small and on a dark ground: the large shapes are lighter than black and a thin lighter edge lies just inside the outline.
+Every square is one flat color, hard edges, no blur, no half squares, at most 40 colors. The background stays the flat green of picture 1 everywhere.
+No light and no effects: no glow around it, no flame that leaves the body, no smoke, no sparks, no slash, no trail, no shadow on the ground, no ground, no text."""
+SHEET = """Picture 1 is the finished figure, true pixel art. Draw {many}
+They are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, {size}. It is the same one each time: {person}
+{poses}
+Each drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, {manner}. Do not make the figure smaller to make room; {room}
+The same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.
+The background is the same flat green as in picture 1 everywhere, no lines, no frames.
+No light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers."""
+FOUR = ("FOUR drawings of this one figure on one picture, two above and two below, each alone in its own quarter with empty background between them, nothing touches or crosses the middle lines.", ("UPPER LEFT", "UPPER RIGHT", "LOWER LEFT", "LOWER RIGHT"))
+ROWS = ("TWO drawings of this one figure on one picture, one in the upper half and one in the lower half, each as wide as it needs, with empty background between them, nothing crosses the middle line.", ("UPPER HALF", "LOWER HALF"))
+SIDES = ("TWO drawings of this one figure on one picture, one in the left half and one in the right half, both with the feet on the same line low in the picture, with empty background between them, nothing crosses the middle line.", ("LEFT HALF", "RIGHT HALF"))
+
+# shows, where the weapon is, where hips and feet are.
+BODIES = {
+    "hound": {
+        "person": "a large lean war dog, dark smoke grey coat, crimson steel plates on back, neck and skull with pointed ears showing, a broad collar of glowing orange embers, bright orange eyes, strong jaws, four legs with paws, hind legs with a clear bent hock, a long tail.",
+        "size": "about 155 squares long and 78 high", "manner": "fast and dangerous, a real dog with exactly four legs and one tail", "room": "let the tail be shorter or bent instead.",
+        "stand": ("the dog stands ready to spring, head a little lowered, ears up, lips drawn back", "the closed jaws point to the right", "hips and shoulders level, all four paws flat on one ground line"),
+        "sheets": {"moves_a": (ROWS, {
+            "wind_up": ("the dog crouches back before the leap, head low between the shoulders, teeth bared, ears laid back", "the jaws point to the right, slightly open", "the hips are pushed far back and low, all four paws on the ground, front legs stretched to the right"),
+            "strike": ("the dog lunges and bites, body stretched long to the right, jaws wide open, plates and tail streaming back", "the open jaws reach far to the right", "hind paws push off the ground at the left, front paws are in the air and reach forward")}),
+            "moves_b": (ROWS, {
+            "struck": ("the dog is struck hard from the right, head thrown back and up, eyes squeezed shut, back arched", "the jaws are open in pain and point up", "the body leans back to the left, hind legs buckle, one front paw is off the ground"),
+            "down": ("the dog lies beaten on its side, flat on the ground, eyes closed, head to the right on the ground", "the jaws lie half open on the ground", "hips and shoulders lie on the ground line, all four legs stretched limp toward us and below the belly")})}},
+    "shield": {
+        "person": "a stocky siege soldier behind a tower shield as high as his chin, round dark iron hat with a crimson rim, the face in shadow with one orange slit of eyes, dark padded coat with a crimson front, heavy boots, a short iron mace in the hand at the left. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.",
+        "size": "about 108 squares high", "manner": "heavy and stubborn, exactly two arms and two legs", "room": "let the mace be shorter instead.",
+        "stand": ("the soldier stands braced behind his shield and looks over its edge to the right", "the shield stands upright on the ground at the right, the mace hangs low at the left", "feet wide apart and flat on the ground, hips low behind the shield"),
+        "sheets": {"moves_a": (FOUR, {
+            "wind_up": ("the soldier leans back and draws the shield to his body, the other arm lifted behind his head", "the mace is raised high at the upper left, the shield is held close and upright", "his weight is on the back foot at the left, knees deeply bent, both feet on the ground"),
+            "strike": ("the soldier rams the shield forward with his whole weight, his body slanted behind it", "the shield is pushed far to the right and tilts forward, the mace trails low at the left", "a long step to the right, front knee bent, back leg stretched, both feet on the ground"),
+            "struck": ("the soldier is struck hard from the right, head thrown back, shield knocked open", "the shield swings up and to the left, the mace points down", "he stumbles back to the left, one foot off the ground, hips pushed back"),
+            "down": ("the soldier lies beaten flat on his back, eyes dark, the iron hat still on his head at the left", "the shield lies flat on top of him, the mace lies on the ground beside his hand", "back, hips and both boots lie on the ground line, the boots at the right")})}},
+    "mage": {
+        "person": "the ghost of a mage who burned, floating without legs, a torn long robe of violet grey cloth with a crimson stole, a deep pointed hood with nothing inside but shadow and two orange eyes, long wide sleeves, thin grey hands, the ragged hem of the robe still glows orange like burning paper, a tall black staff with an orange crystal on top.",
+        "size": "about 104 squares high from hood to hem", "manner": "light and eerie, exactly two arms, one staff", "room": "let the staff be shorter instead.",
+        "stand": ("the mage hovers upright, the hood bent a little forward, one sleeve hanging", "the staff stands upright at the right in his front hand", "there are no legs, the hem of the robe hangs free in the air above the ground line"),
+        "sheets": {"moves_a": (FOUR, {
+            "wind_up": ("the mage rears back and gathers his strength, the free hand spread before his chest, sleeves lifted", "the staff is drawn far back and points up to the left", "there are no legs, the robe curls forward to the right under him and hangs free in the air"),
+            "strike": ("the mage thrusts forward with his whole body, sleeves and hood stream back to the left", "the staff is thrust level and points far to the right", "there are no legs, the robe trails behind to the left, free in the air"),
+            "struck": ("the mage is struck hard from the right, bent backwards, the hood thrown back, arms flung wide", "the staff slips and points down to the right", "there are no legs, the robe is blown to the left, free in the air"),
+            "down": ("the mage has fallen, an empty heap of robe on the ground, the hood sunk flat at the left, eyes gone out", "the staff lies flat on the ground in front of the heap", "the whole robe lies on the ground line, nothing floats any more")})}},
+    "knight": {
+        "person": "an imperial knight in full crimson plate, tall and broad, closed helmet with a black ridge and one orange slit, round heavy shoulder plates, thin orange seams between the plates, dark crimson short cloak, dark gloves, armored boots, one great sword with a broad plain steel blade, a gold guard and a black grip for two hands.",
+        "size": "about 122 squares high", "manner": "heavy and proud, exactly two arms and two legs, one sword", "room": "let the blade be shorter or come close to the edge instead.",
+        "stand": ("the knight stands upright and looks to the right, chest out, cloak at his back", "both hands hold the grip before the belly, the blade rests over the shoulder and points up to the left", "feet wide apart and flat on the ground, both armored legs clearly seen"),
+        "sheets": {"moves_a": (SIDES, {
+            "wind_up": ("the knight lifts the sword over his head for a great blow, chest stretched, elbows high", "both hands hold the grip above the helmet, the blade points back down to the left behind him", "his weight is on the back leg at the left, front foot lightly set to the right, both on the ground"),
+            "strike": ("the knight has brought the blow down with his whole body, bent far forward to the right", "both hands are low at the right, the blade points down to the right close to the ground", "a deep lunge to the right, front knee bent, back leg stretched, both feet on the ground")}),
+            "moves_b": (SIDES, {
+            "struck": ("the knight is struck hard from the right, helmet thrown back, chest pushed back to the left", "one hand still holds the grip, the blade hangs down at the left", "he staggers back to the left, one boot off the ground, the other knee bent"),
+            "down": ("the knight is beaten and has sunk on both knees, helmet hanging on his chest, the slit gone dark", "one hand leans on the sword, whose blade stands with its tip on the ground at the right", "both knees and boots are on the ground line, hips on the heels")})}},
+}
+
+
+def job(body, name, only=()):
+    about, unit = BODIES[body], f"en_{body}"
+    if name.split("_")[0] == "stand":
+        drawings, places = {"stand": about["stand"]}, ("The pose",)
+        words, along = STAND, [HOME.format(body, "guide/guide.png"), MEASURE]
+        more = {}
+    else:
+        base = "_".join(name.split("_")[:2])
+        layout, drawings = about["sheets"][base]
+        if only: drawings = {k: v for k, v in drawings.items() if k in only}
+        words, along = SHEET, [HOME.format(body, "stand/level-0-1/generated.png")]
+        if only: along.append(HOME.format(body, f"{base}/level-0-1/generated.png"))
+        many, places = layout
+        if len(drawings) == 1: many, places = "ONE drawing of this one figure, alone in the middle of the picture.", ("The drawing",)
+        more = {"many": many, **{k: about[k] for k in ("size", "manner", "room")}}
+        if len(drawings) not in (1, len(places)): raise SystemExit("one drawing, or all of the sheet")
+    poses = "\n".join(f"{place}: {'. '.join(texts)}." for place, texts in zip(places, drawings.values()))
+    return {"kind": "still", "unit": unit, "name": name, "prompt": words.format(person=about["person"], poses=poses, **more), "references": along, "model": "google/nano-banana-3/edit", "resolution": "2K", "shape": "1:1", "trial": "motion", "level": 0,
+            "drawings": [{"name": n, "shows": a, "weapon": b, "stands": c} for n, (a, b, c) in drawings.items()]}
+
+
+if __name__ == "__main__": print(json.dumps(job(sys.argv[1], sys.argv[2], sys.argv[3:]), indent=1))

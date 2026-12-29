@@ -29,20 +29,21 @@ class Foe(Plan):
 def hound():
     p = Foe("green")
     top = GROUND - ROWS["hound"]
-    p.shape([(172, 176), (196, 160), (204, 164), (180, 186)], SOOT)                                # tail
-    for x, dark in ((112, True), (166, True), (98, False), (180, False)):                         # four legs, the far ones dark
-        color = BLACK if dark else SOOT
-        front = x < 140
-        knee = (x - 4, 204) if front else (x + 8, 206)
-        p.bar((x, 188), knee, 11, color); p.bar(knee, (x, GROUND - 6), 8, color)
-        p.shape([(x - 9, GROUND - 6), (x + 5, GROUND - 6), (x + 5, GROUND), (x - 10, GROUND)], color)
-    p.shape([(88, 168), (120, 160), (178, 166), (190, 186), (170, 202), (112, 208), (90, 198)], SOOT)  # trunk
-    p.shape([(92, 164), (124, 157), (180, 164), (186, 182), (140, 186), (96, 188)], RED)            # plate on the back
-    p.shape([(98, 162), (86, 164), (72, 182), (84, 194), (102, 188)], SOOT)                         # neck
-    p.shape([(92, 164), (102, 168), (96, 194), (84, 192)], EMBER)                                   # burning collar
-    p.shape([(88, top), (94, 172), (84, 188), (58, 190), (50, 180), (70, 166), (76, 160)], RED)     # head in a plate, ear up
-    p.shape([(56, 184), (80, 182), (76, 192), (60, 194)], SOOT)                                     # jaw
-    p.ball(74, 173, 2.5, 2, EMBER)
+    p.shape([(172, 172), (190, 170), (206, 158), (210, 163), (196, 178), (176, 182)], SOOT)         # tail
+    for x, color in ((116, BLACK), (166, BLACK), (100, SOOT), (178, SOOT)):                       # the two far legs first, darker
+        if x < 140:                                                                               # front: straight, a wrist low down
+            p.bar((x + 2, 190), (x, 216), 10, color); p.bar((x, 216), (x, GROUND - 5), 7, color)
+        else:                                                                                     # behind: thigh forward, hock back
+            p.shape([(x - 14, 176), (x + 8, 174), (x + 4, 200), (x - 8, 206)], color)
+            p.bar((x - 4, 200), (x + 8, 213), 7, color); p.bar((x + 8, 213), (x + 3, GROUND - 5), 6, color)
+        p.shape([(x - 10, GROUND - 6), (x + 5, GROUND - 6), (x + 5, GROUND), (x - 11, GROUND)], color)
+    p.shape([(88, 172), (110, 162), (174, 168), (186, 180), (170, 192), (146, 192), (118, 206), (94, 202)], SOOT)  # deep chest, drawn in belly
+    p.shape([(94, 168), (112, 158), (178, 166), (186, 180), (150, 184), (120, 192), (98, 188)], RED)   # plate on the back
+    p.shape([(104, 158), (92, 156), (74, 178), (88, 194), (104, 186)], SOOT)                        # neck
+    p.shape([(94, 160), (106, 163), (100, 190), (86, 189)], EMBER)                                  # burning collar
+    p.shape([(92, top), (97, 168), (86, 184), (58, 187), (48, 178), (66, 166), (76, 160), (82, 162)], RED)  # head in a plate, one pointed ear up
+    p.shape([(54, 182), (80, 180), (76, 191), (58, 193)], SOOT)                                     # jaw
+    p.ball(73, 170, 2.5, 2, EMBER)
     return p
 
 
@@ -83,7 +84,7 @@ def knight():
     top = GROUND - ROWS["knight"]
     p.shape([(134, 150), (156, 152), (184, 222), (150, 214)], DARK)                                 # cloak
     p.body(top + 6, 38, 27, RED, DARK, RED, DARK, 15, 17)
-    p.shape([(100, 188), (156, 188), (162, 208), (146, 212), (128, 206), (108, 212), (94, 206)], RED)
+    p.shape([(102, 180), (154, 180), (160, 198), (146, 202), (128, 196), (110, 202), (96, 198)], RED)
     p.ball(98, 156, 14, 11, RED); p.ball(158, 156, 14, 11, RED)
     p.ball(128, top + 21, 18, 20, RED)                                                             # closed helmet
     p.shape([(108, top + 19), (130, top + 17), (130, top + 22), (108, top + 24)], EMBER)
