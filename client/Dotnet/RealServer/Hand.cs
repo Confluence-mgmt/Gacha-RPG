@@ -32,7 +32,9 @@ public static class Hand
         phone.SeeReveal();
         phone.Tap("Go");
         phone.Tap("Yes");
-        phone.Until(() => phone.Sees("Member/4"), "a team by itself");
+        phone.Until(() => phone.Desk.Player.Team.Count > 1 && phone.Sees("Member/" + phone.Desk.Player.Team.Count), "a team by itself");
+        // Eleven draws from seven heroes: about one player in 750 gets no more than two others by them.
+        Assert.Equal(Math.Min(4, phone.Desk.Player.Units.DistinctBy(u => u.Unit).Count()), phone.Desk.Player.Team.Count);
         phone.Battle("Go");
         phone.Until(() => phone.Sees("Level/Now"), "books of the first battle");
         phone.Tap("Go");

@@ -21,6 +21,9 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     private readonly HashSet<string> _names = [.. Names(phone)];
     private readonly Dictionary<string, Dictionary<string, string>> _ways = [];
     private readonly Dictionary<string, int> _left = [], _led = [];
+
+    /// <summary>Of each page what changes there while nobody touches it, such as the banners of Home.</summary>
+    private readonly Dictionary<string, HashSet<string>> _restless = [];
     private int _faults, _calls;
 
     public List<string> Finds { get; } = [];
@@ -53,10 +56,15 @@ public sealed partial class Walker(Phone phone, Action<string> log)
             }
             var page = Page();
             Types.Add((phone.Desk.PopUp ?? phone.Desk.Page!).GetType().FullName!);
-            if (_seen.Add(page)) LookAt(page);
+            if (_seen.Add(page))
+            {
+                LookAt(page);
+                Watch(page);
+                continue;
+            }
             if (Next(page) is { } button)
             {
-                phone.Settle();
+                Quiet();
                 if (phone.HasFight || Page() != page || !phone.Has(button.Id)) continue; // what turns by itself, such as the banners of Home, has just turned
                 Press(page, button);
                 continue;
@@ -132,7 +140,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     private static IEnumerable<string> Buttons(Element e)
     {
-        if (Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/")) yield return e.Id;
+        if (UiKit.Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/")) yield return e.Id;
     }
 
     /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider, and the next banner while it slides in.</summary>
@@ -151,19 +159,54 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     private void Press(string page, Element e)
     {
         var isFrame = phone.Frame.Contains(e);
+        _led[page] = 0;
         _pressed[isFrame ? "the frame of " + phone.Desk.Page!.Foot : page].Add(Name(e));
         Presses++;
-        var (id, text, was, state) = (e.Id, e.Text, Picture(), e.State);
+        var (id, text, was, state) = (e.Id, e.Text, Parts(page), e.State);
+        _ = Calls();
         _left[page] = phone.Own.Count(one => Buttons(one).Any() && Fresh(page, one));
         phone.Tap(id);
-        if (page.EndsWith("@Room") && !e.Id.StartsWith("More/")) phone.AnswersLive(() => Picture() != was);
+        if (page.EndsWith("@Room") && !e.Id.StartsWith("More/")) phone.AnswersLive(() => Page() != page || !Same(was, Parts(page)));
         var to = phone.HasFight ? "a fight" : Page();
         if (to != page && !phone.HasFight) (_ways.TryGetValue(page, out var ways) ? ways : _ways[page] = [])[id] = to;
         var calls = Calls();
-        var nothing = !phone.HasFight && calls == "" && Picture() == was;
+        var nothing = !phone.HasFight && to == page && calls == "" && Same(was, Parts(page));
         log($"{page} [{id} '{text}']{(to != page ? " -> " + to : "")}{(nothing ? " NOTHING" + (state == State.Selected ? " (chosen already)" : "") : "")}{(calls == "" ? "" : " {" + calls + "}")}{Said()}");
         if (nothing && state != State.Selected) Find($"{page}: nothing happens on [{id} '{text}']");
         Look($"{page} [{id} '{text}']");
+    }
+
+    /// <summary>What comes late, such as the answer to what the page asked for when it opened, is there before a finger comes: else it would count as what the button did.</summary>
+    private void Quiet()
+    {
+        for (var tries = 0; tries < 20; tries++)
+        {
+            phone.Settle();
+            if (phone.HasFight) return;
+            var (page, was) = (Page(), Parts(""));
+            phone.Pass(.2f);
+            phone.Settle();
+            if (phone.HasFight || Page() == page && Same(was, Parts(""), page)) return;
+        }
+        Find($"{Page()}: it never comes to rest");
+    }
+
+    /// <summary>Looks at a new page for some seconds and touches nothing.</summary>
+    private void Watch(string page)
+    {
+        var restless = _restless[page] = [];
+        phone.Settle();
+        var was = Parts(page);
+        for (var second = 0; second < 8; second++)
+        {
+            phone.Pass(1);
+            phone.Settle();
+            if (phone.HasFight || Page() != page) return;
+            var now = Parts(page);
+            foreach (var id in was.Keys.Union(now.Keys).Where(id => was.GetValueOrDefault(id) != now.GetValueOrDefault(id))) restless.Add(id);
+            was = now;
+        }
+        if (restless.Count > 0) log($"    moves by itself on {page}: {string.Join(" ", restless)}");
     }
 
     /// <summary>What went wrong since the last look.</summary>
@@ -175,7 +218,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     private void LookAt(string page)
     {
         var own = phone.Own.Where(e => e.Id is not ("Place" or "Shade" or "Back" or "Title" or "Title/Room" or "Foot" or "List/End")).ToArray();
-        log($"== {page}: {string.Join(" | ", own.Select(e => $"{e.Id}{(Parts.CanBeTouched(e) ? "*" : "")}={e.Text}{(e.Text2 == null ? "" : "/" + e.Text2)}{(e.Text3 == null ? "" : "/" + e.Text3)}{(e.Mark == null ? "" : " !" + e.Mark)}{(e.State == State.Normal ? "" : " " + e.State)}{(e.Tint == "off" ? " off" : "")}"))}");
+        log($"== {page}: {string.Join(" | ", own.Select(e => $"{e.Id}{(UiKit.Parts.CanBeTouched(e) ? "*" : "")}={e.Text}{(e.Text2 == null ? "" : "/" + e.Text2)}{(e.Text3 == null ? "" : "/" + e.Text3)}{(e.Mark == null ? "" : " !" + e.Mark)}{(e.State == State.Normal ? "" : " " + e.State)}{(e.Tint == "off" ? " off" : "")}"))}");
         if (own.All(e => string.IsNullOrWhiteSpace(e.Text) && string.IsNullOrWhiteSpace(e.Text2))) Find($"{page}: there is not a word on it: {phone.Where}");
         foreach (var e in phone.Shown)
             foreach (var text in new[] { e.Text, e.Text2, e.Text3, e.Tag, e.Flag })
@@ -204,12 +247,12 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     {
         var all = phone.Wire.Calls.Skip(_calls).ToArray();
         _calls += all.Length;
-        return string.Join(", ", all.Select(c => c.Call + (c.Code == "" ? "" : "!" + c.Code)).Distinct());
+        return string.Join(", ", all.Where(c => c.OfATap).Select(c => c.Call + (c.Code == "" ? "" : "!" + c.Code)).Distinct());
     }
 
     private string Said() => phone.Desk.PopUp is MessagePopUp box && phone.Own.FirstOrDefault(e => e.Id == "Box") is { } said ? $" says '{said.Text}: {said.Text2}'" : "";
 
-    private string Page()
+    public string Page()
     {
         var page = phone.Desk.Page!;
         var name = page.GetType().Name;
@@ -218,8 +261,24 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         return box is MessagePopUp && phone.Own.FirstOrDefault(e => e.Id == "Box") is { } said ? $"Message '{Numbers().Replace(said.Text + ": " + said.Text2, "#")}'" : box.GetType().Name;
     }
 
-    /// <summary>All that a player sees, without what runs by itself.</summary>
-    private string Picture() => string.Join("\n", phone.Shown.Select(e => $"{e.Id}|{e.Text}|{e.Text2}|{e.Text3}|{e.State}|{e.Tint}|{e.Mark}|{e.Count}|{e.On}|{e.Icon}|{e.Art}|{e.Form}|{e.Flag}|{string.Join(",", e.Numbers)}")) + Page() + phone.Clipboard + phone.Opened.Count;
+    /// <summary>All that a player sees, part by part.</summary>
+    private Dictionary<string, string> Parts(string page)
+    {
+        var parts = new Dictionary<string, string>();
+        foreach (var e in phone.Shown) parts[e.Id] = parts.GetValueOrDefault(e.Id) + $"|{e.Text}|{e.Text2}|{e.Text3}|{e.State}|{e.Tint}|{e.Mark}|{e.Count}|{e.On}|{e.Icon}|{e.Art}|{e.Form}|{e.Flag}|{string.Join(",", e.Numbers)}";
+        parts["the clipboard"] = phone.Clipboard;
+        parts["the web"] = phone.Opened.Count.ToString();
+        foreach (var id in _restless.GetValueOrDefault(page) ?? []) parts.Remove(id);
+        return parts;
+    }
+
+    private bool Same(Dictionary<string, string> one, Dictionary<string, string> other, string page = "")
+    {
+        var restless = _restless.GetValueOrDefault(page);
+        return one.Keys.Union(other.Keys).All(id => restless?.Contains(id) == true || one.GetValueOrDefault(id) == other.GetValueOrDefault(id));
+    }
+
+    private string Picture() => string.Join("\n", Parts("").Select(part => part.Key + part.Value)) + Page();
 
     /// <summary>A dull button only says what is missing. It is pressed again when it is ready.</summary>
     private static string Name(Element e) => e.Tint == "off" ? e.Id + "/dull" : e.Id;
