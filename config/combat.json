@@ -136,7 +136,7 @@
       "maxRulesPerUnit": 5,
       "newUnitSetting": "boss_only",
       "newUnitSlots": { "skill": "on", "arts": "on", "equipment": "on" },
-      "newUnitArts": "true_arts",
+      "newUnitArts": "arts",
       "conditions": [
         "enemy_broken",
         "orbs_at_least",
@@ -167,9 +167,9 @@
         { "level": 55, "unitAtk": 1931, "unitHp": 4261, "partyDamagePerSecond": 15500, "gauge": "end_of_story" },
         { "level": 60, "unitAtk": 2069, "unitHp": 4566, "partyDamagePerSecond": 16200, "gauge": "end_of_story" },
         { "level": 65, "unitAtk": 2208, "unitHp": 4872, "partyDamagePerSecond": 16800, "gauge": "end_of_story" },
-        { "level": 70, "unitAtk": 2346, "unitHp": 5178, "partyDamagePerSecond": 26500, "gauge": "end_of_story" },
-        { "level": 80, "unitAtk": 2623, "unitHp": 5789, "partyDamagePerSecond": 28100, "gauge": "raid_ready" },
-        { "level": 90, "unitAtk": 2900, "unitHp": 6400, "partyDamagePerSecond": 29600, "gauge": "raid_ready" }
+        { "level": 70, "unitAtk": 2346, "unitHp": 5178, "partyDamagePerSecond": 21100, "gauge": "end_of_story" },
+        { "level": 80, "unitAtk": 2623, "unitHp": 5789, "partyDamagePerSecond": 22400, "gauge": "raid_ready" },
+        { "level": 90, "unitAtk": 2900, "unitHp": 6400, "partyDamagePerSecond": 23600, "gauge": "raid_ready" }
       ],
       "targets": [
         { "kind": "mob", "perWave": 3, "seconds": 8, "hitMinBp": 300, "hitMaxBp": 500 },

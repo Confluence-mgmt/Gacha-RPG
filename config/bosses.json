@@ -13,7 +13,7 @@
     ]
   },
   "bosses": [
-    { "id": "fire_giant_advanced", "enemy": "en_fire_giant_advanced", "breakBar": 60000, "orbMs": 2300, "bigAttack": "en_fire_giant_eruption", "pushMilli": 3000 },
+    { "id": "fire_giant_advanced", "enemy": "en_fire_giant_advanced", "breakBar": 60000, "orbMs": 2000, "bigAttack": "en_fire_giant_eruption", "pushMilli": 3000 },
     { "id": "fire_giant_first", "enemy": "en_fire_giant_first", "breakBar": 32000, "orbMs": 2000, "bigAttack": "en_fire_giant_first_eruption", "pushMilli": 3000 },
     { "id": "bell_warden_l15", "enemy": "en_bell_warden_l15", "breakBar": 24000, "orbMs": 2000, "bigAttack": "en_bell_warden_l15_toll", "pushMilli": 2000 },
     { "id": "tide_cantor_l35", "enemy": "en_tide_cantor_l35", "breakBar": 24000, "orbMs": 3500, "bigAttack": "en_tide_cantor_l35_toll", "pushMilli": 2000 },

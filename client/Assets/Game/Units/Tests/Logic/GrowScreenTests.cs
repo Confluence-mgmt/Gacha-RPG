@@ -537,6 +537,59 @@ namespace Game.Units.Tests
             Assert.AreEqual("center", menu.Part("Says/Words").Align);
         }
 
+        /// <summary>
+        /// T-237: the page says for each hero where the fragments come from. When the giant does not exist yet it says so, and begins with the way that can be walked: Waking Embers alone. In the robot's
+        /// week 8 of 11 heroes asked for what nobody can win, and the page did not say it.
+        /// </summary>
+        [Test]
+        public void EachFragmentHasASource()
+        {
+            var toCome = 0;
+            foreach (var row in PaperMenu.Config.Tables.UnitTable.All.Where(u => u.Fragment != null))
+            {
+                using var menu = Open("Units_evolve", 110, p =>
+                {
+                    p.Units.Add(FakePlayer.Unit(110, row.Id, 2, 70));
+                    (p.Wallet["giant_fire_fragment"], p.Wallet["giant_water_fragment"], p.Wallet["giant_dark_fragment"]) = (0, 0, 0);
+                    p.WakesAsAtLaunch();
+                });
+                var isToCome = PaperMenu.Config.Tables.MaterialTable.FindById(row.Fragment!).Unearnable != null;
+                Assert.AreEqual(isToCome ? "Other way (2/2)" : "Other way (1/2)", menu.Part("Tag").Text, row.Id);
+                Assert.AreEqual(isToCome ? "Its giant is still to come. Embers do it too. Found at: The Drowsy Giant" : "Found at: The Drowsy Giant", menu.Part("Note").Text, row.Id);
+                Assert.AreEqual(isToCome ? 1 : 2, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal)), row.Id);
+                menu.Tap("Place/0");
+                menu.Pass(300);
+                StringAssert.EndsWith("\nFound at: The Drowsy Giant", Says(menu));
+                menu.Tap("Close");
+                menu.Pass(300);
+                if (isToCome)
+                {
+                    toCome++;
+                    menu.Tap("Tag");
+                    menu.Pass(300);
+                    Assert.AreEqual("Other way (1/2)", menu.Part("Tag").Text);
+                    Assert.AreEqual("This giant is still to come. Waking Embers alone do it too.", menu.Part("Note").Text);
+                }
+                menu.Tap("Place/1");
+                menu.Pass(300);
+                StringAssert.EndsWith(isToCome ? "\nThis giant is still to come. Waking Embers alone do it too." : "\nFound at: The Drowsy Giant", Says(menu));
+            }
+            Assert.Greater(toCome, 0, "when every giant is there, this test is only for its other half");
+        }
+
+        /// <summary>Whoever has the fragments already, from gifts, keeps the cheap way in front.</summary>
+        [Test]
+        public void WithTheFragmentsTheCheapWayComesFirst()
+        {
+            using var menu = Open("Units_evolve", 110, p =>
+            {
+                p.Units.Add(FakePlayer.Unit(110, "u02", 2, 70));
+                p.Wallet["giant_water_fragment"] = 5;
+                p.WakesAsAtLaunch();
+            });
+            Assert.AreEqual("Other way (1/2)", menu.Part("Tag").Text);
+        }
+
         /// <summary>T-143: awakening is the last step of the launch, and brings both Arts. No screen speaks of a tier above it.</summary>
         [Test]
         public void AwakenedIsTheEnd()

@@ -272,6 +272,7 @@ namespace Game.Units
             for (var i = 0; i < s.Places.Length; i++) yield return Place(i, s.Places[i]);
             if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1800, 270, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
             if (s.CanFill && s.FillText != null && s.Cost == null && _before == null) yield return Make.Text("Fill/Takes", "bottom", 310, 1798, 730, 86, s.FillText, "small", "left", true);
+            if (s.Note != null && !s.CanFill) yield return Make.Text("Note", "bottom", 40, 1790, s.CostShort ? 410 : 640, 90, s.Note, "small", "left", true);
             if (s.Cost == null) yield break;
             yield return Make.Part("Cost", "currency-chip", "bottom", 700, 1804, 340, 64, e => (e.Icon, e.Text) = ("gold", s.Cost));
             if (s.CostShort) yield return Make.Text("Cost/Short", "bottom", 452, 1810, 240, 52, words.Text(TextIds.NotEnough), "low", "right");
