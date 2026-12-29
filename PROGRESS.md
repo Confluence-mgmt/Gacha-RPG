@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T03:26Z | Unity: one test of the gauge
+Heartbeat: 2026-12-29T03:26Z | T-235 goes in
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,12 +25,11 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| T-236, then T-206 | PR 309 `ac15beb3` green, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
-| T-235 | PR 306 `0ef0a08c` with 301 joined: check runs, second look session_018x5Pzfa49MAUsgKTejfRRu | claude/T-235-after-a-defeat |
-| Merge | 301 (T-213) is on main since 03:13. Next: 306 with 309 as away-31, once both are approved | main |
+| T-236, then T-206 | PR 309, new head `831ea414`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
+| Merge | 306 `0ef0a08c` (T-235, approved) alone since 03:27. Then 309 (T-236) and 311 (check parts) after their reviews; next name away-31 | main |
 | T-218 | Team page, PR 310: steps 1 to 3 seen at `d5531679`, good, shown to the person; step 4 (growing), one round of judges, review; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-218-team-page |
 | Unity | Run 52433703544 (`ef5573c2`): one new test of 307 red (TheCardsAreDrawnAsTheyShould, looks before a gauge has pieces?); Unity's pictures show the gauge whole. Repair: session_018x5Pzf5favZwRBTK5XnggC on claude/T-230-gauge-test. The person's files `3de60dda` (playtest 52426636764, phone 52426631639, until 5 Jan) do not contain 307 | main |
-| Check parts, then T-238 | Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
+| Check parts, then T-238 | PR 311 `34a1dcf5`, checks run. Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
 | T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
