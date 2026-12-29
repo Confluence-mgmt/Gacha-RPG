@@ -36,7 +36,9 @@ namespace Game.Menu
         {
             // What they say already, they go on saying when the frame is built anew.
             Element Said(Element e) => _frame.Has(e.Id) ? _frame.Part(e.Id) : e;
-            yield return Make.Part("Top", "top-bar", "roof", 0, 0, 1080, 365, e => e.Wide = true);
+            // Two lines are painted into it, so it is as high everywhere and moves with the words. What lies above it on a phone with a notch is its topmost row, drawn upwards.
+            yield return Make.Part("Top/Above", "art", "roof", 0, 0, 1080, 300, e => (e.Wide, e.Art) = (true, "bar_above"));
+            yield return Make.Part("Top", "top-bar", "top", 0, 0, 1080, 365, e => e.Wide = true);
             yield return Said(Make.Part(Name, "name-plate", "top", 30, 174, 395, 58, e => (e.Text, e.State) = ("", State.Loading)));
             yield return Make.Part(Emblem, "art", "top", 420, 150, 232, 220, e => (e.Art, e.Tint) = ("icon_arena", "skill"));
             yield return Said(Make.Part(Gold, "currency-chip", "top", 628, 174, 262, 58, e => (e.Icon, e.State) = ("gold", State.Loading)));

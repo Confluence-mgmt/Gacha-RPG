@@ -79,9 +79,9 @@ namespace Game.Menu.Tests
             }
         }
 
-        /// <summary>The last row can be read above Back, and the list goes on under Back down to the tabs.</summary>
+        /// <summary>The list ends above Back, so Back never lies on a row, and the last one comes out whole (T-206).</summary>
         [Test]
-        public void ALongListRunsUnderBack()
+        public void ALongListEndsAboveBack()
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
@@ -90,7 +90,7 @@ namespace Game.Menu.Tests
                 menu.Tap("Tabs/Units");
                 menu.Pass(1000);
                 var row = menu.Pieces.First(p => p.Id == "Row 1");
-                Assert.AreEqual(menu.Place("Tabs/Units").Y - 9 - 10, row.Window!.Value.Bottom, 1, name);
+                Assert.That(row.Window!.Value.Bottom, Is.LessThan(menu.Place("Back").Y).And.GreaterThan(menu.Place("Back").Y - 45), name);
                 menu.Scroll(100_000);
                 var last = menu.Place("Row 20").Bottom - menu.ListAt;
                 Assert.That(last, Is.LessThan(menu.Place("Back").Y), name);

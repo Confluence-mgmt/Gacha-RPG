@@ -110,6 +110,6 @@ namespace Game.MenuPages
 
         private protected Element Nobody(float y, string word) => Make.Text("None", "list", 80, y + 60, 920, 110, Desk.Words.Text(word), "body", "center", true);
 
-        private protected static string? Many(int count) => count > 99 ? "99+" : count > 0 ? Written.Number(count) : null;
+        internal static string? Many(int count) => count > 99 ? "99+" : count > 0 ? Written.Number(count) : null;
     }
 }

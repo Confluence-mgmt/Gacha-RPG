@@ -10,14 +10,18 @@ namespace Game.ArenaScreens
     /// The pages of a ranking that are here, put together so that nobody stands in it twice and nobody is left out, although others fight meanwhile and each page is
     /// of another moment. When the next page comes, the one before it is asked for again. As long as the same people are on it, nobody has crossed its end, and all
     /// is well. Otherwise somebody went over it, up or down: then the one before that is asked for too, and so on up to one where nothing has changed.
+    /// Who goes from one page to another moves everybody between by one place. So somebody stands on two pages, and the one that was asked for longer ago is asked
+    /// for again, then the next, until the whole way is new.
     /// However restless it is, a list is made with MostCalls questions at most. Who stands on two pages even then is shown once, and the next page asks again.
     /// It never changes: the next page makes a new one.
     /// </summary>
     internal sealed class RankingList
     {
-        /// <summary>The most questions for one list. All twenty pages twice fit into it: that is what it takes to be sure of a thousand places.</summary>
+        /// <summary>The most questions for one list. All twenty pages twice fit into it.</summary>
         internal const int MostCalls = 2 * GetArenaRankingRequest.MostPages;
-        private const int MostPasses = 4;
+
+        /// <summary>So many of them are kept to put right who moves in the last moment.</summary>
+        private const int Kept = 6;
         private readonly ArenaRanking[] _pages;
 
         /// <summary>Different people with the same six digits and the same name. The server told both at the same time.</summary>
@@ -27,7 +31,7 @@ namespace Game.ArenaScreens
         {
             (_pages, _twins) = (pages.ToArray(), twins);
             var left = new HashSet<(int, string)>(once);
-            Places = _pages.SelectMany(p => p.Places).Where(p => !once.Contains((p.Tag, p.Name)) || left.Remove((p.Tag, p.Name))).ToArray();
+            Places = _pages.SelectMany(p => p.Places).Where(p => !once.Contains(Who(p)) || left.Remove(Who(p))).ToArray();
         }
 
         /// <summary>The season, the own place and its neighbours.</summary>
@@ -36,24 +40,21 @@ namespace Game.ArenaScreens
         public int Pages => _pages.Length;
         public bool More => _pages[_pages.Length - 1].More && _pages.Length < GetArenaRankingRequest.MostPages;
 
-        /// <summary>From the top, with so many pages if there are as many. First all of them once, then once more from the last but one up.</summary>
+        /// <summary>From the top, with so many pages if there are as many. All of them once, what somebody moved meanwhile put right, and then as many once more as there are questions left.</summary>
         public static async Task<RankingList> LoadAsync(Func<GetArenaRankingRequest, Task<ArenaRanking>> ask, bool last, int pages)
         {
             var first = new RankingList(new[] { await ask(new GetArenaRankingRequest { LastSeason = last }) }, new HashSet<(int, string)>());
             if (pages <= 1 || !first.More) return first;
             var round = new Round(first, ask, last, 1);
             while (round.Pages.Count < Math.Min(pages, GetArenaRankingRequest.MostPages) && round.Pages[round.Pages.Count - 1].More) round.Pages.Add(await round.Page(round.Pages.Count));
-            var still = await round.Back(round.Pages.Count - 2, true);
-            // The last one was asked for only once. Nobody moved on any other: when it has not changed either, who is there twice is two.
-            var two = round.Twice().Any() && still && await round.Again(round.Pages.Count - 1);
-            return await round.Settled(two);
+            return await round.Settled(true);
         }
 
         public async Task<RankingList> NextAsync(Func<GetArenaRankingRequest, Task<ArenaRanking>> ask, bool last)
         {
             var round = new Round(this, ask, last, 0);
             round.Pages.Add(await round.Page(round.Pages.Count));
-            await round.Back(round.Pages.Count - 2, false);
+            await round.Back(round.Pages.Count - 2);
             return await round.Settled(false);
         }
 
@@ -65,18 +66,28 @@ namespace Game.ArenaScreens
             private readonly bool _last;
             private int _calls;
 
+            /// <summary>When each answer came, as a number that grows. What came before this round is the oldest.</summary>
+            private readonly Dictionary<ArenaRanking, int> _asked = new Dictionary<ArenaRanking, int>();
+
+            /// <summary>Known to be two people.</summary>
+            private readonly HashSet<(int, string)> _two;
+
             public Round(RankingList from, Func<GetArenaRankingRequest, Task<ArenaRanking>> ask, bool last, int calls)
             {
                 (_from, _ask, _last, _calls) = (from, ask, last, calls);
                 Pages = from._pages.ToList();
+                foreach (var page in Pages) _asked[page] = 0;
+                _two = new HashSet<(int, string)>(from._twins);
             }
 
             public List<ArenaRanking> Pages { get; }
 
-            public Task<ArenaRanking> Page(int number)
+            public async Task<ArenaRanking> Page(int number)
             {
                 _calls++;
-                return _ask(new GetArenaRankingRequest { LastSeason = _last, Page = number, Season = _from.First.Season });
+                var page = await _ask(new GetArenaRankingRequest { LastSeason = _last, Page = number, Season = _from.First.Season });
+                _asked[page] = _calls;
+                return page;
             }
 
             /// <summary>One page once more. True: the same people stand on it.</summary>
@@ -89,31 +100,69 @@ namespace Game.ArenaScreens
                 return same;
             }
 
-            /// <summary>From this page up, all of them or up to one where nothing has changed. True: the same people stood on each page that was asked for.</summary>
-            public async Task<bool> Back(int from, bool all)
+            /// <summary>From this page up to one where nothing has changed.</summary>
+            public async Task Back(int from)
             {
-                var still = true;
                 for (var i = from; i >= 0; i--)
-                {
-                    var same = await Again(i);
-                    still &= same;
-                    if (same && !all && _from.Fits(Pages, i)) break;
-                }
-                return still;
+                    if (await Again(i) && _from.Fits(Pages, i)) break;
             }
 
-            public (int, string)[] Twice() => _from.Twice(Pages);
-
-            /// <summary>The list, when nobody stands in it twice any more. two: whoever does is known to be two people.</summary>
-            public async Task<RankingList> Settled(bool two)
+            /// <summary>
+            /// The list, when nobody stands in it twice any more. twice: each page is looked at a second time, the oldest first, because a player who is not shown
+            /// can move somebody out of sight without standing anywhere twice.
+            /// </summary>
+            public async Task<RankingList> Settled(bool twice)
             {
-                // Somebody moved just while these were asked for, or two have the same name. All over again until nobody moves: who is there twice then is two.
-                // Never only a part of the pages, whose upper ones would then be older than the lower ones.
-                for (var pass = 0; !two && pass < MostPasses && _calls + Pages.Count <= MostCalls && Twice().Any(); pass++) two = await Back(Pages.Count - 1, true);
-                var twice = Twice();
-                if (two) return new RankingList(Pages, new HashSet<(int, string)>(_from._twins.Concat(twice)));
+                var first = _calls;
+                var quiet = new HashSet<ArenaRanking>(); // asked for again since anybody moved, and as before
+                while (_calls < MostCalls)
+                {
+                    int at;
+                    if (Older() is { } older)
+                    {
+                        // Every page once more, and nobody moved: who is there twice is two people. Nothing less proves it, for at the end of a page people come and go.
+                        if (Pages.All(quiet.Contains))
+                        {
+                            _two.UnionWith(Twice());
+                            continue;
+                        }
+                        at = quiet.Contains(Pages[older]) ? Oldest(p => !quiet.Contains(p)) : older;
+                    }
+                    else
+                    {
+                        if (!twice || _calls >= MostCalls - Kept) break;
+                        at = Oldest(_ => true);
+                        if (_asked[Pages[at]] > first) break;
+                    }
+                    if (!await Again(at)) quiet.Clear();
+                    else if (at < Pages.Count) quiet.Add(Pages[at]);
+                }
+                if (Pages.All(quiet.Contains)) _two.UnionWith(Twice());
                 // It never came to rest. Whoever stands there twice is shown where the latest answer has them, which is the upper place, and the next page asks again.
-                return new RankingList(Pages, _from._twins, twice);
+                return new RankingList(Pages, _two, Twice());
+            }
+
+            private (int, string)[] Twice() => Pages.SelectMany(p => Known(p).Distinct()).GroupBy(who => who).Where(g => g.Count() > 1 && !_two.Contains(g.Key)).Select(g => g.Key).ToArray();
+
+            private int Oldest(Func<ArenaRanking, bool> which) => Enumerable.Range(0, Pages.Count).Where(i => which(Pages[i])).OrderBy(i => _asked[Pages[i]]).First();
+
+            /// <summary>Of two pages with the same person the one that was asked for longer ago. Of several the oldest. Null: nobody stands on two.</summary>
+            private int? Older()
+            {
+                var seen = new Dictionary<(int, string), int>();
+                int? older = null;
+                for (var i = 0; i < Pages.Count; i++)
+                    foreach (var who in Known(Pages[i]).Distinct())
+                    {
+                        if (_two.Contains(who)) continue;
+                        if (seen.TryGetValue(who, out var other))
+                        {
+                            var one = _asked[Pages[other]] < _asked[Pages[i]] ? other : i;
+                            if (older == null || _asked[Pages[one]] < _asked[Pages[older.Value]]) older = one;
+                        }
+                        seen[who] = i;
+                    }
+                return older;
             }
         }
 
@@ -127,8 +176,6 @@ namespace Game.ArenaScreens
             return mine == null || pages[0].Me is { } me && (me.Place, me.Rating) == (mine.Place, mine.Rating);
         }
 
-        private (int, string)[] Twice(List<ArenaRanking> pages) => Enumerable.Range(1, pages.Count - 1).SelectMany(at => Across(pages, at)).Distinct().ToArray();
-
         /// <summary>Who stands on both sides of the beginning of this page.</summary>
         private IEnumerable<(int, string)> Across(List<ArenaRanking> pages, int at) =>
             pages.Take(at).SelectMany(Known).Intersect(pages.Skip(at).SelectMany(Known)).Where(who => !_twins.Contains(who));
@@ -136,7 +183,9 @@ namespace Game.ArenaScreens
         private static bool SamePeople(ArenaRanking one, ArenaRanking other) =>
             one.Places.Length == other.Places.Length && Known(one).OrderBy(who => who).SequenceEqual(Known(other).OrderBy(who => who));
 
-        /// <summary>Whoever is not shown cannot be told from others who are not.</summary>
-        private static IEnumerable<(int, string)> Known(ArenaRanking page) => page.Places.Where(p => p.Tag != 0).Select(p => (p.Tag, p.Name));
+        private static IEnumerable<(int, string)> Known(ArenaRanking page) => page.Places.Select(Who);
+
+        /// <summary>Whoever is not shown has only a rating. That is enough to see that one at the end of a page stands on the next one too, and two with the same are found to be two.</summary>
+        private static (int, string) Who(ArenaRankingPlace p) => p.Tag != 0 ? (p.Tag, p.Name) : (0, "#" + p.Rating);
     }
 }

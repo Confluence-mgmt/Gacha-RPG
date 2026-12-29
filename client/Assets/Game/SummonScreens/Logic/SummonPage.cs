@@ -29,6 +29,7 @@ namespace Game.SummonScreens
         public SummonPage(PullMemory memory) => _memory = memory;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
+        public override string? Ground => BrightGround;
         public override Track? Music => Track.Summon;
 
         /// <summary>The tabs lead away from here, as in the recording.</summary>

@@ -23,6 +23,8 @@ namespace Game.RoomScreens
         /// <summary>The player tapped a way into a room, and he is not in it yet.</summary>
         protected bool Asks => _wanted != null;
 
+        public override string? Ground => BrightGround;
+
         public sealed override async Task LoadAsync()
         {
             await ConnectAsync();

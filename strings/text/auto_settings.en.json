@@ -28,6 +28,7 @@
   "auto.when": "When",
   "auto.use": "then use",
   "auto.rests_empty": "It rests: no item is there.",
+  "auto.rests_out": "It rests: the game no longer has this choice. It goes with your next change.",
   "auto.rests_off": "It rests: this is Off above.",
   "auto.rests_tier": "It rests: this hero does not have these Arts yet.",
   "auto.reset": "Reset all",

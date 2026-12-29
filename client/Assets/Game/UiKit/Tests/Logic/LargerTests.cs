@@ -121,6 +121,34 @@ namespace Game.UiKit.Tests
             Assert.Less(paper.Altered.Single().Scale, 1.3f);
         }
 
+        /// <summary>A name, and right under it a text of several lines that begins a little over the foot of the name: neither may write into what the other has.</summary>
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void OneUnderTheOtherShareNothing(bool upper, bool lower)
+        {
+            Element a = E("A", "text", "top", 0, 100, 500, 60, "Name"), b = E("B", "text", "top", 0, 140, 500, 100, "Words");
+            (a.On, b.On) = (upper, lower);
+            var rooms = Larger.Rooms(new ScreenLayout("x", new[] { a, b }));
+            Box Of(Element e) => rooms.TryGetValue(e.Id, out var room) ? room : e.Rect;
+            Assert.LessOrEqual(Of(a).Bottom, Of(b).Y);
+            Assert.Greater(Of(a).Height, 15);
+        }
+
+        /// <summary>The red sign of a tab that has only a word, five beside each other at the top of a page, touches no letter of it.</summary>
+        [Test]
+        public void ASignLeavesTheWordOfATabFree()
+        {
+            var tab = E("T", "tab", "top", 640, 372, 156, 104, "Material");
+            tab.Mark = "1";
+            var layout = new ScreenLayout("x", new[] { tab });
+            var pieces = Composer.Pieces(layout, new Placing(Small, layout), KitFiles.Plain()).ToArray();
+            Box sign = pieces.Single(p => p.Id == "T/Mark").Box, word = pieces.Single(p => p.Id == "T/Label").Box;
+            Assert.LessOrEqual(sign.Bottom, word.MiddleY - 8);
+            Assert.GreaterOrEqual(sign.X, tab.Rect.Right - 48 - .5f);
+        }
+
         /// <summary>For everybody who has not asked for it, nothing is new.</summary>
         [Test]
         public void AsDrawnNothingChanges()

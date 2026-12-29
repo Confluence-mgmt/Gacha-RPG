@@ -22,8 +22,22 @@ namespace Game.Menu
         private static readonly string[] Icons = { "home", "units", "equip", "shop", "summon", "book" };
         private static readonly string[] PlaceIcons = { "home", "map", "lantern", "book", "boots" };
 
-        /// <summary>Where the tabs begin: the window of a list ends here, and Back lies over it.</summary>
+        /// <summary>Where the tabs begin.</summary>
         private const float Foot = 2044;
+
+        /// <summary>The window of a list ends here when Back or a main button stands under it: neither ever lies on a row.</summary>
+        public const float AboveBack = 1880;
+
+        /// <summary>
+        /// So much of a list is under the dark at an end where it goes on, and a line closes it, so that a row cut in two looks like one that goes on behind a frame.
+        /// The dark (edge_in, edge_out) covers .38 at most: words under it can still be read, as tools/ui measures it in the pictures of Unity. A darker one is red there.
+        /// </summary>
+        internal const float SoftHigh = 96;
+
+        private const string TopEdge = "List/Top edge", FootEdge = "List/Foot edge";
+
+        /// <summary>A pop-up lies over a page with a list of its own, and no two things on the glass have one name.</summary>
+        private static string Named(MenuPage page, string id) => page is MenuPopUp ? page.GetType().Name + "/" + id : id;
 
         /// <summary>The bar at the top and the tabs. They stand still while pages change, and their numbers come from TopBar.</summary>
         internal static ScreenLayout Bars(MenuDesk desk, MenuPage page, TopBar top)
@@ -48,12 +62,12 @@ namespace Game.Menu
             else if (page.Title != null) parts.Add(TitlePlate(page));
             var own = page.Parts().ToArray();
             parts.AddRange(own);
-            // A pop-up ends where it says. The list of a page goes on under Back, down to the tabs, and its last row comes to stand above Back.
+            // A pop-up ends where it says. The list of a page ends over Back and the main button, and without them over the tabs.
             if (own.Any(e => e.At == Placing.List))
             {
-                parts.Add(Make.Room("List/End", Placing.List, own.Where(e => e.At == Placing.List).Max(e => e.Rect.Bottom), 150));
-                parts.Add(Make.Room("Foot", "bottom", page.Foot != MenuFoot.Nothing ? Foot : Placing.DrawnHeight - Placing.DrawnBelow));
+                parts.Add(Make.Room("Foot", "bottom", page.HasBack || page.Main != null ? AboveBack : page.Foot != MenuFoot.Nothing ? Foot : Placing.DrawnHeight - Placing.DrawnBelow));
             }
+            Soften(desk, page, parts);
             if (page.HasBack) parts.Add(Make.Part(Back, "second-button", "over", 16, 1909, 212, 112, e => (e.Text, e.Form) = (desk.Words.Text(TextIds.Back), "back")));
             if (page.Main != null) parts.Add(Make.Part(Main, "main-button", "over", 300, 1892, 480, 132, e =>
             {
@@ -61,6 +75,58 @@ namespace Game.Menu
                 if (!page.MainReady && !page.AsksAgain) e.Tint = "off";
             }));
             return new ScreenLayout(page.GetType().Name, parts);
+        }
+
+        /// <summary>
+        /// Both ends of the list, as wide as its rows. The lower one always lies there: under the last row there is room for it. The upper one would lie on the
+        /// first row, so it comes only when the finger has pushed the list up (Tick).
+        /// </summary>
+        private static void Soften(MenuDesk desk, MenuPage page, List<Element> parts)
+        {
+            (page.Lid, page.Sill) = (null, null);
+            var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).Select(e => e.Rect).ToArray();
+            if (rows.Length == 0) return;
+            float left = rows.Min(r => r.X) - 4, right = rows.Max(r => r.Right) + 4;
+            var top = parts.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(Placing.DrawnAbove).Max() + Placing.Air;
+            var foot = parts.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(Placing.DrawnHeight - Placing.DrawnBelow).Min() - Placing.Air;
+            page.Lid = Make.Part(Named(page, TopEdge), "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_in", page.SoftTint));
+            page.Sill = Make.Part(Named(page, FootEdge), "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
+            page.LidShown = desk.Pushed(page) > 1;
+            parts.Add(Make.Room(Named(page, "List/End"), Placing.List, rows.Max(r => r.Bottom), 24));
+            parts.Add(SillNow(page));
+            parts.Add(Make.Part(Named(page, FootEdge + "/Line"), "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")));
+            parts.Add(LidNow(page));
+            parts.Add(LineNow(page));
+        }
+
+        /// <summary>With every picture: the upper end is there or not.</summary>
+        internal static void Tick(MenuDesk desk, MenuPage page)
+        {
+            if (page.Lid == null || page.LidShown == desk.Pushed(page) > 1) return;
+            page.LidShown = !page.LidShown;
+            desk.Change(page, LidNow(page));
+            desk.Change(page, SillNow(page));
+            desk.Change(page, LineNow(page));
+        }
+
+        private static Element LineNow(MenuPage page)
+        {
+            var lid = LidNow(page).Rect;
+            return Make.Part(Named(page, TopEdge + "/Line"), "art", "lid", lid.X, lid.Y - 1, lid.Width, 4, e => (e.Art, e.Tint) = ("line", "edge"));
+        }
+
+        private static Element SillNow(MenuPage page)
+        {
+            var e = page.Sill!.Copy();
+            if (!page.LidShown) e.Numbers = new[] { e.Rect.X, e.Rect.Bottom - page.SoftAtRest - 1, e.Rect.Width, page.SoftAtRest + 1 };
+            return e;
+        }
+
+        private static Element LidNow(MenuPage page)
+        {
+            var e = page.Lid!.Copy();
+            if (!page.LidShown) e.Numbers = new[] { e.Rect.X, -3000, e.Rect.Width, e.Rect.Height };
+            return e;
         }
 
         /// <summary>The plate stands still while the pages of the menus change, and only its words are new. A page that fades takes its plate along.</summary>
@@ -81,6 +147,7 @@ namespace Game.Menu
         {
             var parts = popUp.Parts().Prepend(Make.Part("Shade", "scrim", "fill", 0, 0, 1080, 2340)).ToList();
             popUp.FrameCloses = popUp.HasClose && parts.All(e => e.Id != Close);
+            Soften(desk, popUp, parts);
             if (popUp.FrameCloses) parts.Add(Make.Part(Close, "second-button", "bottom", 330, 1893, 420, 112, e => e.Text = desk.Words.Text(TextIds.Close)));
             return new ScreenLayout(popUp.GetType().Name, parts);
         }

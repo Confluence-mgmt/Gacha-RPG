@@ -31,6 +31,7 @@ namespace Game.AutoSettings
         public const string When = "auto.when";
         public const string Use = "auto.use";
         public const string RestsEmpty = "auto.rests_empty";
+        public const string RestsOut = "auto.rests_out";
         public const string RestsOff = "auto.rests_off";
         public const string RestsTier = "auto.rests_tier";
         public const string Reset = "auto.reset";

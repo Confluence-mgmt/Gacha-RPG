@@ -19,15 +19,6 @@ namespace Game.AutoSettings
     /// </summary>
     public sealed class AutoSettingsPage : MenuPage
     {
-        /// <summary>Where the list begins, as LoadAsync never moves it: 10 below what hangs at the top (Placing).</summary>
-        private const float ListTop = 508;
-
-        /// <summary>
-        /// The dark at an end of the list is so high, and only the lighter FadeSeen of it lies on the list. Its night end would swallow the words that
-        /// stand there: the rest is outside the window of the list, on a ground that is night already.
-        /// </summary>
-        private const float FadeHigh = 240, FadeSeen = 94;
-
         private static readonly (AutoMode Mode, string Id, string Word)[] Modes = { (AutoMode.On, "On", TextIds.On), (AutoMode.BossOnly, "Boss", TextIds.Boss), (AutoMode.Off, "Off", TextIds.Off) };
 
         /// <summary>What a tablet has more than a phone, up to the widest that is still easy to read. The panels and all that can be tapped get it.</summary>
@@ -41,12 +32,16 @@ namespace Game.AutoSettings
         private string _seen = "";
         private float _more;
 
+        /// <summary>Something was set while this page stood. The defense in the Arena may still have it, also after everything was put back.</summary>
+        private bool _changed;
+
         private AutoPlan? _plan;
         private AutoBook? _book;
         private UnitSlotsLook? _slots;
 
         public override MenuFoot Foot => MenuFoot.Nothing;
         public override bool HasTopBar => false;
+        public override string SoftTint => "night"; // its own ground
 
         /// <summary>It stands lower than on the other pages, as on that of the hero: there are no tabs.</summary>
         public override bool HasBack => false;
@@ -124,13 +119,10 @@ namespace Game.AutoSettings
                 foreach (var e in Rule(i, plan.Rules[i], rests, y)) yield return e;
                 y += rests == null ? 300 : 344;
             }
-            if (!isNew) yield return Make.Text("Defense", "list", Side + 26, y + 6, Wide - 52, 42, words.Text(TextIds.Defense), "smallQuiet");
-            // Darker towards both ends of the list, and every word stays readable. The upper one walks with the finger, so it stands still on the glass.
-            yield return EdgeTop();
-            yield return Make.Part("Edge/Foot", "art", "over", 0, 2010, 1080, FadeHigh, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "night", true));
-            // After the dark, which goes on under them.
+            _changed |= !isNew;
+            if (_changed) yield return Make.Text("Defense", "list", Side + 26, y + 6, Wide - 52, 42, words.Text(TextIds.Defense), "smallQuiet");
             yield return back;
-            if (!isNew) yield return Make.Part("Reset", "second-button", "bottom", 800 + More / 2, 2114, 264, 124, e => e.Text = words.Text(TextIds.Reset));
+            if (!isNew) yield return Make.Part("Reset", "danger-button", "bottom", 800 + More / 2, 2114, 264, 124, e => e.Text = words.Text(TextIds.Reset));
             yield return Make.Part("Add", "second-button", "bottom", 246 - More / 2, 2114, (isNew ? 818 : 536) + More, 124, e =>
             {
                 e.Text = words.Text(TextIds.Add);
@@ -139,13 +131,10 @@ namespace Game.AutoSettings
             });
         }
 
-        private Element EdgeTop() => Make.Part("Edge/Top", "art", "list", Pushed > 1 ? -180 : 3000, ListTop + Pushed - (FadeHigh - FadeSeen), 1440, FadeHigh, e => (e.Art, e.Tint) = ("edge_top", "night"));
-
         public override void Tick(float milliseconds)
         {
             // Before the first picture nobody knows how wide the glass is.
             if (More != _more) Show();
-            else if (_plan != null && Unit != null) Change(EdgeTop());
         }
 
         public override void Tapped(string id)
@@ -191,10 +180,19 @@ namespace Game.AutoSettings
         /// <summary>First when, then what. Only then there is a rule, so none that is half done ever holds something back.</summary>
         private void Add(AutoPlan plan, AutoBook book)
         {
-            if (plan.Rules.Count >= book.MostRules)
-                Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Rules), Desk.Words.Text(TextIds.AddFullSays, ("most", book.MostRules)), Desk.Words.Text(TextIds.Ok)));
-            else
-                ChooseCondition(book, null, condition => ChooseAction(book, null, action => Change(p => p.Rules.Add(new AutoRule { Condition = condition, Value = book.FirstValue(condition), Action = action }), _plan?.Rules.Count < book.MostRules)));
+            if (IsFull(plan, book)) return;
+            ChooseCondition(book, null, condition => ChooseAction(book, null, action =>
+            {
+                // Another phone may have taken the last place meanwhile.
+                if (_plan != null && !IsFull(_plan, book)) Change(p => p.Rules.Add(new AutoRule { Condition = condition, Value = book.FirstValue(condition), Action = action }));
+            }));
+        }
+
+        private bool IsFull(AutoPlan plan, AutoBook book)
+        {
+            if (plan.Rules.Count < book.MostRules) return false;
+            Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Rules), Desk.Words.Text(TextIds.AddFullSays, ("most", book.MostRules)), Desk.Words.Text(TextIds.Ok)));
+            return true;
         }
 
         private void Reset() => Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Reset), Desk.Words.Text(TextIds.ResetAsk, ("name", UnitCards.Name(Desk, Unit!))),
@@ -220,6 +218,7 @@ namespace Game.AutoSettings
             if (!isNew || _plan == null) return;
             var next = _plan.Copy();
             change(next);
+            next.DropForbidden(Desk.Config);
             Send(next.ToSave(Desk.Config));
         }
 
@@ -378,7 +377,8 @@ namespace Game.AutoSettings
 
         /// <summary>Why this rule does nothing now. Null: it works.</summary>
         private string? Rests(AutoPlan plan, AutoRule rule) =>
-            !_book!.Can(rule.Action) ? rule.Action >= ActionSlot.Equip1 ? TextIds.RestsEmpty : TextIds.RestsTier
+            !AutoBook.Allows(Desk.Config, rule) ? TextIds.RestsOut
+            : !_book!.Can(rule.Action) ? rule.Action >= ActionSlot.Equip1 ? TextIds.RestsEmpty : TextIds.RestsTier
             : plan.Modes[(int)AutoBook.SlotOf(rule.Action)] == AutoMode.Off ? TextIds.RestsOff : null;
 
         /// <summary>The number of the old condition says something in the new one too: a share of health stays that share.</summary>

@@ -43,6 +43,7 @@ namespace Game.RoomScreens
         public RoomPage(RoomSession session, bool back) => (_session, _back) = (session, back);
 
         public override MenuFoot Foot => MenuFoot.Nothing;
+        public override string? Ground => BrightGround;
         public override bool HasTopBar => false;
 
         /// <summary>The drawer lies over Back and the main button, as in the recording.</summary>
