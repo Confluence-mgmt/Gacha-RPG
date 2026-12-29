@@ -116,7 +116,11 @@ namespace Game.Units
                     More(long.MaxValue / 2);
                     break;
                 case MenuFrame.Main:
-                    if (!MainReady) return;
+                    if (!MainReady)
+                    {
+                        Desk.Open(new MessagePopUp(_title, _things.Length == 0 ? _nothing : Desk.Words.Text(TextIds.SetFirst), Desk.Words.Text(TextIds.Shut)));
+                        return;
+                    }
                     if (Desk.Back()) _set(new Dictionary<string, long>(_chosen));
                     break;
             }

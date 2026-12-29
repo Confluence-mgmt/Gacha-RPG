@@ -20,6 +20,7 @@
 3. The guild page says "No guild begins like that" only after somebody has typed; before that it says that there is none yet and how to found one -> `NoGuildYet`
 4. While choosing a hero for a team, a second copy of a hero who already stands in it is dull before the tap, with the reason -> `ADoubleIsDull`
 5. "Choose an item", "Set", "Choose material", "Auto equip" and "Reset" are dull and say why when there is nothing to do -> `NoButtonIsSilent`
+6. The heroes on the two Arena pages who looked like buttons and did nothing (those of the opponent before the fight, the own ones after it) only show -> `ArenaScreenTests`
 
 **Must-hold:** 1, 2, 5
 

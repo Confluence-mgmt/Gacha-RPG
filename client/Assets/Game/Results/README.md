@@ -6,6 +6,7 @@ From the last blow to the list of the stages. How a screen is made and tested: `
    (`QuestFight.Now`). If so, the overlay opens no page of its own and leaves the scene. Its own page stays for the test fight.
 2. `ResultKeeper` writes the end on the phone: the request with all taps and one request id, the team, the sums for the four tabs. A victory from the
    last blow on, a defeat when the results are due.
+   A single victory is also told to the server at once (`QuickAnswer`), so that the fight can show the loot; `ResultPage` takes that very answer.
 3. The menus ask `MenuPlaces.First` whenever they come up. As long as an end is kept, `ResultPage` comes before everything else and sends it.
 4. It is forgotten when the player leaves the pages, with OK, Again or the back gesture. Who closes the app before that sees the same result once more. All that is won stands in it, and nothing on the pages is worked out by the app, but the sums of the units.
 

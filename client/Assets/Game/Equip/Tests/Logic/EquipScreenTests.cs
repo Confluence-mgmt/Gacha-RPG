@@ -70,6 +70,9 @@ namespace Game.Equip.Tests
             menu.Tap("Auto");
             menu.Pass(500);
             Assert.AreEqual(7, Count(menu, "Equip"));
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.AutoSame), Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
 
             // Reset asks, and puts back what was there.
             menu.Tap("Reset");
@@ -87,6 +90,151 @@ namespace Game.Equip.Tests
             menu.Tap("Finish");
             menu.Pass(1000);
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+        }
+
+        /// <summary>T-234: each button that has nothing to do is dull, and a tap says why. None of them asks the server for anything.</summary>
+        [Test]
+        public void NoButtonIsSilent()
+        {
+            using var menu = Open();
+            void Dull(string button, string why)
+            {
+                Assert.AreEqual("off", menu.Part(button).Tint, button);
+                var before = menu.Server.Calls.Count();
+                menu.Tap(button);
+                menu.Pass(300);
+                Assert.AreEqual(why, Says(menu), button);
+                Assert.AreEqual(before, menu.Server.Calls.Count(), button);
+                menu.Tap("Close");
+                menu.Pass(300);
+                Assert.IsNull(menu.Desk.PopUp);
+            }
+            static string Text(string id) => PaperMenu.Words.Text(id);
+
+            // The four columns: Reset at once, Auto equip as soon as everybody has the best.
+            Dull("Reset", Text(TextIds.ResetNone));
+            Assert.IsNull(menu.Part("Auto").Tint);
+            menu.Tap("Auto");
+            menu.Pass(1000);
+            Dull("Auto", Text(TextIds.AutoSame));
+            Assert.IsNull(menu.Part("Reset").Tint);
+
+            // An item for a slot, and one that is not there.
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            Dull("Main", Text(TextIds.ItemFirst));
+            menu.Tap("Back");
+            menu.Pass(1000);
+            // What came off meanwhile makes Auto equip awake again.
+            menu.Player.Items.Single(i => i.WornBy == 101 && i.Slot == 0).WornBy = 0;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsNull(menu.Part("Auto").Tint);
+            menu.Player.Items.Clear();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            Dull("Main", Text(TextIds.NoItems));
+
+            // Material: a limit break with nothing chosen, and the grid behind it.
+            menu.Desk.Go(UnitPlaces.Break);
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Pass(1000);
+            Dull("Main", Text(Units.TextIds.MaterialFirst));
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            Dull("Main", Text(Units.TextIds.SetFirst));
+            menu.Desk.Go(UnitPlaces.Enhance);
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Pass(1000);
+            Dull("Main", Text(Units.TextIds.MaterialFirst));
+        }
+
+        /// <summary>
+        /// T-234: Auto equip takes nothing from others, so its dull button does not say that nothing better exists. And what the server said before
+        /// the last change does not count while it is asked again.
+        /// </summary>
+        [Test]
+        public void AutoEquipSaysOnlyWhatIsTrue()
+        {
+            using var menu = Open(p =>
+            {
+                p.Items.RemoveAll(i => i.Id != 301);
+                p.Units.Add(FakePlayer.Unit(120, "u01", 1, 7));
+                p.Wears(120, 0, 301); // who is not in this team
+            });
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+            menu.Tap("Auto");
+            menu.Pass(300);
+            StringAssert.Contains("No better item is free", Says(menu));
+            StringAssert.Contains("does not take what others wear", Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            Assert.AreEqual("In use", menu.Part(Cards(menu).Single()).Flag, "there is a better one, and he can take it himself");
+            TapCard(menu, "Lv 5", "blade", "In use");
+            menu.Tap("Main");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+
+            // He takes it off. Until the server has answered, nobody knows that there is nothing for Auto equip.
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 5", "blade", "Worn");
+            menu.Hold = true;
+            menu.Tap("Main");
+            menu.Pass(300);
+            menu.LetOneCome();
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            Assert.AreEqual("", Worn(menu));
+            Assert.IsNull(menu.Part("Auto").Tint, "asked again, not answered yet");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.IsNull(menu.Part("Auto").Tint);
+            menu.Tap("Auto");
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+
+            // Reset takes it off as well: what was true before its work is not said after it.
+            menu.Hold = true;
+            menu.Tap("Reset");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            for (var i = 0; i < 20 && menu.Part("Reset").State == State.Loading; i++)
+            {
+                menu.LetOneCome();
+                menu.Pass(100);
+            }
+            Assert.AreEqual("120.0=301", Worn(menu));
+            Assert.AreNotEqual(State.Loading, menu.Part("Auto").State);
+            Assert.IsNull(menu.Part("Auto").Tint, "the work is done, and the answer about now is on its way");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+        }
+
+        /// <summary>T-234: the server says no to an item that looked free. The dull button says its reason.</summary>
+        [Test]
+        public void ARefusedItemSaysWhy()
+        {
+            using var menu = Open();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            foreach (var kind in new[] { "eq_clapper_spear", "eq_worn_clapper_spear" }) menu.Player.Items.Add(new ItemInfo { Id = 330 + kind.Length, Item = kind, Level = 1, WornBy = 101, Slot = 1 }); // meanwhile
+            TapCard(menu, "Lv 1", "blade");
+            Assert.AreEqual("off", menu.Part("Main").Tint);
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(Refusals.Long(menu.Desk, EquipmentErrorCodes.SameKindTwice), Says(menu));
+            Assert.AreEqual(0, Count(menu, "Equip"));
         }
 
         /// <summary>One slot: only its type, the old and the new values, and what does not go says why.</summary>

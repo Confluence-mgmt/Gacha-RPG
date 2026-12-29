@@ -35,6 +35,8 @@ namespace Game.ArenaScreens.Tests
             StringAssert.Contains("64,050", Menu.Part("Row/1/Power").Text);
             _app.Tap("Row/1");
             Assert.IsInstanceOf<ArenaTeamPage>(_app.Page);
+            Assert.IsFalse(UiKit.Parts.Answers(Menu.Part("Theirs/0")), "T-234: the others only show");
+            Assert.IsTrue(UiKit.Parts.Answers(Menu.Part("Mine/0")), "the own ones lead to the choice");
             Assert.IsTrue(Menu.Has("Theirs/3") && Menu.Has("Mine/2"));
 
             _app.Tap(MenuFrame.Main, 300);
@@ -50,6 +52,8 @@ namespace Game.ArenaScreens.Tests
             _app.ToTheEnd();
 
             Assert.IsInstanceOf<ArenaEndPage>(_app.Page);
+            Assert.IsTrue(Menu.Has("Mine/0"));
+            Assert.IsFalse(UiKit.Parts.Answers(Menu.Part("Mine/0")), "T-234: here a hero only shows");
             Assert.IsTrue(Arena.Finished.Single().Won);
             Assert.AreEqual("1.0", Arena.Finished[0].AppVersion, "only what the server takes");
             Assert.AreEqual(Words("arena.won"), Menu.Part("Head").Text);

@@ -63,7 +63,7 @@ namespace Game.BattleOverlay.Tests
                     foreach (var p in pieces.Where(p => p.Counts != "art" && !p.Id.StartsWith("Hits/") && !p.Id.StartsWith("Used ")))
                         Assert.IsTrue(size.Safe.Grown(1).Holds(p.Box.X, p.Box.Y) && size.Safe.Grown(1).Holds(p.Box.Right, p.Box.Bottom), "{0} {1}: {2} is cut off at {3}", name, state, p.Id, p.Box);
                     var solid = desk.Overlay.Sheet.Groups.Where(g => g.On && (g.Id.StartsWith("Card") || g.Id.StartsWith("Item") || g.Id == "Boss" || g.Id == "Auto" || g.Id == "Menu" || g.Id == "Speed" || g.Id == "Rules" || g.Id == "Next blow"))
-                        .Select(g => (g.Id, Pieces: pieces.Where(p => p.Id.StartsWith(g.Id + "/") || p.Id == g.Id).ToArray())).ToArray(); // piece by piece: Auto stands in the corner over the end of the health bar
+                        .Select(g => (g.Id, Pieces: pieces.Where(p => (p.Id.StartsWith(g.Id + "/") || p.Id == g.Id) && !IsLight(p)).ToArray())).ToArray(); // piece by piece: Auto stands in the corner over the end of the health bar
                     Assert.AreEqual(4 + 12 + 6, solid.Length, name + " " + state);
                     for (var i = 0; i < solid.Length; i++)
                         for (var k = i + 1; k < solid.Length; k++)
@@ -186,6 +186,14 @@ namespace Game.BattleOverlay.Tests
                 Write("fight-first", i, d => d.Rest(1.4f));
                 Write("fight-opening", i, d => d.Rest(.7f), false);
                 Write("fight-way", i, d => { d.Until(() => d.Fight.Moment.Kind == MomentKind.Between); d.Rest(1.55f); });
+                foreach (var (name, seconds) in new[] { ("fight-loot-lies", .9f), ("fight-loot", 1.75f) })
+                    Write(name, i, d =>
+                    {
+                        d.Until(() => d.Overlay.End.Phase == EndPhase.Standing);
+                        d.Rest(.4f);
+                        d.Overlay.Give(new LootGiven(3, 50, 12_800));
+                        d.Rest(seconds);
+                    });
                 Write("fight-last", i, d => { d.Until(() => d.Group("Last/1").On); d.Rest(1); });
                 Write("fight-ready", i, d =>
                 {
@@ -432,6 +440,9 @@ namespace Game.BattleOverlay.Tests
             Assert.IsTrue(it.Begun.Count == 7 && !it.IsOn, "eight Arts, each in time, and it is gone at the end");
         }
 
+        /// <summary>The light of a full gauge falls on the edge of the next card too. The frame itself does not.</summary>
+        private static bool IsLight(Piece p) => p.Id.Contains("/Gauge/Glow") || p.Id.Contains("/Gauge/Light") || p.Id.Contains("/Gauge/Tip");
+
         private static JObject Json(Piece p, float alpha, float dark, float scale = 1)
         {
             var look = Desk.Look;
@@ -442,6 +453,7 @@ namespace Game.BattleOverlay.Tests
                 ["outline"] = r.Outline == "" ? "" : look.Color(r.Outline).Hex,
                 ["width"] = r.OutlineWidth,
                 ["shadow"] = r.ShadowDown,
+                ["slant"] = r.Slant,
             };
             return new JObject
             {

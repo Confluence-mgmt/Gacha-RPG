@@ -323,6 +323,9 @@ namespace Game.MenuPages.Tests
         public bool Open { get; private set; }
         public void Close() => Open = false;
 
+        /// <summary>Types it and does not end yet.</summary>
+        public void Press(string text) => Text = Open ? text : throw new InvalidOperationException("no keyboard is open");
+
         /// <summary>Types it and ends.</summary>
         public void Type(string text)
         {

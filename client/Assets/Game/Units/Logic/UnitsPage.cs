@@ -131,7 +131,7 @@ namespace Game.Units
         {
             var number = _number;
             UnitListPage list = null!;
-            list = UnitListPage.ForTeam(Ids(number)[place], unit =>
+            list = UnitListPage.ForTeam(Ids(number)[place], () => Ids(number), unit =>
             {
                 // A team of its own for each tap: the one before may still be on its way, or was refused. Who stands in this team already changes places with whoever stands here.
                 var team = Ids(number);

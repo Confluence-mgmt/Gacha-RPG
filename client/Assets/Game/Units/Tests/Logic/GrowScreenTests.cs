@@ -481,6 +481,11 @@ namespace Game.Units.Tests
                 menu.Pass(300);
                 Assert.AreEqual(("Highest rank", "Awakened"), (menu.Part("Main").Text, menu.Part("Plate/0").Text));
                 SaysNothingOf("ascend", menu);
+                // Twice: from the answer to a question about the step, and on a page that never had one to ask about.
+                DullSays(menu, Refusals.Long(menu.Desk, GrowthErrorCodes.LastTier));
+                menu.Desk.Go(new EvolvePage(110));
+                menu.Pass(1000);
+                DullSays(menu, Refusals.Long(menu.Desk, GrowthErrorCodes.LastTier));
                 // There is no further step, so it is not in the list of those that have one.
                 menu.Desk.Go("Units_evolve");
                 menu.Pass(1000);
@@ -493,6 +498,37 @@ namespace Game.Units.Tests
                 using var menu = Open(place, 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 3, 90)));
                 SaysNothingOf("ascend", menu);
             }
+        }
+
+        /// <summary>T-234: the main button has nothing to do. It is dull, asks nobody, and a tap says why.</summary>
+        private static void DullSays(PaperMenu menu, string why)
+        {
+            Assert.AreEqual("off", menu.Part("Main").Tint);
+            var before = menu.Server.Calls.Length;
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(why, Says(menu));
+            Assert.AreEqual(before, menu.Server.Calls.Length);
+            menu.Tap("Close");
+            menu.Pass(300);
+        }
+
+        /// <summary>T-234: who has no material at all is not sent to buttons that find none. Neither page says so, nor the grid behind it.</summary>
+        [TestCase("Units_enhance")]
+        [TestCase("Units_break")]
+        public void WithoutAnyMaterial(string place)
+        {
+            using (var some = Open(place, 104)) DullSays(some, PaperMenu.Words.Text(TextIds.MaterialFirst));
+            using var menu = Open(place, 104, p =>
+            {
+                foreach (var item in p.Wallet.Keys.Where(k => k != "gold").ToArray()) p.Wallet[item] = 0;
+            });
+            var none = PaperMenu.Words.Text(TextIds.NoMaterial);
+            DullSays(menu, none);
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            Assert.IsTrue(menu.Has("Nothing"));
+            DullSays(menu, none);
         }
 
         public static void SaysNothingOf(string word, PaperMenu menu)

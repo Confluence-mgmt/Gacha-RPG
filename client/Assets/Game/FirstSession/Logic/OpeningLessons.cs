@@ -52,12 +52,6 @@ namespace Game.FirstSession
             _giant = overlay.Fight.Figures.First(f => f.IsGiant);
         }
 
-        /// <summary>The faces of these very heroes on their cards: the places of the fight lend the four of the look, and a lesson names one of them. After each Overlay.Fit.</summary>
-        public void Faces()
-        {
-            for (var i = 0; i < _overlay.Mine.Count; i++) _overlay.Sheet.Groups.First(g => g.Id == "Card " + (i + 1))["/Face"].Picture = Things.Face(_overlay.Mine[i].Id);
-        }
-
         /// <summary>For a player who wants less movement: the light stands still.</summary>
         public bool Still { get; set; }
 

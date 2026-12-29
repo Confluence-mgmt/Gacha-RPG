@@ -20,7 +20,11 @@ namespace Game.Results
             set
             {
                 _keeper = value;
-                AccountPlaces.AddMemory("Results", value.ForgetMemory);
+                AccountPlaces.AddMemory("Results", () =>
+                {
+                    value.ForgetMemory();
+                    QuickAnswer.Forget();
+                });
             }
         }
 
@@ -32,15 +36,28 @@ namespace Game.Results
         /// For BattleOverlayFeature.Ended, in every phase after the last blow. A victory is kept at once, so that it is safe when somebody
         /// closes the app now. A defeat only when the results are due: until then the fight could still go on.
         /// </summary>
+        /// <param name="given">Hears of what the server gave for a victory, if he answers while the party still stands there. Null: nobody wants to know.</param>
         /// <returns>False: this fight is not the server's, so there is nothing to show here.</returns>
-        public static bool Ended(FightOrder order, Fight fight, Tally tally, EndPhase phase)
+        public static bool Ended(FightOrder order, Fight fight, Tally tally, EndPhase phase, Action<LootGiven>? given)
         {
             if (!(QuestFight.Now is { } battle) || battle.Stage != order.Stage || battle.Seed != order.Seed || !fight.IsOver) return false;
             var won = fight.State.Outcome == BattleOutcome.Victory;
             // The results are the last chance: a victory that is kept already stays as it is, with its id.
-            if ((phase == EndPhase.Results || won && phase == EndPhase.Standing) && Keeper.Of(SignIn.Player)?.End.Token != battle.Token) Keeper.Keep(Of(battle, fight, tally, won));
+            if ((phase == EndPhase.Results || won && phase == EndPhase.Standing) && Keeper.Of(SignIn.Player)?.End.Token != battle.Token)
+            {
+                var end = Of(battle, fight, tally, won);
+                Keeper.Keep(end); // first of all: whatever happens now, this win is safe
+                // One of many has a page of its own right after this, which counts it and stops where there is no line.
+                if (won && given != null && ByItself.Of(battle.Token) == null) _ = QuickAnswer.AskAsync(end, given);
+            }
             return true;
         }
+
+        /// <summary>For BattleOverlayFeature.Ended: the overlay over the fight counts what was given.</summary>
+        public static bool Ended(FightOrder order, Overlay overlay, EndPhase phase) => Ended(order, overlay.Fight, overlay.Tally, phase, overlay.Give);
+
+        /// <summary>The same where nobody shows what was given before the pages do.</summary>
+        public static bool Ended(FightOrder order, Fight fight, Tally tally, EndPhase phase) => Ended(order, fight, tally, phase, null);
 
         /// <summary>For MenuPlaces.First. The page asks the server; a result that nobody saw comes back here after every start.</summary>
         public static MenuPage? First(MenuDesk desk)

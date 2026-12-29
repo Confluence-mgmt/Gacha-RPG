@@ -64,6 +64,55 @@ namespace Game.Impact.Tests
             Assert.Greater(stage.Light, .3f);
         }
 
+        /// <summary>
+        /// Whoever plays a fight faster than pictures are drawn sees no cut-in, but for one: an Arts that begins right after a picture. Then the clock stands still until the next picture, and a loop that
+        /// draws none stands there for ever. ResultSceneTests did so now and then (T-134): it let a picture through only while the phone was keeping the taps.
+        /// </summary>
+        [Test]
+        public void AnArtsRightAfterAPictureWaitsForTheNextOne()
+        {
+            var ahead = Fights.Start(1, Fights.WithSetHealth);
+            var arts = false;
+            ahead.Ticked += () =>
+            {
+                for (var i = 0; i < ahead.Events.Count; i++)
+                {
+                    var what = ahead.Events[i];
+                    arts |= what.Type == BattleEventType.ActionStarted && what.Source >= 0 && !ahead.Figures[what.Source].IsEnemy && (ActionSlot)what.Kind == ActionSlot.Arts;
+                }
+            };
+            var before = 0;
+            for (; before < 5000 && !arts; before++) Play(ahead);
+            Assert.IsTrue(arts);
+
+            var fight = Fights.Start(1, Fights.WithSetHealth);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }));
+            show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            for (var i = 0; i < before - 1; i++) Play(fight);
+            Assert.IsFalse(fight.Clock.IsHeld, "nobody draws, so nothing holds it up");
+            show.Draw(Stage.Picture);
+            Play(fight);
+            Assert.AreEqual(Hold.CutIn, fight.Clock.Holds);
+            var tick = fight.State.Tick;
+            for (var i = 0; i < 5000; i++) Play(fight);
+            Assert.AreEqual(tick, fight.State.Tick, "it waits for a picture");
+
+            // As the scene tests play it: a picture whenever the clock is held.
+            for (var i = 0; i < 5000 && !fight.IsOver; i++)
+            {
+                if (fight.Clock.IsHeld) show.Draw(Stage.Picture);
+                Play(fight);
+            }
+            Assert.IsTrue(fight.IsOver);
+
+            static void Play(Fight fight)
+            {
+                if (fight.Moment.Kind != MomentKind.None) fight.SkipMoment();
+                if (fight.Waiting.Count == 0) fight.Press(new BattleInput(0, 0, fight.Figures[0].Unit.Setup.UnitSlot, InputAction.Arts)); // it begins once he has the energy
+                fight.Pass(.1f);
+            }
+        }
+
         [Test]
         public void ABurningCardAsksBeforeItFlares()
         {

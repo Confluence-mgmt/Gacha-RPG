@@ -21,7 +21,7 @@ namespace Game.BattleOverlay.Tests
         {
             var desk = new Desk(Fights.Start(3));
             for (var i = 0; i < desk.Overlay.Mine.Count; i++)
-                Assert.AreEqual(Game.Menu.Things.Face(desk.Overlay.Mine[i].Id), desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (i + 1))["/Face"].Picture);
+                Assert.AreEqual("card_" + (Game.Menu.HeroArt.Painted.Contains(desk.Overlay.Mine[i].Id) ? desk.Overlay.Mine[i].Id : "nobody"), desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (i + 1))["/Face"].Picture);
             Assert.IsTrue(desk.Overlay.Mine.Any(f => Game.Menu.HeroArt.Painted.Contains(f.Id)), "nobody whom we know fights here");
         }
 
@@ -195,27 +195,24 @@ namespace Game.BattleOverlay.Tests
             var unit = desk.Fight.State.Units[0];
             var card = desk.Overlay.Cards[0];
             var g = card.Group;
-            int Rings() => Enumerable.Range(1, 3).Count(i => g["/Ring " + i].Picture == "orb_on");
             int SignCount() => Enumerable.Range(1, 5).Count(i => g["/Sign " + i].On);
 
             desk.Overlay.Draw(0);
             Assert.IsTrue(card.IsReady);
             Assert.AreEqual("", g["/Face"].Tint, "bright: the skill is ready");
-            Assert.AreEqual((0, 0, false), (Rings(), SignCount(), g["/Word"].On));
+            Assert.AreEqual((0, false), (SignCount(), g["/Word"].On));
             Assert.AreEqual(unit.Health.ToString("#,0"), g["/Health"].Text);
 
-            // The gauge: a line that grows, a ring and a word for each full level.
+            // The gauge: the frame of the card, with a form and a word for each full level. The rest: CardTests.TheGaugeHasThreeStates.
             for (var level = 0; level <= 3; level++)
             {
                 unit.Gauge.Milli = Math.Min(unit.Gauge.MaxMilli, level * 100_000 + (level < 3 ? 50_000 : 0));
                 desk.Overlay.Draw(0);
-                Assert.AreEqual(level, Rings());
                 Assert.AreEqual(level, card.Level);
                 Assert.AreEqual(level > 0, g["/Word"].On);
                 if (level > 0) Assert.AreEqual(desk.Words.Arts[level - 1], g["/Word/Text"].Text);
-                Assert.AreEqual(level > 0 ? "card_ready" : "card", g[""].Picture, "another shape, not only another color");
-                if (level < 3) Assert.AreEqual(.5f, g["/Gauge/Fill"].Box.Width / g["/Gauge/Fill"].Drawn.Width, .01f);
-                else Assert.IsTrue(!g["/Gauge/Fill"].On && g["/Gauge/Below"].On);
+                Assert.AreEqual(level > 0 ? "gauge_" + level : "gauge_metal", g["/Gauge/Frame"].Picture, "another shape, not only another color");
+                Assert.AreEqual(level < 3 ? .5f : 1, card.Gauge.Share, .01f);
             }
             for (var i = 0; i < 60; i++) desk.Overlay.Draw(Fights.Picture);
             Assert.AreEqual(-8, g.Y, .5f, "it stands a little higher");
@@ -269,7 +266,7 @@ namespace Game.BattleOverlay.Tests
             unit.Alive = false;
             for (var i = 0; i < 120; i++) desk.Overlay.Draw(Fights.Picture);
             Assert.IsTrue(card.IsDead && !card.IsLow && !card.IsReady);
-            Assert.AreEqual((0, 0, 0, "Fallen"), (Rings(), SignCount(), card.Level, g["/Word/Text"].Text));
+            Assert.AreEqual((0, 0, "Fallen"), (SignCount(), card.Level, g["/Word/Text"].Text));
             Assert.IsFalse(g["/HealthBar/Lost"].On || g["/HealthBar/Fill"].On);
             Assert.AreEqual(("band", "shade", "offText"), (g["/Word"].Picture, g["/Word"].Tint, g["/Word/Text"].WordColor), "PaintedTests: so it can be read");
             Assert.Greater(g.Dark, .5f);
@@ -559,11 +556,13 @@ namespace Game.BattleOverlay.Tests
                         var kind = desk.Fight.Figures[e.Target].IsEnemy ? NumberKind.Dealt : NumberKind.Taken;
                         var there = desk.Overlay.Numbers.Shown.Where(n => n.Kind == kind && n.Target == e.Target).ToArray();
                         if (there.Length == 0) continue; // no room for it
+                        // A target can have two: the sum of its small hits and a great one (T-219). This hit is in one of them, and that is what counts here.
+                        var its = there.LastOrDefault(n => n.Sum >= e.Amount && (n.Flags | e.Flags) == n.Flags);
                         // Within 0.3 s of the last one it is the same number, and that has grown.
-                        if (last.TryGetValue(e.Target, out var before) && e.Tick - before.Tick <= 9 && e.Tick != before.Tick) Assert.IsTrue(there[^1].Sum >= e.Amount);
-                        last[e.Target] = (e.Tick, there[^1].Sum);
-                        Assert.AreEqual(there[^1].Flags | e.Flags, there[^1].Flags);
-                        looks[Shape(there[^1].Group)] = there[^1].Flags & (HitFlags.Critical | HitFlags.SuperCritical | HitFlags.ElementStrong | HitFlags.ElementWeak);
+                        if (last.TryGetValue(e.Target, out var before) && e.Tick - before.Tick <= 9 && e.Tick != before.Tick) Assert.IsTrue(its.Sum >= e.Amount);
+                        last[e.Target] = (e.Tick, its.Sum);
+                        Assert.IsNotNull(its.Group, "one of them has this hit in it, with all that it was");
+                        looks[Shape(its.Group)] = its.Flags & (HitFlags.Critical | HitFlags.SuperCritical | HitFlags.ElementStrong | HitFlags.ElementWeak);
                     }
                 };
                 while (!desk.Fight.IsOver)
@@ -573,9 +572,8 @@ namespace Game.BattleOverlay.Tests
                     Assert.LessOrEqual(shown.Length, 8);
                     Assert.LessOrEqual(desk.Overlay.Sheet.Groups.Count(g => g.Id.StartsWith("Hits/") && g.On), 8);
                     // Of those that can be read well, none lies on another.
-                    var clear = shown.Where(n => n.Group.Alpha > .2f).Select(n => n.Group).ToArray();
-                    for (var i = 0; i < clear.Length; i++)
-                        for (var k = i + 1; k < clear.Length; k++) Assert.IsFalse(Math.Abs(clear[i].X - clear[k].X) < 170 && Math.Abs(clear[i].Y - clear[k].Y) < 100);
+                    LabelTests.AssertNoneLiesOnAnother(LabelTests.Seen(desk).Where(p => p.Id.StartsWith("Hits/", StringComparison.Ordinal)).ToArray(), "seed " + seed);
+                    Assert.IsTrue(shown.All(n => n.Group.Alpha > .7f || n.Group.Alpha == 0), "solid enough to be read, or not there");
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Healed)) StringAssert.StartsWith("+", n.Group["/Healed"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Taken && n.Sum > 0)) StringAssert.StartsWith("-", n.Group[n.Group["/Big"].On ? "/Big" : "/Small"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Total)) Assert.IsTrue(n.Group["/Big"].On);
@@ -604,7 +602,7 @@ namespace Game.BattleOverlay.Tests
                 Assert.AreNotEqual("#FFFFFF", Desk.Look.Color(word.WordColor == "" ? Desk.Look.Role(word.Role).Color : word.WordColor).Hex, "no plain white");
                 var order = g.Marks.ToList();
                 Assert.IsTrue(order.IndexOf(g["/Face"]) < order.IndexOf(blaze) && order.IndexOf(blaze) < order.IndexOf(plate) && order.IndexOf(plate) < order.IndexOf(core) && order.IndexOf(core) < order.IndexOf(word));
-                Assert.Less(order.IndexOf(blaze), order.IndexOf(g["/Gauge/Fill"]), "the gauge can be read");
+                Assert.Less(order.IndexOf(blaze), order.IndexOf(g["/Gauge"]), "the gauge can be read");
                 looks.Add(string.Join(" ", blaze.Tint, plate.Picture, plate.Tint, core.Tint, word.WordColor));
             }
             Assert.AreEqual(3, looks.Count, string.Join(", ", looks));
@@ -675,13 +673,13 @@ namespace Game.BattleOverlay.Tests
             foreach (var card in desk.Overlay.Cards)
             {
                 var (g, face) = (card.Group, card.Group["/Face"].Box);
-                var collar = new Box(face.MiddleX - face.Width * .16f, g["/Gauge"].Box.Bottom, face.Width * .32f, face.Bottom - g["/Gauge"].Box.Bottom);
+                var collar = new Box(face.MiddleX - face.Width * .16f, g["/Word"].Drawn.Bottom, face.Width * .32f, face.Bottom - g["/Word"].Drawn.Bottom);
                 var signs = Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Box).Append(g["/More"].Box).Append(g["/Alarm"].Box).ToArray();
                 for (var i = 0; i < signs.Length; i++)
                 {
                     Assert.IsNull(signs[i].Within(collar), "sign " + (i + 1));
                     Assert.IsTrue(face.Holds(signs[i].X, signs[i].Y) && face.Holds(signs[i].Right, signs[i].Bottom), "sign " + (i + 1) + " is on the face");
-                    Assert.GreaterOrEqual(signs[i].Y, g["/Gauge"].Box.Bottom);
+                    Assert.GreaterOrEqual(signs[i].Y, g["/Word"].Drawn.Bottom);
                     for (var k = 0; k < i; k++) Assert.IsNull(signs[i].Within(signs[k].Grown(-.5f)), i + " on " + k);
                 }
                 Assert.IsTrue(signs.Take(5).All(s => s.Width >= 40 && s.Height == s.Width), "no smaller than they were made");
@@ -758,7 +756,8 @@ namespace Game.BattleOverlay.Tests
             numbers.Show(NumberKind.Dealt, 4, 50, HitFlags.Critical, 9);
             Assert.AreEqual((150L, HitFlags.Critical), numbers.Shown.Select(n => (n.Sum, n.Flags)).Single());
             for (var i = 0; i < 9; i++) numbers.Show(i % 2 == 0 ? NumberKind.Dealt : NumberKind.Healed, 5, 5, HitFlags.None, 9 + i * 10);
-            Assert.AreEqual(4, numbers.Shown.Count(), "three rows at each target, and none on another");
+            Assert.AreEqual(3, numbers.Shown.Count(), "one sum for each kind at each target, however long the row of small hits (T-219)");
+            Assert.AreEqual(new[] { 5L, 10L }.OrderBy(x => x).ToArray(), numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum).OrderBy(x => x).ToArray(), "a sum that has grown for a second begins anew");
             numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 150, HitFlags.Critical, 9);
             numbers.Show(NumberKind.Dealt, 4, 7, HitFlags.None, 18.5);

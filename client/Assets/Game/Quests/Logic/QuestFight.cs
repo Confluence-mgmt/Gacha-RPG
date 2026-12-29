@@ -174,7 +174,7 @@ namespace Game.Quests
         public static void Enter(MenuDesk desk, BattleInfo battle, long untilMs, bool goesOn = false)
         {
             if (Now?.Token != battle.Token) Now = null; // only one can be open, so that one is over
-            var order = new FightOrder(battle.Stage, battle.Units.Select(ToSim).ToArray(), battle.Seed);
+            var order = new FightOrder(battle.Stage, battle.Units.Select(ToSim).ToArray(), battle.Seed) { FollowsByItself = ByItself.Of(battle.Token) is { Fights: > 0 } };
             var goOn = goesOn ? GoOn : null;
             var same = IsTheSame(desk.Config, order, battle.StartHash);
             if (!same && goOn == null)

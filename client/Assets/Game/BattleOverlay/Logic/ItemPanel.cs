@@ -6,11 +6,14 @@ using Element = Game.UiKit.Element;
 
 namespace Game.BattleOverlay
 {
-    /// <summary>One of the twelve items: a plate in the color of its kind when it can be used, nearly black with a bar that fills from the left while it waits.</summary>
+    /// <summary>
+    /// One of the twelve items: the thing itself large at the right, cut by the edge of the plate, its name over it and whom it reaches at the top left.
+    /// The plate has the color of its kind when it can be used, and is nearly black with a bar that fills from the left while it waits.
+    /// </summary>
     public sealed class ItemPanel
     {
         private const string NameRole = "small";
-        private const float Shake = 9, ShakeSeconds = 0.3f, Shaded = 0.55f, Aside = 0.4f, PopSeconds = 0.25f;
+        private const float Edge = 7, Shake = 9, ShakeSeconds = 0.3f, Shaded = 0.55f, Aside = 0.4f, PopSeconds = 0.25f;
 
         private readonly Group _ready, _waiting;
         private readonly Mark _bar, _seconds;
@@ -27,15 +30,27 @@ namespace Game.BattleOverlay
             _rules = rules;
             _action = _unit.Config.ActionIn(slot) ?? throw new ArgumentException("nothing is worn there", nameof(slot));
             Facts = words.Facts(_action);
+            _ready = Built(sheet, element, element.Id, box, "item-" + Facts.Kind, "", width);
+            _waiting = Built(sheet, element, element.Id + " waits", box, "card-waiting", "off", width);
+            var line = new Box(box.X + 12, box.Bottom - 60, 160, 14);
+            _waiting.Picture("/Wait", line, "bar", "edge", "box");
+            _bar = _waiting.Picture("/Wait/Fill", line.Grown(-3), "bar_fill", Facts.Kind);
+            _seconds = _waiting.Word("/Seconds", new Box(box.X + 58, box.Y + 14, 90, 54), "numberBig", "left");
+        }
+
+        /// <summary>Of the kit's own button only the plate: that knows where a finger hits it.</summary>
+        private Group Built(Sheet sheet, Element element, string id, Box box, string plate, string tint, Func<string, string, float> width)
+        {
             var e = element.Copy();
-            (e.Text, e.Icon, e.Tint, e.Art) = (Short(Facts.Name, t => width(t, NameRole), box.Width - 16), Facts.Icon, Facts.Kind, Facts.Reach);
-            _ready = sheet.Add(e, box);
-            e = e.Copy();
-            // Built just before it is ready, so that its bar is drawn as long as it can be.
-            (e.Id, e.Value, e.Text2) = (element.Id + " waits", 0.0001f, "0");
-            _waiting = sheet.Add(e, box);
-            _bar = _waiting["/Wait/Fill"];
-            _seconds = _waiting["/Seconds"];
+            e.Id = id;
+            var group = sheet.Add(id, box);
+            foreach (var piece in Parts.Build(e, box, sheet.Look))
+                if (piece.Id == id) group.Add(piece);
+            (group[""].Picture, group[""].Tint) = (plate, "");
+            group.Picture("/Item", box.Grown(-Edge), Facts.Picture + "_cut", tint);
+            group.Picture("/Target", new Box(box.X + 9, box.Y + 9, 46, 46), "icon_target_" + Facts.Reach, "sign", "mark");
+            group.Word("/Name", new Box(box.X + 12, box.Bottom - 46, box.Width - 20, 40), NameRole, "left", Short(Facts.Name, t => width(t, NameRole), box.Width - 20));
+            return group;
         }
 
         /// <summary>A name that is too long for its plate keeps its last words, which say what it is. The text of the item has the whole name.</summary>
@@ -47,9 +62,6 @@ namespace Game.BattleOverlay
 
         public ActionSlot Slot { get; }
         public ItemFacts Facts { get; }
-
-        /// <summary>The picture that a finger carries away.</summary>
-        public Mark Icon => _ready["/Icon"];
 
         /// <summary>A tap uses it.</summary>
         public bool IsReady { get; private set; }

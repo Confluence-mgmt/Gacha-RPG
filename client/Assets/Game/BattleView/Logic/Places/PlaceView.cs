@@ -21,6 +21,9 @@ namespace Game.BattleView
         /// <summary>How dark the shadow under a figure is. On painted ground a weak one is lost, and whoever has none seems to float.</summary>
         public const float Shadow = .62f;
 
+        /// <summary>The shadow under a figure lies around its feet: how wide and high it is, and how dark. 0: there is none, for he is not there or draws his own.</summary>
+        public static (float Wide, float High, float Dark) ShadowOf(in FigurePlace place, float opacity, bool hasOwn) => (place.Width * 1.1f, place.Width * .3f, hasOwn ? 0 : Shadow * opacity);
+
         /// <summary>No mirror image comes into sight while the camera rests or only shakes a little.</summary>
         private const float Edge = 40;
 

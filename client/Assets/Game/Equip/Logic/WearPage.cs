@@ -103,9 +103,15 @@ namespace Game.Equip
 
         public override void Tapped(string id)
         {
-            if (id == MenuFrame.Main) Put();
+            if (id == MenuFrame.Main && Why is { } why) Desk.Open(new MessagePopUp(Title!, why, Desk.Words.Text(Units.TextIds.Shut)));
+            else if (id == MenuFrame.Main) Put();
             else base.Tapped(id);
         }
+
+        /// <summary>Why the main button is dull. Null: it is not, or the server has not answered yet.</summary>
+        private string? Why => !Ready ? null
+            : _chosen == 0 ? Desk.Words.Text(_found.Length == 0 ? TextIds.NoItems : TextIds.ItemFirst)
+            : _preview?.Refused is { } code && code != EquipmentErrorCodes.WornByOther ? Refusals.Long(Desk, code) : null;
 
         /// <summary>What it would do. The answer to an older question is not heard.</summary>
         private async Task AskAsync()

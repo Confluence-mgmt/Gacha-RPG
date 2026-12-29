@@ -224,7 +224,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-216 | Each place has its own banner | serial | T-189, T-210 | merged |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
 | T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225, T-235 | todo |
-| T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | in flight |
+| T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |
@@ -235,11 +235,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | merged |
-| T-230 | The cards, the gauge and the item buttons of the fight | serial | T-219 | todo |
+| T-230 | The cards, the gauge and the item buttons of the fight | serial | T-219 | merged |
 | T-231 | The pass | serial | T-216, T-226 | todo |
 | T-232 | Expedition | serial | T-216, T-226 | todo |
 | T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
-| T-234 | What the robot found in the first days | serial | none | in flight |
+| T-234 | What the robot found in the first days | serial | none | merged |
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | todo |
-| T-236 | Two tests that fail by themselves | serial | T-230 | todo |
+| T-236 | Two tests that fail by themselves | serial | none | in flight |
 | T-237 | The way on after the first wall | serial | T-216, T-235 | todo |

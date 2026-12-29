@@ -15,6 +15,7 @@ namespace Game.BattleView
         private static readonly int[] Corners = { 0, 1, 2, 0, 2, 3 };
 
         private readonly Layer?[] _layers = new Layer?[3];
+        private readonly StageBlack _goes = new StageBlack();
         private Transform _field = null!;
         private SpriteRenderer _black = null!;
         private Fight _fight = null!;
@@ -66,7 +67,7 @@ namespace Game.BattleView
 
         private void Darken()
         {
-            var black = StageCard.BlackAt(_fight.Clock.Time, _fight.Clock.IsHeld);
+            var black = _goes.At(_fight.Clock.Time, _fight.Clock.IsHeld);
             _black.enabled = black > 0;
             _black.color = KitArt.OfASheet(0, black);
         }
