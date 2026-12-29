@@ -39,6 +39,19 @@ namespace Game.BattleView
         /// <summary>How many rows of pixels, from the highest of the body to the ground. A usual hero has 104. A weapon or crest above the head is not counted, the air under the mage is.</summary>
         public static int RowsOf(EnemyBody body) => body switch { EnemyBody.Hound => 78, EnemyBody.Shield => 108, EnemyBody.Mage => 116, _ => 122 };
 
+        /// <summary>
+        /// How far a drawing reaches from the middle of his feet, in pixels of the art: behind him, and before him, where he looks. A weapon is not counted. Null: nobody has drawn him yet, and he counts as a
+        /// usual body. EnemyFigureTests holds it against the pictures.
+        /// </summary>
+        public static (int Back, int Front)? EdgesOf(EnemyBody body, EnemyPose pose) => body != EnemyBody.Hound ? ((int, int)?)null : pose switch
+        {
+            EnemyPose.Windup => (80, 80),
+            EnemyPose.Strike => (97, 96),
+            EnemyPose.Struck => (78, 77),
+            EnemyPose.Down => (85, 85),
+            _ => (82, 81),
+        };
+
         /// <summary>The picture in Resources, or null when nobody drew this body in the colors of this element.</summary>
         public static string? PictureOf(EnemyBody body, Element element) => element == Element.Neutral ? null : $"Enemies/{body}_{element}".ToLowerInvariant().Replace("enemies/", "Enemies/");
 

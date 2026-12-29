@@ -71,6 +71,8 @@ namespace Game.BattleView.Tests
                     var at = Of(pose);
                     Assert.Greater(at.Many, 1_500, $"{name} {pose}: nobody is there");
                     Assert.That(at.Left > 0 && at.Top > 0 && at.Right < EnemyFigures.CellWide && at.Bottom < EnemyFigures.CellHigh, $"{name} {pose}: cut off");
+                    // Nothing sticks out of a hound that is a weapon.
+                    if (EnemyFigures.EdgesOf(body, pose) is { } edges) Assert.AreEqual((EnemyFigures.FeetX - at.Left, at.Right - EnemyFigures.FeetX), edges, $"{name} {pose}: how far he reaches");
                     // The sole is an outline on the line of the ground, or one pixel beside it.
                     if (body != EnemyBody.Mage || pose == EnemyPose.Down) Assert.That(at.Bottom, Is.InRange(EnemyFigures.FeetY - 1, EnemyFigures.FeetY + 2), $"{name} {pose}: on the ground");
                     else Assert.Less(at.Bottom, EnemyFigures.FeetY - 4, $"{name} {pose}: he floats");
