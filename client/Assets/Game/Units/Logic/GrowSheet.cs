@@ -94,5 +94,9 @@ namespace Game.Units
 
         /// <summary>One step less and one more, for a thing that grows by a number of levels.</summary>
         public bool HasSteps { get; set; }
+
+        /// <summary>It is at the least that one can ask for, or at the most: minus or plus is dull then, as in the shop.</summary>
+        public bool AtLeast { get; set; }
+        public bool AtMost { get; set; }
     }
 }

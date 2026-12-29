@@ -63,6 +63,29 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(alone.StateHash(), fight.Hash);
         }
 
+        /// <summary>The health leans and other words do not, and the small pieces of the gauge lie in one sheet, which comes back when the app does.</summary>
+        [UnityTest]
+        public IEnumerator TheCardsAreDrawnAsTheyShould()
+        {
+            yield return Ready();
+            TextMeshProUGUI Word(string id) => _it.GetComponentsInChildren<TextMeshProUGUI>(true).Single(t => t.name == id);
+            Assert.AreEqual(FontStyles.Italic, Word("Card 1/Health").fontStyle & FontStyles.Italic);
+            Assert.AreEqual(FontStyles.Normal, Word("Card 1/Skill").fontStyle & FontStyles.Italic);
+            var pieces = _it.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null && GaugeFrame.Pieces.Contains(i.sprite.name)).ToArray();
+            Assert.Greater(pieces.Length, 0);
+            var sheet = pieces.Select(i => i.sprite.texture).Distinct().Single();
+            // As when Android took it away: another picture lies there. After the return it is the old one again.
+            var before = sheet.GetPixels32();
+            Assert.IsTrue(before.Any(p => p.a > 0));
+            sheet.SetPixels32(new Color32[before.Length]);
+            sheet.Apply(false, false);
+            _it.SendMessage("OnApplicationPause", true);
+            _it.SendMessage("OnApplicationPause", false);
+            yield return null;
+            yield return null;
+            CollectionAssert.AreEqual(before, sheet.GetPixels32());
+        }
+
         [UnityTest]
         public IEnumerator MenuPausesAndGoesOn()
         {

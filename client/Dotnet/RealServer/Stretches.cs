@@ -53,11 +53,38 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         output.WriteLine(phone.Where);
         phone.Tap(MenuFrame.Main);
         phone.UntilLive(() => phone.HasFight, "the fight", 200);
-        output.WriteLine($"{phone.Fight()}");
+        phone.Fight();
+        var end = EndOf(phone.Last!);
+        output.WriteLine($"{end}");
+        Assert.True(end.Outcome is BattleOutcome.Victory or BattleOutcome.Defeat && end.Tick > 100, $"the fight stands still: {end}");
         phone.UntilLive(() => phone.Desk.PopUp is ResultPopUp, "the result", 200);
         output.WriteLine(phone.Where);
         phone.Tap("Close");
         phone.GoHome();
+    });
+
+    private static (BattleOutcome Outcome, int Tick, ulong Hash) EndOf(BattleView.Fight fight) => (fight.State.Outcome, fight.State.Tick, fight.State.Hash);
+
+    /// <summary>The story is free in the first week, so this is the eighth day.</summary>
+    [Fact]
+    public Task WithoutEnergy() => RobotDays.NewAsync(postgres, output, (world, phone, box) =>
+    {
+        phone.Dispose();
+        phone.Wait(world.PassAsync(TimeSpan.FromDays(8)));
+        var changed = PostgresFixture.ExecuteAsync(world.Database, "UPDATE energy SET points = 0, counted_at = @now", ("now", world.Now.UtcDateTime));
+        phone.Wait(changed);
+        Assert.Equal(1, changed.Result);
+        using var tired = new Phone(world, box);
+        tired.Start();
+        tired.FromHome("Continue");
+        tired.ReadScenes();
+        if (tired.Desk.Page is PreparePage) tired.Tap(MenuFrame.Main);
+        Assert.True(tired.Desk.PopUp is EnergyPopUp, tired.Where);
+        output.WriteLine(tired.Where);
+        tired.Desk.BackPressed();
+        tired.Settle();
+        Assert.True(tired.Desk.PopUp == null && !tired.HasFight, tired.Where);
+        tired.GoHome();
     });
 
     [Fact]
@@ -105,7 +132,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         var comes = Friend.ComesAsync(world);
         phone.Wait(comes);
         using var friend = comes.Result;
-        phone.Beside = seconds => friend.Session.Tick(seconds * 1000);
+        phone.Beside = seconds => friend.Tick(seconds, phone.Config);
         phone.FromHome("Exploring");
         phone.Tap("Pages/giants");
         phone.Tap("Giant/fire_giant_first");
@@ -121,10 +148,17 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         phone.UntilLive(() => phone.Desk.Page!.MainReady && phone.Desk.Page.Main == phone.Words.Text("rooms.start") || phone.HasFight, "Start");
         phone.Tap(MenuFrame.Main);
         phone.UntilLive(() => phone.HasFight, "the fight", 60);
-        output.WriteLine($"{phone.Fight()}");
+        phone.Fight();
         phone.UntilLive(() => phone.Desk.PopUp is ResultPopUp, "the result", 200);
         output.WriteLine(phone.Where);
-        phone.UntilLive(() => friend.Session.Reward != null || friend.Session.Result != null, "the result of the other one", 200);
+        phone.UntilLive(() => friend.Session.Result != null && friend.Fight is { IsOver: true }, "the end on the other phone", 200);
+        // On both phones the fight has moved on to its last blow, and it is the one of the server.
+        var (mine, his) = (EndOf(phone.Last!), EndOf(friend.Fight!));
+        output.WriteLine($"{mine} and {his}, the server: {friend.Session.Result!.Outcome}");
+        Assert.Equal(friend.Session.Result.Outcome == RoomOutcome.Won ? BattleOutcome.Victory : BattleOutcome.Defeat, mine.Outcome);
+        Assert.Equal(mine, his);
+        Assert.True(mine.Tick > 100, $"over after {mine.Tick} ticks");
+        Assert.Empty(friend.Faults);
         phone.Tap("Close");
         phone.GoHome();
 

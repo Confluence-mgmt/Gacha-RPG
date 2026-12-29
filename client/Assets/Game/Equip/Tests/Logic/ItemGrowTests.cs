@@ -49,9 +49,11 @@ namespace Game.Equip.Tests
             Assert.AreEqual("56", menu.Part("Value/1/Now").Text);
             Assert.AreEqual("60", menu.Part("Value/1/Then").Text);
             Assert.AreEqual("60/15", menu.Part("Place/0").Text, "what there is of what it takes");
+            Assert.AreEqual(("off", (string?)null), (menu.Part("Less").Tint, menu.Part("More").Tint), "one is the least");
             menu.Tap("More");
             menu.Pass(300);
             Assert.AreEqual("7", menu.Part("Line/0/Then").Text);
+            Assert.AreEqual(((string?)null, (string?)null), (menu.Part("Less").Tint, menu.Part("More").Tint));
             Assert.AreEqual("60/33", menu.Part("Place/0").Text);
             menu.Tap("Less");
             menu.Tap("Less");
@@ -62,6 +64,7 @@ namespace Game.Equip.Tests
             for (var i = 0; i < 9; i++) menu.Tap("More");
             menu.Pass(300);
             Assert.AreEqual("10", menu.Part("Line/0/Then").Text);
+            Assert.AreEqual(((string?)null, "off"), (menu.Part("Less").Tint, menu.Part("More").Tint));
             Assert.AreEqual("Not enough", menu.Part("Main").Text);
             Assert.AreEqual("off", menu.Part("Main").Tint);
             menu.Tap("Main");

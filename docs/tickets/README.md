@@ -241,5 +241,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
 | T-234 | What the robot found in the first days | serial | none | merged |
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | todo |
-| T-236 | Two tests that fail by themselves | serial | T-230 | todo |
+| T-236 | Two tests that fail by themselves | serial | none | in flight |
 | T-237 | The way on after the first wall | serial | T-216, T-235 | todo |

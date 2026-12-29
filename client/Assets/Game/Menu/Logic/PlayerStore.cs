@@ -209,6 +209,7 @@ namespace Game.Menu
             var progress = _opened ? _server.Service<IProgressService>().GetProgress().ResponseAsync : OpenAsync();
             await Task.WhenAll(switches, wallet, rank, daily, box, name, progress);
             _opened = true;
+            if (_again && Loaded) return; // something has changed meanwhile, so nobody sees this one: the next is asked for at once
             Switches = switches.Result;
             _goods.Clear();
             Merge(wallet.Result);
