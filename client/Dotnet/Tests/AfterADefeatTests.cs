@@ -134,6 +134,68 @@ namespace Game.Client.Tests
             Assert.IsInstanceOf<EnhancePage>(_menu.Desk.Page);
         }
 
+        /// <summary>
+        /// Books used up, and the team still below what the stage is made for: the way leads by the Practice Yard, from the result, from Enhance and from Home. Three times at most, and never
+        /// without the energy for it. Then the fight again, and after another defeat it begins anew.
+        /// </summary>
+        [Test]
+        public void WithoutBooksTheWayLeadsByTheYard()
+        {
+            const string Yard = "d_xp_1", Next = "Win more books";
+            foreach (var unit in _menu.Player.Units) unit.Level = 12;
+            foreach (var book in new[] { "xp_big", "xp_fire" }) _menu.Player.Wallet[book] = 0;
+            Lose();
+            Assert.AreEqual((Next, "second-button"), (_menu.Part("Grow").Text, _menu.Part("Ok").Part));
+            StringAssert.Contains(PaperMenu.Words.Name("stage." + Yard), _menu.Part("Grow/Words").Text);
+            Tap("Grow");
+            At(Yard);
+
+            for (var i = 0; i < 3; i++)
+            {
+                ToHome();
+                StringAssert.Contains(PaperMenu.Words.Name("stage." + Yard), _menu.Part("Continue").Text2 ?? _menu.Part("Continue").Text);
+                Tap("Continue");
+                At(Yard);
+                if (i == 1) LostFights.Lost(Yard, new long[] { 101, 102, 104 }); // also this one does not take the place of the one that matters
+                else LostFights.Won(Yard);
+                NewApp();
+            }
+            ToHome();
+            Tap("Continue");
+            At(Hopeless);
+
+            LostFights.Lost(Hopeless, new long[] { 101, 102, 104 });
+            _menu.Player.Wallet["xp_big"] = 3;
+            _menu.Desk.Refresh();
+            ToHome();
+            Tap("Continue");
+            Assert.AreEqual("Books for the team", _menu.Part("Main").Text, "what lies there comes first");
+            Tap("Main");
+            Tap("Share", 3000);
+            Tap("Close");
+            Assert.AreEqual(Next, _menu.Part("Main").Text);
+            Tap("Main");
+            At(Yard);
+
+            _menu.Player.Energy.Points = 3;
+            _menu.Desk.Refresh();
+            ToHome();
+            Tap("Continue");
+            Assert.AreNotEqual(PaperMenu.Words.Name("stage." + Yard), _menu.Has("Title") ? _menu.Part("Title").Text : null, "no energy for it");
+            _menu.Player.Energy.Points = 100;
+            foreach (var unit in _menu.Player.Units) unit.Level = 25;
+            _menu.Desk.Refresh();
+            ToHome();
+            Tap("Continue");
+            At(Hopeless); // it is made for 25
+
+            void At(string stage)
+            {
+                Assert.IsInstanceOf<PreparePage>(_menu.Desk.Page);
+                Assert.AreEqual(PaperMenu.Words.Name("stage." + stage), _menu.Part("Title").Text);
+            }
+        }
+
         /// <summary>Only the fight that he lost: another one, and one that he has won since, begin as always.</summary>
         [Test]
         public void OnlyTheFightThatWasLost()

@@ -254,12 +254,12 @@ namespace Game.Results
             var yard = help == null ? Yard : null;
             if (yard != null)
             {
-                yield return Make.Text("Grow/Words", "top", 130, 1040, 820, 130, Desk.Words.Text(TextIds.YardBody, ("stage", Stages.Name(Desk, yard))), "body", "center", true);
+                yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(TextIds.YardBody, ("stage", Stages.Name(Desk, yard))), "number", "center", true);
                 yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => e.Text = Desk.Words.Text(Quests.TextIds.WinBooks));
             }
             if (help != null)
             {
-                yield return Make.Text("Grow/Words", "top", 130, 1040, 820, 130, Desk.Words.Text(TextIds.GrowBody, ("hero", Things.Name(Desk.Words, help.Value.Weakest.Unit))), "body", "center", true);
+                yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(TextIds.GrowBody, ("hero", Things.Name(Desk.Words, help.Value.Weakest.Unit))), "number", "center", true);
                 yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => (e.Icon, e.Text) = ("up", Desk.Words.Text(TextIds.Grow)));
             }
             foreach (var e in Buttons(help == null && yard == null)) yield return e;

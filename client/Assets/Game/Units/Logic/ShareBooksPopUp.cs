@@ -60,16 +60,17 @@ namespace Game.Units
                 var came = _from.TryGetValue(unit.Id, out var before) && before < unit.Level;
                 yield return Make.Part(id, "panel", "middle", 96, y, 888, High - 14);
                 yield return Make.Part(id + "/Face", "art", "middle", 112, y + 22, 156, 156, e => e.Art = Things.Face(unit.Unit));
-                yield return Make.Text(id + "/Name", "middle", 288, y + 12, 400, 50, UnitCards.Name(Desk, unit), "label");
-                yield return Make.Text(id + "/Level", "middle", 700, y + 12, 130, 50, words.Text(TextIds.Level, ("level", came ? before : unit.Level)), "number", "right");
+                yield return Make.Text(id + "/Name", "middle", 288, y + 12, 376, 50, UnitCards.Name(Desk, unit), "label");
+                yield return Make.Text(id + "/Level", "middle", 672, y + 12, 130, 50, words.Text(TextIds.Level, ("level", came ? before : unit.Level)), "number", "right");
                 int? then = came ? unit.Level : gets != null && step.Level > unit.Level ? step.Level : (int?)null;
-                if (then != null) yield return Make.Part(id + "/Arrow", "art", "middle", 842, y + 22, 32, 32, e => (e.Art, e.Tint) = ("icon_next", "gain"));
-                yield return Make.Text(id + "/Then", "middle", 878, y + 12, 96, 50, then == null ? null : Written.Number(then.Value), "gain", "right");
+                if (then != null) yield return Make.Part(id + "/Arrow", "art", "middle", 814, y + 22, 32, 32, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+                yield return Make.Text(id + "/Then", "middle", 850, y + 12, 96, 50, then == null ? null : Written.Number(then.Value), "gain", "right");
                 yield return Make.Text(id + "/Books", "middle", 288, y + 68, 680, 120, came ? words.Text(TextIds.ShareDone) : !_asked ? words.Text(TextIds.Wait) : gets == null ? words.Text(TextIds.ShareNothing) : TeamBooks.Say(Desk, gets, 3), "small", "left", true);
             }
             var foot = top + high - 164;
-            yield return Make.Part(MenuFrame.Close, "second-button", "middle", 110, foot, 330, 124, e => e.Text = words.Text(TextIds.Shut));
-            if (_plan.Count > 0 || !_asked || _from.Count == 0)
+            var more = _plan.Count > 0 || !_asked || _from.Count == 0;
+            yield return Make.Part(MenuFrame.Close, "second-button", "middle", more ? 110 : 375, foot, 330, 124, e => e.Text = words.Text(TextIds.Shut));
+            if (more)
                 yield return Make.Part("Share", "main-button", "middle", 480, foot, 490, 124, e =>
                 {
                     e.Text = words.Text(TextIds.EnhanceDo);
