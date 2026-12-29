@@ -99,7 +99,8 @@ namespace Game.Units
             {
                 Name = UnitCards.Name(Desk, unit),
                 Element = Things.ElementOf(Desk.Config, unit.Unit),
-                Picture = Things.Figure(unit.Unit),
+                Unit = unit.Unit,
+                Ascended = unit.Tier >= (int)Game.Config.Tier.Ascended,
                 Star = Value(TextIds.Breaks, g => g.Unit.Breaks),
                 Level = new GrowValue("", unit.Level, null, false, l => words.Text(TextIds.Level, ("level", l))),
                 ValuesTitle = words.Text(TextIds.Values),

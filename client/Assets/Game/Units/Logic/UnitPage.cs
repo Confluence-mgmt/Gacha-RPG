@@ -171,7 +171,7 @@ namespace Game.Units
         {
             ItemType.Physical => "blade",
             ItemType.Magic => "staff",
-            ItemType.Defense => "guard",
+            ItemType.Defense => "shield",
             ItemType.Heal => "heal",
             _ => "horn",
         };
