@@ -1,11 +1,12 @@
 # The enemies of the worlds
 
-Four bodies serve all elements: hound, shield bearer, mage, knight. The captain is the knight with a crest (`crest.json`, drawn here).
+Four bodies serve all elements: hound, shield bearer, mage, knight. The captain is the knight with an ivory comb, which `pack.py` draws.
 
 1. `guide.py`: the size guides, one flat figure for each body on the grid of 256 (feet at 128, 232). Not bought.
 2. `jobs.py`: the jobs for `tools/art/jobs/run.sh`, first the stand, then the sheets (R116, `docs/MOTION.md`, "Buying"). The first tries lie ready in `jobs/`. The pictures and their papers lie in `art-src/units/en_<body>/still/`.
 3. `cut.py`: a sheet into single drawings, and those through `tools/art/post/run.sh grid` into `pixels/`. The stand first, then each pose with `--still <pixels of the stand>`: without it a long leap is centred on its lowest paw and refused as too big.
-4. `pack.py`: `pixels/` into the pictures of the app, in the lights of every element, and the measured numbers for the tests.
+   How they lie: `sides` for the knight's `moves_a`, `rows` for all others. Sheet a of shield bearer, mage and knight holds wind-up and down, sheet b strike and struck. The mage floats: `--lift 12` for all but `down`.
+4. `pack.py`: `pixels/` into the pictures of the app, in the lights of every element, and the measured numbers for the tests. By hand in it, for each drawing: `MOVED` (the tool centres a drawing with its weapon, the body has to stay over its feet), `HEADS` (neck and tilt, for the captain's comb), `SINKS` (the beaten knight, who knelt nearly as high as he stands). It measures how far each body reaches without its weapon and where its head ends: `EnemyFigures.EdgesOf` and `RowsOf`, held against it by `EnemyFigureTests`.
 
 What was bought is crimson with orange light. `pack.py` turns those two hues for each element and leaves steel, grey cloth, gold and outlines alone, so a new drawing keeps to these colors.
 
@@ -23,4 +24,4 @@ The accepted stand is picture 1: who he is. A rough plan of both poses is pictur
 
 ## The knight, joined
 
-`join.py` takes the helmet of the knight's first stand and all else of the second, on the grid of 8; `art-src/units/en_knight/still/stand_joined/` names both. The tool records such a picture, and does not let it go along to a purchase, because both origins were refused as a whole (`run.sh check`: "stand_joined.png is ... stand_2 once more, only saved in another way"). So no move of the knight is bought after it until that is decided.
+`join.py` takes the helmet of the knight's first stand and all else of the second, on the grid of 8. `art-src/units/en_knight/still/stand_joined_2/` names both and the script, so the tool lets it go along to a purchase.

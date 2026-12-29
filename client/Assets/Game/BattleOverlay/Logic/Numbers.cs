@@ -161,7 +161,7 @@ namespace Game.BattleOverlay
                 float wide = ink.Width * n.Group.Scale, high = ink.Height * n.Group.Scale;
                 var y = n.Kind == NumberKind.Total ? layout.BandTop - TotalOver
                     : !figure.IsEnemy ? place.HeadY - high - OverHead
-                    : place.HeadY + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh);
+                    : Math.Max(place.HeadY, place.FeetY - place.Height) + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh); // on his body, however high his comb is
                 y += n.Kind == NumberKind.Healed ? -Math.Min(Moves, Rises * life) : n.Kind == NumberKind.Total ? 0 : Math.Min(Moves, Falls * life);
                 n.Wants = new Box(place.X - wide / 2, y, wide, high);
                 n.Longer = Longer(figure, place);
