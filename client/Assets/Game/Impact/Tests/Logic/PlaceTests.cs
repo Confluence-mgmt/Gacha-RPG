@@ -172,6 +172,7 @@ namespace Game.Impact.Tests
             var at = Enumerable.Range(1, whole.Figures.Count - 1).First(i => EnemyFigures.BodyOf(whole.Figures[i].Id) == kind);
             var alone = new Game.Sim.WaveSetup { Enemies = new[] { whole.Setup.Waves.SelectMany(w => w.Enemies).ElementAt(at - 1) } };
             var fight = new Fight(whole.Rules, whole.Setup with { Waves = new[] { alone } }, 3, new[] { "u01", whole.Figures[at].Id }, new[] { 1, 2 });
+            if (body == EnemyBody.Captain) fight.Figures[1].WearComb();
             var desk = new Desk(fight, 1);
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Attacks.Of(fight));
             show.Fit(desk.Field);

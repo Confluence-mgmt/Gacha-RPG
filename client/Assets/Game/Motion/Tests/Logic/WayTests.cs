@@ -169,7 +169,8 @@ namespace Game.Motion.Tests
 
         /// <summary>
         /// Whoever is low is struck on his body and not over it (T-241). From a row behind him she comes nearer by as many rows as he lacks to a usual body, and never past him. So a blow at half her height
-        /// is as far under his head as under that of a usual one. Along the ground nothing changes, and whoever is as high as usual is struck from her own row.
+        /// is as far under his head as under that of a usual one. Before any drawn enemy she stands at most half a usual body behind him: from further behind, the blade passed over the helmet of a shield bearer.
+        /// Along the ground nothing changes.
         /// </summary>
         [Test]
         public void ALowEnemyIsStruckOnHisBody()
@@ -193,8 +194,14 @@ namespace Game.Motion.Tests
                     if (struck.Length == 0 || !fight.Figures[play.Target].Unit.Alive) continue;
                     var (his, row) = (fight.Place(layout, fight.Figures[play.Target]), fight.Place(layout, fight.Figures[0]).FeetY);
                     var body = fight.Figures[play.Target].Body;
-                    float behind = his.FeetY - row, lacks = Math.Max(0, body.Rows - body.Head) * FieldLayout.ArtPixel, wanted = Math.Max(0, Math.Min(lacks, behind));
+                    float behind = his.FeetY - row, lacks = Math.Max(0, body.Rows - body.Head) * FieldLayout.ArtPixel, half = Body.Normal.Rows / 2f * FieldLayout.ArtPixel;
+                    var wanted = Math.Max(Math.Max(0, Math.Min(lacks, behind)), behind - half);
                     Assert.AreEqual(row + wanted, shot.Ground, 2, $"slot {slot}, picture {picture}, {fight.Figures[play.Target].Id}: his row is {behind:0} before hers");
+                    if (shot.Picture?.StartsWith("hit", StringComparison.Ordinal) == true && shot.Y >= shot.Ground)
+                    {
+                        var tip = play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Drawing!.Tip!;
+                        Assert.Less(((his.FeetY - shot.Ground) / FieldLayout.ArtPixel) + tip[1], body.Head, $"slot {slot}, {fight.Figures[play.Target].Id}: the tip is over his head");
+                    }
                     if (lacks > 0) low++;
                     else usual++;
                     nearer = Math.Max(nearer, wanted);

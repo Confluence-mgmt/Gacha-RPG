@@ -30,7 +30,7 @@ namespace Game.BattleView
 
         private Body(int rows, int frame, int feetX, int feetY, bool isBoss, int head = 0) => (Rows, Frame, FeetX, FeetY, IsBoss, Head) = (rows, frame, feetX, feetY, isBoss, head > 0 ? head : rows);
 
-        private Body With(int head) => new Body(Rows, Frame, FeetX, FeetY, IsBoss, head);
+        internal Body With(int head) => new Body(Rows, Frame, FeetX, FeetY, IsBoss, head);
 
         /// <summary>From head to foot, without the weapon.</summary>
         public int Rows { get; }

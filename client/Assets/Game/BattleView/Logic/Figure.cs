@@ -62,7 +62,10 @@ namespace Game.BattleView
         public bool IsGiant => Unit.Config.IsBoss;
 
         /// <summary>How many rows it has, and its picture.</summary>
-        public Body Body { get; }
+        public Body Body { get; private set; }
+
+        /// <summary>The config knows the captain only as a knight: what hangs over him hangs over his comb. FightOrder says it, before anybody draws.</summary>
+        public void WearComb() => Body = Body.With(EnemyFigures.RowsOf(EnemyBody.Captain));
 
         public Pose Pose { get; private set; }
 

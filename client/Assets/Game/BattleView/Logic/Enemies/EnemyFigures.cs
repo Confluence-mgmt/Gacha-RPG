@@ -36,8 +36,8 @@ namespace Game.BattleView
             _ => (EnemyBody?)null,
         };
 
-        /// <summary>How many rows of pixels, from the highest of the body to the ground. A usual hero has 104. A weapon or crest above the head is not counted, the air under the mage is.</summary>
-        public static int RowsOf(EnemyBody body) => body switch { EnemyBody.Hound => 78, EnemyBody.Shield => 108, EnemyBody.Mage => 116, _ => 122 };
+        /// <summary>How many rows of pixels, from the highest of the body to the ground. A usual hero has 104. A weapon above the head is not counted, the comb of the captain and the air under the mage are.</summary>
+        public static int RowsOf(EnemyBody body) => body switch { EnemyBody.Hound => 78, EnemyBody.Shield => 127, EnemyBody.Mage => 118, EnemyBody.Captain => 144, _ => 126 };
 
         /// <summary>
         /// How far a drawing reaches from the middle of his feet, in pixels of the art: behind him, and before him, where he looks. A mace, a staff and a slanted blade are not counted, the shield is.

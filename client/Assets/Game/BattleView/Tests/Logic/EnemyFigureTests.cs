@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Game.Config;
 using Game.Sim;
+using Game.Sim.FromConfig;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using Element = Game.Sim.Element;
@@ -84,8 +85,10 @@ namespace Game.BattleView.Tests
                 Assert.That(high, Is.InRange(EnemyFigures.RowsOf(body) - 5, EnemyFigures.RowsOf(body) + 40), name);
                 Assert.That(Of(EnemyPose.Windup).Many / (float)Of(EnemyPose.Stand).Many, Is.InRange(.75f, 1.3f), name + ": the same size when he winds up");
                 Assert.That(Of(EnemyPose.Strike).Many / (float)Of(EnemyPose.Stand).Many, Is.InRange(.7f, 1.35f), name + ": the same size when he strikes");
-                // The beaten knight leans on his upright sword: his head is asked, not the pommel. Both by the same measure.
                 int Head(string pose) => EnemyFigures.FeetY - (int)about["head"]![pose]!;
+                // There his bar hangs: over helmet, hood and comb, and not far over them. The ears of a hound are thinner than what the measure counts.
+                Assert.That(EnemyFigures.RowsOf(body) - Head("stand"), Is.InRange(0, 5), name + ": where his head ends");
+                // The beaten knight leans on his upright sword: his head is asked, not the pommel. Both by the same measure.
                 Assert.Less(Head("down"), Head("stand") * .85f, name + ": beaten he is low");
             }
             TestContext.Out.WriteLine($"{files.Length} pictures, {bytes / 1048576f:0.0} MB if all were loaded at once");
@@ -126,6 +129,18 @@ namespace Game.BattleView.Tests
         [TestCase("fire_giant_advanced", false)]
         [TestCase("nobody_knows_it", false)]
         public void TheCaptainStandsInTheFifthStage(string stage, bool has) => Assert.AreEqual(has, EnemyFigures.HasCaptain(Shipped.Value, stage));
+
+        /// <summary>His name and bar hang over the comb. The knight of any other stage has none, and they strike and are struck alike: only the head differs.</summary>
+        [TestCase("s1_5", EnemyBody.Captain)]
+        [TestCase("s1_4", EnemyBody.Knight)]
+        public void TheBarHangsOverTheComb(string stage, EnemyBody body)
+        {
+            var unit = Shipped.Value.Tables.UnitTable.All.First();
+            var fight = new FightOrder(stage, new[] { new PlayerUnit { UnitId = unit.Id, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk, Defense = unit.Stats90.Def } }, 1).Start(Shipped.Value);
+            var knights = fight.Figures.Where(f => f.IsEnemy && EnemyFigures.BodyOf(f.Id) == EnemyBody.Knight).ToArray();
+            Assert.IsNotEmpty(knights);
+            foreach (var knight in knights) Assert.AreEqual((EnemyFigures.RowsOf(body), Body.Normal.Rows), (knight.Body.Head, knight.Body.Rows));
+        }
 
         /// <summary>
         /// A whole fight, looked at sixty times a second: he strikes in the very picture in which his damage comes, and whoever is beaten lies.
