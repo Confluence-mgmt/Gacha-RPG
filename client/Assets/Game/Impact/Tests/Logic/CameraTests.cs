@@ -21,16 +21,15 @@ namespace Game.Impact.Tests
         /// <summary>Any critical hit goes so near, with a sheet or without (add-on 7.3).</summary>
         private static float Critical => (Fights.Config.Impact!.Strikes.Critical.ZoomBp / 10_000f) + .0001f;
 
-        /// <summary>Only the player's own Arts and above, and one at a time: who begins while another one leads has none, also not when that one is done.</summary>
+        /// <summary>Only the player's own Arts and above, and one at a time: who begins while another one leads has none, also not when that one is done. The dark of a Skill is <see cref="ASkillIsDarkBeforeAGiant"/>.</summary>
         [Test]
         public void OneAtATime()
         {
             var stage = new SheetStage("u01 u01");
             stage.Rest(.5f);
-            var (zoomed, dark) = (0f, 0f);
-            stage.Perform(0, InputAction.Skill, MotionAction.Skill, _ => (zoomed, dark) = (Math.Max(zoomed, stage.Show.Zoom - 1), Math.Max(dark, stage.Dark.Alpha)));
+            var zoomed = 0f;
+            stage.Perform(0, InputAction.Skill, MotionAction.Skill, _ => zoomed = Math.Max(zoomed, stage.Show.Zoom - 1));
             Assert.LessOrEqual(zoomed, Critical, "a Skill has none");
-            Assert.AreEqual(0, dark, "a Skill has none");
 
             stage.Rest(1);
             stage.Tap(0, InputAction.Arts);
@@ -69,6 +68,52 @@ namespace Game.Impact.Tests
             stage.Until(() => stage.Motion.Of(1)?.Action == MotionAction.Arts);
             stage.Rest(.6f);
             Assert.Greater(stage.Show.Zoom, 1.15f);
+        }
+
+        /// <summary>
+        /// In film 7 the field is dark behind the great cut of a Skill (T-179). So it is here when my own hero strikes a giant, and goes as softly as it comes. In a fight against small ones, where a Skill
+        /// comes every few seconds, nothing gets dark, and nobody else's Skill darkens my field.
+        /// </summary>
+        [Test]
+        public void ASkillIsDarkBeforeAGiant()
+        {
+            float Darkest(SheetStage stage, int hero)
+            {
+                var (dark, before) = (0f, 0f);
+                stage.Rest(.5f);
+                stage.Tap(hero, InputAction.Skill);
+                stage.Until(() => stage.Motion.Of(hero)?.Action == MotionAction.Skill);
+                for (var i = 0; i < 60 * 5; i++)
+                {
+                    stage.Next();
+                    Assert.AreEqual(before, stage.Dark.Alpha, .34f, "in no fewer than three pictures, picture " + i);
+                    (dark, before) = (Math.Max(dark, stage.Dark.Alpha), stage.Dark.Alpha);
+                }
+                Assert.AreEqual(0, before, "and it is gone again");
+                return dark;
+            }
+
+            Assert.That(Darkest(new SheetStage("u01"), 0), Is.InRange(.6f, .8f), "a giant");
+            Assert.AreEqual(0, Darkest(new SheetStage("u01", hasBoss: false), 0), "small ones");
+            Assert.AreEqual(0, Darkest(new SheetStage("u01 u01", isTogether: true), 1), "somebody else's");
+        }
+
+        /// <summary>Behind the row of blows of the Arts lines rush, as in film 7 (T-179). With fewer flashes there are none.</summary>
+        [Test]
+        public void LinesRushBehindTheRow([Values] bool isCalm)
+        {
+            var stage = new SheetStage();
+            stage.Show.ReducedFlashes = isCalm;
+            stage.Rest(.5f);
+            var with = 0;
+            stage.Perform(0, InputAction.Arts, MotionAction.Arts, play =>
+            {
+                if (stage.Dark.Picture != ImpactPicture.Rush) return;
+                with++;
+                Assert.That(play.Seconds, Is.InRange(play.Sheet.Hits[0] - .3, play.Sheet.Hits[play.Sheet.Hits.Length - 1]));
+            });
+            if (isCalm) Assert.AreEqual(0, with);
+            else Assert.Greater(with, 20);
         }
 
         /// <summary>Somebody else's Arts moves nothing on my phone and darkens nothing. The enemy he strikes is a dark shape all the same.</summary>

@@ -147,6 +147,30 @@ namespace Game.Effects.Tests
             public float X, Y, U, V, FromU, FromV, Far, Long, Rim, Body;
         }
 
+        /// <summary>As long as a hit-stop holds her at a blow her fire stands closed, as in the film, and then it goes on (T-179).</summary>
+        [Test]
+        public void TheFireStandsWithAHitStop()
+        {
+            var stage = new PaintedStage(new[] { Element.Fire }, isRested: true);
+            var (held, last, before) = (0, 0, 0);
+            stage.Perform(InputAction.Skill, MotionAction.Skill, play =>
+            {
+                var hit = play.Sheet.Hits[play.Sheet.Hits.Length - 1];
+                if (play.Seconds < hit) return;
+                var corners = stage.Quads.Where(q => q.Painted.Page > 0).Select(q => (q.Painted.Page, q.Painted.A)).ToArray();
+                var drawn = PaintedStage.Book.Of("burst").Select((p, i) => (I: i, Many: corners.Count(c => c.Page == p.Page && c.A.U >= p.U0 && c.A.U <= p.U1 && c.A.V <= p.V0 && c.A.V >= p.V1))).OrderByDescending(p => p.Many).First();
+                if (drawn.Many < 20) return;
+                last = Math.Max(last, drawn.I);
+                if (play.SecondsAt(stage.Fight.Figures[0].Late) > hit) { before = 1; return; }
+                if (before > 0) return;
+                held++;
+                Assert.LessOrEqual(drawn.I, 4, $"closed at {play.Seconds:0.00}");
+            });
+            TestContext.Out.WriteLine($"held in {held} pictures, the last drawing {last}");
+            Assert.Greater(held, 3);
+            Assert.Greater(last, 8);
+        }
+
         /// <summary>The fire of a blow is where the sheet has it, seen from the one who is struck, also when he stands somewhere else than in the film.</summary>
         [Test]
         public void ItBurnsOnTheOneWhoIsStruck()

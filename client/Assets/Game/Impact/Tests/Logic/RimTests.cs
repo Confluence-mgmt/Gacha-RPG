@@ -136,6 +136,25 @@ namespace Game.Impact.Tests
             Assert.IsFalse(stage.Fight.Figures[0].IsDark);
         }
 
+        /// <summary>His own colors between two blows of painted fire would be two turns of the light that the fire needs (ruling R107): he stays dark until the next one, but for no more than a second.</summary>
+        [Test]
+        public void HeStaysDarkBetweenTwoPaintedBlows([Values(.8f, 1.5f)] float next)
+        {
+            var stage = new SheetStage("u01");
+            var enemy = stage.Enemy.Unit.Index;
+            var show = new StruckShow(stage.Fight, stage.Motion);
+            show.Strike(enemy, false, true, next);
+            var least = 1f;
+            for (var t = 0f; t < .75f; t += SheetStage.Picture)
+            {
+                stage.Next();
+                show.Draw(SheetStage.Picture, 0, false);
+                least = Math.Min(least, show.Of(enemy).Dark);
+            }
+            if (next < 1) Assert.Greater(least, .7f);
+            else Assert.AreEqual(0, least);
+        }
+
         /// <summary>Whoever is gone leaves no shape and no rim behind.</summary>
         [Test]
         public void TheDeadHaveNone()

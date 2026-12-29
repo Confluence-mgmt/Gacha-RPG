@@ -114,8 +114,9 @@ namespace Game.Motion.Tests
                         {
                             seen.Add("ghosts");
                             var (first, last) = (shot.Ghost(1, perUnit), shot.Ghost(4, perUnit));
-                            Assert.AreEqual(.34f * .8f, first.Alpha, 1e-4);
-                            Assert.AreEqual(.34f * .2f, last.Alpha, 1e-4);
+                            // Before a painted blow they are fainter than in the film: FaintBeforeAPaintedBlow.
+                            Assert.AreEqual(.34f * .8f * shot.GhostShare, first.Alpha, 1e-4);
+                            Assert.AreEqual(.34f * .2f * shot.GhostShare, last.Alpha, 1e-4);
                             if (t - begins > BodyShow.Bridge) Assert.AreEqual(shot.X + ((X(p) - shot.X) * .8), last.X, 2.6 / perUnit, where + ": the last one is nearly where he comes from");
                         }
                     }
@@ -692,6 +693,54 @@ namespace Game.Motion.Tests
         }
 
 #if !UNITY_5_3_OR_NEWER // whole fights, picture by picture
+        /// <summary>A hit-stop holds him in the drawing of the blow, and not in the one before it (T-179).</summary>
+        [Test]
+        public void AHitStopHoldsTheBlow()
+        {
+            foreach (var (_, kind, tap) in Scene.Tapped)
+            {
+                var scene = new Scene(Scene.Make(Scene.FromAfar));
+                var (layout, perUnit) = Glass(0, scene.Fight);
+                var bodies = Bodies(scene, layout, perUnit);
+                scene.Fight.Pass(Picture);
+                scene.Perform(tap, kind);
+                var hit = scene.Now!.Sheet.Hits[0];
+                scene.Until(() => scene.Now!.Seconds > hit + .03);
+                scene.Fight.Figures[Scene.Hero].Late = 6;
+                scene.Fight.Pass(Picture);
+                var sheet = scene.Now!.Sheet;
+                var held = bodies.Of(Scene.Hero)!.Value.Picture;
+                var pose = (string)File["actions"]![Words[kind]]!["body"]![sheet.BodyAt(hit + .02)]!["pose"]!;
+                CollectionAssert.Contains(new[] { "pictures", "breaking", "freed" }.SelectMany(s => File["drawings"]![pose]![s]?.Select(n => (string)n!) ?? Array.Empty<string>()), held, $"{kind}");
+            }
+        }
+
+        /// <summary>After-images are light, and the painted fire of a blow needs every turn of it (rulings R85 and R107): before one they are faint (T-179).</summary>
+        [Test]
+        public void FaintBeforeAPaintedBlow()
+        {
+            int faint = 0, full = 0;
+            foreach (var (_, kind, tap) in Scene.Tapped)
+            {
+                var scene = new Scene(Scene.Make(Scene.FromAfar));
+                var (layout, perUnit) = Glass(0, scene.Fight);
+                var bodies = Bodies(scene, layout, perUnit);
+                scene.Fight.Pass(Picture);
+                scene.Perform(tap, kind);
+                for (; scene.Now?.Action == kind; scene.Fight.Pass(Picture))
+                {
+                    var (at, shot) = (scene.Now.Seconds, bodies.Of(Scene.Hero)!.Value);
+                    if (shot.Ghosts == 0) continue;
+                    var hits = scene.Now.Sheet.Hits;
+                    var where = $"{kind} at {at:0.000}";
+                    if (hits.Any(hit => hit > at + .02 && hit < at + 1)) { faint++; Assert.AreEqual(.35f, shot.GhostShare, where); }
+                    if (hits.All(hit => Math.Abs(hit - at) > 1.1)) { full++; Assert.AreEqual(1, shot.GhostShare, where); }
+                }
+            }
+            TestContext.Out.WriteLine($"faint in {faint} pictures, as in the film in {full}");
+            Assert.Greater(faint, 20);
+        }
+
         /// <summary>Four who leap at once make light. What the last gate does not let through stays away, and "fewer flashes" takes all of it.</summary>
         [Test]
         public void AfterImagesAskTheGate()

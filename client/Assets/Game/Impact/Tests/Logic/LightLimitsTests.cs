@@ -453,8 +453,10 @@ namespace Game.Impact.Tests
         {
             var shader = System.IO.File.ReadAllText(System.IO.Path.Combine(Fights.Project, "client/Assets/Art/Effects/Resources/Effects.shader"));
             var most = EffectSheet.PaintedHidesAtMost.ToString(".00", System.Globalization.CultureInfo.InvariantCulture);
-            StringAssert.Contains("rim) / " + most + ";", shader);
-            StringAssert.Contains("there *= soft * " + most + ";", shader);
+            StringAssert.Contains("there = min(" + most + ", lerp(here.painted.w, here.painted.z, rim));", shader);
+            // Thin fire shines a little more than it hides, and as much as the limit counts.
+            var still = EffectSheet.StillShines.ToString(".0", System.Globalization.CultureInfo.InvariantCulture);
+            StringAssert.Contains($"color.rgb * (there * (1{still} - {still} * there)), there) * soft;", shader);
         }
 
         /// <summary>
