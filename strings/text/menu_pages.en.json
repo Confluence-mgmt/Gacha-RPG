@@ -223,6 +223,7 @@
   "menu_pages.none.met": "You have fought together with nobody lately.",
   "menu_pages.none.blocked": "You have blocked nobody.",
   "menu_pages.none.find": "No guild begins like that. Try fewer letters.",
+  "menu_pages.none.guild_yet": "There is no open guild yet. Begin the first one: tap \"Found a guild\" and give it a name.",
   "menu_pages.none.invites": "No guild has invited you.",
   "menu_pages.none.asked": "You have asked no guild.",
   "menu_pages.none.members": "Nobody is here.",

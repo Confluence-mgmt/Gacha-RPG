@@ -286,6 +286,30 @@ namespace Game.MenuPages.Tests
             StringAssert.Contains("in 23 h", menu.Part("Box").Text2);
         }
 
+        /// <summary>T-234: before anybody has typed there is no "like that". What was typed counts only once the server was asked about it.</summary>
+        [Test]
+        public void NoGuildYet()
+        {
+            using var keys = new PaperKeyboard();
+            using var menu = Open("Guild", out var social, (_, s) => s.Found.Clear());
+            var (yet, like) = (PaperMenu.Words.Text(TextIds.NoGuildYet), PaperMenu.Words.Text(TextIds.None + "find"));
+            Assert.AreNotEqual(yet, like);
+            Assert.AreEqual(yet, menu.Part("None").Text);
+            StringAssert.Contains(menu.Part("Main").Text!, yet, "it names the button that founds one");
+            Assert.IsNull(menu.Part("Main").Tint);
+
+            Tap(menu, "Search");
+            menu.Pass(300);
+            keys.Type("qui");
+            menu.Pass(300);
+            Assert.AreEqual(like, menu.Part("None").Text);
+            Assert.AreEqual("qui", menu.Part("Search").Text);
+            Tap(menu, "Search");
+            keys.Type("");
+            menu.Pass(1000);
+            Assert.AreEqual(yet, menu.Part("None").Text);
+        }
+
         [Test]
         public void ADoubleTapNeverLeavesAGuild()
         {

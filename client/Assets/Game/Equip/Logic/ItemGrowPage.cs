@@ -21,6 +21,9 @@ namespace Game.Equip
 
         protected abstract bool HasStep { get; }
         protected abstract string NoStep { get; }
+
+        /// <summary>The same with more words, for a tap on the dull button.</summary>
+        protected abstract string NoStepWhy { get; }
         protected abstract Task<ItemPreview> PreviewAsync(IEquipmentService server);
 
         /// <summary>After it is known how the item is now: what was chosen may not fit any more.</summary>
@@ -35,7 +38,7 @@ namespace Game.Equip
             : Preview == null ? Desk.Words.Text(Units.TextIds.Wait)
             : Preview.Refused is { } code ? Refusals.Short(Desk, code) : null;
 
-        protected override string? Why => Preview?.Refused is { } code ? Refusals.Long(Desk, code, Preview.Missing) : null;
+        protected override string? Why => Preview?.Refused is { } code ? Refusals.Long(Desk, code, Preview.Missing) : Now != null && !HasStep ? NoStepWhy : null;
 
         protected sealed override async Task AskAsync(Func<bool> still)
         {
@@ -125,6 +128,7 @@ namespace Game.Equip
         protected override string Does => Desk.Words.Text(Units.TextIds.EnhanceDo);
         protected override bool HasStep => Now != null && Now.Item.Item.Level < Now.MaxLevel;
         protected override string NoStep => Refusals.Short(Desk, EquipmentErrorCodes.MaxLevel);
+        protected override string NoStepWhy => Refusals.Long(Desk, EquipmentErrorCodes.MaxLevel);
 
         protected override void Clear() => _to = 0;
 
@@ -212,6 +216,7 @@ namespace Game.Equip
         protected override string Does => Desk.Words.Text(Units.TextIds.BreakDo);
         protected override bool HasStep => _chosen.Count > 0;
         protected override string NoStep => Room == 0 ? Refusals.Short(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(Units.TextIds.ChooseMaterial);
+        protected override string NoStepWhy => Room == 0 ? Refusals.Long(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(Units.TextIds.MaterialFirst);
 
         private int Room => Now == null ? 0 : Now.MaxBreaks - Now.Item.Item.Breaks;
         private string Stone => Desk.Config.Equipment!.BreakStones.All()[(Game.Config.SlotType)Now!.Item.Type];

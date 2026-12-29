@@ -21,7 +21,7 @@ namespace Game.Home.Tests
         /// <summary>Where each of them is done. Null: it is done by playing, and there is no place for it.</summary>
         private static string? PlaceOf(MissionCount counts) => counts switch
         {
-            MissionCount.Login => null,
+            MissionCount.Login => "LoginRewards",
             MissionCount.StageWon => "Quests",
             MissionCount.BossWon => "Quests",
             MissionCount.Summoned => "Summon",
@@ -33,8 +33,8 @@ namespace Game.Home.Tests
 
         private static MenuPlace Place(string id, params string[] missions) => new MenuPlace(id, () => new Elsewhere()) { Missions = missions };
 
-        /// <summary>The names that the features themselves give (QuestPlaces, SummonPlaces, UnitPlaces).</summary>
-        private static PaperMenu Menu() => new PaperMenu(HomePlaces.All().Concat(new[] { Place("Quests", "stage_won", "story", "boss_won"), Place("Summon", "summoned"), Place("Units", "unit_grown") }).ToArray());
+        /// <summary>The names that the features themselves give (QuestPlaces, SummonPlaces, UnitPlaces, MenuPagesPlaces). EveryMissionLeadsSomewhere walks with the real ones.</summary>
+        private static PaperMenu Menu() => new PaperMenu(HomePlaces.All().Concat(new[] { Place("Quests", "stage_won", "story", "boss_won"), Place("Summon", "summoned"), Place("Units", "unit_grown"), Place("LoginRewards", "login") }).ToArray());
 
         [Test]
         public void TheShippedMissions()

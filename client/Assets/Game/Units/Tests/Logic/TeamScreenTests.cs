@@ -188,14 +188,60 @@ namespace Game.Units.Tests
             Assert.AreEqual("Lv 3", menu.Part("Card/0").Text);
         }
 
+        private static string CardOf(PaperMenu menu, long unit) =>
+            menu.Ids.Single(i => i.StartsWith("Card/", StringComparison.Ordinal) && i != "Card/End" && menu.Part(i).Text == "Lv " + menu.Player.Units.Single(u => u.Id == unit).Level);
+
+        /// <summary>A hero whom the app takes for somebody else, and the server for a second u01.</summary>
+        private static PaperMenu OpenWithASecretDouble()
+        {
+            var menu = Open(p => p.Units.Add(FakePlayer.Unit(111, "u04", 1, 7)));
+            menu.Player.Units.Single(u => u.Id == 111).Unit = "u01";
+            return menu;
+        }
+
+        /// <summary>T-234: a second copy of a hero of this team is dull before the tap and says why. It is not, when it takes the place of the first one.</summary>
+        [Test]
+        public void ADoubleIsDull()
+        {
+            using var menu = Open(p => p.Units.Add(FakePlayer.Unit(111, "u01", 1, 7)));
+            menu.Tap("Member/1/2");
+            menu.Pass(1000);
+            var twin = CardOf(menu, 111);
+            Assert.AreEqual(("off", "Double"), (menu.Part(twin).Tint, menu.Part(twin).Flag));
+            string Face(string card) => menu.Pieces.Single(p => p.Id == card + "/Face").Tint;
+            Assert.AreEqual(("off", ""), (Face(twin), Face(CardOf(menu, 101))), "and it looks like that");
+            foreach (var other in new long[] { 101, 102, 104, 105 }) Assert.AreNotEqual("off", menu.Part(CardOf(menu, other)).Tint, other.ToString());
+            menu.Tap(twin);
+            menu.Pass(300);
+            StringAssert.Contains("twice", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            Assert.IsEmpty(menu.Server.Calls.Where(c => c == "SaveTeam"), "nobody has to ask the server for that");
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsTrue(menu.Tap("Back"));
+            menu.Pass(1000);
+
+            // At the place of the first one it is a change like any other.
+            menu.Tap("Member/1/0");
+            menu.Pass(1000);
+            Assert.AreNotEqual("off", menu.Part(CardOf(menu, 111)).Tint);
+            menu.Tap(CardOf(menu, 111));
+            menu.Pass(1000);
+            CollectionAssert.AreEqual(new long[] { 111, 102, 0, 104 }, Saved(menu, 1));
+
+            // In a list that is for no team nobody is dull.
+            menu.Tap("Units_list");
+            menu.Pass(1000);
+            Assert.AreNotEqual("off", menu.Part(CardOf(menu, 101)).Tint);
+        }
+
         /// <summary>Not in the recording: the refusal of the server in its words, and nothing changed.</summary>
         [Test]
         public void TheServerSaysNo()
         {
-            using var menu = Open(p => p.Units.Add(FakePlayer.Unit(111, "u01", 1, 5)));
+            using var menu = OpenWithASecretDouble();
             menu.Tap("Member/1/2");
             menu.Pass(1000);
-            menu.Tap("Card/1");
+            menu.Tap(CardOf(menu, 111));
             menu.Pass(1000);
             StringAssert.Contains("twice", ((MessagePopUp)menu.Desk.PopUp!).Says);
             CollectionAssert.AreEqual(new long[] { 101, 102, 0, 104 }, Saved(menu, 1));
@@ -213,10 +259,10 @@ namespace Game.Units.Tests
         [Test]
         public void EveryTapIsItsOwnTeam()
         {
-            using var menu = Open(p => p.Units.Add(FakePlayer.Unit(111, "u01", 1, 5)));
+            using var menu = OpenWithASecretDouble();
             menu.Tap("Member/1/2");
             menu.Pass(1000);
-            menu.Tap("Card/1"); // the same unit twice
+            menu.Tap(CardOf(menu, 111)); // the same unit twice
             menu.Pass(1000);
             StringAssert.Contains("twice", ((MessagePopUp)menu.Desk.PopUp!).Says);
             menu.Tap("Close");

@@ -70,6 +70,9 @@ namespace Game.Equip.Tests
             menu.Tap("Auto");
             menu.Pass(500);
             Assert.AreEqual(7, Count(menu, "Equip"));
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.AutoSame), Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
 
             // Reset asks, and puts back what was there.
             menu.Tap("Reset");
@@ -87,6 +90,65 @@ namespace Game.Equip.Tests
             menu.Tap("Finish");
             menu.Pass(1000);
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+        }
+
+        /// <summary>T-234: each button that has nothing to do is dull, and a tap says why. None of them asks the server for anything.</summary>
+        [Test]
+        public void NoButtonIsSilent()
+        {
+            using var menu = Open();
+            void Dull(string button, string why)
+            {
+                Assert.AreEqual("off", menu.Part(button).Tint, button);
+                var before = menu.Server.Calls.Count();
+                menu.Tap(button);
+                menu.Pass(300);
+                Assert.AreEqual(why, Says(menu), button);
+                Assert.AreEqual(before, menu.Server.Calls.Count(), button);
+                menu.Tap("Close");
+                menu.Pass(300);
+                Assert.IsNull(menu.Desk.PopUp);
+            }
+            static string Text(string id) => PaperMenu.Words.Text(id);
+
+            // The four columns: Reset at once, Auto equip as soon as everybody has the best.
+            Dull("Reset", Text(TextIds.ResetNone));
+            Assert.IsNull(menu.Part("Auto").Tint);
+            menu.Tap("Auto");
+            menu.Pass(1000);
+            Dull("Auto", Text(TextIds.AutoSame));
+            Assert.IsNull(menu.Part("Reset").Tint);
+
+            // An item for a slot, and one that is not there.
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            Dull("Main", Text(TextIds.ItemFirst));
+            menu.Tap("Back");
+            menu.Pass(1000);
+            // What came off meanwhile makes Auto equip awake again.
+            menu.Player.Items.Single(i => i.WornBy == 101 && i.Slot == 0).WornBy = 0;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsNull(menu.Part("Auto").Tint);
+            menu.Player.Items.Clear();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            Dull("Main", Text(TextIds.NoItems));
+
+            // Material: a limit break with nothing chosen, and the grid behind it.
+            menu.Desk.Go(UnitPlaces.Break);
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Pass(1000);
+            Dull("Main", Text(Units.TextIds.MaterialFirst));
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            Dull("Main", Text(Units.TextIds.SetFirst));
+            menu.Desk.Go(UnitPlaces.Enhance);
+            menu.Pass(1000);
+            menu.Tap("Card/0");
+            menu.Pass(1000);
+            Dull("Main", Text(Units.TextIds.MaterialFirst));
         }
 
         /// <summary>One slot: only its type, the old and the new values, and what does not go says why.</summary>
