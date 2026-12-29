@@ -142,6 +142,7 @@ namespace Game.Client.Tests
         public void WithoutBooksTheWayLeadsByTheYard()
         {
             const string Yard = "d_xp_1", Next = "Win more books";
+            _menu.Player.Items.RemoveAll(i => i.WornBy == 0); // or the way leads by Auto equip as well: GearBeforeTheFightTests
             foreach (var unit in _menu.Player.Units) unit.Level = 12;
             foreach (var book in new[] { "xp_big", "xp_fire" }) _menu.Player.Wallet[book] = 0;
             Lose();

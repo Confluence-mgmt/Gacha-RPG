@@ -28,7 +28,7 @@ namespace Game.FirstSession
     /// <summary>When it cannot be read, the worst is that something is shown once more. When it cannot be written, it lives as long as the app.</summary>
     public sealed class PlayerSession
     {
-        private const string Through = "through", Won = "opening", Roll = "roll ";
+        private const string Through = "through", Won = "opening", Roll = "roll ", Gear = "gear ";
 
         private readonly string _file;
         private readonly Action<string> _report;
@@ -55,16 +55,30 @@ namespace Game.FirstSession
         public bool OpeningHasBegun { get; set; }
 
         /// <summary>FreeSummonInfo.Roll of the last draw that was seen to its end. 0: none.</summary>
-        public int SeenRoll => _lines.Where(l => l.StartsWith(Roll, StringComparison.Ordinal)).Select(l => int.TryParse(l.Substring(Roll.Length), out var roll) ? roll : 0).DefaultIfEmpty(0).Max();
+        public int SeenRoll => (int)Last(Roll);
+
+        /// <summary>The newest item for which the glowing button has led to Auto equip. 0: never. For the same one it does so once.</summary>
+        public long SeenGear => Last(Gear);
+
+        private long Last(string what) => _lines.Where(l => l.StartsWith(what, StringComparison.Ordinal)).Select(l => long.TryParse(l.Substring(what.Length), out var number) ? number : 0).DefaultIfEmpty(0).Max();
 
         public void IsOver() => Keep(Through);
         public void OpeningIsOver() => Keep(Won);
 
         public void HasSeen(int roll)
         {
-            if (roll <= SeenRoll) return;
-            _lines.RemoveWhere(l => l.StartsWith(Roll, StringComparison.Ordinal));
-            Keep(Roll + roll.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (roll > SeenRoll) KeepLast(Roll, roll);
+        }
+
+        public void HasSeenGear(long item)
+        {
+            if (item > SeenGear) KeepLast(Gear, item);
+        }
+
+        private void KeepLast(string what, long number)
+        {
+            _lines.RemoveWhere(l => l.StartsWith(what, StringComparison.Ordinal));
+            Keep(what + number.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         private string NewFile => _file + ".new";

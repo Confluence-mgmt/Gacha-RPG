@@ -21,8 +21,8 @@ namespace Game.Equip
         public override async Task LoadAsync()
         {
             if (!Desk.Player.Loaded) return;
-            await _power.AskAsync(Desk, UnitsPage.TeamOf(Desk, Team));
-            Show();
+            try { await _power.AskAsync(Desk, UnitsPage.TeamOf(Desk, Team)); }
+            finally { Show(); }
         }
 
         public override IEnumerable<Element> Parts()

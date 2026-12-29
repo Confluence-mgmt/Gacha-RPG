@@ -1,7 +1,8 @@
 # The first session: from the first tap to Home
 
 The server leads (`server/Game.Server/Progress/README.md`), this folder shows. `SessionPage` is one page with one view for each step, and nothing on it leads
-away: no tab, no top bar, no Back. When the server says `Finished`, Home is there, and its one glowing button always says what is next.
+away: no tab, no top bar, no Back. When the server says `Finished`, Home is there, and its one glowing button always says what is next. Before a fight
+that is made for more than the team's level it leads to Auto equip first, once for the newest free item that would help (`BetterGear` in Equip, `SessionMemory`), and behind Finish lies the fight.
 
 | Step of the server | What stands there | File | Goes on by |
 |---|---|---|---|

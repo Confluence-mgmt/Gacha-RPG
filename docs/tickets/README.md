@@ -247,4 +247,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | merged |
 | T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
 | T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |
-| T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | todo |
+| T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |

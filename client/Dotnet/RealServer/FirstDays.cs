@@ -102,7 +102,7 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
 
 /// <summary>Each button of each page once, with the answers of the real server: no fault, no empty page, no page without a way out, none that does nothing.</summary>
 [Collection(RobotDays.Name)]
-public sealed partial class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper output)
+public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper output)
 {
     [Fact]
     public Task OfANewPlayerOnTheDayOfTheFirstEvent() => RobotDays.NewAsync(postgres, output, (world, phone, box) =>
@@ -130,18 +130,13 @@ public sealed partial class EveryButtonOnce(PostgresFixture postgres, ITestOutpu
 
     /// <summary>On each page that opens: the app comes back to the front without a line, says so, and Retry brings the same page. PromiseTests loses it while something is paid.</summary>
     [Fact]
-    public async Task EachPageComesBackAfterALostLine()
+    public async Task ALostLineLosesNothing()
     {
         var walker = await EverythingAsync();
         output.WriteLine($"{walker.Lines} pages lost their line and came back");
-        var cut = walker.Cut.Where(find => !PowerIsGone().IsMatch(find)).ToArray();
-        Assert.True(cut.Length == 0, string.Join("\n", cut));
+        Assert.True(walker.Cut.Count == 0, string.Join("\n", walker.Cut));
         Assert.True(walker.Lines >= 90, $"only {walker.Lines} pages");
     }
-
-    /// <summary>Point 15 of docs/playtest/first-week.md: Retry does not ask for the power of the team again. Only this one number, and only on these two pages.</summary>
-    [GeneratedRegex(@"^(UnitsPage@Units|EquipPage@Equip): after Retry it is another one: Power was '[0-9,]+[|]*Normal[|]' and is ''$")]
-    private static partial Regex PowerIsGone();
 
     private static Walker? _everything;
 
