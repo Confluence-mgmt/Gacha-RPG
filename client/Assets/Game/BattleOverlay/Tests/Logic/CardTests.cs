@@ -278,6 +278,144 @@ namespace Game.BattleOverlay.Tests
             Assert.GreaterOrEqual(seen.Count, 4);
         }
 
+        /// <summary>Whoever comes with a full gauge, as in a fight that goes on, has it from the first picture on: nothing flares for it.</summary>
+        [Test]
+        public void NothingFlaresAtTheStart([Values(1, 2, 3)] int level)
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto), isFitted: false);
+            foreach (var unit in desk.Fight.State.Units.Take(4)) unit.Gauge.Milli = level * 100_000;
+            desk.Fit();
+            for (var i = 0; i < 30; i++)
+            {
+                desk.Overlay.Draw(1f / 30);
+                foreach (var card in desk.Overlay.Cards) Assert.AreEqual((level, false), (card.Level, card.Group["/Flare"].On));
+            }
+        }
+
+        /// <summary>Whoever fell has nothing that grows, whatever his gauge says.</summary>
+        [Test]
+        public void NothingGrowsOnWhoFell([Values(20_000, 70_000, 150_000, 300_000)] int milli)
+        {
+            var (desk, unit, _, g) = First();
+            (unit.Health, unit.Alive, unit.Gauge.Milli) = (0, false, milli);
+            desk.Overlay.Draw(0);
+            Assert.AreEqual(0, Laid(g));
+            Assert.IsFalse(g.Marks.Any(m => m.On && m.Id.Contains("/Gauge/")), "only the empty frame is left");
+        }
+
+        /// <summary>The gems stand at both ends of what grows, each as far from the middle as the other, and nowhere else.</summary>
+        [Test]
+        public void TheGemsStandAtTheEnds()
+        {
+            var (desk, unit, _, g) = First();
+            Mark left = g["/Gauge/Tip left"], right = g["/Gauge/Tip right"];
+            for (var i = 1; i < 100; i++)
+            {
+                unit.Gauge.Milli = i * 1_000;
+                desk.Overlay.Draw(0);
+                if (i % 50 < 2) continue; // it has hardly begun
+                Assert.IsTrue(left.On && right.On, "at " + i);
+                Assert.AreEqual(2 * g.Box.MiddleX, left.Box.MiddleX + right.Box.MiddleX, .01f, "at " + i);
+                Assert.AreEqual(left.Box.MiddleY, right.Box.MiddleY, .01f, "at " + i);
+                foreach (var (gem, side) in new[] { (left, "left"), (right, "right") })
+                {
+                    // The last piece that is laid on this side: the gem is at the end of it that is further on.
+                    var last = new[] { "Top " + side, side == "left" ? "Left" : "Right", "Foot " + side }.Select(n => g["/Gauge/" + n]).First(m => m.On);
+                    var isSide = last.Id.EndsWith("/Left", StringComparison.Ordinal) || last.Id.EndsWith("/Right", StringComparison.Ordinal);
+                    var isLeftEnd = side == "left" == last.Id.Contains("Foot");
+                    var end = isSide ? (X: last.Box.MiddleX, last.Box.Y) : (X: isLeftEnd ? last.Box.X : last.Box.Right, Y: last.Box.MiddleY);
+                    Assert.AreEqual(end.X, gem.Box.MiddleX, .6f, side + " at " + i);
+                    Assert.AreEqual(end.Y, gem.Box.MiddleY, .6f, side + " at " + i);
+                }
+            }
+        }
+
+        /// <summary>What an ailment forbids looks forbidden: no tick on a sealed skill, and an item that is ready but cursed is dark.</summary>
+        [Test]
+        public void WhatIsForbiddenLooksSo()
+        {
+            var (desk, unit, card, g) = First();
+            void Ails(StatusKind kind) => desk.Give(unit, unit, new EffectConfig { Kind = EffectKind.Ailment, StatusKind = kind, Level = 1, DurationTicks = 600 });
+            desk.Overlay.Draw(0);
+            Assert.AreEqual((true, true, 0f), (g["/Skill/Ready"].On, desk.Overlay.Items[0]!.IsReady, desk.Group("Item 1").Dark));
+            Ails(StatusKind.Seal);
+            desk.Overlay.Draw(0);
+            Assert.AreEqual((false, false), (card.IsReady, g["/Skill/Ready"].On));
+            Assert.AreEqual((true, 1f), (g["/SkillBar/Fill"].On, g["/SkillBar/Fill"].Box.Width / g["/SkillBar/Fill"].Drawn.Width), "it is charged all the same");
+            Ails(StatusKind.Curse);
+            desk.Overlay.Draw(0);
+            Assert.IsFalse(desk.Overlay.Items[0]!.IsReady);
+            Assert.IsTrue(desk.Group("Item 1").On && !desk.Group("Item 1 waits").On, "it waits for nothing");
+            Assert.Greater(desk.Group("Item 1").Dark, .4f);
+            Assert.AreEqual(0, desk.Group("Item 2").Dark, "his only");
+        }
+
+        /// <summary>Each level glows in a color of its own, around the frame, behind its word and in what flares.</summary>
+        [Test]
+        public void EachLevelGlowsInItsOwnColor()
+        {
+            var (desk, unit, _, g) = First();
+            var colors = new List<string[]>();
+            for (var level = 1; level <= 3; level++)
+            {
+                unit.Gauge.Milli = level * 100_000 - 1_000;
+                desk.Overlay.Draw(2);
+                unit.Gauge.Milli = level * 100_000;
+                for (var i = 0; i < 90; i++) desk.Overlay.Draw(1f / 30); // the flash guard counts in the time of the fight, but a tint is set all the same
+                colors.Add(new[] { "/Gauge/Glow", "/Blaze", "/Flare" }.Select(n => Desk.Look.Color(g[n].Tint).Hex).ToArray());
+            }
+            for (var i = 0; i < 3; i++) Assert.AreEqual(3, colors.Select(c => c[i]).Distinct().Count(), "glow, blaze, flare: " + i);
+        }
+
+        /// <summary>What a finger carries is the thing that it took, whole.</summary>
+        [Test]
+        public void TheFingerCarriesTheThingItself()
+        {
+            var seen = new HashSet<string>();
+            for (var i = 0; i < 12; i++)
+            {
+                var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+                var from = desk.BoxOf("Item " + (i + 1));
+                desk.Overlay.Gestures.Down(1, from.MiddleX, from.MiddleY);
+                desk.Overlay.Gestures.Move(1, from.MiddleX + 60, from.MiddleY - 200);
+                desk.Overlay.Draw(.1f);
+                if (!desk.Group("Hand").On) continue; // it is for himself or for everybody
+                var picture = desk.Group("Hand")[""].Picture;
+                Assert.AreEqual(desk.Overlay.Items[i]!.Facts.Picture, picture);
+                Assert.IsTrue(File.Exists(FileOf(picture)));
+                seen.Add(picture);
+            }
+            Assert.Greater(seen.Count, 1, "one alone would not show whose it is");
+        }
+
+        /// <summary>
+        /// What only Unity does and nobody sees here. That the letters lean and the pieces lie together is also asked in play mode: OverlaySceneTests.
+        /// </summary>
+        [Test]
+        public void UnityLeansTheLettersAndPacksThePictures()
+        {
+            string Source(string file) => File.ReadAllText(Fights.InRepo("client/Assets/Game/" + file));
+            StringAssert.Contains("if (role.Slant) text.fontStyle = FontStyles.Italic;", Source("UiKit/KitArt.cs"));
+            StringAssert.Contains("_art.Together(GaugeFrame.Pieces);", Source("BattleOverlay/OverlayScreen.cs"));
+            // Nobody draws a hundred kilobytes for nothing: what is large is packed on phones, six pixels by six in 16 bytes. The rest has to stay as it is, or it cannot be copied.
+            var rule = System.Text.RegularExpressions.Regex.Match(Source("UiKit/Editor/LookPictures.cs"), "IsMatch\\(assetPath, \"([^\"]+)\"\\)\\) Pack\\(importer\\);");
+            Assert.IsTrue(rule.Success);
+            var packed = new System.Text.RegularExpressions.Regex(rule.Groups[1].Value.Replace("\\\\", "\\"));
+            long bytes = 0;
+            foreach (var picture in List["pictures"]!)
+            {
+                var (name, wide, high) = ((string)picture["name"]!, (int)picture["size"]![0]!, (int)picture["size"]![1]!);
+                if (name.StartsWith("chain_", StringComparison.Ordinal)) continue;
+                var isPacked = packed.IsMatch("Assets/Game/BattleOverlay/Resources/Looks/Plain/Pictures/" + name + ".png");
+                Assert.AreEqual(!GaugeFrame.Pieces.Contains(name), isPacked, name);
+                bytes += isPacked ? (wide + 5) / 6 * ((high + 5) / 6) * 16L : wide * high * 4L;
+            }
+            Assert.Less(bytes, 3_000_000);
+            Assert.IsFalse(packed.IsMatch("Assets/Art/UiKit/Resources/Looks/Plain/Pictures/card_ready.png"), "those of the kit are sharp");
+            CollectionAssert.IsSubsetOf(GaugeFrame.Pieces, List["pictures"]!.Select(p => (string)p["name"]!));
+            Assert.IsFalse(GaugeFrame.Pieces.Any(p => Desk.Look.Slice(p) > 0), "a sheet knows no slices");
+        }
+
         /// <summary>Whatever the config lets somebody wear has a picture. A worn or polished one is the same thing.</summary>
         [Test]
         public void EveryItemHasItsPicture()

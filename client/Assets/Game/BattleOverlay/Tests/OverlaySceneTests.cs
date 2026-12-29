@@ -63,6 +63,19 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(alone.StateHash(), fight.Hash);
         }
 
+        /// <summary>The health leans and other words do not, and the small pieces of the gauge lie in one sheet where the graphics card can copy.</summary>
+        [UnityTest]
+        public IEnumerator TheCardsAreDrawnAsTheyShould()
+        {
+            yield return Ready();
+            TextMeshProUGUI Word(string id) => _it.GetComponentsInChildren<TextMeshProUGUI>(true).Single(t => t.name == id);
+            Assert.AreEqual(FontStyles.Italic, Word("Card 1/Health").fontStyle & FontStyles.Italic);
+            Assert.AreEqual(FontStyles.Normal, Word("Card 1/Skill").fontStyle & FontStyles.Italic);
+            var pieces = _it.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null && GaugeFrame.Pieces.Contains(i.sprite.name)).ToArray();
+            Assert.Greater(pieces.Length, 0);
+            if ((SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0) Assert.AreEqual(1, pieces.Select(i => i.sprite.texture).Distinct().Count());
+        }
+
         [UnityTest]
         public IEnumerator MenuPausesAndGoesOn()
         {
