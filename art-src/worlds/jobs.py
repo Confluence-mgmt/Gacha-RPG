@@ -28,7 +28,7 @@ SIDES = ("TWO drawings of this one figure on one picture, one in the left half a
 
 # shows, where the weapon is, where hips and feet are.
 # What the drawings of a body start from, when it is no longer the first try: the size guide, and the still that all sheets are drawn after.
-GUIDES, STANDS = {"hound": "guide_2"}, {"hound": "stand_2"}
+GUIDES, STANDS = {"hound": "guide_2", "knight": "guide_2"}, {"hound": "stand_2"}
 
 # A rough plan of the poses of a sheet, where words alone gave a tame one: it goes along as the second picture.
 PLANS = {("hound", "moves_a"): "guide_moves_a", ("hound", "moves_b"): "guide_moves_b"}
@@ -64,7 +64,7 @@ BODIES = {
             "struck": ("the mage is struck hard from the right, bent backwards, the hood thrown back, arms flung wide", "the staff slips and points down to the right", "there are no legs, the robe is blown to the left, free in the air"),
             "down": ("the mage has fallen, an empty heap of robe on the ground, the hood sunk flat at the left, eyes gone out", "the staff lies flat on the ground in front of the heap", "the whole robe lies on the ground line, nothing floats any more")})}},
     "knight": {
-        "person": "an imperial knight in full crimson plate, tall and broad, closed helmet with a black ridge and one orange slit, round heavy shoulder plates, thin orange seams between the plates, dark crimson short cloak, dark gloves, armored boots, one great sword with a broad plain steel blade, a gold guard and a black grip for two hands.",
+        "person": "an imperial knight in full crimson plate, tall and broad, closed helmet with a low black ridge and one orange slit, round heavy shoulder plates, thin orange seams between the plates, dark crimson short cloak, dark gloves, armored boots, one great sword with a broad plain steel blade, a gold guard and a black grip for two hands. One strong man in armor made to his body, no machine, no doll, no ball joints, no stacked tubes: the upper arm is thick and the wrist narrow, the thigh is thick, the calf is curved, the ankle narrow, the boot has a heel and a toe, a small pointed plate covers each elbow and knee.",
         "size": "about 122 squares high", "manner": "heavy and proud, exactly two arms and two legs, one sword", "room": "let the blade be shorter or come close to the edge instead.",
         "stand": ("the knight stands upright and looks to the right, chest out, cloak at his back", "both hands hold the grip before the belly, the blade rests over the shoulder and points up to the left", "feet wide apart and flat on the ground, both armored legs clearly seen"),
         "sheets": {"moves_a": (SIDES, {
