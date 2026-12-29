@@ -39,6 +39,40 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         output.WriteLine(phone.Where);
     });
 
+    /// <summary>The app is closed in the middle of a fight of the Arena, and opened again.</summary>
+    [Fact]
+    public Task ARestartInTheArena() => RobotDays.GrownAsync(postgres, output, (world, phone, box) =>
+    {
+        phone.FromHome("Arena");
+        phone.Tap("Defense");
+        phone.Tap("Take");
+        phone.Tap("Find");
+        phone.Tap(phone.Own.First(e => e.Id.StartsWith("Row/") && UiKit.Parts.Answers(e)).Id);
+        phone.Tap(MenuFrame.Main);
+        phone.Until(() => phone.HasFight, "the fight of the Arena");
+        phone.Fight(until: fight => fight.State.Tick > 60);
+        var stood = phone.Last!.State.Tick;
+        phone.Dispose();
+        phone.Wait(world.PassAsync(TimeSpan.FromMinutes(1)));
+
+        using var next = new Phone(world, box);
+        next.Start();
+        next.FromHome("Arena");
+        output.WriteLine(next.Where);
+        next.Tap("GoOn");
+        Assert.True(next.Desk.PopUp?.GetType().Name == "OpenFightPopUp", next.Where);
+        next.Tap("GoOn");
+        next.Until(() => next.HasFight, "the fight goes on");
+        var first = 0;
+        var end = next.Fight(taps: overlay => first = first == 0 ? overlay.Fight.State.Tick : first);
+        output.WriteLine($"it stood at {stood}, went on at {first} and ended with {end}");
+        Assert.True(first >= stood && end != BattleOutcome.Running, $"it stood at {stood} and went on at {first}: {end}");
+        next.Pass(6);
+        Assert.True(next.Desk.Page is ArenaEndPage, next.Where);
+        next.Tap(MenuFrame.Main);
+        next.GoHome();
+    });
+
     [Fact]
     public Task WithStrangersWhenNobodyIsThere() => RobotDays.GrownAsync(postgres, output, (world, phone, _) =>
     {

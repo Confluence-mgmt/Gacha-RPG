@@ -344,6 +344,13 @@ public sealed class Phone : IMenuGlass, IDisposable
         task.GetAwaiter().GetResult();
     }
 
+    /// <summary>A question to the server that no page asks.</summary>
+    public T Ask<T>(Task<T> task)
+    {
+        Wait(task);
+        return task.Result;
+    }
+
     /// <summary>One picture of the menus.</summary>
     private void Picture(float seconds = Step)
     {
@@ -437,11 +444,11 @@ public sealed class Phone : IMenuGlass, IDisposable
         get
         {
             var there = _screens.Where(s => !s.Gone && !s.Leaves).OrderByDescending(s => s.Layer).ToArray();
-            return Desk.PopUp == null ? there : there.Where(s => s.Layer >= PopUps).Take(1);
+            return Desk.PopUp == null ? there : there.Where(s => s.Layer >= PopUps && s.Layer != Flight).Take(1);
         }
     }
 
-    private const int PopUps = 20;
+    private const int PopUps = 20, Flight = 40; // what was claimed flies up over everything, and no finger touches it
 
     public IEnumerable<Element> Shown => Reached.SelectMany(s => s.Layout.Elements);
 
@@ -605,11 +612,26 @@ public sealed class OneThread : SynchronizationContext
     }, default, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 }
 
+/// <summary>How a line breaks: before the server has heard anything, or after it has done it and before the phone knows.</summary>
+public enum Loss { None, OfTheRequest, OfTheAnswer }
+
 /// <summary>The network, which counts what is on its way and remembers what the server refused.</summary>
 public sealed class Wire(CallInvoker wire) : CallInvoker
 {
     private readonly AsyncLocal<bool> _isOfATap = new();
     private int _open;
+
+    private Func<string, Loss>? _lose;
+
+    /// <summary>Which calls get no answer. Null: all of them do. The app tries four times by itself, so it takes more than one.</summary>
+    public Func<string, Loss>? Lose
+    {
+        get => _lose;
+        set => (_lose, Lost) = (value, 0);
+    }
+
+    /// <summary>So many got none since Lose was set.</summary>
+    public int Lost { get; private set; }
 
     /// <summary>Each answer takes so much longer, in real milliseconds: for a line that is slow.</summary>
     public int Late { get; set; }
@@ -629,12 +651,17 @@ public sealed class Wire(CallInvoker wire) : CallInvoker
 
     public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
     {
+        var loss = Lose?.Invoke(method.Name) ?? Loss.None;
+        if (loss != Loss.None) Lost++;
         Interlocked.Increment(ref _open);
+        if (loss == Loss.OfTheRequest) return new(Heard(method.Name, Task.FromException<TResponse>(Cut())), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
         var call = wire.AsyncUnaryCall(method, host, options, request);
-        return new(Heard(method.Name, call.ResponseAsync), call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
+        return new(Heard(method.Name, call.ResponseAsync, loss == Loss.OfTheAnswer), call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
     }
 
-    private Task<T> Heard<T>(string name, Task<T> answer)
+    private static RpcException Cut() => new(new Status(StatusCode.Unavailable, "the line is cut"));
+
+    private Task<T> Heard<T>(string name, Task<T> answer, bool isLost = false)
     {
         var (heard, isOfATap) = (new TaskCompletionSource<T>(), _isOfATap.Value);
         _ = PassOnAsync();
@@ -646,6 +673,7 @@ public sealed class Wire(CallInvoker wire) : CallInvoker
             try
             {
                 var given = await answer.ConfigureAwait(false);
+                if (isLost) throw Cut();
                 if (Late > 0) await Task.Delay(Late).ConfigureAwait(false);
                 Calls.Enqueue((name, "", isOfATap));
                 heard.SetResult(given);

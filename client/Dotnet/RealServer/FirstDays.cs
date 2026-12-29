@@ -37,6 +37,16 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
         }
     });
 
+    /// <summary>The evening of 4 January 2027: the first event is on, and the reward of the day waits.</summary>
+    public static Phone ADayWithAnEvent(World world, Phone phone, PhoneCase box)
+    {
+        phone.Dispose();
+        phone.Wait(world.PassAsync(new DateTimeOffset(2027, 1, 4, 18, 0, 0, TimeSpan.Zero) - world.Now));
+        var then = new Phone(world, box);
+        then.Start();
+        return then;
+    }
+
     private static async Task PlayAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play, Func<Task<(World World, PhoneCase Case)>> before)
     {
         var (old, theirs) = await before();
@@ -75,33 +85,55 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
     /// <summary>Points of docs/playtest/first-week.md that nobody has mended yet. Whoever does takes the line away here.</summary>
     private static readonly string[] Known =
     [
-        "ItemEnhancePage@Equip_enhance: nothing happens on [Less ", // point 12: at its end it does not look dull
+        "ItemEnhancePage@Equip_enhance: nothing happens on [Less ", // point 12: at its end it does not look dull. T-225
     ];
 
     [Fact]
     public Task OfANewPlayerOnTheDayOfTheFirstEvent() => RobotDays.NewAsync(postgres, output, (world, phone, box) =>
     {
-        using var then = ADayWithAnEvent(world, phone, box);
-        Walk(then, 60);
+        using var then = RobotDays.ADayWithAnEvent(world, phone, box);
+        Check(Walk(then), 60);
     });
 
     [Fact]
-    public Task WithEverythingOpen() => RobotDays.GrownAsync(postgres, output, (world, phone, box) =>
+    public async Task WithEverythingOpen()
     {
-        using var then = ADayWithAnEvent(world, phone, box);
-        Walk(then, 90);
+        Check(await EverythingAsync(), 90);
         var never = AllTypes.Except(Phone.Opened).Order().ToArray();
         Assert.True(never.All(NotHere.ContainsKey), "never opened: " + string.Join(" ", never.Where(type => !NotHere.ContainsKey(type))));
         Assert.Empty(NotHere.Keys.Except(AllTypes)); // a page that is gone, or has another name
-    });
+    }
 
-    private static Phone ADayWithAnEvent(World world, Phone phone, PhoneCase box)
+    /// <summary>One that one can see: the back gesture is there on Android, but no page says so.</summary>
+    [Fact]
+    public async Task EveryPageHasAWayOut()
     {
-        phone.Dispose();
-        phone.Wait(world.PassAsync(new DateTimeOffset(2027, 1, 4, 18, 0, 0, TimeSpan.Zero) - world.Now));
-        var then = new Phone(world, box);
-        then.Start();
-        return then;
+        var locked = (await EverythingAsync()).Locked.ToArray();
+        Assert.True(locked.Length == 0, "no way out that one can see:\n" + string.Join("\n", locked));
+    }
+
+    /// <summary>On each page that opens: the app comes back to the front without a line, says so, and Retry brings the same page. PromiseTests loses it while something is paid.</summary>
+    [Fact]
+    public async Task EachPageComesBackAfterALostLine()
+    {
+        var walker = await EverythingAsync();
+        output.WriteLine($"{walker.Lines} pages lost their line and came back");
+        Assert.True(walker.Cut.Count == 0, string.Join("\n", walker.Cut));
+        Assert.True(walker.Lines >= 90, $"only {walker.Lines} pages");
+    }
+
+    private static Walker? _everything;
+
+    /// <summary>One walk for all three questions.</summary>
+    private async Task<Walker> EverythingAsync()
+    {
+        if (_everything != null) return _everything;
+        await RobotDays.GrownAsync(postgres, output, (world, phone, box) =>
+        {
+            using var then = RobotDays.ADayWithAnEvent(world, phone, box);
+            _everything = Walk(then, careful: true);
+        });
+        return _everything!;
     }
 
     /// <summary>
@@ -118,6 +150,7 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
         {
             var button = phone.Shown.First(e => e.Id == id);
             var find = $"{walker.Page()}: nothing happens on [{id} '{button.Text}']";
+            if (dead.Contains(find)) return true; // also when it is tried once more
             if (button.State == UiKit.State.Selected || button.Tint == "off" || Walker.IsOnPurpose(find) || !met.Add(walker.Page())) return false;
             dead.Add(find);
             return true;
@@ -128,12 +161,17 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
         Assert.True(dead.Count >= 20, $"only {dead.Count} pages");
     });
 
-    private void Walk(Phone phone, int leastPages)
+    private Walker Walk(Phone phone, bool careful = false)
     {
         using var file = Environment.GetEnvironmentVariable("ROBOT_LOG") is { } path ? new StreamWriter(path) { AutoFlush = true } : null; // for a person who wants to read all of it
-        var walker = new Walker(phone, line => file?.WriteLine(line));
-        walker.Walk(3000, TimeSpan.FromSeconds(60));
+        var walker = new Walker(phone, line => file?.WriteLine(line)) { Careful = careful };
+        walker.Walk(3000, TimeSpan.FromSeconds(180)); // 30 seconds here. The slowest of GitHub's machines need more than twice as long, and one that goes round in circles stops at the presses
         output.WriteLine($"{walker.Presses} presses, {walker.Pages.Count} pages. Not pressed: {string.Join("; ", walker.Left)}");
+        return walker;
+    }
+
+    private static void Check(Walker walker, int leastPages)
+    {
         var finds = walker.Finds.Where(find => !Known.Any(find.StartsWith)).ToArray();
         Assert.True(finds.Length == 0, string.Join("\n", finds));
         Assert.True(walker.Pages.Count >= leastPages, $"only {walker.Pages.Count} pages");
@@ -149,7 +187,7 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
         ["Game.Quests.OpenBattlePopUp"] = "after a fight that was cut off: StretchTests.ARestartInAFight opens it",
         ["Game.RoomScreens.ResultPopUp"] = "after a fight of a room: StretchTests.AFightForTwo opens it",
         ["Game.RoomScreens.LoadingPopUp"] = "the same, for the moment in which that fight loads",
-        ["Game.ArenaScreens.OpenFightPopUp"] = "after a fight of the Arena that was cut off: nobody has looked at that here",
+        ["Game.ArenaScreens.OpenFightPopUp"] = "after a fight of the Arena that was cut off: StretchTests.ARestartInTheArena opens it",
         ["Game.ArenaScreens.ArenaNearPopUp"] = "needs a ranking with others in it",
         ["Game.MenuPages.ChoicesPopUp"] = "what one can do about another player: friends, guests and members of a guild",
         ["Game.MenuPages.AgePopUp"] = "only when the server took no answer at the start",
