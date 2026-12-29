@@ -41,7 +41,11 @@ namespace Game.MenuPages
     {
         private static Here _here = new Here();
 
-        internal static void Forget() => _here = new Here();
+        internal static void Forget()
+        {
+            Here.Forget();
+            _here = new Here();
+        }
 
         private void Update()
         {

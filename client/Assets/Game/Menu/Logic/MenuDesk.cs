@@ -83,6 +83,7 @@ namespace Game.Menu
             _top = new TopBar(this, _frame);
             _flight = new RewardFlight(new Layer(glass, RewardLayer), glass.Look, _top.Arrived);
             player.Changed += PlayerChanged;
+            MenuPlaces.MarksChanged += PlayerChanged;
         }
 
         /// <summary>What the server said about the player. Give it every answer that brings or takes something.</summary>
@@ -153,6 +154,7 @@ namespace Game.Menu
             if (_over) return;
             _over = true;
             Player.Changed -= PlayerChanged;
+            MenuPlaces.MarksChanged -= PlayerChanged;
             if (!_page.Leaving) _shown?.Covered();
             _shown?.Left();
             foreach (var (popUp, layer) in _popUps)

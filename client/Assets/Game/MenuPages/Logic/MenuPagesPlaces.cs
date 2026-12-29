@@ -14,9 +14,9 @@ namespace Game.MenuPages
 
         public static IReadOnlyList<MenuPlace> All() => new[]
         {
-            new MenuPlace("Menu", () => new ColumnPage()) { Mark = p => LoginWaits(p) ?? MenuPlaces.Find(Linking)?.Mark?.Invoke(p) },
+            new MenuPlace("Menu", () => new ColumnPage()) { Mark = p => LoginWaits(p) ?? FriendsWait(p) ?? MenuPlaces.Find(Linking)?.Mark?.Invoke(p) },
             new MenuPlace(Player, () => new PlayerPage()),
-            new MenuPlace(Friends, () => new FriendsPage()) { Feature = "Social", Needs = Unlock.Friends },
+            new MenuPlace(Friends, () => new FriendsPage()) { Feature = "Social", Needs = Unlock.Friends, Mark = FriendsWait },
             new MenuPlace(Options, () => new OptionsPage()),
             new MenuPlace(Help, () => new HelpPage()),
             new MenuPlace(Licences, () => new LicencesPage()),
@@ -28,5 +28,7 @@ namespace Game.MenuPages
         };
 
         private static string? LoginWaits(PlayerStore player) => player.Daily.Login.CanClaim ? "!" : null;
+
+        private static string? FriendsWait(PlayerStore player) => SocialPage.Many(Here.FriendsWait);
     }
 }
