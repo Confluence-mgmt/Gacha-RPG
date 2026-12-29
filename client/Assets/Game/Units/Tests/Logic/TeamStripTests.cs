@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -198,6 +199,71 @@ namespace Game.Units.Tests
             }
         }
 
+        /// <summary>T-218: the pictures of the team would lie with 80 MB in the memory of a phone. All but the figures are packed, and together they stay small. The sizes come from the list, so this holds in every check.</summary>
+        [Test]
+        public void TheyArePackedForPhones()
+        {
+            var rules = File.ReadAllText(Path.Combine(KitFiles.Assets, "Game/UiKit/Editor/LookPictures.cs"));
+            var rule = new Regex(Regex.Match(rules, "IsMatch\\(assetPath, \"(/Units/Resources/[^\"]+)\"\\)\\) Pack\\(importer\\);").Groups[1].Value);
+            long all = 0;
+            foreach (var line in (JArray)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, Folder, "pictures.json")))["pictures"]!)
+            {
+                if (line["folder"] != null) continue; // the plates of the kit are for every page
+                var (name, wide, high) = ((string)line["name"]!, (long)line["size"]![0]!, (long)line["size"]![1]!);
+                var packed = rule.IsMatch("Assets/Game/Units/Resources/Looks/Plain/Pictures/" + name + ".png");
+                Assert.AreEqual(!name.StartsWith("stand_", StringComparison.Ordinal), packed, name + ": only the figures stay whole pixels");
+                all += packed ? (wide + 5) / 6 * ((high + 5) / 6) * 16 : wide * high * 4; // ASTC 6x6: 16 bytes for each block
+            }
+            Assert.That(all, Is.GreaterThan(5_000_000).And.LessThan(18_000_000));
+        }
+
+        /// <summary>Whoever goes through his teams quickly asks for none of those that he passes: the server takes only so many questions, and refused most of them.</summary>
+        [Test]
+        public void ThePowerIsAskedWhenHeRests()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass, p =>
+            {
+                p.WithGear().WithItems();
+                for (var i = 2; i <= 9; i++) p.Teams.Add(new TeamInfo { Number = i, Units = new long[] { 101, 102, i % 2 == 0 ? 104 : 105, 0 } });
+            });
+            int Asked() => menu.Server.Calls.Count(c => c == "GetGrowth" || c == "GetUnitEquipment");
+            var before = Asked();
+            for (var i = 0; i < 6; i++)
+            {
+                menu.Tap("Next");
+                menu.Pass(200);
+            }
+            Assert.AreEqual(before, Asked());
+            Assert.IsFalse(menu.Has("Power"), "no number of another team");
+            menu.Pass(600);
+            Assert.AreEqual(before + 3, Asked(), "once for each of the three");
+            Assert.IsTrue(menu.Has("Power"));
+        }
+
+        /// <summary>He saves another team: the number is that of the new one. And one that nobody can ask for any more is not shown as if it were true.</summary>
+        [Test]
+        public void ThePowerIsNeverAnOldOne()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass, p => p.WithGear());
+            string? Said() => menu.Has("Power") ? menu.Part("Power").Text : null;
+            var before = Said();
+            Assert.IsNotNull(before);
+            menu.Tap("Auto");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(1500);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "SaveTeam"));
+            Assert.AreNotEqual(before, Said());
+            Assert.AreEqual(Written.Number(menu.Player.Teams.Single(t => t.Number == 1).Units.Where(u => u != 0).Sum(id => menu.Player.Growth!(menu.Player.Units.Single(u => u.Id == id)).Stats is var s ? s.Hp + 2L * s.Atk + s.Def : 0)), Said());
+
+            // He grew one of them, and then the line is gone: the old number would be wrong.
+            menu.Player.Units.Single(u => u.Id == 101).Level = 1;
+            menu.Server.Offline = true;
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(3000);
+            Assert.IsNull(Said());
+        }
+
         /// <summary>Each file is in the list with its size, and each line of the list has its file: whoever draws one anew sees what he has to hand in.</summary>
         [Test]
         public void EveryPictureIsInTheList()
@@ -205,7 +271,7 @@ namespace Game.Units.Tests
             var pictures = Path.Combine(PaperMenu.Repo, Folder, "Resources/Looks/Plain/Pictures");
             var list = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, Folder, "pictures.json")))["pictures"]!;
             CollectionAssert.AreEquivalent(Directory.GetFiles(pictures, "*.png").Select(Path.GetFileNameWithoutExtension), list.Where(p => p["folder"] == null).Select(p => (string)p["name"]!));
-            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", "columns_ground", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)).Concat(HeroArt.Painted.Append("u06").Append(HeroArt.Nobody).Select(u => "grow_" + u)).Concat(new[] { "platform_plain", "grow_panel", "grow_fire", "grow_ribbon", "grow_glow" }))
+            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", "columns_ground", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)).Concat(new[] { "platform_plain", "grow_panel", "grow_fire", "grow_ribbon", "grow_glow" }))
                 Assert.IsTrue(File.Exists(Path.Combine(pictures, needed + ".png")), needed);
             foreach (var line in list)
             {

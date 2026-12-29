@@ -17,7 +17,7 @@ namespace Game.Motion
         public const float ShadowWide = 170, ShadowHigh = 38, ShadowStrong = .6f;
 
         internal BodyShot(string? picture, float x, float y, float ground, bool looksRight, float rot, int rows, int columns, int sway, bool isFire, int ghosts, float fromX, float fromY,
-            float shadowWidth, float shadowAlpha, int order, float homeX)
+            float shadowWidth, float shadowAlpha, int order, float homeX, float ghostShare = 1)
         {
             Picture = picture;
             X = x;
@@ -36,6 +36,7 @@ namespace Game.Motion
             ShadowAlpha = shadowAlpha;
             Order = order;
             HomeX = homeX;
+            GhostShare = ghostShare;
         }
 
         /// <summary>Its name in motion_parts.json. Null: he is not to be seen now, and neither is his shadow.</summary>
@@ -64,6 +65,10 @@ namespace Game.Motion
 
         /// <summary>So many after-images between <see cref="FromX"/>, <see cref="FromY"/> and him.</summary>
         public int Ghosts { get; }
+
+        /// <summary>They have so much of their light. A painted blow that comes soon needs the turns of the light that they would take (ruling R107).</summary>
+        public float GhostShare { get; }
+
         public float FromX { get; }
         public float FromY { get; }
 
@@ -81,7 +86,7 @@ namespace Game.Motion
         {
             var back = number / (Ghosts + 1f);
             var (x, y) = FieldLayout.OnPixels(X + ((FromX - X) * back), Y + ((FromY - Y) * back), perUnit);
-            return (x, y, GhostLight * (1 - back));
+            return (x, y, GhostLight * GhostShare * (1 - back));
         }
 
         /// <summary>How the drawing is laid under a holder that may be turned itself, as Unity counts: y up, degrees against the clock.</summary>

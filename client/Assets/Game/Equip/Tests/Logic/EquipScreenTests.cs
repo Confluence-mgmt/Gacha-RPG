@@ -938,6 +938,40 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>T-218: the same team has the same number on the tab, on the columns and on the tab Units, and after Auto equip a higher one. Without a line the old one goes.</summary>
+        [Test]
+        public void ThePowerOfTheTeamIsOnBothPages()
+        {
+            using var menu = Open(p => p.Wears(101, 0, 302));
+            string? Said() => menu.Has("Power") ? menu.Part("Power").Text : null;
+            void Go(string place)
+            {
+                menu.Desk.Go(place);
+                menu.Pass(1000);
+            }
+            string Power()
+            {
+                long One(long hp, long atk, long def) => hp + 2 * atk + def;
+                return Written.Number(menu.Player.Units.Where(u => menu.Player.Teams.Single(t => t.Number == 1).Units.Contains(u.Id)).Sum(u =>
+                    FakeGrowth.Stats(u, u.Tier) is var s ? One(s.Hp, s.Atk, s.Def) + menu.Player.Items.Where(i => i.WornBy == u.Id).Select(i => FakeGear.Look(i).Numbers).Sum(n => One(n.Hp, n.Atk, n.Def)) : 0));
+            }
+            var before = Power();
+            Assert.AreEqual(before, Said());
+            menu.Tap("Auto");
+            menu.Pass(1500);
+            Assert.AreNotEqual(before, Power());
+            Assert.AreEqual(Power(), Said());
+            foreach (var place in new[] { EquipPlaces.Tab, UnitPlaces.Tab, UnitPlaces.Columns })
+            {
+                Go(place);
+                Assert.AreEqual(Power(), Said(), place);
+            }
+            menu.Server.Offline = true;
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(3000);
+            Assert.IsNull(Said(), "the columns");
+        }
+
         /// <summary>Every text that a page can ask for is there.</summary>
         [Test]
         public void AllWords()

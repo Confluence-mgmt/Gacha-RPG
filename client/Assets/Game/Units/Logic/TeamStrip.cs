@@ -67,7 +67,7 @@ namespace Game.Units
             yield return Make.Part("Platform", "art", "top", GrowMiddle - 225, GrowFeet - Parts.PlatformFeet * 1.5f, 450, 600, e => e.Art = "platform_" + (known ? element : "plain"));
             // The edge of a phone cuts nothing of him: he stands so far to the left, and what is long there lies behind the values.
             var aside = Math.Min(0, (float)Math.Floor((1076 - reach - GrowMiddle) / 3) * 3);
-            if (unit != null) yield return Make.Part("Picture", "art", "top", GrowMiddle - 360 + aside, GrowFeet - 624, 720, 624, e => e.Art = Figure(unit).Replace("stand_", "grow_"));
+            if (unit != null) yield return Make.Part("Picture", "art", "top", GrowMiddle - 360 + aside, GrowFeet - 624, 720, 624, e => e.Art = Figure(unit));
             else yield return Make.Part("Picture", "art", "top", GrowMiddle - 160, GrowFeet - 350, 320, 320, e => (e.Art, e.Tint) = (picture, tint));
         }
 

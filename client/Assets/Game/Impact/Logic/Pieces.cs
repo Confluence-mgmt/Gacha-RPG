@@ -20,6 +20,8 @@ namespace Game.Impact
         Panel,
         // The stand-in of a cut-in, in three layers.
         FigureBack, FigureBody, FigureFront,
+        /// <summary>Lines that rush across the whole field, behind a row of blows. On the whole they are as bright in one place as in every other one: <see cref="Painter.RushMean"/>.</summary>
+        Rush,
     }
 
     /// <summary>One picture on the screen. The middle, in units of the canvas, y from the top. A turn is in degrees, against the clock.</summary>

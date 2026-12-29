@@ -37,6 +37,7 @@ namespace Game.Impact
             ImpactPicture.Burst => (256, 256),
             ImpactPicture.Disc => (256, 256),
             ImpactPicture.Panel => (256, 128),
+            ImpactPicture.Rush => (32, RushRows),
             _ => (384, 384),
         };
 
@@ -67,9 +68,58 @@ namespace Game.Impact
                     var light = 1 - (.45f * Math.Abs(y + .1f));
                     return (light, Soft(top - y, .012f) * Soft(y + 1, .012f));
                 case ImpactPicture.FigureBack: return Back(x, y);
+                case ImpactPicture.Rush: return (Lines(x, y), 1);
                 case ImpactPicture.FigureBody: return Body(x, y);
                 default: return Front(x, y);
             }
+        }
+
+        /// <summary>So much of the light of a plain field the rushing lines have, on the whole and in each of their <see cref="ShowcaseLayer.Fine"/> bands: whoever lays them makes their color brighter by that.</summary>
+        public const float RushMean = .42f;
+
+        private const int RushRows = 512, RushColumns = 5;
+        private static readonly float[] Rows = RushingRows();
+
+        /// <summary>
+        /// Rows of light that hardly change across the field, soft from one to the next. Each band is brought to the same mean, so that the lines are no light more in any place of the gate.
+        /// </summary>
+        private static float[] RushingRows()
+        {
+            const int inABand = RushRows / ShowcaseLayer.Fine;
+            var dice = new Dice(0x51A7E5);
+            var rows = new float[RushRows * RushColumns];
+            var raw = new float[RushRows];
+            for (var column = 0; column < RushColumns; column++)
+            {
+                for (var i = 0; i < RushRows; i++) raw[i] = dice.Next();
+                for (var band = 0; band < RushRows; band += inABand)
+                {
+                    float mean = 0, most = 0;
+                    for (var i = band; i < band + inABand; i++)
+                    {
+                        // Wide ones and fine ones over each other, and a line goes on into the next column, only weaker.
+                        float wide = (raw[i / 7 * 7] * (1 - (i % 7 / 7f))) + (raw[Math.Min(RushRows - 1, ((i / 7) + 1) * 7)] * (i % 7 / 7f)), fine = (raw[i] + raw[Math.Max(0, i - 1)]) / 2;
+                        var light = (wide * .6f) + (fine * .4f);
+                        light = .04f + (light * light);
+                        if (column > 0) light = (light * .5f) + (rows[(i * RushColumns) + column - 1] * .5f);
+                        rows[(i * RushColumns) + column] = light;
+                        mean += light / inABand;
+                    }
+                    for (var i = band; i < band + inABand; i++) most = Math.Max(most, (rows[(i * RushColumns) + column] /= mean) - 1);
+                    // None is brighter than white: then all of them are a little closer to the mean.
+                    var room = Math.Min(1, ((1 / RushMean) - 1) / Math.Max(.01f, most));
+                    for (var i = band; i < band + inABand; i++) rows[(i * RushColumns) + column] = RushMean * (1 + ((rows[(i * RushColumns) + column] - 1) * room));
+                }
+            }
+            return rows;
+        }
+
+        private static float Lines(float x, float y)
+        {
+            var row = Math.Min(RushRows - 1, Math.Max(0, (int)((y + 1) / 2 * RushRows)));
+            float across = Part((x + 1) / 2) * (RushColumns - 1);
+            var column = Math.Min(RushColumns - 2, (int)across);
+            return (float)Math.Pow(Mix(Rows[(row * RushColumns) + column], Rows[(row * RushColumns) + column + 1], across - column), 1 / 2.2);
         }
 
         /// <summary>A cloak in the wind, and long hair: both blow to the right, away from the enemy.</summary>

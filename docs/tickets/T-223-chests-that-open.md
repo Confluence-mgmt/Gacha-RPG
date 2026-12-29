@@ -24,3 +24,5 @@
 **Must-hold:** 1, 3
 
 **Notes:** Free. Film seconds 160.5 and 256.8 to 258.7.
+
+From T-238 (29 December): a fight during an event brings event goods (Rope Strands), and neither page of the result says so: show them.

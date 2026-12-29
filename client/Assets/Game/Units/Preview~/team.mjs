@@ -86,11 +86,11 @@ const USED={'':'a plain button on the console',main:'a main way on the console: 
 for(const [form,what] of Object.entries(USED))for(const down of [false,true])add('button-console'+(form&&'_'+form)+(down?'_down':''),TW,TH,tile(form,down),[30,30,80,60],what+(down?', while a finger is on it':'')+'. 30 at each side keep their shape, the middle stretches');
 
 // ---- The figures, two pixels of the glass for each of theirs (ruling R75), the feet on the lower edge and under the middle.
-// On the pages on which one of them grows he is half as large again: three pixels for one, a file of its own, so that every edge stays sharp.
-const SIZES=[['stand_',480,416,2],['grow_',720,624,3]],BIG='as on the platform of the team, half as large again: one pixel of the figure is three here';
+// On the pages on which one of them grows the same file stands half as large again: three pixels of the glass for one of his. A file of its own cost 20 MB on a phone and looked the same.
+const [KIND,FW,FH,TIMES]=['stand_',480,416,2];
 const require=createRequire(import.meta.url);const pw=()=>{try{return require('playwright');}catch{return require(path.join(execSync('npm root -g').toString().trim(),'playwright'));}};
 const browser=await pw().chromium.launch(),page=await browser.newPage(),only=process.argv[2]||'';
-for(const [kind,FW,FH,TIMES] of SIZES)for(const unit of ['u01','u02','u03','u04','u05','u07','u08','u10','u14','u15']){const name=kind+unit;PICTURES[name]={w:FW,h:FH,safe:[FW/8,0,FW*.75,FH],what:TIMES===3?unit+' '+BIG:`${unit} as in a fight, on the platform: one pixel of the figure is two here, the feet stand on the lower edge under the middle`};
+for(const unit of ['u01','u02','u03','u04','u05','u07','u08','u10','u14','u15']){const name=KIND+unit;PICTURES[name]={w:FW,h:FH,safe:[FW/8,0,FW*.75,FH],what:`${unit} as in a fight, on the platform: one pixel of the figure is two here, the feet stand on the lower edge under the middle`};
   if(!name.startsWith(only)&&false)continue;const from=path.join(art,unit,'still/pixels/pixels.png');
   const url=await page.evaluate(async([src,w,h,t])=>{const i=new Image();i.src=src;await i.decode();const c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,i.width,i.height).data,on=(a,b)=>d[(b*i.width+a)*4+3]>0;
     let l=i.width,r=0,u=i.height,o=0;for(let b=0;b<i.height;b++)for(let a=0;a<i.width;a++)if(on(a,b)){l=Math.min(l,a);r=Math.max(r,a);u=Math.min(u,b);o=Math.max(o,b);}
@@ -102,7 +102,7 @@ for(const [kind,FW,FH,TIMES] of SIZES)for(const unit of ['u01','u02','u03','u04'
   PICTURES[name].reach=[FW/2-url[1],url[2]+TIMES-FW/2];if(url[1]<0||url[2]>FW)console.log(name+' is cut: '+url.slice(1));fs.writeFileSync(out(name),Buffer.from(url[0].split(',')[1],'base64'));}
 for(const [name,p] of Object.entries(PICTURES)){if(!p.body||!name.startsWith(only))continue;await page.setViewportSize({width:p.w,height:p.h});await page.setContent(`<style>*{margin:0;padding:0}svg{display:block}</style>${svg(p.w,p.h,p.body)}`);fs.writeFileSync(out(name),await page.screenshot({omitBackground:true}));}
 // Tamsin's own shadow (FirstSession/Preview~/figures.py, there four pixels for one) and nobody's: the painted shadow in pixels as coarse as all others.
-for(const [kind,FW,FH,TIMES] of SIZES)for(const [who,file,shrink,what] of [['u06','../../Menu/Resources/Looks/Plain/Pictures/hero_u06.png',4,'the shadow of u06, who is not painted yet'],['nobody','../../../Art/Heroes/Resources/Looks/Plain/Pictures/figure_nobody.png',0,'the shadow of a hero without a figure']]){const name=kind+who;PICTURES[name]={w:FW,h:FH,safe:[FW/8,0,FW*.75,FH],what:TIMES===3?what+', half as large again':what};
+for(const [who,file,shrink,what] of [['u06','../../Menu/Resources/Looks/Plain/Pictures/hero_u06.png',4,'the shadow of u06, who is not painted yet'],['nobody','../../../Art/Heroes/Resources/Looks/Plain/Pictures/figure_nobody.png',0,'the shadow of a hero without a figure']]){const name=KIND+who;PICTURES[name]={w:FW,h:FH,safe:[FW/8,0,FW*.75,FH],what};
   if(!name.startsWith(only))continue;
   const url=await page.evaluate(async([src,w,h,t,s])=>{const i=new Image();i.src=src;await i.decode();const k=s?1/s:112/i.height,c=new OffscreenCanvas(Math.round(i.width*k),Math.round(i.height*k)),x=c.getContext('2d');x.imageSmoothingEnabled=!s;x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);
     const d=x.getImageData(0,0,c.width,c.height);let l=c.width,r=0,u=c.height,o=0;for(let b=0;b<c.height;b++)for(let a=0;a<c.width;a++){const q=(b*c.width+a)*4+3;d.data[q]=d.data[q]>127?255:0;if(d.data[q]){l=Math.min(l,a);r=Math.max(r,a);u=Math.min(u,b);o=Math.max(o,b);}}x.putImageData(d,0,0);

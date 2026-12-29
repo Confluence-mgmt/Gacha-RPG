@@ -16,7 +16,7 @@ namespace Game.Effects
         public const float ScreenSeconds = .42f;
 
         /// <summary>The most quads in one picture, for the buffers.</summary>
-        public const int MostUnder = 96, MostOver = 320;
+        public const int MostUnder = 13000, MostOver = 5000;
 
         /// <summary>
         /// How much of the glass changes by a tenth or more when an effect of size 1 is on somebody of full height, in square units, measured on
@@ -70,6 +70,11 @@ namespace Game.Effects
         /// <summary>What lies over them.</summary>
         public EffectSheet Over { get; } = new EffectSheet(MostOver);
 
+        internal Fight Fight => _fight;
+
+        /// <summary>The painted effects of whoever plays a score sheet. Null: nobody does, or not yet.</summary>
+        public PaintedShow? Painted { get; set; }
+
         /// <summary>Light over the whole field was there in the last picture.</summary>
         public bool HasScreen { get; private set; }
 
@@ -112,6 +117,7 @@ namespace Game.Effects
             // Together with the light over the field it is one change for the eye, up and down again.
             var comes = hasScreen || AsksOnTarget(cues, HitOf(cues, hit), source, target, size, ref most);
             if (isLit && comes && _litAt != now) (_litAt, Shone) = (now, Shone + 1);
+            if (Painted?.Paints(source, slot) == true) return true; // the sheet has its own fire for this blow, at its own time
             foreach (var cue in cues)
             {
                 if (cue.Hit < 0 || cue.Hit != HitOf(cues, hit)) continue;
@@ -177,6 +183,7 @@ namespace Game.Effects
         public bool Spray(int source, int target, Element element, bool isLit)
         {
             if (source < 0 || target < 0 || element == Element.Neutral) return false;
+            if (Painted != null && _fight.Figures[source].Unit.Action is { Phase: ActionPhase.Performing } action && Painted.Paints(source, action.Slot)) return true;
             Start(Sprays[(int)element], source, target, _fight.Clock.Time, SprayTicks, isLit, 1);
             return true;
         }
@@ -195,6 +202,7 @@ namespace Game.Effects
         {
             Under.Dim(screens, share);
             Over.Dim(screens, share);
+            if (!screens) Painted?.IsShown(share);
         }
 
         /// <summary>The last gate held something back: it stays as it was in the picture before.</summary>
@@ -202,7 +210,18 @@ namespace Game.Effects
         {
             Under.Keep(screens, rest);
             Over.Keep(screens, rest);
+            if (rest) Painted?.IsNotShown();
             HasScreen = Under.Screens + Over.Screens > 0;
+        }
+
+        /// <summary>The last gate said yes to these, but another picture is asked for before anybody sees them.</summary>
+        public void IsLetThrough(LightMap on, LightMap? behind) => Painted?.IsLetThrough(on, behind);
+
+        /// <summary>The camera had to stay after all, and the last gate has let these through for the one that wanted to come: there they are on the glass.</summary>
+        public void StayOnTheGlass(in FieldView was, in FieldView view)
+        {
+            Under.StayOnTheGlass(was, view);
+            Over.StayOnTheGlass(was, view);
         }
 
         /// <summary>Once for each picture.</summary>
@@ -241,6 +260,18 @@ namespace Game.Effects
             }
         }
 
+        /// <summary>
+        /// And then the painted fire, when all else that covers the field is known: it comes as strong as there is room for it (PaintedLimit).
+        /// </summary>
+        /// <param name="behind">The dark and what else lies behind it, <paramref name="on"/> the light in the same place, <paramref name="over"/> what lies before it, all as the last gate sees it.</param>
+        public void Paint(double now, bool isCalm, FieldLayout layout, LightMap behind, LightMap on, LightMap over) => Painted?.Draw(now, isCalm, layout, Under, Over, behind, on, over);
+
+        /// <summary>This is on the glass now, after the gate.</summary>
+        public void Seen(LightMap behind, LightMap on, LightMap over) => Painted?.Seen(behind, on, over);
+
+        /// <summary>The after-images of whoever leaps, laid as Motion has shown them to the gate.</summary>
+        public void Shine(LightMap map, FieldLayout layout) => Painted?.Shine(map, layout);
+
         public void Clear()
         {
             Array.Clear(_runs, 0, _runs.Length);
@@ -249,6 +280,7 @@ namespace Game.Effects
             HasScreen = false;
             Under.Clear();
             Over.Clear();
+            Painted?.Forget();
         }
 
         /// <summary>An item has no pictures of its own.</summary>
@@ -281,6 +313,7 @@ namespace Game.Effects
             {
                 var cue = cues[_next[index]];
                 if (cue.Hit >= 0) continue;
+                if (Painted?.Paints(index, action.Slot) == true) continue;
                 // It ends in the tick of its blow, wherever the fight has that one: so it begins so much later, or is a little shorter.
                 var (from, until) = (cue.Ticks, cue.Until);
                 if (cue.Leads >= 0 && cue.Leads < hits?.Length)

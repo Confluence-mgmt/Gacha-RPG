@@ -37,6 +37,10 @@ namespace Game.BattleView
 
         /// <summary>Who stands nearer is drawn later.</summary>
         public int Order { get; }
+
+        /// <summary>For SpriteRenderer.sortingOrder. What lies on the ground is below <see cref="FirstSorting"/>. Whoever draws between two figures counts from here too.</summary>
+        public int Sorting => FirstSorting + Order;
+        public const int FirstSorting = 10;
     }
 
     /// <summary>
@@ -57,6 +61,13 @@ namespace Game.BattleView
         // docs/REFERENCE_TOUR.md, "Before the fight": on a canvas 1871 high the field ends at 1085. Cards and items below it keep their
         // distance from the bottom, so a taller phone gives the field more. The boss strip lies over the foot of the field.
         public const float ControlsHeight = 1871 - 1085, BossStripHeight = 1085 - 960;
+
+        /// <summary>
+        /// The place goes on beyond the field, so that nobody sees its end: a shake moves it, and the camera of the painted fire shows a giant where the film has him, wherever in the band he stands
+        /// (Impact, SheetCamera; ruling R105). From the last row that is 450 above the field, and from the far side half the glass beside it: 351 and 293 were seen in fights on a phone. Everything
+        /// that covers the whole field goes as far, or the end of the dark would flicker in the picture.
+        /// </summary>
+        public const float GoesOnAbove = 560, GoesOnBeside = 900, GoesOnBelow = 90;
 
         // Design add-on 6.2. The sizes of the figures there gave way to rulings R75 and R77.
         public const float BandHeight = 480;

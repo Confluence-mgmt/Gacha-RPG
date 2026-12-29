@@ -159,8 +159,11 @@ namespace Game.Impact
 
         /// <summary>1, or more: seen from the focus.</summary>
         public float Zoom => _view.Zoom;
-        public float FocusX => _view.More == 0 ? _hits.FocusX : _view.FocusX;
-        public float FocusY => _view.More == 0 ? _hits.FocusY : _view.FocusY;
+        public float FocusX => _view.More == 0 ? _hits.FocusX : (_view - Frame).FocusX;
+        public float FocusY => _view.More == 0 ? _hits.FocusY : (_view - Frame).FocusY;
+
+        /// <summary>Where the upper left corner of the field is on the glass, without the shake.</summary>
+        public (float X, float Y) Corner => _view.OnGlass(0, 0);
 
         /// <summary>The dark, the rim and the soft dark of this one, by his place in Fight.Figures.</summary>
         public StruckLook LookOf(int figure) => _shapes?.Of(figure) ?? default;
@@ -255,10 +258,47 @@ namespace Game.Impact
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
             // As long as the dark of a sheet is there, also when its ability is over: the rims go with it.
-            _shapes?.Draw(seconds, _red >= 0 ? _dark : 0, ReducedFlashes);
+            _shapes?.Draw(seconds, _red >= 0 && _camera is not { IsASkill: true } ? _dark : 0, ReducedFlashes);
             StayWeak(seconds);
+            if (_effects is { Painted: { } })
+            {
+                ShowThePainted();
+                _effects.Paint(_time, ReducedFlashes, _layout, _behind, _with, _before);
+            }
             GoThroughTheGate();
+            if (_effects is { Painted: { } })
+            {
+                ShowThePainted();
+                _effects.Seen(_behind, _with, _before);
+            }
             CountCutIn();
+        }
+
+        // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
+        /// <summary>What lies on the glass behind the painted fire and before it, as the last gate has it.</summary>
+        public LightMap Behind => _behind;
+        public LightMap Before => _before;
+
+        private readonly LightMap _behind = new LightMap(), _with = new LightMap(), _before = new LightMap();
+
+        private void ShowThePainted()
+        {
+            Empty(_behind, _view);
+            Empty(_with, _view);
+            Empty(_before, default);
+            Lay(_behind, LightSheet.Dark);
+            Lay(_behind, LightSheet.Element);
+            _effects!.Shine(_behind, _layout!);
+            Lay(_behind, LightSheet.Struck);
+            Lay(_with, LightSheet.Target);
+            Lay(_before, LightSheet.CutIn);
+
+            void Empty(LightMap map, in FieldView view)
+            {
+                map.Clear();
+                map.Fit(_layout!.Width, _layout.FieldHeight);
+                map.See(view);
+            }
         }
 
         /// <summary>The next sound whose time has come. False: none, or it is quiet.</summary>
@@ -332,9 +372,9 @@ namespace Game.Impact
                 if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time, SlotOf(what).Weight)) isRefused = true;
                 // A plain hit has a few pieces of its element in place of the plain sparks.
                 var flies = (brings.OnTarget && !isRefused) || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
-                if (what.Type == BattleEventType.Hit && _motion?.Of(what.Source) is { Sheet: { Ability: { } } })
+                if (what.Type == BattleEventType.Hit && _motion?.Of(what.Source) is { Sheet: { Ability: { } } } play)
                 {
-                    _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest);
+                    _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest, _effects is { Painted: { } }, UntilTheNext(play, what.HitIndex));
                     if (SlotOf(what).IsHeaviest) _camera!.Strike(what.Source, what.Target);
                 }
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
@@ -410,6 +450,13 @@ namespace Game.Impact
                 }
             }
             return false;
+        }
+
+        /// <summary>In seconds: when the same one strikes him again. Never: none.</summary>
+        private static float UntilTheNext(SheetPlay play, int hit)
+        {
+            var hits = play.Sheet.Hits;
+            return hit >= 0 && hit + 1 < hits.Length ? (float)(hits[hit + 1] - hits[hit]) : float.PositiveInfinity;
         }
 
         // In seconds: what a core burns, and then the rest before the next one.
@@ -677,8 +724,16 @@ namespace Game.Impact
                 _dark = _aim = 0;
             }
             var layout = _layout!;
-            HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180, 0, _dark, Night);
-            if (_red >= 0) _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
+            HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight + FieldLayout.GoesOnBelow - FieldLayout.GoesOnAbove) / 2, layout.Width + (2 * FieldLayout.GoesOnBeside),
+                layout.FieldHeight + FieldLayout.GoesOnBelow + FieldLayout.GoesOnAbove, 0, _dark, Night);
+            if (_red >= 0)
+            {
+                _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
+                if (_camera is { IsRushing: true } && !ReducedFlashes) (_field[0].Picture, _field[0].Shade) = (ImpactPicture.Rush, FilmColor.ShadeOf(Lines(_red), Lines(_green), Lines(_blue)));
+            }
+
+            // The same light on the whole: the lines are darker than a plain field, so their color is brighter.
+            static float Lines(float film) => BodyLight.Film(Part(BodyLight.Light(film) / Painter.RushMean));
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
             var room = _rules.Flashes.ScreenLayers - (IsOnTheWay ? DarkOfTheWay : 0) - CutInShow.Covering(_over);
@@ -728,8 +783,11 @@ namespace Game.Impact
         private FieldView Wanted()
         {
             var all = ByAHit + (_camera?.View ?? default);
-            return all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all;
+            return (all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all) + Frame;
         }
+
+        /// <summary>The whole field a little lower and aside, when somebody strikes a giant.</summary>
+        public FieldView Frame => _camera?.Frame ?? default;
 
         private FieldView ByAHit => FieldView.Around(_hits.FocusX, _hits.FocusY, _hits.Zoom - 1);
 
@@ -817,7 +875,7 @@ namespace Game.Impact
             if (_layout != null) CutInShow.StayWeak(_over, _layout);
         }
 
-        private FieldView _viewBefore; // on the glass
+        private FieldView _viewBefore, _frameBefore; // on the glass
 
         private const float RecoversIn = .5f;
 
@@ -839,6 +897,8 @@ namespace Game.Impact
         /// <summary>And of these, for how many it did not change at all.</summary>
         public int[] Kept { get; } = new int[Enum.GetValues(typeof(LightSheet)).Length];
 
+        private readonly int[] _keptBefore = new int[Enum.GetValues(typeof(LightSheet)).Length], _heldBefore = new int[Enum.GetValues(typeof(LightSheet)).Length];
+
         /// <summary>
         /// Whatever was planned above, and by whom: only what the gate lets through is shown. Nearly always all of it. If not, one after the other,
         /// what counts most first, and what has no place stays as it was in the picture before.
@@ -850,14 +910,28 @@ namespace Game.Impact
             for (var i = 0; i <= _stripped; i++) CutInShow.Bare(_over, i);
             if (_isOn && _painting != null && !_came && CutInShow.HasFigure(_over)) AskForAllOfHer();
             else if (_isOn && _painting != null && _stands && !_goes && !_isGone && IsLeaving) AskToGo();
+            Array.Copy(Kept, _keptBefore, Kept.Length);
+            Array.Copy(HeldBack, _heldBefore, HeldBack.Length);
             if (!AllShow(ref isLate) && !_view.Is(_viewBefore))
             {
+                var isThere = Kept[(int)LightSheet.Target] == _keptBefore[(int)LightSheet.Target];
+                Array.Copy(_keptBefore, Kept, Kept.Length);
+                Array.Copy(_heldBefore, HeldBack, HeldBack.Length);
                 // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
+                var wanted = _view;
+                if (isThere && _effects is { Painted: { } })
+                {
+                    // The gate has let this fire through already, so that is what it compares the next question with.
+                    ShowThePainted();
+                    _effects.IsLetThrough(_with, null);
+                }
                 See(_viewBefore);
-                _camera?.StayAt(_viewBefore - ByAHit);
+                _camera?.StayAt(_viewBefore - _frameBefore - ByAHit);
+                if (isThere && _effects is { Painted: { } }) _effects.StayOnTheGlass(wanted, _view);
+                PaintAgain();
                 AllShow(ref isLate);
             }
-            _viewBefore = _view;
+            (_viewBefore, _frameBefore) = (_view, Frame);
             // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
             for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
             _without = 0;
@@ -865,6 +939,17 @@ namespace Game.Impact
             _stands |= _came && (_isStill || _ms - _rules.CutIns.Of(_now.Level).StrikeMs >= ShowcaseShow.OpensIn);
             Array.Copy(_field, _fieldBefore, _field.Length);
             Array.Copy(_over, _overBefore, _over.Length);
+        }
+
+        /// <summary>The painted fire was laid for the camera that would have come. Now another one shows it, so all of it would be beside its place: for the eye and for the gate.</summary>
+        private void PaintAgain()
+        {
+            if (_effects is not { Painted: { } } || _layout == null) return;
+            _effects.Draw(_time, ReducedFlashes, _layout);
+            if (_may[(int)LightSheet.Element] < 1) _effects.Dim(true, _may[(int)LightSheet.Element]);
+            if (_may[(int)LightSheet.Target] < 1) _effects.Dim(false, _may[(int)LightSheet.Target]);
+            ShowThePainted();
+            _effects.Paint(_time, ReducedFlashes, _layout, _behind, _with, _before);
         }
 
         /// <returns>False: a light in the field had to stay as it was.</returns>
@@ -877,6 +962,7 @@ namespace Game.Impact
             {
                 Paint(sheet);
                 if (_fight.Gate.Shows(sheet == LightSheet.CutIn && IsLeaving)) continue;
+                if (sheet == LightSheet.Target && IsFireOverWhatIsThere()) continue;
                 HeldBack[(int)sheet]++;
                 isLate |= sheet == LightSheet.Target;
                 if (ComesWithLess(sheet)) continue;
@@ -886,6 +972,24 @@ namespace Game.Impact
                 isFree &= sheet == LightSheet.CutIn || sheet == LightSheet.Dark;
             }
             return isFree;
+        }
+
+        /// <summary>
+        /// The painted fire was laid over what wanted to be behind it. If the gate decided otherwise about that, the fire is laid once more, over what is really there. The gate counts
+        /// only what it lets through, so the question costs no flash.
+        /// </summary>
+        private bool IsFireOverWhatIsThere()
+        {
+            if (_effects is not { Painted: { } }) return false;
+            var isElementKept = Kept[(int)LightSheet.Element] > _keptBefore[(int)LightSheet.Element];
+            Keep(LightSheet.Target);
+            _shapes?.Keep(); // it is asked after the fire, and lies behind it: for this one picture it waits
+            ShowThePainted();
+            _effects.IsLetThrough(_with, _behind);
+            PaintAgain();
+            if (isElementKept) Keep(LightSheet.Element);
+            Paint(LightSheet.Target);
+            return _fight.Gate.Shows();
         }
 
         /// <summary>The cut-in fades, or is over.</summary>
@@ -898,6 +1002,8 @@ namespace Game.Impact
         private bool ComesWithLess(LightSheet sheet)
         {
             if (sheet == LightSheet.Dark || sheet == LightSheet.Flash || sheet == LightSheet.Struck) return false;
+            // Painted fire has asked already, for all of it at once. If something else came between, it waits for this one picture: weaker as a whole it would be gone.
+            if (sheet == LightSheet.Target && _effects?.Painted?.Pieces > 0) return false;
             if (sheet == LightSheet.CutIn && _painting != null) return _isOn && PaintingComesWithLess();
             for (var i = sheet == LightSheet.CutIn ? _stripped + 1 : 0; i < (sheet == LightSheet.CutIn ? 3 : Weaker.Length); i++)
             {

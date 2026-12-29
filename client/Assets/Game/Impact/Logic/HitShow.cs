@@ -18,7 +18,7 @@ namespace Game.Impact
 
         private const int FirstFloor = 1, MostFloors = 4, FirstBurst = FirstFloor + MostFloors, MostBursts = 6, FirstSpark = FirstBurst + MostBursts, MostSparks = 96;
         private const int ScreenAt = FirstSpark + MostSparks, EdgeAt = ScreenAt + 1;
-        private const float TickMs = 1000f / SimInfo.TicksPerSecond, PushTicks = 7, ShardSeconds = .5f, Spill = 90;
+        private const float TickMs = 1000f / SimInfo.TicksPerSecond, PushTicks = 7, ShardSeconds = .5f;
         private const string Light = "sign";
 
         private readonly Fight _fight;
@@ -157,8 +157,8 @@ namespace Game.Impact
                     spark.Long * (1 - (.6f * age)), 14 * (1 - (.5f * age)), spark.Way * 180 / (float)Math.PI, 1 - (age * age), spark.Tint);
             }
             var left = calmFlash < 1 ? 0 : 1 - Age(now, _screenAt, Math.Max(1, _screen.FlashMs) / 1000f);
-            float wide = layout.Width + (2 * Spill), high = layout.FieldHeight + Spill;
-            Put(ref field[ScreenAt], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight - Spill) / 2, wide, high, 0, _screen.ScreenBp / 10_000f * left, Light);
+            float wide = layout.Width + (2 * FieldLayout.GoesOnBeside), high = layout.FieldHeight + FieldLayout.GoesOnAbove;
+            Put(ref field[ScreenAt], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight - FieldLayout.GoesOnAbove) / 2, wide, high, 0, _screen.ScreenBp / 10_000f * left, Light);
             Put(ref field[EdgeAt], ImpactPicture.Edge, layout.Width / 2, layout.FieldHeight / 2, layout.Width, layout.FieldHeight, 0, _screen.EdgeBp / 10_000f * left, Light);
             for (var i = 0; i < Shards; i++)
             {

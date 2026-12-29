@@ -55,7 +55,14 @@ namespace Game.Equip
             var units = team.Concat(_before.Keys.Select(b => b.Unit)).Distinct().Where(u => Desk.Player.Unit(u) != null).ToArray();
             var worn = units.Select(u => Desk.Server.Service<IEquipmentService>().GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = u }).ResponseAsync).ToArray();
             var stats = team.Select(u => Desk.Server.Service<IGrowthService>().GetGrowth(new GetGrowthRequest { UnitId = u }).ResponseAsync).ToArray();
-            await Task.WhenAll(worn.Cast<Task>().Concat(stats));
+            try { await Task.WhenAll(worn.Cast<Task>().Concat(stats)); }
+            catch (RpcException)
+            {
+                if (asked != _asked) throw;
+                _power.Forget();
+                Show();
+                throw; // the desk tells it
+            }
             if (asked != _asked) return;
             for (var i = 0; i < team.Length; i++)
             {

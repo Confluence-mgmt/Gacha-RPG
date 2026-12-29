@@ -21,16 +21,15 @@ namespace Game.Impact.Tests
         /// <summary>Any critical hit goes so near, with a sheet or without (add-on 7.3).</summary>
         private static float Critical => (Fights.Config.Impact!.Strikes.Critical.ZoomBp / 10_000f) + .0001f;
 
-        /// <summary>Only the player's own Arts and above, and one at a time: who begins while another one leads has none, also not when that one is done.</summary>
+        /// <summary>Only the player's own Arts and above, and one at a time: who begins while another one leads has none, also not when that one is done. The dark of a Skill is <see cref="ASkillIsDarkBeforeAGiant"/>.</summary>
         [Test]
         public void OneAtATime()
         {
             var stage = new SheetStage("u01 u01");
             stage.Rest(.5f);
-            var (zoomed, dark) = (0f, 0f);
-            stage.Perform(0, InputAction.Skill, MotionAction.Skill, _ => (zoomed, dark) = (Math.Max(zoomed, stage.Show.Zoom - 1), Math.Max(dark, stage.Dark.Alpha)));
+            var zoomed = 0f;
+            stage.Perform(0, InputAction.Skill, MotionAction.Skill, _ => zoomed = Math.Max(zoomed, stage.Show.Zoom - 1));
             Assert.LessOrEqual(zoomed, Critical, "a Skill has none");
-            Assert.AreEqual(0, dark, "a Skill has none");
 
             stage.Rest(1);
             stage.Tap(0, InputAction.Arts);
@@ -69,6 +68,54 @@ namespace Game.Impact.Tests
             stage.Until(() => stage.Motion.Of(1)?.Action == MotionAction.Arts);
             stage.Rest(.6f);
             Assert.Greater(stage.Show.Zoom, 1.15f);
+        }
+
+        /// <summary>
+        /// In film 7 the field is dark behind the great cut of a Skill (T-179). So it is here when my own hero strikes a giant, and goes as softly as it comes. It does not come before the first cut:
+        /// then the dark, the cut and its end would be three turns of the light, and the great cut would have none left (ruling R107). In a fight against small ones, where a Skill
+        /// comes every few seconds, nothing gets dark, and nobody else's Skill darkens my field.
+        /// </summary>
+        [Test]
+        public void ASkillIsDarkBeforeAGiant()
+        {
+            float Darkest(SheetStage stage, int hero)
+            {
+                var (dark, before) = (0f, 0f);
+                stage.Rest(.5f);
+                stage.Tap(hero, InputAction.Skill);
+                stage.Until(() => stage.Motion.Of(hero)?.Action == MotionAction.Skill);
+                for (var i = 0; i < 60 * 5; i++)
+                {
+                    stage.Next();
+                    if (stage.Motion.Of(hero) is { } play && play.Seconds < play.Sheet.Hits[0]) Assert.AreEqual(0, stage.Dark.Alpha, "it waits for the first cut");
+                    Assert.AreEqual(before, stage.Dark.Alpha, .34f, "in no fewer than three pictures, picture " + i);
+                    (dark, before) = (Math.Max(dark, stage.Dark.Alpha), stage.Dark.Alpha);
+                }
+                Assert.AreEqual(0, before, "and it is gone again");
+                return dark;
+            }
+
+            Assert.That(Darkest(new SheetStage("u01"), 0), Is.InRange(.6f, .8f), "a giant");
+            Assert.AreEqual(0, Darkest(new SheetStage("u01", hasBoss: false), 0), "small ones");
+            Assert.AreEqual(0, Darkest(new SheetStage("u01 u01", isTogether: true), 1), "somebody else's");
+        }
+
+        /// <summary>Behind the row of blows of the Arts lines rush, as in film 7 (T-179). With fewer flashes there are none.</summary>
+        [Test]
+        public void LinesRushBehindTheRow([Values] bool isCalm)
+        {
+            var stage = new SheetStage();
+            stage.Show.ReducedFlashes = isCalm;
+            stage.Rest(.5f);
+            var with = 0;
+            stage.Perform(0, InputAction.Arts, MotionAction.Arts, play =>
+            {
+                if (stage.Dark.Picture != ImpactPicture.Rush) return;
+                with++;
+                Assert.That(play.Seconds, Is.InRange(play.Sheet.Hits[0] - .3, play.Sheet.Hits[play.Sheet.Hits.Length - 1]));
+            });
+            if (isCalm) Assert.AreEqual(0, with);
+            else Assert.Greater(with, 20);
         }
 
         /// <summary>Somebody else's Arts moves nothing on my phone and darkens nothing. The enemy he strikes is a dark shape all the same.</summary>
@@ -138,6 +185,38 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
+        /// The place that is drawn goes on beyond the field, and no shake ever shows its end. Before somebody small the camera shows nothing beyond the field at all; before a giant it does, for he
+        /// stands where the film has him (ruling R105), and never below the field: there the cards begin. Beside it
+        /// 47 on a phone and 137 on a tablet, where the giant has more way to go.
+        /// </summary>
+        private static void NothingBesideThePlace(SheetStage stage, FieldView view, bool isGiant)
+        {
+            var layout = stage.Layout;
+            var ((left, top), (right, bottom)) = (view.InField(0, 0), view.InField(layout.Width, layout.FieldHeight));
+            float shakeX = Math.Abs(stage.Show.ShakeX), shakeY = Math.Abs(stage.Show.ShakeY);
+            Assert.That(left - shakeX, Is.GreaterThanOrEqualTo(-FieldLayout.GoesOnBeside));
+            Assert.That(right + shakeX, Is.LessThanOrEqualTo(layout.Width + FieldLayout.GoesOnBeside));
+            Assert.That(top - shakeY, Is.GreaterThanOrEqualTo(-FieldLayout.GoesOnAbove));
+            Assert.That(bottom + shakeY, Is.LessThanOrEqualTo(layout.FieldHeight + FieldLayout.GoesOnBelow));
+            Assert.That(bottom, Is.LessThanOrEqualTo(layout.FieldHeight + Clear));
+            Assert.That(-top, Is.LessThanOrEqualTo(isGiant ? 211 : Clear));
+            Assert.That(Math.Max(-left, right - layout.Width), Is.LessThanOrEqualTo(isGiant ? 140 : Clear));
+        }
+
+        /// <summary>Wherever in the band the giant stands, on every phone, and with the hardest shake: the place goes on as far as the camera looks.</summary>
+        [Test]
+        public void ThePlaceGoesOnWhereverTheGiantStands([Values(0, 1, 2)] int phone, [Values(0f, .5f, 1f)] float across, [Values(0f, .5f, 1f)] float row)
+        {
+            var stage = new SheetStage("u01", phone);
+            var rules = stage.Fight.Rules.Movement;
+            var giant = stage.Layout.Place(across * rules.FieldWidthMilli, row * rules.FieldDepthMilli, true, stage.Enemy.Body, 1);
+            var (aside, down) = SheetCamera.WayOf(giant, stage.Layout);
+            Assert.That(down, Is.GreaterThanOrEqualTo(0), "never below the field: there the cards begin");
+            Assert.That(down + 90, Is.LessThanOrEqualTo(FieldLayout.GoesOnAbove));
+            Assert.That(Math.Abs(aside) + 90, Is.LessThanOrEqualTo(FieldLayout.GoesOnBeside));
+        }
+
+        /// <summary>
         /// On every phone, in every ability: nothing beside the field comes into sight, whatever shakes; the enemy who is struck stays in sight; and nobody loses his orientation, for between two pictures
         /// the field never jumps.
         /// </summary>
@@ -152,13 +231,7 @@ namespace Game.Impact.Tests
             stage.Perform(0, tap, action, play =>
             {
                 var view = stage.Fight.Gate.View;
-                var (left, top) = view.InField(0, 0);
-                var (right, bottom) = view.InField(layout.Width, layout.FieldHeight);
-                Assert.That(Math.Min(left, top), Is.GreaterThanOrEqualTo(-Clear));
-                Assert.That(right, Is.LessThanOrEqualTo(layout.Width + Clear));
-                Assert.That(bottom, Is.LessThanOrEqualTo(layout.FieldHeight + Clear));
-                // BattleStage goes on by 90 beside the glass.
-                Assert.Less(Math.Max(Math.Abs(stage.Show.ShakeX), Math.Abs(stage.Show.ShakeY)), 90);
+                NothingBesideThePlace(stage, view, hasBoss);
                 Assert.That(view.More, Is.InRange(0f, SheetCamera.MostMore + .001f));
                 var (x, y) = view.OnGlass(0, 0);
                 var (x1, y1) = before.OnGlass(0, 0);
@@ -272,10 +345,7 @@ namespace Game.Impact.Tests
             {
                 var view = stage.Fight.Gate.View;
                 most = Math.Max(most, view.More);
-                var ((left, top), (right, bottom)) = (view.InField(0, 0), view.InField(stage.Layout.Width, stage.Layout.FieldHeight));
-                Assert.That(Math.Min(left, top), Is.GreaterThanOrEqualTo(-Clear));
-                Assert.That(right, Is.LessThanOrEqualTo(stage.Layout.Width + Clear));
-                Assert.That(bottom, Is.LessThanOrEqualTo(stage.Layout.FieldHeight + Clear));
+                NothingBesideThePlace(stage, view, true);
             });
             Assert.AreEqual(.35f, most, .001f);
         }
