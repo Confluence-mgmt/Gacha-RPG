@@ -14,9 +14,10 @@ FOUR="FOUR drawings of this one figure on one picture, two above and two below, 
 TWO="TWO drawings of this one figure on one picture, one in the left half and one in the right half, with empty background between them, both standing at the same height low in the picture, a lot of free room above them for the weapon."
 SIZE="""
 Size is the most important thing. Picture 2 shows other drawings of the figure in the right size. Draw it in exactly that size here: the head with hair is as large as in picture 2, a standing body would be two fifths of the height of the whole picture. Do not make the figure smaller to make room for the weapon; """
+def said(p): return p if isinstance(p,str) else f"{p['where']}: {p['shows']} {p['weapon']} {p['stands']}"   # a drawing as one text, or in its parts, as the tool that buys wants them (R116)
 def job(h,name,size=None):
-    poses=h['sheets'][name]; tall=len(poses)==2
+    sheet=h['sheets'][name]; tall=len(sheet)==2; poses=[said(p) for p in sheet]; named=[{k:p[k] for k in('name','shows','weapon','stands')} for p in sheet if isinstance(p,dict)]
     words=SHEET%dict(h,many=TWO if tall else FOUR,poses='\n'.join(poses))
     if size: words+=SIZE+('the weapon fits above it, the soles are near the lower edge.' if tall else 'let the weapon be shorter or let it come close to the edge instead.')
-    return dict(kind='still',unit=h['unit'],name=name,prompt=words,references=h['references']+([size] if size else []),model=h.get('model','google/nano-banana-3/edit'),resolution='2K',shape='1:1',trial='motion',level=0)
+    return dict(kind='still',unit=h['unit'],name=name,prompt=words,references=h['references']+([size] if size else []),model=h.get('model','google/nano-banana-3/edit'),resolution='2K',shape='1:1',trial='motion',level=0,**({'drawings':named} if named else {}))
 if __name__=='__main__': print(json.dumps(job(json.load(open(sys.argv[1])),*sys.argv[2:4]),indent=1))

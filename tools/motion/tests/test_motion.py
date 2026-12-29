@@ -10,6 +10,7 @@ HOME = tempfile.TemporaryDirectory()
 os.environ['MOTION_HOME'] = HOME.name
 sys.path.insert(0, str(HERE))
 import drawings  # noqa: E402
+import lineup  # noqa: E402
 
 POSES = 'lift coil wind strike hit press haul rest idle0 idle1 idle2 idle3 wind_far through run hurt leap tuck kneel win lying back fall run_b lunge plant free'.split()
 SMEARS = 'sm_over sm_down sm_back'.split()
@@ -304,15 +305,29 @@ class Motion(unittest.TestCase):
         self.assertGreater(int((out['sm~2'][:165, :100, 3] > 0).sum()), 500, 'the fan comes from above')
 
     def test_a_job_for_drawings(self):
-        h = json.loads((HERE / 'drawings_u01.json').read_text())
-        for name, poses in h['sheets'].items():
+        for h, name, poses in [(h, *one) for h in (json.loads(p.read_text()) for p in sorted(HERE.glob('drawings_u*.json'))) for one in h['sheets'].items()]:
             job = drawings.job(h, name, 'size.png')
             self.assertIn('FOUR' if len(poses) == 4 else 'TWO', job['prompt'])
             self.assertEqual('size.png', job['references'][1])
             self.assertEqual(('2K', '1:1', 'still'), (job['resolution'], job['shape'], job['kind']))
             for words in ('No light and no effects', 'no smear', 'Size is the most important thing', 'hard edges'): self.assertIn(words, job['prompt'])
             self.assertNotRegex(json.dumps(job), r'4K|https?:')
-            self.assertTrue(all(p in job['prompt'] for p in poses))
+            for p in poses:
+                parts = [p] if isinstance(p, str) else [p['shows'], p['weapon'], p['stands']]
+                for text in parts: self.assertIn(text, job['prompt']); self.assertGreaterEqual(len(text.split()), 3)
+            if any(isinstance(p, dict) for p in poses):
+                self.assertEqual([p['name'] for p in poses], [d['name'] for d in job['drawings']])
+                self.assertIn('pixel art', job['prompt'])
+                self.assertNotRegex(job['prompt'].lower(), r'showcase|portrait|banner|key art')
+
+    def test_hair_is_measured_in_the_color_of_the_hero(self):
+        """The same block of hair in red and in violet has the same size, and the dark violet cape beside it is no hair."""
+        for color, ink in {'red': (190, 50, 30), 'violet': (165, 125, 220)}.items():
+            a = np.zeros((256, 256, 4), int)
+            a[130:160, 100:140] = (*ink, 255)
+            a[160:230, 90:180] = (90, 55, 140, 255)
+            self.assertEqual((42, 32), lineup.hair(a, color), color)
+            self.assertEqual((0, 0), lineup.hair(a, 'red' if color == 'violet' else 'violet'), color)
 
     def test_the_table_is_whole_and_clean(self):
         text = (ROOT / 'docs/ABILITIES.md').read_text()
