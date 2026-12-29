@@ -481,6 +481,10 @@ namespace Game.Units.Tests
                 menu.Pass(300);
                 Assert.AreEqual(("Highest rank", "Awakened"), (menu.Part("Main").Text, menu.Part("Plate/0").Text));
                 SaysNothingOf("ascend", menu);
+                // Twice: from the answer to a question about the step, and on a page that never had one to ask about.
+                DullSays(menu, Refusals.Long(menu.Desk, GrowthErrorCodes.LastTier));
+                menu.Desk.Go(new EvolvePage(110));
+                menu.Pass(1000);
                 DullSays(menu, Refusals.Long(menu.Desk, GrowthErrorCodes.LastTier));
                 // There is no further step, so it is not in the list of those that have one.
                 menu.Desk.Go("Units_evolve");
