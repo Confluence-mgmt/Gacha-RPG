@@ -54,7 +54,7 @@ run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/G
 |---|---|---|---|
 | `Quests-list`, `-list-hard` | 104, 131, 277 | title plate, rows with flag, name, goals, stars, words, battles and energy on the right, magnifier, Hard in red and first, Back | no helps, hints or story: we have none. Alone stands where the number of players does |
 | `Quests-details` | none | - | the recording does not open it. Drops with their chances (law 6), goals with their rewards, elements of the enemies. Enemies have no names in `/strings` yet |
-| `Quests-chapter`, `-chapter1` | 106 | name on a pill, wide banners with flag and a dark line with the name, own bar at the foot | a plain picture until there is art. Closed ones say so on a flag |
+| `Quests-chapter`, `-chapter1` | 106 | name on a pill, wide banners with flag and a dark line with the name, own bar at the foot | a cut of the painting of the chapter for each place, its name in the color of the element (T-216). Closed ones are dark and say so on a flag |
 | `Quests-map`, `-map-large` | 110 | no top bar, lands with an emblem, chapter, name and flag, clouds over what is closed, plus and minus on the left | islands and clouds are painted (T-136), one for each of the chapters 1 to 3, their empty place under the emblem. The sea of clouds stands still. The map moves up and down, and sideways in steps when it is large: the kit has no free drag. World stays on the bar |
 | `Quests-exploring`, `-event` | 120 to 131 | tabs, banners with days left, list of an event with exchange and what was earned | tabs are ours: events, giants, material, training. No tower and no co-op list: we have none. The fifth button is Exploring, there it is the calendar |
 | `Quests-mode` | 133 to 135, 143 | two tall cards beside each other, words and energy below | two ways, not three: no room of strangers yet |
@@ -65,6 +65,13 @@ run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/G
 
 `ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Eight pictures (`stages`, `stage-details`, `chapter`,
 `map`, `exploring`, `alone-or-together`, `prepare`, `prepare-energy`) come from Unity after each merge.
+
+## Pictures (T-216)
+
+`Menu/Logic/BannerArt.cs` is the closed list: which picture a place, an event, a giant, a daily stage or a mission has comes from its kind and id, and an id
+nobody knows gets the picture of its kind and plain words ("An event"), never the id. `Apart` keeps two alike from standing below each other. A new event: one word of its
+id in `Events` there and a picture of 1200 x 400 in `Art/Banners` (`Paint~/banners.py`). What it is about stands right of the middle, the left is dark for the name.
+The banner itself is `banner-card` with form `place`: `role` colors the name and sets the sign of the element before it, `text3` is one line of what is there, `icon` is a hero cut out for the right end.
 
 ## What the server does not say yet
 

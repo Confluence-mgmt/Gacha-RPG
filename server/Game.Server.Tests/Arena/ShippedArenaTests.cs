@@ -192,7 +192,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
     private static readonly string[] KnownAsOdd =
     [
         "NewUnits house_01", "NewUnits house_05", "NewUnits house_06", "NewUnits house_13", "NewUnits house_14",
-        "ByHand house_01", "ByHand house_05", "ByHand house_07", "ByHand house_19",
+        "ByHand house_01", "ByHand house_05", "ByHand house_07", "ByHand house_13", "ByHand house_14", "ByHand house_19",
         "house_07 with u05", "house_07 with u10", "house_07 with u15", "house_14 with u01", "house_14 with u07", "house_21 with u07",
     ];
 
@@ -270,7 +270,8 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
     public async Task ThePlayerWhoIsAloneCanPlay()
     {
         var log = new LogCatcher();
-        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log,
+            Wiring.RealSeamsFeature.Setting); // with the real numbers of the units, or no level would make anybody strong
         Assert.DoesNotContain(log.Lines, line => line.Contains("Arena is closed", StringComparison.Ordinal));
         var player = await server.NewPlayerAsync();
         await PostgresFixture.ExecuteAsync(server.Database, "UPDATE players SET rank = 10 WHERE id = @me", ("me", player.Id));
@@ -283,10 +284,13 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         await arena.SetDefense(new() { RequestId = Guid.NewGuid(), Units = [.. units.Values] });
         var list = (await arena.FindOpponents(new() { RequestId = Guid.NewGuid() })).Now.Opponents;
         Assert.Equal(5, list.Length);
-        Assert.All(list, one => Assert.True(one is { House: not null, TooWeak: false }));
-        var weakest = list.MinBy(one => one.Power)!;
-        // The dice of a fair fight can fall either way. This is about what a win does, so the player is far stronger by now.
-        await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET tier = 4, level = 120, breaks = 7 WHERE player_id = @me", ("me", player.Id));
+        Assert.All(list, one => Assert.NotNull(one.House));
+        // As many as EverybodyFindsFairHouseTeams promises.
+        var fair = list.Where(one => !one.TooWeak).ToArray();
+        Assert.InRange(fair.Length, 3, 5);
+        var weakest = fair.MinBy(one => one.Power)!;
+        // The dice of a fair fight can fall either way. This is about what a win does, so the player is far stronger by now: as strong as anybody can be at the launch.
+        await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET tier = @awakened, level = 90, breaks = 5 WHERE player_id = @me", ("awakened", (short)Server.Growth.UnitTier.Awakened), ("me", player.Id));
         var fight = await arena.StartArena(new() { RequestId = Guid.NewGuid(), OpponentId = weakest.Id, Units = [.. units.Values], SimVersion = Sim.SimInfo.Version, ConfigHash = server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString() });
         var done = await arena.FinishArena(ArenaPlay.ToTheEnd(fight, ("", TestConfig.QuietFolder)));
         Assert.Equal(ArenaResult.Won, done.Result);

@@ -38,7 +38,7 @@ Double click **Gifts** after the first start, and the new player has everything 
 
 | Double click | What happens |
 |---|---|
-| **Gifts** | The newest player gets crystals, gold, energy, materials and all heroes that this version has. In the game open **Gifts** (the mail) and take them. As often as you like |
+| **Gifts** | The newest player gets crystals, gold, energy, materials, Waking Embers and all heroes that this version has. In the game open **Gifts** (the mail) and take them. It also gets the player rank that opens everything: Arena, guild, raids and the rest are open at once. Only the story is still yours to play. As often as you like |
 | **Stop** | Ends the server. Closing its window does the same. Everything is saved, and tomorrow **Start** goes on from there |
 | **Start over** | A new game with a new player. It asks first. The old one is not deleted, see 6 |
 
@@ -79,8 +79,8 @@ To get rid of all of it: **Stop**, then delete the folder GamePlaytest and the f
   of the tests.
 - **Who can reach it:** the server listens on 127.0.0.1 and on the private addresses of the computer (RFC 1918), never on 0.0.0.0, and hangs up on callers from elsewhere: `House.cs`. The database listens on 127.0.0.1 with a password made at the
   first start.
-- **The gifts** are an order like one of the admin page (`AdminJob`), with its line in `admin_log`. Energy cannot lie in a mail, so it goes through `ChangeHandler` with the server's own `EnergyBook`. The code is in `Game.Playtest` and not in the
-  server: `HouseTests.TheRealServerHasNoneOfIt`. There is no admin page here.
+- **The gifts** are an order like one of the admin page (`AdminJob`), with its line in `admin_log`. Energy cannot lie in a mail, so it goes through `ChangeHandler` with the server's own `EnergyBook`. In the same change goes the rank, as XP through `IPlayerRanks` like that of a won fight, and what a rank alone does not open (a raid also wants a hero who is awake) is written down as open through `PlayerProgress`. The code is in `Game.Playtest` and not in the
+  server: `HouseTests.TheRealServerHasNoneOfIt`, `TheRealServerGivesARankForWinsOnly`, `NobodyCanAskForGiftsOverTheNetwork`. There is no admin page here.
 - **Microsoft's `vcruntime140.dll` and `msvcp140.dll`** are not in the zip. Postgres needs them, and whoever passes them on accepts the licence terms of Visual Studio, which is the person's decision. `Postgres.Need` looks for them and says where to get them.
 - **Postgres on Windows** cannot look whether a caller is still there (`client_connection_check_interval`), so this server does without it: `Database.cs`.
 - **A newer Postgres 16:** address and hash in `make.py`. Look whether it asks for other libraries (`objdump -p`) and into its licence file. Never 17 with an old world: its files are others.

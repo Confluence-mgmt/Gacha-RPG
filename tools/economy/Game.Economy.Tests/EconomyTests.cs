@@ -59,6 +59,12 @@ public class EconomyTests
         Assert.Equal(["new: fresh. It broke.", "repaired: old. Take it out of open-findings.json."], known.Surprises([new("fresh", "It broke."), new("still", "As before.")]));
         Assert.Empty(known.Surprises([new("old", ""), new("still", "")]));
         Assert.All(OpenFindings.Shipped.Findings, finding => Assert.NotEmpty(finding.Repair));
+        // One with a number may not get worse, and may not lose its number.
+        var numbered = new OpenFindings("", [new("fight", "some change", 15)]);
+        Assert.Empty(numbered.Surprises([new("fight", "", 15)]));
+        Assert.Equal("worse: fight. 14%.", Assert.Single(numbered.Surprises([new("fight", "14%.", 14)])));
+        Assert.Single(numbered.Surprises([new("fight", "")]));
+        Assert.All(OpenFindings.Shipped.Findings.Where(finding => finding.Id.StartsWith("real_fight:", StringComparison.Ordinal)), finding => Assert.NotNull(finding.Least));
     }
 
     // ---- What turns it red ----

@@ -29,4 +29,4 @@
 
 **Must-hold:** 3, 4, 5, 6
 
-**Notes:** Free. Grades of the tester "Look": chapter 3, exploring 3, town 2, missions 5, Home 7 (before T-194). From round 1 of the test team.
+**Notes:** Free. Grades of the tester "Look": chapter 3, exploring 3, town 2, missions 5, Home 7 (before T-194). From round 1 of the test team. On 28 December 2026 the person compared Home with the recording and asked for what was missing there: banners of what is new at the top left, the card of the running event, the mail (news) as a button of its own beside gifts and items, and the starter missions, all in the normal state of Home and not only in a test. Pass and expedition were asked for too: T-231 and T-232, their places stay free.
