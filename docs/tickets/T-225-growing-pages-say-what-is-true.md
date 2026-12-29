@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, balance (T-134)
 
-**Blocked by:** T-134, T-212, T-215, T-235
+**Blocked by:** T-134, T-212, T-215, T-218, T-235
 
 **Done when:**
 1. The filter by stars compares what the hero is now, not the last possible rank; "5 stars" finds the 5-star heroes -> `TheStarFilterFindsWhatItSays`
