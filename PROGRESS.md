@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T01:37Z | T-234 is on main, second files start
+Heartbeat: 2026-12-29T02:45Z | The team page goes first
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,12 +25,13 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| T-230 leftovers | PR 307 at `7de2bda3`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-230-leftovers |
-| Merge | 303 (T-234) is on main. PAUSE for client merges while the phone run is PENDING. Then: 307, 301, 306. Next name away-30 | main |
-| Unity | The person has the files of `15390878` (runs 52396248157 and 52396251798, until 4 Jan). Client run 52423054930 (`604e9899`, with 305 and 300) runs since 01:31 and has to be green. SECOND FILES: phone and playtest started on one commit of main at about 01:42, see the report | main |
-| T-235 | PR 306 at `fe6b43ba`, review session_018x5Pzfa49MAUsgKTejfRRu, goes in after 301; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-235-after-a-defeat |
-| T-213 | PR 301 sent back at `192153f0` (red at random, dead buttons pass, pages not opened, host's fight); builder session_018x5PzfvmL9WPKf1f8r24XG, then second look session_018x5PzeVt5bYP3Usc7sH4x5 | claude/T-213-first-days |
-| T-134 | On main; Unity's next run has to show it green. Builder session_018x5PzeVrMQe48WBWyCCw5X waits, next T-237 after T-235. Left over: one shared helper for the three scene loops | main |
+| T-236 | Tests that hang or shake: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
+| Merge | 308 (names of the town's houses, `13c0af1c`) merging since 02:45. Next: 301, 306. Next name away-30 | main |
+| T-218 | The team page, the person's strongest complaint: builder session_018x5Pzdm1PhAC4HgaPbDBJY, on top of PR 306 | claude/T-218-team-page |
+| Unity | SECOND FILES for the person, both on `3de60dda`, until 5 Jan: playtest 52426636764 (game-for-windows), phone 52426631639 (game-apk). Sent at 02:44 on 29 Dec. Client run 52433703544 (`ef5573c2`) runs, will be red for the town until 308 is in. First files `15390878` until 4 Jan | main |
+| T-235 | PR 306 APPROVED at `de10651b`, green, goes in after 301. Left over: a test for the order in which element books are dealt | claude/T-235-after-a-defeat |
+| T-213 | PR 301 at `7d335a9a`, check runs, second look session_018x5PzeVt5bYP3Usc7sH4x5; builder session_018x5PzfvmL9WPKf1f8r24XG, next T-206 | claude/T-213-first-days |
+| T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
@@ -45,7 +46,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-238 |
+| Ticket | T-239 |
 | Ruling | R113 |
 | Migration | 0051 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 

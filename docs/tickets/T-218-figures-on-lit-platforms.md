@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the server's rules, the Unity picture list and its limits
 
-**Blocked by:** T-206, T-212, T-215, T-225, T-235
+**Blocked by:** T-212, T-215, T-235
 
 **Done when:**
 1. `FiguresStandOnPlatforms`: Units, Prepare and Equipment show the pixel figures on glowing platforms before one strip in the team's color, no boxes; a free place is a dim platform with a small plus
@@ -26,3 +26,5 @@
 **Notes:** Free. From round 1 of the test team.
 
 From the person, 28 December, on the team page ("looks like AI art put over a game"): the strip behind the team is one designed picture with the sign of the element, deep red for Ascended; level, Luck and LEADER as in the tour; the light under the feet in the color of the element. Below it one console of buttons that belong together, not loose boxes on a landscape: Material list and Sell stand there too (both work already in the item pages); the place for Crests stays empty until they exist. Behind menus lies a quiet surface, not the same painted temple on each page.
+
+**Order, 29 December:** this ticket goes before T-206 and T-225, because it is the person's strongest complaint. Point 4: one round of judges, no second one; the skin is made by hired people (R112), so what counts is the layout: strip, platforms, one console, everything in its place and swappable.

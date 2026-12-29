@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Game.UiKit;
 
 namespace Game.BattleOverlay
@@ -19,6 +21,9 @@ namespace Game.BattleOverlay
         private static readonly string[] Metals = { "metal", "gold", "ember", "crystal" };
         private static readonly string[] Frames = { "gauge_metal", "gauge_1", "gauge_2", "gauge_3" }, Glows = { "main", "danger", "crystal" }, LightTints = { "chosen", "new", "crystal" };
         private static readonly string[] Up = Names("_up"), Across = Names("_across"), Studs = Names("_stud");
+
+        /// <summary>The small ones, of which each card has many: they are drawn together.</summary>
+        public static IReadOnlyList<string> Pieces { get; } = Up.Concat(Across).Concat(Studs).Concat(new[] { "gauge_light", "gauge_star", "gauge_tip" }).ToArray();
 
         private readonly Box _box;
         private readonly Mark _empty, _frame, _glow, _tipLeft, _tipRight;
