@@ -129,10 +129,13 @@ namespace Game.Results.Tests
                 yield return Go(StopSign.Id, () => Finger.Part(StopSign.Id)!.Text != before);
             }
             screen!.Fight!.SkipMoment();
-            for (var i = 0; i < 5000 && !screen.Fight.IsOver; i++)
+            var end = Time.realtimeSinceStartup + 60;
+            for (var i = 0; i < 5000 && !screen.Fight.IsOver && Time.realtimeSinceStartup < end;)
             {
                 screen.Fight.Pass(.1f);
-                if ((screen.Fight.Clock.Holds & Hold.Saving) != 0) yield return null; // faster than anybody plays: the phone keeps the taps
+                // Faster than anybody plays: the phone still keeps the taps, or a cut-in waits for a picture. Without one the clock would never go on.
+                if (screen.Fight.Clock.IsHeld) yield return null;
+                else i++;
             }
             Assert.IsTrue(screen.Fight.IsOver);
             yield return Until(() =>

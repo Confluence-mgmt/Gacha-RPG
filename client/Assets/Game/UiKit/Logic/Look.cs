@@ -30,7 +30,7 @@ namespace Game.UiKit
     /// <summary>How the words of one kind look. Color and Outline are names of tokens, "" is no outline.</summary>
     public sealed class Role
     {
-        public Role(string size, float points, string family, int weight, string color, string outline, float width, float shadow)
+        public Role(string size, float points, string family, int weight, string color, string outline, float width, float shadow, bool slant = false)
         {
             SizeName = size;
             Size = points;
@@ -40,6 +40,7 @@ namespace Game.UiKit
             Outline = outline;
             OutlineWidth = width;
             ShadowDown = shadow;
+            Slant = slant;
         }
 
         /// <summary>The token of the size, such as "size.body", and its value.</summary>
@@ -52,8 +53,11 @@ namespace Game.UiKit
         public float OutlineWidth { get; }
         public float ShadowDown { get; }
 
+        /// <summary>In italics. No font of ours has them: the letters lean.</summary>
+        public bool Slant { get; }
+
         /// <summary>The same letters, so many times as large, and their outline with them.</summary>
-        public Role Sized(float scale) => scale == 1 ? this : new Role(SizeName, Size * scale, Family, Weight, Color, Outline, OutlineWidth * scale, ShadowDown * scale);
+        public Role Sized(float scale) => scale == 1 ? this : new Role(SizeName, Size * scale, Family, Weight, Color, Outline, OutlineWidth * scale, ShadowDown * scale, Slant);
 
         /// <summary>The file beside the token file, without its ending: "Barlow Semi Condensed", 700 is BarlowSemiCondensed-700.</summary>
         public string FontFile => Family.Replace(" ", "") + "-" + Weight.ToString(CultureInfo.InvariantCulture);
@@ -159,7 +163,7 @@ namespace Game.UiKit
             var size = Target((string)value["fontSize"]!);
             var outline = (string?)own["outline"] ?? "";
             var role = new Role(size, Number(size), Family(Value(Target((string)value["fontFamily"]!))), (int)value["fontWeight"]!, (string)own["color"]!,
-                outline, outline == "" ? 0 : Number("outline." + ((string?)own["width"] ?? "text")), outline == "" ? 0 : Number("outline.shadow"));
+                outline, outline == "" ? 0 : Number("outline." + ((string?)own["width"] ?? "text")), outline == "" ? 0 : Number("outline.shadow"), (bool?)own["slant"] ?? false);
             _ = Color(role.Color);
             if (outline != "") _ = Color(outline);
             return _roles[name] = role;

@@ -28,7 +28,6 @@ namespace Game.FirstSession.Tests
             Field = new FieldLayout(Glass.Width, Glass.Height, Glass.Below, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
             Overlay.Fit(Glass, Field);
             Lessons = new OpeningLessons(Overlay, File, PaperMenu.Words);
-            Lessons.Faces();
         }
 
         public OpeningFile File { get; }
