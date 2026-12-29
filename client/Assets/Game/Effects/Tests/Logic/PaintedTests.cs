@@ -402,8 +402,15 @@ namespace Game.Effects.Tests
             }
         }
 
-        /// <summary>For one picture on the machine of the tests, that is several times as quick as a phone. A picture has 16.7.</summary>
-        private const double MostMs = 2;
+        /// <summary>
+        /// For one picture on the machine of the tests, that is several times as quick as a phone. A picture has 16.7. It takes .7 now, and took 1.7 when all four were painted. Without the help of the
+        /// compiler, as in the full check, four times as long.
+        /// </summary>
+#if DEBUG
+        private const double MostMs = 6;
+#else
+        private const double MostMs = 1.4;
+#endif
 
         private static float InTheField(in EffectCorner a, in EffectCorner b, in EffectCorner c, FieldLayout layout)
         {
