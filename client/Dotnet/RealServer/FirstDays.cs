@@ -81,7 +81,7 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
 {
     /// <summary>
     /// Points of docs/playtest/first-week.md that nobody has mended yet. Whoever does takes the line away here.
-    /// Point 8: a dull button that does not say what is missing.
+    /// T-234, point 8: a dull button that does not say what is missing. All of these are of that ticket.
     /// </summary>
     private static readonly string[] Known =
     [
