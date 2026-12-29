@@ -29,6 +29,9 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     /// <summary>Pages that turn into the next one by themselves, as the banners do.</summary>
     private readonly HashSet<string> _turns = [];
+
+    /// <summary>How often a window came up while a page was looked at.</summary>
+    private readonly Dictionary<string, int> _cutShort = [];
     private int _faults, _calls;
 
     public List<string> Finds { get; } = [];
@@ -63,7 +66,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
                 if (Careful && phone.Desk.Page is not Game.Home.HomePage | phone.Desk.PopUp != null && !ExitsHere.Any() && !Pass.Contains(page)) _noExit[page] = $"{page}: {phone.Where}";
                 LookAt(page);
                 Watch(page);
-                if (Careful && !phone.HasFight && Page() == page && phone.Desk.PopUp is not MessagePopUp) Break(page); // messages wait for each other
+                if (Careful && _seen.Contains(page) && !phone.HasFight && Page() == page && phone.Desk.PopUp is not MessagePopUp) Break(page); // messages wait for each other
                 continue;
             }
             if (Next(page) is var (button, bar))
@@ -140,7 +143,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         phone.Desk.Refresh();
         Quiet();
         if (phone.HasFight || Page() != page) return;
-        var was = Parts(page);
+        var was = Says();
         phone.Wire.Lose = _ => Loss.OfTheRequest;
         phone.Desk.Refresh();
         phone.Settle();
@@ -154,7 +157,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         Quiet();
         if (phone.HasFight) return;
         if (Page() != page) Cut.Add($"{page}: after Retry this is {Page()}");
-        else if (!Same(was, Parts(page), page) && !phone.Shown.Any(e => Clock().IsMatch(e.Text ?? ""))) Cut.Add($"{page}: after Retry it is another one: {string.Join(", ", was.Keys.Union(Parts(page).Keys).Where(id => was.GetValueOrDefault(id) != Parts(page).GetValueOrDefault(id)).Take(5).Select(id => $"{id} was '{was.GetValueOrDefault(id)}' and is '{Parts(page).GetValueOrDefault(id)}'"))}");
+        else if (!_turns.Contains(page) && !Same(was, Says(), page) && !phone.Shown.Any(e => Clock().IsMatch(e.Text ?? ""))) Cut.Add($"{page}: after Retry it is another one: {string.Join(", ", was.Keys.Union(Says().Keys).Where(id => was.GetValueOrDefault(id) != Says().GetValueOrDefault(id)).Take(5).Select(id => $"{id} was '{was.GetValueOrDefault(id)}' and is '{Says().GetValueOrDefault(id)}'"))}");
         else Lines++;
     }
 
@@ -318,8 +321,13 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         {
             phone.Pass(1);
             phone.Settle();
-            if (!phone.HasFight && Page() != page) _turns.Add(page);
-            if (phone.HasFight || Page() != page) return;
+            if (phone.HasFight || Page() != page)
+            {
+                if (!phone.HasFight && phone.Desk.PopUp == null && Page().Split(' ')[0] == page.Split(' ')[0]) _turns.Add(page);
+                // A window has come up in the middle, such as the reward of the day on Home: what moves here is not known yet, so it is looked at anew.
+                else if ((_cutShort[page] = _cutShort.GetValueOrDefault(page) + 1) <= 5) _seen.Remove(page);
+                return;
+            }
             var now = Parts(page);
             foreach (var id in was.Keys.Union(now.Keys).Where(id => was.GetValueOrDefault(id) != now.GetValueOrDefault(id))) restless.Add(id);
             was = now;
@@ -347,10 +355,10 @@ public sealed partial class Walker(Phone phone, Action<string> log)
             if (after.Keys.Union(alone.Keys).Any(one => after.GetValueOrDefault(one) != alone.GetValueOrDefault(one) && first.GetValueOrDefault(one) == alone.GetValueOrDefault(one))) moved++;
         }
         return moved >= 2;
-
-        // Words and pictures. What only shines or floats says nothing.
-        Dictionary<string, string> Says() => phone.Shown.GroupBy(e => e.Id).ToDictionary(e => e.Key, e => string.Join("|", e.Select(one => $"{one.Text}|{one.Text2}|{one.Art}")));
     }
+
+    /// <summary>The words, the pictures, and what can be tapped. What only shines or floats is left out.</summary>
+    private Dictionary<string, string> Says() => phone.Shown.GroupBy(e => e.Id).ToDictionary(e => e.Key, e => string.Join("|", e.Select(one => $"{one.Text}|{one.Text2}|{one.Text3}|{one.Art}|{one.State}|{(one.Tint == "off" ? "off" : "")}")));
 
     /// <summary>What went wrong since the last look.</summary>
     private void Look(string after)
@@ -387,11 +395,19 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         "ColumnsPage@Columns: nothing happens on [Tabs/", // the page has its own "Finish"
         "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [MorePieces", // minus and plus at their end
         "ItemEnhancePage@Equip_enhance: nothing happens on [Less ", "ItemEnhancePage@Equip_enhance: nothing happens on [More ", // the same
-        "BuyPopUp: nothing happens on [Most", // it is never dull itself: IsDull asks the plus
+        "BuyPopUp: nothing happens on [Most", // it is never dull itself: IsDull says when there is nothing left for it to do
     ];
 
-    /// <summary>"Most" stands beside the plus, and there is nothing more for it to do when the plus is dull.</summary>
-    private bool IsDull(Element e) => e.Tint == "off" || e.Id == "Most" && phone.Own.Any(other => other.Id == "MorePieces" && other.Tint == "off");
+    /// <summary>"Most" goes up to what is sold and to what one can pay. There is nothing for it to do when the plus is dull, or when the price of one more is not there.</summary>
+    private bool IsDull(Element e)
+    {
+        if (e.Tint == "off") return true;
+        if (e.Id != "Most" || phone.Own.FirstOrDefault(one => one.Id == "MorePieces") is not { } plus) return false;
+        if (plus.Tint == "off") return true;
+        long First(string id) => Numbers().Match((phone.Own.FirstOrDefault(one => one.Id == id)?.Text ?? "0").Replace(",", "")) is { Success: true } number ? long.Parse(number.Value) : 0;
+        var (price, count) = (First("Price"), Math.Max(1, First("Count")));
+        return First("Held") < price + price / count;
+    }
 
     /// <summary>A page that opens from several places stands in the list without them.</summary>
     public static bool IsOnPurpose(string what) =>

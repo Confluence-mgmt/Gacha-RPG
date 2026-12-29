@@ -113,11 +113,11 @@ When an item is enhanced, "minus" at its lowest looks as if it could still be ta
 
 And cards that only show something: the card of a single summon, the head of an event's page, a hero on the page after fights that went on by themselves. They stand with their reasons in `Walker.OnPurpose`.
 
-### 13. Annoys: a fight during the event brings strands, and no page says so
+### 13. Annoys: a fight during the event brings strands, and no page says so (T-223)
 **Steps:** the event "Siege Ropes" is on, win any stage that costs energy, read both pages of the result. **Sees:** gold, drops, luck, the total. The Rope Strands, one for each point of energy, are in the bag and are not named.
 **Cause:** the pages show `FinishBattleReply.Loot`, and the strands are only in `Received`. **Smallest repair:** a line on the second page.
 
-### 14. Annoys: "No connection", closed and not tried again, leaves a dead button (page Evolve)
+### 14. Annoys: "No connection", closed and not tried again, leaves a dead button on Evolve (T-225)
 **Steps:** Units, Evolve, a hero; the line breaks while the page asks again (such as "Other way"); tap Close in place of Retry. **Sees:** the big button says "One moment", also a minute later with a good line, and a tap does nothing. Back and in again helps.
 **Cause:** `UnitGrowPage` throws the old preview away before it asks for the new one, and nobody asks again. Seen on Evolve; Enhance, Limit break and the item pages are built on the same class and were not tried. **Smallest repair:** without a preview a tap on the button asks once more.
 

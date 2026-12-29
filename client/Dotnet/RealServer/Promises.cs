@@ -108,7 +108,7 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
             phone.SeeReveal();
         }
 
-        // What the event brings stands on its own page only: point 13 of docs/playtest/first-week.md. The page after a fight does not say it.
+        // What the event brings stands on its own page only. The page after a fight does not say it yet: T-223, point 13 of docs/playtest/first-week.md.
         phone.FromHome("Exploring");
         phone.Tap(phone.Own.First(e => e.Id.StartsWith("Event/") && Parts.Answers(e)).Id);
         var strands = Regex.Match(phone.Own.Single(e => e.Id == "None").Text!, "^Win any stage: ([0-9]+) (.+) for each point of energy");
