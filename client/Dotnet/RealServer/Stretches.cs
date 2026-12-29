@@ -39,6 +39,40 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         output.WriteLine(phone.Where);
     });
 
+    /// <summary>The app is closed in the middle of a fight of the Arena, and opened again.</summary>
+    [Fact]
+    public Task ARestartInTheArena() => RobotDays.GrownAsync(postgres, output, (world, phone, box) =>
+    {
+        phone.FromHome("Arena");
+        phone.Tap("Defense");
+        phone.Tap("Take");
+        phone.Tap("Find");
+        phone.Tap(phone.Own.First(e => e.Id.StartsWith("Row/") && UiKit.Parts.Answers(e)).Id);
+        phone.Tap(MenuFrame.Main);
+        phone.Until(() => phone.HasFight, "the fight of the Arena");
+        phone.Fight(until: fight => fight.State.Tick > 60);
+        var stood = phone.Last!.State.Tick;
+        phone.Dispose();
+        phone.Wait(world.PassAsync(TimeSpan.FromMinutes(1)));
+
+        using var next = new Phone(world, box);
+        next.Start();
+        next.FromHome("Arena");
+        output.WriteLine(next.Where);
+        next.Tap("GoOn");
+        Assert.True(next.Desk.PopUp?.GetType().Name == "OpenFightPopUp", next.Where);
+        next.Tap("GoOn");
+        next.Until(() => next.HasFight, "the fight goes on");
+        var first = 0;
+        var end = next.Fight(taps: overlay => first = first == 0 ? overlay.Fight.State.Tick : first);
+        output.WriteLine($"it stood at {stood}, went on at {first} and ended with {end}");
+        Assert.True(first >= stood && end != BattleOutcome.Running, $"it stood at {stood} and went on at {first}: {end}");
+        next.Pass(6);
+        Assert.True(next.Desk.Page is ArenaEndPage, next.Where);
+        next.Tap(MenuFrame.Main);
+        next.GoHome();
+    });
+
     [Fact]
     public Task WithStrangersWhenNobodyIsThere() => RobotDays.GrownAsync(postgres, output, (world, phone, _) =>
     {
@@ -240,20 +274,21 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     });
 
     /// <summary>
-    /// T-235, point 1 of docs/playtest/first-week.md: whoever only ever taps the glowing button gets past the first boss. Ten new players, three tries each, and nine of them have to win. Measured on
-    /// 29 December: 40 of 40, all but one with the second try. When it led into the same fight again and again it was about two of three, and before that 1 of 24 tries.
+    /// T-235, point 1 of docs/playtest/first-week.md: whoever only ever taps the glowing button gets past the first boss. Fifty new players, each with heroes of his own, three tries each, and
+    /// nine of ten have to win. Measured on 29 December with T-237: 274 of 280. So by chance alone it is red about once in 1,500 runs; ten players were red once in sixty.
+    /// When the button led into the same fight again and again it was about two of three, and before that 1 of 24 tries.
     /// </summary>
     [Fact]
     public async Task TheGlowingWayGetsPastTheFirstWall()
     {
+        const int many = 50;
         var won = 0;
-        for (var run = 1; run <= 10; run++)
-            await RobotDays.NewAsync(postgres, output, (_, phone, _) =>
-            {
-                var ends = phone.FollowTheGlow("s1_10", 3);
-                output.WriteLine($"{run}: level {string.Join("/", phone.Desk.Player.Team.Select(u => u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
-                if (ends.Contains(true)) won++;
-            });
-        Assert.InRange(won, 9, 10);
+        await RobotDays.ManyAsync(postgres, many, (number, phone) =>
+        {
+            var ends = phone.FollowTheGlow("s1_10", 3);
+            output.WriteLine($"{number}: {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
+            if (ends.Contains(true)) won++;
+        });
+        Assert.InRange(won, many * 9 / 10, many);
     }
 }

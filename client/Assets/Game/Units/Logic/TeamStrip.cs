@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Game.Contracts;
 using Game.Menu;
@@ -97,21 +98,15 @@ namespace Game.Units
         /// <summary>As he stands in a fight, pixel for pixel. Tamsin has a shadow of her own, and who has no figure yet is nobody's.</summary>
         public static string Figure(string unit) => "stand_" + (unit == "u06" || HeroArt.Painted.Contains(unit) ? unit : HeroArt.Nobody);
 
-        /// <summary>How far a figure goes to the left and to the right of its middle: "reach" in pictures.json.</summary>
-        public static readonly IReadOnlyDictionary<string, (int Left, int Right)> Reach = new Dictionary<string, (int, int)>
-        {
-            ["u01"] = (82, 106),
-            ["u02"] = (168, 136),
-            ["u03"] = (136, 170),
-            ["u04"] = (180, 174),
-            ["u05"] = (108, 120),
-            ["u06"] = (152, 152),
-            ["u07"] = (166, 186),
-            ["u08"] = (162, 156),
-            ["u10"] = (208, 196),
-            ["u14"] = (160, 146),
-            ["u15"] = (186, 132),
-        };
+        /// <summary>How far a figure goes to the left and to the right of its middle. It is data of the pictures and lies beside them: a new figure needs no change here. One that is not in it stands in the middle.</summary>
+        public static IReadOnlyDictionary<string, (int Left, int Right)> Reach { get; private set; } = new Dictionary<string, (int, int)>();
+
+        /// <summary>The file in Resources, without its ending.</summary>
+        public const string Figures = "Units/figures";
+
+        /// <summary>A line for each figure: its hero, how far to the left, how far to the right. UnitsFeature reads it, a test the same file.</summary>
+        public static void Read(string figures) => Reach = figures.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split(' '))
+            .ToDictionary(l => l[0], l => (int.Parse(l[1], CultureInfo.InvariantCulture), int.Parse(l[2], CultureInfo.InvariantCulture)));
 
         /// <summary>Whoever stands beside an outer one that came inwards makes room for him by half of that way.</summary>
         private static float Aside(IReadOnlyList<UnitInfo?> team, int place)

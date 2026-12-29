@@ -209,6 +209,19 @@ namespace Game.Quests.Tests
             Assert.AreEqual("no-goals", _menu.Part("Stage/d_gear_1").Form);
         }
 
+        /// <summary>T-225: whoever looks for a material lands on the tab that has its daily stage or its giant. A shrine that is not on today is on none, and the page opens as always.</summary>
+        [TestCase("fire_giant_first", "giants")]
+        [TestCase("d_gear", "material")]
+        [TestCase("d_xp", "training")]
+        [TestCase("d_nobody", "events")]
+        public void TheWayToAMaterial(string with, string tab)
+        {
+            _menu.Start();
+            _menu.Desk.Go("Exploring", with);
+            _menu.Pass(1000);
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/" + tab).State);
+        }
+
         [Test]
         public void OffAndLocked()
         {

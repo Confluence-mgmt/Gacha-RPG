@@ -40,6 +40,25 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>T-225: places that nothing fits yet, and what opens them.</summary>
+        [Test]
+        public void LockedPlaces()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places());
+                UnitPreviewTests.Many(menu.Player);
+                foreach (var unit in menu.Player.Units.Where(u => u.Id < 200)) (unit.Tier, unit.Breaks) = (2, unit.Id == 102 ? 2 : 0);
+                menu.Start();
+                menu.Desk.Go(UnitPlaces.Columns, 1);
+                menu.Pass(1000);
+                menu.WritePieces("Equip-columns-locked", name);
+                Assert.IsTrue(menu.Tap("Slot/0/2"));
+                menu.Pass(500);
+                menu.WritePieces("Equip-columns-lock-says", name);
+            }
+        }
+
         /// <summary>For our own eyes, on a machine without Unity: client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()

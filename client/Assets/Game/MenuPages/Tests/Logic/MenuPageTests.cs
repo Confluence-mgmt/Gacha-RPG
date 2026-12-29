@@ -74,7 +74,7 @@ namespace Game.MenuPages.Tests
             foreach (var (id, title, part) in new[]
             {
                 ("Player", "Player", "Rank"), ("Friends", "Friends", "Mine"), ("Help", "Help", "Words/elements"), ("Options", "Options", "Volume/effects"), ("Licences", "Licences", "Licence/0"), ("AutoSell", "Auto sell", "Sell/3"),
-                ("LoginRewards", "Login rewards", "Day/login_new/0"), ("Support", "Support", "Number/Words"), ("PersonalData", "Personal data", "Delete"),
+                ("LoginRewards", "Login rewards", "Day/start/0"), ("Support", "Support", "Number/Words"), ("PersonalData", "Personal data", "Delete"),
             })
             {
                 Assert.IsTrue(menu.Tap("Column/" + id), id);
@@ -144,8 +144,8 @@ namespace Game.MenuPages.Tests
         {
             using var menu = Open(out var calls, out _, "LoginRewards");
             Assert.AreEqual("!", menu.Part("Tabs/Menu").Mark);
-            Assert.AreEqual(State.Selected, menu.Part("Day/login_new/2").State);
-            Assert.AreEqual("icon_check", menu.Part("Day/login_new/1/Sign").Art);
+            Assert.AreEqual(State.Selected, menu.Part("Day/start/2").State);
+            Assert.AreEqual("icon_check", menu.Part("Day/start/1/Sign").Art);
             menu.Tap("Main");
             menu.Tap("Main");
             menu.Pass(2000);
@@ -585,6 +585,37 @@ namespace Game.MenuPages.Tests
             Here.Again();
             Wait(1000);
             Assert.AreEqual(4, Said());
+        }
+
+        /// <summary>Somebody asks to be a friend while the player is on Home: the tab says so, then the button behind it, until it is answered.</summary>
+        [Test]
+        public void AFriendRequestShowsAMark()
+        {
+            using var menu = Open(out var calls, out _);
+            calls.Login.CanClaim = false; // that sign comes first
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            menu.Tap("Tabs/Home");
+            menu.Pass(1000);
+            Assert.IsNull(menu.Part("Tabs/Menu").Mark);
+            var here = new Here();
+            here.Tick(16, Guid.NewGuid(), menu.Desk.Server);
+            Assert.AreEqual("1", menu.Part("Tabs/Menu").Mark, "on Home, without a step");
+            menu.Tap("Tabs/Menu");
+            menu.Pass(1000);
+            Assert.AreEqual("1", menu.Part("Column/Friends").Mark);
+            here.Tick(16, Guid.NewGuid(), menu.Desk.Server); // somebody else signs in: nothing of the one before
+            Assert.AreEqual(1, Here.FriendsWait);
+        }
+
+        /// <summary>Two rows of login rewards, two names: the words belong to the ids of the config.</summary>
+        [Test]
+        public void EveryRowOfLoginRewardsHasItsOwnName()
+        {
+            var names = PaperMenu.Config.Daily!.LoginTracks.Select(t => TextIds.Track + t.Id).ToArray();
+            Assert.GreaterOrEqual(names.Length, 2);
+            foreach (var name in names) Assert.IsTrue(PaperMenu.Words.HasText(name), name);
+            CollectionAssert.AllItemsAreUnique(names.Select(n => PaperMenu.Words.Text(n)));
         }
 
         [Test]

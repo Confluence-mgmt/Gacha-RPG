@@ -7,7 +7,7 @@ using Game.Menu;
 
 namespace Game.Units
 {
-    /// <summary>Levels with XP material, and values and Luck: with boost material of one kind at a time.</summary>
+    /// <summary>Levels with XP material, and values with boost material of one kind at a time.</summary>
     public sealed class EnhancePage : UnitGrowPage
     {
         private const string Xp = "xp";
@@ -35,7 +35,15 @@ namespace Game.Units
         /// <summary>The one that lost, or the first that this hero stands in.</summary>
         private long[] Team => _lost ?? Desk.Player.Box.Teams.OrderBy(t => t.Number).FirstOrDefault(t => t.Units.Contains(UnitId))?.Units ?? Array.Empty<long>();
         protected override string NoStep => Desk.Words.Text(TextIds.ChooseMaterial);
-        protected override string NoStepWhy => Desk.Words.Text(Material.WhyNone(Usable(Now!)) ?? TextIds.MaterialFirst);
+        protected override string NoStepWhy => LevelEnds && All(Now!).Count == 0 ? LevelWords : Desk.Words.Text(Material.WhyNone(Usable(Now!)) ?? TextIds.MaterialFirst);
+        protected override string? Why => Preview?.Refused == GrowthErrorCodes.LevelCap ? LevelWords : base.Why;
+
+        private bool LevelEnds => Now!.Unit.Level >= Now.LevelCap;
+
+        /// <summary>Why no XP helps: this is the end, or a step of its rank comes first.</summary>
+        private string LevelWords => Now!.NextTier is { } next
+            ? Desk.Words.Text(TextIds.LevelStep, ("step", Desk.Words.Text(TextIds.TierCall + next.Call.ToString().ToLowerInvariant())))
+            : Desk.Words.Text(TextIds.LevelEnd, ("level", Now.LevelCap));
 
         private bool Boosts => Now!.BoostItems.Any(b => Chosen.ContainsKey(b.Item));
 
@@ -51,10 +59,10 @@ namespace Game.Units
                 new GrowValue(words.Text(TextIds.Xp), full ? 0 : unit.Xp, then?.Unit.Xp, full),
             };
             sheet.PlatesTitle = words.Text(TextIds.Boosted);
-            (string, string?, string) Boost(string name, Func<UnitInfo, int> has, Func<StatsInfo, int> room, string tint)
+            (string, string?, string, bool) Boost(string name, Func<UnitInfo, int> has, Func<StatsInfo, int> room, string tint)
             {
                 string Say(GrowthInfo g) => words.Text(TextIds.BoostOf, ("name", words.Text(name)), ("now", Written.Number(has(g.Unit))), ("most", Written.Number(room(g.BoostRoom))));
-                return (Say(now), then != null && has(then.Unit) != has(unit) ? Say(then) : null, tint);
+                return (Say(now), then != null && has(then.Unit) != has(unit) ? Say(then) : null, tint, false);
             }
             sheet.Plates = new[]
             {
@@ -63,10 +71,11 @@ namespace Game.Units
             float Way(GrowthInfo g) => g.XpToNextLevel == 0 ? 1 : (float)g.Unit.Xp / (g.Unit.Xp + g.XpToNextLevel);
             sheet.Full = Way(now);
             sheet.FullThen = then == null ? sheet.Full : then.Unit.Level > unit.Level ? 1 : Way(then);
-            sheet.Next = full ? words.Text(TextIds.Max) : words.Text(TextIds.Next, ("count", Written.Number(now.XpToNextLevel)));
+            sheet.Next = full ? words.Text(now.NextTier == null ? TextIds.HighestLevel : TextIds.Max) : words.Text(TextIds.Next, ("count", Written.Number(now.XpToNextLevel)));
             sheet.Places = Chosen.Take(5).Select(c => PlaceOf(c.Key, "x " + Written.Number(c.Value))).Concat(Enumerable.Repeat(new GrowPlace(), 5)).Take(5).ToArray();
             sheet.CanFill = true;
             if (Chosen.Count == 0 && All(now) is { Count: > 0 } all) sheet.FillText = TeamBooks.Say(Desk, all.Select(c => new ItemCount { Item = c.Key, Count = c.Value }).ToArray(), 3);
+            if (Leads && TeamBooks.Help(Desk, Team)) sheet.PlacesTitle = words.Text(TextIds.AfterDefeat);
             if (!Leads && Team.Count(u => u != 0) > 1 && TeamBooks.Help(Desk, Team)) sheet.Tag = words.Text(TextIds.ShareTitle);
             return sheet;
         }
@@ -89,7 +98,7 @@ namespace Game.Units
             var chosen = All(now);
             if (chosen.Count == 0)
             {
-                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(TextIds.NothingHelps), Desk.Words.Text(TextIds.Shut)));
+                Desk.Open(new MessagePopUp(Title!, (LevelEnds ? LevelWords + "\n" : "") + Desk.Words.Text(TextIds.NothingHelps), Desk.Words.Text(TextIds.Shut)));
                 return;
             }
             Set(chosen);

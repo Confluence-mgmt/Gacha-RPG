@@ -21,8 +21,8 @@ namespace Game.MenuPages.Tests
                 CanClaim = true,
                 Tracks = new[]
                 {
-                    new LoginTrackInfo { Id = "login_new", Claimed = 2, Days = Enumerable.Range(1, 7).Select(d => new LoginDayInfo { Rewards = FakePlayer.Goods(("crystals", 10 * d)) }).ToArray() },
-                    new LoginTrackInfo { Id = "login_month", Claimed = 9, Repeats = true, Days = Enumerable.Range(1, 28).Select(d => new LoginDayInfo { Rewards = d % 7 == 0 ? FakePlayer.Goods(("soul", 1), ("gold", 5000)) : FakePlayer.Goods(("gold", 1000 * d)) }).ToArray() },
+                    new LoginTrackInfo { Id = "start", Claimed = 2, Days = Enumerable.Range(1, 7).Select(d => new LoginDayInfo { Rewards = FakePlayer.Goods(("crystals", 10 * d)) }).ToArray() },
+                    new LoginTrackInfo { Id = "week", Claimed = 9, Repeats = true, Days = Enumerable.Range(1, 28).Select(d => new LoginDayInfo { Rewards = d % 7 == 0 ? FakePlayer.Goods(("soul", 1), ("gold", 5000)) : FakePlayer.Goods(("gold", 1000 * d)) }).ToArray() },
                 },
             };
             player.Server
@@ -134,6 +134,7 @@ namespace Game.MenuPages.Tests
 
         public SocialCalls(FakePlayer player)
         {
+            Here.Forget();
             _player = player;
             var now = player.Server.TimeMs;
             Friends = new GetFriendsReply

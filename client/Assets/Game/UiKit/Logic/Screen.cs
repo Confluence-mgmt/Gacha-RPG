@@ -170,13 +170,16 @@ namespace Game.UiKit
     /// where nothing can be pressed: fill all of it, roof from its top, floor to its bottom, sky from its top to the floor.
     /// between reaches from the top to the bottom and keeps its shape: a large figure, which other things may cover.
     /// tall hangs at the top and ends at the bottom: the frame of a pop-up. over stands at the bottom like Back, over a list that goes on under it.
+    /// lid hangs at the top like top, over a list that begins under it: it takes no room from it.
     /// list is a list that a finger can move: its rows start where the top ends, and show only in the window above the bottom.
     /// </summary>
     public sealed class Placing
     {
         public const float DrawnWidth = 1080, DrawnHeight = 2340, DrawnAbove = 140, DrawnBelow = 100;
         public const string List = "list";
-        private const float Air = 10;
+
+        /// <summary>Between the window of a list and what hangs above and stands below it.</summary>
+        public const float Air = 10;
         private readonly Glass _glass;
         private readonly ScreenLayout _layout;
         private readonly float _letters;
@@ -253,6 +256,7 @@ namespace Game.UiKit
                 case "fill": return new Box(0, 0, _glass.Width, _glass.Height);
                 case "roof": return new Box(x, 0, width, r.Bottom + Up);
                 case "sky": return new Box(0, 0, _glass.Width, Math.Min(_glass.Height, _floor + Down + 8)); // a little under the edge of the floor
+                case "lid":
                 case "top": return new Box(x, r.Y + Up, width, r.Height);
                 case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, ListTaller);
                 case "over":

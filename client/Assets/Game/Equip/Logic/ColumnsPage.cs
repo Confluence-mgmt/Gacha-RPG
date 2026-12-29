@@ -124,6 +124,15 @@ namespace Game.Equip
                         var free = worn.Slots[slot];
                         (at.Part, at.Icon, at.Tint) = ("icon-button", UnitPage.ItemIcon(free.Type), "tab"); // quiet, so that it does not look like one that is worn
                         at.Text = words.Text(TextIds.UpTo, ("stars", free.Stars));
+                        if (SlotStars.Lock(Desk, unit, free, slot) is { } shut)
+                        {
+                            // What opens it needs two lines, and a button has one.
+                            (at.Part, at.Icon, at.Text) = ("second-button", null, null);
+                            yield return at;
+                            yield return Make.Part(at.Id + "/Lock", "art", "top", x + 107, 1111 + 144 * slot, 44, 44, e => e.Art = "icon_lock");
+                            yield return Make.Text(at.Id + "/Opens", "top", x + 19, 1154 + 144 * slot, 219, 80, shut.Short, "small", "center", true);
+                            continue;
+                        }
                     }
                     yield return at;
                 }
@@ -159,17 +168,30 @@ namespace Game.Equip
                     if (Team[int.Parse(step[1])] is { } who) Desk.Go(new UnitPage(who.Id, Team.Where(u => u != null).Select(u => u!.Id).ToArray()));
                     break;
                 case "Slot":
-                    if (Team[int.Parse(step[1])] is { } unit) Desk.Go(new WearPage(unit.Id, int.Parse(step[2]), Took));
+                    if (Team[int.Parse(step[1])] is { } unit) Slot(unit, int.Parse(step[2]));
                     break;
                 case "Auto":
                     if (_better == false) Say(TextIds.Auto, TextIds.AutoSame);
-                    else if (Desk.Player.Loaded && !Desk.Busy) _ = WorkAsync(new Work(false, false), AutoAsync);
+                    else if (Desk.Player.Loaded && !Desk.Busy) Auto();
                     break;
                 case "Reset":
                     if (!Changed().Any()) Say(TextIds.Reset, TextIds.ResetNone);
                     else Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Reset), Desk.Words.Text(TextIds.ResetAsk), Desk.Words.Text(Units.TextIds.Shut), Desk.Words.Text(Units.TextIds.Yes), Reset));
                     break;
             }
+        }
+
+        /// <summary>To the items for it. As long as none in the game fits, it says what opens it, and leads there.</summary>
+        private void Slot(UnitInfo unit, int slot)
+        {
+            if (!_worn.TryGetValue(unit.Id, out var worn) || slot >= worn.Slots.Length || !(SlotStars.Lock(Desk, unit, worn.Slots[slot], slot) is { } shut))
+            {
+                Desk.Go(new WearPage(unit.Id, slot, Took));
+                return;
+            }
+            var (words, breaks) = (Desk.Words, MenuPlaces.FindThere(UnitPlaces.Break));
+            var leads = breaks != null && Desk.WhyNot(breaks) == null;
+            Desk.Open(new MessagePopUp(words.Text(Menu.TextIds.LockedTitle), shut.Long, words.Text(Units.TextIds.Shut), leads ? words.Text(Units.TextIds.Break) : null, leads ? () => Desk.Go(new BreakPage(unit.Id)) : (Action?)null));
         }
 
         /// <summary>Why there is nothing to do.</summary>
@@ -228,6 +250,7 @@ namespace Game.Equip
             if (!Stands) return; // he has gone on, and it ends here
             // A question that got no answer or a refusal: the load below asks again, and says why if there is still none.
             if (fault != null && !(fault is RpcException)) Desk.Trouble(fault);
+            if (work.Told) return;
             if (work.Leaves) Desk.Back();
             else Desk.Load(this);
         }
@@ -235,11 +258,24 @@ namespace Game.Equip
         /// <summary>Asked after each answer: nothing of it runs behind another page, and after another scene it is over.</summary>
         private bool GoesOn(Work work) => _work == work && Stands;
 
+        private void Auto() => _ = WorkAsync(new Work(false, false), AutoAsync);
+
+        /// <summary>The line may drop between two steps: what was put on stays on, and he reads that, instead of a button that comes back without a word.</summary>
+        private async Task AutoAsync(Work work)
+        {
+            try { await PutOnAsync(work); }
+            catch (RpcException e) when (GoesOn(work) && !work.Leaves && ServerFaults.Of(e) == ServerFault.NoAnswer)
+            {
+                work.Told = true;
+                Desk.Open(new MessagePopUp(Desk.Words.Text(Menu.TextIds.OfflineTitle), Desk.Words.Text(TextIds.AutoStopped), Desk.Words.Text(Units.TextIds.Shut), Desk.Words.Text(Menu.TextIds.Retry), Auto, () => Desk.Load(this)));
+            }
+        }
+
         /// <summary>
         /// Each unit gets the best that is free and that the server lets it wear, from its first slot on. Nothing is taken from another unit, and what
         /// is worn stays when it is as good.
         /// </summary>
-        private async Task AutoAsync(Work work)
+        private async Task PutOnAsync(Work work)
         {
             foreach (var unit in Team)
             {
@@ -328,6 +364,9 @@ namespace Game.Equip
 
             /// <summary>The player wants to go, and it goes when this is through.</summary>
             public bool Leaves { get; set; }
+
+            /// <summary>It ended, and the player knows why already: nothing is asked behind that message.</summary>
+            public bool Told { get; set; }
 
             /// <summary>Without the net: its message stands there, and Retry goes on.</summary>
             public bool Waits { get; set; }

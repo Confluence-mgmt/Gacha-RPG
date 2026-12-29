@@ -314,7 +314,7 @@ namespace Game.ArenaScreens.Tests
             {
                 there |= r.Page == 2;
                 // Page 2 has the mover already, and the next answer is that of a page above.
-                if (there && r.Page == 1 && moved < times) movers[moved].Rating = 2608 - moved++;
+                if (there && r.Page < 2 && moved < times) movers[moved].Rating = 2608 - moved++;
             };
             Menu.Scroll(12_000);
             Menu.Pass(1000);
@@ -497,6 +497,40 @@ namespace Game.ArenaScreens.Tests
             CollectionAssert.AreEqual(Ranking.Now.OrderByDescending(p => p.Rating).Select(p => p.IsHidden ? 0 : p.Tag), calm.Places.Select(p => p.Tag));
         }
 
+        /// <summary>
+        /// One player wins or loses while fourteen to twenty pages are read anew, somewhere, at any moment. Nobody may be missing then, and nobody be there twice.
+        /// When the one who moves is not shown, no answer says so, and only a second look finds it: from 18 pages on there are too few questions for all of that.
+        /// </summary>
+        [TestCase(false, 0)]
+        [TestCase(true, 4)]
+        public void NobodyIsLostFarDown(bool hidden, int most)
+        {
+            Ranking.Moves = false;
+            var lost = new List<string>();
+            var questions = 0;
+            for (var seed = 1; seed <= 200; seed++)
+            {
+                Ranking.Fill(1000, 0);
+                var random = new Random(seed);
+                var (pages, asked) = (14 + random.Next(7), 0);
+                var (who, when, by) = (Ranking.Now.Take(50 * pages).Where(p => p.IsHidden == hidden).OrderBy(_ => random.Next()).First(), 1 + random.Next(2 * pages), (seed % 2 == 0 ? 40 : 1500) * (random.Next(2) * 2 - 1));
+                var list = RankingList.LoadAsync(r =>
+                {
+                    if (++asked == when) who.Rating += by + 3;
+                    return Task.FromResult(Ranking.Answer(r));
+                }, false, pages).Result;
+                questions = Math.Max(questions, asked);
+                var there = list.Places.Where(p => p.Tag != 0).Select(p => p.Tag).ToArray();
+                CollectionAssert.AllItemsAreUnique(there, "seed " + seed);
+                // Whoever crossed the end of the last page is not one of these.
+                var missing = Ranking.Now.OrderByDescending(p => p.Rating).Take(50 * pages - 1).Where(p => !p.IsHidden).Select(p => p.Tag).Except(there).ToArray();
+                if (missing.Length > 0) lost.Add($"seed {seed}, {pages} pages, at question {when} by {by}: {string.Join(" ", missing)}");
+            }
+            TestContext.Out.WriteLine("LOST " + lost.Count + " of 200, hidden " + hidden);
+            Assert.LessOrEqual(lost.Count, most, string.Join("\n", lost));
+            Assert.LessOrEqual(questions, RankingList.MostCalls);
+        }
+
         /// <summary>Two people of one name are both there also when all twenty pages are read at once.</summary>
         [Test]
         public void TwoOfTheSameNameInALongList()
@@ -544,6 +578,58 @@ namespace Game.ArenaScreens.Tests
                 for (var i = top; i < top + 6; i++) Assert.IsTrue(there.ContainsKey(i), "no row " + i + " at " + y);
             }
             Assert.Less(Menu.Built(), 40, "15 rows of ten pieces went by"); // 17 on the day it was written
+        }
+
+        /// <summary>A row that walked under the finger is the same, piece for piece, as one that was built where it stands: each digit in its own place, no medal and no arrow of somebody else.</summary>
+        [Test]
+        public void AWalkedRowIsLikeANewOne()
+        {
+            var random = new Random(206);
+            foreach (var p in Ranking.Now) p.Rating = random.Next(3) == 0 ? p.Rating : p.Rating / 10 + random.Next(9); // three, four and five signs, in all places
+            foreach (var p in Ranking.Now.Take(60)) p.Rating += 11_000;
+            Go();
+            foreach (var to in new[] { 300, 1500, 1700, 4100, 9000, 5200, 5000, 700, 0 })
+            {
+                for (var at = Menu.ListAt; Math.Abs(at - to) > 1;)
+                {
+                    at = to > at ? Math.Min(to, at + 260) : Math.Max(to, at - 260);
+                    Menu.Scroll(at);
+                    Menu.Pass(16);
+                }
+                var walked = Look();
+                Again();
+                Assert.AreEqual(to, Menu.ListAt, 1f);
+                CollectionAssert.AreEqual(Look(), walked, "at " + to);
+            }
+
+            string[] Look() => Menu.Ids.Where(id => char.IsDigit(id[id.Length - 1]) && id.Contains('/') && Menu.Part(id) is { At: "list" }).Select(id => Menu.Part(id))
+                .Select(e => $"{e.Id} {e.Part} {e.Form} {string.Join(",", e.Numbers.Select(n => n.ToString("F1")))} {e.Text} {e.Role} {e.Art} {e.Tint} {e.Turn}").OrderBy(s => s, StringComparer.Ordinal).ToArray();
+        }
+
+        /// <summary>The own face has a golden edge and nobody else's. A place without a change stands in the middle of its row, one with a change makes room for it below.</summary>
+        [Test]
+        public void TheOwnEdgeAndTheMiddleOfAPlace()
+        {
+            Go();
+            Assert.AreEqual("ready", Menu.Part("Me/Edge").Tint);
+            var others = Menu.Ids.Where(i => i.StartsWith("Edge/", StringComparison.Ordinal) && char.IsDigit(i[i.Length - 1]) || i.StartsWith("Near/", StringComparison.Ordinal) && i.EndsWith("/Edge", StringComparison.Ordinal)).ToArray();
+            Assert.Greater(others.Length, 5);
+            foreach (var id in others) Assert.AreEqual("bone", Menu.Part(id).Tint, id);
+
+            float Middle(int row) => Menu.Part("Place.0/" + row).Rect.MiddleY - Menu.Part("Row/" + row).Rect.MiddleY;
+            bool Changed(int row) => Menu.Part("Moved/" + row).Text != "" || Menu.Part("New/" + row).Text != "";
+            var rows = Enumerable.Range(0, 8).ToLookup(Changed);
+            Assert.IsTrue(rows[true].Any() && rows[false].Any());
+            foreach (var row in rows[false]) Assert.AreEqual(0, Middle(row), 1f, "row " + row);
+            foreach (var row in rows[true]) Assert.Less(Middle(row), -15, "row " + row);
+        }
+
+        /// <summary>A medal lies behind the first three places of the list only, as when somebody shares the third.</summary>
+        [Test]
+        public void NoMedalForTheFourth()
+        {
+            Go();
+            foreach (var id in Menu.Ids.Where(i => i.StartsWith("Medal/", StringComparison.Ordinal) && char.IsDigit(i[i.Length - 1]))) Assert.AreEqual("clear", Menu.Part(id).Art, id);
         }
 
         /// <summary>An answer to a tab that was left comes too late and changes nothing.</summary>
@@ -774,6 +860,7 @@ namespace Game.ArenaScreens.Tests
                             Assert.GreaterOrEqual(Drawn(id).Y, card.Y, name + " " + i + id);
                             Assert.LessOrEqual(Drawn(id).Bottom, card.Bottom, name + " " + i + id);
                         }
+                        Assert.GreaterOrEqual(Drawn("/Ground").Height, card.Height - 2 * 12 * letters - 1, "the ground grows with the card, or the page looks through at its foot");
                     }
                 }
             }

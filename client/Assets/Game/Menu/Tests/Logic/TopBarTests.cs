@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Game.Contracts;
+using Game.UiKit;
 using NUnit.Framework;
 
 namespace Game.Menu.Tests
@@ -35,6 +36,31 @@ namespace Game.Menu.Tests
             Assert.AreEqual("120/120", menu.Part("Top/Energy").Text2);
             Assert.AreEqual("Energy", menu.Part("Top/Energy").Text, "full: nothing to wait for");
             Assert.AreEqual(1, menu.Part("Top/Energy").Value);
+        }
+
+        /// <summary>Two lines are painted into the bar: one between the two rows, one under both. They keep their place beside the words, however much lies above the safe area.</summary>
+        [Test]
+        public void NoLineThroughWords()
+        {
+            foreach (var width in new[] { 1080f, 1440 })
+                foreach (var above in new[] { 0f, 24, 48, 100, 140, 160, 200, 260 })
+                {
+                    using var menu = new PaperMenu(new Glass(width, 2340, above, 60));
+                    menu.Start();
+                    var bar = menu.Pieces.Single(p => p.Id == "Top").Box;
+                    var words = menu.Pieces.Where(p => p.Id.StartsWith("Top/", StringComparison.Ordinal) && p.Kind == PieceKind.Word && p.Text != "").ToArray();
+                    Assert.GreaterOrEqual(words.Length, 7);
+                    // Of the 365 that bar_top.png is high: 242 to 247 and 330 to 344.
+                    foreach (var (from, to) in new[] { (242f, 247f), (330, 344) })
+                        foreach (var word in words)
+                        {
+                            // The letters, not their room: capitals are .72 of the size, in its middle.
+                            float half = menu.Look.Role(word).Size * .36f, top = bar.Y + bar.Height * from / 365, end = bar.Y + bar.Height * to / 365;
+                            Assert.IsTrue(word.Box.MiddleY + half < top || word.Box.MiddleY - half > end, $"{above} above, {width} wide: a line at {top:F0} to {end:F0} runs through {word.Id}, {word.Box.MiddleY - half:F0} to {word.Box.MiddleY + half:F0}");
+                        }
+                    var roof = menu.Pieces.Single(p => p.Id == "Top/Above").Box;
+                    Assert.IsTrue(roof.Y <= 0 && roof.Bottom >= bar.Y && roof.Bottom <= bar.Y + 330 && roof.X <= 0 && roof.Right >= width, "nothing is bare above it, and nothing looks out under it");
+                }
         }
 
         /// <summary>The app was away for long: the bar and the page that stands there ask again.</summary>

@@ -92,6 +92,7 @@ namespace Game.MenuPages
         private protected override async Task LoadListsAsync()
         {
             _friends = await Desk.Server.Service<IFriendService>().GetFriends();
+            Here.Heard(_friends);
             EndAt(_friends.Sent.Select(s => s.EndsAtMs).Append(_friends.NextSendMs));
         }
 

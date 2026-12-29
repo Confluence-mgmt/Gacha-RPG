@@ -8,7 +8,7 @@ in the menus. How a purchase runs: `Purchases/README.md`. The limit and the own 
 - **A price is what the store wrote** (`MoneyBook.PriceOf`). Without it there is nothing to tap, and no other price stands there. US dollars are shown only for the monthly limit.
 - **What a part of a price comes to** (one summon, the worst case) says `StoreMoney`: it finds the store's own number in the store's own words and writes the new one the same way,
   rounded up, for whole summons only. When the words and the number do not agree it says nothing.
-- **Pictures**: `Pile` puts crystals, chest and gift that we have before a piece of the painted world. The two soft edges of the list are drawn by `Preview~/pictures.mjs`.
+- **Pictures**: `Pile` puts crystals, chest and gift that we have before a piece of the painted world. `Preview~/pictures.mjs` draws two soft edges, which lie in `Menu/Resources` now: the Auto page uses one.
 - **How many summons a pack is** counts single ones on the dearest banner. Eleven at once cost less, so nobody gets fewer.
 - **The ticket**: whom he can choose stands above the numbers, and the server says the Luck and who comes as tokens. All of it is said before he pays, and again before he takes one.
 - **A refunded summon that is still owed** stands at the price of each summon ("First pay what you owe"). A tap opens no store and says why.

@@ -32,6 +32,7 @@ namespace Game.Equip
         /// <summary>Nothing is chosen any more.</summary>
         protected virtual void Clear() { }
 
+        protected override bool Waiting => Now == null || HasStep && Preview == null;
         protected override string? Missing =>
             Now == null ? Desk.Words.Text(Units.TextIds.Wait)
             : !HasStep ? NoStep
@@ -161,6 +162,12 @@ namespace Game.Equip
             _to = to;
             Forget();
             Again();
+        }
+
+        /// <summary>How much of it is there, and where it comes from.</summary>
+        protected override void Choose(int place)
+        {
+            if (Preview?.Step?.Price.Where(n => n.Item != PlayerStore.Gold).ElementAtOrDefault(place) is { } need) Sources.Tell(Desk, need.Item, need.Have, need.Count);
         }
 
         protected override void Fill()

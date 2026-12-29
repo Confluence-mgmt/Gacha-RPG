@@ -79,6 +79,23 @@ namespace Game.Units.Tests
             Assert.AreEqual(fiery, TeamBooks.Weakest(menu.Desk, Team)?.Id);
         }
 
+        /// <summary>
+        /// First those of an element, then the large, and the small last. So what comes later can level out what came before, and in the end nobody stands more than one small book
+        /// above another. In any other order the last books of an element, or a large one, would lift one hero out of the row.
+        /// </summary>
+        [Test]
+        public void TheOrderLeavesTheTeamEven()
+        {
+            using var menu = Open(20, ("xp_fire", 6), ("xp_big", 16), ("xp_small", 60));
+            var share = TeamBooks.Share(menu.Desk, Team);
+            Assert.AreEqual(6, share[Fiery(menu)].Single(b => b.Item == "xp_fire").Count);
+            Assert.AreEqual((16L, 60L), (Sum("xp_big"), Sum("xp_small")), "all of them are dealt out");
+            var gets = Team.Select(id => share[id].Sum(b => b.Count * (b.Item == "xp_fire" ? Own(b.Item) : Xp(b.Item)))).ToArray();
+            Assert.LessOrEqual(gets.Max() - gets.Min(), Xp("xp_small"), string.Join(", ", gets));
+
+            long Sum(string book) => share.Values.SelectMany(b => b).Where(b => b.Item == book).Sum(b => b.Count);
+        }
+
         /// <summary>Nobody gets more than he can take: up to the level of his rank, and never above the one where books end.</summary>
         [Test]
         public void NoBookIsWasted()
