@@ -167,6 +167,45 @@ namespace Game.Motion.Tests
         }
 #endif
 
+        /// <summary>
+        /// Whoever is low is struck on his body and not over it (T-241). From a row behind him she comes nearer by as many rows as he lacks to a usual body, and never past him. So a blow at half her height
+        /// is as far under his head as under that of a usual one. Along the ground nothing changes, and whoever is as high as usual is struck from her own row.
+        /// </summary>
+        [Test]
+        public void ALowEnemyIsStruckOnHisBody()
+        {
+            var u01 = Shipped.Value.Tables.UnitTable.All.Single(u => u.Id == "u01");
+            var (low, usual, nearer) = (0, 0, 0f);
+            for (var slot = 0; slot < 4; slot++)
+            {
+                var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 20, Defense = u01.Stats90.Def, UnitSlot = slot };
+                var fight = new FightOrder("s1_1", new[] { she }, 3).Start(Shipped.Value);
+                var show = new MotionShow(fight, Shipped.Value, Sheets, text => Assert.Fail(text));
+                var bodies = new BodyShow(fight, show, Sheets);
+                var (layout, perUnit) = BodyTests.Glass(0, fight);
+                bodies.Fit(layout, perUnit);
+                for (var picture = 0; picture < 60 * 30 && !fight.IsOver; picture++)
+                {
+                    fight.Pass(1f / 60);
+                    var shot = bodies.Of(0)!.Value;
+                    if (show.Of(0) is not { Target: >= 0 } play || play.Sheet.Ability == null || play.IsFinished) continue;
+                    var struck = fight.Strikes.Where(s => s.Source == 0 && s.Target == play.Target && fight.Clock.Time - s.Since is >= 0 and < 1).ToArray();
+                    if (struck.Length == 0 || !fight.Figures[play.Target].Unit.Alive) continue;
+                    var (his, row) = (fight.Place(layout, fight.Figures[play.Target]), fight.Place(layout, fight.Figures[0]).FeetY);
+                    var body = fight.Figures[play.Target].Body;
+                    float behind = his.FeetY - row, lacks = Math.Max(0, body.Rows - body.Head) * FieldLayout.ArtPixel, wanted = Math.Max(0, Math.Min(lacks, behind));
+                    Assert.AreEqual(row + wanted, shot.Ground, 2, $"slot {slot}, picture {picture}, {fight.Figures[play.Target].Id}: his row is {behind:0} before hers");
+                    if (lacks > 0) low++;
+                    else usual++;
+                    nearer = Math.Max(nearer, wanted);
+                }
+            }
+            TestContext.Out.WriteLine($"{low} pictures of a blow at a low one, {usual} at others, at most {nearer:0} nearer");
+            Assert.Greater(low, 3);
+            Assert.Greater(usual, 3);
+            Assert.Greater(nearer, 40);
+        }
+
         /// <summary>A boss before her, as in film 7: she waits 485 from his middle, 183 of it is his edge, and she is .28 of the field away from there. The smallest enemy needs .7 of that.</summary>
         [Test]
         public void SheWaitsWhereTheFilmHasHer()

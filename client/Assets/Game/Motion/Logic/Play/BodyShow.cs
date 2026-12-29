@@ -328,11 +328,20 @@ namespace Game.Motion
             return Draw(seat, line, seat.IsBare);
         }
 
-        /// <summary>In the sim he strikes from his own row, however far from the feet of a giant that is: there he would stand in the air beside its hand.</summary>
+        /// <summary>
+        /// In the sim he strikes from his own row, however far from the feet of a giant that is: there he would stand in the air beside its hand. And from a row behind a low enemy he would strike over
+        /// his back (T-241): he comes nearer by as many rows as that one lacks to a usual body, never past him.
+        /// </summary>
         private void StepForward(Seat seat, SheetPlay? play, double passed)
         {
-            var strikes = play is { Target: >= 0 } && play.Sheet.Ability != null && _fight.Figures[play.Target].IsGiant && play.SecondsAt(seat.Figure.Late) < play.Sheet.Tail - Early;
-            if (strikes) seat.Feet = _fight.Place(_layout!, _fight.Figures[play!.Target]).FeetY + BeforeItsFeet;
+            var his = play is { Target: >= 0 } && play.Sheet.Ability != null && play.SecondsAt(seat.Figure.Late) < play.Sheet.Tail - Early ? _fight.Figures[play.Target] : null;
+            var lacks = his == null || his.IsGiant ? 0 : (his.Body.Rows - his.Body.Head) * FieldLayout.ArtPixel;
+            var strikes = his != null && (his.IsGiant || lacks > 0);
+            if (strikes)
+            {
+                var feet = _fight.Place(_layout!, his!).FeetY;
+                seat.Feet = his!.IsGiant ? feet + BeforeItsFeet : Math.Max(seat.Home.FeetY, Math.Min(seat.Home.FeetY + lacks, feet));
+            }
             seat.Forward = Part((float)(seat.Forward + ((strikes ? passed : -passed) / Steps)));
             if (seat.Forward == 0) return;
             var home = seat.Home;

@@ -112,17 +112,7 @@ namespace Game.Impact.Tests
         public void PicturesOfRealFights([Values(0, 1, 2, 3, 4)] int which, [Values(0, 1, 2)] int glass)
         {
             var (name, stage, party, there) = Real[which];
-            var units = Fights.Config.Tables.UnitTable.All;
-            var test = FightOrder.Test(Fights.Config, 3).Party[0];
-            var players = party.Split(' ').Select((id, i) => units.First(u => u.Id == id) is var u ? test with
-            {
-                UnitId = id,
-                UnitSlot = i,
-                MaxHealth = u.Stats90.Hp * 3,
-                Attack = u.Stats90.Atk,
-                Defense = u.Stats90.Def,
-                Equipment = u.Slots.Select(s => Fights.Config.Tables.EquipmentTable.All.FirstOrDefault(e => e.Type == s.Type && e.Stars <= s.Max)?.Id).ToArray()
-            } : test).ToArray();
+            var players = Players(party);
             var fight = new FightOrder(stage, players, 3).Start(Fights.Config);
             var desk = new Desk(fight, glass);
             var effects = Attacks.Of(fight);
@@ -150,11 +140,73 @@ namespace Game.Impact.Tests
             Write(Path.Combine(Path.GetDirectoryName(file)!, "card-" + name + "-" + Desk.Glasses[glass].Name), desk.Glass, new JArray(Composer.Pieces(card, new Placing(desk.Glass, card), Desk.Look).Select(p => Json(p, 1, 0, 1))));
         }
 
+        private static Game.Sim.FromConfig.PlayerUnit[] Players(string party)
+        {
+            var units = Fights.Config.Tables.UnitTable.All;
+            var test = FightOrder.Test(Fights.Config, 3).Party[0];
+            return party.Split(' ').Select((id, i) => units.First(u => u.Id == id) is var u ? test with
+            {
+                UnitId = id,
+                UnitSlot = i,
+                MaxHealth = u.Stats90.Hp * 3,
+                Attack = u.Stats90.Atk,
+                Defense = u.Stats90.Def,
+                Equipment = u.Slots.Select(s => Fights.Config.Tables.EquipmentTable.All.FirstOrDefault(e => e.Type == s.Type && e.Stars <= s.Max)?.Id).ToArray()
+            } : test).ToArray();
+        }
+
+        /// <summary>
+        /// One real fight of u01 against a hound, moment by moment, to look at, in client/Build/places (not in git): he stands, winds up, bites, she strikes him, he is struck, he lies. FIGHT_PICTURES=1 writes them.
+        /// </summary>
+        [Test]
+        public void StripOfAHound()
+        {
+            const string stage = "s1_1";
+            // Weak, so that it takes some blows. The others of his wave would stand before him: only he is left.
+            var whole = new FightOrder(stage, Players("u01").Select(p => p with { Attack = p.Attack / 12 }).ToArray(), 3).Start(Fights.Config);
+            var at = Enumerable.Range(1, whole.Figures.Count - 1).First(i => EnemyFigures.BodyOf(whole.Figures[i].Id) == EnemyBody.Hound);
+            var alone = new Game.Sim.WaveSetup { Enemies = new[] { whole.Setup.Waves[0].Enemies[at - 1] } };
+            var fight = new Fight(whole.Rules, whole.Setup with { Waves = new[] { alone } }, 3, new[] { "u01", whole.Figures[at].Id }, new[] { 1, 2 });
+            var desk = new Desk(fight, 1);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Attacks.Of(fight));
+            show.Fit(desk.Field);
+            var motion = new Game.Motion.MotionShow(fight, Fights.Config, SheetStage.SheetsOf, text => throw new InvalidOperationException(text));
+            var bodies = new Game.Motion.BodyShow(fight, motion, SheetStage.SheetsOf);
+            bodies.Fit(desk.Field, 1);
+            show.Follow(motion, bodies);
+            var hound = fight.Figures.First(f => EnemyFigures.BodyOf(f.Id) == EnemyBody.Hound);
+            EnemyPose Now() => EnemyMoves.Of(fight, hound, EnemyBody.Hound, hound.Pose, (float)Math.Max(0, fight.Clock.Time - hound.Late - hound.PoseSince)).Pose;
+            // Aimed at him: a wide blow at another one strikes him too, and then she stands before that one.
+            bool Hers(int from, int to) => motion.Of(0)?.Target == hound.Unit.Index && fight.Strikes.Any(s => s.Source == 0 && s.Target == hound.Unit.Index && fight.Clock.Time - s.Since is var ago && ago >= from && ago < to);
+            var moments = new (string Name, Func<bool> Is)[]
+            {
+                ("1-stands", () => fight.State.Tick > 2 && Now() == EnemyPose.Stand), ("2-winds-up", () => Now() == EnemyPose.Windup), ("3-bites", () => Now() == EnemyPose.Strike),
+                ("4-her-blow", () => Hers(0, 2)), ("5-a-little-later", () => Hers(3, 5)), ("6-struck", () => Hers(0, 40) && Now() == EnemyPose.Struck), ("7-lies", () => !hound.Unit.Alive && Now() == EnemyPose.Down),
+            };
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (var i = 0; i < 60 * 100 && seen.Count < moments.Length; i++)
+            {
+                desk.Picture(Stage.Picture);
+                for (var one = 0; one < fight.Figures.Count; one++) bodies.Of(one);
+                show.Draw(Stage.Picture);
+                while (show.TakeSound(out _)) { }
+                foreach (var (name, is_) in moments)
+                {
+                    if (seen.Contains(name) || !is_()) continue;
+                    seen.Add(name);
+                    var his = fight.PlaceSeen(desk.Field, hound);
+                    TestContext.Out.WriteLine($"{name}: tick {fight.State.Tick}, he at {his.X:0}, {his.FeetY:0}");
+                    if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") == "1") Save("hound-" + name, desk, stage, show, bodies);
+                }
+            }
+            CollectionAssert.AreEquivalent(moments.Select(m => m.Name), seen);
+        }
+
         /// <summary>The field and what lies over it, for Paint~/fights.mjs.</summary>
         internal static void Save(string name, Desk desk, string stage, ImpactShow show, Game.Motion.BodyShow bodies)
         {
             Assert.IsTrue(PaintedGlass.IsFetched, "git lfs pull");
-            var seen = new Glass(desk.Fight, desk.Field, 1) { Painted = new PaintedGlass(Place.Of(Fights.Config, stage), true) { Fight = desk.Fight, HasCaptain = EnemyFigures.HasCaptain(Fights.Config, stage) }, Hers = new Drawings(CameraPictures.Read) };
+            var seen = new Glass(desk.Fight, desk.Field, 1) { Painted = new PaintedGlass(Place.Of(Fights.Config, stage), true) { Fight = desk.Fight, HasCaptain = EnemyFigures.HasCaptain(Fights.Config, stage) }, Hers = new Drawings(CameraPictures.Read), HasOrderOfBlows = true };
             seen.Draw(show, show.Effects!, bodies: bodies);
             var file = Path.Combine(Fights.Project, "client/Build/places", name);
             seen.Save(file + ".ppm", false);
