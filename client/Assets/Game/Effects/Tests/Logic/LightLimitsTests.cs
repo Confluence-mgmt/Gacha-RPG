@@ -30,6 +30,8 @@ namespace Game.Effects.Tests
             new[] { Element.Light, Element.Dark, Element.Fire, Element.Water }, new[] { Element.Earth, Element.Light, Element.Dark, Element.Fire }, new[] { Element.Water, Element.Earth, Element.Light, Element.Dark },
         };
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere. Each of the 15 fights took 26 s there, and the whole group may take 240 (run 52445566504).
+        // In Unity the two tests below look with the same eye at the same limits: one hero for 24 s, and four who strike all at once.
         private static IEnumerable<TestCaseData> Fights() =>
             from party in Enumerable.Range(0, Parties.Length)
             from way in new[] { "all at once", "one after the other", "again and again" }
@@ -44,6 +46,20 @@ namespace Game.Effects.Tests
             TestContext.Out.WriteLine($"{string.Join(" ", Parties[party])}, {way}: {seen}; held back {stage.Show.HeldBack[(int)LightSheet.Target]} pictures, {stage.Show.Kept[(int)LightSheet.Target]} of them stood still");
             seen.Judge();
         }
+
+        /// <summary>None of them got lost on the way out of Unity: five parties, in which each element stands beside each other one, and three ways to strike.</summary>
+        [Test]
+        public void EachPartyStrikesInEachWay()
+        {
+            var fights = Fights().Select(f => ((int)f.Arguments[0]!, (string)f.Arguments[1]!)).ToArray();
+            Assert.AreEqual(15, fights.Distinct().Count());
+            foreach (var one in Painted)
+                foreach (var other in Painted.Where(e => e != one))
+                    Assert.IsTrue(fights.Any(f => Parties[f.Item1].Contains(one) && Parties[f.Item1].Contains(other)), $"{one} beside {other}");
+        }
+
+        private static readonly Element[] Painted = { Element.Fire, Element.Water, Element.Earth, Element.Light, Element.Dark };
+#endif
 
         /// <summary>The same with fewer flashes.</summary>
         [Test]
