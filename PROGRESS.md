@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T00:54Z | 305 is on main, 300 goes in
+Heartbeat: 2026-12-29T00:58Z | 2-10 may not ask for a healer
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Merge | 305 is on main. 300 (T-230, `6f2b511a`) merging since 00:46. Next: 303, 301, then new files for the person. Next name away-30 | main |
 | Unity | FIRST FILES FOR THE PERSON are ready, both on `15390878`, kept until 4 Jan: phone run 52396248157 (game-apk) and playtest run 52396251798 (game-for-windows). Client run 52402147089 (T-134) red: ResultSceneTests.cs:137, the test's fight stands still while a cut-in waits for a picture; no fight is endless (8,820 tried), players are not affected; repair of the test: session_018x5PzeVrMQe48WBWyCCw5X, branch claude/T-134-ends | main |
 | T-234, then T-235 | PR 303: three untrue texts to repair, then second look session_018x5Pzfa49MAUsgKTejfRRu; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
-| T-213 | PR 301 at `f82472ce`, main joined, checks run, then a NEW reviewer; builder session_018x5PzfvmL9WPKf1f8r24XG | claude/T-213-first-days |
+| T-213 | PR 301 at `192153f0`, green, review session_018x5PzeVt5bYP3Usc7sH4x5; builder session_018x5PzfvmL9WPKf1f8r24XG waits | claude/T-213-first-days |
 | T-134 | On main; Unity's next run has to show it green. Builder session_018x5PzeVrMQe48WBWyCCw5X waits, next T-237 after T-235. Left over: one shared helper for the three scene loops | main |
 | T-230 | PR 300 APPROVED at `6f2b511a`, goes in after 305 (group away-30 with 303 if approved). Judges gave 8 of 14: accepted under R112. Leftovers: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-230-battle-cards |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
