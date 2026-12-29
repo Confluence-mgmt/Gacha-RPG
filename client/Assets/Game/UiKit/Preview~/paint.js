@@ -8,7 +8,8 @@ function nine(g,i,[x,y,w,h],[v,u]){if(!u){g.drawImage(i,x,y,w,h);return;}
 window.paint=(pieces,W,H,words)=>{const c=document.querySelector('canvas');c.width=W;c.height=H;c.style.display='block';const g=c.getContext('2d');const out={};
   for(const p of pieces){const [x,y,w,h]=p.box;g.save();if(p.window){g.beginPath();g.rect(...p.window);g.clip();}
     if(p.turn){g.translate(x+w/2,y+h/2);g.rotate(p.turn*Math.PI/180);g.translate(-x-w/2,-y-h/2);}
-    g.globalAlpha=p.alpha??1;if(p.kind==='Picture'){const i=tint(p.picture,p.tint);if(p.cover){const s=Math.max(w/i.width,h/i.height),sw=w/s,sh=h/s;g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h);}else nine(g,i,p.box,p.slice);}
+    g.globalAlpha=p.alpha??1;if(p.dark)g.filter=`brightness(${1-p.dark})`; // as SheetCanvas.Light: so much of the painted color comes through
+    if(p.kind==='Picture'){const i=tint(p.picture,p.tint);if(p.cover){const s=Math.max(w/i.width,h/i.height),sw=w/s,sh=h/s;g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h);}else nine(g,i,p.box,p.slice);}
     else if(p.kind==='Ring'){if(p.share<=0){g.restore();continue;}g.save();g.beginPath();g.moveTo(x+w/2,y+h/2);g.arc(x+w/2,y+h/2,w,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(1,p.share));g.closePath();g.clip();g.drawImage(tint(p.picture,p.tint),x,y,w,h);g.restore();}
     else{const e=p.role,text=p.text,col=p.color;g.font=`${e.size}px ${e.file}`;g.textBaseline='alphabetic';g.lineJoin='round';g.fontKerning='normal';
       let rows=[text];if(p.wrap){rows=[];for(const part of text.split('\n')){let r='';for(const word of part.split(' ')){const t=r?r+' '+word:word;if(r&&g.measureText(t).width>w){rows.push(r);r=word;}else r=t;}rows.push(r);}}
