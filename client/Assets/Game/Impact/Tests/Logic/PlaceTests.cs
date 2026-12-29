@@ -190,9 +190,21 @@ namespace Game.Impact.Tests
                 ("4-her-blow", () => Hers(0, 2)), ("5-a-little-later", () => Hers(3, 5)), ("6-struck", () => Hers(0, 40) && Now() == EnemyPose.Struck), ("7-lies", () => !enemy.Unit.Alive && Now() == EnemyPose.Down),
             };
             var seen = new System.Collections.Generic.HashSet<string>();
+            var (pictures, onHerFace, jumps, tagWas) = (0, 0, 0, (Game.UiKit.Box?)null);
             for (var i = 0; i < 60 * 100 && seen.Count < moments.Length; i++)
             {
                 desk.Picture(Stage.Picture);
+                if (desk.Overlay.Tags.Single() is { Group: { On: true } } tag)
+                {
+                    // Her face as Overlay spares it, and the ink of name and bar, without the air between them.
+                    var her = fight.PlaceOnGlass(desk.Field, fight.Figures[0]);
+                    var box = tag.Seen;
+                    pictures++;
+                    if (new Game.UiKit.Box(her.X - (her.Height * .23f), her.HeadY, her.Height * .46f, her.Height * .42f).Grown(-2).Within(box) != null) onHerFace++;
+                    if (tagWas is { } was && Math.Abs(was.X - box.X) + Math.Abs(was.Y - box.Y) > 40) jumps++;
+                    tagWas = box;
+                }
+                else tagWas = null;
                 for (var one = 0; one < fight.Figures.Count; one++) bodies.Of(one);
                 show.Draw(Stage.Picture);
                 while (show.TakeSound(out _)) { }
@@ -206,6 +218,8 @@ namespace Game.Impact.Tests
                 }
             }
             CollectionAssert.AreEquivalent(moments.Select(m => m.Name), seen);
+            TestContext.Out.WriteLine($"{body}: {pictures} pictures with his name, {onHerFace} of them over her face, it jumps {jumps} times");
+            Assert.LessOrEqual(onHerFace, pictures / 50, "his name lies over her face");
         }
 
         /// <summary>The field and what lies over it, for Paint~/fights.mjs.</summary>

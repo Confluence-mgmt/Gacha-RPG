@@ -145,7 +145,8 @@ namespace Game.BattleOverlay
             }
             var near = new Box(own.MiddleX - _aside - longer, own.MiddleY - _up, 2 * (_aside + longer), _up + _down);
             var at = board.Inside(wants.Moved(_x, _y));
-            if (IsPlaced && near.Holds(at.MiddleX, at.MiddleY) && board.IsFree(at)) return Take(board, at);
+            // A name stands as long as a fight: it leaves a face that comes under it. A number is soon gone, and stays where it is read.
+            if (IsPlaced && near.Holds(at.MiddleX, at.MiddleY) && board.IsFree(at, spares: _goesBack)) return Take(board, at);
             if (!board.Find(at, near, out var x, out var y)) return null;
             (_x, _y, _freeSince) = (x - wants.X, y - wants.Y, now);
             return Take(board, new Box(x, y, wants.Width, wants.Height));

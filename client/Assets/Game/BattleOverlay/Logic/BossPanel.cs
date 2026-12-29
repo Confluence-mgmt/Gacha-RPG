@@ -230,6 +230,6 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>Where it can be read now.</summary>
-        internal Box Seen => new Box(Group.X, Group.Y, _wide, High);
+        public Box Seen => new Box(Group.X, Group.Y, _wide, High);
     }
 }
