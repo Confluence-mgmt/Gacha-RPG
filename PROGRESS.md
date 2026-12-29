@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T04:07Z | Two finds of the robot
+Heartbeat: 2026-12-29T04:08Z | 310: changes asked
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-239 | Flash guard and four Kaedas (274 is on main): builder session_018x5Pzfa49MAUsgKTejfRRu | claude/T-239-painted-fire |
 | T-236, then T-206 | PR 309: changes asked at `831ea414` (garbage count under load), review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
 | Merge | 312 (gauge test, approved `2ff6eb0e`) alone since 04:05. Next: 310, 311, 309, 313, after their reviews; next group name away-31 | main |
-| T-218, then T-225 | PR 310 `ce499fc4`: all steps, seen and accepted; judges 8 and 9 of 14 (R112: no second round); review session_018x5PzeVt5bYP3Usc7sH4x5; builder session_018x5Pzdm1PhAC4HgaPbDBJY, T-225 on top | claude/T-218-team-page |
+| T-218, then T-225 | PR 310: changes asked at `ce499fc4` (64 pictures unpacked, 80 MB; three tests; fewer calls), look accepted; review session_018x5PzeVt5bYP3Usc7sH4x5; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-218-team-page |
 | Unity | The one red test of 307 was the test's fault: cause shown, repaired in 312. The first run with 312 has to be wholly green; then the third files (with 310 and 313). The person's files `3de60dda` (playtest 52426636764, phone 52426631639) until 5 Jan | main |
 | Check parts, then T-238 | PR 311 `34a1dcf5`, checks run. Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
 | T-237 | PR 313 `5356f28b`, checks run; one hard week on the real server; R113; builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-237-second-wall |
