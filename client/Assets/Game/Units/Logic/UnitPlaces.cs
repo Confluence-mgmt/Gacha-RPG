@@ -15,6 +15,9 @@ namespace Game.Units
         /// <summary>What four units wear, side by side. The feature Equip brings it. Desk.Go(Columns, number of the team).</summary>
         public const string Columns = "Columns";
 
+        /// <summary>To sell items: a page of the equipment, which this feature does not know.</summary>
+        public const string Sell = "Equip_sell";
+
         /// <summary>What Auto does with one unit. The feature AutoSettings brings it. Desk.Go(Auto, id of the unit).</summary>
         public const string Auto = "Unit_auto";
 

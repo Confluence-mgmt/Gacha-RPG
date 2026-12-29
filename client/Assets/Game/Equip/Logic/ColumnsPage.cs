@@ -31,6 +31,10 @@ namespace Game.Equip
         /// <summary>Auto equip would do something. Null: the server is asked, and has not said it yet.</summary>
         private bool? _better;
         private int _asked;
+        private readonly TeamPower _power = new TeamPower();
+
+        /// <summary>It ends where the columns begin, as measured in the recording.</summary>
+        private static readonly TeamStrip Strip = TeamStrip.At(480, 770, 351);
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override MenuFoot Foot => MenuFoot.Dark;
@@ -51,7 +55,14 @@ namespace Game.Equip
             var units = team.Concat(_before.Keys.Select(b => b.Unit)).Distinct().Where(u => Desk.Player.Unit(u) != null).ToArray();
             var worn = units.Select(u => Desk.Server.Service<IEquipmentService>().GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = u }).ResponseAsync).ToArray();
             var stats = team.Select(u => Desk.Server.Service<IGrowthService>().GetGrowth(new GetGrowthRequest { UnitId = u }).ResponseAsync).ToArray();
-            await Task.WhenAll(worn.Cast<Task>().Concat(stats));
+            try { await Task.WhenAll(worn.Cast<Task>().Concat(stats)); }
+            catch (RpcException)
+            {
+                if (asked != _asked) throw;
+                _power.Forget();
+                Show();
+                throw; // the desk tells it
+            }
             if (asked != _asked) return;
             for (var i = 0; i < team.Length; i++)
             {
@@ -60,6 +71,7 @@ namespace Game.Equip
             }
             foreach (var look in worn) Know(look.Result.Unit);
             // The first step is one from here. When there is none, nothing changes, so there is no second one either.
+            _power.Set(team, TeamPower.Of(Desk.Config, stats.Select(s => s.Result.Stats), worn.Take(team.Length).Select(w => w.Result.Unit)));
             _better = worn.Take(team.Length).Any(w => Enumerable.Range(0, Math.Min(Slots, w.Result.Unit.Slots.Length)).Any(slot => Best(w.Result, slot) != null));
             Show();
         }
@@ -67,17 +79,21 @@ namespace Game.Equip
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Text("Team", "top", 760, 420, 300, 44, words.Text(Units.TextIds.Team, ("number", Number)), "label", "right");
             var team = Team;
+            // One dark ground for all four columns, down to the tabs: no landscape between them.
+            yield return Make.Part("Under", "art", "tall", 0, 1020, 1080, 1029, e => e.Art = "columns_ground");
+            foreach (var e in Strip.Ground(Desk, team)) yield return e;
+            yield return Make.Text("Team", "top", 650, 400, 146, 52, words.Text(Units.TextIds.Team, ("number", Number)), "section", "right");
+            foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
             {
                 var x = 11 + 267 * i;
+                if (Desk.Player.Loaded) yield return Strip.Member(Desk, "Member/" + i, team, null);
                 if (!(team[i] is { } unit))
                 {
-                    if (Desk.Player.Loaded) yield return Make.Part("Free/" + i, "panel", "top", x, 509, 257, 1021, e => (e.Text, e.State) = (words.Text(Units.TextIds.Free), State.Normal));
+                    if (Desk.Player.Loaded) yield return Make.Part("Free/" + i, "panel", "top", x, 870, 257, 672);
                     continue;
                 }
-                yield return UnitsPage.Member(Desk, "Member/" + i, unit, i == 0, 509, 351, null);
                 yield return Make.Part("Column/" + i, "panel", "top", x, 870, 257, 672);
                 _worn.TryGetValue(unit.Id, out var worn);
                 _stats.TryGetValue(unit.Id, out var stats);
@@ -87,11 +103,11 @@ namespace Game.Equip
                 };
                 for (var row = 0; row < rows.Length; row++)
                 {
-                    var ((name, value, more), y) = (rows[row], 974 + 40 * row);
+                    var ((name, value, more), y) = (rows[row], 910 + 52 * row);
                     var id = "Value/" + i + "/" + row;
-                    yield return Make.Text(id + "/Name", "top", x + 12, y, 60, 40, words.Text(name), "small");
-                    yield return Make.Text(id, "top", x + 66, y, 104, 40, value is { } v ? Written.Number(v) : null, "number", "right");
-                    yield return Make.Text(id + "/Worn", "top", x + 176, y, 76, 40, more > 0 ? "+" + Written.Number(more) : null, "gain");
+                    yield return Make.Text(id + "/Name", "top", x + 18, y, 60, 46, words.Text(name), "small");
+                    yield return Make.Text(id, "top", x + 70, y, 100, 46, value is { } v ? Written.Number(v) : null, "number", "right");
+                    yield return Make.Text(id + "/Worn", "top", x + 174, y, 74, 46, more > 0 ? "+" + Written.Number(more) : null, "gain");
                 }
                 for (var slot = 0; slot < Slots; slot++)
                 {
@@ -106,7 +122,7 @@ namespace Game.Equip
                     else
                     {
                         var free = worn.Slots[slot];
-                        (at.Part, at.Icon, at.Tint) = ("icon-button", UnitPage.ItemIcon(free.Type), ItemCards.Word(free.Type));
+                        (at.Part, at.Icon, at.Tint) = ("icon-button", UnitPage.ItemIcon(free.Type), "tab"); // quiet, so that it does not look like one that is worn
                         at.Text = words.Text(TextIds.UpTo, ("stars", free.Stars));
                     }
                     yield return at;
@@ -136,6 +152,9 @@ namespace Game.Equip
             if (_work != null) return;
             switch (step[0])
             {
+                case "Power":
+                    TeamPower.Tapped(Desk, id);
+                    break;
                 case "Member":
                     if (Team[int.Parse(step[1])] is { } who) Desk.Go(new UnitPage(who.Id, Team.Where(u => u != null).Select(u => u!.Id).ToArray()));
                     break;

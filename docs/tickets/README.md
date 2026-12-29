@@ -154,7 +154,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | merged |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
-| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225 | todo |
+| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225, T-242 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
@@ -223,7 +223,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | merged |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215, T-239 | todo |
-| T-218 | Figures on lit platforms | serial | T-212, T-215, T-235 | in flight |
+| T-218 | Figures on lit platforms | serial | T-212, T-215, T-235 | merged |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
@@ -241,9 +241,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
 | T-234 | What the robot found in the first days | serial | none | merged |
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | merged |
-| T-236 | Two tests that fail by themselves | serial | none | in flight |
-| T-237 | The way on after the first wall | serial | T-216, T-235 | in flight |
+| T-236 | Two tests that fail by themselves | serial | none | merged |
+| T-237 | The way on after the first wall | serial | T-216, T-235 | merged |
 | T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | in flight |
 | T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
 | T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |
+| T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | todo |

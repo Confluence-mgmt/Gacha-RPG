@@ -9,6 +9,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     private Process? _postgres;
     private string _home = "";
     private TestServer? _server;
+    private StuckWatch? _stuck;
 
     /// <summary>The database most tests share. They do not disturb each other: every test makes its own players.</summary>
     public string Shared { get; private set; } = "";
@@ -37,6 +38,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         if (line is null || !line.StartsWith("READY ", StringComparison.Ordinal))
             throw new InvalidOperationException("Postgres did not start: " + await errors);
         _home = line["READY ".Length..];
+        _stuck = new StuckWatch(ConnectionString("postgres"));
         Shared = await NewDatabaseAsync();
         _server = await TestServer.StartAsync(Shared);
     }
@@ -51,6 +53,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         if (_server is not null) await _server.DisposeAsync();
+        if (_stuck is not null) await _stuck.DisposeAsync();
         NpgsqlConnection.ClearAllPools();
         if (_postgres is null) return;
         _postgres.StandardInput.Close();

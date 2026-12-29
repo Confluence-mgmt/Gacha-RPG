@@ -285,7 +285,7 @@ namespace Game.Equip.Tests
             menu.Tap("Second/3");
             menu.Pass(300);
             Assert.AreEqual(3, Cards(menu).Count());
-            Assert.IsTrue(Cards(menu).All(i => menu.Part(i).Icon == "guard"));
+            Assert.IsTrue(Cards(menu).All(i => menu.Part(i).Icon == "shield"));
             menu.Tap("First/3");
             menu.Pass(300);
             Assert.AreEqual(1, Cards(menu).Count());
@@ -330,7 +330,7 @@ namespace Game.Equip.Tests
                 menu.Pass(300);
                 Assert.IsFalse(menu.Has("Sum"));
             }
-            TapCard(menu, "Lv 4", "guard"); // three stars, grown
+            TapCard(menu, "Lv 4", "shield"); // three stars, grown
             TapCard(menu, "Lv 2", "horn"); // five stars, grown, the last one
             Assert.AreEqual("2 of 100", menu.Part("Sum/Count").Text);
             Assert.AreEqual("1,100", menu.Part("Sum/Gold").Text);
@@ -363,7 +363,7 @@ namespace Game.Equip.Tests
         public void NothingIsSoldThatChanged()
         {
             using var menu = Open(EquipPlaces.Sell);
-            TapCard(menu, "Lv 4", "guard");
+            TapCard(menu, "Lv 4", "shield");
             TapCard(menu, "Lv 2", "horn");
             menu.Tap("Main");
             menu.Pass(300);
@@ -433,7 +433,7 @@ namespace Game.Equip.Tests
             }
             using (var menu = Open(EquipPlaces.Sell))
             {
-                TapCard(menu, "Lv 4", "guard");
+                TapCard(menu, "Lv 4", "shield");
                 menu.Tap("Main");
                 menu.Pass(300);
                 NoAnswerAndAnotherTime(menu, hours, "Yes");
@@ -504,7 +504,7 @@ namespace Game.Equip.Tests
         public void AnotherChoiceMeanwhile()
         {
             using var menu = Open(EquipPlaces.Sell);
-            TapCard(menu, "Lv 4", "guard");
+            TapCard(menu, "Lv 4", "shield");
             menu.Hold = true;
             menu.Tap("Main");
             menu.Pass(100);
@@ -544,7 +544,7 @@ namespace Game.Equip.Tests
         public void ALateQuestion()
         {
             using var menu = Open(EquipPlaces.Sell);
-            TapCard(menu, "Lv 4", "guard");
+            TapCard(menu, "Lv 4", "shield");
             menu.Hold = true;
             menu.Tap("Main");
             menu.Pass(100);

@@ -246,6 +246,7 @@ namespace Game.Equip
             sheet.Next = Room == 0 ? words.Text(Units.TextIds.Max) : words.Text(Units.TextIds.BreaksToGo, ("count", Room));
             sheet.PlacesTitle = words.Text(Units.TextIds.Materials);
             sheet.CanFill = Room > 0;
+            if (Room == 0) sheet.PlacesLine = Refusals.Short(Desk, EquipmentErrorCodes.MaxBreaks);
             Price(sheet);
             var need = sheet.Places.FirstOrDefault();
             sheet.Places = Enumerable.Range(0, Places).Select(i =>

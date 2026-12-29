@@ -27,7 +27,7 @@ namespace Game.Units.Tests
 
         /// <summary>Everything that a tab of the frame leads to, so that the tabs are all there.</summary>
         private static MenuPlace[] Places() => UnitPlaces.All()
-            .Concat(MenuFrame.Tabs.Append(UnitPlaces.Columns).Append("Items").Where(t => t != UnitPlaces.Tab && t != MenuFrame.Home).Select(t => new MenuPlace(t, _ => { }))).ToArray();
+            .Concat(MenuFrame.Tabs.Append(UnitPlaces.Columns).Append(UnitPlaces.Sell).Append("Items").Where(t => t != UnitPlaces.Tab && t != MenuFrame.Home).Select(t => new MenuPlace(t, _ => { }))).ToArray();
 
         /// <summary>Left, right, top, bottom on a glass 1871 high without a rim, from docs/REFERENCE_TOUR.md. The same in Unity: UnitsSceneTests.cs.</summary>
         public static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
@@ -93,6 +93,24 @@ namespace Game.Units.Tests
                     Assert.AreEqual(ground.Y + HeroArt.FootLine * ground.Height, unit == "u06" ? picture.Bottom : picture.Y + HeroArt.FootLine * picture.Height, 1f, name + " " + unit);
                     foreach (var i in new[] { 0, 1, 2 })
                         Assert.That(menu.Place("Value/" + i + "/Worn").Right, Is.LessThanOrEqualTo(picture.X + (unit == "u06" ? 56 / 720f : 30 / 1050f) * picture.Width + 3), name + " " + unit);
+                }
+        }
+
+        /// <summary>T-218: the strip in each of its colors, with every figure on its platform, and a team that is empty. The second one has the largest weapons beside each other.</summary>
+        [Test]
+        public void TeamsOfEveryColor()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var (screen, tier, units) in new[] { ("water", 3, new[] { "u02", "u08", "u03", "u06" }), ("earth", 2, new[] { "u07", "u10", "u14", "u04" }), ("light", 1, new[] { "u14", "u05", "", "u01" }), ("dark", 3, new[] { "u15", "u03", "u08", "u10" }), ("ascended", 4, new[] { "u01", "u15", "u07", "u05" }), ("empty", 0, new string[0]) })
+                {
+                    using var menu = new PaperMenu(glass, Places());
+                    menu.Player.WithUnits();
+                    for (var i = 0; i < units.Length; i++) if (units[i] != "") menu.Player.Units.Add(FakePlayer.Unit(120 + i, units[i], i == 0 ? tier : 2, 90 - 7 * i));
+                    menu.Player.Teams[0].Units = Enumerable.Range(0, 4).Select(i => i < units.Length && units[i] != "" ? 120L + i : 0).ToArray();
+                    menu.Start();
+                    menu.Tap("Tabs/Units");
+                    menu.Pass(1000);
+                    menu.WritePieces("Units-team-" + screen, name);
                 }
         }
 

@@ -17,7 +17,7 @@ namespace Game.BattleOverlay.Tests
         [TestCase(true)]
         public void WarningHealingStrengthAndTheMusic(bool lasts)
         {
-            var fight = lasts ? Fights.Start(1, Fights.WithALastingBoss) : Fights.Start(1);
+            var fight = lasts ? Fights.Start(1, Fights.WithALastingBoss) : Fights.Start(1, Fights.Saving);
             using var ear = new Ear();
             new FightCues(fight, Words, null).Begin();
             Assert.AreEqual(Track.GiantBoss, ear.Music);

@@ -112,6 +112,17 @@ public sealed class World : IAsyncDisposable
         Assert.True(ok, words);
     }
 
+    /// <summary>
+    /// As if the free summon had brought nobody who heals or protects, which happens to about one player in ten: the team is Pell, Garrick, Halden and Sable, the weakest that a first draw can give, and
+    /// whoever is Oriel or Dorrin beside them becomes Rusk. Only who they are is written, not a level nor an item.
+    /// </summary>
+    public async Task TakeTheHealersAsync(Guid player, long[] team)
+    {
+        await PostgresFixture.ExecuteAsync(Database, "UPDATE units SET unit = 'u04' WHERE player_id = @me AND unit IN ('u05', 'u07')", ("me", player));
+        await PostgresFixture.ExecuteAsync(Database, "UPDATE units SET unit = one.hero FROM unnest(@team, @heroes) AS one(id, hero) WHERE units.player_id = @me AND units.id = one.id",
+            ("me", player), ("team", team), ("heroes", new[] { "u08", "u10", "u14", "u15" }));
+    }
+
     /// <summary>As if this player had won the whole story. TheWholeStory really plays it.</summary>
     public async Task WinTheStoryAsync(Guid player)
     {
