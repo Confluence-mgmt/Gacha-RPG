@@ -12,7 +12,13 @@ def read(file):
     return cv2.resize(a[..., :3] * k + np.float32([60, 110, 40]) * (1 - k), None, fx=BIG, fy=BIG, interpolation=cv2.INTER_NEAREST)
 
 
-def fit(face, drawing, sizes=np.arange(.86, 1.141, .02), turns=range(-32, 37, 4)):
+def fit(face, drawing):
+    """First in large steps, then in small ones round the best: two sizes beside each other are often nearly as good."""
+    _, size, turn = search(face, drawing, np.arange(.86, 1.141, .02), range(-32, 37, 4))
+    return search(face, drawing, np.arange(size - .05, size + .055, .01), range(turn - 3, turn + 4))
+
+
+def search(face, drawing, sizes, turns):
     """(likeness, size, turn). Turn: degrees, plus lifts the chin of a face that looks to the left."""
     best = (-1., 1., 0)
     for size in sizes:
