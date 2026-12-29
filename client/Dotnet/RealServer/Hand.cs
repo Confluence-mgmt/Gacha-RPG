@@ -28,11 +28,16 @@ public static class Hand
         phone.Tap("Go");
         phone.Tap("Yes");
         phone.Until(() => phone.Sees("Portal"), "the portal");
+        phone.Tap("Chances");
+        Assert.True(phone.Desk.PopUp != null, "no chances: " + phone.Where);
+        phone.Tap("Close");
         phone.Tap("Go");
         phone.SeeReveal();
         phone.Tap("Go");
         phone.Tap("Yes");
-        phone.Until(() => phone.Sees("Member/4"), "a team by itself");
+        phone.Until(() => phone.Desk.Player.Team.Count > 1 && phone.Sees("Member/" + phone.Desk.Player.Team.Count), "a team by itself");
+        // Eleven draws from seven heroes: about one player in 750 gets no more than two others by them.
+        Assert.Equal(Math.Min(4, phone.Desk.Player.Units.DistinctBy(u => u.Unit).Count()), phone.Desk.Player.Team.Count);
         phone.Battle("Go");
         phone.Until(() => phone.Sees("Level/Now"), "books of the first battle");
         phone.Tap("Go");
@@ -134,6 +139,16 @@ public static class Hand
         for (var i = 0; i < 20 && phone.Has("All") && phone.Own.Single(e => e.Id == "All").Tint != "off"; i++) phone.Tap("All");
         phone.GoHome();
         Assert.Equal(0, phone.Desk.Player.Box.MailWaiting);
+    }
+
+    /// <summary>The best free items for the team, by one button. Where nothing better is free, it says so.</summary>
+    public static void WearTheBest(this Phone phone)
+    {
+        phone.FromHome("Tabs/Units");
+        phone.Tap("Columns");
+        phone.Tap("Auto");
+        if (phone.Desk.PopUp is MessagePopUp) phone.Tap("Close");
+        phone.Tap("Finish");
     }
 
     /// <summary>This hero in a list of all of them, wherever in it.</summary>
@@ -300,16 +315,6 @@ public static class Hand
         phone.Tap("Stage/" + stage);
         phone.ReadScenes();
         phone.Settle();
-    }
-
-    /// <summary>The best that is free for each of the team. When everybody has it already the button is dull.</summary>
-    public static void AutoEquip(this Phone phone)
-    {
-        phone.FromHome("Tabs/Units");
-        phone.Tap("Columns");
-        phone.Settle();
-        if (phone.Own.Single(e => e.Id == "Auto").Tint != "off") phone.Tap("Auto");
-        phone.Tap("Finish");
     }
 
     /// <summary>After a defeat the glowing button leads to the books first. Here too he only taps the main button, up to the page with Battle.</summary>

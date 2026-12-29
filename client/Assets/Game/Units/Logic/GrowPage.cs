@@ -263,8 +263,8 @@ namespace Game.Units
             if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "top", 660, 1140, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
             if (s.HasSteps)
             {
-                yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => e.Icon = "minus");
-                yield return Make.Part("More", "icon-button", "bottom", 866, 1428, 124, 124, e => e.Icon = "plus");
+                yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => (e.Icon, e.Tint) = ("minus", s.AtLeast ? "off" : null));
+                yield return Make.Part("More", "icon-button", "bottom", 866, 1428, 124, 124, e => (e.Icon, e.Tint) = ("plus", s.AtMost ? "off" : null));
             }
 
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);

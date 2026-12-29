@@ -25,6 +25,24 @@ public sealed class Friend : IDisposable
     public RoomSession Session { get; }
     public long[] Units { get; private set; } = [];
 
+    /// <summary>The fight as his own phone plays it after the server. Null: none has begun.</summary>
+    public BattleView.Fight? Fight { get; private set; }
+
+    /// <summary>What his app would have written down as an error.</summary>
+    public List<Exception> Faults { get; } = [];
+
+    /// <summary>One picture on his phone: the room, or the fight, which keeps the line alive itself.</summary>
+    public void Tick(float seconds, Config.GameConfig config)
+    {
+        if (Fight == null && Session.Fight != null)
+        {
+            var (order, _) = RoomFights.Order(Session, config, Faults.Add) ?? throw new InvalidOperationException("the friend's phone cannot show the fight: " + string.Join("\n", Faults));
+            Fight = order.Start(config);
+        }
+        if (Fight is { IsOver: false } fight) fight.Pass(seconds);
+        else Session.Tick(seconds * 1000);
+    }
+
     /// <summary>He has won the story too, and has the heroes of the gifts.</summary>
     public static async Task<Friend> ComesAsync(World world)
     {
