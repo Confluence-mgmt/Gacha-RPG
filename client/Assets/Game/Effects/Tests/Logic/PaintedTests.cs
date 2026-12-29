@@ -345,6 +345,7 @@ namespace Game.Effects.Tests
             StringAssert.Contains("\"Assets/Art/Effects/Resources/PaintedEffects/\"", rule);
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// A room of friends who each strike with one ability after the other, as people play: how often the field is filled, how long a picture takes, and that it makes no garbage. The first
         /// two are what a phone gets hot of (T-239).
@@ -443,6 +444,7 @@ namespace Game.Effects.Tests
 
             (float X, float Y) On(in EffectCorner corner) => ((corner.X * EffectSheet.UnitsForOne) + (layout.Width / 2), (layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne));
         }
+#endif
 
         /// <summary>
         /// Four heroes with sheets who all strike a boss at once: the pieces fit into the two sheets, no picture makes garbage, and the textures are within what

@@ -10,6 +10,7 @@ using Element = Game.Sim.Element;
 
 namespace Game.Effects.Tests
 {
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
     /// <summary>
     /// The last gate alone keeps the flash rule (ruling R85), so it is tried with made-up light at its worst: painted fire that somebody switches on and off, past the planner that would never do so
     /// (T-239). What came to the glass is judged by <see cref="PaintedEye"/>, corner for corner as the shader gets it, and not by what the gate counts with.
@@ -116,6 +117,7 @@ namespace Game.Effects.Tests
             }
         }
     }
+#endif
 
     /// <summary>
     /// The largest part of the field, in square units, on which a fourth flash began within a second (WCAG 2.3.1), counted on five grounds in each place of the gate: a tenth brighter and darker
