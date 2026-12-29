@@ -75,9 +75,10 @@ namespace Game.Units
         public const float GrowMiddle = 846, GrowFeet = 1040;
 
         /// <summary>One of the four, or the free place. The last part of its id is the place, from 0.</summary>
-        public Element Member(MenuDesk desk, string id, UnitInfo? unit, bool leads, string? swipe)
+        public Element Member(MenuDesk desk, string id, IReadOnlyList<UnitInfo?> team, string? swipe)
         {
             var at = int.Parse(id.Substring(id.LastIndexOf('/') + 1));
+            var unit = team[at];
             return Make.Part(id, "unit-card", _hangs, First + Step * at, _feet + (_high <= Parts.LowCard ? Parts.UnderFeetLow : Parts.UnderFeet) - _high, Wide, _high, e =>
             {
                 (e.Form, e.Swipe) = ("stand", swipe);
@@ -87,9 +88,9 @@ namespace Game.Units
                     (e.Icon, e.Text) = ("plus", desk.Words.Text(TextIds.Free));
                     return;
                 }
-                (e.Art, e.Icon, e.Value) = (Figure(unit.Unit), Things.ElementOf(desk.Config, unit.Unit) is var element && element != "neutral" ? element : null, Inwards(unit.Unit, at));
+                (e.Art, e.Icon, e.Value) = (Figure(unit.Unit), Things.ElementOf(desk.Config, unit.Unit) is var element && element != "neutral" ? element : null, Aside(team, at));
                 (e.Text, e.Text2) = (desk.Words.Text(TextIds.Level, ("level", unit.Level)), desk.Words.Text(TextIds.LuckOf, ("luck", unit.Luck)));
-                if (leads) (e.Flag, e.FlagTint) = (desk.Words.Text(TextIds.Leader), "support");
+                if (at == 0) (e.Flag, e.FlagTint) = (desk.Words.Text(TextIds.Leader), "support");
             });
         }
 
@@ -99,8 +100,27 @@ namespace Game.Units
         /// <summary>How far a figure goes to the left and to the right of its middle: "reach" in pictures.json.</summary>
         public static readonly IReadOnlyDictionary<string, (int Left, int Right)> Reach = new Dictionary<string, (int, int)>
         {
-            ["u01"] = (82, 106), ["u02"] = (168, 136), ["u03"] = (136, 170), ["u04"] = (180, 174), ["u05"] = (108, 120), ["u06"] = (152, 152), ["u07"] = (166, 186), ["u08"] = (162, 156), ["u10"] = (208, 196), ["u14"] = (160, 146), ["u15"] = (186, 132),
+            ["u01"] = (82, 106),
+            ["u02"] = (168, 136),
+            ["u03"] = (136, 170),
+            ["u04"] = (180, 174),
+            ["u05"] = (108, 120),
+            ["u06"] = (152, 152),
+            ["u07"] = (166, 186),
+            ["u08"] = (162, 156),
+            ["u10"] = (208, 196),
+            ["u14"] = (160, 146),
+            ["u15"] = (186, 132),
         };
+
+        /// <summary>Whoever stands beside an outer one that came inwards makes room for him by half of that way.</summary>
+        private static float Aside(IReadOnlyList<UnitInfo?> team, int place)
+        {
+            float Of(int at) => team[at] is { } unit ? Inwards(unit.Unit, at) : 0;
+            float Half(float way) => (float)Math.Round(way / 4) * 2;
+            var last = team.Count - 1;
+            return place == 0 || place == last ? Of(place) : place == 1 ? Half(Of(0)) : place == last - 1 ? Half(Of(last)) : 0;
+        }
 
         /// <summary>The first and the last one stand so far inwards that the edge of a phone cuts nothing of them. By whole pixels of the figure, which are two of the glass.</summary>
         private static float Inwards(string unit, int place)

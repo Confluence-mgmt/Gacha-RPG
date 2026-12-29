@@ -73,13 +73,15 @@ namespace Game.Equip
         {
             var words = Desk.Words;
             var team = Team;
+            // One dark ground for all four columns, down to the tabs: no landscape between them.
+            yield return Make.Part("Under", "art", "tall", 0, 1020, 1080, 1029, e => e.Art = "columns_ground");
             foreach (var e in Strip.Ground(Desk, team)) yield return e;
             yield return Make.Text("Team", "top", 650, 400, 146, 52, words.Text(Units.TextIds.Team, ("number", Number)), "section", "right");
             foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
             {
                 var x = 11 + 267 * i;
-                if (Desk.Player.Loaded) yield return Strip.Member(Desk, "Member/" + i, team[i], i == 0, null);
+                if (Desk.Player.Loaded) yield return Strip.Member(Desk, "Member/" + i, team, null);
                 if (!(team[i] is { } unit))
                 {
                     if (Desk.Player.Loaded) yield return Make.Part("Free/" + i, "panel", "top", x, 870, 257, 672);
@@ -94,11 +96,11 @@ namespace Game.Equip
                 };
                 for (var row = 0; row < rows.Length; row++)
                 {
-                    var ((name, value, more), y) = (rows[row], 974 + 40 * row);
+                    var ((name, value, more), y) = (rows[row], 910 + 52 * row);
                     var id = "Value/" + i + "/" + row;
-                    yield return Make.Text(id + "/Name", "top", x + 12, y, 60, 40, words.Text(name), "small");
-                    yield return Make.Text(id, "top", x + 66, y, 104, 40, value is { } v ? Written.Number(v) : null, "number", "right");
-                    yield return Make.Text(id + "/Worn", "top", x + 176, y, 76, 40, more > 0 ? "+" + Written.Number(more) : null, "gain");
+                    yield return Make.Text(id + "/Name", "top", x + 18, y, 60, 46, words.Text(name), "small");
+                    yield return Make.Text(id, "top", x + 70, y, 100, 46, value is { } v ? Written.Number(v) : null, "number", "right");
+                    yield return Make.Text(id + "/Worn", "top", x + 174, y, 74, 46, more > 0 ? "+" + Written.Number(more) : null, "gain");
                 }
                 for (var slot = 0; slot < Slots; slot++)
                 {

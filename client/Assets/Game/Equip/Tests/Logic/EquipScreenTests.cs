@@ -300,7 +300,7 @@ namespace Game.Equip.Tests
             });
             menu.Tap("Slot/0/2");
             menu.Pass(1000);
-            TapCard(menu, "Lv 4", "guard", "In use");
+            TapCard(menu, "Lv 4", "shield", "In use");
             menu.Tap("Main");
             menu.Pass(300);
             menu.Tap("Yes");

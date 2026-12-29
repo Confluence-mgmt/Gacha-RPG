@@ -68,7 +68,7 @@ namespace Game.Units.Tests
             }
         }
 
-        /// <summary>Every hero at both ends: the edge of a phone cuts nothing of him, he moves by whole pixels, and still stands on his platform. Those in the middle stand in its middle.</summary>
+        /// <summary>Every hero at both ends: the edge of a phone cuts nothing of him, he moves by whole pixels, and still stands on his platform.</summary>
         [Test]
         public void NoWeaponIsCut()
         {
@@ -87,7 +87,8 @@ namespace Game.Units.Tests
                 {
                     var (figure, platform) = (Piece(menu, "Member/1/" + place + "/Figure").Box, Piece(menu, "Member/1/" + place).Box);
                     var aside = figure.MiddleX - platform.MiddleX;
-                    if (place == 1) Assert.AreEqual(0, aside, .01f);
+                    // Whoever stands beside him makes room by half of his way.
+                    if (place == 1) Assert.AreEqual((Piece(menu, "Member/1/0/Figure").Box.MiddleX - Piece(menu, "Member/1/0").Box.MiddleX) / 2, aside, 1.01f);
                     else Assert.IsTrue(figure.MiddleX - left >= 0 && figure.MiddleX + right <= menu.Width, unit + " at " + place);
                     Assert.IsTrue(Math.Abs(aside) <= 90 && Math.Abs(aside / 2 - Math.Round(aside / 2)) < .01, unit + " at " + place + ": " + aside);
                 }
@@ -204,7 +205,7 @@ namespace Game.Units.Tests
             var pictures = Path.Combine(PaperMenu.Repo, Folder, "Resources/Looks/Plain/Pictures");
             var list = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, Folder, "pictures.json")))["pictures"]!;
             CollectionAssert.AreEquivalent(Directory.GetFiles(pictures, "*.png").Select(Path.GetFileNameWithoutExtension), list.Where(p => p["folder"] == null).Select(p => (string)p["name"]!));
-            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)).Concat(HeroArt.Painted.Append("u06").Append(HeroArt.Nobody).Select(u => "grow_" + u)).Concat(new[] { "platform_plain", "grow_panel", "grow_fire", "grow_ribbon", "grow_glow" }))
+            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", "columns_ground", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)).Concat(HeroArt.Painted.Append("u06").Append(HeroArt.Nobody).Select(u => "grow_" + u)).Concat(new[] { "platform_plain", "grow_panel", "grow_fire", "grow_ribbon", "grow_glow" }))
                 Assert.IsTrue(File.Exists(Path.Combine(pictures, needed + ".png")), needed);
             foreach (var line in list)
             {

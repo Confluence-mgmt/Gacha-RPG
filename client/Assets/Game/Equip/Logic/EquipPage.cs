@@ -32,7 +32,7 @@ namespace Game.Equip
             foreach (var e in strip.Ground(Desk, team)) yield return e;
             yield return Make.Text("Team", "top", 650, 400, 146, 52, Desk.Words.Text(Units.TextIds.Team, ("number", Team)), "section", "right");
             foreach (var e in _power.Parts(Desk, team)) yield return e;
-            for (var i = 0; i < team.Length; i++) yield return strip.Member(Desk, "Member/" + i, team[i], i == 0, null);
+            for (var i = 0; i < team.Length; i++) yield return strip.Member(Desk, "Member/" + i, team, null);
             yield return TeamStrip.Console();
             yield return Button(UnitPlaces.Columns, 387, 1201, 306, 291, TextIds.Wear, null, "shield", null, "round");
             yield return Button(EquipPlaces.Enhance, 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up", TeamStrip.Main);

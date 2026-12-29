@@ -37,7 +37,7 @@ namespace Game.Units
             foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
                 // Each team has cards of its own: so the next one comes in and does not only change.
-                yield return strip.Member(Desk, "Member/" + number + "/" + i, team[i], i == 0, "Team");
+                yield return strip.Member(Desk, "Member/" + number + "/" + i, team, "Team");
             yield return Arrow("Before", "icon_before", 27, 0);
             yield return Arrow("Next", "icon_next", 1000, 956);
             for (var i = 1; i <= Most; i++)

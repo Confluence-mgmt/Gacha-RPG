@@ -88,13 +88,16 @@ namespace Game.Units
                 yield return Make.Part("Coming/Places", "panel", "bottom", 4, 1552, 1072, 333, e => e.State = State.Loading);
                 yield break;
             }
-            _beating = _before != null || Missing != null || Still?.Invoke() == true ? Array.Empty<int>() : Enumerable.Range(0, sheet.Values.Length).Where(i => Grows(sheet.Values[i])).ToArray();
+            // Anew for each thing that he chooses.
+            var brings = _before != null || Missing != null || Still?.Invoke() == true ? "" : string.Join(" ", sheet.Values.Select(v => Grows(v) ? v.Then : null));
+            if (brings != _brings) (_brings, _beat, _beating) = (brings, 0, brings == "" ? Array.Empty<int>() : Enumerable.Range(0, sheet.Values.Length).Where(i => Grows(sheet.Values[i])).ToArray());
             foreach (var e in Frame(sheet)) yield return e;
             foreach (var e in Moving(sheet)) yield return e;
             if (_before == null) yield break;
             if (_phase == 0)
                 foreach (var e in Lights()) yield return e;
-            if (_phase == 1 || _phase == 2) {
+            if (_phase == 1 || _phase == 2)
+            {
                 // The values lie under it: a quiet band, so that the word is read and not they.
                 yield return Make.Part("Word/Band", "art", "top", 90, 800, 900, 146, e => (e.Art, e.Tint) = ("band", "shade"));
                 yield return Word();
@@ -155,8 +158,10 @@ namespace Game.Units
             {
                 if (_beating.Length == 0) return;
                 _beat += milliseconds;
-                var more = 5 * (float)Math.Sin(2 * Math.PI * _beat / BeatFor);
+                var rests = _beat >= Beats * BeatFor;
+                var more = rests ? 0 : 5 * (float)Math.Sin(2 * Math.PI * _beat / BeatFor);
                 foreach (var i in _beating) Change(Arrow(i, more));
+                if (rests) _beating = Array.Empty<int>();
                 return;
             }
             _since += milliseconds;
@@ -414,15 +419,17 @@ namespace Game.Units
         private static string Letters(string word, float age, float all) => word.Substring(0, Math.Max(1, Math.Min(word.Length, 1 + (int)(age / all * word.Length))));
 
         /// <summary>
-        /// Something is chosen and can be done: the arrows to the new values beat, slowly, so that the eye finds what the tap brings. They only get a little larger and smaller, and stand still for a
-        /// player who wants less movement. Nothing of it runs while nothing is chosen.
+        /// Something is chosen and can be done: the arrows to the new values beat three times, slowly, so that the eye finds what the tap brings, and then the page rests. They only get a little larger and
+        /// smaller, and stand still for a player who wants less movement.
         /// </summary>
         private int[] _beating = Array.Empty<int>();
+        private string _brings = "";
 
         /// <summary>The player wants less movement. UnitsFeature sets it, a test its own.</summary>
         public static Func<bool>? Still { get; set; }
 
         private const float BeatFor = 1200, WordComes = 260;
+        private const int Beats = 3;
         private float _beat;
 
         private static bool Grows(GrowValue value) => value.Then is { } then && then != value.Now;

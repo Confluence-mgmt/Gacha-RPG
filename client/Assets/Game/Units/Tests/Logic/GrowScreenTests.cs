@@ -895,6 +895,11 @@ namespace Game.Units.Tests
                         arrow.Add(menu.Place("Value/0/Arrow").Width);
                         Assert.AreEqual(number.ToString(), menu.Place("Value/0/Then").ToString());
                     }
+                    menu.Pass(3000);
+                    var rests = menu.Place("Value/0/Arrow").Width;
+                    menu.Pass(500);
+                    Assert.AreEqual(32, menu.Place("Value/0/Arrow").Width, .01f, "three times, and then the page rests");
+                    Assert.AreEqual(32, rests, .01f);
                     if (less) Assert.AreEqual(1, arrow.Distinct().Count());
                     else Assert.IsTrue(arrow.Max() - arrow.Min() > 8 && arrow.Max() <= 42.1f, arrow.Min() + " to " + arrow.Max());
                 }
