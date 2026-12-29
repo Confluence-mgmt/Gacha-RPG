@@ -243,3 +243,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | todo |
 | T-236 | Two tests that fail by themselves | serial | none | in flight |
 | T-237 | The way on after the first wall | serial | T-216, T-235 | todo |
+| T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |
