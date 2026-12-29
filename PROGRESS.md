@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T02:57Z | T-213 and T-235 go in
+Heartbeat: 2026-12-29T02:58Z | 301 goes in alone
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
 | T-236, then T-206 | PR 309, checks run: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
-| Merge | Group away-30 runs since 02:58: 301 `7d335a9a` (T-213), 306 `de10651b` (T-235). Next name away-31 | main |
+| T-235 | PR 306 joins 301 by hand: builder session_018x5Pzdm1PhAC4HgaPbDBJY, then a look at the join session_018x5Pzfa49MAUsgKTejfRRu | claude/T-235-after-a-defeat |
+| Merge | 301 `7d335a9a` (T-213) alone since 03:00; 306 clashed with it in the robot's files. Next name away-31 | main |
 | T-218 | The team page, the person's strongest complaint: builder session_018x5Pzdm1PhAC4HgaPbDBJY, on top of PR 306 | claude/T-218-team-page |
 | Unity | SECOND FILES for the person, both on `3de60dda`, until 5 Jan: playtest 52426636764 (game-for-windows), phone 52426631639 (game-apk). Sent at 02:44 on 29 Dec. Client run 52433703544 (`ef5573c2`) runs, will be red for the town until 308 is in. First files `15390878` until 4 Jan | main |
 | Check parts, then T-238 | Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
