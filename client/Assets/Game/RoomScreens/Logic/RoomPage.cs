@@ -105,7 +105,9 @@ namespace Game.RoomScreens
             if (room.Kind == RoomKind.Public && room.Stage != RoomStage.Results || IsFight(room)) yield return RoomPlaces.Boss();
             for (var number = 0; number < Most; number++)
                 foreach (var e in Column(room, number)) yield return e;
-            yield return Make.Text("News", "top", 40, 1172, 1000, 52, _news ?? Waits(room), "section", "center");
+            // Where the seconds stand nothing else can be read.
+            var counts = room.Stage == RoomStage.Countdown || room.Stage == RoomStage.Starting;
+            if (!counts) yield return Make.Text("News", "top", 40, 1172, 1000, 52, _news ?? Waits(room), "section", "center");
             if (IsWithoutHealer(room)) yield return Make.Part("NobodyHeals", "name-plate", "bottom", 490, 1520, 570, 72, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.NobodyHeals), "section", "danger"));
             foreach (var e in Below(room)) yield return e;
         }
@@ -163,7 +165,7 @@ namespace Game.RoomScreens
                 yield return said.Phrase < RoomPlaces.Stickers
                     ? Make.Part("Says/" + number, "sticker", "top", x + Wide / 2 - 52, 852, 104, 104, e => (e.Icon, e.Tint) = RoomPlaces.Sticker(said.Phrase))
                     : Make.Part("Says/" + number, "name-plate", "top", x, 852, Wide, 76, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.Phrase + said.Phrase), "section", "raised"));
-            for (var i = 1; i < units.Length; i++)
+            for (var i = 1; i < units.Length && room.Stage != RoomStage.Countdown && room.Stage != RoomStage.Starting; i++)
             {
                 var (unit, at) = (units[i], i - 1);
                 yield return Make.Part("More/" + number + "/" + i, "unit-card", "top", x + 22 + 112 * (at % 2), 959 + 112 * (at / 2), 100, 100, e =>

@@ -228,7 +228,7 @@ and the list of steps says whether it is only the pictures.
   there is room for. Each run prints its own, in its lines `pictures: measured`, also the first screen of a call, the way to a page and each size. What T-203 saves is in none of them yet.
 - **No picture gets lost:** `ci/screens.txt` names every screen. A test compares it with what the tests ask for, and `ci/pictures.py` with what the run drew.
 - **Places are measured before Unity too:** `PlacesTests` gives the pages of the preview to the same code of `tools/ui` (`ci/places.py`): overlaps, words in their boxes, tap areas, the safe
-  area. Colors, and how wide Unity sets a word, only this run can say. Its list `Known` names the pages that it cannot measure: two screens in one file, and the lessons.
+  area. Colors, and how wide Unity sets a word, only this run can say. What is known there stands in its list `Known`.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
   `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page
   (`Assets/Game/UiKit/README.md`).

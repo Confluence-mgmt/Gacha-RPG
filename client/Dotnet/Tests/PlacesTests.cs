@@ -18,27 +18,27 @@ namespace Game.Client.Tests
     [NonParallelizable]
     public sealed class PlacesTests
     {
-        /// <summary>What is known: the screens, a part of the fault, and why. An entry that is not needed any more has to go. A new page never comes in here: its places are put right.</summary>
+        /// <summary>What is known: the screens, the fault, and why. Both are patterns. An entry that is not needed any more has to go. A new page never comes in here: its places are put right.</summary>
         private static readonly (string Screens, string Fault, string Why)[] Known =
         {
-            // NOT MEASURED at all: the meter reads no file with such a fault, so nothing else of these pages is seen here.
-            // The preview lays two screens into one file, and Unity gives those of the upper one names of their own. So the preview cannot be measured there.
-            ("^Arena-entrance$", "two elements have this id", "NOT MEASURED: two screens in one file"),
-            ("^Name-arena-entrance", "two elements have this id", "NOT MEASURED: two screens in one file"),
-            ("^First-(portal|wear|wear-done)$", "two elements have this id", "NOT MEASURED: two screens in one file"),
-            ("^Report-(ranking-near|results)(-wide)?$", "two elements have this id", "NOT MEASURED: two screens in one file"),
-            ("^Results-sum-early$", "two elements have this id", "NOT MEASURED: two screens in one file"),
-            ("^Rooms-units$", "two elements have this id", "NOT MEASURED: two screens in one file"),
-            ("^First-lesson-", "a scrim covers the whole canvas", "NOT MEASURED: the dark sheet of a lesson has a hole"),
             // One moment of a show, or a sheet that opens over the page.
             ("^Banner-slides$", "  Before/", "one banner goes out of the glass while the next comes"),
             ("^Portal-", "  safe-area  Open", "the button waits beside the glass"),
+            ("^First-portal$", "  safe-area  Screen 2: Open", "the button waits beside the glass"),
+            ("^Results-sum-early$", "  overlap  Screen 2: .* lies on (?!Screen 2)", "the sum comes while the page before goes"),
+            ("^Results-sum-early$", "  tap  the tap areas of (?!Screen 2).* and Screen 2: ", "the sum comes while the page before goes"),
+            ("^Results-sum-early$", "  safe-area  Screen 2: Thing/", "what was won flies in from the side"),
+            // Over a fight. Its cards and items lie under the dark sheet of the lesson.
+            ("^First-lesson-", "  overlap  Say.* lies on Item ", "the words of a lesson cover the items that cannot be used now"),
+            ("^First-lesson-", "  overlap  Tap lies on Card ", "the word over the card that is to be tapped"),
+            ("^First-lesson-", "  overlap  Tap/Name .* lies on Card ./Word/Text ", "it covers the word of the card, because the tap is what counts"),
+            ("^First-lesson-", "  cut-off  Hits/./Big ", "a number of the fight that flies up and has no box to stay in"),
+            ("^First-lesson-", "  overlap  Card ./Skill/Ready lies on Card ./SkillBar", "the sign stands at the end of its own bar"),
             ("^Unit-word$", "Word \"LEVEL UP\" lies on", "the word flies over the values"),
             ("^Home-values$", " lies on Continue", "the sheet with the values opens over the buttons"),
             ("^Home-values$", " lies on Pass", "the sheet with the values opens over the buttons"),
             // As in SummonSceneTests, with its reason.
             ("^Summon$", "  Ends/", "the end stands on the edge of the smaller banners"),
-            ("^Rooms-nobody-heals-countdown$", "  overlap  Count", "the seconds stand over everything until the fight starts"),
         };
 
         public static IEnumerable<TestCaseData> Tests() => EveryPage.Tests();
@@ -50,7 +50,7 @@ namespace Game.Client.Tests
             var pages = (await EveryPage.Of(test, false)).Values.Where(p => p.Look.Name == Look.Plain).ToArray();
             if (pages.Length == 0) return;
             var faults = Measure(pages);
-            bool Fits((string Screens, string Fault, string Why) known, string fault) => Regex.IsMatch(fault.Split(' ')[0], known.Screens) && fault.Contains(known.Fault, StringComparison.Ordinal);
+            bool Fits((string Screens, string Fault, string Why) known, string fault) => Regex.IsMatch(fault.Split(' ')[0], known.Screens) && Regex.IsMatch(fault, known.Fault);
             CollectionAssert.IsEmpty(faults.Where(f => !Known.Any(k => Fits(k, f))));
             CollectionAssert.IsEmpty(Known.Where(k => pages.Any(p => Regex.IsMatch(p.Name.Split(' ')[0], k.Screens)) && !faults.Any(f => Fits(k, f))).Select(k => k.Screens), "not needed any more, take it out");
         }
@@ -74,13 +74,34 @@ namespace Game.Client.Tests
                 asked[page.Name] = new JObject
                 {
                     ["glass"] = page.Name.Split(' ')[1],
-                    ["layout"] = JObject.Parse(CaptureFile.Write(page.Pieces, page.Look, page.Glass, p => Lines(p, page.Look), null, null)),
+                    ["layout"] = Whole(page),
                 };
             var (code, said) = ClientFolder.Python("places.py", asked.ToString(), null, System.IO.Path.Combine(KitFiles.LookFile(Look.Plain), "look.json"));
             var lines = said.Split('\n', StringSplitOptions.RemoveEmptyEntries);
             var faults = lines.Take(lines.Length - 1).ToArray();
-            Assert.AreEqual($"places: {(code == 0 ? "ok" : "FAILED")}, {asked.Count} pages, {faults.Length} faults", lines.LastOrDefault(), said);
+            Assert.AreEqual($"places: {(code == 0 ? "ok" : "FAILED")} (no colors, no pictures), {asked.Count} pages, {faults.Length} faults", lines.LastOrDefault(), said);
             return faults;
+        }
+
+        /// <summary>
+        /// Some tests lay two screens into one file, as Unity does with what lies on each other. There everything of the upper one gets a name in front (CaptureFolder.Join), and here too: from the first
+        /// name that was there already. And a lesson leaves a hole in its dark sheet. The meter knows only whole ones, so the parts of such a sheet are pictures, and all below them is measured as well.
+        /// </summary>
+        private static JObject Whole(EveryPage.Page page)
+        {
+            var layout = JObject.Parse(CaptureFile.Write(page.Pieces, page.Look, page.Glass, p => Lines(p, page.Look), null, null));
+            var (names, front, screen) = (new HashSet<string>(), "", 1);
+            foreach (var e in layout["elements"]!)
+            {
+                var name = (string)e["id"]!;
+                if (names.Contains(front + name)) front = "Screen " + ++screen + ": ";
+                e["id"] = front + name;
+                names.Add(front + name);
+                if ((string)e["kind"]! != "scrim" || e["rect"]!.Select(v => (float)v).ToArray() is var r && r[0] <= 2 && r[1] <= 2 && r[0] + r[2] >= page.Glass.Width - 2 && r[1] + r[3] >= page.Glass.Height - 2) continue;
+                e["kind"] = "art";
+                ((JObject)e).Remove("hit");
+            }
+            return layout;
         }
 
         /// <summary>Where the letters of each line are: from the top of the capitals to the line they stand on.</summary>
