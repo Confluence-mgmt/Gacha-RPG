@@ -20,8 +20,12 @@ namespace Game.RoomScreens
         /// <summary>So long it waits for the word over the live line, and between its questions.</summary>
         public const float AsksAfterMs = 4000;
 
+        /// <summary>The button on the row of somebody, and a part of it.</summary>
+        private const string Ask = "/Ask";
+
         private const int Row = 5, MostThings = 10, MostPeople = 3;
-        private const float PeopleFrom = 1510;
+        /// <summary>From one row of the people to the next a finger has room. The last one stands right over the buttons.</summary>
+        private const float PeopleFrom = 1486, PeopleStep = 124;
 
         /// <summary>What somebody is praised for, as a sign.</summary>
         private static readonly Dictionary<RoomPraiseKind, (string Icon, string Tint)> Signs = new Dictionary<RoomPraiseKind, (string, string)>
@@ -83,7 +87,7 @@ namespace Game.RoomScreens
             yield return Make.Text("Fought", "middle", 90, 442, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
             var notes = Notes().ToArray();
             var people = People();
-            var peopleAt = PeopleFrom + 112 * (MostPeople - people.Length);
+            var peopleAt = PeopleFrom + PeopleStep * (MostPeople - people.Length);
             // What is left of the sheet stands between its parts. The buttons stay where they are: what comes later must not push them under a finger.
             // Those who did it stand there, unless so much was won that there is no room for them.
             var heroes = (_reward?.Praises ?? Array.Empty<RoomPraise>()).All(p => _heroes.ContainsKey(p.Seat)) && Height(notes, true) <= peopleAt - 66 - 514;
@@ -133,7 +137,7 @@ namespace Game.RoomScreens
             yield return Make.Text("Notes", "middle", 90, y, 900, Math.Min(250, peopleAt - 70 - y), string.Join("\n", notes), "body", "center", true);
             for (var i = 0; i < people.Length; i++)
             {
-                var (met, top) = (people[i], peopleAt + 112 * i);
+                var (met, top) = (people[i], peopleAt + PeopleStep * i);
                 yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
                 if (met.Name != "") // two lines of a row need more height than there is
                 {
@@ -141,7 +145,7 @@ namespace Game.RoomScreens
                     yield return Make.Text("Met/" + i + "/Digits", "middle", 186, top + 55, 386, 36, "#" + PlayerNames.Digits(met.Tag), "small");
                 }
                 if (met.IsFriend || _asked.Contains(met.Id)) yield return Make.Text("Met/" + i + "/Is", "middle", 600, top + 22, 326, 58, words.Text(met.IsFriend ? TextIds.IsFriend : TextIds.Asked), "label", "right");
-                else yield return Make.Part("Ask/" + i, "second-button", "middle", 580, top + 7, 352, 88, e => e.Text = words.Text(TextIds.Ask));
+                else yield return Make.Part("Met/" + i + Ask, "second-button", "middle", 580, top + 7, 352, 88, e => e.Text = words.Text(TextIds.Ask));
             }
             var both = _again != null;
             yield return Make.Part("Close", "second-button", "middle", both ? 110 : 330, 1876, both ? 410 : 420, 130, e => e.Text = words.Text(TextIds.Done));
@@ -272,19 +276,19 @@ namespace Game.RoomScreens
                 var praise = _reward!.Praises[int.Parse(id.Substring(7))];
                 Desk.Open(new MessagePopUp(Who(praise) + ": " + Desk.Words.Text(TextIds.Praise + praise.Kind), Desk.Words.Text(TextIds.PraiseAbout + praise.Kind, ("amount", Written.Number(praise.Amount))), Desk.Words.Text(Menu.TextIds.Close)));
             }
-            else if (id.StartsWith("Met/", StringComparison.Ordinal))
+            else if (id.EndsWith(Ask, StringComparison.Ordinal))
             {
-                var met = People()[int.Parse(id.Substring(4))];
-                new NameReport(Desk, NamePlace.Friends, met.Id, met.Name, met.Tag, () => _ = LookAgainAsync()).Open(Desk.Words.Text(MenuPages.TextIds.MetInBattle));
-            }
-            else if (id.StartsWith("Ask/", StringComparison.Ordinal))
-            {
-                var met = People()[int.Parse(id.Substring(4))].Id;
+                var met = People()[int.Parse(id.Split('/')[1])].Id;
                 _ = Desk.ChangeAsync(new AskFriendRequest { RequestId = Guid.NewGuid(), MetId = met }, (server, r) => server.Service<IFriendService>().AskFriend(r), reply =>
                 {
                     _asked.Add(met);
                     Show();
                 });
+            }
+            else if (id.StartsWith("Met/", StringComparison.Ordinal))
+            {
+                var met = People()[int.Parse(id.Substring(4))];
+                new NameReport(Desk, NamePlace.Friends, met.Id, met.Name, met.Tag, () => _ = LookAgainAsync()).Open(Desk.Words.Text(MenuPages.TextIds.MetInBattle));
             }
         }
     }

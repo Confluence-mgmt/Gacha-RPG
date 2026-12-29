@@ -91,6 +91,18 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(built + 1, paper.Order.Count, "another state has other pieces");
         }
 
+        /// <summary>A platform lies behind the plate of a hero, and the tap area is that of the plate.</summary>
+        [Test]
+        public void TheTapAreaIsThatOfThePieceWithTheName()
+        {
+            var hero = new Element { Id = "Hero", Part = "unit-card", Form = "stand", Numbers = new float[] { 300, 900, 257, 440 }, HitNumbers = new float[] { 300, 1000, 257, 200 }, Art = "face", Icon = "fire", Text = "Lv 1" };
+            var paper = new Paper();
+            var live = Open(new ScreenLayout("x", new[] { hero }), paper);
+            Assert.AreEqual("Hero/Platform", live.Pieces.First().Id);
+            Assert.AreEqual(live.Pieces.Single(p => p.Id == "Hero").Hit, paper.Taps["Hero"]);
+            Assert.AreEqual(200f, paper.Taps["Hero"].Height);
+        }
+
         /// <summary>A list of a thousand has a few rows: the one that left at the top becomes the next one at the bottom.</summary>
         [Test]
         public void ARowWalksAndBecomesAnotherOneWithoutBeingBuilt()
@@ -375,7 +387,13 @@ namespace Game.UiKit.Tests
                 Now[piece.Id] = piece;
             }
 
-            public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
+            public Dictionary<string, Box> Taps { get; } = new Dictionary<string, Box>();
+
+            public void Touch(string part, Box place, Hand hand)
+            {
+                Hands.Add(part, hand);
+                Taps.Add(part, place);
+            }
             public void Pose(string part, Pose pose) => Poses[part] = pose;
             public void Light(string part, Box place) => Lights[part] = place;
             public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();

@@ -190,7 +190,7 @@ namespace Game.RoomScreens.Tests
             StringAssert.Contains("First fight together: Crystals x1", _menu.Part("Notes").Text);
             Assert.AreEqual(1461, _menu.Desk.Player.Crystals);
             Assert.AreEqual("Your friend", _menu.Part("Met/1/Is").Text);
-            Tap("Ask/0");
+            Tap("Met/0/Ask");
             Assert.AreEqual(1, _rooms.AskedFriends.Count);
             Assert.AreEqual("Asked", _menu.Part("Met/0/Is").Text);
 

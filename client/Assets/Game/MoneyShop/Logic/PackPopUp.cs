@@ -41,7 +41,7 @@ namespace Game.MoneyShop
             var rows = alone != null ? new Rows() : PackWords.Table(Desk, offer, info.IsDouble, price, Book.Spending, info.UsCents);
             var text = alone ?? PackWords.Paragraphs(offer.Kind == OfferKind.StarterPack ? PackWords.OfTheTicket(Desk, units) : null, offer.Kind == OfferKind.StarterPack ? words.Text(TextIds.OnlyOnce) : null, offer.Daily != null ? words.Text(TextIds.CardMissed) : null, PackWords.StartsAfter(Desk, offer),
                 Book.Spending?.LeftCents != null ? words.Text(TextIds.RLimitNote) : null, _note);
-            float picture = 170, unitsHigh = units.Length > 0 ? 268 : 0, textHigh = text.Length > 0 ? Said.High(Desk, text, 840, alone != null ? "body" : "quiet") + 20 : 0;
+            float picture = 170, face = System.Math.Min(150, 840f / System.Math.Max(1, units.Length) - 8), unitsHigh = units.Length > 0 ? 118 + face : 0, textHigh = text.Length > 0 ? Said.High(Desk, text, 840, alone != null ? "body" : "quiet") + 20 : 0;
             var high = 140 + picture + 22 + rows.Height + unitsHigh + textHigh + 210;
             var gap = 32f;
             if (high > Most)
@@ -65,10 +65,12 @@ namespace Game.MoneyShop
             if (units.Length > 0) yield return Make.Text("Unit/Words", "middle", 120, y + 2, 840, 48, words.Text(TextIds.StarterChoose), "body");
             for (var i = 0; i < units.Length; i++)
             {
-                var x = 120 + 230 * i;
+                // All of them beside each other, whom he may choose from: many are smaller, and none stands beside the glass.
+                var step = units.Length < 2 ? 0 : System.Math.Min(230, (840 - face) / (units.Length - 1));
+                var (x, wide, few) = (120 + step * i, System.Math.Min(190, step == 0 ? 190 : step - 2), face == 150);
                 var unit = units[i];
-                yield return Make.Part("Unit/" + i, "art", "middle", x, y + 56, 150, 150, e => e.Art = Things.Face(unit));
-                yield return Make.Text("Unit/" + i + "/Name", "middle", x - 20, y + 208, 190, 46, First(Things.Name(words, unit)), "label", "center");
+                yield return Make.Part("Unit/" + i, "art", "middle", x, y + 56, face, face, e => e.Art = Things.Face(unit));
+                yield return Make.Text("Unit/" + i + "/Name", "middle", x + face / 2 - wide / 2, y + 58 + face, wide, 46, First(Things.Name(words, unit)), few ? "label" : "small", "center");
             }
             y += unitsHigh;
             foreach (var e in rows.Parts(Desk, "Row", y)) yield return e;
