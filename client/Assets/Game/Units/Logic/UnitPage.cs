@@ -116,8 +116,9 @@ namespace Game.Units
                 if (worn == null || i >= worn.Slots.Length) continue;
                 var (slot, y) = (worn.Slots[i], 1501 + 62 * i);
                 var type = slot.Type.ToString().ToLowerInvariant();
-                yield return Make.Part("Worn/" + i + "/Icon", "art", "bottom", 40, y + 4, 52, 52, e => (e.Art, e.Tint) = ("icon_" + ItemIcon(slot.Type), type));
-                yield return Make.Text("Worn/" + i + "/Name", "bottom", 106, y, 460, 60, slot.Item == null ? words.Text(TextIds.SlotEmpty, ("stars", slot.Stars)) : Things.Name(words, slot.Item.Item.Item), slot.Item == null ? "quiet" : "label");
+                var shut = SlotStars.Lock(Desk, unit, slot, i)?.Short;
+                yield return Make.Part("Worn/" + i + "/Icon", "art", "bottom", 40, y + 4, 52, 52, e => (e.Art, e.Tint) = (shut != null ? "icon_lock" : "icon_" + ItemIcon(slot.Type), shut != null ? null : type));
+                yield return Make.Text("Worn/" + i + "/Name", "bottom", 106, y, 460, 60, shut ?? (slot.Item == null ? words.Text(TextIds.SlotEmpty, ("stars", slot.Stars)) : Things.Name(words, slot.Item.Item.Item)), slot.Item == null ? "quiet" : "label");
                 if (slot.Item != null) yield return Make.Text("Worn/" + i + "/Level", "bottom", 566, y, 170, 60, words.Text(TextIds.Level, ("level", slot.Item.Item.Level)), "small", "right");
             }
 

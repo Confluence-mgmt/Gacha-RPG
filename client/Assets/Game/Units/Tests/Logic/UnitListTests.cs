@@ -91,7 +91,7 @@ namespace Game.Units.Tests
             menu.Tap("Favourites");
             menu.Tap("First/1");
             menu.Pass(300);
-            Assert.AreEqual(0, Shown(menu), "none of them ends at 3 stars");
+            CollectionAssert.AreEqual(menu.Player.Units.Where(u => u.Tier == 0).Select(u => "Lv " + u.Level).OrderBy(l => l), Enumerable.Range(0, Shown(menu)).Select(i => menu.Part("Card/" + i).Text).OrderBy(l => l), "3 stars");
             menu.Tap("First/0");
 
             // Letter by letter, at once. The words of our own names.
@@ -125,6 +125,27 @@ namespace Game.Units.Tests
             menu.Tap("Back");
             menu.Pass(1000);
             Assert.AreEqual("Lv 90", menu.Part("Card/0").Text);
+        }
+
+        /// <summary>T-225, must hold 1: each filter by stars finds the units that have them now. "5 stars" found nobody, because all of them can become more.</summary>
+        [Test]
+        public void TheStarFilterFindsWhatItSays()
+        {
+            using var menu = Open("Units_list", p =>
+            {
+                p.Units.Clear();
+                for (var tier = 0; tier < 4; tier++)
+                    for (var i = 0; i <= tier; i++) p.Units.Add(FakePlayer.Unit(200 + 10 * tier + i, i % 2 == 0 ? "u01" : "u05", tier, 10 * tier + i + 1));
+            });
+            menu.Tap("Filter");
+            menu.Pass(300);
+            foreach (var (choice, words, tier) in new[] { (1, "3 stars", 0), (2, "4 stars", 1), (3, "5 stars", 2), (4, "Awaken", 3) })
+            {
+                Assert.AreEqual(words, menu.Part("First/" + choice).Text);
+                menu.Tap("First/" + choice);
+                menu.Pass(300);
+                CollectionAssert.AreEquivalent(menu.Player.Units.Where(u => u.Tier == tier).Select(u => "Lv " + u.Level), Enumerable.Range(0, Shown(menu)).Select(i => menu.Part("Card/" + i).Text), words);
+            }
         }
 
         /// <summary>A flag may hang over its card, but not over the sign of the element (run 51976583559).</summary>

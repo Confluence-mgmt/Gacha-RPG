@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Game.Config;
@@ -10,21 +11,61 @@ namespace Game.Units
     /// <summary>One star more, awakening, ascension: the same page, the server says which of them comes next and what it costs.</summary>
     public sealed class EvolvePage : UnitGrowPage
     {
-        /// <summary>Null: he has chosen none. Then it is the first one that can be walked today.</summary>
-        private int? _way;
+        private int _way;
+
+        /// <summary>The price that whoever leads here wants in front. Null, or used already: the page chooses.</summary>
+        private int? _first;
+        private readonly Dictionary<string, string?> _sources = new Dictionary<string, string?>();
+
+        /// <summary>For which step the way was chosen. Each one opens on the way that can be gone now.</summary>
+        private Contracts.TierCall? _wayOf;
 
         /// <param name="way">With this price in front. Null: the page chooses.</param>
-        public EvolvePage(long unit, int? way = null) : base(unit) => _way = way;
+        public EvolvePage(long unit, int? way = null) : base(unit) => _first = way;
 
         private TierStep? Next => Now?.NextTier;
-        private int WayNow => Math.Min(_way ?? FirstWay(Next!.Ways), Next!.Ways.Length - 1);
         private PriceInfo Price => Next!.Ways[WayNow];
+
+        /// <summary>
+        /// The one that he was led to, else one that can be paid now, else the first whose every material can be earned somewhere, else the first. It stays while the page is there: what is on the
+        /// screen never becomes another price by itself.
+        /// </summary>
+        private int WayNow
+        {
+            get
+            {
+                var ways = Next!.Ways;
+                if (_wayOf != Next.Call)
+                {
+                    _wayOf = Next.Call;
+                    _way = _first ?? Array.FindIndex(ways, w => w.Needs.All(n => n.Missing == 0));
+                    _first = null;
+                    if (_way < 0) _way = Array.FindIndex(ways, w => w.Needs.All(n => n.Missing == 0 || n.Item == PlayerStore.Gold || !IsToCome(n.Item) && Sources.Of(Desk, n.Item).Count > 0));
+                }
+                return Math.Max(0, Math.Min(_way, ways.Length - 1));
+            }
+        }
 
         public override string? Title => Desk.Words.Text(TextIds.Evolve);
         protected override string Does => Desk.Words.Text(Next == null ? TextIds.Evolve : TextIds.TierCall + Next.Call.ToString().ToLowerInvariant());
         protected override bool HasStep => Next != null;
         protected override string NoStep => Desk.Words.Text(TextIds.LastTier);
+
+        /// <summary>The step is not open yet: the stage that opens it has a name.</summary>
+        protected override string? Why => Preview?.Refused == ProgressErrorCodes.FeatureLocked && LockOf(Next!.Call) is { } words ? words : base.Why;
         protected override string NoStepWhy => Refusals.Long(Desk, GrowthErrorCodes.LastTier);
+
+        /// <summary>Null: nothing better to say than the usual words.</summary>
+        private string? LockOf(Contracts.TierCall call)
+        {
+            var what = call == Contracts.TierCall.Awaken ? Contracts.Unlock.Awakening : Contracts.Unlock.Ascension;
+            if (!(Desk.Player.Progress.Unlocks.FirstOrDefault(u => u.What == what) is { Open: false } needs)) return null;
+            // Every stage of a chapter: whoever has won its last one has won them all.
+            var last = needs.Stage != null ? Desk.Config.Tables.StageTable.TryFindById(needs.Stage, out var row) ? row : null
+                : Desk.Config.Tables.StageTable.All.Where(s => s.Story is { HardOf: null } story && story.Chapter == needs.Chapter).OrderBy(s => s.Story!.Number).LastOrDefault();
+            return last?.Story == null || !Desk.Words.HasName("stage." + last.Id) ? null
+                : Desk.Words.Text(TextIds.StepLocked, ("step", Does), ("chapter", last.Story.Chapter), ("number", last.Story.Number), ("stage", Desk.Words.Name("stage." + last.Id)));
+        }
 
         protected override GrowSheet? Sheet()
         {
@@ -38,7 +79,7 @@ namespace Game.Units
             sheet.Next = unit.Level >= need ? null : words.Text(TextIds.LevelsToGo, ("count", need - unit.Level));
             sheet.PlatesTitle = words.Text(TextIds.Becomes);
             var tier = UnitCards.TierName(Desk, unit.Tier);
-            sheet.Plates = new[] { (tier, Next == null ? null : (string?)UnitCards.TierName(Desk, unit.Tier + 1), "title") };
+            sheet.Plates = new[] { (tier, Next == null ? null : (string?)UnitCards.TierName(Desk, unit.Tier + 1), "title", false) };
             sheet.PlacesTitle = words.Text(TextIds.Needed);
             if (Next == null)
             {
@@ -48,8 +89,8 @@ namespace Game.Units
             }
             if (Next.Call == Contracts.TierCall.Awaken)
             {
-                sheet.Plates = sheet.Plates.Append((words.Name("arts"), words.Name("true_arts"), "support")).ToArray();
-                if (UnitCards.Row(Desk, unit.Unit)?.SuperArts != null) sheet.Plates = sheet.Plates.Append((words.Name("true_arts"), words.Name("super_arts"), "support")).ToArray();
+                sheet.Plates = sheet.Plates.Append((words.Name("arts"), words.Name("true_arts"), "support", false)).ToArray();
+                if (UnitCards.Row(Desk, unit.Unit)?.SuperArts != null) sheet.Plates = sheet.Plates.Append((words.Name("true_arts"), words.Name("super_arts"), "support", false)).ToArray();
             }
             // Also while the level is missing: what it would be then.
             var after = Price.StatsAfter;
@@ -73,19 +114,10 @@ namespace Game.Units
             return things.Any(IsToCome) || place == null ? words.Text(TextIds.GiantToCome) : words.Text(TextIds.GiantToComeSo, ("place", place));
         }
 
-        private int FirstWay(PriceInfo[] ways) => Math.Max(0, Array.FindIndex(ways, way => way.Needs.All(n => n.Missing == 0 || !IsToCome(n.Item))));
+        /// <summary>Kept, because the page is drawn anew with every picture of the show.</summary>
+        private string? SourceOf(string item) => _sources.TryGetValue(item, out var known) ? known : _sources[item] = Sources.Nearest(Desk, item);
 
-        /// <summary>Nobody can win it yet, says the config.</summary>
-        private bool IsToCome(string item) => Desk.Config.Tables.MaterialTable.TryFindById(item, out var row) && row.Unearnable != null;
-
-        /// <summary>The name of the easiest stage that drops it. Null: none does.</summary>
-        private string? SourceOf(string item)
-        {
-            var tables = Desk.Config.Tables;
-            bool Has(string? table) => table != null && tables.DropTable.TryFindById(table, out var drop) && drop.Entries.Any(e => e.Reward.Id == item);
-            var stage = tables.StageTable.All.Where(s => s.Drops.Any(Has) || Has(s.LuckTable)).OrderBy(s => s.Level ?? 0).FirstOrDefault();
-            return stage != null && Desk.Words.HasName("stage." + stage.Id) ? Desk.Words.Name("stage." + stage.Id) : null;
-        }
+        private bool IsToCome(string item) => Sources.IsToCome(Desk, item);
 
         protected override void TagTapped()
         {
@@ -95,13 +127,11 @@ namespace Game.Units
             Show();
         }
 
-        /// <summary>What it is, how much of it is there, and where more comes from.</summary>
+        /// <summary>How much of it is there, and where it comes from.</summary>
         protected override void Choose(int place)
         {
             var need = Price.Needs.Where(n => n.Item != PlayerStore.Gold).ElementAt(place);
-            var says = Desk.Words.Text(TextIds.HaveOf, ("have", Written.Number(need.Have)), ("need", Written.Number(need.Count)));
-            var from = IsToCome(need.Item) ? Desk.Words.Text(TextIds.GiantToCome) : SourceOf(need.Item) is { } source ? Desk.Words.Text(TextIds.FoundAt, ("place", source)) : null;
-            Desk.Open(new MessagePopUp(Things.Name(Desk.Words, need.Item), from == null ? says : says + "\n" + from, Desk.Words.Text(TextIds.Shut)));
+            Sources.Tell(Desk, need.Item, need.Have, need.Count);
         }
 
         protected override async Task<GrowthPreview> PreviewAsync(IGrowthService server)

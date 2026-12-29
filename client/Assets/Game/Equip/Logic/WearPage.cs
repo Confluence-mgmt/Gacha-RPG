@@ -29,6 +29,8 @@ namespace Game.Equip
         public override string? Main => _chosen == 0 ? Desk.Words.Text(TextIds.ChooseItem) : _chosen == Worn?.Item.Id ? Desk.Words.Text(TextIds.TakeOff) : _preview?.Refused is { } code && code != EquipmentErrorCodes.WornByOther ? Refusals.Short(Desk, code) : Desk.Words.Text(Units.TextIds.Set);
         public override bool MainReady => _chosen != 0 && (_preview != null && (_preview.Refused == null || _preview.Refused == EquipmentErrorCodes.WornByOther));
 
+        public override bool MainWaits => _now == null || _chosen != 0 && _preview == null;
+
         protected override bool HasFilter => false;
         protected override (string Name, string[] Choices)[] Rows => Array.Empty<(string, string[])>();
         protected override string[] Orders => Array.Empty<string>();

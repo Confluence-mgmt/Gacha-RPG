@@ -63,6 +63,10 @@ namespace Game.Units
 
         public sealed override string? Main => Missing ?? Does;
         public sealed override bool MainReady => Missing == null;
+        public sealed override bool MainWaits => Waiting;
+
+        /// <summary>How the thing is, or the preview of what is chosen, is on its way.</summary>
+        protected virtual bool Waiting => false;
 
         /// <summary>The values are running: it happened a moment ago.</summary>
         public bool Running => _before != null;
@@ -263,9 +267,9 @@ namespace Game.Units
             {
                 var y = 615 + 68 * i;
                 var line = s.Lines[i];
-                yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 416, 58);
+                yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 404, 58);
                 yield return Make.Text("Line/" + i + "/Name", "top", 66, y + 4, 190, 50, line.Name, "small");
-                if (_before == null && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 458, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+                if (_before == null && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 446, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
             }
             yield return Make.Part("Info", "icon-button", "top", 632, 540, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
             yield return Make.Text("ValuesTitle", "top", 40, 742, 520, 42, s.ValuesTitle, "rule");
@@ -279,10 +283,15 @@ namespace Game.Units
             if (s.PlatesTitle != null && plates) yield return Make.Text("PlatesTitle", "top", 40, 994, 520, 42, s.PlatesTitle, "rule");
             for (var i = 0; plates && i < s.Plates.Length; i++)
             {
-                var (text, then, tint) = s.Plates[i];
+                var (text, then, tint, later) = s.Plates[i];
                 var y = 1038 + 65 * i;
                 yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
+                if (later)
+                {
+                    yield return Make.Text("Plate/" + i + "/Then", "top", 270, y, 270, 51, then, "quiet");
+                    continue;
+                }
                 yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
                 yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
             }
@@ -295,7 +304,7 @@ namespace Game.Units
             }
 
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
-            yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 700, 48, s.PlacesTitle, "label");
+            yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 1000, 48, s.PlacesTitle, "label");
             // What nobody can use is no place with a lock, but one line that says why.
             var open = s.Places.TakeWhile(p => !p.Closed).ToArray();
             for (var i = 0; i < open.Length; i++) yield return Place(i, open[i]);
@@ -339,8 +348,8 @@ namespace Game.Units
             for (var i = 0; i < s.Lines.Length; i++)
             {
                 var (y, v) = (615 + 68 * i, s.Lines[i]);
-                yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 206, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Line/" + i + "/Then", "top", 484, y + 4, 66, 50, Then(v), v.Full ? "full" : "gain");
+                yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 194, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
+                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 70, 50, Then(v), v.Full ? "full" : "gain");
             }
             for (var i = 0; i < s.Values.Length; i++)
             {

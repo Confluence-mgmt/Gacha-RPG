@@ -153,6 +153,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         RoomPlaces.Paste = () => Clipboard;
         MenuPages.Typing.Start = (_, _, most, kind) => new Typed(Typing(kind, most));
         Units.Typing.Start = _ => new Typed("a");
+        Units.TeamStrip.Read(Text("client/Assets/Game/Units/Resources/" + Units.TeamStrip.Figures + ".txt"));
         _purchases = new(Net, null, () => Task.FromResult(Config), new(In("purchases"), Report), Report, () => TimeSpan.FromMilliseconds(NowMs()), _ => Task.CompletedTask);
         MoneyPlaces.Flow = () => _purchases;
         MoneyPlaces.OpenAddress = address => Web.Add(address);
