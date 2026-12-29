@@ -16,6 +16,8 @@ namespace Game.FirstSession.Tests
             using var all = new SessionCalls(kind == NextKind.FirstSession ? SessionStep.LaterStages : SessionStep.Finished);
             var menu = all.Menu;
             var stage = kind == NextKind.DailyStage ? "d_xp_1" : kind == NextKind.BonusGoals ? "s1_2" : "s1_4";
+            // Of a daily stage he is led to the hardest that his team can win (AfterTheStory): this one, when all are new.
+            if (kind == NextKind.DailyStage) foreach (var unit in menu.Player.Units) unit.Level = 1;
             if (kind != NextKind.FirstSession) menu.Player.Progress.Next = new NextInfo { Kind = kind, Stage = stage };
             menu.Start();
             menu.Pass(1000);

@@ -36,6 +36,7 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **Chosen out of many**: a card in the state `Selected` with a `"text3"` says that word across its middle. The role `full` is for MAX beside a value.
   `icon_before` and `icon_next` are a pair; `icon_back` is the sign for going back.
 - **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. It is heard as a refusal; with `"leads": true` as a tap, for one that leads to what is missing. `Disabled` takes no taps. A `unit-card` in the form `list` does the same: face and frame go dark. In the form `still` it looks like `team` and only shows.
+- **Standing before a strip**: `unit-card` with form `stand` is a figure on a lit platform without a box, `Units/Logic/TeamStrip.cs` makes the strip behind it. A `currency-chip` with form `info` has the sign for a word about it instead of a plus.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.
 - **Painted plates**: every picture is gray and gets the color of its tint. A look may also bring one painted in full color, which is drawn as it is:

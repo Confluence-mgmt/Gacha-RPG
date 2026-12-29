@@ -274,14 +274,14 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     });
 
     /// <summary>
-    /// T-235, point 1 of docs/playtest/first-week.md: whoever only ever taps the glowing button gets past the first boss. Forty new players, each with heroes of his own, three tries each, and
-    /// nine of ten have to win. Measured on 29 December with T-237: 118 of 120. So by chance alone it is red less than once in a thousand runs; ten players were red once in eighty.
+    /// T-235, point 1 of docs/playtest/first-week.md: whoever only ever taps the glowing button gets past the first boss. Fifty new players, each with heroes of his own, three tries each, and
+    /// nine of ten have to win. Measured on 29 December with T-237: 274 of 280. So by chance alone it is red about once in 1,500 runs; ten players were red once in sixty.
     /// When the button led into the same fight again and again it was about two of three, and before that 1 of 24 tries.
     /// </summary>
     [Fact]
     public async Task TheGlowingWayGetsPastTheFirstWall()
     {
-        const int many = 40;
+        const int many = 50;
         var won = 0;
         await RobotDays.ManyAsync(postgres, many, (number, phone) =>
         {

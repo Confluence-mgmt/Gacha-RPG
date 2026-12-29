@@ -29,6 +29,32 @@ namespace Game.Units.Tests
         private static long Own(string book) => Xp(book) * PaperMenu.Config.Growth!.Xp.SameElementBp / 10_000;
         private static long Fiery(PaperMenu menu) => Team.Single(id => UnitCards.Row(menu.Desk, menu.Desk.Player.Unit(id)!.Unit)!.Element == Config.Element.Fire);
 
+        /// <summary>
+        /// One level below the most, and less XP is missing than any book here holds: nobody can take one any more, so they help nobody. The app said they did, and the glowing button led to a page that
+        /// had nothing to give for ever (found by the robot in T-237: four heroes at level 69).
+        /// </summary>
+        [Test]
+        public void ABookThatDoesNotFitAnyMoreHelpsNobody()
+        {
+            using var menu = Open(69, ("xp_big", 500));
+            foreach (var unit in menu.Player.Units) (unit.Tier, unit.Xp) = (2, (int)(TeamBooks.Step(PaperMenu.Config.Growth!.Xp, 69) - Xp("xp_big") + 1));
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsEmpty(TeamBooks.Share(menu.Desk, Team));
+            Assert.IsFalse(TeamBooks.Help(menu.Desk, Team));
+
+            // A small one closes the gap for one of them, and then they help again.
+            menu.Player.Wallet["xp_small"] = 9;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsFalse(TeamBooks.Help(menu.Desk, Team), "nine are 900, and 999 are missing");
+            foreach (var unit in menu.Player.Units) unit.Xp += 99;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsTrue(TeamBooks.Help(menu.Desk, Team));
+            Assert.IsNotEmpty(TeamBooks.Share(menu.Desk, Team));
+        }
+
         /// <summary>The books of an element go to its hero, also when he is not the lowest. They give him more, and that decides whether they help at all.</summary>
         [Test]
         public void BooksOfAnElementGoToItsHero()

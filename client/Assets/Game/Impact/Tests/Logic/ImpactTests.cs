@@ -713,11 +713,15 @@ namespace Game.Impact.Tests
                 }
             };
             stage.Show.Struck += (kind, _, _) => isOver |= kind == StrikeKind.Arts;
-            float before = 0, after = 0;
+            float before = 0, after = 0, last = 0;
+            var fades = false; // the black of the Arts before: the next one can begin two ticks later
             stage.Until(() => stage.Fight.IsOver, () =>
             {
+                var now = stage.Dark;
+                fades = !Enumerable.Range(0, 4).Any(Works) || (fades && now < last);
+                last = now;
                 if (!Enumerable.Range(0, 4).Any(Works)) hasStruck = isOver = false;
-                else if (isOver) return;
+                else if (isOver || fades) return;
                 else if (hasStruck) after = Math.Max(after, stage.Dark);
                 else before = Math.Max(before, stage.Dark);
             });

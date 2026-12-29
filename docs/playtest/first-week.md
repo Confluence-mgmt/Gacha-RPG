@@ -121,6 +121,10 @@ And cards that only show something: the card of a single summon, the head of an 
 **Steps:** Units, Evolve, a hero; the line breaks while the page asks again (such as "Other way"); tap Close in place of Retry. **Sees:** the big button says "One moment", also a minute later with a good line, and a tap does nothing. Back and in again helps.
 **Cause:** `UnitGrowPage` throws the old preview away before it asks for the new one, and nobody asks again. Seen on Evolve; Enhance, Limit break and the item pages are built on the same class and were not tried. **Smallest repair:** without a preview a tap on the button asks once more.
 
+### 15. Small: after "No connection" and Retry the power of the team is gone (pages Units and Equip)
+**Steps:** open Units with a team, lose the line while the page asks again (the app comes back to the front), tap Retry. **Sees:** everything is there again but the number "Power" beside the title, also a minute later. Open the page again, and it is there.
+**Cause:** `TeamPower.AskAsync` keeps the missing answer to itself, on purpose, so that no old number stands there; but Retry only repeats what the desk knows of. **Smallest repair:** ask once more when the player's things have come. The robot knows it as `EveryButtonOnce.PowerIsGone`; whoever mends it takes that away.
+
 ## What the robot holds since T-238
 - **26 promises:** the reward of the day (and nothing for asking twice), two gifts, missions, the refill, 13 purchases, the forge, a sale, a better item, two summons, a fight's energy and what it brings. What the page says is held against what the server has afterwards.
 - **The same with a line that breaks**, once before the server has heard it and once after: Retry, and it has happened once.
