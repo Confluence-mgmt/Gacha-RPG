@@ -163,6 +163,12 @@ namespace Game.Equip
             Again();
         }
 
+        /// <summary>How much of it is there, and where it comes from.</summary>
+        protected override void Choose(int place)
+        {
+            if (Preview?.Step?.Price.Where(n => n.Item != PlayerStore.Gold).ElementAtOrDefault(place) is { } need) Sources.Tell(Desk, need.Item, need.Have, need.Count);
+        }
+
         protected override void Fill()
         {
             if (HasStep) _ = FillAsync(_to);

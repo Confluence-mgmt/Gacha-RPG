@@ -12,6 +12,7 @@ namespace Game.Units
         public const string Equipment = "units.equipment";
         public const string Auto = "units.auto";
         public const string AutoSame = "units.auto_same";
+        public const string AutoNone = "units.auto_none";
         public const string AutoAsk = "units.auto_ask";
         public const string Save = "units.save";
         public const string Load = "units.load";
@@ -94,7 +95,27 @@ namespace Game.Units
         public const string Materials = "units.materials";
         public const string Needed = "units.needed";
         public const string Select = "units.select";
-        public const string OneAtOnce = "units.one_at_once";
+        public const string BreaksLeft = "units.breaks_left";
+        public const string SlotAt = "units.slot_at";
+        public const string SlotBreaks = "units.slot_breaks";
+        public const string SlotBreaksOrAwaken = "units.slot_breaks_or_awaken";
+        public const string SlotAwaken = "units.slot_awaken";
+        public const string SlotNever = "units.slot_never";
+        public const string SlotWhy = "units.slot_why";
+        public const string HighestLevel = "units.highest_level";
+        public const string LevelEnd = "units.level_end";
+        public const string LevelStep = "units.level_step";
+        public const string StepLocked = "units.step_locked";
+        public const string AfterDefeat = "units.after_defeat";
+        public const string From = "units.from";
+        public const string FromNowhere = "units.from_nowhere";
+        public const string FromStory = "units.from_story";
+        public const string FromRaid = "units.from_raid";
+        public const string NotToday = "units.not_today";
+        public const string GoThere = "units.go_there";
+
+        /// <summary>The name of a kind of daily stage, as its list has it.</summary>
+        public const string Daily = "quests.daily.";
         public const string Fill = "units.fill";
         public const string NotEnough = "units.not_enough";
         public const string OtherWay = "units.other_way";
@@ -127,6 +148,7 @@ namespace Game.Units
         public const string HaveOf = "units.have_of";
         public const string UsesUp = "units.uses_up";
         public const string UseCopy = "units.use_copy";
+        public const string UseCopies = "units.use_copies";
         public const string CopyLuck = "units.copy_luck";
         public const string CopyLuckLost = "units.copy_luck_lost";
         public const string CopyTokens = "units.copy_tokens";

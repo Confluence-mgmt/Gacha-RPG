@@ -145,7 +145,8 @@ namespace Game.Units
             var team = AutoTeam.Of(Desk);
             var (number, now) = (_number, Ids(_number));
             void Go() => Send(number, team);
-            if (team.SequenceEqual(now)) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Auto), Desk.Words.Text(TextIds.AutoSame), Desk.Words.Text(TextIds.Shut)));
+            if (team.All(u => u == 0)) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Auto), Desk.Words.Text(TextIds.AutoNone), Desk.Words.Text(TextIds.Shut)));
+            else if (team.SequenceEqual(now)) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Auto), Desk.Words.Text(TextIds.AutoSame), Desk.Words.Text(TextIds.Shut)));
             else if (now.All(u => u == 0)) Go();
             else Ask(TextIds.Auto, TextIds.AutoAsk, number, Go);
         }

@@ -235,11 +235,14 @@ namespace Game.Units.Tests
                 Assert.AreEqual("10 levels to go", menu.Part("Next").Text);
             }
 
-            // Awaken: two ways to pay, one button to change.
+            // Awaken: two ways to pay, one button to change. It opens on the one that he can pay now (T-225).
             using (var menu = Open("Units_evolve", 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 2, 70))))
             {
                 menu.Player.Wallet["soul"] = 20;
-                menu.Desk.Load(menu.Desk.Page!);
+                menu.Desk.Go(new EvolvePage(110));
+                menu.Pass(1000);
+                Assert.AreEqual("Other way (2/2)", menu.Part("Tag").Text);
+                menu.Tap("Tag");
                 menu.Pass(300);
                 Assert.AreEqual("20/50", menu.Part("Place/0").Text);
                 Assert.AreEqual("Other way (1/2)", menu.Part("Tag").Text);
@@ -284,27 +287,26 @@ namespace Game.Units.Tests
                 Assert.AreEqual("Highest rank", menu.Part("Main").Text);
             }
 
-            // Limit break with a stone. The reference has five places. One is open so far, and a line says so in place of four padlocks (T-218).
+            // Limit break with stones. The reference has five places, and all are open as long as five breaks are left (T-225).
             using (var menu = Open("Units_break", 104))
             {
                 Assert.AreEqual("0/5", menu.Part("Line/0/Now").Text);
-                Assert.AreEqual(BreakPage.AtOnce, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal) && menu.Part(i).State != State.Disabled));
-                Assert.AreEqual(BreakPage.AtOnce, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal)));
-                Assert.IsTrue(menu.Has("PlacesLine"));
+                Assert.AreEqual(5, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal) && menu.Part(i).State != State.Disabled));
+                Assert.IsFalse(menu.Has("PlacesLine"));
                 Assert.IsTrue(menu.Has("Plate/2"), "what it may wear then");
                 menu.Tap("Fill");
                 menu.Pass(300);
                 Assert.AreEqual(3, menu.Player.Wallet["break_stone"], "using what one has changes nothing yet");
-                Assert.AreEqual("x 1", menu.Part("Place/0").Text);
-                Assert.AreEqual("1", menu.Part("Line/0/Then").Text);
-                Assert.AreEqual("1,000", menu.Part("Cost").Text);
+                Assert.AreEqual("x 3", menu.Part("Place/0").Text);
+                Assert.AreEqual("3", menu.Part("Line/0/Then").Text);
+                Assert.AreEqual("3,000", menu.Part("Cost").Text);
                 menu.Tap("Main");
                 menu.Pass(1800);
                 Assert.AreEqual("LIMIT BREAK", menu.Part("Word").Text);
                 menu.Pass(Shown);
-                Assert.AreEqual(1, Unit(menu, 104).Breaks);
-                Assert.AreEqual(2, menu.Player.Wallet["break_stone"]);
-                Assert.AreEqual("1/5", menu.Part("Line/0/Now").Text);
+                Assert.AreEqual(3, Unit(menu, 104).Breaks);
+                Assert.AreEqual(0, menu.Player.Wallet["break_stone"]);
+                Assert.AreEqual("3/5", menu.Part("Line/0/Now").Text);
             }
 
             // Luck, with a duplicate: it says what goes over and what is lost.
@@ -421,18 +423,29 @@ namespace Game.Units.Tests
             using var menu = Open("Units_break", 104);
             menu.Tap("Fill");
             menu.Pass(300);
-            Unit(menu, 104).Breaks = 3;
+            Unit(menu, 104).Breaks = 1;
             menu.Tap("Main");
             menu.Pass(300);
             StringAssert.Contains("not as you saw it", Says(menu));
             menu.Tap("Close");
             menu.Pass(300);
-            Assert.AreEqual("3/5", menu.Part("Line/0/Now").Text);
+            Assert.AreEqual("1/5", menu.Part("Line/0/Now").Text);
             Assert.AreEqual("4", menu.Part("Line/0/Then").Text);
             Assert.AreEqual(3, menu.Player.Wallet["break_stone"]);
+
+            // Now fewer are left than he chose. He chooses anew, and no button says that all breaks are done.
+            Unit(menu, 104).Breaks = 3;
+            menu.Tap("Main");
+            menu.Pass(300);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual(("3/5", "Choose material", "plus"), (menu.Part("Line/0/Now").Text, menu.Part("Main").Text, menu.Part("Place/0").Icon));
+            menu.Tap("Fill");
+            menu.Pass(300);
+            Assert.AreEqual("x 2", menu.Part("Place/0").Text);
             menu.Tap("Main");
             menu.Pass(Shown);
-            Assert.AreEqual(4, Unit(menu, 104).Breaks);
+            Assert.AreEqual((5, 1L), (Unit(menu, 104).Breaks, menu.Player.Wallet["break_stone"]));
         }
 
         /// <summary>The chosen duplicate is gone after a reload: nothing is chosen then. It never becomes a stone and gold by itself, which goes without a question.</summary>
@@ -479,18 +492,18 @@ namespace Game.Units.Tests
             for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             menu.Tap("Main");
             menu.Pass(300);
-            Assert.AreEqual((1, 2L), (Unit(menu, 104).Breaks, menu.Player.Wallet["break_stone"]));
+            Assert.AreEqual((3, 0L), (Unit(menu, 104).Breaks, menu.Player.Wallet["break_stone"]));
             menu.Server.TimeMs += hours * 3_600_000L;
             menu.Tap("Yes");
             menu.Pass(500);
             Assert.AreEqual("No answer came", menu.Part("Box").Text);
             menu.Tap("Close");
             menu.Pass(300);
-            Assert.AreEqual("1/5", menu.Part("Line/0/Now").Text);
+            Assert.AreEqual("3/5", menu.Part("Line/0/Now").Text);
             Assert.AreEqual("Choose material", menu.Part("Main").Text);
             menu.Tap("Main");
             menu.Pass(500);
-            Assert.AreEqual((1, 2L), (Unit(menu, 104).Breaks, menu.Player.Wallet["break_stone"]));
+            Assert.AreEqual((3, 0L), (Unit(menu, 104).Breaks, menu.Player.Wallet["break_stone"]));
         }
 
         /// <summary>
@@ -666,7 +679,8 @@ namespace Game.Units.Tests
         [Test]
         public void NobodyHasToWait()
         {
-            using var menu = Open("Units_break", 104);
+            // Seven breaks, of which five go in at once: so there is a second step for the tap.
+            using var menu = Open("Units_break", 104, p => (p.Units.Single(u => u.Id == 104).Tier, p.Wallet["break_stone"]) = (4, 7));
             menu.Tap("Fill");
             menu.Pass(300);
             menu.Tap("Main");
@@ -675,8 +689,8 @@ namespace Game.Units.Tests
             menu.Tap("Fill");
             menu.Pass(300);
             Assert.IsFalse(menu.Has("Flash"));
-            Assert.AreEqual("1/5", menu.Part("Line/0/Now").Text);
-            Assert.AreEqual("2", menu.Part("Line/0/Then").Text);
+            Assert.AreEqual("5/7", menu.Part("Line/0/Now").Text);
+            Assert.AreEqual("7", menu.Part("Line/0/Then").Text);
 
             // The answer never comes: he can still go, and it is told where he is then.
             menu.Hold = true;
@@ -688,7 +702,7 @@ namespace Game.Units.Tests
             menu.Pass(1000);
             Assert.AreEqual("Limit break", menu.Part("Title").Text);
             Assert.IsTrue(menu.Has("Card/0"));
-            Assert.AreEqual(2, menu.Desk.Player.Unit(104)!.Breaks);
+            Assert.AreEqual(7, menu.Desk.Player.Unit(104)!.Breaks);
         }
 
         /// <summary>Taps faster than the server: only the answer to the last question counts.</summary>
@@ -718,6 +732,8 @@ namespace Game.Units.Tests
                 p.Units.Add(FakePlayer.Unit(110, "u01", 2, 70));
                 p.Wallet["soul"] = 20;
             });
+            menu.Tap("Tag"); // away from the way that could be paid, on which it opens
+            menu.Pass(300);
             Assert.AreEqual("Not enough", menu.Part("Main").Text);
             var slow = menu.Server.Slow;
             var ways = new List<System.Threading.Tasks.TaskCompletionSource<bool>>();
@@ -813,10 +829,10 @@ namespace Game.Units.Tests
         [Test]
         public void OneLineInsteadOfPadlocks()
         {
-            using var menu = Open("Units_break", 104);
+            using var menu = Open("Units_break", 104, p => p.Units.Single(u => u.Id == 104).Breaks = 4);
             Assert.IsTrue(menu.Has("Place/0"));
             Assert.IsFalse(menu.Has("Place/1"));
-            Assert.AreEqual(PaperMenu.Words.Text(TextIds.OneAtOnce), menu.Part("PlacesLine").Text);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.BreaksLeft, ("count", 1)), menu.Part("PlacesLine").Text);
         }
 
         /// <summary>

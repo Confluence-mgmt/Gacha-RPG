@@ -147,6 +147,46 @@ namespace Game.Units.Tests
             }
         }
 
+        /// <summary>T-225: several copies at once, a limit that comes later, the lines at the end, and where a material comes from. EveryPage measures them with the largest words too.</summary>
+        [Test]
+        public void WhatThePagesForGrowingSay()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places().Append(new MenuPlace("Exploring", _ => { })).ToArray());
+                Many(menu.Player);
+                menu.Player.AwakensAsInTheConfig();
+                menu.Player.Wallet["break_stone"] = 0;
+                menu.Player.Units.Add(FakePlayer.Unit(120, "u01", 2, 50));
+                menu.Player.Units.Add(FakePlayer.Unit(121, "u02", 3, 90));
+                menu.Player.Units.Add(FakePlayer.Unit(122, "u05", 2, 70));
+                menu.Player.Units.Last().Breaks = 3;
+                for (var i = 0; i < 4; i++) menu.Player.Units.Add(FakePlayer.Unit(130 + i, "u01", 2, 1));
+                menu.Start();
+                void Shot(string screen, MenuPage? page = null, params string[] taps)
+                {
+                    if (page != null) menu.Desk.Go(page);
+                    menu.Pass(1000);
+                    foreach (var tap in taps)
+                    {
+                        Assert.IsTrue(menu.Tap(tap), screen + ": " + tap);
+                        menu.Pass(500);
+                    }
+                    menu.WritePieces(screen, name);
+                }
+                Shot("Unit-break-later", new BreakPage(120));
+                Shot("Unit-break-copies", null, "Fill");
+                Shot("Unit-break-copies-asked", null, "Main");
+                menu.Tap("Close");
+                Shot("Unit-break-two-left", new BreakPage(122));
+                Shot("Unit-highest-level", new EnhancePage(121));
+                Shot("Unit-awaken", new EvolvePage(122));
+                Shot("Unit-material-from", null, "Place/0");
+                menu.Tap("Close");
+                Shot("Unit-place-locked", new UnitPage(120));
+            }
+        }
+
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()

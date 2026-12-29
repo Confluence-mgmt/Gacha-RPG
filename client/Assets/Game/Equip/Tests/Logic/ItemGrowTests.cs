@@ -39,6 +39,17 @@ namespace Game.Equip.Tests
             menu.Pass(1000);
         }
 
+        /// <summary>T-225: a tap on what a level costs says where it comes from.</summary>
+        [Test]
+        public void AMaterialSaysWhereItComesFrom()
+        {
+            using var menu = Open(EquipPlaces.Enhance);
+            TapCard(menu, "Lv 5");
+            menu.Tap("Place/0");
+            menu.Pass(300);
+            StringAssert.Contains(PaperMenu.Words.Text("quests.daily.d_gear"), Says(menu));
+        }
+
         [Test]
         public void Enhancing()
         {
