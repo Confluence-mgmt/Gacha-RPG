@@ -221,7 +221,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | in flight |
 | T-214 | A place in every fight | parallel | none | merged |
 | T-215 | The painted heroes in the menus | parallel | none | merged |
-| T-216 | Each place has its own banner | serial | T-189, T-210 | in flight |
+| T-216 | Each place has its own banner | serial | T-189, T-210 | merged |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
 | T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225, T-235 | todo |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | in flight |

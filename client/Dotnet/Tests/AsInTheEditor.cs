@@ -88,7 +88,7 @@ namespace Game.Client.Tests
             OptionsPage.Settings = () => comfort;
             OptionsPage.CutIns = new CutInChoice(() => cutIns);
             LicencesPage.Read = LicenceFiles.Read;
-            RevealPopUp.Still = SessionPage.Still = HomePage.Still = () => comfort.ReducedShake;
+            RevealPopUp.Still = SessionPage.Still = HomePage.Still = Town.TownPage.Still = () => comfort.ReducedShake;
             RevealPopUp.Calm = () => comfort.ReducedFlashes;
         }
 
@@ -126,6 +126,7 @@ namespace Game.Client.Tests
         {
             ["QuestFight.Open"] = "loads the Battle scene; a test that begins a fight brings its own",
             ["Opening.Open"] = "loads the Battle scene; a test that begins the first fight brings its own",
+            ["QuickAnswer.Server"] = "the connection of the phone (GameNet); a test that tells a victory early brings that of its server",
             ["RoomFights.Leave"] = "leaves the Battle scene, and does nothing without one",
             ["ByItself.Awake"] = "keeps the glass of the phone lit",
             ["MoneyPlaces.Flow"] = "null in Unity too, until a scene has somebody signed in",
@@ -136,6 +137,7 @@ namespace Game.Client.Tests
             ["RoomPlaces.Copy"] = "the clipboard",
             ["RoomPlaces.Paste"] = "the clipboard",
             ["RevealPopUp.Opened"] = "a sound",
+            ["LoginPopUp.Notes"] = "the folder of the phone; a test of what is remembered brings its own",
             ["StageFigures.Of"] = "a figure of Unity's; the page has a picture without one",
             ["StageFigures.Free"] = "the memory of those figures",
         };

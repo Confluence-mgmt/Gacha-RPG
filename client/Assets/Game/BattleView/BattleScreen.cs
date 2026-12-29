@@ -136,8 +136,7 @@ namespace Game.BattleView
             var stage = order?.Stage ?? FightOrder.TestStage;
             _card = KitScreen.Open(frame, StageCard.Make(config, texts, stage), KitSystem.Battle, Way.Fade);
             Apply();
-            // Only where a player chose a stage has he something to read, and only a fight of his own can wait for him.
-            var read = order == null || order.Together != null ? Task.CompletedTask : Task.Delay(TimeSpan.FromSeconds(StageCard.LeastSeconds));
+            var read = Task.Delay(TimeSpan.FromSeconds(StageCard.SecondsFor(order)));
 #if UNITY_EDITOR || GAME_TEST_BUILD
             order ??= FightOrder.Test(config, (ulong)DateTime.UtcNow.Ticks);
 #endif

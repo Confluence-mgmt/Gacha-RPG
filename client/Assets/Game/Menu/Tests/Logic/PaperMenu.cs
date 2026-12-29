@@ -72,6 +72,9 @@ namespace Game.Menu.Tests
         public FakePlayer Player { get; }
         public MenuDesk Desk { get; private set; }
 
+        /// <summary>For whoever asks the server beside the pages.</summary>
+        public GameConnection Connection => _connection;
+
         /// <summary>A test may make it another glass while a page stands, as the pictures of Unity do.</summary>
         public float High { get; set; }
 

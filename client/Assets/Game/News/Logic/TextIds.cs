@@ -12,6 +12,10 @@ namespace Game.News
         public const string Day = "news.day";
         public const string Left = "news.left";
         public const string Over = "news.over";
+
+        /// <summary>Of an event that has not begun: on its card, and in the window behind it.</summary>
+        public const string Starts = "news.starts", StartsAbout = "news.starts_about";
+
         public const string Summon = "news.summon";
         public const string Portal = "news.portal";
         public const string OpenedTitle = "news.opened_title";

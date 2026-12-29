@@ -203,6 +203,40 @@ namespace Game.BattleView.Tests
         }
 #endif
 
+        /// <summary>
+        /// The Auto button is where the tour has it, over the end of the boss strip and beside the feet of our nearest one. Every hero in every place, alone and in the Arena, before the fight moves: on
+        /// a phone at most the end of a cloak or of a tail is behind it. On a tablet the canvas stands in the middle of a wider field, so there it still lies on the feet of the nearest one: open, and only his face is sure.
+        /// </summary>
+        [Test]
+        public void AutoLiesOnNobody([Values] bool isArena)
+        {
+            var layouts = JObject.Parse(File.ReadAllText(InRepo("client/Assets/Game/BattleOverlay/Resources/BattleOverlay/fight.layout.json")))["elements"]!;
+            var rect = layouts.Single(e => (string)e["id"]! == "Auto")["rect"]!.Select(n => (float)n).ToArray();
+            foreach (var glass in OnTheseGlasses)
+            {
+                var layout = Layout(glass.Width, glass.Height, glass.Below);
+                // The layout is drawn on 1080 x 2340 with a home bar of 100, and Auto hangs at the bottom.
+                float x = rect[0] + ((glass.Width - 1080) / 2), y = rect[1] + (glass.Height - glass.Below) - 2240;
+                foreach (var one in Team(Party(FightOrder.TestStage, isArena), layout, 0, 4))
+                    foreach (var shape in one.Shapes)
+                    {
+                        int all = 0, behind = 0, face = 0;
+                        for (var up = shape.Top; up < 24; up += 4)
+                            for (var side = shape.Left; side < shape.Right; side += 4)
+                            {
+                                if (!shape.At(side + 2, up + 2)) continue;
+                                all++;
+                                float atX = one.Place.X + ((side + 2) * one.Place.Scale), atY = one.Place.FeetY + ((up + 2) * one.Place.Scale);
+                                if (atX < x || atX > x + rect[2] || atY < y || atY > y + rect[3]) continue;
+                                behind++;
+                                if (shape.IsFace(side + 2, up + 2)) face++;
+                            }
+                        if (glass.Width <= 1080) Assert.LessOrEqual(behind / (float)all, .04f, $"{shape.Name} at {one.Place.X:0} on {glass}");
+                        Assert.AreEqual(0, face, shape.Name);
+                    }
+            }
+        }
+
         /// <summary>Whoever fights is where the sim says.</summary>
         [Test]
         public void TheWayFromTheStandLeadsToTheRealPlace()

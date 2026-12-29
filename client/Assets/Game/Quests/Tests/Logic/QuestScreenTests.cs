@@ -491,6 +491,143 @@ namespace Game.Quests.Tests
             }
         }
 
+        /// <summary>T-216: a picture for each place, event, giant and shrine; no two alike below each other; and no id where a name should stand.</summary>
+        [Test]
+        public void EachBannerIsItsOwn()
+        {
+            _calls.Events.Add(new Contracts.EventInfo { Id = "ev_unheard_of", Kind = EventKind.Collection, Earning = true, EndsAtMs = _menu.Server.TimeMs + 86_400_000, ShopClosesAtMs = _menu.Server.TimeMs + 2 * 86_400_000L, Shop = "sh_unheard_of", Currency = "x" });
+            _calls.Events[1].Unit = "u01";
+            _menu.Start();
+            void Apart(string prefix, int least)
+            {
+                var art = Ids(prefix).Select(id => _menu.Part(id)).ToArray();
+                Assert.That(art.Length, Is.GreaterThanOrEqualTo(least), prefix);
+                foreach (var e in art) CollectionAssert.Contains(BannerArt.All, e.Art, e.Id);
+                for (var i = 1; i < art.Length; i++) Assert.AreNotEqual(art[i - 1].Art, art[i].Art, art[i].Id);
+                foreach (var e in art) Assert.IsFalse(e.Text!.Contains("_") || e.Text.Length == 0, e.Id + ": " + e.Text);
+            }
+            Go("World");
+            Tap("Chapter/1");
+            Apart("Place/", 5);
+            Assert.AreEqual(("name_fire", "place"), (_menu.Part("Place/1").Role, _menu.Part("Place/1").Form));
+            Go("World");
+            Tap("Chapter/2");
+            Apart("Place/", 5);
+            Assert.AreEqual("name_water", _menu.Part("Place/1").Role);
+            Assert.AreEqual("banner_c2_2", _menu.Part("Place/2").Art);
+            Assert.AreEqual("Stages 2-3 to 2-4   Goals 3 of 6", _menu.Part("Place/2").Text3);
+            Assert.AreEqual("Stages 2-5 to 2-6", _menu.Part("Place/3").Text3, "closed: nothing to count yet");
+            Assert.AreEqual("banner_u01", _menu.Part("Place/2").Icon, "the leader stands where it goes on");
+            foreach (var id in Ids("Place/").Where(id => id != "Place/2")) Assert.IsNull(_menu.Part(id).Icon, id);
+            Tap("Place/2");
+            Assert.AreEqual("banner_c2_2", _menu.Part("Picture").Art, "the list of a place shows it too");
+
+            Go("Exploring");
+            Apart("Event/", 3);
+            Assert.AreEqual("An event", _menu.Part("Event/ev_unheard_of").Text);
+            Assert.AreEqual(("banner_u01", "name_fire"), (_menu.Part("Event/ev_test").Icon, _menu.Part("Event/ev_test").Role), "the hero of the event, in the color of the hero");
+            Assert.IsNull(_menu.Part("Event/ev_market_01").Icon, "no hero belongs to it");
+            Assert.AreEqual("Stages of its own, and a shop", _menu.Part("Event/ev_test").Text3);
+            Assert.IsNull(_menu.Part("Event/ev_unheard_of").Text3, "its currency has no name here, and no id is shown");
+            Tap("Event/ev_unheard_of");
+            Assert.AreEqual("An event", _menu.Part("Event").Text);
+            Go("Exploring");
+            Tap("Pages/giants");
+            Apart("Giant/", 1);
+            Assert.AreEqual("banner_giant_fire", _menu.Part("Giant/" + QuestCalls.Giant).Art);
+            Tap("Pages/material");
+            Apart("Daily/", 2);
+            Assert.AreEqual(("banner_shrine_fire", "banner_u01"), (_menu.Part("Daily/d_evolve_fire").Art, _menu.Part("Daily/d_evolve_fire").Icon));
+            Tap("Pages/training");
+            Apart("Daily/", 2);
+            Assert.AreEqual("A fight", Stages.Name(_menu.Desk, "s9_99"));
+        }
+
+        /// <summary>The line below a name says what is won there, and it is true: held against what the config drops. An event without a currency for energy promises none.</summary>
+        [Test]
+        public void EachBannerSaysWhatOneGets()
+        {
+            var says = new Dictionary<string, (string Line, Func<string, bool> Is)>
+            {
+                ["d_xp"] = ("XP to make your units stronger", id => id.StartsWith("xp_", StringComparison.Ordinal)),
+                ["d_gold"] = ("Gold for everything you raise", id => id == "gold"),
+                ["d_gear"] = ("Powder to enhance your equipment", id => id.StartsWith("enhance_", StringComparison.Ordinal)),
+                ["d_evolve_fire"] = ("What a unit needs to evolve", id => id.EndsWith("_fire", StringComparison.Ordinal)),
+            };
+            var market = _calls.Events.Single(e => e.Id == "ev_market_01");
+            _menu.Start();
+            Go("Exploring");
+            Assert.AreEqual("Spend energy and win " + Things.Name(PaperMenu.Words, "market_bell"), _menu.Part("Event/ev_market_01").Text3);
+            Tap("Pages/giants");
+            Assert.AreEqual("Souls, gold and strong gear", _menu.Part("Giant/" + QuestCalls.Giant).Text3);
+            var seen = new List<string>();
+            foreach (var tab in new[] { "material", "training" })
+            {
+                Tap("Pages/" + tab);
+                foreach (var id in Ids("Daily/"))
+                {
+                    var kind = id.Substring("Daily/".Length);
+                    seen.Add(kind);
+                    Assert.AreEqual(says[kind].Line, _menu.Part(id).Text3, kind);
+                    var drops = PaperMenu.Config.Tables.StageTable.All.Where(s => s.Id.StartsWith(kind + "_", StringComparison.Ordinal)).SelectMany(s => s.Drops)
+                        .SelectMany(d => PaperMenu.Config.Tables.DropTable.FindById(d).Entries).Where(e => e.Reward.Kind != Game.Config.RewardKind.Nothing).Select(e => e.Reward.Id!).ToArray();
+                    Assert.IsNotEmpty(drops, kind);
+                    Assert.IsTrue(drops.All(says[kind].Is), kind + ": " + string.Join(" ", drops));
+                }
+            }
+            CollectionAssert.AreEquivalent(says.Keys, seen);
+
+            market.CurrencyPerEnergy = 0;
+            Go("Exploring");
+            Tap("Pages/events");
+            Assert.IsNull(_menu.Part("Event/ev_market_01").Text3, "no currency for energy, so none is promised");
+            (market.CurrencyPerEnergy, market.Earning) = (1, false);
+            Go("Exploring");
+            Assert.IsNull(_menu.Part("Event/ev_market_01").Text3, "only its shop is open");
+        }
+
+        /// <summary>All names of the calendar and what they bring, all shrines, and all chapters with their goals.</summary>
+        [Test]
+        public void TheWordsOfEachBannerFit()
+        {
+            _calls.Events.Clear();
+            foreach (var e in PaperMenu.Config.Tables.GameEventTable.All.Where(e => PaperMenu.Words.HasName("event." + e.Id)))
+                _calls.Events.Add(new Contracts.EventInfo { Id = e.Id, Kind = EventKind.Collection, Earning = true, CurrencyPerEnergy = 1, Currency = e.Currency!, Shop = e.Shop!, EndsAtMs = _menu.Server.TimeMs + 13 * 86_400_000L, ShopClosesAtMs = _menu.Server.TimeMs + 20 * 86_400_000L });
+            _menu.Player.Progress.Daily = PaperMenu.Config.Tables.StageTable.All.Where(s => s.Daily != null).Select(s => new DailyStageInfo { Id = s.Id, Element = s.Daily!.Element?.ToString().ToLowerInvariant() }).ToArray();
+            _menu.Player.Progress.Stages = PaperMenu.Config.Tables.StageTable.All.Where(s => s.Story != null).Select(s => new StageInfo { Id = s.Id, Won = true, Goals = new[] { new StageGoalInfo { Done = true }, new StageGoalInfo { Done = true }, new StageGoalInfo { Done = true } } }).ToArray();
+            _menu.Start();
+            void Fit(string prefix, int least)
+            {
+                var words = _menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
+                Assert.That(words.Length, Is.GreaterThanOrEqualTo(least), prefix);
+                CollectionAssert.IsEmpty(words.Where(p => !Letters.Fit(p, _menu.Look)).Select(p => p.Id + " " + p.Text));
+            }
+            Go("Exploring");
+            Fit("Event/", 14);
+            Tap("Pages/giants");
+            Fit("Giant/", 2);
+            Tap("Pages/material");
+            Fit("Daily/", 12);
+            Tap("Pages/training");
+            Fit("Daily/", 4);
+            foreach (var chapter in new[] { 1, 2, 3 })
+            {
+                Go("World");
+                Tap("Chapter/" + chapter);
+                Fit("Place/", 10);
+            }
+        }
+
+        [Test]
+        public void BeforeTheFightItsLevelIsSaid()
+        {
+            _menu.Start();
+            Go("Quests");
+            Tap("Stage/s2_4");
+            Assert.AreEqual("Level " + Stages.Row(_menu.Desk, "s2_4")!.Level, _menu.Part("Level").Text);
+            Assert.That(_menu.Place("Level").X, Is.GreaterThanOrEqualTo(_menu.Place("Stars").Right));
+        }
+
         [Test]
         public void TheMapGrowsAndMoves()
         {

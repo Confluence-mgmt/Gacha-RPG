@@ -53,7 +53,7 @@ namespace Game.UiKit
             ["art"] = Art,
         };
 
-        private const string ElementColor = "element_";
+        private const string ElementColor = "element_", NameColor = "name_";
 
         /// <summary>
         /// The element that this part would tell by its color alone: a thing in a place for things, or the sign of one that stands by itself.
@@ -140,6 +140,12 @@ namespace Game.UiKit
         private static void IconButton(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "picture")
+            {
+                // Nothing but a picture: a house of the town. Gray while it is not open. value: so much of its height hangs out below, as the rock behind the name.
+                p.Picture("", new Box(b.X, b.Y, b.Width, b.Height * (1 + p.E.Value)), p.E.Art ?? "place", p.E.Tint ?? "", "art");
+                return;
+            }
             if (p.E.Form == "round")
             {
                 // The word lies over the foot of the picture, as wide as the button.
@@ -395,15 +401,60 @@ namespace Game.UiKit
         private static void BannerCard(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "place")
+            {
+                PlaceBanner(p);
+                return;
+            }
             p.Plate("card", p.E.Tint ?? "edge");
             p.Picture("/Art", b.Grown(-10), p.ForBanner(p.E.Art ?? "place"), "", "art", true);
             p.Picture("/Band", b.Part(10, b.Height - 74, b.Width - 20, 64), "band", "shade", "box");
-            p.Word("/Title", b.Part(24, b.Height - 74, b.Width - 48, 64), p.E.Text, "button", "left");
+            p.Word("/Title", b.Part(24, b.Height - 74, b.Width - 48, 64), p.E.Text, p.E.Role ?? "button", "left");
             // What kind it is stands at the left, how long it stays at the right.
             if (p.E.Tag != null)
             {
                 p.Picture("/Kind", b.Part(24, 46, Math.Min(b.Width * .36f, 260), 48), "band_points", "support", "box");
                 p.Word("/Kind/Word", b.Part(48, 46, Math.Min(b.Width * .36f, 260) - 48, 48), p.E.Tag, "small");
+            }
+            if (p.E.Text2 == null) return;
+            var left = b.Part(b.Width - 274, 14, 260, 56);
+            p.Picture("/Left", left, "band_points", "danger", "box");
+            p.Word("/Left/Time", left.Grown(-4), p.E.Text2, "small");
+        }
+
+        /// <summary>
+        /// A place to go to: its picture is dark at the left, and there its name stands large, in the color of its element (role). icon: the picture of a hero cut
+        /// out, who stands before it, a little higher than the frame.
+        /// </summary>
+        private static void PlaceBanner(Pen p)
+        {
+            var b = p.Box;
+            p.Plate("card", p.E.Tint ?? "edge");
+            p.Picture("/Art", b.Grown(-10), p.E.Art ?? "place", "", "art", true);
+            if (p.E.Tint == "off") p.Picture("/Dull", b.Grown(-10), "ground", "scrim", "art"); // not open yet
+            var room = b.Width * (b.Width < 700 ? .94f : .70f);
+            if (p.E.Icon != null && p.State != State.Loading)
+            {
+                var high = b.Height + 8;
+                var hero = b.Part(b.Width - high * 1.1f - (p.E.Text2 == null ? 40 : 200), b.Height - 10 - high, high * 1.1f, high);
+                p.Picture("/Hero", hero, p.E.Icon, "", "art");
+                room = hero.X - b.X + 40; // the hair and the sleeve reach less far than the picture
+            }
+            // From below: a line that says what is there, over it the name, and before the name the sign of its element. The color alone would say it to nobody.
+            var line = b.Height < 200 ? 74 : 92;
+            var from = 32f;
+            var foot = b.Height - 14 - (p.E.Text3 == null ? 0 : 42);
+            if (p.E.Role?.StartsWith(NameColor, StringComparison.Ordinal) == true)
+            {
+                p.Icon("/Element", b.Part(26, foot - line + 14, 64, 64), ElementColor + p.E.Role.Substring(NameColor.Length), "", "mark");
+                from = 98;
+            }
+            p.Word("/Title", b.Part(from, foot - line, room - from, line), p.E.Text, p.E.Role ?? "title", "left");
+            p.Word("/Line", b.Part(34, b.Height - 60, room - 34, 44), p.E.Text3, "label", "left");
+            if (p.E.Tag != null)
+            {
+                p.Picture("/Kind", b.Part(24, 28, 220, 48), "band_points", p.E.Tint == "off" ? "off" : "support", "box");
+                p.Word("/Kind/Word", b.Part(48, 28, 172, 48), p.E.Tag, "small");
             }
             if (p.E.Text2 == null) return;
             var left = b.Part(b.Width - 274, 14, 260, 56);

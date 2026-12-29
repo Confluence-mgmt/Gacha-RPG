@@ -7,14 +7,28 @@ using Game.UiKit;
 
 namespace Game.BattleView
 {
+    /// <summary>The black in which a fight begins, over its first ticks. It only goes: whoever pauses in the middle of it and goes on does not see it go black a second time.</summary>
+    public sealed class StageBlack
+    {
+        private float _left = 1;
+
+        public float At(double time, bool isHeld) => _left = Math.Min(_left, StageCard.BlackAt(time, isHeld));
+    }
+
     /// <summary>The black card before the fight (docs/REFERENCE_TOUR.md, "Before the fight"): the stars and the name of the stage between two lines, while it loads.</summary>
     public static class StageCard
     {
         /// <summary>So long it stands at least, so that it can be read. A fight that the server runs waits for nobody: there it stands only while it loads.</summary>
         public const float LeastSeconds = 2;
 
+        /// <summary>The same for a fight that follows by itself: the player has read it with the first one, and waits for nothing but the change of the scene.</summary>
+        public const float AgainSeconds = .5f;
+
         /// <summary>The black goes in the first ticks of the fight, while the party is not there yet. One single change from dark to light, before any effect: no flash.</summary>
         public const float GoesInTicks = 8;
+
+        /// <summary>How long this one stands at least. Only where a player chose a stage has he something to read, and only a fight of his own can wait for him. Null: the test fight.</summary>
+        public static float SecondsFor(FightOrder? order) => order == null || order.Together != null ? 0 : order.FollowsByItself ? AgainSeconds : LeastSeconds;
 
         private const int MostStars = 10;
 
