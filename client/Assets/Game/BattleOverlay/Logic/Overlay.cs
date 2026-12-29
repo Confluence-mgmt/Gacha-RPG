@@ -198,7 +198,7 @@ namespace Game.BattleOverlay
             var cards = new Box(At("Card 1").Box.X, At("Card 1").Box.Y, At("Card 4").Box.Right - At("Card 1").Box.X, At("Card 1").Box.Height);
             _glow = sheet.Add("Glow", cards);
             _glow.Picture("", cards.Grown(12), "edge_chosen", "gain");
-            _glow.Picture("/Light", cards.Grown(12), "card_ready", "gain").Alpha = .35f;
+            _glow.Picture("/Light", cards.Grown(12), "card_ready", "gain").Alpha = .12f;
             _glow.On = false;
 
             _endDark = sheet.Add("End", new Box(0, 0, glass.Width, glass.Height));
@@ -655,7 +655,7 @@ namespace Game.BattleOverlay
             }
             _hand.On = isDragged;
             if (!isDragged) return;
-            var facts = _items[item.Row * _mine.Length + item.Column]!.Icon;
+            var facts = _items[item.Row * _mine.Length + item.Column]!.Facts;
             (_handIcon.Picture, _hand.X, _hand.Y) = (facts.Picture, x, y - 40); // over the finger, not under it
         }
 

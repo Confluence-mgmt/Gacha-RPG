@@ -48,7 +48,6 @@ namespace Game.FirstSession
             if (!ReferenceEquals(sheet, _faces))
             {
                 _faces = sheet; // another one after the glass changed
-                Lessons.Faces();
             }
             Lessons.Pass(Time.unscaledDeltaTime);
             var now = (Lessons.Now, Lessons.Waits);
