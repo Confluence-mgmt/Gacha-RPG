@@ -1,29 +1,26 @@
 # How long each part of the check took on GitHub, in seconds, in the last three runs that somebody has measured: the whole job, with its set-up.
 # scripts/tests/test_check_parts.py wants 9 minutes at most, and 8 for the server and the app. When a part grew, measure again, and move a folder to another part if it has to be.
 # For one run: gh api "repos/{owner}/{repo}/actions/runs/<run>/jobs" --jq '.jobs[] | [.name, (.completed_at|fromdate) - (.started_at|fromdate)] | @tsv'
-# 29 December 2026, for the cut in eighteen parts (T-213). The first number of each row is measured with it, run 52441693389. The second is run 52439749753:
-# client-3, client-4 and client-6 are worked out there from the times of their classes, because two folders moved after it. The third is run 52435051687, from
-# before the cut: tools, balance and the parts of the app are worked out in the same way, from their steps and classes.
+# NOT MEASURED YET: the cut in nineteen parts. The numbers come with its first run.
 # GitHub's machines differ by more than two times: the balance tests took 173 s on one and 402 on another, the economy tests 77 to 154 with the same code.
 # So one run says little, and a part has to have room on a slow one.
-# rules: the older numbers of 28 December, runs 52273013596, 52275265623 and 52269746307. IT NEEDS A CUT OF ITS OWN: it took 602, 618 and 472 s in the three runs
-# above, and up to 624 before. That is over the 9 minutes. Whoever cuts it writes its new numbers here.
 # Two fetches of the code that stood still (518 s in job 162001873508, 286 s in 162003665052) are no time of a test and are left out: check.yml ends those now.
-rules 222 252 290
-tools 339 428 423
-balance 274 240 427
-art 451 397 305
-client-1 395 401 397
-client-2 351 186 263
-client-3 396 304 325
-client-4 278 362 200
-client-5 200 203 297
-client-6 369 289 466
-server-1 396 336 356
-server-2 334 275 254
-server-3 356 274 275
-server-4 298 262 385
-server-5 260 360 313
-server-6 349 286 295
-server-7 400 341 304
-server-8 440 303 396
+rules 256 176 256
+config 357 220 357
+tools 339 279 339
+balance 274 421 274
+art 451 326 451
+client-1 395 355 395
+client-2 351 157 351
+client-3 396 397 396
+client-4 278 275 278
+client-5 200 228 200
+client-6 369 369 369
+server-1 396 383 396
+server-2 334 405 334
+server-3 356 331 356
+server-4 298 295 298
+server-5 260 314 260
+server-6 349 403 349
+server-7 400 383 400
+server-8 440 307 440

@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 part=${1:-all}
-case $part in all | rules | tools | balance | art | client-1 | client-2 | client-3 | client-4 | client-5 | client-6 | server-1 | server-2 | server-3 | server-4 | server-5 | server-6 | server-7 | server-8) ;; *) echo "check: FAILED (no part is called '$part')"; exit 2 ;; esac
+case $part in all | rules | config | tools | balance | art | client-1 | client-2 | client-3 | client-4 | client-5 | client-6 | server-1 | server-2 | server-3 | server-4 | server-5 | server-6 | server-7 | server-8) ;; *) echo "check: FAILED (no part is called '$part')"; exit 2 ;; esac
 steps=0
 if [ "${2:-}" != --list ] && { [ "$part" = all ] || [ "$part" = rules ]; }; then
   echo "== project rules (tickets, rulings, secrets)"
@@ -19,11 +19,12 @@ for step in scripts/check.d/[0-9]*.sh; do
   # Whose step it is. The steps of the server and of the app run in all their parts and cut the tests themselves.
   # A new step is in "tools" by itself, so none can be in no part (scripts/tests/test_check_parts.py).
   case $step in
+    scripts/check.d/20-config.sh) owner=config ;; # three to six minutes, by the machine
     scripts/check.d/35-balance.sh) owner=balance ;; # three to seven minutes, by the machine
     scripts/check.d/36-balance-table.sh) owner=tools ;;
     scripts/check.d/[123]*) owner=rules ;;
     scripts/check.d/40-server.sh) owner=server-1:server-2:server-3:server-4:server-5:server-6:server-7:server-8 ;;
-    scripts/check.d/45-client-server.sh) owner=client-5 ;; # it builds the server, like the next but one
+    scripts/check.d/45-client-server.sh) owner=client-5 ;; # it builds the server
     scripts/check.d/50-client.sh) owner=client-1:client-2:client-3:client-4:client-6 ;;
     scripts/check.d/60-art.sh) owner=art ;;
     scripts/check.d/65-economy.sh) owner=client-6 ;; # up to two and a half minutes
