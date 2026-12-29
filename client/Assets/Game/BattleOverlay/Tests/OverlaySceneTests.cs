@@ -100,7 +100,13 @@ namespace Game.BattleOverlay.Tests
         {
             yield return Ready();
             var fight = _overlay.Fight;
-            for (var i = 0; i < 3000 && !fight.IsOver; i++) fight.Pass(.1f);
+            var end = Time.realtimeSinceStartup + 60;
+            for (var i = 0; i < 3000 && !fight.IsOver && Time.realtimeSinceStartup < end;)
+            {
+                fight.Pass(.1f);
+                if (fight.Clock.IsHeld) yield return null; // a cut-in waits for a picture
+                else i++;
+            }
             Assert.IsTrue(fight.IsOver);
             yield return Until(() => _overlay.End.Phase == EndPhase.Results || _overlay.End.Phase == EndPhase.Offer);
             Assert.IsNotNull(_it.Page);

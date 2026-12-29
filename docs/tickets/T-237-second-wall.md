@@ -24,3 +24,5 @@
 **Must-hold:** 1, 3, 5
 
 **Notes:** Measured by the robot on 28 December. 3-10: won after 20, 1, 14 and 7 tries, 4 of 42 fights. First giant with Dorrin in the team: asleep 19 of 20 won, awake 9 of 20, awake with Auto on "Arts" 20 of 20; cause `newUnitArts` in `config/combat.json`. 8 of 11 heroes ask for fragments of giants that are not there. With three heroes at level 70 the button stood at 2-1 for 35 fights in a row.
+
+**Added at 00:59 on 29 December:** 2-10 nearly blocks a team without a healer and a shield: 0 of 12 won at level 26, 0 of 12 at 32, 8 of 12 at 38; one robot player stood there for five evenings and 66 lost fights. Which heroes a summon brings is luck, so no chapter end may ask for a healer: point 1 holds for such a team too -> `NoChapterEndAsksForAHealer`. When it holds, `SevenDays` asks for 20 won stages again (it was set to 11 for this reason).
