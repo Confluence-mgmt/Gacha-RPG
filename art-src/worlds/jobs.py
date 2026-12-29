@@ -28,11 +28,11 @@ SIDES = ("TWO drawings of this one figure on one picture, one in the left half a
 
 # shows, where the weapon is, where hips and feet are.
 # What the drawings of a body start from, when it is no longer the first try: the size guide, and the still that all sheets are drawn after.
-GUIDES, STANDS = {"hound": "guide_2", "knight": "guide_3"}, {"hound": "stand_2", "knight": "stand_2"}
+GUIDES, STANDS = {"hound": "guide_2", "knight": "guide_3", "shield": "guide_2", "mage": "guide_2"}, {"hound": "stand_2/level-0-1/generated.png", "knight": "stand_joined/stand_joined.png"}
 
 # A rough plan of the poses of a sheet, where words alone gave a tame one: it goes along as the second picture.
-PLANS = {("hound", "moves_a"): "guide_moves_a", ("hound", "moves_b"): "guide_moves_b"}
-PLAN = "Picture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, plates, collar, fur, paws and finish are those of picture 1.\n"
+PLANS = {("hound", "moves_a"): "guide_moves_a", ("hound", "moves_b"): "guide_moves_b", ("knight", "moves_a"): "guide_moves_a", ("knight", "moves_b"): "guide_moves_b"}
+PLAN = "Picture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\n"
 
 BODIES = {
     "hound": {
@@ -46,7 +46,7 @@ BODIES = {
             "struck": ("the dog is struck hard from the right, head thrown back and up, eyes squeezed shut, back arched", "the jaws are open in pain and point up", "the body leans back to the left, hind legs buckle, one front paw is off the ground"),
             "down": ("the dog lies beaten on its side, flat on the ground, eyes closed, head to the right on the ground", "the jaws lie half open on the ground", "hips and shoulders lie on the ground line, all four legs limp, the front legs stretched flat to the right under the head")})}},
     "shield": {
-        "person": "a stocky siege soldier behind a tower shield as high as his chin, round dark iron hat with a crimson rim, the face in shadow with one orange slit of eyes, dark padded coat with a crimson front, heavy boots, a short iron mace in the hand at the left. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.",
+        "person": "a stocky siege soldier behind a tower shield as high as his chin, a dark iron kettle hat with a round bowl and a broad flat crimson brim, a crimson cloth around the neck, the face in shadow with one orange slit of eyes under the brim, dark padded coat with a crimson front and a black belt, one crimson shoulder plate, heavy boots with heel and toe, a short iron mace in the hand at the left. That hand is a closed fist in a dark grey glove, thumb and four fingers wrap all around the black handle. One real man, no doll, no ball joints, no stacked tubes: the upper arm is thick, the wrist narrow with a cuff. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.",
         "size": "about 108 squares high", "manner": "heavy and stubborn, exactly two arms and two legs", "room": "let the mace be shorter instead.",
         "stand": ("the soldier stands braced behind his shield and looks over its edge to the right", "the shield stands upright on the ground at the right, the mace hangs low at the left", "feet wide apart and flat on the ground, hips low behind the shield"),
         "sheets": {"moves_a": (FOUR, {
@@ -55,9 +55,9 @@ BODIES = {
             "struck": ("the soldier is struck hard from the right, head thrown back, shield knocked open", "the shield swings up and to the left, the mace points down", "he stumbles back to the left, one foot off the ground, hips pushed back"),
             "down": ("the soldier lies beaten flat on his back, eyes dark, the iron hat still on his head at the left", "the shield lies flat on top of him, the mace lies on the ground beside his hand", "back, hips and both boots lie on the ground line, the boots at the right")})}},
     "mage": {
-        "person": "the ghost of a mage who burned, floating without legs, a torn long robe of violet grey cloth with a crimson stole, a deep pointed hood with nothing inside but shadow and two orange eyes, long wide sleeves, thin grey hands, the ragged hem of the robe still glows orange like burning paper, a tall black staff with an orange crystal on top.",
+        "person": "the ghost of a mage who burned, floating without legs, a torn long robe of violet grey cloth with a crimson stole, a deep pointed hood with nothing inside but shadow and two orange eyes, long wide sleeves that hang open from the wrist, two small thin grey hands, the one at the right closed around the staff with thumb and four fingers, the other a loose fist below its sleeve, the ragged hem of the robe still glows orange like burning paper, a tall black staff with an orange crystal held by a black claw on top. One flowing figure of cloth, no doll, no stacked tubes.",
         "size": "about 104 squares high from hood to hem", "manner": "light and eerie, exactly two arms, one staff", "room": "let the staff be shorter instead.",
-        "stand": ("the mage hovers upright, the hood bent a little forward, one sleeve hanging", "the staff stands upright at the right in his front hand", "there are no legs, the hem of the robe hangs free in the air above the ground line"),
+        "stand": ("the mage hovers upright, the hood bent a little forward, the sleeve at the left hanging", "the staff stands upright at the right in his front hand", "there are no legs, the hem of the robe hangs free in the air above the ground line"),
         "sheets": {"moves_a": (FOUR, {
             "wind_up": ("the mage rears back and gathers his strength, the free hand spread before his chest, sleeves lifted", "the staff is drawn far back and points up to the left", "there are no legs, the robe curls forward to the right under him and hangs free in the air"),
             "strike": ("the mage thrusts forward with his whole body, sleeves and hood stream back to the left", "the staff is thrust level and points far to the right", "there are no legs, the robe trails behind to the left, free in the air"),
@@ -86,7 +86,7 @@ def job(body, name, only=()):
         base = "_".join(name.split("_")[:2])
         layout, drawings = about["sheets"][base]
         if only: drawings = {k: v for k, v in drawings.items() if k in only}
-        words, along = SHEET, [HOME.format(body, f"{STANDS.get(body, 'stand')}/level-0-1/generated.png")]
+        words, along = SHEET, [HOME.format(body, STANDS.get(body, "stand/level-0-1/generated.png"))]
         if (body, base) in PLANS:
             along.append(HOME.format(body, "{0}/{0}.png".format(PLANS[body, base])))
             words = words.replace("They are key drawings", PLAN + "They are key drawings")
