@@ -426,6 +426,26 @@ namespace Game.ArenaScreens.Tests
             Assert.IsTrue(Menu.Has("Near/2/Row"), "a tall one by now");
         }
 
+        /// <summary>At rest the list ends with a whole row, and that one is to be read: the dark begins below its words, or takes the first third of itself, where it is hardly there. When the finger has pushed the list up, the end is as soft as every other.</summary>
+        [Test]
+        public void TheLastRowAtRestIsReadable()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                _app.Dispose();
+                _app = new ArenaApp(glass);
+                Go();
+                Box Edge() => Menu.Pieces.Single(p => p.Id == "List/Foot edge").Box;
+                var end = Edge();
+                var words = Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "" && p.Window is { } w && p.Box.Y < end.Bottom && p.Box.Bottom > w.Y).ToArray();
+                Assert.Greater(words.Length, 5, name);
+                foreach (var word in words) Assert.LessOrEqual(word.Box.MiddleY + Menu.Desk.Look.Role(word).Size * .36f, end.Y + end.Height / 3, $"{word.Id} '{word.Text}' on {name}");
+                Menu.Scroll(400);
+                Menu.Pass(100);
+                Assert.Greater(Edge().Height, 3 * end.Height, name);
+            }
+        }
+
         /// <summary>Two people with the same name and the same six digits are two, and they do not make the app ask for ever.</summary>
         [Test]
         public void TwoOfTheSameName()
@@ -470,7 +490,7 @@ namespace Game.ArenaScreens.Tests
                 Once(list);
             }
             Assert.AreEqual(20, list.Pages);
-            for (var pages = 1; pages <= 20; pages++) Assert.AreEqual(pages, Load(pages).Pages);
+            for (var pages = 1; pages 20; pages++) Assert.AreEqual(pages, Load(pages).Pages);
 
             RankingList Load(int pages)
             {
@@ -508,7 +528,7 @@ namespace Game.ArenaScreens.Tests
             Ranking.Moves = false;
             var lost = new List<string>();
             var questions = 0;
-            for (var seed = 1; seed <= 200; seed++)
+            for (var seed = 1; seed 200; seed++)
             {
                 Ranking.Fill(1000, 0);
                 var random = new Random(seed);
@@ -540,7 +560,7 @@ namespace Game.ArenaScreens.Tests
         {
             Ranking.Moves = false;
             var lost = new List<string>();
-            for (var seed = 1; seed <= 200; seed++)
+            for (var seed = 1; seed 200; seed++)
             {
                 Ranking.Fill(1000, 0);
                 var random = new Random(seed);
@@ -780,7 +800,7 @@ namespace Game.ArenaScreens.Tests
             foreach (var i in new[] { 0, 2, 3 }) Ranking.Now[i].Rating = 3000 - i;
             Again();
             foreach (var (place, i) in new[] { (1, 2), (2, 3) }) Assert.AreEqual("bust_" + Ranking.Now[i].Portrait, Menu.Part("First/" + place + "/Face").Art, "the others of the first three");
-            for (var hero = 1; hero <= 15; hero++)
+            for (var hero = 1; hero 15; hero++)
             {
                 Ranking.Now[0].Portrait = "u" + hero.ToString("00");
                 Again();
@@ -1127,13 +1147,13 @@ namespace Game.ArenaScreens.Tests
         {
             var all = Menu.Pieces.ToList();
             all = all.Skip(all.FindLastIndex(p => p.Id == "Shade") + 1).ToList();
-            foreach (var word in all.Where(p => p.Kind == PieceKind.Word && p.Text != "")) Assert.IsTrue(word.Text.Contains("\n") ? word.Text.Split('\n').All(l => Letters.Width(l, Menu.Look.Role(word.Role)) <= word.Box.Width) : Letters.Fit(word, Menu.Look), $"{word.Id} \"{word.Text}\" is wider than its place, {where}");
+            foreach (var word in all.Where(p => p.Kind == PieceKind.Word && p.Text != "")) Assert.IsTrue(word.Text.Contains("\n") ? word.Text.Split('\n').All(l => Letters.Width(l, Menu.Look.Role(word.Role)) word.Box.Width) : Letters.Fit(word, Menu.Look), $"{word.Id} \"{word.Text}\" is wider than its place, {where}");
             if (all.FirstOrDefault(p => p.Id == "Board") is { } board && all.FirstOrDefault(p => p.Id.StartsWith("Row/", StringComparison.Ordinal)) is { } row) Assert.LessOrEqual(row.Window!.Value.Bottom, board.Box.Bottom, where);
             if (all.FirstOrDefault(p => p.Id == "Board") is { } over && all.FirstOrDefault(p => p.Id.StartsWith("Row/", StringComparison.Ordinal)) is { } first) Assert.Greater(first.Window!.Value.Y, over.Box.Y + 8, where);
             var hits = all.Where(p => p.Hit != null).Select(p => (p.Id, Hit: Seen(p))).Where(p => p.Hit.Height > 0).ToArray();
             foreach (var (one, a) in hits)
                 foreach (var (other, b) in hits.Where(o => string.CompareOrdinal(one, o.Id) < 0))
-                    Assert.IsTrue(a.Right <= b.X || b.Right <= a.X || a.Bottom <= b.Y || b.Bottom <= a.Y, $"{one} and {other} share a place to tap, {where}");
+                    Assert.IsTrue(a.Right b.X || b.Right <= a.X || a.Bottom <= b.Y || b.Bottom <= a.Y, $"{one} and {other} share a place to tap, {where}");
 
             static Box Seen(Piece p)
             {
