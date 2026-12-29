@@ -314,7 +314,7 @@ namespace Game.ArenaScreens.Tests
             {
                 there |= r.Page == 2;
                 // Page 2 has the mover already, and the next answer is that of a page above.
-                if (there && r.Page == 1 && moved < times) movers[moved].Rating = 2608 - moved++;
+                if (there && r.Page < 2 && moved < times) movers[moved].Rating = 2608 - moved++;
             };
             Menu.Scroll(12_000);
             Menu.Pass(1000);
@@ -495,6 +495,40 @@ namespace Game.ArenaScreens.Tests
             }, false, 20).Result;
             Assert.LessOrEqual(asked, 40);
             CollectionAssert.AreEqual(Ranking.Now.OrderByDescending(p => p.Rating).Select(p => p.IsHidden ? 0 : p.Tag), calm.Places.Select(p => p.Tag));
+        }
+
+        /// <summary>
+        /// One player wins or loses while fourteen to twenty pages are read anew, somewhere, at any moment. Nobody may be missing then, and nobody be there twice.
+        /// When the one who moves is not shown, no answer says so, and only a second look finds it: from 18 pages on there are too few questions for all of that.
+        /// </summary>
+        [TestCase(false, 0)]
+        [TestCase(true, 4)]
+        public void NobodyIsLostFarDown(bool hidden, int most)
+        {
+            Ranking.Moves = false;
+            var lost = new List<string>();
+            var questions = 0;
+            for (var seed = 1; seed <= 200; seed++)
+            {
+                Ranking.Fill(1000, 0);
+                var random = new Random(seed);
+                var (pages, asked) = (14 + random.Next(7), 0);
+                var (who, when, by) = (Ranking.Now.Take(50 * pages).Where(p => p.IsHidden == hidden).OrderBy(_ => random.Next()).First(), 1 + random.Next(2 * pages), (seed % 2 == 0 ? 40 : 1500) * (random.Next(2) * 2 - 1));
+                var list = RankingList.LoadAsync(r =>
+                {
+                    if (++asked == when) who.Rating += by + 3;
+                    return Task.FromResult(Ranking.Answer(r));
+                }, false, pages).Result;
+                questions = Math.Max(questions, asked);
+                var there = list.Places.Where(p => p.Tag != 0).Select(p => p.Tag).ToArray();
+                CollectionAssert.AllItemsAreUnique(there, "seed " + seed);
+                // Whoever crossed the end of the last page is not one of these.
+                var missing = Ranking.Now.OrderByDescending(p => p.Rating).Take(50 * pages - 1).Where(p => !p.IsHidden).Select(p => p.Tag).Except(there).ToArray();
+                if (missing.Length > 0) lost.Add($"seed {seed}, {pages} pages, at question {when} by {by}: {string.Join(" ", missing)}");
+            }
+            TestContext.Out.WriteLine("LOST " + lost.Count + " of 200, hidden " + hidden);
+            Assert.LessOrEqual(lost.Count, most, string.Join("\n", lost));
+            Assert.LessOrEqual(questions, RankingList.MostCalls);
         }
 
         /// <summary>Two people of one name are both there also when all twenty pages are read at once.</summary>
