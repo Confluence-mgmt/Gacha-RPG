@@ -176,7 +176,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         Presses++;
         var hurries = e.Id.StartsWith("Anywhere");
         var seen = hurries ? "" : page; // a tap on the page itself hurries just what moves by itself
-        var (id, text, was, state) = (e.Id, e.Text, Parts(seen), e.State);
+        var (id, text, was, state, dull) = (e.Id, e.Text, Parts(seen), e.State, IsDull(e));
         _ = Calls();
         _left[page] = phone.Own.Count(one => Buttons(one).Any() && Fresh(page, one));
         phone.Tap(id);
@@ -192,7 +192,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
             nothing = !phone.HasFight && Page() == page && Same(was, Parts(seen));
         }
         log($"{page} [{id} '{text}']{(to != page ? " -> " + to : "")}{(nothing ? " NOTHING" + (state == State.Selected ? " (chosen already)" : "") : "")}{(calls == "" ? "" : " {" + calls + "}")}{Said()}");
-        if (nothing && state != State.Selected) Find($"{page}: nothing happens on [{id} '{text}']");
+        if (nothing && state != State.Selected) Find($"{page}: nothing happens on [{id} '{text}']", dull);
         Look($"{page} [{id} '{text}']");
     }
 
@@ -246,13 +246,11 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     }
 
     /// <summary>
-    /// What takes a tap and says nothing, on purpose: the dull bar of the page that has its own "Finish"; plus and minus at their end; what only shows
-    /// something; the breath after a scene.
+    /// What takes a tap and says nothing, on purpose: what only shows something; the breath after a scene.
     /// </summary>
     private static readonly string[] OnPurpose =
     [
-        "ColumnsPage@Columns: nothing happens on [Tabs/", "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [Mo", // "Most" too, where one is the most
-        "ItemEnhancePage@Equip_enhance: nothing happens on [Place/", "ItemEnhancePage@Equip_enhance: nothing happens on [Less",
+        "ItemEnhancePage@Equip_enhance: nothing happens on [Place/",
         "ItemBreakPage@Equip_break: nothing happens on [Place/", "ArenaTeamPage@Arena: nothing happens on [Theirs/", "ArenaEndPage@Arena: nothing happens on [Mine/", "ArenaEndPage@Arena: nothing happens on [Theirs/", "MissionsPage@Starter: nothing happens on [Today ", "StoryPage@News: nothing happens on [Story ", "MissionsPage@Missions: nothing happens on [Today ", "BreathPopUp: there is not a word on it", "RoomPage@Room: nothing happens on [More/",
         "RevealPopUp: nothing happens on [Card/", // it shows who came, and the page behind it leads to him
         "EventListPage: nothing happens on [Event ", // the head of the page that one is on
@@ -260,13 +258,24 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         "DetailsPopUp: nothing happens on [Rows", // a tap there ends the running up of the numbers, and later nothing
     ];
 
+    /// <summary>The same, but only while the button is dull: a live one that does nothing is a find.</summary>
+    private static readonly string[] OnPurposeWhenDull =
+    [
+        "ColumnsPage@Columns: nothing happens on [Tabs/", // the page has its own "Finish"
+        "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [MorePieces", // minus and plus at their end
+        "BuyPopUp: nothing happens on [Most", // it is never dull itself: IsDull asks the plus
+    ];
+
+    /// <summary>"Most" stands beside the plus, and there is nothing more for it to do when the plus is dull.</summary>
+    private bool IsDull(Element e) => e.Tint == "off" || e.Id == "Most" && phone.Own.Any(other => other.Id == "MorePieces" && other.Tint == "off");
+
     /// <summary>A page that opens from several places stands in the list without them.</summary>
     public static bool IsOnPurpose(string what) =>
         OnPurpose.Any(one => what.StartsWith(one) || what.Split('@') is [var page, var rest] && rest.IndexOf(':') is > 0 and var at && (page + rest[at..]).StartsWith(one));
 
-    private void Find(string what)
+    private void Find(string what, bool dull = false)
     {
-        if (IsOnPurpose(what)) return;
+        if (IsOnPurpose(what) || dull && OnPurposeWhenDull.Any(what.StartsWith)) return;
         Finds.Add(what);
         log("!!  " + what);
     }
