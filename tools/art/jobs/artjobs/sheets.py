@@ -153,7 +153,7 @@ def _behind(studio, path, sha, about, bad, seen=(), is_origin=False):
     yield path, sha, about, is_origin
     if _we_bought(studio, about): return
     parts = _joined_from(studio, about, bad)
-    if parts: joined.excused(studio, path, about, lambda its: _we_bought(studio, its))
+    if parts: joined.excused(studio, path, about, lambda its: _we_bought(studio, its), bad)
     for ref in about.get("references") or []:
         if ref["path"] not in (*seen, path): yield from _behind(studio, ref["path"], ref["sha256"], record.read((studio.root / ref["path"]).parent / "asset.json"), bad, (*seen, path), ref["sha256"] in parts)
 

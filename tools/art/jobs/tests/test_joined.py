@@ -7,7 +7,7 @@ from unittest import mock
 import numpy as np
 from PIL import Image
 
-from artjobs import record, sheets, stills
+from artjobs import Refused, joined, record, sheets, stills
 
 from .test_sheets import Sheets, drawing
 
@@ -39,26 +39,24 @@ def on_ground(img, at=(0, 0)):
     return out
 
 
-class Joined(Sheets):
-    """The first try has the good head, the second the good body."""
+class Tries(Sheets):
+    """What the seller gives, one after the other: each time another head and another body."""
     def setUp(self):
         super().setUp()
         self.first, self.second = figure(1, 2), figure(3, 4)
-        given = [self.first, self.second, figure(5, 6), figure(7, 8)]
+        self.given = given = [self.first, self.second, *(figure(n, n + 1) for n in range(5, 21, 2))]
 
         def download(url, timeout=300):
             out = io.BytesIO()
             picture(given.pop(0)).save(out, "PNG")
             return out.getvalue()
         self.fal.download = download
-        self.tries = [self.bought("stand", "stand"), self.bought("stand_2", "stand")]
-        for path, why in zip(self.tries, ("the hands are open", "the head is a ball")): self.review(path, "rejected", why)
         self.put("art-src/worlds/join.py", "print('head of the first, body of the second')\n")
         self.good = self.second.copy()
         self.good[98:138, 108:148] = self.first[100:140, 108:148]  # The head stands two cells higher than in its own picture.
 
-    def bought(self, name, shows, unit="en_knight"):
-        out, about = self.run_job(self.sheet(unit, name, [drawing(shows)]))
+    def bought(self, name, *shows, unit="en_knight"):
+        out, about = self.run_job(self.sheet(unit, name, [drawing(one) for one in shows]))
         return (out / about["file"]["name"]).relative_to(self.root).as_posix()
 
     def review(self, path, verdict, why="as I see it"): record.review(self.root / path.rsplit("/", 1)[0] / "asset.json", verdict, "reviewer", why)
@@ -68,10 +66,23 @@ class Joined(Sheets):
         img.save(file)
         path = stills.add(self.root, unit, name, file, "own script", "none, joined by code", "the head of the first, all else of the second", "ours", "2026-12-29", 0, self.tries if references is None else references, script=script)
         path = path.relative_to(self.root).as_posix()
-        if approved: self.review(path, "approved")
+        if approved: self.review(path, "approved", self.gone(*(self.tries if references is None else references)))
         return path
 
+    def gone(self, *tries):
+        """What an approval says: for each try the fault that is not in the joined picture."""
+        faults = ("the hands are closed round the grip", "the head has its own form again", "nothing of it is left here")
+        return "; ".join(f"{path.split('/still/')[1].rsplit('/', 1)[0]}: {fault}" for path, fault in zip(tries, faults))
+
     def moves(self, *along): return self.sheet("en_knight", "moves_a", references=list(along))
+
+
+class Joined(Tries):
+    """The first try has the good head, the second the good body, and both are used up and refused."""
+    def setUp(self):
+        super().setUp()
+        self.tries = [self.bought("stand", "stand"), self.bought("stand_2", "stand")]
+        for path, why in zip(self.tries, ("the hands are open", "the head is a ball")): self.review(path, "rejected", why)
 
     def test_it_goes_along(self):
         good = self.join(picture(self.good))
@@ -119,6 +130,30 @@ class Joined(Sheets):
         for name, origins in (("one", self.tries[:1]), ("drawn", [self.tries[1], guide]), ("twice", [self.tries[1]] * 2), ("mixed", [self.tries[1], self.bought("leap", "leap")])):
             with self.subTest(name): self.no_sheet("not the two tries|once more", self.moves(self.join(picture(self.good), name, origins)))
 
+    def test_the_approval_names_the_fault_of_each_try(self):
+        good = self.join(picture(self.good), approved=False)
+        one, two = self.gone(*self.tries).split("; ")
+        name = two.split(":")[0]
+        for why in ("as I see it", one, two, f"{one}; {name}", f"{one}; {name}: ok", f"{one}; {name}:{one.split(':')[1]}", f"{one}; my_{two}", two.replace(":", f": {one.split(':')[0]}:")):
+            with self.subTest(why):
+                with self.assertRaisesRegex(Refused, "which fault"): self.review(good, "approved", why)
+                paper = self.root / good.replace("joined.png", "asset.json")  # Written past the command, or approved before its tries were refused.
+                about = json.loads(paper.read_text())
+                paper.write_text(json.dumps({**about, "review": {"verdict": "approved", "by": "reviewer", "why": why, "sha256": about["file"]["sha256"]}}))
+                self.no_sheet("which fault", self.moves(good))
+        self.review(good, "rejected", "a refusal needs no such list")
+
+    def test_a_patch_is_told_by_the_approval_only(self):
+        """What the measure cannot tell: a try with a patch of the other one has something of both. So it says nothing without the approval."""
+        patched = self.second.copy()
+        patched[108:124, 120:136] = self.first[108:124, 120:136]
+        for name, img in (("patched", picture(patched)), ("patched_anew", saved_anew(picture(patched)))):
+            with self.subTest(name):
+                path = self.join(img, name, approved=False)
+                gives, strange = joined.measure(self.root / path, [self.root / one for one in self.tries])
+                self.assertTrue(min(gives) >= .02 and strange <= .01, (gives, strange))
+                self.no_sheet("no approval of its own", self.moves(path))
+
     def test_not_while_a_try_is_left(self):
         good = self.join(picture(self.good))
         with mock.patch.dict(sheets.RULES, {"tries": 3}): self.no_sheet("not the two tries", self.moves(good))
@@ -144,6 +179,37 @@ class Joined(Sheets):
         self.no_sheet("is no joined picture", self.moves(self.join(picture(painted), "painted")))
 
 
+class Pairs(Tries):
+    """Each test buys its own two tries: nothing else was refused, so nothing else can be what stops it."""
+    def pair(self, first, second, refused=(True, True)):
+        self.tries = [self.bought("one", *first), self.bought("two", *second)]
+        for path, no in zip(self.tries, refused):
+            if no: self.review(path, "rejected")
+        return self.join(picture(self.good))
+
+    def test_the_first_try_was_never_judged(self): self.no_sheet("was not refused", self.moves(self.pair(["leap"], ["leap"], (False, True))))
+
+    def test_the_second_try_was_never_judged(self): self.no_sheet("was not refused", self.moves(self.pair(["leap"], ["leap"], (True, False))))
+
+    def test_the_first_try_was_approved(self):
+        good = self.pair(["leap"], ["leap"], (False, True))
+        self.review(self.tries[0], "approved")
+        self.no_sheet("was not refused", self.moves(good))
+        self.review(self.tries[0], "rejected")
+        self.run_job(self.moves(good))
+
+    def test_one_drawing_of_each_sheet_has_a_try_left(self): self.no_sheet("not the two tries", self.moves(self.pair(["stand", "leap"], ["stand", "walk"])))
+
+    def test_one_drawing_of_the_second_sheet_has_a_try_left(self): self.no_sheet("not the two tries", self.moves(self.pair(["stand"], ["stand", "walk"])))
+
+    def test_all_drawings_of_two_equal_sheets_are_used_up(self):
+        good = self.pair(["leap", "walk"], ["walk", "leap"])
+        with mock.patch.dict(sheets.RULES, {"tries": 3}):
+            self.bought("three", "leap")
+            self.no_sheet("not the two tries", self.moves(good))  # leap is used up, walk is not.
+        self.run_job(self.moves(good))
+
+
 # The tests of the door itself run in their own file.
-for _name in [n for n in dir(Sheets) if n.startswith("test_")]: setattr(Joined, _name, None)
-del Sheets
+for _name in [n for n in dir(Sheets) if n.startswith("test_")]: setattr(Tries, _name, None)
+del Sheets, Tries
