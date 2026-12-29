@@ -163,6 +163,18 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
             phone.FromHome("Continue");
             phone.ReadScenes();
             phone.Settle();
+            // After the story the button leads to a hero who can wake before it leads to a fight (T-237).
+            for (var i = 0; i < 4 && phone.Desk.Page is Units.EvolvePage; i++)
+            {
+                var asleep = Me.Units.Count(u => u.Tier < (int)Config.Tier.Awakened);
+                phone.Tap(MenuFrame.Main);
+                while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
+                phone.Settle();
+                Assert.True(Me.Units.Count(u => u.Tier < (int)Config.Tier.Awakened) == asleep - 1, "the button led to a hero who cannot wake: " + phone.Where);
+                _notes.Add("the button woke a hero");
+                phone.FromHome("Continue");
+                phone.Settle();
+            }
             phone.ThroughTheBooks();
             return Count(phone.Battle());
         }
