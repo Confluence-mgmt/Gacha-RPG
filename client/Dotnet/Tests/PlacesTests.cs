@@ -21,19 +21,21 @@ namespace Game.Client.Tests
         /// <summary>What is known: the screens, a part of the fault, and why. An entry that is not needed any more has to go. A new page never comes in here: its places are put right.</summary>
         private static readonly (string Screens, string Fault, string Why)[] Known =
         {
+            // NOT MEASURED at all: the meter reads no file with such a fault, so nothing else of these pages is seen here.
             // The preview lays two screens into one file, and Unity gives those of the upper one names of their own. So the preview cannot be measured there.
-            ("^Arena-entrance$", "two elements have this id", "two screens in one file"),
-            ("^Name-arena-entrance", "two elements have this id", "two screens in one file"),
-            ("^First-(portal|wear|wear-done)$", "two elements have this id", "two screens in one file"),
-            ("^Report-(ranking-near|results)(-wide)?$", "two elements have this id", "two screens in one file"),
-            ("^Results-sum-early$", "two elements have this id", "two screens in one file"),
-            ("^Rooms-units$", "two elements have this id", "two screens in one file"),
-            ("^First-lesson-", "a scrim covers the whole canvas", "the dark sheet of a lesson has a hole"),
+            ("^Arena-entrance$", "two elements have this id", "NOT MEASURED: two screens in one file"),
+            ("^Name-arena-entrance", "two elements have this id", "NOT MEASURED: two screens in one file"),
+            ("^First-(portal|wear|wear-done)$", "two elements have this id", "NOT MEASURED: two screens in one file"),
+            ("^Report-(ranking-near|results)(-wide)?$", "two elements have this id", "NOT MEASURED: two screens in one file"),
+            ("^Results-sum-early$", "two elements have this id", "NOT MEASURED: two screens in one file"),
+            ("^Rooms-units$", "two elements have this id", "NOT MEASURED: two screens in one file"),
+            ("^First-lesson-", "a scrim covers the whole canvas", "NOT MEASURED: the dark sheet of a lesson has a hole"),
             // One moment of a show, or a sheet that opens over the page.
             ("^Banner-slides$", "  Before/", "one banner goes out of the glass while the next comes"),
             ("^Portal-", "  safe-area  Open", "the button waits beside the glass"),
             ("^Unit-word$", "Word \"LEVEL UP\" lies on", "the word flies over the values"),
-            ("^Home-values$", " lies on ", "the sheet with the values opens over the buttons"),
+            ("^Home-values$", " lies on Continue", "the sheet with the values opens over the buttons"),
+            ("^Home-values$", " lies on Pass", "the sheet with the values opens over the buttons"),
             // As in SummonSceneTests, with its reason.
             ("^Summon$", "  Ends/", "the end stands on the edge of the smaller banners"),
             ("^Rooms-nobody-heals-countdown$", "  overlap  Count", "the seconds stand over everything until the fight starts"),
