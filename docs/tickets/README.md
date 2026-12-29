@@ -245,3 +245,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-237 | The way on after the first wall | serial | T-216, T-235 | in flight |
 | T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | in flight |
+| T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
