@@ -84,6 +84,12 @@ namespace Game.RoomScreens.Tests
                 menu.Pass(500);
                 Assert.IsTrue(menu.Has("Count"));
                 Look("countdown");
+                rooms.Mine.IsSlow = true;
+                rooms.Pass(3000);
+                menu.Pass(400);
+                Assert.AreEqual(PaperMenu.Words.Text(TextIds.Starting), menu.Part("Count/Words").Text);
+                Assert.IsNotEmpty(menu.Part("News").Text ?? "", "and something to read stands there too");
+                menu.WritePieces("Rooms-starting", name);
 
                 void Look(string page)
                 {

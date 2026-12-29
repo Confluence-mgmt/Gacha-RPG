@@ -299,6 +299,48 @@ namespace Game.Units.Tests
             Assert.IsNull(Said());
         }
 
+        /// <summary>T-242: the line goes while the page asks again. It says so as every page does, and with Retry the number stands there again, without leaving the page.</summary>
+        [Test]
+        public void ThePowerComesBackAfterRetry([Values(false, true)] bool isBack)
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass, p => p.WithGear());
+            string? Said() => menu.Has("Power") ? menu.Part("Power").Text : null;
+            var before = Said();
+            Assert.IsNotNull(before);
+            menu.Server.Offline = true;
+            if (isBack) menu.Desk.Refresh(); // the app comes back to the front, and the player is asked for as well
+            else menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(3000);
+            Assert.IsNull(Said());
+            Assert.AreEqual(PaperMenu.Words.Text(Game.Menu.TextIds.OfflineBody), ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Yes");
+            menu.Pass(3000);
+            Assert.IsNull(Said(), "still no line");
+            menu.Server.Offline = false;
+            menu.Tap("Yes");
+            menu.Pass(3000);
+            Assert.IsNull(menu.Desk.PopUp, "one message, and it is gone");
+            Assert.AreEqual(before, Said());
+        }
+
+        /// <summary>A refusal, such as for a hero who was just sold on another phone, is only a number less: no message, and Retry would only be refused again.</summary>
+        [Test]
+        public void ARefusalTakesOnlyTheNumber()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass, p => p.WithGear());
+            Assert.IsTrue(menu.Has("Power"));
+            var growth = menu.Player.Growth;
+            menu.Player.Growth = _ => throw FakeServer.Refused(ErrorCodes.NotFound);
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(3000);
+            Assert.IsFalse(menu.Has("Power"));
+            Assert.IsNull(menu.Desk.PopUp);
+            menu.Player.Growth = growth;
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(3000);
+            Assert.IsTrue(menu.Has("Power"), "with the next question it is there again");
+        }
+
         /// <summary>Each file is in the list with its size, and each line of the list has its file: whoever draws one anew sees what he has to hand in.</summary>
         [Test]
         public void EveryPictureIsInTheList()

@@ -101,6 +101,20 @@ stop() {
 }
 # tests <name> <what Unity is told...>. One test that hangs must not hide the others: they run again without it, $most times at most.
 # A Unity that hangs before any test says nothing about them: it starts once more, and only a second time is red.
+# The same when its own build program breaks off before any test (run 52478111395, 3 s after the start, 45 other calls were well). Only with
+# these words, without a report and without an error of the compiler: all else is red at once.
+broke_off() {
+  [ ! -f "$log/$1.xml" ] && grep -qxF 'Internal build system error. Request cancelled while reading the binlog.' "$log/$1" \
+    && ! grep -qE '^test begins: |error CS[0-9]+' "$log/$1"
+}
+# Nobody knows yet why it does, so the log keeps what could tell: whether an older build program still lives, and whether there was room.
+# Names of programs only, never the words of a call, and all that are ours: the one that matters is a small one. The end of the log went
+# through redact.py. It can reach back to the licence, which says nothing here, so those lines stay out.
+around() {
+  echo "unity: what else is alive:"; ps -u "$(id -u)" -o pid,ppid,etimes,rss,stat,comm --sort=-rss || true
+  echo "unity: memory and disk:"; free -m || true; df -h "$PWD" "$log" || true
+  echo "unity: the end of its log:"; tail -n 100 "$log/$1.shown" | grep -viE 'licen[cs]|binding|user ?name' || true
+}
 red=0
 late() { [ "$latest" ] && [ "$SECONDS" -ge "$latest" ]; }
 tests() {
@@ -113,6 +127,13 @@ tests() {
       echo "::warning::Unity hung before any test of ${name%-again*} and was started once more"
       anew=yes number=$((number + 1)); name="${name%-again*}-again$number"
       echo "unity: it hung by itself before any test, so it starts once more"
+      continue
+    fi
+    if [ "$code" != 0 ] && [ "$code" != 124 ] && [ -z "$anew" ] && ! late && broke_off "$name"; then
+      echo "::warning::Unity's own build program broke off before any test of ${name%-again*} and was started once more"
+      around "$name"
+      anew=yes number=$((number + 1)); name="${name%-again*}-again$number"
+      echo "unity: no test had begun, so it starts once more"
       continue
     fi
     [ "$code" = 0 ] || red=1

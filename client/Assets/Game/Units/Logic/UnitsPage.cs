@@ -67,8 +67,8 @@ namespace Game.Units
         public override async Task LoadAsync()
         {
             if (!Desk.Player.Loaded) return;
-            await _power.AskAsync(Desk, TeamOf(Desk, Math.Max(1, _number)));
-            Show();
+            try { await _power.AskAsync(Desk, TeamOf(Desk, Math.Max(1, _number))); }
+            finally { Show(); }
         }
 
         /// <summary>The next team, round the end.</summary>
