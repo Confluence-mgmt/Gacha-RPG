@@ -21,7 +21,7 @@ namespace Game.BattleOverlay.Tests
         {
             var desk = new Desk(Fights.Start(3));
             for (var i = 0; i < desk.Overlay.Mine.Count; i++)
-                Assert.AreEqual(CardPanel.FaceOf(desk.Overlay.Mine[i].Id), desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (i + 1))["/Face"].Picture);
+                Assert.AreEqual("card_" + (Game.Menu.HeroArt.Painted.Contains(desk.Overlay.Mine[i].Id) ? desk.Overlay.Mine[i].Id : "nobody"), desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (i + 1))["/Face"].Picture);
             Assert.IsTrue(desk.Overlay.Mine.Any(f => Game.Menu.HeroArt.Painted.Contains(f.Id)), "nobody whom we know fights here");
         }
 
