@@ -35,7 +35,7 @@ namespace Game.Units
         /// <summary>The one that lost, or the first that this hero stands in.</summary>
         private long[] Team => _lost ?? Desk.Player.Box.Teams.OrderBy(t => t.Number).FirstOrDefault(t => t.Units.Contains(UnitId))?.Units ?? Array.Empty<long>();
         protected override string NoStep => Desk.Words.Text(TextIds.ChooseMaterial);
-        protected override string NoStepWhy => Usable(Now!).Any(m => m.Have > 0) ? base.NoStepWhy : Desk.Words.Text(TextIds.NoMaterial);
+        protected override string NoStepWhy => Desk.Words.Text(Material.WhyNone(Usable(Now!)) ?? TextIds.MaterialFirst);
 
         private bool Boosts => Now!.BoostItems.Any(b => Chosen.ContainsKey(b.Item));
 

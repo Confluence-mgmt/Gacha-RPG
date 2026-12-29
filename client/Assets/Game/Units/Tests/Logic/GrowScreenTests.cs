@@ -601,6 +601,31 @@ namespace Game.Units.Tests
             DullSays(menu, none);
         }
 
+        /// <summary>T-235: the only copies are locked or in a team. Then no button is named that takes none of them, and no button says that there is nothing.</summary>
+        [Test]
+        public void OnlyLockedCopies()
+        {
+            using var menu = Open("Units_break", 104, p =>
+            {
+                foreach (var item in p.Wallet.Keys.Where(k => k != "gold").ToArray()) p.Wallet[item] = 0;
+                p.Units.Add(FakePlayer.Unit(110, p.Units.Single(u => u.Id == 104).Unit, 1, 33));
+                p.Units.Add(FakePlayer.Unit(111, p.Units.Single(u => u.Id == 104).Unit, 1, 34));
+                p.Units.Single(u => u.Id == 110).Locked = true;
+                p.Teams.Add(new TeamInfo { Number = 2, Units = new long[] { 111, 0, 0, 0 } });
+            });
+            var kept = PaperMenu.Words.Text(TextIds.MaterialKept);
+            DullSays(menu, kept);
+            menu.Tap("Fill");
+            menu.Pass(300);
+            Assert.AreEqual(kept, Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            Assert.IsFalse(menu.Has("Nothing"));
+            DullSays(menu, kept);
+        }
+
         public static void SaysNothingOf(string word, PaperMenu menu)
         {
             foreach (var id in menu.Ids) StringAssert.DoesNotContain(word, (menu.Part(id).Text ?? "").ToLowerInvariant(), id);

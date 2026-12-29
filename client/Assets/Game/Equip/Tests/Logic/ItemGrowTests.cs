@@ -139,7 +139,7 @@ namespace Game.Equip.Tests
         [Test]
         public void ABreakSaysWhatIsMissing()
         {
-            void With(Action<FakePlayer> with, Func<PaperMenu, string> why)
+            void With(Action<FakePlayer> with, Func<PaperMenu, string> why, string? fill = null)
             {
                 using var menu = Open(EquipPlaces.Break, p =>
                 {
@@ -148,6 +148,10 @@ namespace Game.Equip.Tests
                 });
                 TapCard(menu, "Lv 5");
                 DullSays(menu, why(menu));
+                if (fill == null) return;
+                menu.Tap("Fill");
+                menu.Pass(300);
+                Assert.AreEqual(PaperMenu.Words.Text(fill), Says(menu));
             }
             static string First(PaperMenu _) => PaperMenu.Words.Text(Units.TextIds.MaterialFirst);
             static string None(PaperMenu _) => PaperMenu.Words.Text(Units.TextIds.NoMaterial);
@@ -155,12 +159,19 @@ namespace Game.Equip.Tests
 
             With(_ => { }, First);
             With(NoCopy, First); // stones
-            With(p => p.Wallet.Remove("stone_physical"), First); // a copy
+            void NoStone(FakePlayer p) => p.Wallet.Remove("stone_physical");
+            // A copy with five stars: "Use what I have" never takes that by itself, and says so.
+            With(NoStone, _ => PaperMenu.Words.Text(Units.TextIds.MaterialByHand), Units.TextIds.MaterialByHand);
+            With(p =>
+            {
+                NoStone(p);
+                p.Items.Single(i => i.Id == 303).Locked = true;
+            }, _ => PaperMenu.Words.Text(Units.TextIds.MaterialKept), Units.TextIds.MaterialKept);
             With(p =>
             {
                 NoCopy(p);
-                p.Wallet.Remove("stone_physical");
-            }, None);
+                NoStone(p);
+            }, None, Units.TextIds.NoMaterial);
             With(p => p.Items.Single(i => i.Id == 301).Breaks = 10, m => Refusals.Long(m.Desk, EquipmentErrorCodes.MaxBreaks));
         }
 
