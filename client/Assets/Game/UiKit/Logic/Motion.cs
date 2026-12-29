@@ -31,7 +31,7 @@ namespace Game.UiKit
     /// <summary>The times and curves of the menus (docs/REFERENCE_TOUR.md, where it is silent design add-on 7.1), as numbers over time in milliseconds. The values are tokens.</summary>
     public sealed class Motion
     {
-        private readonly float _press, _release, _ring, _open, _step, _close, _popUp, _row, _rowStep, _rows, _fadeOut, _fadeIn, _rollLeast, _rollMost, _lost;
+        private readonly float _press, _release, _ring, _close, _popUp, _row, _rowStep, _rows, _fadeOut, _fadeIn, _rollLeast, _rollMost, _lost;
         private readonly Curve _soft, _fast;
 
         public Motion(Look look)
@@ -39,8 +39,6 @@ namespace Game.UiKit
             _press = look.Time("press");
             _release = look.Time("release");
             _ring = look.Time("ring");
-            _open = look.Time("open");
-            _step = look.Time("step");
             _close = look.Time("close");
             _row = look.Time("row");
             _rowStep = look.Time("rowStep");
@@ -75,16 +73,10 @@ namespace Game.UiKit
             return p < 0 || p >= 1 ? (0, 0) : (_soft.At(p), 1 - p);
         }
 
-        /// <summary>
-        /// A part of a screen that opens: it comes up from below, one step after the part before it. All are there when the time of
-        /// opening is over, so with many parts the steps get shorter.
-        /// </summary>
-        public float Arrived(float since, int index, int parts)
-        {
-            var one = _open * .6f;
-            var step = parts < 2 ? 0 : Math.Min(_step, (_open - one) / (parts - 1));
-            return _soft.At((since - index * step) / one);
-        }
+        /// <summary>What is on a new page and in no list comes in from the right, all of it together (the film of the reference, 326.8 s).</summary>
+        public float PageArrived(float since) => _soft.At(since / PageMs);
+
+        private const float PageMs = 170;
 
         /// <summary>A row of a list comes in from the right, a step after the one above it. The rows far down come with the last step: a long list does not take longer.</summary>
         public float RowArrived(float since, int index) => _soft.At((since - Math.Min(index * _rowStep, _rows - _row)) / _row);
@@ -111,7 +103,7 @@ namespace Game.UiKit
     /// <summary>How a screen comes and goes.</summary>
     public enum Way
     {
-        /// <summary>To another page of the menus: the old one slides out to the right, the rows of the new one come in from there.</summary>
+        /// <summary>To another page of the menus: the old one slides out to the right, then the new one comes in from there as one block, and the rows of its list one after another.</summary>
         Page,
 
         /// <summary>Through black, between the menus and the quest places.</summary>
@@ -131,7 +123,6 @@ namespace Game.UiKit
         private readonly Dictionary<string, Actor> _actors = new Dictionary<string, Actor>(StringComparer.Ordinal);
         private readonly Way _way;
         private readonly float _wide;
-        private readonly int _others;
         private float _opened, _closed = float.PositiveInfinity;
 
         /// <summary>parts: in the order in which one reads them. wide: the glass, which is how far a page slides.</summary>
@@ -141,7 +132,7 @@ namespace Game.UiKit
             _way = way;
             _wide = wide;
             _opened = now;
-            foreach (var e in parts) _actors.Add(e.Id, new Actor(e, e.At == Placing.List ? 0 : _others++));
+            foreach (var e in parts) _actors.Add(e.Id, new Actor(e));
             // What stands beside each other in a list is one row: a stage and its magnifier, five units.
             var row = -1;
             var end = float.NegativeInfinity;
@@ -166,6 +157,7 @@ namespace Game.UiKit
             if (!Parts.Answers(a.Element) || now >= _closed) return false;
             a.Down = true;
             a.PressedAt = now;
+            a.RingsAt = now;
             return true;
         }
 
@@ -177,7 +169,7 @@ namespace Game.UiKit
             a.Down = false;
             a.From = _motion.Pressed(now - a.PressedAt);
             a.ReleasedAt = now;
-            a.Rings = inside;
+            if (!inside) a.RingsAt = float.NegativeInfinity; // it was no tap
             return inside && now < _closed && Parts.Answers(a.Element);
         }
 
@@ -201,8 +193,9 @@ namespace Game.UiKit
             else if (!float.IsNegativeInfinity(a.ReleasedAt))
             {
                 size = _motion.Released(now - a.ReleasedAt, a.From);
-                if (a.Rings) ring = _motion.Ring(now - a.ReleasedAt);
             }
+            // At once under the finger, and it goes on when that has left.
+            ring = _motion.Ring(now - a.RingsAt);
             var e = a.Element;
             if (e.Part == "art") (size, dark) = (1, 0); // a whole figure does not jump, the light at the finger is enough
             Pose At(float side, float move, float alpha) => new Pose(size, side, move, alpha, dark, ring.Way, ring.Alpha);
@@ -218,23 +211,20 @@ namespace Game.UiKit
             if (e.Still || e.At == "fill") return At(0, 0, 1);
             var away = _wide * _motion.Left(gone);
             if (e.At == Placing.List) return At(_wide * (1 - _motion.RowArrived(open, a.Index)) + away, 0, 1);
-            var here = _motion.Arrived(open, a.Index, _others);
-            return At(away, 40 * (1 - here), Math.Min(1, here * 2));
+            return At(_wide * (1 - _motion.PageArrived(open)) + away, 0, 1);
         }
 
         private sealed class Actor
         {
-            public Actor(Element element, int index)
-            {
-                Element = element;
-                Index = index;
-            }
+            public Actor(Element element) => Element = element;
 
             public Element Element { get; set; }
+            
+            /// <summary>Its row in a list.</summary>
             public int Index { get; set; }
             public bool Down { get; set; }
-            public bool Rings { get; set; }
             public float PressedAt { get; set; }
+            public float RingsAt { get; set; } = float.NegativeInfinity;
             public float ReleasedAt { get; set; } = float.NegativeInfinity;
             public float From { get; set; } = 1;
         }
