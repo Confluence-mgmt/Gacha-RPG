@@ -19,7 +19,7 @@ from urllib.error import HTTPError
 import cv2
 from PIL import Image, PngImagePlugin
 
-from artjobs import JOBS, SETTINGS, Refused, __main__ as cli, gate, guard, models, provider, record, stills, terms
+from artjobs import JOBS, SETTINGS, Refused, __main__ as cli, gate, guard, models, provider, record, sheets, stills, terms
 from artjobs.job import FIELDS, KINDS, LIMITS, JobFailed, Studio, code_sha256, load
 from artjobs.pretend import PretendFal, draw_still
 
@@ -37,6 +37,7 @@ class Case(unittest.TestCase):
                       mock.patch.dict(LIMITS, {"trial_open": False}),  # These tests are about the time after the trial. That time: test_poses.py.
                       # And about how other kinds are bought once a ruling opens them. That none is open, and that only main's tool buys: test_north_star.py.
                       mock.patch.dict(gate.NORTH, {"own_way": [k for k in KINDS if k != "paint"]}), mock.patch.object(Studio, "main", lambda self: "main"),
+                      mock.patch.object(sheets, "check", lambda studio, job: None),  # The door for stills has its own tests: test_sheets.py.
                       mock.patch.object(provider.time, "sleep", lambda _: None)):
             patch.start()
             self.addCleanup(patch.stop)
