@@ -27,17 +27,17 @@ namespace Game.Quests
         public override string? Main => Desk.Words.Text(TextIds.Battle);
         public override bool MainReady => _config != null && Team().Length > 0 && Stages.Row(Desk, _stage) is { } stage && Stages.WhyNot(Desk, stage) == null;
 
-        private int Number
-        {
-            get
-            {
-                var chosen = QuestPlaces.ChoiceOf(Desk).Team;
-                if (chosen > 0 && chosen <= Most) return chosen;
-                return Desk.Player.Box.Teams.Where(t => t.Units.Any(u => u != 0)).Select(t => t.Number).DefaultIfEmpty(1).Min();
-            }
-        }
+        private int Number => NumberOf(Desk);
+        private int Most => MostOf(Desk);
+        private static int MostOf(MenuDesk desk) => Math.Max(1, desk.Config.Box?.Teams ?? 1);
 
-        private int Most => Math.Max(1, Desk.Config.Box?.Teams ?? 1);
+        /// <summary>The team that goes into the next fight.</summary>
+        public static int NumberOf(MenuDesk desk)
+        {
+            var chosen = QuestPlaces.ChoiceOf(desk).Team;
+            if (chosen > 0 && chosen <= MostOf(desk)) return chosen;
+            return desk.Player.Box.Teams.Where(t => t.Units.Any(u => u != 0)).Select(t => t.Number).DefaultIfEmpty(1).Min();
+        }
         private int Size => Desk.Config.Combat.Battle.UnitsPerParty;
 
         /// <summary>The server plays the fight with this one, and the app has to have the same.</summary>
