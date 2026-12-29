@@ -10,6 +10,7 @@ python3 -I tools/motion/score_u01.py                        # writes scores/u01/
 tools/motion/run.sh play.py sheet out.png skill 0 2.75 .07  # look at it
 tools/motion/run.sh check.py out.json skill                 # limits, and check_skill.png in the home folder
 scripts/turn.sh --long tools/motion/film.sh kaeda           # the whole film, 10 to 15 minutes on 4 cores, needs ffmpeg
+tools/motion/run.sh check.py --giant client/Assets/Game/Effects/Tests/Logic/film7_giant.json   # the outline of the giant as a grid of numbers, for the tests of the app
 tools/motion/run.sh flash.py film.mp4                       # how often places change between light and dark
 tools/motion/run.sh --test                                  # one minute, with figures made by numbers, step 36 of the check
 ```

@@ -43,10 +43,10 @@ namespace Game.Impact
 
         public void Paint(ImpactShow show, FieldLayout layout)
         {
-            var focus = At(show.FocusX, show.FocusY, layout);
             var zoom = show.Zoom;
+            var (left, top) = show.Corner;
             _root.localScale = new Vector3(zoom, zoom, 1);
-            _root.localPosition = (new Vector3(show.ShakeX, -show.ShakeY, 0) / PixelsPerUnit) - (focus * (zoom - 1));
+            _root.localPosition = (new Vector3(show.ShakeX, -show.ShakeY, 0) / PixelsPerUnit) + At(left, top, layout) - (At(0, 0, layout) * zoom);
 
             var pieces = show.Field;
             for (var i = 0; i < pieces.Length; i++)
