@@ -1,0 +1,59 @@
+{
+  "schema": "asset.v1",
+  "kind": "drawings",
+  "unit": "u02",
+  "name": "motion",
+  "tool": {
+    "name": "tools/art/post and tools/motion, our own"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "that of each large picture, in the asset.json beside it",
+  "date": "2026-12-29",
+  "licence": "ours, under the terms named in the asset.json of each large picture",
+  "cost": {
+    "usd": 0,
+    "state": "part of the large pictures"
+  },
+  "about": "Maren's drawings of 256 x 256 (T-240): tools/motion split.py, tools/art/post grid with her still, then mend_u02.py. Work in progress until all 18 are there; the staff is still the one the seller drew, staff.py lays the right one in.",
+  "pretend": false,
+  "exceptions": {
+    "raise": "hair 41 pixels wide",
+    "hip": "hair 40",
+    "float": "hair 40",
+    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for these three drawings alone: the measure hangs on a threshold of color, and to the eye the head is as large as in the still. The blind judges look at it later."
+  },
+  "drawings": {
+    "raise": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "62a05a67b7733d05479bb52106ebd3c72f1a06f67c289a639ba58a18a55fdcbf"
+    },
+    "hip": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "the framed window in the cape closed (tools/motion/mend_u02.py)",
+      "file_sha256": "1caf202161d11f675c206f39335366c3a30c1956afcc6c6508173abb54e4fabd"
+    },
+    "thrust": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "hair spike gone, the staff passes behind the shoulder and shows its end (tools/motion/mend_u02.py)",
+      "file_sha256": "530f5b23ce249edec10868bfa8f0e3d0c789e3d6b45ff3bf9d54b1b1fb939874"
+    },
+    "float": {
+      "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
+      "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "hair spike gone, a round boot, two closed lids (tools/motion/mend_u02.py)",
+      "file_sha256": "043584f0649131dd8675b0071356a9a61012e13e9b43b68963f045ac64478d0e"
+    }
+  }
+}

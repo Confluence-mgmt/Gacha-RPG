@@ -11,6 +11,7 @@ os.environ['MOTION_HOME'] = HOME.name
 sys.path.insert(0, str(HERE))
 import drawings  # noqa: E402
 import lineup  # noqa: E402
+import mend_u02  # noqa: E402
 import links  # noqa: E402
 import staff  # noqa: E402
 import water  # noqa: E402
@@ -335,6 +336,21 @@ class Motion(unittest.TestCase):
         self.assertEqual(h['references'] + ['plan.png', 'good.png'], two['references'])
         self.assertIn('Picture 3 shows other drawings', two['prompt'])
         self.assertNotIn('plan', drawings.job({**h, 'plans': {}}, 'motion_a', 'good.png')['prompt'])
+
+    def test_mending_brings_no_new_color_and_stays_in_its_place(self):
+        rng = np.random.default_rng(3)
+        a = np.dstack([np.kron(rng.integers(20, 250, (32, 32, 3)), np.ones((8, 8, 1))), np.full((256, 256), 255)]).astype('u1')
+        a[:, 200:] = 0
+        colors = {tuple(c) for c in a[a[..., 3] > 0]}
+        for name in mend_u02.MENDED:
+            with self.subTest(drawing=name):
+                was, now = a.copy(), mend_u02.mend(name, a)
+                self.assertTrue((a == was).all(), 'the drawing that came in is untouched')
+                self.assertLessEqual({tuple(c) for c in now[now[..., 3] > 0]}, colors)
+                self.assertTrue(set(np.unique(now[..., 3])) <= {0, 255})
+                self.assertGreater(int((now != a).any(-1).sum()), 0)
+                self.assertTrue((now[:110] == a[:110]).all() and (now[230:] == a[230:]).all())
+        self.assertTrue((mend_u02.mend('raise', a) == a).all())
 
     def test_a_job_for_a_shape_of_an_element(self):
         h = json.loads((HERE / 'shapes_water.json').read_text())
