@@ -11,29 +11,29 @@
    {
     "name": "raise",
     "where": "UPPER LEFT, faces left",
-    "shows": "She calls the water up, her body stretched tall, chin lifted, the other hand open and low with the palm up, the cape begins to rise behind her to the right.",
-    "weapon": "The arm nearer to us holds the staff straight up beside her head, its bent top and the lantern above her hood.",
+    "shows": "She calls the water up, her body stretched tall, chin lifted, eyes open, the other hand open at the right with the palm up, the cape begins to rise behind her to the right.",
+    "weapon": "The arm nearer to us lifts the staff straight up beside her at the left, the closed fist as high as her chin, the lantern hangs from its bent top beside her head and higher than her face.",
     "stands": "Feet together and flat on the ground, hips straight above them."
    },
    {
     "name": "hip",
     "where": "UPPER RIGHT, faces left",
-    "shows": "She gathers force and looks over her front shoulder to the left, the cape is wrapped forward round her body.",
-    "weapon": "Both hands hold the shaft level at her right hip, the lantern is behind her at the right.",
+    "shows": "She gathers force and looks to the left, the cape is wrapped forward round her body at the left.",
+    "weapon": "Both closed hands hold the shaft level at her right hip, the lantern hangs behind her at the right.",
     "stands": "Knees softly bent, both soles on the ground, hips turned away to the right."
    },
    {
     "name": "thrust",
     "where": "LOWER LEFT, faces left",
     "shows": "She thrusts the staff forward with both arms stretched to the left at the height of the chest, hair and cape stream out to the right.",
-    "weapon": "The shaft is level and points to the left, the lantern is far in front of her at the left.",
+    "weapon": "The shaft is level and points to the left, both hands closed round it one behind the other, the lantern hangs down far in front of her at the left.",
     "stands": "One long step to the left, front knee bent, back leg straight, hips low between the feet."
    },
    {
     "name": "float",
     "where": "LOWER RIGHT, faces left",
-    "shows": "She floats upright in the air like a dancer, eyes closed, the other arm spread out to the right with an open palm, hair and cape float up and spread wide on both sides.",
-    "weapon": "The staff is upright in the hand at the left of the picture, the lantern at its top.",
+    "shows": "She floats upright in the air like a dancer, eyes closed, the other arm spread out to the right with an open palm, the cape spreads wide on both sides, one strand of hair floats up at the right.",
+    "weapon": "The staff is upright in the closed fist at the left of her, the lantern hangs from its bent top beside her head.",
     "stands": "Hips straight, legs close together, one knee slightly pulled up, the toes point down and touch nothing."
    }
   ],
@@ -143,5 +143,8 @@
     "stands": "The hips are the highest point of the bend, both legs trail behind to the right in the air."
    }
   ]
+ },
+ "plans": {
+  "motion_a": "art-src/units/u02/still/guide_motion_a/guide_motion_a.png"
  }
 }

@@ -313,7 +313,7 @@ class Motion(unittest.TestCase):
         for h, name, poses in [(h, *one) for h in (json.loads(p.read_text()) for p in sorted(HERE.glob('drawings_u*.json'))) for one in h['sheets'].items()]:
             job = drawings.job(h, name, 'size.png')
             self.assertIn('FOUR' if len(poses) == 4 else 'TWO', job['prompt'])
-            self.assertEqual('size.png', job['references'][1])
+            self.assertEqual('size.png', job['references'][-1])  # a plan of the poses may stand before it
             self.assertEqual(('2K', '1:1', 'still'), (job['resolution'], job['shape'], job['kind']))
             for words in ('No light and no effects', 'no smear', 'Size is the most important thing', 'hard edges'): self.assertIn(words, job['prompt'])
             self.assertNotRegex(json.dumps(job), r'4K|https?:')
@@ -324,6 +324,17 @@ class Motion(unittest.TestCase):
                 self.assertEqual([p['name'] for p in poses], [d['name'] for d in job['drawings']])
                 self.assertIn('pixel art', job['prompt'])
                 self.assertNotRegex(job['prompt'].lower(), r'showcase|portrait|banner|key art')
+
+    def test_a_plan_of_the_poses_goes_along_as_picture_2(self):
+        h = json.loads((HERE / 'drawings_u02.json').read_text())
+        h['plans'] = {'motion_a': 'plan.png'}
+        one = drawings.job(h, 'motion_a')
+        self.assertEqual(h['references'] + ['plan.png'], one['references'])
+        self.assertIn('Picture 2 is a rough plan', one['prompt'])
+        two = drawings.job(h, 'motion_a', 'good.png')
+        self.assertEqual(h['references'] + ['plan.png', 'good.png'], two['references'])
+        self.assertIn('Picture 3 shows other drawings', two['prompt'])
+        self.assertNotIn('plan', drawings.job({**h, 'plans': {}}, 'motion_a', 'good.png')['prompt'])
 
     def test_a_job_for_a_shape_of_an_element(self):
         h = json.loads((HERE / 'shapes_water.json').read_text())
