@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using Game.Config;
 using Game.Sim;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using Element = Game.Sim.Element;
 
@@ -39,6 +41,61 @@ namespace Game.BattleView.Tests
             Assert.AreEqual(17, wanted.Count, "hounds in five elements, the others in three, and three captains");
             CollectionAssert.AreEqual(wanted.OrderBy(n => n, StringComparer.Ordinal), Directory.GetFiles(Path.Combine(Pictures, "Enemies"), "*.png")
                 .Select(f => "Enemies/" + Path.GetFileNameWithoutExtension(f)).OrderBy(n => n, StringComparer.Ordinal), "each picture there is, and no other");
+        }
+
+        /// <summary>figure_sizes: as large as the code says, in true pixels, on the ground, five drawings that differ, and the captain is higher than his knights. pack.py measures the pictures.</summary>
+        [Test]
+        public void FigureSizes()
+        {
+            var measured = JObject.Parse(File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/Tests/Logic/enemies.json")));
+            var files = Directory.GetFiles(Path.Combine(Pictures, "Enemies"), "*.png");
+            Assert.AreEqual(files.Length, measured.Count);
+            var bytes = 0L;
+            foreach (var file in files)
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                var about = measured[name]!;
+                using (var sha = SHA256.Create())
+                    Assert.AreEqual((string)about["sha256"]!, string.Concat(sha.ComputeHash(File.ReadAllBytes(file)).Select(b => b.ToString("x2"))), name + ": measured before it was changed. Run art-src/worlds/pack.py");
+                Assert.AreEqual((EnemyFigures.CellWide * EnemyFigures.Across, EnemyFigures.CellHigh * EnemyFigures.Rows), ((int)about["size"]![0]!, (int)about["size"]![1]!), name);
+                Assert.LessOrEqual((int)about["colors"]!, 64, name + ": pixel art has few colors");
+                bytes += (long)about["size"]![0]! * (long)about["size"]![1]! * 4;
+                var body = (EnemyBody)Enum.Parse(typeof(EnemyBody), name.Split('_')[0], true);
+                (int Left, int Top, int Right, int Bottom, int Many) Of(EnemyPose pose)
+                {
+                    var five = about["drawings"]![pose == EnemyPose.Windup ? "wind_up" : pose.ToString().ToLowerInvariant()]!.Select(n => (int)n!).ToArray();
+                    return (five[0], five[1], five[2], five[3], five[4]);
+                }
+                foreach (EnemyPose pose in Enum.GetValues(typeof(EnemyPose)))
+                {
+                    var at = Of(pose);
+                    Assert.Greater(at.Many, 1_500, $"{name} {pose}: nobody is there");
+                    Assert.That(at.Left > 0 && at.Top > 0 && at.Right < EnemyFigures.CellWide && at.Bottom < EnemyFigures.CellHigh, $"{name} {pose}: cut off");
+                    // The sole is an outline on the line of the ground, or one pixel beside it.
+                    if (body != EnemyBody.Mage || pose == EnemyPose.Down) Assert.That(at.Bottom, Is.InRange(EnemyFigures.FeetY - 1, EnemyFigures.FeetY + 2), $"{name} {pose}: on the ground");
+                    else Assert.Less(at.Bottom, EnemyFigures.FeetY - 4, $"{name} {pose}: he floats");
+                }
+                // A weapon or the crest may stand higher than the head, and no drawing makes him another size.
+                var high = EnemyFigures.FeetY - Of(EnemyPose.Stand).Top;
+                Assert.That(high, Is.InRange(EnemyFigures.RowsOf(body) - 5, EnemyFigures.RowsOf(body) + 40), name);
+                Assert.That(Of(EnemyPose.Windup).Many / (float)Of(EnemyPose.Stand).Many, Is.InRange(.75f, 1.3f), name + ": the same size when he winds up");
+                Assert.That(Of(EnemyPose.Strike).Many / (float)Of(EnemyPose.Stand).Many, Is.InRange(.7f, 1.35f), name + ": the same size when he strikes");
+                Assert.Less(EnemyFigures.FeetY - Of(EnemyPose.Down).Top, high * .85f, name + ": beaten he is low");
+            }
+            TestContext.Out.WriteLine($"{files.Length} pictures, {bytes / 1048576f:0.0} MB if all were loaded at once");
+        }
+
+        /// <summary>Whatever a stage has in its waves: all pictures of its enemies together are smaller than those of one hero in true pixels (4.5 MB).</summary>
+        [Test]
+        public void ThreeWavesStayInsideTheMemory()
+        {
+            const long One = EnemyFigures.CellWide * EnemyFigures.Across * EnemyFigures.CellHigh * EnemyFigures.Rows * 4;
+            var elements = Shipped.Value.Tables.EnemyTable.All.ToDictionary(e => e.Id, e => (Element)Enum.Parse(typeof(Element), e.Element.ToString(), true));
+            var most = Shipped.Value.Tables.StageTable.All.Max(stage => stage.Waves.SelectMany(w => w.Enemies).Where(e => e.Boss == null && EnemyFigures.BodyOf(e.Enemy!) != null)
+                .Select(e => (EnemyFigures.BodyOf(e.Enemy!), elements[e.Enemy!])).Distinct().Count());
+            TestContext.Out.WriteLine($"at most {most} pictures in one stage, {most * One / 1048576f:0.0} MB");
+            Assert.Greater(most, 2);
+            Assert.LessOrEqual(most * One, 4.5 * 1048576);
         }
 
         [TestCase("en_ember_hound", EnemyBody.Hound)]
@@ -116,7 +173,7 @@ namespace Game.BattleView.Tests
             fight.SkipMoment();
             fight.Pass(1f / 60);
             var figure = fight.Figures.First(f => f.IsEnemy && f.Unit.Alive && f.Unit.Present && EnemyFigures.BodyOf(f.Id) != null);
-            EnemyPose Now(Pose pose) => EnemyMoves.Of(fight, figure, EnemyBody.Hound, pose, 2).Pose;
+            EnemyPose Now(Pose pose) => EnemyMoves.Of(fight, figure, EnemyBody.Hound, pose, 5).Pose;
             var orbs = fight.Rules.Break.OrbsToCast;
             Assert.Greater(orbs, 1);
             figure.Unit.Break.Orbs = orbs - 1;
