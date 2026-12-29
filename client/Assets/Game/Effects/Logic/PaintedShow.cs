@@ -1076,8 +1076,9 @@ namespace Game.Effects
                 // Beside what is painted there is not one pixel, and to fill the field with that costs as much as with fire (T-239).
                 bool IsNothing()
                 {
-                    for (var i = (int)Math.Max(0, (fromDown * fine) - Beside); i < Math.Min(fine, (toDown * fine) + Beside); i++)
-                        for (var k = (int)Math.Max(0, (fromAcross * fine) - Beside); k < Math.Min(fine, (toAcross * fine) + Beside); k++)
+                    float besideDown = Beside / (picture.Bottom - picture.Top), besideAcross = Beside / (picture.Right - picture.Left);
+                    for (var i = (int)Math.Max(0, (fromDown - besideDown) * fine); i < Math.Min(fine, (toDown + besideDown) * fine); i++)
+                        for (var k = (int)Math.Max(0, (fromAcross - besideAcross) * fine); k < Math.Min(fine, (toAcross + besideAcross) * fine); k++)
                             for (var c = 0; c < 4; c++)
                                 if (picture.Parts[(((i * fine) + k) * 4) + c] > 0) return false;
                     return true;
@@ -1139,8 +1140,8 @@ namespace Game.Effects
             public float X, Y, Across, Down;
         }
 
-        /// <summary>In parts of a picture: so near to a part the filter of the graphics chip still finds a pixel of it.</summary>
-        private const float Beside = .15f;
+        /// <summary>In pixels of a picture: so near the filter of the graphics chip still finds one. Itself it reaches one far, and painted.py lets the parts begin at whole pixels, half of one beside.</summary>
+        private const float Beside = 2;
 
         /// <summary>In shares of a place: what is less is not laid.</summary>
         private const float SmallestPiece = .002f;

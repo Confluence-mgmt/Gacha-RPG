@@ -357,17 +357,32 @@ namespace Game.Effects.Tests
         [TestCase(4)]
         public void BudgetOfARoom(int heroes)
         {
-            // The same fight twice, and of each picture the quicker time counts: what the machine does beside it comes only once.
-            var runs = Enumerable.Range(0, 2).Select(run => PlayInARoom(heroes, run == 0)).ToArray();
+            // The same fight twice, and of each picture the quicker time counts: what the machine does beside it comes only once. One hero alone takes turns with it, for a machine can be slow.
+            var (runs, alone) = (new List<(List<double> Times, List<float> Fills, long Bytes, int Painted)>(), new List<List<double>>());
+            for (var run = 0; run < 2; run++)
+            {
+                if (heroes == 4) alone.Add(PlayInARoom(1, false).Times);
+                runs.Add(PlayInARoom(heroes, run == 0));
+            }
             var (_, fills, bytes, painted) = runs[0];
-            var times = runs[0].Times.Select((_, i) => runs.Min(run => run.Times[i])).OrderBy(ms => ms).ToArray();
+            var times = Quicker(runs.Select(run => run.Times));
             TestContext.Out.WriteLine($"{heroes}: the field is filled {fills.Average():0.00} times and {fills.Max():0.0} at most; {times.Average():0.00} ms a picture, {times[times.Length * 95 / 100]:0.00} in the slowest 5 of 100; {bytes / (float)times.Length:0.0} bytes a picture; {painted} painted pieces at most");
             Assert.Greater(painted, 100, "there was something to look at");
             Assert.Less(fills.Average(), 3, "times the whole field, on average");
             Assert.Less(fills.Max(), 8, "times the whole field");
             Assert.Less(times.Average(), MostMs, "ms for a picture, on average");
-            Assert.Less(times[times.Length * 95 / 100], MostMs * 4, "ms for a slow picture");
+            Assert.Less(Slow(times), MostMs * 4, "ms for a slow picture");
+            if (alone.Count > 0)
+            {
+                var one = Quicker(alone);
+                TestContext.Out.WriteLine($"four take {times.Average() / one.Average():0.00} times as long as one alone, and {Slow(times) / Slow(one):0.00} times in the slowest 5 of 100");
+                Assert.Less(times.Average(), one.Average() * MostOfOne, "four friends beside one, on average");
+                Assert.Less(Slow(times), Slow(one) * MostOfOne, "four friends beside one, a slow picture");
+            }
             Assert.Less(bytes / times.Length, 8, "bytes for each picture");
+
+            static double[] Quicker(IEnumerable<List<double>> runs) => runs.Aggregate((a, b) => a.Zip(b, Math.Min).ToList()).OrderBy(ms => ms).ToArray();
+            static double Slow(double[] times) => times[times.Length * 95 / 100];
         }
 
         private static (List<double> Times, List<float> Fills, long Bytes, int Painted) PlayInARoom(int heroes, bool isFilled)
@@ -406,15 +421,11 @@ namespace Game.Effects.Tests
             }
         }
 
-        /// <summary>
-        /// For one picture on the machine of the tests, that is several times as quick as a phone. A picture has 16.7. It takes .7 now, and took 1.7 when all four were painted. Without the help of the
-        /// compiler, as in the full check, four times as long.
-        /// </summary>
-#if DEBUG
-        private const double MostMs = 6;
-#else
-        private const double MostMs = 1.4;
-#endif
+        /// <summary>Only far too much is over this: the machine of the full check needed 3.7 to 5.6 ms, and .7 when the compiler helps. A picture has 16.7 on a phone.</summary>
+        private const double MostMs = 15;
+
+        /// <summary>Four friends beside one hero alone, on the same machine and at the same time: about 1.5 now, and 3.3 when all four are painted. The slow pictures alone would not show that: there it is 2.2.</summary>
+        private const double MostOfOne = 2.5;
 
         private static float InTheField(in EffectCorner a, in EffectCorner b, in EffectCorner c, FieldLayout layout)
         {
