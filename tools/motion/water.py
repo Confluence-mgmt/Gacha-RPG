@@ -19,6 +19,7 @@ def lobes(h,w,spots):
     for x,y,r in spots:
         if r>=1.2: cv2.circle(m,(int(x*16),int(y*16)),int(r*16),1.,-1,cv2.LINE_AA,4); cv2.circle(l,(int((x-r*.14)*16),int((y-r*.22)*16)),int(r*.78*16),1.,-1,cv2.LINE_AA,4)
     return m,l
+def soft(m): return np.clip((cv2.GaussianBlur(m,(0,0),max(m.shape)*.006)-.5)*5+.5,0,1)   # corners become round, as water draws itself together
 def paint(m,flow,foam=(),drops=(),rim=None):
     """m: where water is, 0 to 1. flow: the pattern along its way, 0 to 1. foam, drops: round patches."""
     h,w=m.shape; k=max(h,w); rim=rim or k*.006; d=inside(m); deep=step(rim*2,k*.05,d)
@@ -33,9 +34,10 @@ def along(xy,n,seed,size,off=0.,spread=0.):
     """round patches along a line of points, of uneven size, moved off it"""
     r=np.random.default_rng(seed); t=np.sort(r.random(n)); i=t*(len(xy)-1); j=np.minimum(i.astype(int),len(xy)-2); f=(i-j)[:,None]; p=xy[j]*(1-f)+xy[j+1]*f; g=xy[j+1]-xy[j]; g=g/np.maximum(np.hypot(*g.T),1e-3)[:,None]; o=off+spread*r.random(n)
     return [(p[k,0]+g[k,1]*o[k],p[k,1]-g[k,0]*o[k],size[k] if np.ndim(size) else size*r.uniform(.35,1)) for k in range(n)]
-def torn(m,n,q):
-    """opens the shape in round holes, more and more"""
+def torn(m,n,q,round_=.012):
+    """opens the shape in round holes, more and more. The pattern is softened first: a straight or jagged edge would be broken glass"""
     if q<=0: return m
+    n=cv2.GaussianBlur(n,(0,0),max(n.shape)*round_); n=(n-n.min())/max(float(np.ptp(n)),1e-3)
     return m*np.clip((n-q)*14+.5,0,1)
 GO=[0,0,0,.02,.10,.20,.32,.44,.55,.66,.76,.86,.94]      # how far each of the thirteen drawings has come apart
 def band(xy,wide,h,w,seed,q,crest,flow=2.2):
@@ -45,7 +47,7 @@ def band(xy,wide,h,w,seed,q,crest,flow=2.2):
     for i in range(len(P)):
         dx,dy=X-P[i,0],Y-P[i,1]; d=np.hypot(dx,dy); k=d<D; D[k]=d[k]; T[k]=t[i]; S[k]=(dx*g[i,1]-dy*g[i,0])[k]; Wd[k]=wide[i]
     D,T,S,Wd=[cv2.resize(v,(w,h),interpolation=cv2.INTER_LINEAR) for v in(D,T,S,Wd)]; n=noise(256,256,seed,5,9); rough=(sample(n,T*2,S/w*3)-.5)*Wd*.35; m=np.clip((Wd+rough-D)*.7+.5,0,1)*(Wd>1.5)
-    f=sample(noise(256,256,seed+1,3,12),T*flow*.35-q*.3,S/w*2.2+.5); hole=sample(noise(256,256,seed+2,7,7),T*1.6,S/w*2.5+.5); m=torn(m,hole,q*1.05); r=np.random.default_rng(seed+3); N=len(P); I=(np.clip(r.beta(2.2,2.2,90),.04,.96)*(N-1)).astype(int); foam=[]; drops=[]
+    f=sample(noise(256,256,seed+1,3,12),T*flow*.35-q*.3,S/w*2.2+.5); hole=sample(noise(256,256,seed+2,7,7),T*1.6,S/w*2.5+.5); m=soft(torn(m,hole,q*1.05)) if q else m; r=np.random.default_rng(seed+3); N=len(P); I=(np.clip(r.beta(2.2,2.2,90),.04,.96)*(N-1)).astype(int); foam=[]; drops=[]
     for j,i in enumerate(I):
         o=wide[i]*(.72+.5*r.random())*crest; z=wide[i]*r.uniform(.16,.42)*(1-q)*(1+.4*(j%4==0)); fly=q*w*.10*r.random(); foam.append((P[i,0]+g[i,1]*(o+fly*np.sign(crest)),P[i,1]-g[i,0]*(o+fly*np.sign(crest))+q*q*h*.05,z))
         if j%2: o=wide[i]*crest*(1.3+1.1*r.random()+q*1.5); drops.append((P[i,0]+g[i,1]*o-g[i,0]*w*.03*r.random(),P[i,1]-g[i,0]*o+q*q*h*.06,w*r.uniform(.003,.009)*(1.2-q)))
@@ -62,12 +64,12 @@ def splash(i,n=760):
     for j in range(N):
         c=j/N*2*np.pi+r.uniform(-.12,.12); L=(.30+.18*r.random()+(.05 if j%3==0 else 0))*open_; bend=r.uniform(-.35,.35); d=(A-c-bend*(R/.5)**1.5+np.pi)%(2*np.pi)-np.pi; s=np.clip(R/L,0,1); wide=(.050+.02*r.random())*(1-s**1.7)**.7*(1-.4*q)+.004; m=np.maximum(m,np.clip((wide-np.abs(d)*R)*n*.6+.5,0,1)*(R<L)); e=c+bend*(L/.5)**1.5; drops.append(((.5+np.cos(e)*L)*n,(.5+np.sin(e)*L+q*q*.04)*n,n*.017*(1.1-q*.7)))
         for k in range(3): z=L*(1.05+.35*r.random()+.25*q); e2=e+r.uniform(-.2,.2); drops.append(((.5+np.cos(e2)*z)*n,(.5+np.sin(e2)*z+q*q*.06)*n,n*r.uniform(.003,.009)*(1.2-q)))
-    f=sample(noise(256,256,33,12,4),A/(2*np.pi),R*1.3-q*.4); m=torn(m*(R>.30*q*1.1),sample(noise(256,256,34,14,5),A/(2*np.pi),R*1.6),q)
+    f=sample(noise(256,256,33,12,4),A/(2*np.pi),R*1.3-q*.4); m=torn(m*(R>.30*q*1.1),sample(noise(256,256,34,14,5),A/(2*np.pi),R*1.6),q); m=soft(m) if q else m
     for k in range(int(46*(1-q)**.7)): a=r.random()*6.28; z=(.02+.10*r.random()**.6)*(1+1.3*q); foam.append(((.5+np.cos(a)*z)*n,(.5+np.sin(a)*z)*n,n*r.uniform(.02,.055)*(1-q)))
     return paint(m,f,foam,drops)
 def pillar(i,h=888,w=660):
     q=GO[i]; up=min(1,.70+.12*i); yy,xx=np.mgrid[0:h,0:w].astype('f4'); y=1-yy/h; top=.90*up; s=np.clip(y/top,0,1); n=noise(256,256,41,4,6); half=.150+.20*np.exp(-y*16)+.085*step(.72,1.,s)-.02*np.sin(s*3.1); half=half*(1-.45*q)+(sample(n,yy/h*.9,yy*0+.3)-.5)*.045; mid=.5+.012*np.sin(y*9+q*4); u=(xx/w-mid)/np.maximum(half,.02); cap=(1-np.clip(np.abs(u),0,1)**2)*.05
-    m=np.clip((1-np.abs(u))*half*w*.6+.5,0,1)*np.clip((top+cap-y)*h*.5,0,1)*(y>.012); f=sample(noise(256,256,42,12,3),u*.33+y*.38+q*.5,y*.8-i*.07); m=torn(m,sample(noise(256,256,43,16,4),u*.4+y*.3,y*1.1-i*.05),q*1.02); r=np.random.default_rng(44); foam=[]; drops=[]
+    m=np.clip((1-np.abs(u))*half*w*.6+.5,0,1)*np.clip((top+cap-y)*h*.5,0,1)*(y>.012); f=sample(noise(256,256,42,12,3),u*.33+y*.38+q*.5,y*.8-i*.07); m=torn(m,sample(noise(256,256,43,16,4),u*.4+y*.3,y*1.1-i*.05),q*1.02,.004); m=soft(m) if q>.4 else m; r=np.random.default_rng(44); foam=[]; drops=[]
     for k in range(70):   # the crown falls over to both sides
         side=r.choice([-1,1]); t=r.random(); x=.5+side*(.03+.30*t)*(1+.2*q); yk=top+.045-.30*t**2.2-.10*q*r.random()+.02*r.normal(); foam.append((x*w,(1-yk)*h,w*(.066-.034*t)*r.uniform(.5,1)*(1-q)**.8))
     for k in range(60): x=.5+r.uniform(-1,1)*(.40+.09*q); foam.append((x*w,(1-.022-.05*(1-abs(x-.5)*2)*r.random())*h,w*r.uniform(.018,.05)*(1-.8*q)))
@@ -91,8 +93,10 @@ def ripples(h=432,w=768):
     return out.astype('f4')
 def drop(k,n=180):
     """a heavy round drop, drawn out in its flight"""
-    r=np.random.default_rng(80+k); yy,xx=np.mgrid[0:n,0:n].astype('f4'); X,Y=(xx/n-.5)*2,(yy/n-.5)*2; L=r.uniform(1,1.7); y=Y*(1 if k%3 else .9); w=.50*np.clip(1-np.clip(-y,0,1)/(.95),0,1)**.8/ (L**.4); m=np.clip((w-np.hypot(X,np.maximum(y,0)*1.15)*(y>=0)-np.abs(X)*(y<0))*n*.4+.5,0,1)*(np.abs(Y)<.96)
-    f=.35+.3*step(-.2,.5,Y); p=paint(m,f,[(n*.42,n*.47,n*.05)],rim=6); return p
+    r=np.random.default_rng(80+k); yy,xx=np.mgrid[0:n,0:n].astype('f4'); X,Y=(xx/n-.5)*2,(yy/n-.5)*2; R=r.uniform(.40,.54); long=r.uniform(.55,1.1)
+    m=np.zeros((n,n),'f4')   # balls that get smaller, one behind the other: a round drop with a round tail. A long point reads as a splinter
+    for t in np.linspace(0,1,24): m=np.maximum(m,np.clip((R*(1-.80*t**.8)-np.hypot(X,Y-.30+long*t))*n*.5+.5,0,1))
+    return paint(soft(m),.35+.3*step(-.2,.6,Y),[(n*(.5-R*.18),n*(.5+.12),n*.05)],rim=7)
 def great_wave(wave,h=560,w=1500):
     """The sea stands up at the horizon: breakers behind each other over a dark swell. wave: the crescent, painted or by numbers. In place of the cities of the fire."""
     out=np.zeros((h,w,4),'f4'); yy,xx=np.mgrid[0:h,0:w].astype('f4')

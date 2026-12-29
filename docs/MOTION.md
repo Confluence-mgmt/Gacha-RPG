@@ -40,6 +40,17 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 | Three showcases, one drawn again, at the seller who draws light best | 4 | 1.25 to 1.40 |
 | Shapes of his own element, shared by all of that element | 3 to 4 | .10 to .30 |
 
+### An element made by code
+
+Water was made without buying a picture: `tools/motion/water.py`, all shapes in seconds, free. The recipe for the next element:
+
+1. **Three parts, not one color.** Water has a dark body, a pale rim and white foam. Name these three for the element first (stone: face, edge, dust). A fire in another color is not an element.
+2. **A shape is a mask** (crescent, splash, column, lance, drop), cut out of simple curves. `paint` lays few flat steps of one color ramp into it along a flow, then the rim, the foam and the drops. No soft gradients: they look like light, not like a drawing.
+3. **It goes in its own way.** Fire cools and gets dark. Water opens in round holes, draws itself together and leaves drops: soften the pattern before the holes are cut (`torn`, `soft`), or it breaks like glass.
+4. **Same names as the fire** (slash_a, slash_b, burst, pillar, comet, crack, aura, stones, towers), so sheets, film and packer stay as they are. `links.py` holds the ramp, the tones and which unit has which element; `rules.json` the lightest color, no brighter to the eye than that of the fire.
+5. **The ground and the horizon belong to it**: rings and the sea instead of cracks and burning cities.
+6. **Let the blows grow** and end on one large clear shape. The same burst eight times is no climax.
+
 ## The score sheet
 
 One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from the end of the showcase. x: 0 left, 1 right, y: height over the ground, both in widths of the field.

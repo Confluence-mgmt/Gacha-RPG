@@ -22,9 +22,11 @@ tools/motion/run.sh --test                                  # one minute, with f
 | `links.py`, `weapon_u01.json` | How large the hero is, where hero and enemy stand, and what each line of a sheet hangs on (enemy, hero, weapon, which hit). Shared with the packer |
 | `app/<unit>/motion.json` | The same sheets for the app, written by `tools/art/post/run.sh motion u01 --out tools/motion/app/u01`. After every change of a sheet: a test asks for it |
 | `states.py`, `towers.py` | The weapon whole, breaking and freed, and the smears of a swing, called by `prep.py`. The burning cities on the horizon |
+| `water.py`, `shapes_water.json` | Water with body, rim and foam, drawn by numbers, for `element: water` in `sources.json` (recipe in `docs/MOTION.md`). Painted pictures win over it when they lie in `effects` as `water_burst/level-0-1/generated.png`. The second file: the words for buying them |
+| `staff.py`, `weapon_u02.json` | What `sword.py` is for a sword, for a staff with a hanging lantern: cut from the still, turned in whole pixels, the lantern hangs down by itself. Writes the place of the lantern back as `tip` |
 | `showcase.json` | The measured beats of the three showcases |
-| `drawings.py`, `drawings_u01.json` | The job for a sheet of drawings. Buys nothing |
-| `split.py`, `lineup.py`, `sword.py` | Sheet into drawings, drawings against the still, the right weapon into each |
+| `drawings.py`, `drawings_<unit>.json` | The job for a sheet of drawings. Buys nothing |
+| `split.py`, `lineup.py`, `sword.py` | Sheet into drawings, drawings against the still (`--hair violet` for u02), the right weapon into each |
 | `measure.py` | A new recording into numbers and a first sheet. Recordings are only looked at: never in the repo, never traced, never in a prompt (law 7) |
 
 `MOTION_UNIT` (u01) picks the folder in `scores/`, `MOTION_SCORES` any other folder.

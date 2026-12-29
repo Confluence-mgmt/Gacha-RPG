@@ -416,8 +416,9 @@
    "what": "burst",
    "x": 0.35,
    "y": 0.1,
-   "w": 1.15,
+   "w": 1.1,
    "layer": "under",
+   "tone": "deep",
    "for": 0.5,
    "from": "enemy",
    "hit": 4
