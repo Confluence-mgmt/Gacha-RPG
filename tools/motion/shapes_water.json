@@ -6,15 +6,15 @@
   "water_slash_a": {
    "shape": "4:3",
    "model": "blackforestlabs/flux-3.1/text-to-image",
-   "shows": "a single wide breaker curves from the upper right around the left side to the lower right like a lying letter C, needle thin at both ends, a thick clear body of deep blue water with long flowing bands of lighter blue inside, a thin bright pale edge along the inner curve, and along the outer curve a thick crest of white foam that rolls into many small round curls and throws off round drops. It fills the picture.",
-   "prompt": "One huge crescent wave of water on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: a single wide breaker curves from the upper right around the left side to the lower right like a lying letter C, needle thin at both ends, a thick clear body of deep blue water with long flowing bands of lighter blue inside, a thin bright pale edge along the inner curve, and along the outer curve a thick crest of white foam that rolls into many small round curls and throws off round drops. It fills the picture. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "shows": "a single wide breaker curves from the upper right around the left side to the lower right like a lying letter C, needle thin at both ends, a thick clear mass of deep blue water with long flowing bands of lighter blue inside, a thin bright pale edge along the inner curve, and along the outer curve a thick crest of white foam that rolls into many small round curls and throws off round drops. It fills the picture.",
+   "prompt": "One huge crescent wave of water on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: a single wide breaker curves from the upper right around the left side to the lower right like a lying letter C, needle thin at both ends, a thick clear mass of deep blue water with long flowing bands of lighter blue inside, a thin bright pale edge along the inner curve, and along the outer curve a thick crest of white foam that rolls into many small round curls and throws off round drops. It fills the picture. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
    "references": []
   },
   "water_slash_a_2": {
    "shape": "4:3",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
-   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
    "references": [
     "art-src/units/effects/still/water_slash_a/level-0-1/generated.png"
    ]
@@ -22,8 +22,8 @@
   "water_slash_a_3": {
    "shape": "4:3",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
-   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The crescent wave has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
    "references": [
     "art-src/units/effects/still/water_slash_a/level-0-1/generated.png"
    ]
@@ -31,15 +31,15 @@
   "water_slash_b": {
    "shape": "1:1",
    "model": "blackforestlabs/flux-3.1/text-to-image",
-   "shows": "it falls from the upper right over the top and down to the lower left, needle thin ends, a clear deep blue body with flowing lighter blue bands along its way, a thin pale edge, white foam curls on the outer side, round drops that trail behind the movement. It fills the picture.",
-   "prompt": "One huge upright ribbon of water like a cracking whip on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: it falls from the upper right over the top and down to the lower left, needle thin ends, a clear deep blue body with flowing lighter blue bands along its way, a thin pale edge, white foam curls on the outer side, round drops that trail behind the movement. It fills the picture. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "shows": "it falls from the upper right over the top and down to the lower left, needle thin ends, a clear deep blue mass with flowing lighter blue bands along its way, a thin pale edge, white foam curls on the outer side, round drops that trail behind the movement. It fills the picture.",
+   "prompt": "One huge upright ribbon of water like a cracking whip on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: it falls from the upper right over the top and down to the lower left, needle thin ends, a clear deep blue mass with flowing lighter blue bands along its way, a thin pale edge, white foam curls on the outer side, round drops that trail behind the movement. It fills the picture. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
    "references": []
   },
   "water_slash_b_2": {
    "shape": "1:1",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
-   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
    "references": [
     "art-src/units/effects/still/water_slash_b/level-0-1/generated.png"
    ]
@@ -47,8 +47,8 @@
   "water_slash_b_3": {
    "shape": "1:1",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
-   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The upright ribbon has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
    "references": [
     "art-src/units/effects/still/water_slash_b/level-0-1/generated.png"
    ]
@@ -57,14 +57,14 @@
    "shape": "1:1",
    "model": "blackforestlabs/flux-3.1/text-to-image",
    "shows": "seen from the front, a crown of thick curved tongues of water shoots out in every direction with different lengths, each tongue deep blue inside with lighter blue bands, a thin pale edge and a round heavy drop at its tip, in the middle a large round mass of white foam with rounded lobes, many round drops around it. The tongues reach almost to the edges of the picture.",
-   "prompt": "One enormous splash of water on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: seen from the front, a crown of thick curved tongues of water shoots out in every direction with different lengths, each tongue deep blue inside with lighter blue bands, a thin pale edge and a round heavy drop at its tip, in the middle a large round mass of white foam with rounded lobes, many round drops around it. The tongues reach almost to the edges of the picture. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "prompt": "One enormous burst of water on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: seen from the front, a crown of thick curved tongues of water shoots out in every direction with different lengths, each tongue deep blue inside with lighter blue bands, a thin pale edge and a round heavy drop at its tip, in the middle a large round mass of white foam with rounded lobes, many round drops around it. The tongues reach almost to the edges of the picture. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
    "references": []
   },
   "water_burst_2": {
    "shape": "1:1",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The splash has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
-   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The splash has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The burst of water has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The burst of water has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
    "references": [
     "art-src/units/effects/still/water_burst/level-0-1/generated.png"
    ]
@@ -72,8 +72,8 @@
   "water_burst_3": {
    "shape": "1:1",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The splash has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
-   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The splash has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The burst of water has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The burst of water has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
    "references": [
     "art-src/units/effects/still/water_burst/level-0-1/generated.png"
    ]
@@ -81,15 +81,15 @@
   "water_pillar": {
    "shape": "3:4",
    "model": "blackforestlabs/flux-3.1/text-to-image",
-   "shows": "a wide smooth round column rises straight up over the whole height, deep blue body with long upright flowing bands of lighter blue that twist around it, a thin pale edge at both sides, at the top it opens like a fountain and falls over to both sides in heavy curls with white foam, at the foot a wide flat ring of white foam and waves runs to the left and to the right, round drops. It fills the whole height.",
-   "prompt": "One gigantic column of water that stands up out of the sea on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: a wide smooth round column rises straight up over the whole height, deep blue body with long upright flowing bands of lighter blue that twist around it, a thin pale edge at both sides, at the top it opens like a fountain and falls over to both sides in heavy curls with white foam, at the foot a wide flat ring of white foam and waves runs to the left and to the right, round drops. It fills the whole height. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "shows": "a wide smooth round column rises straight up over the whole height, deep blue core with long upright flowing bands of lighter blue that twist around it, a thin pale edge at both sides, at the top it opens like a fountain and falls over to both sides in heavy curls with white foam, at the base a wide flat ring of white foam and waves runs to the left and to the right, round drops. It fills the whole height.",
+   "prompt": "One gigantic column of water that stands up out of the sea on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: a wide smooth round column rises straight up over the whole height, deep blue core with long upright flowing bands of lighter blue that twist around it, a thin pale edge at both sides, at the top it opens like a fountain and falls over to both sides in heavy curls with white foam, at the base a wide flat ring of white foam and waves runs to the left and to the right, round drops. It fills the whole height. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
    "references": []
   },
   "water_pillar_2": {
    "shape": "3:4",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
-   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has burst open: the body is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "shows": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
+   "prompt": "The next drawing of the same water effect animation, a moment later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has burst open: the water is torn into broad curved ribbons with black gaps between them, each ribbon with a pale edge, the foam has come off the rim in round flakes, more round drops fly on.",
    "references": [
     "art-src/units/effects/still/water_pillar/level-0-1/generated.png"
    ]
@@ -97,8 +97,8 @@
   "water_pillar_3": {
    "shape": "3:4",
    "model": "blackforestlabs/flux-3.1/edit-image",
-   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
-   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has no solid body any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "shows": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
+   "prompt": "The last drawing of the same water effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. The standing column has no solid mass any more. Only thin curved threads of clear blue water with pale edges remain along the old shape, with large empty black gaps between them, and many round falling drops and small rings of foam.",
    "references": [
     "art-src/units/effects/still/water_pillar/level-0-1/generated.png"
    ]
@@ -106,8 +106,8 @@
   "water_comet": {
    "shape": "16:9",
    "model": "blackforestlabs/flux-3.1/text-to-image",
-   "shows": "at the left a round blunt head of white foam that breaks into lobes, behind it to the right a long thick smooth stream, deep blue inside with straight flowing bands of lighter blue, a thin pale edge above and below, two thin threads of water twist around it, it gets thinner to the right, round drops. It fills the whole width.",
-   "prompt": "One long horizontal jet of water that shoots to the left on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: at the left a round blunt head of white foam that breaks into lobes, behind it to the right a long thick smooth stream, deep blue inside with straight flowing bands of lighter blue, a thin pale edge above and below, two thin threads of water twist around it, it gets thinner to the right, round drops. It fills the whole width. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "shows": "at the left a round blunt front of white foam that breaks into lobes, behind it to the right a long thick smooth stream, deep blue inside with straight flowing bands of lighter blue, a thin pale edge above and below, two thin threads of water twist around it, it gets thinner to the right, round drops. It fills the whole width.",
+   "prompt": "One long horizontal jet of water that shoots to the left on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: at the left a round blunt front of white foam that breaks into lobes, behind it to the right a long thick smooth stream, deep blue inside with straight flowing bands of lighter blue, a thin pale edge above and below, two thin threads of water twist around it, it gets thinner to the right, round drops. It fills the whole width. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
    "references": []
   }
  }
