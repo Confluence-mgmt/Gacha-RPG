@@ -580,6 +580,32 @@ namespace Game.ArenaScreens.Tests
             Assert.Less(Menu.Built(), 40, "15 rows of ten pieces went by"); // 17 on the day it was written
         }
 
+        /// <summary>A row that walked under the finger is the same, piece for piece, as one that was built where it stands: each digit in its own place, no medal and no arrow of somebody else.</summary>
+        [Test]
+        public void AWalkedRowIsLikeANewOne()
+        {
+            var random = new Random(206);
+            foreach (var p in Ranking.Now) p.Rating = random.Next(3) == 0 ? p.Rating : p.Rating / 10 + random.Next(9); // three, four and five signs, in all places
+            foreach (var p in Ranking.Now.Take(60)) p.Rating += 11_000;
+            Go();
+            foreach (var to in new[] { 300, 1500, 1700, 4100, 9000, 5200, 5000, 700, 0 })
+            {
+                for (var at = Menu.ListAt; Math.Abs(at - to) > 1;)
+                {
+                    at = to > at ? Math.Min(to, at + 260) : Math.Max(to, at - 260);
+                    Menu.Scroll(at);
+                    Menu.Pass(16);
+                }
+                var walked = Look();
+                Again();
+                Assert.AreEqual(to, Menu.ListAt, 1f);
+                CollectionAssert.AreEqual(Look(), walked, "at " + to);
+            }
+
+            string[] Look() => Menu.Ids.Where(id => char.IsDigit(id[id.Length - 1]) && id.Contains('/') && Menu.Part(id) is { At: "list" }).Select(id => Menu.Part(id))
+                .Select(e => $"{e.Id} {e.Part} {e.Form} {string.Join(",", e.Numbers.Select(n => n.ToString("F1")))} {e.Text} {e.Role} {e.Art} {e.Tint} {e.Turn}").OrderBy(s => s, StringComparer.Ordinal).ToArray();
+        }
+
         /// <summary>An answer to a tab that was left comes too late and changes nothing.</summary>
         [Test]
         public void TheOtherTabMeanwhile()
@@ -808,6 +834,7 @@ namespace Game.ArenaScreens.Tests
                             Assert.GreaterOrEqual(Drawn(id).Y, card.Y, name + " " + i + id);
                             Assert.LessOrEqual(Drawn(id).Bottom, card.Bottom, name + " " + i + id);
                         }
+                        Assert.GreaterOrEqual(Drawn("/Ground").Height, card.Height - 2 * 12 * letters - 1, "the ground grows with the card, or the page looks through at its foot");
                     }
                 }
             }

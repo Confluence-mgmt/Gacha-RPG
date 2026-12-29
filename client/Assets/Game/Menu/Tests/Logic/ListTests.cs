@@ -62,6 +62,23 @@ namespace Game.Menu.Tests
             Assert.IsFalse(IsThere(menu, "List/Top edge"));
         }
 
+        /// <summary>With larger words the list is taller, and a finger moves it as far as it is tall: at its end the last row stands in the window, in our pictures too.</summary>
+        [TestCase(1f)]
+        [TestCase(1.3f)]
+        public void ATallerListComesToItsEnd(float letters)
+        {
+            Game.UiKit.Tests.KitFiles.LetterScale = letters;
+            try
+            {
+                using var menu = Open(20);
+                menu.Scroll(100_000);
+                menu.Pass(50);
+                Box last = menu.Moved().First(p => p.Id == "Row/19").Box, end = menu.Moved().First(p => p.Id == "List/Foot edge").Box;
+                Assert.That(last.Bottom, Is.LessThanOrEqualTo(end.Bottom).And.GreaterThan(end.Y - 80));
+            }
+            finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
+        }
+
         [TestCase(true, "Go")]
         [TestCase(true, null)]
         [TestCase(false, "Go")]
