@@ -103,7 +103,8 @@ namespace Game.BattleView.Tests
             // Whoever strikes from afar uses his skill in the very first tick, while the enemies still come, and goes back before them in the middle of it. With T-134 half of the heroes
             // strike from afar, so it comes more often and is counted by itself. The cure would be to draw him where he will meet them from the start.
             var (blows, slid, early, earlySlid, first) = (0, 0, 0, 0, "");
-            static bool IsEarly(Figure figure) => figure.Unit.Action.StartTick <= 1;
+            // In the Arena it is rare, so there it counts like any other.
+            bool IsEarly(Figure figure) => !arena && figure.Unit.Action.StartTick <= 1;
             var fights = Fights(arena);
             if (!arena) fights = fights.Append(("the healer of the review", new FightOrder("h2_1", Grown(new[] { "u06", "u04", "u05", "u01" }.Select(id => Units.Single(u => u.Id == id)).ToArray()), 2).Start(Shipped.Value)));
             foreach (var (name, fight) in fights)

@@ -28,7 +28,7 @@ namespace Game.Units
                     ("kind", words.Text(TextIds.DamageKind + Key(skill.DamageType ?? DamageType.Physical))),
                     ("area", words.Text(TextIds.Area + Key(skill.Area?.Type ?? AreaType.Single)))));
             foreach (var applied in skill.Effects)
-                if (config.Tables.EffectTable.TryFindById(applied.Effect, out var effect)) lines.Add(Effect(words, applied, effect, strengthBp));
+                if (config.Tables.EffectTable.TryFindById(applied.Effect, out var effect)) lines.Add(Effect(words, applied, effect, strengthBp, skill.Kind == ActionKind.Passive && skill.When == null));
             // A passive with a moment is one thing: what stands before its first line is for all of them.
             if (skill.When is { } when && lines.Count > 0)
                 lines[0] = words.Text(skill.OncePerFight ? TextIds.OnOnce : TextIds.On, ("when", words.Text(TextIds.When + Key(when))), ("what", lines[0]));
@@ -63,7 +63,7 @@ namespace Game.Units
         /// <summary>13,000 ms are "13", 9,750 are "9.8".</summary>
         public static string Tenths(int milliseconds) => (milliseconds / 1000m).ToString("0.#", CultureInfo.InvariantCulture);
 
-        private static string Effect(StringTable words, AppliedEffect applied, Game.Config.Effect effect, int strengthBp)
+        private static string Effect(StringTable words, AppliedEffect applied, Game.Config.Effect effect, int strengthBp, bool isAlways)
         {
             var who = words.Text(TextIds.Who + Key(applied.Target));
             if (effect.OnlyElement is { } element) who = words.Text(TextIds.OnlyOf, ("who", who), ("only", words.Text(TextIds.ElementName + Key(element))));
@@ -77,6 +77,9 @@ namespace Game.Units
                 ("status", effect.Status is { } status ? words.Text(TextIds.Status + Key(status)) : ""),
                 ("element", effect.Element is { } of ? words.Text(TextIds.ElementName + Key(of)) : ""),
                 ("race", effect.Race is { } against ? words.Text(TextIds.Race + Key(against)) : ""));
+            // R37: each one more is worse. And a gift that nothing sets off comes once, when the fight begins.
+            if (effect.Status == StatusKind.Bleed && effect.Kind == EffectKind.Status) line = words.Text(TextIds.AddsUp, ("what", line));
+            if (isAlways && effect.Kind == EffectKind.GaugeGift) line = words.Text(TextIds.AtTheStart, ("what", line));
             if (effect.DurationMs is { } time) line = words.Text(TextIds.For, ("what", line), ("seconds", Tenths(time)));
             if (applied.ChanceBp < 10_000) line = words.Text(TextIds.Chance, ("what", line), ("chance", Percent(applied.ChanceBp)));
             return applied.Stage is not { } stage ? line : stage == 1 ? words.Text(TextIds.Ignited, ("what", line)) : words.Text(TextIds.IgnitedMore, ("stage", stage), ("what", line));

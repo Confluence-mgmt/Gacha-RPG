@@ -28,6 +28,8 @@ public sealed class CarefulPlayer(GameConfig config, BattleSetup setup, IReadOnl
     /// <summary>Under this share of the break bar it waits with the Arts, for the +25% of a Broken boss.</summary>
     private const int NearlyBrokenBp = 1_000;
     private const int HealUnderBp = 6_000;
+    /// <summary>Before awakening nobody saves gauge for anything dearer, so there is no reason to wait longer: under 60% too many teams were too late.</summary>
+    private const int HealEarlyUnderBp = 8_000;
     /// <summary>The Arts of a breaker start here (the upper half of combat.actions.arts.breakValue).</summary>
     private const int StrongBreak = 2_000;
 
@@ -71,9 +73,11 @@ public sealed class CarefulPlayer(GameConfig config, BattleSetup setup, IReadOnl
                 var does = What(action);
                 var isArts = Plan.IsArts(input);
                 var helps = does.Heals && !healed && lowest < HealUnderBp;
+                // Without a plan an attack is an attack, whatever it brings besides: Dorrin's Arts protect and Pell's stun, and they are the most that those two do.
+                var attacks = memory == null && isArts && action.Hits.Length > 0;
                 // With a plan a button is for its turn. Somebody who is in need of a heal gets it out of turn.
                 if (memory == null || !isArts || (input == next && memory.Plan.Careful && Waits(does))
-                    ? !Wants(does, action, boss, lowest, healed, protects, stunned)
+                    ? !(attacks ? IsGood(action, boss) : Wants(does, action, boss, lowest, healed, protects, stunned, memory == null ? HealEarlyUnderBp : HealUnderBp))
                     : !helps && (input != next || !IsGood(action, boss) || (memory.Plan.ForBroken && boss is { Break: { BarMax: > 0, IsBroken: false } }))) continue;
                 if (memory != null && action.GaugeCostMilli == 0 && IsWasted(action, boss)) continue;
                 healed |= does.Heals;
@@ -85,13 +89,13 @@ public sealed class CarefulPlayer(GameConfig config, BattleSetup setup, IReadOnl
         }
     }
 
-    private bool Wants((bool Heals, bool Protects, bool Stuns) does, ActionConfig action, UnitState? boss, long lowest, bool healed, bool protects, bool stunned)
+    private bool Wants((bool Heals, bool Protects, bool Stuns) does, ActionConfig action, UnitState? boss, long lowest, bool healed, bool protects, bool stunned, int healUnderBp)
     {
         var broken = boss?.Break.IsBroken == true;
         var orbs = boss?.Break.Orbs ?? 0;
         // A stun late empties the most orbs.
         if (does.Stuns) return boss == null ? !_bossStage : !stunned && !broken && !boss.Status.IsStunned && orbs >= _orbs - 1;
-        if (does.Heals) return !healed && lowest < HealUnderBp;
+        if (does.Heals) return !healed && lowest < healUnderBp;
         if (does.Protects) return !protects && (orbs >= _orbs || lowest < HealUnderBp / 2);
         return IsGood(action, boss);
     }
