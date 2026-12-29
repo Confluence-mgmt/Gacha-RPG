@@ -27,7 +27,7 @@ timed() {
 # says <file> <command...>: keeps all it says in the file, and in the end shows it without the line that each green test has.
 says() {
   local file=$1 code=0; shift
-  "$@" > "$file" 2>&1 || true
+  "$@" > "$file" 2>&1 || code=$?
   grep -vE '^ +Passed [^:]' "$file" || true
   return $code
 }
