@@ -13,11 +13,25 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
     /// <summary>Somebody who has just come to Home for the first time.</summary>
     public static Task NewAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play) => PlayAsync(postgres, output, play, async () => _new ??= await MakeAsync(postgres, phone => phone.FirstSession()));
 
-    /// <summary>Somebody new with an account and heroes of his own. All that <see cref="NewAsync"/> gives are copies of one player: what he drew they all have.</summary>
-    public static async Task OwnAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play)
+    /// <summary>
+    /// So many new players, one after the other in one world, each on a phone of his own and with heroes of his own. All that <see cref="NewAsync"/> gives are copies of one player:
+    /// what he drew they all have.
+    /// </summary>
+    public static async Task ManyAsync(PostgresFixture postgres, int many, Action<int, Phone> play)
     {
-        var own = await MakeAsync(postgres, phone => phone.FirstSession());
-        await PlayAsync(postgres, output, play, () => Task.FromResult(own));
+        await using var world = await World.StartAsync(postgres);
+        await OneThread.RunAsync(() =>
+        {
+            for (var number = 1; number <= many; number++)
+            {
+                using var box = new PhoneCase();
+                using var phone = new Phone(world, box) { IsQuick = true };
+                phone.Start();
+                phone.FirstSession();
+                play(number, phone);
+                Assert.Empty(phone.Faults);
+            }
+        });
     }
 
     /// <summary>

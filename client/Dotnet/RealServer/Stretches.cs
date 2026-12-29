@@ -274,20 +274,21 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     });
 
     /// <summary>
-    /// T-235, point 1 of docs/playtest/first-week.md: whoever only ever taps the glowing button gets past the first boss. Ten new players, three tries each, and nine of them have to win. Measured on
-    /// 29 December: 40 of 40, all but one with the second try. When it led into the same fight again and again it was about two of three, and before that 1 of 24 tries.
+    /// T-235, point 1 of docs/playtest/first-week.md: whoever only ever taps the glowing button gets past the first boss. Forty new players, each with heroes of his own, three tries each, and
+    /// nine of ten have to win. Measured on 29 December with T-237: 118 of 120. So by chance alone it is red less than once in a thousand runs; ten players were red once in eighty.
+    /// When the button led into the same fight again and again it was about two of three, and before that 1 of 24 tries.
     /// </summary>
     [Fact]
     public async Task TheGlowingWayGetsPastTheFirstWall()
     {
+        const int many = 40;
         var won = 0;
-        for (var run = 1; run <= 10; run++)
-            await RobotDays.OwnAsync(postgres, output, (_, phone, _) =>
-            {
-                var ends = phone.FollowTheGlow("s1_10", 3);
-                output.WriteLine($"{run}: {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
-                if (ends.Contains(true)) won++;
-            });
-        Assert.InRange(won, 9, 10);
+        await RobotDays.ManyAsync(postgres, many, (number, phone) =>
+        {
+            var ends = phone.FollowTheGlow("s1_10", 3);
+            output.WriteLine($"{number}: {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
+            if (ends.Contains(true)) won++;
+        });
+        Assert.InRange(won, many * 9 / 10, many);
     }
 }
