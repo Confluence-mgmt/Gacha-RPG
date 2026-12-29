@@ -63,11 +63,11 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.All(_report.Reports, r => Assert.Equal(Stage, r.Stage.Id));
     }
 
-    /// <summary>By hand from the row of level 70: 26,500 damage a second, measured (Rows).</summary>
+    /// <summary>By hand from the row of level 70: 21,100 damage a second, measured (Rows). It was 26,500 while new units saved for True Arts (T-237).</summary>
     [Theory]
-    [InlineData("en_ember_hound", 70_667)] // 8 s x 26,500, for three of them
-    [InlineData("en_furnace_knight", 397_500)] // 15 s x 26,500
-    [InlineData("en_fire_giant_advanced", 1_590_000)] // 60 s x 26,500
+    [InlineData("en_ember_hound", 56_267)] // 8 s x 21,100, for three of them
+    [InlineData("en_furnace_knight", 316_500)] // 15 s x 21,100
+    [InlineData("en_fire_giant_advanced", 1_266_000)] // 60 s x 21,100
     [InlineData("en_fire_giant_first", 972_000)] // the one for the first awakening, level 60: 60 s x 16,200
     public void HealthFromTime(string id, int health)
     {
@@ -136,15 +136,15 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.InRange(_report.Reports.Single(r => r.Style == style && Report.Counts(r)).Ticks / 30 / secondsBefore, 0.9, 1.1);
 
     /// <summary>
-    /// The same for parties with u06, whom the shipped party lacks. This is what 1,000 fights gave on 28 December 2026 with the kits of T-134, and no
+    /// The same for parties with u06, whom the shipped party lacks. This is what 1,000 fights gave on 29 December 2026 with Arts for a new unit (T-237; before, with True Arts: 57 s and 91%, 62 and 100, 85 and 74, 95 and 99), and no
     /// goal: whoever changes it on purpose writes the new numbers here. The same 1,000 fights are played each time, so 5 points and 5% leave room for a small
     /// change and none for luck: u06 with 20% less power needs 6 to 9% longer.
     /// </summary>
     [Theory]
-    [InlineData("u04", Style.NewUnits, 57.0, 91.0)]
-    [InlineData("u04", Style.Careful, 62.0, 100.0)]
-    [InlineData("u02", Style.NewUnits, 85.0, 74.0)]
-    [InlineData("u02", Style.Careful, 95.0, 99.0)]
+    [InlineData("u04", Style.NewUnits, 52.4, 99.1)]
+    [InlineData("u04", Style.Careful, 53.3, 100.0)]
+    [InlineData("u02", Style.NewUnits, 68.6, 95.8)]
+    [InlineData("u02", Style.Careful, 76.7, 99.6)]
     public void PaceStaysWithU06(string insteadOf, Style style, double seconds, double wins)
     {
         var u06 = new Member("u06", ["eq_yoke_hammer", "eq_tuning_fork", "eq_warding_bell"]);
@@ -174,7 +174,12 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         // Auto play does nearly the same with the same button. And T-134: no button is so much better that all others are for beginners. Before the ten kits Super Arts brought half as much again.
         var at70 = rows.Measure(rows.Points.Single(point => point.Level == 70), 100);
         Assert.InRange(at70.Auto / at70.Measured, 0.85, 1.05);
-        Assert.InRange(at70.SuperArts / at70.Measured, 0.85, 1.2);
+        // Super against True Arts, as before T-237, when auto play still saved for True Arts.
+        var saves = new Rows(Kit.Changed("combat", r => r["rules"]!["auto"]!["newUnitArts"] = "true_arts"), Ruler.Shipped, Party.Shipped.GrowAwakenedFrom);
+        var trueArts = saves.Measure(saves.Points.Single(point => point.Level == 70), 100, others: false).Measured;
+        Assert.InRange(at70.SuperArts / trueArts, 0.85, 1.2);
+        // A new unit gives its Arts at once, because for some heroes saving is worse (WakingMakesNobodyWeaker). These four gain about a quarter when the player lets them save.
+        Assert.InRange(trueArts / at70.Measured, 1.1, 1.3);
         Assert.Equal([Tier.Star5, Tier.Awakened], new[] { 65, 70 }.Select(Party.Shipped.TierAt));
         var team = Sim.FromConfig.SetupFromConfig.Make(Kit.Config, Stage, Party.Shipped.Make(Kit.Config, 70, CarefulPlayer.Hands)).Players;
         Assert.All(team, player => Assert.NotNull(player.Unit.ActionIn(Sim.ActionSlot.SuperArts)));

@@ -14,6 +14,9 @@ namespace Game.Motion
         /// <summary>So many seconds he takes to his place aside, where an edge of the glass is near, for so many units. A longer way takes longer, or he would jump.</summary>
         private const float GoesAside = .14f, AsideInOne = 250;
 
+        /// <summary>How soon he gives way when others push his fist beyond the edge in the middle of a blow: in three pictures nearly all of it.</summary>
+        private const float GivesWay = 40;
+
         /// <summary>He strikes so many ticks before the hit, and holds it so long: "punch" at .50 and the hit at .55, back at .98.</summary>
         private const float StrikesBefore = 1.5f, HoldsStrike = 13, LeastStrike = 5;
 
@@ -265,6 +268,7 @@ namespace Game.Motion
                 seat.Onto = seat.OntoFrom + ((there - seat.OntoFrom) * Smooth(seat.OntoAge / seat.OntoFor));
             }
             else if (!seat.Strikes) seat.Onto *= (float)Math.Exp(-passed * 9);
+            else if (_layout != null) seat.Onto += Math.Min(0, RoomForTheBlow(seat) - seat.Onto) * (1 - (float)Math.Exp(-passed * GivesWay)); // pushed in the middle of his blow (T-237)
             seat.WasWinding = seat.Winds;
             x += seat.Onto - (push * (1 + (.35f * (float)Math.Sin(seat.PushAge * 48))) * BodyShow.Width);
             rot += (Tread * seat.Walks * (float)Math.Sin(walk)) + (5 * Smooth(seat.Slump)) - (push * 1.6f * 57.29578f);
@@ -284,11 +288,14 @@ namespace Game.Motion
         {
             if (_layout == null) return 0;
             var here = _fight.Place(_layout, seat.Figure).X;
-            EnemyPart up = seat.Parts.Of(EnemyDrawing.Windup), down = seat.Parts.Of(EnemyDrawing.Punch);
+            var up = seat.Parts.Of(EnemyDrawing.Windup);
             var left = here + x - (up.WholeWidth * seat.Parts.Pixel / 2) - (up.WholeHeight * seat.Parts.Pixel * (float)Math.Sin(Math.Max(0, -rot) / 57.29578f));
-            var right = here + (seat.X * BodyShow.Width) + (StrikeX * BodyShow.Width) + (down.WholeWidth * seat.Parts.Pixel / 2);
-            return Math.Max(-left, Math.Min(0, _layout.Width - right)); // the raised fist counts more
+            return Math.Max(-left, Math.Min(0, RoomForTheBlow(seat))); // the raised fist counts more
         }
+
+        /// <summary>What is left between his fist, when it is down, and the right edge. Less than 0: it would be beyond.</summary>
+        private float RoomForTheBlow(Seat seat) =>
+            _layout!.Width - (_fight.Place(_layout, seat.Figure).X + ((seat.X + StrikeX) * BodyShow.Width) + (seat.Parts.Of(EnemyDrawing.Punch).WholeWidth * seat.Parts.Pixel / 2));
 
         private float LowerBy(Seat seat) => _layout == null ? 0 : Math.Min(MostLower, Math.Max(0, seat.Parts.Tallest + Spare - _fight.Place(_layout, seat.Figure).FeetY));
 

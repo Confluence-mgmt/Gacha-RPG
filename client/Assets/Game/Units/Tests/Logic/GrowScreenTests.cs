@@ -257,6 +257,7 @@ namespace Game.Units.Tests
                 menu.Pass(Shown);
                 Assert.AreEqual(3, Unit(menu, 110).Tier);
                 Assert.AreEqual(2, menu.Player.Wallet["dupe_token"], "with the second way");
+                Assert.AreEqual(PaperMenu.Words.Name("true_arts") + " are open now. Auto uses them when you choose it: Auto, Arts.", menu.Part("Note").Text, "R113: Auto itself goes on with Arts");
             }
 
             // Ascend, on a server where that is open. The list of the launch does not offer this unit, so it gets there while its page is open.
@@ -536,6 +537,92 @@ namespace Game.Units.Tests
             Assert.AreEqual("LEVEL UP", menu.Part("Up").Text);
             Assert.LessOrEqual(menu.Place("Says").Bottom, menu.Place("Up").Y + menu.Place("Up").Height / 2 - 30, "half of its letters");
             Assert.AreEqual("center", menu.Part("Says/Words").Align);
+        }
+
+        /// <summary>
+        /// T-237: the page says for each hero where the fragments come from. When the giant does not exist yet it says so, and begins with the way that can be walked: Waking Embers alone. In the robot's
+        /// week 8 of 11 heroes asked for what nobody can win, and the page did not say it.
+        /// </summary>
+        [Test]
+        public void EachFragmentHasASource()
+        {
+            var toCome = 0;
+            foreach (var row in PaperMenu.Config.Tables.UnitTable.All.Where(u => u.Fragment != null))
+            {
+                using var menu = Open("Units_evolve", 110, p =>
+                {
+                    p.Units.Add(FakePlayer.Unit(110, row.Id, 2, 70));
+                    (p.Wallet["giant_fire_fragment"], p.Wallet["giant_water_fragment"], p.Wallet["giant_dark_fragment"]) = (0, 0, 0);
+                    p.WakesAsAtLaunch();
+                });
+                var isToCome = PaperMenu.Config.Tables.MaterialTable.FindById(row.Fragment!).Unearnable != null;
+                Assert.AreEqual(isToCome ? "Other way (2/2)" : "Other way (1/2)", menu.Part("Tag").Text, row.Id);
+                Assert.AreEqual(isToCome ? "Its giant is still to come. Embers: The Drowsy Giant" : "Found at: The Drowsy Giant", menu.Part("Note").Text, row.Id);
+                Assert.AreEqual(isToCome ? 1 : 2, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal)), row.Id);
+                menu.Tap("Place/0");
+                menu.Pass(300);
+                StringAssert.EndsWith("\nFound at: The Drowsy Giant", Says(menu));
+                menu.Tap("Close");
+                menu.Pass(300);
+                if (isToCome)
+                {
+                    toCome++;
+                    menu.Tap("Tag");
+                    menu.Pass(300);
+                    Assert.AreEqual("Other way (1/2)", menu.Part("Tag").Text);
+                    Assert.AreEqual("This giant is still to come. Embers alone do it too.", menu.Part("Note").Text);
+                }
+                menu.Tap("Place/1");
+                menu.Pass(300);
+                StringAssert.EndsWith(isToCome ? "\nThis giant is still to come. Embers alone do it too." : "\nFound at: The Drowsy Giant", Says(menu));
+            }
+            Assert.Greater(toCome, 0, "when every giant is there, this test is only for its other half");
+        }
+
+        /// <summary>The note below the material stays in its two lines, also beside "Not enough": with little gold it has two thirds of the room, and a third line lay on the frame. Every hero, every way.</summary>
+        [Test]
+        public void TheNoteStaysInTheFrame([Values(0, 199_999, 200_000)] int gold)
+        {
+            foreach (var row in PaperMenu.Config.Tables.UnitTable.All.Where(u => u.Fragment != null))
+                foreach (var tier in new[] { 2, 3 })
+                {
+                    using var menu = Open("Units_evolve", 110, p =>
+                    {
+                        p.Units.Add(FakePlayer.Unit(110, row.Id, 2, 70));
+                        p.Wallet["gold"] = gold;
+                        p.WakesAsAtLaunch();
+                    });
+                    if (tier == 3) // he is awake now, and the page stands there
+                    {
+                        Unit(menu, 110).Tier = 3;
+                        menu.Desk.Load(menu.Desk.Page!);
+                        menu.Pass(300);
+                        menu.Desk.Load(menu.Desk.Page!);
+                        menu.Pass(300);
+                    }
+                    for (var way = 0; way < (tier == 3 ? 1 : 2); way++)
+                    {
+                        Assert.AreEqual(tier == 2 && gold < 200_000, menu.Has("Cost/Short"));
+                        var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text == menu.Part("Note").Text).ToArray();
+                        Assert.IsNotEmpty(words);
+                        foreach (var word in words) Assert.IsTrue(Larger.Fits(word, menu.Look.Role(word), UiKit.Tests.Letters.Width), $"{row.Id}, way {way}: {word.Text} in {word.Box.Width:0} x {word.Box.Height:0}");
+                        if (tier == 2) menu.Tap("Tag");
+                        menu.Pass(300);
+                    }
+                }
+        }
+
+        /// <summary>Whoever has the fragments already, from gifts, keeps the cheap way in front.</summary>
+        [Test]
+        public void WithTheFragmentsTheCheapWayComesFirst()
+        {
+            using var menu = Open("Units_evolve", 110, p =>
+            {
+                p.Units.Add(FakePlayer.Unit(110, "u02", 2, 70));
+                p.Wallet["giant_water_fragment"] = 5;
+                p.WakesAsAtLaunch();
+            });
+            Assert.AreEqual("Other way (1/2)", menu.Part("Tag").Text);
         }
 
         /// <summary>T-143: awakening is the last step of the launch, and brings both Arts. No screen speaks of a tier above it.</summary>

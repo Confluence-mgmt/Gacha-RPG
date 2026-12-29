@@ -159,14 +159,14 @@
     ] },
     { "id": "house_16", "units": [
       { "unit": "u01", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 8, "breaks": 1 }, { "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] },
-      { "unit": "u14", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_mending_chime", "level": 8, "breaks": 1 }, { "id": "eq_storm_glass", "level": 8, "breaks": 1 }] },
+      { "unit": "u10", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 8, "breaks": 1 }, { "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] },
       { "unit": "u08", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_storm_glass", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] },
       { "unit": "u05", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_mending_chime", "level": 8, "breaks": 1 }, { "id": "eq_storm_glass", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] }
     ] },
     { "id": "house_17", "units": [
       { "unit": "u10", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] },
       { "unit": "u01", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] },
-      { "unit": "u07", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_warding_bell", "level": 9, "breaks": 2 }, { "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }] },
+      { "unit": "u04", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }] },
       { "unit": "u05", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_mending_chime", "level": 9, "breaks": 2 }, { "id": "eq_storm_glass", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] }
     ] },
     { "id": "house_18", "units": [

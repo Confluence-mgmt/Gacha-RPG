@@ -86,7 +86,7 @@ namespace Game.AutoSettings.Tests
                 "Skill | On | As soon as it is ready.", "Arts | On | As soon as it is ready.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
                 "Item 3: empty |  | Give this hero an item, then Auto can use it.",
             }, Rows.Select(r => Row(menu, r)).ToArray());
-            Assert.AreEqual((State.Normal, State.Selected, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), TrueArts + ", as the config says");
+            Assert.AreEqual((State.Selected, State.Normal, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), "Arts, as the config says");
             Assert.IsFalse(menu.Has("Rule/0/If"));
             StringAssert.StartsWith("None is needed.", menu.Part("Rules/Says").Text!);
             Assert.IsFalse(menu.Has("Reset"), "there is nothing to take back");
@@ -128,7 +128,7 @@ namespace Game.AutoSettings.Tests
             Assert.AreEqual(1, _saved.Count, "nobody else was changed");
 
             // Changed one after the other until all is as in the beginning: then the server has nothing any more.
-            Tap(again, "Skill/On", "Arts/On", "Kind/1", "Equip2/On");
+            Tap(again, "Skill/On", "Arts/On", "Kind/0", "Equip2/On");
             Assert.IsEmpty(_saved);
             Assert.IsFalse(again.Has("Reset"));
         }

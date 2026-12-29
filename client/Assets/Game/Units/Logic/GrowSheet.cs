@@ -92,6 +92,9 @@ namespace Game.Units
 
         public string PlacesTitle { get; set; } = "";
         public GrowPlace[] Places { get; set; } = Array.Empty<GrowPlace>();
+
+        /// <summary>Two short lines below the places: where the things come from. Null: none. Not on a page with the button "Use what I have", which lies there.</summary>
+        public string? Note { get; set; }
         public string? Cost { get; set; }
         public bool CostShort { get; set; }
 
