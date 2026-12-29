@@ -51,8 +51,8 @@ def without(a,o):
     def area(ps,wide): m=Image.new('L',(256,256)); d=ImageDraw.Draw(m); [d.polygon([tuple(q) for q in p],fill=1) for p in ps]; return nd.binary_dilation(np.array(m)>0,np.ones((3,3)),iterations=wide)
     r,g,b,al=channels(a); brown=(r>=g+8)&(g>=b-2)&(r<190); dark=(r+g+b<130); gold=(r>g+20)&(g>b+20)
     gone=(al>0)&~(skin(a)&close(al.shape,hands(o),9))&(area(o['old']['lantern'],4)&~((b>r+20)&(r>g+20))|area(o['old']['wood'],3)&(brown|dark)|area(o['old']['wood'][1:],7)&brown&~gold)
-    left=(al>0)&~gone; inside=nd.binary_closing(np.pad(left,12),nd.iterate_structure(nd.generate_binary_structure(2,1),6))[12:-12,12:-12]&gone; far,(y,x)=nd.distance_transform_edt(~left|dark|skin(a),return_indices=True); out=np.where((gone&inside)[...,None],a[y,x],a); out[gone&~inside]=0
-    bits,n=nd.label(out[...,3]>0,np.ones((3,3))); size=np.bincount(bits.ravel()); size[0]=0; out[(size<60)[bits]&(bits>0)]=0; return out.astype('u1'),gone
+    left=(al>0)&~gone; inside=np.any([nd.binary_closing(np.pad(left,12),k)[12:-12,12:-12] for k in (nd.iterate_structure(nd.generate_binary_structure(2,1),6),np.ones((13,1)),np.ones((1,13)))],0)&gone; far,(y,x)=nd.distance_transform_edt(~left|dark|skin(a),return_indices=True); out=np.where((gone&inside)[...,None],a[y,x],a); out[gone&~inside]=0
+    bits,n=nd.label(out[...,3]>0,np.ones((3,3))); size=np.bincount(bits.ravel()); size[0]=0; held=np.isin(bits,bits[close(al.shape,hands(o),9)]); out[(size<400)[bits]&(bits>0)&~held]=0; return out.astype('u1'),gone
 def lay(body,parts,o):
     """the staff in the hand of a drawing. It passes behind the body wherever the seller's staff did; the lantern hangs in front."""
     gone=np.zeros((256,256),bool)
