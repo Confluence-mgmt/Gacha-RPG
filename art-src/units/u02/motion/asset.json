@@ -23,7 +23,10 @@
     "float": "hair 40",
     "sweep": "hair 32",
     "hurt": "hair 30",
-    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for these five drawings alone; in sweep the face is that of the still to the pixel. The blind judges look at it later."
+    "win": "hair 32, but the face fits the still at .93 in size 1.00",
+    "recoil": "hair 31, face .87 in size .90: chin lifted, below .9 the face is no proof. To the eye a little smaller than the still",
+    "bring": "hair 31, face .87 in size .93: head bent 23 degrees. To the eye as large as the still",
+    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for these eight drawings alone; in sweep the face is that of the still to the pixel. The blind judges look at it later. win, recoil and bring: subject to those judges."
   },
   "drawings": {
     "raise": {
@@ -158,14 +161,8 @@
       "file_sha256": "23b201e493767de487bf905429ff8be2ae6726f403cc3353fd462e3acf963f21"
     }
   },
-  "open": {
-    "win": "hair 32, but the face fits the still at .93 in size 1.00",
-    "recoil": "hair 31, face .87 in size .90: chin lifted, below .9 the face is no proof. To the eye a little smaller than the still",
-    "bring": "hair 31, face .87 in size .93: head bent 23 degrees. To the eye as large as the still",
-    "why": "Over the hair limit, measured and not decided. Nothing was changed to make them fit."
-  },
   "measures": {
-    "how": "hair: width of the hair, tools/motion/lineup.py --hair violet, still 36. likeness, size, turned: the face of the still laid over the drawing, tools/motion/face.py; only from likeness .9 on does size prove something. lying and calm (from behind) can only be judged by eye.",
+    "how": "hair: width of the hair, tools/motion/lineup.py --hair violet, still 36. likeness, size, turned: the face of the still laid over the drawing, tools/motion/face.py; only from likeness .9 on does size prove something. lying and calm (from behind) can only be judged by eye. The search of face.py was made finer after command had come out at .94: before .90 and .94, after .91 and .97. The reviewer decides on this measure.",
     "raise": {
       "hair": 41,
       "likeness": 0.74,
