@@ -286,13 +286,20 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     public async Task TheGlowingWayGetsPastTheFirstWall()
     {
         const int many = 50;
-        var won = 0;
+        var (won, helped) = (0, 0);
         await RobotDays.ManyAsync(postgres, many, (number, phone) =>
         {
             var ends = phone.FollowTheGlow("s1_10", 3);
             output.WriteLine($"{number}: {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, {phone.Desk.Player.Items.Count(i => i.WornBy != 0)} of {phone.Desk.Player.Items.Count} items worn, after {phone.Seconds / 60:0} minutes");
+            // T-218: what this phone thinks of the free items without asking is what the server says.
+            phone.FromHome("Tabs/Units");
+            phone.Tap(Units.UnitPlaces.Columns);
+            var helps = Equip.BetterGear.Newest(phone.Desk, Units.UnitsPage.TeamOf(phone.Desk, 1)) != null;
+            Assert.True(helps == (phone.Own.Single(e => e.Id == "Auto").Tint != "off"), $"{number}: this phone says {helps}. {phone.Where}");
+            if (helps) helped++;
             if (ends.Contains(true)) won++;
         });
+        output.WriteLine($"something better lies there for {helped}");
         Assert.InRange(won, many * 9 / 10, many);
     }
 }
