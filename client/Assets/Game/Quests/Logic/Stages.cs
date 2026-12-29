@@ -35,6 +35,9 @@ namespace Game.Quests
         private static readonly MenuPlace Fights = new MenuPlace("Fights", _ => { }) { Feature = "Battles" };
         private static readonly MenuPlace Giant = new MenuPlace("Giants", _ => { }) { Feature = "Battles", Needs = Unlock.GiantBosses };
 
+        /// <summary>A fight of so many ticks was lost only because it was too long: both sides still stood. The app counts as the server does.</summary>
+        public static bool TimeWasOver(MenuDesk desk, long ticks) => desk.Config.Combat.Battle.TimeLimitMs is > 0 and var most && ticks * 1000 / Game.Sim.SimInfo.TicksPerSecond >= most;
+
         public static Stage? Row(MenuDesk desk, string id) => desk.Config.Tables.StageTable.TryFindById(id, out var row) ? row : null;
 
         /// <summary>The numbers of all chapters there are, in order.</summary>

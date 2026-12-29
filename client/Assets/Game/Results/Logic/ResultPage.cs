@@ -271,8 +271,7 @@ namespace Game.Results
         /// <summary>No books, and the team is below what this stage is made for: so there are books to win first.</summary>
         private string? Yard => _reply?.Result == BattleResult.Lost ? LostFights.Yard(Desk, Fight.Stage) : null;
 
-        /// <summary>Both sides still stood: the fight is a defeat only because it was too long. The app counts as the server does, he played the same fight.</summary>
-        private bool TimeWasOver => Desk.Config.Combat.Battle.TimeLimitMs is > 0 and var most && Fight.End.Ticks * 1000L / Game.Sim.SimInfo.TicksPerSecond >= most;
+        private bool TimeWasOver => Stages.TimeWasOver(Desk, Fight.End.Ticks);
 
         private IEnumerable<Element> Gains(FinishBattleReply reply)
         {

@@ -29,10 +29,11 @@ Again begins the same stage with the same team and the tick as it stands there, 
 
 1. **Books in the bag that raise somebody of that team by a level:** to Enhance for the weakest of them. The main button there opens "Books for the team", which deals out all of them so that the levels come out even (`TeamBooks`), and then leads back to the fight.
 2. **No books, and the team is on average below the level of the stage:** to the Practice Yard (`d_xp`), the best one up to five levels above the team. Three times at most, and only with the energy for it.
+   Who loses a yard itself is only led to a lower one, or nowhere.
    Then the fight again, and another defeat begins anew.
 
 Nobody is held: Again, OK and Back do what they always did. Measured with the robot (`TheGlowingWayGetsPastTheFirstWall`): 1-10 is won within three tries by 40 of 40 new players, with the books alone by about two of three.
-A defeat after the time limit of the battle (`timeLimitMs`) says "Time is up".
+A defeat after the time limit of the battle (`timeLimitMs`) says "Time is up", also in a room (`RoomScreens/ResultPopUp`). There the last tick that the server told decides; a phone that was cut off at the end says "Defeat".
 
 ## Many fights by themselves
 

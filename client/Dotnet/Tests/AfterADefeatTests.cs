@@ -196,6 +196,60 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>He loses the yard itself, with nothing else kept: the way does not lead into it once more. A lower one, if there is one. And it is forgotten when he wins it.</summary>
+        [Test]
+        public void ALostYardIsNotItsOwnWay()
+        {
+            var team = new long[] { 101, 102, 104 };
+            foreach (var book in new[] { "xp_big", "xp_fire" }) _menu.Player.Wallet[book] = 0;
+            foreach (var unit in _menu.Player.Units) unit.Level = 12;
+            _menu.Start();
+            CollectionAssert.IsSubsetOf(new[] { "d_xp_1", "d_xp_2" }, _menu.Desk.Player.Progress.Daily.Select(d => d.Id));
+            LostFights.Lost("d_xp_1", team);
+            Assert.IsNull(LostFights.Yard(_menu.Desk, "d_xp_1"), "there is none below it, and none above it either");
+
+            foreach (var unit in _menu.Player.Units) unit.Level = 32;
+            _menu.Desk.Refresh();
+            _menu.Pass(1000);
+            LostFights.Won("d_xp_1");
+            for (var i = 0; i < 5; i++) LostFights.Lost("d_xp_2", team); // each time he loses it, it begins anew
+            Assert.AreEqual("d_xp_1", LostFights.Yard(_menu.Desk, "d_xp_2"));
+            for (var i = 0; i < 3; i++) LostFights.Won("d_xp_1");
+            Assert.IsNull(LostFights.Yard(_menu.Desk, "d_xp_2"), "often enough");
+            LostFights.Lost("d_xp_2", team);
+            Assert.AreEqual("d_xp_1", LostFights.Yard(_menu.Desk, "d_xp_2"));
+            LostFights.Won("d_xp_2");
+            Assert.IsNull(LostFights.Yard(_menu.Desk, "d_xp_2"), "he has won it");
+        }
+
+        /// <summary>He wins it at last, over the real pages: nothing leads to the books any more, though more of them lie there.</summary>
+        [Test]
+        public void AWinForgetsTheDefeat()
+        {
+            Lose();
+            Tap("Ok");
+            Assert.IsNotNull(LostFights.Help(_menu.Desk, Hopeless));
+            _quests.Health = 20_000_000;
+            Fight();
+            Assert.IsFalse(_menu.Has("Grow"));
+            Assert.IsNull(LostFights.Help(_menu.Desk, Hopeless));
+            NewApp();
+            Assert.IsNull(LostFights.Help(_menu.Desk, Hopeless), "also in the file");
+            Assert.IsNotNull(TeamBooks.Weakest(_menu.Desk, new long[] { 101, 102, 104 }), "books there are");
+        }
+
+        /// <summary>The account is deleted, and its files with it: the app does not remember the defeat either.</summary>
+        [Test]
+        public void TheDefeatGoesWithTheAccount()
+        {
+            _menu.Start();
+            LostFights.Lost(Hopeless, new long[] { 101, 102, 104 });
+            Assert.IsNotNull(LostFights.Help(_menu.Desk, Hopeless));
+            Directory.Delete(_folder, true);
+            Game.App.AccountPlaces.ForgetMemories();
+            Assert.IsNull(LostFights.Help(_menu.Desk, Hopeless));
+        }
+
         /// <summary>Only the fight that he lost: another one, and one that he has won since, begin as always.</summary>
         [Test]
         public void OnlyTheFightThatWasLost()
@@ -222,6 +276,11 @@ namespace Game.Client.Tests
         {
             _quests.Health = 10;
             _menu.Start();
+            Fight();
+        }
+
+        private void Fight()
+        {
             ToHome();
             Tap("Quests");
             Tap("Stage/" + Hopeless);
