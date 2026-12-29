@@ -34,7 +34,10 @@ namespace Game.Menu
         /// </summary>
         internal const float SoftHigh = 96;
 
-        internal const string TopEdge = "List/Top edge", FootEdge = "List/Foot edge";
+        private const string TopEdge = "List/Top edge", FootEdge = "List/Foot edge";
+
+        /// <summary>A pop-up lies over a page with a list of its own, and no two things on the glass have one name.</summary>
+        private static string Named(MenuPage page, string id) => page is MenuPopUp ? page.GetType().Name + "/" + id : id;
 
         /// <summary>The bar at the top and the tabs. They stand still while pages change, and their numbers come from TopBar.</summary>
         internal static ScreenLayout Bars(MenuDesk desk, MenuPage page, TopBar top)
@@ -86,12 +89,12 @@ namespace Game.Menu
             float left = rows.Min(r => r.X) - 4, right = rows.Max(r => r.Right) + 4;
             var top = parts.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(Placing.DrawnAbove).Max() + Placing.Air;
             var foot = parts.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(Placing.DrawnHeight - Placing.DrawnBelow).Min() - Placing.Air;
-            page.Lid = Make.Part(TopEdge, "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_in", page.SoftTint));
-            page.Sill = Make.Part(FootEdge, "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
+            page.Lid = Make.Part(Named(page, TopEdge), "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_in", page.SoftTint));
+            page.Sill = Make.Part(Named(page, FootEdge), "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
             page.LidShown = desk.Pushed(page) > 1;
-            parts.Add(Make.Room("List/End", Placing.List, rows.Max(r => r.Bottom), 24));
+            parts.Add(Make.Room(Named(page, "List/End"), Placing.List, rows.Max(r => r.Bottom), 24));
             parts.Add(SillNow(page));
-            parts.Add(Make.Part(FootEdge + "/Line", "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")));
+            parts.Add(Make.Part(Named(page, FootEdge + "/Line"), "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")));
             parts.Add(LidNow(page));
             parts.Add(LineNow(page));
         }
@@ -109,7 +112,7 @@ namespace Game.Menu
         private static Element LineNow(MenuPage page)
         {
             var lid = LidNow(page).Rect;
-            return Make.Part(TopEdge + "/Line", "art", "lid", lid.X, lid.Y - 1, lid.Width, 4, e => (e.Art, e.Tint) = ("line", "edge"));
+            return Make.Part(Named(page, TopEdge + "/Line"), "art", "lid", lid.X, lid.Y - 1, lid.Width, 4, e => (e.Art, e.Tint) = ("line", "edge"));
         }
 
         private static Element SillNow(MenuPage page)

@@ -80,6 +80,25 @@ namespace Game.Menu.Tests
             finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
         }
 
+        private sealed class Over : MenuPopUp
+        {
+            public override IEnumerable<Element> Parts() => Enumerable.Range(0, 20).Select(i => Make.Part("Line/" + i, "list-row", "list", 100, 563 + 150 * i, 880, 134, e => e.Text = "Line " + i));
+        }
+
+        /// <summary>A list over a list: both end softly, and nothing has the name of something else, or tools/ui cannot read the picture.</summary>
+        [Test]
+        public void APopUpHasEndsOfItsOwn()
+        {
+            using var menu = Open(20);
+            menu.Desk.Open(new Over());
+            menu.Pass(1000);
+            CollectionAssert.AllItemsAreUnique(menu.Pieces.Select(p => p.Id));
+            Assert.AreEqual(2, menu.Pieces.Count(p => p.Picture == "edge_out"));
+            menu.Scroll(400);
+            menu.Pass(50);
+            Assert.IsTrue(IsThere(menu, "Over/List/Top edge"));
+        }
+
         /// <summary>The sign on the last tab is whole on every glass, and the tick of the chosen tab stands beside it.</summary>
         [Test]
         public void TheSignOfTheLastTabIsWhole()

@@ -779,7 +779,7 @@ namespace Game.UiKit
                     _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = "small", Counts = "text" });
                 }
                 if (E.Mark == null) return;
-                // The last tab ends at the edge of the glass: there it stands further in, whole, and the tick beside it.
+                // The last tab at the foot ends at the edge of the glass: there it stands further in, whole, and the tick beside it. On a tab that has only a word it would touch that.
                 var at = new Box(Box.Right - Marked, Box.Y - 16, 52, 52);
                 Add("/Mark", at, "mark", "danger", "mark");
                 _pieces.Add(new Piece(E.Id + "/Mark/Count", PieceKind.Word, at) { Text = E.Mark, Role = "small", Counts = "text" });
@@ -792,7 +792,7 @@ namespace Game.UiKit
             public bool Walks => E.At == Placing.List && Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal);
             public Box NoRoom => new Box(Box.X, Box.Y, 0, 0);
 
-            private float Marked => E.Part == "tab" ? 60 : 48;
+            private float Marked => E.Part == "tab" && E.Icon != null ? 60 : 48;
 
             private void Corner(string name, string icon, string tint, bool right) =>
                 Add(name, new Box(right ? Box.Right - (E.Mark == null ? 40 : Marked + 50) : Box.X - 4, Box.Y + MarksFrom, 44, 44), "icon_" + icon, tint, "mark");

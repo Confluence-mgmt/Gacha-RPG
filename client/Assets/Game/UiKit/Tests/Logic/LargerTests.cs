@@ -136,6 +136,19 @@ namespace Game.UiKit.Tests
             Assert.Greater(Of(a).Height, 15);
         }
 
+        /// <summary>The red sign of a tab that has only a word, five beside each other at the top of a page, touches no letter of it.</summary>
+        [Test]
+        public void ASignLeavesTheWordOfATabFree()
+        {
+            var tab = E("T", "tab", "top", 640, 372, 156, 104, "Material");
+            tab.Mark = "1";
+            var layout = new ScreenLayout("x", new[] { tab });
+            var pieces = Composer.Pieces(layout, new Placing(Small, layout), KitFiles.Plain()).ToArray();
+            Box sign = pieces.Single(p => p.Id == "T/Mark").Box, word = pieces.Single(p => p.Id == "T/Label").Box;
+            Assert.LessOrEqual(sign.Bottom, word.MiddleY - 8);
+            Assert.GreaterOrEqual(sign.X, tab.Rect.Right - 48 - .5f);
+        }
+
         /// <summary>For everybody who has not asked for it, nothing is new.</summary>
         [Test]
         public void AsDrawnNothingChanges()
