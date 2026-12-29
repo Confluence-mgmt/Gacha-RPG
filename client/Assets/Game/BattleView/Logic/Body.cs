@@ -28,10 +28,18 @@ namespace Game.BattleView
             ["u14"] = Big,
         };
 
-        private Body(int rows, int frame, int feetX, int feetY, bool isBoss) => (Rows, Frame, FeetX, FeetY, IsBoss) = (rows, frame, feetX, feetY, isBoss);
+        private Body(int rows, int frame, int feetX, int feetY, bool isBoss, int head = 0) => (Rows, Frame, FeetX, FeetY, IsBoss, Head) = (rows, frame, feetX, feetY, isBoss, head > 0 ? head : rows);
+
+        private Body With(int head) => new Body(Rows, Frame, FeetX, FeetY, IsBoss, head);
 
         /// <summary>From head to foot, without the weapon.</summary>
         public int Rows { get; }
+
+        /// <summary>
+        /// So many rows above the ground his head ends: there his bar and his plate hang. An enemy counts as a usual body for whoever strikes him, for the run-up and for the light of a hit, however
+        /// low a dog is, and only what hangs over him goes by his own height.
+        /// </summary>
+        public int Head { get; }
 
         /// <summary>How wide and high the picture is.</summary>
         public int Frame { get; }
@@ -46,10 +54,10 @@ namespace Game.BattleView
         public float PlainScale => Rows / (IsBoss ? PlainBossRows : PlainRows);
 
         /// <param name="id">The row in the config.</param>
-        public static Body Of(string id, bool isBoss) => Others.TryGetValue(id, out var body) ? body : isBoss ? Boss : EnemyFigures.BodyOf(id) is { } kind ? new Body(EnemyFigures.RowsOf(kind), 256, 128, 232, false) : Normal;
+        public static Body Of(string id, bool isBoss) => Others.TryGetValue(id, out var body) ? body : isBoss ? Boss : EnemyFigures.BodyOf(id) is { } kind ? Normal.With(EnemyFigures.RowsOf(kind)) : Normal;
 
-        public bool Equals(Body other) => (Rows, Frame, FeetX, FeetY, IsBoss) == (other.Rows, other.Frame, other.FeetX, other.FeetY, other.IsBoss);
+        public bool Equals(Body other) => (Rows, Frame, FeetX, FeetY, IsBoss, Head) == (other.Rows, other.Frame, other.FeetX, other.FeetY, other.IsBoss, other.Head);
         public override bool Equals(object? obj) => obj is Body other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Rows, Frame, FeetX, FeetY, IsBoss);
+        public override int GetHashCode() => HashCode.Combine(Rows, Frame, FeetX, FeetY, IsBoss, Head);
     }
 }

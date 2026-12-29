@@ -109,7 +109,9 @@ namespace Game.BattleView.Tests
         public void TheIdSaysTheBody(string id, EnemyBody? body)
         {
             Assert.AreEqual(body, EnemyFigures.BodyOf(id));
-            Assert.AreEqual(body is { } known ? EnemyFigures.RowsOf(known) : 104, Body.Of(id, false).Rows);
+            Assert.AreEqual((104, body is { } known ? EnemyFigures.RowsOf(known) : 104), (Body.Of(id, false).Rows, Body.Of(id, false).Head));
+            var place = new FieldLayout(1080, 1920, 0, 20_000, 4_000).Place(9_000, 2_000, true, Body.Of(id, false), 0);
+            Assert.AreEqual(Body.Of(id, false).Head * place.Scale, place.FeetY - place.HeadY, .01f, "what hangs over him hangs over his own head");
         }
 
         [TestCase("s1_5", true)]
