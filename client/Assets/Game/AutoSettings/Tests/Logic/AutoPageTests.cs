@@ -602,10 +602,7 @@ namespace Game.AutoSettings.Tests
                         menu.Pass(20);
                         if (menu.ListAt == end) break;
                         end = menu.ListAt;
-                        // What is on its way out at an end of the list grows dark there: a hard cut looked broken to two blind judges. Each word is asked for wherever it stands between the ends.
-                        var pieces = menu.Pieces.ToArray();
-                        var between = pieces.Where(p => p.Window is { } w && p.Box.Y - end * letters >= w.Y + (end > 1 ? MenuFrame.SoftHigh : 0) && p.Box.Bottom - end * letters <= w.Bottom - MenuFrame.SoftHigh || p.Window == null).Select(p => p.Id).ToHashSet();
-                        foreach (var (id, contrast) in ReadableWords.Of(pieces, menu.Look, end * letters).Where(w => between.Contains(w.Id)))
+                        foreach (var (id, contrast) in ReadableWords.Of(menu.Pieces.ToArray(), menu.Look, end * letters))
                         {
                             seen.Add(id);
                             Assert.GreaterOrEqual(contrast, 5, what + ", pushed up by " + end + ": " + id);

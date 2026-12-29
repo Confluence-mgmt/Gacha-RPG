@@ -55,7 +55,8 @@ namespace Game.Menu.Tests
 
             menu.Scroll(100_000);
             menu.Pass(50);
-            Assert.LessOrEqual(BoxOf(menu, "Row/19").Bottom - menu.ListAt, foot.Y + 1, "the last row comes out whole, and out of the dark");
+            Assert.LessOrEqual(BoxOf(menu, "Row/19").Bottom - menu.ListAt, foot.Bottom, "the last row comes out whole");
+            Assert.IsTrue(menu.Has("List/Foot edge/Line") && menu.Has("List/Top edge/Line"), "a line closes both ends");
             Assert.LessOrEqual(BoxOf(menu, "Row/19").Bottom - menu.ListAt, BoxOf(menu, "Back").Y);
             menu.Scroll(0);
             menu.Pass(50);
@@ -74,7 +75,7 @@ namespace Game.Menu.Tests
                 menu.Scroll(100_000);
                 menu.Pass(50);
                 Box last = menu.Moved().First(p => p.Id == "Row/19").Box, end = menu.Moved().First(p => p.Id == "List/Foot edge").Box;
-                Assert.That(last.Bottom, Is.LessThanOrEqualTo(end.Y + 1).And.GreaterThan(end.Y - 40));
+                Assert.That(last.Bottom, Is.LessThanOrEqualTo(end.Bottom).And.GreaterThan(end.Y));
             }
             finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
         }

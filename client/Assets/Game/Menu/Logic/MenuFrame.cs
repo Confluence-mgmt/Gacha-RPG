@@ -26,9 +26,12 @@ namespace Game.Menu
         private const float Foot = 2044;
 
         /// <summary>The window of a list ends here when Back or a main button stands under it: neither ever lies on a row.</summary>
-        public const float AboveBack = 1884;
+        public const float AboveBack = 1880;
 
-        /// <summary>So much of a list is under the dark at an end where it goes on: more than a line of words, so that no half one is left to be seen.</summary>
+        /// <summary>
+        /// So much of a list is under the dark at an end where it goes on, and a line closes it, so that a row cut in two looks like one that goes on behind a frame.
+        /// The dark (edge_in, edge_out) covers .38 at most: words under it can still be read, as tools/ui measures it in the pictures of Unity. A darker one is red there.
+        /// </summary>
         internal const float SoftHigh = 96;
 
         internal const string TopEdge = "List/Top edge", FootEdge = "List/Foot edge";
@@ -83,12 +86,14 @@ namespace Game.Menu
             float left = rows.Min(r => r.X) - 4, right = rows.Max(r => r.Right) + 4;
             var top = parts.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(Placing.DrawnAbove).Max() + Placing.Air;
             var foot = parts.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(Placing.DrawnHeight - Placing.DrawnBelow).Min() - Placing.Air;
-            page.Lid = Make.Part(TopEdge, "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_top", page.SoftTint));
-            page.Sill = Make.Part(FootEdge, "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_foot", page.SoftTint));
+            page.Lid = Make.Part(TopEdge, "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_in", page.SoftTint));
+            page.Sill = Make.Part(FootEdge, "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
             page.LidShown = desk.Pushed(page) > 1;
-            parts.Add(Make.Room("List/End", Placing.List, rows.Max(r => r.Bottom), SoftHigh)); // at its end the last row stands clear of the dark
+            parts.Add(Make.Room("List/End", Placing.List, rows.Max(r => r.Bottom), 24));
             parts.Add(SillNow(page));
+            parts.Add(Make.Part(FootEdge + "/Line", "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")));
             parts.Add(LidNow(page));
+            parts.Add(LineNow(page));
         }
 
         /// <summary>With every picture: the upper end is there or not.</summary>
@@ -98,6 +103,13 @@ namespace Game.Menu
             page.LidShown = !page.LidShown;
             desk.Change(page, LidNow(page));
             desk.Change(page, SillNow(page));
+            desk.Change(page, LineNow(page));
+        }
+
+        private static Element LineNow(MenuPage page)
+        {
+            var lid = LidNow(page).Rect;
+            return Make.Part(TopEdge + "/Line", "art", "lid", lid.X, lid.Y - 1, lid.Width, 4, e => (e.Art, e.Tint) = ("line", "edge"));
         }
 
         private static Element SillNow(MenuPage page)
