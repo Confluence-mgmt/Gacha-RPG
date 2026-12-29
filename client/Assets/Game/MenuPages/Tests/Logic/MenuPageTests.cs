@@ -612,7 +612,7 @@ namespace Game.MenuPages.Tests
         [Test]
         public void EveryRowOfLoginRewardsHasItsOwnName()
         {
-            var names = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, "config/missions.json")))["loginTracks"]!.Select(t => TextIds.Track + (string)t["id"]!).ToArray();
+            var names = PaperMenu.Config.Daily!.LoginTracks.Select(t => TextIds.Track + t.Id).ToArray();
             Assert.GreaterOrEqual(names.Length, 2);
             foreach (var name in names) Assert.IsTrue(PaperMenu.Words.HasText(name), name);
             CollectionAssert.AllItemsAreUnique(names.Select(n => PaperMenu.Words.Text(n)));

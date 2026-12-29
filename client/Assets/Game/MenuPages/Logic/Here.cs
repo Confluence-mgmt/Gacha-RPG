@@ -21,8 +21,8 @@ namespace Game.MenuPages
         /// <summary>So many ask to be friends, as last heard: asked for together with the sign of life. The buttons that lead there show it.</summary>
         public static int FriendsWait { get; private set; }
 
-        /// <summary>The app begins anew.</summary>
-        internal static void Forget() => FriendsWait = 0;
+        /// <summary>The app begins anew, or a test does.</summary>
+        public static void Forget() => FriendsWait = 0;
 
         /// <summary>The page of friends knows it too.</summary>
         internal static void Heard(GetFriendsReply friends)
