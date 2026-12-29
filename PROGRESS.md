@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T00:35Z | T-219 is on main
+Heartbeat: 2026-12-29T00:39Z | T-230 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-234, then T-235 | PR 303 at `e6e0e1ae`, review session_018x5Pzfa49MAUsgKTejfRRu; builder session_018x5Pzdm1PhAC4HgaPbDBJY starts T-235 | claude/T-234-first-finds |
 | T-213 | PR 301 at `f82472ce`, main joined, checks run, then a NEW reviewer; builder session_018x5PzfvmL9WPKf1f8r24XG | claude/T-213-first-days |
 | T-134, last part | see Merge. Builder session_018x5PzeVrMQe48WBWyCCw5X, next T-237 after T-235. Left over: one shared helper for the three scene loops | claude/T-134-ends |
-| T-230 | PR 300 at `6f2b511a`, green, review session_018x5PzgCLweiXeijjfnRL9n; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-230-battle-cards |
+| T-230 | PR 300 APPROVED at `6f2b511a`, goes in after 305 (group away-30 with 303 if approved). Judges gave 8 of 14: accepted under R112. Leftovers: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-230-battle-cards |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
