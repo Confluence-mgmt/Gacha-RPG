@@ -111,7 +111,9 @@ namespace Game.Units
         public const string FromNowhere = "units.from_nowhere";
         public const string FromStory = "units.from_story";
         public const string FromRaid = "units.from_raid";
-        public const string NotToday = "units.not_today";
+        public const string OpensOn = "units.opens_on";
+        public const string OpensBy = "units.opens_by";
+        public const string Day = "units.day.";
         public const string GoThere = "units.go_there";
 
         /// <summary>The name of a kind of daily stage, as its list has it.</summary>
@@ -149,6 +151,8 @@ namespace Game.Units
         public const string UsesUp = "units.uses_up";
         public const string UseCopy = "units.use_copy";
         public const string UseCopies = "units.use_copies";
+        public const string CopyAwakened = "units.copy_awakened";
+        public const string CopyBoosts = "units.copy_boosts";
         public const string CopyLuck = "units.copy_luck";
         public const string CopyLuckLost = "units.copy_luck_lost";
         public const string CopyTokens = "units.copy_tokens";

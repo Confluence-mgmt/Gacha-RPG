@@ -292,16 +292,127 @@ namespace Game.Units.Tests
             Assert.AreEqual("", From("giant_water_fragment"));
             Assert.IsEmpty(PaperMenu.Config.Tables.GameEventTable.All.Where(e => e.Shop != null && PaperMenu.Words.HasName("shop." + e.Shop) && From("soul").Contains(PaperMenu.Words.Name("shop." + e.Shop))).Select(e => e.Id), "an event is gone when he looks for it");
 
-            // A shrine that is not on today leads nowhere, and says so.
-            Sources.Tell(menu.Desk, "small_fire", 0, 10);
-            menu.Pass(300);
-            StringAssert.Contains(Text(TextIds.NotToday), Says(menu));
-            Assert.IsFalse(menu.Has("Yes"));
-            menu.Tap("Close");
-            menu.Pass(300);
             Sources.Tell(menu.Desk, "giant_water_fragment", 0, 5);
             menu.Pass(300);
             StringAssert.Contains(Text(TextIds.FromNowhere), Says(menu));
+        }
+
+        private static readonly string[] Elsewhere = { "Exploring", "Raid", "Shop", "Quests" };
+
+        /// <summary>A day of the server on which only the shrines of these elements are on, and the next one begins at this moment.</summary>
+        private static void Shrines(FakePlayer player, string nextDay, params string[] elements)
+        {
+            player.Progress.DailyEndsAtMs = DateTimeOffset.Parse(nextDay + "T04:00:00Z", System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
+            player.Progress.Daily = elements.Select(e => new DailyStageInfo { Id = "d_evolve_" + e + "_1", Element = e }).ToArray();
+        }
+
+        /// <summary>A shrine that is not on today is no way: the message names the day of the week, or leads to another one that is on, and then names that one first.</summary>
+        [Test]
+        public void AShrineThatIsShutTodayNamesItsDay()
+        {
+            var led = new List<(string, object?)>();
+            using var menu = Open(() => new UnitsPage(), p => Shrines(p, "2026-12-30", "water"), Elsewhere.Select(id => new MenuPlace(id, desk => led.Add((id, null)))).ToArray());
+            string Name(string element) => PaperMenu.Words.Text("quests.daily.d_evolve_" + element);
+            // The next day is a Wednesday. Fire is on Monday, Saturday and Sunday; dark on Friday and the weekend.
+            foreach (var (item, element, day) in new[] { ("small_fire", "fire", "Saturday"), ("small_dark", "dark", "Friday"), ("small_earth", "earth", "Wednesday") })
+            {
+                Sources.Tell(menu.Desk, item, 0, 10);
+                menu.Pass(300);
+                StringAssert.Contains(Name(element) + " opens on " + day, Says(menu));
+                Assert.IsFalse(menu.Has("Yes"), "no way to a shrine that is shut");
+                menu.Tap("Close");
+                menu.Pass(300);
+            }
+            Sources.Tell(menu.Desk, "small_water", 0, 10);
+            menu.Pass(300);
+            Assert.IsTrue(menu.Has("Yes"));
+            StringAssert.DoesNotContain("opens on", Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
+            // All five have it. The one that is on is named, and not three that are shut.
+            Sources.Tell(menu.Desk, "xp_big", 0, 10);
+            menu.Pass(300);
+            StringAssert.Contains("It comes from: " + Name("water"), Says(menu));
+            menu.Tap("Yes");
+            menu.Pass(300);
+            Assert.AreEqual("Exploring", led.Single().Item1);
+        }
+
+        /// <summary>"Go there" never leads to a shut door. The first place that is open to him is taken; when there is none, he reads what opens the nearest one.</summary>
+        [Test]
+        public void GoThereLeadsOnlyWhereHeMayGo()
+        {
+            var led = new List<string>();
+            void Locked(FakePlayer p, params Unlock[] shut)
+            {
+                foreach (var unlock in p.Progress.Unlocks.Where(u => shut.Contains(u.What))) (unlock.Open, unlock.Chapter, unlock.Rank) = (false, 0, 10);
+            }
+            var places = Elsewhere.Select(id => new MenuPlace(id, desk => led.Add(id)) { Needs = id == "Raid" ? Unlock.WeeklyRaid : id == "Shop" ? Unlock.Shop : (Unlock?)null }).ToArray();
+            string Shop(string id) => PaperMenu.Words.Name("shop." + id);
+            (string Says, bool Goes) Ask(string item, params Unlock[] shut)
+            {
+                using var menu = Open(() => new UnitsPage(), p => Locked(p, shut), places);
+                Sources.Tell(menu.Desk, item, 0, 5);
+                menu.Pass(300);
+                var answer = (Says(menu), menu.Has("Yes"));
+                if (answer.Item2) menu.Tap("Yes");
+                menu.Pass(300);
+                if (answer.Item2) Assert.IsNull(menu.Desk.PopUp, item + ": and there he gets in");
+                return answer;
+            }
+            const string At10 = "It opens at rank 10.";
+            var giant = PaperMenu.Words.Name("stage.fire_giant_first");
+            // Souls: giants, then the counters of Arena and guild.
+            Assert.IsTrue(Ask("soul").Goes);
+            Assert.AreEqual((true, true), (Ask("soul", Unlock.GiantBosses) is var other && other.Says.Contains("It comes from: " + Shop("sh_arena")), other.Goes), "another place that is open comes first");
+            var none = Ask("soul", Unlock.GiantBosses, Unlock.Arena, Unlock.Guilds);
+            Assert.IsFalse(none.Goes);
+            StringAssert.Contains(giant + ": " + At10, none.Says);
+            // A stone for equipment, on the first day: the shop is there, but nobody has a medal.
+            var tokens = Ask("break_stone", Unlock.Arena, Unlock.WeeklyRaid);
+            Assert.IsTrue(tokens.Goes && tokens.Says.Contains("It comes from: " + Shop("sh_tokens")), "tokens need nothing");
+            Assert.IsFalse(Ask("break_stone", Unlock.Shop, Unlock.WeeklyRaid).Goes);
+            StringAssert.Contains(At10, Ask("raid_core", Unlock.WeeklyRaid).Says);
+            Assert.IsFalse(Ask("raid_core", Unlock.WeeklyRaid).Goes);
+            foreach (var shop in PaperMenu.Config.Tables.ShopRowTable.All.Where(s => s.Lines.Any(l => l.Price.Any(c => c.Id == "arena_medal" || c.Id == "guild_mark"))))
+                Assert.IsTrue(shop.Lines.All(l => l.Price.All(c => c.Id == shop.Lines[0].Price[0].Id)), shop.Id + " takes one thing only, so one place opens it");
+        }
+
+        /// <summary>A copy that was boosted, or awakened, is no fresh one: it never goes among others, and the question before it goes names what is lost.</summary>
+        [TestCase("hp")]
+        [TestCase("atk")]
+        [TestCase("def")]
+        [TestCase("awakened")]
+        public void ABoostedCopyIsNoFreshOne(string what)
+        {
+            using var menu = Open(() => new BreakPage(120), p =>
+            {
+                p.Wallet["break_stone"] = 0;
+                p.Units.Add(FakePlayer.Unit(120, "u01", 2, 50));
+                p.Units.Single(u => u.Id == 101).Locked = true;
+                Copies(p, (121, 1, 0), (122, 1, 0), (123, 1, 0));
+                var grown = p.Units.Single(u => u.Id == 122);
+                if (what == "hp") grown.BoostHp = 50;
+                if (what == "atk") grown.BoostAtk = 50;
+                if (what == "def") grown.BoostDef = 50;
+                if (what == "awakened") grown.Tier = 3;
+            });
+            void Use()
+            {
+                menu.Tap("Fill");
+                menu.Pass(300);
+                menu.Tap("Main");
+                menu.Pass(300);
+            }
+            Use();
+            StringAssert.Contains("2 x Kaeda", Says(menu));
+            StringAssert.DoesNotContain("lost:", Says(menu));
+            menu.Tap("Yes");
+            menu.Pass(Shown);
+            Assert.IsNotNull(menu.Player.Units.SingleOrDefault(u => u.Id == 122), "it stays");
+            Use();
+            StringAssert.Contains(what == "awakened" ? Text(TextIds.CopyAwakened, ("count", 1)) : Text(TextIds.CopyBoosts, ("boosts", what.ToUpperInvariant() + " 50")), Says(menu));
+            Assert.AreEqual(1, Count(menu, "LimitBreak"), "and it waits for his answer");
         }
 
         /// <summary>Awakening is not open yet: the dull button names the stage that opens it.</summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Tier = Game.Config.Tier;
 using Game.Contracts;
 using Game.Menu;
 
@@ -119,11 +120,14 @@ namespace Game.Units
             // Then copies that never grew. One that has grown is never one of several: it stands there alone, and the question before it goes names it.
             else
             {
-                var fresh = things.Where(t => Desk.Player.Unit(long.Parse(t.Id, CultureInfo.InvariantCulture)) is { Level: 1, Breaks: 0 }).Take(Room).ToArray();
+                var fresh = things.Where(t => Desk.Player.Unit(long.Parse(t.Id, CultureInfo.InvariantCulture)) is { } copy && IsFresh(copy)).Take(Room).ToArray();
                 Set((fresh.Length > 0 ? fresh : things.Take(1)).ToDictionary(t => t.Id, _ => 1L));
             }
             Again();
         }
+
+        /// <summary>As it came out of the summon: no level, break, boost or step of its rank is lost with it.</summary>
+        private bool IsFresh(UnitInfo unit) => unit is { Level: 1, Xp: 0, Breaks: 0, BoostHp: 0, BoostAtk: 0, BoostDef: 0 } && unit.Tier < (int)Tier.Awakened && !(UnitCards.Row(Desk, unit.Unit) is { } row && unit.Tier > row.Stars - 3);
 
         /// <summary>The stones, then the duplicates, the least grown first. One that is locked, worn or in a team is there but says so.</summary>
         private IEnumerable<Material> Usable()
@@ -153,6 +157,10 @@ namespace Game.Units
             var text = used.Length == 1
                 ? Desk.Words.Text(TextIds.UseCopy, ("name", UnitCards.Name(Desk, copy)), ("level", copy.Level), ("breaks", copy.Breaks))
                 : Desk.Words.Text(TextIds.UseCopies, ("count", used.Length), ("name", UnitCards.Name(Desk, copy)), ("level", most), ("breaks", used.Sum(u => u.Unit.Breaks)));
+            var awakened = used.Count(u => u.Unit.Tier >= (int)Tier.Awakened);
+            if (awakened > 0) text += "\n" + Desk.Words.Text(TextIds.CopyAwakened, ("count", awakened));
+            var boosts = new[] { (TextIds.Hp, used.Sum(u => u.Unit.BoostHp)), (TextIds.Atk, used.Sum(u => u.Unit.BoostAtk)), (TextIds.Def, used.Sum(u => u.Unit.BoostDef)) }.Where(b => b.Item2 > 0).Select(b => Desk.Words.Text(b.Item1) + " " + Written.Number(b.Item2)).ToArray();
+            if (boosts.Length > 0) text += "\n" + Desk.Words.Text(TextIds.CopyBoosts, ("boosts", string.Join(", ", boosts)));
             if (Tokens) text += "\n" + Desk.Words.Text(TextIds.CopyTokens, ("count", Now.TokensForDuplicate * used.Length));
             else text += "\n" + Desk.Words.Text(lost > 0 ? TextIds.CopyLuckLost : TextIds.CopyLuck, ("kept", used.Sum(u => u.KeptLuck)), ("lost", lost));
             Desk.Open(new MessagePopUp(Does, text, Desk.Words.Text(TextIds.Shut), Desk.Words.Text(TextIds.Yes), Go));

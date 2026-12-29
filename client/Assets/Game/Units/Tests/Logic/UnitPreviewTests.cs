@@ -178,6 +178,14 @@ namespace Game.Units.Tests
                 Shot("Unit-break-copies", null, "Fill");
                 Shot("Unit-break-copies-asked", null, "Main");
                 menu.Tap("Close");
+                menu.Pass(300);
+                var grown = menu.Player.Units.Single(u => u.Id == 130);
+                (grown.Tier, grown.Level, grown.Breaks, grown.BoostHp, grown.BoostAtk, grown.BoostDef) = (3, 40, 2, 100, 50, 50);
+                menu.Player.Units.RemoveAll(u => u.Id > 130 && u.Id < 140);
+                menu.Player.Units.Single(u => u.Id == 101).Locked = true;
+                menu.Desk.Refresh();
+                Shot("Unit-break-grown-copy-asked", new BreakPage(120), "Fill", "Main");
+                menu.Tap("Close");
                 Shot("Unit-break-two-left", new BreakPage(122));
                 Shot("Unit-highest-level", new EnhancePage(121));
                 Shot("Unit-awaken", new EvolvePage(122));
