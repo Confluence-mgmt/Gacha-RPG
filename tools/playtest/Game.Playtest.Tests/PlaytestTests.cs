@@ -142,6 +142,39 @@ public sealed class PlaytestTests : IDisposable
         static async Task<UnlockInfo[]> ClosedAsync(Player player) => [.. (await (await player.ServiceAsync<IProgressService>()).GetProgress()).Unlocks.Where(one => !one.Open)];
     }
 
+    /// <summary>Whoever has played before the click loses nothing by it, and gets no more than what is missing. Each of them is the newest player at the time of their click.</summary>
+    [Fact]
+    public async Task GiftsAfterSomePlay()
+    {
+        var start = await _computer.StartAsync();
+        (int Rank, long Xp, int RankAfter, long XpAfter)[] players =
+        [
+            (1, 157, 20, 7), // 43 are missing for the next rank, and XP comes in tens
+            (19, 6_150, 20, 0), // the last 50
+            (20, 1_234, 20, 1_234),
+            (27, 55, 27, 55),
+        ];
+        foreach (var (rank, xp, rankAfter, xpAfter) in players)
+        {
+            using var phone = new Player(Usual, Computer.Config);
+            await phone.LookAsync();
+            await _computer.ScalarAsync($"INSERT INTO rank_xp (player_id, xp) SELECT id, {xp} FROM players WHERE id = '{phone.Id}' RETURNING 1");
+            await _computer.ScalarAsync($"UPDATE players SET rank = {rank} WHERE id = '{phone.Id}' RETURNING 1");
+            var before = (await phone.LookAsync()).Energy;
+
+            await _computer.Do("gifts").EndsWithAsync(0);
+            var now = (await (await phone.ServiceAsync<IRanksService>()).GetRank()).Now;
+            Assert.Equal((rankAfter, xpAfter), (now.Rank, now.Xp));
+            var energy = (await (await phone.ServiceAsync<IDailyService>()).GetDaily()).Energy;
+            Assert.Equal((rankAfter > rank ? energy.Cap : before) + 500, energy.Points); // only a new rank fills it
+            // What nobody of this version can have is not written down either: it would be open on the day it comes.
+            Assert.Equal("Arena Awakening Coop DailyMissions EquipmentUpgrade Friends GiantBosses Guilds Shop WeeklyRaid",
+                await _computer.ScalarAsync($"SELECT string_agg(feature, ' ' ORDER BY feature COLLATE \"C\") FROM progress_features WHERE player_id = '{phone.Id}'"));
+        }
+        await _computer.Do("stop").EndsWithAsync(0);
+        await start.EndsWithAsync(0);
+    }
+
     [Fact]
     public async Task WhatCanGoWrong()
     {

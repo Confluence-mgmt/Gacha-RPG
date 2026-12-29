@@ -80,7 +80,7 @@ namespace Game.UiKit
         /// <summary>The parts of the add-on. text, art and scrim are what screens put between and behind them.</summary>
         public static IEnumerable<string> Names => Known.Keys.Where(k => k != "text" && k != "art" && k != "scrim");
 
-        public static bool CanBeTouched(Element e) => e.Part == "art" ? e.HitNumbers != null : Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button" && e.Form != "still");
+        public static bool CanBeTouched(Element e) => e.Part == "art" ? e.HitNumbers != null : Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button" && e.Form != "still") && (e.Part != "unit-card" || e.Form != "still");
 
         /// <summary>A finger does nothing on what is locked or not there yet.</summary>
         public static bool Answers(Element e) => CanBeTouched(e) && e.State != State.Disabled && e.State != State.Loading;
@@ -227,7 +227,7 @@ namespace Game.UiKit
                 BattleCard(p);
                 return;
             }
-            if (e.Form == "team")
+            if (e.Form == "team" || e.Form == "still") // "still": it only shows, and no finger does anything with it
             {
                 TeamCard(p);
                 return;
@@ -254,14 +254,15 @@ namespace Game.UiKit
             p.Badge("/Element", medium ? b.Part(4, b.Height - 160, 52, 52) : b.Part(4, b.Height - 58, 52, 52), e.Icon ?? "fire", "mark");
         }
 
-        /// <summary>One of five beside each other in a list: element, level, how far it is awakened. on: it is locked. A sign of its state sits at its foot.</summary>
+        /// <summary>One of five beside each other in a list: element, level, how far it is awakened. on: it is locked. A sign of its state sits at its foot. Tint "off": it cannot be chosen, and a tap says why.</summary>
         private static void ListCard(Pen p)
         {
             var e = p.E;
             var b = p.Box;
+            var dull = e.Tint == "off";
             p.MarksFrom = b.Height - 48;
-            p.Plate("card", ElementTint(e));
-            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", "", "art"); // square like the card: one that covers would be built again when the row walks
+            p.Plate("card", dull ? "off" : ElementTint(e));
+            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", dull ? "off" : "", "art"); // square like the card: one that covers would be built again when the row walks
             p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
             p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
             p.Badge("/Element", b.Part(4, 28, 48, 48), e.Icon ?? "fire", "mark");

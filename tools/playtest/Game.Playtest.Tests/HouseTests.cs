@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Text.RegularExpressions;
+using Game.Server.Daily;
+using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Ranks;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -113,13 +117,53 @@ public sealed class HouseTests
         Assert.NotEmpty(real.GetCustomAttributes<System.Runtime.CompilerServices.InternalsVisibleToAttribute>());
     }
 
-    /// <summary>A rank comes from a won fight or a won room, and from nothing else that anybody could call. Whoever adds a way in the real server sees it here.</summary>
+    private static readonly Regex WritesARank = new(@"\b(UPDATE\s+players\b[^;]*\bSET\b[^;]*\brank\s*=|INSERT\s+INTO\s+players\s*\([^)]*\brank\b|(INTO|UPDATE)\s+rank_xp\b)", RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// A rank comes from a won fight or a won room, and from nothing else that anybody could call. Whoever adds a way in the real server sees it here, whichever way that is: a constructor,
+    /// a parameter, a lookup in the middle of a method, another method of the same class, or a line of SQL.
+    /// </summary>
     [Fact]
     public void TheRealServerGivesARankForWinsOnly()
     {
-        static bool Takes(Type type, Type wanted) => type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SelectMany(one => one.GetParameters()).Any(one => one.ParameterType == wanted);
         var real = typeof(ServerApp).Assembly.GetTypes();
-        Assert.Equal(["BattleService", "RoomEnder"], real.Where(type => Takes(type, typeof(Game.Server.Ranks.IPlayerRanks))).Select(type => type.Name).Order());
+        var (ranks, store, energy) = (Real("Ranks.PlayerRanks"), Real("Ranks.RankStore"), Real("Daily.PlayerEnergy"));
+        Assert.Equal(["BattleService.FinishBattle", "RoomEnder.PayAsync"], WhoUses.Calls(real, typeof(IPlayerRanks), nameof(IPlayerRanks.EarnAsync)));
+        Assert.Equal(["BattleService", "PlayerRanks", "RanksFeature", "RoomEnder"], Classes(WhoUses.Types(real, typeof(IPlayerRanks), ranks)));
+        // The steps behind it, which would give one without any XP.
+        Assert.Equal(["PlayerRanks.EarnAsync"], WhoUses.Calls(real, store, "SaveAsync"));
+        Assert.Equal(["PlayerRanks.EarnAsync"], WhoUses.Calls(real, typeof(IPlayerEnergy), nameof(IPlayerEnergy.RankUpAsync)));
+        Assert.Equal([], WhoUses.Calls(real, energy, nameof(IPlayerEnergy.RankUpAsync)));
+        Assert.Equal(["PlayerEnergy.RankUpAsync"], WhoUses.Calls(real, typeof(DailyStore), nameof(DailyStore.SaveRankAsync)));
+        Assert.Equal(["DailyStore.SaveRankAsync", "RankStore.SaveAsync"], WhoUses.Texts(real, WritesARank));
+    }
+
+    /// <summary>The test above would see each of these. None of them is ever run.</summary>
+    [Fact]
+    public void AThirdWayToARankWouldBeSeen()
+    {
+        var sly = typeof(Sly).Assembly.GetTypes().Where(type => type.FullName!.StartsWith(typeof(Sly).FullName!, StringComparison.Ordinal)).ToArray();
+        Assert.Equal(["Sly.Lambda", "Sly.Lookup", "Sly.Parameter"], WhoUses.Calls(sly, typeof(IPlayerRanks), nameof(IPlayerRanks.EarnAsync)));
+        Assert.Equal(["Sly.Lambda", "Sly.Lookup", "Sly.OnlyLooks", "Sly.Parameter"], WhoUses.Types(sly, typeof(IPlayerRanks)));
+        Assert.Equal(["Sly.Sql"], WhoUses.Texts(sly, WritesARank));
+    }
+
+    /// <summary>They are internal, and the real server does not open them for a test.</summary>
+    private static Type Real(string name) => typeof(ServerApp).Assembly.GetType("Game.Server." + name, throwOnError: true)!;
+
+    private static string[] Classes(string[] methods) => [.. methods.Select(name => name.Split('.')[0]).Distinct()];
+
+    private static class Sly
+    {
+        public static async Task Lookup(IServiceProvider services, Change change) => await services.GetRequiredService<IPlayerRanks>().EarnAsync(change, 1);
+
+        public static Task Parameter(IPlayerRanks ranks, Change change) => ranks.EarnAsync(change, 1);
+
+        public static Func<Change, Task> Lambda(IServiceProvider services) => async change => await ((IPlayerRanks)services.GetService(typeof(IPlayerRanks))!).EarnAsync(change, 1);
+
+        public static object? OnlyLooks(IServiceProvider services) => services.GetService(typeof(IPlayerRanks));
+
+        public static string Sql() => "UPDATE players SET name = 'x', rank = 20 WHERE id = @me";
     }
 
     /// <summary>The gifts have one door, the pipe of Door.cs, which is on this computer and for the same user only. This program adds nothing that the network could ask for.</summary>
@@ -130,7 +174,7 @@ public sealed class HouseTests
         Assert.DoesNotContain(ours, type => type.IsAssignableTo(typeof(MagicOnion.IServiceMarker)));
         Assert.DoesNotContain(ours, type => type.IsAssignableTo(typeof(Microsoft.AspNetCore.Mvc.RazorPages.PageModel)) || type.IsAssignableTo(typeof(Microsoft.AspNetCore.Mvc.ControllerBase)));
         var program = Path.Combine(PlaytestTests.Repo(), "tools/playtest/Game.Playtest");
-        Assert.DoesNotContain(Directory.GetFiles(program, "*.cs"), file => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(file), @"\.Map(Get|Post|Put|Delete|Patch|Methods|Fallback|Group|Hub|RazorPages|Controllers|GrpcService|MagicOnionService)?[<(]"));
+        Assert.DoesNotContain(Directory.GetFiles(program, "*.cs"), file => Regex.IsMatch(File.ReadAllText(file), @"\.Map(Get|Post|Put|Delete|Patch|Methods|Fallback|Group|Hub|RazorPages|Controllers|GrpcService|MagicOnionService)?[<(]"));
     }
 
     [Fact]

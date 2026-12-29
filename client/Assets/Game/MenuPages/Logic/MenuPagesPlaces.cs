@@ -21,7 +21,7 @@ namespace Game.MenuPages
             new MenuPlace(Help, () => new HelpPage()),
             new MenuPlace(Licences, () => new LicencesPage()),
             new MenuPlace(AutoSell, () => new AutoSellPage()) { Feature = "Selling" },
-            new MenuPlace(LoginRewards, () => new LoginRewardsPage()) { Feature = "Daily", Mark = LoginWaits },
+            new MenuPlace(LoginRewards, () => new LoginRewardsPage()) { Feature = "Daily", Mark = LoginWaits, Missions = new[] { "login" } },
             new MenuPlace(Support, () => new SupportPage()),
             new MenuPlace(PersonalData, () => new PersonalDataPage()), // never closed: it is the player's own
             new MenuPlace(Guild, () => new GuildPlacePage()) { Feature = "Guilds", Needs = Unlock.Guilds },
