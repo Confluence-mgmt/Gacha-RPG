@@ -21,7 +21,7 @@ namespace Game.Units
         public override string? Title => Desk.Words.Text(TextIds.Break);
         protected override string Does => Desk.Words.Text(Tokens ? TextIds.ToTokens : TextIds.BreakDo);
         protected override string NoStep => Room == 0 ? Refusals.Short(Desk, GrowthErrorCodes.MaxBreaks) : Desk.Words.Text(TextIds.ChooseMaterial);
-        protected override string NoStepWhy => Room == 0 ? Refusals.Long(Desk, GrowthErrorCodes.MaxBreaks) : Desk.Words.Text(Material.WhyNone(Usable()) ?? TextIds.MaterialFirst);
+        protected override string NoStepWhy => Room == 0 ? Refusals.Long(Desk, GrowthErrorCodes.MaxBreaks) : Desk.Words.Text(WhyNotFilled() ?? TextIds.MaterialFirst);
 
         /// <summary>The unit has all that it can ever have.</summary>
         private bool Tokens => Now?.TokensForDuplicate > 0;
@@ -104,10 +104,10 @@ namespace Game.Units
         protected override void Fill()
         {
             if (Room == 0) return;
-            var things = Usable().Where(t => t.Why == null && t.Have > 0).ToArray();
+            var things = ByItself().ToArray();
             if (things.Length == 0)
             {
-                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(Material.WhyNone(Usable()) ?? TextIds.NoMaterial), Desk.Words.Text(TextIds.Shut)));
+                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(WhyNotFilled() ?? TextIds.NoMaterial), Desk.Words.Text(TextIds.Shut)));
                 return;
             }
             // Stones first: they cost nobody. As many as the gold is enough for, but one at least, so that the page can say what is missing.
@@ -117,7 +117,7 @@ namespace Game.Units
                 var payable = gold == null ? Room : Math.Max(1, gold.Have / gold.Count);
                 Set(new Dictionary<string, long> { [things[0].Id] = Math.Min(Room, Math.Min(things[0].Have, payable)) });
             }
-            // Then copies that never grew. One that has grown is never one of several: it stands there alone, and the question before it goes names it.
+            // Then copies that never grew. One that has levels or breaks is never one of several: it stands there alone, and the question before it goes names it.
             else
             {
                 var fresh = things.Where(t => Desk.Player.Unit(long.Parse(t.Id, CultureInfo.InvariantCulture)) is { } copy && IsFresh(copy)).Take(Room).ToArray();
@@ -125,6 +125,14 @@ namespace Game.Units
             }
             Again();
         }
+
+        /// <summary>What "Use what I have" may lay down. Never a copy that is awakened or was boosted: that one he chooses himself.</summary>
+        private IEnumerable<Material> ByItself() => Usable().Where(t => t.Why == null && t.Have > 0 && !(t.Single && Desk.Player.Unit(long.Parse(t.Id, CultureInfo.InvariantCulture)) is { } copy && IsTrained(copy)));
+
+        private static bool IsTrained(UnitInfo unit) => unit.Tier >= (int)Tier.Awakened || unit.BoostHp > 0 || unit.BoostAtk > 0 || unit.BoostDef > 0;
+
+        /// <summary>Why "Use what I have" finds nothing, as a text id. Null: it does.</summary>
+        private string? WhyNotFilled() => Material.WhyNone(Usable()) ?? (ByItself().Any() ? null : TextIds.OnlyTrained);
 
         /// <summary>As it came out of the summon: no level, break, boost or step of its rank is lost with it.</summary>
         private bool IsFresh(UnitInfo unit) => unit is { Level: 1, Xp: 0, Breaks: 0, BoostHp: 0, BoostAtk: 0, BoostDef: 0 } && unit.Tier < (int)Tier.Awakened && !(UnitCards.Row(Desk, unit.Unit) is { } row && unit.Tier > row.Stars - 3);

@@ -184,7 +184,14 @@ namespace Game.Units.Tests
                 menu.Player.Units.RemoveAll(u => u.Unit == "u01" && u.Id != 101 && u.Id != 120 && u.Id != 130);
                 menu.Player.Units.Single(u => u.Id == 101).Locked = true;
                 menu.Desk.Refresh();
-                Shot("Unit-break-grown-copy-asked", new BreakPage(120), "Fill", "Main");
+                menu.Desk.Go(new BreakPage(120));
+                menu.Pass(1000);
+                menu.Tap("Place/0");
+                menu.Pass(1000);
+                Assert.IsTrue(menu.Tap(menu.Ids.First(i => i.StartsWith("Card/", System.StringComparison.Ordinal) && i != "Card/End" && menu.Part(i).Text == "Lv 40")));
+                menu.Tap("Main");
+                menu.Pass(1000);
+                Shot("Unit-break-grown-copy-asked", null, "Main");
                 menu.Tap("Close");
                 Shot("Unit-break-two-left", new BreakPage(122));
                 Shot("Unit-highest-level", new EnhancePage(121));

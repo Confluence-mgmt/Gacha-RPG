@@ -141,6 +141,7 @@
   "units.uses_up": "This uses up: {things}. Go on?",
   "units.use_copy": "{name}, level {level}, with {breaks} breaks is used up and gone for good.",
   "units.use_copies": "{count} x {name} are used up and gone for good. Highest level: {level}. Breaks on them: {breaks}.",
+  "units.only_trained": "Only trained copies are left. Tap \"Select\" and choose one yourself.",
   "units.copy_awakened": "Awakened: {count}. That is lost.",
   "units.copy_boosts": "Boosts that are lost: {boosts}.",
   "units.copy_luck": "Its {kept} Luck goes over.",

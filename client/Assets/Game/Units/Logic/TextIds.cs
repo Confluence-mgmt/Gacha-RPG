@@ -151,6 +151,7 @@ namespace Game.Units
         public const string UsesUp = "units.uses_up";
         public const string UseCopy = "units.use_copy";
         public const string UseCopies = "units.use_copies";
+        public const string OnlyTrained = "units.only_trained";
         public const string CopyAwakened = "units.copy_awakened";
         public const string CopyBoosts = "units.copy_boosts";
         public const string CopyLuck = "units.copy_luck";

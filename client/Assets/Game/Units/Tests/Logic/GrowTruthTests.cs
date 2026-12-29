@@ -378,7 +378,7 @@ namespace Game.Units.Tests
                 Assert.IsTrue(shop.Lines.All(l => l.Price.All(c => c.Id == shop.Lines[0].Price[0].Id)), shop.Id + " takes one thing only, so one place opens it");
         }
 
-        /// <summary>A copy that was boosted, or awakened, is no fresh one: it never goes among others, and the question before it goes names what is lost.</summary>
+        /// <summary>A copy that was boosted, or awakened, is no fresh one: it is never laid down for him, and the question before it goes names what is lost.</summary>
         [TestCase("hp")]
         [TestCase("atk")]
         [TestCase("def")]
@@ -410,7 +410,26 @@ namespace Game.Units.Tests
             menu.Tap("Yes");
             menu.Pass(Shown);
             Assert.IsNotNull(menu.Player.Units.SingleOrDefault(u => u.Id == 122), "it stays");
-            Use();
+
+            // It is the only one now. Nobody lays it down for him, and both buttons say why.
+            foreach (var button in new[] { "Fill", "Main" })
+            {
+                menu.Tap(button);
+                menu.Pass(300);
+                Assert.AreEqual(Text(TextIds.OnlyTrained), Says(menu), button);
+                menu.Tap("Close");
+                menu.Pass(300);
+                Assert.AreEqual("plus", menu.Part("Place/0").Icon);
+            }
+
+            // By hand he can, and the question names what is lost.
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            menu.Tap(Cards(menu).Single(c => menu.Part(c).Tint != "off"));
+            menu.Tap("Main");
+            menu.Pass(1000);
+            menu.Tap("Main");
+            menu.Pass(300);
             StringAssert.Contains(what == "awakened" ? Text(TextIds.CopyAwakened, ("count", 1)) : Text(TextIds.CopyBoosts, ("boosts", what.ToUpperInvariant() + " 50")), Says(menu));
             Assert.AreEqual(1, Count(menu, "LimitBreak"), "and it waits for his answer");
         }
