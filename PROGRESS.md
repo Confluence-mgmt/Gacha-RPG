@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T03:26Z | T-235 goes in
+Heartbeat: 2026-12-29T03:29Z | T-179 goes to review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
