@@ -12,6 +12,7 @@
         "Game.Effects",
         "Game.FramePlayer",
         "Game.Impact",
+        "Game.Menu",
         "Game.Motion",
         "Game.Net",
         "Game.Sim",

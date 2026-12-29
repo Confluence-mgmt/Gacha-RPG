@@ -692,7 +692,6 @@ namespace Game.Motion.Tests
             return body.Replace("var ", "float ").Split(';').Select(l => Regex.Replace(Regex.Replace(l, @"(?<=\d|\.\d)f\b", ""), @"\s+", "").Replace("(float)", "")).Where(l => l != "").ToArray();
         }
 
-#if !UNITY_5_3_OR_NEWER // whole fights, picture by picture
         /// <summary>A hit-stop holds him in the drawing of the blow, and not in the one before it (T-179).</summary>
         [Test]
         public void AHitStopHoldsTheBlow()
@@ -741,6 +740,7 @@ namespace Game.Motion.Tests
             Assert.Greater(faint, 20);
         }
 
+#if !UNITY_5_3_OR_NEWER // whole fights, picture by picture
         /// <summary>Four who leap at once make light. What the last gate does not let through stays away, and "fewer flashes" takes all of it.</summary>
         [Test]
         public void AfterImagesAskTheGate()
