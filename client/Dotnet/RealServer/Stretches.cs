@@ -282,10 +282,10 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     {
         var won = 0;
         for (var run = 1; run <= 10; run++)
-            await RobotDays.NewAsync(postgres, output, (_, phone, _) =>
+            await RobotDays.OwnAsync(postgres, output, (_, phone, _) =>
             {
                 var ends = phone.FollowTheGlow("s1_10", 3);
-                output.WriteLine($"{run}: level {string.Join("/", phone.Desk.Player.Team.Select(u => u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
+                output.WriteLine($"{run}: {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
                 if (ends.Contains(true)) won++;
             });
         Assert.InRange(won, 9, 10);

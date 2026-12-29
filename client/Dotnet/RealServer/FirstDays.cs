@@ -13,6 +13,13 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
     /// <summary>Somebody who has just come to Home for the first time.</summary>
     public static Task NewAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play) => PlayAsync(postgres, output, play, async () => _new ??= await MakeAsync(postgres, phone => phone.FirstSession()));
 
+    /// <summary>Somebody new with an account and heroes of his own. All that <see cref="NewAsync"/> gives are copies of one player: what he drew they all have.</summary>
+    public static async Task OwnAsync(PostgresFixture postgres, ITestOutputHelper output, Action<World, Phone, PhoneCase> play)
+    {
+        var own = await MakeAsync(postgres, phone => phone.FirstSession());
+        await PlayAsync(postgres, output, play, () => Task.FromResult(own));
+    }
+
     /// <summary>
     /// The same after two double clicks on "Gifts" and an evening: a team of four at level 70 with items, the story won, one hero awake. Only
     /// the story is written into the database, all else is played.
