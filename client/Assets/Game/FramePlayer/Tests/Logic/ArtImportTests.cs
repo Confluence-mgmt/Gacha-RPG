@@ -113,7 +113,7 @@ namespace Game.FramePlayer.Tests
 
         private static string[] WithoutARule(string[] files)
         {
-            // What the three rules of the editor themselves say.
+            // What the four rules of the editor themselves say.
             var units = Source("Assets/Editor/ArtImport/UnitTextures.cs");
             StringAssert.Contains("var isTrue = UnitFolder.IsDrawings(assetPath) || UnitFolder.IsPixels(assetPath);", units);
             StringAssert.Contains("if (!isTrue && !UnitFolder.IsAtlas(assetPath) && !UnitFolder.IsShowcase(assetPath)) return;", units);
