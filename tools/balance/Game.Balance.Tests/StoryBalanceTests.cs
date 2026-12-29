@@ -107,13 +107,13 @@ public sealed class StoryBalanceTests
 
     /// <summary>
     /// The bosses of the three chapters for whoever goes straight on: below the level of the stage, two worn items each, any first team, by hand. In the test of 28 December 13 of 13 new players
-    /// stood before 1-10 like that and needed 8 to 20 fights. No team is without a chance, whether it has a healer or not. The two later bosses are not where they should be yet:
-    /// there some teams without anybody who protects win less than one in five.
+    /// stood before 1-10 like that and needed 8 to 20 fights. No team is without a chance, whether it has a healer or not.
+    /// The later two were played at the guessed levels 28 and 50 until the robot measured 18 and 39 (T-237).
     /// </summary>
     [Theory]
     [InlineData("s1_10", 12, 90, 35)]
-    [InlineData("s2_10", 28, 85, 5)]
-    [InlineData("s3_10", 50, 75, 1)]
+    [InlineData("s2_10", 18, 85, 35)]
+    [InlineData("s3_10", 39, 75, 35)]
     public void WhoGoesStraightOnHasAChance(string stage, int level, int all, int each)
     {
         static string Worn(SlotType type) => type switch
@@ -139,6 +139,82 @@ public sealed class StoryBalanceTests
         Assert.True(teams.Average(team => team.Wins) >= all, $"{stage}: {teams.Average(team => team.Wins):0}% of all");
         Assert.All(teams, team => Assert.True(team.Wins >= each, $"{stage}, {team.Team}: {team.Wins:0}%"));
         Assert.All(teams.GroupBy(team => team.Team[..3]), starter => Assert.True(starter.Average(team => team.Wins) >= 60, $"{stage}, {starter.Key}"));
+    }
+
+    /// <summary>
+    /// The ends of chapter 2 and 3 for whoever goes straight on (T-237). At the levels at which the robot came there (docs/playtest/first-week.md: 18 and 39, four players), with the two items of the
+    /// first session and nothing else on, any first team, by hand and on auto. After every second defeat all are one level higher, which is what a yard and its books gave the robot.
+    /// Half of the players of each team have won with the fourth try, and 19 of 20 with the eighth. In this model the robot's own fights at 2-10 come out: with a healer 60, 93 and 100% at level
+    /// 26, 32 and 38 (it won 8, 12 and 12 of 12), without healer and shield 1, 26 and 75% (0, 0 and 8 of 12).
+    /// </summary>
+    [Theory]
+    [InlineData("s2_10", 18)]
+    [InlineData("s3_10", 39)]
+    public void TheChapterEndsFitTheirLevels(string stage, int level)
+    {
+        foreach (var style in new[] { Style.NewUnits, Style.Careful })
+        {
+            var teams = FirstTeams().Select(team => Tries(team, stage, level, style)).ToList();
+            var few = teams.Where(team => team.Middle > 4 || team.WithinEight < 0.95).Select(team => $"{team.Team}: the middle needs {team.Middle}, {team.WithinEight:P0} within 8").ToList();
+            Assert.True(few.Count == 0, $"{stage} from level {level}, {style}\n{string.Join("\n", few)}");
+            // Still the end of a chapter: whoever comes six levels too early often loses, and nobody runs through it.
+            var early = FirstTeams().Select(team => new Bench(Kit.Config, Dressed(team)).Play(StageOf(stage), Style.NewUnits, 20, levelsLower: StageOf(stage).Level!.Value - level + 6)).ToList();
+            Assert.InRange(early.Average(fight => fight.WinBp / 100.0), 5, 80);
+            Assert.True(early.Average(fight => fight.Ticks / 30.0) >= 60, "it is over soon");
+        }
+    }
+
+    /// <summary>Which heroes a summon brings is luck. So a team without a healer and without a shield gets past each end of a chapter in the same number of tries. Chapter 1 from level 16: the books that the glowing button gives after a defeat (T-235).</summary>
+    [Theory]
+    [InlineData("s1_10", 16)]
+    [InlineData("s2_10", 18)]
+    [InlineData("s3_10", 39)]
+    public void NoChapterEndAsksForAHealer(string stage, int level)
+    {
+        var alone = FirstTeams().Where(team => !team.Contains("u05") && !team.Contains("u07")).ToList();
+        Assert.True(alone.Count >= 5, "nobody plays without a healer and a shield");
+        foreach (var style in new[] { Style.NewUnits, Style.Careful })
+            Assert.All(alone.Select(team => Tries(team, stage, level, style)), team => Assert.True(team.Middle <= 4 && team.WithinEight >= 0.95, $"{stage}, {style}, {team.Team}: the middle needs {team.Middle}, {team.WithinEight:P0} within 8"));
+    }
+
+    /// <summary>Any starter with any three of the free draw, each four once.</summary>
+    private static List<string[]> FirstTeams()
+    {
+        var pool = Kit.Config.Story!.FirstSession.FreeSummon.Pool;
+        var teams = from starter in Kit.Config.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id)
+                    let drawn = pool.Where(id => id != starter).ToList()
+                    from i in Enumerable.Range(0, drawn.Count)
+                    from k in Enumerable.Range(i + 1, drawn.Count - i - 1)
+                    from m in Enumerable.Range(k + 1, drawn.Count - k - 1)
+                    select new[] { starter, drawn[i], drawn[k], drawn[m] };
+        return [.. teams.DistinctBy(team => string.Join(" ", team.Order()))];
+    }
+
+    /// <summary>The spear and the glass of the first session, each on the first who can wear it.</summary>
+    private static Party Dressed(string[] team)
+    {
+        var members = team.Select(id => new Member(id, new string?[Kit.Config.Tables.UnitTable.FindById(id).Slots.Count])).ToArray();
+        foreach (var (type, item) in new[] { (SlotType.Physical, "eq_worn_clapper_spear"), (SlotType.Magic, "eq_worn_storm_glass") })
+        {
+            var free = members.SelectMany(one => Kit.Config.Tables.UnitTable.FindById(one.Unit).Slots.Select((slot, at) => (one, slot, at))).FirstOrDefault(place => place.slot.Type == type && place.one.Equipment[place.at] == null);
+            if (free.one != null) free.one.Equipment[free.at] = item;
+        }
+        return new Party(80, members);
+    }
+
+    /// <summary>With which try half of them have won, and how many have with the eighth.</summary>
+    private static (string Team, int Middle, double WithinEight) Tries(string[] team, string stage, int level, Style style)
+    {
+        const int Most = 8, Fights = 40;
+        var bench = new Bench(Kit.Config, Dressed(team));
+        var (left, middle, chance) = (1.0, 99, 0.0);
+        for (var one = 0; one < Most; one++)
+        {
+            if (one % 2 == 0) chance = bench.Play(StageOf(stage), style, Fights, levelsLower: StageOf(stage).Level!.Value - level - (one / 2)).WinBp / 10_000.0;
+            left *= 1 - chance;
+            if (middle == 99 && left <= 0.5) middle = one + 1;
+        }
+        return (string.Join(" ", team), middle, 1 - left);
     }
 
     /// <summary>

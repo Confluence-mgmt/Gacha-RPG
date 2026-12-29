@@ -174,7 +174,7 @@
       "targets": [
         { "kind": "mob", "perWave": 3, "seconds": 8, "hitMinBp": 300, "hitMaxBp": 500 },
         { "kind": "elite", "perWave": 1, "seconds": 15, "hitMinBp": 600, "hitMaxBp": 600, "bigBp": 2000 },
-        { "kind": "story_boss", "perWave": 1, "seconds": 45, "hitMinBp": 800, "hitMaxBp": 800, "bigBp": 3500 },
+        { "kind": "story_boss", "perWave": 1, "seconds": 45, "hitMinBp": 300, "hitMaxBp": 800, "bigBp": 3500 },
         { "kind": "giant_boss_advanced", "perWave": 1, "seconds": 60, "hitMinBp": 800, "hitMaxBp": 800, "bigBp": 4500 },
         { "kind": "giant_boss_pro", "perWave": 1, "seconds": 90, "hitMinBp": 1000, "hitMaxBp": 1000, "bigBp": 6000 },
         { "kind": "giant_boss_awakened", "perWave": 1, "seconds": 120, "hitMinBp": 1200, "hitMaxBp": 1200, "bigBp": 7500 },
