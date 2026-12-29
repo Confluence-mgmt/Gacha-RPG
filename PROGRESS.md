@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T03:47Z | T-179 goes in, T-239 follows
+Heartbeat: 2026-12-29T03:52Z | T-218 is in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,10 +27,10 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-160, T-179 | PR 274 `0fdcd43f` APPROVED, merging since 03:47; then close PR 211. The person was asked at 03:31 if this fire is the standard. Follow-up T-239: builder session_018x5Pzfa49MAUsgKTejfRRu | claude/T-239-painted-fire |
 | T-236, then T-206 | PR 309, new head `831ea414`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
 | Merge | 274 (T-179) alone since 03:47. Next: 312 (gauge test), 309 (T-236), 311 (check parts: changes asked), after their reviews; next group name away-31 | main |
-| T-218 | Team page, PR 310: steps 1 to 3 seen at `d5531679`, good, shown to the person; step 4 (growing), one round of judges, review; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-218-team-page |
+| T-218, then T-225 | PR 310 `ce499fc4`: all steps, seen and accepted; judges 8 and 9 of 14 (R112: no second round); review session_018x5PzeVt5bYP3Usc7sH4x5; builder session_018x5Pzdm1PhAC4HgaPbDBJY, T-225 on top | claude/T-218-team-page |
 | Unity | Run 52433703544 (`ef5573c2`): one new test of 307 red (TheCardsAreDrawnAsTheyShould, looks before a gauge has pieces?); Unity's pictures show the gauge whole. Repair: session_018x5Pzf5favZwRBTK5XnggC on claude/T-230-gauge-test. The person's files `3de60dda` (playtest 52426636764, phone 52426631639, until 5 Jan) do not contain 307 | main |
 | Check parts, then T-238 | PR 311 `34a1dcf5`, checks run. Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
-| T-237 | 2-10 and 3-10 won at the first try by 93% in the model; joins 306, one hard week on the real server, then PR; R113; builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-237-second-wall |
+| T-237 | PR 313 `5356f28b`, checks run; one hard week on the real server; R113; builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
