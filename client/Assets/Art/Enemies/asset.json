@@ -1,0 +1,26 @@
+{
+  "about": "One record for the drawn enemies of the worlds (law 8). Put together by our own code from pictures that were bought; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
+  "where": "Resources/Enemies, one picture for each body and element",
+  "tool": "art-src/worlds: cut.py, tools/art/post/run.sh grid, pack.py. pack.py turns the crimson and the orange into the colors of each element and moves the stand by one pixel for the breath",
+  "sources": {
+    "hound": {
+      "stand": {
+        "from": "art-src/units/en_hound/still/stand_2/level-0-1/generated.png",
+        "sha256": "5f83665e18e81bd484f4319c3548c1b910ae8deba75a601e532429d4028d4dd1"
+      },
+      "wind_up, strike": {
+        "from": "art-src/units/en_hound/still/moves_a_2/level-0-1/generated.png",
+        "sha256": "464a91b84efc770fde11a46c9863f2ee9b730dcb2651d57c892dc11eb98a49d3"
+      },
+      "struck, down": {
+        "from": "art-src/units/en_hound/still/moves_b/level-0-1/generated.png",
+        "sha256": "54b3239f054a963ab762fe6a8461db1b5fd9c86645aabc2426223d166ae5b858"
+      }
+    }
+  },
+  "model": "google/nano-banana-3/edit by fal.ai, for the sources",
+  "measured": "client/Assets/Game/BattleView/Tests/Logic/enemies.json",
+  "date": "2026-12-29",
+  "licence": "ours, under the terms named in each asset.json",
+  "changed_by_a_person": "nothing"
+}

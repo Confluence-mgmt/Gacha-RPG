@@ -115,7 +115,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     measured = {}
     for body, elements in BODIES.items():
-        if not OURS and not (FROM / f"{body}_stand.png").exists(): continue
+        if not (FROM / f"{body}_stand.png").exists():
+            print(f"{body}: not drawn yet, so he stays a plain shape and EveryEnemyHasAFigure stays red")
+            continue
         drawings = {pose: read(body, pose) for pose in POSES}
         kinds = {body: drawings}
         if body == "knight" and (HERE / "crest.json").exists():
