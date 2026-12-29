@@ -2,8 +2,23 @@
  "about": "What docs/ART_NORTH_STAR.md forbids, as numbers and lists the tool reads. Every way past a step is a change in this file or in the code beside it, seen in a review: a paid run only starts when both are what main holds.",
  "main": "(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
  "main_why": "The project whose main says yes, at github.com and nowhere else. A cloud session reaches it through its proxy settings, the address stays the same. GitHub's API is asked for the same commit.",
- "own_way": [],
- "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty since R97: nothing is bought outside the north star. A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
+ "own_way": ["still"],
+ "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty from R97 to R116, which opens \"still\" for sheets of pixel drawings alone: sheets.py holds what stands under \"sheets\". A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
+ "sheets": {
+  "ruling": "R116",
+  "about": "What is bought by docs/MOTION.md and not by the north star. A unit that is in no purse buys nothing here. All units of a purse share its sum. Counted is what went through this door, not the older stills of the same unit.",
+  "purses": [
+   {"called": "the enemies of T-241", "usd": 4, "bodies": ["en_hound", "en_shield", "en_mage", "en_knight"], "shapes": []},
+   {"called": "u02 with the shapes of its element, T-240", "usd": 1, "bodies": ["u02"], "shapes": ["effects"]}
+  ],
+  "tries": 2,
+  "body": {"most": 4, "models": {"google/nano-banana-3/edit": ["2K"]}, "shape": "1:1", "says": ["pixel art", "no light and no effects"]},
+  "shape": {"most": 1, "models": {"blackforestlabs/flux-3.1/text-to-image": ["1K"], "blackforestlabs/flux-3.1/edit-image": ["1K"]}, "says": ["black background"]},
+  "shape_why": "As the fire set was bought on 27 December 2026: one shape on a picture, the second and third drawn after the first, .03 dollars each.",
+  "measure": ["art-src/units/u01/still/battle/level-0-4/generated.png"],
+  "measure_why": "The figure whose finish is the measure for every hero, enemy and boss (R75). It may go along to a body that has no picture of its own yet.",
+  "closed": ["showcase", "key art", "key visual", "portrait", "banner", "splash", "poster", "cut in", "wallpaper", "illustration", "bust shot", "close up"]
+ },
  "figures": "u\\d\\d|e\\d\\d|boss(_[a-z0-9]+)*",
  "things": ["menu", "effects", "items"],
  "units_why": "Whether a picture shows a figure is told by its unit, not by a word in the job. Whatever matches figures needs brief, mannequin and yes; a thing is looked at for people afterwards (README).",

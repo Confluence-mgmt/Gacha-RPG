@@ -1,7 +1,8 @@
 # Art jobs: one painted picture, by the north star
 
-**Bought is only a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`.** Every other kind (`clip`, `still`, `pose`, `repair`, `pixels`, `joints`) runs with
-`--pretend` alone, until a ruling opens it in `north_star.json` (`own_way`, today empty). That also holds for the pixel drawings of `tools/motion`.
+**Bought are two things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
+kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
+alone, until a ruling opens it in `north_star.json` (`own_way`).
 
 A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
 and writes an `asset.json` beside it. Everything here is our own code: `artjobs/provider.py` speaks to both, written from their
@@ -172,6 +173,30 @@ more, sent with a mask, scaled back and pasted by `mend.py`. Every pixel outside
 says it, not the job; the yes says `"shows": "thing"`; words for people are refused in the brief, and so are references that come from a picture of a figure; and an observer counts people, faces, hands and
 eyes in what came (`{"thing": {"people": 0, "faces": 0, "hands": 0, "eyes": 0}}`). One is enough to refuse it and to close this step.
 
+## Sheets: pixel drawings and shapes of an element (R116)
+
+```json
+{"kind": "still", "unit": "en_hound", "name": "moves_a", "model": "google/nano-banana-3/edit", "resolution": "2K", "shape": "1:1", "trial": "motion",
+ "references": ["art-src/units/en_hound/still/guide/guide.png"],
+ "prompt": "True pixel art ... UPPER LEFT: <shows>, <weapon>, <stands> ... No light and no effects ...",
+ "drawings": [{"name": "wind_up", "shows": "what this quarter shows", "weapon": "where the weapon points", "stands": "where hips and feet are"}]}
+```
+
+| Held by the tool (`artjobs/sheets.py`, numbers in `north_star.json`, "sheets") | |
+|---|---|
+| **Who** | Bodies: `en_hound`, `en_shield`, `en_mage`, `en_knight` (T-241), `u02` (T-240). Shapes: `effects`. Another unit: a change there, with a ruling |
+| **Sum** | 4 dollars for the four enemies together. 1 dollar for `u02` and `effects` together. The hold of a nano sheet, about .65, has to fit in as well: with one dollar the last of them starts at .35 spent or less, a shape for .03 later |
+| **Brief** | `drawings`, one entry for each on the picture: at most four of a body, one shape. Every text of it stands in the prompt word for word. A shape has only `name` and `shows` |
+| **Tries** | Two for each drawing, by its name and by the words of `shows`, whatever the job is called. A request that was never taken is none |
+| **One after the other** | Nothing of the same sum is on its way |
+| **What goes along** | The unit's own pictures, none of them refused, finished (`key_...`, `showcase_...`) or cut out of a finished one. For a body also the picture under `measure`: Kaeda's still, for the finish (R75) |
+| **Closed** | Names and words of a step of the north star (`arts`, `true_arts`, key art, showcase, portrait, banner and what is like them). People in a shape |
+
+Counted is what came through this door: older stills of `u02` and the fire set are not in these sums. They are in the purse of all paid jobs.
+
+**It cannot tell:** a painting that is asked for without any of those words, a drawing with a new name and new words that is an old one, and whether somebody looked at the last sheet
+enlarged before the next. The first two are seen in the review of the ledger, and both still cost out of the same small sum.
+
 ## Older kinds: a real action
 
 *With `--pretend` only, see above.*
@@ -207,7 +232,7 @@ Every kind has an example in `examples/`. All results are recorded, held in the 
 1. The still must be in true pixels, 256 x 256: a large still goes through `../post/run.sh grid` first, which keeps its papers. Then it is
    reviewed. For a big model it is enlarged by a whole number and laid on a flat color it does not wear (`sent` in the record).
 2. `trial`: what the job is for, such as `"a"`. As long as `trial_open` in `settings.json` is true, **every job needs it, stills and clips too**, and all of
-   them together may cost `usd_trial` (39 USD since R89), with 4 tries each. The limit is the purse of all paid jobs and stays when `trial_open` is false.
+   them together may cost `usd_trial` (39 USD since R89, said once more in R115), with 4 tries each. The limit is the purse of all paid jobs and stays when `trial_open` is false.
 3. A frame of a clip as a guide: `run.sh frame <clip's asset.json> --number 40 --name strike`.
 4. Then `../post/run.sh grid`, and on as in `../post/README.md`.
 
@@ -239,7 +264,7 @@ generations, not in dollars: then the held amount stays.
 | this tool is not the one on main | A changed limit or list is first reviewed, then used |
 | was changed, added or taken out by hand | `run.sh restore <unit>` brings back what is missing. A line that nobody knows has to go, or has to be on `main` first |
 | is not committed as it is here | Brief, mannequin, pictures and verdicts that decide about money are seen in the review |
-| budget | `settings.json`: 40 USD a unit, 120 for all, 39 for all paid jobs (`usd_trial`, ruling R89). Files on their way and stills count. A lost ledger frees nothing |
+| budget | `settings.json`: 40 USD a unit, 120 for all, 39 for all paid jobs (`usd_trial`, rulings R89 and R115). Files on their way and stills count. A lost ledger frees nothing |
 | simplify the action | Three tries are used. Write a simpler `motion` and set `"level": 1`. After three more: the fallbacks in 15.7 |
 | the ledger ... cannot be read | A line in the middle is damaged. It may hide spent money, so nothing goes on. `run.sh restore <unit>` mends it |
 | the price ... | On every paid run the price page is read again and compared with the text in `settings.json` |
