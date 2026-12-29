@@ -21,6 +21,9 @@ namespace Game.Equip
         public const string ResetAsk = "equip.reset_ask";
         public const string Choose = "equip.choose";
         public const string ChooseItem = "equip.choose_item";
+        public const string AutoSame = "equip.auto_same";
+        public const string ResetNone = "equip.reset_none";
+        public const string ItemFirst = "equip.item_first";
         public const string TakeOff = "equip.take_off";
         public const string Worn = "equip.worn";
         public const string WornByOther = "equip.worn_by_other";
@@ -41,6 +44,7 @@ namespace Game.Equip
         public const string ChosenOf = "equip.chosen_of";
         public const string Clear = "equip.clear";
         public const string SellMost = "equip.sell_most";
+        public const string SellFirst = "equip.sell_first";
         public const string SellAsk = "equip.sell_ask";
         public const string SellFiveStars = "equip.sell_five_stars";
         public const string SellGrown = "equip.sell_grown";

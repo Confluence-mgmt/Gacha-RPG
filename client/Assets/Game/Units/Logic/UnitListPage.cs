@@ -27,13 +27,14 @@ namespace Game.Units
         private readonly UnitsFor _for;
         private Action<long>? _chosen;
         private long _now;
+        private Func<long[]> _team = Array.Empty<long>;
         private UnitInfo[] _found = Array.Empty<UnitInfo>();
         private Dictionary<long, int> _teams = new Dictionary<long, int>();
 
         public UnitListPage(UnitsFor what) => _for = what;
 
-        /// <summary>Who shall stand there. now: who does, 0 nobody. chosen gets the id, or 0 to leave the place empty.</summary>
-        public static UnitListPage ForTeam(long now, Action<long> chosen) => new UnitListPage(UnitsFor.Team) { _now = now, _chosen = chosen };
+        /// <summary>Who shall stand there. now: who does, 0 nobody. team: all who stand in it, 0 for a free place. chosen gets the id, or 0 to leave the place empty.</summary>
+        public static UnitListPage ForTeam(long now, Func<long[]> team, Action<long> chosen) => new UnitListPage(UnitsFor.Team) { _now = now, _team = team, _chosen = chosen };
 
         public override string? Title => Desk.Words.Text(_for switch
         {
@@ -89,7 +90,16 @@ namespace Game.Units
             var unit = _found[index];
             var card = UnitCards.Small(Desk, unit, _teams.TryGetValue(unit.Id, out var team) ? Desk.Words.Text(TextIds.Team, ("number", team)) : null);
             if (_for == UnitsFor.Team && unit.Id == _now) card.State = State.Selected;
+            else if (IsDouble(unit)) (card.Tint, card.Flag) = ("off", Desk.Words.Text(TextIds.SameHero));
             return card;
+        }
+
+        /// <summary>Another copy of a hero who stands at another place of this team. One who stands in it changes places, and one for whom the hero of this place goes is no double.</summary>
+        private bool IsDouble(UnitInfo unit)
+        {
+            if (_for != UnitsFor.Team) return false;
+            var team = _team();
+            return !team.Contains(unit.Id) && team.Any(id => id != 0 && id != _now && Desk.Player.Unit(id)?.Unit == unit.Unit);
         }
 
         protected override IEnumerable<Element> Over()
@@ -110,7 +120,8 @@ namespace Game.Units
             switch (_for)
             {
                 case UnitsFor.Team:
-                    _chosen!(unit);
+                    if (IsDouble(_found[index])) Desk.Open(new MessagePopUp(UnitCards.Name(Desk, _found[index]), Refusals.Long(Desk, BoxErrorCodes.TeamSameUnit), Desk.Words.Text(TextIds.Shut)));
+                    else _chosen!(unit);
                     break;
                 case UnitsFor.Look:
                     Desk.Go(new UnitPage(unit, _found.Select(u => u.Id).ToArray()));

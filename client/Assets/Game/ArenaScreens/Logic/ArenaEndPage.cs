@@ -106,7 +106,7 @@ namespace Game.ArenaScreens
             yield return Make.Part("Head", "name-plate", "top", 190, 400, 700, 100, e => (e.Text, e.Role, e.Tint) = (words.Text(title), "title", won ? "title" : null));
             yield return Make.Part("Against/Strip", "art", "top", 150, 536, 780, 60, e => (e.Art, e.Tint) = ("band", "shade"));
             yield return Make.Text("Against", "top", 170, 536, 740, 60, ArenaPlaces.NameOf(Desk, _end.Info.Against) + "   " + words.Text(TextIds.Power, ("power", Written.Number(_end.Info.Against.Power))), "label", "center");
-            foreach (var e in ArenaPlaces.Team(Desk, "Mine", _end.Info.Mine.Select(u => u.Unit).ToArray(), 630)) yield return e;
+            foreach (var e in ArenaPlaces.Team(Desk, "Mine", _end.Info.Mine.Select(u => u.Unit).ToArray(), 630, still: true)) yield return e;
             if (IsWaiting)
             {
                 if (!_idle) yield break;

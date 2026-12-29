@@ -21,6 +21,7 @@ namespace Game.Units
         protected override string Does => Desk.Words.Text(Next == null ? TextIds.Evolve : TextIds.TierCall + Next.Call.ToString().ToLowerInvariant());
         protected override bool HasStep => Next != null;
         protected override string NoStep => Desk.Words.Text(TextIds.LastTier);
+        protected override string NoStepWhy => Refusals.Long(Desk, GrowthErrorCodes.LastTier);
 
         protected override GrowSheet? Sheet()
         {

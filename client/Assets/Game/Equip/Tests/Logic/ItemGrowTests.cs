@@ -119,6 +119,49 @@ namespace Game.Equip.Tests
             Assert.AreEqual("Highest level", menu.Part("Main").Text);
             Assert.IsFalse(menu.Has("More"));
             Assert.IsFalse(menu.Has("Fill"));
+            DullSays(menu, Refusals.Long(menu.Desk, EquipmentErrorCodes.MaxLevel));
+        }
+
+        /// <summary>T-234: the main button has nothing to do. It is dull, asks nobody, and a tap says why.</summary>
+        private static void DullSays(PaperMenu menu, string why)
+        {
+            Assert.AreEqual("off", menu.Part("Main").Tint);
+            var before = menu.Server.Calls.Length;
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(why, Says(menu));
+            Assert.AreEqual(before, menu.Server.Calls.Length);
+            menu.Tap("Close");
+            menu.Pass(300);
+        }
+
+        /// <summary>T-234: what to tap is only said where there is something to use up.</summary>
+        [Test]
+        public void ABreakSaysWhatIsMissing()
+        {
+            void With(Action<FakePlayer> with, Func<PaperMenu, string> why)
+            {
+                using var menu = Open(EquipPlaces.Break, p =>
+                {
+                    p.Items.RemoveAll(i => i.Id != 301 && i.Id != 303);
+                    with(p);
+                });
+                TapCard(menu, "Lv 5");
+                DullSays(menu, why(menu));
+            }
+            static string First(PaperMenu _) => PaperMenu.Words.Text(Units.TextIds.MaterialFirst);
+            static string None(PaperMenu _) => PaperMenu.Words.Text(Units.TextIds.NoMaterial);
+            void NoCopy(FakePlayer p) => p.Items.RemoveAll(i => i.Id == 303);
+
+            With(_ => { }, First);
+            With(NoCopy, First); // stones
+            With(p => p.Wallet.Remove("stone_physical"), First); // a copy
+            With(p =>
+            {
+                NoCopy(p);
+                p.Wallet.Remove("stone_physical");
+            }, None);
+            With(p => p.Items.Single(i => i.Id == 301).Breaks = 10, m => Refusals.Long(m.Desk, EquipmentErrorCodes.MaxBreaks));
         }
 
         /// <summary>With stones or with copies, never with both, and a copy is gone only after a question that names what is lost.</summary>
@@ -263,7 +306,7 @@ namespace Game.Equip.Tests
                 p.Items.Single(i => i.Id == 304).Locked = true;
                 p.Wears(101, 0, 301);
             });
-            Assert.AreEqual("off", menu.Part("Main").Tint);
+            DullSays(menu, PaperMenu.Words.Text(TextIds.SellFirst));
             Assert.IsFalse(menu.Has("Sum"));
             foreach (var (level, icon, why) in new[] { ("Lv 5", "blade", "wears"), ("Lv 3", "staff", "locked") })
             {
@@ -296,6 +339,9 @@ namespace Game.Equip.Tests
             Assert.AreEqual((9, 185_350L), (menu.Player.Items.Count, menu.Player.Wallet["gold"]));
             Assert.AreEqual(9, Cards(menu).Count());
             Assert.IsFalse(menu.Has("Sum"));
+
+            using var empty = Open(EquipPlaces.Sell, p => p.Items.Clear());
+            DullSays(empty, PaperMenu.Words.Text(TextIds.NoItems));
         }
 
         /// <summary>It became a favourite on another phone while the question stood there: nothing at all is sold.</summary>

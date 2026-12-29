@@ -235,11 +235,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | merged |
-| T-230 | The cards, the gauge and the item buttons of the fight | serial | T-219 | todo |
+| T-230 | The cards, the gauge and the item buttons of the fight | serial | T-219 | merged |
 | T-231 | The pass | serial | T-216, T-226 | todo |
 | T-232 | Expedition | serial | T-216, T-226 | todo |
 | T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
-| T-234 | What the robot found in the first days | serial | none | in flight |
+| T-234 | What the robot found in the first days | serial | none | merged |
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | todo |
 | T-236 | Two tests that fail by themselves | serial | T-230 | todo |
 | T-237 | The way on after the first wall | serial | T-216, T-235 | todo |

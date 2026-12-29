@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T00:58Z | 2-10 may not ask for a healer
+Heartbeat: 2026-12-29T02:05Z | T-235 is approved, T-237 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,12 +25,12 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| Merge | 305 is on main. 300 (T-230, `6f2b511a`) merging since 00:46. Next: 303, 301, then new files for the person. Next name away-30 | main |
-| Unity | FIRST FILES FOR THE PERSON are ready, both on `15390878`, kept until 4 Jan: phone run 52396248157 (game-apk) and playtest run 52396251798 (game-for-windows). Client run 52402147089 (T-134) red: ResultSceneTests.cs:137, the test's fight stands still while a cut-in waits for a picture; no fight is endless (8,820 tried), players are not affected; repair of the test: session_018x5PzeVrMQe48WBWyCCw5X, branch claude/T-134-ends | main |
-| T-234, then T-235 | PR 303: three untrue texts to repair, then second look session_018x5Pzfa49MAUsgKTejfRRu; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
-| T-213 | PR 301 at `192153f0`, green, review session_018x5PzeVt5bYP3Usc7sH4x5; builder session_018x5PzfvmL9WPKf1f8r24XG waits | claude/T-213-first-days |
-| T-134 | On main; Unity's next run has to show it green. Builder session_018x5PzeVrMQe48WBWyCCw5X waits, next T-237 after T-235. Left over: one shared helper for the three scene loops | main |
-| T-230 | PR 300 APPROVED at `6f2b511a`, goes in after 305 (group away-30 with 303 if approved). Judges gave 8 of 14: accepted under R112. Leftovers: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-230-battle-cards |
+| T-230 leftovers | PR 307 at `c34b89b7`, look at the difference session_018x5PzfWt9RpwS8rYUY53VZ, goes in once the phone run has started | claude/T-230-leftovers |
+| Merge | 303 (T-234) is on main. PAUSE for client merges while the phone run is PENDING. Then: 307, 301, 306. Next name away-30 | main |
+| Unity | The person has the files of `15390878` (runs 52396248157 and 52396251798, until 4 Jan). Client run 52423054930 (`604e9899`, with 305 and 300) runs since 01:31 and has to be green. SECOND FILES: phone and playtest started on one commit of main at about 01:42, see the report | main |
+| T-235 | PR 306 APPROVED at `de10651b`, green, goes in after 301. Left over: a test for the order in which element books are dealt | claude/T-235-after-a-defeat |
+| T-213 | PR 301 sent back at `192153f0` (red at random, dead buttons pass, pages not opened, host's fight); builder session_018x5PzfvmL9WPKf1f8r24XG, then second look session_018x5PzeVt5bYP3Usc7sH4x5 | claude/T-213-first-days |
+| T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
@@ -60,7 +60,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 191 | Three red things in Unity (handoff, part 4) |
+| 193 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
