@@ -57,8 +57,8 @@ namespace Game.Menu
             if (page.HasBack) parts.Add(Make.Part(Back, "second-button", "over", 16, 1909, 212, 112, e => (e.Text, e.Form) = (desk.Words.Text(TextIds.Back), "back")));
             if (page.Main != null) parts.Add(Make.Part(Main, "main-button", "over", 300, 1892, 480, 132, e =>
             {
-                e.Text = page.Main;
-                if (!page.MainReady) e.Tint = "off";
+                e.Text = page.AsksAgain ? desk.Words.Text(TextIds.Retry) : page.Main;
+                if (!page.MainReady && !page.AsksAgain) e.Tint = "off";
             }));
             return new ScreenLayout(page.GetType().Name, parts);
         }

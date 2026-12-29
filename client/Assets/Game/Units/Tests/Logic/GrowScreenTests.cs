@@ -794,7 +794,7 @@ namespace Game.Units.Tests
             menu.Server.Offline = true;
             menu.Tap("Fill");
             menu.Pass(300);
-            Assert.AreEqual("One moment", menu.Part("Main").Text);
+            Assert.AreEqual("Retry", menu.Part("Main").Text, "nothing is on its way any more");
             menu.Tap("Close");
             menu.Pass(300);
             menu.Server.Offline = false;

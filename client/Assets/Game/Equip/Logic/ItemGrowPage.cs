@@ -32,6 +32,7 @@ namespace Game.Equip
         /// <summary>Nothing is chosen any more.</summary>
         protected virtual void Clear() { }
 
+        protected override bool Waiting => Now == null || HasStep && Preview == null;
         protected override string? Missing =>
             Now == null ? Desk.Words.Text(Units.TextIds.Wait)
             : !HasStep ? NoStep

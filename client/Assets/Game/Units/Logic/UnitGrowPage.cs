@@ -50,6 +50,7 @@ namespace Game.Units
         protected GrowthInfo? After => HasStep ? Preview?.After?.Now : null;
 
         /// <summary>Words of the button while the step cannot be done.</summary>
+        protected override bool Waiting => Now == null || HasStep && Preview == null;
         protected override string? Missing =>
             Now == null ? Desk.Words.Text(TextIds.Wait)
             : !HasStep ? NoStep

@@ -63,6 +63,10 @@ namespace Game.Units
 
         public sealed override string? Main => Missing ?? Does;
         public sealed override bool MainReady => Missing == null;
+        public sealed override bool MainWaits => Waiting;
+
+        /// <summary>How the thing is, or the preview of what is chosen, is on its way.</summary>
+        protected virtual bool Waiting => false;
 
         /// <summary>The values are running: it happened a moment ago.</summary>
         public bool Running => _before != null;

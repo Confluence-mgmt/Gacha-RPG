@@ -62,6 +62,7 @@ namespace Game.Menu
             {
                 if (_popUps.Count > 0) return;
                 if (id == MenuFrame.Back) Back();
+                else if (id == MenuFrame.Main && _shown!.AsksAgain) _ = LoadAsync(_shown);
                 else _shown!.Tapped(id);
             };
             _page.Slid += (id, value) => _shown!.Slid(id, value);
@@ -582,7 +583,26 @@ namespace Game.Menu
 
         private Task LoadPlayerAsync() => AskAsync(Player.LoadAsync, () => !_over);
 
-        private Task LoadAsync(MenuPage page) => AskAsync(page.LoadAsync, () => Stands(page));
+        private Task LoadAsync(MenuPage page) => AskAsync(() => AnsweredAsync(page), () => Stands(page));
+
+        /// <summary>Keeps in mind whether the page has its answer: see MenuPage.Unanswered.</summary>
+        private async Task AnsweredAsync(MenuPage page)
+        {
+            var asked = ++page.TimesAsked;
+            void Is(bool unanswered)
+            {
+                if (asked != page.TimesAsked || page.Unanswered == unanswered) return;
+                page.Unanswered = unanswered;
+                if (!_over && page == _shown) ShowAgain(page);
+            }
+            Is(false);
+            try { await page.LoadAsync(); }
+            catch
+            {
+                Is(true);
+                throw;
+            }
+        }
 
         /// <summary>still: whoever asked is still there. Otherwise nobody wants to hear about it.</summary>
         private async Task AskAsync(Func<Task> ask, Func<bool> still)

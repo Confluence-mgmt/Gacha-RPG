@@ -31,6 +31,18 @@ namespace Game.Menu
         internal MenuDesk? On { get; set; }
         internal float ListAt { get; set; }
 
+        /// <summary>
+        /// Its last question got no answer, and nobody asks again: the player closed the message without Retry. A main button that would only wait says Retry then (MenuFrame), so no page is left with
+        /// one that never wakes up.
+        /// </summary>
+        internal bool Unanswered { get; set; }
+
+        /// <summary>How often it has asked: only the last question counts.</summary>
+        internal int TimesAsked { get; set; }
+
+        /// <summary>The main button asks again, instead of what the page would do with it.</summary>
+        internal bool AsksAgain => Unanswered && !MainReady && MainWaits;
+
         /// <summary>Everything a page may ask for: the player, the server, the words, the way to other pages.</summary>
         protected MenuDesk Desk => On ?? throw new InvalidOperationException(GetType().Name + " is not open yet");
 
@@ -48,6 +60,9 @@ namespace Game.Menu
 
         /// <summary>False: the main button is dull. It still takes a tap, so that the page can say what is missing.</summary>
         public virtual bool MainReady => true;
+
+        /// <summary>It is dull only because an answer of the server is missing. When none comes, it says Retry and asks again; the page has nothing to do for that. False: what is missing is up to the player, or the page asks again itself.</summary>
+        public virtual bool MainWaits => false;
 
         public virtual bool HasBack => true;
 
