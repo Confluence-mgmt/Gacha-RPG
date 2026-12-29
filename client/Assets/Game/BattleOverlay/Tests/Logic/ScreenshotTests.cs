@@ -186,6 +186,14 @@ namespace Game.BattleOverlay.Tests
                 Write("fight-first", i, d => d.Rest(1.4f));
                 Write("fight-opening", i, d => d.Rest(.7f), false);
                 Write("fight-way", i, d => { d.Until(() => d.Fight.Moment.Kind == MomentKind.Between); d.Rest(1.55f); });
+                foreach (var (name, seconds) in new[] { ("fight-loot-lies", .9f), ("fight-loot", 1.75f) })
+                    Write(name, i, d =>
+                    {
+                        d.Until(() => d.Overlay.End.Phase == EndPhase.Standing);
+                        d.Rest(.4f);
+                        d.Overlay.Give(new LootGiven(3, 50, 12_800));
+                        d.Rest(seconds);
+                    });
                 Write("fight-last", i, d => { d.Until(() => d.Group("Last/1").On); d.Rest(1); });
                 Write("fight-ready", i, d =>
                 {

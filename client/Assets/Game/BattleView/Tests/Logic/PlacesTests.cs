@@ -220,6 +220,95 @@ namespace Game.BattleView.Tests
             Assert.AreEqual(0, StageCard.BlackAt(0, true));
         }
 
+        /// <summary>Somebody pauses while the black goes, and goes on: it does not come back.</summary>
+        [Test]
+        public void AfterAPauseItIsNotBlackAgain()
+        {
+            var black = new StageBlack();
+            Assert.AreEqual(1, black.At(0, false));
+            Assert.AreEqual(.5f, black.At(4, false), .001f);
+            Assert.AreEqual(0, black.At(4, true), "what is held is to be seen");
+            Assert.AreEqual(0, black.At(4, false), "and it stays so");
+            Assert.AreEqual(0, black.At(5, false));
+        }
+
+        /// <summary>Whoever chose a stage can read its card. Nobody waits for one that he has read, nor in a fight of the server.</summary>
+        [Test]
+        public void TheCardStandsAsLongAsSomebodyReadsIt()
+        {
+            var party = FightOrder.Test(Shipped.Value, 1).Party;
+            Assert.That(StageCard.SecondsFor(new FightOrder("s1_1", party, 1)), Is.InRange(1.5f, 4), "2 to 4 s in the tour");
+            Assert.That(StageCard.SecondsFor(new FightOrder("s1_1", party, 1) { FollowsByItself = true }), Is.InRange(0, .6f));
+            Assert.AreEqual(0, StageCard.SecondsFor(null));
+            StringAssert.Contains("StageCard.SecondsFor(order)", File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/BattleScreen.cs")));
+        }
+
+        /// <summary>Whoever has no shadow seems to float: each figure has one around its feet, as wide as himself, but who is not there or draws his own.</summary>
+        [Test]
+        public void EverybodyHasAShadow()
+        {
+            var fight = FightOrder.Test(Shipped.Value, 1).Start(Shipped.Value);
+            var layout = new FieldLayout(1080, 2340, 100, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+            foreach (var figure in fight.Figures)
+            {
+                var place = fight.Place(layout, figure);
+                var (wide, high, dark) = PlaceView.ShadowOf(place, 1, false);
+                Assert.IsTrue(wide >= place.Width && wide <= place.Width * 1.4f && high > wide * .15f && high < wide * .5f, figure.Id + ": flat on the ground");
+                Assert.GreaterOrEqual(dark, .5f, figure.Id + ": a weak one is lost on painted ground");
+                Assert.AreEqual(dark / 2, PlaceView.ShadowOf(place, .5f, false).Dark, .001f, "it goes with him");
+                Assert.AreEqual(0, PlaceView.ShadowOf(place, 1, true).Dark);
+            }
+            var stage = File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/BattleStage.cs"));
+            StringAssert.Contains("PlaceView.ShadowOf(place, opacity, one.Look is IOwnShadow)", stage);
+            StringAssert.Contains("one.Shadow.transform.localPosition = feet;", stage);
+        }
+
+        /// <summary>
+        /// He neither floats nor sinks: the lowest paint of his picture is where the code says that the ground is, and under each foot, right where the paint of that foot ends, lies the dark of it.
+        /// </summary>
+        [Test]
+        public void TheGiantStandsOnBothFeet()
+        {
+            var rows = JObject.Parse(File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/Tests/Logic/places.json")))["giant"]!["rows"]!.Select(r => (string)r!).ToArray();
+            int high = rows.Length, wide = rows[0].Length / 8;
+            // How far over the lower edge of the picture the paint ends between two columns, in shares of its height.
+            float EndsAt(float from, float to)
+            {
+                for (var y = high - 1; y >= 0; y--)
+                    for (var x = Math.Max(0, (int)(from * wide)); x < Math.Min(wide, to * wide); x++)
+                        if (Convert.ToInt32(rows[y].Substring((x * 8) + 6, 2), 16) > 127) return (high - 1 - y) / (float)high;
+                return 1;
+            }
+            Assert.AreEqual(PaintedGiant.SoleY, EndsAt(0, 1), .015f, "the ground is under his lower foot");
+            Assert.AreEqual(2, PaintedGiant.Feet.Length);
+            foreach (var (x, up, width) in PaintedGiant.Feet)
+            {
+                var middle = PaintedGiant.SoleX + x;
+                var ends = (EndsAt(middle - (width / 2), middle + (width / 2)) - PaintedGiant.SoleY) * PaintedGiant.High / PaintedGiant.Wide;
+                Assert.AreEqual(ends, up, .02f, $"the foot at {x}");
+                Assert.IsTrue(width > .2f && PaintedGiant.FootShadow > .35f && PaintedGiant.FootFlat > .1f);
+            }
+            Assert.Greater(PaintedGiant.Feet[1].X - PaintedGiant.Feet[0].X, .4f, "one for each foot");
+            foreach (var pose in new[] { Pose.Idle, Pose.Ko }) Assert.AreEqual(0, PaintedGiant.MoveOf(pose, 20, false).Up, pose + ": he does not leave the ground");
+        }
+
+        /// <summary>The ground begins behind the last row of feet, on every glass, and there all three pictures have their horizon as they were painted.</summary>
+        [Test]
+        public void TheHorizonIsWhereItWasPainted()
+        {
+            var script = File.ReadAllText(Path.Combine(Repo(), "client/Assets/Art/Places/Paint~/places.py"));
+            StringAssert.Contains($"FAR_HORIZON, MIDDLE_FOOT = {PlaceView.FarHorizon}, {PlaceView.MiddleFoot} ", script);
+            foreach (var (wide, high, bottom) in Phones)
+            {
+                var field = new FieldLayout(wide, high, bottom, 18_000, 4_000);
+                Box far = PlaceView.PictureOf(PlaceLayer.Far, field), middle = PlaceView.PictureOf(PlaceLayer.Middle, field), ground = PlaceView.PictureOf(PlaceLayer.Ground, field);
+                var horizon = field.BandTop - 70;
+                Assert.AreEqual(horizon, far.Y + (787 * far.Width / 1180), .5f);
+                Assert.AreEqual(horizon, middle.Bottom - (40 * middle.Width / 1080), .5f);
+                Assert.AreEqual(horizon, ground.Y, .5f);
+            }
+        }
+
         private static Game.Strings.StringTable Words()
         {
             var repo = Repo();

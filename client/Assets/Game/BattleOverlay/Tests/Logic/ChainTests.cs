@@ -278,9 +278,14 @@ namespace Game.BattleOverlay.Tests
         public void OutOfTheWayOfBoth([Values] bool isRingLower)
         {
             Box upper = new Box(100, 100, 300, 100), lower = new Box(100, 210, 300, 100);
-            var group = new Group("Hits/1", new Box(150, 120, 100, 60));
-            Numbers.StayBelow(group, isRingLower ? upper : lower, isRingLower ? lower : upper);
-            Assert.GreaterOrEqual(group.Box.Y + group.Y, lower.Bottom);
+            var board = new Board();
+            board.Clear(new Box(0, 0, 500, 500));
+            board.Take(isRingLower ? upper : lower);
+            board.Take(isRingLower ? lower : upper);
+            var number = new Box(200, 140, 100, 60);
+            Assert.IsTrue(board.Find(number, new Box(200, 0, 100, 500), out var x, out var y));
+            Assert.IsTrue(number.Moved(x - number.X, y - number.Y).Within(upper) == null && number.Moved(x - number.X, y - number.Y).Within(lower) == null);
+            Assert.IsFalse(board.Find(number, new Box(200, 170, 100, 60), out _, out _), "right between the two there is no room, and it says so");
         }
 
         /// <summary>The same for the ring of the next great blow, also when nobody chains anything.</summary>
@@ -729,12 +734,15 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(look.Role(it.Count.Role).FontFile, look.Role(most.Role).FontFile);
             var stamp = it.Pieces().Single(p => p.Id == "Chain/Words/Stamp");
             Assert.AreEqual(("pill-chosen", "sign"), (stamp.Picture, stamp.Tint), "on gold");
-            foreach (var other in it.Pieces().Where(p => !p.Id.StartsWith("Chain/Band/", StringComparison.Ordinal) && !p.Id.EndsWith("/Most", StringComparison.Ordinal) && p.Id != stamp.Id)) Assert.IsNull(stamp.Box.Grown(other.Id.EndsWith("/Bonus", StringComparison.Ordinal) ? 30 : 3).Within(other.Box), "air between MAX and {0}", other.Id);
+            foreach (var other in it.Pieces().Where(p => !p.Id.StartsWith("Chain/Band/", StringComparison.Ordinal) && !p.Id.EndsWith("/Most", StringComparison.Ordinal) && p.Id != stamp.Id)) Assert.IsNull(stamp.Box.Grown(other.Id.StartsWith("Chain/Links/", StringComparison.Ordinal) ? 14 : other.Id.EndsWith("/Bonus", StringComparison.Ordinal) ? 0 : 3).Within(other.Box), "air between MAX and {0}", other.Id);
+            // It stands behind the name now, over the bonus that it belongs to (T-219). Under the links it had no air, neither to them nor to the line of the time.
+            Assert.Greater(it.Pieces().Single(p => p.Id == "Chain/Band/Track").Box.Y - stamp.Box.Bottom, 30, "far from the line of the time");
             Assert.IsTrue(it.Plate.Box.Y + 12 < stamp.Box.Y, "and it is off the frame");
             Box Of(string id) => it.Pieces().Single(p => p.Id == "Chain/" + id).Box;
             Assert.GreaterOrEqual(Of("Links/Link 1").X - Of("Words/Bonus").Right, 14, "air between the bonus and the links too");
             Assert.IsNull(stamp.Box.Within(Of("Band/Track")), "and beside the line of the time");
-            Assert.GreaterOrEqual(Of("Links/Gem 1").Height, 48, "gems that can be told apart");
+            Assert.GreaterOrEqual(Of("Links/Gem 1").Height, 64, "gems that can be told apart");
+            Assert.AreEqual("icon_clock", it.Pieces().Single(p => p.Id == "Chain/Band/Clock").Picture, "the line says that it is time");
             foreach (var piece in it.Pieces())
                 foreach (var red in new[] { "danger", "alarm", "low", "physical" })
                 {
