@@ -13,6 +13,8 @@ What was bought is crimson with orange light. `pack.py` turns those two hues for
 
 The accepted stand is picture 1: who he is. A rough plan of both poses is picture 2: how he stands. Words alone gave the hound a crouch that looked like his stand, the same words with a plan gave a deep one at the first try. So for each sheet:
 
+- The seller copies every form of a guide, a mistake too: a loose triangle becomes a tooth or a horn, a lump stays a lump. No points that are not meant, no glow, hands as closed fists. What glows is made by code.
+- A weapon has in every pose the length and width it has in the accepted still. The knight's steel: 86 cells long and 15 wide in `stand_joined`, 85 to 87 and 14 to 15 in his four poses, measured along its own axis. If it does not fit, change the pose: the app's cell has 120 cells to each side of the feet and 180 above the ground.
 - Draw the plan in `guide.py` (as `hound_moves_a`), at the size and place on the picture where the drawing shall be.
 - Every limb is one outline that tapers, from the shoulder or hip to paw, hand or foot. The seller copies the shapes he sees: from tubes with ball joints he makes tubes with ball joints. That holds for the guide of a stand too.
 - Look at the outline alone: a pose must differ from the stand without its colors.

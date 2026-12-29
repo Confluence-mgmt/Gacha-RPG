@@ -30,9 +30,11 @@ class Foe(Plan):
 class Right(Foe):
     """The same in coordinates that face right already, with parts that a seller can copy: he copies the form of every block (README.md), so a hand is a fist and a limb has one outline."""
 
-    def shape(self, points, color, rim=1.5): super().shape([(255 - x, y) for x, y in points], color, rim)
+    down = 0  # so many rows lower than on the ground line: for a sheet with one pose above another
 
-    def ball(self, x, y, a, b, color): super().ball(255 - x, y, a, b, color)
+    def shape(self, points, color, rim=1.5): super().shape([(255 - x, y + self.down) for x, y in points], color, rim)
+
+    def ball(self, x, y, a, b, color): super().ball(255 - x, y + self.down, a, b, color)
 
     def put(self, points, at, turn, color, rim=1.5):
         """A form around (0, 0), turned clockwise and carried to its place."""
@@ -46,13 +48,15 @@ class Right(Foe):
         side = np.stack([-way[:, 1], way[:, 0]], 1) / np.linalg.norm(way, axis=1)[:, None] * np.array(wide)[:, None] / 2
         self.shape([*map(tuple, at + side), *map(tuple, (at - side)[::-1])], color)
 
-    def arm(self, shoulder, elbow, wrist, color, wide=15, plate=None):
+    def arm(self, shoulder, elbow, wrist, color, wide=15, plate=None, edge=False):
         """Thick above, round at the elbow, narrow at the wrist, with a cuff."""
         mid = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
         self.limb([shoulder, mid(shoulder, elbow, .6), elbow, mid(elbow, wrist, .45), wrist], [wide, wide * 1.05, wide * .95, wide * .9, wide * .55], color)
         turn = np.degrees(np.arctan2(wrist[1] - elbow[1], wrist[0] - elbow[0]))
         self.put([(-6, -4), (2, -7), (2, 7), (-6, 4)], wrist, turn, color)
-        if plate: self.put([(-12, 7), (-13, -4), (-6, -12), (6, -12), (13, -3), (12, 8), (0, 4)], shoulder, plate[0], plate[1])
+        if plate:
+            self.put([(-13, 9), (-14, -4), (-7, -13), (7, -13), (14, -3), (13, 10), (0, 6)], shoulder, plate[0], plate[1])
+            if edge: self.put([(-12, 7.5), (0, 4.5), (12, 8.5), (12, 5.5), (0, 1.5), (-12, 4.5)], shoulder, plate[0], EMBER, 0)
 
     def leg(self, hip, knee, ankle, color, wide=21, turn=0):
         """Thigh, knee, a curved calf, a narrow ankle, a boot with heel and toe."""
@@ -67,15 +71,15 @@ class Right(Foe):
         for x in (-5, 0, 5): put([(x, -4), (x + 1, -4), (x + 1, 7), (x, 7)], BLACK, 0)
         put([(-7, -8), (5, -9), (8, -6), (4, -4), (-6, -4)], color)
 
-    def sword(self, at, turn, long, fists=(-1, 1)):
-        """`at` is the middle of the grip, the blade points along `turn`."""
-        self.put([(16, -8), (long - 14, -8), (long, 0), (long - 10, 8), (16, 8)], at, turn, STEEL)
+    def sword(self, at, turn, fists=(-1, 1)):
+        """`at` is the middle of the grip, the blade points along `turn`. The blade is that of knight(), which the accepted still has: as long and wide in cells (README.md says how it is measured). No pose makes it shorter."""
+        self.put([(15, -8.5), (92, -8.5), (106, 0), (92, 8.5), (15, 8.5)], at, turn, STEEL, 2)
         self.put([(-22, -3), (14, -3), (14, 3), (-22, 3)], at, turn, BLACK)
         self.put([(12, -13), (17, -13), (17, 13), (12, 13)], at, turn, GOLD)
         self.put([(-28, -3), (-25, -5), (-21, -3), (-21, 3), (-25, 5), (-28, 3)], at, turn, GOLD)
-        for one in fists:
-            c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
-            self.fist((at[0] + one * 10 * c - 5 * c, at[1] + one * 10 * s - 5 * s), turn)
+        for one in fists: self.fist(self.on(at, turn, one * 10 - 5), turn)
+
+    def on(self, at, turn, far): return at[0] + far * np.cos(np.radians(turn)), at[1] + far * np.sin(np.radians(turn))
 
     def helmet(self, at, turn, slit=EMBER):
         """The knight's: `at` is the middle of the neck. Shell, visor plate with its hinge, slit, crest swept back."""
@@ -190,7 +194,9 @@ def shield():
     p.shape([(94, 176), (154, 174), (155, 180), (94, 182)], BLACK)                                  # belt
     p.leg((142, 190), (150, 207), (147, 223), SOOT, 24)
     p.put([(-20, -3), (24, -3), (24, 3), (-20, 3)], (84, 200), 148, BLACK)                          # the mace hangs low at the left
-    p.put([(22, -8), (28, -11), (38, -9), (43, 0), (38, 9), (28, 11), (22, 8)], (84, 200), 148, STEEL)
+    for y in (-1, 1): p.put([(21, 4 * y), (24, 13 * y), (39, 13 * y), (43, 4 * y)], (84, 200), 148, STEEL)   # flanges on both sides, blunt
+    p.put([(19, -5), (45, -5), (48, 0), (45, 5), (19, 5)], (84, 200), 148, STEEL)
+    p.put([(17, -6), (22, -6), (22, 6), (17, 6)], (84, 200), 148, BLACK)                           # the collar under its head
     p.arm((104, 154), (86, 174), (82, 191), SOOT, 18, (-14, RED))
     p.fist((83, 200), 148)
     p.shape([(110, 136), (142, 134), (144, 146), (128, 151), (110, 147)], RED)                      # a cloth around the neck
@@ -209,76 +215,82 @@ def mage():
     p = Right("green")
     low = GROUND - HOVERS["mage"]
     top = low - ROWS["mage"]
-    p.shape([(104, 152), (118, 147), (140, 148), (152, 156), (150, 180), (158, 202), (152, 198), (150, low - 6), (142, 203), (134, low), (126, 204), (114, low - 1), (110, 202), (96, low - 7), (98, 198), (84, 208), (98, 180)], CLOTH)   # robe
-    for a, b, c in (((158, 202), (152, 198), (151, 206)), ((150, low - 6), (145, 208), (152, 206)), ((134, low), (129, 209), (138, 208)), ((114, low - 1), (111, 208), (121, 208)), ((96, low - 7), (97, 203), (105, 206)), ((84, 208), (93, 199), (96, 204))):
-        p.shape([a, b, c], EMBER, 1)                                                                # the hem still glows
+    hem = [(157, 199), (154, 206), (149, 203), (147, 211), (141, 213), (138, 207), (132, 209), (130, low - 2), (122, low), (118, 213), (112, 215), (109, 207), (103, 208), (100, 214), (93, 211), (91, 203), (85, 201)]
+    p.shape([(104, 152), (118, 147), (140, 148), (152, 156), (150, 180), *hem, (98, 178)], CLOTH)   # robe, its hem torn in broad blunt rags. It glows by code, not here: orange corners become teeth
     p.shape([(126, 150), (140, 150), (143, 196), (136, 201), (128, 196)], RED)                      # stole
     p.limb([(110, 160), (98, 178), (94, 194)], [16, 20, 27], CLOTH)                                  # the sleeve behind hangs, wide below
     p.fist((94, 199), 80, size=.72)
     p.put([(-52, -2), (55, -2), (55, 2), (-52, 2)], (172, 172), 93, BLACK)                          # the staff stands upright
-    p.shape([(175, 122), (166, 110), (174, 94), (183, 108)], EMBER)
-    p.shape([(164, 116), (170, 124), (180, 124), (186, 115), (181, 128), (169, 128)], BLACK)        # its claw
+    p.shape([(167, 124), (184, 124), (181, 131), (170, 131)], SOOT)                                 # a plain holder, no claws
+    p.shape([(175, 94), (184, 103), (184, 116), (179, 125), (171, 125), (166, 116), (166, 103)], EMBER)   # a cut crystal: a dark, a light and a middle face, and the slanted ones above
+    p.shape([(166, 103), (172, 106), (172, 125), (166, 116)], (190, 78, 26), 1)
+    p.shape([(172, 106), (179, 106), (179, 125), (172, 125)], (255, 206, 120), 1)
+    p.shape([(175, 94), (172, 106), (166, 103)], (228, 116, 32), 1)
     p.shape([(136, 154), (147, 153), (158, 164), (169, 164), (168, 176), (162, 194), (150, 186), (140, 174)], CLOTH)   # the sleeve in front falls from the wrist
     p.fist((172, 171), 93, size=.75)
-    p.shape([(98, top + 12), (112, top + 1), (128, top + 3), (143, top + 13), (149, top + 27), (146, top + 38), (134, top + 45), (112, top + 44), (102, top + 34), (104, top + 22), (92, top + 20)], CLOTH)   # hood, its tip bent back
+    p.shape([(104, top + 9), (113, top + 2), (125, top), (138, top + 6), (147, top + 17), (150, top + 28), (146, top + 38), (134, top + 45), (112, top + 44), (102, top + 37), (97, top + 28), (95, top + 19), (98, top + 12)], CLOTH)   # hood, falls back in one soft fold
+    p.shape([(108, top + 7), (112, top + 8), (106, top + 17), (106, top + 28), (110, top + 38), (106, top + 36), (102, top + 27), (102, top + 16)], (66, 50, 72), 0)   # the shadow of that fold
     p.shape([(124, top + 15), (138, top + 15), (145, top + 27), (142, top + 37), (131, top + 41), (123, top + 32)], BLACK)   # nothing in it but shadow
     p.ball(131, top + 26, 2.5, 2.5, EMBER); p.ball(140, top + 26, 2.5, 2.5, EMBER)
     return p
 
 
-def cloak(p, points): p.shape(points, DARK)
-
-
 def knight_moves_a():
-    """Left the sword over the head, right the blow brought down in a lunge. As large as he stands: 122 rows."""
+    """Left the sword over the head, right sunk on both knees and leaning on it. As large as he stands. The blade keeps its length, so it lies nearly level in the wind-up: the cell of the app has 180 rows above the ground."""
     p = Right("green")
-    cloak(p, [(44, 140), (30, 168), (16, 206), (28, 200), (34, 212), (44, 198), (56, 190)])
-    p.leg((48, 184), (38, 203), (24, 222), DARK, 23)
-    p.leg((64, 184), (82, 202), (86, 222), RED, 23)
-    p.arm((42, 146), (34, 122), (50, 100), RED, 17)
-    p.cuirass((55, 137), (55, 176))
-    p.helmet((57, 134), -8)
-    p.sword((60, 86), 205, 58, (1,))
-    p.arm((72, 148), (98, 122), (76, 94), RED, 17, (10, RED))
-    p.fist((72, 88), 205)
+    p.shape([(68, 150), (52, 172), (36, 204), (48, 200), (54, 212), (64, 200), (76, 192)], DARK)    # cloak
+    p.leg((74, 188), (58, 206), (46, 222), DARK, 23)
+    p.leg((92, 188), (110, 205), (110, 222), RED, 23)
+    grip = (108, 91)
+    p.arm((66, 156), (48, 128), (91, 97), RED, 17, (-16, RED), True)
+    p.cuirass((82, 144), (82, 182))
+    p.helmet((82, 142), -4)
+    p.sword(grip, 199.5, (1,))
+    p.arm((100, 157), (130, 142), (125, 107), RED, 17, (10, RED), True)
+    p.fist(p.on(grip, 199.5, -15), 199.5)
 
-    cloak(p, [(166, 150), (148, 156), (134, 178), (146, 176), (146, 190), (160, 182), (172, 176)])
-    p.leg((162, 190), (150, 207), (136, 222), DARK, 23)
-    p.leg((174, 192), (200, 202), (198, 222), RED, 23)
-    p.arm((178, 154), (190, 176), (207, 186), RED, 17)
-    p.cuirass((189, 148), (168, 182))
-    p.helmet((192, 146), 18)
-    p.sword((214, 192), 48, 48)
-    p.arm((192, 164), (194, 184), (205, 187), RED, 17, (24, RED))
+    p.shape([(168, 166), (154, 186), (142, 222), (154, 216), (158, 228), (170, 214), (182, 200)], DARK)
+    p.limb([(172, 204), (180, 218), (188, 224)], [22, 22, 18], DARK)
+    p.shape([(198, 214), (198, 232), (154, 232), (148, 228), (150, 219), (164, 220), (178, 212)], DARK)   # shin and boot of the leg behind, flat on the ground
+    grip = (235, 125)
+    p.cuirass((191, 168), (180, 202))
+    p.limb([(178, 204), (194, 212), (206, 223)], [24, 23, 19], RED)                                 # thigh to the knee on the ground
+    p.shape([(214, 216), (215, 231), (208, 232), (160, 232), (154, 227), (157, 219), (172, 221), (196, 213)], RED)
+    p.helmet((190, 165), 26, BLACK)
+    p.arm((206, 180), (222, 170), (229, 143), RED, 17, (14, RED), True)
+    p.sword(grip, 90, (1,))
+    p.arm((184, 180), (182, 200), (196, 208), RED, 17, (12, RED), True)
+    p.fist((203, 210), 20)                                                                          # rests on his thigh
     return p
 
 
 def knight_moves_b():
-    """Left struck and thrown back, right sunk on both knees, leaning on the sword."""
+    """Above the blow brought down in a deep lunge, below struck and thrown back, the sword dragged along."""
     p = Right("green")
-    cloak(p, [(48, 146), (30, 164), (12, 190), (24, 190), (24, 202), (38, 194), (56, 186)])
-    p.leg((62, 184), (52, 206), (44, 222), DARK, 23)
-    p.leg((74, 184), (94, 194), (100, 210), RED, 23, -24)
-    p.sword((28, 178), 118, 52, ())
-    p.arm((44, 152), (28, 160), (27, 172), RED, 17)
-    p.fist((29, 180), 118)
-    p.cuirass((54, 144), (70, 178))
-    p.helmet((50, 141), -28)
-    p.arm((70, 150), (88, 146), (100, 132), RED, 17, (-20, RED))
-    p.fist((105, 126), -52)
+    p.down = -107
+    p.shape([(76, 160), (56, 166), (38, 190), (52, 188), (52, 202), (66, 194), (80, 190)], DARK)
+    p.leg((72, 194), (60, 209), (44, 222), DARK, 23)
+    p.leg((88, 196), (126, 202), (140, 222), RED, 23)
+    grip = (137, 163)
+    p.arm((104, 166), (116, 176), (120, 163), RED, 16, (30, RED), True)
+    p.cuirass((90, 158), (76, 190))
+    p.helmet((86, 155), 10)
+    p.sword(grip, 40.5)
+    p.arm((90, 174), (108, 191), (130, 173), RED, 17, (24, RED), True)
+    p.fist(p.on(grip, 40.5, 5), 40.5)
 
-    cloak(p, [(160, 164), (146, 184), (134, 222), (146, 216), (150, 228), (162, 214), (174, 200)])
-    p.limb([(164, 204), (172, 218), (180, 224)], [22, 22, 18], DARK)
-    p.shape([(190, 214), (190, 232), (146, 232), (140, 228), (142, 219), (156, 220), (170, 212)], DARK)   # shin and boot of the leg behind, flat on the ground
-    p.sword((226, 178), 92, 53, ())
-    p.arm((192, 172), (208, 188), (218, 178), RED, 17)
-    p.fist((226, 174), 92)
-    p.cuirass((184, 166), (172, 200))
-    p.limb([(170, 202), (186, 210), (198, 222)], [24, 23, 19], RED)                                 # thigh to the knee on the ground
-    p.shape([(206, 216), (207, 231), (200, 232), (152, 232), (146, 227), (149, 219), (164, 221), (188, 213)], RED)
-    p.arm((172, 176), (168, 194), (180, 204), RED, 17, (12, RED))
-    p.fist((187, 207), 30)                                                                          # rests on his thigh
-    p.helmet((190, 163), 34, BLACK)
+    p.down = 20
+    p.shape([(156, 166), (144, 184), (130, 212), (143, 206), (148, 215), (158, 204), (174, 192)], DARK)
+    p.leg((178, 192), (168, 208), (156, 222), DARK, 23)
+    p.leg((192, 192), (212, 200), (218, 213), RED, 23, -24)
+    grip = (130, 167)
+    p.sword(grip, 144, ())
+    p.arm((160, 168), (146, 176), (138, 171), RED, 17, (-30, RED), True)
+    p.fist(p.on(grip, 144, 2), 144)
+    p.cuirass((173, 158), (186, 188))
+    p.helmet((170, 155), -22)
+    p.arm((190, 164), (210, 161), (222, 147), RED, 17, (-16, RED), True)
+    p.fist((227, 140), -52)
     return p
 
 
