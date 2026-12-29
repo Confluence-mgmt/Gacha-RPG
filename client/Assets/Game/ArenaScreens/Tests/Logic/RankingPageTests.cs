@@ -606,6 +606,24 @@ namespace Game.ArenaScreens.Tests
                 .Select(e => $"{e.Id} {e.Part} {e.Form} {string.Join(",", e.Numbers.Select(n => n.ToString("F1")))} {e.Text} {e.Role} {e.Art} {e.Tint} {e.Turn}").OrderBy(s => s, StringComparer.Ordinal).ToArray();
         }
 
+        /// <summary>The own face has a golden edge and nobody else's. A place without a change stands in the middle of its row, one with a change makes room for it below.</summary>
+        [Test]
+        public void TheOwnEdgeAndTheMiddleOfAPlace()
+        {
+            Go();
+            Assert.AreEqual("ready", Menu.Part("Me/Edge").Tint);
+            var others = Menu.Ids.Where(i => i.StartsWith("Edge/", StringComparison.Ordinal) && char.IsDigit(i[i.Length - 1]) || i.StartsWith("Near/", StringComparison.Ordinal) && i.EndsWith("/Edge", StringComparison.Ordinal)).ToArray();
+            Assert.Greater(others.Length, 5);
+            foreach (var id in others) Assert.AreEqual("bone", Menu.Part(id).Tint, id);
+
+            float Middle(int row) => Menu.Part("Place.0/" + row).Rect.MiddleY - Menu.Part("Row/" + row).Rect.MiddleY;
+            bool Changed(int row) => Menu.Part("Moved/" + row).Text != "" || Menu.Part("New/" + row).Text != "";
+            var rows = Enumerable.Range(0, 8).ToLookup(Changed);
+            Assert.IsTrue(rows[true].Any() && rows[false].Any());
+            foreach (var row in rows[false]) Assert.AreEqual(0, Middle(row), 1f, "row " + row);
+            foreach (var row in rows[true]) Assert.Less(Middle(row), -15, "row " + row);
+        }
+
         /// <summary>A medal lies behind the first three places of the list only, as when somebody shares the third.</summary>
         [Test]
         public void NoMedalForTheFourth()
