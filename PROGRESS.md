@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T04:30Z | R115: fal.ai without asking; T-241 enemies
+Heartbeat: 2026-12-29T04:31Z | T-240 and T-241 start
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,6 +25,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-239 | Flash guard and four Kaedas (274 is on main): builder session_018x5Pzfa49MAUsgKTejfRRu | claude/T-239-painted-fire |
+| T-240 | Maren's moves and water, at most 1 dollar (R115): local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160` | claude/T-240-maren |
+| T-241 | Enemies as pixel figures, at most 4 dollars (R115; credit 37.31 at 04:27): local worker since 04:31 | claude/T-241-enemies |
 | T-236, then T-206 | PR 309: changes asked at `831ea414` (garbage count under load), review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
 | Merge | 312 is on main: its client run has to be wholly green. Next: 309, 310, 311, 313, 314, after their reviews; next group name away-31 | main |
 | T-218, T-225 | PR 310: changes asked at `ce499fc4` (64 pictures unpacked, 80 MB; three tests; fewer calls), review session_018x5PzeVt5bYP3Usc7sH4x5. PR 314 (T-225) on top is built; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-218-team-page |
