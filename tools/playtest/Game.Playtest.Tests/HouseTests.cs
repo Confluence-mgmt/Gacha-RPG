@@ -113,6 +113,26 @@ public sealed class HouseTests
         Assert.NotEmpty(real.GetCustomAttributes<System.Runtime.CompilerServices.InternalsVisibleToAttribute>());
     }
 
+    /// <summary>A rank comes from a won fight or a won room, and from nothing else that anybody could call. Whoever adds a way in the real server sees it here.</summary>
+    [Fact]
+    public void TheRealServerGivesARankForWinsOnly()
+    {
+        static bool Takes(Type type, Type wanted) => type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SelectMany(one => one.GetParameters()).Any(one => one.ParameterType == wanted);
+        var real = typeof(ServerApp).Assembly.GetTypes();
+        Assert.Equal(["BattleService", "RoomEnder"], real.Where(type => Takes(type, typeof(Game.Server.Ranks.IPlayerRanks))).Select(type => type.Name).Order());
+    }
+
+    /// <summary>The gifts have one door, the pipe of Door.cs, which is on this computer and for the same user only. This program adds nothing that the network could ask for.</summary>
+    [Fact]
+    public void NobodyCanAskForGiftsOverTheNetwork()
+    {
+        var ours = typeof(Clicks).Assembly.GetTypes();
+        Assert.DoesNotContain(ours, type => type.IsAssignableTo(typeof(MagicOnion.IServiceMarker)));
+        Assert.DoesNotContain(ours, type => type.IsAssignableTo(typeof(Microsoft.AspNetCore.Mvc.RazorPages.PageModel)) || type.IsAssignableTo(typeof(Microsoft.AspNetCore.Mvc.ControllerBase)));
+        var program = Path.Combine(PlaytestTests.Repo(), "tools/playtest/Game.Playtest");
+        Assert.DoesNotContain(Directory.GetFiles(program, "*.cs"), file => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(file), @"\.Map(Get|Post|Put|Delete|Patch|Methods|Fallback|Group|Hub|RazorPages|Controllers|GrpcService|MagicOnionService)?[<(]"));
+    }
+
     [Fact]
     public void KnowsItsCommit() => Assert.Matches("^[0-9a-f]{40}$", PlaytestServer.Commit);
 }
