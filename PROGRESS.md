@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T03:29Z | T-179 goes to review
+Heartbeat: 2026-12-29T03:32Z | R113, T-237 almost there
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,13 +24,13 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
+| T-160, T-179 | PR 274 `0fdcd43f` green: blind judges see no loser in 4 of 5 abilities, in the Arts film 7 still wins a little: accepted, no fourth round. Film sent to the person 03:31, asked if it is the standard for other heroes. Review session_018x5Pzfa49MAUsgKTejfRRu. PR 211 stays open until 274 is in | claude/T-179-film-7-fire |
 | T-236, then T-206 | PR 309, new head `831ea414`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
 | Merge | 306 `0ef0a08c` (T-235, approved) alone since 03:27. Then 309 (T-236) and 311 (check parts) after their reviews; next name away-31 | main |
 | T-218 | Team page, PR 310: steps 1 to 3 seen at `d5531679`, good, shown to the person; step 4 (growing), one round of judges, review; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-218-team-page |
 | Unity | Run 52433703544 (`ef5573c2`): one new test of 307 red (TheCardsAreDrawnAsTheyShould, looks before a gauge has pieces?); Unity's pictures show the gauge whole. Repair: session_018x5Pzf5favZwRBTK5XnggC on claude/T-230-gauge-test. The person's files `3de60dda` (playtest 52426636764, phone 52426631639, until 5 Jan) do not contain 307 | main |
 | Check parts, then T-238 | PR 311 `34a1dcf5`, checks run. Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
-| T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
+| T-237 | 2-10 and 3-10 won at the first try by 93% in the model; joins 306, one hard week on the real server, then PR; R113; builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
@@ -46,7 +46,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-239 |
-| Ruling | R113 |
+| Ruling | R114 |
 | Migration | 0051 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
