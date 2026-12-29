@@ -88,7 +88,7 @@ namespace Game.Effects
         {
             // Twice in one picture, for the camera had to stay after all: the gate let the first one through, so that one is what would stay now, and not the one before it.
             Stand();
-            (_count, _layout, _between, _giantWide, _isAnyBehindHim) = (0, layout, int.MaxValue, 0, false);
+            (_count, _layout, _between, _giantWide) = (0, layout, int.MaxValue, 0);
             _limit.Begin(now, layout, _fight.Gate.View, behind, on, above);
             for (var i = 0; i < _stood; i++)
             {
@@ -247,7 +247,7 @@ namespace Game.Effects
             int first = last, end = last;
             while (first > 0 && hits[first] - hits[first - 1] < Quick) first--;
             while (end + 1 < hits.Length && hits[end + 1] - hits[end] < Quick) end++;
-            return end - first >= 2 && end + 1 < hits.Length && hits[end + 1] - hits[end] > APause ? .78f : 1;
+            return end - first >= 2 && end + 1 < hits.Length && hits[end + 1] - hits[end] > APause ? .71f : 1;
         }
 
         /// <summary>So long after its hit a blow is new.</summary>
@@ -368,6 +368,7 @@ namespace Game.Effects
                     var at = _fight.PlaceSeen(_layout, foe);
                     (x, y, ground) = (at.X, at.FeetY, at.FeetY);
                     if (!foe.IsGiant) _scale = OnSomebodySmall;
+                    else if (_isBehindHim) _isBetween = false;
                     break;
                 case Origin.Field:
                     (x, y) = (_layout.Width / 2, target < 0 ? ground : _fight.Place(_layout, _fight.Figures[target]).FeetY);
@@ -430,7 +431,7 @@ namespace Game.Effects
         private float _giantX, _giantY, _giantWide, _giantHigh;
         private readonly bool[] _isHe = new bool[LooksAtHim * LooksAtHim];
         private readonly float[] _before = new float[LooksAtHim * LooksAtHim], _always = new float[LooksAtHim * LooksAtHim], _leaves = new float[LooksAtHim * LooksAtHim];
-        private readonly (int At, float Hides, Depth Deep, bool IsBehind)[] _onHim = new (int, float, Depth, bool)[LooksAtHim * LooksAtHim * 60];
+        private readonly (int At, float Hides, Depth Deep)[] _onHim = new (int, float, Depth)[LooksAtHim * LooksAtHim * 60];
         private int _manyOnHim;
         private float _shareOnHim = 1;
 
@@ -462,7 +463,7 @@ namespace Game.Effects
             if (Hidden(_shareOnHim) > most) _shareOnHim = Math.Min(_shareOnHim, 1 - Half(0, 1, at => Hidden(1 - at) <= most));
             if (_shareOnHim == 1) return;
             for (var i = _stoodNow; i < _count; i++)
-                if (CanBeThin(_wanted[i])) Thin(i, ShareOf(_shareOnHim, _wanted[i].IsBehindHim), true);
+                if (CanBeThin(_wanted[i])) Thin(i, _shareOnHim, true);
 
             // The least of what is enough.
             static float Half(float from, float to, Func<float, bool> isEnough)
@@ -519,7 +520,7 @@ namespace Game.Effects
             public float A, B, C, S, T;
         }
 
-        private bool _isBehindHim, _isAnyBehindHim;
+        private bool _isBehindHim;
 
         /// <summary>
         /// Of a row before the giant two cuts come before him and the next two pass behind him, so the rings wind round him, as in the film. Were all of them before him he would stand in a mist of
@@ -537,9 +538,6 @@ namespace Game.Effects
                 at = next;
             }
         }
-
-        /// <summary>What passes behind him goes first, and then what is before him gets thinner.</summary>
-        private float ShareOf(float share, bool isBehindHim) => !_isAnyBehindHim ? share : isBehindHim ? Part((share * 2) - 1) : Math.Min(1, share * 2);
 
         /// <summary>How sharp the border is between what stays closed and what gets thin.</summary>
         private const float Inwards = 6;
@@ -586,7 +584,7 @@ namespace Game.Effects
         private float Hidden(float share)
         {
             Array.Copy(_always, _leaves, _leaves.Length);
-            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, Leaves(ShareOf(share, _onHim[i].IsBehind), _onHim[i].Deep) * _onHim[i].Hides);
+            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, Leaves(share, _onHim[i].Deep) * _onHim[i].Hides);
             var many = 0;
             for (var i = 0; i < _leaves.Length; i++)
                 if (_isHe[i] && 1 - Math.Min(_leaves[i], _before[i]) > IsHidden) many++;
@@ -607,7 +605,7 @@ namespace Game.Effects
                     if (!_isHe[at]) continue;
                     var (hides, body, deep) = quad.Painted.Page == 0 ? (OfALine(quad, LookX(column), LookY(row)), 0, default(Depth)) : OfAPiece(piece, LookX(column), LookY(row));
                     if (hides + body <= 0) continue;
-                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides + body, deep, piece.IsBehindHim);
+                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides + body, deep);
                     else leaves[at] *= 1 - Math.Min(quad.Painted.Page == 0 ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, hides + body);
                 }
 
@@ -1022,8 +1020,7 @@ namespace Game.Effects
                     ref var quad = ref wanted.Quad;
                     ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
                     ref var p = ref quad.Painted;
-                    (p.Page, p.Light, p.Glow, wanted.Picture, wanted.IsBehindHim) = (picture.Page, light, _glow, picture, _isBehindHim);
-                    _isAnyBehindHim |= _isBehindHim;
+                    (p.Page, p.Light, p.Glow, wanted.Picture) = (picture.Page, light, _glow, picture);
                     (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
@@ -1228,9 +1225,6 @@ namespace Game.Effects
         {
             /// <summary>Of a painted piece: from which it is cut.</summary>
             public PaintedPicture Picture;
-
-            /// <summary>Of a cut that passes behind the giant.</summary>
-            public bool IsBehindHim;
 
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;
