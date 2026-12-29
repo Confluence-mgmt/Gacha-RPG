@@ -167,7 +167,7 @@ namespace Game.Equip.Tests
             Assert.AreEqual("off", menu.Part("Auto").Tint);
             menu.Tap("Auto");
             menu.Pass(300);
-            StringAssert.Contains("No better item is free", Says(menu));
+            StringAssert.Contains("No better item that fits is free", Says(menu));
             StringAssert.Contains("does not take what others wear", Says(menu));
             menu.Tap("Close");
             menu.Pass(300);

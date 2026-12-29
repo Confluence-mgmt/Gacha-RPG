@@ -89,7 +89,14 @@ namespace Game.Units
         /// <summary>The button "Use what I have".</summary>
         public bool CanFill { get; set; }
 
+        /// <summary>What a tap on it would lay down, beside it. Null: nothing, or something lies there already.</summary>
+        public string? FillText { get; set; }
+
         /// <summary>One step less and one more, for a thing that grows by a number of levels.</summary>
         public bool HasSteps { get; set; }
+
+        /// <summary>It is at the least that one can ask for, or at the most: minus or plus is dull then, as in the shop.</summary>
+        public bool AtLeast { get; set; }
+        public bool AtMost { get; set; }
     }
 }

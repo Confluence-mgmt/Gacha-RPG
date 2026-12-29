@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using NUnit.Framework;
+
+namespace Game.Units.Tests
+{
+    /// <summary>T-235: the books for the whole team. Who gets which, and what happens when he goes away in the middle.</summary>
+    public sealed class TeamBooksTests
+    {
+        private static readonly long[] Team = { 101, 102, 104 };
+
+        private static PaperMenu Open(int level, params (string Book, long Have)[] books)
+        {
+            var menu = new PaperMenu(UnitPlaces.All().ToArray());
+            menu.Player.WithUnits();
+            foreach (var unit in menu.Player.Units) (unit.Level, unit.Xp) = (level, 0);
+            foreach (var book in PaperMenu.Config.Growth!.Xp.Items) menu.Player.Wallet[book.Id] = 0;
+            foreach (var (book, have) in books) menu.Player.Wallet[book] = have;
+            menu.Start();
+            return menu;
+        }
+
+        private static long Xp(string book) => PaperMenu.Config.Growth!.Xp.Items.Single(b => b.Id == book).Xp;
+        private static long Own(string book) => Xp(book) * PaperMenu.Config.Growth!.Xp.SameElementBp / 10_000;
+        private static long Fiery(PaperMenu menu) => Team.Single(id => UnitCards.Row(menu.Desk, menu.Desk.Player.Unit(id)!.Unit)!.Element == Config.Element.Fire);
+
+        /// <summary>The books of an element go to its hero, also when he is not the lowest. They give him more, and that decides whether they help at all.</summary>
+        [Test]
+        public void BooksOfAnElementGoToItsHero()
+        {
+            using var menu = Open(20, ("xp_fire", 6));
+            var fiery = Fiery(menu);
+            menu.Player.Units.Single(u => u.Id == fiery).Level = 24;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            var share = TeamBooks.Share(menu.Desk, Team);
+            CollectionAssert.AreEqual(new[] { fiery }, share.Keys);
+            Assert.AreEqual(("xp_fire", 6L), (share[fiery].Single().Item, share[fiery].Single().Count));
+
+            // So many that they are a level for him and for nobody else.
+            var step = TeamBooks.Step(PaperMenu.Config.Growth!.Xp, 24);
+            var enough = (step + Own("xp_fire") - 1) / Own("xp_fire");
+            Assert.Less(enough * Xp("xp_fire"), step);
+            foreach (var unit in menu.Player.Units) unit.Level = 24;
+            menu.Player.Wallet["xp_fire"] = enough;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.AreEqual(fiery, TeamBooks.Weakest(menu.Desk, Team)?.Id);
+        }
+
+        /// <summary>Nobody gets more than he can take: up to the level of his rank, and never above the one where books end.</summary>
+        [Test]
+        public void NoBookIsWasted()
+        {
+            using var menu = Open(30, ("xp_small", 900_000));
+            var rules = PaperMenu.Config.Growth!;
+            var caps = new Dictionary<long, int>();
+            foreach (var (id, tier) in new[] { (101L, 4), (102L, 0), (104L, 1) })
+            {
+                menu.Player.Units.Single(u => u.Id == id).Tier = tier;
+                caps[id] = Math.Min(rules.Xp.ItemLevelCap, rules.Tiers.Single(t => (int)t.Tier == tier).LevelCap);
+            }
+            Assert.AreEqual(3, caps.Values.Distinct().Count());
+            Assert.Less(caps[101], rules.Tiers.Single(t => (int)t.Tier == 4).LevelCap);
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            var share = TeamBooks.Share(menu.Desk, Team);
+            foreach (var id in Team)
+            {
+                var room = Enumerable.Range(30, caps[id] - 30).Sum(level => TeamBooks.Step(rules.Xp, level));
+                var gets = share[id].Sum(b => b.Count * Xp(b.Item));
+                Assert.IsTrue(gets <= room && gets > room - Xp("xp_small"), id + " gets " + gets + " and can take " + room);
+            }
+        }
+
+        /// <summary>He closes it while the first one is on his way: what he has seen begin comes to its end, and no other one begins.</summary>
+        [Test]
+        public void WhoClosesItStopsIt()
+        {
+            using var menu = Open(20, ("xp_big", 60));
+            menu.Desk.Go(new EnhancePage(101));
+            menu.Pass(1000);
+            menu.Desk.Open(new ShareBooksPopUp(Team));
+            menu.Pass(1000);
+            Assert.IsNull(menu.Part("Share").Tint);
+            menu.Hold = true;
+            menu.Tap("Share");
+            menu.Pass(300);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "LevelUp"));
+            menu.Desk.Close(menu.Desk.PopUp!);
+            menu.Pass(500);
+            menu.Hold = false;
+            menu.Pass(3000);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "LevelUp"));
+            Assert.AreEqual(1, menu.Player.Units.Count(u => Team.Contains(u.Id) && u.Level > 20));
+            Assert.Greater(menu.Player.Wallet["xp_big"], 0);
+
+            // Left open, it goes through to the last one.
+            menu.Desk.Open(new ShareBooksPopUp(Team));
+            menu.Pass(1000);
+            menu.Tap("Share");
+            menu.Pass(3000);
+            Assert.AreEqual(3, menu.Player.Units.Count(u => Team.Contains(u.Id) && u.Level > 20));
+        }
+    }
+}

@@ -164,6 +164,7 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
             phone.FromHome("Continue");
             phone.ReadScenes();
             phone.Settle();
+            phone.ThroughTheBooks();
             return Count(phone.Battle());
         }
 

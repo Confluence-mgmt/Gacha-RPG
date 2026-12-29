@@ -96,6 +96,7 @@ namespace Game.Quests
         public const string Free = "quests.free";
         public const string Equipment = "quests.equipment";
         public const string EnergyShort = "quests.energy_short";
+        public const string WinBooks = "quests.win_books";
         public const string Battle = "quests.battle";
         public const string Auto = "quests.auto";
 

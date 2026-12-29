@@ -28,6 +28,13 @@ namespace Game.Units
         /// <summary>Why it cannot be taken: it is locked, worn, or in a team. Null: it can.</summary>
         public string? Why { get; }
 
+        /// <summary>Why none of these can be used up, as a text id: there is nothing, or all of it is locked, worn or in a team. Null: something can.</summary>
+        public static string? WhyNone(IEnumerable<Material> things)
+        {
+            var there = things.Where(t => t.Have > 0).ToArray();
+            return there.Length == 0 ? TextIds.NoMaterial : there.All(t => t.Why != null) ? TextIds.MaterialKept : null;
+        }
+
         /// <summary>A kind of material as a card.</summary>
         public static Material Kind(MenuDesk desk, string item, long have, string group) =>
             new Material(item, Things.Name(desk.Words, item), () => new Element { Part = "item-card", Icon = Things.Icon(item), Tint = CardTint(item) }, have, group);
@@ -118,7 +125,7 @@ namespace Game.Units
                 case MenuFrame.Main:
                     if (!MainReady)
                     {
-                        Desk.Open(new MessagePopUp(_title, _things.Length == 0 ? _nothing : Desk.Words.Text(TextIds.SetFirst), Desk.Words.Text(TextIds.Shut)));
+                        Desk.Open(new MessagePopUp(_title, _things.Length == 0 ? _nothing : Desk.Words.Text(Material.WhyNone(_things) ?? TextIds.SetFirst), Desk.Words.Text(TextIds.Shut)));
                         return;
                     }
                     if (Desk.Back()) _set(new Dictionary<string, long>(_chosen));

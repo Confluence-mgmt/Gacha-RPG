@@ -64,7 +64,7 @@ namespace Game.Results
         {
             var words = Desk.Words;
             yield return Place(Won);
-            var title = _over?.Title ?? _reply?.Result switch { null => TextIds.Title, BattleResult.Won => TextIds.Title, BattleResult.Lost => TextIds.Lost, _ => TextIds.NotCounted };
+            var title = _over?.Title ?? _reply?.Result switch { null => TextIds.Title, BattleResult.Won => TextIds.Title, BattleResult.Lost => TimeWasOver ? TextIds.TimeOver : TextIds.Lost, _ => TextIds.NotCounted };
             yield return Make.Part("Head", "name-plate", "top", 284, 400, 512, 84, e => (e.Text, e.Role, e.Tint) = (words.Text(title), "title", "title"));
             foreach (var e in Strip("Stage", 536, 60, Stages.Name(Desk, Fight.Stage))) yield return e;
             yield return Make.Text("Time/Word", "top", 250, 626, 330, 64, words.Text(TextIds.Time), "section");
@@ -95,6 +95,15 @@ namespace Game.Results
         {
             if (id == "Send") Send();
             else if (id == "Later") Later();
+            else if (id == "Grow")
+            {
+                var (help, yard) = (Help, Yard);
+                if (help == null && yard == null) return;
+                Seen();
+                ToTheList();
+                if (help is { } books) LostFights.Train(Desk, Fight.Stage, books.Weakest, books.Team);
+                else Desk.Go(new PreparePage(yard!));
+            }
             else if (_run != null) TappedBetween(_run, id);
             else if (id != Anywhere) base.Tapped(id);
             else if (Runs)
@@ -170,6 +179,8 @@ namespace Game.Results
             if (!IsWaiting) return; // it was asked twice, and has the same answer twice
             _reply = reply;
             if (_run?.Add(Fight.End.Token, reply) == true) ByItself.Keep(_run);
+            if (Won) LostFights.Won(Fight.Stage);
+            else if (reply.Result == BattleResult.Lost) LostFights.Lost(Fight.Stage, Fight.Team);
             var player = Desk.Player;
             if (Won)
             {
@@ -236,18 +247,38 @@ namespace Game.Results
         private IEnumerable<Element> Says()
         {
             var text = _over != null ? Desk.Words.Text(_over.Value.Text)
-                : _reply!.Result == BattleResult.Lost ? Desk.Words.Text(TextIds.LostBody)
+                : _reply!.Result == BattleResult.Lost ? TimeWasOver ? Desk.Words.Text(TextIds.TimeOverBody, ("minutes", Desk.Config.Combat.Battle.TimeLimitMs / 60_000)) : Desk.Words.Text(TextIds.LostBody)
                 : Desk.Words.Text(_reply.CostBack > 0 ? TextIds.NotCountedBack : TextIds.NotCountedBody, ("energy", _reply.CostBack));
             yield return Make.Text("Words", "top", 130, 760, 820, 260, text, "number", "center", true);
-            foreach (var e in Buttons()) yield return e;
+            var help = Help;
+            var yard = help == null ? Yard : null;
+            if (yard != null)
+            {
+                yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(TextIds.YardBody, ("stage", Stages.Name(Desk, yard))), "number", "center", true);
+                yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => e.Text = Desk.Words.Text(Quests.TextIds.WinBooks));
+            }
+            if (help != null)
+            {
+                yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(TextIds.GrowBody, ("hero", Things.Name(Desk.Words, help.Value.Weakest.Unit))), "number", "center", true);
+                yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => (e.Icon, e.Text) = ("up", Desk.Words.Text(TextIds.Grow)));
+            }
+            foreach (var e in Buttons(help == null && yard == null)) yield return e;
         }
+
+        /// <summary>The books in the bag would raise somebody of this team. So he learns what to do, and where.</summary>
+        private (UnitInfo Weakest, long[] Team)? Help => _reply?.Result == BattleResult.Lost ? LostFights.Help(Desk, Fight.Stage) : null;
+
+        /// <summary>No books, and the team is below what this stage is made for: so there are books to win first.</summary>
+        private string? Yard => _reply?.Result == BattleResult.Lost ? LostFights.Yard(Desk, Fight.Stage) : null;
+
+        private bool TimeWasOver => Stages.TimeWasOver(Desk, Fight.End.Ticks);
 
         private IEnumerable<Element> Gains(FinishBattleReply reply)
         {
             var words = Desk.Words;
             var share = Math.Min(1, _ran / Long);
             foreach (var e in Goals()) yield return e;
-            var gold = reply.Received.Lines.Where(l => l.As == ReceivedAs.Goods && l.Id == PlayerStore.Gold).Sum(l => l.Count);
+            var gold = QuickAnswer.Of(reply).Gold; // the very number that the fight has counted, with what sold copies brought
             foreach (var e in Sum("Gold", 1310, TextIds.Gold, gold, share)) yield return e;
             if (reply.Rank is { } rank)
             {
