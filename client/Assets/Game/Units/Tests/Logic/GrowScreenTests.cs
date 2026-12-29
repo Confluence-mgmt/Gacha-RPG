@@ -556,7 +556,7 @@ namespace Game.Units.Tests
                 });
                 var isToCome = PaperMenu.Config.Tables.MaterialTable.FindById(row.Fragment!).Unearnable != null;
                 Assert.AreEqual(isToCome ? "Other way (2/2)" : "Other way (1/2)", menu.Part("Tag").Text, row.Id);
-                Assert.AreEqual(isToCome ? "Its giant is still to come. Embers do it too. Found at: The Drowsy Giant" : "Found at: The Drowsy Giant", menu.Part("Note").Text, row.Id);
+                Assert.AreEqual(isToCome ? "Its giant is still to come. Embers: The Drowsy Giant" : "Found at: The Drowsy Giant", menu.Part("Note").Text, row.Id);
                 Assert.AreEqual(isToCome ? 1 : 2, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal)), row.Id);
                 menu.Tap("Place/0");
                 menu.Pass(300);
@@ -569,13 +569,46 @@ namespace Game.Units.Tests
                     menu.Tap("Tag");
                     menu.Pass(300);
                     Assert.AreEqual("Other way (1/2)", menu.Part("Tag").Text);
-                    Assert.AreEqual("This giant is still to come. Waking Embers alone do it too.", menu.Part("Note").Text);
+                    Assert.AreEqual("This giant is still to come. Embers alone do it too.", menu.Part("Note").Text);
                 }
                 menu.Tap("Place/1");
                 menu.Pass(300);
-                StringAssert.EndsWith(isToCome ? "\nThis giant is still to come. Waking Embers alone do it too." : "\nFound at: The Drowsy Giant", Says(menu));
+                StringAssert.EndsWith(isToCome ? "\nThis giant is still to come. Embers alone do it too." : "\nFound at: The Drowsy Giant", Says(menu));
             }
             Assert.Greater(toCome, 0, "when every giant is there, this test is only for its other half");
+        }
+
+        /// <summary>The note below the material stays in its two lines, also beside "Not enough": with little gold it has two thirds of the room, and a third line lay on the frame. Every hero, every way.</summary>
+        [Test]
+        public void TheNoteStaysInTheFrame([Values(0, 199_999, 200_000)] int gold)
+        {
+            foreach (var row in PaperMenu.Config.Tables.UnitTable.All.Where(u => u.Fragment != null))
+                foreach (var tier in new[] { 2, 3 })
+                {
+                    using var menu = Open("Units_evolve", 110, p =>
+                    {
+                        p.Units.Add(FakePlayer.Unit(110, row.Id, 2, 70));
+                        p.Wallet["gold"] = gold;
+                        p.WakesAsAtLaunch();
+                    });
+                    if (tier == 3) // he is awake now, and the page stands there
+                    {
+                        Unit(menu, 110).Tier = 3;
+                        menu.Desk.Load(menu.Desk.Page!);
+                        menu.Pass(300);
+                        menu.Desk.Load(menu.Desk.Page!);
+                        menu.Pass(300);
+                    }
+                    for (var way = 0; way < (tier == 3 ? 1 : 2); way++)
+                    {
+                        Assert.AreEqual(tier == 2 && gold < 200_000, menu.Has("Cost/Short"));
+                        var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text == menu.Part("Note").Text).ToArray();
+                        Assert.IsNotEmpty(words);
+                        foreach (var word in words) Assert.IsTrue(Larger.Fits(word, menu.Look.Role(word), UiKit.Tests.Letters.Width), $"{row.Id}, way {way}: {word.Text} in {word.Box.Width:0} x {word.Box.Height:0}");
+                        if (tier == 2) menu.Tap("Tag");
+                        menu.Pass(300);
+                    }
+                }
         }
 
         /// <summary>Whoever has the fragments already, from gifts, keeps the cheap way in front.</summary>
