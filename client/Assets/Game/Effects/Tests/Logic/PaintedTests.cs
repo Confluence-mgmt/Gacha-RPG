@@ -354,10 +354,9 @@ namespace Game.Effects.Tests
         [TestCase(4)]
         public void BudgetOfARoom(int heroes)
         {
-            // The same fight twice. Of each picture the quickest time counts, and the least garbage: what is its own comes each time, and what the machine or the runtime does beside it does not.
+            // The same fight twice, and of each picture the quicker time counts: what the machine does beside it comes only once.
             var runs = Enumerable.Range(0, 2).Select(run => PlayInARoom(heroes, run == 0)).ToArray();
-            var (_, fills, _, painted) = runs[0];
-            var bytes = runs[0].Bytes.Select((_, i) => runs.Min(run => run.Bytes[i])).Sum();
+            var (_, fills, bytes, painted) = runs[0];
             var times = runs[0].Times.Select((_, i) => runs.Min(run => run.Times[i])).OrderBy(ms => ms).ToArray();
             TestContext.Out.WriteLine($"{heroes}: the field is filled {fills.Average():0.00} times and {fills.Max():0.0} at most; {times.Average():0.00} ms a picture, {times[times.Length * 95 / 100]:0.00} in the slowest 5 of 100; {bytes / (float)times.Length:0.0} bytes a picture; {painted} painted pieces at most");
             Assert.Greater(painted, 100, "there was something to look at");
@@ -368,13 +367,13 @@ namespace Game.Effects.Tests
             Assert.Less(bytes / times.Length, 8, "bytes for each picture");
         }
 
-        private static (List<double> Times, List<float> Fills, List<long> Bytes, int Painted) PlayInARoom(int heroes, bool isFilled)
+        private static (List<double> Times, List<float> Fills, long Bytes, int Painted) PlayInARoom(int heroes, bool isFilled)
         {
             const int pictures = 60 * 34, ability = 480, first = 700; // each ability once in that time; the first pictures are compiled while they run
             var stage = new PaintedStage(Enumerable.Repeat(Element.Fire, heroes).ToArray(), phoneOf: 0);
             var taps = new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts };
             var corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
-            var (colors, times, fills, bytes, painted) = (new float[18], new List<double>(), new List<float>(), new List<long>(), 0);
+            var (colors, times, fills, bytes, painted) = (new float[18], new List<double>(), new List<float>(), 0L, 0);
             for (var picture = 0; picture < pictures; picture++)
             {
                 for (var hero = 0; hero < heroes; hero++)
@@ -388,7 +387,7 @@ namespace Game.Effects.Tests
                 while (stage.Show.TakeSound(out _)) { }
                 if (picture < first) continue;
                 times.Add(took * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
-                bytes.Add(made);
+                bytes += made;
                 if (!isFilled) continue; // it is the same each time
                 fills.Add(Fill(stage.Effects.Under) + Fill(stage.Effects.Over));
                 painted = Math.Max(painted, stage.Quads.Count(q => q.Painted.Page > 0));
