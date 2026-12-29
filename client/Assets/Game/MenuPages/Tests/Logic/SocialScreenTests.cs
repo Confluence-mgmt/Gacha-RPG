@@ -300,11 +300,19 @@ namespace Game.MenuPages.Tests
 
             Tap(menu, "Search");
             menu.Pass(300);
+            // While he types, the list is still that of before, and so is what it says.
+            keys.Press("qu");
+            menu.Pass(300);
+            Assert.AreEqual("qu", menu.Part("Search").Text);
+            Assert.AreEqual(yet, menu.Part("None").Text);
             keys.Type("qui");
             menu.Pass(300);
             Assert.AreEqual(like, menu.Part("None").Text);
             Assert.AreEqual("qui", menu.Part("Search").Text);
             Tap(menu, "Search");
+            keys.Press("");
+            menu.Pass(300);
+            Assert.AreEqual(like, menu.Part("None").Text);
             keys.Type("");
             menu.Pass(1000);
             Assert.AreEqual(yet, menu.Part("None").Text);
