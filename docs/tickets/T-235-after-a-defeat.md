@@ -19,6 +19,7 @@
 2. The glowing button never leads twice into a fight that was just lost while unused books lie there -> `TheGlowDoesNotRunIntoTheWall`
 3. "Use what I have" shows before the tap what it takes, and there is a way to share the books over the whole team -> `BooksForTheWholeTeam`
 4. The robot of T-213, who follows only the glowing button, wins 1-10 within 3 tries in at least 9 of 10 runs -> `TheGlowingWayGetsPastTheFirstWall`
+5. A fight outside the Arena that ends at 600 s says that its time was over, not only "Defeat" -> `TheTimeWasOver`
 
 **Must-hold:** 1, 4
 
