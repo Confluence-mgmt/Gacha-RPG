@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T03:20Z | The team page, second look
+Heartbeat: 2026-12-29T03:26Z | Unity: one test of the gauge
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-235 | PR 306 `0ef0a08c` with 301 joined: check runs, second look session_018x5Pzfa49MAUsgKTejfRRu | claude/T-235-after-a-defeat |
 | Merge | 301 (T-213) is on main since 03:13. Next: 306 with 309 as away-31, once both are approved | main |
 | T-218 | Team page, PR 310: steps 1 to 3 seen at `d5531679`, good, shown to the person; step 4 (growing), one round of judges, review; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-218-team-page |
-| Unity | RED in the TEST step: client run 52433703544 (`ef5573c2`: 303 and 307), cause open, log when it ends. All green before that on `604e9899`. The person's files `3de60dda` (playtest 52426636764, phone 52426631639, until 5 Jan) contain 303, not 307 | main |
+| Unity | Run 52433703544 (`ef5573c2`): one new test of 307 red (TheCardsAreDrawnAsTheyShould, looks before a gauge has pieces?); Unity's pictures show the gauge whole. Repair: session_018x5Pzf5favZwRBTK5XnggC on claude/T-230-gauge-test. The person's files `3de60dda` (playtest 52426636764, phone 52426631639, until 5 Jan) do not contain 307 | main |
 | Check parts, then T-238 | Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
 | T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
