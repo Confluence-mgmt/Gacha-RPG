@@ -218,7 +218,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | merged |
 | T-211 | The whole game in BlueStacks | serial | T-202, T-210 | merged |
 | T-212 | The ten heroes stand in the app as they are | parallel | none | merged |
-| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | in flight |
+| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | merged |
 | T-214 | A place in every fight | parallel | none | merged |
 | T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | merged |

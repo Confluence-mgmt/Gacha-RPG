@@ -27,5 +27,3 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Finds 2 to 11 of the tester Growth.
-
-**Added on 29 December (find 12 of T-213):** enhancing an item: "minus" at its lowest looks live and does nothing; it looks dull and says why, and its entry leaves `EveryButtonOnce.Known`.
