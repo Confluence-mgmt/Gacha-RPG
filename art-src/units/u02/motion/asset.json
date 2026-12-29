@@ -54,6 +54,39 @@
       "read": "tools/motion split.py, tools/art/post grid",
       "mended": "hair spike gone, a round boot, two closed lids (tools/motion/mend_u02.py)",
       "file_sha256": "043584f0649131dd8675b0071356a9a61012e13e9b43b68963f045ac64478d0e"
+    },
+    "run": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "1f975894fec915b3542daa3c3a82315378be02aa6de9965dc63819e5240a824e"
+    },
+    "run_b": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "3c783803d955f22d64908bb60f9c30690028c594049e19ef26ad4d0cb62cccfe"
+    },
+    "sweep": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "b025d8553d65771278e4d5a8d7ddfea97b185b37adc24d0612174296819b770a"
+    },
+    "hurt": {
+      "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
+      "sha256": "1336cec769929df3be44183ecacc7e87392797ca457426dc802f588c92b6838f",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "588321556256b1e15a877485795eb6569b79a49d433824f560d8225f7e7716bb"
     }
+  },
+  "open": {
+    "sweep": "hair 32 pixels wide, 4 less than the still, the limit is 3",
+    "hurt": "hair 30, 6 less",
+    "why": "Measured, not decided: there is no exception for these two. Nothing was changed to make them fit."
   }
 }
