@@ -100,6 +100,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     private readonly PlayerStore _player;
     private FightOrder? _order;
     private float _owed;
+    private int _begun;
 
     public Phone(World world, PhoneCase box)
     {
@@ -223,6 +224,12 @@ public sealed class Phone : IMenuGlass, IDisposable
     {
         foreach (var it in new[] { Desk?.Page, Desk?.PopUp }) if (it != null) Opened.Add(it.GetType().FullName!);
     }
+
+    /// <summary>
+    /// Draws pictures as fast as it can while nothing is on its way. For one who plays alone. Not where the server goes on in real time, as in the rooms: there the
+    /// pictures would run away from it.
+    /// </summary>
+    public bool IsQuick { get; init; }
 
     /// <summary>A planted fault, to see that the robot notices it: these buttons take a tap and do nothing.</summary>
     public Func<string, bool>? Deaf { get; set; }
@@ -349,11 +356,20 @@ public sealed class Phone : IMenuGlass, IDisposable
         task.GetAwaiter().GetResult();
     }
 
+    /// <summary>A question to the server that no page asks.</summary>
+    public T Ask<T>(Task<T> task)
+    {
+        Wait(task);
+        return task.Result;
+    }
+
     /// <summary>One picture of the menus.</summary>
     private void Picture(float seconds = Step)
     {
+        if (_begun != Wire.Begun) _thread.Stir();
+        _begun = Wire.Begun;
         if (Wire.Open > 0) _thread.Pump(1);
-        else _thread.CatchUp();
+        else _thread.CatchUp(IsQuick);
         See();
         Beside?.Invoke(seconds);
         foreach (var screen in _screens.ToArray()) screen.Tick();
@@ -427,10 +443,10 @@ public sealed class Phone : IMenuGlass, IDisposable
         {
             Assert.True(pictures < 2000, "it never stands still: " + Where);
             var isAway = Wire.Open > 0 || Desk.Busy;
-            _thread.Pump(isAway ? 5 : 1);
+            _thread.Pump(isAway ? 5 : IsQuick && !_thread.IsFresh ? 0 : 1);
             if (HasFight) return;
             Picture();
-            still = isAway || _thread.HasWork || _screens.Any(s => s.Leaves && !s.Gone) || Shown.Any(e => e.State == State.Loading) ? 0 : still + 1;
+            still = isAway || _thread.HasWork || IsQuick && _thread.IsFresh || _screens.Any(s => s.Leaves && !s.Gone) || Shown.Any(e => e.State == State.Loading) ? 0 : still + 1;
         }
     }
 
@@ -442,11 +458,11 @@ public sealed class Phone : IMenuGlass, IDisposable
         get
         {
             var there = _screens.Where(s => !s.Gone && !s.Leaves).OrderByDescending(s => s.Layer).ToArray();
-            return Desk.PopUp == null ? there : there.Where(s => s.Layer >= PopUps).Take(1);
+            return Desk.PopUp == null ? there : there.Where(s => s.Layer >= PopUps && s.Layer != Flight).Take(1);
         }
     }
 
-    private const int PopUps = 20;
+    private const int PopUps = 20, Flight = 40; // what was claimed flies up over everything, and no finger touches it
 
     public IEnumerable<Element> Shown => Reached.SelectMany(s => s.Layout.Elements);
 
@@ -582,25 +598,42 @@ public sealed class OneThread : SynchronizationContext
     {
         while (_next.TryTake(out var one, milliseconds))
         {
+            Stir();
             one.What(one.With);
             milliseconds = 0;
         }
     }
 
+    /// <summary>Something has run here since the last look at the other threads, so it can have handed on more.</summary>
+    private bool _stirred = true;
+
+    /// <summary>A call has gone out. One that fails at once is back on another thread before anything has run here.</summary>
+    public void Stir() => (_stirred, _last) = (true, Stopwatch.GetTimestamp());
+
+    private long _last;
+
+    /// <summary>
+    /// Something has run here in the last few milliseconds. The turn that <see cref="CatchUp"/> waits for says that an answer was taken by another thread, but on a
+    /// busy machine that thread can be held up before it is through. So whoever wants to know that all is still gives it this time.
+    /// </summary>
+    public bool IsFresh => Stopwatch.GetElapsedTime(_last) < TimeSpan.FromMilliseconds(4);
+
     /// <summary>
     /// An answer that is back from the wire goes over another thread once more before the page has it (whatever awaits with ConfigureAwait(false) does), and
     /// nothing counts it there. Work for those threads is taken in turn, so when something handed in now is done, that has been taken too.
     /// </summary>
-    public void CatchUp()
+    /// <param name="onlyWhenStirred">Where nothing has run here, nothing can be on such a way: then it costs no time.</param>
+    public void CatchUp(bool onlyWhenStirred)
     {
-        for (var rounds = 0; rounds < 2; rounds++)
+        Pump(0);
+        for (var quiet = 0; (onlyWhenStirred ? _stirred || quiet == 1 : quiet < 2); quiet = onlyWhenStirred && _stirred ? 0 : quiet + 1)
         {
-            Pump(0);
+            _stirred = false;
             var done = new ManualResetEventSlim();
             ThreadPool.UnsafeQueueUserWorkItem(_ => done.Set(), null);
             done.Wait();
+            Pump(0);
         }
-        Pump(0);
     }
 
     public static Task RunAsync(Action work) => Task.Factory.StartNew(() =>
@@ -610,11 +643,29 @@ public sealed class OneThread : SynchronizationContext
     }, default, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 }
 
+/// <summary>How a line breaks: before the server has heard anything, or after it has done it and before the phone knows.</summary>
+public enum Loss { None, OfTheRequest, OfTheAnswer }
+
 /// <summary>The network, which counts what is on its way and remembers what the server refused.</summary>
 public sealed class Wire(CallInvoker wire) : CallInvoker
 {
     private readonly AsyncLocal<bool> _isOfATap = new();
     private int _open;
+
+    private Func<string, Loss>? _lose;
+
+    /// <summary>Which calls get no answer. Null: all of them do. The app tries four times by itself, so it takes more than one.</summary>
+    public Func<string, Loss>? Lose
+    {
+        get => _lose;
+        set => (_lose, Lost) = (value, 0);
+    }
+
+    /// <summary>So many calls have gone out.</summary>
+    public int Begun { get; private set; }
+
+    /// <summary>So many got none since Lose was set.</summary>
+    public int Lost { get; private set; }
 
     /// <summary>Each answer takes so much longer, in real milliseconds: for a line that is slow.</summary>
     public int Late { get; set; }
@@ -634,12 +685,18 @@ public sealed class Wire(CallInvoker wire) : CallInvoker
 
     public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
     {
+        var loss = Lose?.Invoke(method.Name) ?? Loss.None;
+        if (loss != Loss.None) Lost++;
         Interlocked.Increment(ref _open);
+        Begun++;
+        if (loss == Loss.OfTheRequest) return new(Heard(method.Name, Task.FromException<TResponse>(Cut())), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
         var call = wire.AsyncUnaryCall(method, host, options, request);
-        return new(Heard(method.Name, call.ResponseAsync), call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
+        return new(Heard(method.Name, call.ResponseAsync, loss == Loss.OfTheAnswer), call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
     }
 
-    private Task<T> Heard<T>(string name, Task<T> answer)
+    private static RpcException Cut() => new(new Status(StatusCode.Unavailable, "the line is cut"));
+
+    private Task<T> Heard<T>(string name, Task<T> answer, bool isLost = false)
     {
         var (heard, isOfATap) = (new TaskCompletionSource<T>(), _isOfATap.Value);
         _ = PassOnAsync();
@@ -651,6 +708,7 @@ public sealed class Wire(CallInvoker wire) : CallInvoker
             try
             {
                 var given = await answer.ConfigureAwait(false);
+                if (isLost) throw Cut();
                 if (Late > 0) await Task.Delay(Late).ConfigureAwait(false);
                 Calls.Enqueue((name, "", isOfATap));
                 heard.SetResult(given);

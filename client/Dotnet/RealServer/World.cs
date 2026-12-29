@@ -130,6 +130,13 @@ public sealed class World : IAsyncDisposable
         await PostgresFixture.ExecuteAsync(Database, "INSERT INTO progress_stages (player_id, stage, won_at) SELECT @me, unnest(@stages), now() ON CONFLICT (player_id, stage) DO UPDATE SET won_at = now() WHERE progress_stages.won_at IS NULL", ("me", player), ("stages", stages));
     }
 
+    /// <summary>So much of a currency that takes days to earn, written down as the server itself does it: the balance is always the sum of its ledger.</summary>
+    public Task GiveAsync(Guid player, string item, long count) => PostgresFixture.ExecuteAsync(Database,
+        """
+        WITH now_there AS (INSERT INTO wallet (player_id, item, amount) VALUES (@me, @item, @count) ON CONFLICT (player_id, item) DO UPDATE SET amount = wallet.amount + @count RETURNING amount)
+        INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id) SELECT @me, @item, @count, amount, 'robot', gen_random_uuid() FROM now_there
+        """, ("me", player), ("item", item), ("count", count));
+
     private static readonly Type Gifts = typeof(Playtest.PlaytestServer).Assembly.GetType("Game.Playtest.Gifts", true)!;
 
     private static async Task SetAsync(NpgsqlConnection clock, TimeSpan off)
