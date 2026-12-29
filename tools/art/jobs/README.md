@@ -190,11 +190,21 @@ eyes in what came (`{"thing": {"people": 0, "faces": 0, "hands": 0, "eyes": 0}}`
 | **Tries** | Two for each drawing, by its name and by the words of `shows`, whatever the job is called. A request that was never taken is none |
 | **One after the other** | Nothing of the same sum is on its way |
 | **What goes along** | The unit's own pictures, none of them refused, finished (`key_...`, `showcase_...`, or any closed word in the name of the folder), cut out of a finished one or copied from another unit. That is told by the papers; only a number the ledger knows makes a picture a bought one. For a body also the picture under `measure`: Kaeda's still, for the finish (R75) |
+| **A joined picture** (`artjobs/joined.py`) | Made by a script from both refused tries for one drawing (`docs/MOTION.md`, "Joining two tries"). It goes along when all of this holds: its own approval, for these very bytes; the script that is recorded lies in `art-src/` unchanged; its origins are exactly two pictures that the ledger knows, both of the same drawing, which has no try left; and the measure below. The two tries, and any copy of one, stay refused |
 | **Closed** | Names and words of a step of the north star (`arts`, `true_arts`, key art, showcase, portrait, banner and what is like them). People in a shape |
+
+**How a joined picture is told from a copy.** Its cells of 8 are laid over those of both origins, each up to 4 cells aside, and a cell fits when no color differs by more than 40 of 255. Of the figure, each origin has to give at least 2% that the other has not, and at most 1% may come from neither. Measured with the knight, whose helmet is of the first try and all else of the second:
+
+| | first alone | second alone | neither |
+|---|---|---|---|
+| The knight, joined | 4.9% | 30.5% | .1% |
+| One of the two saved anew, 8% brighter, made smaller and large again, moved by whole cells, or cut off | at most .1% from the other one | | at most 1.0% |
+| One of the two scaled by .3% or less | at most .5% from the other one | | at most 1.8% |
+| Scaled by more, mirrored, or moved off the grid | | | 5% and more |
 
 Counted is what came through this door: older stills of `u02` and the fire set are not in these sums. They are in the purse of all paid jobs.
 
-**It cannot tell:** a painting that is asked for without any of those words, a finished picture that was saved again under a plain name with papers that do not say where it came from, a drawing with a new name and new words that is an old one, and whether somebody looked at the last sheet
+**It cannot tell:** a painting that is asked for without any of those words, a finished picture that was saved again under a plain name with papers that do not say where it came from, a drawing with a new name and new words that is an old one, whether the parts a script took were the good ones, whether the approval came from somebody else than the maker, and whether somebody looked at the last sheet
 enlarged before the next. All of these are seen in the review of the papers and the ledger, and all still cost out of the same small sum.
 
 ## Older kinds: a real action
@@ -206,7 +216,7 @@ enlarged before the next. All of these are seen in the review of the papers and 
    written, so say in it what a battle still needs: faces left, light from above and slightly in front, whole body, flat
    green background. Eight designs are eight names. It lands in `art-src/units/<unit>/still/<name>/level-0-1/`.
    Made elsewhere: `run.sh still ...` copies the picture into `art-src/units/<unit>/still/<name>/` and writes its papers:
-   tool, model, prompt, terms, cost, and the recorded pictures it was made from.
+   tool, model, prompt, terms, cost, and the recorded pictures it was made from. `--script` also records the script in `art-src/` that made it.
 2. `run.sh review <asset.json> --verdict approved --by founder --why "..."`. Without this no clip is made.
 3. Write the job file, as in `examples/`. `motion` says only what the figure does. The locked camera, the flat
    background and "no effects" are added from `settings.json`.

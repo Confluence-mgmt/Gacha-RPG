@@ -7,7 +7,7 @@ by purse and by drawing, so another name for the job makes no new tries.
 import hashlib
 import re
 
-from . import Refused, gate, guard, record
+from . import Refused, gate, guard, joined, record
 from .brief import NORTH, PEOPLE
 
 RULES = NORTH["sheets"]
@@ -118,18 +118,22 @@ def _asked(prompt):
 
 def _references(studio, job, shows):
     root, unit, refused = studio.root, job["unit"], gate.refused_ones(studio, job["unit"])
+    bad = {one["picture"] for one in refused}
     if shows == "body" and not job["references"]: raise Refused("references: a body is drawn after a picture of it or after its size guide, never from words alone (docs/MOTION.md, Buying)")
     for name in job["references"]:
         path = gate._real(root, name, "reference")
         about = guard.check_picture(root, path, "reference")
         if about.get("unit") != unit and not (shows == "body" and path in RULES["measure"]): raise Refused(f"reference: {name} shows {about.get('unit')}. To a sheet of {unit} go its own pictures" + (f", and as the measure of the finish {' or '.join(RULES['measure'])}" if shows == "body" else ""))
-        if path in RULES["measure"] and shows == "body": behind = [(path, about["file"]["sha256"], about)]
-        else: behind = list(_behind(studio, path, about["file"]["sha256"], about))
-        for source, sha, its in behind:
+        if path in RULES["measure"] and shows == "body": behind = [(path, about["file"]["sha256"], about, False)]
+        else: behind = _behind(studio, path, about["file"]["sha256"], about, bad)
+        for source, sha, its, is_origin in behind:
             if (step := gate.step_of(source, its)) or path not in RULES["measure"] and any(_names_a_step(part.rsplit(".", 1)[0]) for part in source.split("/")[4:]):
                 raise Refused(f"reference: {name} is or was cut out of a finished picture{f' of {step}' if step else ''}: {source}. A sheet starts from the figure in pixels")
             if source not in RULES["measure"] and its.get("unit") != unit: raise Refused(f"reference: {name} was made from {source}, which shows {its.get('unit')}. To a sheet of {unit} go its own pictures")
-            gate.not_refused(root, source, sha, "reference", refused, _we_bought(studio, its))
+            # The two tries behind a joined picture: what is told of them by name stays, that they were refused does not count against it. And it may look like them.
+            parts = _joined_from(studio, its, bad)
+            against = () if is_origin else [one for one in refused if one["picture"] not in parts]
+            gate.not_refused(root, source, sha, "reference", against, _we_bought(studio, its))
 
 
 def _we_bought(studio, about):
@@ -138,12 +142,20 @@ def _we_bought(studio, about):
     return bool(line) and line["status"] == "done" and line.get("sha256") == (about.get("file") or {}).get("sha256")
 
 
-def _behind(studio, path, sha, about, seen=()):
-    """The picture, and all that it was cut out or copied from by hand. What was drawn anew by a seller stands on its own."""
-    yield path, sha, about
+def _joined_from(studio, about, bad):
+    """The refused pictures that a script joined into this one, by their sha256. Nothing for a picture without a script, or with good origins only."""
+    if not about.get("script") or _we_bought(studio, about): return set()
+    return {r["sha256"] for r in about.get("references") or []} & bad
+
+
+def _behind(studio, path, sha, about, bad, seen=(), is_origin=False):
+    """The picture, and all that it was cut out or copied from by hand. What was drawn anew by a seller stands on its own. Last in each: is it a refused try behind a joined picture that may go along?"""
+    yield path, sha, about, is_origin
     if _we_bought(studio, about): return
+    parts = _joined_from(studio, about, bad)
+    if parts: joined.excused(studio, path, about, lambda its: _we_bought(studio, its))
     for ref in about.get("references") or []:
-        if ref["path"] not in (*seen, path): yield from _behind(studio, ref["path"], ref["sha256"], record.read((studio.root / ref["path"]).parent / "asset.json"), (*seen, path))
+        if ref["path"] not in (*seen, path): yield from _behind(studio, ref["path"], ref["sha256"], record.read((studio.root / ref["path"]).parent / "asset.json"), bad, (*seen, path), ref["sha256"] in parts)
 
 
 def _tries(studio, job, purse):

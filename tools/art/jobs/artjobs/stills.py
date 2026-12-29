@@ -7,13 +7,18 @@ import cv2
 from . import Refused, guard, record
 
 
-def add(root, unit, name, source, tool, model, prompt, terms_page, terms_read_on, usd, references=(), pretend=False):
+def add(root, unit, name, source, tool, model, prompt, terms_page, terms_read_on, usd, references=(), pretend=False, script=None):
     for value, what in ((unit, "unit"), (name, "name")):
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", value): raise Refused(f"{what} is a plain id such as u01 or battle")
     for value, what in ((tool, "tool"), (model, "model"), (prompt, "prompt"), (terms_page, "terms page")):
         if not value.strip(): raise Refused(f"the {what} is missing. Law 8: every asset has its papers")
     if not re.fullmatch(r"\d{4}-\d\d-\d\d", terms_read_on): raise Refused("the day the terms were read is missing, as 2026-12-31")
     if not (0 <= usd < 1000): raise Refused("the cost is in USD, 0 or more")
+    if script:
+        file = guard.inside(root, script, "script")
+        script = file.relative_to(root.resolve()).as_posix()
+        if not file.is_file() or not re.fullmatch(r"art-src/.+\.py", script): raise Refused("the script that made it is a .py file below art-src/")
+        script = {"path": script, "sha256": guard.sha256(file)}
     folder = root / "art-src" / "units" / unit / "still" / name
     if folder.exists(): raise Refused(f"{folder.relative_to(root)} exists already. Take a new name, or edit the file there and run: change")
     sources = [{"path": r, "sha256": guard.sha256(guard.inside(root, r, "reference"))} for r in references]
@@ -23,7 +28,7 @@ def add(root, unit, name, source, tool, model, prompt, terms_page, terms_read_on
     if new.exists(): raise Refused(f"{new} is left over from a run that was cut off. Look at it and remove it")
     papers = {"schema": "asset.v1", "kind": "still", "unit": unit, "tool": {"name": tool}, "model": model, "prompt": prompt, "date": record.now(),
               "terms": {"page": terms_page, "read_on": terms_read_on}, "references": sources, "cost": {"usd": usd, "state": "stated"},
-              "review": None, "changes": [], "pretend": pretend}
+              "review": None, "changes": [], "pretend": pretend, **({"script": script} if script else {})}
     # Checked in a side folder first: a refused picture never reaches its place.
     guard.check_text(" ".join([source.name, tool, model, prompt]), "still")
     for text in guard.hidden_text(source): guard.check_text(text, f"text inside {source.name}")
