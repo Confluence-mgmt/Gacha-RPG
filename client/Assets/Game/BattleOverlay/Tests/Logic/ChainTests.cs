@@ -268,7 +268,8 @@ namespace Game.BattleOverlay.Tests
                 it.Desk.Picture();
                 if (!it.IsOn) continue;
                 places.Add(it.Desk.Overlay.Chain.Taken!.Value);
-                foreach (var mine in it.Pieces()) Assert.IsNull(mine.Box.Within(ring), "{0} {1} is close to the ring {2}", mine.Id, mine.Box, ring);
+                foreach (var mine in it.Pieces())
+                    if (mine.Box.Within(ring) != null) Assert.Fail($"{mine.Id} {mine.Box} is close to the ring {ring}");
             }
             Assert.Greater(places.Count, 1, "it went elsewhere");
         }
@@ -830,12 +831,11 @@ namespace Game.BattleOverlay.Tests
                     {
                         numbers++;
                         if (!it.IsOn) alone++;
-                        foreach (var part in ring) Assert.IsNull(word.Box.Within(part.Box), "tick {0}: {1} {2} lies on {3} {4}", it.Fight.State.Tick, word.Id, word.Box, part.Id, part.Box);
+                        it.Apart(word, ring);
                     }
                     if (!it.IsOn) continue;
                     both++;
-                    foreach (var mine in it.Pieces().Where(p => p.Id != "Chain/Band/Glow"))
-                        foreach (var part in ring) Assert.IsNull(mine.Box.Within(part.Box.Grown(24)), "{0} {1} is close to {2} {3}", mine.Id, mine.Box, part.Id, part.Box);
+                    foreach (var mine in pieces.Where(p => p.Id.StartsWith("Chain/", StringComparison.Ordinal) && p.Id != "Chain/Band/Glow")) it.Apart(mine, ring, 24);
                 }
             }
             Assert.Greater(both, 60 * 10);
@@ -1250,14 +1250,34 @@ namespace Game.BattleOverlay.Tests
 
             public void Covers()
             {
-                var free = Desk.Overlay.Sheet.Pieces().Where(p => Counts(p.Id)).ToArray();
-                Assert.IsTrue(free.Any(p => p.Id.StartsWith("Menu", StringComparison.Ordinal)) && free.Any(p => p.Id.StartsWith("Card ", StringComparison.Ordinal)));
-                foreach (var mine in Pieces())
-                    foreach (var other in free)
-                        Assert.IsNull(mine.Box.Within(other.Box), "tick {0}: {1} {2} lies on {3} {4}", Fight.State.Tick, mine.Id, mine.Box, other.Id, other.Box);
+                var (free, mine) = (new List<Piece>(), new List<Piece>());
+                var (hasMenu, hasCard) = (false, false);
+                foreach (var piece in Desk.Overlay.Sheet.Pieces())
+                {
+                    if (!_kinds.TryGetValue(piece.Id, out var kind)) _kinds.Add(piece.Id, kind = piece.Id.StartsWith("Chain/", StringComparison.Ordinal) ? "Chain/" : Free.FirstOrDefault(name => piece.Id.StartsWith(name, StringComparison.Ordinal)));
+                    if (kind == null) continue;
+                    (kind == "Chain/" ? mine : free).Add(piece);
+                    hasMenu |= kind == "Menu";
+                    hasCard |= kind == "Card ";
+                }
+                Assert.IsTrue(hasMenu && hasCard);
+                foreach (var piece in mine) Apart(piece, free);
             }
 
-            private static bool Counts(string id) => new[] { "Enemy ", "Boss", "Rules", "Next blow", "Menu", "Speed", "Auto", "Card ", "Item ", "Hits/", "Used " }.Any(name => id.StartsWith(name, StringComparison.Ordinal));
+            /// <summary>
+            /// A hundred thousand pictures are looked at here, each with a thousand pairs. So words are only made for a pair that is wrong: an Assert with its words for each of them
+            /// took nine tenths of the time of these tests.
+            /// </summary>
+            public void Apart(Piece mine, IReadOnlyList<Piece> others, float air = 0)
+            {
+                for (var i = 0; i < others.Count; i++)
+                    if (mine.Box.Within(air == 0 ? others[i].Box : others[i].Box.Grown(air)) != null) Assert.Fail($"tick {Fight.State.Tick}: {mine.Id} {mine.Box} lies on {others[i].Id} {others[i].Box}, or closer than {air}");
+            }
+
+            private static readonly string[] Free = { "Enemy ", "Boss", "Rules", "Next blow", "Menu", "Speed", "Auto", "Card ", "Item ", "Hits/", "Used " };
+
+            /// <summary>Of each id that was there: which of these it is, or null.</summary>
+            private readonly Dictionary<string, string?> _kinds = new Dictionary<string, string?>();
         }
     }
 }
