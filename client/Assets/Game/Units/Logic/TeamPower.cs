@@ -58,6 +58,10 @@ namespace Game.Units
         /// <summary>For a page that knows the numbers already.</summary>
         public void Set(long[] ids, long power) => (_asked, _of, _is) = (_asked + 1, ids, power);
 
+        /// <summary>Which team it is, between the title and that number. A number of two digits has smaller letters, or it would lie on the title.</summary>
+        public static Element Name(MenuDesk desk, int number) =>
+            Make.Text("Team", "top", 640, 400, 156, 52, desk.Words.Text(TextIds.Team, ("number", number)), number < 10 ? "section" : "button", "right");
+
         /// <summary>The number beside the title. A tap says in one line what it is.</summary>
         public IEnumerable<Element> Parts(MenuDesk desk, IEnumerable<UnitInfo?> team)
         {

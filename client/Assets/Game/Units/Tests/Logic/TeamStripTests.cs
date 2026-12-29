@@ -43,7 +43,7 @@ namespace Game.Units.Tests
                 using var menu = Open(glass);
                 Standing(menu, "Member/1/", name);
                 CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Id.StartsWith("Member/", StringComparison.Ordinal) && (p.Picture.StartsWith("card", StringComparison.Ordinal) || p.Picture.StartsWith("button", StringComparison.Ordinal))).Select(p => p.Id), "no box");
-                Assert.AreEqual("platform_free", Piece(menu, "Member/1/2").Picture);
+                Assert.AreEqual("platform_free", Piece(menu, "Member/1/2/Platform").Picture);
                 Assert.IsTrue(menu.Pieces.All(p => p.Id != "Member/1/2/Figure"));
             }
         }
@@ -57,7 +57,7 @@ namespace Game.Units.Tests
             Assert.IsTrue(wall.Height > 200 && wall.Height < 560, "its picture is not pulled out of shape, " + where + ": " + wall.Height);
             foreach (var (place, unit) in new[] { (0, "u01"), (1, "u02"), (3, "u04") })
             {
-                var (platform, figure, plate) = (Piece(menu, member + place), Piece(menu, member + place + "/Figure"), Piece(menu, member + place + "/Plate").Box);
+                var (platform, figure, plate) = (Piece(menu, member + place + "/Platform"), Piece(menu, member + place + "/Figure"), Piece(menu, member + place).Box);
                 Assert.AreEqual("platform_" + Things.ElementOf(PaperMenu.Config, unit), platform.Picture, where);
                 Assert.AreEqual("stand_" + unit, figure.Picture, where);
                 Assert.AreEqual(platform.Box.Y + Parts.PlatformFeet, figure.Box.Bottom, .01f, "the feet stand on the disc, " + where);
@@ -139,7 +139,7 @@ namespace Game.Units.Tests
                 var foot = Enumerable.Range(1, 10).Select(i => "Dot/" + i).Concat(new[] { "Before", "Next" }).ToArray();
                 foreach (var i in new[] { 0, 1, 3 })
                 {
-                    var plate = Piece(menu, "Member/1/" + i + "/Plate").Box;
+                    var plate = Piece(menu, "Member/1/" + i).Box;
                     foreach (var id in buttons.Append("Console").Concat(foot)) Assert.LessOrEqual(plate.Bottom, menu.Place(id).Y, id + " under " + i + " on " + name);
                 }
                 foreach (var id in foot) Assert.IsNull(menu.Place(id).Within(menu.Place(UnitPlaces.Columns)), id + " on " + name);
