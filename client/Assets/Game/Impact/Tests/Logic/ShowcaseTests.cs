@@ -475,6 +475,7 @@ namespace Game.Impact.Tests
             Assert.IsTrue(shots.Where(s => s.Ms > 100 && s.Ms < ends - (ability == 1 ? 80 : 20)).All(s => s.HasFigure), "in the Arts she fades on the band before it closes");
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>Another cut-in ran just before hers, closes still, or hers comes twice: she never stands over the bare field, and nothing that is half open or half closed stays. If there is no room for her yet, she comes a little later, whole and at once.</summary>
         [Test]
         public void RightAfterAnotherOne([Values(0, 1, 2)] int phone, [Values(1, 2, 3)] int ability, [Values(1, 2, 3)] int before, [Values] bool isHers)
@@ -545,6 +546,7 @@ namespace Game.Impact.Tests
             if (flashes > 1) Assert.Greater(held, 0, "it was refused");
             Assert.Greater(both, 0);
         }
+#endif
 
         /// <summary>Its panel is as large as it gets.</summary>
         private static bool IsWhole(Shot shot, SheetStage stage, int ability) =>
