@@ -157,7 +157,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `battle.partyPlaces`: ours. The two at the front stand 9 units from the first enemies.
 - `battle.timeLimitMs`: 10 minutes, from the edge cases (section 23).
 - `damage.contentBp`: 10,000, no change, until a stage sets its own.
-- `auto.newUnitArts`: which Arts auto play saves gauge for on a new unit (ruling R38). A unit without it takes the next lower one.
+- `auto.newUnitArts`: which Arts auto play saves gauge for on a new unit (ruling R38). `arts` since T-237: while it was `true_arts`, some heroes were weaker awake than asleep, because they gave nothing while they saved. A unit without it takes the next lower one.
 - `movement.meleeReachMilli`, `walkMilliPerSecond`, `dashMilliPerSecond`: **start values of ours, not from the spec
   (ruling R17).** T-019 kept them: the first fight fits with them.
 

@@ -29,7 +29,7 @@ Arts only, two passives. From 70 on it is, with True Arts, Super Arts and 300 ga
 | Line | Who |
 |---|---|
 | auto, as a new unit comes | A normal player who never opened the auto settings |
-| plays well | By hand, looking three times a second: heals and protects when it is needed, stuns to stop the big attack, breaks. Awakened, it saves gauge for the button of `combat.auto.newUnitArts`, so it differs from auto in the hand and not in the button |
+| plays well | By hand, looking three times a second: heals and protects when it is needed, stuns to stop the big attack, breaks. Awakened, it uses the button of `combat.auto.newUnitArts`, so it differs from auto in the hand and not in the button |
 | 10 levels lower | The first one with a weaker party. It may win at most `limits.lowerWinBp`, or the stage is too easy |
 | everything On * | Auto with every slot On. Only to look at |
 | saves for Super Arts * | From level 70 on. The best button in nearly every fight, and too quick for the limits: see below. A fourth of the fights |
@@ -134,9 +134,13 @@ he lasts 90 s. 1,000 fights for each number, seeds from 100,001, 95 of 100 times
 | 55 | 6,880 | **15,500** | 15,459 | 15,794 | not awakened |
 | 60 | 7,570 | **16,200** | 16,106 | 16,422 | not awakened |
 | 65 | 8,460 | **16,800** | 16,717 | 17,045 | not awakened |
-| 70 | 9,360 | **26,500** | 26,036 | 26,593 | 26,956 |
-| 80 | 11,200 | **28,100** | 27,694 | 28,283 | 28,631 |
-| 90 | 13,700 | **29,600** | 29,178 | 29,814 | 30,149 |
+| 70 | 9,360 | **21,100** | 21,078 | 21,965 | 26,956 |
+| 80 | 11,200 | **22,400** | 22,392 | 23,276 | 28,631 |
+| 90 | 13,700 | **23,600** | 23,572 | 24,457 | 30,149 |
+
+**70 to 90 are of 29 December 2026 (T-237), with Arts for a new unit.** While it saved for True Arts they were 26,500, 28,100 and 29,600. Saving is worth a quarter more damage to these four, and harms others: awake Pell won
+45% where he won 71% asleep, with the same three at his side (`WakingMakesNobodyWeaker`). So nobody saves until the player says so, and enemies from level 70 on have a fifth less health. The strong giant gets an orb every 2.0 s
+instead of 2.3, or a team ten levels lower would win 79%, and 70% is the most.
 
 That the way of measuring is right was seen before the new kits: at 60 and 65 it gave the numbers of the spec within 6%. Now the four do twice as much as the spec counted with, and the enemies have the health for it. Levels 50 and 55 are measured since
 T-134, or the enemies would be twice as strong from one chapter to the next. Up to 45 the rows are those of the spec, and `contentBp` makes the difference.
@@ -145,9 +149,18 @@ T-134, or the enemies would be twice as strong from one chapter to the next. Up 
 
 - **The strong giant is for awakened teams.** Free daily players used to come to it for what awakens their heroes and won 34% by hand. For them there is `fire_giant_first`: the same fight at level 60 for 14 energy, without the Yoke Hammer. By hand 100% and on
   auto 98% with the team of `party.json`; 40 teams of `tools/economy` win 98% of their first visits by hand. Many go on to the strong one before anybody is awakened and win 63% there. It cannot be easier for them: ten levels lower already wins 58% of at most 70%.
-- **Open: "weak first teams at 2-10 and 3-10".** Any starter with any three of the free draw, two worn items each, by hand, 30 fights a team (`WhoGoesStraightOnHasAChance`): 2-10 at level 28 is won by 93% on average, but 3 of the 60 teams
-  win under 60%; 3-10 at level 50 by 84%, and 8 teams win under 60%. The weakest have neither Oriel nor Dorrin: at 2-10 Garrick, Pell, Halden and Sable with 13%, at 3-10 Garrick, Rusk, Halden and Sable with 3%. **Levels 28 and 50 are a guess.** T-213 measures at which level a new player really stands there; until then
-  no stage is changed for it.
+- **The ends of chapter 2 and 3 are measured at the levels at which people come** (T-237): 18 and 39, as the robot of T-213 measured, and no longer at the guessed 28 and 50. All 34 first teams, with nothing on but the two items
+  of the first session, one level more after every second defeat. This model gives the robot's own fights at 2-10 again, 36 for each level.
+
+  | On auto | First try won | Teams of which half are past it with the 4th try | with the 8th |
+  |---|---|---|---|
+  | 2-10 before | 23% | 19 of 34 | 23 |
+  | 2-10 now | 93% | 34 | 34, and 19 of 20 players of each |
+  | 3-10 before | 18% | 13 of 34 | 19 |
+  | 3-10 now | 93% | 34 | 34, and 19 of 20 players of each |
+
+  No knight stands before the boss any more, his usual blows take 3% of health and not 8%, and an orb comes every 3.5 s and not 2.5. The big blow still takes 35%. **It is easy now for most:** a team with a healer or a shield nearly always wins
+  with the first try, in about 110 s. The teams lie so far apart that nothing we tried held the weakest under eight tries and the strong ones above one.
 - `known-problems.json` is for what the tool itself finds and nobody can repair yet. At the moment it is empty. The tool prints what stands there, and turns red when more comes up or when one is gone.
 
 ## The story and the daily stages
@@ -178,15 +191,15 @@ the binomial numbers). All its other limits are at least 13 standard deviations 
 
 ## What a new unit does on auto (ruling R48)
 
-The first of the four that wins at least 70% of 1,000 fights at the level of the stage is the one in `combat.auto.newUnitSlots`: **d**. Until T-134 it was c. With the new kits c wins only
-half of the fights and needs twice the target time, because the Arts wait through two waves and the bar of the boss is larger. The test also wants the time to be right.
-Players change it for each unit as before. 2026-12-28, with an awakened team at level 70 and the kits of T-134, `--settings --fights 200`:
+The first of the four that wins at least 70% of 1,000 fights at the level of the stage is the one in `combat.auto.newUnitSlots`: **d**. Until T-134 it was c. With the new kits c needs nearly
+twice the target time, because the Arts wait through two waves and the bar of the boss is larger, and the test also wants the time to be right.
+Players change it for each unit as before. 2026-12-29, with an awakened team at level 70, the kits of T-134 and the rows of T-237 (before them c won 53% in 177 s), `--settings --fights 200`:
 
     stage and setting of a new unit                                         wins  real time  lost in wave 1  in wave 2  in wave 3
     fire_giant_advanced, a: everything for the boss only                      0%          -             200          0          0
     fire_giant_advanced, b: skill On, the rest for the boss only              0%          -               0        200          0
-    fire_giant_advanced, c: skill and items On, Arts for the boss only       53%      177 s               0          1         93
-    fire_giant_advanced, d: everything On                                    99%       69 s               0          0          2
+    fire_giant_advanced, c: skill and items On, Arts for the boss only       95%      148 s               0          0         10
+    fire_giant_advanced, d: everything On                                    99%       70 s               0          0          2
 
 In a and b the items wait for the boss, and with them all the healing. After a change of the fight, look at this table again;
 `ANewUnitHasTheFirstSettingThatWins` holds the choice.
