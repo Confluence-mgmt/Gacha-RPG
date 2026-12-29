@@ -4,10 +4,10 @@
     "usd_per_unit": 40,
     "usd_total": 120,
     "tries": 3,
-    "why": "R14 gives 150 USD of prepaid credit for the three units of the art gate. 40 a unit leaves 30 for style tests outside a unit. A normal unit is 13 clips x 3 tries x 3 seconds x about 0.11 USD = 13 USD. usd_trial: ruling R66 and T-094, what the trial of the ways may cost, all ways and units together. Raised from 20 to 39 on 2026-12-27: R89, the person gave 39 dollars. tries_trial: T-030 allows 4 tries a pose there. trial_open: as long as it is true, every pose, repair and the like must name its trial and so counts there. Set it to false when the person has chosen a way: then no job names a trial any more. usd_trial holds for every job all the same, for it is the money the person gave (T-152), and it can never be more than the ruling in usd_trial_ruling gives.",
+    "why": "R14 gives 150 USD of prepaid credit for the three units of the art gate. 40 a unit leaves 30 for style tests outside a unit. A normal unit is 13 clips x 3 tries x 3 seconds x about 0.11 USD = 13 USD. usd_trial: ruling R66 and T-094, what the trial of the ways may cost, all ways and units together. Raised from 20 to 39 on 2026-12-27: R89, the person gave 39 dollars; since 2026-12-29 the ruling that says so is R115, the sum is the same. tries_trial: T-030 allows 4 tries a pose there. trial_open: as long as it is true, every pose, repair and the like must name its trial and so counts there. Set it to false when the person has chosen a way: then no job names a trial any more. usd_trial holds for every job all the same, for it is the money the person gave (T-152), and it can never be more than the ruling in usd_trial_ruling gives.",
     "tries_trial": 4,
     "usd_trial": 39,
-    "usd_trial_ruling": "R89",
+    "usd_trial_ruling": "R115",
     "trial_open": true
   },
   "actions": {
