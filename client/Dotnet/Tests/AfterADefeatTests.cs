@@ -230,6 +230,10 @@ namespace Game.Client.Tests
             LostFights.Won("d_xp_1");
             NewApp();
             Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless), "27 is more than the stage is made for, and less than he needs");
+            foreach (var unit in _menu.Player.Units) unit.Level = 30;
+            _menu.Desk.Refresh();
+            _menu.Pass(500);
+            Assert.IsNull(LostFights.Yard(_menu.Desk, Hopeless), "five more than when he lost, and not than after the yard");
 
             // A file from before knows no level. It is noted with the first look.
             File.WriteAllText(Directory.GetFiles(_folder, "*.lost").Single(), Hopeless + " 0 101 102 104");
