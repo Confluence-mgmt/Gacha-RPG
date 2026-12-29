@@ -82,7 +82,7 @@ Shader "Game/Effects"
                     color.rgb = lerp(other.rgb, half3(1, .71, .21), edge);
                 }
                 const half3 seen = half3(.2126, .7152, .0722);
-                half blue = color.b * here.tint.a * here.tint.a, all = dot(color.rgb, seen) * here.tint.a;
+                half blue = color.b * pow(here.tint.a, 4), all = dot(color.rgb, seen) * here.tint.a;
                 half green = max((all - seen.x * color.r - seen.z * blue) / seen.y, .04 * color.r);
                 half3 cooler = half3(color.r, green, blue);
                 color.rgb = lerp(cooler * all / max(dot(cooler, seen), .0001), color.rgb, step(.999, here.tint.a));
