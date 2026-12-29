@@ -431,7 +431,10 @@ class Motion(unittest.TestCase):
         self.assertGreater(down[1], up[1] + 25, 'held level the bend rises, and the lantern hangs beside the shaft and not far below it')
 
     def test_a_level_staff_carries_its_lantern(self):
-        parts = staff.cut(staff.Image.open(HERE.parents[1] / 'art-src/units/u02/still/pixels/pixels.png').convert('RGBA'))
+        parts = staff.cut(staff.Image.open(HERE / 'tests/staff_u02.png').convert('RGBA'))  # the left side of her still: the check has no large files
+        still = HERE.parents[1] / 'art-src/units/u02/still/pixels/pixels.png'
+        if not still.read_bytes().startswith(b'version https://git-lfs'):
+            for ours, real in zip(parts[:2], staff.cut(staff.Image.open(still).convert('RGBA'))): self.assertTrue((ours == real).all(), 'the staff of the test is that of her still')
         for name, o in json.loads((HERE / 'weapon_u02.json').read_text())['drawings'].items():
             if 'level' not in o: continue
             with self.subTest(drawing=name):

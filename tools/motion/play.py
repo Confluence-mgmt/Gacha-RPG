@@ -38,14 +38,15 @@ def col(c): return lit(*plain_col(c))
 yy,xx=np.mgrid[0:H,0:W].astype('f4')
 def giant_parts(giant):
     _a=giant[...,3].astype('f4'); h,w=_a.shape; q=200/max(h,w); _h=cv2.GaussianBlur(cv2.copyMakeBorder(cv2.resize(_a,(round(w*q),round(h*q)),interpolation=cv2.INTER_AREA),25,25,25,25,cv2.BORDER_CONSTANT),(0,0),7)
-    _w=np.clip(cv2.GaussianBlur(cv2.dilate(_a,np.ones((11,11))),(0,0),2.2)*1.15,0,1); return dict(im=giant,halo=np.dstack([_h*v for v in((.01,.03,.10) if WET else (.10,.01,.02))]+[_h]).astype('f4'),rim=np.dstack([_w,_w*.93,_w*.55,_w]).astype('f4'),s=1/q)
+    _w=np.clip(cv2.GaussianBlur(cv2.dilate(_a,np.ones((11,11))),(0,0),2.2)*1.15,0,1); return dict(im=giant,halo=np.dstack([_h*.10,_h*.01,_h*.02,_h]).astype('f4')*np.float32([.1,3,5,1] if WET else [1,1,1,1]),rim=np.dstack([_w,_w*.93,_w*.55,_w]).astype('f4'),s=1/q)
 G={'stand':giant_parts(giant),**{n:giant_parts(np.load(P+f'giant_{n}.npy')) for n in('hurt','knee','windup','punch','struck','sink')}}
 SC={n:np.load(P+f'{n}.npy') for n in (() if WET else ('arts_cut','true_layer_back','true_layer_fire','true_layer_figure','true_layer_blade','super_layer_back','super_layer_figure','super_layer_hand'))}
 LEAD=dict(arts=1.55,true=1.0,super=1.38)
 class Pic:
     def __init__(s,cam): s.f=np.zeros((H,W,3),'f4'); s.add=np.zeros((H,W,3),'f4'); s.lin=np.zeros((H,W,3),'f4'); s.z,s.cx,s.cy,s.dx,s.dy,s.r=cam; s.any=False; s.bm=s.hm=None; s.whole=1; s.veil=0; s.words=[]; s.cov=np.zeros((H,W),'f4')
     def at(s,x,y): c,k=math.cos(s.r),math.sin(s.r); u,v=(x-s.cx)*s.z,(y-s.cy)*s.z; return s.cx+c*u-k*v+s.dx,s.cy+k*u+c*v+s.dy
-    def put(s,im,x,y,sx,sy=None,rot=0,ax=.5,ay=.5,alpha=1,tint=None,mix=0,screen=False,add=False,mul=1,own=False,fx=None,mask=False):
+    def put(s,im,x,y,sx,sy=None,rot=0,ax=.5,ay=.5,alpha=1,tint=None,mix=0,screen=False,add=False,mul=1,own=False,fx=None,mask=False,ours=False):
+        if ours: tint=lit(*tint)   # a tint written for the fire, in the element of the hero
         """im premultiplied, its point (ax,ay) at the world place x,y, one im pixel = sx world units"""
         if alpha<=.004: return
         sy=sx if sy is None else sy; h,w=im.shape[:2]; z=1 if screen else s.z; r=rot+(0 if screen else s.r); X,Y=(x,y) if screen else s.at(x,y)
@@ -130,9 +131,9 @@ def draw_body(pc,sc,t,T,under):
         d=np.clip(1-np.hypot((xx-pc.at(X+k.get('shade_x',0)*W,GY+18)[0])/(85*pc.z*k.get('shade',1)),(yy-pc.at(X,GY+18)[1])/(19*pc.z)),0,1)*.6*(1-min(y/.6,1)); pc.f*=(1-d[...,None])
     f=-1 if k.get('right') else 1; rot=math.radians(k.get('rot',0))
     if moving and look!='plain':
-        for j in range(4,0,-1): u=j/5; pc.put(im,(x+(x0-x)*u)*W,GY+18-(y+(y0-y)*u)*W,S*f,S,rot,.5,foot,alpha=.34*(1-u),tint=lit(1,.42,.08),mix=.85,add=True)
-    tint,mix=(lit(1,.45,.1),.30) if look=='fire' else (None,0)   # she keeps her own colors at every blow
-    pc.put(im,X+(2*round(1.25*noise1(3,T)) if look=='tense' else 0),Y,S*f,S,rot,.5,foot,tint=tint,mix=mix)
+        for j in range(4,0,-1): u=j/5; pc.put(im,(x+(x0-x)*u)*W,GY+18-(y+(y0-y)*u)*W,S*f,S,rot,.5,foot,alpha=.34*(1-u),tint=np.float32([1,.42,.08]),mix=.85,add=True,ours=True)
+    tint,mix=(np.float32([1,.45,.1]),.30) if look=='fire' else (None,0)   # she keeps her own colors at every blow
+    pc.put(im,X+(2*round(1.25*noise1(3,T)) if look=='tense' else 0),Y,S*f,S,rot,.5,foot,tint=tint,mix=mix,ours=tint is not None)
     old=pc.bm; pc.put(im,X,Y,S*f,S,rot,.5,foot,mask=True); pc.hm=pc.bm if pc.bm is not old else None; pc.bm=old; pc.whole=float(im[...,3].sum())*(S*pc.z)**2
 def giant_state(sc,t,T):
     x=r=0; fl=0; sag=0
