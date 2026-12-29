@@ -740,7 +740,8 @@ namespace Game.UiKit
                         float wide = Box.Width / E.Rect.Width, high = Box.Height / E.Rect.Height;
                         first.Hit = Box.Part((h[0] - E.Rect.X) * wide, (h[1] - E.Rect.Y) * high, h[2] * wide, h[3] * high).AtLeast(least, least);
                     }
-                    if (E.Part != "art") first.Part = E.Part;
+                    // A painted house that a finger may touch is a picture and no part of the kit, although it is pressed like a button. So it says no name: tools/ui, "A part is never art".
+                    if (E.Part != "art" && !(E.Part == "icon-button" && E.Form == "picture")) first.Part = E.Part;
                 }
                 else if (E.Part != "text" && E.Part != "art" && E.Part != "scrim" && E.Part != "star-row") first.Part = E.Part;
                 switch (State)
