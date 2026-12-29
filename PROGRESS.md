@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T06:41Z | Group away-33 is merged, 203 of 242; the client run on main has to be wholly green
+Heartbeat: 2026-12-29T07:13Z | The first-wall repair is merged (326); the client run on main has to be wholly green
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
