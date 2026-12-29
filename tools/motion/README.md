@@ -26,6 +26,7 @@ tools/motion/run.sh --test                                  # one minute, with f
 | `staff.py`, `weapon_u02.json` | What `sword.py` is for a sword, for a staff with a hanging lantern: cut from the still, turned in whole pixels, the lantern hangs down by itself. Writes the place of the lantern back as `tip` |
 | `showcase.json` | The measured beats of the three showcases |
 | `drawings.py`, `drawings_<unit>.json` | The job for a sheet of drawings. Buys nothing |
+| `plan_u02.py` | The rough plan of the poses that goes along with a sheet as picture 2 (`plans` in `drawings_u02.json`), taken into `art-src` with `tools/art/jobs/run.sh still` |
 | `split.py`, `lineup.py`, `sword.py` | Sheet into drawings, drawings against the still (`--hair violet` for u02), the right weapon into each |
 | `measure.py` | A new recording into numbers and a first sheet. Recordings are only looked at: never in the repo, never traced, never in a prompt (law 7) |
 

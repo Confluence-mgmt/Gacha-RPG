@@ -34,6 +34,8 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 | No light, no smear, no effects in the drawing | Light painted into the body cannot be moved or dimmed |
 | One single drawing (the fall) came 12% too small, the second try 30% too large. The first one is taken as it is, for .1 s inside the comet: enlarged it would have other pixels than the rest (R75) | A third try. Another seller at .03 got the shell of the sword wrong |
 
+**A plan of the poses goes along** as picture 2 from the first sheet on (`plan_u02.py`, learned from the hound in `art-src/worlds/README.md`): flat blocks, each drawing at its true size and place. The seller follows it nearly to the pixel, so the poses of Maren's first sheet sat at the first try (.072 dollars). He copies its faults as faithfully: a strand of hair drawn as a spike comes back as a horn, a foot drawn to a point as a stake. Draw soft forms, and look at the plan as long as at the result.
+
 | For one hero | Pictures | Dollars |
 |---|---|---|
 | 16 to 18 drawings of the body, one sheet drawn again | 5 to 6 | .40 to .55 |
