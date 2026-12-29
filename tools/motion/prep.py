@@ -40,13 +40,15 @@ for n in (() if 'showcase' not in C else ('arts_cut','true_layer_back','true_lay
     np.save(M+f'pic/{n}.npy',(cv2.resize(pre(Image.open(C['showcase'].replace('*',n))),(1500,1500),interpolation=cv2.INTER_AREA)*255+.5).astype('u1'))
 # water: by numbers where nothing is painted yet, from the painted pictures where they are there (T-240)
 if C.get('element')=='water':
-    import water
+    import water; drawn=[]
     for n,(make,many) in water.MADE.items():
         painted=[C['effects']+f'/water_{n}{k}/level-0-1/generated.png' for k in(('',) if n in('comet','aura') else ('','_2','_3'))]
+        if n in C.get('painted',{}): painted=[C['painted'][n]]   # one picture, any try of it
+        if all(map(os.path.exists,painted)): drawn.append(n)
         if all(map(os.path.exists,painted)): q=water.sequence(n,[np.asarray(Image.open(p).convert('RGB')).astype('f4')/255 for p in painted])
         else: q=np.stack([make(i) for i in range(many)])
         np.save(M+f'pic/{n}.npy',(np.clip(q,0,1)*255).astype('u1')); print(n,q.shape,'painted' if all(map(os.path.exists,painted)) else 'by numbers',flush=True)
-    np.save(M+'pic/crack.npy',(water.ripples()*255).astype('u1')[None]); np.save(M+'pic/towers.npy',water.great_wave(np.load(M+'pic/slash_a.npy')[1].astype('f4')/255)); np.savez_compressed(M+'pic/stones.npz',**{f's{k}':water.drop(k) for k in range(12)}); sys.exit()
+    json.dump(drawn,open(M+'pic/painted.json','w')); np.save(M+'pic/crack.npy',(water.ripples()*255).astype('u1')[None]); np.save(M+'pic/towers.npy',water.great_wave(np.load(M+'pic/slash_a.npy')[1].astype('f4')/255)); np.savez_compressed(M+'pic/stones.npz',**{f's{k}':water.drop(k) for k in range(12)}); sys.exit()
 # effects: three drawings of each, torn into one another by noise
 S=C['effects']+'/'
 def noise(h,w,seed,f=6):

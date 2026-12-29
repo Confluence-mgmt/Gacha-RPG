@@ -47,6 +47,7 @@ tools/motion/run.sh --test                                  # one minute, with f
 - `middle`, `ground` and the enemies stand on flat green. `enemy_hurt` has two on one picture: struck at the left, on his knee at the right. `enemy_fight` has four: wind-up, strike, the first moment of a blow, sinking down.
 - `poses`: a picture of 256 x 256, or a place in a pack of `tools/art/post`. All 27 names stand in `tests/test_motion.py`.
 - `weapon`: `weapon_u01.json` holds these points for Kaeda. The drawing with the best weapon, and guard and tip in every drawing that needs the three states. `smears`: a new drawing and by how many degrees the weapon came to this place.
+- `painted` (water only): `{ "pillar": "...png" }` takes one bought picture for a shape and makes the whole series out of it; `{}` is water by numbers.
 - `showcase`: `*` becomes `arts_cut`, `true_layer_back` and so on. `effects`: a folder with `slash_a/level-0-1/generated.png`, `slash_a_2`, `slash_a_3` and the others.
 - Field, enemy and aura are on main (`git lfs pull --include "art-src/units/menu/still/**"`). Kaeda's new drawings, the effects and the showcases come with T-031.
 

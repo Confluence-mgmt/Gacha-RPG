@@ -386,6 +386,15 @@ class Motion(unittest.TestCase):
         self.assertEqual(0, out[0, 5, 5, 3])
         self.assertLess(float(out[12, ..., 3].sum()), float(out[0, ..., 3].sum()) * .5)
 
+    def test_one_painted_column_gives_all_thirteen_drawings(self):
+        rng = np.random.default_rng(4); p = np.zeros((296, 220, 3), 'f4'); p[20:280, 50:170] = cv2.resize(rng.random((26, 12, 3)).astype('f4'), (120, 260)) * .5 + (.1, .3, .5)
+        q = water.sequence('pillar', [p]); self.assertEqual((13, 296, 220, 4), q.shape)
+        whole = [float((f[..., 3] > .5).mean()) for f in q]
+        self.assertLess(whole[0], .9 * whole[3], 'it shoots up')
+        self.assertTrue(all(a >= b - .01 for a, b in zip(whole[3:], whole[4:])), whole); self.assertLess(whole[-1], .25 * whole[3])
+        self.assertGreater(min(float(f[270:280, 60:160, 3].mean()) for f in q[:5]), .8, 'and stands on its base')
+        self.assertLess(float(np.abs(q[3][100:200, 80:140, :3] - p[100:200, 80:140]).mean()), .05, 'in the colors of the painter')
+
     def test_light_of_water_is_cold_and_as_strong(self):
         self.assertEqual((.2, .5, .9), links.cold((.2, .5, .9)))
         r, g, b = links.cold((1, .42, .08))

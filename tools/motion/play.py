@@ -12,6 +12,7 @@ ELEMENT=links.ELEMENT.get(UNIT,'fire'); WET=ELEMENT=='water'
 W,H,GY,FPS=1080,1200,965,60
 P=M+'pic/'; plate=np.load(P+'plate.npy'); giant=np.load(P+'giant.npy'); RAW=dict(np.load(P+'poses.npz')); _p={}; stones=list(np.load(P+'stones.npz').values())
 RULES=json.loads(Path(HERE+'rules.json').read_text()); CAP_BIG,CAP_THIN=[np.float32([int(RULES[k+('_water' if WET else '')][i:i+2],16)/255 for i in(1,3,5)]) for k in('large_effect_lightest','thin_effect_lightest')]   # the lightest an effect may be: large ones deep yellow, thin ones pale yellow
+DRAWN=os.path.exists(P+'painted.json') and 'pillar' in json.load(open(P+'painted.json'))   # a painted column of water
 FX={n:np.load(P+n+'.npy',mmap_mode='r') for n in ('slash_a','slash_b','burst','pillar','comet','crack','aura')}
 F1=FONT+'Grenze-800.ttf'
 F2=FONT+'BarlowSemiCondensed-700.ttf'
@@ -199,8 +200,8 @@ def toned(name,i,tone):
     return _c[k]
 def cone_of(i,tone):
     k=('cone',i,tone)
-    if k not in _c:   # the column laid down and spread: its foot is the point of the cone. Water leaves the lantern as a full stream, not as a point
-        a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(95+215*u**.55 if WET else 26+284*u**.8,1); fade=np.clip((u-.02)/(.03 if WET else .08),0,1)[...,None]; _c[k]=cv2.remap(a,(.5+v*.42).astype('f4')*w,(.95-u*.93).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
+    if k not in _c:   # the column laid down and spread: its foot is the point of the cone. Water by numbers leaves the lantern as a full stream, painted water out of the glass itself: there the foam at the base of the column is left out
+        a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(20+290*u**.72 if DRAWN else 95+215*u**.55 if WET else 26+284*u**.8,1); fade=np.clip((u-.02)/(.03 if WET else .08),0,1)[...,None]; _c[k]=cv2.remap(a,(.5+v*.42).astype('f4')*w,((.80-u*.79) if DRAWN else (.95-u*.93)).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
     return _c[k]
 def towers():
     if 'tw' not in _c: _c['tw']=np.load(P+'towers.npy') if WET else towers_drawing()   # the sea that stands up at the horizon, or the burning cities

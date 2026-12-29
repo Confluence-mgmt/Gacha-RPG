@@ -112,7 +112,17 @@ PLAN=[(0,0),(0,0),(0,.02),(0,.12),(0,.30),(0,.55),(1,0),(1,.20),(1,.45),(2,0),(2
 def from_black(a):
     """black is nothing: the darkest blue of a body stays whole, as a floor below its color"""
     k=step(.05,.22,a.max(-1)); return np.dstack([np.maximum(a*k[...,None],DEEP*k[...,None]*.8),k]).astype('f4')
+def column(p):
+    """one painted column -> the thirteen drawings: it shoots up out of its base, stands, and tears along its streams into threads and drops"""
+    a=from_black(p); h,w=a.shape[:2]; rows=np.flatnonzero(a[...,3].max(1)>.5); base=rows[-1]+1; n=noise(h,w,47,34,5,3); m=noise(h,w,48,26,34,3); yy,xx=np.mgrid[0:h,0:w].astype('f4'); out=[]
+    for i,q in enumerate(GO):
+        tall=(.62,.84,.96)[i] if i<3 else 1+.05*q; y=base-(base-yy)/tall; b=cv2.remap(a,.5*w+(xx-.5*w)*(1+.05*q),np.where(yy>base,yy,y).astype('f4'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
+        if q>0:
+            up=np.clip((base-yy)/max(base-rows[0],1),0,1); low=step(.30,.05,up); v=(n*(1-low)+m*low)*.80+.20*(1-up); lo,hi=np.quantile(v[a[...,3]>.5],[q*.98,min(q*.98+.02,1)]); k=np.clip((v-lo)/max(hi-lo,1e-3),0,1); rim=np.clip(1-np.abs(v-hi)*40,0,1)*k; b=np.dstack([b[...,:3]*(1-.6*rim[...,None])+PALE*.6*rim[...,None]*b[...,3:],b[...,3]])*k[...,None]
+        out.append(b)
+    return np.stack(out).clip(0,1)
 def sequence(name,painted):
+    if name=='pillar' and len(painted)==1: return column(painted[0])
     h,w=painted[0].shape[:2]; D=[from_black(cv2.resize(p,(w,h),interpolation=cv2.INTER_AREA)) for p in painted]; n=noise(h,w,len(name)*7+3,7,7,2); out=[]
     if len(D)==1: plan=[(0,q) for q in((0,0) if name=='aura' else (0,.06,.42,.72))]
     else: plan=PLAN
