@@ -23,6 +23,9 @@ namespace Game.Effects.Tests
             from pictures in new[] { 3, 6, 8 } // on, and as many off: 10, 5 and 3.75 a second
             select new TestCaseData(action, way, pictures);
 
+        /// <summary>The eye looks at points and the gate at parts of a shape, so a place that is just at the step can be on the other side of it.</summary>
+        private const int FewPlaces = 5;
+
         [TestCaseSource(nameof(Plants))]
         public void ThePlantedFlickerIsHeld(InputAction tap, string way, int pictures)
         {
@@ -50,12 +53,13 @@ namespace Game.Effects.Tests
                 last.Clear();
                 shown.Lay(last);
                 byEye.Take(i => (eye.Light[i], 1 - eye.Cover[i]));
-                byGate.Take(i => (last.Adds[i], last.Stays[i]));
-                for (var i = 0; i < LightGate.Places; i++) apart = Math.Max(apart, Math.Abs(Math.Min(.9f, eye.Light[i]) - Math.Min(.9f, last.Adds[i])));
+                byGate.Take(i => (last.AllAdds[i], last.AllStays[i]));
+                for (var i = 0; i < LightGate.Places; i++) apart = Math.Max(apart, Math.Abs(Math.Min(.9f, eye.Light[i]) - Math.Min(.9f, last.AllAdds[i])));
             }
             TestContext.Out.WriteLine($"{tap}, {way}, {30f / pictures:0.0} a second: a fourth flash on {plain.Most:0} as planted, {byEye.Most:0} by the eye and {byGate.Most:0} as the gate counts, of {FlashGuard.Area:0}; held {held}; {apart:0.00} apart in the light of one place");
             if (plain.Most > FlashGuard.Area) Assert.Greater(held, 0, "it was too much, and the gate said so");
             Assert.LessOrEqual(byEye.Most, FlashGuard.Area, "a fourth flash within a second");
+            Assert.Less(byEye.Most - byGate.Most, FewPlaces * layout.Width * layout.FieldHeight / LightGate.Places, "the gate counts what the eye counts");
         }
 
         private static double Lit(PaintedEye eye, Sheets picture, FieldLayout layout)
