@@ -110,7 +110,8 @@ namespace Game.Effects.Tests
 
             static IEnumerable<Side> SidesOf(PaintedQuad p)
             {
-                float u = (p.A.U + p.B.U + p.C.U) / 3, v = (p.A.V + p.B.V + p.C.V) / 3, x = (p.A.X + p.B.X + p.C.X) / 3, y = (p.A.Y + p.B.Y + p.C.Y) / 3;
+                // The middle of all four: the first three can lie on one line, and then their middle is on the side itself and says nothing about what lies across it.
+                float u = (p.A.U + p.B.U + p.C.U + p.D.U) / 4, v = (p.A.V + p.B.V + p.C.V + p.D.V) / 4, x = (p.A.X + p.B.X + p.C.X + p.D.X) / 4, y = (p.A.Y + p.B.Y + p.C.Y + p.D.Y) / 4;
                 foreach (var (a, b) in new[] { (p.A, p.B), (p.B, p.C), (p.C, p.D), (p.D, p.A) })
                     if (Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) > near)
                         yield return new Side { Page = p.Page, X = (a.X + b.X) / 2, Y = (a.Y + b.Y) / 2, U = (a.U + b.U) / 2, V = (a.V + b.V) / 2, FromU = u, FromV = v, Far = Math.Abs(((a.X + b.X) / 2) - x) + Math.Abs(((a.Y + b.Y) / 2) - y), Long = Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y), Rim = Math.Min(1, (a.Rim + b.Rim) / 2), Body = Math.Min(1, (a.Body + b.Body) / 2) };

@@ -22,6 +22,9 @@ namespace Game.Impact
         /// <summary>A dark is there at the latest after so long: a slow one is still a turn of the light when the great blow comes a second later (ruling R85).</summary>
         private const float ComesIn = .05f;
 
+        /// <summary>So long after the first cut of a Skill its dark begins, and so long it takes.</summary>
+        private const float AfterACut = .04f, WithACut = .2f;
+
         /// <summary>So many seconds from one ability to the next, or back when one is cut off.</summary>
         public const float Changes = .2f;
 
@@ -152,7 +155,10 @@ namespace Game.Impact
             void Lay(VeilLine line, float most, float red, float green, float blue)
             {
                 if (!play.Shows(line, out var age) || (isWhole && age >= line.Lasts)) return;
-                var much = Math.Min(most, line.Much) * (isWhole ? 1 : Window(age, Math.Min(line.Comes, ComesIn), line));
+                // The dark of a Skill comes while the first cut goes out: that is one turn of the light, and its great blow has the other one (ruling R107).
+                var since = IsASkill ? (float)(play.Seconds - play.Sheet.Hits[0] - AfterACut) / WithACut : 1;
+                if (since <= 0) return;
+                var much = Math.Min(most, line.Much) * (isWhole ? 1 : Window(age, Math.Min(line.Comes, ComesIn), line) * Smooth(Math.Min(1, since)));
                 var color = FilmColor.Read(line.Color);
                 all = (all.Stays * (1 - much), (all.Red * (1 - much)) + (FilmColor.PartOf(color, 0) * red * much), (all.Green * (1 - much)) + (FilmColor.PartOf(color, 1) * green * much),
                     (all.Blue * (1 - much)) + (FilmColor.PartOf(color, 2) * blue * much));

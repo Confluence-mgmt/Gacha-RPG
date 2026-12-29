@@ -88,7 +88,7 @@ namespace Game.Effects
         {
             // Twice in one picture, for the camera had to stay after all: the gate let the first one through, so that one is what would stay now, and not the one before it.
             Stand();
-            (_count, _layout, _between, _giantWide) = (0, layout, int.MaxValue, 0);
+            (_count, _layout, _between, _giantWide, _isAnyBehindHim) = (0, layout, int.MaxValue, 0, false);
             _limit.Begin(now, layout, _fight.Gate.View, behind, on, above);
             for (var i = 0; i < _stood; i++)
             {
@@ -215,6 +215,7 @@ namespace Game.Effects
                 if (line.Layer != layer) return;
                 var stays = (float)StaysFor(effects, line);
                 _isInARow = IsInARow(effects, line);
+                _isBehindHim = IsACut(line) && PassesBehindHim(effects, line);
                 // As long as a hit-stop holds him back his fire stands too, closed as it is, and then goes on where he does. As in the film: "freezes stop everything".
                 var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
@@ -234,19 +235,23 @@ namespace Game.Effects
         /// <summary>Cuts that follow each other so soon are one row.</summary>
         private const double Quick = .2, APause = .3;
 
-        /// <summary>How bright the fire may be from the third cut of a quick row to the next blow. Only with a pause before that blow: then it gets dark once more, and that is a turn too. Without one all of it is one glow.</summary>
+        /// <summary>
+        /// How bright a quick row of three cuts and more may be, when a pause and a blow follow: in the pause it gets dark once more, and that is a turn too. Without a pause all of it is one glow.
+        /// It is the same from the first cut to the last one, for to cool on the way would be one more turn (ruling R107).
+        /// </summary>
         private static float OfARow(double[] hits, double seconds)
         {
             var last = -1;
-            for (var k = 0; k < hits.Length && hits[k] <= seconds; k++) last = k;
-            if (last < 2 || last + 1 == hits.Length || hits[last] - hits[last - 1] >= Quick || hits[last - 1] - hits[last - 2] >= Quick) return 1;
-            var end = last;
+            for (var k = 0; k < hits.Length && hits[k] <= seconds + BeforeAHit; k++) last = k;
+            if (last < 0) return 1;
+            int first = last, end = last;
+            while (first > 0 && hits[first] - hits[first - 1] < Quick) first--;
             while (end + 1 < hits.Length && hits[end + 1] - hits[end] < Quick) end++;
-            return end + 1 < hits.Length && hits[end + 1] - hits[end] > APause ? .6f : 1;
+            return end - first >= 2 && end + 1 < hits.Length && hits[end + 1] - hits[end] > APause ? .78f : 1;
         }
 
         /// <summary>So long after its hit a blow is new.</summary>
-        private const double New = .35;
+        private const double New = .35, BeforeAHit = .06;
 
         /// <summary>So long a comet takes to go out when its line is over: gone at once it would be a turn of the light in every place it crossed.</summary>
         private const float Fades = .1f;
@@ -425,7 +430,7 @@ namespace Game.Effects
         private float _giantX, _giantY, _giantWide, _giantHigh;
         private readonly bool[] _isHe = new bool[LooksAtHim * LooksAtHim];
         private readonly float[] _before = new float[LooksAtHim * LooksAtHim], _always = new float[LooksAtHim * LooksAtHim], _leaves = new float[LooksAtHim * LooksAtHim];
-        private readonly (int At, float Hides, Depth Deep)[] _onHim = new (int, float, Depth)[LooksAtHim * LooksAtHim * 60];
+        private readonly (int At, float Hides, Depth Deep, bool IsBehind)[] _onHim = new (int, float, Depth, bool)[LooksAtHim * LooksAtHim * 60];
         private int _manyOnHim;
         private float _shareOnHim = 1;
 
@@ -457,7 +462,7 @@ namespace Game.Effects
             if (Hidden(_shareOnHim) > most) _shareOnHim = Math.Min(_shareOnHim, 1 - Half(0, 1, at => Hidden(1 - at) <= most));
             if (_shareOnHim == 1) return;
             for (var i = _stoodNow; i < _count; i++)
-                if (CanBeThin(_wanted[i])) Thin(i, _shareOnHim, true);
+                if (CanBeThin(_wanted[i])) Thin(i, ShareOf(_shareOnHim, _wanted[i].IsBehindHim), true);
 
             // The least of what is enough.
             static float Half(float from, float to, Func<float, bool> isEnough)
@@ -514,6 +519,28 @@ namespace Game.Effects
             public float A, B, C, S, T;
         }
 
+        private bool _isBehindHim, _isAnyBehindHim;
+
+        /// <summary>
+        /// Of a row before the giant two cuts come before him and the next two pass behind him, so the rings wind round him, as in the film. Were all of them before him he would stand in a mist of
+        /// thin rings, and no blow would be seen on him. Each one is where it is from its first moment on: to change over would be a turn of the light on him.
+        /// </summary>
+        private static bool PassesBehindHim(EffectLine[] lines, EffectLine line)
+        {
+            var before = 0;
+            for (var at = line.At; ; before++)
+            {
+                var next = double.MinValue;
+                foreach (var one in lines)
+                    if (IsACut(one) && one.At < at - AtOnce && one.At >= at - Soon) next = Math.Max(next, one.At);
+                if (next == double.MinValue) return before % 4 >= 2;
+                at = next;
+            }
+        }
+
+        /// <summary>What passes behind him goes first, and then what is before him gets thinner.</summary>
+        private float ShareOf(float share, bool isBehindHim) => !_isAnyBehindHim ? share : isBehindHim ? Part((share * 2) - 1) : Math.Min(1, share * 2);
+
         /// <summary>How sharp the border is between what stays closed and what gets thin.</summary>
         private const float Inwards = 6;
 
@@ -559,7 +586,7 @@ namespace Game.Effects
         private float Hidden(float share)
         {
             Array.Copy(_always, _leaves, _leaves.Length);
-            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, Leaves(share, _onHim[i].Deep) * _onHim[i].Hides);
+            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, Leaves(ShareOf(share, _onHim[i].IsBehind), _onHim[i].Deep) * _onHim[i].Hides);
             var many = 0;
             for (var i = 0; i < _leaves.Length; i++)
                 if (_isHe[i] && 1 - Math.Min(_leaves[i], _before[i]) > IsHidden) many++;
@@ -580,7 +607,7 @@ namespace Game.Effects
                     if (!_isHe[at]) continue;
                     var (hides, body, deep) = quad.Painted.Page == 0 ? (OfALine(quad, LookX(column), LookY(row)), 0, default(Depth)) : OfAPiece(piece, LookX(column), LookY(row));
                     if (hides + body <= 0) continue;
-                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides + body, deep);
+                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides + body, deep, piece.IsBehindHim);
                     else leaves[at] *= 1 - Math.Min(quad.Painted.Page == 0 ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, hides + body);
                 }
 
@@ -995,7 +1022,8 @@ namespace Game.Effects
                     ref var quad = ref wanted.Quad;
                     ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
                     ref var p = ref quad.Painted;
-                    (p.Page, p.Light, p.Glow, wanted.Picture) = (picture.Page, light, _glow, picture);
+                    (p.Page, p.Light, p.Glow, wanted.Picture, wanted.IsBehindHim) = (picture.Page, light, _glow, picture, _isBehindHim);
+                    _isAnyBehindHim |= _isBehindHim;
                     (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
@@ -1200,6 +1228,9 @@ namespace Game.Effects
         {
             /// <summary>Of a painted piece: from which it is cut.</summary>
             public PaintedPicture Picture;
+
+            /// <summary>Of a cut that passes behind the giant.</summary>
+            public bool IsBehindHim;
 
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;

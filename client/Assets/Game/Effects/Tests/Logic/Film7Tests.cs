@@ -32,19 +32,18 @@ namespace Game.Effects.Tests
         /// <summary>
         /// Ruling R107, point 3: where film 7 breaks the flash rule (R85) the app does not follow it, and what falls below 90% of a hit or 85% of the whole from this cause is accepted when it is
         /// measured. The blow comes closed and red, and gets as pale as in the film within the next .1 s. The numbers are what was measured, a hair less: it may not get worse. With the rule
-        /// lifted for a trial the light was 1.44 (Arts, 2.17) and .89 (TrueArts, 1.72), and of the whole .92 (TrueArts) and .94 (SuperArts). The Skill came only to .88 and .73: its blow
+        /// lifted for a trial the light was .89 (TrueArts, 1.72), and of the whole .92 (TrueArts) and .94 (SuperArts). The Skill came only to .88 and .73: its blow
         /// also stands at the limit of the light over a half of the field, and begins with the hit, not .05 s before it.
         /// </summary>
         private static readonly Dictionary<(MotionAction, double), float> Late = new Dictionary<(MotionAction, double), float>
         {
-            [(MotionAction.Skill, 1.45)] = .56f,
-            [(MotionAction.Arts, 2.17)] = .78f,
+            [(MotionAction.Skill, 1.45)] = .8f,
             [(MotionAction.TrueArts, 1.72)] = .8f,
         };
 
         private static readonly Dictionary<MotionAction, float> LessOfTheWhole = new Dictionary<MotionAction, float>
         {
-            [MotionAction.Skill] = .57f,
+            [MotionAction.Skill] = .65f,
             [MotionAction.TrueArts] = .78f,
             [MotionAction.SuperArts] = .81f,
         };

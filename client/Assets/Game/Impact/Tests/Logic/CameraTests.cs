@@ -71,7 +71,8 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
-        /// In film 7 the field is dark behind the great cut of a Skill (T-179). So it is here when my own hero strikes a giant, and goes as softly as it comes. In a fight against small ones, where a Skill
+        /// In film 7 the field is dark behind the great cut of a Skill (T-179). So it is here when my own hero strikes a giant, and goes as softly as it comes. It does not come before the first cut:
+        /// then the dark, the cut and its end would be three turns of the light, and the great cut would have none left (ruling R107). In a fight against small ones, where a Skill
         /// comes every few seconds, nothing gets dark, and nobody else's Skill darkens my field.
         /// </summary>
         [Test]
@@ -86,6 +87,7 @@ namespace Game.Impact.Tests
                 for (var i = 0; i < 60 * 5; i++)
                 {
                     stage.Next();
+                    if (stage.Motion.Of(hero) is { } play && play.Seconds < play.Sheet.Hits[0]) Assert.AreEqual(0, stage.Dark.Alpha, "it waits for the first cut");
                     Assert.AreEqual(before, stage.Dark.Alpha, .34f, "in no fewer than three pictures, picture " + i);
                     (dark, before) = (Math.Max(dark, stage.Dark.Alpha), stage.Dark.Alpha);
                 }
