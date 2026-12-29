@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Runtime;
 using System.Threading;
 using NUnit.Framework;
@@ -14,6 +13,8 @@ namespace Game.Client.Tests
     /// </summary>
     public sealed class GarbageCountTests
     {
+        private const int Moments = 50;
+
         [Test]
         public void ACollectionOfSomebodyElseIsNotCounted()
         {
@@ -27,21 +28,27 @@ namespace Game.Client.Tests
                     var keep = new List<byte[]>();
                     while (!Volatile.Read(ref stop))
                     {
-                        keep.Add(new byte[2000]);
+                        for (var n = 0; n < 200; n++) keep.Add(new byte[2000]);
                         if (keep.Count > 2000) keep.Clear();
+                        GC.Collect(2, GCCollectionMode.Forced, false, false); // beside the work, if that is allowed. Not left to chance: a slow machine would make too few
                     }
                 });
                 others[i].Start();
             }
-            var (jumps, from, clock, work) = (0, GC.CollectionCount(0), Stopwatch.StartNew(), 0);
+            // Without the setting at least a third of them jump. Each lasts until a collection has fallen into it, so a slow machine needs longer and proves as much.
+            var (jumps, work) = (0, 0);
             object own = "";
             try
             {
-                while (clock.ElapsedMilliseconds < 1500)
+                for (var moment = 0; moment < Moments; moment++)
                 {
-                    own = new byte[100 + work % 700]; // as a test does: it makes something of its own, and then measures
-                    var before = GC.GetAllocatedBytesForCurrentThread();
-                    for (var i = 0; i < 20_000; i++) work = (work + i) & 0xFFFF;
+                    own = new byte[100 + moment % 700]; // as a test does: it makes something of its own, and then measures
+                    var (before, collected) = (GC.GetAllocatedBytesForCurrentThread(), GC.CollectionCount(2));
+                    while (GC.CollectionCount(2) == collected)
+                    {
+                        for (var i = 0; i < 1000; i++) work = (work + i) & 0xFFFF;
+                        Thread.Yield();
+                    }
                     if (GC.GetAllocatedBytesForCurrentThread() != before) jumps++;
                 }
             }
@@ -51,7 +58,7 @@ namespace Game.Client.Tests
                 foreach (var other in others) other.Join();
             }
             GC.KeepAlive(own);
-            Assert.Greater(GC.CollectionCount(0) - from, 20, "without collections this proves nothing");
+            TestContext.Out.WriteLine(jumps + " jumps in " + Moments + " moments with a collection, " + work);
             Assert.AreEqual(0, jumps);
         }
     }

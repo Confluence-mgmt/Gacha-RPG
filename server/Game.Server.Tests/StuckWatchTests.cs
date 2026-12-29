@@ -37,6 +37,10 @@ public sealed class StuckWatchTests(PostgresFixture postgres)
         }
     }
 
+    /// <summary>Npgsql gives up after 30 seconds, and then nothing is left to see.</summary>
+    [Fact]
+    public void ItLooksBeforeACallGivesUp() => Assert.InRange(StuckWatch.TooLong + StuckWatch.Every, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(new NpgsqlConnectionStringBuilder().CommandTimeout - 10));
+
     /// <summary>What goes quickly is not written down.</summary>
     [Fact]
     public async Task ItIsQuietWhenNothingHangs()

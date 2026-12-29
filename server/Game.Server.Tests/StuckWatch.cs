@@ -3,18 +3,21 @@ using Npgsql;
 namespace Game.Server.Tests;
 
 /// <summary>
-/// Looks at the database from the side while the tests run, and writes down what it has been at for more than a minute, and which session holds it up. Only read when a run failed
+/// Looks at the database from the side while the tests run, and writes down what it has been at for more than 15 seconds, and which session holds it up. Only read when a run failed
 /// (scripts/check.d/40-server.sh): on 29 December 2026 a part of the check said nothing for 15 minutes and was stopped, and nobody could say where it had stood (T-236).
 /// </summary>
 internal sealed class StuckWatch : IAsyncDisposable
 {
     public static readonly string File = Path.Combine(AppContext.BaseDirectory, "stuck.txt");
 
+    /// <summary>It is written down after 15 to 20 seconds. So a call that gives up after 30 has already left its line.</summary>
+    internal static readonly TimeSpan Every = TimeSpan.FromSeconds(5), TooLong = TimeSpan.FromSeconds(15);
+
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _looks;
 
     public StuckWatch(string database, string? file = null, TimeSpan? every = null, TimeSpan? tooLong = null) =>
-        _looks = LookAsync(database, file ?? File, every ?? TimeSpan.FromSeconds(30), tooLong ?? TimeSpan.FromMinutes(1));
+        _looks = LookAsync(database, file ?? File, every ?? Every, tooLong ?? TooLong);
 
     public async ValueTask DisposeAsync()
     {
