@@ -86,7 +86,13 @@
     "estimate_usd": 0.647,
     "basis": "at most 3060 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator: wind-up and beaten, blade as long as in the still, hands closed. The gloves are evened out by code",
+    "date": "2026-12-29T09:24:40Z",
+    "sha256": "755e5b1b076af9d2221f5311ebc1d966358c94557f50115fef2bbe15e5708538"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,

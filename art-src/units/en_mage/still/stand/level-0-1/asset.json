@@ -80,7 +80,13 @@
     "estimate_usd": 0.6453,
     "basis": "at most 2102 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator. The lobe at the back of the hood may stay, it reads as its tip",
+    "date": "2026-12-29T09:24:41Z",
+    "sha256": "28b3ec9146fcfe126081fca3cdb465a8379120df4e1116cdf5f4610ba7c5c2e7"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,
