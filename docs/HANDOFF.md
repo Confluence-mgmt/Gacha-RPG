@@ -7,10 +7,9 @@ From the second orchestrator to the next one. Written because the weekly usage l
 ## 1. Where we are, in one minute
 
 - **The game:** Fragments of Infinity, a mobile gacha RPG for Android first, Apple later (R99). Side view fights with a big boss, raids for up to four, painted menus, pixel figures. Function and feel follow one reference game; look, names, story and texts are our own.
-- **Done:** 204 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
+- **Done:** 205 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
 - **Not done:** drawn moves for the other heroes, drawn enemies, human-made menu skin, sounds, music and Japanese voices, real payments, cloud server, store builds.
-- **Main is healthy again [seen]:** group away-32 (318, 321, 309, 310, 313, 320, 311, 315) was merged on 29 December. The red part "art" is cured.
-- **Group away-33** (316, 314, 317) the repair of the first wall (326) and T-239 (323) are on main too. Nothing approved is waiting.
+- **Main on 29 December [seen]:** group away-34 (332, 334, 333, 336, 335) is on main since 10:49 (`1207fc20`); its Unity run is 52504455146. Main's plain check is green; **Unity's run is not yet wholly green** (step 3).
 - **The goal now:** the third files for the person's test in BlueStacks, then a loop of human testing and repair.
 
 ## 2. How to start (ten minutes)
@@ -26,7 +25,13 @@ From the second orchestrator to the next one. Written because the weekly usage l
 
 **Steps 1 and 2. Done:** groups away-32 and away-33 are on main; T-236, T-218, T-237, T-238, T-225 and T-206 are merged. Approvals are given in chats, not on GitHub: tables like these in this page are their record.
 
-**Step 3. Unity.** The merge starts a client run (40 to 60 minutes). It must be **wholly** green. The run of `b3ee0224` (52464834571): **all tests passed**, the effects too; red only in "Measure the pictures", 132 layout faults on units, equip, equip-columns, prepare, unit-enhance and unit-evolve (tap areas of the four members 300 wide on a step of 271, level plates outside them, "Team 1", "MAX", Bar on Tag). The page looks right [seen]. The repair, PR 328, is on main since 08:04 (`98805711`); run 52478111395 is the first that contains it: 0 layout faults, no test failed, but red, because Unity's own build program broke off ("Internal build system error") before the tests of Story began. No cause found; PR 331 (one more start for exactly that, with a warning) is approved or in review. Since then PR 329 is on main; its run 52490246151 (`72426f54`) is the one to wait for. **Merge nothing that touches `client/**` until it is wholly green and the files for the person are being built.** Repair the pages, never the meter.
+**Step 3. Unity: one wholly green client run.** A merge that touches `client/`, `sim/` or `shared/` starts one by itself (40 to 75 minutes). Three things have stood in its way today, in this order:
+
+1. `b3ee0224`: 132 layout faults on six pages. Cured (328, 329), 0 faults on 108 screens since [seen]. A plain test, PlacesTests, now sees such faults before Unity. Repair the pages, never the meter.
+2. `98805711`: Unity's own build program broke off ("Internal build system error") before the tests of Story began. No cause found. PR 335 starts once more for exactly that, with a warning, and then writes what else was running: **if that warning appears, have the log read.**
+3. `72426f54` (run 52490246151): `Game.Impact.Tests` over its 240 seconds on a slow machine. No test failed. Cause: the second light count of T-239 costs about 1.2 ms a picture under Unity's Mono (218 s instead of 165). (a) PR 338 takes four tests of pure arithmetic out of Unity into the plain check, about 90 s expected, approved at `db73ea1e`; (b) from session `zfa49MAUsgKTejfRRu`: the count itself becomes cheap, measured under Mono, because a phone pays it too. The next groups near the limit are BattleOverlay (158 s) and ArenaScreens (113 s): session `zdm1PhAC4HgaPbDBJY` shortens them. **The limit of 240 s stays.**
+
+After (a) is merged its client run is the one to wait for. Merge nothing that touches the client from the moment it is green until the files of step 4 are being built.
 
 **Step 4. The third files for the person.** Both files must come from that same green commit. A start with `ref=main` builds whatever main is at that moment, so save no notes in between and compare `git rev-parse origin/main` first; afterwards the `head_sha` of both runs has to be that commit.
 
@@ -40,21 +45,23 @@ gh api -X POST repos/confluence-mgmt/gacha-rpg/actions/workflows/playtest.yml/di
 
  Send links and the short steps from `tools/phone/README.md`. They hold the second files (commit `3de60dda`, runs 52426636764 server and 52426631639 app, until 5 January) and have not said whether they tried them. **What they report comes before everything else.**
 
-**Step 5. Drawings (money: part 6).** Buying is open. T-241: go on with the hound, then knight, shield bearer, mage (part 4). Look at each sheet yourself before the next is bought. T-240: Maren's bodies first. One branch buys at a time: let one finish its order before the other begins.
+**Step 5. Drawings (money: part 6).** One branch buys at a time. First the four water shapes of T-240 (about .03 each, everything prepared), then finish the review of T-241. Look at each picture yourself before the next is bought.
 
-**Step 6. Then:** the small pull request of part 4; T-242; T-145, then T-226, T-141, T-196; T-231 (pass), T-232 (expedition), T-233 (hand-over folder for hired people); T-217, T-220 to T-223; T-193, T-148, T-149, T-153, T-166; second round of the test team (`docs/tickets/test-loop.md`); new side-by-side pictures with the reference, of matching moments and from a real fight.
+**Step 6. Then:** T-145, then T-226, T-141, T-196; T-231 (pass), T-232 (expedition), T-233 (hand-over folder for hired people); T-217, T-220 to T-223; T-193, T-148, T-149, T-153, T-166; second round of the test team (`docs/tickets/test-loop.md`); new side-by-side pictures with the reference, of matching moments and from a real fight.
 
 ## 4. Unfinished branches
 
 | Branch | State | What is next |
 |---|---|---|
-| `claude/T-240-maren`, PR 327 | All 18 bodies bought, mended, packed and kept [seen]; named exceptions of the hair measure: raise, hip, float, sweep, hurt, win, recoil, bring. The water column is bought (both tries used) [told] | Look at painted water against code water with two blind judges; lantern must hang on the crook; full check green; then review. The reviewer says whether the comparison with the still's face replaces the hair measure (its search step was made finer after a near miss: `command`). A hero of one's own with a body but no painted effects still counts as the painter: settle it here. All of T-240 below 1 dollar |
-| `claude/T-241-enemies`, PR 322 (draft) | Hound complete and accepted [seen]: `stand_2`, `moves_a_2`, `moves_b`, packed in five elements, seen in a fight drawn by the test renderer. Kaeda stands before him now, accepted [seen]. Knight: both tries used; `stand` has the good helmet, `stand_2` the good hands and body: joined by code (`stand_joined`), accepted [seen]. The rule that lets it go along is on main (PR 330): it has to be recorded with `--script` and approved with a `--why` naming for each try which fault is gone. Plans for his two sheets and guides for shield bearer and mage accepted [seen]; ordered on 29 December, 09:07: knight A, knight B, shield bearer stand, mage stand, one by one. Their moves only after a look at the stands. Never work round the lock. Red on purpose until all 17 pictures exist: `EveryEnemyHasAFigure`. Unity has never compiled it | At most 4 dollars, 0.54 spent by 07:25. **The way:** an accepted stand plus a pose plan of single outlines (`art-src/worlds/README.md`); the generator copies the guide's shapes. Labels on faces (29 allowed) are being repaired in BattleOverlay. Then shield bearer, mage, captain's crest, blind judges, review. Paid commands need `FAL_KEY=proxied` in front |
-| Auto equip behind the glowing button (no branch yet) | The first-wall repair itself is on main (PR 326): after a defeat the button leads to the Practice Yard until the team is 5 levels higher. 199 of 200 new players got past 1-10 before the review's repairs, 50 of 50 after them [told]. Later walls not measured | Auto equip as a small pull request of its own; measure the walls after 1-10 |
+| `claude/T-240-maren`, PR 327 | All 18 bodies bought, mended, packed, kept [seen]. Named exceptions of the hair measure: raise, hip, float, sweep, hurt, win, recoil, bring. The painted water column and the jet are in and good [seen]; two blind judges preferred painted to code water, one gave it 6.5 of 10. Still code water, and it looks cheap beside it: floor rings, crescents, waves, ribbons. Two parts of the check were red at `b20ebbe5` | Cure the red. Buy `water_burst`, `water_wave`, `water_slash_a`, `water_pool` (`tools/motion/shapes_water.json`, free check passed; how: `tools/motion/README.md` and the text of the pull request), one try each, a second for a named fault. Then measure the light limits again (a stand-in broke them in Arts and Super), new film, blind judges beside Kaeda, review. The reviewer says whether the comparison with the still's face replaces the hair measure (its search step was made finer after a near miss, `command`). A hero of one's own with a body but no painted effects still counts as the painter: settle it. .448 of 1 dollar spent |
+| `claude/T-241-enemies`, PR 322 | **All 17 pictures of the five enemies are there**: hound, knight, shield bearer, mage, captain. The stands and the knight's moves were looked at and accepted [seen]; the moves of shield bearer and mage, the captain's comb and the strips of the fights not yet [told]. Check was wholly green at `611b81c6`; later commits place numbers and blows | Look at `strip_*.png`, or draw them again (`art-src/worlds/README.md`); blind judges; independent review; Unity has never compiled it. 1.16 of 4 dollars spent |
+| Impact tests and light count, two pull requests from session `zfa49MAUsgKTejfRRu` | Ordered 29 December, 10:40 (step 3) | Review, merge (a) first |
 
 Follow-ups of the approved ones, none of them stops a merge:
 
-- **316:** its exception for the missing power number goes with T-242. Energy +1 always allowed in Purse; Forge without Back; "and 13 more" by amounts; energy below zero reached; the robot as its own part of the check; a comment on chance. If the first wall is ever red by chance alone, the least goes from 45 to 44 of 50, with the numbers written down.
+- **Auto equip (332, 334):** 200 simulated new players: 1.0 worn items before, 2.6 now; 1-10 at the first try 7 before, 24 now; within three tries 199 [told]. The walls after 1-10 are not measured.
+- **330:** a `why` that is a list in hand-written papers ends in a TypeError, not in a refusal with words.
+- **316:** Energy +1 always allowed in Purse; Forge without Back; "and 13 more" by amounts; energy below zero reached; the robot as its own part of the check; a comment on chance. If the first wall is ever red by chance alone, the least goes from 45 to 44 of 50, with the numbers written down.
 - **317:** no test notices results on the bright ground (must-hold 12), a friend count kept for the next player, `SoftAtRest` of the ranking, words of Options in the middle; `RankingList` loses a place when a player leaps out of the loaded pages (about 1 of 10 lists); on the map the dark end covers part of the "Smaller" button; `AutoSettings/README.md` names an old folder.
 - **314:** a test that `EvolvePage` opens on the price somebody was led to; one that a material still to come does not count as earnable.
 - **313:** stages 18 and 39 are outdated in a text; `AfterTheStory` counts story fights; a test for the button below the waking level; `SidesTests` with Arts; a comment in `Fights.cs`; `hitMinBp` 300 only for two bosses.
@@ -79,8 +86,8 @@ The long version is `docs/VISION.md`. What decides in practice:
 `AGENTS.md`, `docs/MUST-HOLD.md` and the rulings hold. The ones that matter most now:
 
 - **Only merge a commit an independent reviewer approved, exactly that one.** Never weaken or skip a test. Running it again is not a fix. Never `git stash`, force push or rewrite history. Never re-run or cancel a Unity run (the licence stays out).
-- **Never merge these old branches:** `claude/T-063-admin`, `claude/T-006-*`, `claude/T-072-try-red`, `claude/T-039-directions`, the first T-036 branch.
-- **Money:** only the fal.ai credit that is there: 36.63 dollars, read on 29 December, 07:48 UTC. No top-up, no subscription, no other seller. One branch buys at a time, the ledger is kept, `docs/ART_NORTH_STAR.md` binds before every purchase, one try before a series.
+- **Never merge these old branches:** `claude/T-063-admin`, `claude/T-006-*`, `claude/T-072-try-red`, `claude/T-039-directions`, the first T-036 branch, `claude/unity-build-program-broke-off` (a made-up serial in it turns the search for keys red for good; 335 replaces it).
+- **Money:** only the fal.ai credit that is there: 36.02 dollars, read on 29 December, 09:25 UTC, before the last sheets of the enemies (about .3). No top-up, no subscription, no other seller. One branch buys at a time, the ledger is kept, `docs/ART_NORTH_STAR.md` binds before every purchase, one try before a series.
 - **One-way doors wait for the person:** other spending, legal terms, publishing, deleting data, accounts and keys, messages to others. Accepted so far: Google's terms for the Android SDK and NDK only (R101).
 - **The repo is public:** no keys, no personal data, no name of the reference game's characters or players, no picture or recording of it, also not in a prompt, a generator or an upload. Cloud machines never get those files.
 - Nothing by strangers as skill, plugin, prompt pack or MCP server (R24). Attack tests only against 127.0.0.1.
@@ -91,12 +98,12 @@ The long version is `docs/VISION.md`. What decides in practice:
 - **Merge one:** out of draft (`gh api -X POST repos/confluence-mgmt/gacha-rpg/pulls/<n>/ccr/ready_for_review`), then `bash scripts/merge-pr.sh <n> <full commit>` in the background with two hours of time. **Merge several:** `scripts/merge-group.sh <name> <n>:<commit> ...`, joined left to right. Exit 0 done, 1 red, 2 refused or clash (nothing pushed), 3 no answer. One merge at a time, and no notes pushed to main while it runs.
 - **After a merge:** fast-forward main, set the tickets to `merged` in `docs/tickets/README.md`, fix `PROGRESS.md` (under 80 lines), then `bash scripts/save-notes.sh "<text>"`.
 - **Only `gh api` (REST) works.** News of a pull request reach only one chat.
-- **Unity queue:** one run at a time, only the newest waits; a merge starts one only if it touches `client/`, `sim/` or `shared/`. The build for the phone takes about 22 minutes.
+- **Unity queue:** one run at a time, only the newest waits; a merge starts one only if it touches `client/`, `sim/` or `shared/`. The build for the phone took 45 to 65 minutes on 28 and 29 December.
 - **Builders on cloud machines** (the person allowed them): made with `create_session`, read with `list_events` (kinds `result`), continued with `send_message`. Reviewers do not always write back: read their last result.
 - **Reviews earn their cost.** The reviewer plants faults and sees whether a test turns red. Give the exact commit. What is pushed after an approval is looked at again.
 - **Pictures of pages without Unity:** `dotnet test client/Dotnet/Tests --filter "FullyQualifiedName~PreviewTests"`, then `client/Assets/Game/UiKit/Preview~/preview.mjs`.
 - Numbers are handed out only by you. Next: ticket T-243, ruling R117, migration 0051.
-- Heroes in config: u01 Kaeda fire attacker, u02 Maren water supporter, u03 dark attacker, u04 earth breaker, u05 light healer, u06 fire sub attacker, u07 earth defender, u08 fire sub attacker, u10 water attacker, u14 light supporter, u15 dark supporter. Only Kaeda has drawn moves.
+- Heroes in config: u01 Kaeda fire attacker, u02 Maren water supporter, u03 dark attacker, u04 earth breaker, u05 light healer, u06 fire sub attacker, u07 earth defender, u08 fire sub attacker, u10 water attacker, u14 light supporter, u15 dark supporter. Kaeda's drawn moves are in the app; Maren's bodies are drawn (PR 327).
 
 ## 8. What was tried and did not work
 
@@ -114,4 +121,4 @@ Do not press; bring one only when work truly waits for it. T-183 proposes that w
 
 ## 10. Ready? Check yourself
 
-You are ready when you can answer without looking: What has to be green before the third files, and where do you look? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? Which two tests are red on purpose? What do you do if a head differs from the table?
+You are ready when you can answer without looking: What has to be green before the third files, and where do you look? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? What do you do if a head differs from the table?

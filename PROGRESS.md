@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T09:22Z | 329 is merged; which Unity run to wait for
+Heartbeat: 2026-12-29T10:49Z | T-242 and group away-34 are merged; the handoff is up to date
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the state, the order of work, the reasons and the traps (29 December).
-- 204 of 242 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
+- 205 of 242 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests. What is approved goes into main first. Art: R115, R116; the frame is R89.
 - Cap for one run: 60 merged tickets or 300 turns
 

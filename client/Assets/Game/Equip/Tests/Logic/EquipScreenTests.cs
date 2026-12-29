@@ -938,6 +938,32 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>T-242: the line goes while the page asks again. It says so as every page does, and with Retry the number stands there again, without leaving the page.</summary>
+        [Test]
+        public void ThePowerComesBackAfterRetry([Values(false, true)] bool isBack)
+        {
+            using var menu = Open(p => p.Wears(101, 0, 302));
+            menu.Desk.Go(EquipPlaces.Tab);
+            menu.Pass(1000);
+            string? Said() => menu.Has("Power") ? menu.Part("Power").Text : null;
+            var before = Said();
+            Assert.IsNotNull(before);
+            menu.Server.Offline = true;
+            if (isBack) menu.Desk.Refresh(); // the app comes back to the front, and the player is asked for as well
+            else menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(3000);
+            Assert.IsNull(Said());
+            Assert.AreEqual(PaperMenu.Words.Text(Game.Menu.TextIds.OfflineBody), ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Yes");
+            menu.Pass(3000);
+            Assert.IsNull(Said(), "still no line");
+            menu.Server.Offline = false;
+            menu.Tap("Yes");
+            menu.Pass(3000);
+            Assert.IsNull(menu.Desk.PopUp, "one message, and it is gone");
+            Assert.AreEqual(before, Said());
+        }
+
         /// <summary>T-218: the same team has the same number on the tab, on the columns and on the tab Units, and after Auto equip a higher one. Without a line the old one goes.</summary>
         [Test]
         public void ThePowerOfTheTeamIsOnBothPages()

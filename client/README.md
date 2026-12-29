@@ -138,6 +138,9 @@ When a test hangs, the log has the stacks of all threads and the C# methods of t
 Unity itself can hang before the first test (run 52031110486): the main thread waited for ever on its way into the empty scene of the test runner.
 Mono had stopped the other threads to clean up its memory, and Unity's own cleaning up was just then asking Mono for something. `unity-tests.sh` sees that after 2 minutes, writes the stacks and starts
 it once more, with a yellow warning on the page of the run. Only a second time is red.
+Unity's own build program can break off before the first test too (run 52478111395: "Internal build system error. Request cancelled while reading the binlog.", 3 s after the start, no report,
+while 45 other calls of that run were well). Why is not known, and nothing public has these words. It starts once more in the same way, and the log then says what else was alive and how much memory and disk
+were left. **When you see that warning, read those lines:** a `bee_backend` or `dotnet` that is older than the call, or no room, would be a cause that can be cured. Other words, a test that had begun, a report or an `error CS` are red at once.
 When the download of Unity breaks off or stands still for a minute, `ci/install-unity.sh` begins it again, three times at most (run 52049587418).
 
 ### Pictures of every screen

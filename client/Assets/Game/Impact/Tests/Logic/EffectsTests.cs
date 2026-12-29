@@ -147,6 +147,7 @@ namespace Game.Impact.Tests
             Assert.Greater(halos.Min(), 60, "and yet every blow is seen");
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// The whole party strikes with Arts as fast as a finger can, so there is never room for all the light. The heaviest blows come first: whatever else
         /// begins in the second before leaves them the room (TheHeaviestComes). On 28 December 2026 they had it 30 of 63 times, at 2x 56 of 123; without
@@ -161,38 +162,60 @@ namespace Game.Impact.Tests
                 var (heavy, lit, core) = (0, 0, 0f);
                 foreach (var seed in new ulong[] { 2, 3, 5 })
                 {
-                    var fight = Attacks.AgainstTheBoss(seed, setup => Attacks.Endless(Attacks.All(setup, element)));
-                    if (speed == 2) fight.Clock.NextSpeed();
-                    Assert.AreEqual(speed, fight.Clock.Speed);
-                    var effects = Attacks.Of(fight);
-                    var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
-                    show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
-                    var since = 0;
-                    show.Struck += (kind, source, _) =>
-                    {
-                        if (kind != StrikeKind.Arts || source >= 4) return;
-                        heavy++;
-                        since = 0;
-                    };
-                    var tap = Attacks.Tapping(fight);
-                    var had = false;
-                    for (var picture = 0; picture < 60 * 25; picture++)
-                    {
-                        tap();
-                        fight.Pass(Stage.Picture);
-                        show.Draw(Stage.Picture);
-                        while (show.TakeSound(out _)) { }
-                        if (effects.HasScreen && !had) lit++;
-                        had = effects.HasScreen;
-                        if (heavy == 0 || since++ >= 8) continue;
-                        foreach (var sheet in new[] { effects.Under, effects.Over })
-                            foreach (var quad in sheet.Quads.Take(sheet.Count).Where(q => q.Layer == EffectLayer.Impact)) core += quad.Core * quad.Light * quad.Width * quad.Height / 1e6f;
-                    }
+                    var (its, shone, white) = Heaviest(element, seed, speed);
+                    (heavy, lit, core) = (heavy + its, lit + shone, core + white);
                 }
                 TestContext.Out.WriteLine($"{element} at {speed}x: light over the field with {lit} of {heavy} heaviest blows, white {core / heavy:0.00}");
                 Assert.Greater(lit, .4f * heavy, element.ToString());
                 if (element == Element.Light) Assert.Greater(core / heavy, leastCore, "the white core, at the element that has the most of it");
             }
+        }
+#endif
+
+        /// <summary>One of these fights in Unity too, with the numbers that dotnet has for it: who takes the test above from Unity must know that both count the same.</summary>
+        [Test]
+        public void TheHeaviestBlowsAreCountedAlikeEverywhere()
+        {
+            var (heavy, lit, core) = Heaviest(Element.Light, 2, 1);
+            TestContext.Out.WriteLine($"{lit} of {heavy}, white {core:0.0000}");
+            Assert.AreEqual(19, heavy, "the fight is the same to the last hit");
+            // The light is worked out in fractions, and Unity rounds them in its own way: one light more or less may have room.
+            Assert.AreEqual(13, lit, 1);
+            Assert.AreEqual(19.99f, core, 1);
+        }
+
+        /// <summary>25 seconds: how many heaviest blows came, how many had the light over the field, and how much white core was just after them.</summary>
+        private static (int Heavy, int Lit, float Core) Heaviest(Element element, ulong seed, int speed)
+        {
+            var (heavy, lit, core) = (0, 0, 0f);
+            var fight = Attacks.AgainstTheBoss(seed, setup => Attacks.Endless(Attacks.All(setup, element)));
+            if (speed == 2) fight.Clock.NextSpeed();
+            Assert.AreEqual(speed, fight.Clock.Speed);
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+            show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            var since = 0;
+            show.Struck += (kind, source, _) =>
+            {
+                if (kind != StrikeKind.Arts || source >= 4) return;
+                heavy++;
+                since = 0;
+            };
+            var tap = Attacks.Tapping(fight);
+            var had = false;
+            for (var picture = 0; picture < 60 * 25; picture++)
+            {
+                tap();
+                fight.Pass(Stage.Picture);
+                show.Draw(Stage.Picture);
+                while (show.TakeSound(out _)) { }
+                if (effects.HasScreen && !had) lit++;
+                had = effects.HasScreen;
+                if (heavy == 0 || since++ >= 8) continue;
+                foreach (var sheet in new[] { effects.Under, effects.Over })
+                    foreach (var quad in sheet.Quads.Take(sheet.Count).Where(q => q.Layer == EffectLayer.Impact)) core += quad.Core * quad.Light * quad.Width * quad.Height / 1e6f;
+            }
+            return (heavy, lit, core);
         }
 
         /// <summary>Whoever draws all blows of an ability says by himself how large each of them is.</summary>

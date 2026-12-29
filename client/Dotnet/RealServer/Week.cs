@@ -221,7 +221,7 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
                 phone.FromHome("Continue");
                 phone.Settle();
             }
-            phone.ThroughTheBooks();
+            phone.UpToTheFight();
             return Count(phone.Battle());
         }
 

@@ -68,13 +68,28 @@ namespace Game.Impact.Tests
         }
 #endif
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// Every score sheet there is, on three phones, alone and in the crowd, with its zoom, its dark, its flood and the dark enemy: by ruling R91 at least 60% of his outline stands out by lightness and
         /// color, and 45% by lightness alone. On a light ground his dark shape is for a moment just as light as the ground: there the rim is what shows him, a line brighter by 10 L* than both sides,
         /// and only for the lightness it counts. How much stands out without it is written beside it. Compared with the plain field without any of it, so what vanishes in the dark counts as gone.
         /// </summary>
         [Test]
-        public void InEverySheetTheBossStandsOut([ValueSource(nameof(Sheets))] (Game.Motion.MotionAction Action, int Phone, bool IsCrowded) one)
+        public void InEverySheetTheBossStandsOut([ValueSource(nameof(Sheets))] (Game.Motion.MotionAction Action, int Phone, bool IsCrowded) one) => StandsOut(one);
+#endif
+
+        /// <summary>One of these in Unity too, with the numbers that dotnet has for it: who takes the test above from Unity must know that both see the same.</summary>
+        [Test]
+        public void TheBossStandsOutAlikeEverywhere()
+        {
+            var (worst, gray, pictures) = StandsOut((Game.Motion.MotionAction.Arts, 0, false));
+            TestContext.Out.WriteLine($"{worst:0.0000} {gray:0.0000} {pictures}");
+            Assert.AreEqual(162, pictures);
+            Assert.AreEqual(.755f, worst, .02);
+            Assert.AreEqual(.971f, gray, .02);
+        }
+
+        private static (float Worst, float Gray, int Pictures) StandsOut((Game.Motion.MotionAction Action, int Phone, bool IsCrowded) one)
         {
             var tap = SheetStage.Abilities.First(a => a.Action == one.Action).Tap;
             var stage = new SheetStage(one.IsCrowded ? "u01 u02 u04 u05" : "u01", one.Phone, isAwake: one.IsCrowded);
@@ -106,6 +121,7 @@ namespace Game.Impact.Tests
             if (one.Action != Game.Motion.MotionAction.Skill) Assert.GreaterOrEqual(strict, .45f, "where the field is dark he needs no rim for it: " + what);
             Assert.LessOrEqual(white, LightLimits.CoreShare, what);
             Assert.LessOrEqual(longest, LightLimits.CoreSeconds + (2 * Stage.Picture), what);
+            return (worst, gray, pictures);
         }
 
         private static IEnumerable<(Game.Motion.MotionAction, int, bool)> Sheets() =>

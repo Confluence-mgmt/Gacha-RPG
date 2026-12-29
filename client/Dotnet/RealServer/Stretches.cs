@@ -112,6 +112,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         tired.Start();
         tired.FromHome("Continue");
         tired.ReadScenes();
+        tired.UpToTheFight();
         if (tired.Desk.Page is PreparePage) tired.Tap(MenuFrame.Main);
         Assert.True(tired.Desk.PopUp is EnergyPopUp, tired.Where);
         output.WriteLine(tired.Where);
@@ -126,6 +127,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     {
         phone.FromHome("Continue");
         phone.ReadScenes();
+        phone.UpToTheFight();
         phone.Tap(MenuFrame.Main);
         phone.Fight(until: fight => fight.State.Tick > 300);
         phone.Dispose();
@@ -136,6 +138,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         output.WriteLine(next.Where);
         next.FromHome("Continue");
         next.ReadScenes();
+        next.UpToTheFight();
         output.WriteLine(next.Where);
         next.Tap(MenuFrame.Main);
         Assert.True(next.Desk.PopUp is OpenBattlePopUp, next.Where);
@@ -150,6 +153,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         last.Start();
         last.FromHome("Continue");
         last.ReadScenes();
+        last.UpToTheFight();
         last.Tap(MenuFrame.Main);
         output.WriteLine(last.Where);
         if (last.Desk.PopUp is OpenBattlePopUp) last.Tap("GiveUp");
@@ -282,13 +286,20 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
     public async Task TheGlowingWayGetsPastTheFirstWall()
     {
         const int many = 50;
-        var won = 0;
+        var (won, helped) = (0, 0);
         await RobotDays.ManyAsync(postgres, many, (number, phone) =>
         {
             var ends = phone.FollowTheGlow("s1_10", 3);
-            output.WriteLine($"{number}: {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
+            output.WriteLine($"{number}: {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, {phone.Desk.Player.Items.Count(i => i.WornBy != 0)} of {phone.Desk.Player.Items.Count} items worn, after {phone.Seconds / 60:0} minutes");
+            // T-218: what this phone thinks of the free items without asking is what the server says.
+            phone.FromHome("Tabs/Units");
+            phone.Tap(Units.UnitPlaces.Columns);
+            var helps = Equip.BetterGear.Newest(phone.Desk, Units.UnitsPage.TeamOf(phone.Desk, 1)) != null;
+            Assert.True(helps == (phone.Own.Single(e => e.Id == "Auto").Tint != "off"), $"{number}: this phone says {helps}. {phone.Where}");
+            if (helps) helped++;
             if (ends.Contains(true)) won++;
         });
+        output.WriteLine($"something better lies there for {helped}");
         Assert.InRange(won, many * 9 / 10, many);
     }
 }
