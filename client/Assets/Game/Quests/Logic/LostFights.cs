@@ -60,25 +60,39 @@ namespace Game.Quests
 
         /// <summary>Whom to train before this stage is tried again, and the team he is of. Null: it was not the last one that was lost, or no book helps.</summary>
         public static (UnitInfo Weakest, long[] Team)? Help(MenuDesk desk, string stage) =>
-            desk.Player.Loaded && Of(SignIn.Player) is { } lost && lost.Stage == stage && TeamBooks.Weakest(desk, lost.Team) is { } weakest ? (weakest, lost.Team) : ((UnitInfo, long[])?)null;
+            Noted(desk, stage) is { } lost && TeamBooks.Weakest(desk, lost.Team) is { } weakest ? (weakest, lost.Team) : ((UnitInfo, long[])?)null;
+
+        /// <summary>It lost with the level that the stage is made for, or above it: then it is not the level of the stage that is too high.</summary>
+        public static bool HadTheLevel(MenuDesk desk, string stage) => Noted(desk, stage) is { } lost && Stages.Row(desk, stage)?.Level is { } made && lost.Level >= made;
+
+        /// <summary>
+        /// The defeat at this stage, with the level that the team had. The page of the result comes before the player does, so the level is noted with the first question about it, whichever that is:
+        /// nobody has grown before. Null: another one was lost last, or none.
+        /// </summary>
+        private static Defeat? Noted(MenuDesk desk, string stage)
+        {
+            if (!desk.Player.Loaded || !(Of(SignIn.Player) is { } lost) || lost.Stage != stage) return null;
+            if (lost.Level == 0 && (int)Average(desk, lost.Team) is > 0 and var level) Keep(lost = new Defeat(lost.Stage, lost.Team, lost.Trained, level));
+            return lost;
+        }
+
+        private static double Average(MenuDesk desk, long[] team) => team.Select(desk.Player.Unit).Where(u => u != null).Select(u => u!.Level).DefaultIfEmpty(0).Average();
 
         /// <summary>
         /// Where the team wins the books that it lacks for this stage: the best yard that is open and not beyond it. Null: this stage was not the last one lost, the team has the level that the stage is
-        /// made for (or has grown past the one with which it lost all the same: the same team would run into the same wall), it was there often enough, or there is no energy for it. Who lost a yard itself is only led to a lower one.
+        /// made for (or has grown past the one with which it lost all the same: the same team would run into the same wall), no book helps any of them any more, it was there often enough, or there is no energy for it. Who lost a yard itself is only led to a lower one.
         /// </summary>
         public static string? Yard(MenuDesk desk, string stage)
         {
-            if (!desk.Player.Loaded || !(Of(SignIn.Player) is { } lost) || lost.Stage != stage || lost.Trained >= MostTraining) return null;
-            var team = lost.Team.Select(desk.Player.Unit).Where(u => u != null).Select(u => u!.Level).DefaultIfEmpty(0).ToArray();
+            if (!(Noted(desk, stage) is { } lost) || lost.Trained >= MostTraining || !TeamBooks.CanGrow(desk, lost.Team)) return null;
+            var level = Average(desk, lost.Team);
             if (!(Stages.Row(desk, stage)?.Level is { } made)) return null;
-            // The page of the result comes before the player does, so the level of the defeat is noted here: the same page asks first, before anybody has grown.
-            if (lost.Level == 0) Keep(lost = new Defeat(lost.Stage, lost.Team, lost.Trained, (int)team.Average()));
             // Whoever is far above the stage lost it for another reason, and the yard has little for him.
-            if (team.Average() >= (lost.Level >= made && lost.Level < made + Above ? lost.Level + Above : made)) return null;
+            if (level >= (lost.Level >= made && lost.Level < made + Above ? lost.Level + Above : made)) return null;
             var isYard = Stages.KindOf(stage) == Books;
             var yards = desk.Player.Progress.Daily.Where(d => Stages.KindOf(d.Id) == Books).Select(d => Stages.Row(desk, d.Id)).Where(s => s != null && (!isYard || s.Level < made) && Stages.WhyNot(desk, s) == null)
                 .OrderBy(s => s!.Level).ToArray();
-            var best = yards.LastOrDefault(s => s!.Level <= team.Average() + Above) ?? yards.FirstOrDefault();
+            var best = yards.LastOrDefault(s => s!.Level <= level + Above) ?? yards.FirstOrDefault();
             return best != null && desk.Player.EnergyAt(desk.Now).Points >= Stages.Cost(desk, best) ? best.Id : null;
         }
 
