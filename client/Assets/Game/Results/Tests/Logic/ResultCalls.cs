@@ -38,6 +38,9 @@ namespace Game.Results.Tests
         /// <summary>A code of BattleErrorCodes: it refuses.</summary>
         public string? No { get; set; }
 
+        /// <summary>So many times, and then he takes it.</summary>
+        public int Noes { get; set; } = int.MaxValue;
+
         public List<FinishBattleRequest> Finished { get; } = new List<FinishBattleRequest>();
 
         public static DropThing Thing(DropKind kind, string id, int count) => new DropThing { Kind = kind, Id = id, Count = count };
@@ -58,7 +61,7 @@ namespace Game.Results.Tests
         private FinishBattleReply Finish(FinishBattleRequest request)
         {
             Finished.Add(request);
-            if (No != null) throw FakeServer.Refused(No);
+            if (No != null && Noes-- > 0) throw FakeServer.Refused(No);
             if (_quests.Battle?.Token != request.Token) throw FakeServer.Refused(BattleErrorCodes.Over);
             var battle = _quests.Battle;
             _quests.Battle = null;

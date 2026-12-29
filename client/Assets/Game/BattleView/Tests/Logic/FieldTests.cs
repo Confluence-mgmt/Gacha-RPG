@@ -36,6 +36,7 @@ namespace Game.BattleView.Tests
                 FigurePlace far = layout.Place(9_000, Rows[i - 1], false, Body.Normal, 3), near = layout.Place(9_000, Rows[i], false, Body.Normal, 0);
                 Assert.Greater(near.FeetY, far.FeetY);
                 Assert.Greater(near.Order, far.Order);
+                Assert.AreEqual(FigurePlace.FirstSorting + far.Order, far.Sorting);
             }
         }
 

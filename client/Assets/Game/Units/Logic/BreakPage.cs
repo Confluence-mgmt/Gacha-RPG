@@ -26,7 +26,7 @@ namespace Game.Units
         public override string? Title => Desk.Words.Text(TextIds.Break);
         protected override string Does => Desk.Words.Text(Tokens ? TextIds.ToTokens : TextIds.BreakDo);
         protected override string NoStep => Now!.Stone == null && Now.TokensForDuplicate == 0 ? Refusals.Short(Desk, GrowthErrorCodes.MaxBreaks) : Desk.Words.Text(TextIds.ChooseMaterial);
-        protected override string NoStepWhy => Now!.Stone == null && Now.TokensForDuplicate == 0 ? Refusals.Long(Desk, GrowthErrorCodes.MaxBreaks) : Usable().Any(t => t.Have > 0) ? base.NoStepWhy : Desk.Words.Text(TextIds.NoMaterial);
+        protected override string NoStepWhy => Now!.Stone == null && Now.TokensForDuplicate == 0 ? Refusals.Long(Desk, GrowthErrorCodes.MaxBreaks) : Desk.Words.Text(Material.WhyNone(Usable()) ?? TextIds.MaterialFirst);
 
         /// <summary>The unit has all that it can ever have.</summary>
         private bool Tokens => Now?.TokensForDuplicate > 0;
@@ -87,10 +87,11 @@ namespace Game.Units
         protected override void Fill()
         {
             // A stone first: it costs nobody.
-            var thing = Now == null ? null : Usable().Where(t => t.Why == null && t.Have > 0).FirstOrDefault();
+            if (Now == null) return;
+            var thing = Usable().Where(t => t.Why == null && t.Have > 0).FirstOrDefault();
             if (thing == null)
             {
-                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(TextIds.NoMaterial), Desk.Words.Text(TextIds.Shut)));
+                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(Material.WhyNone(Usable()) ?? TextIds.NoMaterial), Desk.Words.Text(TextIds.Shut)));
                 return;
             }
             Set(new Dictionary<string, long> { [thing.Id] = 1 });

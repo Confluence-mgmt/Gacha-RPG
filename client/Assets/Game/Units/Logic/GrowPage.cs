@@ -263,14 +263,15 @@ namespace Game.Units
             if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "top", 660, 1140, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
             if (s.HasSteps)
             {
-                yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => e.Icon = "minus");
-                yield return Make.Part("More", "icon-button", "bottom", 866, 1428, 124, 124, e => e.Icon = "plus");
+                yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => (e.Icon, e.Tint) = ("minus", s.AtLeast ? "off" : null));
+                yield return Make.Part("More", "icon-button", "bottom", 866, 1428, 124, 124, e => (e.Icon, e.Tint) = ("plus", s.AtMost ? "off" : null));
             }
 
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
             yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 700, 48, s.PlacesTitle, "label");
             for (var i = 0; i < s.Places.Length; i++) yield return Place(i, s.Places[i]);
             if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1800, 270, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
+            if (s.CanFill && s.FillText != null && s.Cost == null && _before == null) yield return Make.Text("Fill/Takes", "bottom", 310, 1798, 730, 86, s.FillText, "small", "left", true);
             if (s.Cost == null) yield break;
             yield return Make.Part("Cost", "currency-chip", "bottom", 700, 1804, 340, 64, e => (e.Icon, e.Text) = ("gold", s.Cost));
             if (s.CostShort) yield return Make.Text("Cost/Short", "bottom", 452, 1810, 240, 52, words.Text(TextIds.NotEnough), "low", "right");

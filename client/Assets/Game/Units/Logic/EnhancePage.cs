@@ -12,12 +12,30 @@ namespace Game.Units
     {
         private const string Xp = "xp";
 
+        private readonly long[]? _lost;
+        private readonly Func<(string Words, Action Go)?> _more = () => null;
+
         public EnhancePage(long unit) : base(unit) { }
 
+        private EnhancePage(long unit, long[] lost, Func<(string, Action)?> more) : base(unit) => (_lost, _more) = (lost, more);
+
+        /// <summary>
+        /// This team has just lost, and the page of its fight lies behind this one. As long as nothing is chosen here, the main button leads on: first to the books for all of them, and when no book
+        /// helps any more, back to the fight.
+        /// </summary>
+        /// <param name="more">Where there are more books, asked anew each time: the words for the button, and the way. Null: back to the fight at once.</param>
+        public static EnhancePage AfterDefeat(long unit, long[] team, Func<(string Words, Action Go)?>? more = null) => new EnhancePage(unit, team, more ?? (() => null));
+
         public override string? Title => Desk.Words.Text(TextIds.Enhance);
-        protected override string Does => Desk.Words.Text(TextIds.EnhanceDo);
+        protected override string Does => !Leads ? Desk.Words.Text(TextIds.EnhanceDo) : TeamBooks.Help(Desk, Team) ? Desk.Words.Text(TextIds.ShareTitle) : _more()?.Words ?? Desk.Words.Text(TextIds.ToBattle);
+        protected override string? Missing => Leads ? null : base.Missing;
+
+        private bool Leads => _lost != null && Now != null && !HasStep;
+
+        /// <summary>The one that lost, or the first that this hero stands in.</summary>
+        private long[] Team => _lost ?? Desk.Player.Box.Teams.OrderBy(t => t.Number).FirstOrDefault(t => t.Units.Contains(UnitId))?.Units ?? Array.Empty<long>();
         protected override string NoStep => Desk.Words.Text(TextIds.ChooseMaterial);
-        protected override string NoStepWhy => Usable(Now!).Any(m => m.Have > 0) ? base.NoStepWhy : Desk.Words.Text(TextIds.NoMaterial);
+        protected override string NoStepWhy => Desk.Words.Text(Material.WhyNone(Usable(Now!)) ?? TextIds.MaterialFirst);
 
         private bool Boosts => Now!.BoostItems.Any(b => Chosen.ContainsKey(b.Item));
 
@@ -48,6 +66,8 @@ namespace Game.Units
             sheet.Next = full ? words.Text(TextIds.Max) : words.Text(TextIds.Next, ("count", Written.Number(now.XpToNextLevel)));
             sheet.Places = Chosen.Take(5).Select(c => PlaceOf(c.Key, "x " + Written.Number(c.Value))).Concat(Enumerable.Repeat(new GrowPlace(), 5)).Take(5).ToArray();
             sheet.CanFill = true;
+            if (Chosen.Count == 0 && All(now) is { Count: > 0 } all) sheet.FillText = TeamBooks.Say(Desk, all.Select(c => new ItemCount { Item = c.Key, Count = c.Value }).ToArray(), 3);
+            if (!Leads && Team.Count(u => u != 0) > 1 && TeamBooks.Help(Desk, Team)) sheet.Tag = words.Text(TextIds.ShareTitle);
             return sheet;
         }
 
@@ -61,13 +81,27 @@ namespace Game.Units
         private IEnumerable<Material> Usable(GrowthInfo now) =>
             now.XpItems.Select(x => Material.Kind(Desk, x.Item, x.Have, Xp)).Concat(now.BoostItems.Select(b => Material.Kind(Desk, b.Item, b.Have, b.Item)));
 
+        protected override void TagTapped() => Desk.Open(new ShareBooksPopUp(Team));
+
+        protected override void Fill()
+        {
+            if (!(Now is { } now)) return;
+            var chosen = All(now);
+            if (chosen.Count == 0)
+            {
+                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(TextIds.NothingHelps), Desk.Words.Text(TextIds.Shut)));
+                return;
+            }
+            Set(chosen);
+            Again();
+        }
+
         /// <summary>
         /// All that still helps, and no more: what fits only this element first, the large before the small, and one more to go over the
         /// edge, the smallest that does. Without XP to give, the first boost that still has room.
         /// </summary>
-        protected override void Fill()
+        private static Dictionary<string, long> All(GrowthInfo now)
         {
-            if (!(Now is { } now)) return;
             var chosen = new Dictionary<string, long>();
             long left = now.XpFromItems;
             foreach (var x in now.XpItems.Where(x => x.Xp > 0).OrderByDescending(x => x.Xp).ThenByDescending(x => x.Item, StringComparer.Ordinal))
@@ -88,17 +122,18 @@ namespace Game.Units
                     chosen.Add(b.Item, Math.Min(room, b.Have));
                     break;
                 }
-            if (chosen.Count == 0)
-            {
-                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(TextIds.NothingHelps), Desk.Words.Text(TextIds.Shut)));
-                return;
-            }
-            Set(chosen);
-            Again();
+            return chosen;
         }
 
         protected override void Do()
         {
+            if (Leads)
+            {
+                if (TeamBooks.Help(Desk, Team)) TagTapped();
+                else if (_more() is { } more) more.Go();
+                else Desk.Back();
+                return;
+            }
             var seen = Preview!.Seen;
             if (Boosts) Send(BoostWith(seen), (s, r) => s.Service<IGrowthService>().Boost(r), TextIds.Stronger, _ => 3);
             else

@@ -1,0 +1,7 @@
+{
+    "name": "Game.Effects.Editor",
+    "rootNamespace": "Game.Effects.Editor",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

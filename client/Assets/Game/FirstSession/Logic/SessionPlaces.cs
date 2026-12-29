@@ -36,6 +36,8 @@ namespace Game.FirstSession
         {
             var next = desk.Player.Progress.Next;
             if (!desk.Player.Loaded || next.Kind == NextKind.FirstSession || next.Stage == null) return null;
+            if (LostFights.Help(desk, next.Stage) != null) return desk.Words.Text(TextIds.NextGrow);
+            if (LostFights.Yard(desk, next.Stage) is { } yard) return desk.Words.Text(TextIds.NextYard, ("stage", Stages.Name(desk, yard)));
             return desk.Words.Text(next.Kind switch
             {
                 NextKind.BonusGoals => TextIds.NextGoals,
@@ -44,13 +46,15 @@ namespace Game.FirstSession
             }, ("stage", Stages.Name(desk, next.Stage)));
         }
 
-        /// <summary>To the page with Battle of the very stage that the server names. A kind or a stage of a newer server: to the list.</summary>
+        /// <summary>To the page with Battle of the very stage that the server names, and after a defeat there first to the books that would help. A kind or a stage of a newer server: to the list.</summary>
         private static void GoOn(MenuDesk desk)
         {
             if (!desk.Player.Loaded) return;
             var next = desk.Player.Progress.Next;
             if (next.Kind == NextKind.FirstSession) desk.Go(Session);
             else if (next.Stage == null || Stages.Row(desk, next.Stage) == null || QuestFight.Result?.Invoke(null) != null) desk.Go(QuestPlaces.Quests);
+            else if (LostFights.Help(desk, next.Stage) is { } help) LostFights.Train(desk, next.Stage, help.Weakest, help.Team);
+            else if (LostFights.Yard(desk, next.Stage) is { } yard) desk.Go(new PreparePage(yard));
             else if (!QuestPlaces.IsShut(desk, next.Stage) && !QuestPlaces.IsShort(desk, next.Stage)) desk.Go(new PreparePage(next.Stage));
         }
     }

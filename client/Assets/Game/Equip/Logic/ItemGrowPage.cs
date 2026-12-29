@@ -145,7 +145,7 @@ namespace Game.Equip
             sheet.Full = (float)level / now.MaxLevel;
             sheet.FullThen = HasStep ? (float)_to / now.MaxLevel : sheet.Full;
             sheet.Next = HasStep ? words.Text(Units.TextIds.LevelsToGo, ("count", now.MaxLevel - level)) : words.Text(Units.TextIds.Max);
-            sheet.HasSteps = HasStep;
+            (sheet.HasSteps, sheet.AtLeast, sheet.AtMost) = (HasStep, _to <= level + 1, _to >= now.MaxLevel);
             sheet.CanFill = HasStep;
             Price(sheet);
             return sheet;
@@ -216,7 +216,7 @@ namespace Game.Equip
         protected override string Does => Desk.Words.Text(Units.TextIds.BreakDo);
         protected override bool HasStep => _chosen.Count > 0;
         protected override string NoStep => Room == 0 ? Refusals.Short(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(Units.TextIds.ChooseMaterial);
-        protected override string NoStepWhy => Room == 0 ? Refusals.Long(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(Usable(Now!).Any(m => m.Have > 0) ? Units.TextIds.MaterialFirst : Units.TextIds.NoMaterial);
+        protected override string NoStepWhy => Room == 0 ? Refusals.Long(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(WhyNotFilled(Now!) ?? Units.TextIds.MaterialFirst);
 
         private int Room => Now == null ? 0 : Now.MaxBreaks - Now.Item.Item.Breaks;
         private string Stone => Desk.Config.Equipment!.BreakStones.All()[(Game.Config.SlotType)Now!.Item.Type];
@@ -281,6 +281,12 @@ namespace Game.Equip
                 yield return new Material(c.Item.Item.Id.ToString(), Things.Name(Desk.Words, c.Item.Item.Item), () => ItemCards.Small(Desk, c.Item.Item), 1, Copies, true, c.Refused == null ? null : Refusals.Long(Desk, c.Refused));
         }
 
+        /// <summary>Copies that nobody misses: they never grew.</summary>
+        private static IEnumerable<ItemCopy> Free(GetItemReply now) => now.Copies.Where(c => c.Refused == null && c.Item.Item.Level == 1 && c.Item.Item.Breaks == 0 && c.Item.Stars < 5);
+
+        /// <summary>Why "Use what I have" finds nothing, as a text id. Null: it does.</summary>
+        private string? WhyNotFilled(GetItemReply now) => Material.WhyNone(Usable(now)) ?? (Payable == 0 && !Free(now).Any() ? Units.TextIds.MaterialByHand : null);
+
         /// <summary>
         /// Copies that never grew first: nobody misses them. Then stones. One that has levels, breaks or five stars is only taken when the
         /// player taps it himself.
@@ -288,13 +294,13 @@ namespace Game.Equip
         protected override void Fill()
         {
             if (Now == null) return;
-            var free = Now.Copies.Where(c => c.Refused == null && c.Item.Item.Level == 1 && c.Item.Item.Breaks == 0 && c.Item.Stars < 5).Take(Room).ToArray();
-            var stones = Math.Min(Room, Payable);
-            if (free.Length == 0 && stones == 0)
+            if (WhyNotFilled(Now) is { } why)
             {
-                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(Units.TextIds.NoMaterial), Desk.Words.Text(Units.TextIds.Shut)));
+                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(why), Desk.Words.Text(Units.TextIds.Shut)));
                 return;
             }
+            var free = Free(Now).Take(Room).ToArray();
+            var stones = Math.Min(Room, Payable);
             _chosen = free.Length > 0 ? free.ToDictionary(c => c.Item.Item.Id.ToString(), _ => 1L) : new Dictionary<string, long> { [Stone] = stones };
             Forget();
             Again();

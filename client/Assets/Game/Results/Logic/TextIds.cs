@@ -5,6 +5,11 @@ namespace Game.Results
     {
         public const string Title = "results.title";
         public const string Lost = "results.lost";
+        public const string TimeOver = "results.time_over";
+        public const string TimeOverBody = "results.time_over_body";
+        public const string Grow = "results.grow";
+        public const string YardBody = "results.yard_body";
+        public const string GrowBody = "results.grow_body";
         public const string LostBody = "results.lost_body";
         public const string NotCounted = "results.not_counted";
         public const string NotCountedBody = "results.not_counted_body";

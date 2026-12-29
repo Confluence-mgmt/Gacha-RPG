@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the server's rules, the Unity picture list and its limits
 
-**Blocked by:** T-179, T-215
+**Blocked by:** T-179, T-215, T-239
 
 **Done when:**
 1. `EveryHeroHasACutIn`: all ten heroes have one from their own painting, cut at the hip or the thigh, never a joint, before a field of color with speed lines

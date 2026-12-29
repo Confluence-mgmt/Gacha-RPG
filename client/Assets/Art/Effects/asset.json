@@ -1,5 +1,5 @@
 {
-  "about": "One record for the stand-ins of the effects (law 8). Nothing was fetched, traced or measured from another game's files, and no picture file exists: our own code makes all shapes before a fight starts.",
+  "about": "One record for the stand-ins of the effects (law 8). Nothing was fetched, traced or measured from another game's files, and for the shapes no picture file exists: our own code makes them before a fight starts. The painted fire of the film is ours too, see below.",
   "pictures": {
     "where": "client/Assets/Game/Effects/Logic/EffectShapes.cs",
     "what": "28 shapes in one atlas: flames, bows of water, spikes, cracks and rocks, rays and a halo, brush strokes. How they move: EffectMoves.cs beside it",
@@ -16,5 +16,21 @@
     "what": "for a unit without art: which effect begins on which picture of an attack, in the format of tools/art/post. The one sprite in them is empty",
     "licence": "ours",
     "stand_ins": "all of them, until each unit has its own animation.json"
+  },
+  "painted": {
+    "where": "Resources/PaintedEffects/fire/painted_{0..3}.png and painted.json",
+    "what": "71 pictures of fire in 4 atlases, those of the film of u01: two arcs, a burst, a column, a comet, a crack in the ground, two rings of fire, stones and towers. The other elements show them in their own colors",
+    "source": "art-src/units/effects/still and, for the rings of fire, art-src/units/menu/still: see the records there for the prompts and the model",
+    "tool": "tools/art/post/run.sh motion u01 --out <pack>, then client/Assets/Game/Effects/Tools~/painted.py <pack>",
+    "date": "2026-12-28",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "stand_ins": "for all elements but fire, until they have their own",
+    "sha256": {
+      "painted_0.png": "2e28f4768f14dbeae3d9fb937d5b121807f865ff7d8c7cccbdbf2210b76013a2",
+      "painted_1.png": "69bde694f523cc3599e49ebc76bd05087a270646cc4f093999627ec33896902d",
+      "painted_2.png": "e12e43d6dd6cd9dee62c2709d5205e02ca497ac4c7ae9f5990e348afca5d3f8d",
+      "painted_3.png": "ef3dc5eeb6286392cb71d6c81dffa11361ffcd8ce47fb561c98701f67979950d"
+    }
   }
 }

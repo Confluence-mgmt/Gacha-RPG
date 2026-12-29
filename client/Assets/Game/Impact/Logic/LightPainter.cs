@@ -53,6 +53,7 @@ namespace Game.Impact
                 var shape = EffectAtlas.CoarseOf(quad.Cell);
                 var tint = ImpactRows.LightOf(ImpactRows.TintOf(quad.Element));
                 float light = tint * quad.Light, core = (tint + ((1 - tint) * .65f)) * quad.Core;
+                var most = quad.Painted.Page > 0 ? EffectSheet.PaintedHidesAtMost : EffectSheet.HidesAtMost;
                 var area = quad.Width * quad.Height * quad.Flat;
                 if (area < map.PlaceArea)
                 {
@@ -61,7 +62,7 @@ namespace Game.Impact
                     if (column > last || row > lowest) continue;
                     var share = area / map.PlaceArea;
                     var (there, hot) = (shape[EffectAtlas.CoarseMean] * share, shape[EffectAtlas.CoarseMean + 1] * share);
-                    map.Lay(column, row, Math.Min(EffectSheet.HidesAtMost, there * quad.Cover), (light * there) + (core * hot));
+                    map.Lay(column, row, Math.Min(most, there * quad.Cover), (light * there) + (core * hot));
                     continue;
                 }
                 var place = new Place(map, quad.X, quad.Y, quad.Width, quad.Height, quad.Flat, quad.Turn);
@@ -71,14 +72,14 @@ namespace Game.Impact
                         if (!place.Finds(map, column, row, out var u, out var v)) continue;
                         if (quad.IsMirrored) u = Math.Max(0, .99999f - u);
                         var at = (((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)(u * EffectAtlas.Fine)) * 2;
-                        if (shape[at] > 0 || shape[at + 1] > 0) map.Lay(column, row, Math.Min(EffectSheet.HidesAtMost, shape[at] * quad.Cover), (light * shape[at]) + (core * shape[at + 1]));
+                        if (shape[at] > 0 || shape[at + 1] > 0) map.Lay(column, row, Math.Min(most, shape[at] * quad.Cover), (light * shape[at]) + (core * shape[at + 1]));
                     }
             }
         }
 
         private static float[] Coarse(ImpactPicture picture)
         {
-            const int looks = 4;
+            var looks = picture == ImpactPicture.Rush ? 32 : 4; // each of its lines
             var parts = new float[Fine * Fine * 2];
             for (var row = 0; row < Fine; row++)
                 for (var column = 0; column < Fine; column++)

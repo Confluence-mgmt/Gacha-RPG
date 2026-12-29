@@ -114,6 +114,8 @@
   "rooms.won": "Victory",
   "rooms.lost_game": "Defeat",
   "rooms.cancelled": "Not counted",
+  "rooms.time_over": "Time is up",
+  "rooms.time_over_about": "The {minutes} minutes were over, and they still stood. Nobody has paid anything: the host gets the energy back.",
   "rooms.lost_game_about": "It did not work out this time. Nobody has paid anything: the host gets the energy back.",
   "rooms.cancelled_about": "This was not your fault. We had to end the fight, and nobody has paid anything. Sorry!",
   "rooms.fight_over": "The fight is over",
