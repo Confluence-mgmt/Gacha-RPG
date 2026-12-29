@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T03:13Z | Count of tickets
+Heartbeat: 2026-12-29T03:13Z | Unity: red in the tests, cause open
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-235 | PR 306 `0ef0a08c` with 301 joined: check runs, second look session_018x5Pzfa49MAUsgKTejfRRu | claude/T-235-after-a-defeat |
 | Merge | 301 (T-213) is on main since 03:13. Next: 306 with 309 as away-31, once both are approved | main |
 | T-218 | Team page, PR 310: steps 1 and 2 seen at `660e74ee`, shown to the person at 03:05, seven wishes sent; builder session_018x5Pzdm1PhAC4HgaPbDBJY (first joins 301 into 306) | claude/T-218-team-page |
-| Unity | SECOND FILES for the person, both on `3de60dda`, until 5 Jan: playtest 52426636764 (game-for-windows), phone 52426631639 (game-apk). Sent at 02:44 on 29 Dec. Client run 52433703544 (`ef5573c2`) runs, will be red for the town until 308 is in. First files `15390878` until 4 Jan | main |
+| Unity | RED in the TEST step: client run 52433703544 (`ef5573c2`: 303 and 307), cause open, log when it ends. All green before that on `604e9899`. The person's files `3de60dda` (playtest 52426636764, phone 52426631639, until 5 Jan) contain 303, not 307 | main |
 | Check parts, then T-238 | Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
 | T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
