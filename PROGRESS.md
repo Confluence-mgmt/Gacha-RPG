@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T02:56Z | 308 is on main
+Heartbeat: 2026-12-29T02:57Z | T-213 and T-235 go in
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,12 +25,11 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| T-236 | Tests that hang or shake: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
-| Merge | 308 is on main: the next client run has to be wholly green. Next: 301 with 306 as away-30 | main |
+| T-236, then T-206 | PR 309, checks run: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
+| Merge | Group away-30 runs since 02:58: 301 `7d335a9a` (T-213), 306 `de10651b` (T-235). Next name away-31 | main |
 | T-218 | The team page, the person's strongest complaint: builder session_018x5Pzdm1PhAC4HgaPbDBJY, on top of PR 306 | claude/T-218-team-page |
 | Unity | SECOND FILES for the person, both on `3de60dda`, until 5 Jan: playtest 52426636764 (game-for-windows), phone 52426631639 (game-apk). Sent at 02:44 on 29 Dec. Client run 52433703544 (`ef5573c2`) runs, will be red for the town until 308 is in. First files `15390878` until 4 Jan | main |
-| T-235 | PR 306 APPROVED at `de10651b`, green, goes in after 301. Left over: a test for the order in which element books are dealt | claude/T-235-after-a-defeat |
-| T-213 | PR 301 at `7d335a9a`, check runs, second look session_018x5PzeVt5bYP3Usc7sH4x5; builder session_018x5PzfvmL9WPKf1f8r24XG, next T-206 | claude/T-213-first-days |
+| Check parts, then T-238 | Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
 | T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
