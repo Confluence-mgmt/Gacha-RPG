@@ -32,18 +32,21 @@ namespace Game.Quests
         public static void Use(string? folder, Action<string> report)
         {
             (_folder, _report) = (folder, report);
+            AfterTheStory.Use(folder, report);
             Known.Clear();
             AccountPlaces.AddMemory("Quests/Lost", Known.Clear);
         }
 
         public static void Lost(string stage, long[] team)
         {
+            AfterTheStory.Fought(stage);
             if (!HasTrained(stage)) Keep(new Defeat(stage, team, 0));
         }
 
         /// <summary>It is won now. Another one that was lost stays.</summary>
         public static void Won(string stage)
         {
+            AfterTheStory.Fought(stage);
             if (!HasTrained(stage) && Of(SignIn.Player)?.Stage == stage) Keep(null);
         }
 

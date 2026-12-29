@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2
 from PIL import Image
 
-from . import JOBS, PROJECT, SETTINGS, Refused, gate, guard, keys, mend, models, provider, purse, record, reviewed, terms, verdict
+from . import JOBS, PROJECT, SETTINGS, Refused, gate, guard, keys, mend, models, provider, purse, record, reviewed, sheets, terms, verdict
 from .ledger import Ledger
 from .pretend import KEY, PretendFal, PretendLab
 from .mend import cut_out
@@ -29,7 +29,8 @@ PLACE = {"kind": str, "unit": str, "action": str, "pose": str}
 # Each kind of job: the folder of its results, its fields, and the field with its words, if it has any.
 #   pose     one change to the approved still. Always from the still, never from the pose before
 #   repair   one change under a mask, to a pose that was made
-#   paint    a painted picture by docs/ART_NORTH_STAR.md: a draft, a final or a repair. The only kind that may be bought (gate.py)
+#   paint    a painted picture by docs/ART_NORTH_STAR.md: a draft, a final or a repair (gate.py)
+#   still    bought only as a sheet of pixel drawings or a shape of an element (sheets.py). No other kind may be bought
 #   pixels   a large picture turned into pixels with the colors of the still
 #   joints   where the joints of the still are, for poses by skeleton
 KINDS = {
@@ -43,7 +44,7 @@ KINDS = {
 }
 # May be left out. trial: a short name of the way that is tried. guide: a recorded picture that shows only where the limbs are.
 # joints and looks: for poses by skeleton.
-MORE = {**dict.fromkeys(KINDS, {"trial": str}), "pose": {"trial": str, "guide": str, "joints": dict, "looks": str}, "paint": {"picture": str, "part": str}}
+MORE = {**dict.fromkeys(KINDS, {"trial": str}), "pose": {"trial": str, "guide": str, "joints": dict, "looks": str}, "paint": {"picture": str, "part": str}, "still": {"trial": str, "drawings": list}}
 STARTS = {"clip": {"resolution": "720p"}, "still": {"resolution": "1K", "shape": "auto", "references": []}, "pose": {"resolution": "2K"}, "repair": {"resolution": "2K"}, "paint": {"references": []}}
 KEYS = {"fal.ai": "FAL_KEY", "PixelLab": "PIXELLAB_KEY"}
 FORMATS = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
@@ -126,7 +127,7 @@ class Studio:
         if self.pretend: return mine
         for data in reviewed.elsewhere(self.root).get(unit, ()):
             for number, line in Ledger(self.home / unit, data).entries().items():
-                if any(mine.setdefault(number, line).get(k) != line.get(k) for k in ("jobDir", "kind", "step", "stage", "idea", "mannequin", "reservedUsd")):
+                if any(mine.setdefault(number, line).get(k) != line.get(k) for k in ("jobDir", "kind", "step", "stage", "idea", "mannequin", "drawings", "reservedUsd")):
                     raise Refused(f"ledger of {unit}: {line['jobDir']} was changed by hand, another folder or the history of git says something else. Bring the line back as it was")
         for number, line in self._past(unit).items(): mine.setdefault(number, line)
         return mine
@@ -276,7 +277,9 @@ class Studio:
         self._money()
         if not self.pretend and kind not in gate.NORTH["own_way"]:
             raise Refused(f"a {kind} is not bought any more: every paid picture goes the way of docs/ART_NORTH_STAR.md, as a job of the kind \"paint\" (R97). Another kind is opened in north_star.json, on main, after a ruling")
-        if not self.pretend: self.main()
+        if not self.pretend:
+            self.main()
+            if kind == "still": sheets.check(self, job)
         for name in ("tries", "tries_trial"):
             if type(LIMITS[name]) is not int or LIMITS[name] < 0: raise Refused(f"settings.json: {name} must be a whole number, 0 or more. It is {LIMITS[name]!r}")
         if "trial" not in job and LIMITS["trial_open"]: raise Refused('the trial of the ways is still open and everything counts against its limit: name what it is for, as "trial": "a"')
@@ -324,6 +327,7 @@ class Studio:
         rows = [(self.spent(unit), LIMITS["usd_per_unit"], unit), (whole, LIMITS["usd_total"], "all units together"), (whole, LIMITS["usd_trial"], "the purse")]
         held = sum(self.cost(line, unit) for line in gate.bought(self, unit, job["step"]).values() if line.get("actualUsd") is None and line.get("reportedUsd") is None and line["status"] != "not_sent" and "jobDir" in line) if step else 0
         if step: rows.append((*step, f"the person's yes for {unit} {job['step']}"))
+        if not self.pretend and kind_of(job) == "still" and "drawings" in job: rows.append(sheets.room(self, job))
         for spent, limit, what in rows:
             if spent + price > limit + 1e-9:
                 order = f". {held:.2f} USD of it are only held, the most those requests can have cost, until their bills are read: run.sh settle. The order that fits one dollar: nano first, then sunburst, then run.sh settle, then the next" if step and what == rows[-1][2] else ""
@@ -377,12 +381,12 @@ class Studio:
             body = way.facts.get("mannequin") if way else None  # The body is no source of the look: it stands in the record by itself.
             about = {"schema": "asset.v1", "kind": kind, "unit": unit, **{k: job[k] for k in ("name", "action", "pose", "trial") if k in job}, "level": job["level"], "try": plan["try"], "file": None,
                      "tool": {"name": "tools/art/jobs, our own", "code_sha256": code_sha256()}, "provider": seller, "model": job["model"],
-                     **({KINDS[kind][2]: words_of(job)} if kind not in ("still", "pixels", "joints", "paint") else {}), **(way.paper if way else {}), "prompt": plan["prompt"], "date": record.now(), "terms": paper,
+                     **({KINDS[kind][2]: words_of(job)} if kind not in ("still", "pixels", "joints", "paint") else {}), **(way.paper if way else {}), **({"drawings": job["drawings"]} if "drawings" in job else {}), "prompt": plan["prompt"], "date": record.now(), "terms": paper,
                      "settings": {k: job[k] for k in ("seconds", "resolution", "shape", "looks", "joints") if k in job} | ({"shape": way.shape if way.shape != "auto" else "1:1"} if way else {}), "sent": [did for _, _, did in views],
                      "references": [{"path": p, "sha256": hashlib.sha256(data).hexdigest()} for p, (_, data) in zip(pictures, sent) if not body or hashlib.sha256(data).hexdigest() != body],
                      "request_id": None, "reservation": None, "outcome": "sent", "ledger_status": "reserved", "cost": {"usd": plan["usd"], "state": "held", "estimate_usd": plan["usd"], "basis": f"{plan['price']}; {price}"},
                      "review": None, "changes": [], "pretend": self.pretend}
-            about["reservation"] = self.ledger(unit).reserve({"jobDir": out.relative_to(self.home / unit).as_posix(), "provider": {"fal.ai": "fal"}.get(seller, "pixellab"), "model": job["model"], "kind": kind, "reservedUsd": plan["usd"], **({"trial": job["trial"]} if "trial" in job else {}), **(way.facts if way else {})})
+            about["reservation"] = self.ledger(unit).reserve({"jobDir": out.relative_to(self.home / unit).as_posix(), "provider": {"fal.ai": "fal"}.get(seller, "pixellab"), "model": job["model"], "kind": kind, "reservedUsd": plan["usd"], **({"trial": job["trial"]} if "trial" in job else {}), **(way.facts if way else {}), **(sheets.facts(job) if "drawings" in job and not self.pretend else {})})
             try:
                 out.mkdir(parents=True)
                 record.write(out, about)

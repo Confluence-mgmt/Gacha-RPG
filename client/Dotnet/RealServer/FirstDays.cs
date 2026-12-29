@@ -126,7 +126,7 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
     {
         using var file = Environment.GetEnvironmentVariable("ROBOT_LOG") is { } path ? new StreamWriter(path) { AutoFlush = true } : null; // for a person who wants to read all of it
         var walker = new Walker(phone, line => file?.WriteLine(line));
-        walker.Walk(3000, TimeSpan.FromSeconds(60));
+        walker.Walk(3000, TimeSpan.FromSeconds(180)); // 30 seconds here. The slowest of GitHub's machines need more than twice as long, and one that goes round in circles stops at the presses
         output.WriteLine($"{walker.Presses} presses, {walker.Pages.Count} pages. Not pressed: {string.Join("; ", walker.Left)}");
         Assert.True(walker.Finds.Count == 0, string.Join("\n", walker.Finds));
         Assert.True(walker.Pages.Count >= leastPages, $"only {walker.Pages.Count} pages");

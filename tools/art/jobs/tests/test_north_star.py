@@ -61,7 +61,7 @@ class Star(World):
 
     def test_no_job_goes_around_the_way(self):
         """Any other kind of job is a picture without a brief. It opens only by a change in north_star.json, on main."""
-        self.assertEqual(json.loads((JOBS / "north_star.json").read_text())["own_way"], [])
+        self.assertEqual(json.loads((JOBS / "north_star.json").read_text())["own_way"], ["still"])  # R116, and that only for what test_sheets.py holds.
         examples = {json.loads(p.read_text()).get("kind", "clip"): p for p in sorted((JOBS / "examples").glob("*.json"))}
         still = {"kind": "still", "unit": "u01", "name": "key_9", "prompt": "A fencer", "model": TEXT, "resolution": "1K", "trial": "a"}
         jobs = {"clip": json.loads(examples["clip"].read_text()), "still": still,

@@ -65,6 +65,7 @@ namespace Game.Units
                 if (i >= Chosen.Count || Gone) return new GrowPlace();
                 return Copy != 0 && Desk.Player.Unit(Copy) is { } copy ? new GrowPlace { Card = UnitCards.Small(Desk, copy) } : PlaceOf(Chosen.First().Key, "x 1");
             }).ToArray();
+            sheet.PlacesLine = words.Text(TextIds.OneAtOnce);
             sheet.CanFill = true;
             if (Copy == 0 && now.Stone?.Needs.FirstOrDefault(n => n.Item == PlayerStore.Gold) is { } gold) (sheet.Cost, sheet.CostShort) = (Written.Number(gold.Count), gold.Missing > 0);
             return sheet;
