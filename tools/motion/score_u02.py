@@ -60,7 +60,7 @@ save('arts',ability='Arts',name='The Harbor Lamp',length=3.6,
 # True Arts, one place: she strikes the ground and floats, and under him the sea stands up as a column that does not fall
 H=ticks(26,35,44,53,62); col=[]
 for i,t in enumerate(H): 
-    big=i==4; col+=[E(t-.03,'pillar',x=.35,y=-.05,w=(.60,.70,.80,.90,1.04)[i],tall=(1.05,1.15,1.25,1.35,1.42)[i],layer='under',flip='h' if i%2 else '',hot=.10,**{'for':1.5 if big else .72}),E(t+.01,'ring',x=.35,y=.0,w=(.9,1.0,1.1,1.2,2.2)[i],flat=.22,thick=36 if big else 14,**{'for':.5 if big else .3}),spray(t,.35,.05,24 if big else 6,40+i,1.15 if big else .7,90 if big else 44),emb(t,.35,.02,110 if big else 34,.14,1.4 if big else .8,41+i,up=.9,wide=.55)]
+    big=i==4; col+=[E(t-.03,'pillar',x=.35,y=-.05,w=(.60,.69,.78,.86,1.04)[i],tall=(1.05,1.15,1.25,1.35,1.42)[i],layer='under',flip='h' if i%2 else '',hot=.10,**{'for':1.5 if big else .72}),E(t+.01,'ring',x=.35,y=.0,w=(.9,1.0,1.1,1.2,2.2)[i],flat=.22,thick=36 if big else 14,**{'for':.5 if big else .3}),spray(t,.35,.05,24 if big else 6,40+i,1.15 if big else .7,90 if big else 44),emb(t,.35,.02,110 if big else 34,.14,1.4 if big else .8,41+i,up=.9,wide=.55)]
 z=H[4]
 save('true',ability='True Arts',name='Where the Sea Stands',length=3.75,
  body=B((0,'raise',D(x=.80,go=.05,look='tense')),(.24,'press',D(x=.80,go=.03,flash=1,look='')),(.62,'float',D(x=.79,y=.09,go=.16,look='')),(1.70,'high',D(x=.785,y=.17,go=.12,look='tense')),(2.00,'bring',D(x=.77,y=.11,go=.05,flash=1,look='')),(2.62,'sink',D(x=.785,y=.05,go=.14,look='plain')),(2.86,'press',D(x=.79,y=0,go=.08,look='plain')),(3.30,'idle',D(x=.80,go=.08,look='plain'))),
