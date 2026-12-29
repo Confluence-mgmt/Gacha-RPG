@@ -142,15 +142,21 @@ namespace Game.Impact.Tests
             }
             Assert.IsTrue(IsIt(), "the fight never came there: " + fight.State.Outcome);
             if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") != "1") return;
-            Assert.IsTrue(PaintedGlass.IsFetched, "git lfs pull");
-            var seen = new Glass(fight, desk.Field, 1) { Painted = new PaintedGlass(Place.Of(Fights.Config, stage), true), Hers = new Drawings(CameraPictures.Read) };
-            seen.Draw(show, effects, bodies: bodies);
+            Save(name + "-" + Desk.Glasses[glass].Name, desk, stage, show, bodies);
             var file = Path.Combine(Fights.Project, "client/Build/places", name + "-" + Desk.Glasses[glass].Name);
-            seen.Save(file + ".ppm", false);
-            var pieces = new JArray(desk.Overlay.Sheet.Painted().Select(p => Json(p.Item1, p.Item2, p.Item3, p.Item4)));
-            Write(file, desk.Glass, pieces);
             var card = StageCard.Make(Fights.Config, Game.BattleOverlay.Tests.Fights.Texts(), stage);
             Write(Path.Combine(Path.GetDirectoryName(file)!, "card-" + name + "-" + Desk.Glasses[glass].Name), desk.Glass, new JArray(Composer.Pieces(card, new Placing(desk.Glass, card), Desk.Look).Select(p => Json(p, 1, 0, 1))));
+        }
+
+        /// <summary>The field and what lies over it, for Paint~/fights.mjs.</summary>
+        internal static void Save(string name, Desk desk, string stage, ImpactShow show, Game.Motion.BodyShow bodies)
+        {
+            Assert.IsTrue(PaintedGlass.IsFetched, "git lfs pull");
+            var seen = new Glass(desk.Fight, desk.Field, 1) { Painted = new PaintedGlass(Place.Of(Fights.Config, stage), true), Hers = new Drawings(CameraPictures.Read) };
+            seen.Draw(show, show.Effects!, bodies: bodies);
+            var file = Path.Combine(Fights.Project, "client/Build/places", name);
+            seen.Save(file + ".ppm", false);
+            Write(file, desk.Glass, new JArray(desk.Overlay.Sheet.Painted().Select(p => Json(p.Item1, p.Item2, p.Item3, p.Item4))));
         }
 
         private static void Write(string file, Game.UiKit.Glass glass, JArray pieces) =>

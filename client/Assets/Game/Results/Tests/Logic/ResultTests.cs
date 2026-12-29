@@ -33,6 +33,7 @@ namespace Game.Results.Tests
         private Func<MenuDesk, MenuPage?>? _first;
         private Func<Guid?, MenuPage?>? _result;
         private string _version = "";
+        private Func<Game.Net.GameConnection>? _server;
 
         [SetUp]
         public void SetUp()
@@ -48,6 +49,7 @@ namespace Game.Results.Tests
                 _order = order;
                 return true;
             };
+            _server = QuickAnswer.Server;
             (_keeper, _version) = (AfterTheFight.Keeper, AfterTheFight.AppVersion);
             NewApp();
             AfterTheFight.AppVersion = "1.0 (beta)";
@@ -65,6 +67,8 @@ namespace Game.Results.Tests
             QuestFight.Result = _result;
             AfterTheFight.Keeper = _keeper;
             AfterTheFight.AppVersion = _version;
+            QuickAnswer.Server = _server;
+            QuickAnswer.Forget();
             SignIn.Leave();
             _menu.Dispose();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
@@ -157,6 +161,87 @@ namespace Game.Results.Tests
             Tap("Ok");
             Assert.IsTrue(_menu.Desk.Page is StageListPage);
             Assert.IsTrue(_menu.Has("Stage/" + Easy));
+        }
+
+        /// <summary>
+        /// Right after the last blow the server is asked, and what falls from the giant is what he gives, chest for chest and coin for coin the numbers of the pages. They take the same answer: he is
+        /// asked once.
+        /// </summary>
+        [Test]
+        public void TheLootInTheFightIsWhatTheServerGives()
+        {
+            var given = new System.Collections.Generic.List<LootGiven>();
+            Begin(Easy);
+            QuickAnswer.Server = () => _menu.Connection;
+            var goals = _menu.Desk.Player.Progress.Stages.Single(s => s.Id == Easy).Goals.Where(g => !g.Done).SelectMany(g => g.Rewards).Where(r => r.Item == "crystals").Sum(r => r.Count);
+            Play(given.Add);
+            var loot = given.Single();
+            Assert.AreEqual((3, 800L), (loot.Chests, loot.Gold), "a hammer and two piles, and no chest for the gold");
+            Assert.Greater(goals, 0);
+            Assert.AreEqual(goals, loot.Crystals);
+            // On the wire: the fake server answers a repeated id as the first time, so it alone would not notice.
+            Assert.AreEqual(1, _menu.Server.Arrived.Count(c => c.Call.EndsWith("IBattleService/FinishBattle", StringComparison.Ordinal)), "asked once");
+            Tap(EndPage.Anywhere);
+            Assert.AreEqual("800", _menu.Part("Gold").Text);
+        }
+
+        /// <summary>
+        /// The whole way, as in the app: the overlay of the fight tells the end, the server answers, and the counters of that very overlay show it. Only the line that joins the two needs Unity, so it is
+        /// read here.
+        /// </summary>
+        [Test]
+        public void TheOverlayOfTheFightCountsIt()
+        {
+            StringAssert.Contains("BattleOverlayFeature.Ended = AfterTheFight.Ended;", File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/Results/ResultsFeature.cs")));
+            StringAssert.Contains("QuickAnswer.Server = () => GameNet.Server;", File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/Results/ResultsFeature.cs")));
+            Begin(Easy);
+            QuickAnswer.Server = () => _menu.Connection;
+            var words = new FightWords(PaperMenu.Words, PaperMenu.Config);
+            var layout = ScreenLayout.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/BattleOverlay/Resources/BattleOverlay/fight.layout.json")), words.Say);
+            var fight = _order!.Start(PaperMenu.Config);
+            var overlay = new Overlay(fight, words, layout, _menu.Look, (t, _) => t.Length * 20, "Easy");
+            var glass = PaperMenu.Glasses[0].Glass;
+            overlay.Fit(glass, new FieldLayout(glass.Width, glass.Height, glass.Below, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            fight.SkipMoment();
+            for (var i = 0; i < 100_000 && !fight.IsOver; i++) fight.Pass(.1f);
+            for (var i = 0; i < 60 && overlay.End.Phase != EndPhase.Standing; i++) overlay.Draw(1f / 30);
+            Assert.AreEqual((Game.Sim.BattleOutcome.Victory, EndPhase.Standing), (fight.State.Outcome, overlay.End.Phase));
+            Assert.IsTrue(AfterTheFight.Ended(_order, overlay, EndPhase.Standing));
+            Assert.IsTrue(overlay.IsLootShown);
+            for (var i = 0; i < 75; i++) overlay.Draw(1f / 30);
+            Assert.AreEqual("800", overlay.Sheet.Groups.Single(g => g.Id == "Loot/Gold")["/Number"].Text);
+            _menu.Desk.End();
+        }
+
+        /// <summary>What the game sold for him came as gold: no chest for it, and its gold is counted. What went to the mail is not his yet.</summary>
+        [Test]
+        public void SoldCopiesAreGoldAndTheMailIsNot()
+        {
+            var given = new System.Collections.Generic.List<LootGiven>();
+            _calls.Also = reply =>
+            {
+                reply.Sold = new AutoSold { Items = new[] { new AutoSoldLine { Item = "eq_yoke_hammer", Stars = 3, Count = 1 } }, Gold = 1500 };
+                reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.GoodsInMail, Id = "gold", Count = 70_000, MailId = 12 }).ToArray();
+            };
+            Begin(Easy);
+            QuickAnswer.Server = () => _menu.Connection;
+            Play(given.Add);
+            Assert.AreEqual((2, 800L + 1500), (given.Single().Chests, given.Single().Gold), "two piles, and the gold for the hammer");
+        }
+
+        /// <summary>No line after the last blow, a defeat, or a server that comes to another end: the fight shows nothing at all, and the page asks as it always did.</summary>
+        [Test]
+        public void NothingIsShownThatTheServerHasNotGiven([Values("differs", "refuses", "nobody")] string what)
+        {
+            var given = new System.Collections.Generic.List<LootGiven>();
+            if (what == "differs") _calls.Says = BattleResult.Differs;
+            if (what == "refuses") _calls.No = BattleErrorCodes.TooLate;
+            Begin(Easy);
+            QuickAnswer.Server = what == "nobody" ? () => throw new InvalidOperationException("no line") : () => _menu.Connection;
+            Play(given.Add);
+            Assert.IsEmpty(given);
+            if (what == "nobody") Assert.AreEqual("Result", _menu.Part("Head").Text);
+            else Assert.AreEqual(PaperMenu.Words.Text(TextIds.NotCounted), _menu.Part("Head").Text);
         }
 
         /// <summary>A tap ends the chests as well: everything is there at once.</summary>
@@ -823,9 +908,9 @@ namespace Game.Results.Tests
         }
 
         /// <summary>Plays it to its end, and back in the menus the page asks for the result.</summary>
-        private void Play()
+        private void Play(Action<LootGiven>? given = null)
         {
-            ResultCalls.Play(PaperMenu.Config, _order!, AfterTheFight.Ended);
+            ResultCalls.Play(PaperMenu.Config, _order!, (order, fight, tally, phase) => AfterTheFight.Ended(order, fight, tally, phase, given));
             Kept = AfterTheFight.Keeper.Of(SignIn.Player);
             _menu.Desk.End();
             _menu.ComeBack();

@@ -47,13 +47,17 @@ namespace Game.BattleOverlay
         private readonly Group[] _rings = new Group[Rings];
         private readonly float[] _ringSince = new float[Rings];
         private Group _dark = null!, _endDark = null!, _glow = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
-        private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!;
+        private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!, _wayGone = null!;
+        private Mark[] _wayStops = null!;
         private Box _wayLine;
         private BigWord _last = null!, _victory = null!, _defeat = null!;
         private Group? _reading;
         private TouchPlace _read;
         private Box _strip;
-        private Box? _ring; // where it warns now: no number and no name lies on it
+        private readonly LootPanel _loot;
+        private readonly Board _board = new Board();
+        private readonly Berth[] _berths;
+        private readonly bool[] _isOld;
         private float _now, _glowSince = float.PositiveInfinity;
         private double _lastSince = double.NegativeInfinity;
         private double _autoUntil;
@@ -76,7 +80,10 @@ namespace Game.BattleOverlay
             _mine = fight.Figures.Where(f => !f.IsEnemy && f.Unit.Setup.PlayerSlot == player).ToArray();
             _gifted = new bool[fight.State.Units.Length];
             _plateSince = Enumerable.Repeat(float.PositiveInfinity, _mine.Length * Hands.Items).ToArray();
+            _berths = _plateSince.Select(_ => new Berth(210, 220, 230, true)).ToArray();
+            _isOld = new bool[_plateSince.Length];
             Numbers = new Numbers(fight, words, width);
+            _loot = new LootPanel(width);
             Chain = new ChainPanel(words, width, fight.Rules.Flow);
             var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
@@ -88,6 +95,7 @@ namespace Game.BattleOverlay
             End.Changed += phase =>
             {
                 if (phase != EndPhase.Fighting) Gestures.CancelAll(); // whoever still rests there wants to read nothing now
+                else _loot.Clear();
             };
             // It can tick before the first Fit: a fight of the server waits for no picture. So whatever Read writes to exists by now.
             fight.Ticked += Read;
@@ -158,9 +166,10 @@ namespace Game.BattleOverlay
             _dark.Picture("", _dark.Box, "ground", "shade");
             // Under the bars over the heads, should there ever be no free place.
             Chain.Fit(sheet, At("Chain").Element, At("Chain").Box, Math.Min(field.BandBottom, At("Rules/1").Box.Y), At("Menu").Box, At("Speed").Box, At("Next blow").Box.Grown(ChainApart));
-            _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words)).ToArray();
+            _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words, _width)).ToArray();
             _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
             Numbers.Fit(sheet);
+            _loot.Fit(sheet, At("Loot").Box);
             Moments(sheet);
 
             sheet.NextLayer();
@@ -170,7 +179,7 @@ namespace Game.BattleOverlay
             sheet.Add("Strip", At("Strip").Box).Add(At("Strip").Element, At("Strip").Box, Look);
             _strip = At("Strip").Box;
             var bosses = Fight.Figures.Where(f => f.IsGiant).ToArray();
-            _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i, Fight.State.Units)).ToArray();
+            _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i, Fight.State.Units, _width)).ToArray();
             _auto = Put(sheet, "Auto");
             _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
             sheet.NextLayer();
@@ -195,7 +204,9 @@ namespace Game.BattleOverlay
             _endDark = sheet.Add("End", new Box(0, 0, glass.Width, glass.Height));
             _endDark.Picture("", _endDark.Box, "ground", "scrim");
             var (place, middle) = At("Words");
-            _last = new BigWord(sheet, "Last", Words[TextIds.Last], place, middle, WordWay.Strike, "danger", _width);
+            // On a short glass it stands a little lower than the other two, because it strikes while the line of the way is still there.
+            var under = _way["/Count"].Box.Bottom - (middle.MiddleY - BigWord.Half);
+            _last = new BigWord(sheet, "Last", Words[TextIds.Last], place, middle.Moved(0, Math.Max(0, under)), WordWay.Strike, "danger", _width);
             _victory = new BigWord(sheet, "Victory", Words[TextIds.Victory], place, middle, WordWay.Spin, "title", _width);
             _defeat = new BigWord(sheet, "Defeat", Words[TextIds.Defeat], place, middle, WordWay.Sink, "shade", _width);
 
@@ -214,6 +225,23 @@ namespace Game.BattleOverlay
             _reading = null;
             Draw(0);
         }
+
+        /// <summary>
+        /// What the server gave for this victory: it falls from the last enemy and is counted at the top. Before the end, after a defeat and a second time it is not heard: the glass never shows
+        /// what could be taken back.
+        /// </summary>
+        public void Give(LootGiven given)
+        {
+            if (Fight.State.Outcome != BattleOutcome.Victory || End.Phase == EndPhase.Results || _field == null) return;
+            Figure? last = null;
+            foreach (var figure in Fight.Figures)
+                if (figure.IsEnemy && (last == null || figure.IsGiant || !last.IsGiant)) last = figure;
+            var place = Fight.PlaceOnGlass(_field, last!);
+            _loot.Give(given, Math.Min(_field.Width * .7f, Math.Max(120, place.X)), place.FeetY - 50, (_field.Width - 1080) / 2 + 110);
+        }
+
+        /// <summary>The counters are there.</summary>
+        public bool IsLootShown => _loot.IsOn;
 
         /// <summary>Once for each picture, after the fight has passed its time.</summary>
         /// <param name="seconds">On a real clock.</param>
@@ -236,17 +264,19 @@ namespace Game.BattleOverlay
             _dark.On = dark > 0;
             _dark.Alpha = dark * .94f;
             DrawMoment(time);
-            var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
-            foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
-            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On, Fight.IsOver);
-            var ring = false;
-            foreach (var boss in _bosses)
-            {
-                boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
-                ring |= boss.IsRingShown;
-            }
-            _ring = ring ? At("Next blow").Box.Grown(RingGrows) : (Box?)null;
-            Numbers.Draw(_field, time, Chain.Taken, _ring);
+            var clear = 1 - Math.Max(Math.Max(dark, _way.On ? _way.Alpha : 0), _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
+            foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
+            // Who gives way to whom: README.md. What stands still, the names of the enemies, the Arts Chain, great numbers, names of items, all other numbers.
+            StandStill();
+            foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear, _board);
+            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn, Fight.IsOver);
+            foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
+            if (Chain.Taken is { } chain) _board.Take(chain);
+            _loot.Draw(seconds, Calm, Fight.Flashes);
+            Numbers.Pass(_field, time);
+            Numbers.Put(_board, time, true);
+            DrawPlates(seconds, time);
+            Numbers.Put(_board, time, false);
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
             for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm, Fight.Flashes);
@@ -255,7 +285,6 @@ namespace Game.BattleOverlay
             DrawEnd();
             _wayCovers!.GoThroughTheGate();
             _wordsCover!.GoThroughTheGate();
-            DrawPlates(seconds);
             DrawFingers(seconds);
             Reading();
         }
@@ -412,12 +441,15 @@ namespace Game.BattleOverlay
         private void Buttons()
         {
             _speed["/Label"].Say(Fight.Clock.Speed, "", "x");
+            // After the last blow they do nothing any more.
+            _speed.On = Hands.IsSolo && End.Phase == EndPhase.Fighting;
+            _auto.On = End.Phase == EndPhase.Fighting;
             _speed.Scale = Gestures.IsDown(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Speed)) ? .96f : 1;
             var auto = IsAuto;
             // On is a sign and another plate, not only another color.
             _auto[""].Tint = auto ? "chosen" : "button";
             _autoSign.On = auto;
-            _auto["/Icon"].Alpha = auto ? .55f + .45f * CardPanel.Wave(_now, 1.6f) : 1;
+            _auto["/Icon"].Alpha = auto ? .8f + .2f * CardPanel.Wave(_now, 1.6f) : 1; // it stays bright: gray would say that it is off
             _auto.Scale = Gestures.IsDown(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Auto)) ? .96f : 1;
         }
 
@@ -446,22 +478,73 @@ namespace Game.BattleOverlay
             return group;
         }
 
-        private void DrawPlates(float seconds)
+        /// <summary>What does not move takes its place first. And faces are left free where that can be.</summary>
+        private void StandStill()
+        {
+            _board.Clear(new Box(8, 8, _field.Width - 16, Math.Max(_field.BandBottom, _field.FieldHeight - 20) - 8));
+            _board.Take(At("Menu").Box);
+            if (_speed.On) _board.Take(_speed.Box);
+            _board.Take(_auto.Box);
+            _board.Take(_autoSign.Box);
+            foreach (var boss in _bosses)
+            {
+                if (boss.IsRingShown) _board.Take(At("Next blow").Box.Grown(RingGrows));
+                if (boss.IsShown) _board.Take(boss.StripBox);
+                if (boss.AreRulesShown) _board.Take(boss.RulesBox);
+            }
+            if (_way.On) _board.Take(_way["/Band"].Box);
+            if (_loot.IsOn) _board.Take(_loot.Place);
+            if (_last.IsOn) _board.Take(_last.Place);
+            for (var i = 0; i < Fight.Figures.Count; i++)
+            {
+                var figure = Fight.Figures[i];
+                if (!figure.Unit.Present || !figure.Unit.Alive) continue;
+                var place = Fight.PlaceOnGlass(_field, figure);
+                if (figure.IsGiant)
+                {
+                    _board.Spare(new Box(place.X - place.Height * .05f, place.HeadY, place.Height * .32f, place.Height * .3f));
+                    continue;
+                }
+                _board.Spare(new Box(place.X - place.Height * HeadWide / 2, place.HeadY, place.Height * HeadWide, place.Height * HeadHigh));
+            }
+        }
+
+        /// <summary>Of a figure, in parts of its height.</summary>
+        internal const float HeadWide = .46f, HeadHigh = .42f;
+
+        /// <summary>The name of an item stands over the head of whoever uses it. The first that is there stays, the next one goes beside or over it.</summary>
+        private void DrawPlates(float seconds, double time)
         {
             for (var i = 0; i < _plates.Length; i++)
             {
                 _plateSince[i] += Fight.Clock.IsHeld ? 0 : seconds;
-                var since = _plateSince[i];
-                var group = _plates[i];
-                group.On = since < PlateSeconds;
-                if (!group.On) continue;
-                var place = Fight.PlaceOnGlass(_field, _mine[i / Hands.Items]);
-                group.X = Math.Min(_field.Width - group.Box.Width - 8, Math.Max(8, place.X - group.Box.Width / 2));
-                group.Y = Math.Max(8, place.HeadY - 62); // not out of the glass when the camera is near
-                group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);
-                group.Scale = 1 + .2f * Math.Max(0, 1 - since / .12f);
-                Numbers.StayBelow(group, Chain.Taken, _ring);
+                // One for each hero, the newest, and none under the dark of the way.
+                _plates[i].On = _plateSince[i] < PlateSeconds && !_dark.On && !IsNewerBeside(i);
+                if (!_plates[i].On) _berths[i].Leave();
             }
+            for (var isNew = 0; isNew < 2; isNew++)
+                for (var i = 0; i < _plates.Length; i++)
+                    if (_plates[i].On && _isOld[i] == (isNew == 0)) DrawPlate(i, time);
+            for (var i = 0; i < _plates.Length; i++) _isOld[i] = _plates[i].On;
+        }
+
+        private bool IsNewerBeside(int i)
+        {
+            var first = i / Hands.Items * Hands.Items;
+            for (var k = first; k < first + Hands.Items; k++)
+                if (_plateSince[k] < _plateSince[i] || (_plateSince[k] == _plateSince[i] && k > i && _plateSince[k] < PlateSeconds)) return true;
+            return false;
+        }
+
+        private void DrawPlate(int i, double time)
+        {
+            var (since, group) = (_plateSince[i], _plates[i]);
+            var place = Fight.PlaceOnGlass(_field, _mine[i / Hands.Items]);
+            // It comes out of its middle and goes back there, never larger than its place. Never half gone: nobody can read that.
+            group.Scale = 1 - .25f * Math.Max(0, 1 - since / .12f) - .5f * Math.Max(0, 1 - (PlateSeconds - since) / .12f);
+            var wants = new Box(place.X - group.Box.Width / 2, place.HeadY - 62, group.Box.Width, group.Box.Height);
+            if (_berths[i].Put(_board, wants, time) is { } box) (group.X, group.Y) = (box.X, box.Y);
+            else group.On = false;
         }
 
         private void Moments(Sheet sheet)
@@ -469,19 +552,22 @@ namespace Game.BattleOverlay
             var (element, box) = At("Way");
             // It hangs at the top: the name of the stage, the line, which battle. The band behind it is dark before the field is.
             _way = sheet.Add("Way", box);
-            _wayLine = new Box(box.X, box.MiddleY + 174, box.Width, 6);
+            _wayLine = new Box(box.X, box.MiddleY + 171, box.Width, 12);
             var ends = new Box(box.X - 74, _wayLine.Y - 66, box.Width + 145, 50);
             var count = new Box(box.X, box.MiddleY + 209, box.Width, 50);
             _way.Picture("/Band", new Box(0, 0, sheet.Glass.Width, count.Bottom + 24), "ground", "scrim");
-            _way.Word("/Stage", box, "label", "center", _stage);
+            _way.Word("/Stage", box, "section", "center", _stage);
             _wayCount = _way.Word("/Count", count, element.Role ?? "label", "center", "-");
-            _way.Picture("/Line", _wayLine, "line", "edge");
+            _way.Picture("/Line", _wayLine.Grown(3), "bar", "edge");
+            _wayGone = _way.Picture("/Gone", _wayLine, "bar_fill", "ready");
             // The party walks to the left, so the first battle stands at the right.
             var waves = Fight.State.WaveCount;
-            for (var i = 0; i < waves; i++) _way.Picture("/Stop " + (i + 1), Stop(i, waves), "orb", "edge");
-            _way.Word("/Start", new Box(ends.MiddleX, ends.Y, ends.Width / 2, ends.Height), "label", "right", Words[TextIds.Start]);
-            _way.Word("/Last", new Box(ends.X, ends.Y, ends.Width / 2, ends.Height), "label", "left", Words[TextIds.Last]);
-            _wayMark = _way.Picture("/Mark", Stop(0, waves).Grown(8), "orb_on", "ready");
+            _wayStops = Enumerable.Range(0, waves).Select(i => _way.Picture("/Stop " + (i + 1), Stop(i, waves).Grown(i == waves - 1 ? 10 : 2), "orb", "edge")).ToArray();
+            // Who waits at the end is worth more than the others.
+            _way.Picture("/End", Stop(waves - 1, waves).Grown(2), "icon_raid", "danger");
+            _way.Word("/Start", new Box(ends.MiddleX, ends.Y, ends.Width / 2, ends.Height), "button", "right", Words[TextIds.Start]);
+            _way.Word("/Last", new Box(ends.X, ends.Y, ends.Width / 2, ends.Height), "button", "left", Words[TextIds.Last]);
+            _wayMark = _way.Picture("/Mark", Stop(0, waves).Grown(15), "icon_blade", "sign");
             (element, box) = At("Opening");
             _opening = sheet.Add("Opening", box);
             _opening.Word("/Stage", new Box(box.X - 100, box.Y - 40, box.Width + 200, 80), "title", "center", _stage);
@@ -506,7 +592,14 @@ namespace Game.BattleOverlay
             if (_way.On)
             {
                 _way.Alpha = moment.LineAtTime(time);
-                _wayMark.Box = new Box(_wayLine.Right - _wayLine.Width * moment.MarkAtTime(time) - 25, _wayLine.MiddleY - 25, 50, 50);
+                var at = _wayLine.Right - _wayLine.Width * moment.MarkAtTime(time);
+                _wayMark.Box = new Box(at - 32, _wayLine.MiddleY - 32, 64, 64);
+                _wayGone.Box = new Box(at, _wayLine.Y, _wayLine.Right - at, _wayLine.Height);
+                for (var i = 0; i < _wayStops.Length; i++)
+                {
+                    var isPassed = _wayStops[i].Drawn.MiddleX > at + 1;
+                    (_wayStops[i].Picture, _wayStops[i].Tint) = isPassed ? ("orb_on", "ready") : ("orb", "edge");
+                }
                 if (_saidWave != moment.Wave)
                 {
                     _saidWave = moment.Wave;

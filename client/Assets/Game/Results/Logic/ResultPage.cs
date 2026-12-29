@@ -136,7 +136,15 @@ namespace Game.Results
         private UnaryResult<FinishBattleReply> Ask(GameConnection server, FinishBattleRequest request)
         {
             _tries++;
+            // Asked already, right after the last blow: this is the answer, or it is on its way.
+            if (QuickAnswer.To(request.RequestId) is { } early) return Early(early, server, request);
             return _run == null ? server.Service<IBattleService>().FinishBattle(request) : AskBetween(_run, server, request);
+        }
+
+        private static async UnaryResult<FinishBattleReply> Early(Task<FinishBattleReply> answer, GameConnection server, FinishBattleRequest request)
+        {
+            try { return await answer; }
+            catch (Exception) { return await server.Service<IBattleService>().FinishBattle(request); } // the same one once more, as after every lost answer
         }
 
         /// <summary>

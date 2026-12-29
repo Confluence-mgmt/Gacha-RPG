@@ -1,0 +1,160 @@
+using System;
+using Game.UiKit;
+
+namespace Game.BattleOverlay
+{
+    /// <summary>
+    /// Who gives way to whom over the field, so that every name, word and number can be read (README.md, "Who gives way"). Made anew for each picture: first what stands still takes its place, then
+    /// everything else asks in the order of its weight. Whoever finds his place taken goes to the nearest free one, and who finds none near by is not shown.
+    /// </summary>
+    internal sealed class Board
+    {
+        /// <summary>Between two things, when one of them looks for a place. Who has his place stays there with half of it.</summary>
+        public const float Air = 12;
+
+        /// <summary>A step aside is seen more than one up or down.</summary>
+        private const float Aside = 1.4f;
+
+        // More than all that can be there: buttons, ring, strip, rules, words, way, loot, chain, twenty enemies, twelve items, eight numbers.
+        private const int Most = 64;
+
+        private readonly Box[] _taken = new Box[Most], _spared = new Box[Most];
+        private readonly float[] _xs = new float[(2 * Most) + 1], _ys = new float[(2 * Most) + 1];
+        private Box _all;
+        private int _count, _sparedCount;
+
+        /// <param name="all">Nothing goes beyond this.</param>
+        public void Clear(Box all) => (_all, _count, _sparedCount) = (all, 0, 0);
+
+        /// <summary>From now on nothing else comes here.</summary>
+        public void Take(Box box)
+        {
+            if (_count < Most) _taken[_count++] = box;
+        }
+
+        /// <summary>Whoever looks for a new place leaves this free if he can: a face, or a number that is being read.</summary>
+        public void Spare(Box box)
+        {
+            if (_sparedCount < Most) _spared[_sparedCount++] = box;
+        }
+
+        /// <summary>How many are spared. Setting it lower forgets the last ones.</summary>
+        public int Spared
+        {
+            get => _sparedCount;
+            set => _sparedCount = Math.Min(_sparedCount, value);
+        }
+
+        /// <param name="spares">Nothing that is spared either.</param>
+        public bool IsFree(Box box, float air = Air / 2, bool spares = false) => FreeOf(box, air, spares);
+
+        /// <summary>The nearest free place, for whoever cannot stay where he wants to be. False: there is none.</summary>
+        /// <param name="near">Its middle stays in here, or nobody knows any more whose it is.</param>
+        public bool Find(Box wants, Box near, out float x, out float y)
+        {
+            var at = Inside(wants);
+            return Find(at, near, true, out x, out y) || Find(at, near, false, out x, out y);
+        }
+
+        public Box Inside(Box box) => box.Moved(Math.Max(_all.X, Math.Min(_all.Right - box.Width, box.X)) - box.X, Math.Max(_all.Y, Math.Min(_all.Bottom - box.Height, box.Y)) - box.Y);
+
+        /// <summary>Whatever is moved as little as can be ends beside something: so only the edges of the others are looked at.</summary>
+        private bool Find(Box wants, Box near, bool spares, out float x, out float y)
+        {
+            int xs = 0, ys = 0;
+            Add(_xs, ref xs, wants.X, wants.Width, near.X, near.Right, _all.X, _all.Right);
+            Add(_ys, ref ys, wants.Y, wants.Height, near.Y, near.Bottom, _all.Y, _all.Bottom);
+            var around = near.Grown(Math.Max(wants.Width, wants.Height));
+            for (var i = 0; i < _count + (spares ? _sparedCount : 0); i++)
+            {
+                var other = i < _count ? _taken[i] : _spared[i - _count];
+                if (other.Right < around.X || other.X > around.Right || other.Bottom < around.Y || other.Y > around.Bottom) continue;
+                if (xs + 2 > _xs.Length || ys + 2 > _ys.Length) break;
+                Add(_xs, ref xs, other.X - Air - wants.Width, wants.Width, near.X, near.Right, _all.X, _all.Right);
+                Add(_xs, ref xs, other.Right + Air, wants.Width, near.X, near.Right, _all.X, _all.Right);
+                Add(_ys, ref ys, other.Y - Air - wants.Height, wants.Height, near.Y, near.Bottom, _all.Y, _all.Bottom);
+                Add(_ys, ref ys, other.Bottom + Air, wants.Height, near.Y, near.Bottom, _all.Y, _all.Bottom);
+            }
+            var best = float.PositiveInfinity;
+            (x, y) = (wants.X, wants.Y);
+            for (var i = 0; i < xs; i++)
+            {
+                var aside = Math.Abs(_xs[i] - wants.X) * Aside;
+                if (aside >= best) continue;
+                for (var k = 0; k < ys; k++)
+                {
+                    var far = aside + Math.Abs(_ys[k] - wants.Y);
+                    if (far >= best || !FreeOf(new Box(_xs[i], _ys[k], wants.Width, wants.Height), Air - .01f, spares)) continue;
+                    (best, x, y) = (far, _xs[i], _ys[k]);
+                }
+            }
+            return best < float.PositiveInfinity;
+        }
+
+        private static void Add(float[] to, ref int count, float at, float size, float from, float until, float first, float last)
+        {
+            if (at + (size / 2) >= from && at + (size / 2) <= until && at >= first && at + size <= last) to[count++] = at;
+        }
+
+        private bool FreeOf(Box box, float air, bool spares)
+        {
+            for (var i = 0; i < _count; i++)
+                if (Meets(box, _taken[i], air)) return false;
+            for (var i = 0; spares && i < _sparedCount; i++)
+                if (Meets(box, _spared[i], air)) return false;
+            return true;
+        }
+
+        private static bool Meets(Box one, Box other, float air) => one.X < other.Right + air && one.Right > other.X - air && one.Y < other.Bottom + air && one.Bottom > other.Y - air;
+    }
+
+    /// <summary>Where one of them stands beside the place that it wants, from picture to picture: what stands stays, and does not jump to and fro.</summary>
+    internal sealed class Berth
+    {
+        /// <summary>So long its own place has to be free before it goes back there.</summary>
+        private const double WaitsTicks = 10;
+
+        private readonly float _aside, _up, _down;
+        private readonly bool _goesBack;
+        private float _x, _y;
+        private double _freeSince;
+
+        /// <param name="aside">So far it may be from where it wants to be, or nobody knows any more whose it is.</param>
+        /// <param name="goesBack">It belongs to its own place, as a name over a head. A number stays where it is read.</param>
+        public Berth(float aside, float up, float down, bool goesBack) => (_aside, _up, _down, _goesBack) = (aside, up, down, goesBack);
+
+        public bool IsPlaced { get; private set; }
+
+        public void Leave() => (_x, _y, IsPlaced) = (0, 0, false);
+
+        /// <summary>It is where it wants to be, or keeps its distance from there, or finds another place. Null: there is none, and it gives way.</summary>
+        public Box? Put(Board board, Box wants, double now)
+        {
+            var own = board.Inside(wants);
+            var isAway = _x != 0 || _y != 0;
+            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, spares: _goesBack)) return Take(board, own);
+            if (isAway && _goesBack)
+            {
+                if (!board.IsFree(own, Board.Air, true)) _freeSince = now;
+                else if (now - _freeSince > WaitsTicks)
+                {
+                    (_x, _y) = (0, 0);
+                    return Take(board, own);
+                }
+            }
+            var near = new Box(own.MiddleX - _aside, own.MiddleY - _up, 2 * _aside, _up + _down);
+            var at = board.Inside(wants.Moved(_x, _y));
+            if (IsPlaced && near.Holds(at.MiddleX, at.MiddleY) && board.IsFree(at)) return Take(board, at);
+            if (!board.Find(at, near, out var x, out var y)) return null;
+            (_x, _y, _freeSince) = (x - wants.X, y - wants.Y, now);
+            return Take(board, new Box(x, y, wants.Width, wants.Height));
+        }
+
+        private Box Take(Board board, Box box)
+        {
+            IsPlaced = true;
+            board.Take(box);
+            return box;
+        }
+    }
+}

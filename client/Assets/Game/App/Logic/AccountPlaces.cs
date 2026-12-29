@@ -17,15 +17,20 @@ namespace Game.App
         public static void Add(string feature, Func<string> where) => Places[feature] = where;
 
         /// <summary>What a feature still has in memory of the account while the app runs. It is asked to forget it when the files go.</summary>
-        public static void AddMemory(string feature, Action forget) => Memories[feature] = _ => forget();
+        public static void AddMemory(string feature, Action forget) => AddMemory(feature, _ => forget());
 
         /// <param name="forget">true: the account is deleted, and the age band goes with it. false: another account comes, and the band stays with the phone.</param>
-        public static void AddMemory(string feature, Action<bool> forget) => Memories[feature] = forget;
+        public static void AddMemory(string feature, Action<bool> forget)
+        {
+            lock (Memories) Memories[feature] = forget; // tests run side by side, and each of them says it anew
+        }
 
         /// <param name="band">The age band goes too.</param>
         public static void ForgetMemories(bool band = true)
         {
-            foreach (var forget in Memories.Values) forget(band);
+            Action<bool>[] all;
+            lock (Memories) all = Memories.Values.ToArray();
+            foreach (var forget in all) forget(band);
         }
 
         public static string[] All() => Places.Values.Select(p => p()).Where(p => p.Length > 0).ToArray();
