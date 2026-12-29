@@ -136,6 +136,45 @@ namespace Game.Impact.Tests
             Assert.IsFalse(stage.Fight.Figures[0].IsDark);
         }
 
+        /// <summary>His own colors between two blows of painted fire would be two turns of the light that the fire needs (ruling R107): he stays dark until the next one, but for no more than a second.</summary>
+        [Test]
+        public void HeStaysDarkBetweenTwoPaintedBlows([Values(.8f, 1.5f)] float next)
+        {
+            var stage = new SheetStage("u01");
+            var enemy = stage.Enemy.Unit.Index;
+            var show = new StruckShow(stage.Fight, stage.Motion);
+            show.Strike(enemy, false, true, next);
+            var least = 1f;
+            for (var t = 0f; t < .75f; t += SheetStage.Picture)
+            {
+                stage.Next();
+                show.Draw(SheetStage.Picture, 0, false);
+                least = Math.Min(least, show.Of(enemy).Dark);
+            }
+            if (next < 1) Assert.Greater(least, .7f);
+            else Assert.AreEqual(0, least);
+        }
+
+        /// <summary>With painted fire his rim is one long line of light and not one for each blow: in the dark of the field it stands as it is, also when his own dark is over (rulings R105 and R107).</summary>
+        [Test]
+        public void WithPaintedFireTheRimStays([Values] bool isPainted)
+        {
+            var stage = new SheetStage("u01");
+            var enemy = stage.Enemy.Unit.Index;
+            var show = new StruckShow(stage.Fight, stage.Motion);
+            float least = 1, most = 0;
+            for (var i = 0; i < 90; i++)
+            {
+                if (i % 45 == 0) show.Strike(enemy, false, isPainted);
+                stage.Next();
+                show.Draw(SheetStage.Picture, 1, false);
+                (least, most) = (Math.Min(least, show.Of(enemy).Rim), Math.Max(most, show.Of(enemy).Rim));
+            }
+            Assert.Greater(least, .2f);
+            if (isPainted) Assert.AreEqual(most, least, .001f);
+            else Assert.Greater(most - least, .2f);
+        }
+
         /// <summary>Whoever is gone leaves no shape and no rim behind.</summary>
         [Test]
         public void TheDeadHaveNone()

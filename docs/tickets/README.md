@@ -165,7 +165,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | merged |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | merged |
-| T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | review |
+| T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | merged |
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | merged |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | merged |
 | T-163 | The enemy takes part | parallel | T-159 | merged |
@@ -184,7 +184,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | merged |
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | merged |
 | T-178 | A tick costs a fifth less | serial | T-070, T-133 | merged |
-| T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
+| T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | merged |
 | T-180 | What an item says is what it does | serial | T-135 | merged |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
@@ -222,12 +222,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-214 | A place in every fight | parallel | none | merged |
 | T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | merged |
-| T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
+| T-217 | Cut-ins with our heroes | serial | T-179, T-215, T-239 | todo |
 | T-218 | Figures on lit platforms | serial | T-212, T-215, T-235 | in flight |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
-| T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |
+| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | todo |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | todo |
@@ -244,3 +244,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-236 | Two tests that fail by themselves | serial | none | in flight |
 | T-237 | The way on after the first wall | serial | T-216, T-235 | in flight |
 | T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |
+| T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | in flight |

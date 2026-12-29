@@ -10,12 +10,10 @@ namespace Game.BattleView
     {
         private const float StrikeTicks = 7, FarMilli = 4_000;
         private const float BarWidth = 140, GiantBarWidth = 260, BarHeight = 14, BarGap = 22, WalkIn = 150;
-        /// <summary>The place goes on beyond the glass, so that a shake never shows its end.</summary>
-        private const float Spill = 90;
         // The way to the next battle, docs/REFERENCE_TOUR.md: START on the right, the last battle on the left.
         private const float LineAt = 0.56f, LineFrom = 990, LineTo = 90;
-        // sortingOrder is a short: 32,767 is the end. A figure has FigurePlace.Order, up to 10,009.
-        private const int BehindAll = -10, Shadows = 0, Figures = 10, Hits = 15_000, Bars = 16_000, Dark = 20_000, Way = 21_000, Under = 25_000;
+        // sortingOrder is a short: 32,767 is the end. A figure has FigurePlace.Sorting, up to 10,019.
+        private const int BehindAll = -10, Shadows = 0, Hits = 15_000, Bars = 16_000, Dark = 20_000, Way = 21_000, Under = 25_000;
 
         private static readonly Color Sky = new Color(0.17f, 0.21f, 0.31f), Far = new Color(0.23f, 0.27f, 0.36f), Ground = new Color(0.29f, 0.31f, 0.34f);
         private static readonly Color Below = new Color(0.07f, 0.09f, 0.14f);
@@ -77,8 +75,8 @@ namespace Game.BattleView
             _layout = layout;
             _camera.orthographicSize = layout.Height / 2 / PlainPictures.PixelsPerUnit;
             Fill(_far, layout.BandTop * 0.55f, layout.BandTop);
-            Fill(_ground, layout.BandTop - 10, layout.FieldHeight + Spill);
-            Fill(_dark, -Spill, layout.FieldHeight + Spill);
+            Fill(_ground, layout.BandTop - 10, layout.FieldHeight + FieldLayout.GoesOnBelow);
+            Fill(_dark, -FieldLayout.GoesOnAbove, layout.FieldHeight + FieldLayout.GoesOnBelow);
             Fill(_below, layout.FieldHeight, layout.Height);
             _place.Fit(layout);
         }
@@ -128,7 +126,7 @@ namespace Game.BattleView
             var feet = At(feetX, feetY);
             one.Holder.localPosition = feet;
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
-            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, Figures + place.Order));
+            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, place.Sorting));
 
             var (shadowWide, shadowHigh, dark) = PlaceView.ShadowOf(place, opacity, one.Look is IOwnShadow);
             one.Shadow.enabled = dark > 0;
@@ -214,8 +212,8 @@ namespace Game.BattleView
 
         private void Fill(SpriteRenderer area, float top, float bottom)
         {
-            area.transform.localPosition = At(-Spill, (top + bottom) / 2);
-            area.transform.localScale = Size(_layout.Width + (2 * Spill), bottom - top);
+            area.transform.localPosition = At(-FieldLayout.GoesOnBeside, (top + bottom) / 2);
+            area.transform.localScale = Size(_layout.Width + (2 * FieldLayout.GoesOnBeside), bottom - top);
         }
 
         private sealed class Shown
