@@ -145,7 +145,7 @@ namespace Game.Equip
             sheet.Full = (float)level / now.MaxLevel;
             sheet.FullThen = HasStep ? (float)_to / now.MaxLevel : sheet.Full;
             sheet.Next = HasStep ? words.Text(Units.TextIds.LevelsToGo, ("count", now.MaxLevel - level)) : words.Text(Units.TextIds.Max);
-            sheet.HasSteps = HasStep;
+            (sheet.HasSteps, sheet.AtLeast, sheet.AtMost) = (HasStep, _to <= level + 1, _to >= now.MaxLevel);
             sheet.CanFill = HasStep;
             Price(sheet);
             return sheet;

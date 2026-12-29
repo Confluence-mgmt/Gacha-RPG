@@ -118,7 +118,7 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
             {
                 phone.Pull("ba_limited_01");
                 _notes.Add("11 summons");
-                phone.AutoEquip();
+                phone.WearTheBest();
             }
             phone.GrowTogether();
         }
@@ -148,7 +148,7 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
             phone.FromHome("Tabs/Units");
             phone.Tap("Auto");
             while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
-            phone.AutoEquip();
+            phone.WearTheBest();
             var won = Count(phone.Giant("fire_giant_first"));
             _notes.Add($"giant {(won ? "won" : "lost")}, {Me.Count("soul")} embers");
             if (Me.Count("soul") < 30 || Me.Team.FirstOrDefault(u => u.Level == 70 && u.Tier < (int)Config.Tier.Awakened) is not { } ready || Me.Count("gold") < 200_000) return won;

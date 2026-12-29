@@ -154,7 +154,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         Units.Typing.Start = _ => new Typed("a");
         _purchases = new(Net, null, () => Task.FromResult(Config), new(In("purchases"), Report), Report, () => TimeSpan.FromMilliseconds(NowMs()), _ => Task.CompletedTask);
         MoneyPlaces.Flow = () => _purchases;
-        MoneyPlaces.OpenAddress = address => Opened.Add(address);
+        MoneyPlaces.OpenAddress = address => Web.Add(address);
         MoneyBook.Forget();
         BannerView.Beside = new DirectDoor();
         _links = new(() => account, new(In("move-account"), Report));
@@ -203,7 +203,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     public List<string> Problems { get; } = [];
 
     /// <summary>Pages of the web that it opened.</summary>
-    public List<string> Opened { get; } = [];
+    public List<string> Web { get; } = [];
 
     public string Clipboard { get; private set; } = "";
 
@@ -212,6 +212,20 @@ public sealed class Phone : IMenuGlass, IDisposable
 
     /// <summary>Somebody else with a phone of his own, who lives as long as this one draws pictures.</summary>
     public Action<float>? Beside { get; set; }
+
+    /// <summary>The fight that stood on the screen last, as this phone has shown it.</summary>
+    public BattleView.Fight? Last { get; private set; }
+
+    /// <summary>Every kind of page and window that any phone of this run has shown.</summary>
+    public static HashSet<string> Opened { get; } = [];
+
+    private void See()
+    {
+        foreach (var it in new[] { Desk?.Page, Desk?.PopUp }) if (it != null) Opened.Add(it.GetType().FullName!);
+    }
+
+    /// <summary>A planted fault, to see that the robot notices it: these buttons take a tap and do nothing.</summary>
+    public Func<string, bool>? Deaf { get; set; }
 
     /// <summary>A fight is about to open: <see cref="Fight"/>.</summary>
     public bool HasFight => _order != null;
@@ -251,11 +265,12 @@ public sealed class Phone : IMenuGlass, IDisposable
     public BattleOutcome Fight(Func<BattleView.Fight, bool>? until = null, Action<Overlay>? taps = null)
     {
         var order = _order!;
+        See(); // the sheet that takes the taps while the fight loads
         Fought = order.Stage;
         Desk.End();
         _screens.Clear();
         _left = false;
-        var fight = order.Start(Config);
+        var fight = Last = order.Start(Config);
         _order = null;
         var opening = Opening.Now is { } first && ReferenceEquals(first.Order, order);
         FightWords words = new(Words, Config);
@@ -337,7 +352,9 @@ public sealed class Phone : IMenuGlass, IDisposable
     /// <summary>One picture of the menus.</summary>
     private void Picture(float seconds = Step)
     {
-        _thread.Pump(Wire.Open > 0 ? 1 : 0);
+        if (Wire.Open > 0) _thread.Pump(1);
+        else _thread.CatchUp();
+        See();
         Beside?.Invoke(seconds);
         foreach (var screen in _screens.ToArray()) screen.Tick();
         _screens.RemoveAll(s => s.Gone);
@@ -364,9 +381,11 @@ public sealed class Phone : IMenuGlass, IDisposable
 
     public void Until(Func<bool> done, string what, float most = 30)
     {
+        var began = Stopwatch.GetTimestamp();
         for (var t = 0f; !done(); t += Step)
         {
-            Assert.True(t < most, $"It never came: {what}. {Where}\n{string.Join("\n", Faults)}");
+            // The pictures of half a minute are drawn in a moment. An answer that is still between two threads then is late in the robot, not in the app.
+            Assert.True(t < most || Stopwatch.GetElapsedTime(began) < TimeSpan.FromSeconds(5), $"It never came: {what}. {Where}\n{string.Join("\n", Faults)}");
             if (Wire.Open > 0 || Desk.Busy) _thread.Pump(5);
             Picture();
         }
@@ -449,7 +468,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         Settle();
         var screen = Reached.FirstOrDefault(s => s.Find(id) is { } e && Parts.Answers(e));
         Assert.True(screen != null, $"there is no {id} to tap. {Where}");
-        screen.Tap(id);
+        if (Deaf?.Invoke(id) != true) Wire.Because(() => screen.Tap(id));
         Settle();
     }
 
@@ -568,6 +587,22 @@ public sealed class OneThread : SynchronizationContext
         }
     }
 
+    /// <summary>
+    /// An answer that is back from the wire goes over another thread once more before the page has it (whatever awaits with ConfigureAwait(false) does), and
+    /// nothing counts it there. Work for those threads is taken in turn, so when something handed in now is done, that has been taken too.
+    /// </summary>
+    public void CatchUp()
+    {
+        for (var rounds = 0; rounds < 2; rounds++)
+        {
+            Pump(0);
+            var done = new ManualResetEventSlim();
+            ThreadPool.UnsafeQueueUserWorkItem(_ => done.Set(), null);
+            done.Wait();
+        }
+        Pump(0);
+    }
+
     public static Task RunAsync(Action work) => Task.Factory.StartNew(() =>
     {
         SetSynchronizationContext(new OneThread());
@@ -578,34 +613,56 @@ public sealed class OneThread : SynchronizationContext
 /// <summary>The network, which counts what is on its way and remembers what the server refused.</summary>
 public sealed class Wire(CallInvoker wire) : CallInvoker
 {
+    private readonly AsyncLocal<bool> _isOfATap = new();
     private int _open;
+
+    /// <summary>Each answer takes so much longer, in real milliseconds: for a line that is slow.</summary>
+    public int Late { get; set; }
+
+    /// <summary>Whatever this sends, at once or after an answer that it waits for, counts as sent by a tap. What the app asks for by itself meanwhile does not.</summary>
+    public void Because(Action tap)
+    {
+        _isOfATap.Value = true;
+        try { tap(); }
+        finally { _isOfATap.Value = false; }
+    }
 
     public int Open => Volatile.Read(ref _open);
 
-    /// <summary>Each call and what came of it: "" or the code of the refusal.</summary>
-    public ConcurrentQueue<(string Call, string Code)> Calls { get; } = [];
+    /// <summary>Each call, what came of it ("" or the code of the refusal), and whether a tap sent it.</summary>
+    public ConcurrentQueue<(string Call, string Code, bool OfATap)> Calls { get; } = [];
 
     public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
     {
         Interlocked.Increment(ref _open);
         var call = wire.AsyncUnaryCall(method, host, options, request);
-        return new(HeardAsync(method.Name, call.ResponseAsync), call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
+        return new(Heard(method.Name, call.ResponseAsync), call.ResponseHeadersAsync, call.GetStatus, call.GetTrailers, call.Dispose);
     }
 
-    private async Task<T> HeardAsync<T>(string name, Task<T> answer)
+    private Task<T> Heard<T>(string name, Task<T> answer)
     {
-        try
+        var (heard, isOfATap) = (new TaskCompletionSource<T>(), _isOfATap.Value);
+        _ = PassOnAsync();
+        return heard.Task;
+
+        // It counts as on its way until the app has it on its own thread: whoever waits is told inside of SetResult.
+        async Task PassOnAsync()
         {
-            var given = await answer.ConfigureAwait(false);
-            Calls.Enqueue((name, ""));
-            return given;
+            try
+            {
+                var given = await answer.ConfigureAwait(false);
+                if (Late > 0) await Task.Delay(Late).ConfigureAwait(false);
+                Calls.Enqueue((name, "", isOfATap));
+                heard.SetResult(given);
+            }
+            catch (RpcException e)
+            {
+                Calls.Enqueue((name, e.StatusCode + " " + e.Status.Detail, isOfATap));
+                heard.SetException(e);
+            }
+            catch (Exception e) { heard.SetException(e); }
+            finally { Interlocked.Decrement(ref _open); }
         }
-        catch (RpcException e)
-        {
-            Calls.Enqueue((name, e.StatusCode + " " + e.Status.Detail));
-            throw;
-        }
-        finally { Interlocked.Decrement(ref _open); }
     }
 
     public override TResponse BlockingUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request) => throw new NotSupportedException();
