@@ -47,7 +47,7 @@ namespace Game.Effects
         private static readonly float[] Less = { 1, .8f, .65f, .5f, .35f }, LessOfABlow = { .25f, .15f, .08f };
 
         /// <summary>Weaker at once, and stronger again so much in each picture: else it would flutter.</summary>
-        private const float Recovers = .04f, FireRecovers = .16f;
+        private const float Recovers = .04f, FireRecovers = .25f;
 
         /// <summary>A line is weakened until it is well, at most so often.</summary>
         private const int Rounds = 3, Parts = 8;

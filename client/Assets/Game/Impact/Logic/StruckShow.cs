@@ -69,32 +69,32 @@ namespace Game.Impact
         private readonly MotionShow _motion;
         private readonly double[] _at;
         private readonly float[] _stays, _struck, _halo;
-        private readonly bool[] _burns, _isWithoutRim;
+        private readonly bool[] _burns, _isSteady;
         private readonly StruckLook[] _looks, _before;
 
         public StruckShow(Fight fight, MotionShow motion)
         {
             (_fight, _motion) = (fight, motion);
             var count = fight.Figures.Count;
-            (_at, _stays, _struck, _halo, _burns, _isWithoutRim) = (new double[count], new float[count], new float[count], new float[count], new bool[count], new bool[count]);
+            (_at, _stays, _struck, _halo, _burns, _isSteady) = (new double[count], new float[count], new float[count], new float[count], new bool[count], new bool[count]);
             (_looks, _before) = (new StruckLook[count], new StruckLook[count]);
             Clear();
         }
 
         public StruckLook Of(int figure) => _looks[figure];
 
-        /// <param name="givesWay">His blow brings painted fire. In the last gate the rim would take a turn that the fire needs, so there is none (ruling R105).</param>
+        /// <param name="isPainted">His blow brings painted fire. A rim that comes and goes with each blow would take turns that the fire needs in the last gate (ruling R105), so it comes once and stays as long as he or the field is dark.</param>
         /// <param name="next">So many seconds until the same one strikes him again.</param>
-        public void Strike(int target, bool isHeaviest, bool givesWay = false, float next = float.PositiveInfinity)
+        public void Strike(int target, bool isHeaviest, bool isPainted = false, float next = float.PositiveInfinity)
         {
             if (!_fight.Figures[target].IsEnemy) return; // a hero of ours keeps his colors: whom he is hurt by, one sees by his drawing
             var now = _fight.Clock.Time;
             var stays = isHeaviest ? StaysLong : Stays;
             // His own colors between two blows that follow each other would be two turns of the light, and the fire of the second one needs them (ruling R107).
-            if (givesWay && next < Together) stays = Math.Max(stays, next + .05f);
+            if (isPainted && next < Together) stays = Math.Max(stays, next + .05f);
             // A light blow after a heavy one takes nothing away from it.
             if (_at[target] + (_stays[target] * SimInfo.TicksPerSecond) > now + (stays * SimInfo.TicksPerSecond)) return;
-            (_at[target], _stays[target], _isWithoutRim[target]) = (now, stays, givesWay);
+            (_at[target], _stays[target], _isSteady[target]) = (now, stays, isPainted);
             _fight.Figures[target].IsDark = true; // he is drawn before this is asked for his look
         }
 
@@ -122,7 +122,7 @@ namespace Game.Impact
                 figure.IsDark = wanted > 0;
                 _halo[i] = Part(_halo[i] + ((_burns[i] ? 1 : -1) * seconds / HaloIn));
                 var share = isCalm ? CalmShare : 1;
-                var rim = (figure.IsEnemy ? _isWithoutRim[i] ? RimStruck * Math.Max(_struck[i], dark) : (RimAlways * dark) + (RimStruck * _struck[i]) : 0) * share;
+                var rim = (figure.IsEnemy ? _isSteady[i] ? RimStruck * Math.Max(_struck[i], dark) : (RimAlways * dark) + (RimStruck * _struck[i]) : 0) * share;
                 _looks[i] = new StruckLook(OnGlass(Mix * _struck[i] * share) * there, OnGlass(rim) * there, OnGlass(HaloMost * ImpactRows.Mix(HaloInTheLight, 1, dark) * _halo[i] * share) * there);
             }
         }
