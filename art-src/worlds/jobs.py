@@ -32,7 +32,7 @@ UNEVEN = ("TWO drawings of this one figure on one picture, one at the left and o
 GUIDES, STANDS = {"hound": "guide_2", "knight": "guide_3", "shield": "guide_3", "mage": "guide_3"}, {"hound": "stand_2/level-0-1/generated.png", "knight": "stand_joined/stand_joined.png"}
 
 # A rough plan of the poses of a sheet, where words alone gave a tame one: it goes along as the second picture.
-PLANS = {("hound", "moves_a"): "guide_moves_a", ("hound", "moves_b"): "guide_moves_b", ("knight", "moves_a"): "guide_moves_a_2", ("knight", "moves_b"): "guide_moves_b_2"}
+PLANS = {("hound", "moves_a"): "guide_moves_a", ("hound", "moves_b"): "guide_moves_b", ("knight", "moves_a"): "guide_moves_a_3", ("knight", "moves_b"): "guide_moves_b_2"}
 PLAN = "Picture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\n"
 
 BODIES = {

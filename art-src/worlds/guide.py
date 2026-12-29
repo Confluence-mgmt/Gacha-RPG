@@ -236,18 +236,18 @@ def mage():
 
 
 def knight_moves_a():
-    """Left the sword over the head, right sunk on both knees and leaning on it. As large as he stands. The blade keeps its length, so it lies nearly level in the wind-up: the cell of the app has 180 rows above the ground."""
+    """Left the sword over the head, right sunk on both knees and leaning on it. As large as he stands. The blade keeps its length, so it lies nearly level in the wind-up: the cell of the app has 180 rows above the ground, and a bought drawing strays by a few."""
     p = Right("green")
     p.shape([(68, 150), (52, 172), (36, 204), (48, 200), (54, 212), (64, 200), (76, 192)], DARK)    # cloak
     p.leg((74, 188), (58, 206), (46, 222), DARK, 23)
     p.leg((92, 188), (110, 205), (110, 222), RED, 23)
-    grip = (108, 91)
-    p.arm((66, 156), (48, 128), (91, 97), RED, 17, (-16, RED), True)
+    grip = (111, 92)
+    p.arm((66, 156), (48, 128), (95, 99), RED, 17, (-16, RED), True)
     p.cuirass((82, 144), (82, 182))
     p.helmet((82, 142), -4)
-    p.sword(grip, 199.5, (1,))
-    p.arm((100, 157), (130, 142), (125, 107), RED, 17, (10, RED), True)
-    p.fist(p.on(grip, 199.5, -15), 199.5)
+    p.sword(grip, 194, (1,))
+    p.arm((100, 157), (131, 142), (127, 107), RED, 17, (10, RED), True)
+    p.fist(p.on(grip, 194, -15), 194)
 
     p.shape([(168, 166), (154, 186), (142, 222), (154, 216), (158, 228), (170, 214), (182, 200)], DARK)
     p.limb([(172, 204), (180, 218), (188, 224)], [22, 22, 18], DARK)
