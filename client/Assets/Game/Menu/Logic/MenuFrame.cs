@@ -29,7 +29,6 @@ namespace Game.Menu
         public const float AboveBack = 1884;
 
         internal const string TopEdge = "List/Top edge", FootEdge = "List/Foot edge";
-        private const float SoftHigh = 72;
 
         /// <summary>The bar at the top and the tabs. They stand still while pages change, and their numbers come from TopBar.</summary>
         internal static ScreenLayout Bars(MenuDesk desk, MenuPage page, TopBar top)
@@ -82,8 +81,8 @@ namespace Game.Menu
             float left = Math.Max(0, rows.Min(r => r.X) - 4), right = Math.Min(Placing.DrawnWidth, rows.Max(r => r.Right) + 4);
             var top = parts.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(Placing.DrawnAbove).Max() + Placing.Air;
             var foot = parts.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(Placing.DrawnHeight - Placing.DrawnBelow).Min() - Placing.Air;
-            parts.Add(Make.Part(FootEdge, "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_foot", "shade")));
-            page.Lid = Make.Part(TopEdge, "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_top", "shade"));
+            parts.Add(Make.Part(FootEdge, "art", "over", left, foot - page.SoftHigh, right - left, page.SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_foot", "shade")));
+            page.Lid = Make.Part(TopEdge, "art", "lid", left, top - 1, right - left, page.SoftHigh, e => (e.Art, e.Tint) = ("edge_top", "shade"));
             page.LidShown = desk.Pushed(page) > 1;
             parts.Add(LidNow(page));
         }

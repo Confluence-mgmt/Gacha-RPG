@@ -79,6 +79,22 @@ namespace Game.Menu.Tests
             finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
         }
 
+        /// <summary>The sign on the last tab is whole on every glass, and the tick of the chosen tab stands beside it.</summary>
+        [Test]
+        public void TheSignOfTheLastTabIsWhole()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, new MenuPlace("Menu", () => new Rows()) { Mark = _ => "!" });
+                menu.Start();
+                menu.Tap("Tabs/Menu");
+                menu.Pass(1000);
+                Box sign = BoxOf(menu, "Tabs/Menu/Mark"), tick = BoxOf(menu, "Tabs/Menu/Tick");
+                Assert.LessOrEqual(sign.Right, glass.Width, name);
+                Assert.LessOrEqual(tick.Right, sign.X, name);
+            }
+        }
+
         [TestCase(true, "Go")]
         [TestCase(true, null)]
         [TestCase(false, "Go")]

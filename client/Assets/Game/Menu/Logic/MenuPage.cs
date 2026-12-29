@@ -44,6 +44,9 @@ namespace Game.Menu
         /// <summary>A list that goes on grows dark at that end instead of being cut. False: the page does it itself, on another ground.</summary>
         public virtual bool SoftEnds => true;
 
+        /// <summary>So much of the list is under the dark. Less where the list ends with a whole row at rest: that one is to be read.</summary>
+        public virtual float SoftHigh => 72;
+
         /// <summary>The words on the title plate, ready to show. Null: no plate.</summary>
         public virtual string? Title => null;
 
