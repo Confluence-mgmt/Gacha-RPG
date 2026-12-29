@@ -63,20 +63,22 @@ namespace Game.Effects.Tests
         }
 
         /// <param name="view">How the camera shows the field.</param>
-        public void Look(EffectShow show, FieldLayout layout, in FieldView view)
+        public void Look(EffectShow show, FieldLayout layout, in FieldView view) => Look(show.Under, show.Over, layout, view);
+
+        public void Look(EffectSheet under, EffectSheet over, FieldLayout layout, in FieldView view)
         {
             _view = view;
-            Lay(show, layout, false);
+            Lay(under, over, layout, false);
             Array.Copy(_stays, _before, _stays.Length);
-            Lay(show, layout, true);
+            Lay(under, over, layout, true);
             Read();
         }
 
-        private void Lay(EffectShow show, FieldLayout layout, bool isAll)
+        private void Lay(EffectSheet under, EffectSheet over, FieldLayout layout, bool isAll)
         {
             Array.Clear(_adds, 0, _adds.Length);
             Array.Fill(_stays, 1);
-            foreach (var sheet in isAll ? new[] { show.Under, show.Over } : new[] { show.Over })
+            foreach (var sheet in isAll ? new[] { under, over } : new[] { over })
             {
                 var count = sheet.Write(_corners, NoColors, layout, null);
                 for (var i = 0; i < count; i++) Lay(sheet.Quads[i], i * 4, layout);
