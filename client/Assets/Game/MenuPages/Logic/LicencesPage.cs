@@ -16,17 +16,6 @@ namespace Game.MenuPages
 
         internal static string File(string path) => (Read ?? throw new InvalidOperationException("nobody said where the texts are"))(path);
 
-        /// <summary>The list ends here, over Back and the main button.</summary>
-        private const float AboveBack = 1880;
-
-        /// <summary>Nothing that is read or tapped lies under Back, and a line shows where the list ends.</summary>
-        internal static IEnumerable<Element> EndOfList()
-        {
-            // Darker step by step, so that a row cut in two looks like one that goes on.
-            for (var i = 0; i < 5; i++) yield return Make.Part("Fade/" + i, "art", "over", 60, AboveBack - 45 + 9 * i, 960, 45 - 9 * i, e => (e.Art, e.Tint) = ("bone", "scrim"));
-            yield return Make.Part("Above", "art", "bottom", 60, AboveBack, 960, 4, e => (e.Art, e.Tint) = ("line", "edge"));
-        }
-
         private const string Row = "Licence/";
         private const float Top = 563, About = 150;
         private Licence[] _all = Array.Empty<Licence>();
@@ -48,7 +37,6 @@ namespace Game.MenuPages
                 var one = _all[i];
                 yield return Make.Part(Row + i, "list-row", "list", 60, Top + About + 20 + 166 * i, 960, 150, e => (e.Text, e.Text2) = (one.Name, one.By + ", " + one.Kind));
             }
-            foreach (var e in EndOfList()) yield return e;
         }
 
         public override void Tapped(string id)
@@ -70,8 +58,6 @@ namespace Game.MenuPages
 
         public override string? Title => Desk.Words.Text(TextIds.Licences);
         public override string? TitleCount => _pages.Count < 2 ? null : (_at + 1) + "/" + _pages.Count;
-        public override string? Main => _pages.Count < 2 ? null : Desk.Words.Text(TextIds.NextPage);
-        public override bool MainReady => _at + 1 < _pages.Count;
 
         public override Task LoadAsync()
         {
@@ -92,11 +78,13 @@ namespace Game.MenuPages
                 yield return Make.Text("Text/" + _at + "/" + i, "list", 92, y, Wide, highs[i], shown[i], Words, "left", true);
                 y += highs[i] + 24;
             }
-            foreach (var e in LicencesPage.EndOfList()) yield return e;
-            if (_pages.Count > 1) yield return Make.Part("Earlier", "icon-button", "over", 850, 1896, 124, 124, e =>
+            if (_pages.Count < 2) yield break;
+            // Earlier at the left and next at the right, both beside Back. Where nothing is earlier there is no arrow, and "next" keeps its place.
+            if (_at > 0) yield return Make.Part("Earlier", "icon-button", "over", 300, 1896, 124, 124, e => e.Icon = "before");
+            yield return Make.Part(MenuFrame.Main, "main-button", "over", 452, 1892, 480, 132, e =>
             {
-                e.Icon = "before";
-                if (_at == 0) e.State = State.Disabled;
+                e.Text = Desk.Words.Text(TextIds.NextPage);
+                if (_at + 1 >= _pages.Count) e.Tint = "off";
             });
         }
 

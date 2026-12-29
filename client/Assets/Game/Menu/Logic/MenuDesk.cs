@@ -171,9 +171,11 @@ namespace Game.Menu
         {
             if (_over) return;
             _shown?.Tick(milliseconds);
+            if (_shown != null) MenuFrame.Tick(this, _shown);
             foreach (var (popUp, layer) in _popUps.ToArray())
             {
                 popUp.Tick(milliseconds);
+                MenuFrame.Tick(this, popUp);
                 layer.Tick();
             }
             _page.Tick();

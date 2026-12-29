@@ -37,6 +37,13 @@ namespace Game.Menu
         /// <summary>What the one who led here gave along: MenuDesk.Go(place, with). Null: nothing.</summary>
         public object? With { get; internal set; }
 
+        /// <summary>The dark at the upper end of its list, which is there only while rows have gone out under it. See MenuFrame.</summary>
+        internal Element? Lid { get; set; }
+        internal bool LidShown { get; set; }
+
+        /// <summary>A list that goes on grows dark at that end instead of being cut. False: the page does it itself, on another ground.</summary>
+        public virtual bool SoftEnds => true;
+
         /// <summary>The words on the title plate, ready to show. Null: no plate.</summary>
         public virtual string? Title => null;
 

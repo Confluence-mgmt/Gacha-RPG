@@ -47,6 +47,7 @@ namespace Game.AutoSettings
 
         public override MenuFoot Foot => MenuFoot.Nothing;
         public override bool HasTopBar => false;
+        public override bool SoftEnds => false; // on its own ground, which is lighter
 
         /// <summary>It stands lower than on the other pages, as on that of the hero: there are no tabs.</summary>
         public override bool HasBack => false;

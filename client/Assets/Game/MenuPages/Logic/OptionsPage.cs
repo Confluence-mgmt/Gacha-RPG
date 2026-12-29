@@ -71,7 +71,6 @@ namespace Game.MenuPages
                 yield return Make.Text("Word/" + id, "list", 92, y + 20, 660, 100, words.Text(TextIds.Options + "." + id), "body", "left", true);
                 yield return Make.Part(Switch + id, "switch", "list", 800, y + 30, 180, 80, e => e.On = get(now));
             }
-            foreach (var e in LicencesPage.EndOfList()) yield return e;
         }
 
         /// <summary>A box with one line or two about it, and its choices beside each other. The one that counts now has a tick.</summary>
