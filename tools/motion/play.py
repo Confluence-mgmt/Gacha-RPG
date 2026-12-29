@@ -351,6 +351,10 @@ def show_super(pc,c,a,T):  # the last form: the whole painting in one color, the
     if a>.23: pc.put(word(c['name'],108),W*.5,1068,(1+1.2*(1-ease((a-.23)/.16)))*(1+.4*o),screen=True,alpha=1-o)
 STAT={}
 FRONT=[0]
+def unlit(enemy,hero,covered):
+    """where the glow of the picture stays off: on both figures, so that they keep their own light. Not on water in front of him, or his legs stand in the jet as a pale shape"""
+    if enemy is not None and WET: enemy=enemy*(1-covered)
+    return np.maximum(0 if enemy is None else enemy,0 if hero is None else hero)
 def frame(sc,t,T):
     t0=t; t=t-sc.lead; lt=sc.local(t); d=sc.d; z=1; cx,cy=.5*W,GY-.30*W; r=0
     for c in d.get('camera',[]):
@@ -394,7 +398,7 @@ def frame(sc,t,T):
     for w in d.get('white',[]):
         a=t-w['at']; q=w.get('much',1)*(1 if a<w['for'] else 1-(a-w['for'])/w.get('out',.2)) if a>=0 else 0
         if q>0: f=f*(1-q)+col(w.get('color','#fffaf0'))*q; pc.veil=1-(1-pc.veil)*(1-q)
-    s=cv2.resize(np.clip(f-.72,0,1.2),(W//6,H//6),interpolation=cv2.INTER_AREA); s=cv2.GaussianBlur(s,(0,0),7)+.6*cv2.GaussianBlur(s,(0,0),2); b=cv2.resize(s,(W,H)); who=np.maximum(pc.bm if pc.bm is not None else 0,pc.hm if pc.hm is not None else 0); b=b*(1-.85*who[...,None] if np.ndim(who) else 1); f+=b*lit(.62,.34,.14)*np.clip(1.25-f.max(-1,keepdims=True)*.6,.25,1); f=np.minimum(f,np.maximum(pc.f,CAP_THIN))
+    s=cv2.resize(np.clip(f-.72,0,1.2),(W//6,H//6),interpolation=cv2.INTER_AREA); s=cv2.GaussianBlur(s,(0,0),7)+.6*cv2.GaussianBlur(s,(0,0),2); b=cv2.resize(s,(W,H)); who=unlit(pc.bm,pc.hm,pc.cov); b=b*(1-.85*who[...,None] if np.ndim(who) else 1); f+=b*lit(.62,.34,.14)*np.clip(1.25-f.max(-1,keepdims=True)*.6,.25,1); f=np.minimum(f,np.maximum(pc.f,CAP_THIN))
     for j,h in enumerate(sc.hits):   # the only white: a cut along the way of the weapon, a tenth of a second
         big=h.get('big') or h.get('core'); a=t-h['at']
         if 0<=a<.12 and not h.get('on'):

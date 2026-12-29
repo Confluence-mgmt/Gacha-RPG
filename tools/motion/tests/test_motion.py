@@ -106,6 +106,14 @@ class Motion(unittest.TestCase):
         self.assertGreater(float((play.STAT['mask'] > .5).mean()), .05, 'the enemy is on the picture')
         self.assertGreater(min(r['hero'] for r in rows), .9)
 
+    def test_the_glow_lies_on_water_in_front_of_him(self):
+        enemy, hero, covered = np.float32([1, 1, 0, 0]), np.float32([0, 0, 0, 1]), np.float32([0, 1, 1, 1]); was = play.WET
+        try:
+            play.WET = True; np.testing.assert_array_equal([1, 0, 0, 1], play.unlit(enemy, hero, covered))
+            play.WET = False; np.testing.assert_array_equal([1, 1, 0, 1], play.unlit(enemy, hero, covered), 'the film of the fire stays as it was')
+        finally: play.WET = was
+        self.assertEqual(0, play.unlit(None, None, covered))
+
     def test_each_limit_is_broken_by_a_picture(self):
         """One picture for each limit. A measuring that always says "fine" fails here."""
         burst = {'at': 0, 'what': 'burst', 'x': .37, 'y': .35, 'w': 1.1, 'for': 3, 'hot': 3, 'thin': 0}
