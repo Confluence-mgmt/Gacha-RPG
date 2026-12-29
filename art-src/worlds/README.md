@@ -18,3 +18,7 @@ The accepted stand is picture 1: who he is. A rough plan of both poses is pictur
 - Look at the outline alone: a pose must differ from the stand without its colors.
 - Record it (`tools/art/jobs/run.sh still`, name `guide_<sheet>`), enter it in `PLANS` in `jobs.py`, and let the words say the same as the plan.
 - A refused picture never goes along.
+
+## The knight, joined
+
+`join.py` takes the helmet of the knight's first stand and all else of the second, on the grid of 8; `art-src/units/en_knight/still/stand_joined/` names both. The tool records such a picture, and does not let it go along to a purchase, because both origins were refused as a whole (`run.sh check`: "stand_joined.png is ... stand_2 once more, only saved in another way"). So no move of the knight is bought after it until that is decided.

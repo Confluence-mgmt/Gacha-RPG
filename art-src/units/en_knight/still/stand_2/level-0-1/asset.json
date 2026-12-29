@@ -80,7 +80,13 @@
     "estimate_usd": 0.6458,
     "basis": "at most 2388 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "rejected",
+    "by": "reviewer",
+    "why": "Refused by the orchestrator: the helmet is a ball and the slit sits in it like a mouth. Hands, neck, crest and body are good",
+    "date": "2026-12-29T07:35:21Z",
+    "sha256": "183800500181401239ad7e535f2e642f4f839c96969df9fffd80397c07efb8d6"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,
