@@ -189,13 +189,13 @@ eyes in what came (`{"thing": {"people": 0, "faces": 0, "hands": 0, "eyes": 0}}`
 | **Brief** | `drawings`, one entry for each on the picture: at most four of a body, one shape. Every text of it stands in the prompt word for word. A shape has only `name` and `shows` |
 | **Tries** | Two for each drawing, by its name and by the words of `shows`, whatever the job is called. A request that was never taken is none |
 | **One after the other** | Nothing of the same sum is on its way |
-| **What goes along** | The unit's own pictures, none of them refused, finished (`key_...`, `showcase_...`) or cut out of a finished one. For a body also the picture under `measure`: Kaeda's still, for the finish (R75) |
+| **What goes along** | The unit's own pictures, none of them refused, finished (`key_...`, `showcase_...`, or any closed word in the name of the folder), cut out of a finished one or copied from another unit. That is told by the papers; only a number the ledger knows makes a picture a bought one. For a body also the picture under `measure`: Kaeda's still, for the finish (R75) |
 | **Closed** | Names and words of a step of the north star (`arts`, `true_arts`, key art, showcase, portrait, banner and what is like them). People in a shape |
 
 Counted is what came through this door: older stills of `u02` and the fire set are not in these sums. They are in the purse of all paid jobs.
 
-**It cannot tell:** a painting that is asked for without any of those words, a drawing with a new name and new words that is an old one, and whether somebody looked at the last sheet
-enlarged before the next. The first two are seen in the review of the ledger, and both still cost out of the same small sum.
+**It cannot tell:** a painting that is asked for without any of those words, a finished picture that was saved again under a plain name with papers that do not say where it came from, a drawing with a new name and new words that is an old one, and whether somebody looked at the last sheet
+enlarged before the next. All of these are seen in the review of the papers and the ledger, and all still cost out of the same small sum.
 
 ## Older kinds: a real action
 

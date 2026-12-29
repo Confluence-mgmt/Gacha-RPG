@@ -130,6 +130,64 @@ class Sheets(World):
             try: self.run_job(self.sheet(references=["art-src/units/en_hound/still/guide/guide.png", measure]))
             finally: sheets.RULES["measure"] = was
 
+    def test_the_folder_tells_a_finished_picture_too(self):
+        for name in ("showcase_fall", "portrait_u02", "old_banner", "splashart_2"):
+            with self.subTest(name):
+                done = self.still("u02", name)
+                self.no_sheet("is or was cut out of a finished picture", self.sheet("u02", references=[done]))
+                self.no_sheet("is or was cut out of a finished picture", self.sheet("u02", references=[self.still("u02", "cut_" + name[-3:], references=[done])]))
+        self.no_sheet("is or was cut out of a finished picture", self.shape(model=EDIT, references=[self.still("effects", "cover_art")]))
+
+    def test_the_words_said_only_to_rule_them_out(self):
+        for words in ("This is not pixel art but one smooth oil painting.", "Never make it pixel art.", "A painting without any pixel art.", "No pixel art."):
+            with self.subTest(words):
+                self.no_sheet('says "pixel art" only to rule it out', self.sheet(extra=words))
+                self.no_sheet('says "pixel art" only to rule it out', self.sheet(prompt=self.sheet()["prompt"].replace("True pixel art.", words)))
+        self.no_sheet('says "black background" only to rule it out', self.shape(prompt="one huge jet of water that shoots to the left, not on a black background"))
+        for words in ("A cover art.", "Her headshot.", "Fine portraiture.", "Splashart."): self.no_sheet("asks for a step of the north star", self.sheet("u02", extra=words))
+
+    def test_a_copy_of_another_unit(self):
+        """Its papers lie under our unit, but what it was made from is Kaeda."""
+        kaeda = self.still("u01", "side_view")
+        copy = self.still("effects", "wave", references=[kaeda])
+        self.no_sheet("which shows u01", self.shape(model=EDIT, references=[copy]))
+        self.no_sheet("which shows u01", self.sheet(references=[self.still("en_hound", "dog", references=[kaeda])]))
+        self.no_sheet("which shows u01", self.sheet(references=[self.still("en_hound", "dog_2", references=["art-src/units/en_hound/still/dog/dog.png"])]))
+
+    def test_a_number_typed_by_hand_hides_no_source(self):
+        cut = self.still("u02", "face", references=[self.still("u02", "key_u02")])
+        paper = self.root / cut.replace("face.png", "asset.json")
+        about = json.loads(paper.read_text())
+        paper.write_text(json.dumps({**about, "reservation": "0" * 32}))
+        self.no_sheet("cut out of a finished picture of key_art", self.sheet("u02", references=[cut]))
+        # Nor does the number of another picture that was really bought.
+        _, bought = self.run_job(self.sheet("u02", "motion_a"))
+        paper.write_text(json.dumps({**about, "reservation": bought["reservation"]}))
+        self.no_sheet("cut out of a finished picture of key_art", self.sheet("u02", "motion_b", [drawing("leap")], references=[cut]))
+
+    def test_only_the_reviewed_tool_buys_a_sheet(self):
+        for path in ("tools/art/jobs/north_star.json", "tools/art/jobs/artjobs/sheets.py", "tools/art/jobs/settings.json"):
+            with self.subTest(path):
+                file = self.root / path
+                old = file.read_bytes()
+                file.write_bytes(old + b" "); self.publish()  # Now main holds another one than the tool that runs.
+                self.no_sheet("the one on main", self.sheet())
+                self.no_sheet("the one on main", self.shape())
+                file.write_bytes(old); self.publish()
+        self.run_job(self.sheet())
+
+    def test_a_line_that_forgot_its_drawings(self):
+        """Without them it would not be counted. The tool's own copy or the history of git still has them."""
+        self.run_job(self.sheet())
+        self.save()
+        ledger = self.root / "art-src/units/en_hound/ledger.jsonl"
+        lines = [json.loads(line) for line in ledger.read_text().splitlines()]
+        for changed in ({}, {"other": "-"}):
+            for line in lines:
+                if "drawings" in line: line["drawings"] = changed
+            ledger.write_text("".join(json.dumps(line) + "\n" for line in lines))
+            with self.subTest(changed), self.assertRaisesRegex(Refused, "changed by hand"): self.studio().lines("en_hound")
+
     # ---- the sums
 
     def test_the_sum_at_its_edge(self):
@@ -174,6 +232,22 @@ class Sheets(World):
         self.run_job(self.sheet("u02", "motion_a", [drawing("lift", "she lifts the staff high")]))
         self.run_job(self.sheet("u02", "motion_b", [drawing("raise", "She lifts the staff, high!")]))
         self.no_sheet("2 of 2 tries", self.sheet("u02", "motion_c", [drawing("staff_up", "she lifts the staff high")]))
+
+    def test_what_went_wrong_was_a_try_too(self):
+        def ended(unit, status, name="strike", **more):
+            ledger = self.studio().ledger(unit)
+            ledger.commit(ledger.reserve({"jobDir": f"still/{status}_{name}/level-0-1", "provider": "fal", "model": NANO, "kind": "still", "reservedUsd": .01, "trial": "motion", "drawings": {name: "-"}}), status, **more)
+        for unit in ("en_shield", "en_mage"): self.still(unit)
+        for unit, status, more in (("en_hound", "unknown", {}), ("en_shield", "failed", {"code": "provider_error"}), ("en_shield", "failed", {})):
+            with self.subTest(status, **more):
+                name = "strike" if more or status == "unknown" else "leap"
+                ended(unit, status, name, **more)
+                self.run_job(self.sheet(unit, f"moves_{name}", [drawing(name)]))
+                self.no_sheet(f"{name}: 2 of 2 tries", self.sheet(unit, f"again_{name}", [drawing(name, "yet another great blow")]))
+        # What the seller never took is none.
+        for _ in range(2): ended("en_mage", "failed", code="rate_limit")
+        ended("en_mage", "not_sent")
+        self.run_job(self.sheet("en_mage", "moves", [drawing("strike")]))
 
     def test_one_sheet_then_the_next(self):
         ledger = self.studio().ledger("en_knight")
