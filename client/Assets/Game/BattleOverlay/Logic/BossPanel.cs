@@ -186,13 +186,15 @@ namespace Game.BattleOverlay
 
         private readonly Mark _fill;
         private readonly float _wide;
-        private readonly Berth _berth = new Berth(150, 190, 60, true);
+        private readonly Berth _berth;
 
         internal EnemyTag(Sheet sheet, Figure figure, FightWords words, Func<string, string, float> width)
         {
             var rim = sheet.Look.Role("small").OutlineWidth;
             _wide = Math.Max(Sign + 6 + width(words.ShortNameOf(figure.Id), "small") + rim, Sign - 2 + BarWide);
             Figure = figure;
+            LeavesFaces = EnemyFigures.BodyOf(figure.Id) != null;
+            _berth = new Berth(150, 190, 60, true, LeavesFaces);
             Group = sheet.Add("Enemy " + figure.Unit.Index, new Box(0, 0, Wide, High));
             Group.Word("/Name", new Box(Sign + 6, 0, Wide - Sign - 6, 40), "small", "left", words.ShortNameOf(figure.Id));
             var bar = new Box(Sign - 2, 42, BarWide, 18);
@@ -205,6 +207,9 @@ namespace Game.BattleOverlay
 
         public Figure Figure { get; }
         public Group Group { get; }
+
+        /// <summary>One of the drawn enemies: heroes come close to strike him. In the arena the enemies are heroes, and their names stay.</summary>
+        internal bool LeavesFaces { get; }
 
         /// <param name="board">Not out of the glass when the camera is near, and never over another one: where two stand close, one name goes up. No place at all: it gives way.</param>
         internal void Draw(Fight fight, FieldLayout layout, double time, float light, Board board)
@@ -219,7 +224,7 @@ namespace Game.BattleOverlay
             _fill.Fill(Figure.HealthShare);
             var place = fight.PlaceOnGlass(layout, Figure);
             var wants = new Box(place.X - (Sign + BarWide) / 2, place.HeadY - High - Over, _wide, High); // the bar over the head, the name as long as it is
-            if (_berth.Put(board, wants, time) is { } box) (Group.X, Group.Y) = (box.X, box.Y);
+            if (_berth.Put(board, wants, time, 0, LeavesFaces ? place.FeetY - place.HeadY + High : 0) is { } box) (Group.X, Group.Y) = (box.X, box.Y);
             else Group.On = false;
         }
 

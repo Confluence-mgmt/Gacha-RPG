@@ -190,7 +190,7 @@ namespace Game.Impact.Tests
                 ("4-her-blow", () => Hers(0, 2)), ("5-a-little-later", () => Hers(3, 5)), ("6-struck", () => Hers(0, 40) && Now() == EnemyPose.Struck), ("7-lies", () => !enemy.Unit.Alive && Now() == EnemyPose.Down),
             };
             var seen = new System.Collections.Generic.HashSet<string>();
-            var (pictures, onHerFace, jumps, tagWas) = (0, 0, 0, (Game.UiKit.Box?)null);
+            var (pictures, onHerFace, jumps, gone, tagWas) = (0, 0, 0, 0, (Game.UiKit.Box?)null);
             for (var i = 0; i < 60 * 100 && seen.Count < moments.Length; i++)
             {
                 desk.Picture(Stage.Picture);
@@ -204,7 +204,11 @@ namespace Game.Impact.Tests
                     if (tagWas is { } was && Math.Abs(was.X - box.X) + Math.Abs(was.Y - box.Y) > 40) jumps++;
                     tagWas = box;
                 }
-                else tagWas = null;
+                else
+                {
+                    if (enemy.Unit.Alive && desk.Overlay.Tags.Single().Group.Alpha > 0) gone++;
+                    tagWas = null;
+                }
                 for (var one = 0; one < fight.Figures.Count; one++) bodies.Of(one);
                 show.Draw(Stage.Picture);
                 while (show.TakeSound(out _)) { }
@@ -218,7 +222,7 @@ namespace Game.Impact.Tests
                 }
             }
             CollectionAssert.AreEquivalent(moments.Select(m => m.Name), seen);
-            TestContext.Out.WriteLine($"{body}: {pictures} pictures with his name, {onHerFace} of them over her face, it jumps {jumps} times");
+            TestContext.Out.WriteLine($"{body}: {pictures} pictures with his name, {onHerFace} of them over her face, it jumps {jumps} times and is away in {gone}");
             Assert.LessOrEqual(onHerFace, pictures / 50, "his name lies over her face");
         }
 
