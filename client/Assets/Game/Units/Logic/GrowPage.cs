@@ -296,7 +296,7 @@ namespace Game.Units
                 yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
             }
             if (s.Level != null && !Speaks) yield return Make.Part("Level/Plate", "name-plate", "top", TeamStrip.GrowMiddle - 100, 1082, 200, 54);
-            if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "top", 656, 1150, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
+            if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "top", 656, 1142, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
             if (s.HasSteps)
             {
                 yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => (e.Icon, e.Tint) = ("minus", s.AtLeast ? "off" : null));
@@ -349,7 +349,7 @@ namespace Game.Units
             {
                 var (y, v) = (615 + 68 * i, s.Lines[i]);
                 yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 194, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 70, 50, Then(v), v.Full ? "full" : "gain");
+                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 90, 50, Then(v), v.Full ? "full" : "gain");
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
