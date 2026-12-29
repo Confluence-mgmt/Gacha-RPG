@@ -104,6 +104,7 @@ namespace Game.Units
         public const string ChooseMaterial = "units.choose_material";
         public const string LastTier = "units.last_tier";
         public const string NothingHelps = "units.nothing_helps";
+        public const string Sell = "units.sell";
         public const string NoMaterial = "units.no_material";
         public const string MaterialKept = "units.material_kept";
         public const string MaterialByHand = "units.material_by_hand";

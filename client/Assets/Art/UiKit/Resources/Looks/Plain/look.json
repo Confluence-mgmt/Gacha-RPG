@@ -1170,6 +1170,18 @@
     "unit": "px"
    }
   },
+  "button-console": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "button-console_down": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
   "main-main": {
    "$value": {
     "value": 36,

@@ -232,6 +232,11 @@ namespace Game.UiKit
                 TeamCard(p);
                 return;
             }
+            if (e.Form == "stand")
+            {
+                StandingCard(p);
+                return;
+            }
             if (e.Form == "list")
             {
                 ListCard(p);
@@ -289,6 +294,32 @@ namespace Game.UiKit
             var text = e.Text is { Length: > Small } full && full.IndexOf(' ') is var first && first > 0 ? full.Substring(0, first) : e.Text;
             p.Word("/Band/Level", b.Part(20, b.Height - 104, b.Width - 40, 46), text, text?.Length > Large ? "small" : "number");
             p.Word("/Band/Luck", b.Part(20, b.Height - 58, b.Width - 40, 44), e.Text2, "label");
+        }
+
+        /// <summary>Where the feet stand on a StandingCard, from its top, and in the picture of a platform.</summary>
+        public const float Feet = 316, PlatformFeet = 336;
+
+        /// <summary>
+        /// One of the four on the strip of the team pages, without any box: a platform lit in the color of the element, the figure on it in whole pixels, below it level and luck. Without art it is a free
+        /// place, a dim platform. The strip itself is a picture of the page (Units/Logic/TeamStrip.cs); which file is what: Units/pictures.json.
+        /// </summary>
+        private static void StandingCard(Pen p)
+        {
+            var e = p.E;
+            var b = p.Box;
+            var middle = b.Width / 2;
+            p.MarksFrom = 0;
+            p.FlagAt = b.Part(middle - 74, Feet + 6, 148, 36);
+            p.Picture("", b.Part(middle - 150, Feet - PlatformFeet, 300, 400), "platform_" + (e.Art == null ? "free" : e.Icon ?? "fire"), "", "art");
+            if (e.Art == null)
+            {
+                p.Word("/Free", b.Part(20, Feet + 46, b.Width - 40, 44), e.Text, "label");
+                return;
+            }
+            if (p.State != State.Loading) p.Picture("/Figure", b.Part(middle - 240, Feet - 416 + (p.State == State.Pressed ? 4 : 0), 480, 416), e.Art, "", "art");
+            p.Badge("/Element", b.Part(12, Feet + 44, 48, 48), e.Icon ?? "fire", "mark");
+            p.Word("/Level", b.Part(56, Feet + 42, b.Width - 112, 46), e.Text, "number");
+            p.Word("/Luck", b.Part(30, Feet + 81, b.Width - 60, 40), e.Text2, "label");
         }
 
         /// <summary>One fighter under the field: face, at most five signs, health, skill, three rings and how far the big attack is.</summary>
@@ -611,6 +642,9 @@ namespace Game.UiKit
             /// <summary>How far under the top of the part the signs of its state sit.</summary>
             public float MarksFrom { get; set; } = -14;
 
+            /// <summary>Where the flag of this part hangs, if not at its top.</summary>
+            public Box? FlagAt { get; set; }
+
             /// <summary>How far something breaks out over the top, so that the frame of a selected part goes round it.</summary>
             public float Above { get; set; }
 
@@ -745,7 +779,7 @@ namespace Game.UiKit
                 else if (E.Part != "text" && E.Part != "art" && E.Part != "scrim" && E.Part != "star-row") first.Part = E.Part;
                 switch (State)
                 {
-                    case State.Pressed when !first.Picture.EndsWith("_down", StringComparison.Ordinal):
+                    case State.Pressed when E.Form != "stand" && !first.Picture.EndsWith("_down", StringComparison.Ordinal):
                         // Right on the plate, under the words: they stay as clear as before.
                         _pieces.Insert(1, new Piece(E.Id + "/Pressed", PieceKind.Picture, Box) { Picture = "edge_down", Tint = "shade" });
                         break;
@@ -773,7 +807,7 @@ namespace Game.UiKit
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
                     var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
                     if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
-                    if (E.Flag == null) flag = NoRoom;
+                    flag = E.Flag == null ? NoRoom : FlagAt ?? flag;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
                     _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = "small", Counts = "text" });
                 }

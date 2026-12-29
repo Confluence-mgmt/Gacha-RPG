@@ -1,0 +1,97 @@
+// The pictures of the team page: the strip behind the team, the platforms, the console and its tiles, and the ten figures as they stand on them. Drawn by us as SVG; the figures are the
+// approved pixels of art-src, enlarged by whole pixels. No picture model, nothing fetched.
+//   node team.mjs [name]     writes them (only those whose name begins like that) into Resources/Looks/Plain/Pictures (the tiles to the kit), and names, sizes and safe areas into ../pictures.json. Needs Playwright
+//                            and, for the figures, git lfs pull --include="art-src/units/*/still/pixels/**"
+// They are stand-ins: clear and in the right place. Whoever draws them anew only replaces the files, and does not run this over them.
+import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';import {execSync} from 'node:child_process';
+const here=path.dirname(fileURLToPath(import.meta.url)),list=path.join(here,'../pictures.json'),KIT='Art/UiKit/Resources/Looks/Plain/Pictures',out=name=>path.join(here,name.startsWith('button-')?'../../../'+KIT:'../Resources/Looks/Plain/Pictures',name+'.png'),art=path.join(here,'../../../../../art-src/units');
+const svg=(w,h,body)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
+const PICTURES={},add=(name,w,h,body,safe,what)=>{PICTURES[name]={w,h,body,safe,what};};
+const DARK='#12061F',GOLD=['#4A2808','#A8661C','#F0C05A','#FFF3C0'];
+const stops=(id,c,more='x2="0" y2="1"')=>`<linearGradient id="${id}" ${more}>${c.map(([o,v,a=1])=>`<stop offset="${o}" stop-color="${v}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
+const round=(id,c,more='')=>`<radialGradient id="${id}" ${more}>${c.map(([o,v,a=1])=>`<stop offset="${o}" stop-color="${v}" stop-opacity="${a}"/>`).join('')}</radialGradient>`;
+
+// One set of colors for each: light, body, deep, night.
+const KINDS={fire:['#FFB060','#D8541C','#6E1C10','#260806'],water:['#8ADCFF','#2A74D8','#10327E','#050E30'],earth:['#A4F0A0','#2E9A54','#0E4A30','#041A14'],light:['#FFF0A8','#D29A2C','#6E4410','#241404'],dark:['#E0B0FF','#7A3CD0','#36147A','#10062C'],
+  ascended:['#FFC890','#A81028','#520412','#1C0006'],empty:['#B8ACE0','#4A3C86','#241A4C','#0E0824']};
+
+// ---- The strip. 1560 wide: a phone shows its middle 1080, a tablet up to 1440, and its ends go out softly. The floor begins at FLOOR.
+const [SW,SH,FLOOR]=[1560,560,292],MID=SW/2;
+// What runs through the ground of each, so that no two differ only in color.
+const PATTERN={
+fire:Array.from({length:14},(_,i)=>{const x=60+i*112,s=.8+((i*7)%5)*.12;return `<path transform="translate(${x} ${FLOOR}) scale(${s})" d="M-46 0Q-60 -70 -18 -120Q-22 -84 -2 -74Q-10 -140 34 -196Q28 -130 52 -96Q62 -120 58 -140Q92 -70 60 0Z"/>`;}).join(''),
+water:Array.from({length:5},(_,r)=>`<path fill="none" stroke-width="${12-r}" d="M0 ${70+r*50}${Array.from({length:13},(_,i)=>`q30 ${i%2?34:-34} 60 0t60 0`).join('')}"/>`).join('').replace(/fill="none"/g,'fill="none" class="l"'),
+earth:Array.from({length:17},(_,i)=>{const x=i*98,h=90+((i*37)%7)*22;return `<path d="M${x-62} ${FLOOR}L${x-20} ${FLOOR-h}L${x+8} ${FLOOR-h-34}L${x+64} ${FLOOR}Z"/><path d="M${x+8} ${FLOOR-h-34}L${x+2} ${FLOOR}H${x+64}Z" opacity=".5"/>`;}).join(''),
+light:Array.from({length:30},(_,i)=>{const a=i*12*Math.PI/180,b=a+.09;const p=(t,r)=>`${MID+Math.cos(t)*r} ${FLOOR-40+Math.sin(t)*r}`;return `<path d="M${p(a,60)}L${p(a,1100)}L${p(b,1100)}L${p(b,60)}Z"/>`;}).join(''),
+dark:Array.from({length:46},(_,i)=>{const x=(i*337)%SW,y=24+(i*89)%250,s=4+(i*5)%13;return `<path transform="translate(${x} ${y}) scale(${s/10})" d="M0 -22Q3 -3 22 0Q3 3 0 22Q-3 3 -22 0Q-3 -3 0 -22Z"/>`;}).join('')+[180,1380].map(x=>`<path d="M${x} 60A92 92 0 1 0 ${x+66} 216A74 74 0 1 1 ${x} 60Z"/>`).join(''),
+ascended:Array.from({length:16},(_,i)=>[0,1,2].map(r=>`<path transform="translate(${i*104+(r%2)*52} ${50+r*96})" d="M0 -46Q12 -20 34 -14Q14 -4 12 12Q24 20 20 38Q8 34 0 46Q-8 34 -20 38Q-24 20 -12 12Q-14 -4 -34 -14Q-12 -20 0 -46Z"/>`).join('')).join(''),
+empty:''};
+const strip=k=>{const c=KINDS[k],rich=k==='ascended',edge=(y,up)=>{const s=up?1:-1;return `<g transform="translate(0 ${y}) scale(1 ${s})"><rect width="${SW}" height="26" fill="${DARK}"/><rect y="3" width="${SW}" height="4" fill="${GOLD[1]}"/><rect y="7" width="${SW}" height="5" fill="${GOLD[2]}"/><rect y="8" width="${SW}" height="1.5" fill="${GOLD[3]}"/><rect y="12" width="${SW}" height="4" fill="${GOLD[0]}"/><rect y="20" width="${SW}" height="2.5" fill="${c[1]}"/>
+${Array.from({length:rich?27:14},(_,i)=>{const x=(rich?30:60)+i*(rich?60:112);return `<path d="M${x-26} 14L${x} ${rich?34:28}L${x+26} 14Z" fill="${GOLD[1]}" stroke="${DARK}" stroke-width="3"/><path d="M${x} 4L${x+9} 14L${x} 24L${x-9} 14Z" fill="${rich?c[0]:c[1]}" stroke="${GOLD[3]}" stroke-width="2"/>`;}).join('')}</g>`;};
+return `<defs>${stops('g',[[0,c[3]],[.4,c[2]],[.62,c[1]],[.53,c[3]],[.62,c[2]],[1,c[3]]])}${round('s',[[0,c[0],.75],[.45,c[1],.45],[1,c[1],0]])}${stops('m',[[0,'#fff',0],[.05,'#fff'],[.95,'#fff'],[1,'#fff',0]],'')}${stops('p',[[0,'#fff',.15],[1,'#fff',1]])}<mask id="ends"><rect width="${SW}" height="${SH}" fill="url(#m)"/></mask><mask id="up"><rect width="${SW}" height="${FLOOR}" fill="url(#p)"/></mask></defs><style>.l{stroke:${c[0]}}</style>
+<g mask="url(#ends)"><rect width="${SW}" height="${SH}" fill="url(#g)"/><ellipse cx="${MID}" cy="${FLOOR-10}" rx="640" ry="230" fill="url(#s)"/><g mask="url(#up)" fill="${rich?GOLD[2]:c[0]}" opacity="${rich?.2:.17}">${PATTERN[k]}</g>
+<g stroke="${c[0]}" stroke-opacity=".2" stroke-width="2.5" fill="none">${Array.from({length:19},(_,i)=>`<path d="M${MID+(i-9)*62} ${FLOOR}L${MID+(i-9)*190} ${SH}"/>`).join('')}${[14,40,82,146,236].map(y=>`<path d="M0 ${FLOOR+y}H${SW}"/>`).join('')}</g>
+<rect y="${FLOOR-5}" width="${SW}" height="8" fill="${DARK}"/><rect y="${FLOOR-2}" width="${SW}" height="2.5" fill="${c[0]}" opacity=".9"/>${edge(0,true)}${edge(SH,false)}</g>`;};
+const NAMES={fire:'Fire',water:'Water',earth:'Earth',light:'Light',dark:'Dark',ascended:'Ascended'};
+for(const k of Object.keys(KINDS))add('strip_'+k,SW,SH,strip(k),[240,30,1080,500],k==='empty'?'behind a team without anybody in it':`behind the team when its first hero is ${NAMES[k]}: the back wall, and from ${FLOOR} down the floor on which the platforms stand`);
+
+// ---- The sign of the element, large and quiet in the middle of the strip, behind the figures.
+const SIGN={fire:'M0 -96Q14 -52 44 -30Q46 -48 38 -64Q80 -20 66 34Q56 78 0 88Q-56 78 -66 34Q-74 -4 -40 -34Q-38 -12 -24 -6Q-34 -56 0 -96ZM2 -8Q-28 24 -20 52Q-12 70 2 72Q24 66 24 42Q22 26 12 20Q12 32 4 36Q-4 20 2 -8Z',
+water:'M0 -98Q62 -20 62 26A62 62 0 0 1 -62 26Q-62 -20 0 -98ZM-36 24A38 38 0 0 0 4 62Q-18 46 -18 14Q-34 8 -36 24Z',earth:'M0 -96L78 -30L52 78H-52L-78 -30ZM0 -66L-48 -22L-8 -34ZM8 -28L-30 50H34L52 -18Z',
+light:Array.from({length:8},(_,i)=>{const p=(a,r)=>{const t=(i*45+a)*Math.PI/180;return `${(Math.sin(t)*r).toFixed(1)} ${(-Math.cos(t)*r).toFixed(1)}`;};return `M${p(-13,48)}L${p(0,i%2?78:100)}L${p(13,48)}Z`;}).join('')+'M0 -38A38 38 0 1 0 .1 -38Z',dark:'M18 -92A94 94 0 1 0 88 40A76 76 0 1 1 18 -92ZM46 -46Q50 -18 78 -14Q50 -10 46 18Q42 -10 14 -14Q42 -18 46 -46Z'};
+for(const [k,d] of Object.entries(SIGN)){const c=KINDS[k];add('strip_sign_'+k,440,440,`<defs>${stops('s',[[0,'#FFFFFF'],[.5,c[0]],[1,c[1]]])}</defs><g transform="translate(220 220)" opacity=".62"><g fill="none" stroke="${c[0]}"><circle r="206" stroke-width="5"/><circle r="192" stroke-width="2"/><circle r="142" stroke-width="3"/>${Array.from({length:24},(_,i)=>`<path transform="rotate(${i*15})" d="M0 -186V${i%2?-172:-150}" stroke-width="${i%2?2:5}"/>`).join('')}${[0,90,180,270].map(a=>`<path transform="rotate(${a})" d="M0 -216L12 -199L0 -182L-12 -199Z" fill="${c[0]}" stroke="none"/>`).join('')}</g><path d="${d}" transform="scale(1.28)" fill="url(#s)" fill-rule="evenodd"/></g>`,[20,20,400,400],`the sign of ${NAMES[k]}, in the middle of the strip behind the figures`);}
+
+// ---- The platforms. 300 x 400: the disc at the foot, over it the light that goes up behind the figure. The feet stand at FEET.
+const [PW,PH,FEET]=[300,400,336];
+const disc=(c,lit)=>`<ellipse cx="150" cy="${FEET+20}" rx="134" ry="38" fill="${DARK}"/><path d="M18 ${FEET}V${FEET+16}A132 36 0 0 0 282 ${FEET+16}V${FEET}Z" fill="url(#side)" stroke="${DARK}" stroke-width="3"/><path d="M18 ${FEET+9}A132 36 0 0 0 282 ${FEET+9}" fill="none" stroke="${lit?c[0]:'#6A5E96'}" stroke-width="${lit?4:2}"/>
+<ellipse cx="150" cy="${FEET}" rx="132" ry="36" fill="url(#top)" stroke="${lit?GOLD[2]:'#6A5E96'}" stroke-width="4"/><ellipse cx="150" cy="${FEET}" rx="112" ry="29" fill="none" stroke="${lit?c[0]:'#54497E'}" stroke-width="${lit?5:2.5}"/><ellipse cx="150" cy="${FEET}" rx="86" ry="21" fill="none" stroke="${lit?c[0]:'#54497E'}" stroke-opacity=".7" stroke-width="2"/>`;
+for(const k of ['fire','water','earth','light','dark']){const c=KINDS[k];add('platform_'+k,PW,PH,`<defs>${stops('side',[[0,'#7A6CA8'],[.5,'#3A2E62'],[1,'#1A1236']])}${round('top',[[0,'#FFFFFF'],[.3,c[0]],[.75,c[1]],[1,c[2]]])}${stops('beam',[[0,c[0],0],[.45,c[1],.22],[1,c[0],.62]])}${round('halo',[[0,c[0],.75],[.6,c[1],.32],[1,c[1],0]])}<filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<ellipse cx="150" cy="${FEET-4}" rx="148" ry="62" fill="url(#halo)"/><path d="M52 40L30 ${FEET}A120 32 0 0 0 270 ${FEET}L248 40Z" fill="url(#beam)" filter="url(#b)"/>${disc(c,true)}<ellipse cx="150" cy="${FEET+2}" rx="62" ry="12" fill="${DARK}" fill-opacity=".45"/>${[[46,250,5],[250,214,6],[70,150,4],[232,120,4],[34,190,3],[264,276,4]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c[0]}" fill-opacity=".85"/>`).join('')}`,[16,20,268,364],`under a ${NAMES[k]} hero: a stone disc lit in the color of the element, and its light going up behind him. The feet stand ${FEET} from the top`);}
+{const y=FEET-84;add('platform_free',PW,PH,`<defs>${stops('side',[[0,'#4A4070'],[1,'#17102C']])}${round('top',[[0,'#3E3468'],[1,'#1E163C']])}</defs>${disc(KINDS.empty,false)}<circle cx="150" cy="${y}" r="34" fill="${DARK}" fill-opacity=".55" stroke="#9A8CD0" stroke-width="3"/><path d="M150 ${y-17}V${y+17}M133 ${y}H167" stroke="#E4DCFF" stroke-width="7" stroke-linecap="round"/>`,[16,200,268,184],'a free place: the same disc without light, and a small plus over it');}
+
+// ---- The console: one plate from side to side, down to the tabs, with a collar for the round button that breaks out of it. The niche at its foot right is kept for Crests.
+const [CW,CH]=[1080,870];
+const [EDGE,R,CX,CY]=[124,161,540,166],side=n=>Math.sqrt((R-n)**2-(CY-EDGE-n)**2);
+// The rim n inside of the edge: straight, round the button, straight again.
+const inset=n=>`M${n} ${CH}V${EDGE+n}H${CX-side(n)-16}Q${CX-side(n)-3} ${EDGE+n} ${CX-side(n)+3} ${EDGE+n-10}A${R-n} ${R-n} 0 0 1 ${CX+side(n)-3} ${EDGE+n-10}Q${CX+side(n)+3} ${EDGE+n} ${CX+side(n)+16} ${EDGE+n}H${CW-n}V${CH}`,out1=inset(0)+'Z';
+const well=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#0E0826" fill-opacity=".62"/><path d="M${x+14} ${y+1}H${x+w-14}" stroke="#05020E" stroke-width="3"/><path d="M${x+14} ${y+h-1}H${x+w-14}" stroke="#7A6AC0" stroke-opacity=".5" stroke-width="2"/>`;
+const gem=(x,y,r=16)=>`<g transform="translate(${x} ${y})"><path d="M0 ${-r}L${r} 0L0 ${r}L${-r} 0Z" fill="${GOLD[1]}" stroke="${DARK}" stroke-width="4"/><path d="M0 ${-r+5}L${r-5} 0L0 ${r-5}L${-r+5} 0Z" fill="#E0342A"/><path d="M0 ${-r+5}L${-r+5} 0H0Z" fill="#FFB49A"/></g>`;
+add('console',CW,CH,`<defs>${stops('b',[[0,'#4A3A90'],[.2,'#33276C'],[1,'#1C1442']])}<pattern id="d" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M28 4L52 28L28 52L4 28ZM28 18L38 28L28 38L18 28Z" fill="none" stroke="#8A78D8" stroke-opacity=".13" stroke-width="2"/></pattern><clipPath id="c"><path d="${out1}"/></clipPath></defs>
+<path d="${out1}" fill="${DARK}" transform="translate(0 -7)"/><path d="${out1}" fill="url(#b)"/><g clip-path="url(#c)"><rect width="${CW}" height="${CH}" fill="url(#d)"/></g>
+${[[5,8,GOLD[1]],[5,5,GOLD[2]],[4,1.6,GOLD[3]],[11,3,GOLD[0]],[22,2,'#7A6AC0']].map(([n,w,c])=>`<path d="${inset(n)}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('')}
+${well(20,302,1040,404)}<path d="M540 318V690M36 504H1044" stroke="#7A6AC0" stroke-opacity=".45" stroke-width="2"/>${gem(540,504,14)}
+${well(20,718,1040,136)}${gem(372,130)}${gem(708,130)}
+<g transform="translate(901 786)"><rect x="-139" y="-54" width="278" height="108" rx="12" fill="#090418" fill-opacity=".7" stroke="#5A4C94" stroke-width="2" stroke-dasharray="10 8"/><path d="M0 -34L26 -22V6Q24 26 0 38Q-24 26 -26 6V-22Z" fill="none" stroke="#5A4C94" stroke-width="4"/></g>`,[0,0,1080,870],'the one plate on which all buttons of the team page lie, down to the tabs. Its collar at 540, 154 is for the round button; the niche at 762 to 1040, 732 to 840 is kept free for Crests');
+// What fills the page between strip and console on a tall phone: it only gets longer, so it has no pattern, and its lower end lies behind the console.
+add('console_back',CW,400,`<defs>${stops('b',[[0,'#120A2C'],[.25,'#1E1648'],[1,'#2A2060']])}</defs><rect width="${CW}" height="400" fill="url(#b)"/>${[0,CW-8].map(x=>`<rect x="${x}" width="8" height="400" fill="${DARK}"/><rect x="${x?x-1:5}" width="4" height="400" fill="${GOLD[1]}"/>`).join('')}`,[0,0,1080,400],'behind the console, from the strip down: it is stretched lengthwise, so no pattern on it');
+// Its tiles stretch: 24 at each side keep their shape.
+const tile=(a,b,rim,sink)=>`<defs>${stops('t',[[0,a],[1,b]])}</defs><rect x="2" y="2" width="124" height="104" rx="16" fill="${DARK}"/><rect x="5" y="${5+sink}" width="118" height="${95-sink}" rx="13" fill="url(#t)" stroke="${rim}" stroke-width="3"/><path d="M20 ${10+sink}H108" stroke="#FFFFFF" stroke-opacity="${sink?.12:.4}" stroke-width="2.5" stroke-linecap="round"/>${sink?'':`<path d="M18 104H110" stroke="#000" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`}`;
+add('button-console',128,108,tile('#5668DC','#2A2F96','#C9A04A',0),[24,24,80,60],'a button on the console. 24 at each side keep their shape, the middle stretches');
+add('button-console_down',128,108,tile('#2A2F96','#3E48B4','#FFE08A',5),[24,24,80,60],'the same while a finger is on it');
+
+// ---- The figures, two pixels of the glass for each of theirs (ruling R75), the feet on the lower edge and under the middle.
+const [FW,FH]=[480,416],TIMES=2;
+const require=createRequire(import.meta.url);const pw=()=>{try{return require('playwright');}catch{return require(path.join(execSync('npm root -g').toString().trim(),'playwright'));}};
+const browser=await pw().chromium.launch(),page=await browser.newPage(),only=process.argv[2]||'';
+for(const unit of ['u01','u02','u03','u04','u05','u07','u08','u10','u14','u15']){const name='stand_'+unit;PICTURES[name]={w:FW,h:FH,safe:[60,0,360,416],what:`${unit} as in a fight, on the platform: one pixel of the figure is two here, the feet stand on the lower edge under the middle`};
+  if(!name.startsWith(only))continue;const from=path.join(art,unit,'still/pixels/pixels.png');
+  const url=await page.evaluate(async([src,w,h,t])=>{const i=new Image();i.src=src;await i.decode();const c=new OffscreenCanvas(i.width,i.height),x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,i.width,i.height).data,on=(a,b)=>d[(b*i.width+a)*4+3]>0;
+    let l=i.width,r=0,u=i.height,o=0;for(let b=0;b<i.height;b++)for(let a=0;a<i.width;a++)if(on(a,b)){l=Math.min(l,a);r=Math.max(r,a);u=Math.min(u,b);o=Math.max(o,b);}
+    // He stands where most of him is, half way between his knees and his chest; a long weapon does not push him aside.
+    let sum=0,n=0;const high=o-u;for(let b=Math.round(o-Math.min(high,110)*.55);b<=o-6;b++)for(let a=l;a<=r;a++)if(on(a,b)){sum+=a;n++;}
+    // Half of the way, and at most 14 of his pixels, he makes room for it, so that less of it is cut at the edge of the glass.
+    const body=Math.round(sum/n),mid=body+Math.max(-14,Math.min(14,Math.round(((l+r)/2-body)/2))),e=document.createElement('canvas');e.width=w;e.height=h;const y=e.getContext('2d');y.imageSmoothingEnabled=false;y.drawImage(c,l,u,r-l+1,o-u+1,w/2-(mid-l)*t,h-(o-u+1)*t,(r-l+1)*t,(o-u+1)*t);
+    return [e.toDataURL('image/png'),w/2-(mid-l)*t,w/2+(r-mid)*t];},['data:image/png;base64,'+fs.readFileSync(from).toString('base64'),FW,FH,TIMES]);
+  if(url[1]<0||url[2]>FW)console.log(name+' is cut: '+url.slice(1));fs.writeFileSync(out(name),Buffer.from(url[0].split(',')[1],'base64'));}
+for(const [name,p] of Object.entries(PICTURES)){if(!p.body||!name.startsWith(only))continue;await page.setViewportSize({width:p.w,height:p.h});await page.setContent(`<style>*{margin:0;padding:0}svg{display:block}</style>${svg(p.w,p.h,p.body)}`);fs.writeFileSync(out(name),await page.screenshot({omitBackground:true}));}
+// Tamsin's own shadow (FirstSession/Preview~/figures.py, there four pixels for one) and nobody's: the painted shadow in pixels as coarse as all others.
+for(const [name,file,shrink,what] of [['stand_u06','../../Menu/Resources/Looks/Plain/Pictures/hero_u06.png',4,'the shadow of u06, who is not painted yet'],['stand_nobody','../../../Art/Heroes/Resources/Looks/Plain/Pictures/figure_nobody.png',0,'the shadow of a hero without a figure']]){PICTURES[name]={w:FW,h:FH,safe:[60,0,360,416],what};
+  if(!name.startsWith(only))continue;
+  const url=await page.evaluate(async([src,w,h,t,s])=>{const i=new Image();i.src=src;await i.decode();const k=s?1/s:112/i.height,c=new OffscreenCanvas(Math.round(i.width*k),Math.round(i.height*k)),x=c.getContext('2d');x.imageSmoothingEnabled=!s;x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);
+    const d=x.getImageData(0,0,c.width,c.height);let l=c.width,r=0,u=c.height,o=0;for(let b=0;b<c.height;b++)for(let a=0;a<c.width;a++){const q=(b*c.width+a)*4+3;d.data[q]=d.data[q]>127?255:0;if(d.data[q]){l=Math.min(l,a);r=Math.max(r,a);u=Math.min(u,b);o=Math.max(o,b);}}x.putImageData(d,0,0);
+    const e=document.createElement('canvas');e.width=w;e.height=h;const y=e.getContext('2d');y.imageSmoothingEnabled=false;y.drawImage(c,l,u,r-l+1,o-u+1,w/2-Math.round((r-l+1)/2)*t,h-(o-u+1)*t,(r-l+1)*t,(o-u+1)*t);return e.toDataURL('image/png');},['data:image/png;base64,'+fs.readFileSync(path.join(here,file)).toString('base64'),FW,FH,TIMES,shrink]);
+  fs.writeFileSync(out(name),Buffer.from(url.split(',')[1],'base64'));}
+await browser.close();
+const row=o=>JSON.stringify(o).replace(/":/g,'": ').replace(/,(?=["\d{[-])/g,', ');
+fs.writeFileSync(list,`{\n "about": "Every picture that belongs to the team page, for whoever draws them anew: a file of the same name and size in Resources/Looks/Plain/Pictures takes the place of ours, and no code changes. size and safe are in pixels of the file, which is as large as it stands on the 1080 wide glass. safe: x, y, width, height of the part in which everything that matters has to lie; outside of it something may cover or cut it. folder: from client/Assets, when it lies with the plates of the kit. Ours are made by Preview~/team.mjs.",\n "pictures": [\n${Object.entries(PICTURES).map(([name,p])=>({name,size:[p.w,p.h],safe:p.safe,...(name.startsWith('button-')?{folder:KIT}:{}),what:p.what})).sort((a,b)=>a.name<b.name?-1:1).map(p=>'  '+row(p)).join(',\n')}\n ]\n}\n`);
+console.log(Object.keys(PICTURES).length+' pictures');

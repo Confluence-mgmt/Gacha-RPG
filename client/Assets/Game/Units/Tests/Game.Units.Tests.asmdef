@@ -29,6 +29,7 @@
     ],
     "precompiledReferences": [
         "MasterMemory.dll",
+        "Newtonsoft.Json.dll",
         "nunit.framework.dll",
         "MessagePack.dll",
         "MessagePack.Annotations.dll",
