@@ -101,6 +101,7 @@ namespace Game.Effects
             _stoodNow = _count;
             _plays = 0;
             bool isSaving = false, isABlow = false;
+            var ofARow = 1f;
             for (var i = 0; i < _heroes; i++) _plays += _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
             for (var i = 0; i < _heroes; i++)
             {
@@ -109,12 +110,13 @@ namespace Game.Effects
                 Draw(play, i);
                 var hits = play.Sheet.Hits;
                 foreach (var hit in hits) (isSaving, isABlow) = (isSaving | hit - play.Seconds is > .02 and < 1.06, isABlow | play.Seconds - hit is >= 0 and < New);
+                ofARow = Math.Min(ofARow, OfARow(hits, play.Seconds));
             }
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
             LeaveHim();
             for (var i = _stoodNow; i < _count; i++) if (_wanted[i].IsDrawn) Grow(i);
-            (_limit.IsSaving, _limit.IsABlow) = (isSaving, isABlow);
+            (_limit.IsSaving, _limit.IsABlow, _limit.OfARow) = (isSaving, isABlow, ofARow);
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
@@ -228,6 +230,20 @@ namespace Game.Effects
 
         /// <summary>The fire of a sheet that is over goes out in half of the time it has: before the dark behind it leaves, or both would turn in the same places.</summary>
         private const float GoesOut = 2;
+
+        /// <summary>Cuts that follow each other so soon are one row.</summary>
+        private const double Quick = .2, APause = .3;
+
+        /// <summary>How bright the fire may be from the third cut of a quick row to the next blow. Only with a pause before that blow: then it gets dark once more, and that is a turn too. Without one all of it is one glow.</summary>
+        private static float OfARow(double[] hits, double seconds)
+        {
+            var last = -1;
+            for (var k = 0; k < hits.Length && hits[k] <= seconds; k++) last = k;
+            if (last < 2 || last + 1 == hits.Length || hits[last] - hits[last - 1] >= Quick || hits[last - 1] - hits[last - 2] >= Quick) return 1;
+            var end = last;
+            while (end + 1 < hits.Length && hits[end + 1] - hits[end] < Quick) end++;
+            return end + 1 < hits.Length && hits[end + 1] - hits[end] > APause ? .6f : 1;
+        }
 
         /// <summary>So long after its hit a blow is new.</summary>
         private const double New = .35;

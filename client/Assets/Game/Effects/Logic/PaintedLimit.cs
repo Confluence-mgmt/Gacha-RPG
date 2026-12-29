@@ -91,6 +91,12 @@ namespace Game.Effects
         /// <summary>Within a second another blow comes. Until then no spark uses up a turn.</summary>
         public bool IsSaving { get; set; }
 
+        /// <summary>
+        /// How bright a quick row of cuts may be when a great blow comes after it. Together they shine far more than each of them in the film, and go up and down in the same places. A little
+        /// cooler all of the row uses fewer turns, and the great blow has them.
+        /// </summary>
+        public float OfARow { get; set; } = 1;
+
         /// <summary>A blow has just come. Better less of it than none.</summary>
         public bool IsABlow { get; set; }
 
@@ -160,6 +166,7 @@ namespace Game.Effects
             Lay(_map, true);
             // What is too bright gets darker and stays closed: thinner it would be a pale mist.
             float most = isCalm ? OfTheCalm() : 1, brightest = OfTheField();
+            brightest = Math.Min(brightest, OfARow);
             _ofALight = Math.Min(most, brightest);
             if (!_isNew) (_glowWas, _shareWas) = (1, 1);
             // It comes back slowly, and that goes on with what came before: it is no turn.
