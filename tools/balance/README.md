@@ -121,7 +121,7 @@ Three are best in a team and not in a fight. Seconds for each win, whoever stand
 - **What the numbers do not show:** `KitWords` of the app cannot say yet "if", "up to", "each second", "at most two layers", a resistance against one kind of damage or a gauge effect with a condition. So no kit has any of it, and
   some are simpler than `docs/tickets/first-ten.md` wants them: Pell and Garrick have no layers, Halden and Sable no conditions. Veska hits no harder the less health she has, and Garrick no harder against a target with wounds.
 - **Tamsin (u06)** was not touched and has 73 points. She is number eleven and in no banner.
-- In the Arena Dorrin is too strong and Kaeda too weak (`ShippedArenaTests.KnownAsOdd`).
+- In the Arena Sable is too strong and Oriel too weak since new units give their Arts at once (T-237); before it was Dorrin and Kaeda (`ShippedArenaTests.KnownAsOdd`).
 
 ## The damage of level 50 to 90 (`--rows`)
 

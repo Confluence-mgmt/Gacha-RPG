@@ -10,13 +10,14 @@ namespace Game.Units
     /// <summary>One star more, awakening, ascension: the same page, the server says which of them comes next and what it costs.</summary>
     public sealed class EvolvePage : UnitGrowPage
     {
-        /// <summary>Null: he has chosen none, so it is the first one that can be walked today.</summary>
+        /// <summary>Null: he has chosen none. Then it is the first one that can be walked today.</summary>
         private int? _way;
 
-        public EvolvePage(long unit) : base(unit) { }
+        /// <param name="way">With this price in front. Null: the page chooses.</param>
+        public EvolvePage(long unit, int? way = null) : base(unit) => _way = way;
 
         private TierStep? Next => Now?.NextTier;
-        private int WayNow => Math.Min(_way ?? Math.Max(0, Array.FindIndex(Next!.Ways, way => way.Needs.All(n => n.Missing == 0 || !IsToCome(n.Item)))), Next!.Ways.Length - 1);
+        private int WayNow => Math.Min(_way ?? FirstWay(Next!.Ways), Next!.Ways.Length - 1);
         private PriceInfo Price => Next!.Ways[WayNow];
 
         public override string? Title => Desk.Words.Text(TextIds.Evolve);
@@ -66,6 +67,8 @@ namespace Game.Units
             if (!isToCome) return place == null ? null : words.Text(TextIds.FoundAt, ("place", place));
             return things.Any(IsToCome) || place == null ? words.Text(TextIds.GiantToCome) : words.Text(TextIds.GiantToComeSo, ("place", place));
         }
+
+        private int FirstWay(PriceInfo[] ways) => Math.Max(0, Array.FindIndex(ways, way => way.Needs.All(n => n.Missing == 0 || !IsToCome(n.Item))));
 
         /// <summary>Nobody can win it yet, says the config.</summary>
         private bool IsToCome(string item) => Desk.Config.Tables.MaterialTable.TryFindById(item, out var row) && row.Unearnable != null;

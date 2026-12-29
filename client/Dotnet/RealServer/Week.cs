@@ -37,9 +37,8 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
                     Assert.Empty(phone.Faults);
                     won = phone.Desk.Player.Progress.Stages.Count(stage => stage.Won);
                 }
-            // The first world and a stage more, whatever heroes the free summon brought. It said 20 until a player without a healer stood at 2-10 for five days:
-            // point 2 of docs/playtest/first-week.md. T-237 mends that, and asks for more here.
-            Assert.InRange(won, 11, 60);
+            // The first two worlds, whatever heroes the free summon brought. It said 11 while a player without a healer stood at 2-10 for five days: point 2 of docs/playtest/first-week.md, mended by T-237.
+            Assert.InRange(won, 20, 60);
         });
         Assert.Empty(world.Wrong.Said);
     }
