@@ -52,3 +52,7 @@ def put(o,i,x,y):
     x,y=round(x),round(y);t=Image.new('RGBA',o.size);t.paste(i,(x,y));o.alpha_composite(t)
 def shadow(o,i,x,y,r=6,a=.75,dy=5):
     g,p=glow(i,'#080312',r,a);put(o,g,x-p,y-p+dy);put(o,i,x,y)
+def no_bell(im):
+    """scene_town without the bell in its tower (R74): the night behind it, and the lantern of signs_3 in its place."""
+    a=np.asarray(im.convert('RGB')).copy();m=np.zeros(a.shape[:2],'u1');cv2.fillPoly(m,[np.array([(1010,102),(1028,102),(1042,142),(1042,155),(998,155),(998,142)])],255)
+    o=Image.fromarray(cv2.inpaint(a,m,5,cv2.INPAINT_TELEA)).convert('RGBA');l=premul(parts(key(raw('signs_3')))[6],(26,40));o.alpha_composite(light(o.width,o.height,1020/o.width,128/o.height,.03,.06,'#FFB040',.6));o.alpha_composite(l,(1007,108));return o.convert('RGB')

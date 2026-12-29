@@ -167,7 +167,11 @@ namespace Game.Client.Tests
             var hook = File.ReadAllText(Path.Combine(Game, "Net/Editor/SettingsBeforeTheBuild.cs"));
             StringAssert.Contains(": IPreprocessBuildWithReport", hook);
             StringAssert.Contains("var development = (report.summary.options & BuildOptions.Development) != 0;", hook);
-            StringAssert.Contains("AppSettings.ReadForBuild(File.ReadAllText(file), development)", hook);
+            StringAssert.Contains("AppSettings.ReadForBuild(File.ReadAllText(file), development || ForTesters)", hook);
+            // Only a build that is made for testers says so, and only as long as it is made.
+            var build = File.ReadAllText(Path.Combine(Game, "../Editor/ClientBuild.cs"));
+            Assert.AreEqual(new[] { "order.IsTest", "false" }, System.Text.RegularExpressions.Regex.Matches(build, @"ForTesters = ([^;]+);").Select(m => m.Groups[1].Value));
+            Assert.AreEqual(0, Directory.GetFiles(Path.Combine(Game, ".."), "*.cs", SearchOption.AllDirectories).Count(f => Path.GetFileName(f) != "ClientBuild.cs" && File.ReadAllText(f).Contains("ForTesters =", StringComparison.Ordinal)));
             StringAssert.Contains("throw new BuildFailedException", hook);
         }
 

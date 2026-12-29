@@ -87,7 +87,8 @@ goes wrong comes as `RpcException`: `ServerFaults.Of` says what it means for the
 
 **The address** is in `Assets/Game/Net/Resources/app-settings.json`: `server`, and `store` for the Update button. A build for players
 writes its own before it starts. No secret goes in there. `http` is refused, except for this machine and the house (10.x, 172.16-31.x,
-192.168.x), and a build that is not a development build refuses it altogether: `Net/Editor/SettingsBeforeTheBuild.cs`. For
+192.168.x), and only a development build and a test build know that exception at all: `AppSettings.cs`, `Net/Editor/SettingsBeforeTheBuild.cs`. A build for the store refuses it at the build and again on the phone.
+A test build looks for the server of a tester at home, `http://10.0.2.2:28211`, and lets the player type another address: `Net/Logic/HouseServer.cs`, `tools/playtest/README.md`. For
 `ClientBuild.Ios` that is `-development`; `ClientBuild.Android` gets the address with `-server` and puts the file back afterwards (`BuildInfo/Logic/BuildOrder.cs`). Committed is `http://localhost:5000`: on a phone nobody is there, so it shows "No connection".
 
 **The device secret** is the whole account, and only the phone has it: iOS Keychain (`Net/Plugins/DeviceSecret.mm`), Android Keystore

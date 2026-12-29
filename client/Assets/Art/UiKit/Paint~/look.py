@@ -143,7 +143,7 @@ for n,k in dict(up='support',down='button',burn='danger',guard='defense',heal='h
 for n in ('target_foe','target_self','target_all'): tile(n,'waiting' if 0 else 'title',True)
 # ---- painted buttons in double size
 def scene(n,w,h,cx,cy,z,dark,up=1.5):
-    i=shade(cover(raw('scene_'+n),w,h,cx,cy,z).convert('RGBA'),up);i.alpha_composite(light(w,h,.5,.5,.55,.42,'#0A0418',dark));return i
+    i=shade(cover(no_bell(raw('scene_town')) if n=='town' else raw('scene_'+n),w,h,cx,cy,z).convert('RGBA'),up);i.alpha_composite(light(w,h,.5,.5,.55,.42,'#0A0418',dark));return i
 def grad2(w,h): y=np.linspace(0,1,h)[:,None];a=np.zeros((h,w,4),'u1');a[...,:3]=(10,3,26);a[...,3]=(210*np.clip((y-.45)/.55,0,1)**1.3);return Image.fromarray(a)
 def big(name,sc,w,h,cx,cy,z,dark,up):
     m=5;b=scene(sc,(w-2*m)*2,(h-2*m)*2,cx,cy,z,dark,up);f=frame(w-2*m,h-2*m,2,18,b,38,1.25);o=Image.new('RGBA',(w*2,h*2));o.alpha_composite(f,(2*m,2*m));save(name,o);SL[name]=0

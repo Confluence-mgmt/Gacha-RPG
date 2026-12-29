@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the rules of the fight, the server
 
-**Blocked by:** T-206
+**Blocked by:** T-206, T-235
 
 **Done when:**
 1. `ChestsBounceAndFlash`: chests fall .1 s apart with a small bounce, open with a small flash, then show what was in them

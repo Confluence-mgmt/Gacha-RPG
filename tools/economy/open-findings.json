@@ -3,27 +3,27 @@
   "findings": [
     {
       "id": "only_grows:gold",
-      "repair": "No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 200,000 gold. One a month would use about 3 of 100 that a free daily player gets, so growing has to cost more as well (T-145)."
+      "repair": "No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 200,000 gold. One a month would use about 3 of 100 that a free daily player gets, so growing has to cost more as well (T-145)."
     },
     {
       "id": "only_grows:soul",
-      "repair": "No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 30 souls. Even one a month would use only 2 of 100 that a free daily player gets, so the Giant Boss then has to give fewer, or growing has to cost more (T-145)."
+      "repair": "No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 30 souls. Even one a month would use only 2 of 100 that a free daily player gets, so the Giant Boss then has to give fewer, or growing has to cost more (T-145)."
     },
     {
       "id": "only_grows:break_stone",
-      "repair": "A unit takes 5 breaks since it ends at Awakened (R79), and not 7, so the five units are full in the second month. A free daily player gets 15 stones in a month. Three new units a month would use them, or a shop line that takes them, or the raids have to give fewer."
+      "repair": "A unit takes 5 breaks since it ends at Awakened (R79), and not 7, so the units of a player are full in the second month. A free daily player gets 15 stones in a month. Three new units a month would use them, or a shop line that takes them, or the raids have to give fewer."
     },
     {
       "id": "only_grows:giant_fire_fragment",
-      "repair": "Awakening costs 5, a daily player gets about 280 a month, and only two of the five units use them at all. It needs a second use, for example a shop line or a recipe that takes them."
+      "repair": "Awakening costs 5, a daily player gets about 280 a month, and only two of the ten units use them at all. It needs a second use, for example a shop line or a recipe that takes them."
     },
     {
       "id": "only_grows:xp_big",
-      "repair": "No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that goes to level 90 uses about 1,830 of these. One a month would use a little less than a tenth of what a free daily player gets, so that alone does not turn it green: the stages also have to give fewer, or a second use is needed."
+      "repair": "No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that goes to level 90 uses about 1,830 of these. One a month would use a little less than a tenth of what a free daily player gets, so that alone does not turn it green: the stages also have to give fewer, or a second use is needed."
     },
     {
       "id": "only_grows:enhance_small",
-      "repair": "As with the gold: all equipment that the five units wear is at its highest level. New units bring new places for equipment. Recipes for more than the three-star copies would help too."
+      "repair": "As with the gold: all equipment that the units wear is at its highest level. New units bring new places for equipment. Recipes for more than the three-star copies would help too."
     },
     {
       "id": "only_grows:enhance_large",
@@ -31,7 +31,8 @@
     },
     {
       "id": "real_fight:fire_giant_advanced",
-      "repair": "No single number does it. Since T-147 the giant has health for an awakened team (16,000 damage a second at level 70, measured, and not 9,360), and whoever comes for the first time comes for what awakens his heroes: 34% by hand and 44% on auto, 64% and 72% before. Tried: a contentBp of 11,500 brings 48% by hand, and then an awakened team is done in 59 s of 83. One fight cannot be right for both. It needs an easier giant of its own for the first awakening, or that material from the story of level 65 to 70."
+      "least": 25,
+      "repair": "The easier giant of T-134 is there for the first awakening: 98% of the first visits to it are won by hand (400 fights, 40 teams). This is the strong one. The same players go on to it before anybody is awakened, and 40 such teams win 63% by hand and 65% on auto, but only five teams are played here, and these five win 30%. It cannot be easier: a team ten levels lower wins 58% there already, and at most 70% is right. Two ways: play more than five teams in RealFights, or open the strong giant with the first awakened unit, which needs a rule in raids.json and on the server."
     }
   ]
 }

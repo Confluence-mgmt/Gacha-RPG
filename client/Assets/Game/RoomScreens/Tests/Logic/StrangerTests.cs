@@ -118,6 +118,57 @@ namespace Game.RoomScreens.Tests
             NothingPaid();
         }
 
+        /// <summary>
+        /// T-224, from the review: once more with the same people. The heroes were chosen in the search, by hand or not, and the room never takes
+        /// them away. It did, and two phones asked for ever.
+        /// </summary>
+        [Test]
+        public void TheHeroOfTheSearchStays([Values(false, true)] bool byHand)
+        {
+            Search();
+            if (byHand)
+            {
+                Tap("Unit/0");
+                foreach (var card in new[] { 0, 1, 2, 3 }) Tap("Unit/" + card);
+                foreach (var card in new[] { 1, 0, 2, 3 }) Tap("Unit/" + card);
+                Tap("Take");
+            }
+            var mine = byHand ? new long[] { 102, 101, 104, 105 } : new long[] { 101, 102, 104, 105 };
+            var room = Line.Find(222_222);
+            var guest = room.Seats.Single(s => !s.IsPlayer);
+            Pass(1200);
+            Assert.AreEqual(RoomStage.Countdown, room.Stage);
+            Assert.IsFalse(_menu.Has("NobodyHeals"), "nobody knows yet whom the server lends");
+            Pass(3000);
+            room.End(RoomOutcome.Won, Samples.Win(_menu.Player));
+            Pass(300);
+            Tap("Close");
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(RoomStage.Lobby, room.Stage);
+            Assert.IsFalse(_menu.Has("NobodyHeals"), "and not before the next fight either");
+
+            // The other phone does as this one does: it takes what the room lacks, each time that something is new.
+            var before = _rooms.Calls.Count(c => c == "ChooseUnits");
+            foreach (var other in new[] { "u05", "u04", "u05", "u06", "u05", "u04" })
+            {
+                guest.Units = guest.Units.OrderBy(u => u.Unit != other).ToArray();
+                room.Moved();
+                Pass(500);
+            }
+            Assert.AreEqual(before, _rooms.Calls.Count(c => c == "ChooseUnits"));
+            CollectionAssert.AreEqual(mine, room.Brought);
+        }
+
+        /// <summary>With all four there nobody is lent, so it can be said.</summary>
+        [Test]
+        public void AFullGroupIsToldThatNobodyHeals()
+        {
+            Search();
+            Line.Find(222_222, 333_333, 444_444);
+            Pass(1200);
+            Assert.IsTrue(_menu.Has("NobodyHeals"));
+        }
+
         /// <summary>Strangers come: into their room by itself, the fight starts by itself, and only the host pays.</summary>
         [Test]
         public void TheWholeWay()

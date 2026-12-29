@@ -26,9 +26,9 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
     /// a starter, the free draw, stage 1-1, a level up and an item with what that stage gave, then 1-2 and 1-3.
     /// </summary>
     [Theory]
-    [InlineData("u01")]
-    [InlineData("u02")]
-    [InlineData("u04")]
+    [InlineData("u07")]
+    [InlineData("u08")]
+    [InlineData("u10")]
     public async Task ANewPlayerComesThroughTheFirstSession(string starter)
     {
         await using var server = await StartAsync(new());
@@ -39,7 +39,7 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
         await walker.PassAsync(SessionStep.AgeQuestion);
         await walker.PassAsync(SessionStep.OpeningFight);
         await walker.PassAsync(SessionStep.StoryScene);
-        Assert.Equal(["u01", "u02", "u04"], (await walker.SessionAsync()).Starters);
+        Assert.Equal(["u07", "u08", "u10"], (await walker.SessionAsync()).Starters);
         var first = (await walker.ChooseAsync(starter)).Received.Lines.Single().Unit!.Id;
 
         // As a player would: draw until there are three others for a team.
@@ -69,8 +69,9 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
         level.Seen = (await growth.GetLevelUpPreview(level)).Seen;
         Assert.InRange((await growth.LevelUp(level)).Now.Unit.Level, 2, 10);
         var equipment = walker.Phone.Service<IEquipmentService>();
-        var item = won.Received.Lines.Single(line => line.Item?.Item == (starter == "u02" ? "eq_worn_storm_glass" : "eq_worn_clapper_spear")).Item!.Id;
-        var equip = new EquipRequest { RequestId = Guid.NewGuid(), UnitId = first, Slot = 0, ItemId = item };
+        var item = won.Received.Lines.Single(line => line.Item?.Item == (starter == "u08" ? "eq_worn_storm_glass" : "eq_worn_clapper_spear")).Item!.Id;
+        // Garrick strikes with it; for Dorrin and Pell it goes into the second place.
+        var equip = new EquipRequest { RequestId = Guid.NewGuid(), UnitId = first, Slot = starter == "u10" ? 0 : 1, ItemId = item };
         equip.Seen = (await equipment.GetEquipPreview(equip)).Seen;
         await equipment.Equip(equip);
 

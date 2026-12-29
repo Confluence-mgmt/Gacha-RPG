@@ -13,6 +13,26 @@ namespace Game.Sim.Tests
     {
         public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Path.Combine(Root(), "config"));
 
+        /// <summary>
+        /// The config with the kits of u01, u02, u04 and u05 as they were before T-134 (KitsBefore.json, the same as in the tests of the config). For tests that compare a kit
+        /// with numbers of an earlier day: they are about the sim, so they must not move whenever a hero is balanced.
+        /// </summary>
+        public static readonly ConfigFiles Before = WithOldKits(Shipped);
+
+        private static ConfigFiles WithOldKits(ConfigFiles files)
+        {
+            JObject old = JObject.Parse(File.ReadAllText(Path.Combine(Root(), "shared", "Game.Config.Tests", "KitsBefore.json")));
+            string[] ids = old["units"]!.Select(row => (string)row["id"]!).ToArray();
+            foreach (string file in new[] { "units", "skills", "effects" })
+                files = Changed(files, file, root =>
+                {
+                    var rows = (JArray)root[file]!;
+                    JToken[] others = rows.Where(row => !ids.Any(id => (string?)row["id"] == id || ((string)row["id"]!).StartsWith(id + "_", StringComparison.Ordinal))).ToArray();
+                    rows.ReplaceAll(old[file]!.Concat(others));
+                });
+            return files;
+        }
+
         public static readonly ConfigFiles Full = Shipped
             .With("effects", """
                 { "effects": [

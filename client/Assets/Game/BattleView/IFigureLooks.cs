@@ -54,5 +54,8 @@ namespace Game.BattleView
     {
         /// <summary>Set it in the Register method of a feature.</summary>
         public static IFigureLooks? Art { get; set; }
+
+        /// <summary>Asked after Art, for whoever has no pictures there: the heroes that move by code until their own drawings come (FramePlayer/Fight). Without Art nobody is asked.</summary>
+        public static IFigureLooks? Second { get; set; }
     }
 }

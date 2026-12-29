@@ -23,7 +23,7 @@ public sealed class RoomGateTests(PostgresFixture postgres)
 {
     /// <summary>The real door of Progress/, with a story and with raids. No stand-in would see that it lets nobody into a raid.</summary>
     [Fact]
-    public async Task ARaidIsOpenForWhoeverUnlockedItAndOnlyInARoom()
+    public async Task ARaidIsOpenForWhoeverUnlockedIt()
     {
         await using var server = await RoomServer.StartAsync(postgres, ProgressServer.Content, (ProgressServer.Setting, "odd"));
         server.Server.Knobs().Dice = ProgressServer.High;
@@ -35,7 +35,8 @@ public sealed class RoomGateTests(PostgresFixture postgres)
         await walker.WinAsync("t_b");
         await LockedAsync(ann); // no co-op yet
         await walker.RankAsync(6);
-        await LockedAsync(ann); // no Giant Bosses yet
+        await LockedAsync(ann); // no Giant Bosses yet, and not alone either
+        using (var early = await walker.FighterAsync()) await Refusal.IsAsync(StatusCode.FailedPrecondition, ProgressErrorCodes.FeatureLocked, () => early.StartAsync("r_king"));
         await walker.WinAsync("t_c");
         await ann.DoAsync(hub => hub.Create(ann.NewRoom("king")));
         await server.UntilAsync(() => ann.Room is not null);
@@ -55,9 +56,9 @@ public sealed class RoomGateTests(PostgresFixture postgres)
         await server.FightAsync(players);
         Assert.All(players, player => Assert.Null(player.Wrong));
 
-        // Nobody fights it alone, whatever they have reached.
+        // A Giant Boss can be fought alone too (T-224). This was refused before, and the app offered it all the same.
         using var fighter = await walker.FighterAsync();
-        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => fighter.StartAsync("r_king"));
+        Assert.Equal("r_king", (await fighter.StartAsync("r_king")).Stage);
 
         // And no other stage gets in by the way of the rooms.
         await using var scope = server.Server.Services.CreateAsyncScope();

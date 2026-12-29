@@ -27,9 +27,10 @@ namespace Game.BattleView
         private readonly Shown[] _shown;
         private readonly (SpriteRenderer Dot, SpriteRenderer Line)[] _hits = new (SpriteRenderer, SpriteRenderer)[Fight.MostStrikes];
         private readonly Fight _fight;
+        private readonly PlacePainter _place;
         private FieldLayout _layout = null!;
 
-        public BattleStage(SceneFrame frame, Fight fight, PlainPictures pictures)
+        public BattleStage(SceneFrame frame, Fight fight, PlainPictures pictures, Place place)
         {
             _fight = fight;
             _pictures = pictures;
@@ -45,6 +46,7 @@ namespace Game.BattleView
             _last = pictures.Put("Last battle", _root, pictures.Dot, Way + 1);
             _mark = pictures.Put("Mark", _root, pictures.Dot, Way + 2);
             _below = pictures.Put("Below", frame.transform, pictures.Bar, Under); // it stands still when the field shakes
+            _place = PlacePainter.Make(place, fight, pictures, frame.transform, _root); // it lies over the plain far side and ground, which stay when it has no pictures
             _far.color = Far;
             _ground.color = Ground;
             _below.color = Below;
@@ -76,6 +78,7 @@ namespace Game.BattleView
             Fill(_ground, layout.BandTop - 10, layout.FieldHeight + FieldLayout.GoesOnBelow);
             Fill(_dark, -FieldLayout.GoesOnAbove, layout.FieldHeight + FieldLayout.GoesOnBelow);
             Fill(_below, layout.FieldHeight, layout.Height);
+            _place.Fit(layout);
         }
 
         public void Draw()
@@ -124,7 +127,7 @@ namespace Game.BattleView
 
             one.Shadow.transform.localPosition = feet;
             one.Shadow.transform.localScale = Size(place.Width * 1.1f, place.Width * 0.3f);
-            one.Shadow.color = new Color(0, 0, 0, 0.35f * opacity);
+            one.Shadow.color = new Color(0, 0, 0, PlaceView.Shadow * opacity);
             if (withLight)
             {
                 one.Light.transform.localPosition = At(place.X, place.FeetY);
@@ -215,10 +218,10 @@ namespace Game.BattleView
                 Figure = figure;
                 Holder = new GameObject(figure.Id).transform;
                 Holder.SetParent(root, false);
-                var art = BattleLooks.Art?.Make(figure, Holder);
+                var art = BattleLooks.Art == null ? null : BattleLooks.Art.Make(figure, Holder) ?? BattleLooks.Second?.Make(figure, Holder);
                 if (art != null)
                     foreach (var part in Holder.GetComponentsInChildren<SpriteRenderer>(true)) part.sharedMaterial = pixels;
-                Look = art ?? new PlainFigure(pictures, figure, Holder);
+                Look = art ?? GiantLook.Make(figure, pictures, Holder) ?? new PlainFigure(pictures, figure, Holder);
                 Shadow = pictures.Put("Shadow", root, pictures.Dot, Shadows);
                 Light = pictures.Put("Light", root, pictures.Dot, Shadows + 1);
                 BarBack = pictures.Put("Bar", root, pictures.Bar, Bars);

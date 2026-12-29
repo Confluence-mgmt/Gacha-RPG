@@ -14,7 +14,7 @@ namespace Game.FirstSession.Tests
     /// </summary>
     public sealed class SessionServer
     {
-        public static readonly string[] Pool = { "u01", "u02", "u04", "u05", "u06" };
+        public static readonly string[] Pool = { "u04", "u05", "u07", "u08", "u10", "u14", "u15" };
 
         private readonly FakePlayer _player;
         private readonly GameConfig _config;
@@ -51,7 +51,7 @@ namespace Game.FirstSession.Tests
                     if (Free.RedrawsLeft == 0 && Free.Draws > 0 && !Free.Lost) throw No(ProgressErrorCodes.NoRedrawLeft);
                     if (!Free.Lost && Free.Draws++ > 0) Free.RedrawsLeft--;
                     (Free.Lost, Free.Roll) = (false, Free.Roll + 1);
-                    Free.Drawn = Enumerable.Range(0, 11).Select(i => new PulledOne { Id = Pool[(i * 3 + Free.Roll) % 5], Tier = SummonTier.Star5 }).ToArray();
+                    Free.Drawn = Enumerable.Range(0, 11).Select(i => new PulledOne { Id = Pool[(i * 3 + Free.Roll) % Pool.Length], Tier = SummonTier.Star5 }).ToArray();
                     return new Received();
                 }))
                 .Change<KeepFreeRequest, ProgressReply>("IProgressService/KeepFree", r => Once(SessionStep.FreeSummon, r.Seen, () =>
@@ -93,8 +93,8 @@ namespace Game.FirstSession.Tests
             var player = _player;
             if (step > SessionStep.Starter && Info.Starter == null)
             {
-                Info.Starter = "u02";
-                Got(new[] { "u02" });
+                Info.Starter = "u08";
+                Got(new[] { "u08" });
             }
             if (step > SessionStep.FreeSummon && player.Units.Count < 5) Got(Pool);
             if (step > SessionStep.FirstStages && !Won("s1_1"))
@@ -151,7 +151,7 @@ namespace Game.FirstSession.Tests
             if (Info.Step == SessionStep.FirstStages && Won("s1_1")) Info.Step = SessionStep.Grow;
             if (Info.Step == SessionStep.Grow && Info.LeveledUp && Info.Equipped) Info.Step = SessionStep.LaterStages;
             if (Info.Step == SessionStep.LaterStages && Won("s1_2") && Won("s1_3")) Info.Step = SessionStep.Home;
-            Info.Starters = Info.Step == SessionStep.Starter ? new[] { "u01", "u02", "u04" } : Array.Empty<string>();
+            Info.Starters = Info.Step == SessionStep.Starter ? new[] { "u07", "u08", "u10" } : Array.Empty<string>();
             Info.Free = Info.Step == SessionStep.FreeSummon ? Free : null;
             Info.Seen = Info.Step + "." + _seen + "." + Info.LeveledUp + Info.Equipped;
             // Only what can be played, as the real one says it.

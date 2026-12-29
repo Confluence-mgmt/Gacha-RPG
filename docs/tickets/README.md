@@ -13,7 +13,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
-| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173, T-202, T-211 | todo |
+| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173, T-202, T-211, T-228 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | merged |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | merged |
@@ -139,7 +139,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130, T-156 | merged |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | merged |
 | T-133 | Strength that grows | serial | T-132, T-156, T-176 | merged |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188 | in flight |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188 | merged |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | merged |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
@@ -158,7 +158,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
-| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230, T-236 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
@@ -198,11 +198,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
 | T-192 | Auto plays the way I like | parallel | none | merged |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236 | todo |
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
-| T-197 | The menus sound | parallel | T-189, T-194, T-195 | in flight |
+| T-197 | The menus sound | parallel | T-189, T-194, T-195 | merged |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | merged |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
 | T-200 | The ranking page looks like ours | parallel | T-187 | merged |
@@ -211,25 +211,35 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | merged |
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | merged |
 | T-205 | The server's check has room again | parallel | none | merged |
-| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227 | todo |
+| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227, T-234 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
-| T-208 | The Arts Chain, second look | serial | T-198 | in flight |
+| T-208 | The Arts Chain, second look | serial | T-198 | merged |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | merged |
-| T-211 | The whole game in BlueStacks | serial | T-202, T-210 | in flight |
-| T-212 | The ten heroes stand in the app as they are | parallel | none | in flight |
-| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210 | todo |
-| T-214 | A place in every fight | parallel | none | in flight |
-| T-215 | The painted heroes in the menus | parallel | none | in flight |
-| T-216 | Each place has its own banner | serial | T-189, T-210 | in flight |
+| T-211 | The whole game in BlueStacks | serial | T-202, T-210 | merged |
+| T-212 | The ten heroes stand in the app as they are | parallel | none | merged |
+| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | in flight |
+| T-214 | A place in every fight | parallel | none | merged |
+| T-215 | The painted heroes in the menus | parallel | none | merged |
+| T-216 | Each place has its own banner | serial | T-189, T-210 | merged |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
-| T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225 | todo |
-| T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | todo |
+| T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225, T-235 | todo |
+| T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | in flight |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
-| T-221 | I see that my hits feed the Arts | serial | T-219 | todo |
+| T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |
-| T-223 | Chests that open | serial | T-206 | todo |
-| T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | in flight |
-| T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
-| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
-| T-227 | The Auto page is readable in Unity | serial | none | in flight |
+| T-223 | Chests that open | serial | T-206, T-235 | todo |
+| T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
+| T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-235 | todo |
+| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237 | todo |
+| T-227 | The Auto page is readable in Unity | serial | none | merged |
+| T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
+| T-229 | The server's check has room again | parallel | T-209 | merged |
+| T-230 | The cards, the gauge and the item buttons of the fight | serial | T-219 | todo |
+| T-231 | The pass | serial | T-216, T-226 | todo |
+| T-232 | Expedition | serial | T-216, T-226 | todo |
+| T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
+| T-234 | What the robot found in the first days | serial | none | in flight |
+| T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | todo |
+| T-236 | Two tests that fail by themselves | serial | T-230 | todo |
+| T-237 | The way on after the first wall | serial | T-216, T-235 | todo |

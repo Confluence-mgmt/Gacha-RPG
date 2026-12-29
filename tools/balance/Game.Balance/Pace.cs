@@ -110,26 +110,35 @@ public sealed class Pace(GameConfig config, Party party, int level, Search? sear
         return best;
     }
 
+    /// <summary>A plan of the ruler gives way only to one that is so much cheaper. Two that are equally good would take turns for ever, and each new copy would be another one.</summary>
+    private const double Clearly = 0.98;
+
     /// <summary>
     /// The ruler with enemies that last as long as each fight says, played by the four with their quickest plans. For the day of a copy: afterwards
-    /// nothing in it moves any more.
+    /// nothing in it moves any more. A fight is done when neither its health nor a plan has moved, so a second copy of the same day is the same file.
     /// </summary>
     public static Ruler Fitted(Ruler ruler, ConfigFiles live, IEnumerable<string>? only = null)
     {
         foreach (var stage in only ?? [.. ruler.Fights.Select(fight => fight.Stage)])
-            for (var round = 0; round < 5; round++)
+            for (var round = 0; round < 12; round++)
             {
                 var fight = ruler.Fights.Single(f => f.Stage == stage);
                 var pace = new Pace(ConfigLoader.Load(ruler.Into(live)), ruler.Party(ruler.Level), ruler.Level);
                 var setup = pace.Setup(Ruler.Mark + stage);
-                var plans = fight.Plans.Length == 0 ? [.. ruler.Heroes.Select(_ => Plan.One(InputAction.SuperArts))] : fight.Plans;
-                for (var i = 0; i < plans.Length; i++) plans = [.. plans.Select((plan, j) => j == i ? pace.BestFor(setup, plans, i) : plan)];
+                Plan[] before = fight.Plans.Length == 0 ? [.. ruler.Heroes.Select(_ => Plan.One(InputAction.SuperArts))] : fight.Plans, plans = before;
+                for (var i = 0; i < plans.Length; i++)
+                {
+                    Plan[] other = [.. plans];
+                    other[i] = pace.BestFor(setup, plans, i);
+                    if (other[i] != plans[i] && Cost(pace.Play(setup, other, 100)) < Clearly * Cost(pace.Play(setup, plans, 100))) plans = other;
+                }
+
                 var won = pace.Play(setup, plans, 200, FirstMeasured).Where(t => t.Won).ToList();
                 if (won.Count == 0) throw new InvalidOperationException($"{fight.Name}: the four never win it, so nobody can say how long it takes them. Give its enemies weaker blows or less health.");
                 var off = fight.Seconds * SimInfo.TicksPerSecond / won.Average(t => (double)t.Ticks);
                 var there = off is > 0.98 and < 1.02;
                 ruler = ruler.With(fight, there ? 1 : off, plans);
-                if (there) break;
+                if (there && plans.SequenceEqual(before)) break;
             }
 
         return ruler;

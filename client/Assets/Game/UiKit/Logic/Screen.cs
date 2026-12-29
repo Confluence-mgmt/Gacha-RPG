@@ -50,6 +50,9 @@ namespace Game.UiKit
         [JsonProperty("art")] public string? Art;
         [JsonProperty("tint")] public string? Tint;
 
+        /// <summary>It is dull ("tint": "off"), but a tap leads to what is missing: that is heard as a tap and not as a refusal.</summary>
+        [JsonProperty("leads")] public bool Leads;
+
         /// <summary>0 to 1: how full it is. value2 is the second bar of a card, lost what was just taken away.</summary>
         [JsonProperty("value")] public float Value;
         [JsonProperty("value2")] public float Value2;
@@ -184,7 +187,8 @@ namespace Game.UiKit
         {
             (_glass, _layout, _letters) = (glass, layout, letters);
             // The field reaches from the lowest thing that hangs at the top to the highest one that stands at the bottom.
-            _fieldTop = layout.Elements.Where(e => e.At == "top" || e.At == "roof").Select(e => e.Rect.Bottom).DefaultIfEmpty(DrawnAbove).Max();
+            // A picture that covers (art, form cover) is a ground behind them and ends nothing.
+            _fieldTop = layout.Elements.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(DrawnAbove).Max();
             _fieldEnd = layout.Elements.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight - DrawnBelow).Min();
             _listEnd = layout.Elements.Where(e => e.At == List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
             _floor = layout.Elements.Where(e => e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight).Min();

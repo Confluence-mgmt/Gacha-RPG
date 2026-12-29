@@ -502,7 +502,7 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>Lightness, green to red, blue to yellow, from linear sRGB (IEC 61966-2-1, white D65).</summary>
-        private static (double, double, double) Lab(Glass glass, int x, int y)
+        internal static (double, double, double) Lab(Glass glass, int x, int y)
         {
             var at = ((y * glass.Width) + x) * 3;
             double red = Math.Min(1, glass.Light[at]), green = Math.Min(1, glass.Light[at + 1]), blue = Math.Min(1, glass.Light[at + 2]);

@@ -1,0 +1,6 @@
+{
+    "name": "Game.Sound",
+    "rootNamespace": "Game.Audio",
+    "references": ["Game.App", "Game.Comfort", "Game.Strings"],
+    "autoReferenced": true
+}

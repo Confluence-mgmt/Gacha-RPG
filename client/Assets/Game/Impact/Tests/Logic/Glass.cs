@@ -17,6 +17,15 @@ namespace Game.Impact.Tests
     /// </summary>
     internal sealed class Glass
     {
+        /// <summary>Lays painted pictures into the glass. The one there is reads files as only dotnet can: PaintedGlass.</summary>
+        internal interface IPaintedGlass
+        {
+            void PutPlace(Glass glass, FieldLayout layout);
+
+            /// <returns>False: he is a plain shape.</returns>
+            bool Put(Glass glass, Figure figure, FigurePlace place, double time, ((float Right, float Up) Aside, int Shade, float Alpha)? flat);
+        }
+
         private static readonly Dictionary<PlainShape, (byte[] Bytes, int Size)> Shapes = new[] { PlainShape.Person, PlainShape.Beast, PlainShape.Giant }.ToDictionary(s => s, s => (PlainLooks.Paint(s, 384), 384));
         private static readonly ConcurrentDictionary<ImpactPicture, byte[]> Pictures = new ConcurrentDictionary<ImpactPicture, byte[]>();
         private static readonly byte[] Dot = PlainLooks.PaintDot(64);
@@ -45,6 +54,9 @@ namespace Game.Impact.Tests
         /// <summary>The drawings of u01, when somebody looks at her: she is drawn where BodyShow says. Null: she is a stand-in.</summary>
         public Drawings? Hers { get; set; }
 
+        /// <summary>The place of the fight and its painted giant (T-214). Null: the plain ground, which is what all limits were measured on first.</summary>
+        public IPaintedGlass? Painted { get; set; }
+
         /// <summary>2: only every second pixel of every second row, for whoever looks at no other ones.</summary>
         public int Every { get; set; } = 1;
 
@@ -70,13 +82,14 @@ namespace Game.Impact.Tests
             Fill(-90, _layout.BandTop * .55f, .17f, .21f, .31f);
             Fill(_layout.BandTop * .55f, _layout.BandTop - 10, .23f, .27f, .36f);
             Fill(_layout.BandTop - 10, _layout.FieldHeight + 90, .29f, .31f, .34f);
+            Painted?.PutPlace(this, _layout);
             for (var i = 0; i < ImpactShow.BehindTheFigures && !isBare; i++) Put(show.Field[i]);
             var time = _fight.Clock.Time;
             var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) > 0).OrderBy(f => _fight.Place(_layout, f).Order).ToArray();
             foreach (var figure in figures)
             {
                 var place = _fight.Place(_layout, figure);
-                Put(Dot, 64, 64, place.X + figure.AsideX, place.FeetY, place.Width * 1.1f, place.Width * .3f, 0, false, 0, 0, 0, .35f * figure.OpacityAt(time - figure.Late));
+                Put(Dot, 64, 64, place.X + figure.AsideX, place.FeetY, place.Width * 1.1f, place.Width * .3f, 0, false, 0, 0, 0, PlaceView.Shadow * figure.OpacityAt(time - figure.Late));
             }
             for (var i = ImpactShow.BehindTheFigures; i < ImpactShow.UnderTheFigures; i++) Put(show.Field[i]);
             if (effects != null && !without) Put(effects.Under);
@@ -199,6 +212,7 @@ namespace Game.Impact.Tests
                 return;
             }
             var place = _fight.Place(_layout, figure);
+            if (Painted?.Put(this, figure, place, time, flat) == true) return;
             var late = time - figure.Late;
             var shape = PlainLooks.ShapeOf(figure);
             var motion = PlainLooks.MotionOf(figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless);
@@ -337,7 +351,7 @@ namespace Game.Impact.Tests
             return new[] { Linear(color.R), Linear(color.G), Linear(color.B) };
         }
 
-        private static float Linear(float value) => value <= .04045f ? value / 12.92f : (float)Math.Pow((value + .055f) / 1.055f, 2.4);
+        internal static float Linear(float value) => value <= .04045f ? value / 12.92f : (float)Math.Pow((value + .055f) / 1.055f, 2.4);
         private static float Curve(float value) => value <= 0 ? 0 : value >= 1 ? 1 : value <= .0031308f ? value * 12.92f : (1.055f * (float)Math.Pow(value, 1 / 2.4)) - .055f;
     }
 }

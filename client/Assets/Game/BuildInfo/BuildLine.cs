@@ -12,7 +12,7 @@ namespace Game.BuildInfo
     {
         public static async Task<string> ReadAsync() => BuildStamp.Line(Application.version, await NumberAsync(), await CommitAsync());
 
-        internal static Task<string> CommitAsync() =>
+        public static Task<string> CommitAsync() =>
 #if UNITY_EDITOR
             Task.FromResult(GitCommit.Read(Application.dataPath, Debug.LogWarning));
 #else

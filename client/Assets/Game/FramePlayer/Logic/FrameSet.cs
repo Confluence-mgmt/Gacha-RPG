@@ -95,7 +95,7 @@ namespace Game.FramePlayer
     /// <summary>One action of one set. Frames count from 1 (ruling R26).</summary>
     public sealed class SetAction
     {
-        internal SetAction(string name, FramePicture[] pictures, bool loop, int loopFrom, int? smear, int[] hits, FrameEffect[] effects)
+        internal SetAction(string name, FramePicture[] pictures, bool loop, int loopFrom, int? smear, int[] hits, FrameEffect[] effects, ArtPoint[] path, double[] shade)
         {
             Name = name;
             Pictures = pictures;
@@ -104,6 +104,8 @@ namespace Game.FramePlayer
             Smear = smear;
             Hits = hits;
             Effects = effects;
+            Path = path;
+            Shade = shade;
         }
 
         public string Name { get; }
@@ -116,6 +118,15 @@ namespace Game.FramePlayer
         public int? Smear { get; }
         public IReadOnlyList<int> Hits { get; }
         public IReadOnlyList<FrameEffect> Effects { get; }
+
+        /// <summary>
+        /// One for each frame: how far his feet are from his place, X to the right as the files look, Y up. The pictures have it in them already. It is for whoever draws his
+        /// shadow or hangs something on him. Empty: he stays where he is.
+        /// </summary>
+        public IReadOnlyList<ArtPoint> Path { get; }
+
+        /// <summary>One for each frame: so far to the right of his feet's place lies the middle of his shadow, for whoever stands beside the middle of his canvas. Empty: 0.</summary>
+        public IReadOnlyList<double> Shade { get; }
     }
 
     /// <summary>One animation.json: what the packer of tools/art/post wrote for a unit, or for one part of a boss.</summary>
@@ -123,8 +134,9 @@ namespace Game.FramePlayer
     {
         public const string FileName = "animation.json";
 
-        private FrameSet(string name, int fps, int width, int height, AtlasFile[] atlases, Dictionary<string, SetAction> actions)
+        private FrameSet(string name, int fps, int width, int height, AtlasFile[] atlases, Dictionary<string, SetAction> actions, bool isPixels)
         {
+            IsPixels = isPixels;
             Name = name;
             Fps = fps;
             Width = width;
@@ -135,6 +147,9 @@ namespace Game.FramePlayer
 
         public string Name { get; }
         public int Fps { get; }
+
+        /// <summary>"pixels": true. True pixel art (ruling R66), so its atlases go to the phone without loss.</summary>
+        public bool IsPixels { get; }
 
         /// <summary>Of the canvas every frame was drawn on: 384 x 384, a boss 768 x 768.</summary>
         public int Width { get; }
@@ -177,16 +192,19 @@ namespace Game.FramePlayer
                 var frames = row.Whole("frames", 1, 10_000);
                 if (pictures.Length != frames) throw row.Fault($"{frames} frames, but {pictures.Length} sprites");
                 var loop = row.Flag("loop");
+                var path = row.Has("path") ? row.List("path").Select(p => p.Numbers(2)).Select(p => new ArtPoint(p[0], p[1])).ToArray() : Array.Empty<ArtPoint>();
+                if (path.Length > 0 && path.Length != frames) throw row.Fault($"{frames} frames, but 'path' has {path.Length}");
+                var shade = row.Has("shade") ? row.Numbers("shade", frames) : Array.Empty<double>();
                 return new SetAction(action, pictures, loop, loop && row.Has("loop_from") ? row.Whole("loop_from", 1, frames) : 1,
                     row.Has("smear") ? row.Whole("smear", 1, frames) : (int?)null,
                     row.List("hits").Select(h => h.Whole(1, frames)).Distinct().OrderBy(h => h).ToArray(),
                     row.List("effects").Select(e => new FrameEffect(e.Whole("frame", 1, frames), e.Text("id"), e.Text("at"),
-                        places.TryGetValue(e.Text("at"), out var place) ? place : throw e.Fault($"nobody knows the place '{e.Text("at")}'"))).ToArray());
+                        places.TryGetValue(e.Text("at"), out var place) ? place : throw e.Fault($"nobody knows the place '{e.Text("at")}'"))).ToArray(), path, shade);
             }
 
             var actions = file.Entries("actions").ToDictionary(a => a.Name, a => Action(a.Name, a.Value), StringComparer.Ordinal);
             if (actions.Count == 0) throw file.Fault("there is no action in it");
-            return new FrameSet(name, file.Whole("fps", 1, 120), size[0], size[1], atlases, actions);
+            return new FrameSet(name, file.Whole("fps", 1, 120), size[0], size[1], atlases, actions, file.Has("pixels") && file.Flag("pixels"));
         }
 
         /// <summary>A name in the same folder, not a way out of it.</summary>

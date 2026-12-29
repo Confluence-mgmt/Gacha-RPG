@@ -12,6 +12,7 @@ using Game.Quests.Tests;
 using Game.Sim;
 using Game.Sim.FromConfig;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using Game.Units;
 using Game.Units.Tests;
 using NUnit.Framework;
@@ -82,7 +83,7 @@ namespace Game.AutoSettings.Tests
             Assert.AreEqual("I know what to do. Change only what you like.", menu.Part("Speech").Text2);
             CollectionAssert.AreEqual(new[]
             {
-                "Skill | On | As soon as it is ready.", "Arts | Boss only | For a boss, and in the Arena.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
+                "Skill | On | As soon as it is ready.", "Arts | On | As soon as it is ready.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
                 "Item 3: empty |  | Give this hero an item, then Auto can use it.",
             }, Rows.Select(r => Row(menu, r)).ToArray());
             Assert.AreEqual((State.Normal, State.Selected, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), TrueArts + ", as the config says");
@@ -112,13 +113,13 @@ namespace Game.AutoSettings.Tests
                 menu.Hold = false;
                 menu.Pass(300);
                 Assert.AreEqual("Skill | Off | Only when you tap it.", Row(menu, "Skill"));
-                Tap(menu, "Arts/On", "Kind/2", "Equip2/Boss");
+                Tap(menu, "Arts/Boss", "Kind/2", "Equip2/Boss");
                 StringAssert.Contains("your way", menu.Part("Speech").Text2!);
-                CollectionAssert.AreEqual(new[] { (int)AutoMode.Off, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.BossOnly, (int)AutoMode.On }, _saved[101].Modes);
+                CollectionAssert.AreEqual(new[] { (int)AutoMode.Off, (int)AutoMode.BossOnly, (int)AutoMode.On, (int)AutoMode.BossOnly, (int)AutoMode.On }, _saved[101].Modes);
                 Assert.AreEqual((int)AutoArts.SuperArts, _saved[101].Arts);
                 var calls = menu.Server.Calls.Count(c => c == "SaveAutoSettings");
                 Assert.AreEqual(4, calls);
-                Tap(menu, "Arts/On", "Kind/2");
+                Tap(menu, "Arts/Boss", "Kind/2");
                 Assert.AreEqual(calls, menu.Server.Calls.Count(c => c == "SaveAutoSettings"), "it is so already");
             }
             using var again = Open();
@@ -127,7 +128,7 @@ namespace Game.AutoSettings.Tests
             Assert.AreEqual(1, _saved.Count, "nobody else was changed");
 
             // Changed one after the other until all is as in the beginning: then the server has nothing any more.
-            Tap(again, "Skill/On", "Arts/Boss", "Kind/1", "Equip2/On");
+            Tap(again, "Skill/On", "Arts/On", "Kind/1", "Equip2/On");
             Assert.IsEmpty(_saved);
             Assert.IsFalse(again.Has("Reset"));
         }
@@ -164,7 +165,7 @@ namespace Game.AutoSettings.Tests
             foreach (var (choice, text, value) in new[]
             {
                 (0, "When an enemy is Broken then use Skill", 0L), (1, "When the boss has 5+ orbs then use Skill", 5), (4, "When this hero has 100+ gauge then use Skill", 100_000), (5, "When the fight is at wave 3 then use Skill", 3),
-                (6, "When there are 2+ enemies then use Skill", 2), (7, "When this hero has 80%+ health then use Skill", 8000), (8, "When an enemy has Paralysis then use Skill", Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Paralysis, 1)),
+                (6, "When there are 2+ enemies then use Skill", 2), (7, "When this hero has 80%+ health then use Skill", 8000), (8, "When an enemy has Burn then use Skill", Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Burn, 1)),
             })
             {
                 Tap(menu, "Rule/0/If", "Choice/" + choice);
@@ -191,7 +192,7 @@ namespace Game.AutoSettings.Tests
         public void ARuleBeatsTheSwitch()
         {
             using var menu = Open();
-            Tap(menu, "Add", "Choice/0", "Choice/3");
+            Tap(menu, "Arts/Boss", "Add", "Choice/0", "Choice/3");
             Assert.AreEqual("Arts | By rule 1 | It waits for its rule.", Row(menu, "Arts"));
             Assert.IsFalse(menu.Has("Arts/Boss") || menu.Has("Kind/0"));
             Assert.IsFalse(menu.Tap("Arts/On"), "it says how it is and is no button");
@@ -279,7 +280,8 @@ namespace Game.AutoSettings.Tests
             var grown = new AutoBook(config, unit, (int)Game.Config.Tier.Awakened, new string?[] { "eq_clapper_spear", null, null });
             CollectionAssert.AreEqual(new[] { ActionSlot.Skill, ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts, ActionSlot.Equip1 }, grown.Actions);
             Assert.AreEqual(300_000, grown.Values(AutoCondition.OwnGaugeAtLeast).Last());
-            CollectionAssert.AreEqual(new long[] { Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Paralysis, 1) }, grown.Values(AutoCondition.EnemyHasStatus), "Burn is only what enemies do");
+            CollectionAssert.AreEqual(new[] { Game.Sim.StatusKind.Burn, Game.Sim.StatusKind.Bleed, Game.Sim.StatusKind.Paralysis, Game.Sim.StatusKind.Freeze }.Select(kind => Game.Sim.AutoRule.StatusValue(kind, 1)).OrderBy(value => value),
+                grown.Values(AutoCondition.EnemyHasStatus), "what the ten bring; Poison is only what enemies do");
 
             // Whatever can be chosen, the server takes, and it begins with a number that can be chosen.
             var limits = RulesFromConfig.Make(config).Auto;
@@ -509,6 +511,58 @@ namespace Game.AutoSettings.Tests
                 foreach (var word in new[] { "If", "Value", "Do" }.Select(p => "Rule/0/" + p + "/Word").Where(menu.Has))
                     Assert.LessOrEqual(PlayerNames.Wide(menu.Part(word).Text!) * menu.Look.Role(menu.Part(word).Role!).Size, menu.Place(word).Width, menu.Part(word).Text);
                 Tap(menu, "Rule/0/Drop");
+            }
+        }
+
+        /// <summary>
+        /// T-227: in Unity the dark at the foot of the list swallowed "then use". Wherever a finger leaves the list, and so on a phone of any height, each word
+        /// stands out by 5 to 1 or more. The limit of tools/ui is 4.5.
+        /// </summary>
+        [TestCase("tall", 1f)]
+        [TestCase("small", 1f)]
+        [TestCase("tablet", 1f)]
+        [TestCase("tall", 1.3f)]
+        [TestCase("small", 1.3f)]
+        [TestCase("tablet", 1.3f)]
+        public void EveryWordOnAutoIsReadable(string name, float letters)
+        {
+            var before = KitFiles.LetterScale;
+            try
+            {
+                KitFiles.LetterScale = letters;
+                using var menu = Make(PaperMenu.Glasses.Single(g => g.Name == name).Glass);
+                menu.Desk.Go(UnitPlaces.Auto, 101L);
+                menu.Pass(1000);
+                Readable("a new hero");
+                Tap(menu, "Add", "Choice/3", "Choice/5", "Add", "Choice/0", "Choice/3", "Equip1/Boss", "Skill/Off");
+                Readable("two rules");
+                Tap(menu, "Arts/Off");
+                Readable("a rule that rests");
+
+                void Readable(string what)
+                {
+                    var (seen, end) = (new HashSet<string>(), -1f);
+                    for (var at = 0; ; at += 6)
+                    {
+                        menu.Scroll(at);
+                        menu.Pass(20);
+                        if (menu.ListAt == end) break;
+                        end = menu.ListAt;
+                        foreach (var (id, contrast) in ReadableWords.Of(menu.Pieces.ToArray(), menu.Look, end * letters))
+                        {
+                            seen.Add(id);
+                            Assert.GreaterOrEqual(contrast, 5, what + ", pushed up by " + end + ": " + id);
+                        }
+                    }
+                    CollectionAssert.IsSubsetOf(new[] { "Skill/Says", "Equip3/Name", "Rules/Says", "Back/Label", "Add/Label" }, seen);
+                    if (what != "a new hero") CollectionAssert.IsSubsetOf(new[] { "Rule/1/Use", "Rule/1/Do/Word", "Defense", "Reset/Label" }, seen);
+                    menu.Scroll(0);
+                    menu.Pass(20);
+                }
+            }
+            finally
+            {
+                KitFiles.LetterScale = before;
             }
         }
 

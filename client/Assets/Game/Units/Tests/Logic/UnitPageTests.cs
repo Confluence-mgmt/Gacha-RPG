@@ -33,7 +33,7 @@ namespace Game.Units.Tests
         public void Kit()
         {
             using var menu = Open(0, p => p.Wears(101, 0, 301));
-            Assert.AreEqual("figure", menu.Part("Picture/101").Art);
+            Assert.AreEqual("figure_u01", menu.Part("Picture/101").Art);
             Assert.AreEqual("Kaeda Voss", menu.Part("Name").Text);
             Assert.AreEqual("fire", menu.Part("Element").Icon);
             Assert.AreEqual("Lv 88", menu.Part("Level").Text);
@@ -45,22 +45,22 @@ namespace Game.Units.Tests
             Assert.AreEqual("Breach Spear", menu.Part("Worn/0/Name").Text);
             StringAssert.StartsWith("Free, up to", menu.Part("Worn/1/Name").Text!);
 
-            // Out of the numbers of the config: 320,000 bp are 3,200%.
-            StringAssert.StartsWith("3,200% Fire damage (Physical), all in an area.", menu.Part("Skill/Words").Text!);
-            Assert.AreEqual("13s   Break 900", menu.Part("Skill/Head").Text);
+            // Out of the numbers of the config, which the balance moves: 280,000 bp are 2,800%.
+            Skill Of(string id) => PaperMenu.Config.Tables.SkillTable.FindById(id);
+            string Power(string id) => (Of(id).PowerBp!.Value / 100).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+            StringAssert.StartsWith(Power("u01_skill") + " Fire damage (Physical), all in an area.", menu.Part("Skill/Words").Text!);
+            Assert.AreEqual(Of("u01_skill").CooldownMs / 1000 + "s   Break " + Of("u01_skill").BreakValue, menu.Part("Skill/Head").Text);
             Assert.AreEqual("Arts", menu.Part("Arts/Kind").Text);
-            StringAssert.StartsWith("15,000%", menu.Part("Arts/Words").Text!);
-            StringAssert.Contains("Physical damage of this unit +10%", menu.Part("Passive/0/Words").Text!);
+            StringAssert.StartsWith(Power("u01_arts"), menu.Part("Arts/Words").Text!);
+            StringAssert.Contains("Fire damage of this unit +", menu.Part("Passive/0/Words").Text!);
             menu.Tap("Turn");
             menu.Pass(300);
             Assert.AreEqual(PaperMenu.Words.Name("true_arts"), menu.Part("Arts/Kind").Text);
             menu.Tap("Turn");
             menu.Pass(300);
             Assert.AreEqual(PaperMenu.Words.Name("super_arts"), menu.Part("Arts/Kind").Text);
-            // From the config: the balance moves this one (R92 raised it). 100 bp are 1%.
-            var power = PaperMenu.Config.Tables.SkillTable.FindById("u01_super").PowerBp!.Value / 100;
-            Assert.Greater(power, 100_000);
-            StringAssert.StartsWith(power.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + "% Fire damage", menu.Part("Arts/Words").Text!);
+            Assert.Greater(Of("u01_super").PowerBp!.Value, 10_000_000);
+            StringAssert.StartsWith(Power("u01_super") + " Fire damage", menu.Part("Arts/Words").Text!);
             menu.Tap("Turn");
             menu.Pass(300);
             Assert.AreEqual("Arts", menu.Part("Arts/Kind").Text);
@@ -161,6 +161,15 @@ namespace Game.Units.Tests
             for (var tier = 0; tier <= (int)Tier.Ascended; tier++) Assert.IsTrue(words.HasText(TextIds.Tier + tier));
         }
 
+        /// <summary>What a reader could not know: Bleed adds up (R37), and a gift of a passive comes once.</summary>
+        [Test]
+        public void SaysWhatAReaderCannotKnow()
+        {
+            StringAssert.Contains("Inflicts Bleed on the target, which adds up", string.Join(" ", KitWords.Lines(PaperMenu.Words, PaperMenu.Config, "u10_arts")));
+            Assert.AreEqual("Arts gauge of all allies +25 at the start", KitWords.Lines(PaperMenu.Words, PaperMenu.Config, "u14_p3").Single());
+            StringAssert.DoesNotContain("at the start", string.Join(" ", KitWords.Lines(PaperMenu.Words, PaperMenu.Config, "u10_skill")), "a gift of a skill comes each time");
+        }
+
         /// <summary>T-131 and what T-130 left: the page says when a passive comes, how often, and what the burning state changes.</summary>
         [Test]
         public void WhenItComes()
@@ -191,7 +200,7 @@ namespace Game.Units.Tests
             CollectionAssert.AreEqual(new[]
             {
                 "Ignites this unit for 180s",
-                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. Raises the flame of this unit to stage 2. Break 2000.",
+                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. If lit, raises the flame of this unit to stage 2. Break 2000.",
             }, Says("x_true"));
         }
 

@@ -65,8 +65,11 @@ namespace Game.Units
             var row = UnitCards.Row(Desk, unit.Unit);
             var growth = _growth?.Unit.Id == unit.Id ? _growth : null;
             var worn = _slots?.UnitId == unit.Id ? _slots : null;
+            // The lit ground under the feet; it stays when the next unit comes in.
+            yield return Make.Part("Ground", "art", "top", 415, 360, 669, 1080, e => (e.Art, e.Held) = ("home_ground", true));
             // A picture for each unit, so that the next one comes in and does not only change.
-            yield return Make.Part("Picture/" + unit.Id, "art", "top", 90, 300, 900, 1080, e =>
+            var (left, top, wide, high) = HeroArt.Stand(unit.Unit, 415, 360, 669, 1080);
+            yield return Make.Part("Picture/" + unit.Id, "art", "top", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
                 (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit");
                 // Between the arrows, and clear of everything else that a finger may mean.

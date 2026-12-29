@@ -149,6 +149,7 @@ namespace Game.BattleOverlay
         public const string Chain = "battle.chain";
         public const string ChainBonus = "battle.chain_bonus";
         public const string ChainMost = "battle.chain_most";
+        public const string ChainOver = "battle.chain_over";
 
         /// <summary>Of strings/text/arena.en.json: how the place is called everywhere else too.</summary>
         public const string Arena = "arena.title";

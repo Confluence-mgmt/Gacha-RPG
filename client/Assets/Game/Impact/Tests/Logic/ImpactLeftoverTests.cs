@@ -51,9 +51,11 @@ namespace Game.Impact.Tests
         [Test]
         public void TheLastHitHasASmallLightWhenThereIsNoRoomForALargeOne()
         {
-            var end = Fights.Start(1, Fights.WithSetHealth);
+            // A fight in whose last second the place where he falls was not bright too often: there the guard would refuse the small one too.
+            const ulong Seed = 6;
+            var end = Fights.Start(Seed, Fights.WithSetHealth);
             Fights.PlayUntil(end, () => end.IsOver);
-            var stage = Stage.Of(Fights.Start(1, Fights.WithSetHealth), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            var stage = Stage.Of(Fights.Start(Seed, Fights.WithSetHealth), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
             while (stage.Fight.State.Tick < end.State.Tick - 1) stage.Next();
             stage.Rest(0);
             for (var i = 0; i < 4; i++) stage.Fight.Flashes.Change();

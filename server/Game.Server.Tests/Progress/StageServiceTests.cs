@@ -240,9 +240,10 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
         await EnterAsync(walker, "n_sun");
         await walker.WinAsync("t_b");
         await Closed(ProgressErrorCodes.StageClosed, "t_d");
-        await Closed(ProgressErrorCodes.FeatureLocked, "x_giant");
+        // A giant is one with a room (r_king) and without.
+        foreach (var giant in new[] { "x_giant", "r_king" }) await Closed(ProgressErrorCodes.FeatureLocked, giant);
         await walker.WinAsync("t_c");
-        await EnterAsync(walker, "x_giant");
+        foreach (var giant in new[] { "x_giant", "r_king" }) await EnterAsync(walker, giant);
         await EnterAsync(walker, "t_d");
 
         // The last millisecond of the day, and the first of the next.
@@ -253,8 +254,8 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
         await Closed(ProgressErrorCodes.NotToday, "n_sun");
         await EnterAsync(walker, "n_moon");
 
-        // All as if they were not there: an event, a raid, one that is for nothing, and one that never was.
-        foreach (var stage in new[] { "v_fair", "r_king", "nobody", "made_up" })
+        // All as if they were not there: an event, one with only a line in raids.json and no boss, one with neither, and one that never was. The Weekly Raid: GiantAloneTests.
+        foreach (var stage in new[] { "v_fair", "nobody", "t_x", "made_up" })
             await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => EnterAsync(walker, stage));
 
         async Task Closed(string code, string stage)

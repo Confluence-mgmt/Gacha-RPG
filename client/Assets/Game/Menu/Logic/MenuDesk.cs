@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Net;
 using Game.Strings;
@@ -107,6 +108,9 @@ namespace Game.Menu
         /// <summary>How wide the glass is, in the measures of the parts: 1080 on a phone. A page that has a use for more goes left of 0 and right of 1080 by the same.</summary>
         public float GlassWidth => _glass.Width;
 
+        /// <summary>What of its height is ours. 0: not known.</summary>
+        public float GlassHigh => _glass.High;
+
         /// <summary>A small phone or a tablet, where a page may leave something out. It can change while a page stands, so ask in Tick too.</summary>
         public bool IsLow => _glass.High > 0 && _glass.High < 2000;
 
@@ -210,7 +214,7 @@ namespace Game.Menu
             if (it == null || _over) return false;
             if (WhyNot(it) is { } why)
             {
-                Open(new MessagePopUp(why.Title, why.Text, Words.Text(TextIds.Close)));
+                Refuse(new MessagePopUp(why.Title, why.Text, Words.Text(TextIds.Close)));
                 return false;
             }
             if (!anew && _page.Leaving) return false;
@@ -226,6 +230,7 @@ namespace Game.Menu
                 Way.Start(place, MakePage(it, with));
             }
             else Way.Push(place, MakePage(it, with));
+            Cues.Say(Cue.Page);
             Leave();
             return true;
         }
@@ -235,6 +240,7 @@ namespace Game.Menu
         {
             if (_page.Leaving || _over || Held()) return false;
             Way.Push(Way.Place, page);
+            Cues.Say(Cue.Page);
             Leave();
             return true;
         }
@@ -246,6 +252,7 @@ namespace Game.Menu
         public bool Back()
         {
             if (_over || _page.Leaving || Held() || !Way.Pop()) return false;
+            Cues.Say(Cue.Back);
             Leave();
             return true;
         }
@@ -282,6 +289,15 @@ namespace Game.Menu
             return true;
         }
 
+        /// <summary>Something does not go. It is heard, unless the player knows it already.</summary>
+        private void Refuse(MessagePopUp why)
+        {
+            if (Open(why)) Cues.Say(Cue.Refused);
+        }
+
+        /// <summary>The music of what is in front.</summary>
+        private void Hear() => Cues.Play(_popUps.Select(p => p.PopUp.Music).LastOrDefault(m => m != null) ?? _shown?.Music ?? Track.Home);
+
         private void Put(MenuPopUp popUp)
         {
             var layer = new Layer(_glass, PopUpLayer + _popUps.Count);
@@ -296,6 +312,8 @@ namespace Game.Menu
             layer.Slid += (id, value) => popUp.Slid(id, value);
             layer.Swiped += (name, step) => popUp.Swiped(name, step);
             layer.Show(MenuFrame.PopUp(this, popUp), Game.UiKit.Way.PopUp);
+            Cues.Say(Cue.Open);
+            Hear();
             _ = LoadAsync(popUp);
         }
 
@@ -308,6 +326,8 @@ namespace Game.Menu
             _popUps.RemoveAt(at);
             popUp.Left();
             layer.Leave();
+            Cues.Say(Cue.Back);
+            Hear();
             if (!(popUp is MessagePopUp) || _next.Count == 0) return;
             var next = _next[0];
             _next.RemoveAt(0);
@@ -378,6 +398,7 @@ namespace Game.Menu
         /// </summary>
         public void Fly(Received received, params string[] from)
         {
+            if (received.Lines.Length > 0) Cues.Say(Cue.Claim);
             var layer = _popUps.Count > 0 ? _popUps[_popUps.Count - 1].Layer : _page;
             var places = from.Where(layer.Has).Select(id => Place(layer, id)).ToArray();
             var things = received.Lines.Where(l => l.As != ReceivedAs.GoodsInMail && l.As != ReceivedAs.ItemInMail && l.As != ReceivedAs.UnitInMail).Select(l => l.Id).ToArray();
@@ -446,13 +467,16 @@ namespace Game.Menu
                 (title, text) = (Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody));
             }
             var retry = kind == ServerFault.NoAnswer || !changes && kind != ServerFault.UpdateNeeded;
-            Open(new MessagePopUp(title, text!, changes && retry ? later?.Word : Words.Text(TextIds.Close), retry ? Words.Text(TextIds.Retry) : null, retry ? again : null, changes && retry ? later?.Go : null) { OfAChange = changes, OfAQuestion = !changes });
+            Refuse(new MessagePopUp(title, text!, changes && retry ? later?.Word : Words.Text(TextIds.Close), retry ? Words.Text(TextIds.Retry) : null, retry ? again : null, changes && retry ? later?.Go : null) { OfAChange = changes, OfAQuestion = !changes });
             // What the player saw is not how it is: ask, so that he sees it. Never after a question, or a server in trouble would be asked for ever.
             if (changes && kind == ServerFault.Refused) _ = LoadPlayerAsync();
         }
 
         /// <summary>Tells the player what a code of the server means, when it came in an answer and not as a refusal.</summary>
-        public void Say(string code) => _ = !Server.IsSignedOut && Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
+        public void Say(string code)
+        {
+            if (!Server.IsSignedOut) Refuse(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
+        }
 
         /// <summary>
         /// Calls LoadAsync of a page or pop-up once more, such as for the next part of a long list. One that is not shown asks nothing: it does
@@ -522,6 +546,7 @@ namespace Game.Menu
             page.On = this;
             Frame();
             _page.Show(MenuFrame.Page(this, page), page.Way, page.ListAt);
+            Hear();
             _ = LoadAsync(page);
         }
 
@@ -578,7 +603,7 @@ namespace Game.Menu
         public void Trouble(Exception e)
         {
             _report(e);
-            Open(new MessagePopUp(Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody), Words.Text(TextIds.Close)));
+            Refuse(new MessagePopUp(Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody), Words.Text(TextIds.Close)));
         }
 
         private (string, string) OffWords(SwitchedOff off) => (Words.Text(TextIds.OffTitle),

@@ -39,10 +39,10 @@ namespace Game.FirstSession.Tests
                 all.Menu.Start();
                 all.Menu.Pass(1000);
                 Look(all, "starter");
-                all.Tap("Hero/u04");
-                Look(all, "starter-u04");
-                all.Tap("Hero/u02");
-                Look(all, "starter-u02");
+                all.Tap("Hero/u10");
+                Look(all, "starter-u10");
+                all.Tap("Hero/u08");
+                Look(all, "starter-u08");
                 all.Tap("Go");
                 Look(all, "for-ever");
                 all.Tap("Yes", 420);

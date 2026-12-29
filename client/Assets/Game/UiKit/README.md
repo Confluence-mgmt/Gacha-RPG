@@ -35,7 +35,7 @@ screen.Change("Quests", e => e.State = State.Loading);
   In a list these cards always have room for all their signs, so that a card that walks is never built again.
 - **Chosen out of many**: a card in the state `Selected` with a `"text3"` says that word across its middle. The role `full` is for MAX beside a value.
   `icon_before` and `icon_next` are a pair; `icon_back` is the sign for going back.
-- **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. `Disabled` takes no taps.
+- **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. It is heard as a refusal; with `"leads": true` as a tap, for one that leads to what is missing. `Disabled` takes no taps.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.
 - **Painted plates**: every picture is gray and gets the color of its tint. A look may also bring one painted in full color, which is drawn as it is:
@@ -50,6 +50,8 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **A picture that words stand on**: `art` with form `plate` and a line under `slice`. It gets taller with its list for larger words. Any other picture keeps its shape.
 - **Shapes of the elements**: a thing whose `tint` is `element_...` (`item-card`, or `art` with an `icon_`) gets the badge of the element in a corner when the
   player wants it. Any other picture in such a color is red in `client/Dotnet/Tests/ShapeTests` until its badge or its reason is there.
+- **Contrast without Unity**: `ReadableWords.Of(pieces, look, pushed up)` in `Tests/Logic` says how well each word stands out in its weakest row: on its outline, its
+  plate or the brightest backdrop, and under what lies over it. `EveryWordOnAutoIsReadable` asks it at every place of a list. A fade over words needs it.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
 - **New picture or part**: pictures are drawn by `node Preview~/preview.mjs pictures`, parts are built in `Logic/Parts.cs`. A new part
   needs a line in `gallery.json`, or `GalleryTests` goes red.
