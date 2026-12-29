@@ -59,14 +59,16 @@ namespace Game.FirstSession
                 Memory.Mine().HasSeenGear(item);
                 desk.Way.Push(desk.Way.Place, new PreparePage(stage)); // behind Finish lies the page with Battle
                 desk.Go(new ColumnsPage(PreparePage.NumberOf(desk)));
-            });
+            }
+                );
             var isDaily = desk.Player.Progress.Daily.Any(d => d.Id == stage);
             var line = step.Goal is { } goal ? words.Text(TextIds.NextGoal, ("goal", Stages.Asks(desk, goal)))
                 : words.Text(after == null ? TextIds.NextStory : step.IsGiant ? TextIds.NextGiant : isDaily ? TextIds.NextDaily : TextIds.NextGoals, ("stage", Stages.Name(desk, stage)));
             return (line, () =>
             {
                 if (!QuestPlaces.IsShut(desk, stage) && !QuestPlaces.IsShort(desk, stage)) AfterTheStory.Go(desk, step);
-            });
+            }
+            );
         }
 
         /// <summary>
