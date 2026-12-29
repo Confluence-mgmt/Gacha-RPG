@@ -2,6 +2,7 @@
 import fcntl
 import json
 import os
+import re
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -84,6 +85,17 @@ def _its_file(paper, record):
     return paper.parent / ((record.get("file") or {}).get("name") or "-")
 
 
+def names_the_faults(why, tries, where):
+    """The approval of a picture that was joined from refused tries says for each of them which fault is gone. No measure can tell that (R116)."""
+    told = []
+    for path in tries:
+        name = path.split("/still/")[-1].rsplit("/", 1)[0]
+        said = re.search(rf"(?<![\w/-]){re.escape(name)}:([^;:]*)", why or "")
+        told.append(" ".join(re.findall(r"[^\W\d_]{2,}", said[1].lower())) if said else "")
+        if told[-1].count(" ") < 2 or told[-1] in told[:-1]:
+            raise Refused(f"{where}: its approval does not say which fault of {name} is gone. For each refused try its own words: --why \"stand/level-0-1: the hands are closed now; stand_2/level-0-1: the helmet has its form again\"")
+
+
 def review(paper, verdict, by, why):
     """Who chose what, and why. It counts only for exactly this file."""
     if by not in ("founder", "reviewer"): raise Refused("only the founder or a reviewer decides. The maker never approves its own work")
@@ -95,12 +107,18 @@ def review(paper, verdict, by, why):
         file = _its_file(paper, record)
         guard.fetched(file)
         if not file.is_file() or guard.sha256(file) != record["file"]["sha256"]: raise Refused("the file is gone or is not the one the record describes")
+        if verdict == "approved" and record.get("script"): names_the_faults(why, _refused_origins(paper, record), paper.parent.name)
         record["review"] = {"verdict": verdict, "by": by, "why": why, "date": now(), "sha256": record["file"]["sha256"]}
     after = update(paper, work)
     if verdict == "rejected":
         from .verdict import refuse  # Which needs this file itself.
         refuse(home_of(paper), paper.resolve(), ["review"])
     return after
+
+
+def _refused_origins(paper, record):
+    papers = {r["path"]: (home_of(paper) / r["path"]).parent / "asset.json" for r in record.get("references") or []}
+    return [path for path, its in papers.items() if its.is_file() and (read(its).get("review") or {}).get("verdict") == "rejected"]
 
 
 def change(paper, what, by):
