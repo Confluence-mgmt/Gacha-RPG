@@ -184,6 +184,27 @@ namespace Game.Menu.Tests
             Assert.AreEqual(2, menu.Server.Calls.Count(c => c == "GetWallet") - 1, "it asked once more");
         }
 
+        /// <summary>
+        /// Nor for a moment, until the newer one is there: the page of the first session saw its old step once more after the first fight, sent it again, and a new
+        /// player read "Something is different by now, perhaps on another phone".
+        /// </summary>
+        [Test]
+        public void NobodySeesTheOldAnswer()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Hold = true;
+            _ = menu.Desk.Player.LoadAsync();
+            menu.Desk.Player.Take(new ProgressReply { Progress = new ProgressInfo { Session = new FirstSessionInfo { Step = SessionStep.Starter } }, Received = menu.Player.Got() });
+            var seen = new System.Collections.Generic.List<SessionStep>();
+            menu.Desk.Player.Changed += () => seen.Add(menu.Desk.Player.Progress.Session.Step);
+            for (var i = 0; i < 7; i++) menu.LetOneCome(); // all that was asked for before the step
+            CollectionAssert.IsEmpty(seen);
+            Assert.AreEqual(SessionStep.Starter, menu.Desk.Player.Progress.Session.Step);
+            menu.Hold = false;
+            Assert.AreEqual(1, seen.Count, "the newer one is there");
+        }
+
         private static void Runs(PaperMenu menu, string id, long from, long to)
         {
             var seen = new System.Collections.Generic.List<long>();

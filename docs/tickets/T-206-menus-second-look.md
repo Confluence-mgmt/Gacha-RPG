@@ -36,3 +36,5 @@
 **Notes:** On 28 December fresh judges gave the largest text 11 and 9, the licences 10 and 7, and blamed layout.
 
 From the review of T-227: `MoneyShopPage` still has the old fades at both ends of its list: measure and repair them the same way; the ends of the Auto list are now cut a little hard: a fresh judge looks.
+
+From T-218 (29 December): Prepare still shows the bright landscape between the team strip and the energy band; the tour has the band for item, food and energy there.

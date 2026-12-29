@@ -467,6 +467,22 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual(100, _menu.Desk.Player.EnergyAt(_menu.Desk.Now).Points);
         }
 
+        /// <summary>T-235: the clock ended it, for two and in a raid alike. One tick earlier they had fallen. Somebody who is quick with Again takes that word from nobody.</summary>
+        [Test]
+        public void TheTimeWasOver([Values(0, -1)] int more, [Values(false, true)] bool again)
+        {
+            var room = Guest();
+            room.Ready(room.Seats[0], true);
+            Tap(MenuFrame.Main, 3400);
+            room.Steps(PaperMenu.Config.Combat.Battle.TimeLimitMs / 1000 * Game.Sim.SimInfo.TicksPerSecond + more);
+            room.End(RoomOutcome.Lost, new RoomReward { Outcome = RoomOutcome.Lost });
+            if (again) room.Again();
+            Pass(200);
+            Assert.AreEqual(more == 0 ? "Time is up" : "Defeat", _menu.Part("Box").Text);
+            StringAssert.Contains(more == 0 ? "10 minutes" : "did not work out", _menu.Part("Notes").Text);
+            StringAssert.Contains("the host gets the energy back", _menu.Part("Notes").Text);
+        }
+
         [Test]
         public void WhoCannotPayIsToldBeforeAndAfter()
         {

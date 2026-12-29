@@ -67,18 +67,21 @@ namespace Game.BattleOverlay.Tests
         [UnityTest]
         public IEnumerator TheCardsAreDrawnAsTheyShould()
         {
-            yield return Ready();
+            yield return At(o => OverlayPictures.Lit(o).Length > 0); // a fight begins with empty gauges, and a piece has no picture before it is shown
             TextMeshProUGUI Word(string id) => _it.GetComponentsInChildren<TextMeshProUGUI>(true).Single(t => t.name == id);
             Assert.AreEqual(FontStyles.Italic, Word("Card 1/Health").fontStyle & FontStyles.Italic);
             Assert.AreEqual(FontStyles.Normal, Word("Card 1/Skill").fontStyle & FontStyles.Italic);
-            var pieces = _it.GetComponentsInChildren<Image>(true).Where(i => i.sprite != null && GaugeFrame.Pieces.Contains(i.sprite.name)).ToArray();
-            Assert.Greater(pieces.Length, 0);
-            var sheet = pieces.Select(i => i.sprite.texture).Distinct().Single();
+            Image[] Pieces() => _it.GetComponentsInChildren<Image>().Where(i => i.sprite != null && GaugeFrame.Pieces.Contains(i.sprite.name)).ToArray();
+            yield return Until(() => Pieces().Length > 0);
+            var sheet = Pieces().Select(i => i.sprite.texture).Distinct().Single();
             // As when Android took it away: another picture lies there. After the return it is the old one again.
             var before = sheet.GetPixels32();
             Assert.IsTrue(before.Any(p => p.a > 0));
-            sheet.SetPixels32(new Color32[before.Length]);
+            var gone = new Color32[before.Length];
+            sheet.SetPixels32(gone);
             sheet.Apply(false, false);
+            for (var i = 0; i <= OneSheet<Color32>.Times; i++) yield return null;
+            CollectionAssert.AreEqual(gone, sheet.GetPixels32(), "somebody sends it all the time, and then this says nothing about the return");
             _it.SendMessage("OnApplicationPause", true);
             _it.SendMessage("OnApplicationPause", false);
             yield return null;
