@@ -103,6 +103,7 @@ def main(words):
     for name in ("unit", "name", "file", "tool", "model", "prompt-file", "terms-page", "terms-read-on"): c.add_argument("--" + name, required=True)
     c.add_argument("--usd", type=float, required=True)
     c.add_argument("--reference", action="append", default=[], help="a recorded picture in art-src/ it was made from")
+    c.add_argument("--script", help="the .py file below art-src/ that made it. A picture joined from two refused tries goes along only with it (README, Sheets)")
     c = sub.add_parser("frame")
     c.add_argument("paper", type=Path)
     c.add_argument("--number", type=int, required=True, help="counted from 1")
@@ -154,7 +155,7 @@ def main(words):
         about = record.read(paper)
         told(now, now["asked"], gate.may_mend(Studio(root, pretend=(root / "artifacts") in paper.parents), about, now))
     elif a.what == "still":
-        print(stills.add(root, a.unit, a.name, Path(a.file), a.tool, a.model, Path(a.prompt_file).read_text(encoding="utf-8").strip(), a.terms_page, a.terms_read_on, a.usd, a.reference))
+        print(stills.add(root, a.unit, a.name, Path(a.file), a.tool, a.model, Path(a.prompt_file).read_text(encoding="utf-8").strip(), a.terms_page, a.terms_read_on, a.usd, a.reference, script=a.script))
     elif a.what == "frame": print(stills.frame(root, a.paper.resolve(), a.number, a.name))
     elif a.what == "review": print(record.review(a.paper, a.verdict, a.by, a.why)["review"])
     elif a.what == "change": print(record.change(a.paper, a.edit, a.by)["changes"][-1])

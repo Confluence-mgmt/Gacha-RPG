@@ -15,6 +15,8 @@
   "body": {"most": 4, "models": {"google/nano-banana-3/edit": ["2K"]}, "shape": "1:1", "says": ["pixel art", "no light and no effects"]},
   "shape": {"most": 1, "models": {"blackforestlabs/flux-3.1/text-to-image": ["1K"], "blackforestlabs/flux-3.1/edit-image": ["1K"]}, "says": ["black background"]},
   "shape_why": "As the fire set was bought on 27 December 2026: one shape on a picture, the second and third drawn after the first, .03 dollars each.",
+  "joined": {"gives": 0.02, "strange": 0.01, "shift": 4, "colour": 40, "cell": 8},
+  "joined_why": "R116. A picture that a recorded script joined from the two refused tries for one drawing. Each has to give 2% of the figure that the other has not, and 1% may come from neither (the outline where they meet). Measured on 29 December 2026: the knight 4.9%, 30.5% and 0.1%. One of his tries saved anew, brighter, cropped, or scaled by up to 0.3%: at most 0.5% from the other one. Scaled by more, mirrored or moved off the grid: 1.7% or more from neither. A try with a small patch of the other one passes: that is left to the approval. shift: so many cells a part may lie aside. colour: so far, of 255, two cells may differ and be the same.",
   "measure": ["art-src/units/u01/still/battle/level-0-4/generated.png"],
   "measure_why": "The figure whose finish is the measure for every hero, enemy and boss (R75). It may go along to a body that has no picture of its own yet.",
   "closed": ["showcase", "key art", "key visual", "portrait", "banner", "splash", "poster", "cut in", "wallpaper", "illustration", "bust shot", "close up", "cover art", "headshot", "portraiture", "splashart"]

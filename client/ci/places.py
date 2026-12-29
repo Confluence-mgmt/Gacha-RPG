@@ -48,7 +48,7 @@ def main(look, pages):
             for f in check.measure(Path(folder), one["glass"], tokens, lambda f: allowed.covers(f, one["glass"] + "-normal")):
                 faults += 1
                 print(f"{page}  {f.check}  {f.say}")
-    print(f"places: {'ok' if not faults else 'FAILED'}, {len(pages)} pages, {faults} faults")
+    print(f"places: {'ok' if not faults else 'FAILED'} (no colors, no pictures), {len(pages)} pages, {faults} faults")
     return 1 if faults or not pages else 0
 
 

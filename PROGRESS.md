@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T08:04Z | 328 is merged; state of Maren, the knight and the small layout faults
+Heartbeat: 2026-12-29T09:22Z | 329 is merged; which Unity run to wait for
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

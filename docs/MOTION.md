@@ -36,6 +36,8 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 
 **A plan of the poses goes along** as picture 2 from the first sheet on (`plan_u02.py`, learned from the hound in `art-src/worlds/README.md`): flat blocks, each drawing at its true size and place. The seller follows it nearly to the pixel, so the poses of Maren's first sheet sat at the first try (.072 dollars). He copies its faults as faithfully: a strand of hair drawn as a spike comes back as a horn, a foot drawn to a point as a stake. Draw soft forms, and look at the plan as long as at the result.
 
+**Joining two tries** (R116). When both tries for a drawing are used and refused, each for a fault in **another** part, the good parts may be joined by code. Not before the second try, not when one part is bad in both, and never to save a purchase. A script in `art-src/` takes whole parts from the two pictures on the grid of the pixels and draws nothing but the outline where they meet. The result is recorded with `run.sh still ... --script <the script> --reference <try 1> --reference <try 2>`, laid beside both tries and approved by somebody who did not make it, with the fault of each try that is gone named in the approval, and may then go along to a sheet. The two tries themselves stay refused. What the tool holds of this: `tools/art/jobs/README.md`, "Sheets".
+
 | For one hero | Pictures | Dollars |
 |---|---|---|
 | 16 to 18 drawings of the body, one sheet drawn again | 5 to 6 | .40 to .55 |
