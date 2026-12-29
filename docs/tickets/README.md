@@ -154,7 +154,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | merged |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
-| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225 | todo |
+| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225, T-242 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
@@ -247,3 +247,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | in flight |
 | T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
 | T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |
+| T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | todo |
