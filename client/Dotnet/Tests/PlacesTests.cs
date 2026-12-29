@@ -97,7 +97,7 @@ namespace Game.Client.Tests
                 if (names.Contains(front + name)) front = "Screen " + ++screen + ": ";
                 e["id"] = front + name;
                 names.Add(front + name);
-                if ((string)e["kind"]! != "scrim" || e["rect"]!.Select(v => (float)v).ToArray() is var r && r[0] <= 2 && r[1] <= 2 && r[0] + r[2] >= page.Glass.Width - 2 && r[1] + r[3] >= page.Glass.Height - 2) continue;
+                if ((string)e["kind"]! != "scrim" || !name.StartsWith("Dark/", StringComparison.Ordinal) || e["rect"]!.Select(v => (float)v).ToArray() is var r && r[0] <= 2 && r[1] <= 2 && r[0] + r[2] >= page.Glass.Width - 2 && r[1] + r[3] >= page.Glass.Height - 2) continue;
                 e["kind"] = "art";
                 ((JObject)e).Remove("hit");
             }
