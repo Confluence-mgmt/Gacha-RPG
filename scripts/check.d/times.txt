@@ -8,14 +8,17 @@
 # the old cut, because folders have moved since: two of the slowest of 18. The longest tests of a part were 289 s measured and 297 s worked out.
 # Two fetches of the code that stood still (518 s in job 162001873508, 286 s in 162003665052) are no time of a test and are left out: check.yml ends those now.
 # Measure again when two more runs have ended with this cut.
+# NOT MEASURED YET: balance and client-6 are guesses until the first run of this cut has ended.
 rules 222 252 290
 tools 399 484 340
+balance 400 400 400
 art 453 465 394
 client-1 364 379 365
 client-2 226 226 172
 client-3 242 341 342
 client-4 290 370 372
 client-5 298 280 240
+client-6 300 300 300
 server-1 353 371 415
 server-2 308 379 402
 server-3 311 385 364

@@ -83,8 +83,12 @@ class CheckParts(unittest.TestCase):
         every = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "scripts/check.d").glob("[0-9]*.sh"))
         self.assertEqual(every, sorted(steps("all")))
         self.assertEqual(set(every), {step for part in self.parts for step in steps(part)})
+        # And only once, but for those that are cut: these are looked at below, test by test.
+        once = [step for part in self.parts for step in steps(part) if pathlib.Path(step).stem not in self.cut]
+        self.assertEqual(len(set(once)), len(once), "a step runs in two parts")
 
-    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": [f"client-{n}" for n in range(1, 5)]}
+    # The last of each takes what the others leave.
+    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-4"]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -97,7 +101,7 @@ class CheckParts(unittest.TestCase):
 
     def test_a_step_that_is_cut_runs_in_all_its_parts(self):
         for step, own in self.cut.items():
-            self.assertEqual(own, sorted(part for part in self.parts if f"scripts/check.d/{step}.sh" in steps(part)))
+            self.assertEqual(sorted(own), sorted(part for part in self.parts if f"scripts/check.d/{step}.sh" in steps(part)))
 
     def test_the_last_part_is_what_the_others_leave(self):
         for step, own in self.cut.items():
@@ -248,7 +252,8 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
 
     folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, **{part: ["client/Dotnet/Tests"] for part in cut["50-client"]},
-               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer", "tools/economy/Game.Economy.Tests"]}
+               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer"],
+               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"]}
     # These run whole, and what is said to them besides.
     whole = {"client/Dotnet/ServerTests": [], "client/Dotnet/RealServer": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
 
