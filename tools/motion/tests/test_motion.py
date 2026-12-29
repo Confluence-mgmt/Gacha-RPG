@@ -402,7 +402,7 @@ class Motion(unittest.TestCase):
             self.assertEqual((13, 120, 160, 4), q.shape); self.assertTrue((q[..., :3] <= q[..., 3:] + 1e-3).all(), name)
             self.assertTrue(all(a >= b - .02 for a, b in zip(whole[3:], whole[4:])), (name, whole)); self.assertLess(whole[-1], .3 * whole[3]); self.assertGreater(whole[-1], 0)
         self.assertLess(float((water.sequence('burst', [p])[0, ..., 3] > .5).mean()), .7 * whole[3], 'a splash grows out of its middle')
-        self.assertEqual((432, 768, 4), water.pool(p).shape)
+        q = water.pool(p); self.assertEqual((120, 160, 4), q.shape, 'as large as it was painted'); self.assertTrue((q[..., :3] <= q[..., 3:] + 1e-3).all())
 
     def test_drops_are_flecks_of_the_painting(self):
         p = np.zeros((300, 300, 3), 'f4'); p[100:200, 100:200] = (.1, .4, .8); p[20:28, 20:30] = p[250:259, 40:47] = (.8, .9, 1); p[5:7, 100:180] = 1
@@ -421,7 +421,7 @@ class Motion(unittest.TestCase):
         what = lambda d: [e['what'] for sheet in d.values() for e in sheet['effects']]
         self.assertEqual(set(), {'burst', 'comet', 'slash_b', 'wave'} & set(what(now)))
         self.assertGreaterEqual(what(later).count('burst'), 13); self.assertEqual(1, what(later).count('slash_b')); self.assertNotIn('wave', what(later))
-        for name, d in now.items(): self.assertEqual(json.loads((HERE / f'scores/u02/{name}.json').read_text()), d, f'{name} is written by the script')
+        for name, d in later.items(): self.assertEqual(json.loads((HERE / f'scores/u02/{name}.json').read_text()), d, f'{name} is written by the script')
         for d in (now, later): self.assertEqual({0}, {e['thin'] for name in ('attack', 'arts') for e in d[name]['effects'] if e['what'] == 'cone' and e['layer'] == 'mid'}, 'a jet covers him, it is no film')
 
     def test_the_last_beat_of_super_is_the_largest(self):

@@ -769,7 +769,7 @@
    "hot": 0.2,
    "thin": 0.6,
    "layer": "under",
-   "for": 1.35,
+   "for": 1.15,
    "from": "enemy",
    "hit": 7
   },

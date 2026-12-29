@@ -8,7 +8,7 @@ def B(*r): return [dict(at=a,pose=p,**k) for a,p,k in r]
 def E(at,what,**k): return dict(at=at,what=what,**k)
 D=dict
 def ticks(*n): return [round(k/30,3) for k in n]
-# Shapes that are not painted yet and look worse by numbers than nothing. A name goes out of here when its picture is bought and chosen (shapes_water.json, "takes")
+# All shapes are painted (shapes_water.json). For a set without them MOTION_WAITING=burst,wave leaves out what looks worse by numbers than nothing
 WAITING=tuple(os.environ.get('MOTION_WAITING','').split(',')); OUT=os.environ.get('MOTION_SCORES') or HERE+'scores/u02'
 def save(n,**d): d['effects']=[{**e,'what':WAVE if e['what']=='wave' else e['what']} for e in d['effects'] if e['what'] not in WAITING]; d['rules']='see rules.json'; links.link(d,TIPS); os.makedirs(OUT,exist_ok=True); json.dump(d,open(f'{OUT}/{n}.json','w'),indent=1)
 def emb(at,x,y,n,reach,life=.6,seed=7,**k): return E(at,'embers',x=x,y=y,n=n,reach=reach,seed=seed,**{'for':life},**k)
@@ -60,7 +60,7 @@ save('arts',ability='Arts',name='The Harbor Lamp',length=3.6,
 # True Arts, one place: she strikes the ground and floats, and under him the sea stands up as a column that does not fall
 H=ticks(26,35,44,53,62); col=[]
 for i,t in enumerate(H): 
-    big=i==4; col+=[E(t-.03,'pillar',x=.35,y=-.05,w=(.62,.74,.86,.96,1.04)[i],tall=(1.05,1.15,1.25,1.35,1.42)[i],layer='under',flip='h' if i%2 else '',hot=.10,**{'for':1.5 if big else .72}),E(t+.01,'ring',x=.35,y=.0,w=(.9,1.0,1.1,1.2,2.2)[i],flat=.22,thick=36 if big else 14,**{'for':.5 if big else .3}),spray(t,.35,.05,24 if big else 6,40+i,1.15 if big else .7,90 if big else 44),emb(t,.35,.02,110 if big else 34,.14,1.4 if big else .8,41+i,up=.9,wide=.55)]
+    big=i==4; col+=[E(t-.03,'pillar',x=.35,y=-.05,w=(.60,.70,.80,.90,1.04)[i],tall=(1.05,1.15,1.25,1.35,1.42)[i],layer='under',flip='h' if i%2 else '',hot=.10,**{'for':1.5 if big else .72}),E(t+.01,'ring',x=.35,y=.0,w=(.9,1.0,1.1,1.2,2.2)[i],flat=.22,thick=36 if big else 14,**{'for':.5 if big else .3}),spray(t,.35,.05,24 if big else 6,40+i,1.15 if big else .7,90 if big else 44),emb(t,.35,.02,110 if big else 34,.14,1.4 if big else .8,41+i,up=.9,wide=.55)]
 z=H[4]
 save('true',ability='True Arts',name='Where the Sea Stands',length=3.75,
  body=B((0,'raise',D(x=.80,go=.05,look='tense')),(.24,'press',D(x=.80,go=.03,flash=1,look='')),(.62,'float',D(x=.79,y=.09,go=.16,look='')),(1.70,'high',D(x=.785,y=.17,go=.12,look='tense')),(2.00,'bring',D(x=.77,y=.11,go=.05,flash=1,look='')),(2.62,'sink',D(x=.785,y=.05,go=.14,look='plain')),(2.86,'press',D(x=.79,y=0,go=.08,look='plain')),(3.30,'idle',D(x=.80,go=.08,look='plain'))),
@@ -81,7 +81,7 @@ z=H[8]
 # The last beat is one picture over the whole field. With the wave: she draws the sea back, for a third of a second nothing falls, then it breaks over him from
 # behind her, and one low column stands where it broke. Until the wave is painted the column says it three times, side by side, as wide as the field.
 if 'wave' in WAITING: last=[E(z-.05+.03*k,'pillar',x=x,y=-.06,w=w,tall=tall,layer='under',flip=flip,hot=.12,**({'tone':'deep'} if k else {}),**{'for':1.25}) for k,(x,w,tall,flip) in enumerate(((.33,.76,1.62,''),(.0,.58,1.40,'h'),(.71,.58,1.40,'')))]
-else: last=[E(z-.12,'wave',x=.46,y=.44,w=1.62,hot=.20,thin=.6,layer='under',**{'for':1.35}),E(z,'pillar',x=.30,y=-.06,w=.62,tall=.62,layer='under',tone='deep',hot=.05,**{'for':1.0})]
+else: last=[E(z-.12,'wave',x=.46,y=.44,w=1.62,hot=.20,thin=.6,layer='under',**{'for':1.15}),E(z,'pillar',x=.30,y=-.06,w=.62,tall=.62,layer='under',tone='deep',hot=.05,**{'for':1.0})]
 save('super',ability='Super Arts',name='All the Water There Is',length=6.7,
  body=B((0,'press',D(x=.80,go=.04,look='tense')),(.26,'raise',D(x=.79,y=.04,go=.07,look='plain')),(.38,'high',D(x=.775,y=.30,go=.26,look='')),(1.00,'command',D(x=.775,y=.30,flash=1,look='tense')),(1.80,'high',D(x=.77,y=.31,go=.08,look='tense')),(2.60,'command',D(x=.775,y=.31,flash=1,look='tense')),(3.40,'float',D(x=.775,y=.32,go=.08,look='tense')),(3.86,'high',D(x=.77,y=.36,go=.12,look='tense')),(4.19,'bring',D(x=.74,y=.24,go=.06,flash=1,look='')),(4.82,'sink',D(x=.77,y=.08,go=.26,look='plain')),(5.12,'calm',D(x=.80,y=0,go=.10,look='plain')),(6.28,'idle',D(x=.80,look='plain'))),
  effects=[E(.02,'gather',w=.24,reach=.5,n=70,**lamp('press',.80),**{'for':.26}),E(.26,'ring',x=.79,y=-.005,w=1.0,flat=.25,thick=28,**{'for':.38}),E(.27,'pillar',x=.79,y=-.05,w=.34,tall=1.0,layer='under',**{'for':.62}),spray(.27,.79,.0,8,58,.6,40),

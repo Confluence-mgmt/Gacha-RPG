@@ -124,16 +124,17 @@ def column(p):
     return np.stack(out).clip(0,1)
 def going(p,out_of=None):
     """one painted shape -> the thirteen drawings: it opens along its own light and dark, so that streams become threads. out_of: the point it bursts out of, in shares"""
-    a=from_black(p); h,w=a.shape[:2]; yy,xx=np.mgrid[0:h,0:w].astype('f4'); L=cv2.GaussianBlur(a[...,:3].max(-1),(0,0),max(h,w)*.004); v=.55*noise(h,w,57,9,9,3)+.45*L; out=[]
+    a=from_black(p); h,w=a.shape[:2]; yy,xx=np.mgrid[0:h,0:w].astype('f4'); L=cv2.GaussianBlur(a[...,:3].max(-1),(0,0),max(h,w)*.004); v=.60*noise(h,w,57,22,22,3)+.40*L; out=[]
+    if out_of is not None: e=np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy))/max(h,w); a=a*step(0,.05,e-.05*noise(h,w,58,30,30,2))[...,None]   # a jet that runs over the edge of the picture ends ragged, not cut
     for i,q in enumerate(GO):
         k=1 if out_of is None else (.66,.86,.97)[i] if i<3 else 1+.06*q
         b=a if k==1 else cv2.remap(a,(xx-out_of[0]*w)/k+out_of[0]*w,(yy-out_of[1]*h)/k+out_of[1]*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
         if q>0: lo,hi=np.quantile(v[a[...,3]>.5],[q*.97,min(q*.97+.03,1)]); b=b*np.clip((v-lo)/max(hi-lo,1e-3),0,1)[...,None]
         cool=(1,1,1,1,.92,.86,.82,.78,.74,.71,.68,.66,.64)[i]; out.append(b*np.float32([cool**1.5,cool**1.1,cool**.6,1]))
     return np.stack(out).clip(0,1)
-def pool(p,h=432,w=768):
-    """the painted pool for the floor: whole, half clear, so that the ground stays under it"""
-    return from_black(cv2.resize(p,(w,h),interpolation=cv2.INTER_AREA))*.85
+def pool(p):
+    """the painted pool for the floor, a little darker: the players lay its light over it a second time"""
+    return from_black(p)*np.float32([.72,.72,.72,.92])
 def flecks(p,many=12,n=180):
     """the spray that flies free of a painted shape, one fleck on each picture: drops in the hand of the painter"""
     a=from_black(p); k,lab,box,_=cv2.connectedComponentsWithStats((a[...,3]>.35).astype('u1'),connectivity=8); own=[j for j in range(1,k) if 25<=box[j,4]<1500 and max(box[j,2:4])<2.6*min(box[j,2:4])]; out=[]
