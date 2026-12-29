@@ -278,6 +278,12 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                 rest = one[2 + len(own):]
                 loggers = [rest[i + 1].split(";")[0] for i, word in enumerate(rest) if word == "--logger"]
                 self.assertEqual(["console", "trx"] if step else [], loggers)
+                # Beside the lists only what ends a test that hangs: test_a_test_that_hangs_is_named.
+                if step:
+                    at = rest.index("--results-directory")
+                    ends = rest[at:]
+                    self.assertEqual(["--results-directory", "--blame-hang", "--blame-hang-timeout", "--blame-hang-dump-type", "none"], [ends[0], *ends[2:4], *ends[5:]])
+                    rest = rest[:at]
                 self.assertEqual(2 * len(loggers), len(rest), "and nothing else, no second filter: " + str(rest))
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
         for word in ("exclude", "include:", "--list", "continue-on-error"):
@@ -288,6 +294,19 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertIn("\n    if: always()\n", last)
         self.assertRegex(last, r"^    needs: part\n")
         self.assertEqual(["'[ \"${{ needs.part.result }}\" = success ]'"], re.findall(r"run: (.*)", last))
+
+    def test_a_test_that_hangs_is_named(self):
+        """T-236: a part said nothing for 15 minutes and was stopped by GitHub. dotnet ends a test that hangs, long before that, and says its name."""
+        limit = int(re.search(r"timeout-minutes: (\d+)", (ROOT / ".github/workflows/check.yml").read_text()).group(1))
+        for part in (part for own in self.cut.values() for part in own):
+            asked = [one for one in pretend(part)[2] if one[:2] == ["dotnet", "test"] and "--filter" in one]
+            self.assertTrue(asked, part)
+            for one in asked:
+                self.assertIn("--blame-hang", one, part)
+                after = re.fullmatch(r"(\d+)min", one[one.index("--blame-hang-timeout") + 1])
+                self.assertTrue(after, part)
+                self.assertLessEqual(int(after.group(1)), limit / 3, "the part would be cut off before the name is said")
+                self.assertEqual("none", one[one.index("--blame-hang-dump-type") + 1], "a dump holds what the test had in memory, and nobody fetches it")
 
     def test_a_missing_list_changes_nothing(self):
         for part in (part for own in self.cut.values() for part in own):

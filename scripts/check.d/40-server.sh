@@ -40,5 +40,6 @@ case ${CHECK_PART:-all} in
   *) only=() ;;
 esac
 found=server/Game.Server.Tests/bin/Debug/net10.0/one-connection.txt # TestServer.cs writes it. The tests of the watch itself do too
-rm -f "$found"
-timed dotnet test server/Game.Server.Tests "${only[@]}" || { [ ! -f "$found" ] || sort -u "$found"; exit 1; }
+stuck=server/Game.Server.Tests/bin/Debug/net10.0/stuck.txt # StuckWatch.cs writes it: what the database was at for more than a minute, and who holds it up
+rm -f "$found" "$stuck"
+timed dotnet test server/Game.Server.Tests "${only[@]}" || { [ ! -f "$found" ] || sort -u "$found"; [ ! -f "$stuck" ] || tail -n 40 "$stuck"; exit 1; }
