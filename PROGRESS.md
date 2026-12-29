@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T02:45Z | The team page goes first
+Heartbeat: 2026-12-29T02:56Z | 308 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
 | T-236 | Tests that hang or shake: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
-| Merge | 308 (names of the town's houses, `13c0af1c`) merging since 02:45. Next: 301, 306. Next name away-30 | main |
+| Merge | 308 is on main: the next client run has to be wholly green. Next: 301 with 306 as away-30 | main |
 | T-218 | The team page, the person's strongest complaint: builder session_018x5Pzdm1PhAC4HgaPbDBJY, on top of PR 306 | claude/T-218-team-page |
 | Unity | SECOND FILES for the person, both on `3de60dda`, until 5 Jan: playtest 52426636764 (game-for-windows), phone 52426631639 (game-apk). Sent at 02:44 on 29 Dec. Client run 52433703544 (`ef5573c2`) runs, will be red for the town until 308 is in. First files `15390878` until 4 Jan | main |
 | T-235 | PR 306 APPROVED at `de10651b`, green, goes in after 301. Left over: a test for the order in which element books are dealt | claude/T-235-after-a-defeat |
