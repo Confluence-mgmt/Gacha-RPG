@@ -37,7 +37,7 @@ namespace Game.Units
             var team = TeamOf(Desk, number);
             var strip = TeamStrip.OverConsole;
             foreach (var e in strip.Ground(Desk, team)) yield return e;
-            yield return Make.Text("Team", "top", 650, 400, 146, 52, words.Text(TextIds.Team, ("number", number)), "section", "right");
+            yield return TeamPower.Name(Desk, number);
             foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
                 // Each team has cards of its own: so the next one comes in and does not only change.

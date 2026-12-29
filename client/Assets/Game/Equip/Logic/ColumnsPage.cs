@@ -83,7 +83,7 @@ namespace Game.Equip
             // One dark ground for all four columns, down to the tabs: no landscape between them.
             yield return Make.Part("Under", "art", "tall", 0, 1020, 1080, 1029, e => e.Art = "columns_ground");
             foreach (var e in Strip.Ground(Desk, team)) yield return e;
-            yield return Make.Text("Team", "top", 650, 400, 146, 52, words.Text(Units.TextIds.Team, ("number", Number)), "section", "right");
+            yield return TeamPower.Name(Desk, Number);
             foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
             {
