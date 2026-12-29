@@ -14,7 +14,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "u01/guide"))
 from heroes_guide import BLACK, GOLD, GROUND, STEEL, K, Plan  # noqa: E402
 
-RED, DARK, SOOT, EMBER, CLOTH = (168, 30, 40), (104, 22, 34), (70, 60, 72), (255, 150, 40), (92, 70, 96)
+RED, DARK, SOOT, EMBER, CLOTH, FAR = (168, 30, 40), (104, 22, 34), (70, 60, 72), (255, 150, 40), (92, 70, 96), (50, 44, 54)
 # From the highest pixel of the body to the lowest, weapon and crest not counted. A usual hero has 104.
 ROWS = {"hound": 78, "shield": 108, "mage": 104, "knight": 122}
 HOVERS = {"mage": 12}  # so many rows of air under the lowest rag of the robe
@@ -30,13 +30,13 @@ def hound():
     p = Foe("green")
     top = GROUND - ROWS["hound"]
     p.shape([(172, 172), (190, 170), (206, 158), (210, 163), (196, 178), (176, 182)], SOOT)         # tail
-    for x, color in ((116, BLACK), (166, BLACK), (100, SOOT), (178, SOOT)):                       # the two far legs first, darker
-        if x < 140:                                                                               # front: straight, a wrist low down
-            p.bar((x + 2, 190), (x, 216), 10, color); p.bar((x, 216), (x, GROUND - 5), 7, color)
-        else:                                                                                     # behind: thigh forward, hock back
-            p.shape([(x - 14, 176), (x + 8, 174), (x + 4, 200), (x - 8, 206)], color)
-            p.bar((x - 4, 200), (x + 8, 213), 7, color); p.bar((x + 8, 213), (x + 3, GROUND - 5), 6, color)
-        p.shape([(x - 10, GROUND - 6), (x + 5, GROUND - 6), (x + 5, GROUND), (x - 11, GROUND)], color)
+    # Each leg is ONE outline, for the seller copies what he sees: tubes with joints gave a dog of tubes (stand, first try). Heavy above, narrow below, a paw with toes.
+    front = [(94, 176), (124, 174), (129, 188), (127, 199), (121, 205), (115, 212), (111, 219), (111, 224), (113, 227), (112, 231), (97, 231), (95, 228), (98, 225), (104, 221), (104, 213), (101, 203), (95, 191)]
+    hind = [(150, 174), (186, 172), (191, 184), (189, 194), (184, 201), (186, 205), (190, 208), (188, 213), (182, 218), (178, 223), (179, 227), (178, 231), (161, 231), (159, 228), (162, 225), (170, 221), (174, 214), (175, 208), (170, 204), (158, 200), (149, 193), (146, 184)]
+    for leg, aside, color in ((front, -13, FAR), (hind, -19, FAR), (front, 5, SOOT), (hind, 0, SOOT)):
+        p.shape([(x + aside, y) for x, y in leg], color)
+        paw = min(x for x, y in leg) + aside + (2 if leg is front else 13)
+        for toe in (5, 9): p.shape([(paw + toe, 227), (paw + toe + 1, 227), (paw + toe + 1, 230), (paw + toe, 230)], BLACK)
     p.shape([(88, 172), (110, 162), (174, 168), (186, 180), (170, 192), (146, 192), (118, 206), (94, 202)], SOOT)  # deep chest, drawn in belly
     p.shape([(94, 168), (112, 158), (178, 166), (186, 180), (150, 184), (120, 192), (98, 188)], RED)   # plate on the back
     p.shape([(104, 158), (92, 156), (74, 178), (88, 194), (104, 186)], SOOT)                        # neck

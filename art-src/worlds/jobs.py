@@ -27,9 +27,12 @@ ROWS = ("TWO drawings of this one figure on one picture, one in the upper half a
 SIDES = ("TWO drawings of this one figure on one picture, one in the left half and one in the right half, both with the feet on the same line low in the picture, with empty background between them, nothing crosses the middle line.", ("LEFT HALF", "RIGHT HALF"))
 
 # shows, where the weapon is, where hips and feet are.
+# What the drawings of a body start from, when it is no longer the first try: the size guide, and the still that all sheets are drawn after.
+GUIDES, STANDS = {"hound": "guide_2"}, {"hound": "stand_2"}
+
 BODIES = {
     "hound": {
-        "person": "a large lean war dog, dark smoke grey coat, crimson steel plates on back, neck and skull with pointed ears showing, a broad collar of glowing orange embers, bright orange eyes, strong jaws, four legs with paws, hind legs with a clear bent hock, a long tail.",
+        "person": "a large lean war dog, dark smoke grey coat, three riveted crimson steel plates with a thin lighter edge along the back, a crimson steel mask from brow to nose, dark grey pointed ears, a dark nose, a broad collar of glowing orange embers, bright orange eyes, strong jaws, a long tail. One muscular animal, legs taper, no segments, no machine: heavy shoulder and thigh, the elbow close to the chest, the hock bent back, a narrow lower leg, a rounded paw with toes, short fur over the muscles and no line across a leg where it bends.",
         "size": "about 155 squares long and 78 high", "manner": "fast and dangerous, a real dog with exactly four legs and one tail", "room": "let the tail be shorter or bent instead.",
         "stand": ("the dog stands ready to spring, head a little lowered, ears up, lips drawn back", "the closed jaws point to the right", "hips and shoulders level, all four paws flat on one ground line"),
         "sheets": {"moves_a": (ROWS, {
@@ -73,13 +76,13 @@ def job(body, name, only=()):
     about, unit = BODIES[body], f"en_{body}"
     if name.split("_")[0] == "stand":
         drawings, places = {"stand": about["stand"]}, ("The pose",)
-        words, along = STAND, [HOME.format(body, "guide/guide.png"), MEASURE]
+        words, along = STAND, [HOME.format(body, f"{GUIDES.get(body, 'guide')}/guide.png"), MEASURE]
         more = {}
     else:
         base = "_".join(name.split("_")[:2])
         layout, drawings = about["sheets"][base]
         if only: drawings = {k: v for k, v in drawings.items() if k in only}
-        words, along = SHEET, [HOME.format(body, "stand/level-0-1/generated.png")]
+        words, along = SHEET, [HOME.format(body, f"{STANDS.get(body, 'stand')}/level-0-1/generated.png")]
         if only: along.append(HOME.format(body, f"{base}/level-0-1/generated.png"))
         many, places = layout
         if len(drawings) == 1: many, places = "ONE drawing of this one figure, alone in the middle of the picture.", ("The drawing",)
