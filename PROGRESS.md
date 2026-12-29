@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T06:11Z | Handoff tested by a fresh reader and repaired; away-32 waits for 321
+Heartbeat: 2026-12-29T06:12Z | 316 is approved with 311 joined; away-32 waits for 321
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

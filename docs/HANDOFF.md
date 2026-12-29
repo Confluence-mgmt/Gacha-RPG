@@ -43,11 +43,15 @@ bash scripts/merge-group.sh away-32 318:13b583ec39391007bd6047167a4da93a467495b9
 
 Approvals were given in chats, not on GitHub: this table is their record. Group away-31 (PR 319, closed) was red through the clock fault that 321 cures and one part that ran out of time, which 311 cures. After the group: tickets T-236, T-218, T-237 are merged; count and rows in `PROGRESS.md` and `docs/tickets/README.md`.
 
-**Step 2. The next three.** Approved for a merge whose joined commit is green:
+**Step 2. The next three.** Approved for a merge whose joined commit is green. All eleven together joined without a clash in a trial on 29 December, 06:12 [seen]:
+
+```
+bash scripts/merge-group.sh away-33 316:056ee72bbb95d7f05506dc082ed32d17ae703f8f 314:bbeebdd6a5400777970b10d5a3e9634d54072d0c 317:6324228cc9977974d023cabbd141acbe12f7f0e1
+```
 
 | PR | What | Approved commit | Good to know |
 |---|---|---|---|
-| 316 | T-238, the robot checks balances, a lost line, the way out | `d3172d06321fc469f065d48b21a6b49f31f7dd48` | **Clashes with 311** in `client/Dotnet/RealServer/FirstDays.cs`. Join by hand, then a short look by a reviewer at the hand-made lines. Look at the time of part client-5 |
+| 316 | T-238, the robot checks balances, a lost line, the way out | `056ee72bbb95d7f05506dc082ed32d17ae703f8f` | Joined with 311 already, the one line decided by hand is approved. Look at the time of part client-5 |
 | 314 | T-225, the pages for growing say what is true | `bbeebdd6a5400777970b10d5a3e9634d54072d0c` | The content was reviewed at `df482039`; the approval at this commit covers the join with group away-31 and the choices made by hand in it. The commit after `df482039` is a repair of the first wall and its revert (it lives in the branch of part 4). If `TheGlowingWayGetsPastTheFirstWall` is red, look closely: about 3 of 100 new players still fail (part 4) |
 | 317 | T-206, the menus, second look | `6324228cc9977974d023cabbd141acbe12f7f0e1` | Joins with 314 without a clash; the two were never tested together |
 
@@ -139,4 +143,4 @@ Do not press; bring one only when work truly waits for it. T-183 proposes that w
 
 ## 10. Ready? Check yourself
 
-You are ready when you can answer without looking: Why is main red, and what cures it? Which pull requests go in first, and which one clashes with which? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? Which two tests are red on purpose? What do you do if a head differs from the table?
+You are ready when you can answer without looking: Why is main red, and what cures it? Which pull requests go in first, and which come right after? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? Which two tests are red on purpose? What do you do if a head differs from the table?
