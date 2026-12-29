@@ -80,7 +80,13 @@
     "estimate_usd": 0.6452,
     "basis": "at most 2077 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "rejected",
+    "by": "reviewer",
+    "why": "Refused by the orchestrator: the right hand does not close round the grip, the forearm is a tube, the crest is a block of the guide",
+    "date": "2026-12-29T07:03:08Z",
+    "sha256": "f247571fe3ae10d5746e690b9b9bc66ddafcb1ed503819b8c65939af63779db1"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,
