@@ -204,4 +204,13 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         output.WriteLine("forge: " + phone.Where);
         phone.GoHome();
     });
+
+    /// <summary>Point 1 of docs/playtest/first-week.md. How often he wins is said and not asked for yet: T-235 mends it, and asks here.</summary>
+    [Fact]
+    public Task OnlyTheGlowingButton() => RobotDays.NewAsync(postgres, output, (_, phone, _) =>
+    {
+        var ends = phone.FollowTheGlow("s1_10", 3);
+        output.WriteLine($"1-10 at level {string.Join("/", phone.Desk.Player.Team.Select(u => u.Level))}: {string.Join(", ", ends.Select(won => won ? "won" : "lost"))}");
+        Assert.NotEmpty(ends); // he gets that far by the button alone
+    });
 }

@@ -2,7 +2,7 @@
 
 What a new player meets from 29 December 2026 to 4 January 2027. The robot plays with the app's own pages on the real server with a real database, all on one computer (T-213, `client/Dotnet/RealServer/`). It does what the game offers and lets Auto fight. It does not think ahead, so a clever person gets further. Its fights are real, its dice are other ones each time: numbers differ a little from run to run.
 
-**Result: there is no page without a way out, no fault of the app or the server, and nothing that stops the game for good. There are two walls, and after the story little is left to do.**
+**Result: there is no page without a way out, no fault of the app or the server, and nothing that stops the game for good. There are two walls (1-10 and 3-10), and after the story little is left to do.**
 
 ## Where it stands still
 
@@ -34,15 +34,26 @@ Each was played again through the same calls. "Annoys" means one can go on; "sma
 | The books they hold already, shared by four | 9 to 15 | 16 of 24 |
 | Five more fights at 1-9, and those books | 16 to 23 | 24 of 24 |
 
-**Cause:** about 15 to 20 big and 80 to 100 small books lie unused. "Use what I have" gives all of them to one hero, and then it was lost three times out of three. `results.lost_body` (`strings/text/results.en.json`) names a higher level, but no place. The same again at 3-10 (made for level 60, reached at 40).
+**Cause:** about 15 to 20 big and 80 to 100 small books lie unused. "Use what I have" gives all of them to one hero, and then it was lost three times out of three. `results.lost_body` (`strings/text/results.en.json`) names a higher level, but no place.
 **Smallest repair:** after a defeat with books in the bag a button to Enhance, or the glowing button leads there first.
 
-### 2. Annoys: 8 of 11 heroes ask for something that nobody can get
+### 2. Annoys: the last boss of the story is a second wall, and training hardly helps
+**Steps:** go on with the glowing button up to 3-10. **Measured**, four new players, 20 minutes each evening, books shared by all four, training after every two defeats:
+
+| Boss | Team level at the first meeting, average of each player | Tries until won |
+|---|---|---|
+| 2-10 | 16, 24, 16, 18 (all four: 18) | 2, 1, 3, 2 |
+| 3-10 | 43, 39, 39, 37 (all four: 39) | 20, 1, 14, 7 |
+
+3-10 is made for level 60. The robot stood there at 41 to 44 and won 4 of 42 fights; between them its level rose by one or less. Part of that is the robot: it goes back after a single training fight, and never plays won stages again for books.
+**Smallest repair:** a matter of balance (T-134): people come here at about 39, not at 50.
+
+### 3. Annoys: 8 of 11 heroes ask for something that nobody can get
 **Steps:** Units, Evolve, a hero of water, earth, light or dark at level 70. **Sees:** 30 Waking Embers and 5 fragments of the water or the dark giant. These giants do not exist yet, and the page does not say so. The other way, 180 Embers, hides behind the button "Other way (1/2)". At 2 to 4 Embers for 14 energy that is about 1,000 energy for one hero.
 **Cause:** `unearnable` in `config/growth.json:83` is known to the config only; `EvolvePage.cs:13` always begins with the first way. After "Gifts" it does not show, because those bring the fragments.
 **Smallest repair:** begin with the way that can be walked, and say about the other that this giant is still to come.
 
-### 3. Annoys: a hero who wakes can make the team weaker
+### 4. Annoys: a hero who wakes can make the team weaker
 **Steps:** a team of four at level 70 with Pell Quickwick, Oriel Dawnmere (heals) and Dorrin Holt (shield), first giant, Auto. Wake Pell, fight again. **Measured**, 20 fights each, the same team in the same database:
 
 | Pell | Won |
@@ -55,28 +66,28 @@ In the other runs with this team: awake 62 of 120, asleep 39 of 40. With Rusk Al
 **Cause:** `newUnitArts: true_arts` (`config/combat.json:139`): from the waking on Auto saves for True Arts (`sim/Game.Sim/Auto/AutoModule.cs:60`) and gives no Arts meanwhile.
 **Smallest repair:** a matter of balance (T-134): new units use Arts until the player chooses, or True Arts have to be worth the wait.
 
-### 4. Annoys: after the story the glowing button leads to the same stage for days
+### 5. Annoys: after the story the glowing button leads to the same stage for days
 **Steps:** win everything, tap Continue. **Sees:** "Goals left: The Siege Camp". With the usual four the goal "a team of 3 or fewer" stays open, and nothing on the way says which goal is missing. With three heroes the button stood at 2-1 for 35 fights in a row: 36 to 58 seconds, the goal is 31. With four it takes 21 to 30.
 **Cause:** `ProgressBook.cs:117` names the first stage with an open goal, however often it was tried. The time of 31 seconds is the same from 1-4 (level 5) to 3-9 (level 60); bosses have 68, and 2-10 took four heroes at level 70 71 to 87.
 **Smallest repair:** the line on the button names the open goal; after two tries it goes on to the next stage.
 
-### 5. Annoys: the missions about playing do not count playing
+### 6. Annoys: the missions about playing do not count playing
 **Steps:** finish the first session, open Missions. **Sees:** "Play today: 1" at 0/1, the same for 2, 14 and 28 days and 5 in this week. They move only after Menu, Login rewards, Claim, and these rows have no GO.
 **Cause:** `server/Game.Server/Daily/DailyService.cs:38` counts "login" in `ClaimLogin` only; no place in the app says that it is for "login" (`MenuPagesPlaces.cs:24`).
 **Smallest repair:** `Missions = new[] { "login" }` on that place, then GO leads there.
 
-### 6. Annoys whoever tests: "Gifts" does not open everything
+### 7. Annoys whoever tests: "Gifts" does not open everything
 **Sees:** Arena, guild and raid stay closed: they need rank 10, 15 and 20. The whole story leaves one at rank 8; rank 20 takes about 4,390 energy in all, one double click gives 500. No hero can be woken at once either: Waking Embers are missing.
 **Cause:** `tools/playtest/Game.Playtest/Gifts.cs:35` gives every material, and Embers are a currency.
 **Smallest repair:** Embers among the gifts, and a way to raise the rank.
 
-### 7. Small: a dull button that says nothing
+### 8. Small: a dull button that says nothing
 "Choose an item" (what a hero wears, and selling), "Set" and "Choose material" (materials), "Auto equip" and "Reset" when there is nothing to do. Elsewhere such a button says what is missing. `WearPage.cs:127`, `SellPage.cs`, `MaterialPage.cs:119`, `BreakPage.cs`, `ColumnsPage.cs:133`. `EveryButtonOnce.Known` holds these; whoever mends one takes its line away.
 
-### 8. Small: the guild house says "No guild begins like that. Try fewer letters." before anybody has typed
+### 9. Small: the guild house says "No guild begins like that. Try fewer letters." before anybody has typed
 On a server without a guild, as on the person's own computer, that is the first thing one reads. `GuildPlacePage.cs:72`.
 
-### 9. Small: most heroes in the list for a team cannot be chosen
+### 10. Small: most heroes in the list for a team cannot be chosen
 The free summon brings doubles, and each of them ends in "The same unit cannot stand in a team twice". They are not dull before. `UnitListPage.cs`.
 
 ## What was not looked at

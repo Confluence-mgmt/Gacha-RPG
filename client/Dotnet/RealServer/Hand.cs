@@ -298,4 +298,26 @@ public static class Hand
         phone.ReadScenes();
         phone.Settle();
     }
+
+    /// <summary>
+    /// Somebody who only ever taps the one glowing button of Home, grows nobody by himself and reads nothing: up to this stage, and there so many tries.
+    /// Each try begins at Home again, so whatever the button leads to by then is what he gets.
+    /// </summary>
+    /// <returns>Of each try whether it was won. Shorter than asked: the button led somewhere else than into a fight, or it was won and he is past it.</returns>
+    public static List<bool> FollowTheGlow(this Phone phone, string stage, int tries)
+    {
+        var ends = new List<bool>();
+        for (var fights = 0; fights < 60 && ends.Count < tries && !ends.Contains(true); fights++)
+        {
+            var next = phone.Desk.Player.Progress.Next.Stage;
+            phone.FromHome("Continue");
+            phone.ReadScenes();
+            phone.Settle();
+            if (phone.Desk.Page is not PreparePage) break;
+            var won = phone.Battle() == BattleOutcome.Victory;
+            if (next == stage) ends.Add(won);
+        }
+        phone.GoHome();
+        return ends;
+    }
 }

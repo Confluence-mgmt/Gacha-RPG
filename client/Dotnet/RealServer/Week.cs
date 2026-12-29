@@ -60,10 +60,13 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
                 var next = Me.Progress.Next;
                 if (next.Kind == NextKind.Story && lostHere < 2 && Cost(next.Stage!) <= Energy)
                 {
-                    if (Story()) lostHere = 0;
+                    var level = string.Join("/", Me.Team.Select(u => u.Level));
+                    var won = Story();
+                    if (next.Stage!.EndsWith("_10")) _notes.Add($"boss {next.Stage} at level {level}: {(won ? "won" : "lost")}");
+                    if (won) lostHere = 0;
                     else
                     {
-                        _notes.Add($"lost {next.Stage} at level {string.Join("/", Me.Team.Select(u => u.Level))}");
+                        if (!next.Stage.EndsWith("_10")) _notes.Add($"lost {next.Stage} at level {level}");
                         lostHere++;
                         phone.GrowTogether();
                     }
