@@ -147,7 +147,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | merged |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156, T-226 | todo |
-| T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
+| T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140, T-241 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | merged |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
@@ -158,7 +158,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
-| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230, T-236 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230, T-236, T-241 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
@@ -171,7 +171,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | merged |
 | T-164 | A player has a name: server | serial | T-117 | merged |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
-| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225, T-241 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | merged |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
@@ -246,3 +246,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | in flight |
 | T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
+| T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |

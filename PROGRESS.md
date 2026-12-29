@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T04:22Z | T-225 is built
+Heartbeat: 2026-12-29T04:30Z | R115: fal.ai without asking; T-241 enemies
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,11 +10,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 197 of 240 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 197 of 241 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests, builders on cloud machines. What is approved goes into main first.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
-- The Super Arts picture of Kaeda is refused by the person (R95). The person, 27 December: **no picture is bought until a researched, fixed way of making art stands in the repo** (`docs/ART_NORTH_STAR.md`, R97). The page stands; T-170, T-171, T-172 make it real. The person sees 37 dollars at fal.ai; by our ledger 15.66 of our limit of 39 are spent.
+- The Super Arts picture of Kaeda is refused by the person (R95). The person, 27 December: **no picture is bought until a researched, fixed way of making art stands in the repo** (`docs/ART_NORTH_STAR.md`, R97); since 29 December: fal.ai without asking (R115). The page stands; T-170, T-171, T-172 make it real. The person sees 37 dollars at fal.ai; by our ledger 15.66 of our limit of 39 are spent.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why: it runs. A new session took over on 27 December, 19:00Z, and is the only orchestrator.
 
@@ -45,8 +45,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-241 |
-| Ruling | R115 |
+| Ticket | T-242 |
+| Ruling | R116 |
 | Migration | 0051 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
