@@ -1,0 +1,28 @@
+{
+ "kind": "still",
+ "unit": "en_knight",
+ "name": "moves_b",
+ "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one in the left half and one in the right half, both with the feet on the same line low in the picture, with empty background between them, nothing crosses the middle line.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 122 squares high. It is the same one each time: an imperial knight in full crimson plate, tall and broad, closed helmet with a black ridge and one orange slit, round heavy shoulder plates, thin orange seams between the plates, dark crimson short cloak, dark gloves, armored boots, one great sword with a broad plain steel blade, a gold guard and a black grip for two hands.\nLEFT HALF: the knight is struck hard from the right, helmet thrown back, chest pushed back to the left. one hand still holds the grip, the blade hangs down at the left. he staggers back to the left, one boot off the ground, the other knee bent.\nRIGHT HALF: the knight is beaten and has sunk on both knees, helmet hanging on his chest, the slit gone dark. one hand leans on the sword, whose blade stands with its tip on the ground at the right. both knees and boots are on the ground line, hips on the heels.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, heavy and proud, exactly two arms and two legs, one sword. Do not make the figure smaller to make room; let the blade be shorter or come close to the edge instead.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+ "references": [
+  "art-src/units/en_knight/still/stand/level-0-1/generated.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "struck",
+   "shows": "the knight is struck hard from the right, helmet thrown back, chest pushed back to the left",
+   "weapon": "one hand still holds the grip, the blade hangs down at the left",
+   "stands": "he staggers back to the left, one boot off the ground, the other knee bent"
+  },
+  {
+   "name": "down",
+   "shows": "the knight is beaten and has sunk on both knees, helmet hanging on his chest, the slit gone dark",
+   "weapon": "one hand leans on the sword, whose blade stands with its tip on the ground at the right",
+   "stands": "both knees and boots are on the ground line, hips on the heels"
+  }
+ ]
+}
