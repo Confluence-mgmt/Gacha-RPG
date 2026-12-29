@@ -103,6 +103,10 @@ namespace Game.Menu
             Known[place.Id] = place;
         }
 
+        /// <summary>A red sign is another one now, and no answer about the player says so: as when a friend has asked meanwhile.</summary>
+        public static event Action? MarksChanged;
+        public static void MarksAreNew() => MarksChanged?.Invoke();
+
         /// <summary>What the player has to see before he goes on, such as the result of his fight. Asked each time the menus come up: the page lies on the way then. Null: nothing.</summary>
         public static Func<MenuDesk, MenuPage?>? First { get; set; }
 

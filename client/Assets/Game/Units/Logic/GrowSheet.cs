@@ -55,6 +55,15 @@ namespace Game.Units
         public string Picture { get; set; } = "figure";
         public string? PictureTint { get; set; }
 
+        /// <summary>The unit that grows, standing in whole pixels, half as large again as in the team. Null: a thing, and Picture is its sign.</summary>
+        public string? Unit { get; set; }
+
+        /// <summary>It is ascended: the stage behind it is the deep red one.</summary>
+        public bool Ascended { get; set; }
+
+        /// <summary>One line beside the places, when not all five can be used: why. The others are not shown then.</summary>
+        public string? PlacesLine { get; set; }
+
         /// <summary>The number on the star beside the name: limit breaks.</summary>
         public GrowValue? Star { get; set; }
 
@@ -65,9 +74,9 @@ namespace Game.Units
         /// <summary>At most four.</summary>
         public GrowValue[] Values { get; set; } = Array.Empty<GrowValue>();
 
-        /// <summary>At most three plates with what comes along, and what they become.</summary>
+        /// <summary>At most three plates with what comes along, and what they become. Later: not with this step, so there is no arrow, and Then says when.</summary>
         public string? PlatesTitle { get; set; }
-        public (string Text, string? Then, string Tint)[] Plates { get; set; } = Array.Empty<(string, string?, string)>();
+        public (string Text, string? Then, string Tint, bool Later)[] Plates { get; set; } = Array.Empty<(string, string?, string, bool)>();
 
         /// <summary>At the foot of the figure.</summary>
         public GrowValue? Level { get; set; }
@@ -83,6 +92,9 @@ namespace Game.Units
 
         public string PlacesTitle { get; set; } = "";
         public GrowPlace[] Places { get; set; } = Array.Empty<GrowPlace>();
+
+        /// <summary>Two short lines below the places: where the things come from. Null: none. Not on a page with the button "Use what I have", which lies there.</summary>
+        public string? Note { get; set; }
         public string? Cost { get; set; }
         public bool CostShort { get; set; }
 

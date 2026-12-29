@@ -41,12 +41,16 @@ namespace Game.Units
 
         protected abstract Task<GrowthPreview> PreviewAsync(IGrowthService server);
 
+        /// <summary>After it is known how the unit is now: what was chosen may not fit any more.</summary>
+        protected virtual void Arrived() { }
+
         /// <summary>For the one part of the page that the preview does not bring.</summary>
         protected virtual Task MoreAsync() => Task.CompletedTask;
 
         protected GrowthInfo? After => HasStep ? Preview?.After?.Now : null;
 
         /// <summary>Words of the button while the step cannot be done.</summary>
+        protected override bool Waiting => Now == null || HasStep && Preview == null;
         protected override string? Missing =>
             Now == null ? Desk.Words.Text(TextIds.Wait)
             : !HasStep ? NoStep
@@ -78,6 +82,7 @@ namespace Game.Units
             var preview = await PreviewAsync(server);
             if (!still()) return;
             (Preview, Now) = (preview, preview.Now);
+            Arrived();
             Show();
         }
 
@@ -99,7 +104,8 @@ namespace Game.Units
             {
                 Name = UnitCards.Name(Desk, unit),
                 Element = Things.ElementOf(Desk.Config, unit.Unit),
-                Picture = Things.Figure(unit.Unit),
+                Unit = unit.Unit,
+                Ascended = unit.Tier >= (int)Game.Config.Tier.Ascended,
                 Star = Value(TextIds.Breaks, g => g.Unit.Breaks),
                 Level = new GrowValue("", unit.Level, null, false, l => words.Text(TextIds.Level, ("level", l))),
                 ValuesTitle = words.Text(TextIds.Values),
@@ -114,13 +120,16 @@ namespace Game.Units
 
         protected GrowPlace PlaceOf(string item, string text, bool isShort = false) => new GrowPlace { Icon = Things.Icon(item), Tint = Material.CardTint(item), Text = text, Short = isShort };
 
+        /// <summary>All duplicates that a step uses up. Never null inside.</summary>
+        protected static UsedDuplicate[] Used(GrowthReply? reply) => reply == null ? Array.Empty<UsedDuplicate>() : reply.Duplicates.Length > 0 || reply.Duplicate == null ? reply.Duplicates : new[] { reply.Duplicate };
+
         /// <summary>The step was done: what it answered is how it is now.</summary>
         protected void Done(GrowthReply reply, string word, int steps)
         {
             var before = Sheet()!;
             (Now, Preview, Chosen) = (reply.Now, null, new Dictionary<string, long>());
             Celebrate(before, Desk.Words.Text(word), Desk.Words.Text(TextIds.Says + (1 + reply.Now.Unit.Level % 3)), steps);
-            if (reply.Duplicate != null) Desk.Player.Lose(new[] { reply.Duplicate.Unit.Id });
+            Desk.Player.Lose(Used(reply).Select(u => u.Unit.Id).ToArray());
             Desk.Player.Take(reply.Now.Unit);
             Desk.Player.Take(reply.Received);
             if (HasStep) Again();

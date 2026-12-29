@@ -36,6 +36,8 @@ namespace Game.UiKit.Editor
             if (assetPath.Contains("/Art/Banners/")) Pack(importer);
             // The faces, the things and the large frames of the fight: 3 MB and not 20. The small pieces of the gauge stay as they are and can be read, for KitArt.Together copies them.
             if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleOverlay/Resources/Looks/[^/]+/Pictures/(card_|item_|gauge_(empty|metal|glow|word_.|.)\\.)")) Pack(importer);
+            // The strip of the team, its platforms and console, and the page for growing: 5 MB and not 49. The figures (stand_) are whole pixels and stay as they are.
+            if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/Units/Resources/Looks/[^/]+/Pictures/(strip_|platform_|console|columns_ground|grow_)")) Pack(importer);
             importer.isReadable = System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleOverlay/Resources/Looks/[^/]+/Pictures/gauge_(.+_(up|across|stud)|light|star|tip)\\.");
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
@@ -54,6 +56,6 @@ namespace Game.UiKit.Editor
             }
         }
 
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
     }
 }

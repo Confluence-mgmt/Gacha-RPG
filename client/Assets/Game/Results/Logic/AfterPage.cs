@@ -31,7 +31,7 @@ namespace Game.Results
         /// <summary>The place itself. On the pages that wait for a tap anywhere it takes it, and nothing else may lie there then.</summary>
         protected static Element Place(bool taps) => Make.Part(Anywhere, "art", "fill", 0, 0, 1080, 2340, e =>
         {
-            (e.Art, e.Form) = ("place", "cover");
+            (e.Art, e.Form) = (QuietGround, "cover");
             if (taps) e.HitNumbers = new[] { 0f, 0, 1080, 2340 };
         });
 

@@ -43,7 +43,6 @@ namespace Game.MenuPages
                 yield return Make.Text("Words/" + id, "list", 92, y + Head + RowHigh * beats.Count, 896, words, about, "body", "left", true);
                 y += high + Between;
             }
-            foreach (var e in LicencesPage.EndOfList()) yield return e;
         }
 
         /// <summary>The badge and the name of one element, a word, and those of the other.</summary>

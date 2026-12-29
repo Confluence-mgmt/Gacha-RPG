@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Contracts;
+using Game.Menu.Tests;
 using Game.Net.Tests;
 
 namespace Game.Units.Tests
@@ -16,6 +17,19 @@ namespace Game.Units.Tests
 
         /// <summary>At the launch Awakened is the end (T-143). On this server it is not.</summary>
         public static void OpenAscension(this FakePlayer player) => Ascends.Add(player, player);
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object> Launch = new System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object>();
+
+        /// <summary>Waking costs what growth.json says: embers and the fragments of this hero, or many embers. Else the stand-in has prices of its own.</summary>
+        public static void WakesAsAtLaunch(this FakePlayer player) => Launch.Add(player, player);
+
+        private static PriceInfo[] AwakenWays(FakePlayer player, UnitInfo unit, StatsInfo after)
+        {
+            var step = PaperMenu.Config.Tables.GrowthStepTable.All.Single(s => s.Id == "awaken");
+            var fragment = PaperMenu.Config.Tables.UnitTable.FindById(unit.Unit).Fragment!;
+            return new[] { step.Costs }.Concat(step.OrCosts)
+                .Select(way => Price(player, after, way.GroupBy(c => c.OfUnit ? fragment : c.Id).Select(g => (g.Key, (long)g.Sum(c => c.Count))).ToArray())).ToArray();
+        }
 
         public static readonly int[] Caps = { 40, 60, 70, 90, 120 };
         private static readonly (string Item, int Xp)[] Xp = { ("xp_small", 10), ("xp_big", 100), ("xp_fire", 150), ("xp_water", 80) };
@@ -62,7 +76,7 @@ namespace Game.Units.Tests
             public UnitInfo Unit { get; }
             public List<ItemCount> Pays { get; } = new List<ItemCount>();
             public List<ItemCount> Gets { get; } = new List<ItemCount>();
-            public UsedDuplicate? Duplicate { get; set; }
+            public List<UsedDuplicate> Duplicates { get; } = new List<UsedDuplicate>();
         }
 
         private sealed class No : Exception
@@ -109,7 +123,8 @@ namespace Game.Units.Tests
                 MaxBreaks = most,
                 MaxLuck = 99,
                 BoostRoom = new StatsInfo { Hp = room, Atk = room, Def = room },
-                TokensForDuplicate = u.Tier == 4 && u.Breaks == 7 && u.Luck == 99 ? 2 : 0,
+                TokensForDuplicate = u.Tier == 4 && u.Breaks == 7 ? 2 : 0,
+                MostAtOnce = u.Tier == 4 && u.Breaks == 7 ? 5 : Math.Min(5, most - u.Breaks),
                 XpItems = Xp.Select(x => new XpItemInfo { Item = x.Item, Xp = x.Xp, Have = player.Wallet.GetValueOrDefault(x.Item) }).ToArray(),
                 BoostItems = Boosts.Select(b => new BoostItemInfo { Item = b.Item, Adds = b.Adds, Have = player.Wallet.GetValueOrDefault(b.Item) }).ToArray(),
                 Stone = u.Breaks >= most ? null : Price(player, Stats(new UnitInfo { Level = u.Level, Breaks = u.Breaks + 1 }, u.Tier), ("break_stone", 1), ("gold", 1000)),
@@ -117,8 +132,8 @@ namespace Game.Units.Tests
             var after = Stats(u, u.Tier + 1);
             if (u.Tier < 3) info.NextTier = new TierStep { Call = TierCall.Evolve, Level = cap, Ways = new[] { Price(player, after, ("medium_light", 10), ("gold", 20_000)) } };
             if (u.Tier == 3 && Ascends.TryGetValue(player, out _)) info.NextTier = new TierStep { Call = TierCall.Ascend, Level = cap, Ways = new[] { Price(player, after, ("giant_dark_fragment", 20), ("raid_core", 5), ("gold", 100_000)) } };
-            if (u.Tier == 2) info.NextTier = new TierStep { Call = TierCall.Awaken, Level = cap, Ways = new[] { Price(player, after, ("soul", 50), ("gold", 50_000)), Price(player, after, ("dupe_token", 3), ("soul", 10), ("gold", 50_000)) } };
-            info.Seen = Mark(info, null);
+            if (u.Tier == 2) info.NextTier = new TierStep { Call = TierCall.Awaken, Level = cap, Ways = Launch.TryGetValue(player, out _) ? AwakenWays(player, u, after) : new[] { Price(player, after, ("soul", 50), ("gold", 50_000)), Price(player, after, ("dupe_token", 3), ("soul", 10), ("gold", 50_000)) } };
+            info.Seen = Mark(info, Array.Empty<UnitInfo>());
             return info;
         }
 
@@ -128,20 +143,22 @@ namespace Game.Units.Tests
             Needs = needs.Select(n => new NeedInfo { Item = n.Item, Count = n.Count, Have = player.Wallet.GetValueOrDefault(n.Item), Missing = Math.Max(0, n.Count - player.Wallet.GetValueOrDefault(n.Item)) }).ToArray(),
         };
 
-        private static string Mark(GrowthInfo g, UnitInfo? other)
+        private static string Mark(GrowthInfo g, IEnumerable<UnitInfo> others)
         {
             string Say(UnitInfo? u) => u == null ? "" : string.Join(".", u.Id, u.Tier, u.Level, u.Xp, u.Breaks, u.Luck, u.BoostHp, u.BoostAtk, u.BoostDef);
-            return Say(g.Unit) + "|" + Say(other);
+            return Say(g.Unit) + "|" + string.Join("|", others.Select(Say));
         }
 
         private static UnitInfo Find(FakePlayer player, long id) => player.Units.SingleOrDefault(u => u.Id == id) ?? throw FakeServer.Refused(ErrorCodes.NotFound);
 
-        private static UnitInfo? Other(FakePlayer player, IGrowthRequest request) => request is LimitBreakRequest { DuplicateId: > 0 } b ? player.Units.SingleOrDefault(u => u.Id == b.DuplicateId) : null;
+        private static long[] Ids(LimitBreakRequest r) => r.DuplicateId != 0 ? new[] { r.DuplicateId } : r.Duplicates;
+
+        private static IEnumerable<UnitInfo> Others(FakePlayer player, IGrowthRequest request) => request is LimitBreakRequest b ? Ids(b).SelectMany(id => player.Units.Where(u => u.Id == id)) : Array.Empty<UnitInfo>();
 
         private static GrowthPreview Preview(FakePlayer player, IGrowthRequest request, Action<Try> step)
         {
             var now = Info(player, Find(player, request.UnitId));
-            var preview = new GrowthPreview { Now = now, Seen = Mark(now, Other(player, request)) };
+            var preview = new GrowthPreview { Now = now, Seen = Mark(now, Others(player, request)) };
             var it = new Try(player, Copy(now.Unit));
             try { step(it); }
             catch (No no)
@@ -151,7 +168,7 @@ namespace Game.Units.Tests
             }
             preview.Missing = Missing(player, it);
             if (preview.Missing.Length > 0) preview.Refused = WalletErrorCodes.NotEnough;
-            else preview.After = new GrowthReply { Now = Info(player, it.Unit), StatsBefore = now.Stats, Used = it.Pays.ToArray(), Duplicate = it.Duplicate };
+            else preview.After = new GrowthReply { Now = Info(player, it.Unit), StatsBefore = now.Stats, Used = it.Pays.ToArray(), Duplicate = it.Duplicates.FirstOrDefault(), Duplicates = it.Duplicates.ToArray() };
             return preview;
         }
 
@@ -162,7 +179,7 @@ namespace Game.Units.Tests
         {
             var now = Info(player, Find(player, request.UnitId));
             Exception Refuse(string code, ItemCount[]? missing = null) => FakeServer.Refused(code, GrowthRefused.Trailer, new GrowthRefused { Now = now, Missing = missing ?? Array.Empty<ItemCount>() });
-            if (request.Seen != Mark(now, Other(player, request))) throw Refuse(GrowthErrorCodes.Changed);
+            if (request.Seen != Mark(now, Others(player, request))) throw Refuse(GrowthErrorCodes.Changed);
             var it = new Try(player, Copy(now.Unit));
             try { step(it); }
             catch (No no) { throw Refuse(no.Code); }
@@ -170,9 +187,9 @@ namespace Game.Units.Tests
             player.Pay(it.Pays.ToArray());
             var got = player.Got(it.Gets.ToArray());
             got.Balances = player.Now(it.Pays.Concat(it.Gets).Select(i => i.Item));
-            if (it.Duplicate != null) player.Units.RemoveAll(u => u.Id == it.Duplicate.Unit.Id);
+            player.Units.RemoveAll(u => it.Duplicates.Any(d => d.Unit.Id == u.Id));
             player.Units[player.Units.FindIndex(u => u.Id == it.Unit.Id)] = it.Unit;
-            return new GrowthReply { Now = Info(player, it.Unit), StatsBefore = now.Stats, Used = it.Pays.ToArray(), Received = got, Duplicate = it.Duplicate };
+            return new GrowthReply { Now = Info(player, it.Unit), StatsBefore = now.Stats, Used = it.Pays.ToArray(), Received = got, Duplicate = it.Duplicates.FirstOrDefault(), Duplicates = it.Duplicates.ToArray() };
         }
 
         private static void LevelUp(Try it, LevelUpRequest request)
@@ -217,40 +234,41 @@ namespace Game.Units.Tests
         {
             var next = Info(it.Player, it.Unit).NextTier ?? throw new No(GrowthErrorCodes.LastTier);
             if (next.Call != call) throw new No(GrowthErrorCodes.WrongTier);
+            if (call == TierCall.Awaken && it.Player.Progress.Unlocks.Any(u => u.What == Unlock.Awakening && !u.Open)) throw new No(ProgressErrorCodes.FeatureLocked);
             if (way < 0 || way >= next.Ways.Length) throw new No(GrowthErrorCodes.UnknownWay);
             if (it.Unit.Level < next.Level) throw new No(GrowthErrorCodes.LevelTooLow);
             it.Pays.AddRange(next.Ways[way].Needs.Select(n => new ItemCount { Item = n.Item, Count = n.Count }));
             it.Unit.Tier++;
         }
 
+        /// <summary>As the server since T-087: all of them or none, stones after duplicates, and no more breaks than are left.</summary>
         private static void Break(Try it, LimitBreakRequest request)
         {
             var now = Info(it.Player, it.Unit);
-            if (request.With == BreakWith.Stone)
+            var (ids, stones, tokens) = (Ids(request), request.With == BreakWith.Stone ? Math.Max(1, request.Stones) : request.Stones, request.With == BreakWith.DuplicateForTokens);
+            if (ids.Length + stones is < 1 or > 5) throw new No(GrowthErrorCodes.BadCount);
+            if (ids.Distinct().Count() < ids.Length) throw new No(GrowthErrorCodes.SameUnit);
+            foreach (var id in ids)
             {
-                if (now.Stone == null) throw new No(GrowthErrorCodes.MaxBreaks);
-                it.Pays.AddRange(now.Stone.Needs.Select(n => new ItemCount { Item = n.Item, Count = n.Count }));
-                it.Unit.Breaks++;
-                return;
+                var other = it.Player.Units.SingleOrDefault(u => u.Id == id) ?? throw new No(GrowthErrorCodes.Changed);
+                if (other.Id == it.Unit.Id) throw new No(GrowthErrorCodes.SameUnit);
+                if (other.Unit != it.Unit.Unit) throw new No(GrowthErrorCodes.OtherKind);
+                if (other.Locked) throw new No(BoxErrorCodes.UnitLocked);
+                if (it.Player.Teams.Any(t => t.Units.Contains(other.Id))) throw new No(BoxErrorCodes.UnitInTeam);
+                if (it.Player.Items.Any(i => i.WornBy == other.Id)) throw new No(BoxErrorCodes.UnitEquipped);
+                var kept = tokens ? 0 : Math.Min(other.Luck, now.MaxLuck - it.Unit.Luck);
+                it.Unit.Luck += kept;
+                it.Duplicates.Add(new UsedDuplicate { Unit = Copy(other), KeptLuck = kept, LostLuck = other.Luck - kept });
             }
-            var other = it.Player.Units.SingleOrDefault(u => u.Id == request.DuplicateId) ?? throw new No(GrowthErrorCodes.Changed);
-            if (other.Id == it.Unit.Id) throw new No(GrowthErrorCodes.SameUnit);
-            if (other.Unit != it.Unit.Unit) throw new No(GrowthErrorCodes.OtherKind);
-            if (other.Locked) throw new No(BoxErrorCodes.UnitLocked);
-            if (it.Player.Teams.Any(t => t.Units.Contains(other.Id))) throw new No(BoxErrorCodes.UnitInTeam);
-            if (it.Player.Items.Any(i => i.WornBy == other.Id)) throw new No(BoxErrorCodes.UnitEquipped);
-            if (request.With == BreakWith.DuplicateForTokens)
+            if (tokens)
             {
                 if (now.TokensForDuplicate == 0) throw new No(GrowthErrorCodes.CanStillBreak);
-                it.Gets.Add(new ItemCount { Item = "dupe_token", Count = now.TokensForDuplicate });
-                it.Duplicate = new UsedDuplicate { Unit = Copy(other), LostLuck = other.Luck };
+                it.Gets.Add(new ItemCount { Item = "dupe_token", Count = now.TokensForDuplicate * ids.Length });
                 return;
             }
-            if (it.Unit.Breaks >= now.MaxBreaks && it.Unit.Luck >= now.MaxLuck) throw new No(GrowthErrorCodes.MaxBreaks);
-            it.Unit.Breaks = Math.Min(now.MaxBreaks, it.Unit.Breaks + 1);
-            var kept = Math.Min(other.Luck, now.MaxLuck - it.Unit.Luck);
-            it.Unit.Luck += kept;
-            it.Duplicate = new UsedDuplicate { Unit = Copy(other), KeptLuck = kept, LostLuck = other.Luck - kept };
+            if (ids.Length + stones > now.MaxBreaks - it.Unit.Breaks) throw new No(GrowthErrorCodes.MaxBreaks);
+            if (stones > 0) it.Pays.AddRange(now.Stone!.Needs.Select(n => new ItemCount { Item = n.Item, Count = n.Count * stones }));
+            it.Unit.Breaks += ids.Length + stones;
         }
     }
 }

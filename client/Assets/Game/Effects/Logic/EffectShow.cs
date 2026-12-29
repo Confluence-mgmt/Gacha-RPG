@@ -72,6 +72,9 @@ namespace Game.Effects
 
         internal Fight Fight => _fight;
 
+        /// <summary>Whose phone this is, by BattleInput.PlayerSlot: his heroes have the painted fire.</summary>
+        public int Player { get; set; }
+
         /// <summary>The painted effects of whoever plays a score sheet. Null: nobody does, or not yet.</summary>
         public PaintedShow? Painted { get; set; }
 
@@ -118,13 +121,15 @@ namespace Game.Effects
             var comes = hasScreen || AsksOnTarget(cues, HitOf(cues, hit), source, target, size, ref most);
             if (isLit && comes && _litAt != now) (_litAt, Shone) = (now, Shone + 1);
             if (Painted?.Paints(source, slot) == true) return true; // the sheet has its own fire for this blow, at its own time
+            // Beside the painted fire of one's own ability that of a friend is smaller, and without the light over the field, which nobody would see there: else a phone has too much to fill (T-239).
+            var isOutshone = Painted?.Outshines(source) == true;
             foreach (var cue in cues)
             {
                 if (cue.Hit < 0 || cue.Hit != HitOf(cues, hit)) continue;
                 var layer = cue.Id.Layer;
                 if (layer == EffectLayer.Screen)
                 {
-                    if (!hasScreen || _screenAt == now) continue;
+                    if (!hasScreen || _screenAt == now || isOutshone) continue;
                     _screen = new Run { Id = cue.Id, Source = source, Target = target, Seed = ++_dice, IsLit = true, Lasts = ScreenSeconds, Scale = cue.Id.Scale };
                     _screenAt = now;
                     _screenLayout = null;
@@ -134,7 +139,7 @@ namespace Game.Effects
                 var at = _fight.Clock.Time + cue.Ticks;
                 // Every blow is seen, but the ground is not lit anew by each of ten: a light one goes on with what burns there already.
                 if (size < 1 && layer != EffectLayer.Impact && Burns(layer, source, target, at)) continue;
-                Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size);
+                Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size * (isOutshone ? Small : 1));
             }
             return comes;
         }

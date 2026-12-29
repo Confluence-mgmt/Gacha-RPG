@@ -40,6 +40,59 @@ namespace Game.Menu.Tests
             menu.Faults.Clear();
         }
 
+        /// <summary>A page whose main button waits for an answer that the test gives.</summary>
+        private sealed class Waits : MenuPage
+        {
+            public List<TaskCompletionSource<bool>> Questions { get; } = new List<TaskCompletionSource<bool>>();
+            public bool Knows { get; set; }
+            public override string? Main => Knows ? "Go" : "One moment";
+            public override bool MainReady => Knows;
+            public override bool MainWaits => !Knows;
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+
+            public override Task LoadAsync()
+            {
+                Questions.Add(new TaskCompletionSource<bool>());
+                return Questions.Last().Task;
+            }
+        }
+
+        /// <summary>T-225: only the last question says whether an answer is missing. One that is older and comes later neither brings Retry while the new one is on its way, nor takes it away.</summary>
+        [Test]
+        public void AnOldAnswerSaysNothingAboutRetry()
+        {
+            var page = new Waits();
+            using var menu = new PaperMenu(new MenuPlace("Shop", () => page));
+            menu.Start();
+            menu.Tap("Tabs/Shop");
+            menu.Pass(1000);
+            string Main() => menu.Part("Main").Text!;
+            var no = new RpcException(new Status(StatusCode.Unavailable, ""));
+            void Close()
+            {
+                menu.Pass(500);
+                if (menu.Desk.PopUp != null) menu.Tap("Close");
+                menu.Pass(500);
+            }
+            menu.Desk.Load(page);
+            Assert.AreEqual(2, page.Questions.Count);
+            page.Questions[0].SetException(no);
+            Close();
+            Assert.AreEqual(("One moment", "off"), (Main(), menu.Part("Main").Tint), "the second one is still on its way");
+
+            menu.Desk.Load(page);
+            page.Questions[2].SetException(no);
+            Close();
+            Assert.AreEqual("Retry", Main());
+            page.Questions[1].SetResult(true);
+            Close();
+            Assert.AreEqual("Retry", Main(), "the last one got no answer, whatever came to the one before");
+            menu.Tap("Main");
+            menu.Pass(100);
+            Assert.AreEqual((4, "One moment"), (page.Questions.Count, Main()));
+            menu.Faults.Clear();
+        }
+
         /// <summary>The account is deleted, and what stands in front says so. A code that a page has still to tell would lie over it.</summary>
         [Test]
         public async Task NobodySpeaksAfterTheAccountIsDeleted()

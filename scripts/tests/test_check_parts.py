@@ -10,7 +10,8 @@ def steps(part):
     return run.stdout.split()
 
 
-PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'"
+# dotnet ends in one of two ways, by how much it is asked to say.
+PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'; echo '     Passed: 3'"
 # What the other commands of the steps say when all is well.
 FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'"
 # How a pretend command ends. What the real dotnet says when no test fits the filter is green for it: it ends with 0. So is a Python file without tests.
@@ -18,7 +19,7 @@ RED = {
     "fails": "echo 'Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3'; exit 1",
     "crashes": "kill -SEGV $$",
     "finds no test": "echo 'No test matches the given testcase filter'",
-    "runs none": "echo 'Passed!  - Failed:     0, Passed:     0, Skipped:     3, Total:     3'; echo 'Ran 0 tests in 0.000s'; echo OK",
+    "runs none": "echo 'Passed!  - Failed:     0, Passed:     0, Skipped:     3, Total:     3'; echo '     Passed: 0'; echo 'Ran 0 tests in 0.000s'; echo OK",
     "crashes after its tests": FINE + "; exit 134",
 }
 LIST = ('<UnitTest name="A" id="1"><TestMethod className="Some.Tests" name="A" /></UnitTest>'
@@ -27,7 +28,7 @@ LIST = ('<UnitTest name="A" id="1"><TestMethod className="Some.Tests" name="A" /
 SAYS_NOTHING = ["python3 -I tools/hygiene/hygiene.py check"]
 
 
-def pretend(part, command="", ends=PASSED, trx=LIST):
+def pretend(part, command="", ends=PASSED, trx=LIST, **more):
     """Runs the real steps of a part on a copy, where every command that a step calls is a pretend one: those that begin like this one end
     like that, all others well. Gives the end of the part, what it said and each command, word by word. No test runs, so it takes no time."""
     with tempfile.TemporaryDirectory(prefix="check-parts-") as temp:
@@ -52,7 +53,7 @@ case "$* " in "{command or 'no such one'} "*) {ends} ;; *) {FINE} ;; esac
             (root / name).write_text(text)
             (root / name).chmod(0o755)
         env = {key: value for key, value in os.environ.items() if key != "GITHUB_ACTIONS"}  # there it would install Postgres
-        run = subprocess.run(["bash", "scripts/check.sh", part], cwd=root, env={**env, "DOTNET_ROOT": f"{root}/dotnet"},
+        run = subprocess.run(["bash", "scripts/check.sh", part], cwd=root, env={**env, **more, "DOTNET_ROOT": f"{root}/dotnet"},
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         said = (root / "asked").read_text().split("END\n")[:-1] if (root / "asked").exists() else []
         return run.returncode, run.stdout, [one.splitlines() for one in said]
@@ -83,8 +84,12 @@ class CheckParts(unittest.TestCase):
         every = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "scripts/check.d").glob("[0-9]*.sh"))
         self.assertEqual(every, sorted(steps("all")))
         self.assertEqual(set(every), {step for part in self.parts for step in steps(part)})
+        # And only once, but for those that are cut: these are looked at below, test by test.
+        once = [step for part in self.parts for step in steps(part) if pathlib.Path(step).stem not in self.cut]
+        self.assertEqual(len(set(once)), len(once), "a step runs in two parts")
 
-    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": [f"client-{n}" for n in range(1, 5)]}
+    # The last of each takes what the others leave.
+    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-7", "client-4"]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -97,7 +102,7 @@ class CheckParts(unittest.TestCase):
 
     def test_a_step_that_is_cut_runs_in_all_its_parts(self):
         for step, own in self.cut.items():
-            self.assertEqual(own, sorted(part for part in self.parts if f"scripts/check.d/{step}.sh" in steps(part)))
+            self.assertEqual(sorted(own), sorted(part for part in self.parts if f"scripts/check.d/{step}.sh" in steps(part)))
 
     def test_the_last_part_is_what_the_others_leave(self):
         for step, own in self.cut.items():
@@ -248,7 +253,8 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
 
     folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, **{part: ["client/Dotnet/Tests"] for part in cut["50-client"]},
-               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer", "tools/economy/Game.Economy.Tests"]}
+               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer"],
+               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"]}
     # These run whole, and what is said to them besides.
     whole = {"client/Dotnet/ServerTests": [], "client/Dotnet/RealServer": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
 
@@ -278,6 +284,12 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                 rest = one[2 + len(own):]
                 loggers = [rest[i + 1].split(";")[0] for i, word in enumerate(rest) if word == "--logger"]
                 self.assertEqual(["console", "trx"] if step else [], loggers)
+                # Beside the lists only what ends a test that hangs: test_a_test_that_hangs_is_named.
+                if step:
+                    at = rest.index("--results-directory")
+                    ends = rest[at:]
+                    self.assertEqual(["--results-directory", "--blame-hang", "--blame-hang-timeout", "--blame-hang-dump-type", "none"], [ends[0], *ends[2:4], *ends[5:]])
+                    rest = rest[:at]
                 self.assertEqual(2 * len(loggers), len(rest), "and nothing else, no second filter: " + str(rest))
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
         for word in ("exclude", "include:", "--list", "continue-on-error"):
@@ -288,6 +300,37 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertIn("\n    if: always()\n", last)
         self.assertRegex(last, r"^    needs: part\n")
         self.assertEqual(["'[ \"${{ needs.part.result }}\" = success ]'"], re.findall(r"run: (.*)", last))
+
+    def test_a_test_that_hangs_is_named(self):
+        """T-236: a part said nothing for 15 minutes and was stopped by GitHub. dotnet ends a test that hangs, long before that, and says its name."""
+        limit = int(re.search(r"timeout-minutes: (\d+)", (ROOT / ".github/workflows/check.yml").read_text()).group(1))
+        for part in (part for own in self.cut.values() for part in own):
+            asked = [one for one in pretend(part)[2] if one[:2] == ["dotnet", "test"] and "--filter" in one]
+            self.assertTrue(asked, part)
+            for one in asked:
+                self.assertIn("--blame-hang", one, part)
+                after = re.fullmatch(r"(\d+)min", one[one.index("--blame-hang-timeout") + 1])
+                self.assertTrue(after, part)
+                self.assertLessEqual(int(after.group(1)), limit / 3, "the part would be cut off before the name is said")
+                self.assertEqual("none", one[one.index("--blame-hang-dump-type") + 1], "a dump holds what the test had in memory, and nobody fetches it")
+
+    def test_a_part_says_where_it_is_before_it_ends(self):
+        """GitHub stops a part after 15 minutes, a slow one like one that hangs, and what "ran" keeps until the end is lost then (T-236)."""
+        slow = "echo '  Passed Some.Tests.One [3 ms]'; echo '  Passed Some.Tests.Two [3 ms]'; sleep 2.5; echo '  Failed Some.Tests.Three [3 ms]'; "
+        for part, project in (("server-6", "server/Game.Server.Tests"), ("client-1", "client/Dotnet/Tests")):
+            for ends, code in ((PASSED, 0), (RED["fails"], 1)):
+                end, said, _ = pretend(part, "dotnet test " + project, slow + ends, BEAT="1")
+                self.assertEqual(code, end, said)
+                self.assertRegex(said, r"(?s)check: .* 2 tests so far, the last: Passed Some\.Tests\.Two \[3 ms\]\n.*Failed Some\.Tests\.Three")
+                self.assertNotIn("Some.Tests.One", said, "one line for each test would hide the rest")
+
+    def test_a_red_part_shows_where_the_database_stood(self):
+        """StuckWatch.cs writes it down (T-236). A green part does not show it."""
+        file = "server/Game.Server.Tests/bin/Debug/net10.0/stuck.txt"
+        writes = f"mkdir -p {file.rsplit('/', 1)[0]}; echo 'session 7 waits for Lock' >> {file}; "
+        for ends, code, shown in ((RED["fails"], 1, True), (PASSED, 0, False)):
+            end, said, _ = pretend("server-6", "dotnet test server/Game.Server.Tests", writes + ends)
+            self.assertEqual((code, shown), (end, "session 7 waits for Lock" in said), said)
 
     def test_a_missing_list_changes_nothing(self):
         for part in (part for own in self.cut.values() for part in own):

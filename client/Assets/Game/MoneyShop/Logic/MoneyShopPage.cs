@@ -26,17 +26,7 @@ namespace Game.MoneyShop
 
         private static MoneyBook Book => MoneyBook.Now;
 
-        /// <summary>The list ends above Back, which has a dark strip of its own, and grows dark at both ends instead of being cut.</summary>
-        public override IEnumerable<Element> Parts() => List().Prepend(Said.AboveBack())
-            .Append(EdgeTop()).Append(Make.Part("Edge/Foot", "art", "over", 0, 1791, 1080, 100, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "night", true)))
-            .Append(Make.Part("Edge/Strip", "art", "over", 0, 1890, 1080, 160, e => (e.Art, e.Tint, e.Wide) = ("ground", "night", true)));
-
-        /// <summary>It walks with the finger, so that it stands still on the glass: what hangs at the top would make the list begin below it. At rest there is nothing to hide.</summary>
-        private Element EdgeTop() => Make.Part("Edge/Top", "art", "list", Pushed > 1 ? -180 : 3000, 489 + Pushed, 1440, 90, e => (e.Art, e.Tint) = ("edge_top", "night"));
-
-        public override void Tick(float milliseconds) => Change(EdgeTop());
-
-        private IEnumerable<Element> List()
+        public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
             var y = 563f;

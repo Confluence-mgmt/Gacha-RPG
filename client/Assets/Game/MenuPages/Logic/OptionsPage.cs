@@ -68,10 +68,12 @@ namespace Game.MenuPages
                 var (id, get, _) = Switches[i];
                 var y = 1455 + 134 * Volumes.Length + 156 * i;
                 yield return Make.Part("Row/" + id, "panel", "list", 60, y, 960, 140);
-                yield return Make.Text("Word/" + id, "list", 92, y + 20, 660, 100, words.Text(TextIds.Options + "." + id), "body", "left", true);
+                // One line stands in the middle, level with the switch. Several would begin at the top of their place.
+                var text = words.Text(TextIds.Options + "." + id);
+                var size = Desk.Look.Role("body").Size;
+                yield return Make.Text("Word/" + id, "list", 92, y + 20, 660, 100, text, "body", "left", WordRoom.High(text, 660, size) > size * Wrap.Lead + 9);
                 yield return Make.Part(Switch + id, "switch", "list", 800, y + 30, 180, 80, e => e.On = get(now));
             }
-            foreach (var e in LicencesPage.EndOfList()) yield return e;
         }
 
         /// <summary>A box with one line or two about it, and its choices beside each other. The one that counts now has a tick.</summary>

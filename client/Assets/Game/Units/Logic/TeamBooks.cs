@@ -22,9 +22,14 @@ namespace Game.Units
         /// <summary>Whether what lies there raises one of them by a level at least.</summary>
         public static bool Help(MenuDesk desk, IEnumerable<long> team) => Weakest(desk, team) != null;
 
-        /// <summary>The lowest of those whom the books raise by a level. Null: they help nobody here.</summary>
+        /// <summary>One of them stands below the highest level that books can bring him to, whether there are books or not.</summary>
+        public static bool CanGrow(MenuDesk desk, IEnumerable<long> team) => Growth(desk) is { } rules && Members(desk, team).Any(u => u.Level < Cap(rules, u));
+
+        /// <summary>
+        /// The lowest of those whom the books raise by a level. Null: they help nobody here. Counted are those that he can take: just below his highest level the next one may hold more than he has room for.
+        /// </summary>
         public static UnitInfo? Weakest(MenuDesk desk, IEnumerable<long> team) => !(Growth(desk) is { } rules) ? null : Members(desk, team)
-            .Where(u => u.Level < Cap(rules, u) && Held(desk, rules).Sum(b => b.Have * Each(desk, rules, b.Book, u)) >= Step(rules.Xp, u.Level) - u.Xp)
+            .Where(u => u.Level < Cap(rules, u) && Share(desk, new[] { u.Id }).Values.SelectMany(books => books).Sum(b => b.Count * Each(desk, rules, rules.Xp.Items.First(i => i.Id == b.Item), u)) >= Step(rules.Xp, u.Level) - u.Xp)
             .OrderBy(u => u.Level).ThenBy(u => u.Xp).FirstOrDefault();
 
         /// <summary>

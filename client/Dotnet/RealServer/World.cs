@@ -112,12 +112,30 @@ public sealed class World : IAsyncDisposable
         Assert.True(ok, words);
     }
 
+    /// <summary>
+    /// As if the free summon had brought nobody who heals or protects, which happens to about one player in ten: the team is Pell, Garrick, Halden and Sable, the weakest that a first draw can give, and
+    /// whoever is Oriel or Dorrin beside them becomes Rusk. Only who they are is written, not a level nor an item.
+    /// </summary>
+    public async Task TakeTheHealersAsync(Guid player, long[] team)
+    {
+        await PostgresFixture.ExecuteAsync(Database, "UPDATE units SET unit = 'u04' WHERE player_id = @me AND unit IN ('u05', 'u07')", ("me", player));
+        await PostgresFixture.ExecuteAsync(Database, "UPDATE units SET unit = one.hero FROM unnest(@team, @heroes) AS one(id, hero) WHERE units.player_id = @me AND units.id = one.id",
+            ("me", player), ("team", team), ("heroes", new[] { "u08", "u10", "u14", "u15" }));
+    }
+
     /// <summary>As if this player had won the whole story. TheWholeStory really plays it.</summary>
     public async Task WinTheStoryAsync(Guid player)
     {
         var stages = Config.ConfigLoader.Load(Config.ConfigFiles.FromFolder(Path.Combine(Repo, "config"))).Tables.StageTable.All.Where(stage => stage.Story != null).Select(stage => stage.Id).ToArray();
         await PostgresFixture.ExecuteAsync(Database, "INSERT INTO progress_stages (player_id, stage, won_at) SELECT @me, unnest(@stages), now() ON CONFLICT (player_id, stage) DO UPDATE SET won_at = now() WHERE progress_stages.won_at IS NULL", ("me", player), ("stages", stages));
     }
+
+    /// <summary>So much of a currency that takes days to earn, written down as the server itself does it: the balance is always the sum of its ledger.</summary>
+    public Task GiveAsync(Guid player, string item, long count) => PostgresFixture.ExecuteAsync(Database,
+        """
+        WITH now_there AS (INSERT INTO wallet (player_id, item, amount) VALUES (@me, @item, @count) ON CONFLICT (player_id, item) DO UPDATE SET amount = wallet.amount + @count RETURNING amount)
+        INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id) SELECT @me, @item, @count, amount, 'robot', gen_random_uuid() FROM now_there
+        """, ("me", player), ("item", item), ("count", count));
 
     private static readonly Type Gifts = typeof(Playtest.PlaytestServer).Assembly.GetType("Game.Playtest.Gifts", true)!;
 

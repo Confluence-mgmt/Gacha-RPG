@@ -232,6 +232,11 @@ namespace Game.UiKit
                 TeamCard(p);
                 return;
             }
+            if (e.Form == "stand")
+            {
+                StandingCard(p);
+                return;
+            }
             if (e.Form == "list")
             {
                 ListCard(p);
@@ -289,6 +294,36 @@ namespace Game.UiKit
             var text = e.Text is { Length: > Small } full && full.IndexOf(' ') is var first && first > 0 ? full.Substring(0, first) : e.Text;
             p.Word("/Band/Level", b.Part(20, b.Height - 104, b.Width - 40, 46), text, text?.Length > Large ? "small" : "number");
             p.Word("/Band/Luck", b.Part(20, b.Height - 58, b.Width - 40, 44), e.Text2, "label");
+        }
+
+        /// <summary>Under the feet of a StandingCard there is so much of it (of a low one, up to LowCard high, less: its plate lies on the front of the platform), and in the picture of a platform they stand so far from the top.</summary>
+        public const float UnderFeet = 124, UnderFeetLow = 90, PlatformFeet = 336, LowCard = 380;
+
+        /// <summary>
+        /// One of the four on the strip of the team pages, without any box: a platform lit in the color of the element, the figure on it in whole pixels, below it level and luck. Without art it is a free
+        /// place, a dim platform. value: so many pixels he stands beside the middle, to have room for a long weapon. The strip itself is a picture of the page (Units/Logic/TeamStrip.cs); which file is what: Units/pictures.json.
+        /// </summary>
+        private static void StandingCard(Pen p)
+        {
+            var e = p.E;
+            var b = p.Box;
+            var low = p.E.Rect.Height <= LowCard;
+            var (middle, feet) = (b.Width / 2, b.Height - (low ? UnderFeetLow : UnderFeet));
+            p.MarksFrom = 0;
+            p.FlagAt = b.Part(middle - 74, low ? 0 : feet + 4, 148, 36);
+            p.Picture("", b.Part(middle - 150, feet - PlatformFeet, 300, 400), "platform_" + (e.Art == null || e.Icon == null ? "free" : e.Icon), "", "box");
+            // One group in the middle: the sign of the element, and beside it level over luck.
+            var plate = b.Part(middle - 106, feet + (low ? 6 : 40), 212, 84);
+            p.Picture("/Plate", plate, "platform_plate", "", "box");
+            if (e.Art == null)
+            {
+                p.Word("/Free", plate.Part(20, 18, 172, 48), e.Text, "label");
+                return;
+            }
+            if (p.State != State.Loading) p.Picture("/Figure", b.Part(middle - 240 + e.Value, feet - 416 + (p.State == State.Pressed ? 4 : 0), 480, 416), e.Art, "", "art");
+            if (e.Icon != null) p.Badge("/Element", plate.Part(20, 19, 46, 46), e.Icon, "mark");
+            p.Word("/Level", plate.Part(68, 4, 126, 42), e.Text, "number");
+            p.Word("/Luck", plate.Part(68, 42, 126, 36), e.Text2, "small");
         }
 
         /// <summary>One fighter under the field: face, at most five signs, health, skill, three rings and how far the big attack is.</summary>
@@ -356,7 +391,7 @@ namespace Game.UiKit
             p.Icon("/Icon", b.Part(6, (b.Height - 60) / 2, 60, 60), p.E.Icon ?? "gold", p.ColorOf(p.E.Icon ?? "gold"));
             var plus = p.E.On ? 48 : 0;
             p.Word("/Number", b.Part(66, 6, b.Width - 80 - plus, b.Height - 12), p.E.Text, "number", "right");
-            if (p.E.On) p.Icon("/More", b.Part(b.Width - 56, (b.Height - 44) / 2, 44, 44), "plus", "chosen");
+            if (p.E.On) p.Icon("/More", b.Part(b.Width - 56, (b.Height - 44) / 2, 44, 44), p.E.Form == "info" ? "info" : "plus", "chosen");
         }
 
         private static void ProgressRing(Pen p)
@@ -611,6 +646,9 @@ namespace Game.UiKit
             /// <summary>How far under the top of the part the signs of its state sit.</summary>
             public float MarksFrom { get; set; } = -14;
 
+            /// <summary>Where the flag of this part hangs, if not at its top.</summary>
+            public Box? FlagAt { get; set; }
+
             /// <summary>How far something breaks out over the top, so that the frame of a selected part goes round it.</summary>
             public float Above { get; set; }
 
@@ -746,7 +784,7 @@ namespace Game.UiKit
                 else if (E.Part != "text" && E.Part != "art" && E.Part != "scrim" && E.Part != "star-row") first.Part = E.Part;
                 switch (State)
                 {
-                    case State.Pressed when !first.Picture.EndsWith("_down", StringComparison.Ordinal):
+                    case State.Pressed when E.Form != "stand" && !first.Picture.EndsWith("_down", StringComparison.Ordinal):
                         // Right on the plate, under the words: they stay as clear as before.
                         _pieces.Insert(1, new Piece(E.Id + "/Pressed", PieceKind.Picture, Box) { Picture = "edge_down", Tint = "shade" });
                         break;
@@ -774,12 +812,13 @@ namespace Game.UiKit
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
                     var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
                     if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
-                    if (E.Flag == null) flag = NoRoom;
+                    flag = E.Flag == null ? NoRoom : FlagAt ?? flag;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
                     _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = "small", Counts = "text" });
                 }
                 if (E.Mark == null) return;
-                var at = new Box(Box.Right - 48, Box.Y - 16, 52, 52);
+                // The last tab at the foot ends at the edge of the glass: there it stands further in, whole, and the tick beside it. On a tab that has only a word it would touch that.
+                var at = new Box(Box.Right - Marked, Box.Y - 16, 52, 52);
                 Add("/Mark", at, "mark", "danger", "mark");
                 _pieces.Add(new Piece(E.Id + "/Mark/Count", PieceKind.Word, at) { Text = E.Mark, Role = "small", Counts = "text" });
             }
@@ -791,8 +830,10 @@ namespace Game.UiKit
             public bool Walks => E.At == Placing.List && Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal);
             public Box NoRoom => new Box(Box.X, Box.Y, 0, 0);
 
+            private float Marked => E.Part == "tab" && E.Icon != null ? 60 : 48;
+
             private void Corner(string name, string icon, string tint, bool right) =>
-                Add(name, new Box(right ? Box.Right - (E.Mark == null ? 40 : 96) : Box.X - 4, Box.Y + MarksFrom, 44, 44), "icon_" + icon, tint, "mark");
+                Add(name, new Box(right ? Box.Right - (E.Mark == null ? 40 : Marked + 50) : Box.X - 4, Box.Y + MarksFrom, 44, 44), "icon_" + icon, tint, "mark");
 
             private void Add(string name, Box box, string picture, string tint, string counts) =>
                 _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts });

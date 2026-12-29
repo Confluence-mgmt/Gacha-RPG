@@ -30,6 +30,8 @@ namespace Game.Effects.Tests
             new[] { Element.Light, Element.Dark, Element.Fire, Element.Water }, new[] { Element.Earth, Element.Light, Element.Dark, Element.Fire }, new[] { Element.Water, Element.Earth, Element.Light, Element.Dark },
         };
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere. Each of the 15 fights took 26 s there, and the whole group may take 240 (run 52445566504).
+        // In Unity the two tests below look with the same eye at the same limits: one hero for 24 s, and four who strike all at once.
         private static IEnumerable<TestCaseData> Fights() =>
             from party in Enumerable.Range(0, Parties.Length)
             from way in new[] { "all at once", "one after the other", "again and again" }
@@ -44,6 +46,20 @@ namespace Game.Effects.Tests
             TestContext.Out.WriteLine($"{string.Join(" ", Parties[party])}, {way}: {seen}; held back {stage.Show.HeldBack[(int)LightSheet.Target]} pictures, {stage.Show.Kept[(int)LightSheet.Target]} of them stood still");
             seen.Judge();
         }
+
+        /// <summary>None of them got lost on the way out of Unity: five parties, in which each element stands beside each other one, and three ways to strike.</summary>
+        [Test]
+        public void EachPartyStrikesInEachWay()
+        {
+            var fights = Fights().Select(f => ((int)f.Arguments[0]!, (string)f.Arguments[1]!)).ToArray();
+            Assert.AreEqual(15, fights.Distinct().Count());
+            foreach (var one in Painted)
+                foreach (var other in Painted.Where(e => e != one))
+                    Assert.IsTrue(fights.Any(f => Parties[f.Item1].Contains(one) && Parties[f.Item1].Contains(other)), $"{one} beside {other}");
+        }
+
+        private static readonly Element[] Painted = { Element.Fire, Element.Water, Element.Earth, Element.Light, Element.Dark };
+#endif
 
         /// <summary>The same with fewer flashes.</summary>
         [Test]
@@ -105,19 +121,10 @@ namespace Game.Effects.Tests
         /// <summary>What the eye saw, picture after picture.</summary>
         private sealed class Seen
         {
-            private const int Grounds = 5;
-            private const float Step = .1f; // WCAG 2.3.1
             private readonly PaintedStage _stage;
-            private readonly float[] _far = new float[LightGate.Places * Grounds];
-            private readonly int[] _way = new int[LightGate.Places * Grounds];
-            private readonly List<double>[] _turns = Enumerable.Range(0, LightGate.Places * Grounds).Select(_ => new List<double>()).ToArray();
-            private double _now;
+            private readonly FlashCount _flashes;
 
-            public Seen(PaintedStage stage)
-            {
-                _stage = stage;
-                for (var i = 0; i < _far.Length; i++) _far[i] = i % Grounds / (Grounds - 1f);
-            }
+            public Seen(PaintedStage stage) => (_stage, _flashes) = (stage, new FlashCount(stage.Layout));
 
             public int Painted { get; private set; }
 
@@ -127,11 +134,10 @@ namespace Game.Effects.Tests
             private float HalfLight { get; set; }
             private int White { get; set; }
             private float OnBoss { get; set; }
-            private float Flashes { get; set; }
+            private float Flashes => _flashes.Most;
 
             public void Take(PaintedEye eye)
             {
-                _now += PaintedStage.Picture;
                 if (_stage.Quads.Any(q => q.Painted.Page > 0)) Painted++;
                 for (var i = 0; i < LightGate.Places; i++) Most = Math.Max(Most, Math.Max(eye.Cover[i], eye.Light[i]));
                 Light = Math.Max(Light, eye.Light.Average());
@@ -142,24 +148,7 @@ namespace Game.Effects.Tests
                 var boss = _stage.Fight.PlaceOnGlass(_stage.Layout, _stage.Enemy);
                 OnBoss = Math.Max(OnBoss, eye.Hides(boss.X, boss.FeetY - (boss.Height / 2), boss.Width * .84f, boss.Height * .92f, _stage.Layout));
                 LightMap behind = _stage.Show.Behind, before = _stage.Show.Before;
-                var often = 0;
-                for (var i = 0; i < LightGate.Places; i++)
-                {
-                    var isOften = false;
-                    float black = (((behind.Adds[i] * (1 - eye.Cover[i])) + eye.Light[i]) * before.Stays[i]) + before.Adds[i], part = behind.Stays[i] * (1 - eye.Cover[i]) * before.Stays[i];
-                    for (var g = 0; g < Grounds; g++)
-                    {
-                        var at = (i * Grounds) + g;
-                        var light = Math.Min(.9f, black + (part * g / (Grounds - 1)));
-                        if (_way[at] != 0 && (light - _far[at]) * _way[at] >= 0) _far[at] = light;
-                        else if (Math.Abs(light - _far[at]) > Step) { (_way[at], _far[at]) = (Math.Sign(light - _far[at]), light); _turns[at].Add(_now); }
-                        // Three flashes are six turns, and the seventh begins a fourth one.
-                        var turns = _turns[at];
-                        isOften |= turns.Count > 6 && turns[turns.Count - 7] > _now - 1;
-                    }
-                    if (isOften) often++;
-                }
-                Flashes = Math.Max(Flashes, often * _stage.Layout.Width * _stage.Layout.FieldHeight / LightGate.Places);
+                _flashes.Take(i => ((((behind.Adds[i] * (1 - eye.Cover[i])) + eye.Light[i]) * before.Stays[i]) + before.Adds[i], behind.Stays[i] * (1 - eye.Cover[i]) * before.Stays[i]));
             }
 
             public void Judge()

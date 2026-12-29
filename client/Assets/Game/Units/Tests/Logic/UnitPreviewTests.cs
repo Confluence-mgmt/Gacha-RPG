@@ -27,7 +27,7 @@ namespace Game.Units.Tests
 
         /// <summary>Everything that a tab of the frame leads to, so that the tabs are all there.</summary>
         private static MenuPlace[] Places() => UnitPlaces.All()
-            .Concat(MenuFrame.Tabs.Append(UnitPlaces.Columns).Append("Items").Where(t => t != UnitPlaces.Tab && t != MenuFrame.Home).Select(t => new MenuPlace(t, _ => { }))).ToArray();
+            .Concat(MenuFrame.Tabs.Append(UnitPlaces.Columns).Append(UnitPlaces.Sell).Append("Items").Where(t => t != UnitPlaces.Tab && t != MenuFrame.Home).Select(t => new MenuPlace(t, _ => { }))).ToArray();
 
         /// <summary>Left, right, top, bottom on a glass 1871 high without a rim, from docs/REFERENCE_TOUR.md. The same in Unity: UnitsSceneTests.cs.</summary>
         public static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
@@ -96,6 +96,24 @@ namespace Game.Units.Tests
                 }
         }
 
+        /// <summary>T-218: the strip in each of its colors, with every figure on its platform, and a team that is empty. The second one has the largest weapons beside each other.</summary>
+        [Test]
+        public void TeamsOfEveryColor()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var (screen, tier, units) in new[] { ("water", 3, new[] { "u02", "u08", "u03", "u06" }), ("earth", 2, new[] { "u07", "u10", "u14", "u04" }), ("light", 1, new[] { "u14", "u05", "", "u01" }), ("dark", 3, new[] { "u15", "u03", "u08", "u10" }), ("ascended", 4, new[] { "u01", "u15", "u07", "u05" }), ("empty", 0, new string[0]) })
+                {
+                    using var menu = new PaperMenu(glass, Places());
+                    menu.Player.WithUnits();
+                    for (var i = 0; i < units.Length; i++) if (units[i] != "") menu.Player.Units.Add(FakePlayer.Unit(120 + i, units[i], i == 0 ? tier : 2, 90 - 7 * i));
+                    menu.Player.Teams[0].Units = Enumerable.Range(0, 4).Select(i => i < units.Length && units[i] != "" ? 120L + i : 0).ToArray();
+                    menu.Start();
+                    menu.Tap("Tabs/Units");
+                    menu.Pass(1000);
+                    menu.WritePieces("Units-team-" + screen, name);
+                }
+        }
+
         /// <summary>T-235: Enhance after a defeat, and the books for the whole team before, meanwhile and after. EveryPage measures them with the largest words too.</summary>
         [Test]
         public void TheBooksOfTheTeam()
@@ -126,6 +144,61 @@ namespace Game.Units.Tests
                 menu.Tap("Close");
                 Shot("Unit-to-the-battle");
                 Assert.AreEqual(PaperMenu.Words.Text(TextIds.ToBattle), menu.Part("Main").Text);
+            }
+        }
+
+        /// <summary>T-225: several copies at once, a limit that comes later, the lines at the end, and where a material comes from. EveryPage measures them with the largest words too.</summary>
+        [Test]
+        public void WhatThePagesForGrowingSay()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places().Append(new MenuPlace("Exploring", _ => { })).ToArray());
+                Many(menu.Player);
+                menu.Player.WakesAsAtLaunch();
+                menu.Player.Wallet["break_stone"] = 0;
+                menu.Player.Units.Add(FakePlayer.Unit(120, "u01", 2, 50));
+                menu.Player.Units.Add(FakePlayer.Unit(121, "u02", 3, 90));
+                menu.Player.Units.Add(FakePlayer.Unit(122, "u05", 2, 70));
+                menu.Player.Units.Last().Breaks = 3;
+                for (var i = 0; i < 4; i++) menu.Player.Units.Add(FakePlayer.Unit(130 + i, "u01", 2, 1));
+                menu.Start();
+                void Shot(string screen, MenuPage? page = null, params string[] taps)
+                {
+                    if (page != null) menu.Desk.Go(page);
+                    menu.Pass(1000);
+                    foreach (var tap in taps)
+                    {
+                        Assert.IsTrue(menu.Tap(tap), screen + ": " + tap);
+                        menu.Pass(500);
+                    }
+                    menu.WritePieces(screen, name);
+                }
+                Shot("Unit-break-later", new BreakPage(120));
+                Shot("Unit-break-copies", null, "Fill");
+                Shot("Unit-break-copies-asked", null, "Main");
+                menu.Tap("Close");
+                menu.Pass(300);
+                var grown = menu.Player.Units.Single(u => u.Id == 130);
+                (grown.Tier, grown.Level, grown.Breaks, grown.BoostHp, grown.BoostAtk, grown.BoostDef) = (3, 40, 2, 100, 50, 50);
+                menu.Player.Units.RemoveAll(u => u.Unit == "u01" && u.Id != 101 && u.Id != 120 && u.Id != 130);
+                menu.Player.Units.Single(u => u.Id == 101).Locked = true;
+                menu.Desk.Refresh();
+                menu.Desk.Go(new BreakPage(120));
+                menu.Pass(1000);
+                menu.Tap("Place/0");
+                menu.Pass(1000);
+                Assert.IsTrue(menu.Tap(menu.Ids.First(i => i.StartsWith("Card/", System.StringComparison.Ordinal) && i != "Card/End" && menu.Part(i).Text == "Lv 40")));
+                menu.Tap("Main");
+                menu.Pass(1000);
+                Shot("Unit-break-grown-copy-asked", null, "Main");
+                menu.Tap("Close");
+                Shot("Unit-break-two-left", new BreakPage(122));
+                Shot("Unit-highest-level", new EnhancePage(121));
+                Shot("Unit-awaken", new EvolvePage(122));
+                Shot("Unit-material-from", null, "Place/0");
+                menu.Tap("Close");
+                Shot("Unit-place-locked", new UnitPage(120));
             }
         }
 

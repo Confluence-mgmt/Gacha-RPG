@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.Menu;
 using Game.UiKit;
 using Game.Units;
@@ -15,30 +16,43 @@ namespace Game.Equip
         /// <summary>The first team that has somebody.</summary>
         private int Team => Desk.Player.Box.Teams.Where(t => t.Units.Any(u => u != 0)).Select(t => t.Number).DefaultIfEmpty(1).Min();
 
+        private readonly TeamPower _power = new TeamPower();
+
+        public override async Task LoadAsync()
+        {
+            if (!Desk.Player.Loaded) return;
+            await _power.AskAsync(Desk, UnitsPage.TeamOf(Desk, Team));
+            Show();
+        }
+
         public override IEnumerable<Element> Parts()
         {
             var team = UnitsPage.TeamOf(Desk, Team);
-            yield return Make.Text("Team", "top", 25, 494, 600, 44, Desk.Words.Text(Units.TextIds.Team, ("number", Team)), "label");
-            for (var i = 0; i < team.Length; i++)
-                if (team[i] != null || !Desk.Player.Loaded) yield return UnitsPage.Member(Desk, "Member/" + i, team[i], i == 0, 556, 362, null);
-            yield return Button(UnitPlaces.Columns, 387, 1201, 306, 291, TextIds.Wear, null, "shield", "round");
-            yield return Button(EquipPlaces.Enhance, 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up");
-            yield return Button(EquipPlaces.Break, 558, 1499, 486, 177, TextIds.Break, TextIds.BreakLine, "summon");
-            yield return Button(EquipPlaces.List, 36, 1705, 491, 176, TextIds.List, null, "equip");
-            if (MenuPlaces.Find("Items") != null) yield return Button("Items", 40, 1912, 277, 108, TextIds.Items, null, null);
-            yield return Button(EquipPlaces.Sell, 761, 1912, 277, 108, TextIds.Sell, null, null);
+            var strip = TeamStrip.OverConsole;
+            foreach (var e in strip.Ground(Desk, team)) yield return e;
+            yield return Make.Text("Team", "top", 650, 400, 146, 52, Desk.Words.Text(Units.TextIds.Team, ("number", Team)), "section", "right");
+            foreach (var e in _power.Parts(Desk, team)) yield return e;
+            for (var i = 0; i < team.Length; i++) yield return strip.Member(Desk, "Member/" + i, team, null);
+            yield return TeamStrip.Console();
+            yield return Button(UnitPlaces.Columns, 387, 1201, 306, 291, TextIds.Wear, null, "shield", null, "round");
+            yield return Button(EquipPlaces.Enhance, 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up", TeamStrip.Main);
+            yield return Button(EquipPlaces.Break, 558, 1499, 486, 177, TextIds.Break, TextIds.BreakLine, "summon", TeamStrip.Main);
+            yield return Button(EquipPlaces.List, 36, 1705, 1008, 176, TextIds.List, null, "equip");
+            if (MenuPlaces.Find("Items") != null) yield return Button("Items", 40, 1912, 277, 108, TextIds.Items, null, null, TeamStrip.Quiet);
+            yield return Button(EquipPlaces.Sell, 401, 1912, 277, 108, TextIds.Sell, null, null, TeamStrip.Quiet);
         }
 
         public override void Tapped(string id)
         {
+            if (TeamPower.Tapped(Desk, id)) return;
             if (id.StartsWith("Member/", System.StringComparison.Ordinal) || id == UnitPlaces.Columns) Desk.Go(UnitPlaces.Columns, Team);
             else Desk.Go(id);
         }
 
-        private Element Button(string place, float x, float y, float width, float height, string text, string? line, string? icon, string form = "") =>
+        private Element Button(string place, float x, float y, float width, float height, string text, string? line, string? icon, string? tint = TeamStrip.Plain, string form = "") =>
             Make.Part(place, "second-button", "bottom", x, y, width, height, e =>
             {
-                (e.Form, e.Text, e.Text2, e.Icon) = (form, Desk.Words.Text(text), line == null ? null : Desk.Words.Text(line), icon);
+                (e.Form, e.Tint, e.Text, e.Text2, e.Icon) = (form, tint, Desk.Words.Text(text), line == null ? null : Desk.Words.Text(line), icon);
                 if (MenuPlaces.Find(place) is { } to) Desk.Sign(e, to);
             });
     }

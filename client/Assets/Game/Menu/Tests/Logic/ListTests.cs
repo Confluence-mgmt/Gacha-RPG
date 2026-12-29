@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+using System.Linq;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.Menu.Tests
+{
+    /// <summary>A list that goes on says so at the end where it goes on, and nothing ever lies on its rows (T-206).</summary>
+    public sealed class ListTests
+    {
+        private sealed class Rows : MenuPage
+        {
+            public static int Many = 20;
+            public static bool Back = true;
+            public static string? Button = "Go";
+            public override bool HasBack => Back;
+            public override string? Main => Button;
+            public override string? Title => "Rows";
+
+            public override IEnumerable<Element> Parts()
+            {
+                for (var i = 0; i < Many; i++) yield return Make.Part("Row/" + i, "list-row", "list", 60, 563 + 150 * i, 960, 134, e => e.Text = "Row " + i);
+            }
+        }
+
+        private static PaperMenu Open(int many, int glass = 0, bool back = true, string? button = "Go")
+        {
+            (Rows.Many, Rows.Back, Rows.Button) = (many, back, button);
+            var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, new MenuPlace("Menu", () => new Rows()));
+            menu.Start();
+            Assert.IsTrue(menu.Tap("Tabs/Menu"));
+            menu.Pass(1000);
+            return menu;
+        }
+
+        private static Box BoxOf(PaperMenu menu, string id) => menu.Pieces.First(p => p.Id == id).Box;
+        private static bool IsThere(PaperMenu menu, string id) => BoxOf(menu, id).Bottom > 0;
+
+        [Test]
+        public void TheEndIsSoft([Values(0, 1, 2)] int glass)
+        {
+            using var menu = Open(20, glass);
+            Box foot = BoxOf(menu, "List/Foot edge"), row = BoxOf(menu, "Row/0");
+            Assert.IsTrue(foot.X <= row.X && foot.Right >= row.Right, "as wide as the rows");
+            Assert.LessOrEqual(foot.Bottom, BoxOf(menu, "Back").Y);
+            Assert.IsFalse(IsThere(menu, "List/Top edge"), "at rest nothing has gone out at the top");
+            var order = menu.Pieces.Select(p => p.Id).ToList();
+            Assert.Greater(order.IndexOf("List/Foot edge"), order.FindLastIndex(id => id.StartsWith("Row/")), "over the rows");
+            Assert.Less(order.IndexOf("List/Foot edge"), order.IndexOf("Back"));
+
+            menu.Scroll(400);
+            menu.Pass(50);
+            Assert.IsTrue(IsThere(menu, "List/Top edge"));
+            Assert.AreEqual(BoxOf(menu, "Title").Bottom + Placing.Air, BoxOf(menu, "List/Top edge").Y, 2);
+
+            menu.Scroll(100_000);
+            menu.Pass(50);
+            Assert.LessOrEqual(BoxOf(menu, "Row/19").Bottom - menu.ListAt, foot.Bottom, "the last row comes out whole");
+            Assert.IsTrue(menu.Has("List/Foot edge/Line") && menu.Has("List/Top edge/Line"), "a line closes both ends");
+            Assert.LessOrEqual(BoxOf(menu, "Row/19").Bottom - menu.ListAt, BoxOf(menu, "Back").Y);
+            menu.Scroll(0);
+            menu.Pass(50);
+            Assert.IsFalse(IsThere(menu, "List/Top edge"));
+        }
+
+        /// <summary>With larger words the list is taller, and a finger moves it as far as it is tall: at its end the last row stands in the window, in our pictures too.</summary>
+        [TestCase(1f)]
+        [TestCase(1.3f)]
+        public void ATallerListComesToItsEnd(float letters)
+        {
+            Game.UiKit.Tests.KitFiles.LetterScale = letters;
+            try
+            {
+                using var menu = Open(20);
+                menu.Scroll(100_000);
+                menu.Pass(50);
+                Box last = menu.Moved().First(p => p.Id == "Row/19").Box, end = menu.Moved().First(p => p.Id == "List/Foot edge").Box;
+                Assert.That(last.Bottom, Is.LessThanOrEqualTo(end.Bottom).And.GreaterThan(end.Y));
+            }
+            finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
+        }
+
+        private sealed class Over : MenuPopUp
+        {
+            public override IEnumerable<Element> Parts() => Enumerable.Range(0, 20).Select(i => Make.Part("Line/" + i, "list-row", "list", 100, 563 + 150 * i, 880, 134, e => e.Text = "Line " + i));
+        }
+
+        /// <summary>A list over a list: both end softly, and nothing has the name of something else, or tools/ui cannot read the picture.</summary>
+        [Test]
+        public void APopUpHasEndsOfItsOwn()
+        {
+            using var menu = Open(20);
+            menu.Desk.Open(new Over());
+            menu.Pass(1000);
+            CollectionAssert.AllItemsAreUnique(menu.Pieces.Select(p => p.Id));
+            Assert.AreEqual(2, menu.Pieces.Count(p => p.Picture == "edge_out"));
+            menu.Scroll(400);
+            menu.Pass(50);
+            Assert.IsTrue(IsThere(menu, "Over/List/Top edge"));
+        }
+
+        /// <summary>The sign on the last tab is whole on every glass, and the tick of the chosen tab stands beside it.</summary>
+        [Test]
+        public void TheSignOfTheLastTabIsWhole()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, new MenuPlace("Menu", () => new Rows()) { Mark = _ => "!" });
+                menu.Start();
+                menu.Tap("Tabs/Menu");
+                menu.Pass(1000);
+                Box sign = BoxOf(menu, "Tabs/Menu/Mark"), tick = BoxOf(menu, "Tabs/Menu/Tick");
+                Assert.LessOrEqual(sign.Right, glass.Width, name);
+                Assert.LessOrEqual(tick.Right, sign.X, name);
+            }
+        }
+
+        [TestCase(true, "Go")]
+        [TestCase(true, null)]
+        [TestCase(false, "Go")]
+        [TestCase(false, null)]
+        public void NothingLiesOnARow(bool back, string? button)
+        {
+            using var menu = Open(20, 0, back, button);
+            var end = BoxOf(menu, "List/Foot edge").Bottom;
+            foreach (var id in new[] { "Back", "Main", "Tabs/Menu" })
+                if (menu.Has(id)) Assert.GreaterOrEqual(BoxOf(menu, id).Y, end, id);
+        }
+    }
+}

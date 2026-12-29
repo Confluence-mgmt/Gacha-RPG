@@ -157,7 +157,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `battle.partyPlaces`: ours. The two at the front stand 9 units from the first enemies.
 - `battle.timeLimitMs`: 10 minutes, from the edge cases (section 23).
 - `damage.contentBp`: 10,000, no change, until a stage sets its own.
-- `auto.newUnitArts`: which Arts auto play saves gauge for on a new unit (ruling R38). A unit without it takes the next lower one.
+- `auto.newUnitArts`: which Arts auto play saves gauge for on a new unit (ruling R38). `arts` since T-237: while it was `true_arts`, some heroes were weaker awake than asleep, because they gave nothing while they saved. A unit without it takes the next lower one.
 - `movement.meleeReachMilli`, `walkMilliPerSecond`, `dashMilliPerSecond`: **start values of ours, not from the spec
   (ruling R17).** T-019 kept them: the first fight fits with them.
 
@@ -343,7 +343,7 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 | `arena.rules.power` | health and defense once, attack twice |
 | Medals of the Arena | 4, 5 and 6 for a win as Beginner, Fighter and Master, none for a win that is too easy. 50 to 275 once for a new rank, 100 to 280 for a season by rank, 300 to 700 by place, 500 once for the first time as a Master |
 | Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |
-| `arena.house` | 21 teams of the ten and the items there are, from level 5 up to the end of growth. The first is Garrick, Pell, Rusk and Halden since the kits of T-134: with Dorrin and Oriel instead of the last two, a fight against its own mirror ran into the 600 s |
+| `arena.house` | 21 teams of the ten and the items there are, from level 5 up to the end of growth. The first is Garrick, Pell, Rusk and Halden since the kits of T-134: with Dorrin and Oriel instead of the last two, a fight against its own mirror ran into the 600 s. With Arts for new units (T-237) the same became of the 17th and of the 15th against the 16th: Rusk stands in the 17th for Dorrin, and Garrick in the 16th for Halden |
 | Weekly Raid | levels 50, 55, 60, 65 and 70, 20 energy, 2,000 to 5,000 gold and 1 to 3 `enhance_large` with each win, 1 to 3 cores with a full one, a Bond Stone from the fourth level on, 3 crystals with each full win until the 7 of the week |
 | Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). The plates give 2.5% more magic damage: with 5% the big attack took 88% of health, and it should take 85% (seen when the balance tool counted right, T-156). Orbs, breaks and cooldowns are found with the balance tool. `en_hollow_mountain_l50_crust` comes every 13 s and not every 14 like that of the higher levels: with 14 a good player at level 50 needs 140 s, and the 180 s of a raid allow 144 at least |
 | `mostRiseBp`, `mostCutBp` | one change of a rule adds at most 100%, the rules of a week together take at most half off a hit |

@@ -254,7 +254,7 @@ namespace Game.Results
             var yard = help == null ? Yard : null;
             if (yard != null)
             {
-                yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(TextIds.YardBody, ("stage", Stages.Name(Desk, yard))), "number", "center", true);
+                yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(LostFights.HadTheLevel(Desk, Fight.Stage) ? TextIds.YardStrongerBody : TextIds.YardBody, ("stage", Stages.Name(Desk, yard))), "number", "center", true);
                 yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => e.Text = Desk.Words.Text(Quests.TextIds.WinBooks));
             }
             if (help != null)

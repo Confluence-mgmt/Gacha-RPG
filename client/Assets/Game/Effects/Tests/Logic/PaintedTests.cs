@@ -53,6 +53,7 @@ namespace Game.Effects.Tests
             Assert.LessOrEqual(late, 6);
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// Each painted picture is laid in pieces, one for each place of the last gate. Where two of them meet they are equally strong, and none is left out where the picture goes on: else one
         /// sees squares, as when each place had its own answer from the limits (ruling R107).
@@ -147,6 +148,7 @@ namespace Game.Effects.Tests
             public int Page;
             public float X, Y, U, V, FromU, FromV, Far, Long, Rim, Body;
         }
+#endif
 
         /// <summary>As long as a hit-stop holds her at a blow her fire stands closed, as in the film, and then it goes on (T-179).</summary>
         [Test]
@@ -274,6 +276,60 @@ namespace Game.Effects.Tests
             Assert.Greater(most, 5);
         }
 
+        /// <summary>
+        /// A room of friends who all have painted fire: on each phone one's own is painted, whatever the others do, and theirs takes the small shapes (T-239). Whose is painted does not change in a
+        /// fight, for a fire that changes in the middle of a blow would be a flash of its own.
+        /// </summary>
+        [Test]
+        public void InARoomOnlyOnesOwnFireIsPainted([Values(0, 1)] int phone)
+        {
+            var stage = new PaintedStage(new[] { Element.Fire, Element.Fire }, phoneOf: phone);
+            var (own, others) = (Play(phone), Play(1 - phone));
+            TestContext.Out.WriteLine($"one's own: {own.Painted} painted pieces at most and {own.Small} small shapes; the other: {others.Painted} and {others.Small}");
+            Assert.Greater(own.Painted, 100);
+            Assert.AreEqual(0, others.Painted);
+            Assert.Greater(others.Small, 5, "nobody strikes without any fire");
+
+            (int Painted, int Small) Play(int hero)
+            {
+                for (var i = 0; i < 240; i++) stage.Next(); // what burned before is out
+                stage.Tap(hero, InputAction.Arts);
+                var (painted, small, began) = (0, 0, false);
+                for (var i = 0; i < 600; i++)
+                {
+                    stage.Next();
+                    var isOn = stage.Motion.Of(hero)?.Action == MotionAction.Arts;
+                    if (began && !isOn) break;
+                    if (!(began |= isOn)) continue;
+                    var isAlone = stage.Motion.Of(1 - hero) == null && stage.Motion.Leaving(1 - hero) == null; // the basic attacks go on by themselves
+                    small = Math.Max(small, stage.Quads.Count(q => q.Cell != EffectAtlas.Whole));
+                    if (isAlone || hero != phone) painted = Math.Max(painted, isAlone ? stage.Quads.Count(q => q.Painted.Page > 0) : 0);
+                }
+                Assert.IsTrue(began);
+                return (painted, small);
+            }
+        }
+
+        /// <summary>Whose hero has no sheet still sees painted fire, that of the first friend who has one.</summary>
+        [Test]
+        public void WhoHasNoneSeesThatOfTheFirstFriend()
+        {
+            var stage = new PaintedStage(new[] { Element.Fire, Element.Fire }, phoneOf: 3);
+            var most = new int[2];
+            for (var hero = 0; hero < 2; hero++)
+            {
+                for (var i = 0; i < 240; i++) stage.Next();
+                stage.Tap(hero, InputAction.Arts);
+                for (var i = 0; i < 240; i++)
+                {
+                    stage.Next();
+                    if (stage.Motion.Of(1 - hero) == null && stage.Motion.Leaving(1 - hero) == null) most[hero] = Math.Max(most[hero], stage.Quads.Count(q => q.Painted.Page > 0));
+                }
+            }
+            Assert.Greater(most[0], 100);
+            Assert.AreEqual(0, most[1]);
+        }
+
         /// <summary>A .meta file here holds only a guid. Whatever this rule does not say Unity chooses itself: a cube map, for a picture, and then no atlas is found.</summary>
         [TestCase("textureShape = TextureImporterShape.Texture2D")]
         [TestCase("npotScale = TextureImporterNPOTScale.None")]
@@ -288,6 +344,118 @@ namespace Game.Effects.Tests
             StringAssert.Contains("importer." + line, rule.Replace("settings.", "importer."));
             StringAssert.Contains("\"Assets/Art/Effects/Resources/PaintedEffects/\"", rule);
         }
+
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
+        /// <summary>
+        /// A room of friends who each strike with one ability after the other, as people play: how often the field is filled, how long a picture takes, and that it makes no garbage. The first
+        /// two are what a phone gets hot of (T-239).
+        /// </summary>
+        // The clock and the counter of bytes also see what others do. So nobody runs beside it.
+        [Parallelizable(ParallelScope.None)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(4)]
+        public void BudgetOfARoom(int heroes)
+        {
+            // The same fight twice, and of each picture the quicker time counts: what the machine does beside it comes only once. One hero alone takes turns with it, for a machine can be slow.
+            var (runs, alone) = (new List<(List<double> Times, List<float> Fills, long Bytes, int Painted)>(), new List<List<double>>());
+            for (var run = 0; run < 2; run++)
+            {
+                if (heroes == 4) alone.Add(PlayInARoom(1, false).Times);
+                runs.Add(PlayInARoom(heroes, run == 0));
+            }
+            var (_, fills, bytes, painted) = runs[0];
+            var times = Quicker(runs.Select(run => run.Times));
+            TestContext.Out.WriteLine($"{heroes}: the field is filled {fills.Average():0.00} times and {fills.Max():0.0} at most; {times.Average():0.00} ms a picture, {times[times.Length * 95 / 100]:0.00} in the slowest 5 of 100; {bytes / (float)times.Length:0.0} bytes a picture; {painted} painted pieces at most");
+            Assert.Greater(painted, 100, "there was something to look at");
+            Assert.Less(fills.Average(), 3, "times the whole field, on average");
+            Assert.Less(fills.Max(), 8, "times the whole field");
+            Assert.Less(times.Average(), MostMs, "ms for a picture, on average");
+            Assert.Less(Slow(times), MostMs * 4, "ms for a slow picture");
+            if (alone.Count > 0)
+            {
+                var one = Quicker(alone);
+                TestContext.Out.WriteLine($"four take {times.Average() / one.Average():0.00} times as long as one alone, and {Slow(times) / Slow(one):0.00} times in the slowest 5 of 100");
+                Assert.Less(times.Average(), one.Average() * MostOfOne, "four friends beside one, on average");
+                Assert.Less(Slow(times), Slow(one) * MostOfOne, "four friends beside one, a slow picture");
+            }
+            Assert.Less(bytes / times.Length, 8, "bytes for each picture");
+
+            static double[] Quicker(IEnumerable<List<double>> runs) => runs.Aggregate((a, b) => a.Zip(b, Math.Min).ToList()).OrderBy(ms => ms).ToArray();
+            static double Slow(double[] times) => times[times.Length * 95 / 100];
+        }
+
+        private static (List<double> Times, List<float> Fills, long Bytes, int Painted) PlayInARoom(int heroes, bool isFilled)
+        {
+            const int pictures = 60 * 34, ability = 480, first = 700; // each ability once in that time; the first pictures are compiled while they run
+            var stage = new PaintedStage(Enumerable.Repeat(Element.Fire, heroes).ToArray(), phoneOf: 0);
+            var taps = new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts };
+            var corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
+            var (colors, times, fills, bytes, painted) = (new float[18], new List<double>(), new List<float>(), 0L, 0);
+            for (var picture = 0; picture < pictures; picture++)
+            {
+                for (var hero = 0; hero < heroes; hero++)
+                    if (picture % ability == hero * 100) stage.Tap(hero, taps[((picture / ability) + hero) % taps.Length]);
+                stage.Fight.Pass(PaintedStage.Picture);
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                var began = System.Diagnostics.Stopwatch.GetTimestamp();
+                stage.Show.Draw(PaintedStage.Picture);
+                var took = System.Diagnostics.Stopwatch.GetTimestamp() - began;
+                var made = GC.GetAllocatedBytesForCurrentThread() - before;
+                while (stage.Show.TakeSound(out _)) { }
+                if (picture < first) continue;
+                times.Add(took * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+                bytes += made;
+                if (!isFilled) continue; // it is the same each time
+                fills.Add(Fill(stage.Effects.Under) + Fill(stage.Effects.Over));
+                painted = Math.Max(painted, stage.Quads.Count(q => q.Painted.Page > 0));
+            }
+            return (times, fills, bytes, painted);
+
+            // Only what lies in the field costs anything there: a glow can be larger than it.
+            float Fill(EffectSheet sheet)
+            {
+                var (count, area) = (sheet.Write(corners, colors, stage.Layout, null), 0f);
+                for (var i = 0; i < count * 4; i += 4) area += InTheField(corners[i], corners[i + 1], corners[i + 2], stage.Layout) + InTheField(corners[i], corners[i + 2], corners[i + 3], stage.Layout);
+                return area / (stage.Layout.Width * stage.Layout.FieldHeight);
+            }
+        }
+
+        /// <summary>Only far too much is over this: the machine of the full check needed 3.7 to 5.6 ms, and .7 when the compiler helps. A picture has 16.7 on a phone.</summary>
+        private const double MostMs = 15;
+
+        /// <summary>Four friends beside one hero alone, on the same machine and at the same time: about 1.5 now, and 3.3 when all four are painted. The slow pictures alone would not show that: there it is 2.2.</summary>
+        private const double MostOfOne = 2.5;
+
+        private static float InTheField(in EffectCorner a, in EffectCorner b, in EffectCorner c, FieldLayout layout)
+        {
+            var (one, two, three) = (On(a), On(b), On(c));
+            if (IsIn(one) && IsIn(two) && IsIn(three)) return Math.Abs(((two.X - one.X) * (three.Y - one.Y)) - ((three.X - one.X) * (two.Y - one.Y))) / 2; // nearly all of them
+            var shape = new List<(float X, float Y)> { one, two, three };
+            for (var side = 0; side < 4 && shape.Count > 2; side++)
+            {
+                var next = new List<(float X, float Y)>();
+                for (var i = 0; i < shape.Count; i++)
+                {
+                    var (from, to) = (shape[i], shape[(i + 1) % shape.Count]);
+                    float here = Inside(from), there = Inside(to), part = here / (here - there);
+                    if (here >= 0) next.Add(from);
+                    if ((here >= 0) != (there >= 0)) next.Add((from.X + ((to.X - from.X) * part), from.Y + ((to.Y - from.Y) * part)));
+                }
+                shape = next;
+
+                float Inside((float X, float Y) at) => side switch { 0 => at.X, 1 => layout.Width - at.X, 2 => at.Y, _ => layout.FieldHeight - at.Y };
+            }
+            var area = 0f;
+            for (var i = 2; i < shape.Count; i++)
+                area += Math.Abs(((shape[i - 1].X - shape[0].X) * (shape[i].Y - shape[0].Y)) - ((shape[i].X - shape[0].X) * (shape[i - 1].Y - shape[0].Y))) / 2;
+            return area;
+
+            bool IsIn((float X, float Y) at) => at.X >= 0 && at.X <= layout.Width && at.Y >= 0 && at.Y <= layout.FieldHeight;
+
+            (float X, float Y) On(in EffectCorner corner) => ((corner.X * EffectSheet.UnitsForOne) + (layout.Width / 2), (layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne));
+        }
+#endif
 
         /// <summary>
         /// Four heroes with sheets who all strike a boss at once: the pieces fit into the two sheets, no picture makes garbage, and the textures are within what

@@ -22,6 +22,7 @@ namespace Game.Equip
         public const string Choose = "equip.choose";
         public const string ChooseItem = "equip.choose_item";
         public const string AutoSame = "equip.auto_same";
+        public const string AutoStopped = "equip.auto_stopped";
         public const string ResetNone = "equip.reset_none";
         public const string ItemFirst = "equip.item_first";
         public const string TakeOff = "equip.take_off";

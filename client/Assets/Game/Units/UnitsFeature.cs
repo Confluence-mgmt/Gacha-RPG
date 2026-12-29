@@ -1,9 +1,10 @@
+using Game.Comfort;
 using Game.Menu;
 using UnityEngine;
 
 namespace Game.Units
 {
-    /// <summary>Makes the pages of the units known, and gives their search a keyboard.</summary>
+    /// <summary>Makes the pages of the units known, gives their search a keyboard, tells the growing pages who wants less movement, and reads how far each figure reaches.</summary>
     internal static class UnitsFeature
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -11,6 +12,8 @@ namespace Game.Units
         {
             foreach (var place in UnitPlaces.All()) MenuPlaces.Add(place);
             Typing.Start = Keys.Open;
+            TeamStrip.Read(Resources.Load<TextAsset>(TeamStrip.Figures).text);
+            GrowPage.Still = () => GameComfort.Settings.ReducedShake;
         }
     }
 }
