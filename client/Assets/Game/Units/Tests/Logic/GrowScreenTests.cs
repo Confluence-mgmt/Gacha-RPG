@@ -35,6 +35,76 @@ namespace Game.Units.Tests
         private static UnitInfo Unit(PaperMenu menu, long id) => menu.Player.Units.Single(u => u.Id == id);
         private static int Count(PaperMenu menu, string call) => menu.Server.Calls.Count(c => c == call);
 
+        /// <summary>
+        /// T-235: "Use what I have" says before the tap what it takes, and lays down exactly that. Beside the hero stands a button for the books of the whole team: it shows who gets which and what
+        /// level that makes, and one tap does it, each hero once.
+        /// </summary>
+        [Test]
+        public void BooksForTheWholeTeam()
+        {
+            using var menu = Open("Units_enhance", 104, p => (p.Wallet["xp_big"], p.Wallet["xp_fire"], p.Units.Single(u => u.Id == 101).Level, p.Units.Single(u => u.Id == 102).Level, p.Units.Single(u => u.Id == 104).Level) = (60, 0, 12, 11, 10));
+            Assert.AreEqual("60 x Training Manual", menu.Part("Fill/Takes").Text);
+            Assert.AreEqual("", string.Concat(menu.Server.Calls.Where(c => c.StartsWith("LevelUp", StringComparison.Ordinal))));
+            menu.Tap("Fill");
+            menu.Pass(300);
+            Assert.AreEqual("x 60", menu.Part("Place/0").Text);
+            Assert.IsFalse(menu.Has("Fill/Takes"), "it lies there now");
+            menu.Tap("Back");
+            menu.Pass(1000);
+            menu.Tap(menu.Ids.First(i => i.StartsWith("Card/", StringComparison.Ordinal) && i != "Card/End" && menu.Part(i).Text == "Lv 10"));
+            menu.Pass(1000);
+
+            Assert.AreEqual("Books for the team", menu.Part("Tag").Text);
+            menu.Tap("Tag");
+            menu.Pass(500);
+            var books = Enumerable.Range(0, 3).Select(i => int.Parse(menu.Part($"Hero/{i}/Books").Text!.Split(' ')[0])).ToArray();
+            Assert.AreEqual(60, books.Sum(), "all of them");
+            Assert.IsTrue(books[2] > books[1] && books[1] > books[0] && books[0] > 0, "the lowest gets the most, and nobody goes without: " + string.Join(" ", books));
+            var levels = Enumerable.Range(0, 3).Select(i => int.Parse(menu.Part($"Hero/{i}/Then").Text!)).ToArray();
+            Assert.AreEqual(0, Count(menu, "LevelUp"), "nothing before the tap");
+            menu.Tap("Share");
+            menu.Tap("Share");
+            menu.Pass(1000);
+            Assert.AreEqual(3, Count(menu, "LevelUp"));
+            CollectionAssert.AreEqual(levels, new long[] { 101, 102, 104 }.Select(u => Unit(menu, u).Level), "as it was promised");
+            Assert.AreEqual(0, menu.Player.Wallet["xp_big"]);
+            Assert.AreEqual("Lv 12", menu.Part("Hero/0/Level").Text, "from where he came");
+            Assert.IsFalse(menu.Has("Share"));
+            menu.Tap("Close");
+            menu.Pass(500);
+            Assert.AreEqual(Unit(menu, 104).Level + "/90", menu.Part("Line/0/Now").Text);
+            Assert.IsFalse(menu.Has("Tag"), "no books, no button");
+        }
+
+        /// <summary>In the middle of it something changes, or the line is gone: what is done stays, nothing happens twice, and the rest is shared anew.</summary>
+        [Test]
+        public void SharingIsNeverPaidTwice([Values("changed", "lost")] string what)
+        {
+            using var menu = Open("Units_enhance", 104, p => (p.Wallet["xp_big"], p.Wallet["xp_fire"], p.Units.Single(u => u.Id == 101).Level) = (600, 0, 50));
+            menu.Tap("Tag");
+            menu.Pass(500);
+            var slow = menu.Server.Slow!;
+            menu.Server.Slow = () =>
+            {
+                if (Count(menu, "LevelUp") == 1)
+                {
+                    if (what == "changed") menu.Player.Units.Single(u => u.Id == 102).Luck++;
+                    menu.Server.Slow = slow;
+                }
+                return slow();
+            };
+            if (what == "lost") menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            var xp = menu.Player.Units.Sum(u => u.Level * 100 + u.Xp);
+            var books = menu.Player.Wallet["xp_big"];
+            menu.Tap("Share");
+            menu.Pass(3000);
+            while (menu.Desk.PopUp is MessagePopUp) { menu.Tap(menu.Has("Yes") ? "Yes" : "Close"); menu.Pass(1000); }
+            if (menu.Has("Share")) menu.Tap("Share");
+            menu.Pass(3000);
+            Assert.AreEqual((books - menu.Player.Wallet["xp_big"]) * 100, menu.Player.Units.Sum(u => u.Level * 100 + u.Xp) - xp, "each book once");
+            Assert.IsEmpty(menu.Faults);
+        }
+
         /// <summary>T-079, done when 5: every step, with material out of the grid, old and new values, and what is missing on the button.</summary>
         [Test]
         public void EveryStep()

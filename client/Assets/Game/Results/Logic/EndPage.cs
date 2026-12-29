@@ -23,12 +23,13 @@ namespace Game.Results
             if (IsSeen) AfterTheFight.Keeper.Forget(Fight);
         }
 
-        protected IEnumerable<Element> Buttons()
+        /// <param name="leads">OK is what most do next. False: something above it is.</param>
+        protected IEnumerable<Element> Buttons(bool leads = true)
         {
             var words = Desk.Words;
             yield return Make.Part("Again", "second-button", "bottom", 44, 2103, 220, 104, e => (e.Text, e.Tint) = (words.Text(TextIds.Again), "chosen"));
             yield return Make.Part("Auto", "tick-box", "bottom", 284, 2097, 92, 136, e => (e.Text, e.On) = (words.Text(TextIds.Auto), QuestPlaces.ChoiceOf(Desk).Auto));
-            yield return Make.Part("Ok", "main-button", "bottom", 400, 2103, 286, 104, e => e.Text = words.Text(TextIds.Ok));
+            yield return Make.Part("Ok", leads ? "main-button" : "second-button", "bottom", 400, 2103, 286, 104, e => e.Text = words.Text(TextIds.Ok));
             yield return Make.Part("Details", "second-button", "bottom", 750, 2103, 286, 104, e => e.Text = words.Text(TextIds.Details));
         }
 

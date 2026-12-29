@@ -89,6 +89,9 @@ namespace Game.Units
         /// <summary>The button "Use what I have".</summary>
         public bool CanFill { get; set; }
 
+        /// <summary>What a tap on it would lay down, beside it. Null: nothing, or something lies there already.</summary>
+        public string? FillText { get; set; }
+
         /// <summary>One step less and one more, for a thing that grows by a number of levels.</summary>
         public bool HasSteps { get; set; }
     }

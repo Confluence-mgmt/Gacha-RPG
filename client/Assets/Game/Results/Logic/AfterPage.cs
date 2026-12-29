@@ -103,11 +103,17 @@ namespace Game.Results
         protected void Leave()
         {
             Seen();
-            while (Desk.Way.Now is AfterPage || Desk.Way.Now is PreparePage || Desk.Way.Now is ModePage)
-                if (!Desk.Way.Pop()) break;
+            ToTheList();
             // So that the frame says the right words while this page goes, it lies right in front of that list for a moment.
             Desk.Way.Push(Desk.Way.Place, this);
             Desk.Back();
+        }
+
+        /// <summary>What led from the list to the fight, and what came after it, does not lie on the way any more.</summary>
+        private protected void ToTheList()
+        {
+            while (Desk.Way.Now is AfterPage || Desk.Way.Now is PreparePage || Desk.Way.Now is ModePage)
+                if (!Desk.Way.Pop()) break;
         }
 
         /// <summary>False: no fight can begin there now, and the player was told why.</summary>
