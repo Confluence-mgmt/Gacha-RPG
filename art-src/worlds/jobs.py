@@ -23,7 +23,6 @@ The same kind of square pixel grid as in picture 1 over the whole picture: every
 The background is the same flat green as in picture 1 everywhere, no lines, no frames.
 No light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers."""
 ROWS = ("TWO drawings of this one figure on one picture, one in the upper half and one in the lower half, each as wide as it needs, with empty background between them, nothing crosses the middle line.", ("UPPER HALF", "LOWER HALF"))
-SIDES = ("TWO drawings of this one figure on one picture, one in the left half and one in the right half, both with the feet on the same line low in the picture, with empty background between them, nothing crosses the middle line.", ("LEFT HALF", "RIGHT HALF"))
 UNEVEN = ("TWO drawings of this one figure on one picture, one at the left and one at the right, both with the feet on the same line low in the picture, placed as in picture 2: the left one takes a little more than half, with empty background between them, nothing touches the other.", ("LEFT", "RIGHT"))
 HIGHER = ("TWO drawings of this one figure on one picture, one above and one below, placed as in picture 2: the upper one takes more than half of the height, with empty background between them, nothing touches the other.", ("ABOVE", "BELOW"))
 
