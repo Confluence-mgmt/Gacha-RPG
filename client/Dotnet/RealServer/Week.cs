@@ -37,14 +37,56 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
                     Assert.Empty(phone.Faults);
                     won = phone.Desk.Player.Progress.Stages.Count(stage => stage.Won);
                 }
-            // The first world and a stage more, whatever heroes the free summon brought. It said 20 until a player without a healer stood at 2-10 for five days:
-            // point 2 of docs/playtest/first-week.md. T-237 mends that, and asks for more here.
-            Assert.InRange(won, 11, 60);
+            // The first two worlds, whatever heroes the free summon brought. It said 11 while a player without a healer stood at 2-10 for five days: point 2 of docs/playtest/first-week.md, mended by T-237.
+            Assert.InRange(won, 20, 60);
         });
         Assert.Empty(world.Wrong.Said);
     }
 
-    private sealed class Visit(Phone phone)
+    /// <summary>
+    /// T-237: no end of a chapter asks for a healer, on the real server too. The weakest team without one, twenty minutes each evening, gets past 2-10 and 3-10 within the week, with no more than eight tries at
+    /// either. Before that a robot without a healer stood at 2-10 for five evenings and lost 66 fights.
+    /// </summary>
+    [Fact]
+    public async Task WithoutAHealer()
+    {
+        await using var world = await World.StartAsync(postgres);
+        using var box = new PhoneCase();
+        var fights = new List<string>();
+        var isThrough = false; // as the server says it
+        await OneThread.RunAsync(() =>
+        {
+            using (var first = new Phone(world, box))
+            {
+                first.Start();
+                first.FirstSession();
+                Assert.Equal(4, first.Desk.Player.Team.Count);
+                first.Wait(world.TakeTheHealersAsync(first.Net.Player, [.. first.Desk.Player.Team.Select(u => u.Id)]));
+            }
+            for (var day = 0; day < 7 && !isThrough; day++)
+            {
+                using var phone = new Phone(world, box);
+                var until = new DateTimeOffset(World.FirstMorning.Date, TimeSpan.Zero).AddDays(day).AddHours(20) - world.Now;
+                if (until > TimeSpan.Zero) phone.Wait(world.PassAsync(until));
+                phone.Start();
+                Assert.Equal(["u08", "u10", "u14", "u15"], phone.Desk.Player.Team.Select(u => u.Unit).Order());
+                output.WriteLine($"Day {day + 1} | " + new Visit(phone, fights).Play(20));
+                Assert.Empty(phone.Faults);
+                Assert.Equal(["u08", "u10", "u14", "u15"], phone.Desk.Player.Team.Select(u => u.Unit).Order());
+                isThrough = phone.Desk.Player.Progress.Stages.Any(stage => stage.Id == "s3_10" && stage.Won);
+            }
+        });
+        output.WriteLine(string.Join(", ", fights));
+        Assert.True(isThrough, "3-10 is not won after a week");
+        foreach (var stage in new[] { "s2_10", "s3_10" })
+        {
+            var tries = fights.Where(fight => fight.StartsWith(stage)).ToList();
+            Assert.True(tries.Any(fight => fight.EndsWith("won")) && tries.FindIndex(fight => fight.EndsWith("won")) < 8, $"{stage}: {string.Join(", ", tries)}");
+        }
+        Assert.Empty(world.Wrong.Said);
+    }
+
+    private sealed class Visit(Phone phone, List<string>? bosses = null)
     {
         private readonly List<string> _notes = [];
         private int _won, _lost;
@@ -64,7 +106,10 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
                 {
                     var level = string.Join("/", Me.Team.Select(u => u.Level));
                     var won = Story();
-                    if (next.Stage!.EndsWith("_10")) _notes.Add($"boss {next.Stage} at level {level}: {(won ? "won" : "lost")}");
+                    // After a defeat the button leads by the Practice Yard, and that one is no boss.
+                    var isBoss = next.Stage!.EndsWith("_10") && phone.Fought == next.Stage;
+                    if (isBoss) bosses?.Add($"{next.Stage} at {level} {(won ? "won" : "lost")}");
+                    if (isBoss) _notes.Add($"boss {next.Stage} at level {level}: {(won ? "won" : "lost")}");
                     if (won) lostHere = 0;
                     else
                     {
@@ -164,6 +209,18 @@ public sealed class FirstWeekTests(PostgresFixture postgres, ITestOutputHelper o
             phone.FromHome("Continue");
             phone.ReadScenes();
             phone.Settle();
+            // After the story the button leads to a hero who can wake before it leads to a fight (T-237).
+            for (var i = 0; i < 4 && phone.Desk.Page is Units.EvolvePage; i++)
+            {
+                var asleep = Me.Units.Count(u => u.Tier < (int)Config.Tier.Awakened);
+                phone.Tap(MenuFrame.Main);
+                while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
+                phone.Settle();
+                Assert.True(Me.Units.Count(u => u.Tier < (int)Config.Tier.Awakened) == asleep - 1, "the button led to a hero who cannot wake: " + phone.Where);
+                _notes.Add("the button woke a hero");
+                phone.FromHome("Continue");
+                phone.Settle();
+            }
             phone.ThroughTheBooks();
             return Count(phone.Battle());
         }

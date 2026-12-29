@@ -12,7 +12,7 @@
 
 **Stays out of:** `client/Assets/Game/`, `sim/`, `config/`
 
-**Blocked by:** T-034, T-137, T-140
+**Blocked by:** T-034, T-137, T-140, T-241
 
 **Done when:**
 1. Three painted grounds: siege camp, broken gate, citadel square; Hard is the same three in other light → `asset_records_complete`

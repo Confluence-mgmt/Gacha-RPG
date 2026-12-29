@@ -67,7 +67,7 @@ namespace Game.BattleOverlay.Tests
             int said = 0, scratches = 0, unsaid = 0, quarter = 0;
             for (ulong seed = 1; seed <= 4; seed++)
             {
-                var desk = new Desk(Fights.Start(seed));
+                var desk = new Desk(Fights.Start(seed, Fights.Saving));
                 var fight = desk.Fight;
                 var had = new Dictionary<(NumberKind, int), long>();
                 long Sum(NumberKind kind, int target) => desk.Overlay.Numbers.Shown.Where(n => n.Kind == kind && n.Target == target).Sum(n => n.Sum);
@@ -153,6 +153,9 @@ namespace Game.BattleOverlay.Tests
                     var sums = desk.Overlay.Numbers.Shown.Where(n => n.Kind == NumberKind.Total).ToArray();
                     foreach (var sum in sums.Where(n => known.Add(n.Group) && before.Contains(n.Target)))
                     {
+                        // Somebody else may strike him in the very tick in which these Arts end. That blow is not in their sum and stands there rightly.
+                        var ended = Events(desk.Fight).Where(e => e.Type is BattleEventType.ActionFinished or BattleEventType.ActionCancelled && e.Target == sum.Target).Select(e => e.ActionSerial).ToArray();
+                        if (Events(desk.Fight).Any(e => e.Type == BattleEventType.Hit && e.Target == sum.Target && !ended.Contains(e.ActionSerial))) continue;
                         went++;
                         Assert.IsFalse(HasGreat(sum.Target), $"{kind}, tick {desk.Fight.State.Tick}");
                     }
@@ -161,6 +164,8 @@ namespace Game.BattleOverlay.Tests
                 }
             }
             Assert.Greater(went, 3, "a fight without one proves nothing");
+
+            static IEnumerable<BattleEvent> Events(Fight fight) => Enumerable.Range(0, fight.Events.Count).Select(i => fight.Events[i]);
         }
 
         /// <summary>A number or a name that comes new leaves the faces free: those of the heroes, of the enemies and of a giant.</summary>

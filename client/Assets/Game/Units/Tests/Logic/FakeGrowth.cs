@@ -18,10 +18,10 @@ namespace Game.Units.Tests
         /// <summary>At the launch Awakened is the end (T-143). On this server it is not.</summary>
         public static void OpenAscension(this FakePlayer player) => Ascends.Add(player, player);
 
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object> Real = new System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object>();
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object> Launch = new System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object>();
 
-        /// <summary>Awakening costs what growth.json says, with both ways. Else the stand-in has prices of its own.</summary>
-        public static void AwakensAsInTheConfig(this FakePlayer player) => Real.Add(player, player);
+        /// <summary>Waking costs what growth.json says: embers and the fragments of this hero, or many embers. Else the stand-in has prices of its own.</summary>
+        public static void WakesAsAtLaunch(this FakePlayer player) => Launch.Add(player, player);
 
         private static PriceInfo[] AwakenWays(FakePlayer player, UnitInfo unit, StatsInfo after)
         {
@@ -132,7 +132,7 @@ namespace Game.Units.Tests
             var after = Stats(u, u.Tier + 1);
             if (u.Tier < 3) info.NextTier = new TierStep { Call = TierCall.Evolve, Level = cap, Ways = new[] { Price(player, after, ("medium_light", 10), ("gold", 20_000)) } };
             if (u.Tier == 3 && Ascends.TryGetValue(player, out _)) info.NextTier = new TierStep { Call = TierCall.Ascend, Level = cap, Ways = new[] { Price(player, after, ("giant_dark_fragment", 20), ("raid_core", 5), ("gold", 100_000)) } };
-            if (u.Tier == 2) info.NextTier = new TierStep { Call = TierCall.Awaken, Level = cap, Ways = Real.TryGetValue(player, out _) ? AwakenWays(player, u, after) : new[] { Price(player, after, ("soul", 50), ("gold", 50_000)), Price(player, after, ("dupe_token", 3), ("soul", 10), ("gold", 50_000)) } };
+            if (u.Tier == 2) info.NextTier = new TierStep { Call = TierCall.Awaken, Level = cap, Ways = Launch.TryGetValue(player, out _) ? AwakenWays(player, u, after) : new[] { Price(player, after, ("soul", 50), ("gold", 50_000)), Price(player, after, ("dupe_token", 3), ("soul", 10), ("gold", 50_000)) } };
             info.Seen = Mark(info, Array.Empty<UnitInfo>());
             return info;
         }

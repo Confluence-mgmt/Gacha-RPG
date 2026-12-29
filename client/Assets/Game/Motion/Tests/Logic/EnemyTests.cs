@@ -406,6 +406,12 @@ namespace Game.Motion.Tests
                     if (since < 0 || ++since != 3) continue;
                     since = -1;
                     if (boss.IsHelpless || !boss.Unit.Alive) continue;
+                    // The last orb came in these three pictures: then he warns already, as above.
+                    if (boss.Unit.Break.Orbs >= fight.Rules.Break.OrbsToCast)
+                    {
+                        warned++;
+                        continue;
+                    }
                     strikes++;
                     if (shot.Drawing != EnemyDrawing.Punch) { late++; continue; }
                     // How the blows of others have him lean may take some of it.

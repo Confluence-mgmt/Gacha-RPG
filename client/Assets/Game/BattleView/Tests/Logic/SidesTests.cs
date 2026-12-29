@@ -343,6 +343,9 @@ namespace Game.BattleView.Tests
             Attack = unit.Stats90.Atk,
             Defense = unit.Stats90.Def,
             UnitSlot = place,
+            // They save, as new units did by themselves until T-237: the counts of these tests are from such fights. With Arts at once one of 3,200 near hits in the Arena changes sides, also before T-237: a
+            // defender on his way home is drawn .18 behind, is struck in the tick in which he passes the attacker, and may not hurry (NobodyIsDrawnFasterThanHeWalks). It is less than a tick of his way.
+            Auto = new AutoSetup { Arts = Game.Sim.AutoArts.TrueArts },
         }).ToArray();
 
         private static void Play(Fight fight, int pictures, Action<Fight, int> eachTick)

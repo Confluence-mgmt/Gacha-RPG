@@ -41,7 +41,7 @@ namespace Game.Units
             foreach (var giant in stages.Where(s => s.Daily == null && s.Story == null && words.HasName("stage." + s.Id)).OrderBy(s => s.Level)) found.Add(new Source(words.Name("stage." + giant.Id), Exploring, giant.Id) { Needs = Contracts.Unlock.GiantBosses });
             if (stages.Any(s => s.Story != null)) found.Add(new Source(words.Text(TextIds.FromStory), Story));
             var weekly = desk.Config.WeeklyRaid?.Bosses.SelectMany(b => b.Levels).ToArray() ?? Array.Empty<string>();
-            if (tables.RaidTable.All.Any(r => weekly.Contains(r.Id) && (r.Always ?? Array.Empty<Cost>()).Concat(r.Full ?? Array.Empty<Cost>()).Any(c => c.Id == item))) found.Add(new Source(words.Text(TextIds.FromRaid), Raid));
+            if (tables.RaidTable.All.Any(r => weekly.Contains(r.Id) && (r.Always ?? Array.Empty<Cost>()).Concat(r.Full ?? Array.Empty<Cost>()).Any(c => c.Id == item))) found.Add(new Source(words.Text(TextIds.FromRaid), Raid) { Needs = Contracts.Unlock.WeeklyRaid });
             foreach (var shop in tables.ShopRowTable.All.Where(s => s.OpensAt == null && s.ClosesAt == null && s.Lines.Any(l => l.Gives.Any(g => g.Id == item)) && tables.GameEventTable.All.All(e => e.Shop != s.Id) && words.HasName("shop." + s.Id)))
                 found.Add(new Source(words.Name("shop." + shop.Id), Shop, shop.Id) { Needs = Earned(shop) });
             return found;
@@ -51,14 +51,23 @@ namespace Game.Units
         public static void Tell(MenuDesk desk, string item, long have, long need)
         {
             var words = desk.Words;
-            // What is open comes first, also in the names; then what only another day opens, the soonest first.
-            var all = Of(desk, item).Select(s => (Source: s, Shut: Shut(desk, s))).OrderBy(s => s.Shut?.Order ?? -1).ToArray();
+            var all = Ordered(desk, item);
             var text = words.Text(TextIds.HaveOf, ("have", Written.Number(have)), ("need", Written.Number(need))) + "\n"
-                + (all.Length == 0 ? words.Text(TextIds.FromNowhere) : words.Text(TextIds.From, ("places", string.Join(", ", all.Take(Most).Select(s => s.Source.Name)))));
+                + (all.Length == 0 ? words.Text(IsToCome(desk, item) ? TextIds.GiantToCome : TextIds.FromNowhere) : words.Text(TextIds.FoundAt, ("place", string.Join(", ", all.Take(Most).Select(s => s.Source.Name)))));
             if (all.Length > 0 && all[0].Shut is { } shut) text += "\n" + shut.Words;
             var way = all.Length > 0 && all[0].Shut == null ? all[0].Source : null;
             desk.Open(way == null ? new MessagePopUp(Things.Name(words, item), text, words.Text(TextIds.Shut)) : new MessagePopUp(Things.Name(words, item), text, words.Text(TextIds.Shut), words.Text(TextIds.GoThere), () => desk.Go(way.Place, way.With)));
         }
+
+        /// <summary>The name of the nearest one, for a page that has room for one. Null: there is none.</summary>
+        public static string? Nearest(MenuDesk desk, string item) => Ordered(desk, item).Select(s => s.Source.Name).FirstOrDefault();
+
+        /// <summary>Nobody can win it yet, says the config: its giant is still to come.</summary>
+        public static bool IsToCome(MenuDesk desk, string item) => desk.Config.Tables.MaterialTable.TryFindById(item, out var row) && row.Unearnable != null;
+
+        /// <summary>What is open comes first; then what only another day opens, the soonest first.</summary>
+        private static (Source Source, (int Order, string Words)? Shut)[] Ordered(MenuDesk desk, string item) =>
+            Of(desk, item).Select(s => (s, Shut(desk, s))).OrderBy(s => s.Item2?.Order ?? -1).ToArray();
 
         /// <summary>More names than these are no help.</summary>
         private const int Most = 3;

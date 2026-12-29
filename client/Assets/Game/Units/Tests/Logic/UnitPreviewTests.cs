@@ -155,7 +155,7 @@ namespace Game.Units.Tests
             {
                 using var menu = new PaperMenu(glass, Places().Append(new MenuPlace("Exploring", _ => { })).ToArray());
                 Many(menu.Player);
-                menu.Player.AwakensAsInTheConfig();
+                menu.Player.WakesAsAtLaunch();
                 menu.Player.Wallet["break_stone"] = 0;
                 menu.Player.Units.Add(FakePlayer.Unit(120, "u01", 2, 50));
                 menu.Player.Units.Add(FakePlayer.Unit(121, "u02", 3, 90));

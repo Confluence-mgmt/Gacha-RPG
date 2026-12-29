@@ -222,7 +222,7 @@ namespace Game.Units.Tests
         {
             using var menu = Open(() => new EvolvePage(120), p =>
             {
-                p.AwakensAsInTheConfig();
+                p.WakesAsAtLaunch();
                 p.Units.Add(FakePlayer.Unit(120, unit, 2, 70));
             });
             Assert.AreEqual(Text(TextIds.OtherWay, ("now", way), ("of", 2)), menu.Part("Tag").Text);
@@ -237,7 +237,7 @@ namespace Game.Units.Tests
         {
             using var menu = Open(() => new EvolvePage(120), p =>
             {
-                p.AwakensAsInTheConfig();
+                p.WakesAsAtLaunch();
                 p.Units.Add(FakePlayer.Unit(120, "u01", 2, 70));
                 p.Wallet["soul"] = 0;
             });
@@ -261,7 +261,7 @@ namespace Game.Units.Tests
             var exploring = new MenuPlace("Exploring", desk => led = "Exploring");
             using var menu = Open(() => new EvolvePage(120), p =>
             {
-                p.AwakensAsInTheConfig();
+                p.WakesAsAtLaunch();
                 p.Units.Add(FakePlayer.Unit(120, "u01", 2, 70));
             }, exploring);
             var giant = PaperMenu.Words.Name("stage.fire_giant_first");
@@ -294,7 +294,7 @@ namespace Game.Units.Tests
 
             Sources.Tell(menu.Desk, "giant_water_fragment", 0, 5);
             menu.Pass(300);
-            StringAssert.Contains(Text(TextIds.FromNowhere), Says(menu));
+            StringAssert.Contains(Text(TextIds.GiantToCome), Says(menu));
         }
 
         private static readonly string[] Elsewhere = { "Exploring", "Raid", "Shop", "Quests" };
@@ -332,7 +332,7 @@ namespace Game.Units.Tests
             // All five have it. The one that is on is named, and not three that are shut.
             Sources.Tell(menu.Desk, "xp_big", 0, 10);
             menu.Pass(300);
-            StringAssert.Contains("It comes from: " + Name("water"), Says(menu));
+            StringAssert.Contains("Found at: " + Name("water"), Says(menu));
             menu.Tap("Yes");
             menu.Pass(300);
             Assert.AreEqual("Exploring", led.Single().Item1);
@@ -347,7 +347,7 @@ namespace Game.Units.Tests
             {
                 foreach (var unlock in p.Progress.Unlocks.Where(u => shut.Contains(u.What))) (unlock.Open, unlock.Chapter, unlock.Rank) = (false, 0, 10);
             }
-            var places = Elsewhere.Select(id => new MenuPlace(id, desk => led.Add(id)) { Needs = id == "Raid" ? Unlock.WeeklyRaid : id == "Shop" ? Unlock.Shop : (Unlock?)null }).ToArray();
+            var places = Elsewhere.Select(id => new MenuPlace(id, desk => led.Add(id)) { Needs = id == "Shop" ? Unlock.Shop : (Unlock?)null }).ToArray();
             string Shop(string id) => PaperMenu.Words.Name("shop." + id);
             (string Says, bool Goes) Ask(string item, params Unlock[] shut)
             {
@@ -364,13 +364,13 @@ namespace Game.Units.Tests
             var giant = PaperMenu.Words.Name("stage.fire_giant_first");
             // Souls: giants, then the counters of Arena and guild.
             Assert.IsTrue(Ask("soul").Goes);
-            Assert.AreEqual((true, true), (Ask("soul", Unlock.GiantBosses) is var other && other.Says.Contains("It comes from: " + Shop("sh_arena")), other.Goes), "another place that is open comes first");
+            Assert.AreEqual((true, true), (Ask("soul", Unlock.GiantBosses) is var other && other.Says.Contains("Found at: " + Shop("sh_arena")), other.Goes), "another place that is open comes first");
             var none = Ask("soul", Unlock.GiantBosses, Unlock.Arena, Unlock.Guilds);
             Assert.IsFalse(none.Goes);
             StringAssert.Contains(giant + ": " + At10, none.Says);
             // A stone for equipment, on the first day: the shop is there, but nobody has a medal.
             var tokens = Ask("break_stone", Unlock.Arena, Unlock.WeeklyRaid);
-            Assert.IsTrue(tokens.Goes && tokens.Says.Contains("It comes from: " + Shop("sh_tokens")), "tokens need nothing");
+            Assert.IsTrue(tokens.Goes && tokens.Says.Contains("Found at: " + Shop("sh_tokens")), "tokens need nothing");
             Assert.IsFalse(Ask("break_stone", Unlock.Shop, Unlock.WeeklyRaid).Goes);
             StringAssert.Contains(At10, Ask("raid_core", Unlock.WeeklyRaid).Says);
             Assert.IsFalse(Ask("raid_core", Unlock.WeeklyRaid).Goes);
