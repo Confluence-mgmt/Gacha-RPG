@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T02:58Z | 301 goes in alone
+Heartbeat: 2026-12-29T03:02Z | The team page, first look
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-236, then T-206 | PR 309, checks run: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-236-shaky-tests |
 | T-235 | PR 306 joins 301 by hand: builder session_018x5Pzdm1PhAC4HgaPbDBJY, then a look at the join session_018x5Pzfa49MAUsgKTejfRRu | claude/T-235-after-a-defeat |
 | Merge | 301 `7d335a9a` (T-213) alone since 03:00; 306 clashed with it in the robot's files. Next name away-31 | main |
-| T-218 | The team page, the person's strongest complaint: builder session_018x5Pzdm1PhAC4HgaPbDBJY, on top of PR 306 | claude/T-218-team-page |
+| T-218 | Team page, PR 310: steps 1 and 2 seen at `660e74ee`, shown to the person at 03:05, seven wishes sent; builder session_018x5Pzdm1PhAC4HgaPbDBJY (first joins 301 into 306) | claude/T-218-team-page |
 | Unity | SECOND FILES for the person, both on `3de60dda`, until 5 Jan: playtest 52426636764 (game-for-windows), phone 52426631639 (game-apk). Sent at 02:44 on 29 Dec. Client run 52433703544 (`ef5573c2`) runs, will be red for the town until 308 is in. First files `15390878` until 4 Jan | main |
 | Check parts, then T-238 | Builder session_018x5PzfvmL9WPKf1f8r24XG: client-5 takes 470 of 480 s, economy goes to client-2; then the robot's balances, lost line, way out | claude/check-parts |
 | T-237 | Builder session_018x5PzeVrMQe48WBWyCCw5X starts on top of PR 306. (T-134's scene tests: Unity's run has to show them green; one shared helper for the three loops is left over) | claude/T-237-second-wall |
