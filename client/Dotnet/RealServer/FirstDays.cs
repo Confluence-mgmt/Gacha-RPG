@@ -146,9 +146,16 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
         ["Game.ArenaScreens.ArenaNearPopUp"] = "needs a ranking with others in it",
         ["Game.MenuPages.ChoicesPopUp"] = "what one can do about another player: friends, guests and members of a guild",
         ["Game.MenuPages.AgePopUp"] = "only when the server took no answer at the start",
-        ["Game.MoneyPages.LimitPopUp"] = Closed, ["Game.MoneyPages.OnePurchasePage"] = Closed,
-        ["Game.MoneyShop.DirectPopUp"] = Closed, ["Game.MoneyShop.MoneyShopPage"] = Closed, ["Game.MoneyShop.NewsPopUp"] = Closed, ["Game.MoneyShop.PackPopUp"] = Closed, ["Game.MoneyShop.TicketPopUp"] = Closed,
-        ["Game.MoveAccount.EndLinksPage"] = NoLinks, ["Game.MoveAccount.MoveAccountPage"] = NoLinks, ["Game.MoveAccount.TwoAccountsPage"] = NoLinks,
+        ["Game.MoneyPages.LimitPopUp"] = Closed,
+        ["Game.MoneyPages.OnePurchasePage"] = Closed,
+        ["Game.MoneyShop.DirectPopUp"] = Closed,
+        ["Game.MoneyShop.MoneyShopPage"] = Closed,
+        ["Game.MoneyShop.NewsPopUp"] = Closed,
+        ["Game.MoneyShop.PackPopUp"] = Closed,
+        ["Game.MoneyShop.TicketPopUp"] = Closed,
+        ["Game.MoveAccount.EndLinksPage"] = NoLinks,
+        ["Game.MoveAccount.MoveAccountPage"] = NoLinks,
+        ["Game.MoveAccount.TwoAccountsPage"] = NoLinks,
     };
 
     private const string Closed = "buying with money is closed", NoLinks = "the server has no store accounts to link with, so nothing leads there";
