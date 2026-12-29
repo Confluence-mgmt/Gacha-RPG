@@ -26,6 +26,8 @@
   "units.list": "Unit list",
   "units.items": "Material list",
   "units.sell": "Sell items",
+  "units.power": "Power of this team",
+  "units.power_is": "HP, twice ATK and DEF of all in this team together, with what they wear. The Arena counts the same way.",
   "units.choose": "Choose a unit",
   "units.leave_empty": "Leave empty",
   "units.order": "Order",

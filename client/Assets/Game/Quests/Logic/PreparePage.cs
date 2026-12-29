@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
+using Game.Units;
 
 namespace Game.Quests
 {
@@ -14,7 +15,7 @@ namespace Game.Quests
     /// </summary>
     public sealed class PreparePage : MenuPage
     {
-        private const float First = 5, Step = 271;
+        private static readonly TeamStrip Strip = TeamStrip.At(520, 846);
 
         private readonly string _stage;
         private string? _config;
@@ -56,8 +57,10 @@ namespace Game.Quests
             yield return Make.Part("Look", "icon-button", "top", 700, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "search"));
             if (_story) yield return Make.Part("Story", "icon-button", "top", 850, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "book"));
             var places = Places(number);
-            for (var i = 0; i < Size; i++) yield return Member(number, i, places[i]);
-            yield return Make.Text("Team", "top", 340, 502, 400, 48, words.Text(TextIds.Team, ("number", number)), "number", "center");
+            foreach (var e in Strip.Ground(Desk, places)) yield return e;
+            // Each team has figures of its own: so the next one comes in and does not only change.
+            for (var i = 0; i < Size; i++) yield return Strip.Member(Desk, "Member/" + number + "/" + i, places[i], i == 0, "Team");
+            yield return Make.Text("Team", "top", 340, 470, 350, 50, words.Text(TextIds.Team, ("number", number)), "section", "center");
             if (Most > 1)
             {
                 yield return Arrow("Before", "icon_before", 27, 0);
@@ -65,7 +68,7 @@ namespace Game.Quests
                 for (var i = 1; i <= Most; i++)
                 {
                     var on = i == number;
-                    yield return Make.Part("Dot/" + i, "art", "top", 1058 - 22 * (Most - i + 1), 1018, 22, 22, e => (e.Art, e.Tint) = (on ? "orb_on" : "orb", on ? "ready" : "edge"));
+                    yield return Make.Part("Dot/" + i, "art", "top", 984 - 22 * (Most - i + 1), Strip.Foot + 28, 22, 22, e => (e.Art, e.Tint) = (on ? "orb_on" : "orb", on ? "ready" : "edge"));
                 }
             }
             if (MenuPlaces.Find(QuestPlaces.Columns) is { } columns)
@@ -75,7 +78,7 @@ namespace Game.Quests
                     Desk.Sign(e, columns);
                 });
             if (MenuPlaces.Find(QuestPlaces.Units) != null)
-                yield return Make.Part("Change", "second-button", "top", 20, 1080, 340, 126, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.TeamChange)));
+                yield return Make.Part("Change", "second-button", "top", 20, 1126, 340, 126, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.TeamChange)));
             yield return Make.Part("Band", "panel", "bottom", 10, 1545, 1060, 220);
             if (stage != null)
             {
@@ -158,26 +161,10 @@ namespace Game.Quests
 
         private long[] Team() => Places(Number).Where(u => u != null).Select(u => u!.Id).ToArray();
 
-        // Each team has cards of its own: so the next one comes in and does not only change.
-        private Element Member(int number, int place, UnitInfo? unit) => Make.Part("Member/" + number + "/" + place, unit == null ? "icon-button" : "unit-card", "top", First + Step * place, 556, 257, 362, e =>
-        {
-            var words = Desk.Words;
-            e.Swipe = "Team";
-            if (!Desk.Player.Loaded) e.State = State.Loading;
-            if (unit == null)
-            {
-                (e.Icon, e.Text, e.Tint) = ("plus", words.Text(TextIds.Free), "tab");
-                return;
-            }
-            (e.Form, e.Art, e.Icon) = ("team", Things.Figure(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit));
-            (e.Text, e.Text2) = (words.Text(TextIds.UnitLevel, ("level", unit.Level)), words.Text(TextIds.UnitLuck, ("luck", unit.Luck)));
-            if (place == 0) (e.Flag, e.FlagTint) = (words.Text(TextIds.Leader), "support");
-        });
-
-        private static Element Arrow(string id, string picture, float x, float hit) => Make.Part(id, "art", "top", x, 950, 54, 63, e =>
+        private static Element Arrow(string id, string picture, float x, float hit) => Make.Part(id, "art", "top", x, Strip.Foot, 54, 63, e =>
         {
             (e.Art, e.Tint) = (picture, "ready");
-            e.HitNumbers = new[] { hit, 920f, 124, 124 };
+            e.HitNumbers = new[] { hit, Strip.Foot - 14, 124, 124 };
         });
     }
 }

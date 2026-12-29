@@ -296,30 +296,34 @@ namespace Game.UiKit
             p.Word("/Band/Luck", b.Part(20, b.Height - 58, b.Width - 40, 44), e.Text2, "label");
         }
 
-        /// <summary>Where the feet stand on a StandingCard, from its top, and in the picture of a platform.</summary>
-        public const float Feet = 316, PlatformFeet = 336;
+        /// <summary>Under the feet of a StandingCard there is so much of it (of a low one, up to LowCard high, less: its plate lies on the front of the platform), and in the picture of a platform they stand so far from the top.</summary>
+        public const float UnderFeet = 124, UnderFeetLow = 90, PlatformFeet = 336, LowCard = 380;
 
         /// <summary>
         /// One of the four on the strip of the team pages, without any box: a platform lit in the color of the element, the figure on it in whole pixels, below it level and luck. Without art it is a free
-        /// place, a dim platform. The strip itself is a picture of the page (Units/Logic/TeamStrip.cs); which file is what: Units/pictures.json.
+        /// place, a dim platform. value: so many pixels he stands beside the middle, to have room for a long weapon. The strip itself is a picture of the page (Units/Logic/TeamStrip.cs); which file is what: Units/pictures.json.
         /// </summary>
         private static void StandingCard(Pen p)
         {
             var e = p.E;
             var b = p.Box;
-            var middle = b.Width / 2;
+            var low = p.E.Rect.Height <= LowCard;
+            var (middle, feet) = (b.Width / 2, b.Height - (low ? UnderFeetLow : UnderFeet));
             p.MarksFrom = 0;
-            p.FlagAt = b.Part(middle - 74, Feet + 6, 148, 36);
-            p.Picture("", b.Part(middle - 150, Feet - PlatformFeet, 300, 400), "platform_" + (e.Art == null ? "free" : e.Icon ?? "fire"), "", "art");
+            p.FlagAt = b.Part(middle - 74, low ? 0 : feet + 4, 148, 36);
+            p.Picture("", b.Part(middle - 150, feet - PlatformFeet, 300, 400), "platform_" + (e.Art == null || e.Icon == null ? "free" : e.Icon), "", "box");
+            // One group in the middle: the sign of the element, and beside it level over luck.
+            var plate = b.Part(middle - 106, feet + (low ? 6 : 40), 212, 84);
+            p.Picture("/Plate", plate, "platform_plate", "", "box");
             if (e.Art == null)
             {
-                p.Word("/Free", b.Part(20, Feet + 46, b.Width - 40, 44), e.Text, "label");
+                p.Word("/Free", plate.Part(20, 18, 172, 48), e.Text, "label");
                 return;
             }
-            if (p.State != State.Loading) p.Picture("/Figure", b.Part(middle - 240, Feet - 416 + (p.State == State.Pressed ? 4 : 0), 480, 416), e.Art, "", "art");
-            p.Badge("/Element", b.Part(12, Feet + 44, 48, 48), e.Icon ?? "fire", "mark");
-            p.Word("/Level", b.Part(56, Feet + 42, b.Width - 112, 46), e.Text, "number");
-            p.Word("/Luck", b.Part(30, Feet + 81, b.Width - 60, 40), e.Text2, "label");
+            if (p.State != State.Loading) p.Picture("/Figure", b.Part(middle - 240 + e.Value, feet - 416 + (p.State == State.Pressed ? 4 : 0), 480, 416), e.Art, "", "art");
+            if (e.Icon != null) p.Badge("/Element", plate.Part(20, 19, 46, 46), e.Icon, "mark");
+            p.Word("/Level", plate.Part(68, 4, 126, 42), e.Text, "number");
+            p.Word("/Luck", plate.Part(68, 42, 126, 36), e.Text2, "small");
         }
 
         /// <summary>One fighter under the field: face, at most five signs, health, skill, three rings and how far the big attack is.</summary>
@@ -387,7 +391,7 @@ namespace Game.UiKit
             p.Icon("/Icon", b.Part(6, (b.Height - 60) / 2, 60, 60), p.E.Icon ?? "gold", p.ColorOf(p.E.Icon ?? "gold"));
             var plus = p.E.On ? 48 : 0;
             p.Word("/Number", b.Part(66, 6, b.Width - 80 - plus, b.Height - 12), p.E.Text, "number", "right");
-            if (p.E.On) p.Icon("/More", b.Part(b.Width - 56, (b.Height - 44) / 2, 44, 44), "plus", "chosen");
+            if (p.E.On) p.Icon("/More", b.Part(b.Width - 56, (b.Height - 44) / 2, 44, 44), p.E.Form == "info" ? "info" : "plus", "chosen");
         }
 
         private static void ProgressRing(Pen p)

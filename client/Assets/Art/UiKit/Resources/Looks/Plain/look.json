@@ -1172,13 +1172,37 @@
   },
   "button-console": {
    "$value": {
-    "value": 24,
+    "value": 30,
     "unit": "px"
    }
   },
   "button-console_down": {
    "$value": {
-    "value": 24,
+    "value": 30,
+    "unit": "px"
+   }
+  },
+  "button-console_main": {
+   "$value": {
+    "value": 30,
+    "unit": "px"
+   }
+  },
+  "button-console_main_down": {
+   "$value": {
+    "value": 30,
+    "unit": "px"
+   }
+  },
+  "button-console_quiet": {
+   "$value": {
+    "value": 30,
+    "unit": "px"
+   }
+  },
+  "button-console_quiet_down": {
+   "$value": {
+    "value": 30,
     "unit": "px"
    }
   },

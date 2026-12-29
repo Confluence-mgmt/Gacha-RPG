@@ -47,20 +47,50 @@ namespace Game.Units.Tests
             }
         }
 
-        /// <summary>For every page with the strip: Kaeda, Nyx, nobody, Rusk.</summary>
+        /// <summary>For every page with the strip: Kaeda, Maren, nobody, Rusk.</summary>
         public static void Standing(PaperMenu menu, string member, string where)
         {
-            var strip = menu.Place("Strip");
-            Assert.IsTrue(strip.X <= 0 && strip.Right >= menu.Width, "from side to side, " + where);
+            var (wall, floor, edge) = (menu.Place("Strip"), menu.Place("StripFloor"), menu.Place("StripEdge"));
+            foreach (var part in new[] { wall, floor, edge }) Assert.IsTrue(part.X <= 0 && part.Right >= menu.Width, "from side to side, " + where);
+            Assert.AreEqual((wall.Y, wall.Bottom), (edge.Y, floor.Y), "in one piece, " + where);
+            Assert.IsTrue(wall.Height > 200 && wall.Height < 560, "its picture is not pulled out of shape, " + where + ": " + wall.Height);
             foreach (var (place, unit) in new[] { (0, "u01"), (1, "u02"), (3, "u04") })
             {
-                var (platform, figure) = (Piece(menu, member + place), Piece(menu, member + place + "/Figure"));
+                var (platform, figure, plate) = (Piece(menu, member + place), Piece(menu, member + place + "/Figure"), Piece(menu, member + place + "/Plate").Box);
                 Assert.AreEqual("platform_" + Things.ElementOf(PaperMenu.Config, unit), platform.Picture, where);
                 Assert.AreEqual("stand_" + unit, figure.Picture, where);
                 Assert.AreEqual(platform.Box.Y + Parts.PlatformFeet, figure.Box.Bottom, .01f, "the feet stand on the disc, " + where);
-                Assert.AreEqual(platform.Box.MiddleX, figure.Box.MiddleX, .01f, where);
                 Assert.AreEqual((480f, 416f), (figure.Box.Width, figure.Box.Height), "whole pixels, " + where);
-                Assert.IsTrue(platform.Box.Y + Parts.PlatformFeet > strip.Y + 292 && platform.Box.Y + 400 < strip.Bottom, "on the floor of the strip, " + where);
+                Assert.IsTrue(platform.Box.Y + Parts.PlatformFeet > floor.Y + 40 && plate.Bottom < floor.Bottom - 30, "on the floor of the strip, " + where);
+                // One group under the middle of the platform.
+                Assert.AreEqual(platform.Box.MiddleX, plate.MiddleX, .01f, where);
+                foreach (var part in new[] { "/Element", "/Level", "/Luck" }) Assert.IsTrue(Piece(menu, member + place + part).Box is var box && box.X >= plate.X && box.Right <= plate.Right && box.Y >= plate.Y && box.Bottom <= plate.Bottom, part + ", " + where);
+            }
+        }
+
+        /// <summary>Every hero at both ends: the edge of a phone cuts nothing of him, he moves by whole pixels, and still stands on his platform. Those in the middle stand in its middle.</summary>
+        [Test]
+        public void NoWeaponIsCut()
+        {
+            var units = HeroArt.Painted.Append("u06").ToArray();
+            CollectionAssert.AreEquivalent(units, TeamStrip.Reach.Keys);
+            foreach (var unit in units)
+            {
+                using var menu = Open(PaperMenu.Glasses[0].Glass, p =>
+                {
+                    var other = unit == "u01" ? "u05" : "u01";
+                    foreach (var (id, who) in new[] { (120L, unit), (121L, other), (122L, unit) }) p.Units.Add(FakePlayer.Unit(id, who, 2, 40));
+                    p.Teams[0].Units = new long[] { 120, 121, 0, 122 };
+                });
+                var (left, right) = TeamStrip.Reach[unit];
+                foreach (var place in new[] { 0, 1, 3 })
+                {
+                    var (figure, platform) = (Piece(menu, "Member/1/" + place + "/Figure").Box, Piece(menu, "Member/1/" + place).Box);
+                    var aside = figure.MiddleX - platform.MiddleX;
+                    if (place == 1) Assert.AreEqual(0, aside, .01f);
+                    else Assert.IsTrue(figure.MiddleX - left >= 0 && figure.MiddleX + right <= menu.Width, unit + " at " + place);
+                    Assert.IsTrue(Math.Abs(aside) <= 90 && Math.Abs(aside / 2 - Math.Round(aside / 2)) < .01, unit + " at " + place + ": " + aside);
+                }
             }
         }
 
@@ -78,10 +108,11 @@ namespace Game.Units.Tests
                     });
                     var element = Things.ElementOf(PaperMenu.Config, unit);
                     CollectionAssert.Contains(Elements, element);
-                    Assert.AreEqual((tier == 4 ? "strip_ascended" : "strip_" + element, "strip_sign_" + element), (menu.Part("Strip").Art, menu.Part("StripSign").Art), unit + " " + tier);
+                    Assert.AreEqual((tier == 4 ? "strip_wall_ascended" : "strip_wall_" + element, "strip_sign_" + element), (menu.Part("Strip").Art, menu.Part("StripSign").Art), unit + " " + tier);
+                    foreach (var part in new[] { "Floor", "Edge" }) Assert.AreEqual(menu.Part("Strip").Art!.Replace("wall", part.ToLowerInvariant()), menu.Part("Strip" + part).Art);
                 }
             using var empty = Open(PaperMenu.Glasses[0].Glass, p => p.Teams[0].Units = new long[4]);
-            Assert.AreEqual("strip_empty", empty.Part("Strip").Art);
+            Assert.AreEqual("strip_wall_empty", empty.Part("Strip").Art);
             Assert.IsFalse(empty.Has("StripSign"));
         }
 
@@ -102,11 +133,56 @@ namespace Game.Units.Tests
                 }
                 var crests = new Box(console.X + 762, console.Y + 732, 278, 108);
                 Assert.IsTrue(buttons.All(b => menu.Place(b).Within(crests) == null), "kept for Crests, " + name);
-                // The words under the figures stay free of it.
+                // The plates under the figures stay free of all of it, and of the arrows and dots, which stay free of the button that breaks out of the console.
+                var foot = Enumerable.Range(1, 10).Select(i => "Dot/" + i).Concat(new[] { "Before", "Next" }).ToArray();
                 foreach (var i in new[] { 0, 1, 3 })
-                    foreach (var id in buttons.Append("Console"))
-                        Assert.IsTrue(Piece(menu, "Member/1/" + i + "/Luck").Box.Bottom <= menu.Place(id).Y + (id == UnitPlaces.Columns ? 20 : id == "Console" ? 40 : 0), id + " under " + i + " on " + name);
+                {
+                    var plate = Piece(menu, "Member/1/" + i + "/Plate").Box;
+                    foreach (var id in buttons.Append("Console").Concat(foot)) Assert.LessOrEqual(plate.Bottom, menu.Place(id).Y, id + " under " + i + " on " + name);
+                }
+                foreach (var id in foot) Assert.IsNull(menu.Place(id).Within(menu.Place(UnitPlaces.Columns)), id + " on " + name);
             }
+        }
+
+        /// <summary>The main ways, a plain button and the quiet ones differ in form, not in color.</summary>
+        [Test]
+        public void TheMainWaysLookLikeThat()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass);
+            string Plate(string id) => Piece(menu, id).Picture;
+            foreach (var id in new[] { UnitPlaces.Enhance, UnitPlaces.Evolve, UnitPlaces.Break }) Assert.AreEqual("button-console_main", Plate(id));
+            foreach (var id in new[] { "Auto", "Keep", UnitPlaces.List }) Assert.AreEqual("button-console", Plate(id));
+            foreach (var id in new[] { "Items", UnitPlaces.Sell }) Assert.AreEqual("button-console_quiet", Plate(id));
+        }
+
+        /// <summary>T-225, 8: one number for the team, HP and twice ATK and DEF with what they wear, of the shown team, and a tap says what it is.</summary>
+        [Test]
+        public void ThePowerOfTheTeam()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass, p =>
+            {
+                p.WithGear().WithItems();
+                p.Teams.Add(new TeamInfo { Number = 2, Units = new long[] { 101, 0, 0, 0 } });
+            });
+            long One(long id) => menu.Player.Growth!(menu.Player.Units.Single(u => u.Id == id)).Stats is var s ? s.Hp + 2 * s.Atk + s.Def : 0;
+            string Said() => menu.Part("Power").Text!;
+            Assert.AreEqual(Written.Number(One(101) + One(102) + One(104)), Said());
+            menu.Tap("Power");
+            menu.Pass(300);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.PowerIs), ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Next");
+            menu.Pass(1000);
+            Assert.AreEqual(Written.Number(One(101)), Said());
+            menu.Player.Wears(101, 0, 301);
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            var worn = FakeGear.Look(menu.Player.Items.Single(i => i.Id == 301)).Numbers;
+            Assert.AreEqual(Written.Number(One(101) + worn.Hp + 2 * worn.Atk + worn.Def), Said());
+            menu.Tap("Next");
+            menu.Pass(1000);
+            Assert.IsFalse(menu.Has("Power"), "nobody is there");
         }
 
         [Test]
@@ -128,12 +204,13 @@ namespace Game.Units.Tests
             var pictures = Path.Combine(PaperMenu.Repo, Folder, "Resources/Looks/Plain/Pictures");
             var list = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, Folder, "pictures.json")))["pictures"]!;
             CollectionAssert.AreEquivalent(Directory.GetFiles(pictures, "*.png").Select(Path.GetFileNameWithoutExtension), list.Where(p => p["folder"] == null).Select(p => (string)p["name"]!));
-            foreach (var needed in Elements.SelectMany(e => new[] { "strip_" + e, "strip_sign_" + e, "platform_" + e }).Concat(new[] { "strip_ascended", "strip_empty", "platform_free", "console", "console_back", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)))
+            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)))
                 Assert.IsTrue(File.Exists(Path.Combine(pictures, needed + ".png")), needed);
             foreach (var line in list)
             {
                 var size = line["size"]!.Select(v => (int)v).ToArray();
                 var safe = line["safe"]!.Select(v => (int)v).ToArray();
+                if (line["reach"] is { } reach && TeamStrip.Reach.TryGetValue(((string)line["name"]!).Substring(6), out var known)) Assert.AreEqual(((int)reach[0]!, (int)reach[1]!), known, (string)line["name"]!);
                 Assert.IsTrue(safe[0] >= 0 && safe[1] >= 0 && safe[0] + safe[2] <= size[0] && safe[1] + safe[3] <= size[1] && ((string)line["what"]!).Length > 10, (string)line["name"]!);
                 var bytes = File.ReadAllBytes(Path.Combine(line["folder"] is { } kit ? Path.Combine(KitFiles.Assets, (string)kit!) : pictures, (string)line["name"]! + ".png"));
 #if !UNITY_5_3_OR_NEWER
