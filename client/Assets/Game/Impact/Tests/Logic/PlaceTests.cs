@@ -98,16 +98,18 @@ namespace Game.Impact.Tests
             ("giant", "fire_giant_advanced", "u01 u02 u04 u05", f => f.State.Wave == f.State.WaveCount - 1 && f.Moment.Kind == MomentKind.None && f.State.Tick % 30 == 0 && Hits(f)),
             ("story", "s2_4", "u01 u02 u04 u05", f => f.State.Tick > 18 && Hits(f)),
             ("raid", "raid_dawn_herald_3", "u01 u02 u04 u05", f => f.State.Tick > 110 && Hits(f)),
+            ("fire", "s1_5", "u01 u02 u04 u05", f => f.State.Tick > 18 && Hits(f)),
+            ("earth", "s3_4", "u01 u02 u04 u05", f => f.State.Tick > 18 && Hits(f)),
         };
 
         private static bool Hits(Fight fight) => fight.Strikes.Any(s => fight.Clock.Time - s.Since is > 3 and < 6);
 
         /// <summary>
-        /// Three real fights on three phones, to look at, in client/Build/places (not in git): the field as <see cref="Glass"/> draws it, with its effects, and the pieces of the overlay that
+        /// Five real fights on three phones, to look at, in client/Build/places (not in git): the field as <see cref="Glass"/> draws it, with its effects, and the pieces of the overlay that
         /// Paint~/fights.mjs lays over it. The heroes are their approved figures, as T-212 brings them into the fight. FIGHT_PICTURES=1 writes them.
         /// </summary>
         [Test, Combinatorial]
-        public void PicturesOfRealFights([Values(0, 1, 2)] int which, [Values(0, 1, 2)] int glass)
+        public void PicturesOfRealFights([Values(0, 1, 2, 3, 4)] int which, [Values(0, 1, 2)] int glass)
         {
             var (name, stage, party, there) = Real[which];
             var units = Fights.Config.Tables.UnitTable.All;
@@ -152,7 +154,7 @@ namespace Game.Impact.Tests
         internal static void Save(string name, Desk desk, string stage, ImpactShow show, Game.Motion.BodyShow bodies)
         {
             Assert.IsTrue(PaintedGlass.IsFetched, "git lfs pull");
-            var seen = new Glass(desk.Fight, desk.Field, 1) { Painted = new PaintedGlass(Place.Of(Fights.Config, stage), true), Hers = new Drawings(CameraPictures.Read) };
+            var seen = new Glass(desk.Fight, desk.Field, 1) { Painted = new PaintedGlass(Place.Of(Fights.Config, stage), true) { Fight = desk.Fight, HasCaptain = EnemyFigures.HasCaptain(Fights.Config, stage) }, Hers = new Drawings(CameraPictures.Read) };
             seen.Draw(show, show.Effects!, bodies: bodies);
             var file = Path.Combine(Fights.Project, "client/Build/places", name);
             seen.Save(file + ".ppm", false);

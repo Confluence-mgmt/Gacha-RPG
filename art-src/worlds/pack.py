@@ -8,6 +8,7 @@ BattleView/Logic/Enemies/EnemyFigures.cs: change both. Needs numpy and pillow.
 import hashlib
 import json
 import sys
+import uuid
 from pathlib import Path
 
 import numpy as np
@@ -126,6 +127,8 @@ def main():
                     x, y = i % ACROSS * WIDE, i // ACROSS * HIGH
                     sheet[y:y + HIGH, x:x + WIDE] = dressed(cell_of(all_of[pose], f"{kind} {pose}"), element)
                 file = OUT / f"{kind}_{element}.png"
+                # What Unity knows a file by. It never changes once it is there.
+                if OURS and not (meta := OUT / f"{file.name}.meta").exists(): meta.write_text(f"fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n", newline="\n")
                 Image.fromarray(sheet).save(file, optimize=True)
                 measured[file.stem] = {"sha256": hashlib.sha256(file.read_bytes()).hexdigest(), "size": [sheet.shape[1], sheet.shape[0]], "colors": len(np.unique(sheet[sheet[..., 3] > 0][:, :3], axis=0)),
                                        "drawings": {pose: bounds(sheet[i // ACROSS * HIGH:, i % ACROSS * WIDE:][:HIGH, :WIDE]) for i, pose in enumerate(POSES)}}

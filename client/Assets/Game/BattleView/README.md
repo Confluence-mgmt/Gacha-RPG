@@ -1,7 +1,7 @@
 # BattleView: a fight on the screen
 
 One real fight, run by `Game.Sim` on the phone and drawn from its state and events. Nothing here decides anything about the fight.
-The looks are stand-ins (ruling R58) until their art comes: plain shapes in the frames of the later art, and the giant we own for every boss. The ground is painted.
+The looks are stand-ins (ruling R58) until their art comes: plain shapes in the frames of the later art, and the giant we own for every boss. The ground and the enemies of the first three chapters are drawn.
 
 - `Logic/`: plain C#, tested here with `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~BattleView`. Everything that can be wrong lives there.
 - Beside it: what needs Unity. `Tests/BattleSceneTests.cs` runs it in play mode, on GitHub after a merge into main, and two moments of the test fight are drawn there.
@@ -80,6 +80,15 @@ image, for the camera of an ability (`Above`, `Beside`: the numbers of `FieldLay
 - **The giant** (`PaintedGiant`, `GiantLook`) stands for every boss without drawings of his own. A boss with an `enemy_parts.json` (Motion/Enemy) never sees it.
 - **The card** (`StageCard`): stars and name on black while it loads, at least 2 s when a player chose the stage, half a second when the fight follows by itself (`FightOrder.FollowsByItself`), and only as long as it loads when the server runs the fight. The black goes in the first 8 ticks, before the first hero comes.
 - **See it**: `FIGHT_PICTURES=1 dotnet test client/Dotnet/Tests --filter Name~PicturesOfRealFights`, then `node client/Assets/Art/Places/Paint~/fights.mjs <new folder>`: three real fights and their cards on three phones. It needs `git lfs pull`.
+
+## The enemies
+
+`Logic/Enemies/EnemyFigures` says from the id in the config which body an enemy has (hound, shield bearer, mage, knight) and which picture: `Assets/Art/Enemies/Resources/Enemies/<body>_<element>.png`, six drawings, true pixels. `EnemyMoves` chooses
+the drawing from the state of the fight, never from a time of its own: up as long as the last orb is full and before each hit, down with the hit, struck, fallen. `EnemyLook` shows it. Nobody with a body of ours is without a picture (`EnemyFigureTests`); a boss has the giant.
+
+- **The captain** is the knight of the fifth stage of every chapter (`EnemyFigures.HasCaptain`): the config has no row for him. He is the same picture with a crest.
+- **They look to the right** in their pictures, unlike heroes. The holder turns enemies, and `EnemyLook` turns them back, so their light comes from the side from which that of the heroes comes.
+- **Another element, or a drawing changed**: `art-src/worlds/pack.py`. It paints the crimson cloth and the orange light in the lights of each element and writes `Tests/Logic/enemies.json`. Another body: `EnemyBody`, `BodyOf`, `RowsOf`, and its drawings (`art-src/worlds/README.md`).
 
 ## For the art (T-034)
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using Game.Config;
 using Game.Sim;
 using Newtonsoft.Json.Linq;
@@ -55,8 +56,7 @@ namespace Game.BattleView.Tests
             {
                 var name = Path.GetFileNameWithoutExtension(file);
                 var about = measured[name]!;
-                using (var sha = SHA256.Create())
-                    Assert.AreEqual((string)about["sha256"]!, string.Concat(sha.ComputeHash(File.ReadAllBytes(file)).Select(b => b.ToString("x2"))), name + ": measured before it was changed. Run art-src/worlds/pack.py");
+                Assert.AreEqual((string)about["sha256"]!, Sha256(file), name + ": measured before it was changed. Run art-src/worlds/pack.py");
                 Assert.AreEqual((EnemyFigures.CellWide * EnemyFigures.Across, EnemyFigures.CellHigh * EnemyFigures.Rows), ((int)about["size"]![0]!, (int)about["size"]![1]!), name);
                 Assert.LessOrEqual((int)about["colors"]!, 64, name + ": pixel art has few colors");
                 bytes += (long)about["size"]![0]! * (long)about["size"]![1]! * 4;
@@ -184,6 +184,15 @@ namespace Game.BattleView.Tests
             figure.Unit.Break.IsBroken = true;
             Assert.AreEqual(EnemyPose.Struck, Now(Pose.Idle), "broken: no blow comes");
             Assert.AreEqual(EnemyPose.Down, Now(Pose.Ko));
+        }
+
+        /// <summary>GitHub's check has no pictures from Git LFS, only a line of text that says the same number.</summary>
+        private static string Sha256(string file)
+        {
+            var bytes = File.ReadAllBytes(file);
+            if (bytes[0] != 0x89) return Regex.Match(File.ReadAllText(file), "oid sha256:([0-9a-f]{64})").Groups[1].Value;
+            using var sha = SHA256.Create();
+            return string.Concat(sha.ComputeHash(bytes).Select(b => b.ToString("x2")));
         }
 
         private static string Repo()
