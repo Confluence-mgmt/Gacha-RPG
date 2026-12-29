@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Game.BattleView;
 using Game.Sim;
 using Game.Sim.FromConfig;
@@ -265,6 +266,16 @@ namespace Game.BattleOverlay.Tests
         /// <summary>To whom each id belongs. Null: it is no thing that covers.</summary>
         private static readonly ConcurrentDictionary<string, string?> Owners = new ConcurrentDictionary<string, string?>();
 
+        /// <summary>The groups in which something is that belongs to somebody, by how many marks each had: a card has none, and the pieces of it need not be made.</summary>
+        private static readonly ConditionalWeakTable<Group, StrongBox<(int Marks, bool Has)>> Owned = new ConditionalWeakTable<Group, StrongBox<(int Marks, bool Has)>>();
+
+        private static bool HasOwner(Group group)
+        {
+            var known = Owned.GetOrCreateValue(group);
+            if (known.Value.Marks != group.Marks.Count) known.Value = (group.Marks.Count, group.Marks.Any(m => Owners.GetOrAdd(m.Id, OwnerOf) != null));
+            return known.Value.Has;
+        }
+
         private static string? OwnerOf(string id)
         {
             var kind = OverTheField.FirstOrDefault(o => id.StartsWith(o, StringComparison.Ordinal));
@@ -277,7 +288,7 @@ namespace Game.BattleOverlay.Tests
         internal static List<(string Owner, string Id, Box Box)> Seen(Desk desk)
         {
             var all = new List<(string, string, Box)>();
-            foreach (var (p, alpha, _, scale) in desk.Overlay.Sheet.Painted())
+            foreach (var (p, alpha, _, scale) in desk.Overlay.Sheet.Painted(HasOwner))
             {
                 if (alpha < .1f || !(Owners.GetOrAdd(p.Id, OwnerOf) is { } owner)) continue;
                 all.Add((owner, p.Id, p.Kind == PieceKind.Word ? Ink(p, scale) : p.Box));

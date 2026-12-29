@@ -650,7 +650,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
                         "FieldTests.NobodyIsCutOff", "FieldTests.TwoTeamsFaceEachOther" }.Select(t => "Game.BattleView.Tests." + t)).Concat(new[] { "BodyTests.EverybodyComesHome", "BodyTests.AfterImagesAskTheGate", "WayTests.NoDashGoesBackwards", "EnemyTests.StrikesInRealFights", "EnemyTests.NeverJumpsAside", "HungTests.ItHangsWhereSheIsSeen" }.Select(t => "Game.Motion.Tests." + t))
                     .Concat(new[] { "LightLimitsTests.NoPlaceIsTooStrongAndNoneFlashesTooOften", "LightLimitsTests.EachPartyStrikesInEachWay", "PaintedTests.NoSquares", "PaintedTests.BudgetOfARoom", "FlickerTests.ThePlantedFlickerIsHeld" }.Select(t => "Game.Effects.Tests." + t))
                     // These need javac and clang, which are here and not surely beside Unity.
-                    .Concat(new[] { "SignInBuildTests.EveryEndOfTheJavaPart", "SignInBuildTests.TheApplePartIsGoodForClang" }.Select(t => "Game.PhoneSignIn.Tests." + t)), left);
+                    .Concat(new[] { "SignInBuildTests.EveryEndOfTheJavaPart", "SignInBuildTests.TheApplePartIsGoodForClang" }.Select(t => "Game.PhoneSignIn.Tests." + t)).Append("Game.BattleOverlay.Tests.FightWordsTests.AllTheSchemaAllows"), left);
             foreach (var test in left)
             {
                 var type = typeof(UnityJobTests).Assembly.GetType(test[..test.LastIndexOf('.')]);
