@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T00:01Z | T-237: the way on after the first wall
+Heartbeat: 2026-12-29T00:22Z | T-216 is on main, Gifts open everything
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,14 +25,13 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| Merge | T-197 is on main. Next name away-29 | main |
+| Merge | T-216 and Gifts (302) are on main. Next: 296, 300, 305, 303, then new files for the person. Next name away-30 | main |
 | Unity | FIRST FILES FOR THE PERSON are ready, both on `15390878`, kept until 4 Jan: phone run 52396248157 (game-apk) and playtest run 52396251798 (game-for-windows). Client run 52402147089 (T-134) red: ResultSceneTests.cs:137, the test's fight stands still while a cut-in waits for a picture; no fight is endless (8,820 tried), players are not affected; repair of the test: session_018x5PzeVrMQe48WBWyCCw5X, branch claude/T-134-ends | main |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
-| T-234, then T-235 | PR 302 (Gifts, urgent) at `cf5bfb26`, review session_018x5Pzfa49MAUsgKTejfRRu; PR 303, builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
-| T-213 | The robot that plays the first days: builder session_018x5PzfvmL9WPKf1f8r24XG, sends its first finds early | claude/T-213-first-days |
-| T-134, second PR | PR 299 approved at `57b9c895`, being merged; builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-wall |
-| T-219, T-230 | T-219: PR 296, changes asked (red with main), then second look session_018x5PzfcD7dyr9DEsq4WKZt; T-230: PR 300 on top of it; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
-| T-216 | PR 293 APPROVED at `111411b3`, green, goes in after PR 299 as away-29 (with 302 if approved). Left for T-231: three tests in NewsWatch.cs | claude/T-216-banners |
+| T-234, then T-235 | PR 303 joins main, then review session_018x5Pzfa49MAUsgKTejfRRu; builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
+| T-213 | PR 301, seven days played, joins main, then a new reviewer; builder session_018x5PzfvmL9WPKf1f8r24XG | claude/T-213-first-days |
+| T-134, last part | PR 305 at `57eabbb1`, review session_018x5PzfWt9RpwS8rYUY53VZ, builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-ends |
+| T-219, T-230 | PR 296 at `1d04e714`, second look session_018x5PzfcD7dyr9DEsq4WKZt; PR 300 at `6f2b511a`, review session_018x5PzgCLweiXeijjfnRL9n; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
@@ -62,7 +61,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 189 | Three red things in Unity (handoff, part 4) |
+| 190 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
