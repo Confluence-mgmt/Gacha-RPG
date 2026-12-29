@@ -107,7 +107,7 @@ namespace Game.Effects
         {
             var wide = 1 - (y * y);
             var inside = (.62f * wide) - Math.Abs(x + .15f - (.3f * wide));
-            return (Soft(inside, .1f), Soft(inside - (.3f * wide), .1f) * Part(wide * 4));
+            return (Soft(inside, .1f), Soft(inside - (.38f * wide), .08f) * Part(wide * 4));
         }
 
         /// <summary>Four flames that chase each other round a hot middle.</summary>

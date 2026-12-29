@@ -783,16 +783,19 @@ namespace Game.Effects
             }
         }
 
+        // The film rolls its stones with a dice that we do not have. Of 3000 seeds of ours these are the ones whose stones lie most like those: with the plain ones a heap lay before the legs of the giant.
+        private static float Fall(EffectLine line, uint at) => EffectShapes.Noise(line.Seed switch { null => 2066u, 77 => 1592u, { } seed => (uint)seed + 1000 }, at);
+
         private void Rocks(EffectLine line, float age, float x, float y)
         {
             var stones = _book.Of("stones");
             var fades = Math.Min(1, (1.5f - age) / .2f);
             for (var i = 0u; i < (line.Count ?? 14) && fades > 0; i++)
             {
-                double way = .25 + (2.65 * Dice(line, i)), far = (line.Reach ?? .9f) * Width * _scale * (.5 + (.75 * Dice(line, i + 50))) * age;
+                double way = .25 + (2.65 * Fall(line, i)), far = (line.Reach ?? .9f) * Width * _scale * (.5 + (.75 * Fall(line, i + 50))) * age;
                 float nowX = x + (_way * (float)(Math.Cos(way) * far)), nowY = y - (float)(Math.Sin(way) * far * 1.25) + (1.5f * Width * age * age);
                 if (nowY >= y + 70 && age >= .2f) continue;
-                Put(stones[(int)(Dice(line, i + 100) * stones.Length) % stones.Length], nowX, nowY, (line.Size ?? 70) * _scale * (.35f + (.85f * Dice(line, i + 150))) * (1 + (age * .5f)), 1, (Dice(line, i + 200) - .5f) * 18 * age, .5f, .5f, fades, -1, false, Form.Whole, age);
+                Put(stones[(int)(Fall(line, i + 100) * stones.Length) % stones.Length], nowX, nowY, (line.Size ?? 70) * _scale * (.35f + (.85f * Fall(line, i + 150))) * (1 + (age * .5f)), 1, (Fall(line, i + 200) - .5f) * 18 * age, .5f, .5f, fades, -1, false, Form.Whole, age);
             }
         }
 
