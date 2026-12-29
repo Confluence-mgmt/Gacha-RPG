@@ -31,7 +31,7 @@ SIDES = ("TWO drawings of this one figure on one picture, one in the left half a
 GUIDES, STANDS = {"hound": "guide_2"}, {"hound": "stand_2"}
 
 # A rough plan of the poses of a sheet, where words alone gave a tame one: it goes along as the second picture.
-PLANS = {("hound", "moves_a"): "guide_moves_a"}
+PLANS = {("hound", "moves_a"): "guide_moves_a", ("hound", "moves_b"): "guide_moves_b"}
 PLAN = "Picture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, plates, collar, fur, paws and finish are those of picture 1.\n"
 
 BODIES = {
@@ -44,7 +44,7 @@ BODIES = {
             "strike": ("the dog lunges and bites, body stretched long to the right, jaws wide open, plates and tail streaming back", "the open jaws reach far to the right", "hind paws push off the ground at the left, front paws are in the air and reach forward")}),
             "moves_b": (ROWS, {
             "struck": ("the dog is struck hard from the right, head thrown back and up, eyes squeezed shut, back arched", "the jaws are open in pain and point up", "the body leans back to the left, hind legs buckle, one front paw is off the ground"),
-            "down": ("the dog lies beaten on its side, flat on the ground, eyes closed, head to the right on the ground", "the jaws lie half open on the ground", "hips and shoulders lie on the ground line, all four legs stretched limp toward us and below the belly")})}},
+            "down": ("the dog lies beaten on its side, flat on the ground, eyes closed, head to the right on the ground", "the jaws lie half open on the ground", "hips and shoulders lie on the ground line, all four legs limp, the front legs stretched flat to the right under the head")})}},
     "shield": {
         "person": "a stocky siege soldier behind a tower shield as high as his chin, round dark iron hat with a crimson rim, the face in shadow with one orange slit of eyes, dark padded coat with a crimson front, heavy boots, a short iron mace in the hand at the left. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.",
         "size": "about 108 squares high", "manner": "heavy and stubborn, exactly two arms and two legs", "room": "let the mace be shorter instead.",
