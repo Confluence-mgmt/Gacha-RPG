@@ -1,29 +1,30 @@
 # How long each part of the check took on GitHub, in seconds, in the last three runs that somebody has measured: the whole job, with its set-up.
 # scripts/tests/test_check_parts.py wants 9 minutes at most, and 8 for the server and the app. When a part grew, measure again, and move a folder to another part if it has to be.
 # For one run: gh api "repos/{owner}/{repo}/actions/runs/<run>/jobs" --jq '.jobs[] | [.name, (.completed_at|fromdate) - (.started_at|fromdate)] | @tsv'
-# NOT MEASURED YET: client-7, and client-4 without it.
-# 29 December 2026, for the cut in nineteen parts (T-213). The first number of each row is run 52448706506, with this very cut. The second and the third are runs
-# 52444023321 and 52441693389, where only config still stood in rules: these two rows are measured there by the times of their steps.
+# 29 December 2026, three runs (T-213). First: 52451787487, measured with this very cut in twenty parts. Second: 52448706506, measured with the cut before, when
+# the painted effects still stood in client-4: that row and client-7 are worked out from the times of their classes. Third: 52444023321, before the effects were on
+# main and while config still stood in rules: rules and config are worked out from their steps, and client-7 from the classes in run 52419914329 of T-179.
+# A number that nobody has measured or worked out has no place here, and none is a copy of another run (client-2 really took 157 s twice).
 # GitHub's machines differ by more than two times: the balance tests took 173 s on one and 402 on another, the economy tests 77 to 154 with the same code.
 # So one run says little, and a part has to have room on a slow one.
 # Two fetches of the code that stood still (518 s in job 162001873508, 286 s in 162003665052) are no time of a test and are left out: check.yml ends those now.
-rules 241 176 256
-config 351 220 357
-tools 427 279 339
-balance 272 421 274
-art 463 326 451
-client-1 372 355 395
-client-2 344 157 351
-client-3 423 397 396
-client-4 300 275 278
-client-5 251 228 200
-client-6 277 369 369
-client-7 370 370 370
-server-1 310 383 396
-server-2 375 405 334
-server-3 306 331 356
-server-4 323 295 298
-server-5 272 314 260
-server-6 311 403 349
-server-7 267 383 400
-server-8 313 307 440
+rules 211 241 176
+config 189 351 220
+tools 336 427 279
+balance 424 272 421
+art 470 463 326
+client-1 381 372 355
+client-2 157 344 157
+client-3 303 423 397
+client-4 325 256 275
+client-5 265 251 228
+client-6 368 277 369
+client-7 194 420 310
+server-1 318 310 383
+server-2 282 375 405
+server-3 374 306 331
+server-4 356 323 295
+server-5 313 272 314
+server-6 326 311 403
+server-7 370 267 383
+server-8 416 313 307
