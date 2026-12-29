@@ -122,7 +122,7 @@ namespace Game.Impact
                 figure.IsDark = wanted > 0;
                 _halo[i] = Part(_halo[i] + ((_burns[i] ? 1 : -1) * seconds / HaloIn));
                 var share = isCalm ? CalmShare : 1;
-                var rim = ((figure.IsEnemy ? (_isWithoutRim[i] ? 0 : RimAlways) * dark : 0) + (_isWithoutRim[i] ? 0 : RimStruck * _struck[i])) * share;
+                var rim = (figure.IsEnemy ? _isWithoutRim[i] ? RimStruck * Math.Max(_struck[i], dark) : (RimAlways * dark) + (RimStruck * _struck[i]) : 0) * share;
                 _looks[i] = new StruckLook(OnGlass(Mix * _struck[i] * share) * there, OnGlass(rim) * there, OnGlass(HaloMost * ImpactRows.Mix(HaloInTheLight, 1, dark) * _halo[i] * share) * there);
             }
         }
