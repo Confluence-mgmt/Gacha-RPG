@@ -21,6 +21,9 @@ namespace Game.BattleOverlay.Tests
         /// <summary>The boss is there, and the cards say that Arts wait.</summary>
         public static bool Ready(Overlay overlay) => overlay.Bosses[0].AreRulesShown && overlay.Cards.Count(c => c.Level > 0) >= 2 && !overlay.Sheet.Groups.Any(g => g.On && g.Id.StartsWith("Last/", StringComparison.Ordinal));
 
+        /// <summary>Of the gauges, all that lies in the one sheet and is shown now. A mark gets its picture in Unity only when it is shown for the first time, and at the start of a fight no gauge has anything.</summary>
+        public static Mark[] Lit(Overlay overlay) => overlay.Cards.Where(c => c.Group.On).SelectMany(c => c.Group.Marks).Where(m => m.On && GaugeFrame.Pieces.Contains(m.Picture)).ToArray();
+
         /// <summary>The first battle has begun.</summary>
         public static bool Begun(Overlay overlay) => overlay.Fight.State.Tick >= 40;
 
