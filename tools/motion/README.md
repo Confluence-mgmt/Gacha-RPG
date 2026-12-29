@@ -23,10 +23,12 @@ tools/motion/run.sh --test                                  # one minute, with f
 | `app/<unit>/motion.json` | The same sheets for the app, written by `tools/art/post/run.sh motion u01 --out tools/motion/app/u01`. After every change of a sheet: a test asks for it |
 | `states.py`, `towers.py` | The weapon whole, breaking and freed, and the smears of a swing, called by `prep.py`. The burning cities on the horizon |
 | `water.py`, `shapes_water.json` | Water with body, rim and foam, drawn by numbers, for `element: water` in `sources.json` (recipe in `docs/MOTION.md`). Painted pictures win over it when they lie in `effects` as `water_burst/level-0-1/generated.png`. The second file: the words for buying them |
-| `staff.py`, `weapon_u02.json` | What `sword.py` is for a sword, for a staff with a hanging lantern: cut from the still, turned in whole pixels, the lantern hangs down by itself. Writes the place of the lantern back as `tip` |
+| `staff.py`, `weapon_u02.json` | What `sword.py` is for a sword, for a staff with a hanging lantern: cut from the still, turned in whole pixels, the lantern hangs down by itself. Writes the place of the lantern back as `tip`. With `old`, the outlines of the staff the seller drew, it takes that one out first |
 | `showcase.json` | The measured beats of the three showcases |
 | `drawings.py`, `drawings_<unit>.json` | The job for a sheet of drawings. Buys nothing |
 | `plan_u02.py` | The rough plan of the poses that goes along with a sheet as picture 2 (`plans` in `drawings_u02.json`), taken into `art-src` with `tools/art/jobs/run.sh still` |
+| `face.py` | A second measure for the size of a head: the face of the still laid over a drawing in many sizes and turns. From likeness .9 on it can be trusted |
+| `mend_u02.py` | Small faults of Maren's bought drawings, mended in the pixels, each with its box |
 | `split.py`, `lineup.py`, `sword.py` | Sheet into drawings, drawings against the still (`--hair violet` for u02), the right weapon into each |
 | `measure.py` | A new recording into numbers and a first sheet. Recordings are only looked at: never in the repo, never traced, never in a prompt (law 7) |
 

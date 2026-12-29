@@ -2,7 +2,7 @@
   run.sh staff.py weapon_u02.json <folder with the drawings> <folder for the ready ones>
 The wood is stiff and turns round the hand; the lantern hangs from its hook and stays upright, or swings behind the movement.
 For each drawing: `guard` the hand that holds it, `turn` degrees (0 upright, 90 its top to the left, -90 to the right), `swing` degrees of the lantern,
-`flip` (its hook looks to the other side), `behind` (the body covers it), `hold` pixels of the shaft below the hand (left out: as long as it is), `floor` nothing below this row, `grip` how many pixels higher on the shaft the hand sits.
+`flip` (its hook looks to the other side), `front` (it lies on top of the body everywhere), `behind` (the body covers it), `hold` pixels of the shaft below the hand (left out: as long as it is), `floor` nothing below this row, `grip` how many pixels higher on the shaft the hand sits.
 `tip`, the middle of the lantern, is worked out here and written back: links.py asks for it."""
 import sys,json,numpy as np
 from pathlib import Path
@@ -51,14 +51,14 @@ def without(a,o):
     def area(ps,wide): m=Image.new('L',(256,256)); d=ImageDraw.Draw(m); [d.polygon([tuple(q) for q in p],fill=1) for p in ps]; return nd.binary_dilation(np.array(m)>0,np.ones((3,3)),iterations=wide)
     r,g,b,al=channels(a); brown=(r>=g+8)&(g>=b-2)&(r<190); dark=(r+g+b<130); gold=(r>g+20)&(g>b+20)
     gone=(al>0)&~(skin(a)&close(al.shape,hands(o),9))&(area(o['old']['lantern'],4)&~((b>r+20)&(r>g+20))|area(o['old']['wood'],3)&(brown|dark)|area(o['old']['wood'][1:],7)&brown&~gold)
-    left=(al>0)&~gone; inside=nd.binary_closing(np.pad(left,12),nd.iterate_structure(nd.generate_binary_structure(2,1),6))[12:-12,12:-12]&gone; far,(y,x)=nd.distance_transform_edt(~left|dark,return_indices=True); out=np.where((gone&inside)[...,None],a[y,x],a); out[gone&~inside]=0
+    left=(al>0)&~gone; inside=nd.binary_closing(np.pad(left,12),nd.iterate_structure(nd.generate_binary_structure(2,1),6))[12:-12,12:-12]&gone; far,(y,x)=nd.distance_transform_edt(~left|dark|skin(a),return_indices=True); out=np.where((gone&inside)[...,None],a[y,x],a); out[gone&~inside]=0
     bits,n=nd.label(out[...,3]>0,np.ones((3,3))); size=np.bincount(bits.ravel()); size[0]=0; out[(size<60)[bits]&(bits>0)]=0; return out.astype('u1'),gone
 def lay(body,parts,o):
     """the staff in the hand of a drawing. It passes behind the body wherever the seller's staff did; the lantern hangs in front."""
     gone=np.zeros((256,256),bool)
     if 'old' in o: body,gone=without(body,o)
     s,tip=staff(parts,o); near=nd.binary_dilation(nd.binary_closing(skin(body)&close((256,256),hands(o),9),iterations=2))&(body[...,3]>0); on=s[...,3]>0; free=body[...,3]==0
-    if 'old' in o: lamp=close((256,256),[tip],30)&on; m=on&~near&(free|nd.binary_dilation(gone,iterations=2)|lamp)
+    if 'old' in o: lamp=close((256,256),[tip],30)&on; m=on&~near&(bool(o.get('front'))|free|nd.binary_dilation(gone,iterations=2)|lamp)
     else: m=on&(free if o.get('behind') else ~near)
     return np.where(m[...,None],s,body).astype('u1'),tip
 if __name__=='__main__':

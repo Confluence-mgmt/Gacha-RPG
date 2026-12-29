@@ -15,13 +15,15 @@
     "usd": 0,
     "state": "part of the large pictures"
   },
-  "about": "Maren's drawings of 256 x 256 (T-240): tools/motion split.py, tools/art/post grid with her still, then mend_u02.py. Work in progress until all 18 are there; the staff is still the one the seller drew, staff.py lays the right one in.",
+  "about": "Maren's 18 drawings of 256 x 256 (T-240): tools/motion split.py, tools/art/post grid with her still, then mend_u02.py. The staff in them is still the one the seller drew; staff.py with weapon_u02.json takes it out and lays the one of her still in, before packing.",
   "pretend": false,
   "exceptions": {
     "raise": "hair 41 pixels wide",
     "hip": "hair 40",
     "float": "hair 40",
-    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for these three drawings alone: the measure hangs on a threshold of color, and to the eye the head is as large as in the still. The blind judges look at it later."
+    "sweep": "hair 32",
+    "hurt": "hair 30",
+    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for these five drawings alone; in sweep the face is that of the still to the pixel. The blind judges look at it later."
   },
   "drawings": {
     "raise": {
@@ -82,11 +84,195 @@
       "part": 4,
       "read": "tools/motion split.py, tools/art/post grid",
       "file_sha256": "588321556256b1e15a877485795eb6569b79a49d433824f560d8225f7e7716bb"
+    },
+    "kneel": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "5b593b6c74864d7e88bc767b17ca0dd55b1d15514122a56d5aae1adcbeb2e806"
+    },
+    "lying": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "two round boots for a block, a closed lid for a black bar (tools/motion/mend_u02.py)",
+      "file_sha256": "b6dbd50015275ef9bb651a3c2c43f5a36770dd74cc7e9858959fd5d6a3fdcd42"
+    },
+    "calm": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "mended": "gold hem along the cape, a sliver of cheek turned to hair (tools/motion/mend_u02.py)",
+      "file_sha256": "01e68c3711c7bf4e4bfc5250f852caf4c0eb06259b808efb826d0b53335cfd6c"
+    },
+    "win": {
+      "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",
+      "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "5a866108f5657c0687c9a4016a8a36ae759b73c4533dd79afd16b8b2edcea2ec"
+    },
+    "press": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "2fbc1b005c45521303d9749abefa2176d72f9f43c915487eb709ed461a4f53ea"
+    },
+    "command": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "a0a9551ce8d9de82cd45ae2efa40c8a77233a0eb1f08697f570c9b5cdfe40282"
+    },
+    "recoil": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "3bed4920fac3f55205fbd41e93018de7ad4cde91d05f7235db772f88c52184f1"
+    },
+    "sink": {
+      "from": "art-src/units/u02/still/motion_d/level-0-1/generated.png",
+      "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "dd14f3f3050e57ada238581abe8383e0a7c83965a9f9626f744f56e52c414c41"
+    },
+    "high": {
+      "from": "art-src/units/u02/still/motion_e/level-0-1/generated.png",
+      "sha256": "c062514650123ef04b58bbced3a5ca57800cbea150efcfe8c73ed95b4536f7fe",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "3dd7796bfbadd3300dca7a7d35cf4ad762bc5e830155d5ff5ada6a7229c6aab0"
+    },
+    "bring": {
+      "from": "art-src/units/u02/still/motion_e/level-0-1/generated.png",
+      "sha256": "c062514650123ef04b58bbced3a5ca57800cbea150efcfe8c73ed95b4536f7fe",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid",
+      "file_sha256": "23b201e493767de487bf905429ff8be2ae6726f403cc3353fd462e3acf963f21"
     }
   },
   "open": {
-    "sweep": "hair 32 pixels wide, 4 less than the still, the limit is 3",
-    "hurt": "hair 30, 6 less",
-    "why": "Measured, not decided: there is no exception for these two. Nothing was changed to make them fit."
+    "win": "hair 32, but the face fits the still at .93 in size 1.00",
+    "recoil": "hair 31, face .87 in size .90: chin lifted, below .9 the face is no proof. To the eye a little smaller than the still",
+    "bring": "hair 31, face .87 in size .93: head bent 23 degrees. To the eye as large as the still",
+    "why": "Over the hair limit, measured and not decided. Nothing was changed to make them fit."
+  },
+  "measures": {
+    "how": "hair: width of the hair, tools/motion/lineup.py --hair violet, still 36. likeness, size, turned: the face of the still laid over the drawing, tools/motion/face.py; only from likeness .9 on does size prove something. lying and calm (from behind) can only be judged by eye.",
+    "raise": {
+      "hair": 41,
+      "likeness": 0.74,
+      "size": 0.88,
+      "turned": 16
+    },
+    "hip": {
+      "hair": 40,
+      "likeness": 0.82,
+      "size": 0.97,
+      "turned": 3
+    },
+    "thrust": {
+      "hair": 33,
+      "likeness": 0.93,
+      "size": 1.0,
+      "turned": 0
+    },
+    "float": {
+      "hair": 40,
+      "likeness": 0.72,
+      "size": 0.82,
+      "turned": 7
+    },
+    "run": {
+      "hair": 33,
+      "likeness": 1.0,
+      "size": 1.0,
+      "turned": 0
+    },
+    "run_b": {
+      "hair": 33,
+      "likeness": 1.0,
+      "size": 1.0,
+      "turned": 0
+    },
+    "sweep": {
+      "hair": 32,
+      "likeness": 1.0,
+      "size": 1.0,
+      "turned": 0
+    },
+    "hurt": {
+      "hair": 30,
+      "likeness": 0.75,
+      "size": 0.96,
+      "turned": 28
+    },
+    "kneel": {
+      "hair": 38,
+      "likeness": 0.78,
+      "size": 0.9,
+      "turned": -15
+    },
+    "lying": {
+      "hair": 38,
+      "likeness": 0.56,
+      "size": 0.88,
+      "turned": 1
+    },
+    "calm": {
+      "hair": 10,
+      "likeness": 0.56,
+      "size": 0.81,
+      "turned": -16
+    },
+    "win": {
+      "hair": 32,
+      "likeness": 0.93,
+      "size": 1.0,
+      "turned": 0
+    },
+    "press": {
+      "hair": 34,
+      "likeness": 0.83,
+      "size": 0.88,
+      "turned": -8
+    },
+    "command": {
+      "hair": 33,
+      "likeness": 0.91,
+      "size": 0.97,
+      "turned": -2
+    },
+    "recoil": {
+      "hair": 31,
+      "likeness": 0.87,
+      "size": 0.9,
+      "turned": 10
+    },
+    "sink": {
+      "hair": 33,
+      "likeness": 0.76,
+      "size": 0.82,
+      "turned": -11
+    },
+    "high": {
+      "hair": 33,
+      "likeness": 0.82,
+      "size": 0.94,
+      "turned": 10
+    },
+    "bring": {
+      "hair": 31,
+      "likeness": 0.87,
+      "size": 0.93,
+      "turned": -23
+    }
   }
 }

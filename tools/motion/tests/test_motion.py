@@ -10,6 +10,7 @@ HOME = tempfile.TemporaryDirectory()
 os.environ['MOTION_HOME'] = HOME.name
 sys.path.insert(0, str(HERE))
 import drawings  # noqa: E402
+import face  # noqa: E402
 import lineup  # noqa: E402
 import mend_u02  # noqa: E402
 import links  # noqa: E402
@@ -349,7 +350,9 @@ class Motion(unittest.TestCase):
                 self.assertLessEqual({tuple(c) for c in now[now[..., 3] > 0]}, colors)
                 self.assertTrue(set(np.unique(now[..., 3])) <= {0, 255})
                 self.assertGreater(int((now != a).any(-1).sum()), 0)
-                self.assertTrue((now[:110] == a[:110]).all() and (now[230:] == a[230:]).all())
+                x, y, x1, y1 = {'float': (121, 118, 256, 227), 'thrust': (142, 148, 256, 186), 'hip': (104, 179, 118, 201), 'lying': (90, 198, 166, 234), 'calm': (105, 144, 172, 224)}[name]
+                rest = np.ones((256, 256), bool); rest[y:y1, x:x1] = False
+                self.assertTrue((now[rest] == a[rest]).all(), 'nothing outside its box')
         self.assertTrue((mend_u02.mend('raise', a) == a).all())
 
     def test_a_job_for_a_shape_of_an_element(self):
@@ -401,6 +404,28 @@ class Motion(unittest.TestCase):
         level, (x, y) = staff.lay(parts[2], parts, {'guard': [95.5, 171], 'turn': 90, 'swing': 0, 'grip': 40})
         self.assertLessEqual({tuple(c) for c in level[level[..., 3] > 0]}, colors)
         self.assertLess(x, 60); self.assertGreater(y, 171, 'the lantern hangs down')
+
+    def test_the_staff_of_the_seller_goes_and_the_right_one_comes(self):
+        a = np.zeros((256, 256, 4), 'u1'); a[128:232, 122:172] = (90, 55, 145, 255)  # a body, in front of it a level shaft in a fist, at its left end a lantern
+        clean = a.copy(); a[178:184, 60:200] = (110, 78, 60, 255); a[184:214, 50:70] = (90, 170, 230, 255); a[150:154, 20:24] = (110, 78, 60, 255)
+        a[174:188, 130:142] = (245, 190, 150, 255)
+        old = {'wood': [[[200, 184], [200, 178], [60, 178], [60, 184]]], 'lantern': [[[50, 184], [70, 184], [70, 214], [50, 214]]]}
+        body, gone = staff.without(a, {'guard': [136, 181], 'old': old})
+        self.assertTrue((body[:, :122, 3] == 0).all() and (body[:, 172:, 3] == 0).all(), 'no shaft, no lantern, no loose speck beside her')
+        outside = np.ones((256, 256), bool); outside[172:190, 126:146] = False
+        self.assertTrue((body[outside] == clean[outside]).all(), 'the body goes on where the shaft was')
+        self.assertTrue((body[180, 136, :3] == (245, 190, 150)).all(), 'the fist stays')
+        still = np.zeros((256, 256, 4), 'u1'); still[84:232, 93:99] = (110, 78, 60, 255); still[84:232, 93] = (30, 22, 30, 255); still[78:84, 66:99] = (110, 78, 60, 255); still[88:136, 56:84] = (90, 170, 230, 255)
+        parts = staff.cut(still); o = {'guard': [136, 181], 'turn': 90, 'swing': 0, 'old': old}
+        _, down = staff.lay(a, parts, o); _, up = staff.lay(a, parts, {**o, 'flip': True})
+        self.assertAlmostEqual(down[0], up[0]); self.assertGreater(down[1], up[1] + 40, 'turned round its own length the hook looks up')
+
+    def test_a_face_is_found_again_in_its_size(self):
+        a = np.random.default_rng(5).integers(0, 255, (16, 16, 3)).astype('u1'); a = cv2.resize(a, (114, 114), interpolation=cv2.INTER_CUBIC).astype('f4')
+        for size in (.92, 1.06):
+            field = np.full((400, 400, 3), 90, 'f4'); q = cv2.resize(a, None, fx=size, fy=size, interpolation=cv2.INTER_AREA); field[100:100 + len(q), 150:150 + len(q)] = q
+            like, found, turn = face.fit(a, field)
+            self.assertGreater(like, .95); self.assertAlmostEqual(size, found, delta=.015); self.assertLessEqual(abs(turn), 1)
 
     def test_the_sheets_of_maren_strike_when_the_sim_does(self):
         """R92: the hits stand in config/skills.json, 30 ticks a second, and she never leaves the picture."""

@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 LINE, SOLE, SHINE, SKIN, LASH = (36, 30, 36), (42, 37, 58), (80, 70, 94), (255, 207, 168), (96, 40, 36)
+HAIR, HAIRSHADE = (164, 132, 222), (120, 88, 168)
 CAPE, SHADE, DEEP, GOLD, WOOD, DARKWOOD = (96, 58, 144), (80, 48, 121), (65, 39, 99), (223, 176, 98), (106, 78, 60), (72, 50, 46)
 
 
@@ -49,7 +50,28 @@ def hip(d):
     for y in range(184, 200): d.dot(SHADE, 109 - (y - 184) // 5, y); d.dot(DEEP, 110 - (y - 184) // 5, y)
 
 
-MENDED = {'float': float_, 'thrust': thrust, 'hip': hip}
+def lying(d):
+    d.dot(None, 90, 200, 103, 233)  # two legs like a box: two boots on their heels, toes up
+    for x0, top, shine in ((97, 207, False), (92, 210, True)):  # the far one first
+        for y in range(top, 233):
+            k = y - top; x, x1 = x0 + (2 if k == 0 else 1 if k < 3 else 0) + (1 if y == 232 else 0), min(103, x0 + (5 if k == 0 else 7 if k < 7 else 12))
+            d.dot(SOLE, x, y, x1, y); d.dot(LINE, x, y)
+            if k < 9 and x1 < 103: d.dot(LINE, x1, y)
+            if k == 0 or y == 232: d.dot(LINE, x, y, x1, y)
+        if shine: d.dot(SHINE, x0 + 2, top + 2, x0 + 3, top + 4)
+    d.dot(SHINE, 104, 221, 104, 230)
+    d.dot(SKIN, 161, 198, 165, 206)  # a black bar for an eye: a closed lid
+    for color, x, y, y1 in ((LASH, 162, 199, 199), (LINE, 163, 200, 204), (LASH, 162, 205, 205)): d.dot(color, x, y, x, y1)
+
+
+def calm(d):
+    for x in range(105, 172):  # the cape has its gold hem from behind too
+        r, g, b = (d.a[205:224, x, i].astype(int) for i in range(3)); cloth = np.flatnonzero((d.a[205:224, x, 3] > 0) & (b > r + 20) & (r > g + 20))
+        if len(cloth): d.dot(GOLD, x, 205 + int(cloth[-1]))
+    d.dot(HAIR, 118, 144, 121, 157); d.dot(HAIRSHADE, 120, 144, 121, 157); d.dot(LINE, 122, 144, 122, 157)  # a sliver of cheek in a black frame beside the hood: hair
+
+
+MENDED = {'float': float_, 'thrust': thrust, 'hip': hip, 'lying': lying, 'calm': calm}
 def mend(name, a):
     d = Drawing(a)
     if name in MENDED: MENDED[name](d)
