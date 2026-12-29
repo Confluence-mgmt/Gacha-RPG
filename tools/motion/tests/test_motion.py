@@ -342,7 +342,7 @@ class Motion(unittest.TestCase):
         rng = np.random.default_rng(3)
         a = np.dstack([np.kron(rng.integers(20, 250, (32, 32, 3)), np.ones((8, 8, 1))), np.full((256, 256), 255)]).astype('u1')
         a[:, 200:] = 0
-        colors = {tuple(c) for c in a[a[..., 3] > 0]}
+        colors = {tuple(c) for c in a[a[..., 3] > 0]} | {(*c, 255) for c in mend_u02.STILL}  # from her still, for the bare back in calm
         for name in mend_u02.MENDED:
             with self.subTest(drawing=name):
                 was, now = a.copy(), mend_u02.mend(name, a)
@@ -350,7 +350,7 @@ class Motion(unittest.TestCase):
                 self.assertLessEqual({tuple(c) for c in now[now[..., 3] > 0]}, colors)
                 self.assertTrue(set(np.unique(now[..., 3])) <= {0, 255})
                 self.assertGreater(int((now != a).any(-1).sum()), 0)
-                x, y, x1, y1 = {'float': (121, 118, 256, 227), 'thrust': (141, 148, 256, 186), 'hip': (104, 179, 118, 201), 'lying': (90, 198, 166, 234), 'calm': (105, 144, 172, 224)}[name]
+                x, y, x1, y1 = {'float': (121, 118, 256, 227), 'thrust': (141, 148, 256, 186), 'hip': (104, 179, 118, 201), 'lying': (90, 198, 166, 234), 'calm': (105, 123, 172, 227)}[name]
                 rest = np.ones((256, 256), bool); rest[y:y1, x:x1] = False
                 self.assertTrue((now[rest] == a[rest]).all(), 'nothing outside its box')
         self.assertTrue((mend_u02.mend('raise', a) == a).all())
@@ -417,9 +417,34 @@ class Motion(unittest.TestCase):
         self.assertTrue((body[180, 136, :3] == (245, 190, 150)).all(), 'the fist stays')
         still = np.zeros((256, 256, 4), 'u1'); still[84:232, 93:99] = (110, 78, 60, 255); still[84:232, 93] = (30, 22, 30, 255); still[78:84, 66:99] = (110, 78, 60, 255); still[88:136, 56:84] = (90, 170, 230, 255)
         parts = staff.cut(still); o = {'guard': [136, 181], 'turn': 90, 'swing': 0, 'old': old}
-        _, down = staff.lay(a, parts, o); _, up = staff.lay(a, parts, {**o, 'flip': True})
-        self.assertAlmostEqual(down[0], up[0], delta=1);  # the lantern's middle is half a pixel beside its hook, mirrored on the other side
-        self.assertGreater(down[1], up[1] + 40, 'turned round its own length the hook looks up')
+        _, down = staff.lay(a, parts, o); _, up = staff.lay(a, parts, {**o, 'level': {'up': 15, 'far': 32}})
+        self.assertAlmostEqual(down[0], up[0], delta=60)
+        self.assertGreater(down[1], up[1] + 25, 'held level the bend rises, and the lantern hangs beside the shaft and not far below it')
+
+    def test_a_level_staff_carries_its_lantern(self):
+        parts = staff.cut(staff.Image.open(HERE.parents[1] / 'art-src/units/u02/still/pixels/pixels.png').convert('RGBA'))
+        for name, o in json.loads((HERE / 'weapon_u02.json').read_text())['drawings'].items():
+            if 'level' not in o: continue
+            with self.subTest(drawing=name):
+                w, _ = staff.staff(parts, {**o, 'bare': True}); both, tip = staff.staff(parts, o)
+                self.assertEqual(1, staff.nd.label(w[..., 3] > 0, np.ones((3, 3)))[1], 'the wood is one piece from its end to its tip')
+                self.assertEqual(1, staff.nd.label(both[..., 3] > 0, np.ones((3, 3)))[1], 'and the lantern touches it')
+                lamp = np.hypot(*(np.mgrid[:256, :256] - np.float64([tip[1], tip[0]])[:, None, None])) < 14
+                self.assertLess(int((lamp & (w[..., 3] > 0)).sum()), 25, 'no wood behind the glass')
+                self.assertTrue(8 <= tip[0] <= 248 and 8 <= tip[1] <= 232, tip)
+
+    def test_every_jet_of_maren_leaves_the_glass_of_her_lantern(self):
+        tips = links.tips('u02'); k = links.PIXEL / links.W; jets = 0
+        for name in ('attack', 'arts'):
+            d = json.loads((HERE / f'scores/u02/{name}.json').read_text())
+            self.assertNotIn('comet', [e['what'] for e in d['effects']], 'its tail would lie behind her')
+            for e in (e for e in d['effects'] if e['what'] == 'cone'):
+                jets += 1
+                for t in np.linspace(e['at'] + .02, e['at'] + .95 * e['for'], 9):
+                    line, x, _ = links.spot(d, t); dx, dy = tips[line['pose']]['tip']
+                    with self.subTest(sheet=name, at=round(float(t), 2)):
+                        self.assertAlmostEqual(x + dx * k, e['x'], delta=.02); self.assertAlmostEqual(dy * k - 18 / links.W, e['y'], delta=.02)
+        self.assertGreaterEqual(jets, 6)
 
     def test_a_face_is_found_again_in_its_size(self):
         a = np.random.default_rng(5).integers(0, 255, (16, 16, 3)).astype('u1'); a = cv2.resize(a, (114, 114), interpolation=cv2.INTER_CUBIC).astype('f4')

@@ -13,11 +13,12 @@ def emb(at,x,y,n,reach,life=.6,seed=7,**k): return E(at,'embers',x=x,y=y,n=n,rea
 def spray(at,x,y,n,seed,reach=.6,size=46): return E(at,'rocks',x=x,y=y,n=n,reach=reach,size=size,seed=seed)
 plain=D(look='plain'); PALE='#bfefff'; DARK='#04102a'; BLACK='#020818'
 def lamp(pose,x,y=0): dx,dy=TIPS[pose]['tip']; k=links.PIXEL/links.W; return dict(x=round(x+dx*k,3),y=round(y+dy*k-18/links.W,3))   # where the lantern is
+RISE=14   # degrees: the lantern hangs low, the jet goes up to him
 
 h,=ticks(8)
 save('attack',ability='Attack',length=1.6,
  body=B((0,'hip',D(x=.80,go=.05,look='plain')),(.17,'thrust',D(x=.775,go=.05,flash=1,look='plain')),(.98,'recoil',D(x=.79,go=.07,look='plain')),(1.20,'idle',D(x=.80,go=.08,look='plain'))),
- effects=[E(.02,'gather',w=.13,reach=.22,n=26,**lamp('hip',.80),**{'for':.15}),E(.18,'comet',x=.60,y=.19,x1=.34,y1=.22,w=.62,**{'for':.085}),E(h-.01,'burst',x=.36,y=.22,w=.62,layer='mid',thin=.6,**{'for':.42}),E(h+.02,'ring',x=.36,y=.22,w=.40,thick=12,**{'for':.26}),spray(h,.36,.22,7,3,.5,34),emb(h,.36,.22,26,.4,.5)],
+ effects=[E(.02,'gather',w=.13,reach=.22,n=26,**lamp('hip',.80),**{'for':.15}),E(.18,'cone',w=.66,rot=RISE,tall=.60,hot=.12,thin=.5,layer='mid',**lamp('thrust',.775),**{'for':.42}),E(h-.01,'burst',x=.36,y=.22,w=.62,layer='mid',thin=.6,**{'for':.42}),E(h+.02,'ring',x=.36,y=.22,w=.40,thick=12,**{'for':.26}),spray(h,.36,.22,7,3,.5,34),emb(h,.36,.22,26,.4,.5)],
  hits=[D(at=h,push=.03,numbers=[2214],row=0,cut=4)],freeze=[D(at=h+.02,**{'for':.05})],shake=[D(at=h,much=.007,**{'for':.05})])
 
 save('hurt',ability='Hurt',length=1.5,start=.54,
@@ -40,13 +41,13 @@ save('skill',ability='Skill',name='Lantern Tide',length=2.35,
 
 # Arts, forward: she draws the water in, then one jet that does not end, five times through him, the last one twice as thick
 H=ticks(24,33,42,51,64); jet=[]
-for i,t in enumerate(H[:4]): jet+=[E(t-.07,'cone',x=.655,y=.155,w=1.12+.05*i,rot=(0,2,-2,1)[i],tall=.72+.06*i,hot=.16,thin=.45,layer='mid',**{'for':.80}),E(t,'burst',x=.37+.01*(i%2),y=(.20,.26,.17,.24)[i],w=.52+.06*i,layer='mid',thin=.62,**{'for':.34}),spray(t,.36,.2,6,30+i),emb(t,.36,.2,32,.6,.55,20+i)]
+for i,t in enumerate(H[:4]): jet+=[E(t-.07,'cone',w=1.02+.05*i,rot=RISE+(0,2,-2,1)[i],tall=.72+.06*i,hot=.16,thin=.45,layer='mid',**lamp('thrust',.775 if i==0 else .78),**{'for':(.80,.80,.56,.26)[i]}),E(t,'burst',x=.37+.01*(i%2),y=(.20,.26,.17,.24)[i],w=.52+.06*i,layer='mid',thin=.62,**{'for':.34}),spray(t,.36,.2,6,30+i),emb(t,.36,.2,32,.6,.55,20+i)]
 z=H[4]
 save('arts',ability='Arts',name='The Harbor Lamp',length=3.6,
- body=B((0,'raise',D(x=.80,go=.06,look='tense')),(.46,'hip',D(x=.82,go=.06,look='tense')),(.71,'thrust',D(x=.775,go=.05,flash=1,look='')),(.90,'thrust',D(x=.78,look='tense')),(1.80,'recoil',D(x=.80,go=.05,look='tense')),(2.05,'thrust',D(x=.745,go=.05,flash=1,look='')),(2.62,'recoil',D(x=.79,go=.10,look='plain')),(3.10,'idle',D(x=.80,go=.09,look='plain'))),
+ body=B((0,'raise',D(x=.80,go=.06,look='tense')),(.46,'hip',D(x=.82,go=.06,look='tense')),(.71,'thrust',D(x=.775,go=.05,flash=1,look='')),(.90,'thrust',D(x=.78,look='tense')),(1.89,'recoil',D(x=.80,go=.05,look='tense')),(2.05,'thrust',D(x=.745,go=.05,flash=1,look='')),(2.98,'recoil',D(x=.79,go=.06,look='plain')),(3.20,'idle',D(x=.80,go=.09,look='plain'))),
  effects=[E(.04,'aura',x=.80,w=.40,layer='mid',**{'for':.62}),E(.04,'gather',w=.30,reach=.52,n=80,**lamp('raise',.80),**{'for':.44}),E(.50,'ring',x=.81,y=.0,w=.7,flat=.24,thick=20,**{'for':.24}),E(.56,'glint',w=.6,**lamp('hip',.82),**{'for':.14})]+jet+
- [E(1.80,'gather',w=.26,reach=.42,n=60,seed=9,**lamp('recoil',.80),**{'for':.26}),E(1.94,'glint',w=.6,**lamp('recoil',.80),**{'for':.11}),
-  E(z-.05,'cone',x=.65,y=.155,w=1.50,rot=0,tall=1.45,hot=.18,layer='under',**{'for':1.1}),E(z-.05,'cone',x=.65,y=.155,w=1.35,rot=0,tall=.75,hot=.14,thin=.5,layer='mid',**{'for':.8}),E(z-.05,'cone',x=.65,y=.15,w=1.35,rot=9,tall=.62,hot=.10,layer='under',**{'for':.85}),E(z-.05,'cone',x=.65,y=.15,w=1.35,rot=-8,tall=.62,hot=.10,layer='under',**{'for':.85}),E(z-.04,'comet',x=.62,y=.155,x1=.22,y1=.19,w=1.0,**{'for':.10}),
+ [E(1.90,'gather',w=.26,reach=.42,n=60,seed=9,**lamp('recoil',.80),**{'for':.16}),E(1.94,'glint',w=.6,**lamp('recoil',.80),**{'for':.11}),
+  E(z-.05,'cone',**lamp('thrust',.745),w=1.42,rot=RISE,tall=1.45,hot=.18,layer='under',**{'for':.90}),E(z-.05,'cone',**lamp('thrust',.745),w=1.30,rot=RISE,tall=.75,hot=.14,thin=.5,layer='mid',**{'for':.8}),E(z-.05,'cone',**lamp('thrust',.745),w=1.30,rot=RISE+9,tall=.62,hot=.10,layer='under',**{'for':.85}),E(z-.05,'cone',**lamp('thrust',.745),w=1.30,rot=RISE-8,tall=.62,hot=.10,layer='under',**{'for':.85}),
   E(z,'burst',x=.30,y=.22,w=1.25,layer='under',**{'for':.6}),E(z,'crack',x=.34,w=1.2,layer='floor',**{'for':1.2}),E(z+.02,'ring',x=.36,y=.2,w=1.0,thick=26,**{'for':.35}),E(z,'dust',x=.70,w=.5,**{'for':.5}),spray(z,.28,.2,18,35,1.0,70),emb(z,.45,.16,120,1.2,1.1,31,up=.05,spread=1.1,ang=3.0),emb(z+.2,.30,.2,60,.7,1.3,32,up=.2,spread=1.6,ang=2.7)],
  hits=[D(at=t,push=.02*(-1)**i,numbers=[(8160,8840,10200,12240)[i]],row=(0,1,2,0)[i],flash=1 if i%2==0 else 0,cut=(4,-6,8,-3)[i],y=.34+.05*(i%3),life=.42) for i,t in enumerate(H[:4])]+[D(at=z,push=.10,big=1,numbers=[88400],ny=.72,cut=2)],freeze=[D(at=z+.02,**{'for':.13})],
  dark=[D(at=.0,much=.80,color=DARK,**{'for':2.12,'in':.15,'out':.03}),D(at=z-.01,much=.68,color='#061c40',**{'for':.7,'in':.02,'out':.45})],

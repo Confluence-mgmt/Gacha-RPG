@@ -108,8 +108,8 @@
       "sha256": "797ec2bba3a813d3b8ad958a2d56f3b759436fe89839ac69893c4bc01bcdea6f",
       "part": 3,
       "read": "tools/motion split.py, tools/art/post grid",
-      "mended": "gold hem along the cape, a sliver of cheek turned to hair (tools/motion/mend_u02.py)",
-      "file_sha256": "01e68c3711c7bf4e4bfc5250f852caf4c0eb06259b808efb826d0b53335cfd6c"
+      "mended": "the pattern of her still on the rim of the hood and on the hem, folds, the lining turned over at both sides, a sliver of cheek turned to hair (tools/motion/mend_u02.py)",
+      "file_sha256": "4578c98d1c5f442c32444df7150093264f6032789a32385437d139fa439aa4f2"
     },
     "win": {
       "from": "art-src/units/u02/still/motion_c/level-0-1/generated.png",

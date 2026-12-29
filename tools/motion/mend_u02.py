@@ -1,14 +1,18 @@
-"""Small faults of Maren's bought drawings, mended in the pixels. The bought pictures stay as they are; no color comes in that the drawing does not have.
+"""Small faults of Maren's bought drawings, mended in the pixels. The bought pictures stay as they are; no color comes in that the drawing or her still does not have.
   run.sh mend_u02.py folder_of_grid out_folder     <folder>/<name>.png or <folder>/<name>/<name>.png, 256 x 256, from split.py and tools/art/post grid
 Each entry names what is wrong and touches only its box."""
 import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 LINE, SOLE, SHINE, SKIN, LASH = (36, 30, 36), (42, 37, 58), (80, 70, 94), (255, 207, 168), (96, 40, 36)
 HAIR, HAIRSHADE = (164, 132, 222), (120, 88, 168)
 CAPE, SHADE, DEEP, GOLD, WOOD, DARKWOOD = (96, 58, 144), (80, 48, 121), (65, 39, 99), (223, 176, 98), (106, 78, 60), (72, 50, 46)
+
+# colors of her still, for what a drawing has too little of
+STILL_CAPE, STILL_SHADE, STILL_DEEP, STILL_GOLD, STILL_BRASS, LINING, LININGSHADE, STILL_SHINE = STILL = ((96, 58, 144), (80, 48, 121), (65, 39, 99), (225, 178, 101), (161, 108, 53), (128, 145, 204), (95, 108, 160), (80, 70, 94))
 
 
 class Drawing:
@@ -65,10 +69,48 @@ def lying(d):
 
 
 def calm(d):
-    for x in range(105, 172):  # the cape has its gold hem from behind too
-        r, g, b = (d.a[205:224, x, i].astype(int) for i in range(3)); cloth = np.flatnonzero((d.a[205:224, x, 3] > 0) & (b > r + 20) & (r > g + 20))
-        if len(cloth): d.dot(GOLD, x, 205 + int(cloth[-1]))
+    """From behind the seller drew a plain purple block. The pattern of her still on the rim of the hood and on the hem, folds, and the lining where the cape turns over."""
+    a = d.a; r, g, b = (a[..., i].astype(int) for i in range(3)); al = a[..., 3] > 0; cloth = al & (b > r + 20) & (r > g + 20)
     d.dot(HAIR, 118, 144, 121, 157); d.dot(HAIRSHADE, 120, 144, 121, 157); d.dot(LINE, 122, 144, 122, 157)  # a sliver of cheek in a black frame beside the hood: hair
+    y, x = np.mgrid[:256, :256]
+    # the hood: a ball of cloth that hangs into a point at the nape, its rim to the left where she looks
+    hood = cloth & (y > 122) & (y < 164) & (x > 122); hood = ndimage.binary_opening(hood, np.ones((3, 3))); deep = ndimage.distance_transform_edt(np.pad(hood, 1))[1:-1, 1:-1]
+    def paint(m, c): a[m] = (*c, 255)
+    round_ = ((x - 136) / 21) ** 2 + ((y - 138) / 21) ** 2
+    paint(hood, STILL_CAPE); paint(hood & (round_ > .92), STILL_SHADE); paint(hood & ((x > 153) | (y > 157)), STILL_DEEP)
+    for x0, x1, bow in ((133, 137, 5), (142, 142, 7), (150, 147, 6)):  # seams from the crown to the nape
+        for k in range(30):
+            t = k / 29; yy = 131 + round(28 * t); xx = round(x0 + (x1 - x0) * t + bow * np.sin(np.pi * t))
+            if hood[yy, xx]: a[yy, xx] = (*(STILL_DEEP if .15 < t < .95 else STILL_SHADE), 255)
+            if .3 < t < .9 and hood[yy, xx - 1]: a[yy, xx - 1] = (*STILL_SHADE, 255)
+    rim = hood & (x < 143 - (y - 125) * .35)
+    paint(rim & (deep > 1) & (deep <= 2), STILL_GOLD); paint(rim & (deep > 3) & (deep <= 4) & ((x + y) % 3 > 0), STILL_BRASS); paint(rim & (deep > 4) & (deep <= 5.2) & ((x + 2 * y) % 7 == 0), STILL_GOLD)
+    # the cape: folds that widen to the hem, the lining turned over at both sides, gold along every edge
+    for y0 in range(172, 223):
+        row = np.flatnonzero(cloth[y0] & (x[y0] > 111) & (x[y0] < 167) & (np.abs(x[y0] - 138) < 14 + (y0 - 172) * .33))
+        if len(row) < 8: continue
+        l, w = row[0], row[-1] - row[0]; t = (y0 - 172) / 50
+        if y0 < 182: continue
+        a[y0, row] = (*STILL_CAPE, 255)
+        for at, wide in ((.20, 3), (.37, 2), (.55, 4), (.74, 3)):
+            m = round(l + w * (at + (at - .5) * .12 * t)); n = 1 + round(wide * t)
+            a[y0, m:m + n] = (*STILL_DEEP, 255); a[y0, m + n:m + n + 1 + round(t)] = (*STILL_SHADE, 255)
+        turn = max(0, round((y0 - 192) / 4.5))
+        for side in (0, 1):
+            edge = l if side == 0 else l + w; way = 1 if side == 0 else -1
+            for k in range(turn): a[y0, edge + way * k] = (*(LINING if k < turn - 2 else LININGSHADE), 255)
+            a[y0, edge + way * turn] = (*STILL_GOLD, 255)
+            if turn: a[y0, edge + way * (turn + 1)] = (*STILL_DEEP, 255)
+    for x0 in range(105, 172):
+        col = np.flatnonzero(cloth[205:224, x0])
+        if not len(col): continue
+        low = 205 + int(col[-1]); lined = tuple(a[low, x0, :3]) in (LINING, LININGSHADE)
+        if lined: continue
+        a[low, x0] = (*STILL_GOLD, 255)
+        if x0 % 3: a[low - 2, x0] = (*STILL_BRASS, 255)
+        if x0 % 6 == 1: a[low - 3, x0] = (*STILL_GOLD, 255); a[low - 4, x0] = (*STILL_BRASS, 255)
+    for x0, y0, x1, y1 in ((114, 224, 116, 226), (133, 224, 135, 226)):  # light on the boots
+        a[y0:y1, x0:x1][a[y0:y1, x0:x1, 3] > 0] = (*STILL_SHINE, 255)
 
 
 MENDED = {'float': float_, 'thrust': thrust, 'hip': hip, 'lying': lying, 'calm': calm}
