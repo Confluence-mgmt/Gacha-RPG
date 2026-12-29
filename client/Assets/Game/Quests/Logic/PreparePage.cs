@@ -60,7 +60,7 @@ namespace Game.Quests
             foreach (var e in Strip.Ground(Desk, places)) yield return e;
             // Each team has figures of its own: so the next one comes in and does not only change.
             for (var i = 0; i < Size; i++) yield return Strip.Member(Desk, "Member/" + number + "/" + i, places[i], i == 0, "Team");
-            yield return Make.Text("Team", "top", 340, 470, 350, 50, words.Text(TextIds.Team, ("number", number)), "section", "center");
+            yield return Make.Text("Team", "top", 96, Strip.Foot + 6, 280, 50, words.Text(TextIds.Team, ("number", number)), "section");
             if (Most > 1)
             {
                 yield return Arrow("Before", "icon_before", 27, 0);

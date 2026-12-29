@@ -13,7 +13,7 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - **A keyboard** is Unity's, so `Typing.Start` is set from outside (`Keys.cs`); a test sets its own.
 
 - **The team on its strip** (`TeamStrip`, T-218): one picture from side to side in the color of the leader, deep red when he is ascended, the sign of his element in it, and the pixel figures of the fight on lit platforms (`unit-card`, form `stand`). The buttons lie on one
-  plate, `console`; a closed plate on it keeps the place for Crests. `pictures.json` has the name, size and safe area of every one of these files: one of the same name and size takes the place of ours without a change in code. Ours are stand-ins (R112) made by `Preview~/team.mjs`:
+  plate, `console`; its place for Crests stays free. `pictures.json` has the name, size and safe area of every one of these files: one of the same name and size takes the place of ours without a change in code. Ours are stand-ins (R112) made by `Preview~/team.mjs`:
   do not run it over the files of an artist. A new hero needs `stand_<id>` and `grow_<id>` (the same, half as large again).
 - **Growing** stands on the same wall and floor (`TeamStrip.Stage`), the values on a quiet plate. After a step (`GrowPage.Lights`) a fire runs over the places one after another, each sends a ribbon, the figure glows once, and the word comes letter by letter. Everything gets brighter once at most (R85, `TheFireRunsOverThePlaces`). Before the tap only the arrows to the new values beat, and not for a player who wants less movement.
 
@@ -25,7 +25,7 @@ run the tests (`--filter "FullyQualifiedName~Units|FullyQualifiedName~Equip"`), 
 
 | Capture | Second | The same | Not the same, and why |
 |---|---|---|---|
-| `Units-team` | 313 | four figures 271 apart, leader, level and Luck, arrows, dots, shield, Auto, Save and Load, four large buttons with a line, small one at the left | no support unit and no selling of units, a closed plate for Crests. Selling is that of items. A team has a number and no name. The word on the shield is short, so that it is not cut. The strip in the color of the leader and one plate for all buttons are ours. The teams are named beside the title, because tall weapons reach to the top of the strip |
+| `Units-team` | 313 | four figures 271 apart, leader, level and Luck, arrows, dots, shield, Auto, Save and Load, four large buttons with a line, small one at the left | no support unit and no selling of units, a free place for Crests. Selling is that of items. A team has a number and no name. The word on the shield is short, so that it is not cut. The strip in the color of the leader and one plate for all buttons are ours. The teams are named beside the title, because tall weapons reach to the top of the strip |
 | `Units-teams` | - | the button that opens it | the recording never opens it: one row a team with faces, Save and Load, and it asks when something would be replaced. Auto team asks too |
 | `Units-list`, `Units-filter` | 368, 369 to 372 | five a row, count beside the title, panel with rarity, element, Close, search and favourites, works at once, elements with their sign, search field, list below the panel | two buttons beside the title: labels are not at launch. Rows of the panel stand further apart, so that a finger hits them |
 | `Units-order` | - | - | never opened there: our four orders |

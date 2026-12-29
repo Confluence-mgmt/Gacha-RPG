@@ -113,7 +113,7 @@ namespace Game.Equip
                     else
                     {
                         var free = worn.Slots[slot];
-                        (at.Part, at.Icon, at.Tint) = ("icon-button", UnitPage.ItemIcon(free.Type), ItemCards.Word(free.Type));
+                        (at.Part, at.Icon, at.Tint) = ("icon-button", UnitPage.ItemIcon(free.Type), "tab"); // quiet, so that it does not look like one that is worn
                         at.Text = words.Text(TextIds.UpTo, ("stars", free.Stars));
                     }
                     yield return at;

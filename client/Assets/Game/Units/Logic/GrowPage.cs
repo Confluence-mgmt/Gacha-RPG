@@ -246,16 +246,21 @@ namespace Game.Units
         private IEnumerable<Element> Frame(GrowSheet s)
         {
             var words = Desk.Words;
-            foreach (var e in TeamStrip.Stage(s.Unit, s.Element, s.Ascended, s.Picture, s.PictureTint)) yield return e;
-            yield return Make.Part("Quiet", "art", "top", 0, 526, 610, 716, e => e.Art = "grow_panel");
+            // He stands before the plate of the values: a fist or a long weapon may lie over its edge.
+            foreach (var e in TeamStrip.Stage(s.Unit, s.Element, s.Ascended, s.Picture, s.PictureTint))
+            {
+                if (e.Id == "Platform") yield return Make.Part("Quiet", "art", "top", 0, 526, 556, 716, q => q.Art = "grow_panel");
+                yield return e;
+            }
             if (s.Element != null) yield return Make.Part("Element", "element-badge", "top", 36, 551, 54, 54, e => e.Icon = s.Element);
-            yield return Make.Text("Name", "top", s.Element != null ? 97 : 36, 551, 360, 56, s.Name, "label");
+            yield return Make.Text("Name", "top", s.Element != null ? 97 : 36, 551, s.Element != null ? 310 : 370, 56, s.Name, "label");
             for (var i = 0; i < s.Lines.Length; i++)
             {
                 var y = 615 + 68 * i;
                 var line = s.Lines[i];
-                yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 424, 58);
+                yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 416, 58);
                 yield return Make.Text("Line/" + i + "/Name", "top", 66, y + 4, 190, 50, line.Name, "small");
+                if (_before == null && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 458, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
             }
             yield return Make.Part("Info", "icon-button", "top", 632, 540, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
             yield return Make.Text("ValuesTitle", "top", 40, 742, 520, 42, s.ValuesTitle, "rule");
@@ -328,20 +333,21 @@ namespace Game.Units
             for (var i = 0; i < s.Lines.Length; i++)
             {
                 var (y, v) = (615 + 68 * i, s.Lines[i]);
-                yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 212, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Line/" + i + "/Then", "top", 480, y + 4, 120, 50, Then(v), v.Full ? "full" : "gain");
+                yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 206, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
+                yield return Make.Text("Line/" + i + "/Then", "top", 484, y + 4, 66, 50, Then(v), v.Full ? "full" : "gain");
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
                 var (y, v) = (804 + 45 * i, s.Values[i]);
                 yield return Make.Text("Value/" + i + "/Now", "top", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 180, 44, Then(v), v.Full ? "full" : "gain");
+                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 126, 44, Then(v), v.Full ? "full" : "gain");
             }
             if (s.Star is { } star)
             {
-                yield return Make.Part("Star", "art", "top", 465, 547, 56, 56, e => (e.Art, e.Tint) = ("icon_star", "star"));
-                yield return Make.Text("Star/Now", "top", 465, 551, 56, 52, star.Write(At(star, _before?.Star)), "onStar", "center");
-                yield return Make.Text("Star/Then", "top", 530, 551, 140, 52, Then(star), "gain");
+                if (_before == null && Grows(star)) yield return Make.Part("Star/Arrow", "art", "top", 472, 565, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+                yield return Make.Part("Star", "art", "top", 412, 547, 56, 56, e => (e.Art, e.Tint) = ("icon_star", "star"));
+                yield return Make.Text("Star/Now", "top", 412, 551, 56, 52, star.Write(At(star, _before?.Star)), "onStar", "center");
+                yield return Make.Text("Star/Then", "top", 500, 551, 50, 52, Then(star), "gain");
             }
             if (s.Level is { } level && !Speaks) yield return Make.Text("Level", "top", TeamStrip.GrowMiddle - 95, 1084, 190, 50, level.Write(At(level, _before?.Level)), "number", "center");
             var full = _before == null ? s.Full : _before.Full + (s.Full - _before.Full) * run;

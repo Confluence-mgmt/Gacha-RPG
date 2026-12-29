@@ -111,7 +111,7 @@ namespace Game.Units
             return place == 0 ? Whole(reach.Left - Room) : place == UnitsPage.SizeOfTeam - 1 ? -Whole(reach.Right - Room) : 0;
         }
 
-        /// <summary>The one plate on which the buttons of a tab lie. It ends where the tabs begin, and its closed plate at the right of the foot keeps the place for Crests (R59: what we do not have gets no button).</summary>
+        /// <summary>The one plate on which the buttons of a tab lie. It ends where the tabs begin, and at the right of its foot the place for Crests stays free (R59: what we do not have gets no button).</summary>
         public static Element Console() => Make.Part("Console", "art", "bottom", 0, 1180, 1080, 870, e => e.Art = "console");
 
         /// <summary>Colors of a button for which the look has pictures of their own, button-console and so on: a plain one, a main way, a quiet one. They differ in form.</summary>
