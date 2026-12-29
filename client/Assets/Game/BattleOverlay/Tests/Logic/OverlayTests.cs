@@ -559,11 +559,13 @@ namespace Game.BattleOverlay.Tests
                         var kind = desk.Fight.Figures[e.Target].IsEnemy ? NumberKind.Dealt : NumberKind.Taken;
                         var there = desk.Overlay.Numbers.Shown.Where(n => n.Kind == kind && n.Target == e.Target).ToArray();
                         if (there.Length == 0) continue; // no room for it
+                        // A target can have two: the sum of its small hits and a great one (T-219). This hit is in one of them, and that is what counts here.
+                        var its = there.LastOrDefault(n => n.Sum >= e.Amount && (n.Flags | e.Flags) == n.Flags);
                         // Within 0.3 s of the last one it is the same number, and that has grown.
-                        if (last.TryGetValue(e.Target, out var before) && e.Tick - before.Tick <= 9 && e.Tick != before.Tick) Assert.IsTrue(there[^1].Sum >= e.Amount);
-                        last[e.Target] = (e.Tick, there[^1].Sum);
-                        Assert.AreEqual(there[^1].Flags | e.Flags, there[^1].Flags);
-                        looks[Shape(there[^1].Group)] = there[^1].Flags & (HitFlags.Critical | HitFlags.SuperCritical | HitFlags.ElementStrong | HitFlags.ElementWeak);
+                        if (last.TryGetValue(e.Target, out var before) && e.Tick - before.Tick <= 9 && e.Tick != before.Tick) Assert.IsTrue(its.Sum >= e.Amount);
+                        last[e.Target] = (e.Tick, its.Sum);
+                        Assert.IsNotNull(its.Group, "one of them has this hit in it, with all that it was");
+                        looks[Shape(its.Group)] = its.Flags & (HitFlags.Critical | HitFlags.SuperCritical | HitFlags.ElementStrong | HitFlags.ElementWeak);
                     }
                 };
                 while (!desk.Fight.IsOver)
@@ -573,9 +575,8 @@ namespace Game.BattleOverlay.Tests
                     Assert.LessOrEqual(shown.Length, 8);
                     Assert.LessOrEqual(desk.Overlay.Sheet.Groups.Count(g => g.Id.StartsWith("Hits/") && g.On), 8);
                     // Of those that can be read well, none lies on another.
-                    var clear = shown.Where(n => n.Group.Alpha > .2f).Select(n => n.Group).ToArray();
-                    for (var i = 0; i < clear.Length; i++)
-                        for (var k = i + 1; k < clear.Length; k++) Assert.IsFalse(Math.Abs(clear[i].X - clear[k].X) < 170 && Math.Abs(clear[i].Y - clear[k].Y) < 100);
+                    LabelTests.AssertNoneLiesOnAnother(LabelTests.Seen(desk).Where(p => p.Id.StartsWith("Hits/", StringComparison.Ordinal)).ToArray(), "seed " + seed);
+                    Assert.IsTrue(shown.All(n => n.Group.Alpha > .7f || n.Group.Alpha == 0), "solid enough to be read, or not there");
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Healed)) StringAssert.StartsWith("+", n.Group["/Healed"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Taken && n.Sum > 0)) StringAssert.StartsWith("-", n.Group[n.Group["/Big"].On ? "/Big" : "/Small"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Total)) Assert.IsTrue(n.Group["/Big"].On);
@@ -758,7 +759,8 @@ namespace Game.BattleOverlay.Tests
             numbers.Show(NumberKind.Dealt, 4, 50, HitFlags.Critical, 9);
             Assert.AreEqual((150L, HitFlags.Critical), numbers.Shown.Select(n => (n.Sum, n.Flags)).Single());
             for (var i = 0; i < 9; i++) numbers.Show(i % 2 == 0 ? NumberKind.Dealt : NumberKind.Healed, 5, 5, HitFlags.None, 9 + i * 10);
-            Assert.AreEqual(4, numbers.Shown.Count(), "three rows at each target, and none on another");
+            Assert.AreEqual(3, numbers.Shown.Count(), "one sum for each kind at each target, however long the row of small hits (T-219)");
+            Assert.AreEqual(new[] { 5L, 10L }.OrderBy(x => x).ToArray(), numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum).OrderBy(x => x).ToArray(), "a sum that has grown for a second begins anew");
             numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 150, HitFlags.Critical, 9);
             numbers.Show(NumberKind.Dealt, 4, 7, HitFlags.None, 18.5);

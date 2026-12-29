@@ -111,11 +111,13 @@ namespace Game.Results.Tests
             Tap("Keep");
             Tap("Start");
             Assert.AreEqual(Easy, _quests.Started.Single().Stage);
+            Assert.IsFalse(_order!.FollowsByItself, "for the first one he tapped");
             Won();
             Assert.AreEqual("Battle 1 of 3", _menu.Part("Head").Text);
             Assert.AreEqual(Name(After), _menu.Part("Coming/Stage").Text);
             Wait();
             Assert.AreEqual(After, _quests.Started[1].Stage);
+            Assert.IsTrue(_order!.FollowsByItself, "nobody tapped for this one, so its card is short");
             CollectionAssert.AreEqual(_quests.Started[0].Units, _quests.Started[1].Units);
         }
 
@@ -583,6 +585,26 @@ namespace Game.Results.Tests
             Tap(MenuFrame.Main);
             Assert.IsNull(StopSign.Of(QuestFight.Now!.Token, PaperMenu.Words));
             Assert.IsNull(StopSign.Of(null, PaperMenu.Words));
+        }
+
+        /// <summary>One of many has a page of its own right after it: the fight asks nobody early and shows nothing, and the page asks once.</summary>
+        [Test]
+        public void NoLootInTheFight()
+        {
+            var (server, given) = (QuickAnswer.Server, 0);
+            QuickAnswer.Server = () => _menu.Connection;
+            try
+            {
+                Prepare(Easy);
+                Keep(3);
+                _menu.Desk.End();
+                ResultCalls.Play(PaperMenu.Config, _order!, (order, fight, tally, phase) => AfterTheFight.Ended(order, fight, tally, phase, _ => given++));
+                Assert.AreEqual((0, 0), (given, _calls.Finished.Count));
+                _menu.ComeBack();
+                Assert.AreEqual("Battle 1 of 3", _menu.Part("Head").Text);
+                Assert.AreEqual((0, 1), (given, _calls.Finished.Count));
+            }
+            finally { QuickAnswer.Server = server; }
         }
 
         /// <summary>Between two fights what this one brought, at the end everything together, and it is what the server gave.</summary>

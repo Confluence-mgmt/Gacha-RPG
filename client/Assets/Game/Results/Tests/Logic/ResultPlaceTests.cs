@@ -62,6 +62,46 @@ namespace Game.Results.Tests
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Results-one")));
         }
 
+        /// <summary>
+        /// The fight that ResultSceneTests plays in the real scenes: with these numbers it is over soon, won with much health and lost with little. A change of the kits that makes it long is seen here
+        /// and not first in Unity.
+        /// </summary>
+        [Test]
+        public void TheFightOfTheScenesIsShort([Values(true, false)] bool wins)
+        {
+            var open = QuestFight.Open;
+            try
+            {
+                using var menu = new PaperMenu(PaperMenu.Glasses[0].Glass, Game.Quests.Tests.ScreenshotTests.Everything());
+                _ = new QuestCalls(menu.Player, PaperMenu.Config) { Health = wins ? 20_000 : 10 };
+                menu.Player.Energy.Points = 100;
+                FightOrder? order = null;
+                QuestFight.Open = o =>
+                {
+                    order = o;
+                    return true;
+                };
+                menu.Start();
+                Assert.IsTrue(menu.Desk.Go("Quests"));
+                menu.Pass(1000);
+                foreach (var tap in new[] { "Stage/" + QuestCalls.Next, MenuFrame.Main })
+                {
+                    Assert.IsTrue(menu.Tap(tap), tap);
+                    menu.Pass(1000);
+                }
+                var fight = order!.Start(PaperMenu.Config);
+                fight.SkipMoment();
+                var steps = 0;
+                for (; steps < 5000 && !fight.IsOver; steps++) fight.Pass(.1f);
+                Assert.Less(steps, 1000, "100 s, and the scene has 500");
+                Assert.AreEqual(wins ? Sim.BattleOutcome.Victory : Sim.BattleOutcome.Defeat, fight.State.Outcome);
+            }
+            finally
+            {
+                QuestFight.Open = open;
+            }
+        }
+
         private static void Draw(string name, Glass glass, bool wins)
         {
             using var menu = new PaperMenu(glass, Game.Quests.Tests.ScreenshotTests.Everything());

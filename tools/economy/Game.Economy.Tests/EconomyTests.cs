@@ -300,7 +300,7 @@ public class EconomyTests
     {
         Assert.Contains(Shipped.Value.Fights, fight => fight.Stage == "fire_giant_advanced");
         Assert.Contains(Shipped.Value.Fights, fight => fight.Stage.StartsWith("raid_", StringComparison.Ordinal));
-        Assert.Equal(["real_fight:b"], RealFights.Findings([new("a", 50, 0, 50), new("b", 49, 99, 50)]).Select(finding => finding.Id));
+        Assert.Equal([("real_fight:b", 49)], RealFights.Findings([new("a", 50, 0, 50), new("b", 49, 99, 50)]).Select(finding => (finding.Id, finding.Number ?? -1)));
     }
 
     // ---- The rules of the server ----

@@ -81,6 +81,12 @@ namespace Game.BattleOverlay
         /// <summary>What lies over the whole width of the field.</summary>
         internal Group[] Covering => new[] { _band, _light };
 
+        /// <summary>From the top of its letters to their foot, also in the moment when they strike and are larger. Nothing else belongs there.</summary>
+        internal Box Place => new Box(0, _band.Box.MiddleY - Half, _band.Marks[0].Box.Width, 2 * Half);
+
+        /// <summary>Of the struck word in its two lines: how far it goes up and down from the middle.</summary>
+        internal const float Half = RowHigh / 2 + 104;
+
         public bool IsOn => _letters.Length > 0 && Array.Exists(_letters, l => l.On);
 
         /// <param name="since">Seconds since it began. Before 0 and after its length nothing is there.</param>
