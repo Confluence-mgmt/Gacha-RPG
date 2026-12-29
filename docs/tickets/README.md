@@ -154,7 +154,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | merged |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
-| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218 | todo |
+| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212, T-218, T-225 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
@@ -171,7 +171,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | merged |
 | T-164 | A player has a name: server | serial | T-117 | merged |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
-| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212, T-218, T-225 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | merged |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
@@ -223,14 +223,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | merged |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
-| T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225, T-235 | todo |
+| T-218 | Figures on lit platforms | serial | T-212, T-215, T-235 | in flight |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | todo |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
-| T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-235 | todo |
+| T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | todo |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
@@ -240,6 +240,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-232 | Expedition | serial | T-216, T-226 | todo |
 | T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
 | T-234 | What the robot found in the first days | serial | none | merged |
-| T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | todo |
+| T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | in flight |
 | T-236 | Two tests that fail by themselves | serial | none | in flight |
-| T-237 | The way on after the first wall | serial | T-216, T-235 | todo |
+| T-237 | The way on after the first wall | serial | T-216, T-235 | in flight |
+| T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |

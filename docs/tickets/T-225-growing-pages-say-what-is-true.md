@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, balance (T-134)
 
-**Blocked by:** T-134, T-212, T-215, T-235
+**Blocked by:** T-134, T-212, T-215, T-218, T-235
 
 **Done when:**
 1. The filter by stars compares what the hero is now, not the last possible rank; "5 stars" finds the 5-star heroes -> `TheStarFilterFindsWhatItSays`
@@ -27,3 +27,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Finds 2 to 11 of the tester Growth.
+
+**Added on 29 December (find 12 of T-213):** enhancing an item: "minus" at its lowest looks live and does nothing; it looks dull and says why, and its entry leaves `EveryButtonOnce.Known`.
