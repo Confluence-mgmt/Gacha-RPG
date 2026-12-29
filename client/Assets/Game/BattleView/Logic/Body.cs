@@ -46,7 +46,7 @@ namespace Game.BattleView
         public float PlainScale => Rows / (IsBoss ? PlainBossRows : PlainRows);
 
         /// <param name="id">The row in the config.</param>
-        public static Body Of(string id, bool isBoss) => Others.TryGetValue(id, out var body) ? body : isBoss ? Boss : Normal;
+        public static Body Of(string id, bool isBoss) => Others.TryGetValue(id, out var body) ? body : isBoss ? Boss : EnemyFigures.BodyOf(id) is { } kind ? new Body(EnemyFigures.RowsOf(kind), 256, 128, 232, false) : Normal;
 
         public bool Equals(Body other) => (Rows, Frame, FeetX, FeetY, IsBoss) == (other.Rows, other.Frame, other.FeetX, other.FeetY, other.IsBoss);
         public override bool Equals(object? obj) => obj is Body other && Equals(other);
