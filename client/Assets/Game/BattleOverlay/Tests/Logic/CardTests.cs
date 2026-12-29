@@ -437,6 +437,23 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(Fights.Config.Tables.EquipmentTable.All.Count(e => !e.Id.Contains("worn_") && !e.Id.Contains("polished_")), pictures.Count, "each thing its own");
         }
 
+        /// <summary>Whoever looks for the small pieces right after the start finds none, in Unity too: OverlaySceneTests waits for this moment.</summary>
+        [Test]
+        public void TheFightBeginsWithoutAPieceOfTheGauge()
+        {
+            var desk = new Desk(OverlayPictures.Order(Fights.Config).Start(Fights.Config));
+            desk.Overlay.Draw(0);
+            CollectionAssert.IsEmpty(OverlayPictures.Lit(desk.Overlay).Select(m => m.Id));
+            var seconds = 0f;
+            for (; OverlayPictures.Lit(desk.Overlay).Length == 0 && seconds < 60; seconds += 1f / 30)
+            {
+                desk.Fight.Pass(1f / 30);
+                desk.Overlay.Draw(1f / 30);
+            }
+            TestContext.Out.WriteLine($"the first piece after {seconds:F1} s, tick {desk.Fight.State.Tick}: {string.Join(", ", OverlayPictures.Lit(desk.Overlay).Select(m => m.Id + " " + m.Picture))}");
+            Assert.That(seconds, Is.GreaterThan(1f).And.LessThan(60f));
+        }
+
         [Test]
         public void HealthLeansAndTheSignsStandOverTheFoot()
         {

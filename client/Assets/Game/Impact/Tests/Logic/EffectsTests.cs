@@ -311,7 +311,7 @@ namespace Game.Impact.Tests
             }).ToArray();
             for (var i = 0; i < cells.Length; i++)
                 for (var k = i + 1; k < cells.Length; k++) CollectionAssert.IsEmpty(cells[i].Intersect(cells[k]), $"{Attacks.Elements[i]} and {Attacks.Elements[k]}");
-            CollectionAssert.AreEquivalent(((EffectCell[])Enum.GetValues(typeof(EffectCell))).Where(c => c != EffectCell.Shine), cells.SelectMany(c => c), "and none is painted for nothing");
+            CollectionAssert.AreEquivalent(((EffectCell[])Enum.GetValues(typeof(EffectCell))).Where(c => c is not (EffectCell.Shine or EffectCell.Leaf)), cells.SelectMany(c => c), "and none is painted for nothing");
         }
 
         /// <summary>

@@ -991,6 +991,21 @@ namespace Game.Impact.Tests
         }
 
         [Test]
+        public void TheRushingLinesAreNoLightMoreInAnyBand()
+        {
+            var (width, height) = Painter.SizeOf(ImpactPicture.Rush);
+            var bytes = Painter.Paint(ImpactPicture.Rush);
+            var high = height / ShowcaseLayer.Fine;
+            for (var band = 0; band < ShowcaseLayer.Fine; band++)
+            {
+                var light = Enumerable.Range(band * high * width, high * width).Average(i => Math.Pow(bytes[i * 4] / 255.0, 2.2));
+                Assert.AreEqual(Painter.RushMean, light, .02, "band " + band);
+            }
+            var rows = Enumerable.Range(0, height).Select(y => (int)bytes[y * width * 4]).ToArray();
+            Assert.Greater(rows.Max() - rows.Min(), 100, "and they are lines");
+        }
+
+        [Test]
         public void PicturesHaveAShapeAndAnEmptyRim()
         {
             foreach (var picture in (ImpactPicture[])Enum.GetValues(typeof(ImpactPicture)))
@@ -999,7 +1014,7 @@ namespace Game.Impact.Tests
                 var bytes = Painter.Paint(picture);
                 Assert.AreEqual(width * height * 4, bytes.Length, picture.ToString());
                 Assert.Greater(bytes.Where((_, i) => i % 4 == 3).Max(), 200, picture.ToString());
-                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge) continue;
+                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush) continue; // these reach over the whole field, or to its edge
                 for (var x = 0; x < width; x++) Assert.AreEqual((0, 0), ((int)bytes[(x * 4) + 3], (int)bytes[((height - 1) * width + x) * 4 + 3]), picture + " is cut off");
             }
         }

@@ -68,7 +68,7 @@ if (motion.Bodies?.Of(i) is { } shot)              // null: no drawings. Ask ane
   walking. Where the sheet knows no way he slides there in .12 s. **The last blow of a battle is seen to its end** like every other; only a sheet with a blow still to come lets him walk along to the next battle. In the rows at the back
   **a leap in which he hangs in the air is lower**, so that his head stays on the glass, and the way out at the top ends at the edge of the glass when it does in the film: there he is gone for .23 s, here for .22 to .24 s on every glass and in every row.
   Before a boss he is always in front.
-- **After-images are light** and ask the last gate (`LightSheet.Bodies`). "Fewer flashes": none.
+- **After-images are light** and ask the last gate (`LightSheet.Bodies`). In the second before a painted blow, and in a quick row, they have .35 of their light (`BodyShow.Faint`, `BodyShot.GhostShare`): else they use up the turns that the blow needs (T-179). "Fewer flashes": none.
 - **Colors**: the film mixes the numbers of a picture, the project adds up light (Linear). `BodyLight` turns one into the other, for the shader, the shadow and the gate. Over the field an after-image is at most .04 (of 1) beside the film. `LightTests`
   reads the numbers of the film out of `play.py`.
 - **Whole pixels**: `BodyPixels` doubles or leaves out whole rows and columns, and moves hair and coat by whole pixels. `Resources/MotionBody.shader` does the same, `BodyTests.TheShaderReadsTheSame` compares the two texts.
@@ -88,7 +88,7 @@ Boss of the test fight, canvas 1080 x 1920, back half of the field. "Up" in unit
 | `super_arts`, 3.30 s, the blade is pressed in | `press`, freed | 256 x 256 | 0 | 0 |
 | `super_arts`, 5.25 s, stands free | `free`, freed | 256 x 256 | 0 | 0, already on his way home |
 
-What the film has and this has not: effects, numbers of the hit (T-160), camera, darkness and color behind them (T-161), and the art of an enemy (T-033). The first .06 to .16 s of the run in `basic` and `skill` lie before `start`: here he covers them in the bridge of .12 s. Hit-stop is caught up again, so he is home .1 to .3 s earlier.
+What the film has and this has not: effects, numbers of the hit (T-160), camera, darkness and color behind them (T-161), and the art of an enemy (T-033). The first .06 to .16 s of the run in `basic` and `skill` lie before `start`: here he covers them in the bridge of .12 s. Hit-stop is caught up again, so he is home .1 to .3 s earlier. It holds him in the drawing of the blow, .02 s after the hit, and not in the one before it (`BodyShow.HeldAt`).
 
 ## The enemy (`Logic/Enemy`, `Enemy`)
 
