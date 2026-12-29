@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T09:07Z | 330 is merged; state of the enemies, Maren and 329
+Heartbeat: 2026-12-29T09:22Z | 329 is merged; which Unity run to wait for
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
