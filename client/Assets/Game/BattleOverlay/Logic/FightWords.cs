@@ -15,9 +15,10 @@ namespace Game.BattleOverlay
     /// <summary>What an item is, for its button: name, kind and whom it reaches.</summary>
     public readonly struct ItemFacts
     {
-        public ItemFacts(string name, string kind, string icon, string reach)
+        public ItemFacts(string name, string kind, string icon, string reach, string picture)
         {
             Name = name;
+            Picture = picture;
             Kind = kind;
             Icon = icon;
             Reach = reach;
@@ -28,6 +29,9 @@ namespace Game.BattleOverlay
         /// <summary>physical, magic, heal, defense or support: a color of the look has the same name.</summary>
         public string Kind { get; }
         public string Icon { get; }
+
+        /// <summary>The thing itself, and with "_cut" behind it as it stands on its button.</summary>
+        public string Picture { get; }
 
         /// <summary>foe, self or all: the sign in the corner.</summary>
         public string Reach { get; }
@@ -99,8 +103,11 @@ namespace Game.BattleOverlay
             var item = _config.Tables.EquipmentTable.All.First(e => e.Skill == skill);
             var kind = item.Type.ToString().ToLowerInvariant();
             var icon = item.Type switch { SlotType.Physical => "blade", SlotType.Magic => "staff", SlotType.Heal => "potion", SlotType.Defense => "shield", _ => "horn" };
-            return new ItemFacts(Table.Name("item." + item.Id), kind, icon, Reach(action));
+            return new ItemFacts(Table.Name("item." + item.Id), kind, icon, Reach(action), PictureOf(item.Id));
         }
+
+        /// <summary>A worn or a polished one is the same thing: eq_worn_storm_glass has item_storm_glass.</summary>
+        public static string PictureOf(string item) => "item_" + item.Replace("eq_", "").Replace("worn_", "").Replace("polished_", "");
 
         /// <summary>What it does, one line for each thing.</summary>
         /// <param name="rules">Those of the fight: in the Arena a heal is worth less. Null: those of the config.</param>

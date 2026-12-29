@@ -103,6 +103,7 @@ namespace Game.UiKit
             text.font = Letters(role);
             text.fontSharedMaterial = LettersMaterial(roleName);
             text.fontSize = role.Size;
+            if (role.Slant) text.fontStyle = FontStyles.Italic;
             text.color = Color(wordColor == "" ? role.Color : wordColor);
             text.richText = false;
             text.raycastTarget = false;

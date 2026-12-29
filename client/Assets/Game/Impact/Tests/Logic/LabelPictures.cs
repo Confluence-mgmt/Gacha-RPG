@@ -57,6 +57,18 @@ namespace Game.Impact.Tests
             {
                 if (seen.Add(name) && isWritten) PlaceTests.Save($"{name}-{Desk.Glasses[glass].Name}", desk, "s1_1", show, bodies);
             }
+            // One real fight as it goes, everybody on Auto and nothing set by hand: in its first third, in its last one, and shortly before the end.
+            var length = Game.BattleOverlay.Tests.Fights.Start(1);
+            while (!length.IsOver) length.Pass(.1f);
+            Play(Game.BattleOverlay.Tests.Fights.Start(1), glass, (desk, show, bodies, _) =>
+            {
+                var part = (double)desk.Fight.State.Tick / length.State.Tick;
+                if (desk.Fight.Moment.Kind != MomentKind.None || desk.Fight.Clock.IsHeld || desk.Overlay.End.Phase != Game.BattleOverlay.EndPhase.Fighting) return true;
+                if (part > .2) Take("fight-first", desk, show, bodies);
+                if (part > .75) Take("fight-last", desk, show, bodies);
+                if (part > .93) Take("fight-end", desk, show, bodies);
+                return part < .95;
+            });
             var whole = Game.BattleOverlay.Tests.Fights.Start(1);
             whole.Clock.NextSpeed();
             Play(whole, glass, (desk, show, bodies, _) =>
@@ -85,7 +97,15 @@ namespace Game.Impact.Tests
                 if (since == 30 && count == "4") Take("chain-most", desk, show, bodies);
                 return i < 600;
             });
-            CollectionAssert.AreEquivalent(new[] { "way", "loot-lies", "loot", "chain-two", "chain-most" }, seen);
+            // The four cards at four places of the gauge, items that wait and items that are ready.
+            Play(Game.BattleOverlay.Tests.Fights.Start(1, Game.BattleOverlay.Tests.Fights.WithoutAuto), glass, (desk, show, bodies, i) =>
+            {
+                for (var k = 0; k < 4; k++) desk.Fight.State.Units[k].Gauge.Milli = new[] { 70_000, 140_000, 250_000, 300_000 }[k];
+                if (i is 20 or 30 or 40) desk.Fight.Press(new BattleInput(0, i / 10 - 2, i / 10 - 2, InputAction.Equip1 + (i / 10 - 2)));
+                if (i == 230) Take("gauges", desk, show, bodies);
+                return i < 230;
+            });
+            CollectionAssert.AreEquivalent(new[] { "way", "loot-lies", "loot", "chain-two", "chain-most", "gauges", "fight-first", "fight-last", "fight-end" }, seen);
         }
 
         private static void Play(LabelTests.Kind kind, int glass, Func<Desk, ImpactShow, Game.Motion.BodyShow, int, bool> each) => Play(LabelTests.Of(kind, 1), glass, each);

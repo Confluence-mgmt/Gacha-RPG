@@ -109,7 +109,7 @@ namespace Game.FirstSession.Tests
                 Assert.LessOrEqual(sentence.Length, 60, sentence);
                 Assert.AreEqual(1, sentence.Count(c => c == '.'));
                 StringAssert.Contains(PaperMenu.Words.Name("unit." + desk.Overlay.Mine[desk.Lessons.Column].Id).Split(' ')[0], sentence);
-                Assert.AreEqual("face_u04", desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card 3")["/Face"].Picture, "the face of the one it names");
+                Assert.AreEqual("card_u04", desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card 3")["/Face"].Picture, "the face of the one it names");
                 // Every other card and item, and Auto: a finger there finds a scrim and not the control.
                 foreach (var group in desk.Overlay.Sheet.Groups.Where(g => g.Id.StartsWith("Card ") || g.Id.StartsWith("Item ") || g.Id == "Auto"))
                 {
