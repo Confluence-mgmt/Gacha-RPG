@@ -20,6 +20,7 @@ namespace Game.MenuPages
         private readonly Field _search = new Field(24, TypingKind.Words);
         private GetGuildReply? _guild;
         private GuildInfo[]? _found;
+        private string _foundFor = ""; // what was typed when the server was asked: while somebody types, the list is still that of before
         private string _tab = "";
 
         private protected override PrivacyDoor Door => PrivacyDoor.Guild;
@@ -69,7 +70,7 @@ namespace Game.MenuPages
                 foreach (var e in Coming(WithoutFirst)) yield return e;
                 yield break;
             }
-            if (Count == 0) yield return Nobody(WithoutFirst, TextIds.None + Open);
+            if (Count == 0) yield return Nobody(WithoutFirst, Open == "find" && _foundFor == "" ? TextIds.NoGuildYet : TextIds.None + Open);
             foreach (var e in _without.Parts(Count, GuildRow, Pushed)) yield return e;
         }
 
@@ -146,7 +147,11 @@ namespace Game.MenuPages
         private protected override async Task LoadListsAsync()
         {
             var guild = await Desk.Server.Service<IGuildService>().GetGuild();
-            if (guild.Guild == null) _found = (await Desk.Server.Service<IGuildService>().ListGuilds(new ListGuildsRequest { Search = _search.Text })).Guilds;
+            if (guild.Guild == null)
+            {
+                var search = _search.Text;
+                (_found, _foundFor) = ((await Desk.Server.Service<IGuildService>().ListGuilds(new ListGuildsRequest { Search = search })).Guilds, search.Trim());
+            }
             _guild = guild;
             EndAt(guild.Invites.Select(i => i.EndsAtMs).Concat(guild.Asked.Select(a => a.EndsAtMs)).Append(guild.WaitUntilMs)
                 .Concat(guild.Guild == null ? Array.Empty<long>() : guild.Guild.Invited.Select(i => i.EndsAtMs).Append(guild.Guild.EditFromMs).Append(guild.Guild.Goal.EndsAtMs)));

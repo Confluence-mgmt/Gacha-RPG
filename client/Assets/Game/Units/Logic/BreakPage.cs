@@ -26,6 +26,7 @@ namespace Game.Units
         public override string? Title => Desk.Words.Text(TextIds.Break);
         protected override string Does => Desk.Words.Text(Tokens ? TextIds.ToTokens : TextIds.BreakDo);
         protected override string NoStep => Now!.Stone == null && Now.TokensForDuplicate == 0 ? Refusals.Short(Desk, GrowthErrorCodes.MaxBreaks) : Desk.Words.Text(TextIds.ChooseMaterial);
+        protected override string NoStepWhy => Now!.Stone == null && Now.TokensForDuplicate == 0 ? Refusals.Long(Desk, GrowthErrorCodes.MaxBreaks) : Usable().Any(t => t.Have > 0) ? base.NoStepWhy : Desk.Words.Text(TextIds.NoMaterial);
 
         /// <summary>The unit has all that it can ever have.</summary>
         private bool Tokens => Now?.TokensForDuplicate > 0;

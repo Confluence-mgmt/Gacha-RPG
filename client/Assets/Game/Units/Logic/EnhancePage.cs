@@ -17,6 +17,7 @@ namespace Game.Units
         public override string? Title => Desk.Words.Text(TextIds.Enhance);
         protected override string Does => Desk.Words.Text(TextIds.EnhanceDo);
         protected override string NoStep => Desk.Words.Text(TextIds.ChooseMaterial);
+        protected override string NoStepWhy => Usable(Now!).Any(m => m.Have > 0) ? base.NoStepWhy : Desk.Words.Text(TextIds.NoMaterial);
 
         private bool Boosts => Now!.BoostItems.Any(b => Chosen.ContainsKey(b.Item));
 
@@ -54,10 +55,11 @@ namespace Game.Units
 
         protected override void Choose(int place)
         {
-            if (Now is { } now) Desk.Go(new MaterialPage(Title!, Desk.Words.Text(TextIds.NoMaterial),
-                now.XpItems.Select(x => Material.Kind(Desk, x.Item, x.Have, Xp)).Concat(now.BoostItems.Select(b => Material.Kind(Desk, b.Item, b.Have, b.Item))),
-                5, 9999, Chosen, Set));
+            if (Now is { } now) Desk.Go(new MaterialPage(Title!, Desk.Words.Text(TextIds.NoMaterial), Usable(now), 5, 9999, Chosen, Set));
         }
+
+        private IEnumerable<Material> Usable(GrowthInfo now) =>
+            now.XpItems.Select(x => Material.Kind(Desk, x.Item, x.Have, Xp)).Concat(now.BoostItems.Select(b => Material.Kind(Desk, b.Item, b.Have, b.Item)));
 
         /// <summary>
         /// All that still helps, and no more: what fits only this element first, the large before the small, and one more to go over the

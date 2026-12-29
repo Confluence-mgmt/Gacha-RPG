@@ -93,14 +93,15 @@ namespace Game.ArenaScreens
         }
 
         /// <summary>The four of a side beside each other.</summary>
-        internal static IEnumerable<Element> Team(MenuDesk desk, string id, IReadOnlyList<string> units, float y, Func<int, string?>? level = null, float aside = 0)
+        /// <param name="still">They only show: a tap on them has nothing to do.</param>
+        internal static IEnumerable<Element> Team(MenuDesk desk, string id, IReadOnlyList<string> units, float y, Func<int, string?>? level = null, float aside = 0, bool still = false)
         {
             for (var i = 0; i < units.Count; i++)
             {
                 var unit = units[i];
                 var said = level?.Invoke(i);
                 yield return Make.Part(id + "/" + i, "unit-card", "top", 5 + 271 * i + aside, y, 257, 362, e =>
-                    (e.Form, e.Art, e.Icon, e.Text, e.Text2) = ("team", Menu.Things.Figure(unit), Menu.Things.ElementOf(desk.Config, unit), Menu.Things.Name(desk.Words, unit), said));
+                    (e.Form, e.Art, e.Icon, e.Text, e.Text2) = (still ? "still" : "team", Menu.Things.Figure(unit), Menu.Things.ElementOf(desk.Config, unit), Menu.Things.Name(desk.Words, unit), said));
             }
         }
     }
