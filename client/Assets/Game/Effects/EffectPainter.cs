@@ -113,7 +113,7 @@ namespace Game.Effects
                 _lights.SetPixelData(book.PaintLights(), 0);
                 _lights.Apply(false, true);
                 _material.SetTexture(Lights, _lights);
-                _show.Painted = new PaintedShow(_show.Fight, show, bodies, book);
+                _show.Painted = new PaintedShow(_show.Fight, show, bodies, book, _show.Player);
             }
             catch (Exception e) { Debug.LogException(e, _holder); }
         }

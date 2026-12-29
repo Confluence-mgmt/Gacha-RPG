@@ -40,11 +40,43 @@ namespace Game.Effects
         private int _way;
         private float _strength, _scale;
 
-        public PaintedShow(Fight fight, MotionShow motion, BodyShow bodies, PaintedBook book)
+        /// <param name="player">Whose phone this is, by BattleInput.PlayerSlot.</param>
+        public PaintedShow(Fight fight, MotionShow motion, BodyShow bodies, PaintedBook book, int player = 0)
         {
+            _painter = player;
             (_fight, _motion, _bodies, _book) = (fight, motion, bodies, book);
             _heroes = fight.Figures.Count;
             _still = new (float, float)[_heroes];
+        }
+
+        // Only the heroes of one player are painted, for four of them at once are too much for a phone (T-239): one's own, or if none of those has a sheet, those of the first friend who has.
+        // It stays so for the whole fight: a fire that changes in the middle of a blow would be a flash of its own.
+        private int _painter;
+        private bool _isChosen;
+
+        /// <summary>Somebody who is painted plays an ability now, and this one is not painted.</summary>
+        public bool Outshines(int source)
+        {
+            if (source < 0 || IsPainted(source)) return false;
+            for (var i = 0; i < _heroes; i++)
+                if (IsPainted(i) && _motion.Of(i) is { Action: MotionAction.Skill or MotionAction.Arts or MotionAction.TrueArts or MotionAction.SuperArts }) return true;
+            return false;
+        }
+
+        private bool IsPainted(int figure) => _fight.Figures[figure].IsEnemy || _fight.Figures[figure].Unit.Setup.PlayerSlot == _painter;
+
+        /// <summary>Once, as soon as the bodies say who has a sheet.</summary>
+        private void ChooseThePainter()
+        {
+            var first = int.MaxValue;
+            for (var i = 0; i < _heroes; i++)
+            {
+                if (_fight.Figures[i].IsEnemy || _bodies.Of(i) == null) continue;
+                _isChosen = true;
+                if (IsPainted(i)) return;
+                first = Math.Min(first, _fight.Figures[i].Unit.Setup.PlayerSlot);
+            }
+            if (_isChosen) _painter = first;
         }
 
         /// <summary>
@@ -61,7 +93,7 @@ namespace Game.Effects
         /// </summary>
         public bool Paints(int source, ActionSlot slot)
         {
-            if (source < 0) return false;
+            if (source < 0 || !IsPainted(source)) return false;
             var action = ActionOf(slot);
             return action != null && _motion.Of(source) is { } now && now.Action == action && now.Sheet.Effects.Length > 0;
         }
@@ -102,9 +134,11 @@ namespace Game.Effects
             _plays = 0;
             bool isSaving = false, isABlow = false;
             var ofARow = 1f;
-            for (var i = 0; i < _heroes; i++) _plays += _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
+            if (!_isChosen) ChooseThePainter();
+            for (var i = 0; i < _heroes; i++) _plays += !IsPainted(i) ? 0 : _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
             for (var i = 0; i < _heroes; i++)
             {
+                if (!IsPainted(i)) continue;
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
                 if (_motion.Of(i) is not { } play) continue;
                 Draw(play, i);
@@ -460,22 +494,21 @@ namespace Game.Effects
             if (_manyOnHim == 0) _shareOnHim = 1;
             var most = Math.Max(HidesOfHim * all, Hidden(0));
             // As long as something burns he does not get darker and brighter again.
-            if (Hidden(_shareOnHim) > most) _shareOnHim = Math.Min(_shareOnHim, 1 - Half(0, 1, at => Hidden(1 - at) <= most));
+            if (Hidden(_shareOnHim) > most)
+            {
+                // The most that is still well.
+                float least = 0, share = 1;
+                for (var step = 0; step < 7; step++)
+                {
+                    var half = (least + share) / 2;
+                    if (Hidden(1 - half) <= most) share = half;
+                    else least = half;
+                }
+                _shareOnHim = Math.Min(_shareOnHim, 1 - share);
+            }
             if (_shareOnHim == 1) return;
             for (var i = _stoodNow; i < _count; i++)
                 if (CanBeThin(_wanted[i])) Thin(i, _shareOnHim, true);
-
-            // The least of what is enough.
-            static float Half(float from, float to, Func<float, bool> isEnough)
-            {
-                for (var step = 0; step < 7; step++)
-                {
-                    var half = (from + to) / 2;
-                    if (isEnough(half)) to = half;
-                    else from = half;
-                }
-                return to;
-            }
 
             static bool CanBeThin(in Wanted piece) => piece.Quad.IsBetween && piece.Quad.Painted.Page > 0;
         }
@@ -1012,8 +1045,8 @@ namespace Game.Effects
                         isEmpty &= picture.Parts[((i * fine) + k) * 4] + picture.Parts[(((i * fine) + k) * 4) + 1] < .02f;
                         if (IsWithin(corners, (k + .5f) / fine, (i + .5f) / fine)) Look(i, k);
                     }
+                if (isEmpty || IsNothing()) return;
                 if (many == 0) Look(Math.Min(fine - 1, (int)(middleDown * fine)), Math.Min(fine - 1, (int)(middleAcross * fine)));
-                if (isEmpty) return;
                 for (var i = 1; i + 1 < corners && _count < _wanted.Length; i += 2)
                 {
                     ref var wanted = ref _wanted[_count];
@@ -1038,6 +1071,16 @@ namespace Game.Effects
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween, quad.IsGold) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween, false);
                     (quad.Light, quad.Core, quad.Cover) = (0, 0, 0);
                     if (_limit.Wants(quad, wanted.Rim + (wanted.Body * wanted.Hot), LightOf(wanted), wanted.There)) _count++;
+                }
+
+                // Beside what is painted there is not one pixel, and to fill the field with that costs as much as with fire (T-239).
+                bool IsNothing()
+                {
+                    for (var i = (int)Math.Max(0, (fromDown * fine) - Beside); i < Math.Min(fine, (toDown * fine) + Beside); i++)
+                        for (var k = (int)Math.Max(0, (fromAcross * fine) - Beside); k < Math.Min(fine, (toAcross * fine) + Beside); k++)
+                            for (var c = 0; c < 4; c++)
+                                if (picture.Parts[(((i * fine) + k) * 4) + c] > 0) return false;
+                    return true;
                 }
 
                 void Look(int down, int across)
@@ -1095,6 +1138,9 @@ namespace Game.Effects
         {
             public float X, Y, Across, Down;
         }
+
+        /// <summary>In parts of a picture: so near to a part the filter of the graphics chip still finds a pixel of it.</summary>
+        private const float Beside = .15f;
 
         /// <summary>In shares of a place: what is less is not laid.</summary>
         private const float SmallestPiece = .002f;

@@ -64,7 +64,7 @@ namespace Game.Effects.Tests
             Bodies = new BodyShow(Fight, Motion, id => id == "u01" ? Sheets.Value : null);
             Bodies.Fit(Layout, 1);
             Effects = new EffectShow(Fight, new EffectBook(Fight, _ => null, element => element == Element.Neutral ? null : File.ReadAllText(InRepo($"client/Assets/Art/Effects/Resources/StandInEffects/{element.ToString().ToLowerInvariant()}/animation.json")), Said.Add));
-            if (isPainted) Effects.Painted = Painted = new PaintedShow(Fight, Motion, Bodies, Book);
+            if (isPainted) Effects.Painted = Painted = new PaintedShow(Fight, Motion, Bodies, Book, phoneOf ?? 0);
             Show = new ImpactShow(Fight, Config.Impact!, Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, phoneOf ?? 0, Effects) { ReducedFlashes = isCalm };
             Show.Follow(Motion, Bodies);
             Show.Fit(Layout);
