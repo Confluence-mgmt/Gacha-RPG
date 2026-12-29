@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T02:20Z | Unity's tests are green, the town's parts are named wrongly
+Heartbeat: 2026-12-29T02:31Z | 307 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
 | Town's parts, then T-236 | Builder session_018x5Pzf5favZwRBTK5XnggC: the four houses call themselves icon-button, which is never art (3 faults in the measuring step); then the tests that hang or shake | claude/T-216-town-parts |
-| Merge | 307 merging since 02:26 (the app's build has started, so client merges are free again). Next: 301, 306. Next name away-30 | main |
+| Merge | 307 is on main. Next: 301, 306. Next name away-30 | main |
 | Unity | Client run 52423054930 (`604e9899`): ALL tests green, scene tests repaired; red only in measuring the town. SECOND FILES on `3de60dda`: playtest 52426636764 done, phone 52426631639 runs since 02:18. First files `15390878` until 4 Jan | main |
 | T-235 | PR 306 APPROVED at `de10651b`, green, goes in after 301. Left over: a test for the order in which element books are dealt | claude/T-235-after-a-defeat |
 | T-213 | PR 301 sent back at `192153f0` (red at random, dead buttons pass, pages not opened, host's fight); builder session_018x5PzfvmL9WPKf1f8r24XG, then second look session_018x5PzeVt5bYP3Usc7sH4x5 | claude/T-213-first-days |
