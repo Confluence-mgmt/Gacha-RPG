@@ -52,6 +52,7 @@ namespace Game.Quests
             var stage = Stages.Row(Desk, _stage);
             var number = Number;
             if (stage != null) yield return Make.Part("Stars", "star-row", "top", 26, 482, 30 * Stages.Stars(stage), 30, e => e.Count = e.Max = Stages.Stars(stage));
+            if (stage?.Level is { } level) yield return Make.Text("Level", "top", 38 + 30 * Stages.Stars(stage), 474, 200, 46, words.Text(TextIds.StageLevel, ("level", level)), "label");
             yield return Make.Part("Look", "icon-button", "top", 700, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "search"));
             if (_story) yield return Make.Part("Story", "icon-button", "top", 850, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "book"));
             var places = Places(number);

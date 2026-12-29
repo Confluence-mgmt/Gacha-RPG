@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Game.Menu;
 using Game.Strings;
 
 namespace Game.News
@@ -11,22 +12,21 @@ namespace Game.News
     /// </summary>
     public static class Looks
     {
-        private const float Island = 1024 / 736f;
         private static readonly (string, float, float)[] Nobody = Array.Empty<(string, float, float)>();
 
         /// <summary>The ground, and who stands before it, the front one first: the width for a height of 1, and how much of the height is theirs. Pictures of the look.</summary>
         public static readonly IReadOnlyDictionary<string, (string Ground, (string Art, float Wide, float Tall)[] Who)> Pictures = new Dictionary<string, (string, (string, float, float)[])>(StringComparer.Ordinal)
         {
-            ["alliance"] = ("land", Nobody),
-            ["champions"] = ("place", new[] { ("story_u01", 913 / 1240f, 1f), ("story_u07", 1260 / 1240f, 1f) }),
-            ["forest"] = ("sea", new[] { ("land3", Island, 1f) }),
+            ["alliance"] = (BannerArt.Join, Nobody),
+            ["champions"] = (BannerArt.Arena, new[] { ("story_u01", 913 / 1240f, 1f), ("story_u07", 1260 / 1240f, 1f) }),
+            ["forest"] = ("banner_c3_4", Nobody),
             ["gate"] = ("stage_gate", Nobody),
-            ["giant"] = ("sea", new[] { ("boss", 1f, 1f), ("story_u07", 1260 / 1240f, 1f) }),
-            ["harbor"] = ("sea", new[] { ("land2", Island, 1f) }),
-            ["siege"] = ("sea", new[] { ("story_u01", 913 / 1240f, 1f), ("land", Island, .65f) }),
-            ["skies"] = ("place", Nobody),
-            ["town"] = ("land2", Nobody),
-            ["voyage"] = ("land3", Nobody),
+            ["giant"] = ("banner_giant_fire", Nobody),
+            ["harbor"] = ("banner_c2_3", Nobody),
+            ["siege"] = ("banner_siege", new[] { ("story_u01", 913 / 1240f, 1f) }),
+            ["skies"] = (BannerArt.Sky, Nobody),
+            ["town"] = (BannerArt.Town, Nobody),
+            ["voyage"] = ("banner_ferry", Nobody),
         };
 
         /// <summary>Places of the menus (Menu/README.md).</summary>

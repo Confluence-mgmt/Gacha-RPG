@@ -36,7 +36,10 @@ public sealed class PlaytestTests : IDisposable
             Assert.Contains($"all {heroes} heroes", gifts.Text, StringComparison.Ordinal);
             Assert.Equal(1L, await _computer.ScalarAsync($"SELECT count(*) FROM admin_gifts WHERE player_id = '{phone.Id}'"));
             Assert.Equal(1L, await _computer.ScalarAsync("SELECT count(*) FROM admin_gifts"));
-            Assert.InRange((await phone.LookAsync()).Energy, played.Energy + 500, played.Energy + 501);
+            // A new rank fills the energy to what this rank can have, and the gift comes on top.
+            var most = (await (await phone.ServiceAsync<IDailyService>()).GetDaily()).Energy.Cap;
+            Assert.True(most > played.Energy);
+            Assert.Equal(most + 500, (await phone.LookAsync()).Energy);
             Assert.Equal(played.Units, (await phone.LookAsync()).Units); // it lies in the mail until somebody takes it
             Assert.InRange(await phone.TakeGiftsAsync(), 1, 50);
             var rich = await phone.LookAsync();
@@ -90,6 +93,53 @@ public sealed class PlaytestTests : IDisposable
         await start.EndsWithAsync(0);
         Assert.False(File.Exists(Path.Combine(_computer.Home.World, "postmaster.pid")));
         NoKeyIsSaid(start);
+    }
+
+    /// <summary>After one click nothing that is in this version is closed any more, and the server itself says yes to it. Only for whoever came last.</summary>
+    [Fact]
+    public async Task GiftsOpenEverything()
+    {
+        const string Embers = "soul";
+        var start = await _computer.StartAsync();
+        using var older = new Player(Usual, Computer.Config);
+        await older.LookAsync();
+        using var phone = new Player(Usual, Computer.Config);
+        await (await phone.ServiceAsync<IPrivacyService>()).AnswerAge(new() { RequestId = Guid.NewGuid(), Year = 1990, Month = 6, Salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32) }); // a guild asks for it
+        await phone.LookAsync(); // the very first minute, before any fight: later is no harder, and ADayOfPlaying has it
+        Assert.Contains(await ClosedAsync(phone), one => one.What == Unlock.Arena);
+
+        await GiveAsync();
+        var info = await (await phone.ServiceAsync<IProgressService>()).GetProgress();
+        Assert.NotEmpty(info.Unlocks);
+        Assert.All(info.Unlocks, one => Assert.True(one.Open, one.What.ToString())); // what no player of this version can have (R79) is not among them
+        var rank = (await (await phone.ServiceAsync<IRanksService>()).GetRank()).Now.Rank;
+        Assert.Equal(info.Unlocks.Max(one => one.Rank), rank);
+        await phone.TakeGiftsAsync();
+        var wallet = await (await phone.ServiceAsync<IWalletService>()).GetWallet();
+        Assert.True(wallet.Items.Single(line => line.Item == Embers).Count >= 180, "to wake a hero, and to make one of four stars one of five and wake it");
+        // Each of them asks the server's own lock once more.
+        await (await phone.ServiceAsync<IArenaService>()).OpenArena(new() { RequestId = Guid.NewGuid() });
+        await (await phone.ServiceAsync<IGuildService>()).FoundGuild(new() { RequestId = Guid.NewGuid(), Name = "Lantern House", About = "", Open = true });
+        Assert.Null((await (await phone.ServiceAsync<IWeeklyRaidService>()).GetWeeklyRaid()).Refused);
+
+        // Once more brings more to spend and no higher rank. The story is still to be played.
+        await GiveAsync();
+        Assert.Equal(rank, (await (await phone.ServiceAsync<IRanksService>()).GetRank()).Now.Rank);
+        Assert.Equal("", (await phone.LookAsync()).Won);
+
+        // The other one has nothing of it.
+        Assert.Equal(1, (await (await older.ServiceAsync<IRanksService>()).GetRank()).Now.Rank);
+        Assert.Contains(await ClosedAsync(older), one => one.What == Unlock.Arena);
+        await _computer.Do("stop").EndsWithAsync(0);
+        await start.EndsWithAsync(0);
+
+        async Task GiveAsync()
+        {
+            var gifts = _computer.Do("gifts");
+            await gifts.EndsWithAsync(0);
+            Assert.Contains("Arena, guild and raids are open", gifts.Text, StringComparison.Ordinal);
+        }
+        static async Task<UnlockInfo[]> ClosedAsync(Player player) => [.. (await (await player.ServiceAsync<IProgressService>()).GetProgress()).Unlocks.Where(one => !one.Open)];
     }
 
     [Fact]

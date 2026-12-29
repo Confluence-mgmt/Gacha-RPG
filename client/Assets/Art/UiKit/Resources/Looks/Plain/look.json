@@ -509,6 +509,61 @@
     "hex": "#9A5CE0"
    }
   },
+  "name_fire": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.6275,
+     0.4784
+    ],
+    "hex": "#FFA07A"
+   }
+  },
+  "name_water": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.5608,
+     0.8275,
+     1.0
+    ],
+    "hex": "#8FD3FF"
+   }
+  },
+  "name_earth": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.6078,
+     0.9412,
+     0.6588
+    ],
+    "hex": "#9BF0A8"
+   }
+  },
+  "name_light": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.8863,
+     0.4784
+    ],
+    "hex": "#FFE27A"
+   }
+  },
+  "name_dark": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8667,
+     0.7137,
+     1.0
+    ],
+    "hex": "#DDB6FF"
+   }
+  },
   "physical": {
    "$value": {
     "colorSpace": "srgb",
@@ -1672,6 +1727,101 @@
    "$extensions": {
     "game.uikit": {
      "color": "text",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "name_fire": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.title}",
+    "fontWeight": 800,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "name_fire",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "name_water": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.title}",
+    "fontWeight": 800,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "name_water",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "name_earth": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.title}",
+    "fontWeight": 800,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "name_earth",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "name_light": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.title}",
+    "fontWeight": 800,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "name_light",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "name_dark": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.title}",
+    "fontWeight": 800,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "name_dark",
      "outline": "outline",
      "width": "word"
     }

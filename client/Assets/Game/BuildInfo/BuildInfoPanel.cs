@@ -16,7 +16,7 @@ namespace Game.BuildInfo
         /// The free strip over the top bar: every screen begins 33 under the edge of the safe area or lower. At the foot Back, the main
         /// button and the rows of a list take all the room.
         /// </summary>
-        private static readonly float[] Strip = { 110, 137, 860, 38 };
+        private static float[] Strip => BuildInfoLine.Strip;
 
         /// <summary>Over the pages, under pop-ups and what covers everything.</summary>
         private const int Layer = 15;

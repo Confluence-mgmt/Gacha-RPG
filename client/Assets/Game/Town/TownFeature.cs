@@ -1,3 +1,4 @@
+using Game.Comfort;
 using Game.Menu;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace Game.Town
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
         {
+            TownPage.Still = () => GameComfort.Settings.ReducedShake;
             foreach (var place in TownPlaces.All()) MenuPlaces.Add(place);
         }
     }

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T23:32Z | Who builds T-234
+Heartbeat: 2026-12-29T00:39Z | T-230 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,15 +25,13 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| Merge | T-197 is on main. Next name away-29 | main |
-| Unity | FIRST FILES FOR THE PERSON are ready, both on `15390878`, kept until 4 Jan: phone run 52396248157 (game-apk) and playtest run 52396251798 (game-for-windows). Client run 52402147089 (T-134) runs | main |
-| Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
-| T-234, then T-235 | The robot's first finds; Gifts first: builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
-| T-213 | The robot that plays the first days: builder session_018x5PzfvmL9WPKf1f8r24XG, sends its first finds early | claude/T-213-first-days |
-| T-134, second PR | PR 299 at `57b9c895`, green, review session_018x5PzfWt9RpwS8rYUY53VZ, builder session_018x5PzeVrMQe48WBWyCCw5X. Repairs ThePlayerWhoIsAloneCanPlay, which on main wins by luck | claude/T-134-wall |
-| T-219, T-230 | T-219: PR 296 at `dece7896`, review session_018x5PzfcD7dyr9DEsq4WKZt. T-230: PR 300, one part red, builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
-| T-216 | PR 293, repaired, checks at `79e99e9c`; builder session_018x5PzdSeqFCYsEwBrgQ1bn, then second look session_018x5PzfTzG7JyXQBTVbbG4j | claude/T-216-banners |
-| Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
+| Merge | 305 APPROVED at `57eabbb1`, merging since 00:36. Next: 300, 303, 301, then new files for the person. Next name away-30 | main |
+| Unity | FIRST FILES FOR THE PERSON are ready, both on `15390878`, kept until 4 Jan: phone run 52396248157 (game-apk) and playtest run 52396251798 (game-for-windows). Client run 52402147089 (T-134) red: ResultSceneTests.cs:137, the test's fight stands still while a cut-in waits for a picture; no fight is endless (8,820 tried), players are not affected; repair of the test: session_018x5PzeVrMQe48WBWyCCw5X, branch claude/T-134-ends | main |
+| T-234, then T-235 | PR 303 at `e6e0e1ae`, review session_018x5Pzfa49MAUsgKTejfRRu; builder session_018x5Pzdm1PhAC4HgaPbDBJY starts T-235 | claude/T-234-first-finds |
+| T-213 | PR 301 at `f82472ce`, main joined, checks run, then a NEW reviewer; builder session_018x5PzfvmL9WPKf1f8r24XG | claude/T-213-first-days |
+| T-134, last part | see Merge. Builder session_018x5PzeVrMQe48WBWyCCw5X, next T-237 after T-235. Left over: one shared helper for the three scene loops | claude/T-134-ends |
+| T-230 | PR 300 APPROVED at `6f2b511a`, goes in after 305 (group away-30 with 303 if approved). Judges gave 8 of 14: accepted under R112. Leftovers: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-230-battle-cards |
+| Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226 | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -47,9 +45,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-229 |
-| Ruling | R112 |
-| Migration | 0049 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Ticket | T-238 |
+| Ruling | R113 |
+| Migration | 0051 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -62,7 +60,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 189 | Three red things in Unity (handoff, part 4) |
+| 191 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

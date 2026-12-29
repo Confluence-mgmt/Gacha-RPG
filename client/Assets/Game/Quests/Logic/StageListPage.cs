@@ -20,6 +20,10 @@ namespace Game.Quests
         private bool _free;
 
         public override string? Title => Desk.Words.Text(TextIds.List);
+        public override string? Ground => BannerArt.Quiet;
+
+        /// <summary>The picture of the place, behind the title and the first row. Null: the page has a banner of its own, or it is not known yet.</summary>
+        protected virtual string? Picture => null;
 
         /// <summary>What it lists, from the top. Null: it is not known yet.</summary>
         protected abstract IReadOnlyList<Stage>? Rows();
@@ -34,6 +38,11 @@ namespace Game.Quests
 
         public override IEnumerable<Element> Parts()
         {
+            if (Picture is { } picture)
+            {
+                yield return Make.Part("Picture", "art", "top", 0, 330, 1080, 400, e => (e.Art, e.Form, e.Wide) = (picture, "cover", true));
+                yield return Make.Part("Picture/Edge", "art", "top", 0, 530, 1080, 201, e => (e.Art, e.Form, e.Wide) = ("ground_fade", "cover", true));
+            }
             var (head, y) = Head();
             foreach (var e in head) yield return e;
             var rows = Rows();
@@ -99,6 +108,8 @@ namespace Game.Quests
 
         public StoryListPage(Spot spot) => _spot = spot;
 
+        protected override string? Picture => _spot.Chapter(Desk) is var chapter && chapter > 0 ? BannerArt.OfPlace(chapter, _spot.Place(Desk)) : null;
+
         protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : Stages.Of(Desk, _spot.Chapter(Desk), _spot.Place(Desk))
             .Where(s => Stages.Known(Desk, s.Id) != null)
             .OrderByDescending(s => s.Story!.HardOf != null).ThenByDescending(s => s.Story!.Number).ToArray();
@@ -111,6 +122,8 @@ namespace Game.Quests
 
         public DailyListPage(string kind) => _kind = kind;
 
+        protected override string? Picture => BannerArt.OfDaily(_kind);
+
         protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : Desk.Player.Progress.Daily.Where(d => Stages.KindOf(d.Id) == _kind)
             .Select(d => Stages.Row(Desk, d.Id)).Where(s => s != null).Select(s => s!).OrderByDescending(s => s.Level).ToArray();
     }
@@ -121,6 +134,8 @@ namespace Game.Quests
         private readonly string _stage;
 
         public GiantListPage(string stage) => _stage = stage;
+
+        protected override string? Picture => Stages.Row(Desk, _stage) is { } stage ? BannerArt.OfGiant(Stages.ElementOfGiant(Desk, stage)) : null;
 
         protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : Stages.Giants(Desk).Where(s => s.Id == _stage).ToArray();
     }
@@ -157,7 +172,9 @@ namespace Game.Quests
 
         protected override (IEnumerable<Element> Parts, float First) Head() => (new[] { Make.Part("Event", "banner-card", "list", 20, 512, 1040, 200, e =>
         {
-            (e.Text, e.Tag, e.Art) = (ExploringPage.NameOf(Desk, _event), Desk.Words.Text(TextIds.KindEvent), "place");
+            (e.Form, e.Text, e.Tag, e.Art) = ("place", ExploringPage.NameOf(Desk, _event), Desk.Words.Text(TextIds.KindEvent), BannerArt.OfEvent(_event.Id));
+            var element = string.IsNullOrEmpty(_event.Unit) ? null : Things.ElementOf(Desk.Config, _event.Unit!);
+            (e.Role, e.Icon) = (BannerArt.NameIn(element), BannerArt.Hero(_event.Unit));
             e.Text2 = !Earning && !IsShopOpen ? Desk.Words.Text(TextIds.Closed) : Desk.Words.Text(TextIds.Left, ("time", Desk.Left(Earning ? _event.EndsAtMs : _event.ShopClosesAtMs)));
         }) }, 752);
 

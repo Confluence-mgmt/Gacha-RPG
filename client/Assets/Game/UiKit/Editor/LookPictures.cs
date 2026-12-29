@@ -9,6 +9,20 @@ namespace Game.UiKit.Editor
     /// </summary>
     internal sealed class LookPictures : AssetPostprocessor
     {
+        /// <summary>Large paintings without thin lines of a sign: packed on phones, or the banners would make the app 90 MB larger and not 12.</summary>
+        private static void Pack(TextureImporter importer)
+        {
+            foreach (var phone in new[] { "iPhone", "Android" })
+            {
+                var settings = importer.GetPlatformTextureSettings(phone);
+                settings.overridden = true;
+                settings.maxTextureSize = 2560;
+                settings.format = TextureImporterFormat.ASTC_6x6;
+                settings.compressionQuality = 100;
+                importer.SetPlatformTextureSettings(settings);
+            }
+        }
+
         private void OnPreprocessTexture()
         {
             if (!assetPath.Contains("/Resources/Looks/")) return;
@@ -19,6 +33,7 @@ namespace Game.UiKit.Editor
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             importer.sRGBTexture = true;
+            if (assetPath.Contains("/Art/Banners/")) Pack(importer);
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
             importer.maxTextureSize = 2048;

@@ -162,6 +162,7 @@ namespace Game.Units
         public const string On = "units.on";
         public const string OnOnce = "units.on_once";
         public const string Ignited = "units.ignited";
+        public const string AddsUp = "units.adds_up", AtTheStart = "units.at_the_start";
         public const string IgnitedMore = "units.ignited_more";
         public const string Instead = "units.instead";
         public const string Sentence = "units.sentence";

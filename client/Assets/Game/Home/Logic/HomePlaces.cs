@@ -16,6 +16,13 @@ namespace Game.Home
                 Mark = player => player.Box.MailWaiting is var n && n > 99 ? "99+" : n > 0 ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
             },
             new MenuPlace("Items", () => new ItemsPage()),
+            // Those that are there once for each account. When all are claimed the button is gone.
+            new MenuPlace("Starter", () => new MissionsPage(starter: true))
+            {
+                Feature = "Daily",
+                For = player => player.Daily.Missions.Any(MissionsPage.IsStarter),
+                Mark = player => player.Daily.Missions.Any(m => MissionsPage.IsStarter(m) && m.State == MissionProgress.Ready) ? "!" : null,
+            },
             new MenuPlace("Missions", () => new MissionsPage())
             {
                 Feature = "Daily",

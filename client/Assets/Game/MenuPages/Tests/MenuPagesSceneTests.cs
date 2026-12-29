@@ -21,6 +21,7 @@ namespace Game.MenuPages.Tests
         {
             _phone = new TestPhone();
             _phone.Player.WithMenuPages();
+            _phone.Player.Login.CanClaim = false; // or the reward of the day would come up over Home (T-216)
             _phone.Player.WithSocial();
             _phone.Player.Name = new MyNameReply { Name = "WWWWWWWWWWWW", Tag = 4242 }; // the widest one, in the bar of every picture
         }
