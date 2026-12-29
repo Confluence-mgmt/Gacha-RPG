@@ -55,6 +55,15 @@ namespace Game.Units
         public string Picture { get; set; } = "figure";
         public string? PictureTint { get; set; }
 
+        /// <summary>The unit that grows, standing in whole pixels, half as large again as in the team. Null: a thing, and Picture is its sign.</summary>
+        public string? Unit { get; set; }
+
+        /// <summary>It is ascended: the stage behind it is the deep red one.</summary>
+        public bool Ascended { get; set; }
+
+        /// <summary>One line beside the places, when not all five can be used: why. The others are not shown then.</summary>
+        public string? PlacesLine { get; set; }
+
         /// <summary>The number on the star beside the name: limit breaks.</summary>
         public GrowValue? Star { get; set; }
 

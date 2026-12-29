@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
@@ -13,10 +14,12 @@ namespace Game.Units
     /// </summary>
     public sealed class UnitsPage : MenuPage
     {
-        /// <summary>From one member of the team to the next, as on every screen that shows the four.</summary>
-        public const float First = 5, Step = 271, Wide = 257;
-
+        private readonly TeamPower _power = new TeamPower();
         private int _number;
+
+        /// <summary>So long he has to rest on a team before the server is asked how strong it is. Whoever goes through ten teams quickly would ask eighty times.</summary>
+        private const float Rests = 300;
+        private float? _since;
 
         public override bool HasBack => false;
         public override string? Title => Desk.Words.Text(TextIds.Teams);
@@ -32,27 +35,40 @@ namespace Game.Units
             if (_number == 0 && Desk.Player.Loaded) _number = With is int asked ? asked : FirstTeam();
             var number = Math.Max(1, _number);
             var team = TeamOf(Desk, number);
-            yield return Make.Text("Team", "top", 25, 494, 600, 44, words.Text(TextIds.Team, ("number", number)), "label");
+            var strip = TeamStrip.OverConsole;
+            foreach (var e in strip.Ground(Desk, team)) yield return e;
+            yield return Make.Text("Team", "top", 650, 400, 146, 52, words.Text(TextIds.Team, ("number", number)), "section", "right");
+            foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
                 // Each team has cards of its own: so the next one comes in and does not only change.
-                yield return Member(Desk, "Member/" + number + "/" + i, team[i], i == 0, 556, 362, "Team");
+                yield return strip.Member(Desk, "Member/" + number + "/" + i, team, "Team");
             yield return Arrow("Before", "icon_before", 27, 0);
             yield return Arrow("Next", "icon_next", 1000, 956);
             for (var i = 1; i <= Most; i++)
             {
                 var on = i == number;
-                yield return Make.Part("Dot/" + i, "art", "top", 1058 - 22 * (Most - i + 1), 1018, 22, 22, e => (e.Art, e.Tint) = (on ? "orb_on" : "orb", on ? "ready" : "edge"));
+                yield return Make.Part("Dot/" + i, "art", "bottom", 984 - 22 * (Most - i + 1), strip.Foot + 28, 22, 22, e => (e.Art, e.Tint) = (on ? "orb_on" : "orb", on ? "ready" : "edge"));
             }
 
-            yield return Button(UnitPlaces.Columns, "second-button", 387, 1201, 306, 291, TextIds.Equipment, null, "shield", "round");
-            yield return Make.Part("Auto", "second-button", "bottom", 36, 1346, 310, 112, e => e.Text = words.Text(TextIds.Auto));
-            yield return Make.Part("Keep", "main-button", "bottom", 720, 1337, 148, 134, e => (e.Text, e.Text2) = (words.Text(TextIds.Save), words.Text(TextIds.Load)));
-            yield return Button(UnitPlaces.Enhance, "second-button", 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up");
-            yield return Button(UnitPlaces.Evolve, "second-button", 558, 1499, 486, 177, TextIds.Evolve, TextIds.EvolveLine, "star");
-            yield return Button(UnitPlaces.Break, "second-button", 36, 1705, 491, 176, TextIds.Break, TextIds.BreakLine, "summon");
+            yield return TeamStrip.Console();
+            yield return Button(UnitPlaces.Columns, "second-button", 387, 1201, 306, 291, TextIds.Equipment, null, "shield", null, "round");
+            yield return Make.Part("Auto", "second-button", "bottom", 36, 1346, 310, 112, e => (e.Tint, e.Text) = (TeamStrip.Plain, words.Text(TextIds.Auto)));
+            yield return Make.Part("Keep", "second-button", "bottom", 734, 1346, 310, 112, e => (e.Tint, e.Text) = (TeamStrip.Plain, words.Text(TextIds.SaveTitle)));
+            yield return Button(UnitPlaces.Enhance, "second-button", 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up", TeamStrip.Main);
+            yield return Button(UnitPlaces.Evolve, "second-button", 558, 1499, 486, 177, TextIds.Evolve, TextIds.EvolveLine, "star", TeamStrip.Main);
+            yield return Button(UnitPlaces.Break, "second-button", 36, 1705, 491, 176, TextIds.Break, TextIds.BreakLine, "summon", TeamStrip.Main);
             yield return Button(UnitPlaces.List, "second-button", 558, 1705, 486, 176, TextIds.List, null, "units");
-            // The reference has the list of materials here, and two more: one for a thing that we do not have, one to sell units, which nobody can (R61).
-            if (MenuPlaces.Find("Items") != null) yield return Button("Items", "second-button", 40, 1912, 277, 108, TextIds.Items, null, null);
+            // As in the reference: the list of materials, and to sell. Units cannot be sold (R61), items can.
+            if (MenuPlaces.Find("Items") != null) yield return Button("Items", "second-button", 40, 1912, 277, 108, TextIds.Items, null, null, TeamStrip.Quiet);
+            if (MenuPlaces.Find(UnitPlaces.Sell) != null) yield return Button(UnitPlaces.Sell, "second-button", 401, 1912, 277, 108, TextIds.Sell, null, null, TeamStrip.Quiet);
+        }
+
+        /// <summary>How strong the shown team is. Whatever was done on another page changes it, so it is asked for each time.</summary>
+        public override async Task LoadAsync()
+        {
+            if (!Desk.Player.Loaded) return;
+            await _power.AskAsync(Desk, TeamOf(Desk, Math.Max(1, _number)));
+            Show();
         }
 
         /// <summary>The next team, round the end.</summary>
@@ -60,6 +76,7 @@ namespace Game.Units
 
         public override void Tapped(string id)
         {
+            if (TeamPower.Tapped(Desk, id)) return;
             var step = id.Split('/');
             switch (step[0])
             {
@@ -87,26 +104,6 @@ namespace Game.Units
             }
         }
 
-        /// <summary>One of the four, or the free place.</summary>
-        public static Element Member(MenuDesk desk, string id, UnitInfo? unit, bool leads, float y, float height, string? swipe)
-        {
-            var at = int.Parse(id.Substring(id.LastIndexOf('/') + 1));
-            return Make.Part(id, unit == null ? "icon-button" : "unit-card", "top", First + Step * at, y, Wide, height, e =>
-            {
-                e.Swipe = swipe;
-                if (!desk.Player.Loaded) e.State = State.Loading;
-                if (unit == null)
-                {
-                    (e.Icon, e.Text, e.Tint) = ("plus", desk.Words.Text(TextIds.Free), "tab");
-                    return;
-                }
-                e.Form = "team";
-                (e.Art, e.Icon) = (Things.Figure(unit.Unit), Things.ElementOf(desk.Config, unit.Unit));
-                (e.Text, e.Text2) = (desk.Words.Text(TextIds.Level, ("level", unit.Level)), desk.Words.Text(TextIds.LuckOf, ("luck", unit.Luck)));
-                if (leads) e.Flag = desk.Words.Text(TextIds.Leader);
-            });
-        }
-
         /// <summary>The four of a team in order. Null: the place is free, or the unit is not there any more.</summary>
         public static UnitInfo?[] TeamOf(MenuDesk desk, int number)
         {
@@ -124,7 +121,15 @@ namespace Game.Units
         {
             if (!Desk.Player.Loaded) return;
             _number = (_number - 1 + way + Most) % Most + 1;
+            _since = 0;
             Show();
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (_since == null || (_since += milliseconds) < Rests) return;
+            _since = null;
+            Desk.Load(this);
         }
 
         private void Pick(int place)
@@ -182,19 +187,21 @@ namespace Game.Units
                 Desk.Player.Take(saved);
                 then?.Invoke();
                 Show();
+                Desk.Load(this);
             });
 
-        private Element Button(string place, string part, float x, float y, float width, float height, string text, string? line, string? icon, string form = "") =>
+        private Element Button(string place, string part, float x, float y, float width, float height, string text, string? line, string? icon, string? tint = TeamStrip.Plain, string form = "") =>
             Make.Part(place, part, "bottom", x, y, width, height, e =>
             {
                 (e.Form, e.Text, e.Text2, e.Icon) = (form, Desk.Words.Text(text), line == null ? null : Desk.Words.Text(line), icon);
+                e.Tint = tint;
                 if (MenuPlaces.Find(place) is { } to) Desk.Sign(e, to);
             });
 
-        private static Element Arrow(string id, string picture, float x, float hit) => Make.Part(id, "art", "top", x, 950, 54, 63, e =>
+        private static Element Arrow(string id, string picture, float x, float hit) => Make.Part(id, "art", "bottom", x, TeamStrip.OverConsole.Foot, 54, 63, e =>
         {
             (e.Art, e.Tint) = (picture, "ready");
-            e.HitNumbers = new[] { hit, 920f, 124, 124 };
+            e.HitNumbers = new[] { hit, TeamStrip.OverConsole.Foot - 14, 124, 124 };
         });
     }
 }

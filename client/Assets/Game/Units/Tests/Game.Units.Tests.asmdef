@@ -20,7 +20,8 @@
         "Game.Strings",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Game.Comfort"
     ],
     "overrideReferences": true,
     "autoReferenced": false,
@@ -29,6 +30,7 @@
     ],
     "precompiledReferences": [
         "MasterMemory.dll",
+        "Newtonsoft.Json.dll",
         "nunit.framework.dll",
         "MessagePack.dll",
         "MessagePack.Annotations.dll",

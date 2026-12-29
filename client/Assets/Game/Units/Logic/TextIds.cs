@@ -94,7 +94,7 @@ namespace Game.Units
         public const string Materials = "units.materials";
         public const string Needed = "units.needed";
         public const string Select = "units.select";
-        public const string Closed = "units.closed";
+        public const string OneAtOnce = "units.one_at_once";
         public const string Fill = "units.fill";
         public const string NotEnough = "units.not_enough";
         public const string OtherWay = "units.other_way";
@@ -104,6 +104,9 @@ namespace Game.Units
         public const string ChooseMaterial = "units.choose_material";
         public const string LastTier = "units.last_tier";
         public const string NothingHelps = "units.nothing_helps";
+        public const string Sell = "units.sell";
+        public const string Power = "units.power";
+        public const string PowerIs = "units.power_is";
         public const string NoMaterial = "units.no_material";
         public const string MaterialKept = "units.material_kept";
         public const string MaterialByHand = "units.material_by_hand";
