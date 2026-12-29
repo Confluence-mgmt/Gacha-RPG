@@ -2,7 +2,7 @@
   run.sh staff.py weapon_u02.json <folder with the drawings> <folder for the ready ones>
 The wood is stiff and turns round the hand; the lantern hangs from its hook and stays upright, or swings behind the movement.
 For each drawing: `guard` the hand that holds it, `turn` degrees (0 upright, 90 its top to the left, -90 to the right), `swing` degrees of the lantern,
-`behind` (the body covers it), `hold` pixels of the shaft below the hand (left out: as long as it is), `floor` nothing below this row, `grip` how many pixels higher on the shaft the hand sits.
+`flip` (its hook looks to the other side), `behind` (the body covers it), `hold` pixels of the shaft below the hand (left out: as long as it is), `floor` nothing below this row, `grip` how many pixels higher on the shaft the hand sits.
 `tip`, the middle of the lantern, is worked out here and written back: links.py asks for it."""
 import sys,json,numpy as np
 from pathlib import Path
@@ -36,14 +36,31 @@ def turned(a,pivot,to,deg,dark=None):
 def spin(p,pivot,to,deg): t=np.radians(deg); x,y=p[0]-pivot[0],p[1]-pivot[1]; return to[0]+np.cos(t)*x+np.sin(t)*y,to[1]-np.sin(t)*x+np.cos(t)*y
 def staff(parts,o):
     """the staff as this drawing holds it, and where the middle of its lantern is"""
-    wood,lamp,_=parts; wood=wood.copy(); 
+    wood,lamp,_=parts; wood=wood.copy(); hook,middle=HOOK,LAMP
+    if o.get('flip'):   # turned round its own length: the hook looks to the other side
+        wood,lamp=(np.roll(m[:,::-1],round(2*HAND[0])-255,1) for m in (wood,lamp)); hook,middle=((2*HAND[0]-p[0],p[1]) for p in (HOOK,LAMP))
     if 'hold' in o: wood[round(HAND[1])-o.get('grip',0)+o['hold']:]=0
-    g,at=o['guard'],(HAND[0],HAND[1]-o.get('grip',0)); w=turned(wood,at,g,o.get('turn',0)); h=spin(HOOK,at,g,o.get('turn',0)); l=turned(lamp,HOOK,h,o.get('swing',0)); out=np.where(l[...,3:]>0,l,w); 
+    g,at=o['guard'],(HAND[0],HAND[1]-o.get('grip',0)); w=turned(wood,at,g,o.get('turn',0)); h=spin(hook,at,g,o.get('turn',0)); l=turned(lamp,hook,h,o.get('swing',0)); out=np.where(l[...,3:]>0,l,w); 
     if 'floor' in o: out[o['floor']:]=0
-    return out,tuple(round(float(v),1) for v in spin(LAMP,HOOK,h,o.get('swing',0)))
+    return out,tuple(round(float(v),1) for v in spin(middle,hook,h,o.get('swing',0)))
+def hands(o): return [o['guard'],*o.get('hands',[])]
+def close(shape,points,r): y,x=np.mgrid[:shape[0],:shape[1]]; return np.min([np.hypot(x-p[0],y-p[1]) for p in points],0)<r
+def without(a,o):
+    """a bought drawing without the staff the seller drew: `old` = outlines of it, wood first, then the lantern. Behind it lies the nearest color of the body where the body goes on, else nothing."""
+    from PIL import ImageDraw
+    def area(ps,wide): m=Image.new('L',(256,256)); d=ImageDraw.Draw(m); [d.polygon([tuple(q) for q in p],fill=1) for p in ps]; return nd.binary_dilation(np.array(m)>0,np.ones((3,3)),iterations=wide)
+    r,g,b,al=channels(a); brown=(r>=g+8)&(g>=b-2)&(r<190); dark=(r+g+b<130); gold=(r>g+20)&(g>b+20)
+    gone=(al>0)&~(skin(a)&close(al.shape,hands(o),9))&(area(o['old']['lantern'],4)&~((b>r+20)&(r>g+20))|area(o['old']['wood'],3)&(brown|dark)|area(o['old']['wood'][1:],7)&brown&~gold)
+    left=(al>0)&~gone; inside=nd.binary_closing(np.pad(left,12),nd.iterate_structure(nd.generate_binary_structure(2,1),6))[12:-12,12:-12]&gone; far,(y,x)=nd.distance_transform_edt(~left|dark,return_indices=True); out=np.where((gone&inside)[...,None],a[y,x],a); out[gone&~inside]=0
+    bits,n=nd.label(out[...,3]>0,np.ones((3,3))); size=np.bincount(bits.ravel()); size[0]=0; out[(size<60)[bits]&(bits>0)]=0; return out.astype('u1'),gone
 def lay(body,parts,o):
-    """the staff in the hand of a drawing that has none"""
-    s,tip=staff(parts,o); g=o['guard']; y,x=np.mgrid[:256,:256]; near=skin(body)&(np.hypot(x-g[0],y-g[1])<9); near=nd.binary_dilation(near)&(body[...,3]>0); m=(s[...,3]>0)&(((body[...,3]==0)) if o.get('behind') else ~near); return np.where(m[...,None],s,body).astype('u1'),tip
+    """the staff in the hand of a drawing. It passes behind the body wherever the seller's staff did; the lantern hangs in front."""
+    gone=np.zeros((256,256),bool)
+    if 'old' in o: body,gone=without(body,o)
+    s,tip=staff(parts,o); near=nd.binary_dilation(nd.binary_closing(skin(body)&close((256,256),hands(o),9),iterations=2))&(body[...,3]>0); on=s[...,3]>0; free=body[...,3]==0
+    if 'old' in o: lamp=close((256,256),[tip],30)&on; m=on&~near&(free|nd.binary_dilation(gone,iterations=2)|lamp)
+    else: m=on&(free if o.get('behind') else ~near)
+    return np.where(m[...,None],s,body).astype('u1'),tip
 if __name__=='__main__':
     path,src,dst=map(Path,sys.argv[1:4]); C=json.loads(path.read_text()); parts=cut(Image.open(Path(__file__).resolve().parents[2]/C['still']).convert('RGBA')); dst.mkdir(parents=True,exist_ok=True)
     for n,o in C['drawings'].items():
