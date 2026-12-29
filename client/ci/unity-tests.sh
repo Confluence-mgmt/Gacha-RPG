@@ -108,11 +108,12 @@ broke_off() {
     && ! grep -qE '^test begins: |error CS[0-9]+' "$log/$1"
 }
 # Nobody knows yet why it does, so the log keeps what could tell: whether an older build program still lives, and whether there was room.
-# Names of programs only, never the words of a call. The end of the log went through redact.py.
+# Names of programs only, never the words of a call, and all that are ours: the one that matters is a small one. The end of the log went
+# through redact.py. It can reach back to the licence, which says nothing here, so those lines stay out.
 around() {
-  echo "unity: what else is alive:"; ps -eo pid,ppid,etimes,rss,stat,comm --sort=-rss | head -n 40 || true
+  echo "unity: what else is alive:"; ps -u "$(id -u)" -o pid,ppid,etimes,rss,stat,comm --sort=-rss || true
   echo "unity: memory and disk:"; free -m || true; df -h "$PWD" "$log" || true
-  echo "unity: the end of its log:"; tail -n 100 "$log/$1.shown"
+  echo "unity: the end of its log:"; tail -n 100 "$log/$1.shown" | grep -viE 'licen[cs]|binding|user ?name' || true
 }
 red=0
 late() { [ "$latest" ] && [ "$SECONDS" -ge "$latest" ]; }
