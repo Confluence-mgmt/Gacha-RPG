@@ -799,7 +799,7 @@ namespace Game.Units.Tests
                     using var menu = Open(place, 130, p => p.Units.Add(FakePlayer.Unit(130, unit, 1, 33)), glass);
                     Piece Of(string id) => menu.Pieces.First(p => p.Id == id);
                     var (figure, platform, quiet) = (Of("Picture"), Of("Platform"), Of("Quiet").Box);
-                    Assert.AreEqual(("grow_" + unit, "platform_" + Things.ElementOf(PaperMenu.Config, unit)), (figure.Picture, platform.Picture));
+                    Assert.AreEqual(("stand_" + unit, "platform_" + Things.ElementOf(PaperMenu.Config, unit)), (figure.Picture, platform.Picture));
                     Assert.AreEqual((480f * 1.5f, 416f * 1.5f), (figure.Box.Width, figure.Box.Height));
                     Assert.AreEqual(platform.Box.Y + Parts.PlatformFeet * 1.5f, figure.Box.Bottom, .01f, "his feet stand on it");
                     Assert.IsTrue(platform.Box.MiddleX - figure.Box.MiddleX is >= 0 and <= 75, unit + ": he stands on his disc");

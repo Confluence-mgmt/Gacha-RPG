@@ -30,7 +30,7 @@ namespace Game.Units
             return (team.Sum(s => One(s.Hp, s.Atk, s.Def)) + worn.SelectMany(w => w.Slots).Where(s => s.Item != null).Sum(s => One(s.Item!.Numbers.Hp, s.Item.Numbers.Atk, s.Item.Numbers.Def))) / 10_000;
         }
 
-        /// <summary>Asks for it. Without an answer the page simply does not say it: nothing else on it needs the number.</summary>
+        /// <summary>Asks for it. Without an answer the page does not say it: the number of before may be wrong by now, and nothing else needs it.</summary>
         public async Task AskAsync(MenuDesk desk, IEnumerable<UnitInfo?> team)
         {
             var asked = ++_asked;
@@ -46,8 +46,14 @@ namespace Game.Units
                 await Task.WhenAll(stats.Cast<Task>().Concat(worn));
                 if (asked == _asked) _is = Of(desk.Config, stats.Select(s => s.Result.Stats), worn.Select(w => w.Result.Unit));
             }
-            catch (RpcException) { }
+            catch (RpcException)
+            {
+                if (asked == _asked) _is = null;
+            }
         }
+
+        /// <summary>For a page that asks by itself and got no answer.</summary>
+        public void Forget() => (_asked, _is) = (_asked + 1, null);
 
         /// <summary>For a page that knows the numbers already.</summary>
         public void Set(long[] ids, long power) => (_asked, _of, _is) = (_asked + 1, ids, power);

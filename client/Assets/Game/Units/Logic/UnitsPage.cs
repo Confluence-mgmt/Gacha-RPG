@@ -17,6 +17,10 @@ namespace Game.Units
         private readonly TeamPower _power = new TeamPower();
         private int _number;
 
+        /// <summary>So long he has to rest on a team before the server is asked how strong it is. Whoever goes through ten teams quickly would ask eighty times.</summary>
+        private const float Rests = 300;
+        private float? _since;
+
         public override bool HasBack => false;
         public override string? Title => Desk.Words.Text(TextIds.Teams);
 
@@ -117,7 +121,14 @@ namespace Game.Units
         {
             if (!Desk.Player.Loaded) return;
             _number = (_number - 1 + way + Most) % Most + 1;
+            _since = 0;
             Show();
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (_since == null || (_since += milliseconds) < Rests) return;
+            _since = null;
             Desk.Load(this);
         }
 
