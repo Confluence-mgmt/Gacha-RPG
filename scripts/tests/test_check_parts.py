@@ -10,7 +10,8 @@ def steps(part):
     return run.stdout.split()
 
 
-PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'"
+# dotnet ends in one of two ways, by how much it is asked to say.
+PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'; echo '     Passed: 3'"
 # What the other commands of the steps say when all is well.
 FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'"
 # How a pretend command ends. What the real dotnet says when no test fits the filter is green for it: it ends with 0. So is a Python file without tests.
@@ -18,7 +19,7 @@ RED = {
     "fails": "echo 'Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3'; exit 1",
     "crashes": "kill -SEGV $$",
     "finds no test": "echo 'No test matches the given testcase filter'",
-    "runs none": "echo 'Passed!  - Failed:     0, Passed:     0, Skipped:     3, Total:     3'; echo 'Ran 0 tests in 0.000s'; echo OK",
+    "runs none": "echo 'Passed!  - Failed:     0, Passed:     0, Skipped:     3, Total:     3'; echo '     Passed: 0'; echo 'Ran 0 tests in 0.000s'; echo OK",
     "crashes after its tests": FINE + "; exit 134",
 }
 LIST = ('<UnitTest name="A" id="1"><TestMethod className="Some.Tests" name="A" /></UnitTest>'
@@ -27,7 +28,7 @@ LIST = ('<UnitTest name="A" id="1"><TestMethod className="Some.Tests" name="A" /
 SAYS_NOTHING = ["python3 -I tools/hygiene/hygiene.py check"]
 
 
-def pretend(part, command="", ends=PASSED, trx=LIST):
+def pretend(part, command="", ends=PASSED, trx=LIST, **more):
     """Runs the real steps of a part on a copy, where every command that a step calls is a pretend one: those that begin like this one end
     like that, all others well. Gives the end of the part, what it said and each command, word by word. No test runs, so it takes no time."""
     with tempfile.TemporaryDirectory(prefix="check-parts-") as temp:
@@ -52,7 +53,7 @@ case "$* " in "{command or 'no such one'} "*) {ends} ;; *) {FINE} ;; esac
             (root / name).write_text(text)
             (root / name).chmod(0o755)
         env = {key: value for key, value in os.environ.items() if key != "GITHUB_ACTIONS"}  # there it would install Postgres
-        run = subprocess.run(["bash", "scripts/check.sh", part], cwd=root, env={**env, "DOTNET_ROOT": f"{root}/dotnet"},
+        run = subprocess.run(["bash", "scripts/check.sh", part], cwd=root, env={**env, **more, "DOTNET_ROOT": f"{root}/dotnet"},
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         said = (root / "asked").read_text().split("END\n")[:-1] if (root / "asked").exists() else []
         return run.returncode, run.stdout, [one.splitlines() for one in said]
@@ -307,6 +308,16 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                 self.assertTrue(after, part)
                 self.assertLessEqual(int(after.group(1)), limit / 3, "the part would be cut off before the name is said")
                 self.assertEqual("none", one[one.index("--blame-hang-dump-type") + 1], "a dump holds what the test had in memory, and nobody fetches it")
+
+    def test_a_part_says_where_it_is_before_it_ends(self):
+        """GitHub stops a part after 15 minutes, a slow one like one that hangs, and what "ran" keeps until the end is lost then (T-236)."""
+        slow = "echo '  Passed Some.Tests.One [3 ms]'; echo '  Passed Some.Tests.Two [3 ms]'; sleep 2.5; echo '  Failed Some.Tests.Three [3 ms]'; "
+        for part, project in (("server-6", "server/Game.Server.Tests"), ("client-1", "client/Dotnet/Tests")):
+            for ends, code in ((PASSED, 0), (RED["fails"], 1)):
+                end, said, _ = pretend(part, "dotnet test " + project, slow + ends, BEAT="1")
+                self.assertEqual(code, end, said)
+                self.assertRegex(said, r"(?s)check: .* 2 tests so far, the last: Passed Some\.Tests\.Two \[3 ms\]\n.*Failed Some\.Tests\.Three")
+                self.assertNotIn("Some.Tests.One", said, "one line for each test would hide the rest")
 
     def test_a_red_part_shows_where_the_database_stood(self):
         """StuckWatch.cs writes it down (T-236). A green part does not show it."""
