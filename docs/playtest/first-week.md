@@ -2,9 +2,11 @@
 
 What a new player meets from 29 December 2026 to 4 January 2027. The robot plays with the app's own pages on the real server with a real database, all on one computer (T-213, `client/Dotnet/RealServer/`). It does what the game offers and lets Auto fight. It does not think ahead, so a clever person gets further. Its fights are real, its dice are other ones each time: numbers differ a little from run to run.
 
-**Result: on the pages that the robot opened it always got out again, sometimes only by the back gesture of the phone. There was no crash of the app or the server, and nothing that stops the game for good. Pages that it did not open stand below. There are walls at the last fight of each world (1-10, 2-10, 3-10), and after the story little is left to do.**
+**Result: on the pages that the robot opened it always got out again, by a button that one can see. There was no crash of the app or the server, and nothing that stops the game for good. Pages that it did not open stand below. There are walls at the last fight of each world (1-10, 2-10, 3-10), and after the story little is left to do.**
 
-**Since then** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before. T-234 (303) mended the points 6, 8, 9 and 10 as its ticket says,
+**Since then:** with T-235 a defeat leads to the books and then to the Practice Yard, so point 1 is mended: of 40 new players who only tap the button all got past 1-10 within three tries, 39 with the second. T-234 mended the points 6, 8, 9 and 10 as its ticket says, and T-235 also point 12.
+
+**Before that** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before.
 
 ## Where it stands still
 
@@ -107,22 +109,34 @@ The free summon brings doubles, and each of them ends in "The same unit cannot s
 **Cause:** `PlayerStore.LoadOnceAsync` showed an answer that it knew to be old, and only then asked for the newer one. Now it asks first. `TopBarTests.NobodySeesTheOldAnswer` holds it.
 
 ### 12. Small: things that take a tap and do nothing
-When an item is enhanced, "minus" at its lowest looks as if it could still be tapped; the same button of the shop is dull then. `EveryButtonOnce.Known` holds it.
+When an item is enhanced, "minus" at its lowest looks as if it could still be tapped; the same button of the shop is dull then. **Mended** with T-235: minus and plus are dull at their end.
 
 And cards that only show something: the card of a single summon, the head of an event's page, a hero on the page after fights that went on by themselves. They stand with their reasons in `Walker.OnPurpose`.
+
+### 13. Annoys: a fight during the event brings strands, and no page says so
+**Steps:** the event "Siege Ropes" is on, win any stage that costs energy, read both pages of the result. **Sees:** gold, drops, luck, the total. The Rope Strands, one for each point of energy, are in the bag and are not named.
+**Cause:** the pages show `FinishBattleReply.Loot`, and the strands are only in `Received`. **Smallest repair:** a line on the second page.
+
+### 14. Annoys: "No connection", closed and not tried again, leaves a dead button (page Evolve)
+**Steps:** Units, Evolve, a hero; the line breaks while the page asks again (such as "Other way"); tap Close in place of Retry. **Sees:** the big button says "One moment", also a minute later with a good line, and a tap does nothing. Back and in again helps.
+**Cause:** `UnitGrowPage` throws the old preview away before it asks for the new one, and nobody asks again. Seen on Evolve; Enhance, Limit break and the item pages are built on the same class and were not tried. **Smallest repair:** without a preview a tap on the button asks once more.
+
+## What the robot holds since T-238
+- **26 promises:** the reward of the day (and nothing for asking twice), two gifts, missions, the refill, 13 purchases, the forge, a sale, a better item, two summons, a fight's energy and what it brings. What the page says is held against what the server has afterwards.
+- **The same with a line that breaks**, once before the server has heard it and once after: Retry, and it has happened once.
+- **Each page that opens** loses its line while it asks for everything, says so, and is the same page after Retry. Each has a way out that one can see.
 
 ## What was not looked at
 - Not every button: on some pages a few stay unpressed. Each run says which. Of rows with many of a kind, such as heroes, two are pressed.
 - Pages that nobody opened: `EveryButtonOnce.NotHere` names each with its reason. A page that is missing there makes the walk fail.
-- Whether each page shows a way out: the robot may use the back gesture everywhere.
-- A line that breaks: every answer comes, only late in one test.
 - The limits for calls and logins of the server are off here, because minutes pass in seconds.
 - In the fight for two the second player has the net code, the room and the fight of the app, but no pages.
-- Whether each reward and price is right to the last coin: only a few are compared before and after.
+- A line that breaks and is closed with Close in place of Retry: only on Evolve, point 14. In a room, and in the first session, the line never breaks here.
+- Prices and rewards that these 26 do not name: medals of the Arena and the raid, goals of a stage, the shares of a fight for two.
 - How anything looks, moves or sounds, and whether a finger reaches it: there is no glass here.
 - The first fight itself: it only counts as played. `OpeningFightTests` plays it.
 - The real phone, its keyboard and its key store; BlueStacks.
-- Money, linking an account, the pass and the expedition (closed or not built); three and four real players; a guild with members; leaving the Arena in the middle.
+- Money, linking an account, the pass and the expedition (closed or not built); three and four real players; a guild with members; leaving the Arena in the middle for good.
 - For "everything open" the won story and rank 20 were written into the database. The whole story was also really played once with Gifts.
 
 ## Once more

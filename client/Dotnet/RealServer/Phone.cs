@@ -164,6 +164,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         QuestFight.GoOn = (desk, battle, order) => _fights.GoOnAsync(desk, battle, order);
         QuestFight.Over = _fights.Over;
         AfterTheFight.Keeper = new(In("result"), Report);
+        LostFights.Use(In("result"), Report);
         ByItself.Keeper = new(In("result"), Report);
         QuickAnswer.Server = () => Net;
         QuestFight.Result = AfterTheFight.Waiting;
@@ -231,6 +232,9 @@ public sealed class Phone : IMenuGlass, IDisposable
 
     public FightOrder? Order => _order;
 
+    /// <summary>The stage of the last fight that was played here.</summary>
+    public string Fought { get; private set; } = "";
+
     /// <summary>What a person types when nobody says something else.</summary>
     public Func<TypingKind, int, string> Typing { get; set; } = (kind, most) => (kind switch { TypingKind.Number => "1", TypingKind.Code => "ABC234", _ => "Robot" }) is var text && text.Length > most ? text[..most] : text;
 
@@ -262,6 +266,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     {
         var order = _order!;
         See(); // the sheet that takes the taps while the fight loads
+        Fought = order.Stage;
         Desk.End();
         _screens.Clear();
         _left = false;

@@ -175,6 +175,19 @@ namespace Game.RoomScreens.Tests
                 Look("result");
                 menu.Tap("Close");
                 Pass(500);
+                // Once more, and the clock ends it: with praise, people and the energy back that is as much as a defeat can say.
+                room.Again();
+                foreach (var seat in room.Seats.Where(s => !s.IsPlayer).ToArray()) room.Ready(seat, true);
+                Pass(2000); // the button rests when its word has just become another one
+                Assert.IsTrue(menu.Tap(MenuFrame.Main));
+                Pass(3700);
+                room.Steps(PaperMenu.Config.Combat.Battle.TimeLimitMs / 1000 * Sim.SimInfo.TicksPerSecond);
+                rooms.Last = new LastRoomFight { Fight = room.Fight, Raid = QuestCalls.Giant, Outcome = RoomOutcome.Lost, EnergyBack = 15 };
+                room.End(RoomOutcome.Lost, new RoomReward { Outcome = RoomOutcome.Lost, Praises = Samples.Praises(), First = new FirstBattleInfo { People = Samples.Win(menu.Player).First.People } });
+                Look("time", null, ResultPopUp.AsksAfterMs + 500);
+                Assert.AreEqual("Time is up", menu.Part("Box").Text);
+                menu.Tap("Close");
+                Pass(500);
                 rooms.Close(RoomsErrorCodes.Barred);
                 Look("kicked");
                 menu.Tap(MenuFrame.Main);

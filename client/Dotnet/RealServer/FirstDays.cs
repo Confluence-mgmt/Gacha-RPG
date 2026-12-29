@@ -82,12 +82,6 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
 [Collection(RobotDays.Name)]
 public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper output)
 {
-    /// <summary>Points of docs/playtest/first-week.md that nobody has mended yet. Whoever does takes the line away here.</summary>
-    private static readonly string[] Known =
-    [
-        "ItemEnhancePage@Equip_enhance: nothing happens on [Less ", // point 12: at its end it does not look dull. T-225
-    ];
-
     [Fact]
     public Task OfANewPlayerOnTheDayOfTheFirstEvent() => RobotDays.NewAsync(postgres, output, (world, phone, box) =>
     {
@@ -172,8 +166,7 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
 
     private static void Check(Walker walker, int leastPages)
     {
-        var finds = walker.Finds.Where(find => !Known.Any(find.StartsWith)).ToArray();
-        Assert.True(finds.Length == 0, string.Join("\n", finds));
+        Assert.True(walker.Finds.Count == 0, string.Join("\n", walker.Finds));
         Assert.True(walker.Pages.Count >= leastPages, $"only {walker.Pages.Count} pages");
     }
 

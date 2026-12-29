@@ -273,12 +273,21 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         phone.GoHome();
     });
 
-    /// <summary>Point 1 of docs/playtest/first-week.md. How often he wins is said and not asked for yet: T-235 mends it, and asks here.</summary>
+    /// <summary>
+    /// T-235, point 1 of docs/playtest/first-week.md: whoever only ever taps the glowing button gets past the first boss. Ten new players, three tries each, and nine of them have to win. Measured on
+    /// 29 December: 40 of 40, all but one with the second try. When it led into the same fight again and again it was about two of three, and before that 1 of 24 tries.
+    /// </summary>
     [Fact]
-    public Task OnlyTheGlowingButton() => RobotDays.NewAsync(postgres, output, (_, phone, _) =>
+    public async Task TheGlowingWayGetsPastTheFirstWall()
     {
-        var ends = phone.FollowTheGlow("s1_10", 3);
-        output.WriteLine($"1-10 at level {string.Join("/", phone.Desk.Player.Team.Select(u => u.Level))}: {string.Join(", ", ends.Select(won => won ? "won" : "lost"))}");
-        Assert.NotEmpty(ends); // he gets that far by the button alone
-    });
+        var won = 0;
+        for (var run = 1; run <= 10; run++)
+            await RobotDays.NewAsync(postgres, output, (_, phone, _) =>
+            {
+                var ends = phone.FollowTheGlow("s1_10", 3);
+                output.WriteLine($"{run}: level {string.Join("/", phone.Desk.Player.Team.Select(u => u.Level))}, {string.Join(", ", ends.Select(end => end ? "won" : "lost"))}, after {phone.Seconds / 60:0} minutes");
+                if (ends.Contains(true)) won++;
+            });
+        Assert.InRange(won, 9, 10);
+    }
 }

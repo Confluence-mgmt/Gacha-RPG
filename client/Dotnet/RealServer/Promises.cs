@@ -42,7 +42,8 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
         Nothing("login once more", MenuFrame.Main);
 
         phone.FromHome("Gifts");
-        for (var i = 0; i < 4 && phone.Own.FirstOrDefault(e => e.Id.StartsWith("Claim/") && !Name(e.Id).Contains("more")) is { } gift; i++) Do("gift", Purse.Read(Name(gift.Id)), gift.Id);
+        foreach (var gift in phone.Own.Where(e => e.Id.StartsWith("Claim/")).Select(e => e.Id).Take(2).ToArray()) Do("gift", Purse.Read(phone.Own.Single(e => e.Id == "Name/" + gift[6..]).Text), gift);
+        Assert.Equal(2, done.Count(deed => deed.StartsWith("gift")));
 
         phone.FromHome("Missions");
         for (var i = 0; i < 2; i++)
@@ -138,9 +139,9 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
             phone.Tap("Close");
         }
         Purse.Of(phone).Keeps(before, Sum(drops), "the end of a fight");
+        Assert.True(done.Count >= 24, "something was not there to be tried: " + string.Join(", ", done));
         output.WriteLine($"{done.Count} deeds: {string.Join(", ", done)}");
 
-        string Name(string id) => phone.Own.Single(e => e.Id == "Name/" + id[6..]).Text ?? "";
         string? Text2(string id) => phone.Own.Single(e => e.Id == id).Text2;
 
         void Buy(string line)

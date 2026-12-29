@@ -61,6 +61,7 @@ namespace Game.Client.Tests
             LoginWindows.Use(new Windows());
             QuestFight.Settings = new KeptAutos();
             AfterTheFight.Keeper = new ResultKeeper(In("result"), Ignore);
+            LostFights.Use(In("result"), Ignore);
             ByItself.Keeper = new ByItselfKeeper(In("result"), Ignore);
             (AfterTheFight.AppVersion, ArenaFights.AppVersion) = ("1.0", "1.0");
             SignIn.Changed -= ByItself.PlayerChanged;

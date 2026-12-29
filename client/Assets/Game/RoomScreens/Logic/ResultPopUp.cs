@@ -39,6 +39,7 @@ namespace Game.RoomScreens
         private readonly Guid _fight;
         private readonly string _stage;
         private readonly bool _host;
+        private readonly int _ticks;
         private readonly Action? _again;
         private readonly HashSet<Guid> _asked = new HashSet<Guid>();
         private readonly Dictionary<int, string> _heroes = new Dictionary<int, string>();
@@ -53,6 +54,7 @@ namespace Game.RoomScreens
         public ResultPopUp(RoomSession session, RoomResult result, string stage, bool host, Action? again)
         {
             (_session, _fight, _stage, _outcome, _host, _again) = (session, result.Fight, stage, result.Outcome, host, again);
+            _ticks = session.Result?.Fight == _fight ? session.EndTick : 0;
             // Now: as soon as somebody taps Again the room forgets the fight, and he still reads.
             foreach (var unit in session.Fight?.Info.Units ?? Array.Empty<BattleUnit>())
                 if (unit.UnitSlot == 0) _heroes[unit.PlayerSlot] = unit.Unit;
@@ -71,10 +73,12 @@ namespace Game.RoomScreens
             _ => false,
         };
 
+        private bool TimeWasOver => Quests.Stages.TimeWasOver(Desk, _ticks);
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            var title = _outcome switch { RoomOutcome.Won => TextIds.Won, RoomOutcome.Lost => TextIds.LostGame, RoomOutcome.Cancelled => TextIds.Cancelled, _ => _again == null ? TextIds.Over : TextIds.FightOver };
+            var title = _outcome switch { RoomOutcome.Won => TextIds.Won, RoomOutcome.Lost => TimeWasOver ? TextIds.TimeOver : TextIds.LostGame, RoomOutcome.Cancelled => TextIds.Cancelled, _ => _again == null ? TextIds.Over : TextIds.FightOver };
             yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), _outcome == RoomOutcome.Won ? "battle" : "title"));
             yield return Make.Text("Fought", "middle", 90, 442, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
             var notes = Notes().ToArray();
@@ -171,7 +175,7 @@ namespace Game.RoomScreens
         private IEnumerable<string> Notes()
         {
             var words = Desk.Words;
-            if (_outcome == RoomOutcome.Lost) yield return words.Text(TextIds.LostGameAbout);
+            if (_outcome == RoomOutcome.Lost) yield return TimeWasOver ? words.Text(TextIds.TimeOverAbout, ("minutes", Desk.Config.Combat.Battle.TimeLimitMs / 60_000)) : words.Text(TextIds.LostGameAbout);
             else if (_outcome == RoomOutcome.Cancelled) yield return words.Text(TextIds.CancelledAbout);
             else if (_reward == null) yield return words.Text(TextIds.Counting);
             if (_back > 0) yield return words.Text(TextIds.EnergyBack, ("energy", _back));

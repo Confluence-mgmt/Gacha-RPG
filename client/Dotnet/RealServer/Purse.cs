@@ -15,6 +15,9 @@ public sealed partial class Purse
     /// <summary>For a promise that does not say which one: "Sell 1 items".</summary>
     public const string AnyItem = "any item", AnyUnitOrItem = "any unit or item", AnyMaterial = "any material";
 
+    /// <summary>"Gold x500 and 13 more": so many other kinds of things, each of them more than before.</summary>
+    public const string AnyMore = "any more kinds";
+
     private readonly Dictionary<string, long> _held = [];
     private readonly HashSet<string> _units = [], _items = [];
 
@@ -46,6 +49,13 @@ public sealed partial class Purse
         }
         foreach (var (any, count) in promise.Where(one => IsAny(one.Key)))
         {
+            if (any == AnyMore)
+            {
+                if (left.Count != count || left.Values.Any(by => by <= 0)) continue;
+                left.Clear();
+                promise = promise.Where(one => one.Key != any).ToDictionary();
+                continue;
+            }
             var of = left.Where(one => any switch
             {
                 AnyItem => IsItem(one.Key),
@@ -72,12 +82,17 @@ public sealed partial class Purse
     public static Dictionary<string, long> Read(string? words, int sign = 1)
     {
         var promise = new Dictionary<string, long>();
+        if (words != null && More().Match(words) is { Success: true } more)
+        {
+            promise[AnyMore] = Number(more.Groups[1].Value);
+            words = words[..more.Index];
+        }
         foreach (Match one in Thing().Matches((words ?? "").Replace("You pay ", "")))
         {
             var id = Ids.TryGetValue(one.Groups["name"].Value.Trim(), out var known) ? known : throw new InvalidOperationException($"nothing is called '{one.Groups["name"].Value}' in '{words}'");
             promise[id] = promise.GetValueOrDefault(id) + sign * Number(one.Groups["count"].Value);
         }
-        return promise.Count > 0 ? promise : throw new InvalidOperationException($"there is no promise in '{words}'");
+        return promise.Keys.Any(id => !IsAny(id)) ? promise : throw new InvalidOperationException($"there is no promise in '{words}'");
     }
 
     public static long Number(string text) => long.Parse(text.Replace(",", ""), CultureInfo.InvariantCulture);
@@ -101,4 +116,7 @@ public sealed partial class Purse
 
     [GeneratedRegex(@"(?:^|, |\n)(?<name>[^,\n]+?) x(?<count>[0-9][0-9,]*)(?=$|, |\n)")]
     private static partial Regex Thing();
+
+    [GeneratedRegex(" and ([0-9]+) more$")]
+    private static partial Regex More();
 }

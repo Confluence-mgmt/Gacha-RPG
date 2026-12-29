@@ -13,6 +13,7 @@
         "Game.Sim",
         "Game.Strings",
         "Game.UiKit",
+        "Game.Units",
         "Game.Comfort",
         "Game.Sim.FromConfig"
     ],
