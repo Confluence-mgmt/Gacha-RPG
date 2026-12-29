@@ -8,6 +8,8 @@
   "news.day": "{day} {month}, UTC",
   "news.left": "Ends in {time}",
   "news.over": "Over",
+  "news.starts": "In {time}",
+  "news.starts_about": "This event begins in {time}.",
   "news.summon": "Summon: {name}",
   "news.portal": "The portal is open",
   "news.kind.event": "Event",

@@ -83,6 +83,65 @@ public sealed class StoryBalanceTests
     }
 
     /// <summary>
+    /// Whoever plays by hand is about as good as auto, with any first team at the boss of chapter 1. The tool's player kept the Arts of Dorrin and Pell for the moment of need, and won 53% where auto won 79%.
+    /// </summary>
+    [Fact]
+    public void TheHandIsAsGoodAsAuto()
+    {
+        var pool = Kit.Config.Story!.FirstSession.FreeSummon.Pool;
+        var (byHand, onAuto, teams) = (0.0, 0.0, 0);
+        foreach (var starter in Kit.Config.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id))
+        {
+            var drawn = pool.Where(id => id != starter).ToList();
+            foreach (var three in drawn.SelectMany((one, i) => drawn.Skip(i + 1).SelectMany((two, k) => drawn.Skip(i + k + 2).Select(three => new[] { one, two, three }))))
+            {
+                var bench = new Bench(Kit.Config, new Party(80, [.. three.Prepend(starter).Select(id => new Member(id, [null, null, null]))]));
+                byHand += bench.Play(StageOf("s1_10"), Style.Careful, 20).WinBp / 100;
+                onAuto += bench.Play(StageOf("s1_10"), Style.NewUnits, 20).WinBp / 100;
+                teams++;
+            }
+        }
+        Assert.True(byHand / teams >= (onAuto / teams) - 10, $"{teams} teams at 1-10: {byHand / teams:0}% by hand, {onAuto / teams:0}% on auto");
+        Assert.True(byHand / teams >= 60, $"{byHand / teams:0}% by hand");
+    }
+
+    /// <summary>
+    /// The bosses of the three chapters for whoever goes straight on: below the level of the stage, two worn items each, any first team, by hand. In the test of 28 December 13 of 13 new players
+    /// stood before 1-10 like that and needed 8 to 20 fights. No team is without a chance, whether it has a healer or not. The two later bosses are not where they should be yet:
+    /// there some teams without anybody who protects win less than one in five.
+    /// </summary>
+    [Theory]
+    [InlineData("s1_10", 12, 90, 35)]
+    [InlineData("s2_10", 28, 85, 5)]
+    [InlineData("s3_10", 50, 75, 1)]
+    public void WhoGoesStraightOnHasAChance(string stage, int level, int all, int each)
+    {
+        static string Worn(SlotType type) => type switch
+        {
+            SlotType.Physical => "eq_worn_clapper_spear",
+            SlotType.Magic => "eq_worn_storm_glass",
+            SlotType.Defense => "eq_worn_warding_bell",
+            SlotType.Heal => "eq_worn_mending_chime",
+            _ => "eq_worn_tuning_fork",
+        };
+        var pool = Kit.Config.Story!.FirstSession.FreeSummon.Pool;
+        List<(string Team, double Wins)> teams = [];
+        foreach (var starter in Kit.Config.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id))
+        {
+            var drawn = pool.Where(id => id != starter).ToList();
+            foreach (var three in drawn.SelectMany((one, i) => drawn.Skip(i + 1).SelectMany((two, k) => drawn.Skip(i + k + 2).Select(three => new[] { one, two, three }))))
+            {
+                var ids = three.Prepend(starter).ToArray();
+                var party = new Party(80, [.. ids.Select(id => new Member(id, [.. Kit.Config.Tables.UnitTable.FindById(id).Slots.Select((slot, place) => place < 2 ? Worn(slot.Type) : null)]))]);
+                teams.Add((string.Join(" ", ids), new Bench(Kit.Config, party).Play(StageOf(stage), Style.Careful, 30, levelsLower: StageOf(stage).Level!.Value - level).WinBp / 100));
+            }
+        }
+        Assert.True(teams.Average(team => team.Wins) >= all, $"{stage}: {teams.Average(team => team.Wins):0}% of all");
+        Assert.All(teams, team => Assert.True(team.Wins >= each, $"{stage}, {team.Team}: {team.Wins:0}%"));
+        Assert.All(teams.GroupBy(team => team.Team[..3]), starter => Assert.True(starter.Average(team => team.Wins) >= 60, $"{stage}, {starter.Key}"));
+    }
+
+    /// <summary>
     /// Whoever drew only two others and stops there has three units. On auto they win 1-1 and 1-2 as they come. 1-3 they may lose, so nobody stands there for
     /// ever only when both give enough to make them stronger: six wins, the first two among them, bring all three to level 5, and there every such team
     /// wins 1-3 as often as the tool asks of auto play. Nothing worn, and nobody plays by hand.

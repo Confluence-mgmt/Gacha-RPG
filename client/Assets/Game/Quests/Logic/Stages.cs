@@ -96,7 +96,7 @@ namespace Game.Quests
             var words = desk.Words;
             if (words.HasName("stage." + id)) return words.Name("stage." + id);
             if (WeeklyBossOf(desk, id) is { } boss) return words.Name("raid." + boss.Id);
-            return Row(desk, id)?.Story?.HardOf is { } normal ? words.Text(TextIds.Hard, ("stage", Name(desk, normal))) : id;
+            return Row(desk, id)?.Story?.HardOf is { } normal ? words.Text(TextIds.Hard, ("stage", Name(desk, normal))) : words.Text(TextIds.StageUnknown);
         }
 
         /// <summary>What a goal asks for.</summary>
@@ -125,6 +125,10 @@ namespace Game.Quests
             && stage.Waves.Any(w => w.Enemies.Any(e => e.Boss != null))
             && WeeklyBossOf(desk, stage.Id) == null
             && desk.Config.Tables.GameEventTable.All.All(e => !e.Has(stage.Id));
+
+        /// <summary>That of its boss, as the look calls it: fire. neutral when nobody knows.</summary>
+        public static string ElementOfGiant(MenuDesk desk, Stage stage) =>
+            stage.Waves.SelectMany(w => w.Enemies).Select(e => e.Boss).LastOrDefault(b => b != null) is { } boss && desk.Config.Tables.BossTable.TryFindById(boss, out var row) && desk.Config.Tables.EnemyTable.TryFindById(row.Enemy, out var enemy) ? enemy.Element.ToString().ToLowerInvariant() : "neutral";
 
         /// <summary>Why no fight can begin there now, in the words of the server. Null: nothing is in the way.</summary>
         public static (string Title, string Text)? WhyNot(MenuDesk desk, Stage stage) => desk.WhyNot(IsGiant(desk, stage) ? Giant : Fights);

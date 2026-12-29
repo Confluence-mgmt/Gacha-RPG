@@ -78,6 +78,41 @@ namespace Game.Town.Tests
             }
         }
 
+        /// <summary>T-216: the painted town behind them from edge to edge, no statue; each house has a picture of its own and moves a little with its island.</summary>
+        [Test]
+        public void ThePaintedTownIsTheGround()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                foreach (var part in new[] { 0, 1 })
+                {
+                    Assert.IsFalse(menu.Has("Place"), "the common ground with the statues");
+                    var ground = menu.Pieces.First();
+                    Assert.AreEqual(("Ground/" + part, "town_ground" + (part + 1)), (ground.Id, ground.Picture), name);
+                    Assert.IsTrue(ground.Box.X <= 0 && ground.Box.Right >= glass.Width && ground.Box.Y <= 0 && ground.Box.Bottom >= menu.Place("Tabs/Home").Y, name + " " + ground.Box);
+                    menu.Tap("After");
+                    menu.Pass(1000);
+                }
+            }
+            using var town = Open(PaperMenu.Glasses[0].Glass);
+            var houses = town.Ids.Where(i => i.StartsWith("House/")).Select(i => town.Part(i).Art).ToArray();
+            Assert.AreEqual(4, houses.Distinct().Count());
+            foreach (var picture in houses) Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(KitFiles.Assets, "Art/Banners/Resources/Looks/Plain/Pictures", picture + ".png")), picture);
+            var before = town.Place("House/Guild").Y;
+            town.Pass(1300);
+            Assert.AreNotEqual(before, town.Place("House/Guild").Y);
+            TownPage.Still = () => true;
+            try
+            {
+                town.Pass(100);
+                before = town.Place("House/Guild").Y;
+                town.Pass(1300);
+                Assert.AreEqual(before, town.Place("House/Guild").Y, "less movement");
+            }
+            finally { TownPage.Still = null; }
+        }
+
         [Test]
         public void TheArrowsAreAPair()
         {
@@ -112,7 +147,7 @@ namespace Game.Town.Tests
 
         private static PaperMenu Open(Glass glass)
         {
-            var others = new[] { new MenuPlace("Guild", () => new ForgePage()), new MenuPlace("Arena", () => new ForgePage()) };
+            var others = new[] { new MenuPlace("Guild", () => new ForgePage()), new MenuPlace("Arena", () => new ForgePage()) }.Concat(MenuFrame.Tabs.Skip(1).Select(id => new MenuPlace(id, _ => { })));
             var menu = new PaperMenu(glass, TownPlaces.All().Concat(others).ToArray());
             menu.Player.WithForge();
             menu.Player.WithShops();
