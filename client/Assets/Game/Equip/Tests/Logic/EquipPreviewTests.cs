@@ -55,7 +55,7 @@ namespace Game.Equip.Tests
                 menu.WritePieces("Equip-columns-locked", name);
                 Assert.IsTrue(menu.Tap("Slot/0/2"));
                 menu.Pass(500);
-                menu.WritePieces("Equip-place-locked", name);
+                menu.WritePieces("Equip-columns-lock-says", name);
             }
         }
 
