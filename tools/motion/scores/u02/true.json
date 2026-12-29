@@ -91,6 +91,17 @@
    "from": "hero"
   },
   {
+   "at": 0.26,
+   "what": "burst",
+   "x": 0.76,
+   "y": 0.01,
+   "w": 0.42,
+   "layer": "mid",
+   "tone": "deep",
+   "for": 0.3,
+   "from": "hero"
+  },
+  {
    "at": 0.27,
    "what": "rocks",
    "x": 0.76,
@@ -399,6 +410,18 @@
    "y": 0.485,
    "for": 0.16,
    "from": "weapon"
+  },
+  {
+   "at": 2.047,
+   "what": "burst",
+   "x": 0.35,
+   "y": 0.1,
+   "w": 1.1,
+   "layer": "under",
+   "tone": "deep",
+   "for": 0.5,
+   "from": "enemy",
+   "hit": 4
   },
   {
    "at": 2.2270000000000003,

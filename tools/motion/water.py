@@ -142,7 +142,7 @@ def flecks(p,many=12,n=180):
     return out
 def sequence(name,painted):
     if name=='pillar' and len(painted)==1: return column(painted[0])
-    if name in('burst','slash_a','slash_b') and len(painted)==1: return going(painted[0],(.5,.5) if name=='burst' else None)
+    if name in('burst','slash_a','slash_b') and len(painted)==1: return going(painted[0],(.54,.60) if name=='burst' else None)
     h,w=painted[0].shape[:2]; D=[from_black(cv2.resize(p,(w,h),interpolation=cv2.INTER_AREA)) for p in painted]; n=noise(h,w,len(name)*7+3,7,7,2); out=[]
     if len(D)==1: plan=[(0,q) for q in((0,0) if name=='aura' else (0,.06,.42,.72))]
     else: plan=PLAN

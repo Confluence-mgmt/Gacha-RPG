@@ -9,7 +9,7 @@ def E(at,what,**k): return dict(at=at,what=what,**k)
 D=dict
 def ticks(*n): return [round(k/30,3) for k in n]
 # Shapes that are not painted yet and look worse by numbers than nothing. A name goes out of here when its picture is bought and chosen (shapes_water.json, "takes")
-WAITING=tuple(os.environ.get('MOTION_WAITING','burst,wave').split(',')); OUT=os.environ.get('MOTION_SCORES') or HERE+'scores/u02'
+WAITING=tuple(os.environ.get('MOTION_WAITING','').split(',')); OUT=os.environ.get('MOTION_SCORES') or HERE+'scores/u02'
 def save(n,**d): d['effects']=[{**e,'what':WAVE if e['what']=='wave' else e['what']} for e in d['effects'] if e['what'] not in WAITING]; d['rules']='see rules.json'; links.link(d,TIPS); os.makedirs(OUT,exist_ok=True); json.dump(d,open(f'{OUT}/{n}.json','w'),indent=1)
 def emb(at,x,y,n,reach,life=.6,seed=7,**k): return E(at,'embers',x=x,y=y,n=n,reach=reach,seed=seed,**{'for':life},**k)
 def spray(at,x,y,n,seed,reach=.6,size=46): return E(at,'rocks',x=x,y=y,n=n,reach=reach,size=size,seed=seed)
