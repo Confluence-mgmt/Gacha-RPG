@@ -70,8 +70,8 @@
     { "id": "house_01", "units": [
       { "unit": "u10", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
       { "unit": "u08", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
-      { "unit": "u07", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
-      { "unit": "u05", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] }
+      { "unit": "u04", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
+      { "unit": "u14", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] }
     ] },
     { "id": "house_02", "units": [
       { "unit": "u15", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 1, "breaks": 0 }, null, null] },

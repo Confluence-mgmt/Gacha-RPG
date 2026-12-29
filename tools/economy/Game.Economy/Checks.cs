@@ -11,7 +11,8 @@ namespace Game.Economy;
 
 /// <summary>Something about the economy that breaks a promise of the spec.</summary>
 /// <param name="Id">Stays the same as long as the same thing is wrong, whatever the numbers are.</param>
-public sealed record Finding(string Id, string Text);
+/// <param name="Number">What it says in one number, when more is better.</param>
+public sealed record Finding(string Id, string Text, int? Number = null);
 
 /// <summary>
 /// The limits of spec 11.3 and 11.5. They stand in the code because they are what the config is measured by: whoever changes a price must not be
@@ -149,7 +150,7 @@ public static class RealFights
     }
 
     public static IEnumerable<Finding> Findings(IEnumerable<Line> lines) => lines.Where(line => line.ByHandPercent < Checks.LeastRealWinsPercent)
-        .Select(line => new Finding($"real_fight:{line.Stage}", $"Free daily players who come to {line.Stage} for the first time win only {line.ByHandPercent}% of {line.Fights} real fights by hand, and {line.AutoPercent}% on auto."));
+        .Select(line => new Finding($"real_fight:{line.Stage}", $"Free daily players who come to {line.Stage} for the first time win only {line.ByHandPercent}% of {line.Fights} real fights by hand, and {line.AutoPercent}% on auto.", line.ByHandPercent));
 }
 
 public static class Text

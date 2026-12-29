@@ -99,6 +99,23 @@ namespace Game.Quests.Tests
                 Look("list-hard", "Place/1");
                 Go("Exploring");
                 Look("exploring");
+                // The calendar as it is, with names; the page before has one that nobody knows.
+                calls.Events[1].Id = "ev_root_01";
+                calls.Events[1].Currency = "root_acorn";
+                calls.Events[0].Id = "ev_rope_01";
+                calls.Events[0].Currency = "rope_strand";
+                menu.Desk.Go("World");
+                Go("Exploring");
+                Look("calendar");
+                (calls.Events[0].Id, calls.Events[0].Currency, calls.Events[1].Id, calls.Events[1].Currency) = ("ev_market_01", "market_bell", "ev_test", "market_bell");
+                menu.Desk.Go("World");
+                Go("Exploring");
+                menu.Pass(1000);
+                Look("giants", "Pages/giants");
+                Look("material", "Pages/material");
+                Look("training", "Pages/training");
+                menu.Tap("Pages/events");
+                menu.Pass(1000);
                 Look("event", "Event/ev_test");
                 Look("mode", "Stage/" + QuestCalls.Giant);
             }

@@ -23,6 +23,7 @@ namespace Game.HandOver.Tests
         {
             _phone = new TestPhone();
             _phone.Player.WithMenuPages();
+            _phone.Player.Login.CanClaim = false; // or the reward of the day would come up over Home (T-216)
             _phone.Player.WithSocial();
         }
 
