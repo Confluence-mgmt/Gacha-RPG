@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T23:54Z | T-216 is approved
+Heartbeat: 2026-12-29T00:01Z | T-237: the way on after the first wall
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

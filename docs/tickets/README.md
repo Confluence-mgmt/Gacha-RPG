@@ -231,7 +231,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-223 | Chests that open | serial | T-206, T-235 | todo |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-235 | todo |
-| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
+| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | merged |
@@ -242,3 +242,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-234 | What the robot found in the first days | serial | none | in flight |
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | todo |
 | T-236 | Two tests that fail by themselves | serial | T-230 | todo |
+| T-237 | The way on after the first wall | serial | T-216, T-235 | todo |
