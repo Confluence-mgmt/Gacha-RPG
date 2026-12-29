@@ -9,7 +9,9 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - **No answer is not a no.** When nobody can say whether a step was paid, or a refusal brings nothing, the page forgets how the thing was, asks anew, and what was chosen is chosen again by the player.
 - **GridPage** is every list of cards with filters. It keeps about sixty cards for a thousand things (`LongList`).
 - **MaterialPage** chooses what is used up. What is locked, worn or in a team is dull and says why. Nothing happens before the main button of the page behind it.
-- **One number for a Limit Break with several copies:** `BreakPage.AtOnce` is 1, as long as the server takes one in a call (T-087 brings five).
+- **Several breaks at once:** `GrowthInfo.MostAtOnce` says how many go in. All of them or none. "Use what I have" takes stones, then copies that never grew; one that has grown is only ever taken alone.
+- **How many stars a place takes later** (`SlotStars`) is the one rule of the server that is here a second time; `SlotStarsTests` in `client/Dotnet/ServerTests` holds the two together. A place that takes fewer stars than any item has is locked, and says what opens it.
+- **Where a material comes from** (`Sources`) is read out of the config: daily stages, giants, story, raid, the shops that are always there. A new stage or shop needs no word here. Awakening opens on the way that can be paid, else on the one that can be earned.
 - **A keyboard** is Unity's, so `Typing.Start` is set from outside (`Keys.cs`); a test sets its own.
 
 - **The team on its strip** (`TeamStrip`, T-218): one picture from side to side in the color of the leader, deep red when he is ascended, the sign of his element in it, and the pixel figures of the fight on lit platforms (`unit-card`, form `stand`). The buttons lie on one
