@@ -308,6 +308,14 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                 self.assertLessEqual(int(after.group(1)), limit / 3, "the part would be cut off before the name is said")
                 self.assertEqual("none", one[one.index("--blame-hang-dump-type") + 1], "a dump holds what the test had in memory, and nobody fetches it")
 
+    def test_a_red_part_shows_where_the_database_stood(self):
+        """StuckWatch.cs writes it down (T-236). A green part does not show it."""
+        file = "server/Game.Server.Tests/bin/Debug/net10.0/stuck.txt"
+        writes = f"mkdir -p {file.rsplit('/', 1)[0]}; echo 'session 7 waits for Lock' >> {file}; "
+        for ends, code, shown in ((RED["fails"], 1, True), (PASSED, 0, False)):
+            end, said, _ = pretend("server-6", "dotnet test server/Game.Server.Tests", writes + ends)
+            self.assertEqual((code, shown), (end, "session 7 waits for Lock" in said), said)
+
     def test_a_missing_list_changes_nothing(self):
         for part in (part for own in self.cut.values() for part in own):
             folders = self.folders[part]
