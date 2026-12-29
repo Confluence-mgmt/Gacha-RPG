@@ -7,10 +7,10 @@ From the second orchestrator to the next one. Written because the weekly usage l
 ## 1. Where we are, in one minute
 
 - **The game:** Fragments of Infinity, a mobile gacha RPG for Android first, Apple later (R99). Side view fights with a big boss, raids for up to four, painted menus, pixel figures. Function and feel follow one reference game; look, names, story and texts are our own.
-- **Done:** 197 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
+- **Done:** 200 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
 - **Not done:** drawn moves for the other heroes, drawn enemies, human-made menu skin, sounds, music and Japanese voices, real payments, cloud server, store builds.
-- **Eleven pull requests are approved; the merge of the first eight was started on 29 December, 06:16 UTC.** Look at `git log origin/main` first: if "away-32" is there, go to step 2. That is the first work (part 3).
-- **Main is red in one part, "art".** My mistake: I wrote ruling R115 without setting the matching entry in `tools/art/jobs/settings.json`. PR 318 cures it. Every branch shows that red until then.
+- **Main is healthy again [seen]:** group away-32 (318, 321, 309, 310, 313, 320, 311, 315) was merged on 29 December. The red part "art" is cured.
+- **Three more are approved** and were started as group away-33 right after. Look at `git log origin/main` first.
 - **The goal now:** the third files for the person's test in BlueStacks, then a loop of human testing and repair.
 
 ## 2. How to start (ten minutes)
@@ -24,26 +24,9 @@ From the second orchestrator to the next one. Written because the weekly usage l
 
 ## 3. First work, in this order
 
-**Step 1. The group.** Trial join showed no clash. All are out of draft and aim at main. Unless it is on main already, run in the background, with two hours of time (if the pull request "Group away-32" is open and red, find the cause first, close it, and use a new name):
+**Step 1. Done:** group away-32 is on main; tickets T-236, T-218, T-237 are merged. Approvals are given in chats, not on GitHub: the tables of this page are their record.
 
-```
-bash scripts/merge-group.sh away-32 318:13b583ec39391007bd6047167a4da93a467495b9 321:38e4bfe11cad4d1cbd976fbf762de2e6d968631a 309:07ba515264e6fa691de22cb58e218bfb85bd7d08 310:5ca937e251f99a88248b97c739e2c23cb05ffa50 313:d04e7dce1f77df08751532a3c1fad655b8b62fa3 320:fce2265fd672de64db6be0762099557fd2a71b7d 311:4e9a5ff6be8663a043ae041564cd0bc105c489c9 315:15c121502300f1021a2e1fc4b42f23df8e5e20e9
-```
-
-| PR | What | Approved commit | Good to know |
-|---|---|---|---|
-| 318 | The purse names R115 (`usd_trial_ruling`); cures main | `13b583ec39391007bd6047167a4da93a467495b9` | Green |
-| 321 | The test clock waits until all timers rang | `38e4bfe11cad4d1cbd976fbf762de2e6d968631a` | Approved. Red only through "art" |
-| 309 | T-236, tests that failed by themselves | `07ba515264e6fa691de22cb58e218bfb85bd7d08` | Head `a620551f` is that commit plus a clean join of main; the script accepts it |
-| 310 | T-218, team page on lit platforms | `5ca937e251f99a88248b97c739e2c23cb05ffa50` | Green |
-| 313 | T-237, the way on after the first wall | `d04e7dce1f77df08751532a3c1fad655b8b62fa3` | Green |
-| 320 | Tests of the effects fit into Unity's 240 seconds | `fce2265fd672de64db6be0762099557fd2a71b7d` | Red only through "art" |
-| 311 | The check in twenty parts | `4e9a5ff6be8663a043ae041564cd0bc105c489c9` | Green |
-| 315 | Pixel sheets may be bought (R116) | `15c121502300f1021a2e1fc4b42f23df8e5e20e9` | Green. Nothing can be bought before it is on main |
-
-Approvals were given in chats, not on GitHub: this table is their record. Group away-31 (PR 319, closed) was red through the clock fault that 321 cures and one part that ran out of time, which 311 cures. After the group: tickets T-236, T-218, T-237 are merged; count and rows in `PROGRESS.md` and `docs/tickets/README.md`.
-
-**Step 2. The next three.** Approved for a merge whose joined commit is green. All eleven together joined without a clash in a trial on 29 December, 06:12 [seen]:
+**Step 2. The next three.** Unless they are on main already (if the pull request "Group away-33" is open and red, find the cause first, close it, use a new name). Approved for a merge whose joined commit is green. All eleven together joined without a clash in a trial on 29 December, 06:12 [seen]:
 
 ```
 bash scripts/merge-group.sh away-33 316:056ee72bbb95d7f05506dc082ed32d17ae703f8f 314:bbeebdd6a5400777970b10d5a3e9634d54072d0c 317:6324228cc9977974d023cabbd141acbe12f7f0e1
@@ -69,7 +52,7 @@ gh api -X POST repos/confluence-mgmt/gacha-rpg/actions/workflows/playtest.yml/di
 
  Send links and the short steps from `tools/phone/README.md`. They hold the second files (commit `3de60dda`, runs 52426636764 server and 52426631639 app, until 5 January) and have not said whether they tried them. **What they report comes before everything else.**
 
-**Step 5. Drawings (money: part 6).** With 315 on main: T-241, first sheet the war hound. Look at it yourself before the next is bought. Then finish T-239 (part 4), and only when it is on main T-240, Maren's bodies first.
+**Step 5. Drawings (money: part 6).** 315 is on main, so buying is open: T-241, first sheet the war hound. Look at it yourself before the next is bought. Then finish T-239 (part 4), and only when it is on main T-240, Maren's bodies first.
 
 **Step 6. Then:** the small pull request of part 4; T-242; T-145, then T-226, T-141, T-196; T-231 (pass), T-232 (expedition), T-233 (hand-over folder for hired people); T-217, T-220 to T-223; T-193, T-148, T-149, T-153, T-166; second round of the test team (`docs/tickets/test-loop.md`); new side-by-side pictures with the reference, of matching moments and from a real fight.
 
@@ -143,4 +126,4 @@ Do not press; bring one only when work truly waits for it. T-183 proposes that w
 
 ## 10. Ready? Check yourself
 
-You are ready when you can answer without looking: Why is main red, and what cures it? Which pull requests go in first, and which come right after? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? Which two tests are red on purpose? What do you do if a head differs from the table?
+You are ready when you can answer without looking: Which pull requests go in next, and are they in already? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? Which two tests are red on purpose? What do you do if a head differs from the table?
