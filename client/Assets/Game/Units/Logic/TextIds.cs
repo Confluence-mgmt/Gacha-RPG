@@ -94,7 +94,7 @@ namespace Game.Units
         public const string Materials = "units.materials";
         public const string Needed = "units.needed";
         public const string Select = "units.select";
-        public const string Closed = "units.closed";
+        public const string OneAtOnce = "units.one_at_once";
         public const string Fill = "units.fill";
         public const string NotEnough = "units.not_enough";
         public const string OtherWay = "units.other_way";

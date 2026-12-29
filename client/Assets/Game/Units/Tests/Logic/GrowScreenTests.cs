@@ -284,12 +284,13 @@ namespace Game.Units.Tests
                 Assert.AreEqual("Highest rank", menu.Part("Main").Text);
             }
 
-            // Limit break with a stone. Five places as in the reference, and one is open so far.
+            // Limit break with a stone. The reference has five places. One is open so far, and a line says so in place of four padlocks (T-218).
             using (var menu = Open("Units_break", 104))
             {
                 Assert.AreEqual("0/5", menu.Part("Line/0/Now").Text);
-                Assert.AreEqual(5, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal)));
                 Assert.AreEqual(BreakPage.AtOnce, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal) && menu.Part(i).State != State.Disabled));
+                Assert.AreEqual(BreakPage.AtOnce, menu.Ids.Count(i => i.StartsWith("Place/", StringComparison.Ordinal)));
+                Assert.IsTrue(menu.Has("PlacesLine"));
                 Assert.IsTrue(menu.Has("Plate/2"), "what it may wear then");
                 menu.Tap("Fill");
                 menu.Pass(300);
@@ -784,6 +785,124 @@ namespace Game.Units.Tests
             menu.Tap("Fill");
             menu.Pass(300);
             Assert.AreEqual("Enhance", menu.Part("Main").Text);
+        }
+
+        /// <summary>T-218: he stands on his platform half as large again as in the team, three pixels for one, before a quiet stage, and the values have a ground of their own.</summary>
+        [TestCase("Units_enhance")]
+        [TestCase("Units_evolve")]
+        [TestCase("Units_break")]
+        public void TheFigureStandsLargeOnItsPlatform(string place)
+        {
+            for (var glass = 0; glass < 3; glass++)
+                foreach (var unit in HeroArt.Painted)
+                {
+                    using var menu = Open(place, 130, p => p.Units.Add(FakePlayer.Unit(130, unit, 1, 33)), glass);
+                    Piece Of(string id) => menu.Pieces.First(p => p.Id == id);
+                    var (figure, platform, quiet) = (Of("Picture"), Of("Platform"), Of("Quiet").Box);
+                    Assert.AreEqual(("grow_" + unit, "platform_" + Things.ElementOf(PaperMenu.Config, unit)), (figure.Picture, platform.Picture));
+                    Assert.AreEqual((480f * 1.5f, 416f * 1.5f), (figure.Box.Width, figure.Box.Height));
+                    Assert.AreEqual(platform.Box.Y + Parts.PlatformFeet * 1.5f, figure.Box.Bottom, .01f, "his feet stand on it");
+                    Assert.IsTrue(platform.Box.MiddleX - figure.Box.MiddleX is >= 0 and <= 75, unit + ": he stands on his disc");
+                    Assert.LessOrEqual(figure.Box.MiddleX + TeamStrip.Reach[unit].Right * 1.5f - (menu.Width - 1080) / 2, 1080, unit + ": the edge cuts nothing");
+                    foreach (var value in menu.Pieces.Where(p => p.Kind == PieceKind.Word && (p.Id.StartsWith("Value/", StringComparison.Ordinal) || p.Id.StartsWith("Line/", StringComparison.Ordinal))))
+                        Assert.IsTrue(value.Box.X >= quiet.X && value.Box.Right <= quiet.Right && value.Box.Y >= quiet.Y && value.Box.Bottom <= quiet.Bottom, value.Id + " has a quiet ground");
+                    Assert.IsFalse(menu.Pieces.Any(p => p.Picture == "icon_lock"), "one line, and no row of padlocks");
+                }
+        }
+
+        [Test]
+        public void OneLineInsteadOfPadlocks()
+        {
+            using var menu = Open("Units_break", 104);
+            Assert.IsTrue(menu.Has("Place/0"));
+            Assert.IsFalse(menu.Has("Place/1"));
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.OneAtOnce), menu.Part("PlacesLine").Text);
+        }
+
+        /// <summary>
+        /// T-218: the fire runs over the places one after another, each sends its ribbon, and all arrive before the word. Seen as a player sees it, picture by picture: whatever shines gets larger once and
+        /// smaller once, so no place gets brighter twice (R85), and there is no moment in which nothing happens.
+        /// </summary>
+        [TestCase(1)]
+        [TestCase(2)]
+        public void TheFireRunsOverThePlaces(int places)
+        {
+            using var menu = Open("Units_enhance", 104);
+            menu.Tap("Place/0");
+            menu.Pass(1000);
+            for (var i = 0; i < places; i++) menu.Tap("Card/" + i);
+            menu.Tap("Main");
+            menu.Pass(1000);
+            menu.Tap("Main");
+            var began = new float[places];
+            var rises = new System.Collections.Generic.Dictionary<string, (float Last, bool Grows, int Times)>();
+            for (var now = PaperMenu.Picture; now < GrowPage.Flash - PaperMenu.Picture; now += PaperMenu.Picture)
+            {
+                menu.Pass(PaperMenu.Picture);
+                Assert.IsFalse(menu.Has("Fire/" + places), "only where something lay");
+                foreach (var id in Enumerable.Range(0, places).Select(i => "Fire/" + i).Append("Glow").Append("Flash"))
+                {
+                    var wide = menu.Place(id).Width;
+                    var was = rises.TryGetValue(id, out var known) ? known : (2, false, 0);
+                    var grows = wide > was.Last + .01f;
+                    rises[id] = (wide, grows || was.Grows && wide >= was.Last, was.Times + (grows && !was.Grows ? 1 : 0));
+                    if (id.StartsWith("Fire/", StringComparison.Ordinal) && wide > 2 && began[id[5] - '0'] == 0) began[id[5] - '0'] = now;
+                }
+                Assert.IsTrue(menu.Pieces.Any(p => p.Box.Width > 3 && (p.Picture.StartsWith("grow_fire", StringComparison.Ordinal) || p.Picture == "grow_ribbon" || p.Picture == "grow_glow")), "nothing moves at " + now);
+            }
+            Assert.IsTrue(rises.Values.All(r => r.Times == 1), string.Join(", ", rises.Select(r => r.Key + " " + r.Value.Times)));
+            for (var i = 1; i < places; i++) Assert.AreEqual(240, began[i] - began[i - 1], 40, "one after another");
+        }
+
+        /// <summary>T-218: LEVEL UP comes letter by letter, over a band of its own.</summary>
+        [Test]
+        public void TheWordComesLetterByLetter()
+        {
+            using var menu = Open("Units_enhance", 104);
+            menu.Tap("Fill");
+            menu.Pass(300);
+            menu.Tap("Main");
+            var seen = new System.Collections.Generic.List<string>();
+            for (var i = 0; i < 200 && !menu.Has("Says"); i++)
+            {
+                menu.Pass(PaperMenu.Picture);
+                if (!menu.Has("Word")) continue;
+                Assert.IsTrue(menu.Has("Word/Band"));
+                if (seen.Count == 0 || seen[^1] != menu.Part("Word").Text) seen.Add(menu.Part("Word").Text!);
+            }
+            Assert.IsTrue(seen.Count >= 6 && seen[^1] == "LEVEL UP", string.Join("|", seen));
+            for (var i = 1; i < seen.Count; i++) StringAssert.StartsWith(seen[i - 1], seen[i]);
+        }
+
+        /// <summary>T-218: before the tap the arrows to what it would bring beat. Not while nothing is chosen, not for a player who wants less movement, and never the numbers.</summary>
+        [Test]
+        public void TheNewValuesBeat()
+        {
+            var still = GrowPage.Still;
+            try
+            {
+                foreach (var less in new[] { false, true })
+                {
+                    GrowPage.Still = () => less;
+                    using var menu = Open("Units_enhance", 104);
+                    Assert.IsFalse(menu.Has("Value/0/Arrow"));
+                    menu.Tap("Fill");
+                    menu.Pass(300);
+                    var (arrow, number) = (new System.Collections.Generic.List<float>(), menu.Place("Value/0/Then"));
+                    for (var i = 0; i < 80; i++)
+                    {
+                        menu.Pass(PaperMenu.Picture);
+                        arrow.Add(menu.Place("Value/0/Arrow").Width);
+                        Assert.AreEqual(number.ToString(), menu.Place("Value/0/Then").ToString());
+                    }
+                    if (less) Assert.AreEqual(1, arrow.Distinct().Count());
+                    else Assert.IsTrue(arrow.Max() - arrow.Min() > 8 && arrow.Max() <= 42.1f, arrow.Min() + " to " + arrow.Max());
+                }
+            }
+            finally
+            {
+                GrowPage.Still = still;
+            }
         }
 
         /// <summary>A step while nothing runs costs nothing: no part is built and nothing is made for the bin.</summary>

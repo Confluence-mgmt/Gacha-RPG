@@ -204,13 +204,13 @@ namespace Game.Units.Tests
             var pictures = Path.Combine(PaperMenu.Repo, Folder, "Resources/Looks/Plain/Pictures");
             var list = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, Folder, "pictures.json")))["pictures"]!;
             CollectionAssert.AreEquivalent(Directory.GetFiles(pictures, "*.png").Select(Path.GetFileNameWithoutExtension), list.Where(p => p["folder"] == null).Select(p => (string)p["name"]!));
-            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)))
+            foreach (var needed in Elements.SelectMany(e => new[] { "strip_sign_" + e, "platform_" + e }).Concat(Elements.Append("ascended").Append("empty").SelectMany(k => new[] { "strip_wall_" + k, "strip_floor_" + k, "strip_edge_" + k })).Concat(new[] { "platform_free", "platform_plate", "console", TeamStrip.Figure("u06"), TeamStrip.Figure("u99") }).Concat(HeroArt.Painted.Select(TeamStrip.Figure)).Concat(HeroArt.Painted.Append("u06").Append(HeroArt.Nobody).Select(u => "grow_" + u)).Concat(new[] { "platform_plain", "grow_panel", "grow_fire", "grow_ribbon", "grow_glow" }))
                 Assert.IsTrue(File.Exists(Path.Combine(pictures, needed + ".png")), needed);
             foreach (var line in list)
             {
                 var size = line["size"]!.Select(v => (int)v).ToArray();
                 var safe = line["safe"]!.Select(v => (int)v).ToArray();
-                if (line["reach"] is { } reach && TeamStrip.Reach.TryGetValue(((string)line["name"]!).Substring(6), out var known)) Assert.AreEqual(((int)reach[0]!, (int)reach[1]!), known, (string)line["name"]!);
+                if (((string)line["name"]!).StartsWith("stand_", StringComparison.Ordinal) && line["reach"] is { } reach && TeamStrip.Reach.TryGetValue(((string)line["name"]!).Substring(6), out var known)) Assert.AreEqual(((int)reach[0]!, (int)reach[1]!), known, (string)line["name"]!);
                 Assert.IsTrue(safe[0] >= 0 && safe[1] >= 0 && safe[0] + safe[2] <= size[0] && safe[1] + safe[3] <= size[1] && ((string)line["what"]!).Length > 10, (string)line["name"]!);
                 var bytes = File.ReadAllBytes(Path.Combine(line["folder"] is { } kit ? Path.Combine(KitFiles.Assets, (string)kit!) : pictures, (string)line["name"]! + ".png"));
 #if !UNITY_5_3_OR_NEWER

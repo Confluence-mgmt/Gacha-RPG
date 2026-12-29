@@ -84,7 +84,7 @@
   "units.materials": "Materials",
   "units.needed": "Needed materials",
   "units.select": "Select",
-  "units.closed": "Closed",
+  "units.one_at_once": "One stone or one copy at a time.",
   "units.fill": "Use what I have",
   "units.not_enough": "Not enough",
   "units.other_way": "Other way ({now}/{of})",

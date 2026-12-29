@@ -19,7 +19,7 @@ namespace Game.Units
         /// <summary>The strip is wider than any phone, so that it goes on beside the page on a tablet. From its floor line to the feet, and to its lower end.</summary>
         private const float Whole = 1560, Before = 58, Floor = 314;
 
-        private const int Ascended = 4;
+        private const int Ascended = (int)Game.Config.Tier.Ascended;
 
         private readonly float _top, _feet, _high;
         private readonly string _hangs;
@@ -50,6 +50,29 @@ namespace Game.Units
             yield return Make.Part("StripFloor", "art", _hangs, x, line, Whole, Floor, e => e.Art = "strip_floor_" + kind);
             yield return Make.Part("StripEdge", "art", "top", x, _top, Whole, 40, e => e.Art = "strip_edge_" + kind);
         }
+
+        /// <summary>
+        /// The stage on which one of them grows, or a thing: the same wall and floor, from the title down behind the material, and he stands half as large again, three pixels of the glass for one of his.
+        /// unit null: a thing, its sign and the color of it.
+        /// </summary>
+        public static IEnumerable<Element> Stage(string? unit, string? element, bool ascended, string picture, string? tint)
+        {
+            const float Top = 480, Line = GrowFeet - 87, End = 1650; // the gold edge at its foot lies behind the panel of the material
+            var known = element != null && element != "neutral";
+            var kind = !known ? "empty" : ascended ? "ascended" : element;
+            float x = (1080 - Whole) / 2, reach = unit != null && Reach.TryGetValue(unit, out var r) ? r.Right * 1.5f : 0;
+            yield return Make.Part("Strip", "art", "top", x, Top, Whole, Line - Top, e => e.Art = "strip_wall_" + kind);
+            yield return Make.Part("StripFloor", "art", "tall", x, Line, Whole, End - Line, e => e.Art = "strip_floor_" + kind);
+            yield return Make.Part("StripEdge", "art", "top", x, Top, Whole, 40, e => e.Art = "strip_edge_" + kind);
+            yield return Make.Part("Platform", "art", "top", GrowMiddle - 225, GrowFeet - Parts.PlatformFeet * 1.5f, 450, 600, e => e.Art = "platform_" + (known ? element : "plain"));
+            // The edge of a phone cuts nothing of him: he stands so far to the left, and what is long there lies behind the values.
+            var aside = Math.Min(0, (float)Math.Floor((1076 - reach - GrowMiddle) / 3) * 3);
+            if (unit != null) yield return Make.Part("Picture", "art", "top", GrowMiddle - 360 + aside, GrowFeet - 624, 720, 624, e => e.Art = Figure(unit).Replace("stand_", "grow_"));
+            else yield return Make.Part("Picture", "art", "top", GrowMiddle - 160, GrowFeet - 350, 320, 320, e => (e.Art, e.Tint) = (picture, tint));
+        }
+
+        /// <summary>Where the feet of whoever grows stand.</summary>
+        public const float GrowMiddle = 846, GrowFeet = 1040;
 
         /// <summary>One of the four, or the free place. The last part of its id is the place, from 0.</summary>
         public Element Member(MenuDesk desk, string id, UnitInfo? unit, bool leads, string? swipe)
