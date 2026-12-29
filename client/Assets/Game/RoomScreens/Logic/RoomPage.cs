@@ -105,7 +105,7 @@ namespace Game.RoomScreens
             if (room.Kind == RoomKind.Public && room.Stage != RoomStage.Results || IsFight(room)) yield return RoomPlaces.Boss();
             for (var number = 0; number < Most; number++)
                 foreach (var e in Column(room, number)) yield return e;
-            yield return Make.Text("News", "top", 40, 1176, 1000, 52, _news ?? Waits(room), "section", "center");
+            yield return Make.Text("News", "top", 40, 1172, 1000, 52, _news ?? Waits(room), "section", "center");
             if (IsWithoutHealer(room)) yield return Make.Part("NobodyHeals", "name-plate", "bottom", 490, 1520, 570, 72, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.NobodyHeals), "section", "danger"));
             foreach (var e in Below(room)) yield return e;
         }
@@ -166,8 +166,12 @@ namespace Game.RoomScreens
             for (var i = 1; i < units.Length; i++)
             {
                 var (unit, at) = (units[i], i - 1);
-                yield return Make.Part("More/" + number + "/" + i, "unit-card", "top", x + 22 + 112 * (at % 2), 959 + 106 * (at / 2), 100, 100, e =>
-                    (e.Art, e.Icon) = (Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit)));
+                yield return Make.Part("More/" + number + "/" + i, "unit-card", "top", x + 22 + 112 * (at % 2), 959 + 112 * (at / 2), 100, 100, e =>
+                {
+                    (e.Art, e.Icon) = (Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit));
+                    // They stand close to each other. What a finger has goes on to the outside, and none takes anything of another one.
+                    e.HitNumbers = new[] { x + 4 + 124 * (at % 2), 941 + 124 * (at / 2), 124, 124 };
+                });
             }
             if (crossed)
                 yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>

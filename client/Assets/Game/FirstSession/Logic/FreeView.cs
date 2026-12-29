@@ -96,7 +96,7 @@ namespace Game.FirstSession
                     (e.Art, e.Icon, e.Tint) = (Things.Face(id), Things.ElementOf(Desk.Config, id), Reveal.TintOf(tier));
                     if (!had.Contains(id)) (e.Flag, e.FlagTint) = (Text(TextIds.FreeNew), "heal");
                 });
-                if (count > 1) yield return Make.Part("Times/" + (i + 1), "name-plate", "middle", middle + size / 2 - 86, y + size - 66, 92, 62, e => (e.Text, e.Role, e.Tint) = (Text(TextIds.FreeTimes, ("count", count)), "number", "title"));
+                if (count > 1) yield return Make.Part("Times/" + (i + 1), "name-plate", "middle", middle + size / 2 - 96, y + size - 66, 92, 62, e => (e.Text, e.Role, e.Tint) = (Text(TextIds.FreeTimes, ("count", count)), "number", "title"));
                 yield return Make.Part("Under/" + (i + 1), "panel", "middle", middle - wide / 2 + 8, y + size + 2, wide - 16, 108);
                 yield return Make.Text("Name/" + (i + 1), "middle", middle - wide / 2 + 20, y + size + 10, wide - 40, 52, Name(id).Split(' ')[0], few ? "section" : "label", "center");
                 yield return Make.Part("Stars/" + (i + 1), "star-row", "middle", middle - 85, y + size + 62, 170, 34, e => e.Count = e.Max = Reveal.RingsOf(tier));

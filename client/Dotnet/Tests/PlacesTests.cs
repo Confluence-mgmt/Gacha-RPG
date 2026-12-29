@@ -36,13 +36,7 @@ namespace Game.Client.Tests
             ("^Home-values$", " lies on ", "the sheet with the values opens over the buttons"),
             // As in SummonSceneTests, with its reason.
             ("^Summon$", "  Ends/", "the end stands on the edge of the smaller banners"),
-            // Small ones that were there before this test. They wait for a ticket.
-            ("^First-free-came$", "  Times/", "how many came stands on the edge of the card"),
-            ("^MoneyShop-buy-starter(-full|-tokens)?$", "  safe-area  Unit/", "a pack with seven to choose from shows four: the others stand beside the glass"),
-            ("^(Name-room-result|Report-results-page)(-wide)?$", "  tap  the tap areas of ", "the rows of whoever fought with you are lower than a finger"),
-            ("^Rooms-alone$", "  tap  the tap areas of More/", "the three small figures are smaller than a finger"),
-            ("^Rooms-(nobody-heals-countdown|words)$", "  overlap  ", "the tick of a button touches the news"),
-            ("^Results-stop$", "  safe-area  Stop", "its tap area is ten higher than the safe area"),
+            ("^Rooms-nobody-heals-countdown$", "  overlap  Count", "the seconds stand over everything until the fight starts"),
         };
 
         public static IEnumerable<TestCaseData> Tests() => EveryPage.Tests();
