@@ -347,6 +347,63 @@ namespace Game.Client.Tests
             StringAssert.Contains("unity: RED", run.Text);
         }
 
+        // What run 52478111395 showed of it.
+        private const string BrokeOff = "Internal build system error. Request cancelled while reading the binlog.\nScripts have compiler errors.";
+
+        /// <summary>
+        /// Run 52478111395: Unity's own build program broke off 3 s after the start, before any test, with no report. It starts once more, that is said on the page of the run, and the log says what was
+        /// alive beside it and how much room there was: nobody knows yet why it happens.
+        /// </summary>
+        [TestCase("PlayMode Game.A.Tests")]
+        [TestCase("PlayMode Game.A.Tests Pictures")]
+        [TestCase("EditMode")]
+        public void AUnityWhoseBuildProgramBreaksOffStartsOnceMore(string one)
+        {
+            var pictures = one.EndsWith("Pictures", StringComparison.Ordinal);
+            var run = Run(one.Replace(' ', '-'), Good, 0, screen: pictures ? "" : null, breaks: 1, says: BrokeOff);
+            Assert.AreEqual(0, run.Code, run.Text);
+            var name = pictures ? "PlayMode-Pictures-1" : one.Replace(' ', '-');
+            Assert.AreEqual(2, run.Calls.Count(c => c == one), run.Text);
+            Assert.AreEqual(1, run.Text.Split('\n').Count(l => l.StartsWith("::warning::", StringComparison.Ordinal)), run.Text);
+            StringAssert.Contains($"\n::warning::Unity's own build program broke off before any test of {name} and was started once more\n", run.Text);
+            StringAssert.IsMatch(@"(?s)unity: what else is alive:.*\bbash\b.*unity: memory and disk:.*Mem:.*unity: the end of its log:.*reading the binlog", run.Text);
+            CollectionAssert.Contains(run.Left.Keys, name + "-again1.xml");
+        }
+
+        /// <summary>A second time is red, and the next assembly has its turn.</summary>
+        [Test]
+        public void ABuildProgramThatBreaksOffTwiceIsRed()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, breaks: 2, says: BrokeOff);
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(2, run.Calls.Count(c => c == "PlayMode Game.A.Tests"), run.Text);
+            Assert.AreEqual("PlayMode Game.B.Tests", run.Calls.Last());
+        }
+
+        /// <summary>After the last moment for a new call the licence has to go back.</summary>
+        [Test]
+        public void ABuildProgramThatBreaksOffLateIsRed()
+        {
+            var run = Run("PlayMode-Game.A.Tests-Pictures", Good, 0, screen: "", breaks: 1, says: BrokeOff, slow: 11, first: 30, latest: 10);
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(1, run.Calls.Count(c => c == "PlayMode Game.A.Tests Pictures"), run.Text);
+        }
+
+        /// <summary>Everything else that ends with 1 is red at once: a real compiler error, a test that had begun, a report, or other words. Running it again is no fix.</summary>
+        [TestCase(BrokeOff + "\nAssets/Game/A/A.cs(3,5): error CS1002: ; expected")]
+        [TestCase("test begins: Game.A.One\n" + BrokeOff)]
+        [TestCase(BrokeOff + "\na report")]
+        [TestCase("Internal build system error. Backend has requested a buildprogram run 6 times.\nScripts have compiler errors.")]
+        [TestCase("Scripts have compiler errors.")]
+        [TestCase("Our own words: Internal build system error. Request cancelled while reading the binlog.")]
+        public void NothingElseStartsOnceMore(string says)
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, breaks: 1, says: says);
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(1, run.Calls.Count(c => c == "PlayMode Game.A.Tests"), run.Text);
+            StringAssert.DoesNotContain("::warning::", run.Text);
+        }
+
         /// <summary>After the last moment for a new call nothing starts once more either: the licence has to go back.</summary>
         [Test]
         public void ItDoesNotStartOnceMoreWhenItIsLate()
@@ -538,8 +595,9 @@ namespace Game.Client.Tests
         /// screen: null for the tests without pictures. Else the pictures, and what is wrong with the pretend screen.
         /// mode: the call that the test is about, such as EditMode or PlayMode-Game.A.Tests. PlayMode means both assemblies. hangs: names of
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
+        /// breaks: so many starts of that call end with 1 and leave only this log: says. With "a report" in it they leave one too.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0, int first = 2, int slow = 0, string red = "")
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0, int first = 2, int slow = 0, string red = "", int breaks = 0, string says = "")
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -579,6 +637,7 @@ namespace Game.Client.Tests
                 File.WriteAllText(temp + "/good.xml", Good);
                 File.WriteAllText(temp + "/bad.xml", Bad);
                 if (report != null) File.WriteAllText(temp + "/report.xml", report);
+                File.WriteAllText(temp + "/says", says + "\n");
                 File.WriteAllText(temp + "/log", "pretend log, no error\n" + log + "\n");
                 // Everything is well, except in the one run that the test is about.
                 File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
@@ -593,6 +652,7 @@ echo ""$mode${{assembly:+ $assembly}}${{without:+ $without}}"" >> {temp}/calls
 echo ""$name"" >> {temp}/starts
 # It hangs before any test, the first times that this assembly starts.
 if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
+if [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {breaks} ]; then sleep {slow}; cat {temp}/says > ""$log""; ! grep -q 'a report' {temp}/says || cat {temp}/bad.xml > ""$xml""; exit 1; fi
 cat {temp}/log > ""$log""
 [ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home, way 4.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: page 8.00 s, shop, way 5.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: fight 12.50 s, impact-arts, way 9.00, tall 1.50, small 1.00, tablet 1.00' >> ""$log""
 if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
