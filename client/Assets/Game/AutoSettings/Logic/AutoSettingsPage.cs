@@ -41,6 +41,9 @@ namespace Game.AutoSettings
         private string _seen = "";
         private float _more;
 
+        /// <summary>Something was set while this page stood. The defense in the Arena may still have it, also after everything was put back.</summary>
+        private bool _changed;
+
         private AutoPlan? _plan;
         private AutoBook? _book;
         private UnitSlotsLook? _slots;
@@ -125,7 +128,8 @@ namespace Game.AutoSettings
                 foreach (var e in Rule(i, plan.Rules[i], rests, y)) yield return e;
                 y += rests == null ? 300 : 344;
             }
-            if (!isNew) yield return Make.Text("Defense", "list", Side + 26, y + 6, Wide - 52, 42, words.Text(TextIds.Defense), "smallQuiet");
+            _changed |= !isNew;
+            if (_changed) yield return Make.Text("Defense", "list", Side + 26, y + 6, Wide - 52, 42, words.Text(TextIds.Defense), "smallQuiet");
             // Darker towards both ends of the list, and every word stays readable. The upper one walks with the finger, so it stands still on the glass.
             yield return EdgeTop();
             yield return Make.Part("Edge/Foot", "art", "over", 0, 2010, 1080, FadeHigh, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "night", true));
@@ -192,10 +196,19 @@ namespace Game.AutoSettings
         /// <summary>First when, then what. Only then there is a rule, so none that is half done ever holds something back.</summary>
         private void Add(AutoPlan plan, AutoBook book)
         {
-            if (plan.Rules.Count >= book.MostRules)
-                Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Rules), Desk.Words.Text(TextIds.AddFullSays, ("most", book.MostRules)), Desk.Words.Text(TextIds.Ok)));
-            else
-                ChooseCondition(book, null, condition => ChooseAction(book, null, action => Change(p => p.Rules.Add(new AutoRule { Condition = condition, Value = book.FirstValue(condition), Action = action }), _plan?.Rules.Count < book.MostRules)));
+            if (IsFull(plan, book)) return;
+            ChooseCondition(book, null, condition => ChooseAction(book, null, action =>
+            {
+                // Another phone may have taken the last place meanwhile.
+                if (_plan != null && !IsFull(_plan, book)) Change(p => p.Rules.Add(new AutoRule { Condition = condition, Value = book.FirstValue(condition), Action = action }));
+            }));
+        }
+
+        private bool IsFull(AutoPlan plan, AutoBook book)
+        {
+            if (plan.Rules.Count < book.MostRules) return false;
+            Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Rules), Desk.Words.Text(TextIds.AddFullSays, ("most", book.MostRules)), Desk.Words.Text(TextIds.Ok)));
+            return true;
         }
 
         private void Reset() => Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Reset), Desk.Words.Text(TextIds.ResetAsk, ("name", UnitCards.Name(Desk, Unit!))),
@@ -221,6 +234,7 @@ namespace Game.AutoSettings
             if (!isNew || _plan == null) return;
             var next = _plan.Copy();
             change(next);
+            next.DropForbidden(Desk.Config);
             Send(next.ToSave(Desk.Config));
         }
 
@@ -379,7 +393,8 @@ namespace Game.AutoSettings
 
         /// <summary>Why this rule does nothing now. Null: it works.</summary>
         private string? Rests(AutoPlan plan, AutoRule rule) =>
-            !_book!.Can(rule.Action) ? rule.Action >= ActionSlot.Equip1 ? TextIds.RestsEmpty : TextIds.RestsTier
+            !AutoBook.Allows(Desk.Config, rule) ? TextIds.RestsOut
+            : !_book!.Can(rule.Action) ? rule.Action >= ActionSlot.Equip1 ? TextIds.RestsEmpty : TextIds.RestsTier
             : plan.Modes[(int)AutoBook.SlotOf(rule.Action)] == AutoMode.Off ? TextIds.RestsOff : null;
 
         /// <summary>The number of the old condition says something in the new one too: a share of health stays that share.</summary>

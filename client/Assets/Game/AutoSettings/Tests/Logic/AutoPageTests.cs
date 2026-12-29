@@ -367,6 +367,60 @@ namespace Game.AutoSettings.Tests
                 }
         }
 
+        /// <summary>
+        /// A newer config allows less than what was saved. The server takes no plan with such a rule in it, whatever was changed: so with two of them the player could change nothing
+        /// any more, not even drop one. Each says that it is out, can be replaced, and goes with the next change.
+        /// </summary>
+        [TestCase("Rule/0/Value")]
+        [TestCase("Rule/1/Drop")]
+        [TestCase("Equip2/Off")]
+        public void WhatTheConfigForbidsLocksNothing(string tap)
+        {
+            var good = Rule(AutoCondition.WaveIs, 2, ActionSlot.Skill);
+            _saved[101] = new BattleAuto { Modes = new[] { 1, 1, 1, 1, 1 }, Rules = new[] { Rule(AutoCondition.OwnHealthUnder, 20_000, ActionSlot.Arts), Rule(AutoCondition.OwnHealthUnder, 30_000, ActionSlot.Equip1), good } };
+            using var menu = Open();
+            Assert.AreEqual(menu.Part("Rule/0/Rests").Text, menu.Part("Rule/1/Rests").Text);
+            StringAssert.StartsWith("It rests:", menu.Part("Rule/0/Rests").Text);
+            Assert.IsFalse(menu.Has("Rule/2/Rests"));
+            Tap(menu, tap);
+            if (tap.EndsWith("Value")) Tap(menu, "Choice/0");
+            Assert.IsNull(menu.Desk.PopUp, "nothing was refused");
+            var rules = _saved[101].Rules;
+            Assert.AreEqual((good.Condition, good.Value, good.Action), (rules.Last().Condition, rules.Last().Value, rules.Last().Action), "the good one stays");
+            Assert.AreEqual(tap.EndsWith("Value") ? 2 : 1, rules.Length);
+            Assert.IsFalse(menu.Has("Rule/0/Rests"));
+        }
+
+        /// <summary>The player is choosing the fifth rule while another phone brings it: he hears that all places are taken.</summary>
+        [Test]
+        public void TheFifthPlaceIsTakenMeanwhile()
+        {
+            var rules = Enumerable.Range(1, 4).Select(i => Rule(AutoCondition.OwnHealthUnder, 1000 * i, ActionSlot.Skill)).ToArray();
+            _saved[101] = new BattleAuto { Modes = new[] { 1, 1, 1, 1, 1 }, Rules = rules };
+            using var menu = Open();
+            Tap(menu, "Add", "Choice/0");
+            _saved[101] = new BattleAuto { Modes = new[] { 1, 1, 1, 1, 1 }, Rules = rules.Append(Rule(AutoCondition.EnemyBroken, 0, ActionSlot.Arts)).ToArray() };
+            menu.Desk.Refresh();
+            menu.Pass(300);
+            Tap(menu, "Choice/0");
+            Assert.AreEqual(5, _saved[101].Rules.Length);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.AddFullSays, ("most", 5)), (menu.Desk.PopUp as MessagePopUp)?.Says);
+        }
+
+        /// <summary>The defense in the Arena keeps what it had until it is saved again, also after everything was put back: just then the player has to know it.</summary>
+        [Test]
+        public void AfterResetTheDefenseIsStillSpokenOf()
+        {
+            using var menu = Open();
+            Assert.IsFalse(menu.Has("Defense"), "nothing was ever changed");
+            Tap(menu, "Skill/Off");
+            Assert.IsTrue(menu.Has("Defense"));
+            Tap(menu, "Reset", "Yes");
+            Assert.IsEmpty(_saved);
+            Assert.IsFalse(menu.Has("Reset"));
+            Assert.IsTrue(menu.Has("Defense"));
+        }
+
         /// <summary>Done when 5, all the way: what is set on the page of the hero goes to the server with the next stage, and the fight here has it.</summary>
         [Test]
         public void TheNextStageHasIt()

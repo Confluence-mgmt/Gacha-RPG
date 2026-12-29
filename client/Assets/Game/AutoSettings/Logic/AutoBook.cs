@@ -67,8 +67,11 @@ namespace Game.AutoSettings
             _ => AutoSlot.Arts,
         };
 
+        /// <summary>False: a newer config does not allow this rule any more. The server takes nothing that has it.</summary>
+        public static bool Allows(GameConfig config, AutoRule rule) => AutoCheck.Find(RulesFromConfig.Make(config).Auto, new AutoSetup { Rules = new[] { rule } }) == AutoProblem.None;
+
         /// <summary>This place is used by rules only. A rule for something the hero cannot do holds nothing back, as in the fight.</summary>
-        public bool HasRule(AutoPlan plan, AutoSlot slot) => plan.Rules.Any(r => SlotOf(r.Action) == slot && Can(r.Action));
+        public bool HasRule(AutoPlan plan, AutoSlot slot) => plan.Rules.Any(r => SlotOf(r.Action) == slot && Can(r.Action) && Allows(_config, r));
 
         /// <summary>
         /// What can be chosen for the number of a condition. One value: there is nothing to choose. For an ailment one for each kind, at its lowest level.
