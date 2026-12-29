@@ -9,7 +9,7 @@ From the second orchestrator to the next one. Written because the weekly usage l
 - **The game:** Fragments of Infinity, a mobile gacha RPG for Android first, Apple later (R99). Side view fights with a big boss, raids for up to four, painted menus, pixel figures. Function and feel follow one reference game; look, names, story and texts are our own.
 - **Done:** 197 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
 - **Not done:** drawn moves for the other heroes, drawn enemies, human-made menu skin, sounds, music and Japanese voices, real payments, cloud server, store builds.
-- **Ten pull requests are approved and wait only for merging, an eleventh (321) is in its review.** That is the first work (part 3).
+- **Eleven pull requests are approved; the merge of the first eight was started on 29 December, 06:16 UTC.** Look at `git log origin/main` first: if "away-32" is there, go to step 2. That is the first work (part 3).
 - **Main is red in one part, "art".** My mistake: I wrote ruling R115 without setting the matching entry in `tools/art/jobs/settings.json`. PR 318 cures it. Every branch shows that red until then.
 - **The goal now:** the third files for the person's test in BlueStacks, then a loop of human testing and repair.
 
@@ -24,7 +24,7 @@ From the second orchestrator to the next one. Written because the weekly usage l
 
 ## 3. First work, in this order
 
-**Step 1. The group.** Trial join showed no clash. All are out of draft and aim at main. As soon as PR 321 has its approval (see its row), run in the background, with two hours of time:
+**Step 1. The group.** Trial join showed no clash. All are out of draft and aim at main. Unless it is on main already, run in the background, with two hours of time (if the pull request "Group away-32" is open and red, find the cause first, close it, and use a new name):
 
 ```
 bash scripts/merge-group.sh away-32 318:13b583ec39391007bd6047167a4da93a467495b9 321:38e4bfe11cad4d1cbd976fbf762de2e6d968631a 309:07ba515264e6fa691de22cb58e218bfb85bd7d08 310:5ca937e251f99a88248b97c739e2c23cb05ffa50 313:d04e7dce1f77df08751532a3c1fad655b8b62fa3 320:fce2265fd672de64db6be0762099557fd2a71b7d 311:4e9a5ff6be8663a043ae041564cd0bc105c489c9 315:15c121502300f1021a2e1fc4b42f23df8e5e20e9
@@ -33,7 +33,7 @@ bash scripts/merge-group.sh away-32 318:13b583ec39391007bd6047167a4da93a467495b9
 | PR | What | Approved commit | Good to know |
 |---|---|---|---|
 | 318 | The purse names R115 (`usd_trial_ruling`); cures main | `13b583ec39391007bd6047167a4da93a467495b9` | Green |
-| 321 | The test clock waits until all timers rang | `38e4bfe11cad4d1cbd976fbf762de2e6d968631a` | Under review when this was written; do not merge before the verdict |
+| 321 | The test clock waits until all timers rang | `38e4bfe11cad4d1cbd976fbf762de2e6d968631a` | Approved. Red only through "art" |
 | 309 | T-236, tests that failed by themselves | `07ba515264e6fa691de22cb58e218bfb85bd7d08` | Head `a620551f` is that commit plus a clean join of main; the script accepts it |
 | 310 | T-218, team page on lit platforms | `5ca937e251f99a88248b97c739e2c23cb05ffa50` | Green |
 | 313 | T-237, the way on after the first wall | `d04e7dce1f77df08751532a3c1fad655b8b62fa3` | Green |
@@ -77,7 +77,7 @@ gh api -X POST repos/confluence-mgmt/gacha-rpg/actions/workflows/playtest.yml/di
 
 | Branch | State | What is next |
 |---|---|---|
-| `claude/T-239-painted-fire` | Flash guard and four Kaedas in one room. One Kaeda: 0 pixels differ [told]. Not reviewed. Head on 29 December, 06:06: `0f54b6e5` | 320 is joined [seen]. Join 309 once it is on main (it makes the count of garbage exact) and drop what doubles it. The builder also thought of compiling the tests optimised ("Optimize"): not on the branch [seen]; take it only with the time of the whole suite before and after. Then a final commit and an independent review |
+| `claude/T-239-painted-fire`, `0f54b6e5`, PR 323 (draft) | Flash guard and four Kaedas in one room. One Kaeda: 0 pixels differ [told]. Not reviewed; the last commit with a wholly green check is `a0b50600` | 320 is joined [seen]. Join 309 once it is on main (it makes the count of garbage exact) and drop what doubles it. The builder also thought of compiling the tests optimised ("Optimize"): not on the branch [seen]; take it only with the time of the whole suite before and after. Then a final commit and an independent review |
 | `claude/T-240-maren`, `61330a1d` | Everything but the drawings: moves and water as code; bodies are stand-ins | At most 1 dollar. Buy `motion_a` alone first, all five bodies before any water, then ONE water shape and compare it blind with the water made by code. Needs 315, and T-239 on main |
 | `claude/T-241-enemies`, `d9894fed`, PR 322 (draft) | Ten job files, cutting, palettes, tests. Red on purpose: `EveryEnemyHasAFigure` and `FigureSizes` wait for drawings. Unity has never compiled it | At most 4 dollars. Buy `hound_stand`, then `hound_moves_a`, stop and look. The exact commands stand in the pull request. The hound has 78 rows, hits aim at a body of 104: show a real fight of Kaeda against him; if a blow misses to the eye, its place follows his true height |
 | `claude/T-235-same-team-same-wall`, `584b65e0` | The glowing button leads to the Practice Yard until the team is 5 levels higher, instead of into the same fight with the same team. 199 of 200 new players got past the first wall, before 97 of 100 [told] | After 314: join 313 (same file, three lines), add Auto equip behind the glowing button, one small pull request, review |
