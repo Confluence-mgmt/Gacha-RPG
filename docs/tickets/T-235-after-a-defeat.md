@@ -24,3 +24,5 @@
 **Must-hold:** 1, 4
 
 **Notes:** The robot, 3 new players with 8 tries each at 1-10: only the glowing button, level 5 to 7, 1 of 24 won; after sharing out the books they already held, level 9 to 15, 16 of 24; after five more fights at 1-9 as well, 24 of 24. With everything in one hero 3 of 3 lost.
+
+**Left over from T-219's review:** with copies sold by themselves the fight counts their gold in its total, but the result page names it in a line of its own: one gold number in both places. Three faults that no test notices: a displaced item name that never goes back to its place, an Arts sum beside its own last great hit, no second try after a lost early answer.
