@@ -28,6 +28,9 @@ public static class Hand
         phone.Tap("Go");
         phone.Tap("Yes");
         phone.Until(() => phone.Sees("Portal"), "the portal");
+        phone.Tap("Chances");
+        Assert.True(phone.Desk.PopUp != null, "no chances: " + phone.Where);
+        phone.Tap("Close");
         phone.Tap("Go");
         phone.SeeReveal();
         phone.Tap("Go");
@@ -136,6 +139,16 @@ public static class Hand
         for (var i = 0; i < 20 && phone.Has("All") && phone.Own.Single(e => e.Id == "All").Tint != "off"; i++) phone.Tap("All");
         phone.GoHome();
         Assert.Equal(0, phone.Desk.Player.Box.MailWaiting);
+    }
+
+    /// <summary>The best free items for the team, by one button. Where nothing better is free, it says so.</summary>
+    public static void WearTheBest(this Phone phone)
+    {
+        phone.FromHome("Tabs/Units");
+        phone.Tap("Columns");
+        phone.Tap("Auto");
+        if (phone.Desk.PopUp is MessagePopUp) phone.Tap("Close");
+        phone.Tap("Finish");
     }
 
     /// <summary>This hero in a list of all of them, wherever in it.</summary>

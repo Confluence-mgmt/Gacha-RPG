@@ -20,6 +20,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     private readonly HashSet<string> _seen = [];
     private readonly HashSet<string> _names = [.. Names(phone)];
     private readonly Dictionary<string, Dictionary<string, string>> _ways = [];
+    private readonly Dictionary<string, string> _bars = [];
     private readonly Dictionary<string, int> _left = [], _led = [];
 
     /// <summary>Of each page what changes there while nobody touches it, such as the banners of Home.</summary>
@@ -29,9 +30,6 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     public List<string> Finds { get; } = [];
 
     public IReadOnlyCollection<string> Pages => _seen;
-
-    /// <summary>The kinds of pages and windows that came.</summary>
-    public HashSet<string> Types { get; } = [];
 
     public int Presses { get; private set; }
 
@@ -55,18 +53,19 @@ public sealed partial class Walker(Phone phone, Action<string> log)
                 continue;
             }
             var page = Page();
-            Types.Add((phone.Desk.PopUp ?? phone.Desk.Page!).GetType().FullName!);
+            if (phone.Desk.PopUp == null) _bars[page] = Bar;
             if (_seen.Add(page))
             {
                 LookAt(page);
                 Watch(page);
                 continue;
             }
-            if (Next(page) is { } button)
+            if (Next(page) is var (button, bar))
             {
+                var chosen = Name(button); // before the wait: the same part may be another by then
                 Quiet();
                 if (phone.HasFight || Page() != page || !phone.Has(button.Id)) continue; // what turns by itself, such as the banners of Home, has just turned
-                Press(page, button);
+                Press(page, bar, (bar == page ? phone.Own : phone.Frame).First(e => e.Id == button.Id), chosen);
                 continue;
             }
             _left[page] = 0;
@@ -86,6 +85,8 @@ public sealed partial class Walker(Phone phone, Action<string> log)
                 phone.Settle();
                 if (Picture() != before || Page() != page) return true;
                 phone.Pass(30); // a show that has to come to its end
+                phone.Settle();
+                if (Page() != page) return true;
                 if (!phone.Desk.BackPressed()) break;
             }
         }
@@ -122,7 +123,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         while (next.TryDequeue(out var page))
         {
             if (page == to) return known[page];
-            foreach (var (button, there) in _ways.GetValueOrDefault(page) ?? [])
+            foreach (var (button, there) in (_ways.GetValueOrDefault(page) ?? []).Concat(_ways.GetValueOrDefault(_bars.GetValueOrDefault(page, "")) ?? []))
                 if (known.TryAdd(there, [.. known[page], button])) next.Enqueue(there);
         }
         return null;
@@ -132,11 +133,23 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     public IEnumerable<string> Left => _left.Where(left => left.Value > 0).Select(left => $"{left.Key}: {left.Value}");
 
     /// <summary>Its own buttons first, then those of the bars, which lead away.</summary>
-    private Element? Next(string page)
+    /// <returns>With the name under which it is written down: that of the page, or of the bars that many pages share.</returns>
+    private (Element Button, string Bar)? Next(string page)
     {
-        if (phone.Own.FirstOrDefault(e => Buttons(e).Any() && Fresh(page, e) && e.Id != MenuFrame.Back && e.Id != MenuFrame.Close) is { } own) return own;
-        return phone.Desk.PopUp == null ? phone.Frame.FirstOrDefault(e => Buttons(e).Any() && Fresh("the frame of " + phone.Desk.Page!.Foot, e)) : null;
+        // What lies under the tab that is open comes before the next tab: nothing leads back to it.
+        var open = phone.Own.Where(e => e.State == State.Selected).Select(e => Row(e.Id)).Where(row => row != "").ToHashSet();
+        if (phone.Own.Where(e => Buttons(e).Any() && Fresh(page, e) && e.Id != MenuFrame.Back && e.Id != MenuFrame.Close).OrderBy(e => ForGood.Contains(e.Id)).ThenBy(e => e.State != State.Selected && open.Contains(Row(e.Id))).FirstOrDefault() is { } own) return (own, page);
+        var bar = Bar;
+        return phone.Desk.PopUp == null && phone.Frame.FirstOrDefault(e => Buttons(e).Any() && Fresh(bar, e)) is { } shared ? (shared, bar) : null;
     }
+
+    /// <summary>After these nothing leads back to the result of a fight, so its other buttons come first.</summary>
+    private static readonly string[] ForGood = ["Ok", "Again", "Auto", "Anywhere"];
+
+    /// <summary>Pages/giants stands in the row "Pages".</summary>
+    private static string Row(string id) => id.LastIndexOf('/') is > 0 and var at ? id[..at] : "";
+
+    private string Bar => "the frame of " + phone.Desk.Page!.Foot;
 
     private static IEnumerable<string> Buttons(Element e)
     {
@@ -156,21 +169,28 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         return kind == name || done.Count(id => Kind(id) == kind) < OfAKind;
     }
 
-    private void Press(string page, Element e)
+    private void Press(string page, string bar, Element e, string chosen)
     {
-        var isFrame = phone.Frame.Contains(e);
         _led[page] = 0;
-        _pressed[isFrame ? "the frame of " + phone.Desk.Page!.Foot : page].Add(Name(e));
+        _pressed[bar].UnionWith([chosen, Name(e)]);
         Presses++;
-        var (id, text, was, state) = (e.Id, e.Text, Parts(page), e.State);
+        var hurries = e.Id.StartsWith("Anywhere");
+        var seen = hurries ? "" : page; // a tap on the page itself hurries just what moves by itself
+        var (id, text, was, state) = (e.Id, e.Text, Parts(seen), e.State);
         _ = Calls();
         _left[page] = phone.Own.Count(one => Buttons(one).Any() && Fresh(page, one));
         phone.Tap(id);
         if (page.EndsWith("@Room") && !e.Id.StartsWith("More/")) phone.AnswersLive(() => Page() != page || !Same(was, Parts(page)));
         var to = phone.HasFight ? "a fight" : Page();
-        if (to != page && !phone.HasFight) (_ways.TryGetValue(page, out var ways) ? ways : _ways[page] = [])[id] = to;
+        if (to != page && !phone.HasFight) (_ways.TryGetValue(bar, out var ways) ? ways : _ways[bar] = [])[id] = to;
         var calls = Calls();
-        var nothing = !phone.HasFight && to == page && calls == "" && Same(was, Parts(page));
+        var nothing = !phone.HasFight && to == page && calls == "" && Same(was, Parts(seen));
+        // One tap can end a show that looks as if it were over. The next one has to do something.
+        if (nothing && hurries && phone.Has(id))
+        {
+            phone.Tap(id);
+            nothing = !phone.HasFight && Page() == page && Same(was, Parts(seen));
+        }
         log($"{page} [{id} '{text}']{(to != page ? " -> " + to : "")}{(nothing ? " NOTHING" + (state == State.Selected ? " (chosen already)" : "") : "")}{(calls == "" ? "" : " {" + calls + "}")}{Said()}");
         if (nothing && state != State.Selected) Find($"{page}: nothing happens on [{id} '{text}']");
         Look($"{page} [{id} '{text}']");
@@ -232,13 +252,21 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     private static readonly string[] OnPurpose =
     [
         "ColumnsPage@Columns: nothing happens on [Tabs/", "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [Mo", // "Most" too, where one is the most
-        "ItemEnhancePage@Equip_enhance: nothing happens on [Place/",
+        "ItemEnhancePage@Equip_enhance: nothing happens on [Place/", "ItemEnhancePage@Equip_enhance: nothing happens on [Less",
         "ItemBreakPage@Equip_break: nothing happens on [Place/", "ArenaTeamPage@Arena: nothing happens on [Theirs/", "ArenaEndPage@Arena: nothing happens on [Mine/", "ArenaEndPage@Arena: nothing happens on [Theirs/", "MissionsPage@Starter: nothing happens on [Today ", "StoryPage@News: nothing happens on [Story ", "MissionsPage@Missions: nothing happens on [Today ", "BreathPopUp: there is not a word on it", "RoomPage@Room: nothing happens on [More/",
+        "RevealPopUp: nothing happens on [Card/", // it shows who came, and the page behind it leads to him
+        "EventListPage: nothing happens on [Event ", // the head of the page that one is on
+        "SumPage: nothing happens on [Member/", // who has fought
+        "DetailsPopUp: nothing happens on [Rows", // a tap there ends the running up of the numbers, and later nothing
     ];
+
+    /// <summary>A page that opens from several places stands in the list without them.</summary>
+    public static bool IsOnPurpose(string what) =>
+        OnPurpose.Any(one => what.StartsWith(one) || what.Split('@') is [var page, var rest] && rest.IndexOf(':') is > 0 and var at && (page + rest[at..]).StartsWith(one));
 
     private void Find(string what)
     {
-        if (OnPurpose.Any(what.StartsWith)) return;
+        if (IsOnPurpose(what)) return;
         Finds.Add(what);
         log("!!  " + what);
     }
@@ -257,8 +285,9 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         var page = phone.Desk.Page!;
         var name = page.GetType().Name;
         if (phone.Desk.Way.Place != name) name += "@" + phone.Desk.Way.Place;
+        if (page is SummonScreens.BannerView && phone.Shown.FirstOrDefault(e => e.Id == MenuFrame.Title) is { } title) name += " " + title.Text; // each has its own rules
         if (phone.Desk.PopUp is not { } box) return name;
-        return box is MessagePopUp && phone.Own.FirstOrDefault(e => e.Id == "Box") is { } said ? $"Message '{Numbers().Replace(said.Text + ": " + said.Text2, "#")}'" : box.GetType().Name;
+        return box is MessagePopUp && phone.Own.FirstOrDefault(e => e.Id == "Box") is { } said ? $"Message '{Numbers().Replace(said.Text + ": " + said.Text2, "#")}'" : box.GetType().Name + (box is RoomScreens.UnitsPopUp ? " over " + name : ""); // whom one chooses there is for something else each time
     }
 
     /// <summary>All that a player sees, part by part.</summary>
@@ -267,7 +296,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         var parts = new Dictionary<string, string>();
         foreach (var e in phone.Shown) parts[e.Id] = parts.GetValueOrDefault(e.Id) + $"|{e.Text}|{e.Text2}|{e.Text3}|{e.State}|{e.Tint}|{e.Mark}|{e.Count}|{e.On}|{e.Icon}|{e.Art}|{e.Form}|{e.Flag}|{string.Join(",", e.Numbers)}";
         parts["the clipboard"] = phone.Clipboard;
-        parts["the web"] = phone.Opened.Count.ToString();
+        parts["the web"] = phone.Web.Count.ToString();
         foreach (var id in _restless.GetValueOrDefault(page) ?? []) parts.Remove(id);
         return parts;
     }

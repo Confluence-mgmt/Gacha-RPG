@@ -154,7 +154,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         Units.Typing.Start = _ => new Typed("a");
         _purchases = new(Net, null, () => Task.FromResult(Config), new(In("purchases"), Report), Report, () => TimeSpan.FromMilliseconds(NowMs()), _ => Task.CompletedTask);
         MoneyPlaces.Flow = () => _purchases;
-        MoneyPlaces.OpenAddress = address => Opened.Add(address);
+        MoneyPlaces.OpenAddress = address => Web.Add(address);
         MoneyBook.Forget();
         BannerView.Beside = new DirectDoor();
         _links = new(() => account, new(In("move-account"), Report));
@@ -202,7 +202,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     public List<string> Problems { get; } = [];
 
     /// <summary>Pages of the web that it opened.</summary>
-    public List<string> Opened { get; } = [];
+    public List<string> Web { get; } = [];
 
     public string Clipboard { get; private set; } = "";
 
@@ -214,6 +214,14 @@ public sealed class Phone : IMenuGlass, IDisposable
 
     /// <summary>The fight that stood on the screen last, as this phone has shown it.</summary>
     public BattleView.Fight? Last { get; private set; }
+
+    /// <summary>Every kind of page and window that any phone of this run has shown.</summary>
+    public static HashSet<string> Opened { get; } = [];
+
+    private void See()
+    {
+        foreach (var it in new[] { Desk?.Page, Desk?.PopUp }) if (it != null) Opened.Add(it.GetType().FullName!);
+    }
 
     /// <summary>A planted fault, to see that the robot notices it: these buttons take a tap and do nothing.</summary>
     public Func<string, bool>? Deaf { get; set; }
@@ -253,6 +261,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     public BattleOutcome Fight(Func<BattleView.Fight, bool>? until = null, Action<Overlay>? taps = null)
     {
         var order = _order!;
+        See(); // the sheet that takes the taps while the fight loads
         Desk.End();
         _screens.Clear();
         _left = false;
@@ -340,6 +349,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     {
         if (Wire.Open > 0) _thread.Pump(1);
         else _thread.CatchUp();
+        See();
         Beside?.Invoke(seconds);
         foreach (var screen in _screens.ToArray()) screen.Tick();
         _screens.RemoveAll(s => s.Gone);
@@ -601,6 +611,9 @@ public sealed class Wire(CallInvoker wire) : CallInvoker
     private readonly AsyncLocal<bool> _isOfATap = new();
     private int _open;
 
+    /// <summary>Each answer takes so much longer, in real milliseconds: for a line that is slow.</summary>
+    public int Late { get; set; }
+
     /// <summary>Whatever this sends, at once or after an answer that it waits for, counts as sent by a tap. What the app asks for by itself meanwhile does not.</summary>
     public void Because(Action tap)
     {
@@ -633,6 +646,7 @@ public sealed class Wire(CallInvoker wire) : CallInvoker
             try
             {
                 var given = await answer.ConfigureAwait(false);
+                if (Late > 0) await Task.Delay(Late).ConfigureAwait(false);
                 Calls.Enqueue((name, "", isOfATap));
                 heard.SetResult(given);
             }

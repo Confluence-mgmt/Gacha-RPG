@@ -2,9 +2,9 @@
 
 What a new player meets from 29 December 2026 to 4 January 2027. The robot plays with the app's own pages on the real server with a real database, all on one computer (T-213, `client/Dotnet/RealServer/`). It does what the game offers and lets Auto fight. It does not think ahead, so a clever person gets further. Its fights are real, its dice are other ones each time: numbers differ a little from run to run.
 
-**Result: there is no page without a way out, no fault of the app or the server, and nothing that stops the game for good. There are walls at the last fight of each world (1-10, 2-10, 3-10), and after the story little is left to do.**
+**Result: there is no page without a way out, no crash of the app or the server, and nothing that stops the game for good. There are walls at the last fight of each world (1-10, 2-10, 3-10), and after the story little is left to do.**
 
-**Since then** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before.
+**Since then** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before. T-234 (303) mended the points 6, 8, 9 and 10 as its ticket says, and the walk through all buttons has no known exceptions any more.
 
 ## Where it stands still
 
@@ -94,7 +94,7 @@ In the other runs with this team: awake 62 of 120, asleep 39 of 40. With Rusk Al
 **Smallest repair:** Embers among the gifts, and a way to raise the rank.
 
 ### 8. Small: a dull button that says nothing (T-234)
-"Choose an item" (what a hero wears, and selling), "Set" and "Choose material" (materials), "Auto equip" and "Reset" when there is nothing to do. Elsewhere such a button says what is missing. `WearPage.cs:127`, `SellPage.cs`, `MaterialPage.cs:119`, `BreakPage.cs`, `ColumnsPage.cs:133`. `EveryButtonOnce.Known` holds these; whoever mends one takes its line away.
+"Choose an item" (what a hero wears, and selling), "Set" and "Choose material" (materials), "Auto equip" and "Reset" when there is nothing to do. Elsewhere such a button says what is missing. `WearPage.cs:127`, `SellPage.cs`, `MaterialPage.cs:119`, `BreakPage.cs`, `ColumnsPage.cs:133`. Mended by 303.
 
 ### 9. Small: the guild house says "No guild begins like that. Try fewer letters." before anybody has typed (T-234)
 On a server without a guild, as on the person's own computer, that is the first thing one reads. `GuildPlacePage.cs:72`.
@@ -102,8 +102,16 @@ On a server without a guild, as on the person's own computer, that is the first 
 ### 10. Small: most heroes in the list for a team cannot be chosen (T-234)
 The free summon brings doubles, and each of them ends in "The same unit cannot stand in a team twice". They are not dull before. `UnitListPage.cs`.
 
+### 11. Mended with this ticket: a new player could read "Something is different by now, perhaps on another phone"
+**Steps:** the first fight of the first session is over, and the menus ask the server for everything. When one of these answers takes longer than the next step, the old step came back for a moment. The page sent it again, and the server refused. **Measured:** 8 of 360 first sessions with four robots on one machine; after the repair none of 240.
+**Cause:** `PlayerStore.LoadOnceAsync` showed an answer that it knew to be old, and only then asked for the newer one. Now it asks first. `TopBarTests.NobodySeesTheOldAnswer` holds it.
+
+### 12. Small: cards that take a tap and do nothing
+The card of a single summon, the head of an event's page, a hero on the page after fights that went on by themselves. They only show something. They stand with their reasons in `Walker.OnPurpose`.
+
 ## What was not looked at
-- Not every button: on some pages a few stay unpressed, because a bar at the foot led away and the robot did not find back. Most of them on the lists of heroes, the training yards and the entrance of an Arena fight. Each run says which.
+- Not every button: on some pages a few stay unpressed. Each run says which. Of rows with many of a kind, such as heroes, two are pressed.
+- Pages that nobody opened: `EveryButtonOnce.NotHere` names each with its reason. A page that is missing there makes the walk fail.
 - How anything looks, moves or sounds, and whether a finger reaches it: there is no glass here.
 - The first fight itself: it only counts as played. `OpeningFightTests` plays it.
 - The real phone, its keyboard and its key store; BlueStacks.
