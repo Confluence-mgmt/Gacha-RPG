@@ -109,24 +109,12 @@
    "rot": 14,
    "tall": 0.72,
    "hot": 0.16,
-   "thin": 0.45,
+   "thin": 0,
    "layer": "mid",
    "x": 0.605,
    "y": 0.056,
    "for": 0.8,
    "from": "hero"
-  },
-  {
-   "at": 0.8,
-   "what": "burst",
-   "x": 0.37,
-   "y": 0.2,
-   "w": 0.52,
-   "layer": "mid",
-   "thin": 0.62,
-   "for": 0.34,
-   "from": "enemy",
-   "hit": 0
   },
   {
    "at": 0.8,
@@ -159,24 +147,12 @@
    "rot": 16,
    "tall": 0.78,
    "hot": 0.16,
-   "thin": 0.45,
+   "thin": 0,
    "layer": "mid",
    "x": 0.61,
    "y": 0.056,
    "for": 0.8,
    "from": "hero"
-  },
-  {
-   "at": 1.1,
-   "what": "burst",
-   "x": 0.38,
-   "y": 0.26,
-   "w": 0.5800000000000001,
-   "layer": "mid",
-   "thin": 0.62,
-   "for": 0.34,
-   "from": "enemy",
-   "hit": 1
   },
   {
    "at": 1.1,
@@ -209,24 +185,12 @@
    "rot": 12,
    "tall": 0.84,
    "hot": 0.16,
-   "thin": 0.45,
+   "thin": 0,
    "layer": "mid",
    "x": 0.61,
    "y": 0.056,
    "for": 0.56,
    "from": "hero"
-  },
-  {
-   "at": 1.4,
-   "what": "burst",
-   "x": 0.37,
-   "y": 0.17,
-   "w": 0.64,
-   "layer": "mid",
-   "thin": 0.62,
-   "for": 0.34,
-   "from": "enemy",
-   "hit": 2
   },
   {
    "at": 1.4,
@@ -259,24 +223,12 @@
    "rot": 15,
    "tall": 0.8999999999999999,
    "hot": 0.16,
-   "thin": 0.45,
+   "thin": 0,
    "layer": "mid",
    "x": 0.61,
    "y": 0.056,
    "for": 0.26,
    "from": "hero"
-  },
-  {
-   "at": 1.7,
-   "what": "burst",
-   "x": 0.38,
-   "y": 0.24,
-   "w": 0.7,
-   "layer": "mid",
-   "thin": 0.62,
-   "for": 0.34,
-   "from": "enemy",
-   "hit": 3
   },
   {
    "at": 1.7,
@@ -346,7 +298,7 @@
    "rot": 14,
    "tall": 0.75,
    "hot": 0.14,
-   "thin": 0.5,
+   "thin": 0,
    "layer": "mid",
    "for": 0.8,
    "from": "hero",
@@ -378,17 +330,6 @@
    "layer": "under",
    "for": 0.85,
    "from": "hero",
-   "hit": 4
-  },
-  {
-   "at": 2.133,
-   "what": "burst",
-   "x": 0.3,
-   "y": 0.22,
-   "w": 1.25,
-   "layer": "under",
-   "for": 0.6,
-   "from": "enemy",
    "hit": 4
   },
   {

@@ -41,6 +41,8 @@ for n in (() if 'showcase' not in C else ('arts_cut','true_layer_back','true_lay
 # water: by numbers where nothing is painted yet, from the painted pictures where they are there (T-240)
 if C.get('element')=='water':
     import water; drawn=[]
+    for n in C.get('painted',{}):
+        if n not in ('slash_a','slash_b','burst','pillar','crack'): sys.exit(f'painted: {n} is no shape that a painted picture can take')
     for n,(make,many) in water.MADE.items():
         painted=[C['effects']+f'/water_{n}{k}/level-0-1/generated.png' for k in(('',) if n in('comet','aura') else ('','_2','_3'))]
         if n in C.get('painted',{}): painted=[C['painted'][n]]   # one picture, any try of it
@@ -48,7 +50,8 @@ if C.get('element')=='water':
         if all(map(os.path.exists,painted)): q=water.sequence(n,[np.asarray(Image.open(p).convert('RGB')).astype('f4')/255 for p in painted])
         else: q=np.stack([make(i) for i in range(many)])
         np.save(M+f'pic/{n}.npy',(np.clip(q,0,1)*255).astype('u1')); print(n,q.shape,'painted' if all(map(os.path.exists,painted)) else 'by numbers',flush=True)
-    json.dump(drawn,open(M+'pic/painted.json','w')); np.save(M+'pic/crack.npy',(water.ripples()*255).astype('u1')[None]); np.save(M+'pic/towers.npy',water.great_wave(np.load(M+'pic/slash_a.npy')[1].astype('f4')/255)); np.savez_compressed(M+'pic/stones.npz',**{f's{k}':water.drop(k) for k in range(12)}); sys.exit()
+    drops=water.flecks(np.asarray(Image.open(C['painted']['pillar']).convert('RGB')).astype('f4')/255) if 'pillar' in drawn and 'pillar' in C.get('painted',{}) else []; drops=drops or [water.drop(k) for k in range(12)]
+    json.dump(drawn,open(M+'pic/painted.json','w')); own=C.get('painted',{}); ground=water.pool(np.asarray(Image.open(own['crack']).convert('RGB')).astype('f4')/255) if 'crack' in own else water.ripples(); np.save(M+'pic/crack.npy',(ground*255).astype('u1')[None]); np.save(M+'pic/towers.npy',water.great_wave(np.load(M+f"pic/{'slash_b' if 'slash_b' in own else 'slash_a'}.npy")[3 if 'slash_b' in own else 1].astype('f4')/255,turn='slash_b' not in own)); np.savez_compressed(M+'pic/stones.npz',**{f's{k}':v for k,v in enumerate(drops)}); sys.exit()
 # effects: three drawings of each, torn into one another by noise
 S=C['effects']+'/'
 def noise(h,w,seed,f=6):

@@ -395,6 +395,41 @@ class Motion(unittest.TestCase):
         self.assertGreater(min(float(f[270:280, 60:160, 3].mean()) for f in q[:5]), .8, 'and stands on its base')
         self.assertLess(float(np.abs(q[3][100:200, 80:140, :3] - p[100:200, 80:140]).mean()), .05, 'in the colors of the painter')
 
+    def test_one_painted_shape_gives_all_thirteen_drawings(self):
+        rng = np.random.default_rng(5); p = np.zeros((120, 160, 3), 'f4'); p[20:100, 30:130] = cv2.resize(rng.random((10, 12, 3)).astype('f4'), (100, 80)) * .5 + (.1, .3, .5)
+        for name in ('burst', 'slash_a', 'slash_b'):
+            q = water.sequence(name, [p]); whole = [float((f[..., 3] > .5).mean()) for f in q]
+            self.assertEqual((13, 120, 160, 4), q.shape); self.assertTrue((q[..., :3] <= q[..., 3:] + 1e-3).all(), name)
+            self.assertTrue(all(a >= b - .02 for a, b in zip(whole[3:], whole[4:])), (name, whole)); self.assertLess(whole[-1], .3 * whole[3]); self.assertGreater(whole[-1], 0)
+        self.assertLess(float((water.sequence('burst', [p])[0, ..., 3] > .5).mean()), .7 * whole[3], 'a splash grows out of its middle')
+        self.assertEqual((432, 768, 4), water.pool(p).shape)
+
+    def test_drops_are_flecks_of_the_painting(self):
+        p = np.zeros((300, 300, 3), 'f4'); p[100:200, 100:200] = (.1, .4, .8); p[20:28, 20:30] = p[250:259, 40:47] = (.8, .9, 1); p[5:7, 100:180] = 1
+        q = water.flecks(p)
+        self.assertEqual(2, len(q), 'not the shape itself, and no thread')
+        for f in q: self.assertEqual((180, 180, 4), f.shape); self.assertEqual(0, f[0].max() + f[-1].max() + f[:, 0].max() + f[:, -1].max()); self.assertGreater(float(f[90, 90, 3]), .9)
+
+    def scores_of_maren(self, waiting):
+        with tempfile.TemporaryDirectory() as folder:
+            subprocess.run([sys.executable, 'score_u02.py'], cwd=HERE, env={**os.environ, 'MOTION_SCORES': folder, 'MOTION_WAITING': waiting}, check=True)
+            return {f.stem: json.loads(f.read_text()) for f in Path(folder).glob('*.json')}
+
+    def test_only_painted_water_or_none(self):
+        """What reads as an icon by numbers stays out until its picture is there; then it comes back by one word (score_u02.py, WAITING)."""
+        now, later = self.scores_of_maren('burst,wave'), self.scores_of_maren('')
+        what = lambda d: [e['what'] for sheet in d.values() for e in sheet['effects']]
+        self.assertEqual(set(), {'burst', 'comet', 'slash_b', 'wave'} & set(what(now)))
+        self.assertGreaterEqual(what(later).count('burst'), 13); self.assertEqual(1, what(later).count('slash_b')); self.assertNotIn('wave', what(later))
+        for name, d in now.items(): self.assertEqual(json.loads((HERE / f'scores/u02/{name}.json').read_text()), d, f'{name} is written by the script')
+        for d in (now, later): self.assertEqual({0}, {e['thin'] for name in ('attack', 'arts') for e in d[name]['effects'] if e['what'] == 'cone' and e['layer'] == 'mid'}, 'a jet covers him, it is no film')
+
+    def test_the_last_beat_of_super_is_the_largest(self):
+        for waiting in ('burst,wave', ''):
+            d = self.scores_of_maren(waiting); s = d['super']; big = [h['at'] for h in s['hits'] if h.get('big')]
+            last = [e for e in s['effects'] if e['what'] in ('pillar', 'slash_b') and abs(e['at'] - big[0]) < .15]; before = [e for e in s['effects'] if e['what'] == 'pillar' and .7 < e['at'] < big[0] - .15]
+            self.assertGreater(max(e['w'] for e in last), 1.5 * max(e['w'] for e in before)); self.assertGreaterEqual(max(e['x'] + e['w'] / 2 for e in last) - min(e['x'] - e['w'] / 2 for e in last), 1, 'as wide as the field')
+
     def test_light_of_water_is_cold_and_as_strong(self):
         self.assertEqual((.2, .5, .9), links.cold((.2, .5, .9)))
         r, g, b = links.cold((1, .42, .08))

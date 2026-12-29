@@ -97,13 +97,13 @@ def drop(k,n=180):
     m=np.zeros((n,n),'f4')   # balls that get smaller, one behind the other: a round drop with a round tail. A long point reads as a splinter
     for t in np.linspace(0,1,24): m=np.maximum(m,np.clip((R*(1-.80*t**.8)-np.hypot(X,Y-.30+long*t))*n*.5+.5,0,1))
     return paint(soft(m),.35+.3*step(-.2,.6,Y),[(n*(.5-R*.18),n*(.5+.12),n*.05)],rim=7)
-def great_wave(wave,h=560,w=1500):
+def great_wave(wave,h=560,w=1500,turn=True):
     """The sea stands up at the horizon: breakers behind each other over a dark swell. wave: the crescent, painted or by numbers. In place of the cities of the fire."""
     out=np.zeros((h,w,4),'f4'); yy,xx=np.mgrid[0:h,0:w].astype('f4')
     def lay(p): nonlocal out; out=out*(1-p[...,3:])+p
     for j,(line,swell,row) in enumerate(((.42,26,((.10,.40,.62),(.44,.34,.74),(.80,.40,.64))),(.66,20,((.26,.62,.44),(.62,.60,.50),(.97,.63,.42))),(.84,12,()))):
-        for cx,cy,z in row:   # the crescent turned over, so that it breaks to the left
-            hh,ww=wave.shape[:2]; k=z*h*1.15/hh; t=np.radians(-26); c,q=np.cos(t),np.sin(t); A=np.float32([[-c*k,-q*k,0],[-q*k,c*k,0]]); A[:,2]=np.float32([cx*w,cy*h])-A[:,:2]@np.float32([ww/2,hh/2]); p=cv2.warpAffine(wave.astype('f4'),A,(w,h),flags=cv2.INTER_AREA); lay(p*np.float32([(.50,.72)[j]]*3+[1]))
+        for cx,cy,z in row:   # the crescent turned over, so that it breaks to the left. A painted wave does so by itself
+            hh,ww=wave.shape[:2]; k=z*h*1.15/hh; t=np.radians(-26); c,q=np.cos(t),np.sin(t); A=np.float32([[-c*k,-q*k,0],[-q*k,c*k,0]] if turn else [[k,0,0],[0,k,0]]); A[:,2]=np.float32([cx*w,cy*h])-A[:,:2]@np.float32([ww/2,hh/2]); p=cv2.warpAffine(wave.astype('f4'),A,(w,h),flags=cv2.INTER_AREA); lay(p*np.float32([(.50,.72)[j]]*3+[1]))
         top=line*h+swell*np.sin(xx/w*(9+5*j)+j*2)+swell*.5*np.sin(xx/w*(23+7*j)+j); d=yy-top; m=np.clip(d,0,1); f=sample(noise(256,256,95+j,3,14),xx/w*2+j*.3,d/h*2.2); p=paint(m,f*.78,rim=3); p[...,:3]*=(.42,.60,.80)[j]; lay(p)
     return (out*np.clip((h-yy)/(h*.14),0,1)[...,None]).clip(0,1)
 MADE=dict(slash_a=(slash_a,13),slash_b=(slash_b,13),burst=(splash,13),pillar=(pillar,13),comet=(comet,4),aura=(aura,2))
@@ -122,8 +122,27 @@ def column(p):
         cool=(1,1,1,1,.86,.80,.76,.73,.70,.68,.66,.64,.62)[i]; b[...,:3]*=np.float32([cool**1.5,cool**1.1,cool**.6])   # bright for its first moment, then the blue takes over: the light of a picture has a limit
         out.append(b)
     return np.stack(out).clip(0,1)
+def going(p,out_of=None):
+    """one painted shape -> the thirteen drawings: it opens along its own light and dark, so that streams become threads. out_of: the point it bursts out of, in shares"""
+    a=from_black(p); h,w=a.shape[:2]; yy,xx=np.mgrid[0:h,0:w].astype('f4'); L=cv2.GaussianBlur(a[...,:3].max(-1),(0,0),max(h,w)*.004); v=.55*noise(h,w,57,9,9,3)+.45*L; out=[]
+    for i,q in enumerate(GO):
+        k=1 if out_of is None else (.66,.86,.97)[i] if i<3 else 1+.06*q
+        b=a if k==1 else cv2.remap(a,(xx-out_of[0]*w)/k+out_of[0]*w,(yy-out_of[1]*h)/k+out_of[1]*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
+        if q>0: lo,hi=np.quantile(v[a[...,3]>.5],[q*.97,min(q*.97+.03,1)]); b=b*np.clip((v-lo)/max(hi-lo,1e-3),0,1)[...,None]
+        cool=(1,1,1,1,.92,.86,.82,.78,.74,.71,.68,.66,.64)[i]; out.append(b*np.float32([cool**1.5,cool**1.1,cool**.6,1]))
+    return np.stack(out).clip(0,1)
+def pool(p,h=432,w=768):
+    """the painted pool for the floor: whole, half clear, so that the ground stays under it"""
+    return from_black(cv2.resize(p,(w,h),interpolation=cv2.INTER_AREA))*.85
+def flecks(p,many=12,n=180):
+    """the spray that flies free of a painted shape, one fleck on each picture: drops in the hand of the painter"""
+    a=from_black(p); k,lab,box,_=cv2.connectedComponentsWithStats((a[...,3]>.35).astype('u1'),connectivity=8); own=[j for j in range(1,k) if 25<=box[j,4]<1500 and max(box[j,2:4])<2.6*min(box[j,2:4])]; out=[]
+    for j in sorted(own,key=lambda j:(-box[j,4],j))[:many]:
+        x,y,w,h=box[j,:4]; q=a[y:y+h,x:x+w]*(lab[y:y+h,x:x+w]==j)[...,None]; z=.42*n/max(w,h); q=cv2.resize(q,(max(1,round(w*z)),max(1,round(h*z))),interpolation=cv2.INTER_CUBIC).clip(0,1); hard=step(.35,.65,q[...,3])[...,None]; q=np.dstack([np.minimum(q[...,:3]/np.maximum(q[...,3:],.2),1)*hard,hard]); o=np.zeros((n,n,4),'f4'); t,l=(n-q.shape[0])//2,(n-q.shape[1])//2; o[t:t+q.shape[0],l:l+q.shape[1]]=q; out.append(o)
+    return out
 def sequence(name,painted):
     if name=='pillar' and len(painted)==1: return column(painted[0])
+    if name in('burst','slash_a','slash_b') and len(painted)==1: return going(painted[0],(.5,.5) if name=='burst' else None)
     h,w=painted[0].shape[:2]; D=[from_black(cv2.resize(p,(w,h),interpolation=cv2.INTER_AREA)) for p in painted]; n=noise(h,w,len(name)*7+3,7,7,2); out=[]
     if len(D)==1: plan=[(0,q) for q in((0,0) if name=='aura' else (0,.06,.42,.72))]
     else: plan=PLAN

@@ -174,7 +174,7 @@ def embers(pc,seed,x,y,n,t0,t,life,sp,up=.25,spread=6.28,ang=0,c0='#ffe9a0',c1='
             e=1-(1-q)**2.4 if not suck else 1-q**1.7
             dd=V[i]*e; return x+O[i]+math.cos(A[i])*dd,y-math.sin(A[i])*dd-(up*W*q*q if not suck else 0)+g*W*q*q
         p,p2=pos(q),pos(max(q-.05,0)); f=(1-q) if not suck else min(q*3,1); pc.line(*p2,*p,C0*(1-q)+C1*q,w*(.5+.8*(1-q)),1.2*f)
-def rocks(pc,seed,x,y,n,t0,t,sp,size=60):  
+def rocks(pc,seed,x,y,n,t0,t,sp,size=60):   # or flecks of foam
     a=t-t0
     if a<0 or a>1.5: return
     r=np.random.default_rng(seed)
@@ -201,8 +201,8 @@ def toned(name,i,tone):
     return _c[k]
 def cone_of(i,tone):
     k=('cone',i,tone)
-    if k not in _c:   # the column laid down and spread: its foot is the point of the cone. Water by numbers leaves the lantern as a full stream, painted water out of the glass itself: there the foam at the base of the column is left out
-        a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(20+290*u**.72 if DRAWN else 95+215*u**.55 if WET else 26+284*u**.8,1); fade=np.clip((u-.02)/(.03 if WET else .08),0,1)[...,None]; _c[k]=cv2.remap(a,(.5+v*.42).astype('f4')*w,((.80-u*.79) if DRAWN else (.95-u*.93)).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
+    if k not in _c:   # the column laid down and spread: its foot is the point of the cone. Water by numbers leaves the lantern as a full stream, painted water out of the glass itself: there the foam at the base of the column is left out, and its white heart is drawn narrow, so that the blue streams beside it carry the jet
+        a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(20+290*u**.72 if DRAWN else 95+215*u**.55 if WET else 26+284*u**.8,1); fade=np.clip((u-.02)/(.03 if WET else .08),0,1)[...,None]; _c[k]=cv2.remap(a,(.5+(np.sign(v)*np.abs(v)**.55 if DRAWN else v)*.42).astype('f4')*w,((.80-u*.79) if DRAWN else (.95-u*.93)).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
     return _c[k]
 def towers():
     if 'tw' not in _c: _c['tw']=np.load(P+'towers.npy') if WET else towers_drawing()   # the sea that stands up at the horizon, or the burning cities

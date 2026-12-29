@@ -22,7 +22,7 @@ tools/motion/run.sh --test                                  # one minute, with f
 | `links.py`, `weapon_u01.json` | How large the hero is, where hero and enemy stand, and what each line of a sheet hangs on (enemy, hero, weapon, which hit). Shared with the packer |
 | `app/<unit>/motion.json` | The same sheets for the app, written by `tools/art/post/run.sh motion u01 --out tools/motion/app/u01`. After every change of a sheet: a test asks for it |
 | `states.py`, `towers.py` | The weapon whole, breaking and freed, and the smears of a swing, called by `prep.py`. The burning cities on the horizon |
-| `water.py`, `shapes_water.json` | Water with body, rim and foam, drawn by numbers, for `element: water` in `sources.json` (recipe in `docs/MOTION.md`). Painted pictures win over it when they lie in `effects` as `water_burst/level-0-1/generated.png`. The second file: the words for buying them |
+| `water.py`, `shapes_water.json` | Water with body, rim and foam, drawn by numbers, for `element: water` in `sources.json` (recipe in `docs/MOTION.md`). The second file: one picture for each shape, with its words, the moves it is for (`where`), its place (`takes`) and the faults to look for (`watch`) |
 | `staff.py`, `weapon_u02.json` | What `sword.py` is for a sword, for a staff with a hanging lantern: cut from the still, turned in whole pixels, the lantern hangs down by itself. Writes the place of the lantern back as `tip`. With `old`, the outlines of the staff the seller drew, it takes that one out first |
 | `showcase.json` | The measured beats of the three showcases |
 | `drawings.py`, `drawings_<unit>.json` | The job for a sheet of drawings. Buys nothing |
@@ -47,7 +47,7 @@ tools/motion/run.sh --test                                  # one minute, with f
 - `middle`, `ground` and the enemies stand on flat green. `enemy_hurt` has two on one picture: struck at the left, on his knee at the right. `enemy_fight` has four: wind-up, strike, the first moment of a blow, sinking down.
 - `poses`: a picture of 256 x 256, or a place in a pack of `tools/art/post`. All 27 names stand in `tests/test_motion.py`.
 - `weapon`: `weapon_u01.json` holds these points for Kaeda. The drawing with the best weapon, and guard and tip in every drawing that needs the three states. `smears`: a new drawing and by how many degrees the weapon came to this place.
-- `painted` (water only): `{ "pillar": "...png" }` takes one bought picture for a shape and makes the whole series out of it; `{}` is water by numbers.
+- `painted` (water only): `{ "pillar": "...png" }` takes one bought picture for a shape and makes the whole series out of it; `{}` is water by numbers. Places: `pillar`, `burst`, `slash_a`, `slash_b` (the great wave, also the sea at the horizon), `crack` (the pool). When `burst` or `slash_b` is there, take `burst` or `wave` out of `WAITING` in `score_u02.py`, write the sheets again and measure the light.
 - `showcase`: `*` becomes `arts_cut`, `true_layer_back` and so on. `effects`: a folder with `slash_a/level-0-1/generated.png`, `slash_a_2`, `slash_a_3` and the others.
 - Field, enemy and aura are on main (`git lfs pull --include "art-src/units/menu/still/**"`). Kaeda's new drawings, the effects and the showcases come with T-031.
 
