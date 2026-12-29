@@ -52,6 +52,7 @@ Water was made without buying a picture: `tools/motion/water.py`, all shapes in 
 4. **Same names as the fire** (slash_a, slash_b, burst, pillar, comet, crack, aura, stones, towers), so sheets, film and packer stay as they are. `links.py` holds the ramp, the tones and which unit has which element; `rules.json` the lightest color, no brighter to the eye than that of the fire.
 5. **The ground and the horizon belong to it**: rings and the sea instead of cracks and burning cities.
 6. **Let the blows grow** and end on one large clear shape. The same burst eight times is no climax.
+7. **Then the shape that carries most is painted.** For water it is the column: stood up it is the pillar, laid down it is the jet. One picture for .03 dollars is enough, `water.column` makes the thirteen drawings of it (`painted` in `sources.json`). Ask for streams that run along the shape, not for curls: curled breakers one above the other look like a tree. Two judges who did not know what they saw both found the painted one clearly better. Measure the light again afterwards: painted foam is brighter than foam by numbers.
 
 ## The score sheet
 
