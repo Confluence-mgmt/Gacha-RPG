@@ -1,0 +1,216 @@
+using Game.ArenaScreens;
+using Game.Contracts;
+using Game.Home;
+using Game.Menu;
+using Game.Quests;
+using Game.RoomScreens;
+using Game.Server.Tests;
+using Game.Sim;
+using Xunit.Abstractions;
+
+namespace Game.Client.RealServer;
+
+/// <summary>One stretch of the first days for each test. Each begins with a phone and a database of its own, as the player before had left them.</summary>
+[Collection(RobotDays.Name)]
+public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper output)
+{
+    [Fact]
+    public Task TheArena() => RobotDays.GrownAsync(postgres, output, (world, phone, _) =>
+    {
+        phone.FromHome("Arena");
+        phone.Tap("Find");
+        phone.Tap("Defense");
+        phone.Tap("Take");
+        for (var i = 0; i < 3; i++)
+        {
+            if (i > 0) phone.Tap("Find");
+            var row = phone.Own.First(e => e.Id.StartsWith("Row/") && UiKit.Parts.Answers(e)).Id;
+            phone.Tap(row);
+            Assert.True(phone.Desk.Page is ArenaTeamPage, phone.Where);
+            phone.Tap(MenuFrame.Main);
+            phone.Until(() => phone.HasFight, "the fight of the Arena");
+            var end = phone.Fight();
+            phone.Pass(6);
+            output.WriteLine($"{row} {end}: {phone.Where}");
+            Assert.True(phone.Desk.Page is ArenaEndPage, phone.Where);
+            phone.Tap(MenuFrame.Main);
+            Assert.True(phone.Desk.Page is ArenaPage, phone.Where);
+        }
+        output.WriteLine(phone.Where);
+    });
+
+    [Fact]
+    public Task WithStrangersWhenNobodyIsThere() => RobotDays.GrownAsync(postgres, output, (world, phone, _) =>
+    {
+        phone.FromHome("Exploring");
+        phone.Tap("Pages/giants");
+        phone.Tap("Giant/fire_giant_first");
+        phone.Tap("Stage/fire_giant_first");
+        output.WriteLine(phone.Where);
+        phone.Tap("Together");
+        phone.Tap("Kind/anyone");
+        phone.UntilLive(() => phone.Has(MenuFrame.Main), "the offer to begin with borrowed heroes", 200);
+        output.WriteLine(phone.Where);
+        phone.Tap(MenuFrame.Main);
+        phone.UntilLive(() => phone.HasFight, "the fight", 200);
+        output.WriteLine($"{phone.Fight()}");
+        phone.UntilLive(() => phone.Desk.PopUp is ResultPopUp, "the result", 200);
+        output.WriteLine(phone.Where);
+        phone.Tap("Close");
+        phone.GoHome();
+    });
+
+    [Fact]
+    public Task ARestartInAFight() => RobotDays.NewAsync(postgres, output, (world, phone, box) =>
+    {
+        phone.FromHome("Continue");
+        phone.ReadScenes();
+        phone.Tap(MenuFrame.Main);
+        phone.Fight(until: fight => fight.State.Tick > 300);
+        phone.Dispose();
+        phone.Wait(world.PassAsync(TimeSpan.FromMinutes(3)));
+
+        var next = new Phone(world, box);
+        next.Start();
+        output.WriteLine(next.Where);
+        next.FromHome("Continue");
+        next.ReadScenes();
+        output.WriteLine(next.Where);
+        next.Tap(MenuFrame.Main);
+        Assert.True(next.Desk.PopUp is OpenBattlePopUp, next.Where);
+        next.Tap("GoOn");
+        next.Until(() => next.HasFight, "the fight goes on");
+        Assert.True(next.Fight(until: fight => true) == BattleOutcome.Running); // it stands where it stood
+        next.Dispose();
+
+        // Once more, and this time only the day after.
+        next.Wait(world.PassAsync(TimeSpan.FromDays(1)));
+        using var last = new Phone(world, box);
+        last.Start();
+        last.FromHome("Continue");
+        last.ReadScenes();
+        last.Tap(MenuFrame.Main);
+        output.WriteLine(last.Where);
+        if (last.Desk.PopUp is OpenBattlePopUp) last.Tap("GiveUp");
+        while (last.Desk.PopUp is MessagePopUp) last.Tap(last.Has("Yes") ? "Yes" : "Close");
+        if (!last.HasFight) last.Tap(MenuFrame.Main);
+        last.Fight();
+        last.ReadResult();
+        last.GoHome();
+    });
+
+    [Fact]
+    public Task AFightForTwo() => RobotDays.GrownAsync(postgres, output, (world, phone, _) =>
+    {
+        var comes = Friend.ComesAsync(world);
+        phone.Wait(comes);
+        using var friend = comes.Result;
+        phone.Beside = seconds => friend.Session.Tick(seconds * 1000);
+        phone.FromHome("Exploring");
+        phone.Tap("Pages/giants");
+        phone.Tap("Giant/fire_giant_first");
+        phone.Tap("Stage/fire_giant_first");
+        phone.Tap("Together");
+        phone.Tap("Kind/code");
+        phone.UntilLive(() => phone.Sees("Code"), "the room");
+        Assert.Null(Ask(friend.Session.JoinAsync(phone.Own.Single(e => e.Id == "Code").Text!)));
+        phone.UntilLive(() => friend.Session.Room?.Seats.Length == 2 && !phone.Sees("Free/1"), "both sit there");
+        Assert.Null(Ask(friend.Session.ChooseAsync(friend.Units)));
+        Assert.Null(Ask(friend.Session.ReadyAsync(true)));
+        output.WriteLine(phone.Where);
+        phone.UntilLive(() => phone.Desk.Page!.MainReady && phone.Desk.Page.Main == phone.Words.Text("rooms.start") || phone.HasFight, "Start");
+        phone.Tap(MenuFrame.Main);
+        phone.UntilLive(() => phone.HasFight, "the fight", 60);
+        output.WriteLine($"{phone.Fight()}");
+        phone.UntilLive(() => phone.Desk.PopUp is ResultPopUp, "the result", 200);
+        output.WriteLine(phone.Where);
+        phone.UntilLive(() => friend.Session.Reward != null || friend.Session.Result != null, "the result of the other one", 200);
+        phone.Tap("Close");
+        phone.GoHome();
+
+        string? Ask(Task<RoomAnswer?> asked)
+        {
+            phone.Wait(asked);
+            return asked.Result?.Refused;
+        }
+    });
+
+    [Fact]
+    public Task WhatOneHasIsUsed() => RobotDays.GrownAsync(postgres, output, (world, phone, _) =>
+    {
+        phone.FromHome("Missions");
+        while (phone.Own.FirstOrDefault(e => e.Id.StartsWith("Claim/")) is { } claim) phone.Tap(claim.Id);
+        output.WriteLine("missions: " + phone.Where);
+
+        foreach (var banner in new[] { "ba_limited_01", "ba_standard_01", "ba_equipment_01" })
+        {
+            var (crystals, things) = (phone.Desk.Player.Crystals, phone.Desk.Player.Units.Count + phone.Desk.Player.Items.Count);
+            phone.Pull(banner, 1, "Single");
+            phone.GoHome();
+            Assert.Equal((crystals - 5, things + 1), (phone.Desk.Player.Crystals, phone.Desk.Player.Units.Count + phone.Desk.Player.Items.Count));
+        }
+        var energy = phone.Desk.Player.EnergyAt(phone.Desk.Now).Points;
+        phone.FromHome("Items");
+        phone.Tap("Use/refill");
+        phone.Tap("Yes");
+        output.WriteLine($"refill at {energy}: {phone.Where}");
+        phone.FromHome("Tabs/Shop");
+        phone.Tap("MoreRoom");
+        phone.Tap("Room/supplies_unit_places");
+        var before = phone.Desk.Player.Crystals;
+        phone.Tap("Buy");
+        Assert.Equal(before - 3, phone.Desk.Player.Crystals);
+        phone.FromHome("Tabs/Shop");
+        output.WriteLine(string.Join(" ", phone.Own.Where(e => e.Id.StartsWith("Offer/") && UiKit.Parts.Answers(e)).Select(e => e.Id)));
+        phone.FromHome("Tabs/Units");
+        phone.Tap("Units_break");
+        var twice = phone.Desk.Player.Units.GroupBy(u => u.Unit).First(g => g.Count() > 1).OrderByDescending(u => u.Level).First();
+        Assert.True(phone.TapCard(twice));
+        phone.Tap("Fill");
+        output.WriteLine("break: " + phone.Where);
+        phone.Tap(MenuFrame.Main);
+        while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
+        output.WriteLine("break: " + phone.Where);
+        phone.GoHome();
+        Assert.True(phone.Desk.Player.Unit(twice.Id)!.Breaks > twice.Breaks);
+
+        phone.FromHome("Tabs/Equip");
+        phone.Tap("Equip_sell");
+        output.WriteLine("sell: " + phone.Where);
+        var items = phone.Desk.Player.Items.Count;
+        for (var i = 5; i < 60 && phone.Own.Single(e => e.Id == MenuFrame.Main).Tint == "off"; i++)
+        {
+            phone.Tap("Card/" + i);
+            if (phone.Desk.PopUp != null) phone.Tap("Close"); // somebody wears it
+        }
+        phone.Tap(MenuFrame.Main);
+        output.WriteLine("sell: " + phone.Where);
+        phone.Pass(3);
+        phone.Tap("Yes");
+        Assert.Equal(items - 1, phone.Desk.Player.Items.Count);
+
+        phone.FromHome("Tabs/Equip");
+        phone.Tap("Equip_break");
+        output.WriteLine("item: " + phone.Where);
+        phone.Tap("Card/0");
+        phone.Tap(MenuFrame.Main);
+        output.WriteLine("item: " + phone.Where);
+
+        phone.FromHome("Town");
+        phone.Tap("House/Forge");
+        phone.Tap("Recipe/0");
+        output.WriteLine("forge: " + phone.Where);
+        phone.Tap("Craft");
+        output.WriteLine("forge: " + phone.Where);
+        phone.GoHome();
+    });
+
+    /// <summary>Point 1 of docs/playtest/first-week.md. How often he wins is said and not asked for yet: T-235 mends it, and asks here.</summary>
+    [Fact]
+    public Task OnlyTheGlowingButton() => RobotDays.NewAsync(postgres, output, (_, phone, _) =>
+    {
+        var ends = phone.FollowTheGlow("s1_10", 3);
+        output.WriteLine($"1-10 at level {string.Join("/", phone.Desk.Player.Team.Select(u => u.Level))}: {string.Join(", ", ends.Select(won => won ? "won" : "lost"))}");
+        Assert.NotEmpty(ends); // he gets that far by the button alone
+    });
+}

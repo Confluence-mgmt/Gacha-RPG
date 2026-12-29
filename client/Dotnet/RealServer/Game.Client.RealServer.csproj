@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- T-213: a robot plays the first days with the app's own logic, on the real server and a real database. A program of its own, because what the app
+       keeps in memory is there once for each program. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Game/Net/Tests/Logic/FakeServer.cs" Link="FakeServer.cs" />
+    <PackageReference Include="MagicOnion.Client" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <ProjectReference Include="../Logic/Game.Client.Logic.csproj" />
+    <ProjectReference Include="../../../server/Game.Server.Tests/Game.Server.Tests.csproj" />
+    <ProjectReference Include="../../../tools/playtest/Game.Playtest/Game.Playtest.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
