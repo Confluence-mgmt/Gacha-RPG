@@ -128,7 +128,8 @@ namespace Game.BattleOverlay
         public void Leave() => (_x, _y, IsPlaced) = (0, 0, false);
 
         /// <summary>It is where it wants to be, or keeps its distance from there, or finds another place. Null: there is none, and it gives way.</summary>
-        public Box? Put(Board board, Box wants, double now)
+        /// <param name="longer">So much further aside it may be, because he to whom it belongs is longer than usual.</param>
+        public Box? Put(Board board, Box wants, double now, float longer = 0)
         {
             var own = board.Inside(wants);
             var isAway = _x != 0 || _y != 0;
@@ -142,7 +143,7 @@ namespace Game.BattleOverlay
                     return Take(board, own);
                 }
             }
-            var near = new Box(own.MiddleX - _aside, own.MiddleY - _up, 2 * _aside, _up + _down);
+            var near = new Box(own.MiddleX - _aside - longer, own.MiddleY - _up, 2 * (_aside + longer), _up + _down);
             var at = board.Inside(wants.Moved(_x, _y));
             if (IsPlaced && near.Holds(at.MiddleX, at.MiddleY) && board.IsFree(at)) return Take(board, at);
             if (!board.Find(at, near, out var x, out var y)) return null;

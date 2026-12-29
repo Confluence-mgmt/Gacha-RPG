@@ -164,8 +164,13 @@ namespace Game.BattleOverlay
                     : place.HeadY + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh);
                 y += n.Kind == NumberKind.Healed ? -Math.Min(Moves, Rises * life) : n.Kind == NumberKind.Total ? 0 : Math.Min(Moves, Falls * life);
                 n.Wants = new Box(place.X - wide / 2, y, wide, high);
+                n.Longer = Longer(figure, place);
             }
         }
+
+        /// <summary>So far his drawing goes beyond the half of a usual body: beside a dog's shoulder or rump a number is still his.</summary>
+        private static float Longer(Figure figure, in FigurePlace place) => figure.IsEnemy && EnemyFigures.BodyOf(figure.Id) is { } body && EnemyFigures.EdgesOf(body, EnemyPose.Stand) is { } edges
+            ? Math.Max(0, (Math.Min(edges.Back, edges.Front) * place.Scale) - (place.Width / 2)) : 0;
 
         /// <summary>
         /// The heaviest first, and of the same weight the newest. A new one leaves those alone that are being read, if there is room beside them. Who finds no place gives way
@@ -186,7 +191,7 @@ namespace Game.BattleOverlay
                 if (!next.Berth.IsPlaced)
                     foreach (var n in _all)
                         if (n != next && n.IsOn && !n.GaveWay && n.Berth.IsPlaced) board.Spare(n.Seen);
-                if (next.Berth.Put(board, next.Wants, now) is { } box)
+                if (next.Berth.Put(board, next.Wants, now, next.Longer) is { } box)
                 {
                     next.Seen = box;
                     var ink = next.Ink;
@@ -335,6 +340,7 @@ namespace Game.BattleOverlay
 
             /// <summary>On the glass: where it wants to be, and where it was seen last.</summary>
             public Box Wants, Seen;
+            public float Longer;
             public bool IsPut, GaveWay;
             public Berth Berth { get; } = new Berth(ReachAside, ReachUp, ReachDown, false);
 
