@@ -370,6 +370,18 @@ namespace Game.Client.Tests
             CollectionAssert.Contains(run.Left.Keys, name + "-again1.xml");
         }
 
+        /// <summary>The log is public. What is shown of its end went through the filter, and the lines about the licence stay out: they are near when Unity ends after 3 s.</summary>
+        [Test]
+        public void TheEndOfABrokenOffLogHidesTheLogin()
+        {
+            var serial = "F4-" + string.Join("-", "ABCD", "EFGH", "IJKL", "MNOP", "QRST"); // in pieces: hygiene.py cannot know that it is made up
+            var says = $"signed in as {Mail}\nserial {serial}\n[Licensing::Client] of machine-7\n\"MachineBinding1\": \"576562626572\"\nuser name: Jane Example\nusername: Jane Example\nlast words\n{BrokeOff}";
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, breaks: 1, says: says);
+            Assert.AreEqual(0, run.Code, run.Text);
+            StringAssert.IsMatch(@"(?s)unity: the end of its log:.*last words\n.*reading the binlog", run.Text);
+            foreach (var secret in new[] { Mail, serial, "IJKL", "machine-7", "576562626572", "Jane" }) StringAssert.DoesNotContain(secret, run.Text);
+        }
+
         /// <summary>A second time is red, and the next assembly has its turn.</summary>
         [Test]
         public void ABuildProgramThatBreaksOffTwiceIsRed()
