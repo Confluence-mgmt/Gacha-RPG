@@ -9,7 +9,7 @@ From the second orchestrator to the next one. Written because the weekly usage l
 - **The game:** Fragments of Infinity, a mobile gacha RPG for Android first, Apple later (R99). Side view fights with a big boss, raids for up to four, painted menus, pixel figures. Function and feel follow one reference game; look, names, story and texts are our own.
 - **Done:** 197 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
 - **Not done:** drawn moves for the other heroes, drawn enemies, human-made menu skin, sounds, music and Japanese voices, real payments, cloud server, store builds.
-- **Eleven pull requests are approved and wait only for merging.** That is the first work (part 3).
+- **Ten pull requests are approved and wait only for merging, an eleventh (321) is in its review.** That is the first work (part 3).
 - **Main is red in one part, "art".** My mistake: I wrote ruling R115 without setting the matching entry in `tools/art/jobs/settings.json`. PR 318 cures it. Every branch shows that red until then.
 - **The goal now:** the third files for the person's test in BlueStacks, then a loop of human testing and repair.
 
@@ -24,7 +24,7 @@ From the second orchestrator to the next one. Written because the weekly usage l
 
 ## 3. First work, in this order
 
-**Step 1. The group.** Trial join showed no clash. As soon as PR 321 has its approval (see its row), run in the background:
+**Step 1. The group.** Trial join showed no clash. All are out of draft and aim at main. As soon as PR 321 has its approval (see its row), run in the background, with two hours of time:
 
 ```
 bash scripts/merge-group.sh away-32 318:13b583ec39391007bd6047167a4da93a467495b9 321:38e4bfe11cad4d1cbd976fbf762de2e6d968631a 309:07ba515264e6fa691de22cb58e218bfb85bd7d08 310:5ca937e251f99a88248b97c739e2c23cb05ffa50 313:d04e7dce1f77df08751532a3c1fad655b8b62fa3 320:fce2265fd672de64db6be0762099557fd2a71b7d 311:4e9a5ff6be8663a043ae041564cd0bc105c489c9 315:15c121502300f1021a2e1fc4b42f23df8e5e20e9
@@ -32,7 +32,7 @@ bash scripts/merge-group.sh away-32 318:13b583ec39391007bd6047167a4da93a467495b9
 
 | PR | What | Approved commit | Good to know |
 |---|---|---|---|
-| 318 | The purse names R115; cures main | `13b583ec39391007bd6047167a4da93a467495b9` | Green |
+| 318 | The purse names R115 (`usd_trial_ruling`); cures main | `13b583ec39391007bd6047167a4da93a467495b9` | Green |
 | 321 | The test clock waits until all timers rang | `38e4bfe11cad4d1cbd976fbf762de2e6d968631a` | Under review when this was written; do not merge before the verdict |
 | 309 | T-236, tests that failed by themselves | `07ba515264e6fa691de22cb58e218bfb85bd7d08` | Head `a620551f` is that commit plus a clean join of main; the script accepts it |
 | 310 | T-218, team page on lit platforms | `5ca937e251f99a88248b97c739e2c23cb05ffa50` | Green |
@@ -41,29 +41,39 @@ bash scripts/merge-group.sh away-32 318:13b583ec39391007bd6047167a4da93a467495b9
 | 311 | The check in twenty parts | `4e9a5ff6be8663a043ae041564cd0bc105c489c9` | Green |
 | 315 | Pixel sheets may be bought (R116) | `15c121502300f1021a2e1fc4b42f23df8e5e20e9` | Green. Nothing can be bought before it is on main |
 
-Group away-31 (PR 319, closed or to be closed) was red through the clock fault that 321 cures and one part that ran out of time, which 311 cures. After the group: tickets T-236, T-218, T-237 are merged; count and rows in `PROGRESS.md` and `docs/tickets/README.md`.
+Approvals were given in chats, not on GitHub: this table is their record. Group away-31 (PR 319, closed) was red through the clock fault that 321 cures and one part that ran out of time, which 311 cures. After the group: tickets T-236, T-218, T-237 are merged; count and rows in `PROGRESS.md` and `docs/tickets/README.md`.
 
 **Step 2. The next three.** Approved for a merge whose joined commit is green:
 
 | PR | What | Approved commit | Good to know |
 |---|---|---|---|
 | 316 | T-238, the robot checks balances, a lost line, the way out | `d3172d06321fc469f065d48b21a6b49f31f7dd48` | **Clashes with 311** in `client/Dotnet/RealServer/FirstDays.cs`. Join by hand, then a short look by a reviewer at the hand-made lines. Look at the time of part client-5 |
-| 314 | T-225, the pages for growing say what is true | `bbeebdd6a5400777970b10d5a3e9634d54072d0c` | If `TheGlowingWayGetsPastTheFirstWall` is red here, it is a real finding |
+| 314 | T-225, the pages for growing say what is true | `bbeebdd6a5400777970b10d5a3e9634d54072d0c` | The content was reviewed at `df482039`; the approval at this commit covers the join with group away-31 and the choices made by hand in it. The commit after `df482039` is a repair of the first wall and its revert (it lives in the branch of part 4). If `TheGlowingWayGetsPastTheFirstWall` is red, look closely: about 3 of 100 new players still fail (part 4) |
 | 317 | T-206, the menus, second look | `6324228cc9977974d023cabbd141acbe12f7f0e1` | Joins with 314 without a clash; the two were never tested together |
 
 **Step 3. Unity.** The merge starts a client run (40 to 60 minutes). It must be **wholly** green. Before 320 the one red left was the suite of the effects running over its 240 seconds.
 
-**Step 4. The third files for the person.** On that same green commit start `phone.yml` and `playtest.yml` (`gh api -X POST repos/<owner>/<repo>/actions/workflows/phone.yml/dispatches -f ref=main`). Send links and the short steps from `tools/phone/README.md`. They hold the second files (commit `3de60dda`, runs 52426636764 server and 52426631639 app, until 5 January) and have not said whether they tried them. **What they report comes before everything else.**
+**Step 4. The third files for the person.** Both files must come from that same green commit. A start with `ref=main` builds whatever main is at that moment, so save no notes in between and compare `git rev-parse origin/main` first; afterwards the `head_sha` of both runs has to be that commit.
 
-**Step 5. Drawings (money: part 6).** With 315 on main: T-241, first sheet the war hound; T-240, Maren's bodies first. Look at the first sheet yourself before the next is bought.
+```
+gh api -X POST repos/confluence-mgmt/gacha-rpg/actions/workflows/phone.yml/dispatches -f ref=main
+```
 
-**Step 6. Then:** the rest of T-239; the small pull request of part 4; T-242; T-145, then T-226, T-141, T-196; T-231 (pass), T-232 (expedition), T-233 (hand-over folder for hired people); T-217, T-220 to T-223; T-193, T-148, T-149, T-153, T-166; second round of the test team (`docs/tickets/test-loop.md`); new side-by-side pictures with the reference, of matching moments and from a real fight.
+```
+gh api -X POST repos/confluence-mgmt/gacha-rpg/actions/workflows/playtest.yml/dispatches -f ref=main
+```
+
+ Send links and the short steps from `tools/phone/README.md`. They hold the second files (commit `3de60dda`, runs 52426636764 server and 52426631639 app, until 5 January) and have not said whether they tried them. **What they report comes before everything else.**
+
+**Step 5. Drawings (money: part 6).** With 315 on main: T-241, first sheet the war hound. Look at it yourself before the next is bought. Then finish T-239 (part 4), and only when it is on main T-240, Maren's bodies first.
+
+**Step 6. Then:** the small pull request of part 4; T-242; T-145, then T-226, T-141, T-196; T-231 (pass), T-232 (expedition), T-233 (hand-over folder for hired people); T-217, T-220 to T-223; T-193, T-148, T-149, T-153, T-166; second round of the test team (`docs/tickets/test-loop.md`); new side-by-side pictures with the reference, of matching moments and from a real fight.
 
 ## 4. Unfinished branches
 
 | Branch | State | What is next |
 |---|---|---|
-| `claude/T-239-painted-fire` | Flash guard and four Kaedas in one room. One Kaeda: 0 pixels differ [told]. Not reviewed. Head on 29 December, 06:06: `0f54b6e5` | Join 320 and the new byte count of T-236, "Optimize" with before and after of the whole suite, final commit, independent review |
+| `claude/T-239-painted-fire` | Flash guard and four Kaedas in one room. One Kaeda: 0 pixels differ [told]. Not reviewed. Head on 29 December, 06:06: `0f54b6e5` | 320 is joined [seen]. Join 309 once it is on main (it makes the count of garbage exact) and drop what doubles it. The builder also thought of compiling the tests optimised ("Optimize"): not on the branch [seen]; take it only with the time of the whole suite before and after. Then a final commit and an independent review |
 | `claude/T-240-maren`, `61330a1d` | Everything but the drawings: moves and water as code; bodies are stand-ins | At most 1 dollar. Buy `motion_a` alone first, all five bodies before any water, then ONE water shape and compare it blind with the water made by code. Needs 315, and T-239 on main |
 | `claude/T-241-enemies`, `d9894fed`, PR 322 (draft) | Ten job files, cutting, palettes, tests. Red on purpose: `EveryEnemyHasAFigure` and `FigureSizes` wait for drawings. Unity has never compiled it | At most 4 dollars. Buy `hound_stand`, then `hound_moves_a`, stop and look. The exact commands stand in the pull request. The hound has 78 rows, hits aim at a body of 104: show a real fight of Kaeda against him; if a blow misses to the eye, its place follows his true height |
 | `claude/T-235-same-team-same-wall`, `584b65e0` | The glowing button leads to the Practice Yard until the team is 5 levels higher, instead of into the same fight with the same team. 199 of 200 new players got past the first wall, before 97 of 100 [told] | After 314: join 313 (same file, three lines), add Auto equip behind the glowing button, one small pull request, review |
@@ -86,7 +96,7 @@ The long version is `docs/VISION.md`. What decides in practice:
 3. **Stop asking.** Go on with the list. What an independent reviewer approved, green and in scope, is merged without asking. fal.ai is used without asking for what is on the list, as long as credit is there (R115).
 4. **Who makes what (R112):** we build the game. Hired people make the skin of menus and fight panel, logo, sounds, music, Japanese voices and the last hand on paintings. Voices are Japanese only.
 5. **Kaeda is the measure:** film 7 is "PERFECT" (R98), her painted fire is the standard for all effects (R114), `showcase_arts_2` is the measure for showcases. Her poses are fixed: Arts sword on the shoulder, hand on the hip; True Arts knight, close cut; Super Arts sword drawn back over the head.
-6. **Their list of 28 December:** Arts bar was boring, card icons too close, item buttons with picture and name, team page (red for Ascended, level, element light, Material list, Crests, Sell), Home needs expedition, events, pass, banner, mail; all sounds "generic and awful". T-230, T-218, T-216, T-197 answered parts; T-231, T-232, T-233 are open.
+6. **Their list of 28 December:** Arts bar was boring, card icons too close, item buttons with picture and name, team page (red for Ascended, level, element light, Material list, Crests (a page of the team menu), Sell), Home needs expedition, events, pass, banner, mail; all sounds "generic and awful". T-230, T-218, T-216, T-197 answered parts; T-231, T-232, T-233 are open.
 7. **How to write to them:** not a programmer. Short, plain, result first, faults said openly, pictures and films best first. They test in BlueStacks on a Windows PC, later on an iPhone. There is no company yet.
 
 ## 6. Limits nobody crosses
@@ -103,7 +113,7 @@ The long version is `docs/VISION.md`. What decides in practice:
 
 ## 7. How the work runs
 
-- **Merge one:** out of draft (`gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`), then `bash scripts/merge-pr.sh <n> <full commit>` in the background with two hours of time. **Merge several:** `scripts/merge-group.sh <name> <n>:<commit> ...`, joined left to right. Exit 0 done, 1 red, 2 refused or clash (nothing pushed), 3 no answer. One merge at a time, and no notes pushed to main while it runs.
+- **Merge one:** out of draft (`gh api -X POST repos/confluence-mgmt/gacha-rpg/pulls/<n>/ccr/ready_for_review`), then `bash scripts/merge-pr.sh <n> <full commit>` in the background with two hours of time. **Merge several:** `scripts/merge-group.sh <name> <n>:<commit> ...`, joined left to right. Exit 0 done, 1 red, 2 refused or clash (nothing pushed), 3 no answer. One merge at a time, and no notes pushed to main while it runs.
 - **After a merge:** fast-forward main, set the tickets to `merged` in `docs/tickets/README.md`, fix `PROGRESS.md` (under 80 lines), then `bash scripts/save-notes.sh "<text>"`.
 - **Only `gh api` (REST) works.** News of a pull request reach only one chat.
 - **Unity queue:** one run at a time, only the newest waits; a merge starts one only if it touches `client/`, `sim/` or `shared/`. The build for the phone takes about 22 minutes.
@@ -125,7 +135,7 @@ The long version is `docs/VISION.md`. What decides in practice:
 
 ## 9. Open questions for the person
 
-Do not press; bring one only when work truly waits for it. T-183; chapter 1 of the story (`docs/handoff/story-lines.md`); terms of Google's sign-in library (T-120) and Unity's purchasing package (T-121); Arts painting 0.8 or 1.6 seconds; drawn signs over fighters (T-135); heroes of lower rarity (today every summon has five stars); "3 refunds in 90 days" (T-204, before T-127); the 13 proposed heroes have no yes for painting. Parked with them: T-008, T-009, T-025, T-039.
+Do not press; bring one only when work truly waits for it. T-183 proposes that while the price of a refunded direct pull is owed, no other pull can be bought directly: yes or no; chapter 1 of the story (`docs/handoff/story-lines.md`); terms of Google's sign-in library (T-120) and Unity's purchasing package (T-121); Arts painting 0.8 or 1.6 seconds; drawn signs over fighters (T-135); heroes of lower rarity (today every summon has five stars); "3 refunds in 90 days" (T-204, before T-127); the 13 proposed heroes have no yes for painting. Parked with them: T-008, T-009, T-025, T-039.
 
 ## 10. Ready? Check yourself
 

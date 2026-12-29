@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T06:07Z | Handoff written for the next orchestrator; the group away-32 waits for 321
+Heartbeat: 2026-12-29T06:11Z | Handoff tested by a fresh reader and repaired; away-32 waits for 321
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -45,8 +45,8 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 197 | Three red things in Unity (handoff, part 4) |
+| 197 | The first three, all in Unity: `docs/archive/handoff-2026-12-27.md`, part 4 |
 
 ## For the person's report
 
-Away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back. The points are collected in `docs/archive/report-2026-12-28.md`.
+Away since 29 December, 06:03 UTC, for about 5 hours. The points are collected in `docs/archive/report-2026-12-28.md`.
