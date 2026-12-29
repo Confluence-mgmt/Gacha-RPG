@@ -67,7 +67,7 @@ namespace Game.BattleOverlay.Tests
             int said = 0, scratches = 0, unsaid = 0, quarter = 0;
             for (ulong seed = 1; seed <= 4; seed++)
             {
-                var desk = new Desk(Fights.Start(seed));
+                var desk = new Desk(Fights.Start(seed, Fights.Saving));
                 var fight = desk.Fight;
                 var had = new Dictionary<(NumberKind, int), long>();
                 long Sum(NumberKind kind, int target) => desk.Overlay.Numbers.Shown.Where(n => n.Kind == kind && n.Target == target).Sum(n => n.Sum);
@@ -218,7 +218,7 @@ namespace Game.BattleOverlay.Tests
             {
                 UnitId = id,
                 UnitSlot = i,
-                Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.On, AutoState.Slots).ToArray() },
+                Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.On, AutoState.Slots).ToArray(), Arts = AutoArts.TrueArts },
                 MaxHealth = u.Stats90.Hp * 6,
                 Attack = u.Stats90.Atk * (isLong ? 40 : 1),
                 Defense = u.Stats90.Def,

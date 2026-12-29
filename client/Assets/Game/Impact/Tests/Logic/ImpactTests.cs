@@ -700,7 +700,7 @@ namespace Game.Impact.Tests
         [Test]
         public void ItGetsDarkForOurOwnArts()
         {
-            var stage = Stage.Of(Fights.Start(1, Fights.WithLongArts));
+            var stage = Stage.Of(Fights.Start(1, setup => Game.BattleOverlay.Tests.Fights.Saving(Fights.WithLongArts(setup))));
             bool Works(int unit) => stage.Fight.Figures[unit].Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(stage.Fight.Figures[unit].Unit.Action.Slot);
             var hasStruck = false; // one of those that work
             var isOver = false; // the last hit of one of them has its own dark

@@ -343,6 +343,7 @@ namespace Game.BattleView.Tests
             Attack = unit.Stats90.Atk,
             Defense = unit.Stats90.Def,
             UnitSlot = place,
+            Auto = new AutoSetup { Arts = Game.Sim.AutoArts.TrueArts }, // they save, as new units did by themselves until T-237: the counts of these tests are from such fights
         }).ToArray();
 
         private static void Play(Fight fight, int pictures, Action<Fight, int> eachTick)

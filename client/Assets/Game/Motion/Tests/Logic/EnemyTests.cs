@@ -367,7 +367,7 @@ namespace Game.Motion.Tests
             var (strikes, late, back, beyond, worst, aside, warned) = (0, 0, 0, 0, 0f, 0, 0);
             for (var seed = 1; seed <= 12; seed++)
             {
-                var fight = Attacks.AgainstTheBoss((ulong)seed, Attacks.Endless);
+                var fight = Attacks.AgainstTheBoss((ulong)seed, setup => Game.BattleOverlay.Tests.Fights.Saving(Attacks.Endless(setup)));
                 if (seed % 2 == 0) fight.Clock.NextSpeed();
                 var boss = fight.Figures.Single(f => f.IsGiant);
                 var show = new MotionShow(fight, Real.Config, id => id == "u01" ? Scene.Sheets : null, _ => { });
@@ -406,6 +406,12 @@ namespace Game.Motion.Tests
                     if (since < 0 || ++since != 3) continue;
                     since = -1;
                     if (boss.IsHelpless || !boss.Unit.Alive) continue;
+                    // The last orb came in these three pictures: then he warns already, as above.
+                    if (boss.Unit.Break.Orbs >= fight.Rules.Break.OrbsToCast)
+                    {
+                        warned++;
+                        continue;
+                    }
                     strikes++;
                     if (shot.Drawing != EnemyDrawing.Punch) { late++; continue; }
                     // How the blows of others have him lean may take some of it.
