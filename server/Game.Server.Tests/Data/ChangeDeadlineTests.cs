@@ -280,7 +280,11 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
             case Stuck.TriesAgainForEver:
                 await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
                 {
-                    while (!letGo.IsCompleted) await Record.ExceptionAsync(() => sleep.ExecuteNonQueryAsync(CancellationToken.None));
+                    while (!letGo.IsCompleted)
+                    {
+                        await Record.ExceptionAsync(() => sleep.ExecuteNonQueryAsync(CancellationToken.None));
+                        await Task.Delay(1); // or the four of them, who are refused at once while one is at it, take a slow machine for themselves: the server, Postgres and the test wait for a turn (T-236)
+                    }
                 })));
                 break;
         }
