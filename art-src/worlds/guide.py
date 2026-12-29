@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "u01/guide"))
 from heroes_guide import BLACK, GOLD, GROUND, STEEL, K, Plan  # noqa: E402
 
 RED, DARK, SOOT, EMBER, CLOTH, FAR = (168, 30, 40), (104, 22, 34), (70, 60, 72), (255, 150, 40), (92, 70, 96), (50, 44, 54)
+GLOVE = (112, 100, 118)  # lighter than the grip in it
 # From the highest pixel of the body to the lowest, weapon and crest not counted. A usual hero has 104.
 ROWS = {"hound": 78, "shield": 108, "mage": 104, "knight": 122}
 HOVERS = {"mage": 12}  # so many rows of air under the lowest rag of the robe
@@ -146,25 +147,30 @@ def mage():
 
 
 def knight():
-    """Each limb is one outline from shoulder or hip to hand or sole, narrow at wrist and ankle, as in hound(): from tubes with balls the seller makes tubes with balls."""
+    """Each limb is one outline from shoulder or hip to wrist or sole, narrow at wrist and ankle, as in hound(): from tubes with balls the seller makes tubes with balls. The hands are fists around the grip, with lines between the fingers."""
     p = Foe("green")
-    p.shape([(132, 144), (160, 148), (174, 176), (188, 214), (177, 211), (170, 221), (158, 212), (142, 204)], DARK)   # cloak
+    p.shape([(132, 148), (160, 151), (174, 178), (188, 214), (177, 211), (170, 221), (158, 212), (142, 204)], DARK)   # cloak
     p.shape([(131, 184), (153, 184), (160, 197), (158, 210), (158, 221), (163, 227), (163, 232), (134, 232), (134, 227), (143, 221), (142, 210), (134, 198)], DARK)  # leg behind
     p.shape([(103, 184), (130, 184), (132, 197), (125, 209), (124, 221), (128, 227), (128, 232), (94, 232), (94, 227), (106, 220), (106, 208), (99, 196)], RED)      # leg in front
-    p.shape([(98, 150), (112, 142), (146, 142), (162, 150), (160, 166), (151, 178), (157, 192), (146, 198), (129, 193), (110, 198), (99, 192), (106, 178), (98, 166)], RED)  # chest, waist, skirt of plates
+    p.shape([(119, 138), (138, 138), (141, 152), (116, 152)], SOOT)                                 # neck, seen between helmet and shoulders
+    p.shape([(98, 154), (114, 149), (128, 152), (143, 149), (162, 154), (160, 168), (151, 178), (157, 192), (146, 198), (129, 193), (110, 198), (99, 192), (106, 178), (98, 168)], RED)  # chest, waist, skirt of plates
     p.shape([(106, 175), (152, 175), (153, 180), (105, 180)], SOOT)                                 # belt
-    p.shape([(152, 148), (168, 150), (177, 162), (176, 176), (166, 186), (151, 192), (142, 189), (142, 180), (155, 176), (161, 169), (154, 162)], RED)
-    p.shape([(143, 153), (150, 142), (162, 140), (173, 147), (178, 160), (161, 157), (146, 163)], RED)
-    p.shape([(145, 171), (157, 183), (213, 125), (217, 107), (201, 113)], STEEL, 2)                 # the blade lies on the shoulder
-    p.bar((149, 177), (124, 202), 5, BLACK)
-    p.shape([(142, 168), (147, 165), (162, 180), (157, 185)], GOLD)
-    p.shape([(94, 148), (110, 150), (112, 162), (105, 173), (111, 181), (126, 186), (131, 194), (125, 200), (110, 197), (94, 188), (86, 174), (87, 160)], RED)
-    p.shape([(136, 181), (145, 178), (151, 185), (147, 192), (139, 192)], SOOT)                     # gloves on the grip
-    p.shape([(122, 188), (131, 187), (136, 194), (131, 201), (123, 199)], SOOT)
-    p.shape([(84, 159), (87, 147), (98, 140), (110, 142), (117, 152), (114, 163), (99, 158)], RED)   # shoulder plates
-    p.shape([(112, 126), (118, 115), (130, 110), (142, 113), (149, 124), (149, 138), (142, 148), (128, 151), (113, 147), (106, 138)], RED)  # closed helmet
-    p.shape([(107, 129), (129, 126), (130, 131), (107, 135)], EMBER)
-    p.shape([(121, 113), (127, 102), (142, 102), (155, 112), (158, 126), (149, 121), (140, 112)], BLACK)  # ridge
+    p.shape([(155, 152), (170, 154), (178, 165), (175, 178), (165, 187), (154, 190), (150, 183), (158, 177), (163, 170), (156, 164)], RED)       # arm behind, narrow at the wrist
+    p.shape([(145, 157), (152, 147), (163, 145), (174, 152), (178, 164), (162, 161), (148, 167)], RED)  # its shoulder plate
+    p.shape([(146, 170), (158, 182), (213, 125), (217, 107), (201, 113)], STEEL, 2)                 # the blade lies on the shoulder
+    p.bar((149, 178), (118, 206), 6, BLACK)
+    p.ball(117, 207, 4, 4, GOLD)                                                                    # pommel
+    p.shape([(142, 167), (147, 164), (163, 180), (158, 185)], GOLD)
+    p.shape([(94, 153), (110, 154), (112, 166), (105, 175), (109, 183), (119, 191), (115, 200), (103, 196), (91, 187), (85, 175), (87, 162)], RED)  # arm in front, narrow at the wrist
+    # Closed gauntlets: a cuff, then a fist whose four fingers lie across the grip.
+    for x, y in ((144, 184), (126, 200)):
+        p.shape([(x - 10, y - 2), (x - 6, y - 8), (x, y - 11), (x + 7, y - 7), (x + 10, y), (x + 7, y + 6), (x + 1, y + 10), (x - 6, y + 6)], GLOVE)
+        for k in (-4, 0, 4): p.shape([(x + k - 3, y - k - 4), (x + k + 4, y - k + 3), (x + k + 3, y - k + 3), (x + k - 4, y - k - 4)], BLACK, 0)
+    p.shape([(112, 187), (118, 189), (116, 203), (108, 201)], RED); p.shape([(153, 178), (159, 175), (163, 188), (156, 191)], RED)   # cuffs
+    p.shape([(83, 164), (86, 152), (97, 145), (109, 147), (117, 157), (113, 168), (98, 163)], RED)   # shoulder plate in front
+    p.shape([(112, 126), (118, 115), (130, 110), (142, 113), (149, 124), (148, 134), (141, 142), (128, 145), (114, 142), (106, 135)], RED)  # closed helmet
+    p.shape([(107, 128), (129, 125), (130, 130), (107, 134)], EMBER)
+    p.shape([(116, 116), (127, 108), (141, 109), (152, 118), (163, 130), (152, 125), (141, 115), (128, 113)], BLACK)  # a low narrow crest, swept back
     return p
 
 
