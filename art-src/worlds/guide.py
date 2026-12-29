@@ -185,34 +185,129 @@ def hound_moves_b():
     return p
 
 
+class Soldier(Right):
+    """The parts of the shield bearer, so that hat, coat, mace and shield are as large in every pose as where he stands."""
+
+    def coat(self, neck, turn=0):
+        put = lambda points, color: self.put([(x - 127, y - 143) for x, y in points], neck, turn, color)
+        put([(98, 146), (112, 141), (140, 141), (152, 150), (154, 176), (156, 202), (140, 207), (120, 204), (98, 208), (94, 178)], SOOT)   # padded
+        put([(116, 142), (138, 142), (142, 206), (118, 204)], RED)
+        put([(94, 176), (154, 174), (155, 180), (94, 182)], BLACK)                                  # belt
+
+    def mace(self, at, turn):
+        self.put([(-20, -3), (24, -3), (24, 3), (-20, 3)], at, turn, BLACK)
+        for y in (-1, 1): self.put([(21, 4 * y), (24, 13 * y), (39, 13 * y), (43, 4 * y)], at, turn, STEEL)   # flanges on both sides, blunt
+        self.put([(19, -5), (45, -5), (48, 0), (45, 5), (19, 5)], at, turn, STEEL)
+        self.put([(17, -6), (22, -6), (22, 6), (17, 6)], at, turn, BLACK)                          # the collar under its head
+
+    def head(self, neck, turn=0, eyes=EMBER):
+        put = lambda points, color: self.put([(x - 127, y - 143) for x, y in points], neck, turn, color)
+        put([(110, 136), (142, 134), (144, 146), (128, 151), (110, 147)], RED)                      # a cloth around the neck
+        put([(110, 126), (146, 126), (145, 138), (134, 145), (114, 142)], BLACK)                    # the face in shadow
+        put([(126, 131), (147, 131), (147, 135), (126, 135)], eyes)
+        put([(106, 128), (108, 116), (117, 107), (130, 104), (143, 108), (150, 118), (151, 128)], SOOT)   # bowl of the hat
+        put([(97, 130), (106, 125), (150, 125), (161, 129), (156, 133), (128, 130), (102, 134)], RED)     # its brim
+
+    def tower(self, middle, turn=0):
+        """The shield: a frame, a plate, a stripe."""
+        put = lambda points, color, rim=1.5: self.put([(x - 166, y - 185) for x, y in points], middle, turn, color, rim)
+        put([(142, 144), (164, 138), (188, 142), (190, 214), (178, 230), (164, 232), (146, 228), (140, 212)], DARK, 2.5)
+        put([(148, 151), (164, 146), (182, 149), (184, 210), (174, 222), (164, 224), (152, 221), (147, 208)], RED)
+        put([(159, 147), (170, 147), (171, 223), (160, 224)], EMBER)
+
+
+class Ghost(Right):
+    """The parts of the mage, as large in every pose as where he hovers."""
+
+    def staff(self, at, turn=0):
+        """`at` is the hand on it. Upright at 0, the crystal on top."""
+        put = lambda points, color, rim=1.5: self.put([(x - 172, y - 172) for x, y in points], at, turn, color, rim)
+        self.put([(-52, -2), (55, -2), (55, 2), (-52, 2)], at, turn + 93, BLACK)
+        put([(167, 124), (184, 124), (181, 131), (170, 131)], SOOT)                                 # a plain holder, no claws
+        put([(175, 94), (184, 103), (184, 116), (179, 125), (171, 125), (166, 116), (166, 103)], EMBER)   # a cut crystal: a dark, a light and a middle face, and the slanted ones above
+        put([(166, 103), (172, 106), (172, 125), (166, 116)], (190, 78, 26), 1)
+        put([(172, 106), (179, 106), (179, 125), (172, 125)], (255, 206, 120), 1)
+        put([(175, 94), (172, 106), (166, 103)], (228, 116, 32), 1)
+
+    def hood(self, neck, turn=0, eyes=True):
+        put = lambda points, color, rim=1.5: self.put([(x - 125, y - 45) for x, y in points], neck, turn, color, rim)
+        put([(104, 9), (113, 2), (125, 0), (138, 6), (147, 17), (150, 28), (146, 38), (134, 45), (112, 44), (102, 37), (97, 28), (95, 19), (98, 12)], CLOTH)   # falls back in one soft fold
+        put([(108, 7), (112, 8), (106, 17), (106, 28), (110, 38), (106, 36), (102, 27), (102, 16)], (66, 50, 72), 0)   # the shadow of that fold
+        put([(124, 15), (138, 15), (145, 27), (142, 37), (131, 41), (123, 32)], BLACK)              # nothing in it but shadow
+        c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+        if eyes:
+            for x in (6, 15): self.ball(neck[0] + x * c + 19 * s, neck[1] + x * s - 19 * c, 2.5, 2.5, EMBER)
+
+
 def shield():
     """Stocky, behind a tower shield as high as his chin. Kettle hat with a brim, a cloth over nose and mouth, shadow with one slit between them."""
-    p = Right("green")
+    p = Soldier("green")
     p.leg((112, 184), (103, 205), (98, 223), SOOT, 24)
-    p.shape([(98, 146), (112, 141), (140, 141), (152, 150), (154, 176), (156, 202), (140, 207), (120, 204), (98, 208), (94, 178)], SOOT)   # padded coat
-    p.shape([(116, 142), (138, 142), (142, 206), (118, 204)], RED)
-    p.shape([(94, 176), (154, 174), (155, 180), (94, 182)], BLACK)                                  # belt
+    p.coat((127, 143))
     p.leg((142, 190), (150, 207), (147, 223), SOOT, 24)
-    p.put([(-20, -3), (24, -3), (24, 3), (-20, 3)], (84, 200), 148, BLACK)                          # the mace hangs low at the left
-    for y in (-1, 1): p.put([(21, 4 * y), (24, 13 * y), (39, 13 * y), (43, 4 * y)], (84, 200), 148, STEEL)   # flanges on both sides, blunt
-    p.put([(19, -5), (45, -5), (48, 0), (45, 5), (19, 5)], (84, 200), 148, STEEL)
-    p.put([(17, -6), (22, -6), (22, 6), (17, 6)], (84, 200), 148, BLACK)                           # the collar under its head
+    p.mace((84, 200), 148)                                                                          # hangs low at the left
     p.arm((104, 154), (86, 174), (82, 191), SOOT, 18, (-14, RED))
     p.fist((83, 200), 148)
-    p.shape([(110, 136), (142, 134), (144, 146), (128, 151), (110, 147)], RED)                      # a cloth around the neck
-    p.shape([(110, 126), (146, 126), (145, 138), (134, 145), (114, 142)], BLACK)                    # the face in shadow
-    p.shape([(126, 131), (147, 131), (147, 135), (126, 135)], EMBER)
-    p.shape([(106, 128), (108, 116), (117, 107), (130, 104), (143, 108), (150, 118), (151, 128)], SOOT)   # bowl of the hat
-    p.shape([(97, 130), (106, 125), (150, 125), (161, 129), (156, 133), (128, 130), (102, 134)], RED)     # its brim
-    p.shape([(142, 144), (164, 138), (188, 142), (190, 214), (178, 230), (164, 232), (146, 228), (140, 212)], DARK, 2.5)   # tower shield, a frame, a plate, a stripe
-    p.shape([(148, 151), (164, 146), (182, 149), (184, 210), (174, 222), (164, 224), (152, 221), (147, 208)], RED)
-    p.shape([(159, 147), (170, 147), (171, 223), (160, 224)], EMBER)
+    p.head((127, 143))
+    p.tower((166, 185))
+    return p
+
+
+def shield_moves_a():
+    """Above the mace swung back over the shoulder, the shield drawn close. Below flat on his back under his own shield. The upper one has more than half, for the mace needs the height."""
+    p = Soldier("green")
+    p.down = -82
+    p.leg((112, 190), (94, 206), (86, 223), SOOT, 24)
+    p.coat((117, 147), -8)
+    p.leg((140, 192), (156, 206), (152, 223), SOOT, 24)
+    p.head((116, 146), -8)
+    p.mace((66, 130), 212)
+    p.arm((94, 160), (68, 164), (66, 141), SOOT, 18, (-22, RED))
+    p.fist((66, 130), 212)
+    p.tower((172, 184), -7)
+
+    p.down = 18
+    p.leg((150, 210), (182, 206), (212, 221), SOOT, 24, -84)
+    p.leg((150, 214), (176, 219), (198, 221), SOOT, 24, -84)
+    p.coat((88, 200), -88)
+    p.head((84, 200), -76, BLACK)
+    p.tower((142, 196), 86)
+    p.arm((92, 200), (84, 216), (98, 223), SOOT, 17)
+    p.mace((112, 219), 0)
+    p.fist((108, 219), 0)
+    return p
+
+
+def shield_moves_b():
+    """Above the shield rammed forward in a long step, below struck: thrown back, the shield knocked up."""
+    p = Soldier("green")
+    p.down = -107
+    p.leg((100, 194), (80, 208), (62, 223), SOOT, 24)
+    p.coat((129, 151), 16)
+    p.leg((122, 194), (148, 204), (146, 223), SOOT, 24)
+    p.mace((64, 192), 158)
+    p.arm((108, 160), (82, 170), (69, 185), SOOT, 18, (4, RED))
+    p.fist((64, 192), 158)
+    p.head((132, 151), 12)
+    p.arm((146, 164), (158, 178), (178, 176), SOOT, 18)                                             # his arm is through the grip behind the shield
+    p.tower((187, 181), 13)
+
+    p.down = 20
+    p.leg((118, 194), (108, 209), (98, 223), SOOT, 24)
+    p.coat((106, 153), -16)
+    p.leg((140, 196), (164, 206), (170, 214), SOOT, 24, -24)
+    p.mace((60, 186), 152)
+    p.arm((86, 164), (66, 162), (62, 176), SOOT, 18, (-30, RED))
+    p.fist((60, 186), 152)
+    p.head((101, 153), -22)
+    p.arm((126, 164), (144, 176), (166, 168), SOOT, 18)
+    p.tower((174, 170), -24)
     return p
 
 
 def mage():
     """No legs and no face: a pointed hood with an opening, wide sleeves that hang, closed thin hands, a robe in long torn strips."""
-    p = Right("green")
+    p = Ghost("green")
     low = GROUND - HOVERS["mage"]
     top = low - ROWS["mage"]
     hem = [(157, 199), (154, 206), (149, 203), (147, 211), (141, 213), (138, 207), (132, 209), (130, low - 2), (122, low), (118, 213), (112, 215), (109, 207), (103, 208), (100, 214), (93, 211), (91, 203), (85, 201)]
@@ -220,18 +315,58 @@ def mage():
     p.shape([(126, 150), (140, 150), (143, 196), (136, 201), (128, 196)], RED)                      # stole
     p.limb([(110, 160), (98, 178), (94, 194)], [16, 20, 27], CLOTH)                                  # the sleeve behind hangs, wide below
     p.fist((94, 199), 80, size=.72)
-    p.put([(-52, -2), (55, -2), (55, 2), (-52, 2)], (172, 172), 93, BLACK)                          # the staff stands upright
-    p.shape([(167, 124), (184, 124), (181, 131), (170, 131)], SOOT)                                 # a plain holder, no claws
-    p.shape([(175, 94), (184, 103), (184, 116), (179, 125), (171, 125), (166, 116), (166, 103)], EMBER)   # a cut crystal: a dark, a light and a middle face, and the slanted ones above
-    p.shape([(166, 103), (172, 106), (172, 125), (166, 116)], (190, 78, 26), 1)
-    p.shape([(172, 106), (179, 106), (179, 125), (172, 125)], (255, 206, 120), 1)
-    p.shape([(175, 94), (172, 106), (166, 103)], (228, 116, 32), 1)
+    p.staff((172, 172))
     p.shape([(136, 154), (147, 153), (158, 164), (169, 164), (168, 176), (162, 194), (150, 186), (140, 174)], CLOTH)   # the sleeve in front falls from the wrist
     p.fist((172, 171), 93, size=.75)
-    p.shape([(104, top + 9), (113, top + 2), (125, top), (138, top + 6), (147, top + 17), (150, top + 28), (146, top + 38), (134, top + 45), (112, top + 44), (102, top + 37), (97, top + 28), (95, top + 19), (98, top + 12)], CLOTH)   # hood, falls back in one soft fold
-    p.shape([(108, top + 7), (112, top + 8), (106, top + 17), (106, top + 28), (110, top + 38), (106, top + 36), (102, top + 27), (102, top + 16)], (66, 50, 72), 0)   # the shadow of that fold
-    p.shape([(124, top + 15), (138, top + 15), (145, top + 27), (142, top + 37), (131, top + 41), (123, top + 32)], BLACK)   # nothing in it but shadow
-    p.ball(131, top + 26, 2.5, 2.5, EMBER); p.ball(140, top + 26, 2.5, 2.5, EMBER)
+    p.hood((125, top + 45))
+    return p
+
+
+def mage_moves_a():
+    """Above he rears back, the staff drawn far back. Below the robe lies empty on the ground."""
+    p = Ghost("green")
+    p.down = -82
+    p.shape([(100, 154), (116, 149), (136, 150), (147, 160), (150, 182), (164, 198), (178, 204), (176, 213), (168, 211), (165, 219), (156, 220), (152, 212), (145, 213), (141, 220), (131, 217), (127, 208), (119, 210), (111, 203), (101, 196), (97, 178)], CLOTH)
+    p.shape([(122, 151), (136, 151), (143, 186), (152, 202), (142, 207), (129, 192)], RED)
+    p.staff((78, 168), -58)
+    p.shape([(114, 156), (102, 154), (91, 162), (81, 162), (80, 175), (87, 194), (99, 189), (111, 177)], CLOTH)
+    p.fist((78, 168), 35, size=.75)
+    p.shape([(130, 157), (143, 153), (156, 157), (168, 149), (172, 160), (167, 181), (153, 178), (139, 171)], CLOTH)
+    p.fist((172, 150), -40, size=.75)
+    p.hood((116, 160), -13)
+
+    p.down = 18
+    p.shape([(66, 206), (84, 198), (108, 194), (132, 199), (154, 208), (174, 212), (186, 219), (198, 221), (197, 231), (182, 232), (56, 232), (50, 226), (54, 214)], CLOTH)
+    p.shape([(100, 198), (115, 197), (140, 212), (154, 230), (138, 230), (124, 216)], RED)
+    p.hood((82, 224), -24, False)
+    p.staff((122, 222), 90)
+    p.shape([(100, 204), (112, 203), (122, 213), (120, 226), (108, 230), (98, 222)], CLOTH)
+    p.fist((124, 221), 3, size=.75)
+    return p
+
+
+def mage_moves_b():
+    """Above the staff thrust level, all cloth streams back. Below struck: bent back, arms flung wide, the staff sinks."""
+    p = Ghost("green")
+    p.down = -100
+    p.limb([(116, 166), (98, 162), (86, 152)], [16, 20, 25], CLOTH)
+    p.fist((81, 148), 40, size=.72)
+    p.shape([(140, 158), (147, 170), (140, 185), (120, 197), (100, 205), (88, 205), (85, 214), (75, 215), (71, 207), (61, 210), (56, 202), (46, 204), (43, 196), (52, 190), (47, 182), (62, 180), (82, 172), (100, 160), (118, 151)], CLOTH)
+    p.shape([(126, 160), (138, 164), (124, 182), (96, 196), (88, 190), (112, 176)], RED)
+    p.staff((160, 171), 90)
+    p.shape([(126, 163), (139, 159), (150, 164), (158, 163), (158, 178), (149, 194), (136, 188), (126, 177)], CLOTH)
+    p.fist((161, 170), 3, size=.75)
+    p.hood((126, 162), 20)
+
+    p.down = 20
+    p.limb([(94, 162), (74, 158), (60, 148)], [16, 20, 25], CLOTH)
+    p.fist((54, 143), 40, size=.72)
+    p.shape([(90, 156), (108, 152), (125, 156), (134, 166), (131, 184), (116, 196), (106, 207), (102, 217), (93, 219), (89, 211), (80, 215), (74, 208), (65, 211), (60, 203), (67, 197), (58, 191), (72, 184), (82, 172)], CLOTH)
+    p.shape([(110, 154), (124, 158), (122, 178), (104, 198), (95, 194), (108, 176)], RED)
+    p.staff((164, 160), 128)
+    p.shape([(118, 161), (131, 156), (147, 160), (159, 154), (162, 166), (155, 187), (141, 182), (125, 174)], CLOTH)
+    p.fist((165, 159), 41, size=.75)
+    p.hood((103, 162), -24)
     return p
 
 
@@ -322,7 +457,7 @@ def knight():
     return p
 
 
-BODIES = {"hound": hound, "hound_moves_a": hound_moves_a, "hound_moves_b": hound_moves_b, "shield": shield, "mage": mage, "knight": knight, "knight_moves_a": knight_moves_a, "knight_moves_b": knight_moves_b}
+BODIES = {"hound": hound, "hound_moves_a": hound_moves_a, "hound_moves_b": hound_moves_b, "shield": shield, "shield_moves_a": shield_moves_a, "shield_moves_b": shield_moves_b, "mage": mage, "mage_moves_a": mage_moves_a, "mage_moves_b": mage_moves_b, "knight": knight, "knight_moves_a": knight_moves_a, "knight_moves_b": knight_moves_b}
 
 if __name__ == "__main__":
     out = Path(sys.argv[1])
