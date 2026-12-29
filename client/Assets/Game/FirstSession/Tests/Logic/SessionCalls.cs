@@ -88,6 +88,7 @@ namespace Game.FirstSession.Tests
 
         private void NewApp()
         {
+            AfterTheStory.Use(_folder, text => throw new AssertionException(text));
             SessionPlaces.Memory = new SessionMemory(Path.Combine(_folder, "first-session"), () => SignIn.Player, p => throw new AssertionException(p));
             AfterTheFight.Keeper = new ResultKeeper(Path.Combine(_folder, "result"), p => throw new AssertionException(p));
             Opening.Report = e => Menu.Faults.Add(e);
@@ -130,6 +131,7 @@ namespace Game.FirstSession.Tests
             (QuestPlaces.Scenes, QuestPlaces.ReadAgain) = _story;
             Opening.Open = _opening;
             HomePage.Session = null;
+            AfterTheStory.Use(null, _ => { });
             QuestFight.Ended(Quests.Battle?.Token ?? Guid.Empty);
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }

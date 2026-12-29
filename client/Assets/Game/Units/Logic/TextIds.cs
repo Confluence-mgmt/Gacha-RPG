@@ -125,6 +125,10 @@ namespace Game.Units
         public const string Held = "units.held";
         public const string Most = "units.most";
         public const string HaveOf = "units.have_of";
+        public const string TrueArtsOpen = "units.true_arts_open";
+        public const string FoundAt = "units.found_at";
+        public const string GiantToCome = "units.giant_to_come";
+        public const string GiantToComeSo = "units.giant_to_come_so";
         public const string UsesUp = "units.uses_up";
         public const string UseCopy = "units.use_copy";
         public const string CopyLuck = "units.copy_luck";

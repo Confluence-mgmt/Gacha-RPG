@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Contracts;
 using Game.Menu;
 using Game.Quests;
@@ -36,26 +37,31 @@ namespace Game.FirstSession
         {
             var next = desk.Player.Progress.Next;
             if (!desk.Player.Loaded || next.Kind == NextKind.FirstSession || next.Stage == null) return null;
-            if (LostFights.Help(desk, next.Stage) != null) return desk.Words.Text(TextIds.NextGrow);
-            if (LostFights.Yard(desk, next.Stage) is { } yard) return desk.Words.Text(TextIds.NextYard, ("stage", Stages.Name(desk, yard)));
-            return desk.Words.Text(next.Kind switch
-            {
-                NextKind.BonusGoals => TextIds.NextGoals,
-                NextKind.DailyStage => TextIds.NextDaily,
-                _ => TextIds.NextStory,
-            }, ("stage", Stages.Name(desk, next.Stage)));
+            var step = AfterTheStory.Next(desk);
+            if (step != null && step.Stage == null) return desk.Words.Text(TextIds.NextWake, ("hero", Things.Name(desk.Words, desk.Player.Unit(step.Wakes)!.Unit)));
+            var stage = step?.Stage ?? next.Stage;
+            if (LostFights.Help(desk, stage) != null) return desk.Words.Text(TextIds.NextGrow);
+            if (LostFights.Yard(desk, stage) is { } yard) return desk.Words.Text(TextIds.NextYard, ("stage", Stages.Name(desk, yard)));
+            if (step?.Goal is { } goal) return desk.Words.Text(TextIds.NextGoal, ("goal", Stages.Asks(desk, goal)));
+            var isDaily = desk.Player.Progress.Daily.Any(d => d.Id == stage);
+            return desk.Words.Text(step == null ? TextIds.NextStory : step.IsGiant ? TextIds.NextGiant : isDaily ? TextIds.NextDaily : TextIds.NextGoals, ("stage", Stages.Name(desk, stage)));
         }
 
-        /// <summary>To the page with Battle of the very stage that the server names, and after a defeat there first to the books that would help. A kind or a stage of a newer server: to the list.</summary>
+        /// <summary>To the page with Battle of the very stage that the server names, or after the story to what helps most, and after a defeat there first to the books that would help. A kind or a stage of a newer server: to the list.</summary>
         private static void GoOn(MenuDesk desk)
         {
             if (!desk.Player.Loaded) return;
             var next = desk.Player.Progress.Next;
             if (next.Kind == NextKind.FirstSession) desk.Go(Session);
             else if (next.Stage == null || Stages.Row(desk, next.Stage) == null || QuestFight.Result?.Invoke(null) != null) desk.Go(QuestPlaces.Quests);
-            else if (LostFights.Help(desk, next.Stage) is { } help) LostFights.Train(desk, next.Stage, help.Weakest, help.Team);
-            else if (LostFights.Yard(desk, next.Stage) is { } yard) desk.Go(new PreparePage(yard));
-            else if (!QuestPlaces.IsShut(desk, next.Stage) && !QuestPlaces.IsShort(desk, next.Stage)) desk.Go(new PreparePage(next.Stage));
+            else
+            {
+                var step = AfterTheStory.Next(desk) ?? new NextStep(next.Stage);
+                if (step.Stage == null) AfterTheStory.Go(desk, step);
+                else if (LostFights.Help(desk, step.Stage) is { } help) LostFights.Train(desk, step.Stage, help.Weakest, help.Team);
+                else if (LostFights.Yard(desk, step.Stage) is { } yard) desk.Go(new PreparePage(yard));
+                else if (!QuestPlaces.IsShut(desk, step.Stage) && !QuestPlaces.IsShort(desk, step.Stage)) AfterTheStory.Go(desk, step);
+            }
         }
     }
 }

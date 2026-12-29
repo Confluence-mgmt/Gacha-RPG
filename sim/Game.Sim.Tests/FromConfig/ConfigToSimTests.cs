@@ -139,8 +139,8 @@ namespace Game.Sim.Tests
         [Fact]
         public void TheShippedRulesAreThoseOfTheTests()
         {
-            // The one thing that comes with the heroes: somebody of them lets items be ready sooner.
-            BattleConfig tests = Kit.Config with { Flow = Kit.Config.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp } };
+            // Two things come with the heroes: somebody of them lets items be ready sooner, and some of them are weaker while they save for true_arts (T-237). The tests of auto play save.
+            BattleConfig tests = Kit.Config with { Flow = Kit.Config.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp }, Auto = Kit.Config.Auto with { NewUnitArts = AutoArts.Arts } };
             Assert.Equal(ConfigKit.Text(tests), ConfigKit.Text(ConfigKit.Rules(ConfigKit.Shipped)));
         }
 
@@ -167,7 +167,7 @@ namespace Game.Sim.Tests
         {
             foreach ((string word, AutoArts arts) in new[] { ("arts", AutoArts.Arts), ("true_arts", AutoArts.TrueArts), ("super_arts", AutoArts.SuperArts) })
                 Assert.Equal(arts, ConfigKit.Rules(ConfigKit.Changed(ConfigKit.Shipped, "combat", root => root["rules"]!["auto"]!["newUnitArts"] = word)).Auto.NewUnitArts);
-            Assert.Equal(AutoArts.TrueArts, ConfigKit.Rules(ConfigKit.Shipped).Auto.NewUnitArts);
+            Assert.Equal(AutoArts.Arts, ConfigKit.Rules(ConfigKit.Shipped).Auto.NewUnitArts); // T-237: who saves for more is weaker with some heroes
             // A battle from before the key still starts.
             ConfigFiles old = ConfigKit.Changed(ConfigKit.Shipped, "combat", root => ((JObject)root["rules"]!["auto"]!).Remove("newUnitArts"));
             Assert.Equal(AutoArts.Arts, ConfigKit.Rules(old).Auto.NewUnitArts);
@@ -1171,7 +1171,11 @@ namespace Game.Sim.Tests
                 Battle battle = Battle.Create(ConfigKit.Rules(ConfigKit.Full), ConfigKit.Setup(ConfigKit.Full), 7);
                 foreach (UnitState unit in battle.State.Units.Take(2)) unit.Gauge.Milli = unit.Gauge.MaxMilli;
                 foreach (UnitState unit in battle.State.Units.Take(2))
+                {
                     foreach (AutoSlot slot in Enum.GetValues<AutoSlot>()) unit.Auto[slot] = AutoMode.On;
+                    unit.Auto.Arts = AutoArts.TrueArts;
+                }
+
                 var started = new HashSet<ActionSlot>();
                 foreach (BattleEvent e in battle.Play())
                     if (e.Type == BattleEventType.ActionStarted) started.Add((ActionSlot)e.Kind);
