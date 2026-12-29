@@ -165,6 +165,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         QuestFight.Over = _fights.Over;
         AfterTheFight.Keeper = new(In("result"), Report);
         ByItself.Keeper = new(In("result"), Report);
+        QuickAnswer.Server = () => Net;
         QuestFight.Result = AfterTheFight.Waiting;
         MenuPlaces.First = ArenaFights.FirstAfter(AfterTheFight.First);
         RoomPlaces.ShowFight = RoomFights.Show;
@@ -177,7 +178,7 @@ public sealed class Phone : IMenuGlass, IDisposable
             EquipPlaces.All(), HomePlaces.All(), MenuPagesPlaces.All(), MoneyPlaces.All(), [MoneyShopPlaces.Place()], MoveAccountPage.Places(_links), [NamePopUp.Place()], QuestPlaces.All(), [RaidPlaces.Raid()],
             RoomPlaces.All(), SessionPlaces.All(), [ShopPlaces.Shop()], SummonPlaces.All(new(SummonPlaces.Folder(folder), Report)), TownPlaces.All(), UnitPlaces.All(),
         }.SelectMany(places => places)) MenuPlaces.Add(place);
-        _ended = RoomFights.EndedBefore(ArenaFights.EndedBefore((order, overlay, phase) => Opening.Ended(order, overlay.Fight, phase) || AfterTheFight.Ended(order, overlay.Fight, overlay.Tally, phase)));
+        _ended = RoomFights.EndedBefore(ArenaFights.EndedBefore((order, overlay, phase) => Opening.Ended(order, overlay.Fight, phase) || AfterTheFight.Ended(order, overlay, phase)));
         _tallyOf = fight => RoomFights.TallyOf(fight) ?? ArenaFights.TallyOf(fight) ?? _fights.TallyOf(fight);
 
         _player = new(Net);
