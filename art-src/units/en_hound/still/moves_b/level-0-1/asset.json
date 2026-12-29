@@ -86,7 +86,13 @@
     "estimate_usd": 0.6458,
     "basis": "at most 2373 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator as it is: lying on the belly is fine, the last try stays unused. The blind judges come later",
+    "date": "2026-12-29T06:47:17Z",
+    "sha256": "54b3239f054a963ab762fe6a8461db1b5fd9c86645aabc2426223d166ae5b858"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,

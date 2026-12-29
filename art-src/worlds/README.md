@@ -4,7 +4,17 @@ Four bodies serve all elements: hound, shield bearer, mage, knight. The captain 
 
 1. `guide.py`: the size guides, one flat figure for each body on the grid of 256 (feet at 128, 232). Not bought.
 2. `jobs.py`: the jobs for `tools/art/jobs/run.sh`, first the stand, then the sheets (R116, `docs/MOTION.md`, "Buying"). The first tries lie ready in `jobs/`. The pictures and their papers lie in `art-src/units/en_<body>/still/`.
-3. `cut.py`: a sheet into single drawings, and those through `tools/art/post/run.sh grid` into `pixels/`.
+3. `cut.py`: a sheet into single drawings, and those through `tools/art/post/run.sh grid` into `pixels/`. The stand first, then each pose with `--still <pixels of the stand>`: without it a long leap is centred on its lowest paw and refused as too big.
 4. `pack.py`: `pixels/` into the pictures of the app, in the lights of every element, and the measured numbers for the tests.
 
 What was bought is crimson with orange light. `pack.py` turns those two hues for each element and leaves steel, grey cloth, gold and outlines alone, so a new drawing keeps to these colors.
+
+## A plan of the poses goes along with every sheet
+
+The accepted stand is picture 1: who he is. A rough plan of both poses is picture 2: how he stands. Words alone gave the hound a crouch that looked like his stand, the same words with a plan gave a deep one at the first try. So for each sheet:
+
+- Draw the plan in `guide.py` (as `hound_moves_a`), at the size and place on the picture where the drawing shall be.
+- Every limb is one outline that tapers, from the shoulder or hip to paw, hand or foot. The seller copies the shapes he sees: from tubes with ball joints he makes tubes with ball joints. That holds for the guide of a stand too.
+- Look at the outline alone: a pose must differ from the stand without its colors.
+- Record it (`tools/art/jobs/run.sh still`, name `guide_<sheet>`), enter it in `PLANS` in `jobs.py`, and let the words say the same as the plan.
+- A refused picture never goes along.

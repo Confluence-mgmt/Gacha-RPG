@@ -2,14 +2,15 @@
 
   python3 -I art-src/worlds/cut.py sheet.png folder rows|sides|four name ...     - leaves one out
 
-Which part belongs to which drawing: by the middle of the part. What is small and lies beside a large part goes with that one. Needs numpy, pillow and scipy.
+Which part belongs to which drawing: by the middle of the part. What is small and lies beside a large part goes with that one. It runs with the Python of tools/art/post:
+~/.cache/gacha-rpg-art-post/*/bin/python (numpy, pillow, OpenCV).
 """
 import sys
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
-from scipy import ndimage
 
 LARGE = 2048
 PLACES = {"rows": lambda x, y: int(y > LARGE / 2), "sides": lambda x, y: int(x > LARGE / 2), "four": lambda x, y: 2 * int(y > LARGE / 2) + int(x > LARGE / 2)}
@@ -21,15 +22,18 @@ def main(sheet, folder, how, *names):
     behind = np.median(np.concatenate([picture[0], picture[-1], picture[:, 0], picture[:, -1]]), axis=0)
     drawn = np.abs(picture - behind).sum(2) > 90
     # Six pixels are less than one cell: parts that nearly touch are one.
-    parts, many = ndimage.label(ndimage.binary_dilation(drawn, iterations=6))
-    size = ndimage.sum(drawn, parts, range(1, many + 1))
+    cross = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
+    many, parts = cv2.connectedComponents(cv2.dilate(drawn.astype(np.uint8), cross, iterations=6), connectivity=4)
+    many -= 1
+    size = np.bincount(parts[drawn], minlength=many + 1)[1:]
+    middle = lambda i: np.argwhere(drawn & (parts == i)).mean(0)
     large = [i + 1 for i in range(many) if size[i] >= 20_000]
-    middles = {i: ndimage.center_of_mass(drawn & (parts == i)) for i in large}
+    middles = {i: middle(i) for i in large}
     owner = {i: PLACES[how](x, y) for i, (y, x) in middles.items()}
     if sorted(owner.values()) != sorted(set(owner.values())): print("two large parts in one place: look whether they are one drawing")
     for i in range(1, many + 1):
         if i in owner or size[i - 1] < 300: continue
-        y, x = ndimage.center_of_mass(drawn & (parts == i))
+        y, x = middle(i)
         near = [(np.min(np.hypot(*(np.argwhere(drawn & (parts == j))[::50] - (y, x)).T)), j) for j in large]
         if near and min(near)[0] < 160: owner[i] = owner[min(near)[1]]
         else: print(f"left out: {int(size[i - 1])} pixels at {x:.0f}, {y:.0f}")

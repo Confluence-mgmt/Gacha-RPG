@@ -86,7 +86,13 @@
     "estimate_usd": 0.646,
     "basis": "at most 2499 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator: a deep crouch with an outline of its own, a leap with a wide jaw. The blind judges come later",
+    "date": "2026-12-29T06:47:17Z",
+    "sha256": "464a91b84efc770fde11a46c9863f2ee9b730dcb2651d57c892dc11eb98a49d3"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,
