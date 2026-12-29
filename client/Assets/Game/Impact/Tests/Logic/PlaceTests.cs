@@ -183,7 +183,7 @@ namespace Game.Impact.Tests
                 ["color"] = role == null ? "" : look.Color(p.WordColor == "" ? role.Color : p.WordColor).Hex,
                 ["wrap"] = p.Lines,
                 ["slice"] = new JArray(look.SliceDown(p.Picture), look.Slice(p.Picture)),
-                ["role"] = role == null ? null : new JObject { ["file"] = role.FontFile, ["size"] = role.Size * scale, ["outline"] = role.Outline == "" ? "" : look.Color(role.Outline).Hex, ["width"] = role.OutlineWidth, ["shadow"] = role.ShadowDown },
+                ["role"] = role == null ? null : new JObject { ["file"] = role.FontFile, ["size"] = role.Size * scale, ["outline"] = role.Outline == "" ? "" : look.Color(role.Outline).Hex, ["width"] = role.OutlineWidth, ["shadow"] = role.ShadowDown, ["slant"] = role.Slant },
             };
         }
 
