@@ -431,19 +431,22 @@ class Motion(unittest.TestCase):
         self.assertGreater(down[1], up[1] + 25, 'held level the bend rises, and the lantern hangs beside the shaft and not far below it')
 
     def test_a_level_staff_carries_its_lantern(self):
-        parts = staff.cut(staff.Image.open(HERE / 'tests/staff_u02.png').convert('RGBA'))  # the left side of her still: the check has no large files
-        still = HERE.parents[1] / 'art-src/units/u02/still/pixels/pixels.png'
-        if not still.read_bytes().startswith(b'version https://git-lfs'):
-            for ours, real in zip(parts[:2], staff.cut(staff.Image.open(still).convert('RGBA'))): self.assertTrue((ours == real).all(), 'the staff of the test is that of her still')
-        for name, o in json.loads((HERE / 'weapon_u02.json').read_text())['drawings'].items():
-            if 'level' not in o: continue
-            with self.subTest(drawing=name):
-                w, _ = staff.staff(parts, {**o, 'bare': True}); both, tip = staff.staff(parts, o)
-                self.assertEqual(1, staff.nd.label(w[..., 3] > 0, np.ones((3, 3)))[1], 'the wood is one piece from its end to its tip')
-                self.assertEqual(1, staff.nd.label(both[..., 3] > 0, np.ones((3, 3)))[1], 'and the lantern touches it')
-                lamp = np.hypot(*(np.mgrid[:256, :256] - np.float64([tip[1], tip[0]])[:, None, None])) < 14
-                self.assertLess(int((lamp & (w[..., 3] > 0)).sum()), 25, 'no wood behind the glass')
-                self.assertTrue(8 <= tip[0] <= 248 and 8 <= tip[1] <= 232, tip)
+        a = np.zeros((256, 256, 4), 'u1')  # her staff drawn by hand, for a copy of the project without its large files
+        a[84:232, 93:99] = (110, 78, 60, 255); a[84:232, 95:97] = (73, 51, 47, 255); a[84:232, [93, 98]] = (30, 22, 30, 255); a[78:84, 66:99] = (110, 78, 60, 255)
+        a[80:88, 69:72] = (220, 170, 70, 255); a[88:136, 56:84] = (90, 170, 230, 255); a[88:92, 56:84] = (200, 150, 60, 255); a[166:176, 92:104] = (245, 190, 150, 255)
+        staffs = {'drawn': a}; still = HERE.parents[1] / 'art-src/units/u02/still/pixels/pixels.png'
+        if not still.read_bytes().startswith(b'version https://git-lfs'): staffs['her still'] = staff.Image.open(still).convert('RGBA')
+        held = {n: o for n, o in json.loads((HERE / 'weapon_u02.json').read_text())['drawings'].items() if 'level' in o}
+        self.assertGreater(len(held), 5)
+        for which, parts in ((n, staff.cut(v)) for n, v in staffs.items()):
+            for name, o in held.items():
+                with self.subTest(staff=which, drawing=name):
+                    w, _ = staff.staff(parts, {**o, 'bare': True}); both, tip = staff.staff(parts, o)
+                    self.assertEqual(1, staff.nd.label(w[..., 3] > 0, np.ones((3, 3)))[1], 'the wood is one piece from its end to its tip')
+                    self.assertEqual(1, staff.nd.label(both[..., 3] > 0, np.ones((3, 3)))[1], 'and the lantern touches it')
+                    lamp = np.hypot(*(np.mgrid[:256, :256] - np.float64([tip[1], tip[0]])[:, None, None])) < 14
+                    self.assertLess(int((lamp & (w[..., 3] > 0)).sum()), 25, 'no wood behind the glass')
+                    self.assertTrue(8 <= tip[0] <= 248 and 8 <= tip[1] <= 232, tip)
 
     def test_every_jet_of_maren_leaves_the_glass_of_her_lantern(self):
         tips = links.tips('u02'); k = links.PIXEL / links.W; jets = 0
