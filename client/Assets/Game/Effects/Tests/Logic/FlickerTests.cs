@@ -20,9 +20,9 @@ namespace Game.Effects.Tests
     {
         private static IEnumerable<TestCaseData> Plants() =>
             (from action in new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts }
-            from way in new[] { "as it plays", "the brightest picture", "only its pieces", "only its lines" }
-            from pictures in new[] { 3, 6, 8 } // on, and as many off: 10, 5 and 3.75 a second
-            select new TestCaseData(action, way, pictures, pictures))
+             from way in new[] { "as it plays", "the brightest picture", "only its pieces", "only its lines" }
+             from pictures in new[] { 3, 6, 8 } // on, and as many off: 10, 5 and 3.75 a second
+             select new TestCaseData(action, way, pictures, pictures))
             // Not as long off as on. Of all 768 such ways up to 8 pictures 30 pass the limit when the gate looks only at the middles, all of them with these lines: two of the worst, and the one that comes
             // nearest to the limit now (94,033 of 97,000). The last one is held without the second count too.
             .Concat(new[] { (2, 1), (5, 3), (1, 5), (5, 2) }.Select(p => new TestCaseData(InputAction.TrueArts, "only its lines", p.Item1, p.Item2)));
