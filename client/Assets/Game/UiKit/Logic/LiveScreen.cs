@@ -137,7 +137,7 @@ namespace Game.UiKit
                     surface.List(_placing.Window, _placing.Window.Height + _placing.ListWay);
                 }
                 Put(e);
-                if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id][0].Hit ?? _placing.Rect(e), HandFor(e));
+                if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id].FirstOrDefault(p => p.Hit != null)?.Hit ?? _placing.Rect(e), HandFor(e));
             }
             if (list) surface.ListAt = Math.Min(_listAt * _placing.ListTaller, _placing.ListWay);
             Show();

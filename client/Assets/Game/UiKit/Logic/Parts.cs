@@ -311,10 +311,11 @@ namespace Game.UiKit
             var (middle, feet) = (b.Width / 2, b.Height - (low ? UnderFeetLow : UnderFeet));
             p.MarksFrom = 0;
             p.FlagAt = b.Part(middle - 74, low ? 0 : feet + 4, 148, 36);
-            p.Picture("", b.Part(middle - 150, feet - PlatformFeet, 300, 400), "platform_" + (e.Art == null || e.Icon == null ? "free" : e.Icon), "", "box");
+            // Platform and figure are wider than the place: pictures that take no tap. What counts as he is his plate, and it takes the taps of the whole place, no more.
+            p.Picture("/Platform", b.Part(middle - 150, feet - PlatformFeet, 300, 400), "platform_" + (e.Art == null || e.Icon == null ? "free" : e.Icon), "", "art");
             // One group in the middle: the sign of the element, and beside it level over luck.
             var plate = b.Part(middle - 106, feet + (low ? 6 : 40), 212, 84);
-            p.Picture("/Plate", plate, "platform_plate", "", "box");
+            p.Picture("", plate, "platform_plate", "", "box");
             if (e.Art == null)
             {
                 p.Word("/Free", plate.Part(20, 18, 172, 48), e.Text, "label");
@@ -768,7 +769,8 @@ namespace Game.UiKit
             public void Finish()
             {
                 if (_pieces.Count == 0) return;
-                var first = _pieces[0];
+                // The piece that has the name of the part. A platform lies behind it.
+                var first = _pieces.FirstOrDefault(p => p.Id == E.Id) ?? _pieces[0];
                 if ((CanBeTouched(E) || E.Swipe != null) && E.Part != "scrim")
                 {
                     var least = _look.Size(Tap);
