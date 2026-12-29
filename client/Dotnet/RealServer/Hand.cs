@@ -189,6 +189,7 @@ public static class Hand
             phone.FromHome("Continue");
             phone.ReadScenes();
             phone.Settle();
+            phone.ThroughTheBooks();
             if (phone.Desk.Page is not PreparePage) return $"{next.Stage}: Continue leads to {phone.Where}";
             phone.Tap(MenuFrame.Main);
             if (!phone.HasFight) return $"{next.Stage}: no fight. {phone.Where}";
@@ -196,13 +197,13 @@ public static class Hand
             var end = phone.Fight();
             var seconds = phone.Seconds - began;
             phone.ReadResult();
-            log($"{next.Stage} {end} {seconds:0} s, rank {phone.Desk.Player.Rank.Rank}, team {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, energy {phone.Desk.Player.EnergyAt(phone.Desk.Now).Points}");
+            log($"{phone.Fought} {end} {seconds:0} s, rank {phone.Desk.Player.Rank.Rank}, team {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, energy {phone.Desk.Player.EnergyAt(phone.Desk.Now).Points}");
             if (end == BattleOutcome.Victory)
             {
                 lost = 0;
                 continue;
             }
-            if (++lost >= losses) return $"{next.Stage} is lost {lost} times";
+            if (phone.Fought == next.Stage && ++lost >= losses) return $"{next.Stage} is lost {lost} times";
             log($"grown: {phone.Grow()}");
         }
     }
@@ -301,6 +302,29 @@ public static class Hand
         phone.Settle();
     }
 
+    /// <summary>The best that is free for each of the team. When everybody has it already the button is dull.</summary>
+    public static void AutoEquip(this Phone phone)
+    {
+        phone.FromHome("Tabs/Units");
+        phone.Tap("Columns");
+        phone.Settle();
+        if (phone.Own.Single(e => e.Id == "Auto").Tint != "off") phone.Tap("Auto");
+        phone.Tap("Finish");
+    }
+
+    /// <summary>After a defeat the glowing button leads to the books first. Here too he only taps the main button, up to the page with Battle.</summary>
+    public static void ThroughTheBooks(this Phone phone)
+    {
+        for (var i = 0; i < 6 && phone.Desk.Page is Units.EnhancePage; i++)
+        {
+            phone.Tap(MenuFrame.Main);
+            if (phone.Desk.PopUp is not Units.ShareBooksPopUp) continue;
+            phone.Tap("Share");
+            phone.Settle();
+            phone.Tap(MenuFrame.Close);
+        }
+    }
+
     /// <summary>
     /// Somebody who only ever taps the one glowing button of Home, grows nobody by himself and reads nothing: up to this stage, and there so many tries.
     /// Each try begins at Home again, so whatever the button leads to by then is what he gets.
@@ -311,13 +335,13 @@ public static class Hand
         var ends = new List<bool>();
         for (var fights = 0; fights < 60 && ends.Count < tries && !ends.Contains(true); fights++)
         {
-            var next = phone.Desk.Player.Progress.Next.Stage;
             phone.FromHome("Continue");
             phone.ReadScenes();
             phone.Settle();
+            phone.ThroughTheBooks();
             if (phone.Desk.Page is not PreparePage) break;
             var won = phone.Battle() == BattleOutcome.Victory;
-            if (next == stage) ends.Add(won);
+            if (phone.Fought == stage) ends.Add(won); // the way there may lead by the Practice Yard
         }
         phone.GoHome();
         return ends;

@@ -32,10 +32,7 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
             phone.Tap("Auto");
             while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
             phone.Grow();
-            phone.FromHome("Tabs/Units");
-            phone.Tap("Columns");
-            phone.Tap("Auto");
-            phone.Tap("Finish");
+            phone.AutoEquip();
             phone.Wait(world.WinTheStoryAsync(phone.Net.Player));
         }
     });
@@ -77,14 +74,9 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
 {
     /// <summary>
     /// Points of docs/playtest/first-week.md that nobody has mended yet. Whoever does takes the line away here.
-    /// T-234, point 8: a dull button that does not say what is missing. All of these are of that ticket.
+    /// None now: those of 28 December were mended with T-234.
     /// </summary>
-    private static readonly string[] Known =
-    [
-        "WearPage@Columns: nothing happens on [Main 'Choose an item']", "ColumnsPage@Columns: nothing happens on [Auto ", "ColumnsPage@Columns: nothing happens on [Reset ",
-        "MaterialPage@Units_break: nothing happens on [Main 'Set']", "MaterialPage@Units_enhance: nothing happens on [Main 'Set']", "BreakPage@Units_break: nothing happens on [Main 'Choose material']",
-        "SellPage@Equip_sell: nothing happens on [Main 'Choose an item']",
-    ];
+    private static readonly string[] Known = [];
 
     [Fact]
     public Task OfANewPlayerOnTheDayOfTheFirstEvent() => RobotDays.NewAsync(postgres, output, (world, phone, box) =>

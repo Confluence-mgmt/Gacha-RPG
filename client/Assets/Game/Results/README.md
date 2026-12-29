@@ -23,6 +23,17 @@ From the last blow to the list of the stages. How a screen is made and tested: `
 
 Again begins the same stage with the same team and the tick as it stands there, by the way of Prepare (`QuestFight.Start`). OK leads to the list, and to Home after a restart of the app. The back gesture does what Next and OK do.
 
+## After a defeat
+
+`LostFights` (Quests) keeps the last fight that was lost, in a small file for each player. As long as it is the newest defeat and not won, two things lead on, on the result, on Home ("Continue") and on Enhance:
+
+1. **Books in the bag that raise somebody of that team by a level:** to Enhance for the weakest of them. The main button there opens "Books for the team", which deals out all of them so that the levels come out even (`TeamBooks`), and then leads back to the fight.
+2. **No books, and the team is on average below the level of the stage:** to the Practice Yard (`d_xp`), the best one up to five levels above the team. Three times at most, and only with the energy for it.
+   Then the fight again, and another defeat begins anew.
+
+Nobody is held: Again, OK and Back do what they always did. Measured with the robot (`TheGlowingWayGetsPastTheFirstWall`): 1-10 is won within three tries by 40 of 40 new players, with the books alone by about two of three.
+A defeat after the time limit of the battle (`timeLimitMs`) says "Time is up".
+
 ## Many fights by themselves
 
 What a run is: `Quests/README.md`. `ResultPage` sends the end as always. When its fight is one of many (`BetweenFights.cs`) it shows in one page what came in, counts the fight once

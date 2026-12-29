@@ -4,7 +4,9 @@ What a new player meets from 29 December 2026 to 4 January 2027. The robot plays
 
 **Result: there is no page without a way out, no fault of the app or the server, and nothing that stops the game for good. There are walls at the last fight of each world (1-10, 2-10, 3-10), and after the story little is left to do.**
 
-**Since then** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before.
+**Since then:** with T-235 a defeat leads to the books and then to the Practice Yard, so point 1 is mended: of 40 new players who only tap the button all got past 1-10 within three tries, 39 with the second. T-234 mended points 6 to 10.
+
+**Before that** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before.
 
 ## Where it stands still
 
