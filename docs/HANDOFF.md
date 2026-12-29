@@ -26,7 +26,7 @@ From the second orchestrator to the next one. Written because the weekly usage l
 
 **Steps 1 and 2. Done:** groups away-32 and away-33 are on main; T-236, T-218, T-237, T-238, T-225 and T-206 are merged. Approvals are given in chats, not on GitHub: tables like these in this page are their record.
 
-**Step 3. Unity.** The merge starts a client run (40 to 60 minutes). It must be **wholly** green. The run of `b3ee0224` (52464834571) and the one after away-33 are the first with that repair. Before 320 the one red left was the suite of the effects running over its 240 seconds.
+**Step 3. Unity.** The merge starts a client run (40 to 60 minutes). It must be **wholly** green. The run of `b3ee0224` (52464834571): **all tests passed**, the effects too; red only in "Measure the pictures", 132 layout faults on units, equip, equip-columns, prepare, unit-enhance and unit-evolve (tap areas of the four members 300 wide on a step of 271, level plates outside them, "Team 1", "MAX", Bar on Tag). The page looks right [seen]. A repair was ordered on 29 December, 07:33; until it is on main every run stays red there. Repair the pages, never the meter.
 
 **Step 4. The third files for the person.** Both files must come from that same green commit. A start with `ref=main` builds whatever main is at that moment, so save no notes in between and compare `git rev-parse origin/main` first; afterwards the `head_sha` of both runs has to be that commit.
 
