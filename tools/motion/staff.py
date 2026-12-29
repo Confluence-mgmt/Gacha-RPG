@@ -1,0 +1,51 @@
+"""The one right staff of Maren laid into every drawing, cut from her approved still and turned in whole pixels, colors kept. Free.
+  run.sh staff.py weapon_u02.json <folder with the drawings> <folder for the ready ones>
+The wood is stiff and turns round the hand; the lantern hangs from its hook and stays upright, or swings behind the movement.
+For each drawing: `guard` the hand that holds it, `turn` degrees (0 upright, 90 its top to the left, -90 to the right), `swing` degrees of the lantern,
+`behind` (the body covers it), `hold` pixels of the shaft below the hand (left out: as long as it is), `floor` nothing below this row, `grip` how many pixels higher on the shaft the hand sits.
+`tip`, the middle of the lantern, is worked out here and written back: links.py asks for it."""
+import sys,json,numpy as np
+from pathlib import Path
+from PIL import Image
+from scipy import ndimage as nd
+HAND,HOOK,LAMP=(95.5,171),(70,85),(69.5,110)   # in the still: the grip, where the lantern hangs, its middle
+def channels(a): return [a[...,i].astype(int) for i in range(4)]
+def skin(a): r,g,b,al=channels(a); return (al>0)&(r>200)&(g>120)&(g<225)&(b>90)&(b<200)&(r-b>45)&(r-g>25)
+def cut(still):
+    """the still -> wood, lantern, body, each on its own 256 x 256"""
+    a=np.array(still); al=a[...,3]>0; y,x=np.mgrid[:256,:256]; r,g,b,_=channels(a); violet=(b>r+8)&(r>g+10)
+    lamp=al&(x<86)&(y>87)&(y<137); hook=al&(x<74)&(x>66)&(y>=80)&(y<89)&(r-b>70); wood=al&(x<np.where(y<142,108,104))&~lamp&~hook&~(violet&(y>150))&((y<163)|(x<100)); hand=nd.binary_dilation(skin(a),iterations=2)&(y>160)&(y<182); wood&=~hand; lamp|=hook
+    one=lambda m: np.where(m[...,None],a,0).astype('u1'); w=one(wood); rows=np.where((w[...,3]>0).any(1)&(np.arange(256)>184))[0]
+    for k,row in enumerate(range(160,185)): w[row]=np.where((x[row]<100)[:,None],w[186+k%24],w[row])   # the shaft below the hand is like the shaft above it
+    return w,one(lamp),one(al&~wood&~lamp)
+def scale2(p):
+    q=np.pad(p,1,mode='edge'); c=q[1:-1,1:-1]; u,d,l,r=q[:-2,1:-1],q[2:,1:-1],q[1:-1,:-2],q[1:-1,2:]; o=np.repeat(np.repeat(c,2,0),2,1); ok=(u!=d)&(l!=r)
+    o[::2,::2]=np.where(ok&(l==u),l,c); o[::2,1::2]=np.where(ok&(u==r),r,c); o[1::2,::2]=np.where(ok&(l==d),l,c); o[1::2,1::2]=np.where(ok&(d==r),r,c); return o
+def darkest(a): c,n=np.unique(a[a[...,3]>0][:,:3],axis=0,return_counts=True); c=c[n>40].astype(int); return c[c.sum(1).argmin()]
+def turned(a,pivot,to,deg,dark=None):
+    """a drawing turned round a point and put elsewhere, in whole pixels and its own colors"""
+    p=np.where(a[...,3]>0,(a[...,0].astype(np.int64)<<16)|(a[...,1].astype(np.int64)<<8)|a[...,2]|(1<<24),0)
+    if deg%360==0: out=nd.shift(p,(round(to[1]-pivot[1]),round(to[0]-pivot[0])),order=0,cval=0)
+    else:
+        for _ in range(3): p=scale2(p)
+        K=6; t=-np.radians(deg); c,s=np.cos(t),np.sin(t); y,x=np.mgrid[:256*K,:256*K]; X,Y=(x+.5)/K-.5-to[0],(y+.5)/K-.5-to[1]; u=np.round((c*X+s*Y+pivot[0]+.5)*8-.5).astype(int); v=np.round((-s*X+c*Y+pivot[1]+.5)*8-.5).astype(int); ok=(u>=0)&(v>=0)&(u<2048)&(v<2048); z=np.zeros(u.shape,np.int64); z[ok]=p[v[ok],u[ok]]
+        z=np.sort(z.reshape(256,K,256,K).transpose(0,2,1,3).reshape(256,256,-1),2); out=z[...,0].copy(); run=np.ones((256,256),int); most=run.copy()
+        for i in range(1,K*K): run=np.where(z[...,i]==z[...,i-1],run+1,1); w=run>most; out=np.where(w,z[...,i],out); most=np.maximum(most,run)
+        on=out>0; edge=on&~nd.binary_erosion(on); d=darkest(a) if dark is None else dark; out[edge]=int(d[0])<<16|int(d[1])<<8|int(d[2])|1<<24
+    return np.dstack([out>>16&255,out>>8&255,out&255,255*(out>0)]).astype('u1')
+def spin(p,pivot,to,deg): t=np.radians(deg); x,y=p[0]-pivot[0],p[1]-pivot[1]; return to[0]+np.cos(t)*x+np.sin(t)*y,to[1]-np.sin(t)*x+np.cos(t)*y
+def staff(parts,o):
+    """the staff as this drawing holds it, and where the middle of its lantern is"""
+    wood,lamp,_=parts; wood=wood.copy(); 
+    if 'hold' in o: wood[round(HAND[1])-o.get('grip',0)+o['hold']:]=0
+    g,at=o['guard'],(HAND[0],HAND[1]-o.get('grip',0)); w=turned(wood,at,g,o.get('turn',0)); h=spin(HOOK,at,g,o.get('turn',0)); l=turned(lamp,HOOK,h,o.get('swing',0)); out=np.where(l[...,3:]>0,l,w); 
+    if 'floor' in o: out[o['floor']:]=0
+    return out,tuple(round(float(v),1) for v in spin(LAMP,HOOK,h,o.get('swing',0)))
+def lay(body,parts,o):
+    """the staff in the hand of a drawing that has none"""
+    s,tip=staff(parts,o); g=o['guard']; y,x=np.mgrid[:256,:256]; near=skin(body)&(np.hypot(x-g[0],y-g[1])<9); near=nd.binary_dilation(near)&(body[...,3]>0); m=(s[...,3]>0)&(((body[...,3]==0)) if o.get('behind') else ~near); return np.where(m[...,None],s,body).astype('u1'),tip
+if __name__=='__main__':
+    path,src,dst=map(Path,sys.argv[1:4]); C=json.loads(path.read_text()); parts=cut(Image.open(Path(__file__).resolve().parents[2]/C['still']).convert('RGBA')); dst.mkdir(parents=True,exist_ok=True)
+    for n,o in C['drawings'].items():
+        a,o['tip']=lay(np.array(Image.open(src/f'{n}.png').convert('RGBA')),parts,o); Image.fromarray(a).save(dst/f'{n}.png'); print(n,'lantern at',o['tip'],'colors',len(np.unique(a[a[...,3]>0],axis=0)))
+    path.write_text('{ "about": '+json.dumps(C['about'])+',\n "still": '+json.dumps(C['still'])+',\n "drawings": {\n'+',\n'.join(f'  {json.dumps(n)}: {json.dumps(o)}' for n,o in C['drawings'].items())+'\n }\n}\n')

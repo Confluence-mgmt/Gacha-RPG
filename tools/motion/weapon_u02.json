@@ -1,0 +1,27 @@
+{ "about": "Where the hand holds the staff in every drawing of 256 x 256, soles at 128,232, how it is turned, and the middle of its lantern (tip). staff.py reads it and works the tip out.",
+ "still": "art-src/units/u02/still/pixels/pixels.png",
+ "drawings": {
+  "idle0": {"guard": [96, 171], "turn": 0, "swing": 0, "floor": 233, "tip": [70.0, 110.0]},
+  "idle1": {"guard": [96, 171], "turn": 0, "swing": -3, "floor": 233, "tip": [68.7, 109.9]},
+  "idle2": {"guard": [96, 171], "turn": 0, "swing": 0, "floor": 233, "tip": [70.0, 110.0]},
+  "idle3": {"guard": [96, 171], "turn": 0, "swing": 3, "floor": 233, "tip": [71.3, 110.0]},
+  "raise": {"guard": [100, 165], "turn": -6, "swing": 8, "tip": [86.6, 101.6]},
+  "hip": {"guard": [110, 165], "turn": -78, "swing": -14, "hold": 60, "grip": 20, "tip": [162.7, 150.5]},
+  "thrust": {"guard": [76, 181], "turn": 82, "swing": 16, "hold": 60, "grip": 46, "tip": [39.3, 224.9]},
+  "float": {"guard": [99, 155], "turn": 8, "swing": 0, "tip": [61.3, 98.4]},
+  "run": {"guard": [77, 184], "turn": -70, "swing": -20, "hold": 60, "grip": 20, "tip": [121.3, 160.8]},
+  "run_b": {"guard": [80, 178], "turn": -74, "swing": 14, "hold": 60, "grip": 20, "tip": [142.0, 159.7]},
+  "sweep": {"guard": [80, 179], "turn": 118, "swing": 30, "hold": 60, "grip": 52, "tip": [74.0, 239.4]},
+  "hurt": {"guard": [122, 162], "turn": -34, "swing": -24, "hold": 60, "grip": 0, "tip": [138.3, 99.1]},
+  "kneel": {"guard": [90, 176], "turn": 0, "swing": 0, "floor": 233, "tip": [64.0, 115.0]},
+  "lying": {"guard": [226, 190], "turn": -80, "swing": 0, "hold": 60, "grip": 40, "tip": [266.4, 181.9]},
+  "calm": {"guard": [96, 171], "turn": 0, "swing": 0, "floor": 233, "tip": [70.0, 110.0]},
+  "win": {"guard": [98, 170], "turn": 0, "swing": 0, "floor": 233, "tip": [72.0, 109.0]},
+  "press": {"guard": [91, 175], "turn": 0, "swing": 10, "floor": 233, "tip": [69.3, 113.7]},
+  "command": {"guard": [90, 174], "turn": -14, "swing": -6, "tip": [83.0, 109.2]},
+  "recoil": {"guard": [111, 165], "turn": 60, "swing": -10, "hold": 60, "grip": 34, "tip": [48.4, 185.6]},
+  "sink": {"guard": [90, 166], "turn": 24, "swing": -20, "tip": [22.7, 121.1]},
+  "high": {"guard": [103, 149], "turn": -4, "swing": 10, "tip": [87.4, 86.1]},
+  "bring": {"guard": [72, 176], "turn": 104, "swing": 34, "hold": 60, "grip": 46, "tip": [52.9, 231.4]}
+ }
+}

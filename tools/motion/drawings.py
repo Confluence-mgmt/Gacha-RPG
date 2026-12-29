@@ -1,5 +1,6 @@
 """Writes the job for a sheet of new drawings: four on one picture, or two when they are tall. It buys nothing: tools/art/jobs/run.sh does.
   python3 drawings.py drawings_u01.json sheet_a [first good sheet.png] > job.json
+  python3 drawings.py shapes_water.json water_pillar > job.json      one shape of an element
 Why the words are as they are: docs/MOTION.md, "Buying"."""
 import sys,json
 SHEET="""Picture 1 is the finished figure, true pixel art. Draw %(many)s
@@ -20,4 +21,6 @@ def job(h,name,size=None):
     words=SHEET%dict(h,many=TWO if tall else FOUR,poses='\n'.join(poses))
     if size: words+=SIZE+('the weapon fits above it, the soles are near the lower edge.' if tall else 'let the weapon be shorter or let it come close to the edge instead.')
     return dict(kind='still',unit=h['unit'],name=name,prompt=words,references=h['references']+([size] if size else []),model=h.get('model','google/nano-banana-3/edit'),resolution='2K',shape='1:1',trial='motion',level=0,**({'drawings':named} if named else {}))
-if __name__=='__main__': print(json.dumps(job(json.load(open(sys.argv[1])),*sys.argv[2:4]),indent=1))
+def shape(h,name):
+    s=h['shapes'][name]; return dict(kind='still',unit=h['unit'],name=name,prompt=s['prompt'],references=s['references'],model=s['model'],resolution='1K',shape=s['shape'],trial=h['trial'],level=0,drawings=[dict(name=name,shows=s['shows'])])
+if __name__=='__main__': h=json.load(open(sys.argv[1])); print(json.dumps(shape(h,sys.argv[2]) if 'shapes' in h else job(h,*sys.argv[2:4]),indent=1))

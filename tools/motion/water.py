@@ -1,0 +1,120 @@
+"""Water by numbers: what the element needs besides its painted shapes, and a stand-in for each painted shape until it is bought.
+Water has a body, a rim and foam. Body: flat bands of blue that run along the shape, dark in the middle. Rim: a thin pale line just inside the edge.
+Foam: round white lobes with a blue shadow below. When it goes it tears into ribbons and drops with round edges, it does not burn away.
+Everything gives colors multiplied with their alpha, 0 to 1. prep.py calls it."""
+import numpy as np,cv2
+from links import WATER as STOPS
+DEEP,BODY,PALE,FOAM,SHADE=[np.float32(c) for c in((.02,.10,.34),(.05,.30,.72),(.55,.90,1),(.93,1,1),(.42,.72,.95))]
+def noise(h,w,seed,fx=6,fy=6,n=3):
+    r=np.random.default_rng(seed); o=np.zeros((h,w),'f4'); a=1
+    for k in range(n): o+=a*cv2.resize(r.random((fy*2**k+1,fx*2**k+1)).astype('f4'),(w,h),interpolation=cv2.INTER_CUBIC); a*=.5
+    o=cv2.equalizeHist(((o-o.min())/(o.max()-o.min())*255).astype('u1')); return o.astype('f4')/255
+def sample(n,u,v):   # beyond its edge the pattern runs back, so there is no seam
+    h,w=n.shape; back=lambda t:1-np.abs(np.mod(t,2)-1); return cv2.remap(n,(back(u)*(w-1)).astype('f4'),(back(v)*(h-1)).astype('f4'),cv2.INTER_LINEAR)
+def step(a,b,v): v=np.clip((v-a)/(b-a),0,1); return v*v*(3-2*v)
+def inside(m): return cv2.distanceTransform((m>.5).astype('u1'),cv2.DIST_L2,5).astype('f4')
+def lobes(h,w,spots):
+    """Many round patches: x, y, radius in pixels -> a mask, and the same a little higher, for the light on them."""
+    m=np.zeros((h,w),'f4'); l=m.copy()
+    for x,y,r in spots:
+        if r>=1.2: cv2.circle(m,(int(x*16),int(y*16)),int(r*16),1.,-1,cv2.LINE_AA,4); cv2.circle(l,(int((x-r*.14)*16),int((y-r*.22)*16)),int(r*.78*16),1.,-1,cv2.LINE_AA,4)
+    return m,l
+def paint(m,flow,foam=(),drops=(),rim=None):
+    """m: where water is, 0 to 1. flow: the pattern along its way, 0 to 1. foam, drops: round patches."""
+    h,w=m.shape; k=max(h,w); rim=rim or k*.006; d=inside(m); deep=step(rim*2,k*.05,d)
+    v=.62*flow+.38*(1-deep*.8); c=DEEP+(BODY-DEEP)*step(.30,.36,v)[...,None]; c=c+(np.float32([.16,.58,.92])-c)*step(.60,.65,v)[...,None]; c=c+(PALE-c)*step(.84,.88,v)[...,None]
+    edge=step(rim*.4,rim*.8,d)*(1-step(rim*1.6,rim*2.2,d)); c=c+(PALE*np.float32([1.1,1,1]).clip(0,1)-c)*edge[...,None]; c=np.where((d<rim*.6)[...,None],c*.45+DEEP*.4,c); a=m.copy()
+    out=np.dstack([c*a[...,None],a]).astype('f4')
+    for spots,white in((drops,False),(foam,True)):
+        if not len(spots): continue
+        b,l=lobes(h,w,spots); q=(SHADE if white else BODY)+((FOAM if white else PALE)-(SHADE if white else BODY))*l[...,None]; out=out*(1-b[...,None])+np.dstack([q*b[...,None],b])
+    return out.clip(0,1)
+def along(xy,n,seed,size,off=0.,spread=0.):
+    """round patches along a line of points, of uneven size, moved off it"""
+    r=np.random.default_rng(seed); t=np.sort(r.random(n)); i=t*(len(xy)-1); j=np.minimum(i.astype(int),len(xy)-2); f=(i-j)[:,None]; p=xy[j]*(1-f)+xy[j+1]*f; g=xy[j+1]-xy[j]; g=g/np.maximum(np.hypot(*g.T),1e-3)[:,None]; o=off+spread*r.random(n)
+    return [(p[k,0]+g[k,1]*o[k],p[k,1]-g[k,0]*o[k],size[k] if np.ndim(size) else size*r.uniform(.35,1)) for k in range(n)]
+def torn(m,n,q):
+    """opens the shape in round holes, more and more"""
+    if q<=0: return m
+    return m*np.clip((n-q)*14+.5,0,1)
+GO=[0,0,0,.02,.10,.20,.32,.44,.55,.66,.76,.86,.94]      # how far each of the thirteen drawings has come apart
+def band(xy,wide,h,w,seed,q,crest,flow=2.2):
+    """a ribbon along a line of points, wide at each of them; foam on its outer side"""
+    m=np.zeros((h,w),'f4'); U=np.zeros((h,w),'f4'); V=np.zeros((h,w),'f4'); yy,xx=np.mgrid[0:h,0:w].astype('f4'); s=4; P=xy[::1]; t=np.linspace(0,1,len(P)); X=xx[::s,::s]; Y=yy[::s,::s]; D=np.full(X.shape,1e9,'f4'); T=np.zeros(X.shape,'f4'); S=T.copy(); Wd=T.copy()
+    g=np.gradient(P,axis=0); g/=np.maximum(np.hypot(*g.T),1e-3)[:,None]
+    for i in range(len(P)):
+        dx,dy=X-P[i,0],Y-P[i,1]; d=np.hypot(dx,dy); k=d<D; D[k]=d[k]; T[k]=t[i]; S[k]=(dx*g[i,1]-dy*g[i,0])[k]; Wd[k]=wide[i]
+    D,T,S,Wd=[cv2.resize(v,(w,h),interpolation=cv2.INTER_LINEAR) for v in(D,T,S,Wd)]; n=noise(256,256,seed,5,9); rough=(sample(n,T*2,S/w*3)-.5)*Wd*.35; m=np.clip((Wd+rough-D)*.7+.5,0,1)*(Wd>1.5)
+    f=sample(noise(256,256,seed+1,3,12),T*flow*.35-q*.3,S/w*2.2+.5); hole=sample(noise(256,256,seed+2,7,7),T*1.6,S/w*2.5+.5); m=torn(m,hole,q*1.05); r=np.random.default_rng(seed+3); N=len(P); I=(np.clip(r.beta(2.2,2.2,90),.04,.96)*(N-1)).astype(int); foam=[]; drops=[]
+    for j,i in enumerate(I):
+        o=wide[i]*(.72+.5*r.random())*crest; z=wide[i]*r.uniform(.16,.42)*(1-q)*(1+.4*(j%4==0)); fly=q*w*.10*r.random(); foam.append((P[i,0]+g[i,1]*(o+fly*np.sign(crest)),P[i,1]-g[i,0]*(o+fly*np.sign(crest))+q*q*h*.05,z))
+        if j%2: o=wide[i]*crest*(1.3+1.1*r.random()+q*1.5); drops.append((P[i,0]+g[i,1]*o-g[i,0]*w*.03*r.random(),P[i,1]-g[i,0]*o+q*q*h*.06,w*r.uniform(.003,.009)*(1.2-q)))
+    foam.sort(key=lambda p:p[2]); return paint(m,f,foam,drops)
+def curve(p,n=160):
+    """a smooth line through points, x y in shares"""
+    p=np.float32(p); t=np.linspace(0,1,len(p)); u=np.linspace(0,1,n); from_=[np.polyfit(t,p[:,k],min(len(p)-1,5)) for k in(0,1)]; return np.stack([np.polyval(c,u) for c in from_],-1).astype('f4')
+def slash_a(i,h=660,w=888):
+    a=np.linspace(-1.12,1.18,160)*np.pi*.62; xy=np.stack([(.56-np.cos(a)*.34+.10*(np.abs(a)/2)**3)*w,(.5+np.sin(a)*.44)*h],-1).astype('f4'); u=np.linspace(0,1,160); wide=w*.082*np.sin(np.pi*u)**.8*(1-.35*GO[i]); return band(xy,wide,h,w,11,GO[i],-1)
+def slash_b(i,n=760):
+    xy=curve([(.16,.22),(.42,.07),(.72,.10),(.86,.32),(.70,.62),(.38,.84),(.04,.95)])*n; u=np.linspace(0,1,160); wide=n*.062*np.sin(np.pi*u**.9)**.8*(1-.35*GO[i]); return band(xy,wide,n,n,21,GO[i],1)
+def splash(i,n=760):
+    q=GO[i]; open_=min(1,.72+.10*i); yy,xx=np.mgrid[0:n,0:n].astype('f4'); X,Y=(xx/n-.5),(yy/n-.5); R=np.hypot(X,Y); A=np.arctan2(Y,X); r=np.random.default_rng(31); m=np.zeros((n,n),'f4'); foam=[]; drops=[]; N=15
+    for j in range(N):
+        c=j/N*2*np.pi+r.uniform(-.12,.12); L=(.30+.18*r.random()+(.05 if j%3==0 else 0))*open_; bend=r.uniform(-.35,.35); d=(A-c-bend*(R/.5)**1.5+np.pi)%(2*np.pi)-np.pi; s=np.clip(R/L,0,1); wide=(.050+.02*r.random())*(1-s**1.7)**.7*(1-.4*q)+.004; m=np.maximum(m,np.clip((wide-np.abs(d)*R)*n*.6+.5,0,1)*(R<L)); e=c+bend*(L/.5)**1.5; drops.append(((.5+np.cos(e)*L)*n,(.5+np.sin(e)*L+q*q*.04)*n,n*.017*(1.1-q*.7)))
+        for k in range(3): z=L*(1.05+.35*r.random()+.25*q); e2=e+r.uniform(-.2,.2); drops.append(((.5+np.cos(e2)*z)*n,(.5+np.sin(e2)*z+q*q*.06)*n,n*r.uniform(.003,.009)*(1.2-q)))
+    f=sample(noise(256,256,33,12,4),A/(2*np.pi),R*1.3-q*.4); m=torn(m*(R>.30*q*1.1),sample(noise(256,256,34,14,5),A/(2*np.pi),R*1.6),q)
+    for k in range(int(46*(1-q)**.7)): a=r.random()*6.28; z=(.02+.10*r.random()**.6)*(1+1.3*q); foam.append(((.5+np.cos(a)*z)*n,(.5+np.sin(a)*z)*n,n*r.uniform(.02,.055)*(1-q)))
+    return paint(m,f,foam,drops)
+def pillar(i,h=888,w=660):
+    q=GO[i]; up=min(1,.70+.12*i); yy,xx=np.mgrid[0:h,0:w].astype('f4'); y=1-yy/h; top=.90*up; s=np.clip(y/top,0,1); n=noise(256,256,41,4,6); half=.150+.20*np.exp(-y*16)+.085*step(.72,1.,s)-.02*np.sin(s*3.1); half=half*(1-.45*q)+(sample(n,yy/h*.9,yy*0+.3)-.5)*.045; mid=.5+.012*np.sin(y*9+q*4); u=(xx/w-mid)/np.maximum(half,.02); cap=(1-np.clip(np.abs(u),0,1)**2)*.05
+    m=np.clip((1-np.abs(u))*half*w*.6+.5,0,1)*np.clip((top+cap-y)*h*.5,0,1)*(y>.012); f=sample(noise(256,256,42,12,3),u*.33+y*.38+q*.5,y*.8-i*.07); m=torn(m,sample(noise(256,256,43,16,4),u*.4+y*.3,y*1.1-i*.05),q*1.02); r=np.random.default_rng(44); foam=[]; drops=[]
+    for k in range(70):   # the crown falls over to both sides
+        side=r.choice([-1,1]); t=r.random(); x=.5+side*(.03+.30*t)*(1+.2*q); yk=top+.045-.30*t**2.2-.10*q*r.random()+.02*r.normal(); foam.append((x*w,(1-yk)*h,w*(.066-.034*t)*r.uniform(.5,1)*(1-q)**.8))
+    for k in range(60): x=.5+r.uniform(-1,1)*(.40+.09*q); foam.append((x*w,(1-.022-.05*(1-abs(x-.5)*2)*r.random())*h,w*r.uniform(.018,.05)*(1-.8*q)))
+    for k in range(46): side=r.choice([-1,1]); drops.append(((.5+side*(.18+.28*r.random()*(1+.4*q)))*w,(1-top*(r.random()*.95+.08)+q*q*.10)*h,w*r.uniform(.004,.013)*(1.2-q)))
+    return paint(m,f,foam,drops,rim=5)
+def comet(i,h=432,w=768):
+    q=(0,.06,.42,.72)[i]; yy,xx=np.mgrid[0:h,0:w].astype('f4'); x=xx/w; half=.115*np.clip((1-x)/.9,0,1)**.55*np.clip(x/.05,0,1)**.5; y=(yy/h-.5)*h/w; m=np.clip((half-np.abs(y))*w*.6+.5,0,1); f=sample(noise(256,256,51,3,12),x*.5-q*.4,y*5); r=np.random.default_rng(52)
+    for s in(1,-1): t=.118*np.clip(1-x,0,1)**.4*np.cos(x*15+(0 if s>0 else np.pi)); m=np.maximum(m,np.clip((.013*np.clip(1-x,0,1)-np.abs(y-t))*w+.5,0,1)*(x>.08))
+    m=torn(m,sample(noise(256,256,53,6,12),x*.8,y*5),q); foam=[((.045+.075*r.random()+.04*q)*w,(.5+r.uniform(-1,1)*.155)*h,w*r.uniform(.012,.034)*(1-q)) for _ in range(40)]; drops=[(r.random()*w,(.5+r.choice([-1,1])*r.uniform(.18,.36))*h,w*r.uniform(.002,.007)) for _ in range(46)]
+    return paint(m,f,foam,drops,rim=4)
+def aura(i,h=888,w=660):
+    """two ribbons of water that turn round her and rise"""
+    out=np.zeros((h,w,4),'f4')
+    for s in(0,1):
+        t=np.linspace(0,1,200); a=t*2*np.pi*1.25+s*np.pi+i*.35; xy=np.stack([(.5+np.cos(a)*(.40-.16*t))*w,(.93-.80*t+np.sin(a)*.055)*h],-1).astype('f4'); p=band(xy,w*.036*np.sin(np.pi*t)**.6*(.75+.25*np.sin(a)),h,w,61+s,.05,1 if s else -1); out=out*(1-p[...,3:])+p
+    return out
+def ripples(h=432,w=768):
+    """a flat pool on the ground, with rings that run out"""
+    yy,xx=np.mgrid[0:h,0:w].astype('f4'); X,Y=(xx/w-.5)*2,(yy/h-.5)*2/.62; A=np.arctan2(Y,X); R=np.hypot(X,Y)*(1+.09*(sample(noise(256,256,71,7,3),np.abs(A)/np.pi,A*0+.4)-.5)); m=np.clip((.94-R)*w*.14,0,1); f=.28+.18*sample(noise(256,256,72,8,8),xx/w,yy/h*1.7); a=m*.62; c=DEEP+(BODY-DEEP)*step(.32,.40,f)[...,None]; out=np.dstack([c*a[...,None],a])
+    for r,t in((.90,.020),(.66,.016),(.45,.014),(.25,.012)): k=np.exp(-((R-r)/t)**2)*(.55+.45*step(.3,.5,sample(noise(256,256,73,9,3),np.abs(A)/np.pi+r,A*0+r))); out=out*(1-k[...,None])+np.dstack([PALE*k[...,None],k])
+    return out.astype('f4')
+def drop(k,n=180):
+    """a heavy round drop, drawn out in its flight"""
+    r=np.random.default_rng(80+k); yy,xx=np.mgrid[0:n,0:n].astype('f4'); X,Y=(xx/n-.5)*2,(yy/n-.5)*2; L=r.uniform(1,1.7); y=Y*(1 if k%3 else .9); w=.50*np.clip(1-np.clip(-y,0,1)/(.95),0,1)**.8/ (L**.4); m=np.clip((w-np.hypot(X,np.maximum(y,0)*1.15)*(y>=0)-np.abs(X)*(y<0))*n*.4+.5,0,1)*(np.abs(Y)<.96)
+    f=.35+.3*step(-.2,.5,Y); p=paint(m,f,[(n*.42,n*.47,n*.05)],rim=6); return p
+def great_wave(h=560,w=1500):
+    """The sea stands up at the horizon: three rows of waves behind each other, the last one a wall with a crest that falls over. In place of the cities of the fire."""
+    out=np.zeros((h,w,4),'f4'); yy,xx=np.mgrid[0:h,0:w].astype('f4'); r=np.random.default_rng(91)
+    for j,(base,tall,n) in enumerate(((.02,.50,3),(.40,.28,5),(.66,.16,8))):
+        x=np.arange(w)/w; k=np.zeros(w)
+        for c in(np.arange(n)+.5+r.uniform(-.2,.2,n))/n: d=(x-c)*n; k=np.maximum(k,np.where(d<0,np.exp(-(d*3.6)**2),np.exp(-(d*1.7)**2)))
+        top=(base+tall*(1-k)+.02*(noise(8,w,92+j,20,1)[0]-.5))*h; m=np.clip(yy-top[None],0,1); f=sample(noise(256,256,95+j,10,4),xx/w*2+(yy-top)/h*.5,(yy-top)/h*1.6); p=paint(m,f*.72,rim=4); p[...,:3]*=(.45,.62,.8)[j]
+        s=[(X,top[int(X)]+r.uniform(0,10),r.uniform(5,20)*(.4+k[int(X)])*(1.2-.25*j)) for X in r.uniform(0,w-1,170)]; b,l=lobes(h,w,s); q=(SHADE*.6+(FOAM*.86-SHADE*.6)*l[...,None]); p=p*(1-b[...,None])+np.dstack([q*b[...,None],b]); out=out*(1-p[...,3:])+p
+    return out.clip(0,1)
+MADE=dict(slash_a=(slash_a,13),slash_b=(slash_b,13),burst=(splash,13),pillar=(pillar,13),comet=(comet,4),aura=(aura,2))
+# painted pictures on black -> the thirteen drawings: which one shows, and how far it has come apart
+PLAN=[(0,0),(0,0),(0,.02),(0,.12),(0,.30),(0,.55),(1,0),(1,.20),(1,.45),(2,0),(2,.30),(2,.60),(2,.82)]
+def from_black(a):
+    """black is nothing: the darkest blue of a body stays whole, as a floor below its color"""
+    k=step(.05,.22,a.max(-1)); return np.dstack([np.maximum(a*k[...,None],DEEP*k[...,None]*.8),k]).astype('f4')
+def sequence(name,painted):
+    h,w=painted[0].shape[:2]; D=[from_black(cv2.resize(p,(w,h),interpolation=cv2.INTER_AREA)) for p in painted]; n=noise(h,w,len(name)*7+3,7,7,2); out=[]
+    if len(D)==1: plan=[(0,q) for q in((0,0) if name=='aura' else (0,.06,.42,.72))]
+    else: plan=PLAN
+    for i,q in plan:
+        a=D[i]; k=np.clip((n-q)*14+.5,0,1) if q>0 else np.ones((h,w),'f4')
+        if q>0: rim=np.clip(1-np.abs(n-q-.03)*26,0,1)*(a[...,3]>.5); a=np.dstack([a[...,:3]*(1-rim[...,None])+PALE*rim[...,None]*a[...,3:],a[...,3]])*k[...,None]   # where it opens it gets a pale rim, as water does
+        if q>0 and i+1<len(D): a=a+D[i+1]*(1-a[...,3:])
+        out.append(a)
+    return np.stack(out)

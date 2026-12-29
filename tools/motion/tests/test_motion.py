@@ -320,6 +320,15 @@ class Motion(unittest.TestCase):
                 self.assertIn('pixel art', job['prompt'])
                 self.assertNotRegex(job['prompt'].lower(), r'showcase|portrait|banner|key art')
 
+    def test_a_job_for_a_shape_of_an_element(self):
+        h = json.loads((HERE / 'shapes_water.json').read_text())
+        for name in h['shapes']:
+            job = drawings.shape(h, name)
+            self.assertEqual(('effects', '1K', 'still', name), (job['unit'], job['resolution'], job['kind'], job['drawings'][0]['name']))
+            self.assertIn(job['drawings'][0]['shows'], job['prompt'])
+            self.assertIn('black background', job['prompt'])
+            self.assertEqual(1 if name[-2:] in ('_2', '_3') else 0, len(job['references']))
+
     def test_hair_is_measured_in_the_color_of_the_hero(self):
         """The same block of hair in red and in violet has the same size, and the dark violet cape beside it is no hair."""
         for color, ink in {'red': (190, 50, 30), 'violet': (165, 125, 220)}.items():
