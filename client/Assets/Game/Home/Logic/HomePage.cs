@@ -15,10 +15,28 @@ namespace Game.Home
     public sealed class HomePage : MenuPage
     {
         // Milliseconds, as measured in the recording (README.md).
-        public const float FigureStays = 5500, BandStays = 2500, BannerStays = 4500;
+        public const float FigureStays = 5500, BandStays = 2500, BannerStays = 4500, FigureTurns = 650, BannerTurns = 280;
 
         /// <summary>So far to the side nobody sees a figure any more, also on a tablet.</summary>
-        private const float Out = 1500;
+        private const float Out = 1300;
+
+        /// <summary>
+        /// Where the figures stand: the painted ones have one foot line and reach over at most so much of their frame (Art/Heroes). So none of them has the banner over
+        /// the head or the glowing button over a boot, on any glass. Behind them lies the ground, in the same frame.
+        /// </summary>
+        public const float FigureTop = 498, FigureHigh = 858, FigureWide = 532, FootLine = HeroArt.FootLine;
+
+        /// <summary>What of the frame a figure fills: left, top, right and bottom as shares. A test holds the pictures against it.</summary>
+        public static readonly float[] Filled = { 29 / 1050f, 159 / 1694f, 1021 / 1050f, 1620 / 1694f };
+
+        /// <summary>A breath of the figure, and how much taller it gets with it.</summary>
+        private const float FigureBreath = 3800, FigureRises = .012f;
+
+        /// <summary>A title of the news can be a whole sentence: from so many letters on it is smaller.</summary>
+        private const int LongTitle = 22;
+
+        /// <summary>Home is seen for a moment before the login reward of the day comes up.</summary>
+        private const float LoginWaits = 700;
 
         /// <summary>
         /// Whether the first session of the player still runs. True: Home leads there by itself. Null: neither the phone nor the server has said it yet, and
@@ -29,7 +47,7 @@ namespace Game.Home
         /// <summary>Where Home leads then.</summary>
         public const string SessionPlace = "FirstSession";
 
-        /// <summary>Unity says it: this player wants less movement, so the light of the button stands still.</summary>
+        /// <summary>Unity says it: this player wants less movement, so the light of the button and the figure stand still.</summary>
         public static Func<bool>? Still { get; set; }
 
         /// <summary>The one button that glows: what the server says is next. A breath of its light in milliseconds.</summary>
@@ -39,7 +57,7 @@ namespace Game.Home
         private const string AskAgain = "Go";
         private readonly Patience _patience = new Patience();
 
-        private const string Figure = "Figure", Gone = "Figure/Before", Banner = "Banner";
+        private const string Figure = "Figure", Gone = "Figure/Before", Banner = "Banner", Under = "Banner/Next";
 
         private static readonly Spot[] Spots =
         {
@@ -61,14 +79,12 @@ namespace Game.Home
             new Spot("Join", "second-button", "friend", "bottom", 703, 1843, 360, 162, "", "support"),
         };
 
-        private int _figure, _before, _banner, _way = 1;
-        private float _stands, _bannerStands, _breath;
+        private readonly Turning _figures = new Turning(FigureTurns), _offers = new Turning(BannerTurns);
+        private float _stands, _bannerStands, _breath, _here;
 
         /// <summary>How long the band with the values is there. Null: it is not.</summary>
         private float? _band;
 
-        /// <summary>How long the figure has been on its way. Null: it stands.</summary>
-        private float? _walks;
         private (long Unit, GrowthInfo Growth)? _values;
 
         /// <summary>The ids of the places that have a button here. README.md in Menu says what each one is.</summary>
@@ -80,7 +96,9 @@ namespace Game.Home
         public override Way Way => Way.Fade;
 
         private bool IsQuiet => Session != null && Session(Desk) != false;
+        private static bool IsCalm => Still?.Invoke() == true;
         private IReadOnlyList<UnitInfo> Team => Desk.Player.Team;
+        private UnitInfo Chosen => Team[Turning.Of(_figures.To, Team.Count)];
         private MenuBanner[] Banners => MenuPlaces.Banners(Desk).Where(b => b.UntilMs == null || b.UntilMs > Desk.Now.ToUnixTimeMilliseconds()).ToArray();
 
         public override IEnumerable<Element> Parts()
@@ -95,22 +113,21 @@ namespace Game.Home
             var banners = Banners;
             if (banners.Length > 0)
             {
-                var b = banners[_banner % banners.Length];
-                yield return Make.Part(Banner, "banner-card", "top", 4, 384, 530, 160, e =>
-                {
-                    (e.Text, e.Art, e.Swipe) = (b.Text, b.Art, Banner);
-                    if (b.UntilMs is { } until) e.Text2 = Desk.Left(until);
-                });
-                yield return Make.Part("Banner/Dots", "star-row", "top", 150, 550, 240, 30, e => (e.Form, e.Count, e.Max) = ("orbs", _banner % banners.Length + 1, banners.Length));
+                // Like cards on each other: the upper one slides out over the edge of the glass, and the next one lies below it already.
+                var upper = (int)Math.Floor(_offers.At);
+                if (_offers.Moves) yield return Offer(Under, banners[Turning.Of(upper + 1, banners.Length)], 0);
+                yield return Offer(Banner, banners[Turning.Of(upper, banners.Length)], -(_offers.At - upper) * (560 + (Desk.GlassWidth - 1080) / 2));
+                yield return Make.Part("Banner/Dots", "star-row", "top", 150, 550, 240, 30, e => (e.Form, e.Count, e.Max) = ("orbs", Turning.Of(_offers.To, banners.Length) + 1, banners.Length));
             }
+            yield return Make.Part("Console", "art", "bottom", 0, 1582, 1080, 470, e => (e.Art, e.Held) = ("home_console", true));
             foreach (var spot in Spots)
-                if (MenuPlaces.FindThere(spot.Id) is { } place)
+                if (MenuPlaces.FindThere(spot.Id) is { } place && place.For?.Invoke(Desk.Player) != false)
                 {
                     if (spot.Id == Next) yield return Light();
                     yield return Button(spot, place);
                 }
             if (_band == null || Team.Count == 0) yield break;
-            foreach (var e in Band(Team[_figure % Team.Count])) yield return e;
+            foreach (var e in Band(Chosen)) yield return e;
         }
 
         public override void Tapped(string id)
@@ -122,8 +139,8 @@ namespace Game.Home
                 Desk.Refresh();
             }
             else if (id == Figure) ShowBand();
-            else if (id != Banner) Desk.Go(id);
-            else if (Banners is { Length: > 0 } banners) Desk.Go(banners[_banner % banners.Length].Place, banners[_banner % banners.Length].With);
+            else if (id != Banner && id != Under) Desk.Go(id);
+            else if (Banners is { Length: > 0 } banners && banners[Turning.Of(_offers.To, banners.Length)] is { } offer) Desk.Go(offer.Place, offer.With);
         }
 
         public override void Swiped(string name, int way)
@@ -140,17 +157,20 @@ namespace Game.Home
                 else if (_patience.Tick(Desk, milliseconds)) Show();
                 return;
             }
+            _here = Desk.PopUp == null && !Desk.Busy ? _here + milliseconds : 0;
+            if (_here >= LoginWaits && LoginPopUp.IsDue(Desk)) Desk.Open(new LoginPopUp());
             _breath += milliseconds;
             if (MenuPlaces.Find(Next) != null) Change(Light());
             _bannerStands += milliseconds;
             if (_bannerStands >= BannerStays) TurnBanner(1);
-            if (_walks != null)
+            var slides = _offers.Tick(milliseconds);
+            if (_figures.Tick(milliseconds))
             {
-                _walks += milliseconds;
-                if (_walks >= Desk.Look.Time("open")) _walks = null;
                 Show();
                 return;
             }
+            if (slides) Show();
+            else if (Team.Count > 0) Change(Standing(Figure, Chosen, 0));
             if (_band != null)
             {
                 _band += milliseconds;
@@ -168,7 +188,7 @@ namespace Game.Home
         private Element Light()
         {
             var spot = Spots.First(s => s.Id == Next);
-            var more = Still?.Invoke() == true ? 0 : 12 * (1 - (float)Math.Cos(_breath * Math.PI * 2 / Breath));
+            var more = IsCalm ? 0 : 12 * (1 - (float)Math.Cos(_breath * Math.PI * 2 / Breath));
             float wide = spot.Width * 640 / 460 + more, high = spot.Height * 300 / 120 + more;
             return Make.Part(Glow, "art", spot.At, spot.X + spot.Width / 2 - wide / 2, spot.Y + spot.Height / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "skill"));
         }
@@ -178,27 +198,39 @@ namespace Game.Home
             (e.Form, e.Icon, e.Tint) = (spot.Form, spot.Icon, spot.Tint);
             // The three small ones at the top are only pictures.
             if (spot.Part != "icon-button" || spot.Form == "round") e.Text = place.Name?.Invoke(Desk) ?? Desk.Words.Text(TextIds.Button + spot.Id.ToLowerInvariant());
-            if (spot.Part == "banner-card") e.Art = place.Art;
+            if (spot.Part == "banner-card") (e.Art, e.Role) = (place.Picture?.Invoke(Desk) ?? place.Art, "small"); // "The War Banners" has to fit
             e.Text2 = place.Line?.Invoke(Desk);
             Desk.Sign(e, place);
         });
 
+        private Element Offer(string id, MenuBanner b, float aside) => Make.Part(id, "banner-card", "top", 4 + aside, 384, 530, 160, e =>
+        {
+            (e.Form, e.Role, e.Text, e.Art, e.Swipe, e.Held) = ("place", b.Text.Length > LongTitle ? "label" : "button", b.Text, b.Art, Banner, id == Under);
+            if (b.UntilMs is { } until) e.Text2 = Desk.Left(until);
+        });
+
+        /// <summary>The one that comes or stands, and behind it the one that goes.</summary>
         private IEnumerable<Element> Figures()
         {
             var team = Team;
             if (team.Count == 0) yield break;
-            var way = _walks is { } since ? Desk.Look.Ease("arrive").At(since / Desk.Look.Time("open")) : 1;
-            if (team.Count > 1) yield return Standing(Gone, team[_before % team.Count], _walks == null ? Out : -Out * _way * way);
-            yield return Standing(Figure, team[_figure % team.Count], Out * _way * (1 - way), e => (e.HitNumbers, e.Swipe) = (new float[] { 256, 600, 580, 600 }, Figure));
+            yield return Make.Part("Figure/Ground", "art", "between", 540 - FigureWide / 2, FigureTop, FigureWide, FigureHigh, e => (e.Art, e.Held) = ("home_ground", true));
+            var gone = _figures.To > _figures.At ? _figures.To - 1 : _figures.To + 1;
+            if (team.Count > 1) yield return Standing(Gone, team[Turning.Of(gone, team.Count)], _figures.Moves ? Out * (gone - _figures.At) : Out);
+            yield return Standing(Figure, Chosen, Out * (_figures.To - _figures.At));
         }
 
-        private static Element Standing(string id, UnitInfo unit, float aside, Action<Element>? more = null) =>
-            // Over the glowing button there is a little less room: its feet stand on the edge of it.
-            Make.Part(id, "art", "between", (MenuPlaces.Find(Next) != null ? 235 : 165) + aside, MenuPlaces.Find(Next) != null ? 350 : 390, MenuPlaces.Find(Next) != null ? 610 : 750, MenuPlaces.Find(Next) != null ? 984 : 1210, e =>
+        /// <summary>It breathes: a little taller and back, and its feet stay where they are.</summary>
+        private Element Standing(string id, UnitInfo unit, float aside)
+        {
+            var more = IsCalm ? 1 : 1 + FigureRises * (1 - (float)Math.Cos(_breath * Math.PI * 2 / FigureBreath)) / 2;
+            var (x, y, wide, high) = HeroArt.Stand(unit.Unit, 540 - FigureWide * more / 2 + aside, FigureTop + FigureHigh * FootLine * (1 - more), FigureWide * more, FigureHigh * more);
+            return Make.Part(id, "art", "between", x, y, wide, high, e =>
             {
                 e.Art = Things.Figure(unit.Unit);
-                more?.Invoke(e);
+                if (id == Figure) (e.HitNumbers, e.Swipe) = (new float[] { 256, 600, 580, 600 }, Figure);
             });
+        }
 
         /// <summary>Element, name, stars and luck in one line, below it level and values.</summary>
         private IEnumerable<Element> Band(UnitInfo unit)
@@ -221,10 +253,10 @@ namespace Game.Home
 
         private void ShowBand()
         {
-            if (_walks != null || Team.Count == 0) return;
+            if (_figures.Moves || Team.Count == 0) return;
             _band = 0;
             Show();
-            _ = LoadValuesAsync(Team[_figure % Team.Count].Id);
+            _ = LoadValuesAsync(Chosen.Id);
         }
 
         /// <summary>The server works out the values. Without an answer the band goes again, and says nothing wrong meanwhile.</summary>
@@ -248,25 +280,19 @@ namespace Game.Home
         private void TurnFigure(int way)
         {
             _stands = 0;
-            if (_walks != null || Team.Count < 2) return;
+            if (Team.Count < 2) return;
             _band = null;
-            _before = _figure;
-            _figure = Turned(_figure, way, Team.Count);
-            _way = way;
-            _walks = 0;
+            _figures.Turn(way);
             Show();
         }
 
         private void TurnBanner(int way)
         {
             _bannerStands = 0;
-            var count = Banners.Length;
-            if (count < 2) return;
-            _banner = Turned(_banner, way, count);
+            if (Banners.Length < 2) return;
+            _offers.Turn(way);
             Show();
         }
-
-        private static int Turned(int now, int way, int count) => (now % count + way + count) % count;
 
         private sealed class Spot
         {

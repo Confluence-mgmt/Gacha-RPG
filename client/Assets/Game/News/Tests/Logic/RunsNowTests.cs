@@ -1,6 +1,7 @@
 using System.Linq;
 using Game.Contracts;
 using Game.Menu;
+using Game.Menu.Tests;
 using Game.Quests;
 using NUnit.Framework;
 
@@ -10,6 +11,9 @@ namespace Game.News.Tests
     public sealed class RunsNowTests
     {
         private const long Day = FakeNews.Day;
+
+        /// <summary>The news that are about no event.</summary>
+        private static readonly string[] Stories = { "Test your team in the Arena", "Another raid boss each week", "Fight side by side" };
 
         [Test]
         public void TheEventStandsOnItsCard()
@@ -25,7 +29,7 @@ namespace Game.News.Tests
         public void TheBannersFollowEachOther()
         {
             using var stand = new NewsStand().Start();
-            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "Summon: Kaeda Voss", "The portal is open" }, stand.Offers(), "what ends first stands in front, what has no end last");
+            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "Summon: Kaeda Voss", "The portal is open" }.Concat(Stories), stand.Offers(), "what ends first stands in front, what has no end behind it, then the news");
             Assert.AreEqual(("Summon: Breach Spear", "2 d"), (stand.Menu.Part("Banner").Text, stand.Menu.Part("Banner").Text2));
             stand.Menu.Swipe("Banner", 1);
             stand.Pass(300);
@@ -56,11 +60,87 @@ namespace Game.News.Tests
             Assert.AreNotEqual("Summon: Breach Spear", stand.Menu.Part("Banner").Text);
             Assert.IsTrue(stand.Menu.Has("Event"), "its shop is still open");
             Until(9200);
-            Assert.IsFalse(stand.Menu.Has("Event"));
+            Assert.IsNull(stand.Watch.Event);
+            Assert.AreEqual(("The Last Choir", "In 5 d"), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2), "what comes next");
             stand.Menu.Server.Offline = false;
 
             void Until(long at) => stand.Pass(now + at - stand.Menu.Desk.Now.ToUnixTimeMilliseconds());
         }
+
+        /// <summary>
+        /// Siege Ropes begins, and this phone asks as late as any or gets no answer. The card must not jump to the event after it, whose turn is two weeks later.
+        /// </summary>
+        [Test]
+        public void TheCardStaysWhenTheEventBegins([Values(false, true)] bool offline)
+        {
+            var begins = At("2027-01-04T04:00:00Z");
+            using var stand = new NewsStand(now: begins - 10_000, spread: 1);
+            var rope = stand.Server.Events.Single();
+            stand.Server.Events.Clear();
+            stand.Start();
+            Assert.AreEqual(("Siege Ropes", "In 1 min"), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2));
+            (rope.StartsAtMs, rope.EndsAtMs, rope.ShopClosesAtMs) = (begins, begins + 14 * Day, begins + 21 * Day);
+            stand.Server.Events.Add(rope);
+            stand.Menu.Server.Offline = offline;
+            Until(begins + 500);
+            Assert.AreEqual(("Siege Ropes", (string?)null), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2), "it has begun, and nobody has said until when it runs");
+            for (var at = 5_000; at < 55_000; at += 5_000)
+            {
+                Until(begins + at);
+                Assert.AreEqual("Siege Ropes", stand.Menu.Part("Event").Text, at + " ms after it began");
+            }
+            Assert.AreEqual(1, stand.Menu.Server.Calls.Count(c => c == "GetEvents"), "it asks late");
+            Until(begins + 63_000);
+            Assert.AreEqual("Siege Ropes", stand.Menu.Part("Event").Text);
+            Assert.AreEqual(offline ? null : "13 d", stand.Menu.Part("Event").Text2);
+            Assert.AreEqual(offline, stand.Watch.Event == null);
+            stand.Tap("Event");
+            if (offline) CollectionAssert.AreEqual(new[] { "Exploring" }, stand.Went, "there the server is asked");
+            else Assert.IsInstanceOf<EventListPage>(stand.Menu.Desk.Page);
+
+            void Until(long at) => stand.Pass(at - stand.Menu.Desk.Now.ToUnixTimeMilliseconds());
+        }
+
+        /// <summary>It asks soon after an event begins, and not at the end of its ten minutes. The last of the calendar: each other one begins two weeks before the next, and that moment wakes the phone too.</summary>
+        [Test]
+        public void AnEventThatBeginsIsAskedFor()
+        {
+            var last = PaperMenu.Config.Tables.GameEventTable.All.OrderBy(NewsWatch.Begins).Last();
+            var begins = NewsWatch.Begins(last);
+            using var stand = new NewsStand(now: begins - 10_000);
+            stand.Server.Events.Clear();
+            stand.Start();
+            stand.Server.Events.Add(FakeNews.Event(last.Id, last.Shop!, last.Currency!, begins, begins + 14 * Day));
+            stand.Pass(12_500);
+            Assert.AreEqual(last.Id, stand.Watch.Event?.Id);
+        }
+
+        /// <summary>Two weeks before, and not a moment sooner. One that is switched off is not promised.</summary>
+        [Test]
+        public void AnEventIsAnnouncedTwoWeeksBefore()
+        {
+            var near = At("2026-12-21T04:00:00Z");
+            using (var stand = new NewsStand(now: near - 3000))
+            {
+                stand.Server.Events.Clear();
+                stand.Server.News.Clear();
+                stand.Server.Summon.Banners.Clear(); // no banner slides, so nothing else draws Home anew
+                stand.Start();
+                Assert.IsFalse(stand.Menu.Has("Event"));
+                stand.Pass(2600);
+                Assert.AreEqual(("Siege Ropes", "In 13 d"), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2));
+            }
+            using (var stand = new NewsStand(now: near + Day))
+            {
+                stand.Server.Events.Clear();
+                stand.Menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Event, Name = "ev_rope_01", Text = "Broken" });
+                stand.Start();
+                Assert.IsNull(stand.Watch.Coming);
+                Assert.IsFalse(stand.Menu.Has("Event"));
+            }
+        }
+
+        private static long At(string moment) => Game.Config.Moment.Read(moment).ToUnixTimeMilliseconds();
 
         /// <summary>The next event begins when one ends. The phone asks then, and not ten minutes later.</summary>
         [Test]
@@ -107,8 +187,9 @@ namespace Game.News.Tests
             stand.Server.Events[0].StartsAtMs = stand.Menu.Server.TimeMs + Day;
             stand.Server.News[0].StartsAtMs = stand.Menu.Server.TimeMs + Day;
             stand.Start();
-            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "The portal is open" }, stand.Offers());
-            Assert.IsFalse(stand.Menu.Has("Event"));
+            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "The portal is open" }.Concat(Stories), stand.Offers());
+            Assert.IsNull(stand.Watch.Event);
+            Assert.AreEqual(("The Last Choir", "In 5 d"), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2), "what comes next");
             Assert.AreEqual("3", stand.Menu.Part("News").Mark);
         }
 
@@ -167,8 +248,9 @@ namespace Game.News.Tests
             stand.Menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Event, Name = "ev_rope_01", Text = "Broken" });
             stand.Menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Banner, Name = "ba_gear", Text = "Broken" });
             stand.Start();
-            Assert.IsFalse(stand.Menu.Has("Event"));
-            CollectionAssert.AreEqual(new[] { "Summon: Kaeda Voss", "The portal is open" }, stand.Offers());
+            Assert.IsNull(stand.Watch.Event);
+            Assert.AreEqual("The Last Choir", stand.Menu.Part("Event").Text, "what comes next");
+            CollectionAssert.AreEqual(new[] { "Summon: Kaeda Voss", "The portal is open" }.Concat(Stories), stand.Offers());
         }
 
         /// <summary>One part of the server is away: the others show, no message comes, and it is asked again after a minute.</summary>

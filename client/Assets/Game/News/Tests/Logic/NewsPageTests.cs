@@ -155,7 +155,7 @@ namespace Game.News.Tests
             stand.Server.News.Add(stand.Server.One("bad", "https://example.com", "https://example.com/picture.png", "https://example.com", Bad, Bad));
             stand.Start();
             stand.Tap("News");
-            Assert.AreEqual("place", stand.Menu.Part("News/bad").Art);
+            Assert.AreEqual("banner_sky", stand.Menu.Part("News/bad").Art);
             OnlyOurs();
             stand.Tap("News/bad");
             OnlyOurs();
@@ -276,6 +276,74 @@ namespace Game.News.Tests
             stand.Menu.Server.Offline = false;
             stand.Tap("Yes");
             Assert.IsNull(stand.Menu.Desk.PopUp);
+        }
+
+        /// <summary>
+        /// The person's word of 28 December 2026: what is new, the event, the news, gifts, items and the starter missions show on the Home that a player has on an
+        /// ordinary day, with what the config ships and nothing else. No event runs then, so the card says what comes. Pass and expedition are not built: no button.
+        /// </summary>
+        [Test]
+        public void HomeOfAnOrdinaryDay()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var stand = new NewsStand(glass, now: new DateTimeOffset(2026, 12, 28, 21, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds());
+                Ship(stand);
+                stand.Server.Events.Clear();
+                stand.Server.Summon.Banners.RemoveAll(b => b.Info.Id != "ba_gear"); // the only one that is not closed
+                stand.Server.Summon.Banners[0].Info.EndsAtMs = 0;
+                stand.Start();
+                foreach (var id in new[] { "Banner", "Event", "News", "Gifts", "Items", "Starter", "Missions" }) Assert.IsTrue(stand.Menu.Has(id), id);
+                foreach (var id in new[] { "Pass", "Expedition", "Event_missions" }) Assert.IsFalse(stand.Menu.Has(id), id);
+                Assert.AreEqual(("Siege Ropes", "In 6 d", "card_siege"), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2, stand.Menu.Part("Event").Art));
+                CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "Test your team in the Arena", "Another raid boss each week", "Fight side by side" }, stand.Offers());
+                foreach (var offer in stand.Offers())
+                {
+                    Assert.AreEqual(offer, stand.Menu.Part("Banner").Text);
+                    Fits(stand, name + " " + offer);
+                    if (offer.StartsWith("Another", StringComparison.Ordinal)) stand.Menu.WritePieces("Home-today", name);
+                    stand.Menu.Swipe("Banner", 1);
+                    stand.Pass(1000);
+                }
+                Assert.IsTrue(stand.Tap("Event"));
+                Assert.IsInstanceOf<MessagePopUp>(stand.Menu.Desk.PopUp);
+                Assert.IsTrue(stand.Menu.Pieces.Any(p => p.Text == "This event begins in 6 d."));
+                Assert.IsTrue(stand.Tap("Close"));
+                stand.Pass(1000);
+                Assert.IsNull(stand.Menu.Desk.PopUp);
+                Assert.IsInstanceOf<Game.Home.HomePage>(stand.Menu.Desk.Page);
+                stand.Menu.Swipe("Banner", 1);
+                stand.Pass(1000);
+                Assert.IsTrue(stand.Tap("Banner"));
+                stand.Pass(1000);
+                Assert.IsInstanceOf<StoryPage>(stand.Menu.Desk.Page);
+                Assert.IsTrue(stand.Menu.Pieces.Any(p => p.Text == "Test your team in the Arena"), "its own story");
+                stand.Menu.Desk.Back();
+                stand.Pass(1500);
+                Assert.IsInstanceOf<NewsPage>(stand.Menu.Desk.Page, "it leads on only once");
+            }
+        }
+
+        /// <summary>Each banner of the news opens the story whose title it shows.</summary>
+        [Test]
+        public void ANewsBannerOpensItsOwnStory()
+        {
+            using var stand = new NewsStand().Start();
+            foreach (var story in stand.Server.News.Where(n => n.Kind != "event").ToArray())
+            {
+                for (var i = 0; stand.Menu.Part("Banner").Text != story.Title && i < 8; i++)
+                {
+                    stand.Menu.Swipe("Banner", 1);
+                    stand.Pass(400);
+                }
+                Assert.AreEqual(story.Title, stand.Menu.Part("Banner").Text);
+                stand.Tap("Banner");
+                stand.Pass(1000);
+                Assert.IsInstanceOf<StoryPage>(stand.Menu.Desk.Page, story.Id);
+                Assert.AreEqual((story.Title, story.Text), (stand.Menu.Part("Story").Text, stand.Menu.Part("Words").Text));
+                stand.Menu.Desk.Go("Home");
+                stand.Pass(1500);
+            }
         }
 
         /// <summary>For our own eyes: UiKit/Preview~/preview.mjs.</summary>
