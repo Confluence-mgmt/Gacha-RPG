@@ -1,6 +1,6 @@
 # Pictures to buy in one plan
 
-Found by the test team, round 1 ("Look"), most visible first. **Nothing here is bought before the person has said yes to the plan and its price.** Sizes on a canvas 1080 wide. Every picture follows `docs/ART_NORTH_STAR.md`.
+Found by the test team, round 1 ("Look"), most visible first. **May be bought without asking, while the credit at fal.ai lasts (R115).** Order: enemies (T-241), Maren (T-240), then the rest. Sizes on a canvas 1080 wide. Every picture follows `docs/ART_NORTH_STAR.md`.
 
 1. Enemies of world 1 as pixel figures: hound, shield bearer, mage, knight, captain (T-142)
 2. The bosses, moving in parts: Gorvane, the Fire Giant (T-142, T-033)

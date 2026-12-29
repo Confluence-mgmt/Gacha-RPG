@@ -53,6 +53,7 @@ namespace Game.Effects.Tests
             Assert.LessOrEqual(late, 6);
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// Each painted picture is laid in pieces, one for each place of the last gate. Where two of them meet they are equally strong, and none is left out where the picture goes on: else one
         /// sees squares, as when each place had its own answer from the limits (ruling R107).
@@ -147,6 +148,7 @@ namespace Game.Effects.Tests
             public int Page;
             public float X, Y, U, V, FromU, FromV, Far, Long, Rim, Body;
         }
+#endif
 
         /// <summary>As long as a hit-stop holds her at a blow her fire stands closed, as in the film, and then it goes on (T-179).</summary>
         [Test]
