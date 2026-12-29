@@ -139,7 +139,7 @@ namespace Game.Sim.Tests
         [Fact]
         public void TheShippedRulesAreThoseOfTheTests()
         {
-            // Two things come with the heroes: somebody of them lets items be ready sooner, and some of them are weaker while they save for True Arts (T-237). The tests of auto play save.
+            // Two things come with the heroes: somebody of them lets items be ready sooner, and some of them are weaker while they save for true_arts (T-237). The tests of auto play save.
             BattleConfig tests = Kit.Config with { Flow = Kit.Config.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp }, Auto = Kit.Config.Auto with { NewUnitArts = AutoArts.Arts } };
             Assert.Equal(ConfigKit.Text(tests), ConfigKit.Text(ConfigKit.Rules(ConfigKit.Shipped)));
         }

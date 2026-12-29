@@ -38,7 +38,7 @@ internal static class BattleSamples
         var auto = combat["rules"]!["auto"]!.AsObject();
         Assert.True(auto.ContainsKey("newUnitSlots"));
         auto["newUnitSlots"] = new System.Text.Json.Nodes.JsonObject { ["skill"] = "boss_only", ["arts"] = "boss_only", ["equipment"] = "boss_only" };
-        // Who says nothing saved for True Arts until T-237. Fights that were written down before that are played again here (ArenaTests.OldFights), so it stays so in these samples.
+        // Who says nothing saved for true_arts until T-237. Fights that were written down before that are played again here (ArenaTests.OldFights), so it stays so in these samples.
         auto["newUnitArts"] = "true_arts";
         // The abilities below are made up: short, with one hit each, and the fights of these tests are counted on that. So the spans of ruling R92,
         // which are for the heroes of the game, do not stand here. ConfigValidatorTests.TimesOfAbilities holds them.

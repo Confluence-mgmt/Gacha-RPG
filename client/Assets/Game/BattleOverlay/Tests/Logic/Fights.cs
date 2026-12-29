@@ -71,7 +71,7 @@ namespace Game.BattleOverlay.Tests
         };
 
         /// <summary>
-        /// Everybody saves for True Arts, as a player may choose it. New units did so by themselves until T-237, and the tests that count on such a fight say so with this. What a test finds only in fights
+        /// Everybody saves for true_arts, as a player may choose it. New units did so by themselves until T-237, and the tests that count on such a fight say so with this. What a test finds only in fights
         /// with Arts stands in the pull request of T-237.
         /// </summary>
         public static BattleSetup Saving(BattleSetup setup) => setup with { Players = setup.Players.Select(p => p with { Auto = p.Auto with { Arts = p.Auto.Arts ?? Game.Sim.AutoArts.TrueArts } }).ToArray() };
