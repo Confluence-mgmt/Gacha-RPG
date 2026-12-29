@@ -21,7 +21,7 @@ namespace Game.Quests
 
         private string _tab = Events;
         private EventInfo[]? _events;
-        private bool _led;
+        private bool _led, _stands;
 
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
@@ -46,6 +46,12 @@ namespace Game.Quests
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
+            // Whoever looks for a material is led to its daily stage or giant: the page opens on the tab that has it.
+            if (!_stands && Desk.Player.Loaded)
+            {
+                _stands = true;
+                if (With is string led) _tab = Tabs.FirstOrDefault(t => Banners(t)?.Any(b => b.Id == DailyPrefix + led || b.Id == GiantPrefix + led) == true) ?? _tab;
+            }
             for (var i = 0; i < Tabs.Length; i++)
             {
                 var tab = Tabs[i];

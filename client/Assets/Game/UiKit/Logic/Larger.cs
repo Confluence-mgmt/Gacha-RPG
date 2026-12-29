@@ -82,7 +82,9 @@ namespace Game.UiKit
             {
                 var r = e.Rect;
                 // They meet in the middle of what both have. One line stands in the middle of its place, several begin at its top.
-                if (!e.On) Narrow(e, r.Part(0, both / 2, r.Width, Math.Max(0, r.Height - both)), rooms);
+                // Several lines under it begin where they begin and give nothing away. Then the one line leaves all of the strip, on both sides, for it stands in the middle.
+                var gives = e == two.Upper && two.Lower.On ? both : both / 2;
+                if (!e.On) Narrow(e, r.Part(0, gives, r.Width, Math.Max(0, r.Height - 2 * gives)), rooms);
                 else if (e == two.Upper) Narrow(e, r.Part(0, 0, r.Width, r.Height - both), rooms);
             }
         }

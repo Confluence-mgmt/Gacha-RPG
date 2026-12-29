@@ -39,6 +39,82 @@ namespace Game.Equip.Tests
             menu.Pass(1000);
         }
 
+        /// <summary>
+        /// Found by a robot (T-238): "No connection" closed with Close and not with Retry left a dull button that said "One moment" for ever. On every page with a main button that waits for the
+        /// server it asks again: when the page opens without a line, and when the line goes while something is chosen.
+        /// </summary>
+        [Test]
+        public void ClosedNoConnectionLeavesNoDeadButton([Values("evolve", "enhance", "break", "item enhance", "item break", "wear")] string which, [Values] bool opens)
+        {
+            using var menu = Open(EquipPlaces.List, p =>
+            {
+                p.Units.Add(FakePlayer.Unit(120, "u01", 2, 70));
+                (p.Wallet["soul"], p.Wallet["gold"]) = (500, 900_000);
+            });
+            MenuPage page = which switch
+            {
+                "evolve" => new EvolvePage(120),
+                "enhance" => new EnhancePage(120),
+                "break" => new BreakPage(120),
+                "item enhance" => new ItemEnhancePage(301),
+                "item break" => new ItemBreakPage(301),
+                _ => new WearPage(120, 0, (_, _, _) => { }),
+            };
+            void Choose()
+            {
+                if (which == "enhance") menu.Tap("Place/0"); // level 70 of 70: only boosts help
+                if (which == "enhance") menu.Pass(1000);
+                if (which == "enhance") menu.Tap("Card/2");
+                if (which == "enhance") menu.Tap("Main");
+                if (which == "break" || which == "item break") menu.Tap("Fill");
+                if (which == "item enhance") menu.Tap("More");
+                if (which == "wear") menu.Tap("Card/0");
+                if (which == "evolve") menu.Tap("Tag");
+            }
+            if (opens) menu.Server.Offline = true;
+            menu.Desk.Go(page);
+            menu.Pass(2000);
+            if (!opens)
+            {
+                menu.Server.Offline = true;
+                Choose();
+                menu.Pass(2000);
+            }
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            while (menu.Desk.PopUp != null)
+            {
+                Assert.IsTrue(menu.Tap("Close"));
+                menu.Pass(500);
+            }
+            menu.Pass(60_000);
+            Assert.AreEqual((PaperMenu.Words.Text(Menu.TextIds.Retry), (string?)null), (menu.Part("Main").Text, menu.Part("Main").Tint), "it is awake, and says what it does");
+
+            // Still no line: it says so again, and stays as it was.
+            menu.Tap("Main");
+            menu.Pass(2000);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            menu.Tap("Close");
+            menu.Pass(500);
+            menu.Server.Offline = false;
+            menu.Tap("Main");
+            menu.Pass(1000);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.AreNotEqual(PaperMenu.Words.Text(Menu.TextIds.Retry), menu.Part("Main").Text);
+            Assert.AreNotEqual(PaperMenu.Words.Text(Units.TextIds.Wait), menu.Part("Main").Text);
+            if (!opens) Assert.IsNull(menu.Part("Main").Tint, "what he chose is still there, and can be done");
+        }
+
+        /// <summary>T-225: a tap on what a level costs says where it comes from.</summary>
+        [Test]
+        public void AMaterialSaysWhereItComesFrom()
+        {
+            using var menu = Open(EquipPlaces.Enhance);
+            TapCard(menu, "Lv 5");
+            menu.Tap("Place/0");
+            menu.Pass(300);
+            StringAssert.Contains(PaperMenu.Words.Text("quests.daily.d_gear"), Says(menu));
+        }
+
         [Test]
         public void Enhancing()
         {
@@ -285,7 +361,7 @@ namespace Game.Equip.Tests
             menu.Tap("Second/3");
             menu.Pass(300);
             Assert.AreEqual(3, Cards(menu).Count());
-            Assert.IsTrue(Cards(menu).All(i => menu.Part(i).Icon == "guard"));
+            Assert.IsTrue(Cards(menu).All(i => menu.Part(i).Icon == "shield"));
             menu.Tap("First/3");
             menu.Pass(300);
             Assert.AreEqual(1, Cards(menu).Count());
@@ -330,7 +406,7 @@ namespace Game.Equip.Tests
                 menu.Pass(300);
                 Assert.IsFalse(menu.Has("Sum"));
             }
-            TapCard(menu, "Lv 4", "guard"); // three stars, grown
+            TapCard(menu, "Lv 4", "shield"); // three stars, grown
             TapCard(menu, "Lv 2", "horn"); // five stars, grown, the last one
             Assert.AreEqual("2 of 100", menu.Part("Sum/Count").Text);
             Assert.AreEqual("1,100", menu.Part("Sum/Gold").Text);
@@ -363,7 +439,7 @@ namespace Game.Equip.Tests
         public void NothingIsSoldThatChanged()
         {
             using var menu = Open(EquipPlaces.Sell);
-            TapCard(menu, "Lv 4", "guard");
+            TapCard(menu, "Lv 4", "shield");
             TapCard(menu, "Lv 2", "horn");
             menu.Tap("Main");
             menu.Pass(300);
@@ -433,7 +509,7 @@ namespace Game.Equip.Tests
             }
             using (var menu = Open(EquipPlaces.Sell))
             {
-                TapCard(menu, "Lv 4", "guard");
+                TapCard(menu, "Lv 4", "shield");
                 menu.Tap("Main");
                 menu.Pass(300);
                 NoAnswerAndAnotherTime(menu, hours, "Yes");
@@ -504,7 +580,7 @@ namespace Game.Equip.Tests
         public void AnotherChoiceMeanwhile()
         {
             using var menu = Open(EquipPlaces.Sell);
-            TapCard(menu, "Lv 4", "guard");
+            TapCard(menu, "Lv 4", "shield");
             menu.Hold = true;
             menu.Tap("Main");
             menu.Pass(100);
@@ -544,7 +620,7 @@ namespace Game.Equip.Tests
         public void ALateQuestion()
         {
             using var menu = Open(EquipPlaces.Sell);
-            TapCard(menu, "Lv 4", "guard");
+            TapCard(menu, "Lv 4", "shield");
             menu.Hold = true;
             menu.Tap("Main");
             menu.Pass(100);

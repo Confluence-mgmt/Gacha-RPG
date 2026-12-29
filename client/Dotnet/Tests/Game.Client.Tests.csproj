@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Two kinds: the rules of the Unity project (here), and the tests of every feature's plain C# (they run in Unity too). -->
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable>
+    <!-- Tests that count the bytes of their own thread would else count those of others too, now and then: GarbageCountTests. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <RunSettingsFilePath>$(MSBuildProjectDirectory)/nunit.runsettings</RunSettingsFilePath></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Game/*/Tests/Logic/**/*.cs" LinkBase="Game" />

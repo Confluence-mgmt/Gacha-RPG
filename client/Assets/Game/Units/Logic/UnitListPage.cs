@@ -47,7 +47,7 @@ namespace Game.Units
 
         public override string? TitleCount => Desk.Player.Loaded ? Desk.Player.Units.Count + "/" + Desk.Player.Box.UnitPlaces : null;
 
-        /// <summary>Such as "5 stars". The highest tier only when there is somebody to find.</summary>
+        /// <summary>Such as "5 stars": what the unit is now, not what it can become. The highest tier only when there is somebody to find.</summary>
         private string[] Rarities => new[] { TextIds.All, TextIds.Rarity3, TextIds.Rarity4, TextIds.Rarity5, TextIds.RarityAwaken }
             .Concat(Desk.Config.Tables.UnitTable.All.Any(u => u.Tier == Tier.Ascended) ? new[] { TextIds.RarityAscend } : Array.Empty<string>()).ToArray();
 
@@ -70,7 +70,7 @@ namespace Game.Units
             {
                 var row = UnitCards.Row(Desk, u.Unit);
                 return (_for != UnitsFor.Evolve || row != null && u.Tier < (int)row.Tier)
-                    && (Filter.First == 0 || row != null && (int)row.Tier == Filter.First - 1)
+                    && (Filter.First == 0 || u.Tier == Filter.First - 1)
                     && (Filter.Second == 0 || row != null && (int)row.Element == Filter.Second)
                     && (!Filter.Favourites || u.Locked)
                     && (Filter.Search == "" || Filter.Fits(UnitCards.Name(Desk, u)));

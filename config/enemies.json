@@ -3,23 +3,23 @@
   "enemies": [
     {
       "id": "en_ember_hound", "element": "fire", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob",
-      "level": 70, "stats": { "hp": 70667, "atk": 2346, "def": 1000 }, "skills": ["en_ember_hound_bite"]
+      "level": 70, "stats": { "hp": 56267, "atk": 2346, "def": 1000 }, "skills": ["en_ember_hound_bite"]
     },
     {
       "id": "en_cinder_moth", "element": "fire", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob",
-      "level": 70, "stats": { "hp": 70667, "atk": 2346, "def": 1000 }, "skills": ["en_cinder_moth_dust"]
+      "level": 70, "stats": { "hp": 56267, "atk": 2346, "def": 1000 }, "skills": ["en_cinder_moth_dust"]
     },
     {
       "id": "en_slag_crab", "element": "fire", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob",
-      "level": 70, "stats": { "hp": 70667, "atk": 2346, "def": 1000 }, "skills": ["en_slag_crab_claw"]
+      "level": 70, "stats": { "hp": 56267, "atk": 2346, "def": 1000 }, "skills": ["en_slag_crab_claw"]
     },
     {
       "id": "en_furnace_knight", "element": "fire", "race": "demon", "movement": "melee", "halfWidthMilli": 900, "kind": "elite",
-      "level": 70, "stats": { "hp": 397500, "atk": 2346, "def": 1000 }, "skills": ["en_furnace_knight_cut", "en_furnace_knight_slam"]
+      "level": 70, "stats": { "hp": 316500, "atk": 2346, "def": 1000 }, "skills": ["en_furnace_knight_cut", "en_furnace_knight_slam"]
     },
     {
       "id": "en_fire_giant_advanced", "element": "fire", "race": "demon", "movement": "melee", "halfWidthMilli": 3000,
-      "kind": "giant_boss_advanced", "level": 70, "stats": { "hp": 1590000, "atk": 2346, "def": 1000 },
+      "kind": "giant_boss_advanced", "level": 70, "stats": { "hp": 1266000, "atk": 2346, "def": 1000 },
       "skills": ["en_fire_giant_fist", "en_fire_giant_sweep", "en_fire_giant_breath", "en_fire_giant_crust"]
     },
     { "id": "en_ember_hound_l01", "element": "fire", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob", "level": 1, "stats": { "hp": 1227, "atk": 435, "def": 1000 }, "skills": ["en_ember_hound_l01_bite"] },
@@ -54,7 +54,6 @@
     { "id": "en_tide_hound_l35", "element": "water", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob", "level": 35, "stats": { "hp": 11200, "atk": 1377, "def": 1000 }, "skills": ["en_tide_hound_l35_bite"] },
     { "id": "en_brine_crab_l35", "element": "water", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob", "level": 35, "stats": { "hp": 11200, "atk": 1377, "def": 1000 }, "skills": ["en_brine_crab_l35_claw"] },
     { "id": "en_mist_moth_l35", "element": "water", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob", "level": 35, "stats": { "hp": 11200, "atk": 1377, "def": 1000 }, "skills": ["en_mist_moth_l35_dust"] },
-    { "id": "en_drowned_knight_l35", "element": "water", "race": "demon", "movement": "melee", "halfWidthMilli": 900, "kind": "elite", "level": 35, "stats": { "hp": 63000, "atk": 1377, "def": 1000 }, "skills": ["en_drowned_knight_l35_cut", "en_drowned_knight_l35_slam"] },
     { "id": "en_tide_cantor_l35", "element": "water", "race": "spirit", "movement": "melee", "halfWidthMilli": 1500, "kind": "story_boss", "level": 35, "stats": { "hp": 189000, "atk": 1377, "def": 1000 }, "skills": ["en_tide_cantor_l35_strike", "en_tide_cantor_l35_sweep"] },
     { "id": "en_moss_hound_l40", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob", "level": 40, "stats": { "hp": 12933, "atk": 1515, "def": 1000 }, "skills": ["en_moss_hound_l40_bite"] },
     { "id": "en_boulder_crab_l40", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob", "level": 40, "stats": { "hp": 12933, "atk": 1515, "def": 1000 }, "skills": ["en_boulder_crab_l40_claw"] },
@@ -99,11 +98,11 @@
     { "id": "en_boulder_crab_l65", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob", "level": 65, "stats": { "hp": 44800, "atk": 2208, "def": 1000 }, "skills": ["en_boulder_crab_l65_claw"] },
     { "id": "en_spore_moth_l65", "element": "earth", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob", "level": 65, "stats": { "hp": 44800, "atk": 2208, "def": 1000 }, "skills": ["en_spore_moth_l65_dust"] },
     { "id": "en_root_knight_l65", "element": "earth", "race": "demon", "movement": "melee", "halfWidthMilli": 900, "kind": "elite", "level": 65, "stats": { "hp": 252000, "atk": 2208, "def": 1000 }, "skills": ["en_root_knight_l65_cut", "en_root_knight_l65_slam"] },
-    { "id": "en_moss_hound_l70", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob", "level": 70, "stats": { "hp": 70667, "atk": 2346, "def": 1000 }, "skills": ["en_moss_hound_l70_bite"] },
-    { "id": "en_boulder_crab_l70", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob", "level": 70, "stats": { "hp": 70667, "atk": 2346, "def": 1000 }, "skills": ["en_boulder_crab_l70_claw"] },
-    { "id": "en_spore_moth_l70", "element": "earth", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob", "level": 70, "stats": { "hp": 70667, "atk": 2346, "def": 1000 }, "skills": ["en_spore_moth_l70_dust"] },
-    { "id": "en_root_knight_l70", "element": "earth", "race": "demon", "movement": "melee", "halfWidthMilli": 900, "kind": "elite", "level": 70, "stats": { "hp": 397500, "atk": 2346, "def": 1000 }, "skills": ["en_root_knight_l70_cut", "en_root_knight_l70_slam"] },
-    { "id": "en_root_regent_l70", "element": "earth", "race": "god", "movement": "melee", "halfWidthMilli": 1500, "kind": "story_boss", "level": 70, "stats": { "hp": 1192500, "atk": 2346, "def": 1000 }, "skills": ["en_root_regent_l70_strike", "en_root_regent_l70_sweep"] },
+    { "id": "en_moss_hound_l70", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob", "level": 70, "stats": { "hp": 56267, "atk": 2346, "def": 1000 }, "skills": ["en_moss_hound_l70_bite"] },
+    { "id": "en_boulder_crab_l70", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob", "level": 70, "stats": { "hp": 56267, "atk": 2346, "def": 1000 }, "skills": ["en_boulder_crab_l70_claw"] },
+    { "id": "en_spore_moth_l70", "element": "earth", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob", "level": 70, "stats": { "hp": 56267, "atk": 2346, "def": 1000 }, "skills": ["en_spore_moth_l70_dust"] },
+    { "id": "en_root_knight_l70", "element": "earth", "race": "demon", "movement": "melee", "halfWidthMilli": 900, "kind": "elite", "level": 70, "stats": { "hp": 316500, "atk": 2346, "def": 1000 }, "skills": ["en_root_knight_l70_cut", "en_root_knight_l70_slam"] },
+    { "id": "en_root_regent_l70", "element": "earth", "race": "god", "movement": "melee", "halfWidthMilli": 1500, "kind": "story_boss", "level": 70, "stats": { "hp": 949500, "atk": 2346, "def": 1000 }, "skills": ["en_root_regent_l70_strike", "en_root_regent_l70_sweep"] },
     { "id": "en_tide_hound_l15", "element": "water", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob", "level": 15, "stats": { "hp": 4933, "atk": 823, "def": 1000 }, "skills": ["en_tide_hound_l15_bite"] },
     { "id": "en_brine_crab_l15", "element": "water", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob", "level": 15, "stats": { "hp": 4933, "atk": 823, "def": 1000 }, "skills": ["en_brine_crab_l15_claw"] },
     { "id": "en_mist_moth_l15", "element": "water", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob", "level": 15, "stats": { "hp": 4933, "atk": 823, "def": 1000 }, "skills": ["en_mist_moth_l15_dust"] },
@@ -129,12 +128,12 @@
     { "id": "en_dawn_herald_l55", "element": "light", "race": "god", "movement": "float", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 55, "stats": { "hp": 2790000, "atk": 1931, "def": 1000 }, "skills": ["en_dawn_herald_l55_strike", "en_dawn_herald_l55_ray", "en_dawn_herald_l55_halo_ring", "en_dawn_herald_l55_veil"] },
     { "id": "en_dawn_herald_l60", "element": "light", "race": "god", "movement": "float", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 60, "stats": { "hp": 2916000, "atk": 2069, "def": 1000 }, "skills": ["en_dawn_herald_l60_strike", "en_dawn_herald_l60_ray", "en_dawn_herald_l60_halo_ring", "en_dawn_herald_l60_veil"] },
     { "id": "en_dawn_herald_l65", "element": "light", "race": "god", "movement": "float", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 65, "stats": { "hp": 3024000, "atk": 2208, "def": 1000 }, "skills": ["en_dawn_herald_l65_strike", "en_dawn_herald_l65_ray", "en_dawn_herald_l65_halo_ring", "en_dawn_herald_l65_veil"] },
-    { "id": "en_dawn_herald_l70", "element": "light", "race": "god", "movement": "float", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 70, "stats": { "hp": 4770000, "atk": 2346, "def": 1000 }, "skills": ["en_dawn_herald_l70_strike", "en_dawn_herald_l70_ray", "en_dawn_herald_l70_halo_ring", "en_dawn_herald_l70_veil"] },
+    { "id": "en_dawn_herald_l70", "element": "light", "race": "god", "movement": "float", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 70, "stats": { "hp": 3798000, "atk": 2346, "def": 1000 }, "skills": ["en_dawn_herald_l70_strike", "en_dawn_herald_l70_ray", "en_dawn_herald_l70_halo_ring", "en_dawn_herald_l70_veil"] },
     { "id": "en_hollow_mountain_l50", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 50, "stats": { "hp": 2682000, "atk": 1792, "def": 1000 }, "skills": ["en_hollow_mountain_l50_stomp", "en_hollow_mountain_l50_quake", "en_hollow_mountain_l50_rockfall", "en_hollow_mountain_l50_crust"] },
     { "id": "en_hollow_mountain_l55", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 55, "stats": { "hp": 2790000, "atk": 1931, "def": 1000 }, "skills": ["en_hollow_mountain_l55_stomp", "en_hollow_mountain_l55_quake", "en_hollow_mountain_l55_rockfall", "en_hollow_mountain_l55_crust"] },
     { "id": "en_hollow_mountain_l60", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 60, "stats": { "hp": 2916000, "atk": 2069, "def": 1000 }, "skills": ["en_hollow_mountain_l60_stomp", "en_hollow_mountain_l60_quake", "en_hollow_mountain_l60_rockfall", "en_hollow_mountain_l60_crust"] },
     { "id": "en_hollow_mountain_l65", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 65, "stats": { "hp": 3024000, "atk": 2208, "def": 1000 }, "skills": ["en_hollow_mountain_l65_stomp", "en_hollow_mountain_l65_quake", "en_hollow_mountain_l65_rockfall", "en_hollow_mountain_l65_crust"] },
-    { "id": "en_hollow_mountain_l70", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 70, "stats": { "hp": 4770000, "atk": 2346, "def": 1000 }, "skills": ["en_hollow_mountain_l70_stomp", "en_hollow_mountain_l70_quake", "en_hollow_mountain_l70_rockfall", "en_hollow_mountain_l70_crust"] },
+    { "id": "en_hollow_mountain_l70", "element": "earth", "race": "beast", "movement": "melee", "halfWidthMilli": 3000, "kind": "weekly_raid", "level": 70, "stats": { "hp": 3798000, "atk": 2346, "def": 1000 }, "skills": ["en_hollow_mountain_l70_stomp", "en_hollow_mountain_l70_quake", "en_hollow_mountain_l70_rockfall", "en_hollow_mountain_l70_crust"] },
     { "id": "en_ember_hound_first", "element": "fire", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob", "level": 60, "stats": { "hp": 43200, "atk": 2069, "def": 1000 }, "skills": ["en_ember_hound_first_bite"] },
     { "id": "en_cinder_moth_first", "element": "fire", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob", "level": 60, "stats": { "hp": 43200, "atk": 2069, "def": 1000 }, "skills": ["en_cinder_moth_first_dust"] },
     { "id": "en_slag_crab_first", "element": "fire", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob", "level": 60, "stats": { "hp": 43200, "atk": 2069, "def": 1000 }, "skills": ["en_slag_crab_first_claw"] },

@@ -300,7 +300,7 @@ namespace Game.Equip.Tests
             });
             menu.Tap("Slot/0/2");
             menu.Pass(1000);
-            TapCard(menu, "Lv 4", "guard", "In use");
+            TapCard(menu, "Lv 4", "shield", "In use");
             menu.Tap("Main");
             menu.Pass(300);
             menu.Tap("Yes");
@@ -827,6 +827,60 @@ namespace Game.Equip.Tests
             Assert.AreEqual("off", menu.Part("Reset").Tint);
         }
 
+        /// <summary>T-225, must hold 4: no item has fewer than 3 stars, so a place that takes 2 is locked. It says what opens it, and leads there.</summary>
+        [Test]
+        public void APlaceThatNothingFitsIsLocked()
+        {
+            using var menu = Open(p =>
+            {
+                (p.Units.Single(u => u.Id == 101).Tier, p.Units.Single(u => u.Id == 101).Breaks) = (2, 0);
+                p.Wears(101, 0, 302);
+            });
+            Assert.AreEqual(("icon_lock", "Opens with 2 limit breaks"), (menu.Part("Slot/0/2/Lock").Art, menu.Part("Slot/0/2/Opens").Text));
+            Assert.IsFalse(menu.Has("Slot/0/1/Lock"));
+            Assert.AreEqual(("horn", "Up to 3 stars"), (menu.Part("Slot/0/1").Icon, menu.Part("Slot/0/1").Text), "an item with 3 stars fits there");
+            menu.Tap("Slot/0/2");
+            menu.Pass(300);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page, "no empty list");
+            StringAssert.Contains("2 limit breaks or with awakening", Says(menu));
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.IsInstanceOf<BreakPage>(menu.Desk.Page);
+            menu.Player.Units.Single(u => u.Id == 101).Breaks = 2;
+            menu.Tap("Back");
+            menu.Pass(1000);
+            Assert.AreEqual(("shield", "Up to 3 stars"), (menu.Part("Slot/0/2").Icon, menu.Part("Slot/0/2").Text));
+            menu.Tap("Slot/0/2");
+            menu.Pass(1000);
+            Assert.IsInstanceOf<WearPage>(menu.Desk.Page);
+        }
+
+        /// <summary>T-225: the line drops between two steps of Auto equip. What is on stays on, the player reads that, and Retry does the rest.</summary>
+        [Test]
+        public void ALineThatDropsDuringAutoEquip()
+        {
+            using var menu = Open();
+            var steps = 0;
+            var slow = menu.Server.Slow;
+            menu.Server.Slow = () =>
+            {
+                // After the third item the next question finds nobody.
+                if (steps < 3 && (steps = Count(menu, "Equip")) == 3)
+                    for (var i = 0; i < 12; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+                return slow?.Invoke() ?? System.Threading.Tasks.Task.CompletedTask;
+            };
+            menu.Tap("Auto");
+            menu.Pass(1500);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.AutoStopped), Says(menu));
+            Assert.AreEqual(3, Worn(menu).Split(' ').Length);
+            Assert.AreEqual(State.Normal, menu.Part("Auto").State);
+            menu.Server.Accidents.Clear();
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.AreEqual(7, Worn(menu).Split(' ').Length);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>The server is away while Auto equip asks: the button comes back, and the player is told why.</summary>
         [Test]
         public void NoAnswerForAutoEquip()
@@ -882,6 +936,40 @@ namespace Game.Equip.Tests
                 menu.Desk.Back();
                 menu.Pass(1000);
             }
+        }
+
+        /// <summary>T-218: the same team has the same number on the tab, on the columns and on the tab Units, and after Auto equip a higher one. Without a line the old one goes.</summary>
+        [Test]
+        public void ThePowerOfTheTeamIsOnBothPages()
+        {
+            using var menu = Open(p => p.Wears(101, 0, 302));
+            string? Said() => menu.Has("Power") ? menu.Part("Power").Text : null;
+            void Go(string place)
+            {
+                menu.Desk.Go(place);
+                menu.Pass(1000);
+            }
+            string Power()
+            {
+                long One(long hp, long atk, long def) => hp + 2 * atk + def;
+                return Written.Number(menu.Player.Units.Where(u => menu.Player.Teams.Single(t => t.Number == 1).Units.Contains(u.Id)).Sum(u =>
+                    FakeGrowth.Stats(u, u.Tier) is var s ? One(s.Hp, s.Atk, s.Def) + menu.Player.Items.Where(i => i.WornBy == u.Id).Select(i => FakeGear.Look(i).Numbers).Sum(n => One(n.Hp, n.Atk, n.Def)) : 0));
+            }
+            var before = Power();
+            Assert.AreEqual(before, Said());
+            menu.Tap("Auto");
+            menu.Pass(1500);
+            Assert.AreNotEqual(before, Power());
+            Assert.AreEqual(Power(), Said());
+            foreach (var place in new[] { EquipPlaces.Tab, UnitPlaces.Tab, UnitPlaces.Columns })
+            {
+                Go(place);
+                Assert.AreEqual(Power(), Said(), place);
+            }
+            menu.Server.Offline = true;
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(3000);
+            Assert.IsNull(Said(), "the columns");
         }
 
         /// <summary>Every text that a page can ask for is there.</summary>

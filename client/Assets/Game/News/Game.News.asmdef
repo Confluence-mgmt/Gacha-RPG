@@ -1,6 +1,6 @@
 {
     "name": "Game.News",
     "rootNamespace": "Game.News",
-    "references": ["Game.App", "Game.Menu", "Game.Net", "Game.Quests", "Game.UiKit", "Game.Contracts", "Game.Strings", "Game.Config", "Game.BattleView", "Game.Sim", "Game.Sim.FromConfig", "Game.Units"],
+    "references": ["Game.App", "Game.Menu", "Game.Net", "Game.Quests", "Game.UiKit", "Game.Contracts", "Game.Strings", "Game.Config", "Game.BattleView", "Game.Sim", "Game.Sim.FromConfig", "Game.Units", "Game.Comfort"],
     "autoReferenced": true
 }

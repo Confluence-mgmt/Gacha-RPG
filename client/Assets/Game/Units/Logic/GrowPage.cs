@@ -63,6 +63,10 @@ namespace Game.Units
 
         public sealed override string? Main => Missing ?? Does;
         public sealed override bool MainReady => Missing == null;
+        public sealed override bool MainWaits => Waiting;
+
+        /// <summary>How the thing is, or the preview of what is chosen, is on its way.</summary>
+        protected virtual bool Waiting => false;
 
         /// <summary>The values are running: it happened a moment ago.</summary>
         public bool Running => _before != null;
@@ -88,12 +92,20 @@ namespace Game.Units
                 yield return Make.Part("Coming/Places", "panel", "bottom", 4, 1552, 1072, 333, e => e.State = State.Loading);
                 yield break;
             }
+            // Anew for each thing that he chooses.
+            var brings = _before != null || Missing != null || Still?.Invoke() == true ? "" : string.Join(" ", sheet.Values.Select(v => Grows(v) ? v.Then : null));
+            if (brings != _brings) (_brings, _beat, _beating) = (brings, 0, brings == "" ? Array.Empty<int>() : Enumerable.Range(0, sheet.Values.Length).Where(i => Grows(sheet.Values[i])).ToArray());
             foreach (var e in Frame(sheet)) yield return e;
             foreach (var e in Moving(sheet)) yield return e;
             if (_before == null) yield break;
             if (_phase == 0)
                 foreach (var e in Lights()) yield return e;
-            if (_phase == 1 || _phase == 2) yield return Make.Text("Word", "top", 185, 783, 700, 180, _word, "mainBig");
+            if (_phase == 1 || _phase == 2)
+            {
+                // The values lie under it: a quiet band, so that the word is read and not they.
+                yield return Make.Part("Word/Band", "art", "top", 90, 800, 900, 146, e => (e.Art, e.Tint) = ("band", "shade"));
+                yield return Word();
+            }
             if (_phase != 3) yield break;
             yield return Make.Part("Says", "panel", "top", 60, 1030, 960, 76, e => e.Tint = "shade");
             yield return Make.Text("Says/Words", "top", 88, 1034, 904, 68, _says, "body", "center");
@@ -146,7 +158,16 @@ namespace Game.Units
         public override void Tick(float milliseconds)
         {
             _deaf -= milliseconds;
-            if (_before == null) return;
+            if (_before == null)
+            {
+                if (_beating.Length == 0) return;
+                _beat += milliseconds;
+                var rests = _beat >= Beats * BeatFor;
+                var more = rests ? 0 : 5 * (float)Math.Sin(2 * Math.PI * _beat / BeatFor);
+                foreach (var i in _beating) Change(Arrow(i, more));
+                if (rests) _beating = Array.Empty<int>();
+                return;
+            }
             _since += milliseconds;
             var end = Math.Max(SaysTo, RunFrom + StepTime * (_steps - 1 + Share) + UpFor);
             Hear(_since - milliseconds);
@@ -166,6 +187,7 @@ namespace Game.Units
                 return;
             }
             foreach (var e in _phase == 0 ? Lights() : _since >= RunFrom ? Moving(sheet) : Array.Empty<Element>()) Change(e);
+            if (_phase == 1) Change(Word());
         }
 
         /// <summary>The light, the word, and each step at the moment its two words come. before: how far the show was one picture ago.</summary>
@@ -225,42 +247,56 @@ namespace Game.Units
             }
         }
 
+        /// <summary>What he says lies over the plate with his level.</summary>
+        private bool Speaks => _before != null && _phase == 3;
+
         private static float[] PlaceAt(int place) => new[] { 32f + 211.5f * place, 1618, 160, 160 };
 
         private IEnumerable<Element> Frame(GrowSheet s)
         {
             var words = Desk.Words;
+            // He stands before the plate of the values: a fist or a long weapon may lie over its edge.
+            foreach (var e in TeamStrip.Stage(s.Unit, s.Element, s.Ascended, s.Picture, s.PictureTint))
+            {
+                if (e.Id == "Platform") yield return Make.Part("Quiet", "art", "top", 0, 526, 556, 716, q => q.Art = "grow_panel");
+                yield return e;
+            }
             if (s.Element != null) yield return Make.Part("Element", "element-badge", "top", 36, 551, 54, 54, e => e.Icon = s.Element);
-            yield return Make.Text("Name", "top", s.Element != null ? 97 : 36, 551, 360, 56, s.Name, "label");
+            yield return Make.Text("Name", "top", s.Element != null ? 97 : 36, 551, s.Element != null ? 310 : 370, 56, s.Name, "label");
             for (var i = 0; i < s.Lines.Length; i++)
             {
                 var y = 615 + 68 * i;
                 var line = s.Lines[i];
-                yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 424, 58);
+                yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 404, 58);
                 yield return Make.Text("Line/" + i + "/Name", "top", 66, y + 4, 190, 50, line.Name, "small");
+                if (_before == null && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 446, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
             }
-            yield return Make.Part("Info", "icon-button", "top", 606, 604, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
+            yield return Make.Part("Info", "icon-button", "top", 632, 540, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
             yield return Make.Text("ValuesTitle", "top", 40, 742, 520, 42, s.ValuesTitle, "rule");
             for (var i = 0; i < s.Values.Length; i++)
             {
                 yield return Make.Text("Value/" + i + "/Name", "top", 58, 804 + 45 * i, 150, 44, s.Values[i].Name, "label");
-                if (_before == null && s.Values[i].Then is { } then && then != s.Values[i].Now)
-                    yield return Make.Part("Value/" + i + "/Arrow", "art", "top", 380, 810 + 45 * i, 32, 32, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+                if (_before == null && Grows(s.Values[i])) yield return Arrow(i, 0);
             }
             // What the unit says lies there for a while.
-            var plates = _before == null || _phase != 3;
+            var plates = !Speaks;
             if (s.PlatesTitle != null && plates) yield return Make.Text("PlatesTitle", "top", 40, 994, 520, 42, s.PlatesTitle, "rule");
             for (var i = 0; plates && i < s.Plates.Length; i++)
             {
-                var (text, then, tint) = s.Plates[i];
+                var (text, then, tint, later) = s.Plates[i];
                 var y = 1038 + 65 * i;
                 yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
+                if (later)
+                {
+                    yield return Make.Text("Plate/" + i + "/Then", "top", 270, y, 270, 51, then, "quiet");
+                    continue;
+                }
                 yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
                 yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
             }
-            yield return Make.Part("Picture", "art", "top", 738, 665, 262, 314, e => (e.Art, e.Tint) = (s.Picture, s.PictureTint));
-            if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "top", 660, 1140, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
+            if (s.Level != null && !Speaks) yield return Make.Part("Level/Plate", "name-plate", "top", TeamStrip.GrowMiddle - 100, 1082, 200, 54);
+            if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "top", 656, 1150, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
             if (s.HasSteps)
             {
                 yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => (e.Icon, e.Tint) = ("minus", s.AtLeast ? "off" : null));
@@ -268,10 +304,14 @@ namespace Game.Units
             }
 
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
-            yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 700, 48, s.PlacesTitle, "label");
-            for (var i = 0; i < s.Places.Length; i++) yield return Place(i, s.Places[i]);
+            yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 1000, 48, s.PlacesTitle, "label");
+            // What nobody can use is no place with a lock, but one line that says why.
+            var open = s.Places.TakeWhile(p => !p.Closed).ToArray();
+            for (var i = 0; i < open.Length; i++) yield return Place(i, open[i]);
+            if (s.PlacesLine != null) yield return Make.Text("PlacesLine", "bottom", PlaceAt(open.Length)[0] + 8, 1644, 1000 - PlaceAt(open.Length)[0], 108, s.PlacesLine, "body", "left", true);
             if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1800, 270, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
             if (s.CanFill && s.FillText != null && s.Cost == null && _before == null) yield return Make.Text("Fill/Takes", "bottom", 310, 1798, 730, 86, s.FillText, "small", "left", true);
+            if (s.Note != null && !s.CanFill) yield return Make.Text("Note", "bottom", 40, 1790, s.CostShort ? 410 : 640, 90, s.Note, "small", "left", true);
             if (s.Cost == null) yield break;
             yield return Make.Part("Cost", "currency-chip", "bottom", 700, 1804, 340, 64, e => (e.Icon, e.Text) = ("gold", s.Cost));
             if (s.CostShort) yield return Make.Text("Cost/Short", "bottom", 452, 1810, 240, 52, words.Text(TextIds.NotEnough), "low", "right");
@@ -293,8 +333,7 @@ namespace Game.Units
                     (e.Icon, e.Text, e.Tint) = (place.Icon, place.Text, place.Short ? "danger" : place.Tint ?? "edge");
                     return;
                 }
-                (e.Icon, e.Text) = (place.Closed ? "lock" : "plus", Desk.Words.Text(place.Closed ? TextIds.Closed : TextIds.Select));
-                if (place.Closed) e.State = State.Disabled;
+                (e.Icon, e.Text) = ("plus", Desk.Words.Text(TextIds.Select));
             });
         }
 
@@ -309,22 +348,23 @@ namespace Game.Units
             for (var i = 0; i < s.Lines.Length; i++)
             {
                 var (y, v) = (615 + 68 * i, s.Lines[i]);
-                yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 212, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Line/" + i + "/Then", "top", 480, y + 4, 120, 50, Then(v), v.Full ? "full" : "gain");
+                yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 194, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
+                yield return Make.Text("Line/" + i + "/Then", "top", Grows(v) ? 472 : 452, y + 4, 70, 50, Then(v), v.Full ? "full" : "gain");
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
                 var (y, v) = (804 + 45 * i, s.Values[i]);
                 yield return Make.Text("Value/" + i + "/Now", "top", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 180, 44, Then(v), v.Full ? "full" : "gain");
+                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 126, 44, Then(v), v.Full ? "full" : "gain");
             }
             if (s.Star is { } star)
             {
-                yield return Make.Part("Star", "art", "top", 465, 547, 56, 56, e => (e.Art, e.Tint) = ("icon_star", "star"));
-                yield return Make.Text("Star/Now", "top", 465, 551, 56, 52, star.Write(At(star, _before?.Star)), "onStar", "center");
-                yield return Make.Text("Star/Then", "top", 530, 551, 140, 52, Then(star), "gain");
+                if (_before == null && Grows(star)) yield return Make.Part("Star/Arrow", "art", "top", 472, 565, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+                yield return Make.Part("Star", "art", "top", 412, 547, 56, 56, e => (e.Art, e.Tint) = ("icon_star", "star"));
+                yield return Make.Text("Star/Now", "top", 412, 551, 56, 52, star.Write(At(star, _before?.Star)), "onStar", "center");
+                yield return Make.Text("Star/Then", "top", 500, 551, 50, 52, Then(star), "gain");
             }
-            if (s.Level is { } level) yield return Make.Text("Level", "top", 720, 985, 300, 50, level.Write(At(level, _before?.Level)), "number", "center");
+            if (s.Level is { } level && !Speaks) yield return Make.Text("Level", "top", TeamStrip.GrowMiddle - 95, 1084, 190, 50, level.Write(At(level, _before?.Level)), "number", "center");
             var full = _before == null ? s.Full : _before.Full + (s.Full - _before.Full) * run;
             var more = _before == null ? Math.Max(0, s.FullThen - s.Full) : 0;
             yield return Make.Part("Bar", "progress-bar", "bottom", 256, 1472, 603, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
@@ -340,26 +380,70 @@ namespace Game.Units
             var age = _since - RunFrom - (step + Share) * StepTime;
             if (step < 0 || step >= _steps || age >= UpFor) return null;
             var word = Desk.Words.Text(TextIds.Up);
-            return word.Substring(0, Math.Min(word.Length, 1 + (int)(age / UpComes * word.Length)));
+            return Letters(word, age, UpComes);
         }
 
-        /// <summary>From each place that had something on it to the figure, and a ring of light when they arrive.</summary>
+        /// <summary>How long a fire burns, and when its ribbon leaves. The fires begin one after the other, and the ribbon of the last one arrives with Threads, however many there are.</summary>
+        private const float FireFor = 380, RibbonAfter = 120;
+        private float FireEvery => _from.Length < 2 ? 0 : Math.Min(240, 480f / (_from.Length - 1));
+        private float RibbonFor => Threads - RibbonAfter - FireEvery * Math.Max(0, _from.Length - 1);
+
+        /// <summary>The colors of the ribbons, one for each place.</summary>
+        private static readonly string[] Colors = { "main", "heal", "magic", "defense", "danger" };
+
+        /// <summary>
+        /// The fire runs over the places that had something on them, each sends a ribbon of its color to the figure, and when they arrive it glows once and a ring goes out. No place gets brighter twice
+        /// (R85): each fire burns once, and there is one glow.
+        /// </summary>
         private IEnumerable<Element> Lights()
         {
-            var (toX, toY) = (869f, 830f);
+            var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - 160);
+            var flash = Math.Max(0, Math.Min(1, (_since - FlashFrom) / (Flash - FlashFrom)));
+            var glow = Math.Max(2, 640 * (float)Math.Sin(Math.PI * flash));
+            yield return Make.Part("Glow", "art", "top", toX - glow / 2, toY - glow / 2, glow, glow, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
             for (var i = 0; i < _from.Length; i++)
+            {
+                var burns = (_since - FireEvery * i) / FireFor;
+                var fire = burns <= 0 || burns >= 1 ? 2 : 210 * (float)Math.Sin(Math.PI * burns);
+                var (x, y) = (_from[i][0] + 80, _from[i][1] + 80);
+                yield return Make.Part("Fire/" + i, "art", "bottom", x - fire / 2, y + 90 - fire * 1.2f, fire, fire * 1.2f, e => e.Art = "grow_fire");
                 for (var tail = 0; tail < 3; tail++)
                 {
-                    var t = Math.Max(0, Math.Min(1, (_since - 60 * tail - 40 * i) / (Threads - 300)));
-                    var (x, y) = (_from[i][0] + 80, _from[i][1] + 80);
-                    // In a bow, each to another side.
-                    var bow = (float)Math.Sin(Math.PI * t) * (i % 2 == 0 ? -160 : 120);
-                    var size = t >= 1 || _since <= 0 ? 2 : 44 - 12 * tail;
-                    yield return Make.Part("Light/" + i + "/" + tail, "art", "top", x + (toX - x) * t + bow - size / 2f, y + (toY - y) * t - size / 2f, size, size, e => (e.Art, e.Tint) = ("orb_on", "ready"));
+                    var t = Math.Max(0, Math.Min(1, (_since - FireEvery * i - RibbonAfter - 45 * tail) / (RibbonFor - 90)));
+                    // In a bow, each to another side, and the ribbon lies along it.
+                    var side = i % 2 == 0 ? -160 : 120;
+                    (float X, float Y) At(float at) => (x + (toX - x) * at + (float)Math.Sin(Math.PI * at) * side, y + (toY - y) * at);
+                    var (now, next) = (At(t), At(t + .02f));
+                    var wide = t >= 1 || t <= 0 ? 2 : 190 - 40 * tail;
+                    var turn = (float)(Math.Atan2(next.Y - now.Y, next.X - now.X) * 180 / Math.PI);
+                    yield return Make.Part("Light/" + i + "/" + tail, "art", "top", now.X - wide / 2f, now.Y - wide / 10f, wide, wide / 5f, e => (e.Art, e.Tint, e.Turn) = ("grow_ribbon", Colors[i % Colors.Length], turn));
                 }
-            var flash = Math.Max(0, Math.Min(1, (_since - FlashFrom) / (Flash - FlashFrom)));
-            var wide = Math.Max(2, 520 * (float)Math.Sin(Math.PI * flash));
-            yield return Make.Part("Flash", "art", "top", toX - wide / 2, toY - wide / 2, wide, wide, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
+            }
+            var ring = Math.Max(2, 520 * (float)Math.Sin(Math.PI * flash));
+            yield return Make.Part("Flash", "art", "top", toX - ring / 2, toY - ring / 2, ring, ring, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
         }
+
+        /// <summary>What was done, letter by letter over the values. A letter stays where it came.</summary>
+        private Element Word() => Make.Text("Word", "top", 185, 783, 700, 180, Letters(_word, _since - Flash, WordComes), "mainBig");
+
+        private static string Letters(string word, float age, float all) => word.Substring(0, Math.Max(1, Math.Min(word.Length, 1 + (int)(age / all * word.Length))));
+
+        /// <summary>
+        /// Something is chosen and can be done: the arrows to the new values beat three times, slowly, so that the eye finds what the tap brings, and then the page rests. They only get a little larger and
+        /// smaller, and stand still for a player who wants less movement.
+        /// </summary>
+        private int[] _beating = Array.Empty<int>();
+        private string _brings = "";
+
+        /// <summary>The player wants less movement. UnitsFeature sets it, a test its own.</summary>
+        public static Func<bool>? Still { get; set; }
+
+        private const float BeatFor = 1200, WordComes = 260;
+        private const int Beats = 3;
+        private float _beat;
+
+        private static bool Grows(GrowValue value) => value.Then is { } then && then != value.Now;
+
+        private static Element Arrow(int i, float more) => Make.Part("Value/" + i + "/Arrow", "art", "top", 380 - more, 810 + 45 * i - more, 32 + 2 * more, 32 + 2 * more, e => (e.Art, e.Tint) = ("icon_next", "gain"));
     }
 }

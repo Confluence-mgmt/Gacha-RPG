@@ -29,6 +29,32 @@ namespace Game.Units.Tests
         private static long Own(string book) => Xp(book) * PaperMenu.Config.Growth!.Xp.SameElementBp / 10_000;
         private static long Fiery(PaperMenu menu) => Team.Single(id => UnitCards.Row(menu.Desk, menu.Desk.Player.Unit(id)!.Unit)!.Element == Config.Element.Fire);
 
+        /// <summary>
+        /// One level below the most, and less XP is missing than any book here holds: nobody can take one any more, so they help nobody. The app said they did, and the glowing button led to a page that
+        /// had nothing to give for ever (found by the robot in T-237: four heroes at level 69).
+        /// </summary>
+        [Test]
+        public void ABookThatDoesNotFitAnyMoreHelpsNobody()
+        {
+            using var menu = Open(69, ("xp_big", 500));
+            foreach (var unit in menu.Player.Units) (unit.Tier, unit.Xp) = (2, (int)(TeamBooks.Step(PaperMenu.Config.Growth!.Xp, 69) - Xp("xp_big") + 1));
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsEmpty(TeamBooks.Share(menu.Desk, Team));
+            Assert.IsFalse(TeamBooks.Help(menu.Desk, Team));
+
+            // A small one closes the gap for one of them, and then they help again.
+            menu.Player.Wallet["xp_small"] = 9;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsFalse(TeamBooks.Help(menu.Desk, Team), "nine are 900, and 999 are missing");
+            foreach (var unit in menu.Player.Units) unit.Xp += 99;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsTrue(TeamBooks.Help(menu.Desk, Team));
+            Assert.IsNotEmpty(TeamBooks.Share(menu.Desk, Team));
+        }
+
         /// <summary>The books of an element go to its hero, also when he is not the lowest. They give him more, and that decides whether they help at all.</summary>
         [Test]
         public void BooksOfAnElementGoToItsHero()
@@ -51,6 +77,23 @@ namespace Game.Units.Tests
             menu.Desk.Refresh();
             menu.Pass(1000);
             Assert.AreEqual(fiery, TeamBooks.Weakest(menu.Desk, Team)?.Id);
+        }
+
+        /// <summary>
+        /// First those of an element, then the large, and the small last. So what comes later can level out what came before, and in the end nobody stands more than one small book
+        /// above another. In any other order the last books of an element, or a large one, would lift one hero out of the row.
+        /// </summary>
+        [Test]
+        public void TheOrderLeavesTheTeamEven()
+        {
+            using var menu = Open(20, ("xp_fire", 6), ("xp_big", 16), ("xp_small", 60));
+            var share = TeamBooks.Share(menu.Desk, Team);
+            Assert.AreEqual(6, share[Fiery(menu)].Single(b => b.Item == "xp_fire").Count);
+            Assert.AreEqual((16L, 60L), (Sum("xp_big"), Sum("xp_small")), "all of them are dealt out");
+            var gets = Team.Select(id => share[id].Sum(b => b.Count * (b.Item == "xp_fire" ? Own(b.Item) : Xp(b.Item)))).ToArray();
+            Assert.LessOrEqual(gets.Max() - gets.Min(), Xp("xp_small"), string.Join(", ", gets));
+
+            long Sum(string book) => share.Values.SelectMany(b => b).Where(b => b.Item == book).Sum(b => b.Count);
         }
 
         /// <summary>Nobody gets more than he can take: up to the level of his rank, and never above the one where books end.</summary>

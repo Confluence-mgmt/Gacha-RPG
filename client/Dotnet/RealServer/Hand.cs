@@ -78,12 +78,10 @@ public static class Hand
     public static BattleOutcome Battle(this Phone phone, string button = MenuFrame.Main)
     {
         phone.Tap(button);
-        for (var i = 0; i < 20 && !phone.HasFight; i++)
-        {
-            phone.ReadScenes();
-            phone.Settle();
-        }
-        Assert.True(phone.HasFight, "no fight began. " + phone.Where);
+        // The scene before it, and what the page still asks for. Until gives a slow machine its time.
+        phone.Until(() => phone.HasFight || phone.Desk.PopUp is ScenePopUp, "the fight");
+        phone.ReadScenes();
+        phone.Until(() => phone.HasFight, "the fight");
         var end = phone.Fight();
         phone.ReadResult();
         return end;

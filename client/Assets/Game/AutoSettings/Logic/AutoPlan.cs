@@ -42,6 +42,9 @@ namespace Game.AutoSettings
             return Rules.Count == 0 && Arts == first.Arts && Modes.SequenceEqual(first.Modes);
         }
 
+        /// <summary>Without the rules that a newer config does not allow: with one of them in it the server would refuse every change, also the one that takes it away.</summary>
+        public void DropForbidden(GameConfig config) => Rules.RemoveAll(r => !AutoBook.Allows(config, r));
+
         /// <summary>For the server. Null when it is as with a new hero: then it also follows when that changes one day.</summary>
         public BattleAuto? ToSave(GameConfig config) => IsBeginning(config) ? null : new BattleAuto
         {
