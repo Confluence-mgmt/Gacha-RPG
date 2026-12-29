@@ -151,6 +151,92 @@ namespace Game.Equip.Tests
             Dull("Main", Text(Units.TextIds.MaterialFirst));
         }
 
+        /// <summary>
+        /// T-234: Auto equip takes nothing from others, so its dull button does not say that nothing better exists. And what the server said before
+        /// the last change does not count while it is asked again.
+        /// </summary>
+        [Test]
+        public void AutoEquipSaysOnlyWhatIsTrue()
+        {
+            using var menu = Open(p =>
+            {
+                p.Items.RemoveAll(i => i.Id != 301);
+                p.Units.Add(FakePlayer.Unit(120, "u01", 1, 7));
+                p.Wears(120, 0, 301); // who is not in this team
+            });
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+            menu.Tap("Auto");
+            menu.Pass(300);
+            StringAssert.Contains("No better item is free", Says(menu));
+            StringAssert.Contains("does not take what others wear", Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            Assert.AreEqual("In use", menu.Part(Cards(menu).Single()).Flag, "there is a better one, and he can take it himself");
+            TapCard(menu, "Lv 5", "blade", "In use");
+            menu.Tap("Main");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+
+            // He takes it off. Until the server has answered, nobody knows that there is nothing for Auto equip.
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 5", "blade", "Worn");
+            menu.Hold = true;
+            menu.Tap("Main");
+            menu.Pass(300);
+            menu.LetOneCome();
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            Assert.AreEqual("", Worn(menu));
+            Assert.IsNull(menu.Part("Auto").Tint, "asked again, not answered yet");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.IsNull(menu.Part("Auto").Tint);
+            menu.Tap("Auto");
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+
+            // Reset takes it off as well: what was true before its work is not said after it.
+            menu.Hold = true;
+            menu.Tap("Reset");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            for (var i = 0; i < 20 && menu.Part("Reset").State == State.Loading; i++)
+            {
+                menu.LetOneCome();
+                menu.Pass(100);
+            }
+            Assert.AreEqual("120.0=301", Worn(menu));
+            Assert.AreNotEqual(State.Loading, menu.Part("Auto").State);
+            Assert.IsNull(menu.Part("Auto").Tint, "the work is done, and the answer about now is on its way");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual("off", menu.Part("Auto").Tint);
+        }
+
+        /// <summary>T-234: the server says no to an item that looked free. The dull button says its reason.</summary>
+        [Test]
+        public void ARefusedItemSaysWhy()
+        {
+            using var menu = Open();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            foreach (var kind in new[] { "eq_clapper_spear", "eq_worn_clapper_spear" }) menu.Player.Items.Add(new ItemInfo { Id = 330 + kind.Length, Item = kind, Level = 1, WornBy = 101, Slot = 1 }); // meanwhile
+            TapCard(menu, "Lv 1", "blade");
+            Assert.AreEqual("off", menu.Part("Main").Tint);
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.AreEqual(Refusals.Long(menu.Desk, EquipmentErrorCodes.SameKindTwice), Says(menu));
+            Assert.AreEqual(0, Count(menu, "Equip"));
+        }
+
         /// <summary>One slot: only its type, the old and the new values, and what does not go says why.</summary>
         [Test]
         public void OneSlot()

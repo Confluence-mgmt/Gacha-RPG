@@ -100,7 +100,7 @@ namespace Game.Units
             {
                 _works = false;
                 Show();
-                if (Desk.Page != null) Desk.Load(Desk.Page); // the page behind shows one of them
+                Desk.Load(Desk.Page!); // the page behind shows one of them
                 return;
             }
             var (unit, request) = (_plan.First().Key, _plan.First().Value.Request);

@@ -10,7 +10,7 @@
   "equip.sell": "Sell",
   "equip.up_to": "Up to {stars} stars",
   "equip.auto": "Auto equip",
-  "equip.auto_same": "Nobody here can wear anything better right now. New items come from battles and from crafting.",
+  "equip.auto_same": "No better item is free. Auto equip does not take what others wear. New items come from battles and from crafting.",
   "equip.finish": "Finish",
   "equip.reset": "Reset",
   "equip.reset_ask": "Put back what everybody wore when you came here?",

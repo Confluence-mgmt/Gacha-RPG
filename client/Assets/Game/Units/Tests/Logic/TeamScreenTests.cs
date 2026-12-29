@@ -228,6 +228,22 @@ namespace Game.Units.Tests
             menu.Pass(1000);
             CollectionAssert.AreEqual(new long[] { 111, 102, 0, 104 }, Saved(menu, 1));
 
+            // The list looks at the team that it is for, not at the first one.
+            Assert.IsFalse(menu.Player.Teams.Any(t => t.Number == 2));
+            menu.Tap("Next");
+            menu.Pass(1000);
+            menu.Tap("Member/2/0");
+            menu.Pass(1000);
+            foreach (var free in new long[] { 101, 111 }) Assert.AreNotEqual("off", menu.Part(CardOf(menu, free)).Tint, free + ": nobody stands in team 2");
+            menu.Tap(CardOf(menu, 101));
+            menu.Pass(1000);
+            menu.Tap("Member/2/1");
+            menu.Pass(1000);
+            Assert.AreEqual(("off", "Double"), (menu.Part(CardOf(menu, 111)).Tint, menu.Part(CardOf(menu, 111)).Flag), "in team 1 he is the one who stands there");
+            Assert.AreNotEqual("off", menu.Part(CardOf(menu, 101)).Tint);
+            Assert.IsTrue(menu.Tap("Back"));
+            menu.Pass(1000);
+
             // In a list that is for no team nobody is dull.
             menu.Tap("Units_list");
             menu.Pass(1000);

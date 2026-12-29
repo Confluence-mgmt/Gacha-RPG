@@ -216,7 +216,7 @@ namespace Game.Equip
         protected override string Does => Desk.Words.Text(Units.TextIds.BreakDo);
         protected override bool HasStep => _chosen.Count > 0;
         protected override string NoStep => Room == 0 ? Refusals.Short(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(Units.TextIds.ChooseMaterial);
-        protected override string NoStepWhy => Room == 0 ? Refusals.Long(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(Units.TextIds.MaterialFirst);
+        protected override string NoStepWhy => Room == 0 ? Refusals.Long(Desk, EquipmentErrorCodes.MaxBreaks) : Desk.Words.Text(Usable(Now!).Any(m => m.Have > 0) ? Units.TextIds.MaterialFirst : Units.TextIds.NoMaterial);
 
         private int Room => Now == null ? 0 : Now.MaxBreaks - Now.Item.Item.Breaks;
         private string Stone => Desk.Config.Equipment!.BreakStones.All()[(Game.Config.SlotType)Now!.Item.Type];

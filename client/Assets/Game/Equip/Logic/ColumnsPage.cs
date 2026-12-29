@@ -28,7 +28,7 @@ namespace Game.Equip
         private readonly Dictionary<long, StatsInfo> _stats = new Dictionary<long, StatsInfo>();
         private Work? _work;
 
-        /// <summary>Auto equip would do something. Null: the server has not said it since the last change.</summary>
+        /// <summary>Auto equip would do something. Null: the server is asked, and has not said it yet.</summary>
         private bool? _better;
         private int _asked;
 
@@ -43,6 +43,9 @@ namespace Game.Equip
         public override async Task LoadAsync()
         {
             var asked = ++_asked;
+            // Something may have come off or in since. Until the server has answered, Auto equip is a button like any other.
+            _better = null;
+            Show();
             var team = Team.Where(u => u != null).Select(u => u!.Id).ToArray();
             // Also whoever lost something to the team.
             var units = team.Concat(_before.Keys.Select(b => b.Unit)).Distinct().Where(u => Desk.Player.Unit(u) != null).ToArray();
@@ -195,7 +198,7 @@ namespace Game.Equip
         private async Task WorkAsync(Work work, Func<Work, Task> steps)
         {
             if (_work != null) return;
-            (_work, _better) = (work, null);
+            _work = work;
             Show();
             Exception? fault = null;
             try { await steps(work); }

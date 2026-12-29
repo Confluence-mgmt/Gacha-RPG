@@ -35,6 +35,7 @@ namespace Game.Units
         /// <summary>The one that lost, or the first that this hero stands in.</summary>
         private long[] Team => _lost ?? Desk.Player.Box.Teams.OrderBy(t => t.Number).FirstOrDefault(t => t.Units.Contains(UnitId))?.Units ?? Array.Empty<long>();
         protected override string NoStep => Desk.Words.Text(TextIds.ChooseMaterial);
+        protected override string NoStepWhy => Usable(Now!).Any(m => m.Have > 0) ? base.NoStepWhy : Desk.Words.Text(TextIds.NoMaterial);
 
         private bool Boosts => Now!.BoostItems.Any(b => Chosen.ContainsKey(b.Item));
 
@@ -74,10 +75,11 @@ namespace Game.Units
 
         protected override void Choose(int place)
         {
-            if (Now is { } now) Desk.Go(new MaterialPage(Title!, Desk.Words.Text(TextIds.NoMaterial),
-                now.XpItems.Select(x => Material.Kind(Desk, x.Item, x.Have, Xp)).Concat(now.BoostItems.Select(b => Material.Kind(Desk, b.Item, b.Have, b.Item))),
-                5, 9999, Chosen, Set));
+            if (Now is { } now) Desk.Go(new MaterialPage(Title!, Desk.Words.Text(TextIds.NoMaterial), Usable(now), 5, 9999, Chosen, Set));
         }
+
+        private IEnumerable<Material> Usable(GrowthInfo now) =>
+            now.XpItems.Select(x => Material.Kind(Desk, x.Item, x.Have, Xp)).Concat(now.BoostItems.Select(b => Material.Kind(Desk, b.Item, b.Have, b.Item)));
 
         protected override void TagTapped() => Desk.Open(new ShareBooksPopUp(Team));
 
