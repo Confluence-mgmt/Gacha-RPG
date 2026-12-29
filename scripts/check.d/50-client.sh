@@ -6,7 +6,7 @@ ran '^prepare: ok' bash client/ci/prepare.sh
 # CHECK_PART is client-1 to client-4, client-6 or client-7, or anything else for all. client-4 is "in none of the others", so no test is left out.
 first= second= third= sixth= seventh= rest=
 # See the list of the slowest classes at the end of a run. Move a class when a part takes too long.
-# LargeTextTests and ShapeTests share the pages that they walk through: keep them in one part. A class that nobody names runs in client-4.
+# LargeTextTests, PlacesTests and ShapeTests share the pages that they walk through: keep them in one part. A class that nobody names runs in client-4.
 # Never a whole "Game.Client.Tests.": NUnit holds a filter against the name of the .dll too, so it would mean every test.
 for class in LicenceTests PublicLogTests UnityTestsScriptTests; do # they wait for programs
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
@@ -14,7 +14,7 @@ done
 for class in CameraPictures EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-for class in AssemblyWallsTests HandoverTests LargeTextTests PicturesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules
+for class in AssemblyWallsTests HandoverTests LargeTextTests PicturesTests PlacesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules
   third+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 for class in PlaceTests ShowcaseTests; do # whole fights too, beside the economy

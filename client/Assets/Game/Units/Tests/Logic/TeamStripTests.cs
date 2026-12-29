@@ -69,6 +69,41 @@ namespace Game.Units.Tests
             }
         }
 
+        /// <summary>A finger has the whole place of a hero and nothing of his neighbour, although platform and figure are wider: from the feet down to his plate, within the glass.</summary>
+        [Test]
+        public void EachTakesTheTapsOfHisOwnPlace()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                Box? before = null;
+                for (var i = 0; i < 4; i++)
+                {
+                    var (id, where) = ("Member/1/" + i, name + ", " + i);
+                    var (hit, plate, platform) = (Piece(menu, id).Hit!.Value, Piece(menu, id).Box, Piece(menu, id + "/Platform"));
+                    Assert.AreEqual(menu.Place(id), hit, where);
+                    Assert.IsTrue(hit.X >= 0 && hit.Right <= menu.Width, "within the glass, " + where);
+                    Assert.IsTrue(before == null || before.Value.Right <= hit.X, "nothing of the one before, " + where);
+                    Assert.IsTrue(plate.X >= hit.X && plate.Right <= hit.Right && plate.Bottom <= hit.Bottom, "his plate, " + where);
+                    Assert.IsTrue(hit.Holds(platform.Box.MiddleX, platform.Box.Y + Parts.PlatformFeet), "his feet, " + where);
+                    foreach (var piece in menu.Pieces.Where(p => p.Id == id + "/Platform" || p.Id == id + "/Figure")) Assert.AreEqual(((Box?)null, "art"), (piece.Hit, piece.Counts), piece.Id);
+                    before = hit;
+                }
+            }
+        }
+
+        /// <summary>Of ten teams each has its name between the title and the number.</summary>
+        [Test]
+        public void TheNameOfATeamHasRoom()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass);
+            for (var number = 1; number <= PaperMenu.Config.Box!.Teams; number++)
+            {
+                var name = TeamPower.Name(menu.Desk, number);
+                Assert.IsTrue(Letters.Width(name.Text!, KitFiles.Plain().Role(name.Role!)) <= name.Rect.Width, name.Text);
+            }
+        }
+
         /// <summary>Every hero at both ends: the edge of a phone cuts nothing of him, he moves by whole pixels, and still stands on his platform.</summary>
         [Test]
         public void NoWeaponIsCut()
