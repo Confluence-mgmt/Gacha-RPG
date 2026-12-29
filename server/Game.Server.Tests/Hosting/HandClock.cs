@@ -26,8 +26,19 @@ public sealed class HandClock : TimeProvider
 
     public static HandClock Of(TestServer server) => (HandClock)server.Services.GetRequiredService<TimeProvider>();
 
-    /// <summary>So much time passes for the timers of the server.</summary>
-    public void Pass(TimeSpan time) => _timers.Advance(time);
+    /// <summary>
+    /// So much time passes for the timers of the server, and all that are due have rung when this comes back. Advance alone
+    /// does not promise that: when a call of the server sets a timer at the same moment, that thread rings the others too, and
+    /// Advance comes back before it has. So one more timer is set, a tick behind all of them, and waited for.
+    /// </summary>
+    public void Pass(TimeSpan time)
+    {
+        time += TimeSpan.FromTicks(1);
+        using var rung = new ManualResetEventSlim();
+        using var last = _timers.CreateTimer(_ => rung.Set(), null, time, Timeout.InfiniteTimeSpan);
+        _timers.Advance(time);
+        if (!rung.Wait(TimeSpan.FromSeconds(30))) throw new TimeoutException("a timer of the server has not come back for 30 s");
+    }
 
     public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Off + Late;
 
