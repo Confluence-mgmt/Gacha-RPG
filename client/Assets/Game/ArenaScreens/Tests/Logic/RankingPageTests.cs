@@ -606,6 +606,14 @@ namespace Game.ArenaScreens.Tests
                 .Select(e => $"{e.Id} {e.Part} {e.Form} {string.Join(",", e.Numbers.Select(n => n.ToString("F1")))} {e.Text} {e.Role} {e.Art} {e.Tint} {e.Turn}").OrderBy(s => s, StringComparer.Ordinal).ToArray();
         }
 
+        /// <summary>A medal lies behind the first three places of the list only, as when somebody shares the third.</summary>
+        [Test]
+        public void NoMedalForTheFourth()
+        {
+            Go();
+            foreach (var id in Menu.Ids.Where(i => i.StartsWith("Medal/", StringComparison.Ordinal) && char.IsDigit(i[i.Length - 1]))) Assert.AreEqual("clear", Menu.Part(id).Art, id);
+        }
+
         /// <summary>An answer to a tab that was left comes too late and changes nothing.</summary>
         [Test]
         public void TheOtherTabMeanwhile()

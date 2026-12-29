@@ -219,7 +219,7 @@ namespace Game.UiKit
             public Actor(Element element) => Element = element;
 
             public Element Element { get; set; }
-            
+
             /// <summary>Its row in a list.</summary>
             public int Index { get; set; }
             public bool Down { get; set; }

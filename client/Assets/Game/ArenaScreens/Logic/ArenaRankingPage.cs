@@ -35,7 +35,7 @@ namespace Game.ArenaScreens
         private ArenaNearPopUp? _near;
 
         public override string? Title => Desk.Words.Text(TextIds.Ranking);
-        public override float SoftHigh => 28;
+        public override float SoftAtRest => 28;
 
         private float PodiumHigh => _low ? 344 : 388;
 

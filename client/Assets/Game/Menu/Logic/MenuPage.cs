@@ -39,13 +39,14 @@ namespace Game.Menu
 
         /// <summary>The dark at the upper end of its list, which is there only while rows have gone out under it. See MenuFrame.</summary>
         internal Element? Lid { get; set; }
+        internal Element? Sill { get; set; }
         internal bool LidShown { get; set; }
 
-        /// <summary>A list that goes on grows dark at that end instead of being cut. False: the page does it itself, on another ground.</summary>
-        public virtual bool SoftEnds => true;
+        /// <summary>A list that goes on grows dark at that end instead of being cut. This is the color of the dark: that of the ground.</summary>
+        public virtual string SoftTint => "shade";
 
-        /// <summary>So much of the list is under the dark. Less where the list ends with a whole row at rest: that one is to be read.</summary>
-        public virtual float SoftHigh => 72;
+        /// <summary>So much of the lower end is under the dark at rest. Less where the list ends with a whole row then: that one is to be read.</summary>
+        public virtual float SoftAtRest => MenuFrame.SoftHigh;
 
         /// <summary>The words on the title plate, ready to show. Null: no plate.</summary>
         public virtual string? Title => null;

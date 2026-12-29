@@ -79,9 +79,9 @@ namespace Game.MenuPages
                 y += highs[i] + 24;
             }
             if (_pages.Count < 2) yield break;
-            // Earlier at the left and next at the right, both beside Back. Where nothing is earlier there is no arrow, and "next" keeps its place.
-            if (_at > 0) yield return Make.Part("Earlier", "icon-button", "over", 300, 1896, 124, 124, e => e.Icon = "before");
-            yield return Make.Part(MenuFrame.Main, "main-button", "over", 452, 1892, 480, 132, e =>
+            // Earlier at the left and next at the right, together at the right edge. Where nothing is earlier there is no arrow, and "next" keeps its place.
+            if (_at > 0) yield return Make.Part("Earlier", "icon-button", "over", 430, 1896, 124, 124, e => e.Icon = "before");
+            yield return Make.Part(MenuFrame.Main, "main-button", "over", 570, 1892, 480, 132, e =>
             {
                 e.Text = Desk.Words.Text(TextIds.NextPage);
                 if (_at + 1 >= _pages.Count) e.Tint = "off";

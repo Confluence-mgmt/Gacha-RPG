@@ -28,6 +28,9 @@ namespace Game.Menu
         /// <summary>The window of a list ends here when Back or a main button stands under it: neither ever lies on a row.</summary>
         public const float AboveBack = 1884;
 
+        /// <summary>So much of a list is under the dark at an end where it goes on: more than a line of words, so that no half one is left to be seen.</summary>
+        internal const float SoftHigh = 96;
+
         internal const string TopEdge = "List/Top edge", FootEdge = "List/Foot edge";
 
         /// <summary>The bar at the top and the tabs. They stand still while pages change, and their numbers come from TopBar.</summary>
@@ -56,7 +59,6 @@ namespace Game.Menu
             // A pop-up ends where it says. The list of a page ends over Back and the main button, and without them over the tabs.
             if (own.Any(e => e.At == Placing.List))
             {
-                parts.Add(Make.Room("List/End", Placing.List, own.Where(e => e.At == Placing.List).Max(e => e.Rect.Bottom), 24));
                 parts.Add(Make.Room("Foot", "bottom", page.HasBack || page.Main != null ? AboveBack : page.Foot != MenuFoot.Nothing ? Foot : Placing.DrawnHeight - Placing.DrawnBelow));
             }
             Soften(desk, page, parts);
@@ -75,15 +77,17 @@ namespace Game.Menu
         /// </summary>
         private static void Soften(MenuDesk desk, MenuPage page, List<Element> parts)
         {
-            page.Lid = null;
+            (page.Lid, page.Sill) = (null, null);
             var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).Select(e => e.Rect).ToArray();
-            if (rows.Length == 0 || !page.SoftEnds) return;
-            float left = Math.Max(0, rows.Min(r => r.X) - 4), right = Math.Min(Placing.DrawnWidth, rows.Max(r => r.Right) + 4);
+            if (rows.Length == 0) return;
+            float left = rows.Min(r => r.X) - 4, right = rows.Max(r => r.Right) + 4;
             var top = parts.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(Placing.DrawnAbove).Max() + Placing.Air;
             var foot = parts.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(Placing.DrawnHeight - Placing.DrawnBelow).Min() - Placing.Air;
-            parts.Add(Make.Part(FootEdge, "art", "over", left, foot - page.SoftHigh, right - left, page.SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_foot", "shade")));
-            page.Lid = Make.Part(TopEdge, "art", "lid", left, top - 1, right - left, page.SoftHigh, e => (e.Art, e.Tint) = ("edge_top", "shade"));
+            page.Lid = Make.Part(TopEdge, "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_top", page.SoftTint));
+            page.Sill = Make.Part(FootEdge, "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_foot", page.SoftTint));
             page.LidShown = desk.Pushed(page) > 1;
+            parts.Add(Make.Room("List/End", Placing.List, rows.Max(r => r.Bottom), SoftHigh)); // at its end the last row stands clear of the dark
+            parts.Add(SillNow(page));
             parts.Add(LidNow(page));
         }
 
@@ -93,6 +97,14 @@ namespace Game.Menu
             if (page.Lid == null || page.LidShown == desk.Pushed(page) > 1) return;
             page.LidShown = !page.LidShown;
             desk.Change(page, LidNow(page));
+            desk.Change(page, SillNow(page));
+        }
+
+        private static Element SillNow(MenuPage page)
+        {
+            var e = page.Sill!.Copy();
+            if (!page.LidShown) e.Numbers = new[] { e.Rect.X, e.Rect.Bottom - page.SoftAtRest - 1, e.Rect.Width, page.SoftAtRest + 1 };
+            return e;
         }
 
         private static Element LidNow(MenuPage page)
