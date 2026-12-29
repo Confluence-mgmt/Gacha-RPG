@@ -4,7 +4,9 @@ What a new player meets from 29 December 2026 to 4 January 2027. The robot plays
 
 **Result: on the pages that the robot opened it always got out again, sometimes only by the back gesture of the phone. There was no crash of the app or the server, and nothing that stops the game for good. Pages that it did not open stand below. There are walls at the last fight of each world (1-10, 2-10, 3-10), and after the story little is left to do.**
 
-**Since then** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before. T-234 (303) mended the points 6, 8, 9 and 10 as its ticket says,
+**Since then:** with T-235 a defeat leads to the books and then to the Practice Yard, so point 1 is mended: of 40 new players who only tap the button all got past 1-10 within three tries, 39 with the second. T-234 mended the points 6, 8, 9 and 10 as its ticket says, and T-235 also point 12.
+
+**Before that** (main of 29 December, with 293, 299 and 302): the reward of the day opens by itself on Home, and claiming it moves the missions of point 6. "Gifts" gives rank 20 and Waking Embers: point 7 is mended. Point 1 stands: nine new players who only tap the button, three tries each at 1-10: two of the nine got past it. The table of the days below is from before.
 
 ## Where it stands still
 
@@ -107,7 +109,7 @@ The free summon brings doubles, and each of them ends in "The same unit cannot s
 **Cause:** `PlayerStore.LoadOnceAsync` showed an answer that it knew to be old, and only then asked for the newer one. Now it asks first. `TopBarTests.NobodySeesTheOldAnswer` holds it.
 
 ### 12. Small: things that take a tap and do nothing
-When an item is enhanced, "minus" at its lowest looks as if it could still be tapped; the same button of the shop is dull then. `EveryButtonOnce.Known` holds it.
+When an item is enhanced, "minus" at its lowest looks as if it could still be tapped; the same button of the shop is dull then. **Mended** with T-235: minus and plus are dull at their end.
 
 And cards that only show something: the card of a single summon, the head of an event's page, a hero on the page after fights that went on by themselves. They stand with their reasons in `Walker.OnPurpose`.
 
