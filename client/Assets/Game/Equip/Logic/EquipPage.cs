@@ -30,7 +30,7 @@ namespace Game.Equip
             var team = UnitsPage.TeamOf(Desk, Team);
             var strip = TeamStrip.OverConsole;
             foreach (var e in strip.Ground(Desk, team)) yield return e;
-            yield return Make.Text("Team", "top", 650, 400, 146, 52, Desk.Words.Text(Units.TextIds.Team, ("number", Team)), "section", "right");
+            yield return TeamPower.Name(Desk, Team);
             foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++) yield return strip.Member(Desk, "Member/" + i, team, null);
             yield return TeamStrip.Console();
