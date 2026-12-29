@@ -700,7 +700,7 @@ namespace Game.Impact.Tests
         [Test]
         public void ItGetsDarkForOurOwnArts()
         {
-            var stage = Stage.Of(Fights.Start(1, setup => Game.BattleOverlay.Tests.Fights.Saving(Fights.WithLongArts(setup))));
+            var stage = Stage.Of(Fights.Start(1, Fights.WithLongArts));
             bool Works(int unit) => stage.Fight.Figures[unit].Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(stage.Fight.Figures[unit].Unit.Action.Slot);
             var hasStruck = false; // one of those that work
             var isOver = false; // the last hit of one of them has its own dark
@@ -713,11 +713,15 @@ namespace Game.Impact.Tests
                 }
             };
             stage.Show.Struck += (kind, _, _) => isOver |= kind == StrikeKind.Arts;
-            float before = 0, after = 0;
+            float before = 0, after = 0, last = 0;
+            var fades = false; // the black of the Arts before: the next one can begin two ticks later
             stage.Until(() => stage.Fight.IsOver, () =>
             {
+                var now = stage.Dark;
+                fades = !Enumerable.Range(0, 4).Any(Works) || (fades && now < last);
+                last = now;
                 if (!Enumerable.Range(0, 4).Any(Works)) hasStruck = isOver = false;
-                else if (isOver) return;
+                else if (isOver || fades) return;
                 else if (hasStruck) after = Math.Max(after, stage.Dark);
                 else before = Math.Max(before, stage.Dark);
             });
