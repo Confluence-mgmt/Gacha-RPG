@@ -40,7 +40,12 @@ namespace Game.Units
             var tier = UnitCards.TierName(Desk, unit.Tier);
             sheet.Plates = new[] { (tier, Next == null ? null : (string?)UnitCards.TierName(Desk, unit.Tier + 1), "title") };
             sheet.PlacesTitle = words.Text(TextIds.Needed);
-            if (Next == null) return sheet;
+            if (Next == null)
+            {
+                // R113: Auto goes on with Arts, so whoever wakes somebody hears here that there is more.
+                if (unit.Tier == (int)Tier.Awakened) sheet.Note = words.Text(TextIds.TrueArtsOpen, ("arts", words.Name("true_arts")));
+                return sheet;
+            }
             if (Next.Call == Contracts.TierCall.Awaken)
             {
                 sheet.Plates = sheet.Plates.Append((words.Name("arts"), words.Name("true_arts"), "support")).ToArray();

@@ -157,9 +157,9 @@ public sealed class StoryBalanceTests
             var teams = FirstTeams().Select(team => Tries(team, stage, level, style)).ToList();
             var few = teams.Where(team => team.Middle > 4 || team.WithinEight < 0.95).Select(team => $"{team.Team}: the middle needs {team.Middle}, {team.WithinEight:P0} within 8").ToList();
             Assert.True(few.Count == 0, $"{stage} from level {level}, {style}\n{string.Join("\n", few)}");
-            // Still the end of a chapter: whoever comes six levels too early often loses, and nobody runs through it.
-            var early = FirstTeams().Select(team => new Bench(Kit.Config, Dressed(team)).Play(StageOf(stage), Style.NewUnits, 20, levelsLower: StageOf(stage).Level!.Value - level + 6)).ToList();
-            Assert.InRange(early.Average(fight => fight.WinBp / 100.0), 5, 80);
+            // A floor against too easy: whoever comes five levels too early loses a fair part. Measured on 29 December 2026: 34% of the fights at 2-10, 26% at 3-10. And nobody runs through it.
+            var early = FirstTeams().Select(team => new Bench(Kit.Config, Dressed(team)).Play(StageOf(stage), Style.NewUnits, 20, levelsLower: StageOf(stage).Level!.Value - level + 5)).ToList();
+            Assert.InRange(early.Average(fight => fight.WinBp / 100.0), 30, 80);
             Assert.True(early.Average(fight => fight.Ticks / 30.0) >= 60, "it is over soon");
         }
     }

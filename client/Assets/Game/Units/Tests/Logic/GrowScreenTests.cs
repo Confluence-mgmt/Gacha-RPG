@@ -257,6 +257,7 @@ namespace Game.Units.Tests
                 menu.Pass(Shown);
                 Assert.AreEqual(3, Unit(menu, 110).Tier);
                 Assert.AreEqual(2, menu.Player.Wallet["dupe_token"], "with the second way");
+                Assert.AreEqual(PaperMenu.Words.Name("true_arts") + " are open now. Auto uses them when you choose it: Auto, Arts.", menu.Part("Note").Text, "R113: Auto itself goes on with Arts");
             }
 
             // Ascend, on a server where that is open. The list of the launch does not offer this unit, so it gets there while its page is open.

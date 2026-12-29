@@ -121,7 +121,8 @@ Three are best in a team and not in a fight. Seconds for each win, whoever stand
 - **What the numbers do not show:** `KitWords` of the app cannot say yet "if", "up to", "each second", "at most two layers", a resistance against one kind of damage or a gauge effect with a condition. So no kit has any of it, and
   some are simpler than `docs/tickets/first-ten.md` wants them: Pell and Garrick have no layers, Halden and Sable no conditions. Veska hits no harder the less health she has, and Garrick no harder against a target with wounds.
 - **Tamsin (u06)** was not touched and has 73 points. She is number eleven and in no banner.
-- In the Arena Sable is too strong and Oriel too weak since new units give their Arts at once (T-237); before it was Dorrin and Kaeda (`ShippedArenaTests.KnownAsOdd`).
+- **Open, for T-141: in the Arena Sable is too strong and Oriel too weak** since new units give their Arts at once (T-237); before it was Dorrin and Kaeda. Of the fights in which only one side has the hero, at the strength of house team 7, 14 and 21:
+  Sable wins 97, 93 and 90%, Oriel 10, 7 and 5%. 20 to 80% is right (`ShippedArenaTests.KnownAsOdd`).
 
 ## The damage of level 50 to 90 (`--rows`)
 
@@ -160,7 +161,8 @@ T-134, or the enemies would be twice as strong from one chapter to the next. Up 
   | 3-10 now | 93% | 34 | 34, and 19 of 20 players of each |
 
   No knight stands before the boss any more, his usual blows take 3% of health and not 8%, and an orb comes every 3.5 s and not 2.5. The big blow still takes 35%. **It is easy now for most:** a team with a healer or a shield nearly always wins
-  with the first try, in about 110 s. The teams lie so far apart that nothing we tried held the weakest under eight tries and the strong ones above one.
+  with the first try, in about 110 s, and that is all right: the hard fights are the giants, the raid and the Arena. The floor against too easy: five levels earlier 34% of the fights are lost at 2-10 and 26% at 3-10, and 20% is the least.
+  On the real server the weakest team without a healer (Pell, Garrick, Halden, Sable) got past both in 6 of 6 weeks, with at most 2 tries at 2-10 and 3 at 3-10 (`WithoutAHealer`). The teams lie so far apart that nothing we tried held the weakest under eight tries and the strong ones above one.
 - `known-problems.json` is for what the tool itself finds and nobody can repair yet. At the moment it is empty. The tool prints what stands there, and turns red when more comes up or when one is gone.
 
 ## The story and the daily stages

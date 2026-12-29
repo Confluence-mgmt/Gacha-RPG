@@ -109,6 +109,7 @@
   "units.held": "Held: {count}",
   "units.most": "Max",
   "units.have_of": "You have {have}. {need} are needed.",
+  "units.true_arts_open": "{arts} are open now. Auto uses them when you choose it: Auto, Arts.",
   "units.found_at": "Found at: {place}",
   "units.giant_to_come": "This giant is still to come. Waking Embers alone do it too.",
   "units.giant_to_come_so": "Its giant is still to come. Embers do it too. Found at: {place}",
