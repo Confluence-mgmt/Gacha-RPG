@@ -19,13 +19,9 @@ namespace Game.UiKit.Tests
             Assert.That(m.Released(70, .96f), Is.GreaterThan(1.005f), "no overshoot");
             Assert.AreEqual(1f, m.Released(120, .96f), .0001f);
 
-            foreach (var parts in new[] { 1, 3, 8, 60 })
-            {
-                Assert.AreEqual(1f, m.Arrived(250, parts - 1, parts), .0001f, parts + " parts are not there after 250 ms");
-                Assert.AreEqual(0f, m.Arrived(0, 0, parts));
-            }
-            Assert.AreEqual(m.Arrived(100, 0, 4), m.Arrived(130, 1, 4), .0001f, "30 ms from one part to the next");
-            Assert.That(m.Arrived(50, 0, 1), Is.GreaterThan(.5f), "it starts fast");
+            Assert.AreEqual(0f, m.PageArrived(0));
+            Assert.AreEqual(1f, m.PageArrived(170), .0001f, "a new page is there after .17 s");
+            Assert.That(m.PageArrived(40), Is.GreaterThan(.5f), "it starts fast");
             Assert.AreEqual(200f, m.CloseTime, "docs/REFERENCE_TOUR.md: 0.2 s to the right");
             Assert.AreEqual(1f, m.Left(200), .0001f);
             Assert.AreEqual(.96f, m.PopUp(0), .0001f);
@@ -44,12 +40,29 @@ namespace Game.UiKit.Tests
             Assert.That(m.Ring(300).Alpha, Is.LessThan(m.Ring(100).Alpha - .3f));
         }
 
+        /// <summary>All of a new page but its list comes from the right together, and stands before the last row does.</summary>
+        [Test]
+        public void APageComesAsOneBlock()
+        {
+            var parts = new[] { "Title", "Words", "Main" }.Select((id, i) => new Element { Id = id, Part = "panel", At = "top", Numbers = new float[] { 0, 200 * i, 900, 150 } })
+                .Concat(Enumerable.Range(1, 5).Select(i => new Element { Id = "Row " + i, Part = "list-row", At = "list", Numbers = new float[] { 0, 800 + 150 * i, 900, 140 } })).ToArray();
+            var stage = new Stage(new Motion(KitFiles.Plain()), parts, 0);
+            foreach (var time in new[] { 0f, 30, 80, 150 })
+            {
+                Assert.That(stage.PoseOf("Title", time).Side, Is.GreaterThan(0f), "from the right, at " + time);
+                Assert.AreEqual((0f, 1f), (stage.PoseOf("Title", time).Move, stage.PoseOf("Title", time).Alpha), "not from below and not out of nothing");
+                foreach (var id in new[] { "Words", "Main" }) Assert.AreEqual(stage.PoseOf("Title", time), stage.PoseOf(id, time), id);
+            }
+            Assert.AreEqual(Pose.Still, stage.PoseOf("Title", 170));
+            Assert.That(stage.PoseOf("Row 5", 170).Side, Is.GreaterThan(0f), "the rows come one after another");
+        }
+
         [Test]
         public void AFingerNeverWaits()
         {
             var layout = KitFiles.Layout("home");
             var stage = new Stage(new Motion(KitFiles.Plain()), layout.Elements, 0);
-            Assert.That(stage.PoseOf("Quests", 0).Alpha, Is.LessThan(.01f), "nothing opened");
+            Assert.That(stage.PoseOf("Quests", 0).Side, Is.GreaterThan(1000f), "nothing opened");
             foreach (var e in layout.Elements.Where(Parts.Answers))
             {
                 Assert.IsTrue(stage.Press(e.Id, 0), e.Id + " waits for the opening");
@@ -88,6 +101,7 @@ namespace Game.UiKit.Tests
             Assert.IsTrue(stage.Press("A", 1000));
             Assert.AreEqual(.96f, stage.PoseOf("A", 1100).Scale, .0001f);
             Assert.That(stage.PoseOf("A", 1100).Dark, Is.GreaterThan(.1f));
+            Assert.That(stage.PoseOf("A", 1001).RingAlpha, Is.GreaterThan(.9f), "the light comes with the finger, not when it leaves");
             Assert.IsFalse(stage.Release("A", 1200, inside: false), "the finger slid off");
             Assert.AreEqual(0f, stage.PoseOf("A", 1300).RingAlpha, "no ring without a tap");
             Assert.IsFalse(stage.Release("A", 1300), "it was not pressed");

@@ -39,7 +39,7 @@ namespace Game.MenuPages.Tests
         public IEnumerator OptionsPicture() => Captures.Of("options", () => Open("Volume/effects", "Tabs/Menu", "Column/Options"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator LoginRewardsPicture() => Captures.Of("login-rewards", () => Open("Day/login_new/0", "Tabs/Menu", "Column/LoginRewards"));
+        public IEnumerator LoginRewardsPicture() => Captures.Of("login-rewards", () => Open("Day/start/0", "Tabs/Menu", "Column/LoginRewards"));
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator FriendsPicture() => Captures.Of("friends", () => Open("Person/0", "Tabs/Menu", "Column/Friends"));

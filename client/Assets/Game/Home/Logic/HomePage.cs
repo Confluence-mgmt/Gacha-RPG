@@ -94,6 +94,7 @@ namespace Game.Home
         public override bool HasTopBar => !IsQuiet;
         public override MenuFoot Foot => IsQuiet ? MenuFoot.Nothing : MenuFoot.Tabs;
         public override Way Way => Way.Fade;
+        public override string? Ground => BrightGround;
 
         private bool IsQuiet => Session != null && Session(Desk) != false;
         private static bool IsCalm => Still?.Invoke() == true;

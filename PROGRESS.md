@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T06:30Z | Group away-32 is merged, 200 of 242; away-33 (316, 314, 317) is being merged
+Heartbeat: 2026-12-29T06:41Z | Group away-33 is merged, 203 of 242; the client run on main has to be wholly green
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the state, the order of work, the reasons and the traps (29 December).
-- 200 of 242 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
+- 203 of 242 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests. What is approved goes into main first. Art: R115, R116; the frame is R89.
 - Cap for one run: 60 merged tickets or 300 turns
 

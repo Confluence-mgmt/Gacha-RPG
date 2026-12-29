@@ -205,6 +205,36 @@ namespace Game.Client.Tests
             static string Bare(string text) => Regex.Replace(text, @"[\s\-=*]", "");
         }
 
+        /// <summary>Earlier at the left and next at the right, as one turns pages. Where there is nothing earlier there is no arrow, and never a padlock.</summary>
+        [Test]
+        public void Arrows()
+        {
+            using var menu = new PaperMenu(PaperMenu.Glasses[1].Glass, MenuPagesPlaces.All().ToArray());
+            menu.Player.WithMenuPages();
+            menu.Player.WithSocial();
+            menu.Start();
+            menu.Tap("Tabs/Menu");
+            menu.Pass(1000);
+            menu.Tap("Column/Licences");
+            menu.Pass(1000);
+            menu.Tap("Licence/0");
+            menu.Pass(1000);
+            Assert.AreEqual("1/2", menu.Part("Title").Text2);
+            Assert.IsFalse(menu.Has("Earlier"));
+            var next = menu.Place("Main");
+            Assert.IsTrue(menu.Tap("Main"));
+            menu.Pass(300);
+            Assert.AreEqual("2/2", menu.Part("Title").Text2);
+            Box back = menu.Place("Back"), earlier = menu.Place("Earlier");
+            Assert.AreEqual(next, menu.Place("Main"), "the button stays under the finger");
+            Assert.IsTrue(back.Right < earlier.X && earlier.Right < next.X, "Back, earlier, next");
+            CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Picture == "icon_lock").Select(p => p.Id));
+            Assert.IsTrue(menu.Tap("Earlier"));
+            menu.Pass(300);
+            Assert.AreEqual("1/2", menu.Part("Title").Text2);
+            Assert.IsFalse(menu.Has("Earlier"));
+        }
+
         /// <summary>What client/NuGet copies into Unity's plugin folder: its packages and all that those need, for netstandard2.1 as in Unity.</summary>
         private static IEnumerable<string> Packages()
         {

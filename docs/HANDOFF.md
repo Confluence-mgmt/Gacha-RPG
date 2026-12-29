@@ -7,10 +7,10 @@ From the second orchestrator to the next one. Written because the weekly usage l
 ## 1. Where we are, in one minute
 
 - **The game:** Fragments of Infinity, a mobile gacha RPG for Android first, Apple later (R99). Side view fights with a big boss, raids for up to four, painted menus, pixel figures. Function and feel follow one reference game; look, names, story and texts are our own.
-- **Done:** 200 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
+- **Done:** 203 of 242 tickets are on main: the fight, server, accounts, wallet, summons, growth, equipment, quests, raids, arena, guilds, friends, missions, mail, first week, ten hero kits, Kaeda with drawn moves and painted fire, a robot that plays the first seven days, an installable Android file and a server that runs on a Windows PC.
 - **Not done:** drawn moves for the other heroes, drawn enemies, human-made menu skin, sounds, music and Japanese voices, real payments, cloud server, store builds.
 - **Main is healthy again [seen]:** group away-32 (318, 321, 309, 310, 313, 320, 311, 315) was merged on 29 December. The red part "art" is cured.
-- **Three more are approved** and were started as group away-33 right after. Look at `git log origin/main` first.
+- **Group away-33** (316, 314, 317) is on main too. Nothing approved is waiting.
 - **The goal now:** the third files for the person's test in BlueStacks, then a loop of human testing and repair.
 
 ## 2. How to start (ten minutes)
@@ -24,21 +24,9 @@ From the second orchestrator to the next one. Written because the weekly usage l
 
 ## 3. First work, in this order
 
-**Step 1. Done:** group away-32 is on main; tickets T-236, T-218, T-237 are merged. Approvals are given in chats, not on GitHub: the tables of this page are their record.
+**Steps 1 and 2. Done:** groups away-32 and away-33 are on main; T-236, T-218, T-237, T-238, T-225 and T-206 are merged. Approvals are given in chats, not on GitHub: tables like these in this page are their record.
 
-**Step 2. The next three.** Unless they are on main already (if the pull request "Group away-33" is open and red, find the cause first, close it, use a new name). Approved for a merge whose joined commit is green. All eleven together joined without a clash in a trial on 29 December, 06:12 [seen]:
-
-```
-bash scripts/merge-group.sh away-33 316:056ee72bbb95d7f05506dc082ed32d17ae703f8f 314:bbeebdd6a5400777970b10d5a3e9634d54072d0c 317:6324228cc9977974d023cabbd141acbe12f7f0e1
-```
-
-| PR | What | Approved commit | Good to know |
-|---|---|---|---|
-| 316 | T-238, the robot checks balances, a lost line, the way out | `056ee72bbb95d7f05506dc082ed32d17ae703f8f` | Joined with 311 already, the one line decided by hand is approved. Look at the time of part client-5 |
-| 314 | T-225, the pages for growing say what is true | `bbeebdd6a5400777970b10d5a3e9634d54072d0c` | The content was reviewed at `df482039`; the approval at this commit covers the join with group away-31 and the choices made by hand in it. The commit after `df482039` is a repair of the first wall and its revert (it lives in the branch of part 4). If `TheGlowingWayGetsPastTheFirstWall` is red, look closely: about 3 of 100 new players still fail (part 4) |
-| 317 | T-206, the menus, second look | `6324228cc9977974d023cabbd141acbe12f7f0e1` | Joins with 314 without a clash; the two were never tested together |
-
-**Step 3. Unity.** The merge starts a client run (40 to 60 minutes). It must be **wholly** green. Before 320 the one red left was the suite of the effects running over its 240 seconds.
+**Step 3. Unity.** The merge starts a client run (40 to 60 minutes). It must be **wholly** green. The run of `b3ee0224` (52464834571) and the one after away-33 are the first with that repair. Before 320 the one red left was the suite of the effects running over its 240 seconds.
 
 **Step 4. The third files for the person.** Both files must come from that same green commit. A start with `ref=main` builds whatever main is at that moment, so save no notes in between and compare `git rev-parse origin/main` first; afterwards the `head_sha` of both runs has to be that commit.
 
@@ -52,7 +40,7 @@ gh api -X POST repos/confluence-mgmt/gacha-rpg/actions/workflows/playtest.yml/di
 
  Send links and the short steps from `tools/phone/README.md`. They hold the second files (commit `3de60dda`, runs 52426636764 server and 52426631639 app, until 5 January) and have not said whether they tried them. **What they report comes before everything else.**
 
-**Step 5. Drawings (money: part 6).** 315 is on main, so buying is open: T-241, first sheet the war hound. Look at it yourself before the next is bought. Then finish T-239 (part 4), and only when it is on main T-240, Maren's bodies first.
+**Step 5. Drawings (money: part 6).** Buying is open. T-241: go on with the hound, then knight, shield bearer, mage (part 4). Look at each sheet yourself before the next is bought. Then finish T-239 (part 4), and only when it is on main T-240, Maren's bodies first.
 
 **Step 6. Then:** the small pull request of part 4; T-242; T-145, then T-226, T-141, T-196; T-231 (pass), T-232 (expedition), T-233 (hand-over folder for hired people); T-217, T-220 to T-223; T-193, T-148, T-149, T-153, T-166; second round of the test team (`docs/tickets/test-loop.md`); new side-by-side pictures with the reference, of matching moments and from a real fight.
 
@@ -60,10 +48,10 @@ gh api -X POST repos/confluence-mgmt/gacha-rpg/actions/workflows/playtest.yml/di
 
 | Branch | State | What is next |
 |---|---|---|
-| `claude/T-239-painted-fire`, `0f54b6e5`, PR 323 (draft) | Flash guard and four Kaedas in one room. One Kaeda: 0 pixels differ [told]. Not reviewed; the last commit with a wholly green check is `a0b50600` | 320 is joined [seen]. Join 309 once it is on main (it makes the count of garbage exact) and drop what doubles it. The builder also thought of compiling the tests optimised ("Optimize"): not on the branch [seen]; take it only with the time of the whole suite before and after. Then a final commit and an independent review |
-| `claude/T-240-maren`, `61330a1d` | Everything but the drawings: moves and water as code; bodies are stand-ins | At most 1 dollar. Buy `motion_a` alone first, all five bodies before any water, then ONE water shape and compare it blind with the water made by code. Needs 315, and T-239 on main |
-| `claude/T-241-enemies`, `d9894fed`, PR 322 (draft) | Ten job files, cutting, palettes, tests. Red on purpose: `EveryEnemyHasAFigure` and `FigureSizes` wait for drawings. Unity has never compiled it | At most 4 dollars. Buy `hound_stand`, then `hound_moves_a`, stop and look. The exact commands stand in the pull request. The hound has 78 rows, hits aim at a body of 104: show a real fight of Kaeda against him; if a blow misses to the eye, its place follows his true height |
-| `claude/T-235-same-team-same-wall`, `584b65e0` | The glowing button leads to the Practice Yard until the team is 5 levels higher, instead of into the same fight with the same team. 199 of 200 new players got past the first wall, before 97 of 100 [told] | After 314: join 313 (same file, three lines), add Auto equip behind the glowing button, one small pull request, review |
+| `claude/T-239-painted-fire`, `0f54b6e5`, PR 323 (draft) | Flash guard and four Kaedas in one room. One Kaeda: 0 pixels differ [told]. Not reviewed; the last commit with a wholly green check is `a0b50600` | 320 is joined [seen]. 309 is on main now: join main (it makes the count of garbage exact) and drop what doubles it. The builder also thought of compiling the tests optimised ("Optimize"): not on the branch [seen]; take it only with the time of the whole suite before and after. Then a final commit and an independent review |
+| `claude/T-240-maren`, `61330a1d` | Everything but the drawings [told]: moves and water as code; bodies are stand-ins | At most 1 dollar. Buy `motion_a` alone first, all five bodies before any water, then ONE water shape and compare it blind with the water made by code. 315 is on main; T-239 has to be there too |
+| `claude/T-241-enemies`, PR 322 (draft) | Hound: `stand_2` accepted [seen]; `stand` refused (legs like tubes, copied from the flat guide). Wind-up of `moves_a` refused, strike good; second try and `moves_b` ordered on 29 December, 06:40. Red on purpose: `EveryEnemyHasAFigure`, `FigureSizes`. Unity has never compiled it | At most 4 dollars, 0.21 spent by 06:39; two tries for a drawing. **The generator copies the guide's shapes:** give knight, shield bearer and mage real limbs in `art-src/worlds/guide.py` before their stands are bought. Paid commands need `FAL_KEY=proxied` in front. The hound has 79 rows, hits aim at a body of 104: show a real fight of Kaeda against him; if a blow misses to the eye, its place follows his true height |
+| `claude/T-235-same-team-same-wall`, `584b65e0` | The glowing button leads to the Practice Yard until the team is 5 levels higher, instead of into the same fight with the same team. 199 of 200 new players got past the first wall, before 97 of 100 [told] | 314 and 313 are on main: join main (313 changed the same file by three lines), add Auto equip behind the glowing button, one small pull request, review |
 
 Follow-ups of the approved ones, none of them stops a merge:
 
@@ -92,7 +80,7 @@ The long version is `docs/VISION.md`. What decides in practice:
 
 - **Only merge a commit an independent reviewer approved, exactly that one.** Never weaken or skip a test. Running it again is not a fix. Never `git stash`, force push or rewrite history. Never re-run or cancel a Unity run (the licence stays out).
 - **Never merge these old branches:** `claude/T-063-admin`, `claude/T-006-*`, `claude/T-072-try-red`, `claude/T-039-directions`, the first T-036 branch.
-- **Money:** only the fal.ai credit that is there: 37.31 dollars, read on 29 December, 04:27 UTC. No top-up, no subscription, no other seller. One branch buys at a time, the ledger is kept, `docs/ART_NORTH_STAR.md` binds before every purchase, one try before a series.
+- **Money:** only the fal.ai credit that is there: 37.11 dollars, read on 29 December, 06:39 UTC. No top-up, no subscription, no other seller. One branch buys at a time, the ledger is kept, `docs/ART_NORTH_STAR.md` binds before every purchase, one try before a series.
 - **One-way doors wait for the person:** other spending, legal terms, publishing, deleting data, accounts and keys, messages to others. Accepted so far: Google's terms for the Android SDK and NDK only (R101).
 - **The repo is public:** no keys, no personal data, no name of the reference game's characters or players, no picture or recording of it, also not in a prompt, a generator or an upload. Cloud machines never get those files.
 - Nothing by strangers as skill, plugin, prompt pack or MCP server (R24). Attack tests only against 127.0.0.1.
@@ -126,4 +114,4 @@ Do not press; bring one only when work truly waits for it. T-183 proposes that w
 
 ## 10. Ready? Check yourself
 
-You are ready when you can answer without looking: Which pull requests go in next, and are they in already? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? Which two tests are red on purpose? What do you do if a head differs from the table?
+You are ready when you can answer without looking: What has to be green before the third files, and where do you look? What must be true before the third files are built? What may be bought without asking, how much is left, and what must be on main before? Which two tests are red on purpose? What do you do if a head differs from the table?

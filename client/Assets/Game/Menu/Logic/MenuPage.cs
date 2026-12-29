@@ -31,11 +31,34 @@ namespace Game.Menu
         internal MenuDesk? On { get; set; }
         internal float ListAt { get; set; }
 
+        /// <summary>
+        /// Its last question got no answer, and nobody asks again: the player closed the message without Retry. A main button that would only wait says Retry then (MenuFrame), so no page is left with
+        /// one that never wakes up.
+        /// </summary>
+        internal bool Unanswered { get; set; }
+
+        /// <summary>How often it has asked: only the last question counts.</summary>
+        internal int TimesAsked { get; set; }
+
+        /// <summary>The main button asks again, instead of what the page would do with it.</summary>
+        internal bool AsksAgain => Unanswered && !MainReady && MainWaits;
+
         /// <summary>Everything a page may ask for: the player, the server, the words, the way to other pages.</summary>
         protected MenuDesk Desk => On ?? throw new InvalidOperationException(GetType().Name + " is not open yet");
 
         /// <summary>What the one who led here gave along: MenuDesk.Go(place, with). Null: nothing.</summary>
         public object? With { get; internal set; }
+
+        /// <summary>The dark at the upper end of its list, which is there only while rows have gone out under it. See MenuFrame.</summary>
+        internal Element? Lid { get; set; }
+        internal Element? Sill { get; set; }
+        internal bool LidShown { get; set; }
+
+        /// <summary>A list that goes on grows dark at that end instead of being cut. This is the color of the dark: that of the ground.</summary>
+        public virtual string SoftTint => "shade";
+
+        /// <summary>So much of the lower end is under the dark at rest. Less where the list ends with a whole row then: that one is to be read.</summary>
+        public virtual float SoftAtRest => MenuFrame.SoftHigh;
 
         /// <summary>The words on the title plate, ready to show. Null: no plate.</summary>
         public virtual string? Title => null;
@@ -49,6 +72,9 @@ namespace Game.Menu
         /// <summary>False: the main button is dull. It still takes a tap, so that the page can say what is missing.</summary>
         public virtual bool MainReady => true;
 
+        /// <summary>It is dull only because an answer of the server is missing. When none comes, it says Retry and asks again; the page has nothing to do for that. False: what is missing is up to the player, or the page asks again itself.</summary>
+        public virtual bool MainWaits => false;
+
         public virtual bool HasBack => true;
 
         /// <summary>What it has at the foot. A place of the quests has their own bar, and its title stands in the middle at the top.</summary>
@@ -57,8 +83,11 @@ namespace Game.Menu
         /// <summary>False: a place without the top bar, as a town.</summary>
         public virtual bool HasTopBar => Foot != MenuFoot.Quests;
 
+        /// <summary>The bright place: only for Home, the portal and rooms. Behind anything to read it is the dark and soft one, made out of the same picture (Preview~/quiet_ground.py).</summary>
+        public const string BrightGround = "place", QuietGround = "place_quiet";
+
         /// <summary>The picture behind it. Null: the page brings one itself, as its first part.</summary>
-        public virtual string? Ground => "place";
+        public virtual string? Ground => QuietGround;
 
         /// <summary>Way.Fade between the menus and the quest places.</summary>
         public virtual Way Way => Way.Page;

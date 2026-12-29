@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Game.Menu;
 using Game.Quests;
+using Game.Results;
 using Game.UiKit;
 using Element = Game.UiKit.Element;
 
@@ -25,6 +26,12 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     /// <summary>Of each page what changes there while nobody touches it, such as the banners of Home.</summary>
     private readonly Dictionary<string, HashSet<string>> _restless = [];
+
+    /// <summary>Pages that turn into the next one by themselves, as the banners do.</summary>
+    private readonly HashSet<string> _turns = [];
+
+    /// <summary>How often a window came up while a page was looked at.</summary>
+    private readonly Dictionary<string, int> _cutShort = [];
     private int _faults, _calls;
 
     public List<string> Finds { get; } = [];
@@ -56,8 +63,10 @@ public sealed partial class Walker(Phone phone, Action<string> log)
             if (phone.Desk.PopUp == null) _bars[page] = Bar;
             if (_seen.Add(page))
             {
+                if (Careful && phone.Desk.Page is not Game.Home.HomePage | phone.Desk.PopUp != null && !ExitsHere.Any() && !Pass.Contains(page)) _noExit[page] = $"{page}: {phone.Where}";
                 LookAt(page);
                 Watch(page);
+                if (Careful && _seen.Contains(page) && !phone.HasFight && Page() == page && phone.Desk.PopUp is not MessagePopUp) Break(page); // messages wait for each other
                 continue;
             }
             if (Next(page) is var (button, bar))
@@ -74,9 +83,97 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         Finds.Add($"not through after {Presses} presses");
     }
 
+    /// <summary>Pages that only the back gesture of the phone leads out of. It is there on Android, but nobody sees it.</summary>
+    public IEnumerable<string> Locked => _locked.Concat(_noExit.Values);
+
+    private readonly List<string> _locked = [];
+
+    /// <summary>Pages on which no button is called as one that leads out, until the walk has found that one does.</summary>
+    private readonly Dictionary<string, string> _noExit = [];
+
+    /// <summary>What went wrong when the line broke on a page and came back.</summary>
+    public List<string> Cut { get; } = [];
+
+    /// <summary>So many pages have lost their line and gone on.</summary>
+    public int Lines { get; private set; }
+
+    /// <summary>Looks for these too: a way out that one can see, and Retry when the line has broken. Else only the buttons.</summary>
+    public bool Careful { get; init; }
+
+    /// <summary>How the app names a button that leads out, the plainest first.</summary>
+    private static readonly string[] Exits = [MenuFrame.Close, MenuFrame.Back, "Cancel", "No", "Tabs/Home", "Places/Home"];
+
+    /// <summary>What answers a tap there and leads out: by the name of the button, or because it says "OK".</summary>
+    private IEnumerable<string> ExitsHere => Exits.Concat(phone.Desk.PopUp != null ? [] : phone.Desk.Page switch
+    {
+        EndPage => ["Next", "Anywhere", "Ok", "Stop", "Later"], // after a fight one goes on, and not back
+        Equip.ColumnsPage => ["Finish"],
+        RoomScreens.StrangerPage => ["Stop"], // "Stop looking"
+        _ => Array.Empty<string>(),
+    }).Where(phone.Has).Concat(phone.Shown.Where(e => e.Text == "OK" && UiKit.Parts.Answers(e)).Select(e => e.Id)).ToArray();
+
+    /// <summary>These pass by themselves in a moment: the breath after a scene, and both teams before a fight of the Arena.</summary>
+    private static readonly string[] Pass = ["BreathPopUp", "EntrancePopUp"];
+
+    /// <summary>By a button that one sees. False: there is none, or it leads nowhere.</summary>
+    private bool Out(string page)
+    {
+        if (phone.Desk.Page is Game.Home.HomePage && phone.Desk.PopUp == null) return true;
+        for (var tries = 0; tries < 3; tries++) // the first tap may only end a show
+        {
+            foreach (var exit in ExitsHere)
+            {
+                if (!phone.Has(exit)) continue;
+                phone.Tap(exit);
+                if (phone.HasFight || Page() != page) return true;
+            }
+            // A drawer lies over the way out, and the button that opened it shuts it.
+            if (phone.Own.FirstOrDefault(e => e.State == State.Selected && Row(e.Id) == "Say" && UiKit.Parts.Answers(e)) is { } drawer) phone.Tap(drawer.Id);
+            phone.Pass(3); // some pages go on by themselves
+            phone.Settle();
+            if (phone.HasFight || Page() != page) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The app comes back to the front while there is no line: it asks for everything anew, gets no answer, and says so. Then the line is there again.</summary>
+    private void Break(string page)
+    {
+        // Once with a good line, for what is there only later or the second time.
+        phone.Desk.Refresh();
+        Quiet();
+        if (phone.HasFight || Page() != page) return;
+        var was = Says();
+        phone.Wire.Lose = _ => Loss.OfTheRequest;
+        phone.Desk.Refresh();
+        phone.Settle();
+        phone.Wire.Lose = null;
+        if (!PromiseTests.IsOffline(phone))
+        {
+            Cut.Add($"{page}: nobody says that the line broke: {phone.Where}");
+            return;
+        }
+        for (var i = 0; i < 5 && PromiseTests.IsOffline(phone); i++) phone.Tap("Yes");
+        Quiet();
+        if (phone.HasFight) return;
+        if (Page() != page) Cut.Add($"{page}: after Retry this is {Page()}");
+        else if (!_turns.Contains(page) && !Same(was, Says(), page) && !phone.Shown.Any(e => Clock().IsMatch(e.Text ?? ""))) Cut.Add($"{page}: after Retry it is another one: {string.Join(", ", was.Keys.Union(Says().Keys).Where(id => was.GetValueOrDefault(id) != Says().GetValueOrDefault(id)).Take(5).Select(id => $"{id} was '{was.GetValueOrDefault(id)}' and is '{Says().GetValueOrDefault(id)}'"))}");
+        else Lines++;
+    }
+
     /// <summary>False: this is Home, and nothing is left.</summary>
     private bool Back(string page)
     {
+        if (Careful && !(phone.Desk.Way.Depth == 1 && phone.Desk.PopUp == null))
+        {
+            if (Out(page))
+            {
+                _noExit.Remove(page);
+                return true;
+            }
+            _locked.Add($"{page}: {phone.Where}");
+            _noExit.Remove(page);
+        }
         var before = Picture();
         if (phone.Desk.BackPressed())
         {
@@ -191,6 +288,9 @@ public sealed partial class Walker(Phone phone, Action<string> log)
             phone.Tap(id);
             nothing = !phone.HasFight && Page() == page && Same(was, Parts(seen));
         }
+        // It has turned just now: by the tap, or by itself?
+        if (!phone.HasFight && to != page && calls == "" && _turns.Contains(page) && Page().Split(' ')[0] == page.Split(' ')[0]) nothing = true;
+        if (nothing && !hurries && state != State.Selected && (_restless.GetValueOrDefault(page)?.Count > 0 || _turns.Contains(page))) nothing = !MovesWhatMoves(page, id);
         log($"{page} [{id} '{text}']{(to != page ? " -> " + to : "")}{(nothing ? " NOTHING" + (state == State.Selected ? " (chosen already)" : "") : "")}{(calls == "" ? "" : " {" + calls + "}")}{Said()}");
         if (nothing && state != State.Selected) Find($"{page}: nothing happens on [{id} '{text}']", dull);
         Look($"{page} [{id} '{text}']");
@@ -221,13 +321,44 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         {
             phone.Pass(1);
             phone.Settle();
-            if (phone.HasFight || Page() != page) return;
+            if (phone.HasFight || Page() != page)
+            {
+                if (!phone.HasFight && phone.Desk.PopUp == null && Page().Split(' ')[0] == page.Split(' ')[0]) _turns.Add(page);
+                // A window has come up in the middle, such as the reward of the day on Home: what moves here is not known yet, so it is looked at anew.
+                else if ((_cutShort[page] = _cutShort.GetValueOrDefault(page) + 1) <= 5) _seen.Remove(page);
+                return;
+            }
             var now = Parts(page);
             foreach (var id in was.Keys.Union(now.Keys).Where(id => was.GetValueOrDefault(id) != now.GetValueOrDefault(id))) restless.Add(id);
             was = now;
         }
         if (restless.Count > 0) log($"    moves by itself on {page}: {string.Join(" ", restless)}");
     }
+
+    /// <summary>Some buttons only change what also moves by itself, such as the words under the hero of Home. So: does it move after a tap, and not in the same time without one?</summary>
+    private bool MovesWhatMoves(string page, string id)
+    {
+        var moved = 0;
+        for (var round = 0; round < 3; round++)
+        {
+            phone.Pass(3);
+            // Banners that turn by themselves come round again.
+            for (var wait = 0; wait < 60 && (Page() != page || !phone.Has(id)); wait++) phone.Pass(.5f);
+            phone.Settle();
+            var first = Says();
+            phone.Settle();
+            var (alone, stands) = (Says(), Page() == page && phone.Has(id));
+            if (phone.HasFight || !stands) continue;
+            phone.Tap(id);
+            if (phone.HasFight) return true;
+            var after = Says();
+            if (after.Keys.Union(alone.Keys).Any(one => after.GetValueOrDefault(one) != alone.GetValueOrDefault(one) && first.GetValueOrDefault(one) == alone.GetValueOrDefault(one))) moved++;
+        }
+        return moved >= 2;
+    }
+
+    /// <summary>The words, the pictures, and what can be tapped. What only shines or floats is left out.</summary>
+    private Dictionary<string, string> Says() => phone.Shown.GroupBy(e => e.Id).ToDictionary(e => e.Key, e => string.Join("|", e.Select(one => $"{one.Text}|{one.Text2}|{one.Text3}|{one.Art}|{one.State}|{(one.Tint == "off" ? "off" : "")}")));
 
     /// <summary>What went wrong since the last look.</summary>
     private void Look(string after)
@@ -264,11 +395,19 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         "ColumnsPage@Columns: nothing happens on [Tabs/", // the page has its own "Finish"
         "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [MorePieces", // minus and plus at their end
         "ItemEnhancePage@Equip_enhance: nothing happens on [Less ", "ItemEnhancePage@Equip_enhance: nothing happens on [More ", // the same
-        "BuyPopUp: nothing happens on [Most", // it is never dull itself: IsDull asks the plus
+        "BuyPopUp: nothing happens on [Most", // it is never dull itself: IsDull says when there is nothing left for it to do
     ];
 
-    /// <summary>"Most" stands beside the plus, and there is nothing more for it to do when the plus is dull.</summary>
-    private bool IsDull(Element e) => e.Tint == "off" || e.Id == "Most" && phone.Own.Any(other => other.Id == "MorePieces" && other.Tint == "off");
+    /// <summary>"Most" goes up to what is sold and to what one can pay. There is nothing for it to do when the plus is dull, or when the price of one more is not there.</summary>
+    private bool IsDull(Element e)
+    {
+        if (e.Tint == "off") return true;
+        if (e.Id != "Most" || phone.Own.FirstOrDefault(one => one.Id == "MorePieces") is not { } plus) return false;
+        if (plus.Tint == "off") return true;
+        long First(string id) => Numbers().Match((phone.Own.FirstOrDefault(one => one.Id == id)?.Text ?? "0").Replace(",", "")) is { Success: true } number ? long.Parse(number.Value) : 0;
+        var (price, count) = (First("Price"), Math.Max(1, First("Count")));
+        return First("Held") < price + price / count;
+    }
 
     /// <summary>A page that opens from several places stands in the list without them.</summary>
     public static bool IsOnPurpose(string what) =>
@@ -337,6 +476,10 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     [GeneratedRegex(@"\{[a-z_]+[:}]|\b[a-z]+_[a-z0-9_]+\b")]
     private static partial Regex Raw();
+
+    /// <summary>Such as "00:07": it goes on in real time.</summary>
+    [GeneratedRegex("^[0-9]+:[0-9]{2}$")]
+    private static partial Regex Clock();
 
     [GeneratedRegex(@"[0-9]+")]
     private static partial Regex Numbers();

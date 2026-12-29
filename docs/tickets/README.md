@@ -211,7 +211,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | merged |
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | merged |
 | T-205 | The server's check has room again | parallel | none | merged |
-| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227, T-234 | todo |
+| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227, T-234 | merged |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
 | T-208 | The Arts Chain, second look | serial | T-198 | merged |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
@@ -230,7 +230,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | todo |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
-| T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | todo |
+| T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
@@ -243,7 +243,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | merged |
 | T-236 | Two tests that fail by themselves | serial | none | merged |
 | T-237 | The way on after the first wall | serial | T-216, T-235 | merged |
-| T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | todo |
+| T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | merged |
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | in flight |
 | T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
 | T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |

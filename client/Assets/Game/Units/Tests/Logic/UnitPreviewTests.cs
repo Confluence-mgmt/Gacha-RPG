@@ -147,6 +147,61 @@ namespace Game.Units.Tests
             }
         }
 
+        /// <summary>T-225: several copies at once, a limit that comes later, the lines at the end, and where a material comes from. EveryPage measures them with the largest words too.</summary>
+        [Test]
+        public void WhatThePagesForGrowingSay()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places().Append(new MenuPlace("Exploring", _ => { })).ToArray());
+                Many(menu.Player);
+                menu.Player.WakesAsAtLaunch();
+                menu.Player.Wallet["break_stone"] = 0;
+                menu.Player.Units.Add(FakePlayer.Unit(120, "u01", 2, 50));
+                menu.Player.Units.Add(FakePlayer.Unit(121, "u02", 3, 90));
+                menu.Player.Units.Add(FakePlayer.Unit(122, "u05", 2, 70));
+                menu.Player.Units.Last().Breaks = 3;
+                for (var i = 0; i < 4; i++) menu.Player.Units.Add(FakePlayer.Unit(130 + i, "u01", 2, 1));
+                menu.Start();
+                void Shot(string screen, MenuPage? page = null, params string[] taps)
+                {
+                    if (page != null) menu.Desk.Go(page);
+                    menu.Pass(1000);
+                    foreach (var tap in taps)
+                    {
+                        Assert.IsTrue(menu.Tap(tap), screen + ": " + tap);
+                        menu.Pass(500);
+                    }
+                    menu.WritePieces(screen, name);
+                }
+                Shot("Unit-break-later", new BreakPage(120));
+                Shot("Unit-break-copies", null, "Fill");
+                Shot("Unit-break-copies-asked", null, "Main");
+                menu.Tap("Close");
+                menu.Pass(300);
+                var grown = menu.Player.Units.Single(u => u.Id == 130);
+                (grown.Tier, grown.Level, grown.Breaks, grown.BoostHp, grown.BoostAtk, grown.BoostDef) = (3, 40, 2, 100, 50, 50);
+                menu.Player.Units.RemoveAll(u => u.Unit == "u01" && u.Id != 101 && u.Id != 120 && u.Id != 130);
+                menu.Player.Units.Single(u => u.Id == 101).Locked = true;
+                menu.Desk.Refresh();
+                menu.Desk.Go(new BreakPage(120));
+                menu.Pass(1000);
+                menu.Tap("Place/0");
+                menu.Pass(1000);
+                Assert.IsTrue(menu.Tap(menu.Ids.First(i => i.StartsWith("Card/", System.StringComparison.Ordinal) && i != "Card/End" && menu.Part(i).Text == "Lv 40")));
+                menu.Tap("Main");
+                menu.Pass(1000);
+                Shot("Unit-break-grown-copy-asked", null, "Main");
+                menu.Tap("Close");
+                Shot("Unit-break-two-left", new BreakPage(122));
+                Shot("Unit-highest-level", new EnhancePage(121));
+                Shot("Unit-awaken", new EvolvePage(122));
+                Shot("Unit-material-from", null, "Place/0");
+                menu.Tap("Close");
+                Shot("Unit-place-locked", new UnitPage(120));
+            }
+        }
+
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()

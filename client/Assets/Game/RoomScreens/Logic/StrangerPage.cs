@@ -29,6 +29,7 @@ namespace Game.RoomScreens
         private int _tried;
 
         public override MenuFoot Foot => MenuFoot.Nothing;
+        public override string? Ground => BrightGround;
         public override bool HasTopBar => false;
 
         private string Stage => With as string ?? "";
