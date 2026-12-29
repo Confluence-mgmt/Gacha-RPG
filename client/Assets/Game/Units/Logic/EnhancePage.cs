@@ -13,19 +13,21 @@ namespace Game.Units
         private const string Xp = "xp";
 
         private readonly long[]? _lost;
+        private readonly Func<(string Words, Action Go)?> _more = () => null;
 
         public EnhancePage(long unit) : base(unit) { }
 
-        private EnhancePage(long unit, long[] lost) : base(unit) => _lost = lost;
+        private EnhancePage(long unit, long[] lost, Func<(string, Action)?> more) : base(unit) => (_lost, _more) = (lost, more);
 
         /// <summary>
         /// This team has just lost, and the page of its fight lies behind this one. As long as nothing is chosen here, the main button leads on: first to the books for all of them, and when no book
         /// helps any more, back to the fight.
         /// </summary>
-        public static EnhancePage AfterDefeat(long unit, long[] team) => new EnhancePage(unit, team);
+        /// <param name="more">Where there are more books, asked anew each time: the words for the button, and the way. Null: back to the fight at once.</param>
+        public static EnhancePage AfterDefeat(long unit, long[] team, Func<(string Words, Action Go)?>? more = null) => new EnhancePage(unit, team, more ?? (() => null));
 
         public override string? Title => Desk.Words.Text(TextIds.Enhance);
-        protected override string Does => Desk.Words.Text(!Leads ? TextIds.EnhanceDo : TeamBooks.Help(Desk, Team) ? TextIds.ShareTitle : TextIds.ToBattle);
+        protected override string Does => !Leads ? Desk.Words.Text(TextIds.EnhanceDo) : TeamBooks.Help(Desk, Team) ? Desk.Words.Text(TextIds.ShareTitle) : _more()?.Words ?? Desk.Words.Text(TextIds.ToBattle);
         protected override string? Missing => Leads ? null : base.Missing;
 
         private bool Leads => _lost != null && Now != null && !HasStep;
@@ -126,6 +128,7 @@ namespace Game.Units
             if (Leads)
             {
                 if (TeamBooks.Help(Desk, Team)) TagTapped();
+                else if (_more() is { } more) more.Go();
                 else Desk.Back();
                 return;
             }

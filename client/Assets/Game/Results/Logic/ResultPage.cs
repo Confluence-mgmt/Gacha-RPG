@@ -97,10 +97,12 @@ namespace Game.Results
             else if (id == "Later") Later();
             else if (id == "Grow")
             {
-                if (!(Help is { } help)) return;
+                var (help, yard) = (Help, Yard);
+                if (help == null && yard == null) return;
                 Seen();
                 ToTheList();
-                LostFights.Train(Desk, Fight.Stage, help.Weakest, help.Team);
+                if (help is { } books) LostFights.Train(Desk, Fight.Stage, books.Weakest, books.Team);
+                else Desk.Go(new PreparePage(yard!));
             }
             else if (_run != null) TappedBetween(_run, id);
             else if (id != Anywhere) base.Tapped(id);
@@ -249,16 +251,25 @@ namespace Game.Results
                 : Desk.Words.Text(_reply.CostBack > 0 ? TextIds.NotCountedBack : TextIds.NotCountedBody, ("energy", _reply.CostBack));
             yield return Make.Text("Words", "top", 130, 760, 820, 260, text, "number", "center", true);
             var help = Help;
+            var yard = help == null ? Yard : null;
+            if (yard != null)
+            {
+                yield return Make.Text("Grow/Words", "top", 130, 1040, 820, 130, Desk.Words.Text(TextIds.YardBody, ("stage", Stages.Name(Desk, yard))), "body", "center", true);
+                yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => e.Text = Desk.Words.Text(Quests.TextIds.WinBooks));
+            }
             if (help != null)
             {
                 yield return Make.Text("Grow/Words", "top", 130, 1040, 820, 130, Desk.Words.Text(TextIds.GrowBody, ("hero", Things.Name(Desk.Words, help.Value.Weakest.Unit))), "body", "center", true);
                 yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => (e.Icon, e.Text) = ("up", Desk.Words.Text(TextIds.Grow)));
             }
-            foreach (var e in Buttons(help == null)) yield return e;
+            foreach (var e in Buttons(help == null && yard == null)) yield return e;
         }
 
         /// <summary>The books in the bag would raise somebody of this team. So he learns what to do, and where.</summary>
         private (UnitInfo Weakest, long[] Team)? Help => _reply?.Result == BattleResult.Lost ? LostFights.Help(Desk, Fight.Stage) : null;
+
+        /// <summary>No books, and the team is below what this stage is made for: so there are books to win first.</summary>
+        private string? Yard => _reply?.Result == BattleResult.Lost ? LostFights.Yard(Desk, Fight.Stage) : null;
 
         /// <summary>Both sides still stood: the fight is a defeat only because it was too long. The app counts as the server does, he played the same fight.</summary>
         private bool TimeWasOver => Desk.Config.Combat.Battle.TimeLimitMs is > 0 and var most && Fight.End.Ticks * 1000L / Game.Sim.SimInfo.TicksPerSecond >= most;

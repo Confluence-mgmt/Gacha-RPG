@@ -5,6 +5,7 @@
   "results.time_over": "Time is up",
   "results.time_over_body": "A battle ends after {minutes} minutes, and they still stood. More damage wins it in time: raise the level or the items of whoever hits hardest.",
   "results.grow": "Enhance",
+  "results.yard_body": "This battle is made for a higher level. {stage} brings the books for it.",
   "results.grow_body": "You still have books that make {hero} and the team stronger.",
   "results.not_counted": "Not counted",
   "results.not_counted_body": "We came to another end than your phone, so this battle does not count. Please update the game before the next one.",
