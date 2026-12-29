@@ -169,8 +169,12 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>So far his drawing goes beyond the half of a usual body: beside a dog's shoulder or rump a number is still his.</summary>
-        private static float Longer(Figure figure, in FigurePlace place) => figure.IsEnemy && EnemyFigures.BodyOf(figure.Id) is { } body && EnemyFigures.EdgesOf(body, EnemyPose.Stand) is { } edges
-            ? Math.Max(0, (Math.Min(edges.Back, edges.Front) * place.Scale) - (place.Width / 2)) : 0;
+        private static float Longer(Figure figure, in FigurePlace place)
+        {
+            if (!figure.IsEnemy || EnemyFigures.BodyOf(figure.Id) is not { } body) return 0;
+            var (back, front) = EnemyFigures.EdgesOf(body, EnemyPose.Stand);
+            return Math.Max(0, (Math.Min(back, front) * place.Scale) - (place.Width / 2));
+        }
 
         /// <summary>
         /// The heaviest first, and of the same weight the newest. A new one leaves those alone that are being read, if there is room beside them. Who finds no place gives way

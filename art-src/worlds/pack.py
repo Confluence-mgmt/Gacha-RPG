@@ -27,6 +27,12 @@ POSES = ("stand", "breath", "wind_up", "strike", "struck", "down")
 BODIES = {"hound": ("fire", "water", "earth", "light", "dark"), "shield": ("fire", "water", "earth"), "mage": ("fire", "water", "earth"), "knight": ("fire", "water", "earth")}
 # Row of the frame above which the body sinks by one pixel when he breathes out: what stands on the ground stays there.
 BREATHES = {"hound": 200, "shield": 190, "mage": 214, "knight": 186}
+# tools/art/post centres a whole drawing, weapon and all. So many pixels aside, and up, that the body keeps its place: forward in a blow, back when struck, the weapon still inside the cell.
+MOVED = {"knight_wind_up": (-6, 0), "knight_strike": (24, 0), "knight_struck": (-16, 0), "knight_down": (8, 0), "shield_strike": (8, 0), "mage_stand": (0, -6), "mage_wind_up": (-34, 0), "mage_strike": (6, 0)}
+# A column of a drawing belongs to the body when so many of its pixels are drawn. The mace and a slanted blade have fewer, chest and tower shield many more. Who lies is counted whole, and the hound, who has no weapon.
+BODY = 34
+# The captain is the knight with a stiff comb over his helmet, ivory in a gold band (docs/CAMPAIGN.md, the Empire). For each drawing: the middle of his neck, and how far the head is turned.
+HEADS = {"stand": (128, 144, 0), "wind_up": (133, 142, -4), "strike": (87, 155, 10), "struck": (154, 155, -22), "down": (122, 165, 26)}
 # What was bought is crimson with orange light. Of each element: hue of the cloth and steel, how strong, how light; the same of what glows. OKLCH, as in CSS.
 LIGHTS = {"fire": None, "water": ((250, 1.0, 1.06), (205, .8, 1.08)), "earth": ((145, .8, 1.06), (115, 1.0, 1.06)), "light": ((85, .75, 1.45), (95, .6, 1.16)), "dark": ((300, 1.0, 1.0), (330, 1.0, 1.0))}
 CLOTH, GLOW, COLORED = (0, 37), (37, 78), .055
@@ -80,27 +86,34 @@ def read(body, pose):
     assert picture.shape == (FRAME, FRAME, 4), (body, pose, picture.shape)
     assert set(np.unique(picture[..., 3])) <= {0, 255}, (body, pose, "half clear pixels")
     picture[picture[..., 3] == 0] = 0
-    return picture
+    dx, dy = MOVED.get(f"{body}_{pose}", (0, 0))
+    moved = np.zeros_like(picture)
+    moved[max(0, dy):FRAME + min(0, dy), max(0, dx):FRAME + min(0, dx)] = picture[max(0, -dy):FRAME - max(0, dy), max(0, -dx):FRAME - max(0, dx)]
+    if (moved[..., 3] > 0).sum() != (picture[..., 3] > 0).sum(): raise SystemExit(f"{body} {pose}: MOVED pushes a part of him out")
+    return moved
 
 
-def crested(body_pose, picture):
-    """The captain is the knight with a crest. Where it sits on his helmet in each drawing, and to which side it falls, stands in crest.json."""
-    about = json.loads((HERE / "crest.json").read_text())
-    out, (x, y, turn) = picture.copy(), about["at"][body_pose]
-    for (dx, dy), color in crest(about):
-        a = np.radians(turn)
-        px, py = round(x + dx * np.cos(a) - dy * np.sin(a)), round(y + dx * np.sin(a) + dy * np.cos(a))
-        for qx, qy in ((px, py), (px + 1, py)) if turn else ((px, py),):
-            if 0 <= qx < FRAME and 0 <= qy < FRAME and (color[3] == 1 or out[qy, qx, 3] == 0): out[qy, qx] = (*color[:3], 255)
+def crested(pose, picture):
+    """Each pixel asks where it lies on the turned head: so the comb has clean pixels in every drawing. It stands behind blade, hands and helmet, only its band lies on the helmet."""
+    x, y, turn = HEADS[pose]
+    dx, dy = MOVED.get(f"knight_{pose}", (0, 0))
+    rows, columns = np.mgrid[:FRAME, :FRAME]
+    a = np.radians(turn)
+    right, down = columns - x - dx, rows - y - dy
+    u, v = right * np.cos(a) + down * np.sin(a) + 2, -right * np.sin(a) + down * np.cos(a) + 17
+    far, angle = np.hypot(u, v), np.degrees(np.arctan2(u, -v))                                        # 0 is up, less than 0 is behind
+    inside = (angle > -112) & (angle < 44)
+    ends = 39 - np.clip(-angle - 60, 0, 60) * .1
+    band, tufts = inside & (far >= 25) & (far < 29), inside & (far >= 29) & (far < ends)
+    out, free = picture.copy(), picture[..., 3] == 0
+    shape = band | tufts
+    edge = np.zeros_like(shape)
+    for i, j in ((0, 1), (0, -1), (1, 0), (-1, 0)): edge |= np.roll(shape, (i, j), (0, 1))
+    line = np.abs(angle / 11 - np.round(angle / 11)) * 11 * np.pi / 180 * far < .6                       # between two tufts
+    for where, color in ((edge & ~shape & free, (32, 26, 32)), (tufts & free, (238, 230, 212)), (tufts & free & ((far < 32) | (angle < -70)), (196, 184, 170)), (tufts & free & line, (146, 132, 128)),
+                         (band, (240, 184, 64)), (band & (far < 26.5), (176, 112, 36))):
+        out[where] = (*color, 255)
     return out
-
-
-def crest(about):
-    rows, colors = about["rows"], {k: tuple(v) for k, v in about["colors"].items()}
-    foot = about["foot"]
-    # The outline first: what has color lies over it.
-    cells = [((c - foot[0], r - foot[1]), colors[ch]) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch != "."]
-    return sorted(cells, key=lambda cell: sum(cell[1][:3]))
 
 
 def cell_of(picture, name):
@@ -120,7 +133,7 @@ def main():
             continue
         drawings = {pose: read(body, pose) for pose in POSES}
         kinds = {body: drawings}
-        if body == "knight" and (HERE / "crest.json").exists():
+        if body == "knight":
             kinds["captain"] = {pose: breath(crested("stand", drawings["stand"]), BREATHES[body]) if pose == "breath" else crested(pose, drawings[pose]) for pose in POSES}
         for kind, all_of in kinds.items():
             for element in elements:
@@ -133,7 +146,8 @@ def main():
                 if OURS and not (meta := OUT / f"{file.name}.meta").exists(): meta.write_text(f"fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n", newline="\n")
                 Image.fromarray(sheet).save(file, optimize=True)
                 measured[file.stem] = {"sha256": hashlib.sha256(file.read_bytes()).hexdigest(), "size": [sheet.shape[1], sheet.shape[0]], "colors": len(np.unique(sheet[sheet[..., 3] > 0][:, :3], axis=0)),
-                                       "drawings": {pose: bounds(sheet[i // ACROSS * HIGH:, i % ACROSS * WIDE:][:HIGH, :WIDE]) for i, pose in enumerate(POSES)}}
+                                       "drawings": {pose: bounds(sheet[i // ACROSS * HIGH:, i % ACROSS * WIDE:][:HIGH, :WIDE]) for i, pose in enumerate(POSES)},
+                                       "reach": {pose: reach(cell_of(drawings[pose], pose), body == "hound" or pose == "down") for pose in POSES}}
     MEASURED.write_text(json.dumps(measured, indent=1) + "\n")
     print(len(measured), "pictures in", OUT)
 
@@ -142,6 +156,12 @@ def bounds(cell):
     """left, top, right, bottom of what is drawn, the last two not in it, and how many pixels."""
     rows, columns = np.nonzero(cell[..., 3])
     return [int(columns.min()), int(rows.min()), int(columns.max()) + 1, int(rows.max()) + 1, len(rows)]
+
+
+def reach(cell, whole):
+    """How far the body goes behind and before the middle of his feet, without the weapon."""
+    columns = np.flatnonzero((cell[..., 3] > 0).sum(0) >= (1 if whole else BODY))
+    return [int(FEET[0] - columns.min()), int(columns.max()) + 1 - FEET[0]]
 
 
 if __name__ == "__main__": main()

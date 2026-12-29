@@ -41,7 +41,7 @@ namespace Game.Motion
         /// <summary>Whoever has turned round does not turn back sooner, in seconds.</summary>
         private const double Turns = .25;
 
-        /// <summary>The enemy's edge is at this share of half his width, when nobody has measured his drawings (EnemyFigures.EdgesOf).</summary>
+        /// <summary>The enemy's edge is at this share of half his width, when we have no drawings of him (else EnemyFigures.EdgesOf).</summary>
         public const float Edge = .68f;
 
         /// <summary>So far beyond the edge, in parts of the enemy's width, a step into him is as long as into a usual body. Further ones lead through him, however long he is.</summary>
@@ -432,7 +432,7 @@ namespace Game.Motion
             if (_kinds[enemy.Unit.Index] is not { } kind) return Edge * place.Width / 2;
             var (pose, forward) = (EnemyPose.Stand, 0);
             if (!stands) (pose, forward, _) = EnemyMoves.Of(_fight, enemy, kind, enemy.Pose, (float)Math.Max(0, _fight.Clock.Time - enemy.Late - enemy.PoseSince));
-            if (EnemyFigures.EdgesOf(kind, pose) is not { } edges) return Edge * place.Width / 2;
+            var edges = EnemyFigures.EdgesOf(kind, pose);
             return place.Scale * (away > 0 == place.Flipped ? edges.Front + forward : edges.Back - forward);
         }
 

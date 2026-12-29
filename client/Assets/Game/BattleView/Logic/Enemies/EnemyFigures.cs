@@ -40,16 +40,15 @@ namespace Game.BattleView
         public static int RowsOf(EnemyBody body) => body switch { EnemyBody.Hound => 78, EnemyBody.Shield => 108, EnemyBody.Mage => 116, _ => 122 };
 
         /// <summary>
-        /// How far a drawing reaches from the middle of his feet, in pixels of the art: behind him, and before him, where he looks. A weapon is not counted. Null: nobody has drawn him yet, and he counts as a
-        /// usual body. EnemyFigureTests holds it against the pictures.
+        /// How far a drawing reaches from the middle of his feet, in pixels of the art: behind him, and before him, where he looks. A mace, a staff and a slanted blade are not counted, the shield is.
+        /// art-src/worlds/pack.py measures it, and EnemyFigureTests holds these numbers against that.
         /// </summary>
-        public static (int Back, int Front)? EdgesOf(EnemyBody body, EnemyPose pose) => body != EnemyBody.Hound ? ((int, int)?)null : pose switch
+        public static (int Back, int Front) EdgesOf(EnemyBody body, EnemyPose pose) => body switch
         {
-            EnemyPose.Windup => (80, 80),
-            EnemyPose.Strike => (97, 96),
-            EnemyPose.Struck => (78, 77),
-            EnemyPose.Down => (85, 85),
-            _ => (82, 81),
+            EnemyBody.Shield => pose switch { EnemyPose.Windup => (54, 84), EnemyPose.Strike => (55, 102), EnemyPose.Struck => (57, 90), EnemyPose.Down => (89, 89), _ => (41, 73) },
+            EnemyBody.Mage => pose switch { EnemyPose.Windup => (49, 41), EnemyPose.Strike => (76, 25), EnemyPose.Struck => (84, 26), EnemyPose.Down => (79, 79), _ => (57, 35) },
+            EnemyBody.Knight or EnemyBody.Captain => pose switch { EnemyPose.Windup => (44, 55), EnemyPose.Strike => (59, 56), EnemyPose.Struck => (27, 71), EnemyPose.Down => (46, 62), _ => (59, 40) },
+            _ => pose switch { EnemyPose.Windup => (80, 80), EnemyPose.Strike => (97, 96), EnemyPose.Struck => (78, 77), EnemyPose.Down => (85, 85), _ => (82, 81) },
         };
 
         /// <summary>The picture in Resources, or null when nobody drew this body in the colors of this element.</summary>

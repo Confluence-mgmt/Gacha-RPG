@@ -234,7 +234,7 @@ namespace Game.Motion.Tests
                     var his = fight.Figures[play.Target];
                     if (EnemyFigures.BodyOf(his.Id) != EnemyBody.Hound || !his.Unit.Alive || !fight.Strikes.Any(s => s.Source == 0 && s.Target == play.Target && fight.Clock.Time - s.Since is >= 0 and < 1)) continue;
                     var (pose, forward, _) = EnemyMoves.Of(fight, his, EnemyBody.Hound, his.Pose, (float)Math.Max(0, fight.Clock.Time - his.Late - his.PoseSince));
-                    var ((back, front), place) = (EnemyFigures.EdgesOf(EnemyBody.Hound, pose)!.Value, fight.Place(layout, his));
+                    var ((back, front), place) = (EnemyFigures.EdgesOf(EnemyBody.Hound, pose), fight.Place(layout, his));
                     float at = ((shot.X - place.X) / FieldLayout.ArtPixel) - forward, half = fight.Place(layout, fight.Figures[0]).Width / FieldLayout.ArtPixel / 2;
                     var tip = play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Drawing!.Tip!;
                     var way = shot.LooksRight ? -1 : 1; // drawings look to the left
