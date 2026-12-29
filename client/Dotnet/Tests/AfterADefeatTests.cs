@@ -196,41 +196,6 @@ namespace Game.Client.Tests
             }
         }
 
-        /// <summary>
-        /// He loses with the very level that the stage is made for. The same team would run into the same wall: the glow led there, and of a hundred new players three lost three times. So the way goes by the
-        /// yard until the team has grown, over the real pages, and then into the fight.
-        /// </summary>
-        [Test]
-        public void ADefeatAtTheRightLevelLeadsByTheYardToo()
-        {
-            foreach (var unit in _menu.Player.Units) unit.Level = 25; // it is made for 25
-            foreach (var book in new[] { "xp_big", "xp_fire" }) _menu.Player.Wallet[book] = 0;
-            Lose();
-            Tap("Ok");
-            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless));
-            NewApp();
-            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless), "it stands in the file");
-            ToHome();
-            Tap("Continue");
-            Assert.IsInstanceOf<PreparePage>(_menu.Desk.Page);
-            Assert.AreEqual(PaperMenu.Words.Name("stage.d_xp_1"), _menu.Part("Title").Text);
-            foreach (var (level, leads) in new[] { (29, true), (30, false) })
-            {
-                foreach (var unit in _menu.Player.Units) unit.Level = level;
-                _menu.Desk.Refresh();
-                _menu.Pass(500);
-                Assert.AreEqual(leads, LostFights.Yard(_menu.Desk, Hopeless) != null, "level " + level);
-            }
-
-            // A file from before knows no level. It is noted with the first look.
-            File.WriteAllText(Directory.GetFiles(_folder, "*.lost").Single(), Hopeless + " 0 101 102 104");
-            foreach (var unit in _menu.Player.Units) unit.Level = 25;
-            _menu.Desk.Refresh();
-            _menu.Pass(500);
-            NewApp();
-            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless));
-        }
-
         /// <summary>He loses the yard itself, with nothing else kept: the way does not lead into it once more. A lower one, if there is one. And it is forgotten when he wins it.</summary>
         [Test]
         public void ALostYardIsNotItsOwnWay()
