@@ -610,12 +610,16 @@ namespace Game.RoomScreens.Tests
             return null;
         }
 
+        /// <summary>The fight takes its time to begin: the room stays in that moment.</summary>
+        public bool IsSlow { get; set; }
+
         public void Pass(float milliseconds)
         {
             if (You is { Here: false } you && (you.LostMs += (long)milliseconds) >= (Gathers ? FakeStrangers.GatherMs : HoldMs) && Stage == RoomStage.Lobby) Go(you);
             if (Stage != RoomStage.Countdown || (_left -= milliseconds) > 0) return;
             Stage = RoomStage.Starting;
             Changed(false);
+            if (IsSlow) return;
             if (Problem == null && You?.Number == Host)
             {
                 if (_all.Player.Energy.Points < Cost) Problem = DailyErrorCodes.NotEnoughEnergy;
