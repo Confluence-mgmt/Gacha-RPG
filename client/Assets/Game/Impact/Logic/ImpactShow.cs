@@ -111,6 +111,7 @@ namespace Game.Impact
             Seen = seen;
             _player = player;
             _effects = effects;
+            if (effects != null) effects.Player = player;
             _hits = new HitShow(fight, rules);
             _guard = fight.Flashes;
             _guard.Allow(rules.Flashes.PerSecond, rules.Flashes.WholePerSecond);

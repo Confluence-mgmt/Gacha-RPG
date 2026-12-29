@@ -22,6 +22,9 @@ namespace Game.Units
         /// <summary>Whether what lies there raises one of them by a level at least.</summary>
         public static bool Help(MenuDesk desk, IEnumerable<long> team) => Weakest(desk, team) != null;
 
+        /// <summary>One of them stands below the highest level that books can bring him to, whether there are books or not.</summary>
+        public static bool CanGrow(MenuDesk desk, IEnumerable<long> team) => Growth(desk) is { } rules && Members(desk, team).Any(u => u.Level < Cap(rules, u));
+
         /// <summary>
         /// The lowest of those whom the books raise by a level. Null: they help nobody here. Counted are those that he can take: just below his highest level the next one may hold more than he has room for.
         /// </summary>

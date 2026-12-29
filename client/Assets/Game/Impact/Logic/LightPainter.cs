@@ -12,6 +12,10 @@ namespace Game.Impact
         // How much of each part of a picture is there, and how much light it brings. Worked out once, on the first fight.
         private static readonly float[][] Pieces = Array.ConvertAll((ImpactPicture[])Enum.GetValues(typeof(ImpactPicture)), Coarse);
 
+        // Room for Share. The game draws on one thread, the tests on several.
+        [ThreadStatic] private static float[]? _goes, _comes;
+        [ThreadStatic] private static int[]? _touched;
+
         /// <summary>
         /// One picture. Lines, sparks and splinters are left out: they are thin and fly, so they change one place after the other, and never a large
         /// one at once.
@@ -55,6 +59,8 @@ namespace Game.Impact
                 float light = tint * quad.Light, core = (tint + ((1 - tint) * .65f)) * quad.Core;
                 var most = quad.Painted.Page > 0 ? EffectSheet.PaintedHidesAtMost : EffectSheet.HidesAtMost;
                 var area = quad.Width * quad.Height * quad.Flat;
+                var isPainted = quad.Painted.Page > 0; // cut at the places: all of it is in the one of its middle
+                if (!isPainted) Share(map, quad, shape, light, core, most);
                 if (area < map.PlaceArea)
                 {
                     // Smaller than a place: all of it is in the one where its middle is.
@@ -62,7 +68,8 @@ namespace Game.Impact
                     if (column > last || row > lowest) continue;
                     var share = area / map.PlaceArea;
                     var (there, hot) = (shape[EffectAtlas.CoarseMean] * share, shape[EffectAtlas.CoarseMean + 1] * share);
-                    map.Lay(column, row, Math.Min(most, there * quad.Cover), (light * there) + (core * hot));
+                    if (!isPainted) map.LayMiddle(column, row, Math.Min(most, there * quad.Cover), (light * there) + (core * hot));
+                    else map.Lay(column, row, Math.Min(most, there * quad.Cover), (light * there) + (core * hot));
                     continue;
                 }
                 var place = new Place(map, quad.X, quad.Y, quad.Width, quad.Height, quad.Flat, quad.Turn);
@@ -72,9 +79,48 @@ namespace Game.Impact
                         if (!place.Finds(map, column, row, out var u, out var v)) continue;
                         if (quad.IsMirrored) u = Math.Max(0, .99999f - u);
                         var at = (((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)(u * EffectAtlas.Fine)) * 2;
-                        if (shape[at] > 0 || shape[at + 1] > 0) map.Lay(column, row, Math.Min(most, shape[at] * quad.Cover), (light * shape[at]) + (core * shape[at + 1]));
+                        if (!(shape[at] > 0 || shape[at + 1] > 0)) continue;
+                        if (!isPainted) map.LayMiddle(column, row, Math.Min(most, shape[at] * quad.Cover), (light * shape[at]) + (core * shape[at + 1]));
+                        else map.Lay(column, row, Math.Min(most, shape[at] * quad.Cover), (light * shape[at]) + (core * shape[at + 1]));
                     }
             }
+        }
+
+        /// <summary>Each part of it in the place where it is, also of a line that lies between the middles, like the cut of a blade. No part of the glass gets brighter than white, however much light comes.</summary>
+        private static void Share(LightMap map, in EffectQuad quad, float[] shape, float light, float core, float most)
+        {
+            float[] goes = _goes ??= new float[LightGate.Places], comes = _comes ??= new float[LightGate.Places];
+            var touched = _touched ??= new int[LightGate.Places];
+            var turn = quad.Turn * (float)Math.PI / 180;
+            float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), wide = map.Wide, high = map.High, left = map.MiddlesX[0] - (wide / 2), top = map.MiddlesY[0] - (high / 2);
+            int across = Steps(quad.Width / wide), up = Steps(quad.Height * quad.Flat / high), count = 0;
+            var part = quad.Width * quad.Height * quad.Flat / map.PlaceArea / (across * up);
+            for (var j = 0; j < up; j++)
+            {
+                float v = (j + .5f) / up, above = (v - .5f) * quad.Height;
+                for (var i = 0; i < across; i++)
+                {
+                    float u = (i + .5f) / across, aside = (u - .5f) * quad.Width;
+                    var at = (((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)((quad.IsMirrored ? 1 - u : u) * EffectAtlas.Fine)) * 2;
+                    float there = shape[at], brings = Math.Min(1, (light * there) + (core * shape[at + 1]));
+                    if (!(there > 0 || brings > 0)) continue;
+                    float x = (quad.X + (aside * cos) - (above * sin) - left) / wide, y = (quad.Y - (((aside * sin) + (above * cos)) * quad.Flat) - top) / high;
+                    if (!(x >= 0 && x < LightGate.Columns && y >= 0 && y < LightGate.Rows)) continue;
+                    var place = ((int)y * LightGate.Columns) + (int)x;
+                    if (goes[place] == 0 && comes[place] == 0) touched[count++] = place;
+                    goes[place] += there * part;
+                    comes[place] += brings * part;
+                }
+            }
+            for (var i = 0; i < count; i++)
+            {
+                var place = touched[i];
+                map.LayShare(place % LightGate.Columns, place / LightGate.Columns, Math.Min(most, goes[place] * quad.Cover), comes[place]);
+                goes[place] = comes[place] = 0;
+            }
+
+            // So many looks across or up. A thin one is dark at its edges, a long one must miss no place, and more than the shape has parts are seldom worth it.
+            static int Steps(float places) => (int)Math.Max(4, places < 1 ? places * EffectAtlas.Fine : Math.Max(EffectAtlas.Fine, Math.Min(places, LightGate.Columns * 2) * 2));
         }
 
         private static float[] Coarse(ImpactPicture picture)

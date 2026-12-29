@@ -196,6 +196,94 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>
+        /// He loses with the very level that the stage is made for. The same team would run into the same wall: the glow led there, and of a hundred new players three lost three times. So the way goes by the
+        /// yard until the team has grown, over the real pages, and then into the fight.
+        /// </summary>
+        [Test]
+        public void ADefeatAtTheRightLevelLeadsByTheYardToo()
+        {
+            foreach (var unit in _menu.Player.Units) unit.Level = 25; // it is made for 25
+            foreach (var book in new[] { "xp_big", "xp_fire" }) _menu.Player.Wallet[book] = 0;
+            Lose();
+            Assert.AreEqual("Your team needs to be stronger for this battle. " + PaperMenu.Words.Name("stage.d_xp_1") + " brings books.", _menu.Part("Grow/Words").Text, "its level is not the reason");
+            Tap("Ok");
+            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless));
+            NewApp();
+            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless), "it stands in the file");
+            ToHome();
+            Tap("Continue");
+            Assert.IsInstanceOf<PreparePage>(_menu.Desk.Page);
+            Assert.AreEqual(PaperMenu.Words.Name("stage.d_xp_1"), _menu.Part("Title").Text);
+            foreach (var (level, leads) in new[] { (29, true), (30, false) })
+            {
+                foreach (var unit in _menu.Player.Units) unit.Level = level;
+                _menu.Desk.Refresh();
+                _menu.Pass(500);
+                Assert.AreEqual(leads, LostFights.Yard(_menu.Desk, Hopeless) != null, "level " + level);
+            }
+
+            // One fight in the yard does not make it forget with what it lost.
+            foreach (var unit in _menu.Player.Units) unit.Level = 27;
+            _menu.Desk.Refresh();
+            _menu.Pass(500);
+            LostFights.Won("d_xp_1");
+            NewApp();
+            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless), "27 is more than the stage is made for, and less than he needs");
+            foreach (var unit in _menu.Player.Units) unit.Level = 30;
+            _menu.Desk.Refresh();
+            _menu.Pass(500);
+            Assert.IsNull(LostFights.Yard(_menu.Desk, Hopeless), "five more than when he lost, and not than after the yard");
+
+            // A file from before knows no level. It is noted with the first look.
+            File.WriteAllText(Directory.GetFiles(_folder, "*.lost").Single(), Hopeless + " 0 101 102 104");
+            foreach (var unit in _menu.Player.Units) unit.Level = 25;
+            _menu.Desk.Refresh();
+            _menu.Pass(500);
+            NewApp();
+            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Hopeless));
+        }
+
+        /// <summary>
+        /// He loses below the level of the stage, and has books: the result asks for the books first. The level of the defeat is noted all the same, before he uses them. Grown past the level of the stage
+        /// he goes into the fight, and not into the yard.
+        /// </summary>
+        [Test]
+        public void TheLevelOfTheDefeatIsNotedBeforeTheBooksAreUsed()
+        {
+            foreach (var unit in _menu.Player.Units) unit.Level = 22;
+            Lose();
+            StringAssert.StartsWith("You still have books", _menu.Part("Grow/Words").Text);
+            Tap("Ok");
+            foreach (var book in new[] { "xp_big", "xp_fire" }) _menu.Player.Wallet[book] = 0;
+            foreach (var unit in _menu.Player.Units) unit.Level = 26;
+            _menu.Desk.Refresh();
+            NewApp();
+            ToHome();
+            Tap("Continue");
+            Assert.IsInstanceOf<PreparePage>(_menu.Desk.Page);
+            Assert.AreEqual(PaperMenu.Words.Name("stage." + Hopeless), _menu.Part("Title").Text);
+        }
+
+        /// <summary>Nobody of the team can take a book any more: the yard would give him what helps nobody. With one who can, it is a way again.</summary>
+        [Test]
+        public void WhoeverCannotGrowIsNotLedToTheYard()
+        {
+            foreach (var unit in _menu.Player.Units) (unit.Tier, unit.Level) = (0, 40);
+            _menu.Player.Wallet["xp_big"] = 500;
+            const string Made40 = "s3_1";
+            Assert.AreEqual(40, PaperMenu.Config.Tables.StageTable.FindById(Made40).Level);
+            _menu.Start();
+            LostFights.Lost(Made40, new long[] { 101, 102, 104 });
+            Assert.IsNull(LostFights.Help(_menu.Desk, Made40));
+            Assert.IsNull(LostFights.Yard(_menu.Desk, Made40));
+            _menu.Player.Units.Single(u => u.Id == 102).Tier = 1;
+            _menu.Player.Wallet["xp_big"] = 0;
+            _menu.Desk.Refresh();
+            _menu.Pass(500);
+            Assert.IsNotNull(LostFights.Yard(_menu.Desk, Made40));
+        }
+
         /// <summary>He loses the yard itself, with nothing else kept: the way does not lead into it once more. A lower one, if there is one. And it is forgotten when he wins it.</summary>
         [Test]
         public void ALostYardIsNotItsOwnWay()
