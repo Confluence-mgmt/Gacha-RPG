@@ -36,6 +36,9 @@ namespace Game.Client.Tests
                 menu.Player.Missions.Clear();
                 menu.Player.Missions.Add(FakePlayer.Mission(m.Id, (MissionRepeat)Enum.Parse(typeof(MissionRepeat), m.Period!.Value.ToString()), 0, m.Goal!.Value, ("gold", 500)));
                 menu.Start();
+                Assert.IsInstanceOf<LoginPopUp>(menu.Desk.PopUp, "the reward of the day comes up by itself, and he takes it later");
+                Assert.IsTrue(menu.Tap("Close"));
+                menu.Pass(1000);
                 Assert.IsTrue(menu.Tap("Missions"));
                 menu.Pass(1000);
                 Assert.IsTrue(menu.Tap("Go/" + m.Id), m.Id + " has no GO");
