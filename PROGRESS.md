@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-29T07:29Z | T-239 is merged, 204 of 242; Maren's first sheet may be bought
+Heartbeat: 2026-12-29T07:32Z | Unity's tests all pass; six pages have layout faults, being repaired
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
