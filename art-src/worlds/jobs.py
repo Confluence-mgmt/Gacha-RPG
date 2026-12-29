@@ -76,7 +76,7 @@ def job(body, name, only=()):
     about, unit = BODIES[body], f"en_{body}"
     if name.split("_")[0] == "stand":
         drawings, places = {"stand": about["stand"]}, ("The pose",)
-        words, along = STAND, [HOME.format(body, f"{GUIDES.get(body, 'guide')}/guide.png"), MEASURE]
+        words, along = STAND, [HOME.format(body, "{0}/{0}.png".format(GUIDES.get(body, "guide"))), MEASURE]
         more = {}
     else:
         base = "_".join(name.split("_")[:2])
