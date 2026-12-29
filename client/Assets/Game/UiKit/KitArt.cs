@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.TextCore.LowLevel;
 using MenuFont = UnityEngine.TextCore.Text.FontAsset;
 
@@ -16,7 +15,7 @@ namespace Game.UiKit
     public sealed class KitArt : IDisposable
     {
         private readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
-        private readonly List<Texture2D> _sheets = new List<Texture2D>();
+        private readonly List<(OneSheet<Color32> Sheet, Texture2D Card)> _sheets = new List<(OneSheet<Color32>, Texture2D)>();
         private readonly Dictionary<string, TMP_FontAsset> _fonts = new Dictionary<string, TMP_FontAsset>();
         private readonly Dictionary<string, MenuFont> _menuFonts = new Dictionary<string, MenuFont>();
         private readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>();
@@ -60,29 +59,53 @@ namespace Game.UiKit
         }
 
         /// <summary>
-        /// These small pictures lie in one sheet from now on, made on the graphics card: what moves on a canvas and has one picture between them is drawn in one go. Each stays a file of its own, so that
-        /// somebody can replace it. Where the card cannot copy, or a file has another format, each is drawn by itself, and nobody sees a difference.
+        /// These small pictures lie in one sheet from now on: what moves on a canvas and has one picture between them is drawn in one go. Each stays a file of its own, so that somebody can replace it.
+        /// Asked again it is only sent to the graphics card once more, for the app may have been away since. A file that cannot be read (LookPictures) is drawn by itself, and nobody sees a difference.
         /// </summary>
         public void Together(IReadOnlyList<string> names)
         {
-            if (names.All(_sprites.ContainsKey) || (SystemInfo.copyTextureSupport & CopyTextureSupport.Basic) == 0) return;
+            foreach (var (made, card) in _sheets)
+                if (made.Names.SequenceEqual(names))
+                {
+                    Send(made, card);
+                    return;
+                }
+            if (names.Any(_sprites.ContainsKey)) return; // somebody shows one already
             var pictures = names.Select(n => Load<Texture2D>("Pictures/" + n)).ToArray();
-            if (pictures.Any(p => p.format != TextureFormat.RGBA32)) return;
-            var (places, width, height) = Shelves.Lay(pictures.Select(p => (p.width, p.height)).ToArray());
-            var sheet = new Texture2D(width, height, TextureFormat.RGBA32, false) { name = "Together", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            _sheets.Add(sheet);
+            if (pictures.Any(p => !p.isReadable)) return;
+            var sheet = new OneSheet<Color32>(names, pictures.Select(p => (p.width, p.height)).ToArray(), pictures.Select(p => p.GetPixels32()).ToArray());
+            var texture = new Texture2D(sheet.Width, sheet.Height, TextureFormat.RGBA32, false) { name = "Together", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _sheets.Add((sheet, texture));
+            Send(sheet, texture);
             for (var i = 0; i < names.Count; i++)
             {
-                var (picture, (x, y)) = (pictures[i], places[i]);
-                Graphics.CopyTexture(picture, 0, 0, 0, 0, picture.width, picture.height, sheet, 0, 0, x, y);
-                // One pixel less at each side: what lies between the pictures never shines in.
-                var sprite = Sprite.Create(sheet, new Rect(x + 1, y + 1, picture.width - 2, picture.height - 2), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+                var (x, y, width, height) = sheet.Of(i);
+                var sprite = Sprite.Create(texture, new Rect(x, y, width, height), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
                 sprite.name = names[i];
                 _sprites[names[i]] = sprite;
 #if !UNITY_EDITOR
-                Resources.UnloadAsset(picture); // its copy is what is shown. In the editor an asset stays: the import tests go on with it
+                Resources.UnloadAsset(pictures[i]); // its copy is what is shown. In the editor an asset stays: the import tests go on with it
 #endif
             }
+        }
+
+        /// <summary>The app was in the background, where Android may take away what lies on the graphics card. Unity brings back what came from a file, and not these.</summary>
+        public void Returned()
+        {
+            foreach (var (sheet, _) in _sheets) sheet.Return();
+        }
+
+        /// <summary>Before each picture.</summary>
+        public void Pass()
+        {
+            for (var i = 0; i < _sheets.Count; i++)
+                if (_sheets[i].Sheet.IsDue()) Send(_sheets[i].Sheet, _sheets[i].Card);
+        }
+
+        private static void Send(OneSheet<Color32> sheet, Texture2D card)
+        {
+            card.SetPixels32(sheet.Pixels);
+            card.Apply(false, false);
         }
 
         /// <summary>For uGUI, and for the measures of every letter in both systems.</summary>
@@ -169,7 +192,7 @@ namespace Game.UiKit
         public void Dispose()
         {
             foreach (var s in _sprites.Values) UnityEngine.Object.Destroy(s);
-            foreach (var s in _sheets) UnityEngine.Object.Destroy(s);
+            foreach (var s in _sheets) UnityEngine.Object.Destroy(s.Card);
             foreach (var m in _materials.Values) UnityEngine.Object.Destroy(m);
             foreach (var f in _fonts.Values) Destroy(f, f.material, f.atlasTextures);
             foreach (var f in _menuFonts.Values) Destroy(f, f.material, f.atlasTextures);

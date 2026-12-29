@@ -397,6 +397,11 @@ namespace Game.BattleOverlay.Tests
             string Source(string file) => File.ReadAllText(Fights.InRepo("client/Assets/Game/" + file));
             StringAssert.Contains("if (role.Slant) text.fontStyle = FontStyles.Italic;", Source("UiKit/KitArt.cs"));
             StringAssert.Contains("_art.Together(GaugeFrame.Pieces);", Source("BattleOverlay/OverlayScreen.cs"));
+            StringAssert.Contains("else _art?.Returned();", Source("BattleOverlay/OverlayScreen.cs"));
+            StringAssert.Contains("_art!.Pass();", Source("BattleOverlay/OverlayScreen.cs"));
+            var read = System.Text.RegularExpressions.Regex.Match(Source("UiKit/Editor/LookPictures.cs"), "isReadable = [^;]*IsMatch\\(assetPath, \"([^\"]+)\"\\);");
+            Assert.IsTrue(read.Success);
+            var readable = new System.Text.RegularExpressions.Regex(read.Groups[1].Value.Replace("\\\\", "\\"));
             // Nobody draws a hundred kilobytes for nothing: what is large is packed on phones, six pixels by six in 16 bytes. The rest has to stay as it is, or it cannot be copied.
             var rule = System.Text.RegularExpressions.Regex.Match(Source("UiKit/Editor/LookPictures.cs"), "IsMatch\\(assetPath, \"([^\"]+)\"\\)\\) Pack\\(importer\\);");
             Assert.IsTrue(rule.Success);
@@ -408,6 +413,7 @@ namespace Game.BattleOverlay.Tests
                 if (name.StartsWith("chain_", StringComparison.Ordinal)) continue;
                 var isPacked = packed.IsMatch("Assets/Game/BattleOverlay/Resources/Looks/Plain/Pictures/" + name + ".png");
                 Assert.AreEqual(!GaugeFrame.Pieces.Contains(name), isPacked, name);
+                Assert.AreEqual(!isPacked, readable.IsMatch("Assets/Game/BattleOverlay/Resources/Looks/Plain/Pictures/" + name + ".png"), name + " is copied, so it has to be read, and nothing else: that takes its memory twice");
                 bytes += isPacked ? (wide + 5) / 6 * ((high + 5) / 6) * 16L : wide * high * 4L;
             }
             Assert.Less(bytes, 3_000_000);

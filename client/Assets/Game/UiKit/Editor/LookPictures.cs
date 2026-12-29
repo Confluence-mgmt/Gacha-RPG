@@ -34,8 +34,9 @@ namespace Game.UiKit.Editor
             importer.alphaIsTransparency = true;
             importer.sRGBTexture = true;
             if (assetPath.Contains("/Art/Banners/")) Pack(importer);
-            // The faces, the things and the large frames of the fight: 3 MB and not 20. The small pieces of the gauge stay as they are, for KitArt.Together copies them.
+            // The faces, the things and the large frames of the fight: 3 MB and not 20. The small pieces of the gauge stay as they are and can be read, for KitArt.Together copies them.
             if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleOverlay/Resources/Looks/[^/]+/Pictures/(card_|item_|gauge_(empty|metal|glow|word_.|.)\\.)")) Pack(importer);
+            importer.isReadable = System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleOverlay/Resources/Looks/[^/]+/Pictures/gauge_(.+_(up|across|stud)|light|star|tip)\\.");
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
             importer.maxTextureSize = 2048;
@@ -53,6 +54,6 @@ namespace Game.UiKit.Editor
             }
         }
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
     }
 }

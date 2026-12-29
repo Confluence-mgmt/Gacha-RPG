@@ -81,6 +81,7 @@ namespace Game.BattleOverlay
         {
             if (Overlay == null || _screen.Layout is not { } field) return;
             if (!ReferenceEquals(field, _fitted)) Fit(field);
+            _art!.Pass();
             Overlay.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
             _canvas!.Paint();
             if (_page != null && Overlay.End.Phase is EndPhase.Fighting or EndPhase.Results) _pages.Pass(Frozen ? Pages.RunSeconds : Time.unscaledDeltaTime, _page.Change);
@@ -91,6 +92,7 @@ namespace Game.BattleOverlay
         private void OnApplicationPause(bool paused)
         {
             if (paused) Overlay?.Gestures.CancelAll();
+            else _art?.Returned();
         }
 
         private void OnDestroy()
