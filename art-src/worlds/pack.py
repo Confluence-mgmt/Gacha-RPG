@@ -167,7 +167,7 @@ def main():
                 measured[file.stem] = {"sha256": hashlib.sha256(file.read_bytes()).hexdigest(), "size": [sheet.shape[1], sheet.shape[0]], "colors": len(np.unique(sheet[sheet[..., 3] > 0][:, :3], axis=0)),
                                        "drawings": {pose: bounds(sheet[i // ACROSS * HIGH:, i % ACROSS * WIDE:][:HIGH, :WIDE]) for i, pose in enumerate(POSES)},
                                        "head": {pose: head(cell_of(all_of[pose], pose)) for pose in POSES},
-                                       "reach": {pose: reach(cell_of(drawings[pose], pose), body == "hound" or pose == "down") for pose in POSES}}
+                                       "reach": {pose: reach(cell_of(drawings["stand" if pose == "breath" else pose], pose), body == "hound" or pose == "down") for pose in POSES}}
     MEASURED.write_text(json.dumps(measured, indent=1) + "\n")
     print(len(measured), "pictures in", OUT)
 

@@ -156,16 +156,21 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
-        /// One real fight of u01 against a hound, moment by moment, to look at, in client/Build/places (not in git): he stands, winds up, bites, she strikes him, he is struck, he lies. FIGHT_PICTURES=1 writes them.
+        /// One real fight of u01 against each body, moment by moment, to look at, in client/Build/places (not in git): he stands, winds up, strikes, she strikes him, he is struck, he lies. FIGHT_PICTURES=1 writes them.
         /// </summary>
-        [Test]
-        public void StripOfAHound()
+        [TestCase("s1_1", EnemyBody.Hound)]
+        [TestCase("s1_1", EnemyBody.Shield)]
+        [TestCase("s1_1", EnemyBody.Mage)]
+        [TestCase("s1_3", EnemyBody.Knight)]
+        [TestCase("s1_5", EnemyBody.Captain)]
+        public void StripOfAnEnemy(string stage, EnemyBody body)
         {
-            const string stage = "s1_1";
+            // The captain is a knight of the config: the stage makes him one.
+            var kind = body == EnemyBody.Captain ? EnemyBody.Knight : body;
             // Weak, so that it takes some blows. The others of his wave would stand before him: only he is left.
             var whole = new FightOrder(stage, Players("u01").Select(p => p with { Attack = p.Attack / 12 }).ToArray(), 3).Start(Fights.Config);
-            var at = Enumerable.Range(1, whole.Figures.Count - 1).First(i => EnemyFigures.BodyOf(whole.Figures[i].Id) == EnemyBody.Hound);
-            var alone = new Game.Sim.WaveSetup { Enemies = new[] { whole.Setup.Waves[0].Enemies[at - 1] } };
+            var at = Enumerable.Range(1, whole.Figures.Count - 1).First(i => EnemyFigures.BodyOf(whole.Figures[i].Id) == kind);
+            var alone = new Game.Sim.WaveSetup { Enemies = new[] { whole.Setup.Waves.SelectMany(w => w.Enemies).ElementAt(at - 1) } };
             var fight = new Fight(whole.Rules, whole.Setup with { Waves = new[] { alone } }, 3, new[] { "u01", whole.Figures[at].Id }, new[] { 1, 2 });
             var desk = new Desk(fight, 1);
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Attacks.Of(fight));
@@ -174,14 +179,14 @@ namespace Game.Impact.Tests
             var bodies = new Game.Motion.BodyShow(fight, motion, SheetStage.SheetsOf);
             bodies.Fit(desk.Field, 1);
             show.Follow(motion, bodies);
-            var hound = fight.Figures.First(f => EnemyFigures.BodyOf(f.Id) == EnemyBody.Hound);
-            EnemyPose Now() => EnemyMoves.Of(fight, hound, EnemyBody.Hound, hound.Pose, (float)Math.Max(0, fight.Clock.Time - hound.Late - hound.PoseSince)).Pose;
+            var enemy = fight.Figures.First(f => EnemyFigures.BodyOf(f.Id) == kind);
+            EnemyPose Now() => EnemyMoves.Of(fight, enemy, body, enemy.Pose, (float)Math.Max(0, fight.Clock.Time - enemy.Late - enemy.PoseSince)).Pose;
             // Aimed at him: a wide blow at another one strikes him too, and then she stands before that one.
-            bool Hers(int from, int to) => motion.Of(0)?.Target == hound.Unit.Index && fight.Strikes.Any(s => s.Source == 0 && s.Target == hound.Unit.Index && fight.Clock.Time - s.Since is var ago && ago >= from && ago < to);
+            bool Hers(int from, int to) => motion.Of(0)?.Target == enemy.Unit.Index && fight.Strikes.Any(s => s.Source == 0 && s.Target == enemy.Unit.Index && fight.Clock.Time - s.Since is var ago && ago >= from && ago < to);
             var moments = new (string Name, Func<bool> Is)[]
             {
-                ("1-stands", () => fight.State.Tick > 2 && Now() == EnemyPose.Stand), ("2-winds-up", () => Now() == EnemyPose.Windup), ("3-bites", () => Now() == EnemyPose.Strike),
-                ("4-her-blow", () => Hers(0, 2)), ("5-a-little-later", () => Hers(3, 5)), ("6-struck", () => Hers(0, 40) && Now() == EnemyPose.Struck), ("7-lies", () => !hound.Unit.Alive && Now() == EnemyPose.Down),
+                ("1-stands", () => fight.State.Tick > 2 && Now() == EnemyPose.Stand), ("2-winds-up", () => Now() == EnemyPose.Windup), ("3-strikes", () => Now() == EnemyPose.Strike),
+                ("4-her-blow", () => Hers(0, 2)), ("5-a-little-later", () => Hers(3, 5)), ("6-struck", () => Hers(0, 40) && Now() == EnemyPose.Struck), ("7-lies", () => !enemy.Unit.Alive && Now() == EnemyPose.Down),
             };
             var seen = new System.Collections.Generic.HashSet<string>();
             for (var i = 0; i < 60 * 100 && seen.Count < moments.Length; i++)
@@ -194,9 +199,9 @@ namespace Game.Impact.Tests
                 {
                     if (seen.Contains(name) || !is_()) continue;
                     seen.Add(name);
-                    var his = fight.PlaceSeen(desk.Field, hound);
+                    var his = fight.PlaceSeen(desk.Field, enemy);
                     TestContext.Out.WriteLine($"{name}: tick {fight.State.Tick}, he at {his.X:0}, {his.FeetY:0}");
-                    if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") == "1") Save("hound-" + name, desk, stage, show, bodies);
+                    if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") == "1") Save($"{body}-{name}".ToLowerInvariant(), desk, stage, show, bodies);
                 }
             }
             CollectionAssert.AreEquivalent(moments.Select(m => m.Name), seen);
