@@ -84,7 +84,9 @@ namespace Game.BattleView.Tests
                 Assert.That(high, Is.InRange(EnemyFigures.RowsOf(body) - 5, EnemyFigures.RowsOf(body) + 40), name);
                 Assert.That(Of(EnemyPose.Windup).Many / (float)Of(EnemyPose.Stand).Many, Is.InRange(.75f, 1.3f), name + ": the same size when he winds up");
                 Assert.That(Of(EnemyPose.Strike).Many / (float)Of(EnemyPose.Stand).Many, Is.InRange(.7f, 1.35f), name + ": the same size when he strikes");
-                Assert.Less(EnemyFigures.FeetY - Of(EnemyPose.Down).Top, high * .85f, name + ": beaten he is low");
+                // The beaten knight leans on his upright sword: his head is asked, not the pommel. Both by the same measure.
+                int Head(string pose) => EnemyFigures.FeetY - (int)about["head"]![pose]!;
+                Assert.Less(Head("down"), Head("stand") * .85f, name + ": beaten he is low");
             }
             TestContext.Out.WriteLine($"{files.Length} pictures, {bytes / 1048576f:0.0} MB if all were loaded at once");
         }

@@ -47,7 +47,7 @@ namespace Game.BattleView
         {
             EnemyBody.Shield => pose switch { EnemyPose.Windup => (54, 84), EnemyPose.Strike => (55, 102), EnemyPose.Struck => (57, 90), EnemyPose.Down => (89, 89), _ => (41, 73) },
             EnemyBody.Mage => pose switch { EnemyPose.Windup => (49, 41), EnemyPose.Strike => (76, 25), EnemyPose.Struck => (84, 26), EnemyPose.Down => (79, 79), _ => (57, 35) },
-            EnemyBody.Knight or EnemyBody.Captain => pose switch { EnemyPose.Windup => (44, 55), EnemyPose.Strike => (59, 56), EnemyPose.Struck => (27, 71), EnemyPose.Down => (46, 62), _ => (59, 40) },
+            EnemyBody.Knight or EnemyBody.Captain => pose switch { EnemyPose.Windup => (44, 55), EnemyPose.Strike => (59, 56), EnemyPose.Struck => (27, 71), EnemyPose.Down => (45, 62), _ => (59, 40) },
             _ => pose switch { EnemyPose.Windup => (80, 80), EnemyPose.Strike => (97, 96), EnemyPose.Struck => (78, 77), EnemyPose.Down => (85, 85), _ => (82, 81) },
         };
 

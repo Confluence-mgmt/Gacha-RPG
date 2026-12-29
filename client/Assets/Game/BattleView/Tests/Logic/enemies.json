@@ -50,6 +50,14 @@
     4734
    ]
   },
+  "head": {
+   "stand": 106,
+   "breath": 107,
+   "wind_up": 115,
+   "strike": 90,
+   "struck": 89,
+   "down": 141
+  },
   "reach": {
    "stand": [
     82,
@@ -127,6 +135,14 @@
     180,
     4734
    ]
+  },
+  "head": {
+   "stand": 106,
+   "breath": 107,
+   "wind_up": 115,
+   "strike": 90,
+   "struck": 89,
+   "down": 141
   },
   "reach": {
    "stand": [
@@ -206,6 +222,14 @@
     4734
    ]
   },
+  "head": {
+   "stand": 106,
+   "breath": 107,
+   "wind_up": 115,
+   "strike": 90,
+   "struck": 89,
+   "down": 141
+  },
   "reach": {
    "stand": [
     82,
@@ -283,6 +307,14 @@
     180,
     4734
    ]
+  },
+  "head": {
+   "stand": 106,
+   "breath": 107,
+   "wind_up": 115,
+   "strike": 90,
+   "struck": 89,
+   "down": 141
   },
   "reach": {
    "stand": [
@@ -362,6 +394,14 @@
     4734
    ]
   },
+  "head": {
+   "stand": 106,
+   "breath": 107,
+   "wind_up": 115,
+   "strike": 90,
+   "struck": 89,
+   "down": 141
+  },
   "reach": {
    "stand": [
     82,
@@ -439,6 +479,14 @@
     180,
     8845
    ]
+  },
+  "head": {
+   "stand": 53,
+   "breath": 54,
+   "wind_up": 51,
+   "strike": 63,
+   "struck": 65,
+   "down": 113
   },
   "reach": {
    "stand": [
@@ -518,6 +566,14 @@
     8845
    ]
   },
+  "head": {
+   "stand": 53,
+   "breath": 54,
+   "wind_up": 51,
+   "strike": 63,
+   "struck": 65,
+   "down": 113
+  },
   "reach": {
    "stand": [
     41,
@@ -596,6 +652,14 @@
     8845
    ]
   },
+  "head": {
+   "stand": 53,
+   "breath": 54,
+   "wind_up": 51,
+   "strike": 63,
+   "struck": 65,
+   "down": 113
+  },
   "reach": {
    "stand": [
     41,
@@ -624,7 +688,7 @@
   }
  },
  "mage_fire": {
-  "sha256": "b01230002b1fdd184b7d080ff9bdcd0adad91faae197db6a3f84a8462b9896bf",
+  "sha256": "17597652e6a0f794bd55ce47ccd44c06da4a56abc972b7468f1d1e1d6c85cb53",
   "size": [
    720,
    384
@@ -633,16 +697,16 @@
   "drawings": {
    "stand": [
     54,
-    42,
+    40,
     159,
-    177,
+    175,
     7178
    ],
    "breath": [
     54,
-    43,
+    41,
     159,
-    177,
+    175,
     7145
    ],
    "wind_up": [
@@ -673,6 +737,14 @@
     180,
     5266
    ]
+  },
+  "head": {
+   "stand": 62,
+   "breath": 63,
+   "wind_up": 67,
+   "strike": 73,
+   "struck": 70,
+   "down": 130
   },
   "reach": {
    "stand": [
@@ -702,7 +774,7 @@
   }
  },
  "mage_water": {
-  "sha256": "de0d6c059e2ecfabe1c81139505146d1bc86ffc01389de5bcf946af8caaae1d1",
+  "sha256": "43beab60de800c11bd1aa2771a844e0facc98c4e49d998dc3f18171eb711a84b",
   "size": [
    720,
    384
@@ -711,16 +783,16 @@
   "drawings": {
    "stand": [
     54,
-    42,
+    40,
     159,
-    177,
+    175,
     7178
    ],
    "breath": [
     54,
-    43,
+    41,
     159,
-    177,
+    175,
     7145
    ],
    "wind_up": [
@@ -751,6 +823,14 @@
     180,
     5266
    ]
+  },
+  "head": {
+   "stand": 62,
+   "breath": 63,
+   "wind_up": 67,
+   "strike": 73,
+   "struck": 70,
+   "down": 130
   },
   "reach": {
    "stand": [
@@ -780,7 +860,7 @@
   }
  },
  "mage_earth": {
-  "sha256": "400f203453b42604fcb0d54eaf94a80b88b677011d16b4874f26c08ca92f91af",
+  "sha256": "4e8e3b407469db0e0b775f89333a6716856f5c8b4352a54ed5592fee1c192239",
   "size": [
    720,
    384
@@ -789,16 +869,16 @@
   "drawings": {
    "stand": [
     54,
-    42,
+    40,
     159,
-    177,
+    175,
     7178
    ],
    "breath": [
     54,
-    43,
+    41,
     159,
-    177,
+    175,
     7145
    ],
    "wind_up": [
@@ -830,6 +910,14 @@
     5266
    ]
   },
+  "head": {
+   "stand": 62,
+   "breath": 63,
+   "wind_up": 67,
+   "strike": 73,
+   "struck": 70,
+   "down": 130
+  },
   "reach": {
    "stand": [
     57,
@@ -858,7 +946,7 @@
   }
  },
  "knight_fire": {
-  "sha256": "b458a0b0344e0c60c71d9d158be90296e7266de4c5cd1048a573e39f06e4ce5b",
+  "sha256": "cfd145725aa9b123ec2d6d4dd323425086d7c7e2431d90b0a4c6c888724500ab",
   "size": [
    720,
    384
@@ -901,12 +989,20 @@
     9534
    ],
    "down": [
-    74,
+    75,
     43,
     182,
     180,
-    8469
+    8136
    ]
+  },
+  "head": {
+   "stand": 55,
+   "breath": 56,
+   "wind_up": 12,
+   "strike": 64,
+   "struck": 70,
+   "down": 75
   },
   "reach": {
    "stand": [
@@ -930,13 +1026,13 @@
     71
    ],
    "down": [
-    46,
+    45,
     62
    ]
   }
  },
  "knight_water": {
-  "sha256": "63599fce7368f8cf84890cc61da3b5dc4cb74e586e9d64b5ce08e7c31a153c4c",
+  "sha256": "e8c5e3d75e36834c271ff0ea96464a981d2986c4375b39f0adc49199950a0378",
   "size": [
    720,
    384
@@ -979,12 +1075,20 @@
     9534
    ],
    "down": [
-    74,
+    75,
     43,
     182,
     180,
-    8469
+    8136
    ]
+  },
+  "head": {
+   "stand": 55,
+   "breath": 56,
+   "wind_up": 12,
+   "strike": 64,
+   "struck": 70,
+   "down": 75
   },
   "reach": {
    "stand": [
@@ -1008,13 +1112,13 @@
     71
    ],
    "down": [
-    46,
+    45,
     62
    ]
   }
  },
  "knight_earth": {
-  "sha256": "fc5ade92481058d3bf34c3214500768bb4171bd6f251717cf31a5d68375b1059",
+  "sha256": "3c95ba1eb02bec269800f7d9650ab4e7a7092a28cef109e80d3c4dbae47dd7e8",
   "size": [
    720,
    384
@@ -1057,12 +1161,20 @@
     9534
    ],
    "down": [
-    74,
+    75,
     43,
     182,
     180,
-    8469
+    8136
    ]
+  },
+  "head": {
+   "stand": 55,
+   "breath": 56,
+   "wind_up": 12,
+   "strike": 64,
+   "struck": 70,
+   "down": 75
   },
   "reach": {
    "stand": [
@@ -1086,13 +1198,13 @@
     71
    ],
    "down": [
-    46,
+    45,
     62
    ]
   }
  },
  "captain_fire": {
-  "sha256": "6a5d072128aac6fe73c82ce2b31a68b76950947e68fcd3881d000a2d6aa980fc",
+  "sha256": "cdd59625d537d137017340ec10fae79c93ad585451c83e5ee21f971487e06b22",
   "size": [
    720,
    384
@@ -1135,12 +1247,20 @@
     10667
    ],
    "down": [
-    74,
+    75,
     43,
     182,
     180,
-    9523
+    9173
    ]
+  },
+  "head": {
+   "stand": 37,
+   "breath": 38,
+   "wind_up": 12,
+   "strike": 48,
+   "struck": 50,
+   "down": 63
   },
   "reach": {
    "stand": [
@@ -1164,13 +1284,13 @@
     71
    ],
    "down": [
-    46,
+    45,
     62
    ]
   }
  },
  "captain_water": {
-  "sha256": "c5d018428806ea66bcd81609f0628b0e3882bc2096f30c41731cecf699d73577",
+  "sha256": "26d1c2b043423c634fe327ef117ab711dc0aad68caf7a69948b8d6ffd95c9ddf",
   "size": [
    720,
    384
@@ -1213,12 +1333,20 @@
     10667
    ],
    "down": [
-    74,
+    75,
     43,
     182,
     180,
-    9523
+    9173
    ]
+  },
+  "head": {
+   "stand": 37,
+   "breath": 38,
+   "wind_up": 12,
+   "strike": 48,
+   "struck": 50,
+   "down": 63
   },
   "reach": {
    "stand": [
@@ -1242,13 +1370,13 @@
     71
    ],
    "down": [
-    46,
+    45,
     62
    ]
   }
  },
  "captain_earth": {
-  "sha256": "289a9ad06ec909079cabe01e2a60c7273413b035c1c08eccd2bd2cd05bb6b8e3",
+  "sha256": "2391d8233b7e6847e0d6b41daaeae232410293c355e03b8516bf1432eadc4cc1",
   "size": [
    720,
    384
@@ -1291,12 +1419,20 @@
     10667
    ],
    "down": [
-    74,
+    75,
     43,
     182,
     180,
-    9523
+    9173
    ]
+  },
+  "head": {
+   "stand": 37,
+   "breath": 38,
+   "wind_up": 12,
+   "strike": 48,
+   "struck": 50,
+   "down": 63
   },
   "reach": {
    "stand": [
@@ -1320,7 +1456,7 @@
     71
    ],
    "down": [
-    46,
+    45,
     62
    ]
   }

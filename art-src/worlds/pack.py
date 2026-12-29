@@ -26,16 +26,22 @@ FRAME, SOLES = 256, (128, 232)
 POSES = ("stand", "breath", "wind_up", "strike", "struck", "down")
 BODIES = {"hound": ("fire", "water", "earth", "light", "dark"), "shield": ("fire", "water", "earth"), "mage": ("fire", "water", "earth"), "knight": ("fire", "water", "earth")}
 # Row of the frame above which the body sinks by one pixel when he breathes out: what stands on the ground stays there.
-BREATHES = {"hound": 200, "shield": 190, "mage": 214, "knight": 186}
+BREATHES = {"hound": 200, "shield": 190, "mage": 212, "knight": 186}
 # tools/art/post centres a whole drawing, weapon and all. So many pixels aside, and up, that the body keeps its place: forward in a blow, back when struck, the weapon still inside the cell.
-MOVED = {"knight_wind_up": (-6, 0), "knight_strike": (24, 0), "knight_struck": (-16, 0), "knight_down": (8, 0), "shield_strike": (8, 0), "mage_stand": (0, -6), "mage_wind_up": (-34, 0), "mage_strike": (6, 0)}
+MOVED = {"knight_wind_up": (-6, 0), "knight_strike": (24, 0), "knight_struck": (-16, 0), "knight_down": (8, 0), "shield_strike": (8, 0), "mage_stand": (0, -8), "mage_wind_up": (-34, 0), "mage_strike": (6, 0)}
+# The beaten knight knelt nearly as high as he stands. Left of the blade so many rows are taken out of his thigh, and all above sinks; the arm goes behind the blade there, so sword, fist and guard stay.
+SINKS = {"knight_down": {"row": 220, "rows": 5, "left_of": 158, "guard": (slice(135, 142), slice(154, 158))}}
 # A column of a drawing belongs to the body when so many of its pixels are drawn. The mace and a slanted blade have fewer, chest and tower shield many more. Who lies is counted whole, and the hound, who has no weapon.
 BODY = 34
+# The guard of the sword is 23 wide, blade, grip and staff less.
+UPRIGHT = 25
 # The captain is the knight with a stiff comb over his helmet, ivory in a gold band (docs/CAMPAIGN.md, the Empire). For each drawing: the middle of his neck, and how far the head is turned.
-HEADS = {"stand": (128, 144, 0), "wind_up": (133, 142, -4), "strike": (87, 155, 10), "struck": (154, 155, -22), "down": (122, 165, 26)}
+HEADS = {"stand": (128, 144, 0), "wind_up": (133, 142, -4), "strike": (87, 155, 10), "struck": (154, 155, -22), "down": (122, 170, 26)}
 # What was bought is crimson with orange light. Of each element: hue of the cloth and steel, how strong, how light; the same of what glows. OKLCH, as in CSS.
 LIGHTS = {"fire": None, "water": ((250, 1.0, 1.06), (205, .8, 1.08)), "earth": ((145, .8, 1.06), (115, 1.0, 1.06)), "light": ((85, .75, 1.45), (95, .6, 1.16)), "dark": ((300, 1.0, 1.0), (330, 1.0, 1.0))}
 CLOTH, GLOW, COLORED = (0, 37), (37, 78), .055
+# The mage has no gold, and the lightest face of his crystal is nearly yellow. The gold of the knight's sword is weaker than his ember, and stays.
+WIDER, GOLD = {"mage": (37, 95)}, {"knight": (55, .145)}
 
 
 def to_lch(rgb):
@@ -60,13 +66,14 @@ def to_rgb(lch):
     return np.round(np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055) * 255).astype(np.uint8)
 
 
-def dressed(picture, element):
+def dressed(picture, element, body):
     """The same drawing in the lights of an element. Steel, grey cloth, gold and the outline stay."""
     if LIGHTS[element] is None: return picture
     out, lch = picture.copy(), to_lch(picture[..., :3].astype(float))
     hue, colored = lch[..., 2], (lch[..., 1] > COLORED) & (picture[..., 3] > 0)
     hue = np.where(hue > 340, 0, hue)
-    for (low, high), (to, much, light) in zip((CLOTH, GLOW), LIGHTS[element]):
+    if body in GOLD: colored &= (hue < GOLD[body][0]) | (lch[..., 1] > GOLD[body][1])
+    for (low, high), (to, much, light) in zip((CLOTH, WIDER.get(body, GLOW)), LIGHTS[element]):
         mine = colored & (hue >= low) & (hue < high)
         lch[mine] = np.stack([np.minimum(.97, lch[mine][:, 0] * light), lch[mine][:, 1] * much, np.full(int(mine.sum()), float(to))], -1)
         out[mine, :3] = to_rgb(lch[mine])
@@ -86,6 +93,14 @@ def read(body, pose):
     assert picture.shape == (FRAME, FRAME, 4), (body, pose, picture.shape)
     assert set(np.unique(picture[..., 3])) <= {0, 255}, (body, pose, "half clear pixels")
     picture[picture[..., 3] == 0] = 0
+    if sinks := SINKS.get(f"{body}_{pose}"):
+        row, rows, side = sinks["row"], sinks["rows"], sinks["left_of"]
+        whole = picture.copy()
+        picture[rows:row + rows, :side], picture[:rows, :side] = whole[:row, :side], 0
+        guard = whole[sinks["guard"]]
+        picture[sinks["guard"]] = np.where(guard[..., 3:] > 0, guard, picture[sinks["guard"]])
+        above = (slice(sinks["guard"][0].stop, sinks["guard"][0].stop + rows), sinks["guard"][1])      # what the guard was drawn on went down with him
+        picture[above] = whole[above]
     dx, dy = MOVED.get(f"{body}_{pose}", (0, 0))
     moved = np.zeros_like(picture)
     moved[max(0, dy):FRAME + min(0, dy), max(0, dx):FRAME + min(0, dx)] = picture[max(0, -dy):FRAME - max(0, dy), max(0, -dx):FRAME - max(0, dx)]
@@ -105,7 +120,8 @@ def crested(pose, picture):
     inside = (angle > -112) & (angle < 44)
     ends = 39 - np.clip(-angle - 60, 0, 60) * .1
     band, tufts = inside & (far >= 25) & (far < 29), inside & (far >= 29) & (far < ends)
-    out, free = picture.copy(), picture[..., 3] == 0
+    # The end of his old black crest lies where the comb goes down behind the helmet.
+    out, free = picture.copy(), (picture[..., 3] == 0) | (tufts & (angle < -62) & (angle > -100) & (picture[..., :3].max(-1) < 80))
     shape = band | tufts
     edge = np.zeros_like(shape)
     for i, j in ((0, 1), (0, -1), (1, 0), (-1, 0)): edge |= np.roll(shape, (i, j), (0, 1))
@@ -134,19 +150,23 @@ def main():
         drawings = {pose: read(body, pose) for pose in POSES}
         kinds = {body: drawings}
         if body == "knight":
-            kinds["captain"] = {pose: breath(crested("stand", drawings["stand"]), BREATHES[body]) if pose == "breath" else crested(pose, drawings[pose]) for pose in POSES}
-        for kind, all_of in kinds.items():
+            kinds["captain"] = drawings
+        for kind, plain in kinds.items():
             for element in elements:
+                all_of = {pose: dressed(drawing, element, body) for pose, drawing in plain.items()}
+                # The comb comes last: ivory and gold are the same in every element.
+                if kind == "captain": all_of = {pose: breath(crested("stand", all_of["stand"]), BREATHES[body]) if pose == "breath" else crested(pose, all_of[pose]) for pose in POSES}
                 sheet = np.zeros((HIGH * 2, WIDE * ACROSS, 4), np.uint8)
                 for i, pose in enumerate(POSES):
                     x, y = i % ACROSS * WIDE, i // ACROSS * HIGH
-                    sheet[y:y + HIGH, x:x + WIDE] = dressed(cell_of(all_of[pose], f"{kind} {pose}"), element)
+                    sheet[y:y + HIGH, x:x + WIDE] = cell_of(all_of[pose], f"{kind} {pose}")
                 file = OUT / f"{kind}_{element}.png"
                 # What Unity knows a file by. It never changes once it is there.
                 if OURS and not (meta := OUT / f"{file.name}.meta").exists(): meta.write_text(f"fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n", newline="\n")
                 Image.fromarray(sheet).save(file, optimize=True)
                 measured[file.stem] = {"sha256": hashlib.sha256(file.read_bytes()).hexdigest(), "size": [sheet.shape[1], sheet.shape[0]], "colors": len(np.unique(sheet[sheet[..., 3] > 0][:, :3], axis=0)),
                                        "drawings": {pose: bounds(sheet[i // ACROSS * HIGH:, i % ACROSS * WIDE:][:HIGH, :WIDE]) for i, pose in enumerate(POSES)},
+                                       "head": {pose: head(cell_of(all_of[pose], pose)) for pose in POSES},
                                        "reach": {pose: reach(cell_of(drawings[pose], pose), body == "hound" or pose == "down") for pose in POSES}}
     MEASURED.write_text(json.dumps(measured, indent=1) + "\n")
     print(len(measured), "pictures in", OUT)
@@ -156,6 +176,11 @@ def bounds(cell):
     """left, top, right, bottom of what is drawn, the last two not in it, and how many pixels."""
     rows, columns = np.nonzero(cell[..., 3])
     return [int(columns.min()), int(rows.min()), int(columns.max()) + 1, int(rows.max()) + 1, len(rows)]
+
+
+def head(cell):
+    """The highest row of the cell with more in it than an upright blade, grip or staff: there the body begins."""
+    return int(np.flatnonzero((cell[..., 3] > 0).sum(1) >= UPRIGHT)[0])
 
 
 def reach(cell, whole):
