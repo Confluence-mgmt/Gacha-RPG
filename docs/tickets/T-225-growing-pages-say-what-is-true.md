@@ -27,3 +27,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Finds 2 to 11 of the tester Growth.
+
+From T-238 (29 December): on Evolve, "No connection" closed with Close and not Retry leaves a dead button "One moment"; the same on the sister pages, repaired at the common cause -> `ClosedNoConnectionLeavesNoDeadButton`. The power number (point 8) and the item's "minus" are done by T-218 and T-235.

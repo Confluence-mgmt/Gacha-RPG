@@ -16,6 +16,7 @@ namespace Game.Effects
             EffectCell.Tongue3 => Tongue(.5f, 1),
             EffectCell.Tongue4 => Tongue(.75f, 1),
             EffectCell.Ember => Ember,
+            EffectCell.Leaf => Leaf,
             EffectCell.Swirl => Swirl,
             EffectCell.Arc => Arc,
             EffectCell.Rings => Rings,
@@ -99,6 +100,14 @@ namespace Game.Effects
             var along = Part((y + .85f) / 1.4f);
             var inside = (.3f * (float)Math.Sqrt(along)) - Far(x, Math.Max(0, y - .55f)) - (y < -.85f ? 1 : 0);
             return (Soft(inside, .1f), Soft(inside - .1f, .12f));
+        }
+
+        /// <summary>The mark of a blade: pointed above and below, bent a little, an edge round a white-hot middle.</summary>
+        private static (float, float) Leaf(float x, float y)
+        {
+            var wide = 1 - (y * y);
+            var inside = (.62f * wide) - Math.Abs(x + .15f - (.3f * wide));
+            return (Soft(inside, .1f), Soft(inside - (.38f * wide), .08f) * Part(wide * 4));
         }
 
         /// <summary>Four flames that chase each other round a hot middle.</summary>
