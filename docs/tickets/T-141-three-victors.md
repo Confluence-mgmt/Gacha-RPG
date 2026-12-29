@@ -25,3 +25,5 @@
 **Must-hold:** 3
 
 **Notes:** The numbers follow the plan for power over the years (R79).
+
+From T-237 (29 December): with Auto on Arts, Sable is too strong and Oriel too weak in the Arena; numbers in the open findings.

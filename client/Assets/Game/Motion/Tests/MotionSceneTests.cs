@@ -67,6 +67,25 @@ namespace Game.Motion.Tests
             }
         }
 
+        /// <summary>The numbers that Unity sorts by, of what is really drawn: her fire lies before the enemy she strikes.</summary>
+        [UnityTest]
+        public IEnumerator HerFireIsDrawnBeforeTheEnemy()
+        {
+            yield return Open();
+            var fight = Battle()!.Fight!;
+            var index = Array.FindIndex(fight.Figures.ToArray(), f => f.Id == "u01");
+            fight.SkipMoment();
+            Renderer? fire = null;
+            yield return Until(() =>
+            {
+                fire = Battle()!.Field!.GetComponentsInChildren<MeshRenderer>().FirstOrDefault(r => r.name == "Effects between" && r.enabled);
+                return fire != null && fight.Figures[index].Unit.Action.Target >= 0;
+            });
+            var body = Battle()!.HolderOf(fight.Figures[index].Unit.Action.Target)!.GetComponentsInChildren<SpriteRenderer>().Where(s => s.enabled).ToArray();
+            Assert.IsNotEmpty(body);
+            Assert.Greater(fire!.sortingOrder, body.Max(s => s.sortingOrder));
+        }
+
         private static IEnumerator Open()
         {
             var before = Battle();

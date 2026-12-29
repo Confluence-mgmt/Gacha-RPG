@@ -24,7 +24,8 @@
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "Game.Comfort"
+        "Game.Comfort",
+        "Game.Units"
     ],
     "overrideReferences": true,
     "autoReferenced": false,

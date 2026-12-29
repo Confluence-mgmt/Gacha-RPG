@@ -229,6 +229,99 @@ namespace Game.Results.Tests
             Assert.AreEqual((2, 800L + 1500), (given.Single().Chests, given.Single().Gold), "two piles, and the gold for the hammer");
         }
 
+        /// <summary>One number for the gold: that of the fight, with what the copies brought that the game sold for him.</summary>
+        [Test]
+        public void TheGoldIsTheSameInBothPlaces()
+        {
+            var given = new System.Collections.Generic.List<LootGiven>();
+            _calls.Also = reply => reply.Sold = new AutoSold { Items = new[] { new AutoSoldLine { Item = "eq_yoke_hammer", Stars = 3, Count = 1 } }, Gold = 1500 };
+            Begin(Easy);
+            QuickAnswer.Server = () => _menu.Connection;
+            Play(given.Add);
+            Tap(EndPage.Anywhere);
+            Assert.AreEqual((2300L, 2300L), (given.Single().Gold, Number("Gold")));
+            StringAssert.Contains("1,500", _menu.Part("Notes").Text);
+        }
+
+        /// <summary>The page takes the early answer that is still on its way, and that one never comes: then it asks once more, with the same id, and he gets everything once.</summary>
+        [Test]
+        public void ALostEarlyAnswerIsAskedForAgain()
+        {
+            Begin(Easy);
+            QuickAnswer.Server = () => _menu.Connection;
+            // Two wait for one answer here, the fight and the page. Without this the first of them would go on in another thread.
+            var turns = new Turns();
+            var before = System.Threading.SynchronizationContext.Current;
+            System.Threading.SynchronizationContext.SetSynchronizationContext(turns);
+            try
+            {
+                _menu.Hold = true;
+                (_calls.No, _calls.Noes) = (ErrorCodes.TryAgain, 4); // as often as one request is sent by itself
+                Play(_ => { });
+                turns.Run();
+                Assert.IsFalse(_menu.Has("Gold"), "it is on its way still");
+                _menu.Hold = false;
+                // The net goes on in threads of its own, the page only in this one.
+                for (var i = 0; i < 1000 && !_menu.Has("Gold"); i++)
+                {
+                    turns.Run();
+                    _menu.Pass(20);
+                    if (i > 10) System.Threading.Thread.Sleep(5);
+                }
+                _menu.Pass(500);
+                Assert.IsNull(_menu.Desk.PopUp, "nobody has to tap Retry for that");
+                Tap(EndPage.Anywhere);
+                Assert.AreEqual("800", _menu.Part("Gold").Text);
+                Assert.AreEqual((5, 1), (_calls.Finished.Count, _calls.Finished.Select(f => f.RequestId).Distinct().Count()), "four that came to nothing, and the page's own, with the same id");
+                Assert.AreEqual(184_250 + 800, _menu.Player.Wallet["gold"]);
+            }
+            finally { System.Threading.SynchronizationContext.SetSynchronizationContext(before); }
+        }
+
+        /// <summary>One thing after the other in the thread of the test, as Unity does it with each picture.</summary>
+        private sealed class Turns : System.Threading.SynchronizationContext
+        {
+            private readonly System.Collections.Generic.Queue<Action> _waits = new System.Collections.Generic.Queue<Action>();
+
+            public override void Post(System.Threading.SendOrPostCallback d, object? state)
+            {
+                lock (_waits) _waits.Enqueue(() => d(state));
+            }
+
+            public void Run()
+            {
+                while (true)
+                {
+                    Action next;
+                    lock (_waits)
+                    {
+                        if (_waits.Count == 0) return;
+                        next = _waits.Dequeue();
+                    }
+                    next();
+                }
+            }
+        }
+
+        /// <summary>T-235: a fight that ends because it took too long is a defeat, but says so. One tick earlier they had fallen.</summary>
+        [Test]
+        public void TheTimeWasOver([Values(0, -1)] int more)
+        {
+            _calls.Says = BattleResult.Lost;
+            Begin(Easy);
+            Play();
+            var ticks = PaperMenu.Config.Combat.Battle.TimeLimitMs / 1000 * Game.Sim.SimInfo.TicksPerSecond + more;
+            SecondLogin();
+            var kept = Kept!;
+            _quests.Battle = new BattleInfo { Token = Guid.NewGuid(), Stage = Easy };
+            AfterTheFight.Keeper.Keep(new FightResult(kept.Player, Easy, kept.Team, new FinishBattleRequest { RequestId = Guid.NewGuid(), Token = _quests.Battle.Token, Ticks = ticks, AppVersion = "1" }, kept.Units));
+            _menu.Desk.End();
+            _menu.ComeBack();
+            Assert.AreEqual(more == 0 ? "Time is up" : "Defeat", _menu.Part("Head").Text);
+            if (more == 0) StringAssert.Contains("10 minutes", _menu.Part("Words").Text);
+            else Assert.AreEqual(PaperMenu.Words.Text(TextIds.LostBody), _menu.Part("Words").Text);
+        }
+
         /// <summary>No line after the last blow, a defeat, or a server that comes to another end: the fight shows nothing at all, and the page asks as it always did.</summary>
         [Test]
         public void NothingIsShownThatTheServerHasNotGiven([Values("differs", "refuses", "nobody")] string what)
@@ -756,7 +849,7 @@ namespace Game.Results.Tests
             var notes = _menu.Part("Notes").Text!.Split('\n');
             Assert.AreEqual(5, notes.Length);
             StringAssert.StartsWith("Rank up", notes[0]);
-            Assert.AreEqual("Copies sold for you: 2. Gold for them: 1,500.", notes[3]);
+            Assert.AreEqual("Copies sold for you: 2. Their 1,500 gold is in the number above.", notes[3]);
             Assert.AreEqual(121, _menu.Desk.Player.Daily.Energy.Points);
         }
 

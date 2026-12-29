@@ -249,9 +249,9 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
 
     folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, **{part: ["client/Dotnet/Tests"] for part in cut["50-client"]},
-               "client-5": ["client/Dotnet/ServerTests", "tools/economy/Game.Economy.Tests"]}
+               "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer", "tools/economy/Game.Economy.Tests"]}
     # These run whole, and what is said to them besides.
-    whole = {"client/Dotnet/ServerTests": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
+    whole = {"client/Dotnet/ServerTests": [], "client/Dotnet/RealServer": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
 
     def test_a_red_run_makes_the_part_red(self):
         for part in self.parts:

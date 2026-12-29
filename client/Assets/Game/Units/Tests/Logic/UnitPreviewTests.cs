@@ -96,6 +96,39 @@ namespace Game.Units.Tests
                 }
         }
 
+        /// <summary>T-235: Enhance after a defeat, and the books for the whole team before, meanwhile and after. EveryPage measures them with the largest words too.</summary>
+        [Test]
+        public void TheBooksOfTheTeam()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places());
+                Many(menu.Player);
+                menu.Player.Teams.Single(t => t.Number == 1).Units = new long[] { 101, 102, 105, 104 };
+                foreach (var (book, have) in new[] { ("xp_small", 4321), ("xp_big", 120), ("xp_fire", 38), ("xp_water", 27) }) menu.Player.Wallet[book] = have;
+                foreach (var unit in menu.Player.Units.Where(u => u.Id < 200)) unit.Level = 30;
+                menu.Start();
+                void Shot(string screen, float after = 1000)
+                {
+                    menu.Pass(after);
+                    menu.WritePieces(screen, name);
+                }
+                menu.Desk.Go(EnhancePage.AfterDefeat(104, new long[] { 101, 102, 105, 104 }));
+                Shot("Unit-after-defeat");
+                menu.Hold = true;
+                Assert.IsTrue(menu.Tap(MenuFrame.Main));
+                Shot("Unit-books-asked");
+                menu.Hold = false;
+                Shot("Unit-books");
+                Assert.IsNull(menu.Part("Share").Tint);
+                menu.Tap("Share");
+                Shot("Unit-books-done", 3000);
+                menu.Tap("Close");
+                Shot("Unit-to-the-battle");
+                Assert.AreEqual(PaperMenu.Words.Text(TextIds.ToBattle), menu.Part("Main").Text);
+            }
+        }
+
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()
