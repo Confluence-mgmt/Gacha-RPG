@@ -38,6 +38,9 @@ namespace Game.Menu
         /// <summary>False: this player has no such place, so there is no button and no word about it. Null: always there.</summary>
         public Func<bool>? IsThere { get; set; }
 
+        /// <summary>The same from what the server says about this player: false, and Home has no button for it. Null: always there.</summary>
+        public Func<PlayerStore, bool>? For { get; set; }
+
         /// <summary>The red sign on its button: how much waits there, or "!". Null: nothing.</summary>
         public Func<PlayerStore, string?>? Mark { get; set; }
 
@@ -52,6 +55,9 @@ namespace Game.Menu
 
         /// <summary>The picture of its button when it is a card: that of the event on Home.</summary>
         public string? Art { get; set; }
+
+        /// <summary>The same when it is not always the same one. Null: Art.</summary>
+        public Func<MenuDesk, string?>? Picture { get; set; }
 
         /// <summary>What missions here move on: the first part of their ids, such as "stage_won". GO! leads here for them.</summary>
         public IReadOnlyList<string> Missions { get; set; } = Array.Empty<string>();
@@ -70,7 +76,7 @@ namespace Game.Menu
         public string Place { get; }
         public object? With { get; set; }
         public string Text { get; }
-        public string Art { get; set; } = "place";
+        public string Art { get; set; } = BannerArt.Sky;
 
         /// <summary>The time of the server. Null: it has no end.</summary>
         public long? UntilMs { get; set; }

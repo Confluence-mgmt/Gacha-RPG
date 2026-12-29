@@ -14,12 +14,22 @@ namespace Game.Home
     public sealed class MissionsPage : MenuPage
     {
         private const string Row = "Mission/", GoTo = "Go/", ClaimOne = "Claim/";
+        private readonly bool _starter;
         private bool _claimed;
 
-        private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed);
+        /// <param name="starter">Only those of a new player.</param>
+        public MissionsPage(bool starter = false) => _starter = starter;
 
-        public override string? Title => Desk.Words.Text(TextIds.Missions);
-        public override string? Main => !_claimed && Shown.Count(m => m.State == MissionProgress.Ready) > 0 ? Desk.Words.Text(TextIds.ClaimAll) : null;
+        /// <summary>Once for each account, and its reward still waits.</summary>
+        public static bool IsStarter(MissionInfo m) => m.Repeat == MissionRepeat.Once && m.State != MissionProgress.Claimed;
+
+        private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed && (!_starter || m.Repeat == MissionRepeat.Once));
+
+        public override string? Title => Desk.Words.Text(_starter ? TextIds.Starter : TextIds.Missions);
+        public override string? Ground => BannerArt.Quiet;
+
+        /// <summary>Claims everything that is ready, so it is only on the page that shows everything.</summary>
+        public override string? Main => !_starter && !_claimed && Shown.Count(m => m.State == MissionProgress.Ready) > 0 ? Desk.Words.Text(TextIds.ClaimAll) : null;
 
         public override IEnumerable<Element> Parts()
         {
@@ -27,9 +37,11 @@ namespace Game.Home
             yield return Make.Part("Turn", "second-button", "top", 718, 375, 290, 104, e => (e.Text, e.Icon) = (words.Text(_claimed ? TextIds.ToOpen : TextIds.ToClaimed), _claimed ? "mission" : "tick"));
             yield return Make.Part("Today", "banner-card", "top", 8, 518, 1064, 300, e =>
             {
-                (e.Text, e.Art) = (words.Text(TextIds.MissionsToday), "place_field");
-                if (Desk.Player.Loaded) e.Text2 = Desk.Left(Desk.Player.Daily.DayEndsAtMs);
+                (e.Form, e.Role, e.Text, e.Art) = ("place", "title", words.Text(_starter ? TextIds.StarterAbout : TextIds.MissionsToday), BannerArt.Missions);
+                if (Desk.Player.Loaded && !_starter) e.Text2 = words.Text(TextIds.MissionsNew, ("time", Desk.Left(Desk.Player.Daily.DayEndsAtMs)));
             });
+            // The rows end over Back and Claim all, and never lie under them.
+            yield return Make.Room("Above", "bottom", 1892 - 8);
             var y = 857f;
             if (!Desk.Player.Loaded)
             {

@@ -26,6 +26,7 @@ namespace Game.MoveAccount.Tests
         {
             _phone = new TestPhone();
             _phone.Player.WithMenuPages();
+            _phone.Player.Login.CanClaim = false; // or the reward of the day would come up over Home (T-216)
             new LinkCalls(_phone.Player).Add(Guid.NewGuid(), LoginProvider.Apple);
             _folder = Path.Combine(Application.temporaryCachePath, "move-" + Guid.NewGuid().ToString("N"));
             MoveAccountFeature.Use(_folder);

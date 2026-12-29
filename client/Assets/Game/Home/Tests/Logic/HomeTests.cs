@@ -35,19 +35,21 @@ namespace Game.Home.Tests
             Assert.That(menu.Place("Figure").MiddleX, Is.GreaterThan(middle));
             Assert.That(menu.Place("Figure/Before").MiddleX, Is.LessThan(middle));
             Assert.AreEqual(1, menu.Pose("Gifts").Alpha);
-            menu.Pass(300);
+            menu.Pass(HomePage.FigureTurns - 200);
+            Assert.That(menu.Place("Figure").MiddleX, Is.GreaterThan(middle), "it takes its time (6.9 to 12.6 of the recording)");
+            menu.Pass(200);
             Assert.AreEqual(middle, menu.Place("Figure").MiddleX, 1);
             Assert.IsFalse(menu.Place("Figure/Before").Right > 0 && menu.Place("Figure/Before").X < 1080, "the other one is gone");
 
             // By a finger, both ways, and round the end. A place in the team that is empty is no figure.
             menu.Swipe("Figure", -1);
-            menu.Pass(400);
+            menu.Pass(HomePage.FigureTurns + 50);
             Assert.AreEqual("figure_u01", menu.Part("Figure").Art);
             menu.Swipe("Figure", -1);
-            menu.Pass(400);
+            menu.Pass(HomePage.FigureTurns + 50);
             Assert.AreEqual("figure_u04", menu.Part("Figure").Art, "the last of the three, u04");
             menu.Swipe("Figure", 1);
-            menu.Pass(400);
+            menu.Pass(HomePage.FigureTurns + 50);
             Assert.AreEqual("figure_u01", menu.Part("Figure").Art);
         }
 
@@ -88,7 +90,7 @@ namespace Game.Home.Tests
 
             // Without an answer only what the phone knows.
             menu.Swipe("Figure", 1);
-            menu.Pass(400);
+            menu.Pass(HomePage.FigureTurns + 50);
             menu.Server.Offline = true;
             menu.Tap("Figure");
             menu.Pass(500);
@@ -132,7 +134,7 @@ namespace Game.Home.Tests
             using (var menu = new PaperMenu(HomePlaces.All()))
             {
                 menu.Start();
-                CollectionAssert.AreEquivalent(new[] { "Gifts", "Items", "Missions" }, HomePage.Places.Where(menu.Has));
+                CollectionAssert.AreEquivalent(new[] { "Gifts", "Items", "Starter", "Missions" }, HomePage.Places.Where(menu.Has));
             }
             var went = new List<string>();
             var others = HomePage.Places.Except(HomePlaces.All().Select(p => p.Id)).Select(id => new MenuPlace(id, _ => went.Add(id))).ToArray();
@@ -161,11 +163,11 @@ namespace Game.Home.Tests
             Assert.AreEqual("The Reed Market", menu.Part("Banner").Text);
             Assert.AreEqual("3 d", menu.Part("Banner").Text2);
             Assert.AreEqual((1, 3), (menu.Part("Banner/Dots").Count, menu.Part("Banner/Dots").Max));
-            menu.Pass(HomePage.BannerStays);
+            menu.Pass(HomePage.BannerStays + HomePage.BannerTurns);
             Assert.AreEqual("Lamps", menu.Part("Banner").Text, "the second one is over by now");
             Assert.AreEqual((2, 2), (menu.Part("Banner/Dots").Count, menu.Part("Banner/Dots").Max));
             menu.Swipe("Banner", 1);
-            menu.Pass(20);
+            menu.Pass(HomePage.BannerTurns + 20);
             Assert.AreEqual("The Reed Market", menu.Part("Banner").Text);
             menu.Tap("Banner");
             menu.Pass(500);
@@ -430,9 +432,9 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Missions");
             menu.Pass(600);
-            Assert.AreEqual("2 min", menu.Part("Today").Text2);
+            Assert.AreEqual("New in 2 min", menu.Part("Today").Text2);
             menu.Pass(60_000);
-            Assert.AreEqual("1 min", menu.Part("Today").Text2);
+            Assert.AreEqual("New in 1 min", menu.Part("Today").Text2);
             menu.Tap("Claim/stage_won_daily");
             menu.Pass(1000);
             Assert.IsFalse(menu.Has("Mission/stage_won_daily"));
