@@ -181,7 +181,7 @@ namespace Game.Units.Tests
                 menu.Pass(300);
                 var grown = menu.Player.Units.Single(u => u.Id == 130);
                 (grown.Tier, grown.Level, grown.Breaks, grown.BoostHp, grown.BoostAtk, grown.BoostDef) = (3, 40, 2, 100, 50, 50);
-                menu.Player.Units.RemoveAll(u => u.Id > 130 && u.Id < 140);
+                menu.Player.Units.RemoveAll(u => u.Unit == "u01" && u.Id != 101 && u.Id != 120 && u.Id != 130);
                 menu.Player.Units.Single(u => u.Id == 101).Locked = true;
                 menu.Desk.Refresh();
                 Shot("Unit-break-grown-copy-asked", new BreakPage(120), "Fill", "Main");
