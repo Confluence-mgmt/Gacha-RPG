@@ -16,6 +16,7 @@ namespace Game.Results
         {
             var folder = Path.Combine(PhoneFolder.Path, "result");
             AfterTheFight.Keeper = new ResultKeeper(folder, text => Debug.LogWarning("Results: " + text));
+            LostFights.Use(folder, text => Debug.LogWarning("Results: " + text));
             ByItself.Keeper = new ByItselfKeeper(folder, text => Debug.LogWarning("Results: " + text));
             ByItself.Awake = goesOn => Screen.sleepTimeout = goesOn ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             AfterTheFight.AppVersion = Application.version;

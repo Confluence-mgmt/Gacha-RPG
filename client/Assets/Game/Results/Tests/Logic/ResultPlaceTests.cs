@@ -62,6 +62,47 @@ namespace Game.Results.Tests
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Results-one")));
         }
 
+        /// <summary>T-235: a defeat with books, one that leads to the yard, and one by the clock. EveryPage measures them with the largest words too.</summary>
+        [Test]
+        public void WaysOnAfterADefeat()
+        {
+            var first = MenuPlaces.First;
+            var keeper = AfterTheFight.Keeper;
+            try
+            {
+                foreach (var (name, glass) in PaperMenu.Glasses)
+                    foreach (var page in new[] { "books", "yard", "time" })
+                    {
+                        const string Stage = "s2_4";
+                        using var menu = new PaperMenu(glass, Game.Quests.Tests.ScreenshotTests.Everything());
+                        var quests = new QuestCalls(menu.Player, PaperMenu.Config);
+                        _ = new ResultCalls(menu.Player, quests, PaperMenu.Config) { Says = Contracts.BattleResult.Lost };
+                        menu.Player.Energy.Points = 100;
+                        foreach (var unit in menu.Player.Units) unit.Level = 12;
+                        foreach (var book in PaperMenu.Config.Growth!.Xp.Items) menu.Player.Wallet[book.Id] = page == "books" ? 40 : 0;
+                        LostFights.Use(null, _ => { });
+                        AfterTheFight.Keeper = new ResultKeeper(null, _ => { });
+                        MenuPlaces.First = AfterTheFight.First;
+                        menu.Start();
+                        menu.Desk.End();
+                        quests.Battle = new Contracts.BattleInfo { Token = Guid.NewGuid(), Stage = Stage };
+                        var ticks = page == "time" ? PaperMenu.Config.Combat.Battle.TimeLimitMs / 1000 * Sim.SimInfo.TicksPerSecond : 900;
+                        AfterTheFight.Keeper.Keep(new FightResult(App.SignIn.Player, Stage, new long[] { 101, 102, 104 },
+                            new Contracts.FinishBattleRequest { RequestId = Guid.NewGuid(), Token = quests.Battle.Token, Ticks = ticks, AppVersion = "1" }, Array.Empty<UnitSums>()));
+                        menu.ComeBack();
+                        menu.Pass(3000);
+                        menu.WritePieces("Results-lost-" + page, name);
+                        Assert.IsTrue(menu.Has("Grow"), page + " on " + name);
+                        Assert.AreEqual(page == "time" ? "Time is up" : "Defeat", menu.Part("Head").Text);
+                    }
+            }
+            finally
+            {
+                LostFights.Use(null, _ => { });
+                (AfterTheFight.Keeper, MenuPlaces.First) = (keeper, first);
+            }
+        }
+
         /// <summary>
         /// The fight that ResultSceneTests plays in the real scenes: with these numbers it is over soon, won with much health and lost with little. A change of the kits that makes it long is seen here
         /// and not first in Unity.

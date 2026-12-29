@@ -105,6 +105,13 @@ namespace Game.Units
         public const string LastTier = "units.last_tier";
         public const string NothingHelps = "units.nothing_helps";
         public const string NoMaterial = "units.no_material";
+        public const string MaterialKept = "units.material_kept";
+        public const string MaterialByHand = "units.material_by_hand";
+        public const string ShareTitle = "units.share_title";
+        public const string ShareNothing = "units.share_nothing";
+        public const string ShareDone = "units.share_done";
+        public const string ToBattle = "units.to_battle";
+        public const string AndMore = "units.and_more";
         public const string MaterialFirst = "units.material_first";
         public const string SetFirst = "units.set_first";
         public const string SameHero = "units.same_hero";

@@ -105,6 +105,64 @@ namespace Game.BattleOverlay.Tests
             Assert.IsTrue(quarter > 30 && scratches > 10 && unsaid <= said / 20);
         }
 
+        /// <summary>A name that had to go aside comes back over its own head as soon as that place is free for a while. A number stays where it is read.</summary>
+        [Test]
+        public void ADisplacedNameGoesBack([Values(true, false)] bool isName)
+        {
+            var (board, berth, wants) = (new Board(), new Berth(300, 300, 300, isName), new Box(400, 800, 200, 60));
+            Box Put(bool blocked, double tick)
+            {
+                board.Clear(new Box(0, 0, 1080, 2000));
+                if (blocked) board.Take(wants);
+                return berth.Put(board, wants, tick) ?? throw new AssertionException("there is room enough");
+            }
+            Assert.AreEqual((wants.X, wants.Y), (Put(false, 0).X, Put(false, 0).Y));
+            berth.Leave();
+            var aside = Put(true, 1);
+            Assert.IsNull(aside.Within(wants), "beside the one that stands there");
+            Assert.AreEqual((aside.X, aside.Y), (Put(false, 5).X, Put(false, 5).Y), "not at once, or it would flicker");
+            var after = Put(false, 40);
+            Assert.AreEqual(isName ? (wants.X, wants.Y) : (aside.X, aside.Y), (after.X, after.Y));
+        }
+
+        /// <summary>The sum of an Arts has its last great hit in it. Both beside each other would say the same twice.</summary>
+        [Test]
+        public void ASumStandsWithoutItsLastGreatHit()
+        {
+            var went = 0;
+            foreach (var kind in new[] { Kind.Arena, Kind.Crowd })
+            {
+                var desk = new Desk(Of(kind, 1));
+                var runs = new HashSet<int>();
+                bool HasGreat(int target) => desk.Overlay.Numbers.Shown.Any(n => n.Kind == NumberKind.Dealt && n.Target == target && (n.Flags & HitFlags.Critical) != 0);
+                desk.Fight.Ticked += () =>
+                {
+                    for (var i = 0; i < desk.Fight.Events.Count; i++)
+                    {
+                        var e = desk.Fight.Events[i];
+                        if (e.Type == BattleEventType.ActionStarted && e.Source is >= 0 and < 4 && e.Kind >= (int)ActionSlot.Arts && e.Kind <= (int)ActionSlot.SuperArts) runs.Add(e.ActionSerial);
+                        // The dice give a great one too seldom, so each blow of an Arts is one here.
+                        if (e.Type == BattleEventType.Hit && e.Target >= 4 && e.Amount > 0 && runs.Contains(e.ActionSerial)) desk.Overlay.Numbers.Show(NumberKind.Dealt, e.Target, e.Amount, HitFlags.Critical, desk.Fight.Clock.Time);
+                    }
+                };
+                var before = new HashSet<int>();
+                var known = new HashSet<Group>();
+                for (var i = 0; i < 60 * 60 && !desk.Fight.IsOver; i++)
+                {
+                    desk.Picture();
+                    var sums = desk.Overlay.Numbers.Shown.Where(n => n.Kind == NumberKind.Total).ToArray();
+                    foreach (var sum in sums.Where(n => known.Add(n.Group) && before.Contains(n.Target)))
+                    {
+                        went++;
+                        Assert.IsFalse(HasGreat(sum.Target), $"{kind}, tick {desk.Fight.State.Tick}");
+                    }
+                    known.RemoveWhere(g => sums.All(n => n.Group != g));
+                    before = new HashSet<int>(Enumerable.Range(0, desk.Fight.Figures.Count).Where(HasGreat));
+                }
+            }
+            Assert.Greater(went, 3, "a fight without one proves nothing");
+        }
+
         /// <summary>A number or a name that comes new leaves the faces free: those of the heroes, of the enemies and of a giant.</summary>
         [Test]
         public void NewLabelsLeaveTheFacesFree([Values(Kind.Arena, Kind.Crowd)] Kind kind)

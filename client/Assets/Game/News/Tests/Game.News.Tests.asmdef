@@ -32,7 +32,8 @@
         "Game.UiKit.ArtLab",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Game.Units"
     ],
     "overrideReferences": true,
     "autoReferenced": false,

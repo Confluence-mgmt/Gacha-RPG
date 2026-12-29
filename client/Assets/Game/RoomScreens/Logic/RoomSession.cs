@@ -71,6 +71,9 @@ namespace Game.RoomScreens
 
         public RoomResult? Result { get; private set; }
 
+        /// <summary>In which tick the fight of Result ended: the server tells all of it first. 0: this phone did not hear it. It stays when the room goes on and forgets the fight.</summary>
+        public int EndTick { get; private set; }
+
         /// <summary>It comes after Result.</summary>
         public RoomReward? Reward { get; private set; }
 
@@ -386,7 +389,7 @@ namespace Game.RoomScreens
             });
 
             public void OnSteps(RoomSteps steps) => _of.Hear(this, () => _of.Fight?.Go(steps));
-            public void OnResult(RoomResult result) => _of.Hear(this, () => _of.Result = result);
+            public void OnResult(RoomResult result) => _of.Hear(this, () => (_of.Result, _of.EndTick) = (result, _of.Fight is { } fight && fight.Info.Fight == result.Fight ? fight.Tick : 0));
             public void OnReward(RoomReward reward) => _of.Hear(this, () => _of.Reward = reward);
 
             public void OnPhrase(RoomPhrase phrase) => _of.Hear(this, () =>

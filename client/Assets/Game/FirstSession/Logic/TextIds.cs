@@ -4,7 +4,7 @@ namespace Game.FirstSession
     public static class TextIds
     {
         private const string F = "first_session.";
-        public const string NextStory = F + "next.story", NextGoals = F + "next.goals", NextDaily = F + "next.daily", GoOn = F + "go_on";
+        public const string NextStory = F + "next.story", NextGoals = F + "next.goals", NextGrow = F + "next.grow", NextYard = F + "next.yard", NextDaily = F + "next.daily", GoOn = F + "go_on";
         public const string AgeTitle = F + "age.title", AgeLine = F + "age.line", AgeGo = F + "age.go";
         public const string OpeningTitle = F + "opening.title", OpeningLine = F + "opening.line", OpeningGo = F + "opening.go", OpeningSkip = F + "opening.skip";
 
