@@ -367,7 +367,7 @@ namespace Game.Motion.Tests
             var (strikes, late, back, beyond, worst, aside, warned) = (0, 0, 0, 0, 0f, 0, 0);
             for (var seed = 1; seed <= 12; seed++)
             {
-                var fight = Attacks.AgainstTheBoss((ulong)seed, setup => Game.BattleOverlay.Tests.Fights.Saving(Attacks.Endless(setup)));
+                var fight = Attacks.AgainstTheBoss((ulong)seed, Attacks.Endless);
                 if (seed % 2 == 0) fight.Clock.NextSpeed();
                 var boss = fight.Figures.Single(f => f.IsGiant);
                 var show = new MotionShow(fight, Real.Config, id => id == "u01" ? Scene.Sheets : null, _ => { });
