@@ -29,32 +29,29 @@ namespace Game.Effects.Tests
         [TestCaseSource(nameof(Plants))]
         public void ThePlantedFlickerIsHeld(InputAction tap, string way, int pictures)
         {
-            var (layout, film) = Film(tap);
-            var eye = new PaintedEye(PaintedStage.Book);
-            if (way == "the brightest picture") film = new[] { film.OrderByDescending(p => Lit(eye, p, layout)).First() };
+            var (layout, film) = Films[tap].Value;
+            if (way == "the brightest picture") film = new[] { film.OrderByDescending(p => Lit(p.All)).First() };
             var gate = new LightGate();
             gate.Fit(layout);
             var (plain, byEye, byGate, last) = (new FlashCount(layout), new FlashCount(layout), new FlashCount(layout), new LightMap());
             last.Fit(layout.Width, layout.FieldHeight);
-            var shown = new Sheets();
+            var shown = Nothing.Value;
             var (held, apart) = (0, 0f);
             for (var picture = 0; picture < 60 * 5; picture++)
             {
                 gate.Pass(PaintedStage.Picture);
                 var now = film[picture % film.Length];
                 var isOn = picture / pictures % 2 == 0;
-                var wanted = way switch { "only its pieces" => isOn ? now : now.Only(q => q.Painted.Page == 0), "only its lines" => isOn ? now.Only(q => q.Painted.Page == 0) : new Sheets(), _ => isOn ? now : new Sheets() };
-                eye.Look(wanted.Under, wanted.Over, layout, default);
-                plain.Take(i => (eye.Light[i], 1 - eye.Cover[i]));
+                var wanted = way switch { "only its pieces" => isOn ? now.All : now.Lines, "only its lines" => isOn ? now.Lines : Nothing.Value, _ => isOn ? now.All : Nothing.Value };
+                plain.Take(i => (wanted.Light[i], 1 - wanted.Cover[i]));
                 wanted.Lay(gate.Paint(LightSheet.Target));
                 if (gate.Shows()) shown = wanted;
                 else held++;
-                eye.Look(shown.Under, shown.Over, layout, default);
                 last.Clear();
                 shown.Lay(last);
-                byEye.Take(i => (eye.Light[i], 1 - eye.Cover[i]));
+                byEye.Take(i => (shown.Light[i], 1 - shown.Cover[i]));
                 byGate.Take(i => (last.AllAdds[i], last.AllStays[i]));
-                for (var i = 0; i < LightGate.Places; i++) apart = Math.Max(apart, Math.Abs(Math.Min(.9f, eye.Light[i]) - Math.Min(.9f, last.AllAdds[i])));
+                for (var i = 0; i < LightGate.Places; i++) apart = Math.Max(apart, Math.Abs(Math.Min(.9f, shown.Light[i]) - Math.Min(.9f, last.AllAdds[i])));
             }
             TestContext.Out.WriteLine($"{tap}, {way}, {30f / pictures:0.0} a second: a fourth flash on {plain.Most:0} as planted, {byEye.Most:0} by the eye and {byGate.Most:0} as the gate counts, of {FlashGuard.Area:0}; held {held}; {apart:0.00} apart in the light of one place");
             if (plain.Most > FlashGuard.Area) Assert.Greater(held, 0, "it was too much, and the gate said so");
@@ -62,52 +59,56 @@ namespace Game.Effects.Tests
             Assert.Less(byEye.Most - byGate.Most, FewPlaces * layout.Width * layout.FieldHeight / LightGate.Places, "the gate counts what the eye counts");
         }
 
-        private static double Lit(PaintedEye eye, Sheets picture, FieldLayout layout)
-        {
-            eye.Look(picture.Under, picture.Over, layout, default);
-            return eye.Light.Sum(l => Math.Min(1, l)) + eye.Cover.Sum();
-        }
+        private static double Lit(Sheets picture) => picture.Light.Sum(l => Math.Min(1, l)) + picture.Cover.Sum();
 
-        /// <summary>The fire of one ability, picture by picture, where it lay on the glass.</summary>
-        private static (FieldLayout, Sheets[]) Film(InputAction tap)
+        /// <summary>The fire of each ability, picture by picture, where it lay on the glass: all of it, and only its lines and sparks. Each is played and looked at once for all the ways to switch it.</summary>
+        private static readonly Dictionary<InputAction, Lazy<(FieldLayout Layout, (Sheets All, Sheets Lines)[] Film)>> Films =
+            new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts }.ToDictionary(tap => tap, tap => new Lazy<(FieldLayout, (Sheets, Sheets)[])>(() => Film(tap)));
+
+        private static readonly Lazy<Sheets> Nothing = new Lazy<Sheets>(() => new Sheets(new EffectSheet(1), new EffectSheet(1), new PaintedEye(PaintedStage.Book), new FieldLayout(1080, 1871, 0, 1000, 1000)));
+
+        private static (FieldLayout, (Sheets, Sheets)[]) Film(InputAction tap)
         {
             var stage = new PaintedStage(new[] { Element.Fire }, isRested: true);
             stage.Painted.Giant = PaintedStage.GiantOfTheFilm;
-            var film = new List<Sheets>();
+            var (film, eye) = (new List<(Sheets, Sheets)>(), new PaintedEye(PaintedStage.Book));
             stage.Perform(tap, tap switch { InputAction.Skill => MotionAction.Skill, InputAction.Arts => MotionAction.Arts, InputAction.TrueArts => MotionAction.TrueArts, _ => MotionAction.SuperArts }, _ =>
             {
-                if (stage.Quads.Any(q => q.Painted.Page > 0)) film.Add(new Sheets(stage.Effects, stage.Fight.Gate.View));
+                if (stage.Quads.Any(q => q.Painted.Page > 0)) film.Add((Of(q => true), Of(q => q.Painted.Page == 0)));
             });
             return (stage.Layout, film.ToArray());
+
+            Sheets Of(Func<EffectQuad, bool> which) => new Sheets(Sheets.Copy(stage.Effects.Under, stage.Fight.Gate.View, which), Sheets.Copy(stage.Effects.Over, stage.Fight.Gate.View, which), eye, stage.Layout);
         }
 
-        /// <summary>What lies behind the figures and before them in one picture.</summary>
+        /// <summary>What lies behind the figures and before them in one picture, and what the eye sees of it. Nobody changes it.</summary>
         private sealed class Sheets
         {
-            public Sheets() => (Under, Over) = (new EffectSheet(1), new EffectSheet(1));
+            private readonly EffectSheet _under, _over;
 
-            public Sheets(EffectShow show, in FieldView view) => (Under, Over) = (Copy(show.Under, view), Copy(show.Over, view));
+            public Sheets(EffectSheet under, EffectSheet over, PaintedEye eye, FieldLayout layout)
+            {
+                (_under, _over) = (under, over);
+                eye.Look(under, over, layout, default);
+                (Light, Cover) = ((float[])eye.Light.Clone(), (float[])eye.Cover.Clone());
+            }
 
-            private Sheets(EffectSheet under, EffectSheet over) => (Under, Over) = (under, over);
-
-            public Sheets Only(Func<EffectQuad, bool> which) => new Sheets(Copy(Under, default, which), Copy(Over, default, which));
-
-            public EffectSheet Under { get; }
-            public EffectSheet Over { get; }
+            public float[] Light { get; }
+            public float[] Cover { get; }
 
             public void Lay(LightMap map)
             {
-                LightPainter.Lay(map, Under, false);
-                LightPainter.Lay(map, Over, false);
+                LightPainter.Lay(map, _under, false);
+                LightPainter.Lay(map, _over, false);
             }
 
-            private static EffectSheet Copy(EffectSheet from, in FieldView view, Func<EffectQuad, bool>? which = null)
+            public static EffectSheet Copy(EffectSheet from, in FieldView view, Func<EffectQuad, bool> which)
             {
                 var copy = new EffectSheet(Math.Max(1, from.Count));
                 for (var i = from.Screens; i < from.Count; i++)
                 {
                     var quad = from.Quads[i];
-                    if (which?.Invoke(quad) == false) continue;
+                    if (!which(quad)) continue;
                     quad.StayOnTheGlass(view, default);
                     copy.Add(quad);
                 }

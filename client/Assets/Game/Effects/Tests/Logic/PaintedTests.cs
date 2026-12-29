@@ -354,9 +354,10 @@ namespace Game.Effects.Tests
         [TestCase(4)]
         public void BudgetOfARoom(int heroes)
         {
-            // Each picture comes three times and its quickest time counts: whatever else the machine does then is not in it.
-            var runs = Enumerable.Range(0, 3).Select(_ => PlayInARoom(heroes)).ToArray();
-            var (_, fills, bytes, painted) = runs[2];
+            // The same fight twice. Of each picture the quickest time counts, and the least garbage: what is its own comes each time, and what the machine or the runtime does beside it does not.
+            var runs = Enumerable.Range(0, 2).Select(run => PlayInARoom(heroes, run == 0)).ToArray();
+            var (_, fills, _, painted) = runs[0];
+            var bytes = runs[0].Bytes.Select((_, i) => runs.Min(run => run.Bytes[i])).Sum();
             var times = runs[0].Times.Select((_, i) => runs.Min(run => run.Times[i])).OrderBy(ms => ms).ToArray();
             TestContext.Out.WriteLine($"{heroes}: the field is filled {fills.Average():0.00} times and {fills.Max():0.0} at most; {times.Average():0.00} ms a picture, {times[times.Length * 95 / 100]:0.00} in the slowest 5 of 100; {bytes / (float)times.Length:0.0} bytes a picture; {painted} painted pieces at most");
             Assert.Greater(painted, 100, "there was something to look at");
@@ -367,13 +368,13 @@ namespace Game.Effects.Tests
             Assert.Less(bytes / times.Length, 8, "bytes for each picture");
         }
 
-        private static (List<double> Times, List<float> Fills, long Bytes, int Painted) PlayInARoom(int heroes)
+        private static (List<double> Times, List<float> Fills, List<long> Bytes, int Painted) PlayInARoom(int heroes, bool isFilled)
         {
             const int pictures = 60 * 34, ability = 480, first = 700; // each ability once in that time; the first pictures are compiled while they run
             var stage = new PaintedStage(Enumerable.Repeat(Element.Fire, heroes).ToArray(), phoneOf: 0);
             var taps = new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts };
             var corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
-            var (colors, times, fills, bytes, painted) = (new float[18], new List<double>(), new List<float>(), 0L, 0);
+            var (colors, times, fills, bytes, painted) = (new float[18], new List<double>(), new List<float>(), new List<long>(), 0);
             for (var picture = 0; picture < pictures; picture++)
             {
                 for (var hero = 0; hero < heroes; hero++)
@@ -387,7 +388,8 @@ namespace Game.Effects.Tests
                 while (stage.Show.TakeSound(out _)) { }
                 if (picture < first) continue;
                 times.Add(took * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
-                bytes += made;
+                bytes.Add(made);
+                if (!isFilled) continue; // it is the same each time
                 fills.Add(Fill(stage.Effects.Under) + Fill(stage.Effects.Over));
                 painted = Math.Max(painted, stage.Quads.Count(q => q.Painted.Page > 0));
             }
@@ -414,16 +416,18 @@ namespace Game.Effects.Tests
 
         private static float InTheField(in EffectCorner a, in EffectCorner b, in EffectCorner c, FieldLayout layout)
         {
-            var shape = new List<(float X, float Y)> { On(a), On(b), On(c) };
+            var (one, two, three) = (On(a), On(b), On(c));
+            if (IsIn(one) && IsIn(two) && IsIn(three)) return Math.Abs(((two.X - one.X) * (three.Y - one.Y)) - ((three.X - one.X) * (two.Y - one.Y))) / 2; // nearly all of them
+            var shape = new List<(float X, float Y)> { one, two, three };
             for (var side = 0; side < 4 && shape.Count > 2; side++)
             {
                 var next = new List<(float X, float Y)>();
                 for (var i = 0; i < shape.Count; i++)
                 {
                     var (from, to) = (shape[i], shape[(i + 1) % shape.Count]);
-                    float one = Inside(from), two = Inside(to), part = one / (one - two);
-                    if (one >= 0) next.Add(from);
-                    if ((one >= 0) != (two >= 0)) next.Add((from.X + ((to.X - from.X) * part), from.Y + ((to.Y - from.Y) * part)));
+                    float here = Inside(from), there = Inside(to), part = here / (here - there);
+                    if (here >= 0) next.Add(from);
+                    if ((here >= 0) != (there >= 0)) next.Add((from.X + ((to.X - from.X) * part), from.Y + ((to.Y - from.Y) * part)));
                 }
                 shape = next;
 
@@ -433,6 +437,8 @@ namespace Game.Effects.Tests
             for (var i = 2; i < shape.Count; i++)
                 area += Math.Abs(((shape[i - 1].X - shape[0].X) * (shape[i].Y - shape[0].Y)) - ((shape[i].X - shape[0].X) * (shape[i - 1].Y - shape[0].Y))) / 2;
             return area;
+
+            bool IsIn((float X, float Y) at) => at.X >= 0 && at.X <= layout.Width && at.Y >= 0 && at.Y <= layout.FieldHeight;
 
             (float X, float Y) On(in EffectCorner corner) => ((corner.X * EffectSheet.UnitsForOne) + (layout.Width / 2), (layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne));
         }

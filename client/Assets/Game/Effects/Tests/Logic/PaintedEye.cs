@@ -20,6 +20,7 @@ namespace Game.Effects.Tests
         private readonly List<PaintedPicture>[] _pictures;
         private readonly float[][] _shapes;
         private FieldView _view;
+        private PaintedPicture? _last;
 
         public PaintedEye(PaintedBook book)
         {
@@ -68,21 +69,20 @@ namespace Game.Effects.Tests
         public void Look(EffectSheet under, EffectSheet over, FieldLayout layout, in FieldView view)
         {
             _view = view;
-            Lay(under, over, layout, false);
-            Array.Copy(_stays, _before, _stays.Length);
-            Lay(under, over, layout, true);
+            Array.Clear(_adds, 0, _adds.Length);
+            Array.Fill(_stays, 1);
+            Array.Fill(_before, 1);
+            // Each sheet once: what the upper one leaves is known by itself, for the boss, and then it goes over the lower one.
+            Lay(under, layout, _stays);
+            Lay(over, layout, _before);
+            for (var i = 0; i < _stays.Length; i++) _stays[i] *= _before[i];
             Read();
         }
 
-        private void Lay(EffectSheet under, EffectSheet over, FieldLayout layout, bool isAll)
+        private void Lay(EffectSheet sheet, FieldLayout layout, float[] stays)
         {
-            Array.Clear(_adds, 0, _adds.Length);
-            Array.Fill(_stays, 1);
-            foreach (var sheet in isAll ? new[] { under, over } : new[] { over })
-            {
-                var count = sheet.Write(_corners, NoColors, layout, null);
-                for (var i = 0; i < count; i++) Lay(sheet.Quads[i], i * 4, layout);
-            }
+            var count = sheet.Write(_corners, NoColors, layout, null);
+            for (var i = 0; i < count; i++) Lay(sheet.Quads[i], i * 4, layout, stays);
         }
 
         private void Read()
@@ -100,17 +100,17 @@ namespace Game.Effects.Tests
             }
         }
 
-        private void Lay(in EffectQuad quad, int first, FieldLayout layout)
+        private void Lay(in EffectQuad quad, int first, FieldLayout layout, float[] stays)
         {
             ref var a = ref _corners[first];
             ref var b = ref _corners[first + 1];
             ref var c = ref _corners[first + 2];
             ref var d = ref _corners[first + 3];
-            Triangle(quad, a, b, c, false, layout);
-            Triangle(quad, a, c, d, true, layout);
+            Triangle(quad, a, b, c, false, layout, stays);
+            Triangle(quad, a, c, d, true, layout, stays);
         }
 
-        private void Triangle(in EffectQuad quad, in EffectCorner a, in EffectCorner b, in EffectCorner c, bool isSecond, FieldLayout layout)
+        private void Triangle(in EffectQuad quad, in EffectCorner a, in EffectCorner b, in EffectCorner c, bool isSecond, FieldLayout layout, float[] stays)
         {
             float wide = layout.Width / Side, high = layout.FieldHeight / Side;
             var (ax, ay) = At(a);
@@ -121,7 +121,7 @@ namespace Game.Effects.Tests
             var picture = a.Page > 0 ? PictureOf(a, b, c) : null;
             int left = Math.Max(0, (int)Math.Min(ax, Math.Min(bx, cx))), right = Math.Min(Side - 1, (int)Math.Max(ax, Math.Max(bx, cx))), top = Math.Max(0, (int)Math.Min(ay, Math.Min(by, cy))), bottom = Math.Min(Side - 1, (int)Math.Max(ay, Math.Max(by, cy)));
             // What is the same for each look is worked out once: this runs millions of times in a fight.
-            float[] parts = picture?.Parts ?? _shapes[(int)quad.Cell], adds = _adds, stays = _stays;
+            float[] parts = picture?.Parts ?? _shapes[(int)quad.Cell], adds = _adds;
             var (from, low, to, up) = picture != null ? (picture.U0, picture.V0, picture.U1, picture.V1) : EffectAtlas.Within(quad.Cell);
             var fine = picture != null ? PaintedBook.Fine : EffectAtlas.Fine;
             float acrossU = fine / (to - from), acrossV = fine / (up - low);
@@ -139,17 +139,18 @@ namespace Game.Effects.Tests
                     var row = (int)((a.V + ((b.V - a.V) * s) + ((c.V - a.V) * t) - low) * acrossV);
                     column = column < 0 ? 0 : column >= fine ? fine - 1 : column;
                     row = row < 0 ? 0 : row >= fine ? fine - 1 : row;
+                    // Where nothing is painted nothing changes, and that is a third of all looks.
+                    var part = ((row * fine) + column) * (picture != null ? 4 : 2);
+                    if (parts[part] == 0 && parts[part + 1] == 0 && (picture == null || (parts[part + 2] == 0 && parts[part + 3] == 0))) continue;
                     float core = a.Core + ((b.Core - a.Core) * s) + ((c.Core - a.Core) * t), cover = a.Cover + ((b.Cover - a.Cover) * s) + ((c.Cover - a.Cover) * t), goes, light;
                     if (picture != null)
                     {
                         (core, cover) = (Math.Min(EffectSheet.PaintedHidesAtMost, core), Math.Min(EffectSheet.PaintedHidesAtMost, cover));
-                        var part = ((row * fine) + column) * 4;
                         goes = (core * parts[part]) + (cover * parts[part + 1]);
                         light = ((PaintedBook.LightIn(quad.Painted.Light, parts[part], parts[part + 2]) * Shines(core)) + (PaintedBook.LightIn(quad.Painted.Light, parts[part + 1], parts[part + 3]) * Shines(cover))) * a.Light;
                     }
                     else
                     {
-                        var part = ((row * fine) + column) * 2;
                         (goes, light) = (Math.Min(EffectSheet.HidesAtMost, parts[part] * cover), (plain * parts[part]) + (hot * core * parts[part + 1]));
                     }
                     var at = (y * Side) + x;
@@ -170,9 +171,13 @@ namespace Game.Effects.Tests
         private PaintedPicture PictureOf(in EffectCorner a, in EffectCorner b, in EffectCorner c)
         {
             float u = (a.U + c.U) / 2, v = (a.V + c.V) / 2;
+            // The pieces of one picture follow each other.
+            if (_last is { } last && last.Page == (int)a.Page && Has(last)) return last;
             foreach (var picture in _pictures[(int)a.Page])
-                if ((u - picture.U0) * (u - picture.U1) <= 0 && (v - picture.V0) * (v - picture.V1) <= 0) return picture;
+                if (Has(picture)) return _last = picture;
             throw new InvalidOperationException($"no picture at {u} {v} of atlas {a.Page}");
+
+            bool Has(PaintedPicture picture) => (u - picture.U0) * (u - picture.U1) <= 0 && (v - picture.V0) * (v - picture.V1) <= 0;
         }
     }
 }
