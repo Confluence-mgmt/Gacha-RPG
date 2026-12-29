@@ -119,6 +119,7 @@ def column(p):
         tall=(.62,.84,.96)[i] if i<3 else 1+.05*q; y=base-(base-yy)/tall; b=cv2.remap(a,.5*w+(xx-.5*w)*(1+.05*q),np.where(yy>base,yy,y).astype('f4'),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
         if q>0:
             up=np.clip((base-yy)/max(base-rows[0],1),0,1); low=step(.30,.05,up); v=(n*(1-low)+m*low)*.80+.20*(1-up); lo,hi=np.quantile(v[a[...,3]>.5],[q*.98,min(q*.98+.02,1)]); k=np.clip((v-lo)/max(hi-lo,1e-3),0,1); rim=np.clip(1-np.abs(v-hi)*40,0,1)*k; b=np.dstack([b[...,:3]*(1-.6*rim[...,None])+PALE*.6*rim[...,None]*b[...,3:],b[...,3]])*k[...,None]
+        cool=(1,1,1,1,.86,.80,.76,.73,.70,.68,.66,.64,.62)[i]; b[...,:3]*=np.float32([cool**1.5,cool**1.1,cool**.6])   # bright for its first moment, then the blue takes over: the light of a picture has a limit
         out.append(b)
     return np.stack(out).clip(0,1)
 def sequence(name,painted):
