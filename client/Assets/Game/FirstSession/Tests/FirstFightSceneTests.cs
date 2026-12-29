@@ -36,10 +36,13 @@ namespace Game.FirstSession.Tests
                 else overlay.Hands.Tapped(new TouchPlace(PlaceKind.Card, coach.Lessons!.Column));
             }
             yield return Until(() => coach.Lessons!.Now == FirstSession.Lesson.Free && Finger.Part("Dark/All") == null, "he is free");
-            for (var i = 0; i < 4000 && !fight.IsOver; i++)
+            var end = Time.realtimeSinceStartup + 60;
+            for (var i = 0; i < 4000 && !fight.IsOver && Time.realtimeSinceStartup < end;)
             {
                 fight.Pass(.1f);
                 coach.Lessons!.Pass(.1f);
+                if (fight.Clock.IsHeld) yield return null; // a cut-in waits for a picture
+                else i++;
             }
             Assert.AreEqual(Sim.BattleOutcome.Victory, fight.State.Outcome);
             yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Home && Server!.Info.Step == SessionStep.StoryScene, "back, and the step is over");
