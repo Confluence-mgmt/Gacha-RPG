@@ -132,6 +132,7 @@ namespace Game.BattleOverlay
             // A level is full: once, and only if the fight has not flashed enough. Less light than this is no flash.
             if (Level > _was) Flare(GaugeTints[Level - 1], calm, guard);
             _was = Level;
+            Answer(hands?.CallsOf(column) ?? 0, hands?.LevelOf(column) ?? 0, seconds, calm, guard);
 
             var chosen = hands?.LevelOf(column) ?? 0;
             var pull = gestures?.PullOf(column) ?? 0;
@@ -166,7 +167,7 @@ namespace Game.BattleOverlay
             var rises = IsDead ? Drop : (Level > 0 ? -Lift : 0) - Math.Min(44, pull * .4f);
             Group.Y += (rises - Group.Y) * Math.Min(1, seconds * 18);
             if (Math.Abs(rises - Group.Y) < .3f) Group.Y = rises;
-            Group.Scale = down && pull <= 0 ? .96f : 1;
+            Group.Scale = _popped < PopSeconds ? 1 + (PopLarge * (1 - (_popped / PopSeconds)) * (1 - (_popped / PopSeconds))) : down && pull <= 0 ? .96f : 1;
             var dragging = hands != null && hands.Dragged.Kind == PlaceKind.Item && !hands.Takes(column);
             Group.Dark = IsDead ? FallenShade : dragging ? Shaded : 0;
         }
@@ -202,6 +203,22 @@ namespace Game.BattleOverlay
         /// It swells, and light goes to and fro behind the word. Only how solid they are changes: a place that changes costs the whole canvas. So slow that no place gets brighter twice in a second: it may burn for a
         /// whole fight, on four cards, beside all other light. For a player who wants no flashes it stands still.
         /// </summary>
+        /// <summary>A flick counted: in this very picture his card jumps at the finger, and shines if there is room for a light.</summary>
+        private void Answer(int calls, int level, float seconds, float calm, FlashGuard guard)
+        {
+            if (calls == _calls)
+            {
+                _popped += seconds;
+                return;
+            }
+            (_calls, _popped) = (calls, 0);
+            if (level > 0) Flare(GaugeTints[level - 1], calm, guard);
+        }
+
+        private const float PopSeconds = .18f, PopLarge = .07f;
+        private float _popped = PopSeconds;
+        private int _calls;
+
         private void Blaze(int level, float now)
         {
             var swell = Wave(now, BlazeSeconds);

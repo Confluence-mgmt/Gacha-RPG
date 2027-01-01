@@ -143,6 +143,7 @@ namespace Game.BattleOverlay
             if (OrderedLevel(c) > 0) c.HasWish = false; // it is raised before the sim has heard of it
             c.SinceFlick = 0;
             c.IsCalled = true;
+            c.Calls++;
             Called?.Invoke(column, Readiness.Arts(c.Level), ComesSoon(c.Unit));
             if (c.Level == most) CastArts(column); // nothing higher to wait for
         }
@@ -156,6 +157,9 @@ namespace Game.BattleOverlay
             return action.Phase == ActionPhase.Performing && unit.RunningAction is { } runs &&
                 action.StartTick + runs.DurationTicks - _fight.State.Tick <= WaitSeconds * SimInfo.TicksPerSecond * _fight.Clock.Speed;
         }
+
+        /// <summary>How many flicks this card has answered with a level. His card shows each of them.</summary>
+        public int CallsOf(int column) => _columns[column].Calls;
 
         private void Forget(Column c)
         {
@@ -293,6 +297,7 @@ namespace Game.BattleOverlay
             public int PressedAt = -1;
             public ActionSlot PressedSlot;
             public bool IsCalled;
+            public int Calls;
         }
     }
 }
