@@ -36,7 +36,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | merged |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
-| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028, T-212 | todo |
+| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028, T-212, T-263 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041, T-253 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
@@ -266,6 +266,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | merged |
 | T-259 | Every hero really moves | serial | T-258 | merged |
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
+| T-263 | Kaeda has three paintings of her own | serial | T-171, T-217, T-265 | in flight |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |
 | T-266 | The first ten minutes without what a player trips over | serial | T-254, T-265 | merged |
 | T-267 | Everything that is open early gives a new player something | serial | T-250, T-266 | merged |

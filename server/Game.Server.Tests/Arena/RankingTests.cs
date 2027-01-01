@@ -138,7 +138,9 @@ public sealed class RankingTests(PostgresFixture postgres)
         while (pages[^1].More) await NextAsync();
         Assert.Empty(pages[^1].Next);
         Guid[] moved = [order[200], order[201], order[202], order[10], order[49], order[99]];
-        var still = order.Except(moved).Select(TagOf).Order().ToArray();
+        // A tag has six digits: who stayed and has that of somebody who moved is not looked for, in about one run of 640.
+        var gone = moved.Select(TagOf).ToHashSet();
+        var still = order.Except(moved).Select(TagOf).Where(tag => !gone.Contains(tag)).Order().ToArray();
         var seen = pages.SelectMany(page => page.Places).Select(line => line.Tag).ToList();
         foreach (var one in moved) while (seen.Remove(TagOf(one))) { }
         Assert.Equal(still, seen.Order());
