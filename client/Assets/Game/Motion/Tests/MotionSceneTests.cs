@@ -48,12 +48,14 @@ namespace Game.Motion.Tests
             Assert.IsNull(holder.Find("Plain"));
             Assert.AreEqual("Game/Motion", body.sharedMaterial.shader.name);
             Assert.IsNotNull(body.sprite);
-            var (feet, seen, aside) = (new Vector3[30], new BodyShot[30], new Vector2[30]);
+            var shadow = holder.Find("Shadow");
+            var (feet, under, seen, aside) = (new Vector3[30], new Vector3[30], new BodyShot[30], new Vector2[30]);
             for (var picture = 0; picture < 30; picture++)
             {
                 yield return null;
                 // In the field: Impact shakes it and goes nearer, and she goes along.
                 feet[picture] = Battle()!.Field!.InverseTransformPoint(body.transform.position) * 100;
+                under[picture] = Battle()!.Field!.InverseTransformPoint(shadow.position) * 100;
                 seen[picture] = bodies.Of(index)!.Value;
                 aside[picture] = new Vector2(fight.Figures[index].AsideX, fight.Figures[index].AsideY); // whom a blow trembles
             }
@@ -62,8 +64,10 @@ namespace Game.Motion.Tests
                 var (shot, layout) = (seen[picture], Battle()!.Layout!);
                 if (shot.Picture == null) continue;
                 var close = aside[picture] == Vector2.zero ? .02f : 1; // that lies between two pixels
-                Assert.AreEqual(shot.X + aside[picture].x - (layout.Width / 2), feet[picture].x, close, "her feet are where BodyShow says");
-                Assert.AreEqual((layout.Height / 2) - shot.Y - aside[picture].y, feet[picture].y, close, "her feet are where BodyShow says");
+                Assert.AreEqual(shot.X + aside[picture].x - (layout.Width / 2), feet[picture].x, close, "across, her feet are where BodyShow says");
+                Assert.AreEqual((layout.Height / 2) - shot.Y - aside[picture].y, feet[picture].y, close, "in height, her feet are where BodyShow says, also on the line of whom she strikes");
+                Assert.AreEqual(shot.X + aside[picture].x - (layout.Width / 2), under[picture].x, close, "her shadow is under her");
+                Assert.AreEqual((layout.Height / 2) - shot.Ground - aside[picture].y, under[picture].y, close, "and on the ground she stands on");
             }
         }
 
