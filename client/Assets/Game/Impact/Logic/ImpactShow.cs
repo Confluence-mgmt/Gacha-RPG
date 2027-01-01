@@ -862,7 +862,7 @@ namespace Game.Impact
             var waits = _isOn && _now.Unit == _camera!.Leader && !_hasRushed;
             var most = (float)(_rules.Dark.ArtsBp / 10_000f); // the cast is needed: below it is compared with a field, and Unity keeps the quotient more exact than a field
             var (stays, red, green, blue) = _camera!.Veil(true);
-            var planned = Math.Min(FloodCovers, FilmColor.Over(stays, red, green, blue).Alpha);
+            var planned = Math.Min(SheetCovers, FilmColor.Over(stays, red, green, blue).Alpha);
             if (ReducedFlashes) planned = Math.Min(planned, most);
             if (!waits && Math.Abs(planned - _aim) < SameDark && planned > 0 && _aim > 0) _aim = planned;
             else if (!waits) Aim(planned);
@@ -871,7 +871,7 @@ namespace Game.Impact
             if (ReducedFlashes) (red, green, blue) = (0, 0, 0); // no flood, and no color that comes and goes
             var veil = FilmColor.Over(stays, red, green, blue);
             // The film has all of it here, and then there was no place any more, one color or black (T-264). Its color stays, and the place shows through. Where it has none, the element has one.
-            var goal = Math.Min(FloodCovers, ReducedFlashes ? Math.Min(veil.Alpha, most) : veil.Alpha);
+            var goal = Math.Min(SheetCovers, ReducedFlashes ? Math.Min(veil.Alpha, most) : veil.Alpha);
             var own = ReducedFlashes || _camera.Leader < 0 ? default : Grounds[(int)_fight.Figures[_camera.Leader].Unit.Config.Element];
             var (wantedRed, wantedGreen, wantedBlue) = (Math.Max(veil.Red, own.Red * OfItsColor), Math.Max(veil.Green, own.Green * OfItsColor), Math.Max(veil.Blue, own.Blue * OfItsColor));
             var step = seconds / SheetDarkIn;
@@ -880,6 +880,9 @@ namespace Game.Impact
             if (veil.Alpha > 0) _isFlood = false;
             if (veil.Alpha > 0) (_red, _green, _blue) = (Mix(Math.Max(0, _red), wantedRed, share), Mix(_green, wantedGreen, share), Mix(_blue, wantedBlue, share));
         }
+
+        /// <summary>And so much of the place a score sheet may hide: its black was a hole in the glass.</summary>
+        private const float SheetCovers = .88f;
 
         /// <summary>So much of the color of his element is in the black of a score sheet.</summary>
         private const float OfItsColor = .45f;

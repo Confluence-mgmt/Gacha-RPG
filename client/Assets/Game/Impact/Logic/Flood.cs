@@ -12,7 +12,7 @@ namespace Game.Impact
         private const float FloodIn = .1f, FloodStays = 6;
 
         /// <summary>And a little of the place shows through: it is a light on it and no wall before it.</summary>
-        private const float FloodCovers = .72f;
+        private const float FloodCovers = .8f;
 
         /// <summary>A quarter to a half as bright as the glass can be, in the order of the elements, as written in a picture. None has a tenth of the light of white: so to come and to go is no flash (R87), and every light is seen before it.</summary>
         private static readonly (float Red, float Green, float Blue)[] Grounds =
