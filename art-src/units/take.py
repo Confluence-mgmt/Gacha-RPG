@@ -36,6 +36,11 @@ def boots(a, still):
     was, now = middle(still), middle(a); return None if was is None or now is None else round(was - now)
 
 
+def on_the_line(a, still):
+    """What hangs lowest lies as low as the soles of the still: in a leap it may be a blade."""
+    low = lambda b: int(np.nonzero(b[..., 3])[0].max()); return np.roll(a, low(still) - low(a), 0)
+
+
 def soles(a):
     """The middle of what lies in the lowest rows."""
     ys, xs = np.nonzero(a[..., 3]); low = xs[ys > ys.max() - 5]; return round((int(low.min()) + int(low.max())) / 2)
@@ -59,7 +64,7 @@ def take(unit, pose, picture, lift=0, x=None):
     how = "said in the brief"
     if x is None: x, how = boots(clean, still), "by the colors of his boots"
     if x is None: x, how = soles(still) - soles(clean), "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief"
-    return clean, x, dict(cell=cell, crumbs=gone, aside=how, grid=[l.partition("look here: ")[2] for l in ran.stdout.splitlines() if "look here: " in l])
+    return on_the_line(clean, still), x, dict(cell=cell, crumbs=gone, aside=how, grid=[l.partition("look here: ")[2] for l in ran.stdout.splitlines() if "look here: " in l])
 
 
 def shorter(a, first, last, rows):

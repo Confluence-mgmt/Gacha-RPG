@@ -46,13 +46,13 @@
   "air": {
    "from": "art-src/units/u04/still/motion_air/level-0-1/generated.png",
    "sha256": "a27ec40ca9dad46611d6147d1b64b5261de8e1a55d48150439d5ac07f5a7e8da",
-   "file_sha256": "5dbb7160ec4c4dc0ca82c956bb51e6fc79ed30764ac3cbe0d35d2ac3abc57cb8",
+   "file_sha256": "1e8e6d8d6c2d9201e00158991be414918be4abaf47b1c43b236dcf9db8b17525",
    "cell": [
     8.0,
     8.0
    ],
    "crumbs": 0,
-   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "aside": "said in the brief",
    "grid": [
     "the figure is 171 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?",
     "the feet were 22 px above the ground line and were moved onto it. For a leap: --lift"
