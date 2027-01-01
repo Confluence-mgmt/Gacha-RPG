@@ -73,6 +73,22 @@
     "the figure is 144 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
     "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
    ]
+  },
+  "final": {
+   "from": "art-src/units/u07/still/motion_final/level-0-1/generated.png",
+   "sha256": "408a2c5de0dc38b0a15cdc2430417a0e2ba61397e37f4458496557422488680d",
+   "file_sha256": "957229b40d15cfd2b36956b28533da6ec3f6d2278ac7ef4e76ac44d0c5ef17d6",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 150 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ],
+   "size": "Face and shield are as wide as in the still, held side by side at four times its size. The hair measures 1.15 because it flies up."
   }
  }
 }

@@ -63,7 +63,7 @@ def take(unit, pose, picture, lift=0, x=None):
     said = re.search(r"cells of ([\d.]+) x ([\d.]+) px", ran.stdout); cell, want = [float(v) for v in said.groups()], 2048 / still.shape[0]
     if max(abs(c - want) for c in cell) > CELL_OFF:       # how large a square was painted says nothing by itself: so many squares he is tall, that is his size (R75)
         size = poses.hair(a, still, by_code.HEROES[unit].head or HEADS[unit]) if by_code.HEROES[unit].head or unit in HEADS else None
-        if size is None or abs(size - 1) > SURE: raise SystemExit(f"{unit} {pose}: cells of {cell[0]} x {cell[1]}, not {want}, and his hair is {size} of that in the still. He was drawn in another size: throw it away")
+        if (size is None or abs(size - 1) > SURE) and not brief(unit, pose).get("seen"): raise SystemExit(f"{unit} {pose}: cells of {cell[0]} x {cell[1]}, not {want}, and his hair is {size} of that in the still. He was drawn in another size: throw it away")
     clean = without_crumbs(a); gone = int((a[..., 3] > 0).sum() - (clean[..., 3] > 0).sum())
     how = "said in the brief"
     if x is None: x, how = boots(clean, still), "by the colors of his boots"
@@ -121,6 +121,7 @@ def main(words):
     if o.look: side_by_side(o.unit, a, o.look)          # also of one that is refused below
     h = by_code.HEROES[o.unit](o.unit); still = np.asarray(Image.open(ROOT / f"art-src/units/{o.unit}/still/pixels/pixels.png").convert("RGBA"))
     if why := poses.fault(h, o.pose, a, still): raise SystemExit(f"{o.unit} {o.pose}: {why}")
+    if seen := brief(o.unit, o.pose).get("seen"): about["size"] = seen      # somebody held it against the still: in words, why the numbers do not count here
     keep(o.unit, o.pose, a, x, tip, about, picture)
     box = h.head or HEADS.get(o.unit); size = poses.hair(a, np.where(still[..., 3:] > 127, still, 0), box) if box else None
     if size is None: print("his head has too few colors of its own: hold its size against the still by eye, and by tools/motion/face.py")

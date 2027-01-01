@@ -1,0 +1,32 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u14",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "throw": {
+   "from": "art-src/units/u14/still/motion_throw/level-0-1/generated.png",
+   "sha256": "f45e7221b5ad173b377b81327e5e662841c64e980017a3a01965ba4e3382fddc",
+   "file_sha256": "10d65107c99a04117ebf61de5d1c238ec58653c8e7489ed6721884eca7106fba",
+   "cell": [
+    8.001,
+    7.997
+   ],
+   "crumbs": 0,
+   "aside": "by the colors of his boots",
+   "grid": [
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  }
+ }
+}
