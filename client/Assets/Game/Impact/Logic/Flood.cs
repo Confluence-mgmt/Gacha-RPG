@@ -12,12 +12,12 @@ namespace Game.Impact
         private const float FloodIn = .1f, FloodStays = 6;
 
         /// <summary>And a little of the place shows through: it is a light on it and no wall before it.</summary>
-        private const float FloodCovers = .92f;
+        private const float FloodCovers = .8f;
 
-        /// <summary>A third to a half as bright as the glass can be, in the order of the elements, as written in a picture. None has a tenth of the light of white: so to come and to go is no flash (R87), and every light is seen before it.</summary>
+        /// <summary>A quarter to a half as bright as the glass can be, in the order of the elements, as written in a picture. None has a tenth of the light of white: so to come and to go is no flash (R87), and every light is seen before it.</summary>
         private static readonly (float Red, float Green, float Blue)[] Grounds =
         {
-            (.24f, .25f, .30f), (.50f, .15f, .07f), (.06f, .25f, .46f), (.18f, .36f, .13f), (.42f, .32f, .14f), (.31f, .11f, .44f),
+            (.24f, .25f, .30f), (.50f, .15f, .07f), (.06f, .25f, .46f), (.20f, .29f, .09f), (.42f, .32f, .14f), (.31f, .11f, .44f),
         };
 
         private double _coloredAt = double.NegativeInfinity;

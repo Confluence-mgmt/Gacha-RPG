@@ -74,7 +74,7 @@ namespace Game.Impact.Tests
             var then = colors.First(c => c.Ms >= 115);
             Assert.That(Math.Max(then.Red, Math.Max(then.Green, then.Blue)) / 255f, Is.InRange(.33f, .55f));
             Assert.That(then.Blue, Is.GreaterThan(then.Red), "water");
-            Assert.That(then.Alpha, Is.GreaterThan(.8f));
+            Assert.That(then.Alpha, Is.GreaterThan(.75f)); // .8 is all of it: the place shows through
             Assert.That(stage.Show.Field[0].Alpha, Is.Zero, "and it goes");
         }
 

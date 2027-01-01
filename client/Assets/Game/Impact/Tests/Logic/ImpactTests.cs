@@ -731,7 +731,8 @@ namespace Game.Impact.Tests
                 else before = Math.Max(before, stage.Dark);
             });
             Assert.That(before, Is.InRange(.45f, .55f), "before the first hit");
-            Assert.Greater(after, .9f, "after it");
+            // .9 until T-258, when it was black. Now it is the deep color of the element, and a little of the place shows through: on film a full color was a wall.
+            Assert.Greater(after, .75f, "after it");
         }
 
         [Test]
