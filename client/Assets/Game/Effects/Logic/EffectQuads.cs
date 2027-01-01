@@ -153,7 +153,10 @@ namespace Game.Effects
         /// <summary>Linear, of 1: at its brightest place less than two of the 255 steps of the glass.</summary>
         private const float Unseen = .0005f;
 
-        private static bool IsUnseen(in EffectQuad quad) => quad.Painted.Page == 0 && quad.Light < (quad.IsGold ? Unseen * GoldLight : Unseen) && quad.Cover < Unseen;
+        /// <summary>Only what fills much of the field is worth it, on a canvas of 1080.</summary>
+        private const float Wide = 1000;
+
+        private static bool IsUnseen(in EffectQuad quad) => quad.Width > Wide && quad.Painted.Page == 0 && quad.Light < (quad.IsGold ? Unseen * GoldLight : Unseen) && quad.Cover < Unseen;
 
         /// <summary>A glow as wide as the field costs the same when nobody can see it any more.</summary>
         private void DropUnseen()

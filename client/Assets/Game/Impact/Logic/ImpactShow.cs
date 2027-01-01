@@ -137,7 +137,7 @@ namespace Game.Impact
             _guard = fight.Flashes;
             _guard.Allow(rules.Flashes.PerSecond, rules.Flashes.WholePerSecond);
             _struck = new bool[fight.Figures.Count];
-            (_isAhead, _aheadAt, _casting) = (new bool[fight.Figures.Count], new ActionSlot[fight.Figures.Count], new Casting(fight));
+            (_isAhead, _isLate, _cameLate, _aheadAt, _casting) = (new bool[fight.Figures.Count], new bool[fight.Figures.Count], new bool[fight.Figures.Count], new ActionSlot[fight.Figures.Count], new Casting(fight));
             _books = new ShowcaseBook?[fight.Figures.Count];
             var isSolo = true;
             foreach (var figure in fight.Figures) isSolo &= figure.IsEnemy || figure.Unit.Setup.PlayerSlot == player;
@@ -224,7 +224,11 @@ namespace Game.Impact
         public void Call(int unit, ActionSlot level)
         {
             if (Seen.Mode == CutInMode.Off) return;
-            if (!HasTimeFor(_waits + 1)) return; // his Arts comes as it is
+            if (!HasTimeFor(_waits + 1))
+            {
+                _isLate[unit] = true; // as soon as the fight has gone on for a moment (Latecomers)
+                return;
+            }
             var isMine = _fight.Figures[unit].Unit.Setup.PlayerSlot == _player;
             // My own ones come first. The names of others stand behind them, and the last of those gives way when there is no place left.
             var at = _waits;
@@ -658,6 +662,7 @@ namespace Game.Impact
         private void Begin()
         {
             var follows = _isOn;
+            if (follows) WasHeSeen();
             _now = _waiting[0];
             Array.Copy(_waiting, 1, _waiting, 0, --_waits);
             var figure = _fight.Figures[_now.Unit];
@@ -688,6 +693,7 @@ namespace Game.Impact
         private void Run(float ms)
         {
             Stands(ms);
+            Latecomers();
             if (!_isOn) return;
             if (_goodbye > 0)
             {
@@ -724,6 +730,7 @@ namespace Game.Impact
                     Begin();
                     return;
                 }
+                WasHeSeen();
                 _goodbye = _ms < _length ? _rules.CutIns.HandOverMs : 0;
                 _isOn = _goodbye > 0;
                 LetGo();
@@ -739,6 +746,7 @@ namespace Game.Impact
             if (_ms < _length + (_holds && !_isFollowed ? _still : 0)) return;
             // Whom it waited for may have been dropped since: then nobody comes, and it would stand there for ever.
             _isOn = _isFollowed && _waits > 0;
+            if (!_isOn) WasHeSeen();
             if (_waits > 0) Begin();
             else LetGo();
         }
@@ -1432,6 +1440,7 @@ namespace Game.Impact
             _casting.Clear();
             _fight.Pace = 1;
             Array.Clear(_isAhead, 0, _isAhead.Length);
+            Array.Clear(_isLate, 0, _isLate.Length);
             _effects?.Clear();
             _shapes?.Clear();
             _hush = 0;
@@ -1439,7 +1448,7 @@ namespace Game.Impact
             _camera?.Forget();
             See(default);
             if (_isOn || _waits > 0) LetGo();
-            _stood = _ran = 0;
+            _stood = 0;
             (_isOn, _waits, _goodbye, _asked, _dark, _aim, _red) = (false, 0, 0, 0, 0, 0, -1);
             _blackUntil = _coloredAt = _climaxAt = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;

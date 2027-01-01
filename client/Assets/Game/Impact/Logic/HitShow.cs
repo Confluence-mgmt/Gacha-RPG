@@ -247,11 +247,13 @@ namespace Game.Impact
         private void Quiet(Piece[] field)
         {
             if (!(Hush > 0)) return;
-            for (var i = FirstTarget; i < ScreenAt; i++) field[i].Alpha *= 1 - Hush;
+            // What answers a finger is of now, and not of before: a flick during the cut-in of another one is seen at once.
+            for (var i = FirstTarget; i < ScreenAt; i++)
+                if (!(i < FirstBurst ? _floors[i - FirstFloor].IsReal : i >= FirstSpark && _sparks[i - FirstSpark].IsReal)) field[i].Alpha *= 1 - Hush;
             if (Hush < 1) return;
             NoStars();
-            Array.Clear(_floors, 0, _floors.Length);
-            Array.Clear(_sparks, 0, _sparks.Length);
+            for (var i = 0; i < MostFloors; i++) if (!_floors[i].IsReal) _floors[i] = default;
+            for (var i = 0; i < MostSparks; i++) if (!_sparks[i].IsReal) _sparks[i] = default;
         }
 
         /// <summary>The light on whoever was hit goes at once.</summary>

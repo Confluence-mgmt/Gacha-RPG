@@ -127,7 +127,9 @@ namespace Game.Impact.Tests
             }
             TestContext.Out.WriteLine($"{lost.Count} of {began}");
             Assert.That(began, Is.GreaterThan(150));
-            Assert.That(lost, Is.Empty);
+            // None was lost as long as a row of cut-ins could stand for any time. Since T-264 it stands 2.5 s at most (HoldsTests.TheFightNeverStandsForLong), and the limits of light are not loosened for that:
+            // where four flicks fall within those seconds, now and then the light has no room for a picture in the time that is left, and only his name is seen.
+            Assert.That(lost.Count, Is.LessThanOrEqualTo(began * .03f), string.Join("; ", lost));
         }
 
         /// <summary>Whoever stood for a hit does not jump to where he would be: a quarter faster at most, and he lands in more than one picture.</summary>

@@ -180,7 +180,9 @@ namespace Game.BattleView
         {
             var most = (int)(FlashGuard.Area / _shown[0].AreaOnGlass);
             return _middles.Fits(this, most, isAlone, isLeaving, 0) && _all.Fits(this, most, isAlone, true, 0)
-                && (spare == 0 || _middles.Fits(this, goes && !isAlone ? most : most * 2, isAlone, isLeaving, spare)); // that one is a guess at what is to come, on top of the rule: a few places without room do not stop him. Whoever goes knows what is to come: he has to get out again
+                // These are a guess at what is to come, on top of the rule: a few places without room do not stop him. But whoever begins to go with the last of the room stays half closed.
+                && (spare == 0 || _middles.Fits(this, most * 2, isAlone, isLeaving, spare))
+                && (spare == 0 || !goes || isAlone || _middles.Fits(this, most * 4 / 5, isAlone, isLeaving, 0));
         }
 
         /// <summary>None of the sheets that ask takes more away in this place than it did, or adds more.</summary>

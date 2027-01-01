@@ -22,7 +22,9 @@ namespace Game.Impact.Tests
         private const float Longest = 20;
 
         public static IEnumerable<TestCaseData> Pairs() =>
-            from first in All from second in All where first != second
+            from first in All
+            from second in All
+            where first != second
             from place in new[] { ArtsStage.Story, ArtsStage.Giant }
             select new TestCaseData(first, second, place);
 
@@ -166,13 +168,13 @@ namespace Game.Impact.Tests
         [Test]
         public void TheFightNeverStandsForLong([Values("all at once", "one after the other", "higher and higher", "taken back", "anything")] string how, [Values(CutInMode.Full, CutInMode.Short)] CutInMode mode, [Values(ArtsStage.Story, ArtsStage.Giant)] string place)
         {
-            var (longest, total) = (0f, 0f);
+            var (longest, total, least) = (0f, 0f, 5f);
             for (ulong seed = 1; seed <= 3; seed++)
             {
                 var stage = new ArtsStage(place, seed, mode: mode, enemiesFall: true);
                 for (var i = 0; i < 20; i++) stage.Next();
                 var random = new System.Random((int)seed);
-                var (stands, runs, called, begun) = (0f, 10f, new HashSet<int>(), new HashSet<int>());
+                var (stands, called, window) = (0f, new HashSet<int>(), new Queue<float>());
                 stage.Hands.Dropped += column => called.Remove(column);
                 for (var picture = 0; picture < 60 * 30 && !stage.Fight.IsOver; picture++)
                 {
@@ -181,9 +183,10 @@ namespace Game.Impact.Tests
                         for (var i = 0; i < 4; i++) stage.Fill(i, 300_000);
                     if (picture < 60 * 20) Swipe(picture);
                     var held = (stage.Fight.Clock.Holds & Hold.CutIn) != 0;
-                    // Who sees the fight go on for less than half a second sees one stand.
-                    if (held) (stands, runs) = (stands + ArtsStage.Picture, 0);
-                    else if ((runs += ArtsStage.Picture) >= .5f) stands = 0;
+                    if (held) stands += ArtsStage.Picture;
+                    else stands = 0;
+                    window.Enqueue(held ? 0 : ArtsStage.Picture);
+                    if (window.Count > 300 && window.Dequeue() >= 0) least = Math.Min(least, window.Sum());
                     longest = Math.Max(longest, stands);
                     if (held) total += ArtsStage.Picture;
                     stage.Next();
@@ -211,8 +214,9 @@ namespace Game.Impact.Tests
                     if (stage.Fight.Figures[hero].Unit.Alive && stage.Hands.LevelOf(hero) > 0) called.Add(hero);
                 }
             }
-            TestContext.Out.WriteLine($" stand {how}, {mode}, {place}: at most {longest:0.00} s in a row, {total / 3:0.0} of 30 s");
+            TestContext.Out.WriteLine($" stand {how}, {mode}, {place}: at most {longest:0.00} s in a row, {total / 3:0.0} of 30 s; in the worst 5 s the fight goes on for {least:0.00} s");
             Assert.LessOrEqual(longest, 2.6f, "in a row");
+            Assert.GreaterOrEqual(least, .25f, "and it goes on in between, also when nobody has to wait for a gauge");
         }
     }
 }

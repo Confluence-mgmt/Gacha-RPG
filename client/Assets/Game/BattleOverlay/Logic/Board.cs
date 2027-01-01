@@ -154,7 +154,7 @@ namespace Game.BattleOverlay
         private const double WaitsTicks = 10;
 
         /// <summary>So far up is still close to whom it belongs.</summary>
-        private const float CloseUp = 70;
+        private const float CloseUp = 85;
 
         private readonly float _aside, _up, _down;
         private readonly bool _goesBack, _leavesFaces;

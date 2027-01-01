@@ -15,6 +15,8 @@ namespace Game.Impact
 
         private readonly ActionSlot[] _aheadAt; // and for this one
         private readonly bool[] _isAhead; // his cut-in has been called by a flick, and the sim has not begun his Arts yet
+        private readonly bool[] _isLate; // there was no time left for his cut-in, or no light for his picture in that time
+        private readonly bool[] _cameLate; // and then it came: once for each Arts
         private readonly Casting _casting;
         private int _chain;
         private float _seconds;
@@ -29,11 +31,13 @@ namespace Game.Impact
         {
             if (_layout == null || _fight.IsOver) return;
             _hits.Answer(unit, TintOf(_fight.Figures[unit].Unit.Config.Element), _time, _layout);
-            if (!isSoon) return;
+            // No time is left for one more cut-in now: then his comes with his Arts too, when the fight has gone on for a while.
+            if (!isSoon || (!_isAhead[unit] && Seen.Mode != CutInMode.Off && !HasTimeFor(_waits + 1))) return;
             _casting.Call(unit, level);
             var was = _isAhead[unit];
             _isAhead[unit] = true;
             // He waits already, and has had his cut-in or still gets it: the same flick again is lit, and nothing is played twice.
+            if (!was) (_isLate[unit], _cameLate[unit]) = (false, false);
             var isTheSame = was && level <= _aheadAt[unit];
             if (!was || level > _aheadAt[unit]) _aheadAt[unit] = level;
             if (isTheSame) return;
@@ -81,27 +85,49 @@ namespace Game.Impact
 
         // ---- How long the fight may stand
 
-        /// <summary>However somebody swipes, the fight stands at most so long in a row for cut-ins. Those that wait share what is left of it, and who finds nothing left has his Arts without one. In ms.</summary>
+        /// <summary>However somebody swipes, the fight stands at most so long in a row for cut-ins. Those that wait share what is left of it, and for who finds nothing left it comes later, when his Arts begins. In ms.</summary>
         private const float MostStandsMs = 2500;
 
-        /// <summary>So long it has to go on in between, or for the player it is one stand.</summary>
-        private const float GoesOnMs = 500;
+        /// <summary>After so long a way on, all of it is there again, and after less so much less.</summary>
+        private const float GoesOnMs = 250;
 
-        private float _stood, _stoodAtFirst, _ran;
+        private float _stood, _stoodAtFirst;
 
         private bool IsHeld => _holds && (_fight.Clock.Holds & Hold.CutIn) != 0;
 
         private void Stands(float ms)
         {
-            if (IsHeld) (_stood, _ran) = (_stood + ms, 0);
-            else if (_stood > 0 && (_ran += ms) >= GoesOnMs) _stood = 0;
+            _stood = IsHeld ? _stood + ms : Math.Max(0, _stood - (ms * MostStandsMs / GoesOnMs));
         }
 
-        /// <summary>For so many more each can still be read.</summary>
-        private bool HasTimeFor(int more) => !_holds || _stood + (more * _rules.CutIns.WaitingStopMs) <= MostStandsMs - (_isOn ? Math.Max(0, _rules.CutIns.WaitingStopMs - (_stood - _stoodAtFirst)) : 0);
+        /// <summary>So long each needs, its light included, for its picture to be seen. In ms.</summary>
+        private const float EachNeedsMs = 500;
+
+        /// <summary>Whom one has seen for so long one knows. In ms.</summary>
+        private const float KnownAfterMs = 220;
+
+        /// <summary>It had to end before the light had room for his picture: that comes once more, as he begins.</summary>
+        private void WasHeSeen() => _isLate[_now.Unit] |= _holds && _painting != null && (!_came || _ms - _cameAt < KnownAfterMs) && !_cameLate[_now.Unit] && _goodbye <= 0;
+
+        /// <summary>Who began when no time was left has his cut-in now, when the fight has gone on for a moment and he has not struck yet.</summary>
+        private void Latecomers()
+        {
+            for (var i = 0; i < _isLate.Length && !_isOn; i++)
+            {
+                if (!_isLate[i]) continue;
+                var unit = _fight.Figures[i].Unit;
+                var canCome = unit.Alive && !_fight.IsOver && unit.Action.Phase != ActionPhase.None && IsArts(unit.Action.Slot) && unit.Action.NextHit == 0;
+                if (_isAhead[i] || (canCome && !HasTimeFor(1))) continue; // his Arts is still to come, or no time yet
+                (_isLate[i], _cameLate[i]) = (false, true);
+                if (canCome) Call(i, unit.Action.Slot);
+            }
+        }
+
+        /// <summary>For so many more each is still seen, and the breath after the last one is left.</summary>
+        private bool HasTimeFor(int more) => !_holds || _stood + (more * EachNeedsMs) + (_isOn ? ChainStill + Math.Max(0, EachNeedsMs - (_stood - _stoodAtFirst)) : 0) <= MostStandsMs;
 
         /// <summary>Others wait, and his part of the time is over, whether the light had room for his picture or not.</summary>
-        private bool IsItsTimeOver(float ms) => _holds && _stood + ms - _stoodAtFirst >= (MostStandsMs - _stoodAtFirst) / (_waits + 1);
+        private bool IsItsTimeOver(float ms) => _holds && _stood + ms - _stoodAtFirst >= (MostStandsMs - ChainStill - _stoodAtFirst) / (_waits + 1);
 
         /// <summary>The last one ends in time, and on the way it always goes.</summary>
         private void EndInTime(CutInSteps steps)
@@ -109,9 +135,10 @@ namespace Game.Impact
             if (!IsHeld) return;
             var over = _length + _still - _ms - (MostStandsMs - _stood);
             if (over <= 0) return;
-            var still = Math.Min(_still, over);
-            _still -= still;
-            _length = Math.Max(Math.Min(_length, _ms + steps.ExitMs), _length - (over - still));
+            // Several end with the breath in which all of them stand there poised. One alone rather gives some of that than of its picture.
+            var breath = Math.Min(_still, _chain > 1 ? Math.Max(0, over - Math.Max(0, _length - _ms - steps.ExitMs)) : over);
+            _still -= breath;
+            _length = Math.Max(Math.Min(_length, _ms + steps.ExitMs), _length - (over - breath));
         }
 
         /// <summary>The sim begins an Arts whose cut-in a flick has called already.</summary>

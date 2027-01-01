@@ -906,7 +906,7 @@ namespace Game.BattleOverlay.Tests
             for (var i = 0; i < 240 && !it.IsOn; i++)
             {
                 var place = it.Fight.PlaceSeen(it.Desk.Field, it.Fight.Figures.First(f => f.IsEnemy && !f.IsGiant));
-                it.Fight.Gate.View = new FieldView(0, place.X - own.MiddleX, place.HeadY - own.Bottom);
+                it.Fight.Gate.View = new FieldView(0, place.X - own.MiddleX, place.HeadY - own.MiddleY);
                 it.Desk.Picture();
             }
             Assert.Greater(Away(), 40, "he stands there");

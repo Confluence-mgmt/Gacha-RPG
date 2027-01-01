@@ -555,9 +555,11 @@ namespace Game.BattleOverlay
             for (var i = 0; i < Fight.Figures.Count; i++)
             {
                 var figure = Fight.Figures[i];
-                if (figure.IsEnemy || !figure.Unit.Present || !figure.Unit.Alive) continue;
+                if (figure.IsGiant || !figure.Unit.Present || !figure.Unit.Alive) continue;
                 var place = Fight.PlaceOnGlass(_field, figure);
-                _board.Spare(new Box(place.X - OverHeadsWide / 2, place.HeadY - OverHeads, OverHeadsWide, OverHeads));
+                // On the body of an enemy stands what he loses (Numbers), so no name lies there either.
+                if (figure.IsEnemy) _board.Spare(new Box(place.X - OverHeadsWide / 2, Math.Max(place.HeadY, place.FeetY - place.Height) + place.Height * HeadHigh, OverHeadsWide, OverHeads));
+                else _board.Spare(new Box(place.X - OverHeadsWide / 2, place.HeadY - OverHeads, OverHeadsWide, OverHeads));
             }
         }
 
