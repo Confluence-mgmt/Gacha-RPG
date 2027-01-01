@@ -12,7 +12,7 @@ namespace Game.Town
     /// <summary>What can be made, as the server lists it. A tap opens one with its price; nothing is made from the list.</summary>
     public sealed class ForgePage : MenuPage
     {
-        private const float First = 563;
+        private const float First = 858;
         private readonly LongList _list = new LongList("Recipe", 1, new Box(60, First, 960, 150), 0, 166);
         private RecipeLook[]? _recipes;
 
@@ -20,6 +20,8 @@ namespace Game.Town
 
         public override IEnumerable<Element> Parts()
         {
+            yield return Make.Part("Smithy/Frame", "panel", "top", 50, 492, 980, 340);
+            yield return Make.Part("Smithy", "art", "top", 60, 502, 960, 320, e => e.Art = "banner_tools");
             if (_recipes == null)
             {
                 for (var i = 0; i < 4; i++) yield return Make.Part("Coming " + i, "list-row", "list", 60, First + 166 * i, 960, 150, e => (e.Text, e.State) = ("", State.Loading));
@@ -37,6 +39,7 @@ namespace Game.Town
             {
                 Part = "list-row",
                 Form = "words",
+                Art = Things.OwnPicture(recipe.Makes),
                 Icon = Things.Icon(recipe.Makes),
                 Text = Things.Name(words, recipe.Makes),
                 Text2 = words.Text(TextIds.Stars, ("stars", recipe.Stars)),
@@ -70,6 +73,9 @@ namespace Game.Town
     /// </summary>
     internal sealed class CraftPopUp : MenuPopUp
     {
+        /// <summary>In the words of the pages of the units.</summary>
+        private const string Hp = "units.hp", Atk = "units.atk", Def = "units.def";
+
         private RecipeLook _recipe;
         private int _count = 1, _asked;
         private CraftPreview? _preview;
@@ -84,16 +90,22 @@ namespace Game.Town
             var words = Desk.Words;
             var numbers = _recipe.Numbers;
             yield return Make.Part("Box", "pop-up", "middle", 60, 560, 960, 1120, e => e.Text = Things.Name(words, _recipe.Makes));
-            yield return Make.Part("Thing", "art", "middle", 130, 710, 180, 180, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(_recipe.Makes), Things.Tint(_recipe.Makes)));
-            yield return Make.Text("Stars", "middle", 350, 724, 600, 60, words.Text(TextIds.Stars, ("stars", _recipe.Stars)), "section");
-            yield return Make.Text("Values", "middle", 350, 790, 600, 100, words.Text(TextIds.Values, ("hp", Written.Number(numbers.Hp)), ("atk", Written.Number(numbers.Atk)), ("def", Written.Number(numbers.Def))), "label", "left", true);
+            yield return Make.Part("Thing/Glow", "art", "middle", 110, 680, 290, 290, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
+            yield return Make.Part("Thing", "art", "middle", 120, 690, 270, 270, e => (e.Art, e.Tint) = Things.Picture(_recipe.Makes));
+            yield return Make.Part("Stars", "star-row", "middle", 430, 712, 260, 56, e => (e.Count, e.Max) = (_recipe.Stars, 5));
+            var values = new[] { (Hp, (long)numbers.Hp), (Atk, (long)numbers.Atk), (Def, (long)numbers.Def) };
+            for (var i = 0; i < values.Length; i++)
+            {
+                yield return Make.Text("Value/" + i + "/Name", "middle", 434 + 180 * i, 800, 160, 48, words.Text(values[i].Item1), "label");
+                yield return Make.Text("Value/" + i, "middle", 434 + 180 * i, 850, 170, 70, Written.Number(values[i].Item2), "numberBig");
+            }
             var price = _preview?.Step?.Price ?? _recipe.Price;
-            var step = Math.Min(64, 256f / Math.Max(1, price.Length));
+            var step = Math.Min(72, 210f / Math.Max(1, price.Length));
             for (var i = 0; i < price.Length; i++)
             {
-                var (row, need) = (i, price[i]);
-                yield return Make.Part("Need/" + row, "art", "middle", 130, 924 + step * row, step - 12, step - 12, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(need.Item), Things.Tint(need.Item)));
-                yield return Make.Text("Need/" + row + "/Words", "middle", 130 + step, 924 + step * row + (step - 12) / 2 - 28, 760, 56, words.Text(TextIds.NeedLine, ("name", Things.Name(words, need.Item)), ("have", Written.Number(need.Have)), ("need", Written.Number(need.Count))), need.Missing > 0 ? "quiet" : "body");
+                var (row, need, y) = (i, price[i], 984 + step * i);
+                yield return Make.Part("Need/" + row, "art", "middle", 130, y, step - 12, step - 12, e => (e.Art, e.Tint) = Things.Picture(need.Item));
+                yield return Make.Text("Need/" + row + "/Words", "middle", 130 + step, y + (step - 12) / 2 - 28, 760, 56, words.Text(TextIds.NeedLine, ("name", Things.Name(words, need.Item)), ("have", Written.Number(need.Have)), ("need", Written.Number(need.Count))), need.Missing > 0 ? "quiet" : "body");
             }
             if (_recipe.Most > 1)
             {

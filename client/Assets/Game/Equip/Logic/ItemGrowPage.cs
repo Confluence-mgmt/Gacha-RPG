@@ -58,6 +58,7 @@ namespace Game.Equip
             Show();
         }
 
+        /// <summary>The page of the item, which leads to enhancing it too. The two never lie on each other more than once: who goes to and fro comes back to the one that is open.</summary>
         protected override void InfoTapped() => Desk.Go(new ItemPage(ItemId));
 
         /// <summary>Something is chosen: the old preview does not count.</summary>
@@ -70,11 +71,12 @@ namespace Game.Equip
             GrowValue Value(string name, Func<ItemNumbersInfo, long> of, Func<long, string>? write = null) => new GrowValue(words.Text(name), of(item.Numbers), then == null ? (long?)null : of(then.Numbers), false, write);
             var values = new List<GrowValue> { Value(Units.TextIds.Hp, n => n.Hp), Value(Units.TextIds.Atk, n => n.Atk), Value(Units.TextIds.Def, n => n.Def) };
             values.Add(Value(TextIds.Cooldown, n => n.CooldownMs, ms => words.Text(Units.TextIds.Cooldown, ("seconds", KitWords.Tenths((int)ms)))));
+            var (picture, tint) = ItemCards.Picture(Desk, item.Item.Item);
             return new GrowSheet
             {
                 Name = Things.Name(words, item.Item.Item),
-                Picture = "icon_" + UnitPage.ItemIcon(item.Type),
-                PictureTint = ItemCards.Word(item.Type),
+                Picture = picture,
+                PictureTint = tint,
                 Star = new GrowValue("", item.Item.Breaks, then?.Item.Breaks),
                 Level = new GrowValue("", item.Item.Level, null, false, l => words.Text(Units.TextIds.Level, ("level", l))),
                 ValuesTitle = words.Text(Units.TextIds.Values),
@@ -123,7 +125,16 @@ namespace Game.Equip
     {
         private int _to;
 
-        public ItemEnhancePage(long item) : base(item) { }
+        private readonly bool _overItsPage;
+
+        /// <param name="overItsPage">The page of the item lies right behind this one.</param>
+        public ItemEnhancePage(long item, bool overItsPage = false) : base(item) => _overItsPage = overItsPage;
+
+        protected override void InfoTapped()
+        {
+            if (_overItsPage) Desk.Back();
+            else Desk.Go(new ItemPage(ItemId, true));
+        }
 
         public override string? Title => Desk.Words.Text(TextIds.Enhance);
         protected override string Does => Desk.Words.Text(Units.TextIds.EnhanceDo);
