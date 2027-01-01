@@ -106,20 +106,14 @@ namespace Game.Client.Tests
                 else desk.Tap(desk.Lessons.Column);
                 scene.Pass();
             }
-            desk.Overlay.Hands.Tapped(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Auto));
-            // The first cut-in that stops a large number while it is being built up.
-            for (var i = 0; i < 30 * 60 && !desk.Fight.IsOver; i++)
-            {
-                scene.Pass();
-                if ((desk.Fight.Clock.Holds & Hold.CutIn) == 0 || !desk.Overlay.Numbers.Shown.Any(n => n.Sum > 999 && desk.Fight.Clock.Time - Born(n.Group) < 6)) continue;
-                scene.Pass();
-                Save("numbers-" + name);
-                break;
-            }
-
-            // Its letters say how old it is: as long as the digits come, its box is still being laid.
-            double Born(Group group) => _seen.TryGetValue((group.Id, Text(group)), out var at) ? at : _seen[(group.Id, Text(group))] = desk.Fight.Clock.Time;
-            static string Text(Group group) => string.Concat(group.Marks.Where(m => m.On).Select(m => m.Text));
+            // Three blows of an Arts at once, and a tenth of a second later a cut-in stops the time. Set up by hand, so that it is the same moment before and after T-266.
+            while (desk.Lessons.Now != Lesson.Free || desk.Fight.Clock.IsHeld || desk.Overlay.Numbers.Shown.Any()) scene.Pass();
+            var giant = desk.Fight.Figures.Single(f => f.IsGiant).Unit.Index;
+            foreach (var (sum, flags) in new[] { (126_644L, Sim.HitFlags.Critical), (45_193L, Sim.HitFlags.None), (7_845L, Sim.HitFlags.None) }) desk.Overlay.Numbers.Show(NumberKind.Dealt, giant, sum, flags, desk.Fight.Clock.Time);
+            for (var i = 0; i < 4; i++) scene.Pass();
+            desk.Fight.Clock.Set(Hold.CutIn, true);
+            for (var i = 0; i < 30; i++) scene.Pass();
+            Save("numbers-" + name);
 
             void Save(string file)
             {
@@ -135,6 +129,5 @@ namespace Game.Client.Tests
             }
         }
 
-        private readonly Dictionary<(string, string), double> _seen = new Dictionary<(string, string), double>();
     }
 }

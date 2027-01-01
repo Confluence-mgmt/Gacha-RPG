@@ -54,7 +54,9 @@ namespace Game.Results.Tests
             }
             NothingMissingIsListed();
             var page = (DropsPage)at.Menu.Desk.Page!;
-            var since = 0f;
+            at.Menu.Pass(200);
+            at.Menu.WritePieces("Results-first-start", name);
+            var since = 200f;
             for (; page.Now!.Landed == 0; since += PaperMenu.Picture) at.Menu.Pass(PaperMenu.Picture);
             Assert.Less(since, 700, "the first chest is down before anybody thinks that there is nothing");
             while (page.Now != null)

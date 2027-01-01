@@ -62,7 +62,7 @@ namespace Game.Results
     public sealed class ChestShow
     {
         /// <summary>After the page has come: the first chest falls, each next one a little later.</summary>
-        public const float FirstMs = 350, EachMs = 100, FallMs = 240;
+        public const float FirstMs = 60, EachMs = 100, FallMs = 240;
 
         /// <summary>One thing flies so long after the other, and so long it flies.</summary>
         public const float FlyEachMs = 50, FlyMs = 400;
