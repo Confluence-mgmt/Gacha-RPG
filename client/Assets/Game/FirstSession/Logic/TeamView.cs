@@ -76,14 +76,15 @@ namespace Game.FirstSession
                 else yield return Make.Text("Way/" + (i + 1) + "/Number", "top", 540 - 150 * (way.Length - 1) + 300 * i - 40, 644, 80, 52, Written.Number(i + 1), "number", "center");
             }
             var team = Team;
-            // They stand together on the lit stone, the two in the middle a step nearer.
+            // They stand together on the lit stone, all painted, on one line and true to each other.
             yield return Picture("Stone", "portal_floor", "bottom", 540, 1590, 1060, 365);
-            for (var i = 0; i < 4; i++)
+            var here = team.Take(4).Select(u => Desk.Player.Unit(u)).ToArray();
+            var row = Stand.Row(here.Where(u => u != null).Select(u => u!.Unit).ToArray(), 540, 1600, 1040);
+            for (int i = 0, at = 0; i < here.Length; i++)
             {
-                var unit = i < team.Length ? Desk.Player.Unit(team[i]) : null;
-                if (unit == null) continue;
-                float middle = 540 + 215 * (i - (team.Length - 1) / 2f), foot = i == 0 || i == team.Length - 1 ? 1585 : 1635;
-                yield return Picture("Member/" + (i + 1), Things.Fighter(unit.Unit), "bottom", middle, foot - 432 * .46f, 720 * .46f, 864 * .46f);
+                if (!(here[i] is { } unit)) continue;
+                var (x, y, wide, high) = row[at++];
+                yield return Make.Part("Member/" + (i + 1), "art", "bottom", x, y, wide, high, e => e.Art = Things.Fighter(unit.Unit));
             }
             for (var i = 0; i < team.Length && i < 4; i++)
             {
@@ -155,7 +156,9 @@ namespace Game.FirstSession
                 Page.Next(); // the answer is still on its way, the question failed, or the config is another one by now
                 return;
             }
-            QuestFight.Start(Desk, Stage, Team, QuestPlaces.ChoiceOf(Desk).Auto, _config, () => _config = null);
+            // By hand: else there is nothing to do for him in his first three battles. Auto is explained after them (AutoView), and "Again" on the result is by hand too.
+            QuestPlaces.ChoiceOf(Desk).Auto = false;
+            QuestFight.Start(Desk, Stage, Team, false, _config, () => _config = null);
         }
     }
 }

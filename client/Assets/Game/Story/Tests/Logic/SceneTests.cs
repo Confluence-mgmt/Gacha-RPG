@@ -268,7 +268,7 @@ namespace Game.Story.Tests
                 Assert.AreNotEqual(isUnit, PaperMenu.Words.HasText(TextIds.Name + speaker.Id), speaker.Id + ": his name belongs in one place");
                 if (isUnit) Assert.AreEqual(unit!.Element.ToString().ToLowerInvariant(), speaker.Element, speaker.Id);
                 if (speaker.Picture is { } picture)
-                    Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Game/Story/Resources/Looks/Plain/Pictures", picture.Id + ".png")), picture.Id);
+                    Assert.AreEqual(1, Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Assets"), picture.Id + ".png", SearchOption.AllDirectories).Count(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/")), picture.Id);
             }
             Assert.That(file.Speakers.Select(s => PaperMenu.Words.HasText(TextIds.Name + s.Id) ? PaperMenu.Words.Text(TextIds.Name + s.Id) : PaperMenu.Words.Name("unit." + s.Id)), Is.Unique);
         }

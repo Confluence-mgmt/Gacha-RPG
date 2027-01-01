@@ -83,6 +83,15 @@ namespace Game.FirstSession.Tests
                 all.Menu.Pass(3500);
                 Look(all, "team-later");
             }
+            using (var all = new SessionCalls(glass, SessionStep.LaterStages))
+            {
+                all.Menu.Start();
+                all.Menu.Pass(1000);
+                all.ElsewhereTo(SessionStep.Finished); // the third battle is won
+                all.Menu.Desk.Refresh();
+                all.Menu.Pass(1500);
+                Look(all, "auto");
+            }
             using (var all = new SessionCalls(glass, SessionStep.Finished))
             {
                 foreach (var tab in MenuFrame.Tabs.Where(t => MenuPlaces.Find(t) == null)) MenuPlaces.Add(new MenuPlace(tab, _ => { })); // of other features
@@ -92,6 +101,32 @@ namespace Game.FirstSession.Tests
                 all.Menu.WritePieces("First-home", name);
             }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/First-team")));
+        }
+
+        /// <summary>The first battle that gives something: empty places that say what belongs there, and the light for whoever does not know what to do.</summary>
+        private static void ByHand(int size)
+        {
+            var (name, glass) = PaperMenu.Glasses[size];
+            var party = "u08 u05 u14 u07".Split(' ').Select((id, i) => new Sim.FromConfig.PlayerUnit
+            {
+                UnitId = id,
+                UnitSlot = i,
+                MaxHealth = 1000,
+                Attack = 450,
+                Defense = 300,
+                Equipment = new string?[3],
+                Auto = new Sim.AutoSetup { Modes = Enumerable.Repeat(Sim.AutoMode.Off, Sim.AutoState.Slots).ToArray() },
+            }).ToArray();
+            var desk = new OpeningDesk(glass, new FightOrder("s1_1", party, 1));
+            var hints = new FirstFightHints(desk.Overlay, PaperMenu.Words);
+            for (var i = 0; i < 600 && hints.Column < 0; i++)
+            {
+                desk.Fight.Pass(1f / 30);
+                desk.Overlay.Draw(1f / 30);
+                hints.Pass(1f / 30);
+            }
+            Assert.GreaterOrEqual(hints.Column, 0);
+            Write(desk, "First-lesson-by-hand", name, glass, hints.Layout()!);
         }
 
         /// <summary>The three lessons over a fight, as CoachScreen shows them. The field itself is drawn by Unity only: here stand the pictures of the look in its places.</summary>
@@ -121,20 +156,21 @@ namespace Game.FirstSession.Tests
                 for (var i = 0; i < 30; i++) desk.Pass();
                 Write(desk, "First-lesson-between", name, glass);
             }
+            ByHand(size); // the same light, over the cards of a fight that does not wait
         }
 
-        private static void Write(OpeningDesk desk, string page, string name, Glass glass)
+        private static void Write(OpeningDesk desk, string page, string name, Glass glass, ScreenLayout? over = null)
         {
             var pieces = new List<Piece> { new Piece("Ground", PieceKind.Picture, new Box(0, 0, glass.Width, desk.Field.FieldHeight + 40)) { Picture = "place_field", Cover = true, Tint = "" } };
             foreach (var figure in desk.Fight.Figures.OrderBy(f => desk.Fight.PlaceOnGlass(desk.Field, f).Order)) // who stands nearer lies over the others
             {
                 var place = desk.Fight.PlaceOnGlass(desk.Field, figure);
-                var picture = figure.IsGiant ? "boss" : "hero_" + figure.Id;
+                var picture = figure.IsGiant ? "boss" : figure.IsEnemy ? "card_foe_" + (EnemyFigures.BodyOf(figure.Id) ?? EnemyBody.Hound).ToString().ToLowerInvariant() : Menu.Things.Fighter(figure.Id);
                 var (wide, high) = figure.IsGiant ? (place.Height * 1.1f, place.Height * 1.1f) : (360f, 432f);
                 pieces.Add(new Piece("Figure " + figure.Unit.Index, PieceKind.Picture, new Box(place.X - wide / 2, place.FeetY - high, wide, high)) { Picture = picture, Tint = "" });
             }
             pieces.AddRange(desk.Overlay.Sheet.Painted().Where(p => p.Item2 > .3f && p.Item1.Id != "Dark" && !p.Item1.Id.StartsWith("Touch")).Select(p => p.Item1));
-            var layout = desk.Lessons.Layout()!;
+            var layout = over ?? desk.Lessons.Layout()!;
             var placing = new Placing(glass, layout);
             pieces.AddRange(Composer.Pieces(layout, placing, OpeningDesk.Look));
             PreviewFile.Write(Path.Combine(PaperMenu.Repo, "client/Build"), page, name, pieces.ToArray(), OpeningDesk.Look, glass);

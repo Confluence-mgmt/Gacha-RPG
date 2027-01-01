@@ -95,6 +95,7 @@ def play(p):
     p.wait(1500)
     battle(p, "1-2")
     battle(p, "1-3")
+    p.tap("Go")  # what Auto does
     p.until(lambda look: "HomePage" in look["page"] and p.ways(look, "Continue"), what="Home")
     p.wait(2000)
     p.picture("home")

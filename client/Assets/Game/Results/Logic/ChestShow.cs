@@ -62,7 +62,7 @@ namespace Game.Results
     public sealed class ChestShow
     {
         /// <summary>After the page has come: the first chest falls, each next one a little later.</summary>
-        public const float FirstMs = 350, EachMs = 100, FallMs = 240;
+        public const float FirstMs = 60, EachMs = 100, FallMs = 240;
 
         /// <summary>One thing flies so long after the other, and so long it flies.</summary>
         public const float FlyEachMs = 50, FlyMs = 400;
@@ -269,12 +269,12 @@ namespace Game.Results
                 tall *= 1 + .28f * pop;
                 goes = Share(open - (c.IsRare ? 200 : 70), c.IsRare ? 180 : 120);
             }
-            float size = ChestSize * (1 - .35f * goes), foot = c.Stands.Bottom - 12;
+            float size = ChestSize * Math.Min(1.7f, c.Stands.Width / 168) * (1 - .35f * goes), foot = c.Stands.Bottom - 12;
             c.Body.Box = new Box(c.Stands.MiddleX + side - size * wide / 2, foot - up - size * tall, size * wide, size * tall);
             c.Body.Turn = turn;
             c.Body.Alpha = Share(since, c.Fall < Fall ? 90 : 50) * (1 - goes);
             var near = 1 - .75f * up / c.Fall;
-            c.Shadow.Box = new Box(c.Stands.MiddleX - 66 * near * wide, foot - 22, 132 * near * wide, 30);
+            c.Shadow.Box = new Box(c.Stands.MiddleX - size * .45f * near * wide, foot - 22, size * .9f * near * wide, 30);
             c.Shadow.Alpha = .75f * near * near * (1 - goes);
             Show(c, open - (c.IsRare ? RisesMs : 30));
             Shine(c, open);

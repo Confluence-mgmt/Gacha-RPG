@@ -199,6 +199,7 @@ namespace Game.Client.Tests
             _walk.All.ElsewhereTo(SessionStep.Finished);
             _walk.All.Menu.Desk.Refresh();
             _walk.All.Menu.Pass(3000);
+            _walk.All.Tap("Go", 1500); // first he reads what Auto does (T-266)
             Assert.IsInstanceOf<HomePage>(_walk.All.Menu.Desk.Page);
         }
 

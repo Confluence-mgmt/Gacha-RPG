@@ -56,6 +56,9 @@ namespace Game.BattleOverlay
             }
         }
 
+        /// <summary>One of them can be read now.</summary>
+        internal bool Any => _party.Since < Seconds || Array.Exists(_all, one => one.Since < Seconds);
+
         internal void Fit(Sheet sheet)
         {
             _rim = sheet.Look.Role("small").OutlineWidth;

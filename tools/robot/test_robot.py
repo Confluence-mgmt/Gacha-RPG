@@ -126,7 +126,7 @@ def first_days():
         "Portal": {"ways": {"Chances": "Chances", "Go": "Closed portal"}}, "Chances": {"ways": {"Close": "Portal"}}, "Closed portal": {"ways": {"Open": "Opens"}}, "Opens": {"ways": {"Close": "All eleven"}}, "All eleven": {"ways": {"Close": "Keep"}},
         "Keep": {"ways": {"Go": "Sure to keep"}}, "Sure to keep": {"ways": {"Yes": "TeamView"}}, "TeamView": {"ways": {"Go": "Story before 1-1"}}, **battle("1-1", "Home / LevelView"),
         "Home / LevelView": {"ways": {"Go": "Home / WearView"}}, "Home / WearView": {"ways": {"Go": "Home / TeamView 2"}}, "Home / TeamView 2": {"ways": {"Go": "Story before 1-2"}}, **battle("1-2", "Home / TeamView 3"),
-        "Home / TeamView 3": {"ways": {"Go": "Story before 1-3"}}, **battle("1-3", "Home / HomePage"), "Home / HomePage": {"ways": {"Continue": None}},
+        "Home / TeamView 3": {"ways": {"Go": "Story before 1-3"}}, **battle("1-3", "Home / AutoView"), "Home / AutoView": {"ways": {"Go": "Home / HomePage"}}, "Home / HomePage": {"ways": {"Continue": None}},
     }
 
 

@@ -37,8 +37,8 @@ namespace Game.FirstSession.Tests
         /// <summary>Each cue, and which version of it.</summary>
         public List<(double At, Cue Cue, int Version)> Menu { get; } = new List<(double, Cue, int)>();
 
-        /// <summary>When the field began to jump, which is the picture of a contact, and when it stood still again.</summary>
-        public List<(double From, double To)> Shakes { get; } = new List<(double, double)>();
+        /// <summary>How far the field was pushed aside in each picture, which is the picture of a contact: at once all the way, then it dies away.</summary>
+        public List<(double At, double Size)> Shakes { get; } = new List<(double, double)>();
 
         /// <summary>In each picture: how loud what swells is, and whether it is the hush before a heavy blow.</summary>
         public List<(double At, float Loud, bool IsHush)> Rises { get; } = new List<(double, float, bool)>();
@@ -70,7 +70,7 @@ namespace Game.FirstSession.Tests
             {
                 new FightCues(desk.Fight, new FightWords(PaperMenu.Words, config), null).Begin(desk.Overlay.Hands, desk.Overlay.Balls);
                 double waits = 0;
-                var (rests, shook) = (3.0, false);
+                var rests = 3.0;
                 while (Seconds < 300 && rests > 0)
                 {
                     if (desk.Fight.IsOver) rests -= Picture;
@@ -95,10 +95,7 @@ namespace Game.FirstSession.Tests
                     _rise.Loud = blows.LoudOfTheRise(show);
                     if (show.Rise.Family != null && _rise.Loud > 0) _rise.GoOn(Meter.Blow(BlowSounds.FileOf(show.Rise.Family, 0)), show.Rise.Pitch);
                     Rises.Add((Seconds, _rise.Loud, show.Rise.IsHush));
-                    var shakes = show.ShakeX != 0 || show.ShakeY != 0;
-                    if (shakes) Shakes.Add((shook ? Shakes[Shakes.Count - 1].From : Seconds, Seconds));
-                    if (shakes && shook) Shakes.RemoveAt(Shakes.Count - 2);
-                    shook = shakes;
+                    Shakes.Add((Seconds, Math.Sqrt((show.ShakeX * show.ShakeX) + (show.ShakeY * show.ShakeY))));
 
                     // As SoundKeeper.LateUpdate.
                     if (board.Take(Picture * 1000, out var sound))
