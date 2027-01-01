@@ -54,10 +54,10 @@ namespace Game.Client.Tests
         public void NothingIsOverALimit()
         {
             var limits = ((JObject)Book.Value["limits"]!).Properties().ToDictionary(p => p.Name, p => (double)p.Value);
-            CollectionAssert.AreEquivalent(new[] { "edge", "rings", "halo", "rim", "seams" }, limits.Keys);
+            CollectionAssert.AreEquivalent(new[] { "edge", "rings", "halo", "rim", "line", "seams" }, limits.Keys);
             var excepted = Book.Value["excepted"]!.Select(e => (Picture: (string)e["picture"]!, Fault: (string)e["fault"]!, Why: (string)e["why"]!)).ToArray();
             var pictures = ((JObject)Book.Value["pictures"]!).Properties().ToArray();
-            CollectionAssert.IsEmpty(pictures.SelectMany(p => limits.Where(l => (double?)p.Value[l.Key] > l.Value && !excepted.Any(e => e.Fault == l.Key && Fits(p.Name, e.Picture))).Select(l => p.Name + ": " + l.Key + " " + p.Value[l.Key])));
+            CollectionAssert.IsEmpty(pictures.SelectMany(p => limits.Where(l => (double?)p.Value[l.Key] > ((double?)Book.Value["most"]![Path.GetFileNameWithoutExtension(p.Name)]?[l.Key] ?? l.Value) && !excepted.Any(e => e.Fault == l.Key && Fits(p.Name, e.Picture))).Select(l => p.Name + ": " + l.Key + " " + p.Value[l.Key])));
             // No figure of a hero and no ground of a fight is ever excepted from what this ticket is about, and no exception is left over.
             foreach (var e in excepted)
             {
@@ -65,6 +65,12 @@ namespace Game.Client.Tests
                 Assert.IsFalse(Fits("Art/Heroes/Resources/Looks/Plain/Pictures/figure_u01.png", e.Picture) || e.Fault == "seams" || Fits("Art/Banners/Resources/Looks/Plain/Pictures/town_forge.png", e.Picture), e.Picture);
                 Assert.IsTrue(pictures.Any(p => Fits(p.Name, e.Picture) && (double?)p.Value[e.Fault] > limits[e.Fault]), e.Picture + " " + e.Fault + " is not needed any more, take it out");
             }
+            // The burning sword keeps its light and its warmth, as they were before the gray ground between its flames went.
+            foreach (var fire in ((JObject)Book.Value["fire"]!).Properties())
+                foreach (var least in ((JObject)fire.Value["least"]!).Properties())
+                    Assert.GreaterOrEqual((double)pictures.Single(p => Path.GetFileNameWithoutExtension(p.Name) == fire.Name).Value[least.Name]!, (double)least.Value, fire.Name + " " + least.Name);
+            // What may stay although it has the color of the old ground says why, group by group.
+            foreach (var p in pictures.Where(p => p.Value["pale"] != null)) Assert.IsTrue(p.Value["pale"] is JObject groups && groups.Properties().All(g => g.Name.Length > 5 && g.Value.Any()), p.Name);
             Assert.AreEqual(2, pictures.Count(p => p.Value["seams"] != null), "both grounds");
         }
 

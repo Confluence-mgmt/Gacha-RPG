@@ -10,6 +10,8 @@ Measured in each picture:
   rings   a soft light in visible steps: share of its pixels in which nothing changes round about
   halo    a line of light round a body: how much stronger the light is right at it than further away
   rim     only heroes: a pale ring round the body, 1 to 9 pixels wide: share of the outline that wears one
+  line    only whole figures: a thin pale line on a dark outline, also a broken one: share of the outline. Each hero has his own limit in "most", a new one the common one
+  light, warm   only a figure with flames of its own (fire in the book): how bright and how warm its flames are over the violet of the pages; at least as in the picture that the person knows
   pale    only heroes: each solid spot of 9 pixels or more in the color of the ground of the key picture, or of that ground mixed with a little of another color, where nobody has looked yet
   seams   only the grounds of the fights: how far the brightest lines stand out from the stone round them
 The client's own test (CutOutTests) needs neither this program nor Git LFS: it holds cutouts.json against the fingerprints of ALL pictures in scope, so a new or changed one is red until it was measured here.
@@ -78,6 +80,28 @@ def rim(rgba):
     return share((light > wide)[outline])
 
 
+def line(rgba):
+    """Ground that was made solid together with the outline: pale and without color, and dark right behind it."""
+    there = (rgba[..., 3] > 110).astype("u1"); deep = cv2.distanceTransform(there, cv2.DIST_L2, 5); c = rgba[..., :3].astype("f4"); lum = c @ np.array([.2126, .7152, .0722], "f4")
+    dark = cv2.erode(np.where(deep >= 2.2, lum, 999).astype("f4"), np.ones((9, 9))); outline = (deep > 0) & (deep < 2.2)
+    return share(((c.max(-1) - c.min(-1) < 45) & (lum > 105) & (lum - dark > 70) & (dark < 900))[outline])
+
+
+def flames(rgba, where):
+    """Brightness and warmth (red less blue) of the flames as one sees them: laid on the violet of the pages, never on green."""
+    a = rgba[..., 3:].astype("f4") / 255; seen = (rgba[..., :3] * a + np.array((24, 18, 44), "f4") * (1 - a))[where]
+    return float((seen @ np.array([.2126, .7152, .0722], "f4")).mean()), float((seen[:, 0] - seen[:, 2]).mean())
+
+
+def flames_in(fire, size):
+    """Where the key picture is warm beside the blade, in pixels of the figure. The gray ground between the tongues is not warm, so nobody misses it."""
+    key = Image.open(ROOT / fire["key"]).convert("RGB"); wide, high = (round(v * fire["scale"]) for v in key.size); k = np.zeros((size[1], size[0], 3), "f4"); small = np.asarray(key.resize((wide, high), Image.LANCZOS)).astype("f4")
+    x0, y0 = fire["at"]; part = small[max(0, -y0):size[1] - y0, max(0, -x0):size[0] - x0]; k[max(0, y0):max(0, y0) + part.shape[0], max(0, x0):max(0, x0) + part.shape[1]] = part
+    zone = np.zeros(k.shape[:2], "u1")
+    for shape, v in (("zone", 1), ("blade", 0)): cv2.fillPoly(zone, [np.round(np.array(fire[shape]) * fire["scale"] + fire["at"]).astype("i4")], v)
+    return (zone > 0) & (k[..., 0] - k[..., 2] > 62) & (k.max(-1) > 200)
+
+
 def spots(rgba, ground):
     """Where the ground may still stand, as x, y and how many pixels. Mixed with a little of another color it counts too: the gap between two red threads is pink."""
     d = rgba[..., :3].astype("f4") - np.array(ground, "f4"); like = (np.abs(d).max(-1) < 45) & (d.max(-1) - d.min(-1) < 40) & (rgba[..., 3] > 170)
@@ -89,6 +113,19 @@ def unseen(found, looked):
     """A spot was looked at when one of about that size lies in that very place. A new one beside it was not."""
     known = np.array([[float(v) for v in k.split(",")] for k in looked] or [[-99, -99, 0]])
     return [f for f in found if not ((np.hypot(known[:, 0] - (p := [float(v) for v in f.split(",")])[0], known[:, 1] - p[1]) <= 3) & (p[2] <= known[:, 2] * 1.3 + 4)).any()]
+
+
+def flat(pale): return [s for group in pale.values() for s in group] if isinstance(pale, dict) else pale
+
+
+def grouped(name, found, book):
+    """Each spot under the reason why it may stay. In a whole figure by its place; every other picture of a hero is cut out of the same cleaned painting."""
+    unit = Path(name).stem.rsplit("_", 1)[-1]; groups = {}
+    for s in found:
+        x, y, _ = map(int, s.split(",")); why = "cut out of the same cleaned painting as figure_" + unit + ", where each group has its reason"
+        if Path(name).stem.startswith("figure_"): why = next(r["why"] for r in book["reasons"][unit] if "in" not in r or r["in"][0] <= x < r["in"][2] and r["in"][1] <= y < r["in"][3])
+        groups.setdefault(why, []).append(s)
+    return groups
 
 
 def skipped(name, book): return any(fnmatch.fnmatch(name, o["pictures"]) for o in book["not_here"])
@@ -106,6 +143,9 @@ def measure(name, picture, book):
     if fnmatch.fnmatch(name, "Art/Places/*_ground.png"): got["seams"] = round(seams(a[..., :3]), 3)
     ground = ground_of(name, book)
     if ground: got.update({"rim": round(rim(a), 3)} if a[..., 3].min() < 255 else {}, pale=spots(a, ground))
+    stem = Path(name).stem
+    if ground and stem.startswith("figure_"): got["line"] = round(line(a), 4)
+    if stem in book.get("fire", {}): got["light"], got["warm"] = (round(v, 1) for v in flames(a, flames_in(book["fire"][stem], picture.size)))
     return got
 
 
@@ -113,7 +153,8 @@ def allowed(name, kind, book): return next((e for e in book["excepted"] if e["fa
 
 
 def faults(name, got, looked, book):
-    said = [f"{name}: {kind} {got[kind]}, at most {most}" for kind, most in book["limits"].items() if got.get(kind, 0) > most and not allowed(name, kind, book)]
+    said = [f"{name}: {kind} {got[kind]}, at most {most}" for kind, most in {**book["limits"], **book.get("most", {}).get(Path(name).stem, {})}.items() if got.get(kind, 0) > most and not allowed(name, kind, book)]
+    said += [f"{name}: the flames have {kind} {got[kind]}, at least {least}" for kind, least in book.get("fire", {}).get(Path(name).stem, {}).get("least", {}).items() if kind in got and got[kind] < least]
     new = unseen(got.get("pale", []), looked)
     if new: said.append(f"{name}: {len(new)} spots in the color of the old ground that nobody has looked at, as x,y,pixels: {' '.join(new[:12])}")
     return said
@@ -126,8 +167,10 @@ def main(args):
         data = file.read_bytes(); print_ = hashlib.sha256(data).hexdigest()
         if data.startswith(b"version https://git-lfs"): sys.exit(f"{name} is only a pointer: git lfs pull first")
         if old.get(name, {}).get("sha256") == print_ and not write: continue
-        got = measure(name, Image.open(file), book); looked = got.get("pale", []) if Path(name).stem in seen or "all" in seen else [c for c in old.get(name, {}).get("pale", [])]
-        said += faults(name, got, looked, book); now[name] = {"sha256": print_, **got}
+        got = measure(name, Image.open(file), book); looked = got.get("pale", []) if Path(name).stem in seen or "all" in seen else flat(old.get(name, {}).get("pale", []))
+        said += faults(name, got, looked, book)
+        if "pale" in got: got["pale"] = grouped(name, got["pale"], book)
+        now[name] = {"sha256": print_, **got}
         if old.get(name, {}).get("sha256") != print_ and not write: said.append(f"{name}: changed and not written down. Look at it, then run with --write")
     said += [f"{name}: gone, but still in the book. Run with --write" for name in old if name not in dict(pictures(ROOT, book))] if not write else []
     for line in said: print(line)

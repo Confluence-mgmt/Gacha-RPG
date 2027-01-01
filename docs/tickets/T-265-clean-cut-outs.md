@@ -15,7 +15,7 @@
 **Blocked by:** T-218, T-230, T-246, T-247, T-249
 
 **Done when:**
-1. No old ground stands between the locks of any of the ten heroes, in figure, face, bust, head, banner, story figure and fight card -> `test_ground_between_the_locks`, `test_ground_mixed_with_another_color`, `test_a_pale_ring_round_the_body`, `test_a_place_once_looked_at_frees_no_other`, `CutOutTests.NothingIsOverALimit`
+1. No old ground stands between the locks of any of the ten heroes, in figure, face, bust, head, banner, story figure and fight card -> `test_ground_between_the_locks`, `test_ground_mixed_with_another_color`, `test_a_pale_ring_round_the_body`, `test_a_broken_pale_line_on_the_outline`, `test_flames_that_lose_their_light`, `test_every_spot_has_a_reason`, `test_a_place_once_looked_at_frees_no_other`, `CutOutTests.NothingIsOverALimit`
 2. The light behind a hero ends at zero inside its picture, without a straight edge, a step or a line round the body -> `test_a_light_that_ends_in_a_straight_line`, `test_a_light_in_steps`, `test_a_line_of_light_round_the_body`
 3. Nobody and no sign is pasted before a house; all houses have their light from the same side and a soft shadow on their rock, and the pictures are what `town.py` made -> `CutOutTests.NothingIsPastedBeforeAHouse`
 4. The seams of both fight grounds stand out at most 0.07 from the stone round them (before: 0.17 at dusk) -> `test_glowing_seams`

@@ -227,10 +227,11 @@ A boss in 2 or 3 parts is 2 or 3 unit folders, each packed by itself, and one `p
 ## Nothing looks cut out and glued on (ruling R120, T-265)
 
 `cutouts.py` measures every picture the app can load, but for the folders named in `cutouts.json` with a reason: a light cut off straight, a light in steps, a line of light round a body, glowing seams in a fight
-ground, and in pictures of heroes a pale ring and every spot in the color of the old ground, also mixed with another color. Each spot is looked at once and kept with its place and size: a new one beside it is red again.
+ground, and in pictures of heroes a pale ring and every spot in the color of the old ground, also mixed with another color. Each spot is looked at once and kept with its place and size: a new one beside it is red again. The book keeps them in groups, each with its reason (`reasons`).
+A whole figure also has a limit of its own for a thin pale line on its outline (`most`), and Kaeda's burning sword may not lose light or warmth over the violet of the pages (`fire`).
 The five houses of the town are also held against what `town.py` made (`town_made` in `Art/Banners/asset.json`). After you changed or added a picture:
 
-1. Look at it on plain green, enlarged four times.
+1. Look at it enlarged four times, on plain green for what is left over, and on the dark violet of the pages for what it looks like: half clear yellow is fine on green and olive there.
 2. `git lfs pull`, then `run.sh --cutouts --write`. It refuses to write down a fault.
 3. It names spots of a hero that nobody has looked at? If each is an eye, metal or cloth: `run.sh --cutouts --looked figure_u01`. If not, repair the picture.
 

@@ -28,11 +28,11 @@ def hero(glow, hole=None, line=0):
 class CutOuts(unittest.TestCase):
     def said(self, picture, name=HERO, looked=()):
         book = {**BOOK, "grounds": {**BOOK["grounds"], "u01": list(GROUND)}}
-        return c.faults(name, c.measure(name, picture, book), looked, book)
+        return c.faults(name, c.measure(name, picture, {**book, "fire": {}}), looked, book)
 
     def test_a_clean_hero(self): self.assertEqual([], self.said(hero(light())))
 
-    def spots(self, picture): return c.measure(HERO, picture, {**BOOK, "grounds": {"u01": list(GROUND)}})["pale"]
+    def spots(self, picture): return c.measure(HERO, picture, {**BOOK, "fire": {}, "grounds": {"u01": list(GROUND)}})["pale"]
 
     def test_ground_between_the_locks(self):
         for hole in ((190, 200, 200, 212), (230, 330, 236, 336), (200, 300, 203, 304)):
@@ -58,6 +58,22 @@ class CutOuts(unittest.TestCase):
                 with self.subTest((wide, color)):
                     a = np.asarray(hero(light())).copy(); a[(out >= 0) & (out < wide)] = (*color, 255); self.assertIn("rim", " ".join(self.said(Image.fromarray(a), looked=self.spots(Image.fromarray(a)))))
         a = np.asarray(hero(light())).copy(); a[y > H / 2, :3] = (235, 232, 228); self.assertNotIn("rim", " ".join(self.said(Image.fromarray(a), looked=self.spots(Image.fromarray(a)))))  # a white coat
+
+    def test_a_broken_pale_line_on_the_outline(self):
+        """Ground made solid together with a dark outline, as it stood at the hand of u10."""
+        y, x = np.mgrid[0:H, 0:W]; out = (np.hypot((x - W / 2) / 90, (y - H / 2) / 200) - 1) * 90; a = np.asarray(hero(light())).copy(); a[(out < 0) & (out > -6), :3] = (20, 14, 12)
+        most = {**BOOK, "most": {"figure_u01": {"line": .01}}}; said = lambda p: c.faults(HERO, c.measure(HERO, Image.fromarray(p), {**most, "fire": {}, "grounds": {"u01": list(GROUND)}}), self.spots(Image.fromarray(p)), {**most, "fire": {}})
+        self.assertEqual([], said(a)); a[(out >= 0) & (out < 1.3) & (x // 9 % 5 == 0)] = (*GROUND, 255); self.assertIn("line", " ".join(said(a)))
+
+    def test_flames_that_lose_their_light(self):
+        """Half clear they are still yellow on green or white, and olive on the violet of the pages. Or solid, but gray."""
+        y, x = np.mgrid[0:H, 0:W]; where = (x > 200) & (x < 240) & (y < 100); fire = np.zeros((H, W, 4), "u1"); fire[where] = (255, 214, 130, 255); light_, warm = c.flames(fire, where)
+        book = {**BOOK, "fire": {"figure_u01": {"least": {"light": light_ - .1, "warm": warm - .1}}}}; said = lambda p: " ".join(c.faults(HERO, dict(zip(("light", "warm"), c.flames(p, where))), [], book)); self.assertEqual("", said(fire))
+        half = fire.copy(); half[where, 3] = 120; self.assertIn("light", said(half)); self.assertIn("warm", said(half)); gray = fire.copy(); gray[where, :3] = (215, 210, 205); self.assertIn("warm", said(gray))
+
+    def test_every_spot_has_a_reason(self):
+        for name, one in BOOK["pictures"].items():
+            if "pale" in one: self.assertIsInstance(one["pale"], dict, name); self.assertTrue(all(len(why) > 5 and group for why, group in one["pale"].items()), name)
 
     def test_a_light_that_ends_in_a_straight_line(self):
         glow = light(rx=.47, ry=.6, cy=.42); glow[:7] *= np.linspace(0, 1, 7)[:, None]
