@@ -270,6 +270,27 @@ namespace Game.Results.Tests
             Assert.AreEqual(built + 1, at.Menu.Opened.Count);
         }
 
+        /// <summary>The hammer is rare: it says its name alone, and every word is back after it.</summary>
+        [Test]
+        public void ARareThingSaysItsName()
+        {
+            using var at = new Stand();
+            at.ToTheDrops();
+            var page = (DropsPage)at.Menu.Desk.Page!;
+            var said = 0;
+            while (page.Now != null)
+            {
+                at.Menu.Pass(One);
+                if (page.Now == null || page.Now.Large < 0) continue;
+                said++;
+                Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), at.Menu.Part("Rare/2").Text);
+                Assert.AreEqual("", at.Menu.Part("Count/Drop/0").Text);
+            }
+            Assert.Greater(said * One, 500, "long enough to read it");
+            Assert.AreEqual("x1", at.Menu.Part("Drop/2").Text);
+            Assert.IsTrue(at.Menu.Has("Drop/2/Edge"));
+        }
+
         [Test]
         public void OneTapSkipsAllOfIt([Values(50, 400, 1000, 1300, 1700)] int after)
         {

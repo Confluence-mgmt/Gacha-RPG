@@ -20,6 +20,9 @@ namespace Game.Results
         public static Func<bool>? Still { get; set; }
 
         internal const int Row = 5;
+
+        /// <summary>What is rare has an edge of gold, in the show and after it.</summary>
+        internal const string RareEdge = "edge_chosen", RareTint = "star";
         private const float Step = 184, Tile = 168, OwnAt = 520, LuckAt = 1168;
         private const string Scene = "Show";
 
@@ -56,7 +59,7 @@ namespace Game.Results
             // The foot of the page hangs at the foot of the glass, and the show is measured from the top.
             var down = _high > 0 ? _high - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow) : 0;
             (DropThing, Box, bool)[] Row(DropThing[] things, float y) => things.Select((t, i) => (t, CardAt(y, i), Drops.IsRare(t, Desk.Config))).ToArray();
-            _show = new ChestShow(Desk.Look, Row(_own, OwnAt), Row(_luck, LuckAt), _counted.Select((c, i) => (c.Id, IconAt(i).Moved(0, down))).ToArray(), Calm?.Invoke() == true, Still?.Invoke() == true);
+            _show = new ChestShow(Desk.Look, Row(_own, OwnAt), Row(_luck, LuckAt), _counted.Select((c, i) => (c.Id, IconAt(i).Moved(0, down))).ToArray(), Calm?.Invoke() == true, Still?.Invoke() == true, 1893 + down);
             _counts = _own.Concat(_luck).Select(CountOf).ToArray();
             _isShown = new bool[_counts.Length];
             _canvas = Canvas?.Invoke();
@@ -123,6 +126,7 @@ namespace Game.Results
             var before = _large;
             _large = _show.Large;
             if (before >= 0) Change(NamePart(before));
+            for (var i = 0; i < _counts.Length; i++) Change(CountPart(i));
             if (_large >= 0) Change(NamePart(_large));
         }
 
@@ -186,11 +190,12 @@ namespace Game.Results
         internal static Element Card(string id, DropThing thing, string count, Box at) => Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e =>
             (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), count));
 
+        /// <summary>Words lie over everything that moves, so they are gone while a rare thing stands before them.</summary>
         private Element CountPart(int i)
         {
             var (row, y, at) = i < _own.Length ? ("Drop", OwnAt, i) : ("Luck", LuckAt, i - _own.Length);
             var card = CardAt(y, at);
-            return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] ? _counts[i] : "", "small", "center");
+            return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] && _large < 0 ? _counts[i] : "", "small", "center");
         }
 
         /// <summary>A rare thing says its name while it stands there large.</summary>
@@ -199,7 +204,7 @@ namespace Game.Results
             var isOwn = i < _own.Length;
             var card = isOwn ? CardAt(OwnAt, i) : CardAt(LuckAt, i - _own.Length);
             var thing = isOwn ? _own[i] : _luck[i - _own.Length];
-            return Make.Text("Rare/" + i, "top", Math.Min(1060 - 560, Math.Max(20, card.MiddleX - 280)), card.MiddleY + 40 + 168, 560, 70, _large == i ? Game.Menu.Things.Name(Desk.Words, thing.Id) : "", "section", "center");
+            return Make.Text("Rare/" + i, "top", Math.Min(1080 - ChestShow.Inward, Math.Max(ChestShow.Inward, card.MiddleX)) - 280, card.MiddleY + 40 + 168, 560, 70, _large == i ? Game.Menu.Things.Name(Desk.Words, thing.Id) : "", "section", "center");
         }
 
         /// <summary>How much has come down to a counter, over it: of a large number nobody sees that it grows.</summary>
@@ -210,7 +215,13 @@ namespace Game.Results
             foreach (var e in Strip(id, y, 68, Desk.Words.Text(title), "section")) yield return e;
             if (things.Length == 0) yield return Make.Text(id + "/None", "top", 90, y + 100, 900, 60, Desk.Words.Text(none), "quiet", "center");
             if (_open)
-                for (var i = 0; i < things.Length; i++) yield return Card(id + "/" + i, things[i], CountOf(things[i]), CardAt(y, i));
+                for (var i = 0; i < things.Length; i++)
+                {
+                    yield return Card(id + "/" + i, things[i], CountOf(things[i]), CardAt(y, i));
+                    if (!Drops.IsRare(things[i], Desk.Config)) continue;
+                    var edge = CardAt(y, i).Grown(8);
+                    yield return Make.Part(id + "/" + i + "/Edge", "art", "top", edge.X, edge.Y, edge.Width, edge.Height, e => (e.Art, e.Tint) = (RareEdge, RareTint));
+                }
         }
 
         /// <summary>What the player holds of each thing that is counted: before it has flown down without what is in the chests.</summary>
