@@ -26,7 +26,7 @@ namespace Game.MenuPages.Tests
             (_before, OptionsPage.Settings) = (OptionsPage.Settings, () => settings);
             (OptionsPage.CutIns, LicencesPage.Read) = (new PaperCutIns(), LicenceFiles.Read);
             _build = OptionsPage.Build;
-            OptionsPage.Build ??= () => "v0.1.0 · 1a2b3c4d · #12";
+            if (_build?.Invoke() == null) OptionsPage.Build = () => "v0.1.0 · 1a2b3c4d · #12";
         }
 
         [TearDown]

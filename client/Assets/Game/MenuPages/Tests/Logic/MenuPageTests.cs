@@ -108,6 +108,7 @@ namespace Game.MenuPages.Tests
             Assert.That(_settings.EffectsVolume, Is.InRange(50, 90));
             Assert.AreEqual((100, 100), (_settings.MusicVolume, _settings.VoiceVolume), "only the one under the finger");
             Assert.IsFalse(menu.Has("Build"), "a build for the stores has no number");
+            var build = OptionsPage.Build;
             try
             {
                 OptionsPage.Build = () => "v1 · a · #?";
@@ -118,7 +119,7 @@ namespace Game.MenuPages.Tests
                 Assert.AreEqual("v1 · a · #12", menu.Part("Build").Text, "the server has answered");
                 Assert.AreEqual(menu.Ids.Last(i => i == "Build" || i.StartsWith("Switch/", StringComparison.Ordinal)), "Build", "under all switches");
             }
-            finally { OptionsPage.Build = null; }
+            finally { OptionsPage.Build = build; }
             Assert.IsFalse(menu.Has("Volume/music") || menu.Has("Volume/voices"), "the app has neither yet");
         }
 

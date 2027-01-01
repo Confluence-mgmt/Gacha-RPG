@@ -1,7 +1,6 @@
 using System;
 using Game.App;
 using Game.Boot;
-using Game.MenuPages;
 using Game.Net;
 using UnityEngine;
 
@@ -20,7 +19,7 @@ namespace Game.BuildInfo
                 var commit = await BuildLine.CommitAsync();
                 if (this == null) return; // the scene is gone already
                 var line = _line = new BuildInfoLine(Application.version, commit, BootFeature.Flow, GameNet.Server, Debug.LogException);
-                OptionsPage.Build = _mine = () => line.Text;
+                ShownBuild.Line = _mine = () => line.Text;
             }
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -29,7 +28,7 @@ namespace Game.BuildInfo
         {
             _line?.Dispose();
             // The next scene may have brought its own already.
-            if (_mine != null && OptionsPage.Build == _mine) OptionsPage.Build = null;
+            if (_mine != null && ShownBuild.Line == _mine) ShownBuild.Line = null;
         }
     }
 }

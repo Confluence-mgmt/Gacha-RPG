@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using Game.App;
 using Game.Boot;
-using Game.MenuPages;
 using Game.Net;
 using Game.Net.Tests;
 using NUnit.Framework;
@@ -48,11 +47,11 @@ namespace Game.BuildInfo.Tests
         public IEnumerator TheOptionsKnowTheBuild()
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
-            yield return Until(() => OptionsPage.Build?.Invoke()?.EndsWith("#12", StringComparison.Ordinal) == true);
+            yield return Until(() => ShownBuild.Line?.Invoke()?.EndsWith("#12", StringComparison.Ordinal) == true);
             Assert.AreEqual(SceneNames.Home, SceneManager.GetActiveScene().name);
             var commit = GitCommit.Short(GitCommit.Read(Application.dataPath, Assert.Fail));
             var line = $"v{Application.version} · {commit} · #12";
-            Assert.AreEqual(line, OptionsPage.Build!());
+            Assert.AreEqual(line, ShownBuild.Line!());
             var frame = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).First();
             CollectionAssert.IsEmpty(frame.Menu.Query<Label>().ToList().Where(l => l.text.Contains(commit)).Select(l => l.name));
         }
@@ -62,7 +61,7 @@ namespace Game.BuildInfo.Tests
             var end = Time.realtimeSinceStartup + 20;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + (OptionsPage.Build?.Invoke() ?? "no line"));
+                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + (ShownBuild.Line?.Invoke() ?? "no line"));
                 yield return null;
             }
         }

@@ -10,8 +10,6 @@
         "Game.Net",
         "Game.Net.Tests",
         "Game.Contracts",
-        "Game.Menu",
-        "Game.MenuPages",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

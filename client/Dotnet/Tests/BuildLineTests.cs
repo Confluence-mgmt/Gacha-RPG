@@ -45,8 +45,8 @@ namespace Game.Client.Tests
         {
             var game = Path.Combine(ClientFolder.Path, "Assets/Game");
             var users = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(game, f).Replace('\\', '/'))
-                .Where(f => !f.Contains("/Tests/") && Regex.IsMatch(File.ReadAllText(Path.Combine(game, f)), @"\b(BuildInfoLine|BuildLine|OptionsPage\.Build)\b")).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "BuildInfo/BuildInfoPanel.cs", "BuildInfo/BuildLine.cs", "BuildInfo/Logic/BuildInfoLine.cs", "TestBuild/TestBuildFeature.cs" }, users);
+                .Where(f => !f.Contains("/Tests/") && Regex.IsMatch(File.ReadAllText(Path.Combine(game, f)), @"\b(BuildInfoLine|BuildLine|OptionsPage\.Build|ShownBuild)\b")).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "App/ShownBuild.cs", "BuildInfo/BuildInfoPanel.cs", "BuildInfo/BuildLine.cs", "BuildInfo/Logic/BuildInfoLine.cs", "MenuPages/MenuPagesFeature.cs", "TestBuild/TestBuildFeature.cs" }, users);
             StringAssert.DoesNotContain("KitScreen", File.ReadAllText(Path.Combine(game, "BuildInfo/BuildInfoPanel.cs")));
         }
     }
