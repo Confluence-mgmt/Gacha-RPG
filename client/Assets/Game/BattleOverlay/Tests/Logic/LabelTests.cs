@@ -112,7 +112,7 @@ namespace Game.BattleOverlay.Tests
         /// happened in half of all pictures (T-250). Where the gap is too low, or nothing is in the way, nothing changes.
         /// </summary>
         [TestCase(0, 0)]
-        [TestCase(14, 6)]
+        [TestCase(14, 7)]
         [TestCase(20, 0)]
         public void ANameSettlesIntoTheGapOverTheHead(float tall, float down)
         {
@@ -120,11 +120,55 @@ namespace Game.BattleOverlay.Tests
             board.Clear(new Box(8, 8, 1064, 1200));
             if (tall > 0) board.Take(new Box(468, 557, 235, tall));
             board.Spare(new Box(700, 631, 100, 90)); // the face
-            var (own, air) = board.IntoGap(wants, 8);
-            Assert.AreEqual(wants.Moved(0, down), own);
-            var box = berth.Put(board, own, 0, air: air)!.Value;
-            if (tall < 20) Assert.AreEqual(own, box, "it stands over its hero");
-            else Assert.AreNotEqual(own, box, "no room: it goes to the nearest free place");
+            Assert.AreEqual(down, board.IntoGap(wants, 8));
+            var box = berth.Put(board, wants, 0, gap: 8)!.Value;
+            if (tall < 20) Assert.AreEqual(wants.Moved(0, down), box, "it stands over its hero");
+            else Assert.AreNotEqual(wants, box, "no room: it goes to the nearest free place");
+        }
+
+        /// <summary>However far the name of the enemy hangs in, and wherever a face is: in the gap it lies on neither.</summary>
+        [Test]
+        public void InTheGapItLiesOnNoFace()
+        {
+            var settled = 0;
+            for (var face = 600; face < 660; face++)
+                for (var ends = 560; ends < 590; ends++)
+                {
+                    var (board, wants, head, name) = (new Board(), new Box(630, 569, 312, 50), new Box(700, face, 100, 90), new Box(468, ends - 62, 235, 62));
+                    board.Clear(new Box(8, 8, 1064, 1200));
+                    board.Take(name);
+                    board.Spare(head);
+                    // Also who stands there already goes before a face comes to him.
+                    for (var last = 1; last <= 8; last++)
+                        if (board.IntoGap(wants, 8, last) is > 0 and var kept)
+                            Assert.That(Math.Min(head.Y - wants.Bottom - kept, wants.Y + kept - name.Bottom), Is.GreaterThanOrEqualTo(Board.KeptAir), $"{last} down, the face at {face}, the name ends at {ends}");
+                    if (board.IntoGap(wants, 8) is var down && down <= 0) continue;
+                    settled++;
+                    var box = wants.Moved(0, down);
+                    Assert.That(down, Is.LessThanOrEqualTo(8));
+                    Assert.That(head.Y - box.Bottom, Is.GreaterThanOrEqualTo(Board.TightAir), $"on the face at {face}");
+                    Assert.That(box.Y - name.Bottom, Is.GreaterThanOrEqualTo(Board.TightAir), $"on the name that ends at {ends}");
+                }
+            Assert.That(settled, Is.GreaterThan(100));
+        }
+
+        /// <summary>The gap opens and closes while he moves. Who stands over his hero keeps the step he has as long as it is free, and who stands aside does not hear of it (review of f8c0616d: it trembled).</summary>
+        [Test]
+        public void ItDoesNotTrembleAtTheEdgeOfTheGap([Values(true, false)] bool aside)
+        {
+            var (board, berth, wants) = (new Board(), new Berth(210, 220, 230, true), new Box(630, 569, 312, 50));
+            Box Put(int picture, float ends, bool full)
+            {
+                board.Clear(new Box(8, 8, 1064, 1200));
+                board.Take(new Box(468, ends - 62, 235, 62));
+                if (full) board.Take(new Box(560, 620, 400, 80)); // something under it: there is no gap
+                board.Spare(new Box(700, 631, 100, 90));
+                return berth.Put(board, wants, picture, gap: 8)!.Value;
+            }
+            var first = Put(0, 571, aside);
+            Assert.AreEqual(aside ? 0 : 7, aside ? 0 : first.Y - wants.Y, .01f);
+            Assert.AreNotEqual(wants, first);
+            for (var picture = 1; picture < 9; picture++) Assert.AreEqual(first, Put(picture, picture % 2 == 0 ? 571 : 570, false), "picture " + picture);
         }
 
         /// <summary>A name that had to go aside comes back over its own head as soon as that place is free for a while. A number stays where it is read.</summary>

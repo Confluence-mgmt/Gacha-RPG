@@ -583,9 +583,7 @@ namespace Game.BattleOverlay
             group.Scale = 1 - .25f * Math.Max(0, 1 - since / .12f) - .5f * Math.Max(0, 1 - (PlateSeconds - since) / .12f);
             var wants = new Box(place.X - group.Box.Width / 2, place.HeadY - 62, group.Box.Width, group.Box.Height);
             // The name of an enemy often hangs a little into its place. Then it comes a little nearer to the head, before it goes aside (T-250).
-            float air;
-            (wants, air) = _board.IntoGap(wants, Nearer);
-            if (_berths[i].Put(_board, wants, time, air: air) is { } box) (group.X, group.Y) = (box.X, box.Y);
+            if (_berths[i].Put(_board, wants, time, gap: Nearer) is { } box) (group.X, group.Y) = (box.X, box.Y);
             else group.On = false;
         }
 

@@ -122,6 +122,51 @@ namespace Game.Motion.Tests
             Assert.Greater(over, plates / 2);
         }
 
+        /// <summary>
+        /// A name that hangs over somebody is read, so it does not tremble: never a small step one way and in the next picture one back. Whole fights, on each glass; seed 21 on a tablet is the one in which
+        /// the review of f8c0616d saw it.
+        /// </summary>
+        [Test]
+        public void ANameDoesNotTremble()
+        {
+            var (steps, back, seen) = (0, 0, 0);
+            var where = new List<string>();
+            for (var i = 0; i < 60; i++)
+            {
+                var fight = Real.Start((ulong)i + 1, setup => Game.BattleOverlay.Tests.Fights.Saving(Restless(Real.WithSetHealth(setup))));
+                var desk = new Desk(fight, i % 3);
+                if (i % 2 == 1) fight.Clock.NextSpeed();
+                var hero = fight.Figures.Single(f => f.Id == Her);
+                var was = new Dictionary<string, (int Picture, float X, float Y, float Step)>();
+                for (var picture = 0; picture < 60 * 45 && !fight.IsOver && hero.Unit.Alive; picture++)
+                {
+                    if (picture % 40 == 10) fight.Press(new BattleInput(0, 0, hero.Unit.Slot, Scene.Tapped[picture / 40 % 4].Tap));
+                    for (var c = 0; picture % 40 == 30 && c < 4; c++) fight.Press(new BattleInput(0, 0, c, InputAction.Equip1 + (picture / 40 % 3)));
+                    if (picture % 30 == 0) desk.Overlay.Numbers.Show(Game.BattleOverlay.NumberKind.Taken, hero.Unit.Index, 1234, HitFlags.None, fight.Clock.Time);
+                    fight.Pass(Scene.Picture);
+                    desk.Overlay.Draw(Scene.Picture);
+                    foreach (var plate in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith("Used ", StringComparison.Ordinal)))
+                    {
+                        seen++;
+                        // From one picture to the next. Far to a side, or far up: a great number came, and it has gone to another place.
+                        var step = was.TryGetValue(plate.Id, out var before) && before.Picture == picture - 1 && Math.Abs(plate.X - before.X) < 12 ? plate.Y - before.Y : 0;
+                        if (Math.Abs(step) is < .05f or > 12) step = 0;
+                        if (step != 0)
+                        {
+                            if (Math.Abs(step) >= .5f) steps++;
+                            if (step * before.Step < 0) back++;
+                            if (Math.Abs(step) >= .5f) where.Add($"fight {i}, picture {picture}, {plate.Id}: {step:0.0}");
+                        }
+                        was[plate.Id] = (picture, plate.X, plate.Y, step);
+                    }
+                }
+            }
+            TestContext.Out.WriteLine($"{seen} pictures of names, {steps} small steps, {back} of them straight back: {string.Join(" | ", where.Take(40))}");
+            Assert.That(seen, Is.GreaterThan(500));
+            Assert.AreEqual(0, back, string.Join(" | ", where));
+            Assert.That(steps * 1000, Is.LessThan(seen), "without the gap there are 2 in 5,506: " + string.Join(" | ", where));
+        }
+
         /// <summary>A number or a face stands where the name wants to be: right over the head.</summary>
         private static bool IsTaken(Desk desk, Figure hero, Game.BattleOverlay.Group plate)
         {
