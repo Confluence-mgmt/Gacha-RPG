@@ -10,6 +10,7 @@ using Game.Impact;
 using Game.Motion;
 using Game.UiKit;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 using Element = Game.Sim.Element;
 
@@ -46,9 +47,10 @@ namespace Game.SummonScreens
             Load();
         }
 
+        /// <summary>Without a graphics device (-nographics, in the tests) nobody plays: Unity itself breaks off when a camera draws into a picture that does not exist.</summary>
         public static bool Has(string unit)
         {
-            if (Broken.Contains(unit)) return false;
+            if (Broken.Contains(unit) || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return false;
             if (!Known.TryGetValue(unit, out var has)) Known[unit] = has = Resources.Load<TextAsset>("Motion/" + unit + "/motion") != null;
             return has;
         }
@@ -70,7 +72,7 @@ namespace Game.SummonScreens
 
         public bool IsReady => _painter != null;
 
-        public bool Play(string action) => _fight!.Play(action);
+        public bool Play(string action) => _fight != null && _fight.Play(action); // Draw may have dropped it
 
         public bool Advance(double seconds)
         {
@@ -91,7 +93,11 @@ namespace Game.SummonScreens
             }
             var size = _picture.parent!.layout.size;
             if (!(size.x >= 1) || !(size.y >= 1)) return; // not laid out yet, and then it is no number
-            Fit(Mathf.RoundToInt(size.x), Mathf.RoundToInt(size.y));
+            if (!Fit(Mathf.RoundToInt(size.x), Mathf.RoundToInt(size.y)))
+            {
+                Break(new InvalidOperationException("no room for the picture of the stage"));
+                return;
+            }
             _painter!.Paint();
             _eye!.Render();
         }
@@ -125,26 +131,37 @@ namespace Game.SummonScreens
             }
             catch (Exception e)
             {
-                // The page looks at Has with every picture, so the painting comes instead.
-                Debug.LogException(e);
-                Broken.Add(_unit);
-                Drop();
+                Break(e);
             }
 
             static string Text(string name) => Resources.Load<TextAsset>(name) is { } file && file != null ? file.text : throw new FormatException(name + " is missing");
         }
 
-        /// <summary>A unit of the canvas is one pixel: the art has two for each of its own. A taller phone sees more sky, a tablet more to both sides.</summary>
-        private void Fit(int width, int height)
+        /// <summary>The page looks at Has with every picture, so the painting comes instead.</summary>
+        private void Break(Exception why)
         {
-            if (_glass != null && _glass.width == width && _glass.height == height) return;
-            DropGlass();
-            _glass = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stage of a banner", antiAliasing = 1 };
-            var layout = _fight!.Layout;
-            _eye!.targetTexture = _glass;
-            _eye.orthographicSize = height / 2f / StagePainter.PixelsPerUnit;
-            _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
-            _picture.style.backgroundImage = Background.FromRenderTexture(_glass);
+            Debug.LogException(why);
+            Broken.Add(_unit);
+            Drop();
+        }
+
+        /// <summary>
+        /// A unit of the canvas is one pixel: the art has two for each of its own. A taller phone sees more sky, a tablet more to both sides.
+        /// Asked before each picture: a phone can lose it while the app is in the background. False: it is not there and cannot be made, and no camera may draw into it.
+        /// </summary>
+        private bool Fit(int width, int height)
+        {
+            if (_glass == null || _glass.width != width || _glass.height != height)
+            {
+                DropGlass();
+                _glass = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stage of a banner", antiAliasing = 1 };
+                var layout = _fight!.Layout;
+                _eye!.targetTexture = _glass;
+                _eye.orthographicSize = height / 2f / StagePainter.PixelsPerUnit;
+                _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
+                _picture.style.backgroundImage = Background.FromRenderTexture(_glass);
+            }
+            return _glass.IsCreated() || _glass.Create();
         }
 
         private void DropGlass()

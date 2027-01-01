@@ -49,7 +49,7 @@ A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; wi
 
 **Who has score sheets plays** (`Resources/Motion/<unit>/`, `Motion/README.md`). `StageFight` is a real fight without a screen: he alone against a giant who stands and never falls, everything free, each move
 tapped as a player would. So drawings, painted effects, camera, dark and the limits of light (R85) are those of the battle, and whoever gets sheets plays here the same day: `StageFightTests` takes every folder that has some.
-`StageGlass` and `StagePainter` only draw it, far beside the scene, before a camera of its own whose picture fills `Stage/Ground`. It draws when the page asks, so it stands still under a pop-up. One hero is kept at most, and freed when the
+`StageGlass` and `StagePainter` only draw it (without a graphics device, or room for the picture, his painting stands there), far beside the scene, before a camera of its own whose picture fills `Stage/Ground`. It draws when the page asks, so it stands still under a pop-up. One hero is kept at most, and freed when the
 banner is left. **The same numbers as the painters of the Battle scene:** those need that scene and are internal, so whoever changes `MotionLook`, `GiantLook`, `PlacePainter`, `FieldPainter`, `StruckPainter` or `EffectPainter` looks here too.
 
 **Who has none stands there as his painting**, which breathes before a light of his element, with the names of his moves, and a line says that it is painted. The same for somebody whose files turn out to be broken. The figures that code

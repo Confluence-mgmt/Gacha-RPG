@@ -309,6 +309,7 @@ namespace Game.Impact.Tests
             }
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>No two elements share a shape, so nobody needs the color to tell them apart.</summary>
         [Test]
         public void NoShapeBelongsToTwoElements()
@@ -337,6 +338,7 @@ namespace Game.Impact.Tests
                 for (var k = i + 1; k < cells.Length; k++) CollectionAssert.IsEmpty(cells[i].Intersect(cells[k]), $"{Attacks.Elements[i]} and {Attacks.Elements[k]}");
             CollectionAssert.AreEquivalent(((EffectCell[])Enum.GetValues(typeof(EffectCell))).Where(c => c is not (EffectCell.Shine or EffectCell.Leaf)), cells.SelectMany(c => c), "and none is painted for nothing");
         }
+#endif
 
         /// <summary>
         /// What the phone has to do for each picture, in the worst fight there can be. The limits are half of what a cheap phone fills in a
@@ -475,6 +477,7 @@ namespace Game.Impact.Tests
             Assert.Less(show.Field.Count(p => p.Alpha > 0), show.Field.Length);
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>The player wants no flashes: no light over the field, and nothing white.</summary>
         [Test]
         public void CalmEffectsHaveNoWhite()
@@ -497,5 +500,6 @@ namespace Game.Impact.Tests
             Assert.Greater(most, .8f);
             Assert.Less(calm, .15f);
         }
+#endif
     }
 }
