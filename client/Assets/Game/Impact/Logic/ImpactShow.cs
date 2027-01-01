@@ -223,6 +223,8 @@ namespace Game.Impact
             _layout = layout;
             _camera?.Forget();
             _fight.Gate.Fit(layout);
+            See(Near);
+            _viewBefore = _view;
             _strength.Map.Fit(layout.Width, layout.FieldHeight);
         }
 
@@ -407,7 +409,7 @@ namespace Game.Impact
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = _overBefore[i].Alpha = 0;
             _effects?.Clear();
             foreach (var sheet in Ours) _fight.Gate.Drop(sheet);
-            See(default); // whoever fits the names to it stays
+            See(Near); // whoever fits the names to it stays
         }
 
         private void Pass()
@@ -1032,13 +1034,22 @@ namespace Game.Impact
         private FieldView Wanted()
         {
             var all = ByAHit + (_camera?.View ?? default);
-            return (all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all) + Frame;
+            return (all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all) + Frame + Near;
         }
 
         /// <summary>The whole field a little lower and aside, when somebody strikes a giant.</summary>
         public FieldView Frame => _camera?.Frame ?? default;
 
-        private FieldView ByAHit => FieldView.Around(_hits.FocusX, _hits.FocusY, _hits.Zoom - 1);
+        /// <summary>
+        /// On a tall glass the field is as wide as ever and much higher, so its upper half was sky and nothing else. There the camera stands nearer, around the foot of the field: the sky goes, and everybody
+        /// fills more of the glass (T-264, the judges).
+        /// </summary>
+        private FieldView Near => _layout is not { } layout ? default : FieldView.Around(layout.Width / 2, layout.FieldHeight, NearAtMost * Part((layout.FieldHeight - LowGlass) / (HighGlass - LowGlass)));
+
+        internal const float NearAtMost = .145f, LowGlass = 1200, HighGlass = 1600;
+
+        /// <summary>It comes in one picture. Around a place near the edge at which the party stands, so that nobody's coat is pushed past it.</summary>
+        private FieldView ByAHit => FieldView.Around(Mix(_hits.FocusX, _layout?.Width ?? _hits.FocusX, .8f), _hits.FocusY, _hits.Zoom - 1);
 
         private void See(FieldView view) => _fight.Gate.View = _view = view;
 
@@ -1178,7 +1189,7 @@ namespace Game.Impact
                     _effects.IsLetThrough(_with, null);
                 }
                 See(_viewBefore);
-                _camera?.StayAt(_viewBefore - _frameBefore - ByAHit);
+                _camera?.StayAt(_viewBefore - Near - _frameBefore - ByAHit);
                 if (isThere && _effects is { Painted: { } }) _effects.StayOnTheGlass(wanted, _view);
                 PaintAgain();
                 AllShow(ref isLate);
@@ -1485,7 +1496,7 @@ namespace Game.Impact
             _hush = _veil = 0;
             foreach (var figure in _fight.Figures) figure.Veil = 0;
             _camera?.Forget();
-            See(default);
+            See(Near);
             if (_isOn || _waits > 0) LetGo();
             _stood = 0;
             (_isOn, _waits, _goodbye, _asked, _dark, _aim, _red) = (false, 0, 0, 0, 0, 0, -1);

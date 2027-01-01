@@ -69,7 +69,7 @@ namespace Game.Impact.Tests
             const float fine = .5f;
             foreach (var id in Ten.Where(t => t != "u01")) // her film draws her where it says, and not where the place is
             {
-                var stage = new ArtsStage("s1_1", 1, party: new[] { id, id == "u05" ? "u14" : "u05", id == "u02" ? "u15" : "u02", id == "u04" ? "u10" : "u04" }, height: 2400);
+                var stage = new ArtsStage("s1_1", 1, party: new[] { id, id == "u05" ? "u14" : "u05", id == "u02" ? "u15" : "u02", id == "u04" ? "u10" : "u04" }, height: 1920);
                 var glass = new Glass(stage.Fight, stage.Layout, fine) { Hers = Hers.Value, Painted = new PlayedGlass(stage, "s1_1") };
                 var most = 0f;
                 var seen = 0;
@@ -85,7 +85,7 @@ namespace Game.Impact.Tests
                 }
                 TestContext.Out.WriteLine($"{id} reaches {most / FieldLayout.ArtPixel:0.0} behind him, in {seen} pictures");
                 Assert.That(seen, Is.GreaterThan(30), id);
-                Assert.That(Casting.RoomBehind(stage.Fight.Figures[0]) - most, Is.InRange(0f, 12 * FieldLayout.ArtPixel), id);
+                Assert.That(Casting.RoomBehind(stage.Fight.Figures[0]) - most, Is.InRange(0f, 14 * FieldLayout.ArtPixel), id);
             }
         }
 
@@ -112,7 +112,8 @@ namespace Game.Impact.Tests
                     var beyond = glass.ShapeOf(figure, stage.Bodies).Count(at => at % glass.Width == 0 || at % glass.Width == glass.Width - 1);
                     if (beyond == 0) continue;
                     cut++;
-                    who[figure.Id] = who.GetValueOrDefault(figure.Id) + 1;
+                    var name = $"{figure.Id} at {stage.Now:0.00} zoom {stage.Fight.Gate.View.Zoom:0.00} lead {stage.Show.Casting.Lead}";
+                    who[name] = who.GetValueOrDefault(name) + 1;
                 }
             }
             TestContext.Out.WriteLine($"{place} {party} {size}: {cut} of {seen} who rest are cut: {string.Join(", ", who.Select(w => $"{w.Key} {w.Value}"))}");

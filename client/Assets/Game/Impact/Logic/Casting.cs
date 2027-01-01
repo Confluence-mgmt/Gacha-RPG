@@ -39,7 +39,7 @@ namespace Game.Impact
         /// The places of the party, from the right edge of what is seen and up from the lower edge of the band: two rows over the right half of the glass, the front one a little lower. With the ten heroes there are, as they are
         /// drawn with ring, scythe and glaive, nobody is hidden by more than a quarter there, in no team, and no face is (WholeTests). When the camera is near there is less room, and they move together.
         /// </summary>
-        private static readonly (float X, float Up)[] Back = { (110, 80), (160, 340) }, Front = { (482, 12), (430, 290) };
+        private static readonly (float X, float Up)[] Back = { (110, 80), (160, 340) }, Front = { (505, 12), (430, 290) };
         private const float FromTheRight = 110, NearTogether = .72f, HerRow = 80, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
 
         /// <summary>
@@ -47,14 +47,14 @@ namespace Game.Impact
         /// them, because her film begins and ends there (R98), and while she leads all have their usual places, which were measured with her film. Who strikes from afar comes out of it to the middle.
         /// </summary>
         private static readonly (float X, float Up)[] Wing = { (110, 80), (165, 300), (140, 525) };
-        private static readonly (float X, float Up)[] HerWing = { (110, 80), (110, 500), (300, 560), (300, 300) };
+        private static readonly (float X, float Up)[] HerWing = { (110, 80), (110, 500), (370, 560), (330, 300) };
         private static readonly (float X, float Up) Alone = (355, 20);
 
         /// <summary>Nobody has struck with an Arts for so long: then all of them come back to their places.</summary>
         private const float ComeBack = .35f, RoomToPass = 170;
 
         /// <summary>A giant needs more of the middle than anybody else.</summary>
-        private const float ForAGiant = 45;
+        private const float ForAGiant = 30;
 
         /// <summary>Whoever acts has a place alone: who waits just there goes aside, so far and no further.</summary>
         private const float RoomOfTheLead = 170, InHisRow = 190, LeastFromTheRight = 280;
@@ -251,6 +251,7 @@ namespace Game.Impact
             if (_isCleared && seat.Wing == 0 && seat.HasPlace && !IsFree(x, y, figure.Unit.Index)) (x, y) = (seat.X, seat.Y);
             var step = seat.HasPlace ? (_hurries > 0 ? StepsBack : Glides) * seconds : float.PositiveInfinity; // the camera comes near, and he stays on the glass
             (seat.X, seat.Y) = (seat.HasPlace ? seat.X + Within(x - seat.X, step) : x, seat.HasPlace ? seat.Y + Within(y - seat.Y, step) : y);
+            if (!hasWays) seat.X = Math.Min(seat.X, Math.Min(layout.Width, _right) - RoomBehind(figure)); // the camera can come near in one picture, and he with it
             seat.HasPlace = true;
             figure.StandsStill = true;
             if (hasWays)
@@ -394,7 +395,7 @@ namespace Game.Impact
         /// So far he reaches behind him while he rests, with his coat and his weapon, and a little more: whoever waits is whole on the glass. In pixels of the art, as the drawings have it
         /// (WholeTests.EachOneStandsWhereHisDrawingHasRoom measures them again). Whoever is not here has less than any place leaves him.
         /// </summary>
-        internal static float RoomBehind(Figure figure) => (figure.Id switch { "u01" => 70, "u02" => 77, "u03" => 124, "u04" => 90, "u05" => 58, "u07" => 92, "u08" => 83, "u10" => 83, "u14" => 59, "u15" => 60, _ => 50 } + 4) * FieldLayout.ArtPixel;
+        internal static float RoomBehind(Figure figure) => (figure.Id switch { "u01" => 73, "u02" => 77, "u03" => 124, "u04" => 90, "u05" => 58, "u07" => 92, "u08" => 83, "u10" => 83, "u14" => 59, "u15" => 60, _ => 50 } + 8) * FieldLayout.ArtPixel;
 
         private float Together(FieldLayout layout) => Mix(1, NearTogether, Part(((layout.Width / Math.Max(1, _right - _left)) - NearFrom) / (NearTo - NearFrom)));
 
