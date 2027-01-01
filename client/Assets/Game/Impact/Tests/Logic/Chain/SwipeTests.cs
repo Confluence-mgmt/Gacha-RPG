@@ -35,6 +35,7 @@ namespace Game.Impact.Tests
                 .Select(t => ((aside * t) + (steps > 3 ? dice.Next(-2, 3) : 0), -(up * t) + (steps > 3 && t < .9f ? dice.Next(-2, 3) : 0))).ToArray();
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         [Test]
         public void FiftyOfFifty()
         {
@@ -87,6 +88,7 @@ namespace Game.Impact.Tests
             Assert.That(waits[(int)(waits.Count * .95f)], Is.LessThanOrEqualTo(.05));
             Assert.That(waits[^1], Is.LessThanOrEqualTo(.1));
         }
+#endif
 
         [Test]
         public void TheCutInStartsAtOnceAndIsRaisedInPlace([Values(1, 2, 3)] int flicks)
@@ -115,6 +117,7 @@ namespace Game.Impact.Tests
             Assert.That(stage.Fight.State.Units[1].Gauge.Milli, Is.GreaterThanOrEqualTo(Full - (100_000 * flicks)), "never more gauge than he asked for");
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>Four heroes, one after the other, as fast as anybody can: four Arts of the level that each was flicked for.</summary>
         [Test]
         public void NoneIsLostInAChain([Values(ArtsStage.Story, ArtsStage.Giant)] string place, [Values(100_000, Full)] int gauge, [Values(4, 15)] int pictures)
@@ -136,6 +139,7 @@ namespace Game.Impact.Tests
                 Assert.That(started, Is.EquivalentTo(Enumerable.Range(0, 4).Select(i => (i, ActionSlot.Arts))), $"seed {seed}");
             }
         }
+#endif
 
         /// <summary>He is in the middle of something long. The swipe waits for him, however long that takes, and his Arts comes after it.</summary>
         [Test]

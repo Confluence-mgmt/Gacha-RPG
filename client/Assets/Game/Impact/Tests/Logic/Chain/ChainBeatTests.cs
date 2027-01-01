@@ -1,3 +1,4 @@
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -131,3 +132,4 @@ namespace Game.Impact.Tests
         }
     }
 }
+#endif

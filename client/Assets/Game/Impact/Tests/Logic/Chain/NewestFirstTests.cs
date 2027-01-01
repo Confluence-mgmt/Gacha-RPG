@@ -1,3 +1,4 @@
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,3 +84,4 @@ namespace Game.Impact.Tests
         private static ActionConfig? ActionOf(ArtsStage stage, int hero, ActionSlot slot) => stage.Fight.Figures[hero].Unit.Config.ActionIn(slot);
     }
 }
+#endif
