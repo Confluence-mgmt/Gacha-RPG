@@ -365,7 +365,7 @@ namespace Game.UiKit
             var kind = e.Tint ?? "physical";
             p.Plate(waiting ? "card" : "item", waiting ? "waiting" : kind);
             var size = waiting ? 54 : Math.Min(b.Height - 58, b.Width * .56f);
-            // art: the thing itself, larger, and the sign of its kind small beside it. In the fight art is who it is for.
+            // art: the thing itself, larger, and the sign of its kind small: beside the level, or over a name, which needs the whole width. In the fight art is who it is for.
             var itself = e.Form != "battle" && e.Art != null;
             if (itself)
             {
@@ -373,7 +373,7 @@ namespace Game.UiKit
                 p.Picture("/Icon", b.Part((b.Width - size) / 2, 6, size, size), e.Art!, p.Dull ? "off" : "", "art");
             }
             else p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
-            if (itself || p.Walks) p.Icon("/Kind", itself ? b.Part(6, b.Height - 90, 40, 40) : p.NoRoom, e.Icon ?? "blade", "buttonIcon", "mark");
+            if (itself || p.Walks) p.Icon("/Kind", itself ? b.Part(7, b.Height - (b.Width > b.Height * 1.3f ? 90 : 49), 40, 40) : p.NoRoom, e.Icon ?? "blade", "buttonIcon", "mark");
             p.Word("/Name", b.Part(8, b.Height - 50, b.Width - 16, 42), e.Text, waiting ? "smallQuiet" : "small");
             if (e.Form == "battle")
             {
