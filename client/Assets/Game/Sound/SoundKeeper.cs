@@ -64,7 +64,7 @@ namespace Game.Audio
         {
             Hush();
             Look();
-            var passed = Time.unscaledDeltaTime * 1000;
+            var passed = GameTime.Delta * 1000;
             if (_board.Take(passed, out var sound) && _clips[(int)sound.Cue] is { } clip) Play(clip, sound);
             _music.Tick(passed);
             for (var i = 0; i < _places.Length; i++) _places[i].Follow(_music.At(i), _music.Loud(i), _music.UpperLoud(i));

@@ -114,7 +114,7 @@ namespace Game.Impact
             if (!ReferenceEquals(layout, _fitted)) show.Fit(_fitted = layout);
             FindSheets(show);
             (show.ReducedFlashes, show.ReducedShake) = (GameComfort.Settings.ReducedFlashes, GameComfort.Settings.ReducedShake);
-            show.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
+            show.Draw(Frozen ? 0 : GameTime.Delta);
             _field!.Paint(show, layout);
             _effects!.Paint(layout);
             _struck!.Paint(show, layout);

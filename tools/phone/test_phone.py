@@ -348,6 +348,11 @@ case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCE
         self.assertIn("nothing", " ".join(check_app.asked(FINE, [("a", b"TestBuildFeature HouseServer")], "test", 12)), "no library at all")
         self.assertEqual({"arm64-v8a"}, check_app.libraries(["base/lib/arm64-v8a/libunity.so", "assets/lib/readme.txt"]), "in an .aab too")
 
+    def test_no_phone_has_the_robot(self):
+        robot = list(app(**{"assets/bin/Data/y.dat": b"\0RobotRunner\0"}).items())
+        for kind in ("test", "store"): self.assertIn("the robot of tools/robot is in it", list(check_app.asked(FINE, robot, kind, 12)))
+        self.assertEqual([], list(check_app.asked(FINE, list(app().items()), "test", 12)))
+
     def test_the_store_gets_no_test_build(self):
         real = ("com.example.game", 12, 29, 36, False)
         files = [("lib/arm64-v8a/libunity.so", library())]

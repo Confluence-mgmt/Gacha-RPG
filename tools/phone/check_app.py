@@ -25,6 +25,7 @@ TARGET, OLDEST, PAGE = 36, 29, 16384
 TEST_ID = ".test"  # BuildOrder.TestId ends so
 FIGHT = b"TestBuildFeature"  # its class. IL2CPP keeps the names of classes as plain text
 HOUSE = b"HouseServer"  # the same for the way to a server at home, which speaks http: client/Assets/Game/Net/Logic/HouseServer.cs
+ROBOT = b"RobotRunner"  # what lets our robot play the app for Linux (client/Assets/Game/Robot). No phone may have it, a tester's neither
 PLAIN = re.compile(rb'"server"\s*:\s*"http:')  # app-settings.json, which a build takes in as it is
 DEBUG_KEY = "CN=Android Debug"
 RULES = ("cloud-backup", "device-transfer")  # phone_folder_rules.xml in client/Assets/Plugins/PhoneFolder. A part that is missing means "everything"
@@ -310,6 +311,7 @@ def asked(manifest, files, kind, number):
         if name.endswith(".so") and min(page_sizes(data), default=0) < PAGE: yield f"{name} has no room for memory pages of 16 KB"
     if any(FIGHT in data for _, data in files) != (kind == "test"): yield "the fight without a server is " + ("missing" if kind == "test" else "in it")
     if any(HOUSE in data for _, data in files) != (kind == "test"): yield "the way to a server at home, without TLS, is " + ("missing" if kind == "test" else "in it")
+    if any(ROBOT in data for _, data in files): yield "the robot of tools/robot is in it"
     if kind == "store" and any(PLAIN.search(data) for _, data in files): yield "its server has no TLS: the address begins with http:"
 
 

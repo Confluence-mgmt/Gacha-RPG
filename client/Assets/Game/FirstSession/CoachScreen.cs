@@ -49,7 +49,7 @@ namespace Game.FirstSession
             {
                 _faces = sheet; // another one after the glass changed
             }
-            Lessons.Pass(Time.unscaledDeltaTime);
+            Lessons.Pass(GameTime.Delta);
             var now = (Lessons.Now, Lessons.Waits);
             var layout = Lessons.Layout();
             if (layout == null || _screen == null || now != _shown)

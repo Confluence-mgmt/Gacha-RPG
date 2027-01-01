@@ -136,7 +136,7 @@ namespace Game.BattleView
             var stage = order?.Stage ?? FightOrder.TestStage;
             _card = KitScreen.Open(frame, StageCard.Make(config, texts, stage), KitSystem.Battle, Way.Fade);
             Apply();
-            var read = Task.Delay(TimeSpan.FromSeconds(StageCard.SecondsFor(order)));
+            var read = GameTime.Wait(StageCard.SecondsFor(order));
 #if UNITY_EDITOR || GAME_TEST_BUILD
             order ??= FightOrder.Test(config, (ulong)DateTime.UtcNow.Ticks);
 #endif
@@ -164,7 +164,7 @@ namespace Game.BattleView
         {
             Fit(false);
             if (Fight == null || _stage == null || Layout == null) return;
-            Fight.Pass(Time.unscaledDeltaTime);
+            Fight.Pass(GameTime.Delta);
             _stage.Draw();
             _controls?.Show(Fight);
         }

@@ -13,7 +13,7 @@ MAIL, KEY = test_phone.LOGIN["UNITY_EMAIL"], test_phone.KEY
 def game(**more):
     return {
         "game.x86_64": PROGRAM, "UnityPlayer.so": PROGRAM, "game_Data/globalgamemanagers": b"\0" * 40, "game_Data/Managed/Game.App.dll": test_phone.library_of_net("hello"),
-        "game_Data/Managed/Game.TestBuild.dll": b"\0TestBuildFeature\0", "game_Data/Managed/Game.Net.dll": b"\0HouseServer\0", f"game_Data/Plugins/{check_game.NATIVE}": PROGRAM, **more,
+        "game_Data/Managed/Game.TestBuild.dll": b"\0TestBuildFeature\0", "game_Data/Managed/Game.Robot.dll": b"\0RobotRunner\0", "game_Data/Managed/Game.Net.dll": b"\0HouseServer\0", f"game_Data/Plugins/{check_game.NATIVE}": PROGRAM, **more,
     }
 
 
@@ -46,7 +46,7 @@ class CheckGame(unittest.TestCase):
 
     def test_a_good_one_goes_out_whole(self):
         said, out = self.look(game(**{"game_BurstDebugInformation_DoNotShip/a.txt": b"x"}))
-        self.assertIn("ok, 7 files", said)
+        self.assertIn("ok, 8 files", said)
         self.assertEqual(sorted(game()), out)
 
     def test_a_key_or_the_login_stops_everything(self):
