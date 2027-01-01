@@ -42,10 +42,10 @@ Breath 3.8 s, button 2.2, light 7.1, sparks 8.9 and 11.3: none fits into another
 50 ms (`HomePage.Beat`): in two of three pictures the page makes not one byte, and no part is ever built anew (`HomeLifeTests`). In the third it makes a few small elements, because
 `MenuPage.Change` takes a new one; that part belongs to Menu and UiKit. Less movement: all of it stands.
 
-`Continue` has the line that FirstSession gives it, and the number of the stage on its corner when that line names the next stage of the story. `Raid` says when the next boss comes, or the
+`Continue` has the line that FirstSession gives it, and the number of the stage before its word when that line names the next stage of the story. `Raid` says when the next boss comes, or the
 rank that is missing. It asks the server once each time Home comes up; without an answer it says only its name. A `Line` that the place itself brings wins.
 
-`HomeDay` (tests) is an ordinary day: news, an event that runs, a raid. The pictures are made with it.
+`HomeDay` (tests) is an ordinary day: news, an event that runs, a raid. The pictures are made with it: `Preview~/home-*.jpg`, with Pass and Expedition in their places, which other tickets bring.
 
 ## Words
 
