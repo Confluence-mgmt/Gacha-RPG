@@ -8,7 +8,7 @@
 
 **Borrows:** Pictures we already own and parts the kit already has
 
-**Owns:** `client/Assets/Game/Equip/`, `client/Assets/Game/Menu/Logic/Things.cs`, `client/Assets/Game/Town/Logic/ForgePage.cs`, `client/Assets/Game/Town/Logic/AlchemistPage.cs`
+**Owns:** `client/Assets/Game/Equip/`, `client/Assets/Game/Menu/Logic/Things.cs`, `client/Assets/Game/Town/Logic/ForgePage.cs`, `client/Assets/Game/Town/Logic/ExchangePage.cs`
 
 **Stays out of:** any purchase, the unit page, rules of items
 
