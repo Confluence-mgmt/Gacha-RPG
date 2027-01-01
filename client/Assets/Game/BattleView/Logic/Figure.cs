@@ -49,6 +49,7 @@ namespace Game.BattleView
             Unit = unit;
             Id = id;
             Body = Body.Of(id, IsGiant);
+            Kind = IsEnemy && !IsGiant ? EnemyFigures.BodyOf(id) : null;
             (_x, _depth) = (_fromX, _fromDepth) = (unit.Movement.X, unit.Movement.Y);
             (_homeX, _homeRow) = (_x, _depth);
         }
@@ -62,7 +63,13 @@ namespace Game.BattleView
         public bool IsGiant => Unit.Config.IsBoss;
 
         /// <summary>How many rows it has, and its picture.</summary>
-        public Body Body { get; }
+        public Body Body { get; private set; }
+
+        /// <summary>Which of the drawn enemies he is. Null: none of them.</summary>
+        public EnemyBody? Kind { get; private set; }
+
+        /// <summary>The config knows the captain only as a knight: what hangs over him hangs over his comb. FightOrder says it, before anybody draws.</summary>
+        public void WearComb() => (Kind, Body) = (EnemyBody.Captain, Body.Of(EnemyBody.Captain));
 
         public Pose Pose { get; private set; }
 

@@ -37,7 +37,7 @@ namespace Game.Results
             yield return Place(false);
             yield return Make.Part("Head", "name-plate", "top", 284, 400, 512, 84, e => (e.Text, e.Role, e.Tint) = (NumberOf(run, words), "title", "title"));
             if (!IsWaiting && !Won) yield break; // the sum comes at once and says why
-            var drops = _reply == null ? Array.Empty<KeyValuePair<string, long>>() : Drops(_reply).ToArray();
+            var drops = _reply == null ? Array.Empty<KeyValuePair<string, long>>() : Came(_reply).ToArray();
             if (IsWaiting)
             {
                 foreach (var e in Strip("Stage", 520, 60, Stages.Name(Desk, Fight.Stage))) yield return e;
@@ -81,8 +81,7 @@ namespace Game.Results
             words.Text(run.Most > 0 ? TextIds.RunNumberOf : TextIds.RunNumber, ("number", run.Number), ("count", run.Most));
 
         /// <summary>The same things together. Gold has a row of its own.</summary>
-        private static IEnumerable<KeyValuePair<string, long>> Drops(FinishBattleReply reply) => reply.Loot == null ? Array.Empty<KeyValuePair<string, long>>()
-            : reply.Loot.Own.Concat(reply.Loot.Luck).Where(t => t.Kind != DropKind.Nothing && t.Id != PlayerStore.Gold).GroupBy(t => t.Id).Select(g => new KeyValuePair<string, long>(g.Key, g.Sum(t => (long)t.Count)));
+        private IEnumerable<KeyValuePair<string, long>> Came(FinishBattleReply reply) => Results.Drops.Own(reply, Desk.Config).Concat(reply.Loot?.Luck ?? Array.Empty<DropThing>()).Where(t => t.Kind != DropKind.Nothing && t.Id != PlayerStore.Gold).GroupBy(t => t.Id).Select(g => new KeyValuePair<string, long>(g.Key, g.Sum(t => (long)t.Count)));
 
         private UnaryResult<FinishBattleReply> AskBetween(ByItselfRun run, GameConnection server, FinishBattleRequest request)
         {

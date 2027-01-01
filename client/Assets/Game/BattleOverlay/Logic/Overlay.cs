@@ -268,7 +268,10 @@ namespace Game.BattleOverlay
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // Who gives way to whom: README.md. What stands still, the names of the enemies, the Arts Chain, great numbers, names of items, all other numbers.
             StandStill();
+            var faces = _board.Spared;
+            SpareOverHeads();
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear, _board);
+            _board.Spared = faces;
             Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn, Fight.IsOver);
             foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
             if (Chain.Taken is { } chain) _board.Take(chain);
@@ -508,6 +511,21 @@ namespace Game.BattleOverlay
                 _board.Spare(new Box(place.X - place.Height * HeadWide / 2, place.HeadY, place.Height * HeadWide, place.Height * HeadHigh));
             }
         }
+
+        /// <summary>Over the head of one of us stands what he loses. The name of an enemy that leaves his face goes beside it and not there. Only for the names: they ask first.</summary>
+        private void SpareOverHeads()
+        {
+            if (!Array.Exists(_tags, tag => tag.LeavesFaces)) return;
+            for (var i = 0; i < Fight.Figures.Count; i++)
+            {
+                var figure = Fight.Figures[i];
+                if (figure.IsEnemy || !figure.Unit.Present || !figure.Unit.Alive) continue;
+                var place = Fight.PlaceOnGlass(_field, figure);
+                _board.Spare(new Box(place.X - OverHeadsWide / 2, place.HeadY - OverHeads, OverHeadsWide, OverHeads));
+            }
+        }
+
+        private const float OverHeads = 80, OverHeadsWide = 150;
 
         /// <summary>Of a figure, in parts of its height.</summary>
         internal const float HeadWide = .46f, HeadHigh = .42f;
