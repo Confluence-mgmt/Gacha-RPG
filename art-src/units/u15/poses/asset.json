@@ -1,0 +1,33 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u15",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "back": {
+   "from": "art-src/units/u15/still/motion_back/level-0-2/generated.png",
+   "sha256": "b7eab2eacd7139c03404949959318a822197053d85c7493259ea35d1a3e576fe",
+   "file_sha256": "2f328b41a0740fb66043f2b1c271d41686a8763deb904518db864a66fcf90e4f",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by the colors of his boots",
+   "grid": [
+    "the figure is 198 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 11 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  }
+ }
+}

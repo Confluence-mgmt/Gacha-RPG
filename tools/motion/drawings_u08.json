@@ -11,7 +11,7 @@
   "motion_gather": [
    {
     "name": "gather",
-    "where": "THE DRAWING, faces left, his body in the left half of the picture so that the ball has room at the right",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
     "shows": "He winds up far for a throw, shoulders turned away to the right, a mocking look over his shoulder to the left, the coat swings round him.",
     "weapon": "One hand grips the chain behind him, the ball hangs low far behind him at the right, the other hand holds the handle before his chest.",
     "stands": "Knees deeply bent, both soles on the ground, the weight on the back foot at the right."
@@ -20,7 +20,7 @@
   "motion_throw": [
    {
     "name": "throw",
-    "where": "THE DRAWING, faces left, his body at the right edge of the picture so that the chain has room at the left",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
     "shows": "He hurls the ball to the left with his whole body behind it, mouth open, coat and hair stream to the right.",
     "weapon": "One arm is stretched level to the left and lets the chain run, the chain is taut and level, the ball is far out at the left at the height of his chest, the other hand holds the handle at his ribs.",
     "stands": "One long step to the left, front knee bent over a flat foot, back leg straight.",
@@ -32,7 +32,7 @@
   "motion_smash": [
    {
     "name": "smash",
-    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
     "shows": "He has pulled the ball down on the ground, back bent forward, eyes on the ball, teeth bared, the coat still high behind him.",
     "weapon": "Both hands grip the taut chain before his knees, the ball lies on the ground far at the left, the handle hangs at his hip.",
     "stands": "Feet wide apart and flat on the ground, knees deeply bent, hips low."
@@ -50,7 +50,7 @@
   "motion_hook": [
    {
     "name": "hook",
-    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
     "shows": "He swings the ball up from below, body stretched long and leaning back, a wide grin, the coat spreads below him.",
     "weapon": "One arm is stretched up to the left and grips the taut chain, the ball is high at the upper left, the other hand holds the handle at his hip.",
     "stands": "He is in the air, one knee pulled up, the other leg long with the toes down."
@@ -61,7 +61,7 @@
   "motion_final": [
    {
     "name": "final",
-    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
     "shows": "He has whipped the ball down out of the sky, one arm still high, mouth open in a wild laugh, the coat stands up behind him like a flame.",
     "weapon": "One hand is stretched up behind him with the handle, the other hand grips the taut chain before his knee, the ball lies on the ground close at the left.",
     "stands": "On one knee, the other boot flat on the ground in front, hips low."
@@ -70,7 +70,7 @@
   "motion_air": [
    {
     "name": "air",
-    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
     "shows": "He hangs in the air turned on his side and whips the ball round, looking back to the left over his shoulder, coat and hair in a wide round swing.",
     "weapon": "Both hands grip the taut chain, the ball is far out at the left a little lower than his hips, the handle is at his chest.",
     "stands": "Both knees are drawn up, the feet touch nothing."
