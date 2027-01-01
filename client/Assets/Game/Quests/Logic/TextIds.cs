@@ -12,7 +12,10 @@ namespace Game.Quests
         public const string Hard = "story.hard";
         public const string Alone = "quests.alone";
         public const string Together = "quests.together";
-        public const string Cost = "quests.cost";
+        public const string Battles = "quests.battles";
+
+        /// <summary>Of a stage in its chapter: 2-4.</summary>
+        public const string Number = "quests.number";
         public const string None = "quests.none";
         public const string Closed = "quests.closed";
         public const string Left = "quests.left";
@@ -51,8 +54,11 @@ namespace Game.Quests
         public const string KindGiant = "quests.kind_giant";
 
         public const string Mode = "quests.mode";
-        public const string ModeAlone = "quests.mode_alone";
-        public const string ModeTogether = "quests.mode_together";
+        public const string RoomsHow = "quests.rooms_how";
+        public const string RoomsLine = "quests.rooms_line";
+
+        /// <summary>The answer of the help to the same question (MenuPages, HelpPage), so that it stands in one place only.</summary>
+        public const string RoomsHelp = "menu_pages.help.rooms";
         public const string EnergyCost = "quests.energy_cost";
 
         public const string Level = "quests.level";
@@ -67,6 +73,10 @@ namespace Game.Quests
         public const string Enemies = "quests.enemies";
         public const string BattleNumber = "quests.battle_number";
         public const string Boss = "quests.boss";
+        public const string FoeCount = "quests.foe_count";
+        public const string WeakTo = "quests.weak_to";
+        public const string LevelTeam = "quests.level_team";
+        public const string Strength = "quests.strength";
         public const string Drops = "quests.drops";
         public const string DropsLuck = "quests.drops_luck";
         public const string DropsNone = "quests.drops_none";
