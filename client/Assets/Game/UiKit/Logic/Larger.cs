@@ -108,7 +108,7 @@ namespace Game.UiKit
             Box Tall(Box b) => new Box(b.X, top + (b.Y - top) * taller, b.Width, b.Height * taller);
             foreach (var p in pieces)
             {
-                var stretches = p.Kind == PieceKind.Word || p.Cover || p.Kind == PieceKind.Picture && look.Slice(p.Picture) > 0;
+                var stretches = p.Kind == PieceKind.Word || p.Cover || p.Kind == PieceKind.Picture && look.Slice(p.Picture) > 0 && !p.Id.EndsWith("/Cell", StringComparison.Ordinal); // the cell round a thing stays as square as the thing
                 p.Box = stretches ? Tall(p.Box) : p.Box.Moved(0, Tall(p.Box).MiddleY - p.Box.MiddleY);
                 if (p.Hit is { } hit) p.Hit = Tall(hit);
             }

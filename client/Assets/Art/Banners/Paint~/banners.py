@@ -117,7 +117,7 @@ GROUNDS = dict(
     equip=('scene_quests', (.20, .10, .80, .68), '#4A8C48', (.45, .5), .22, 80),
     shop=('field_a_far2', (0, 0, 1, 1), '#A84890', (.2, .5), .36, 83),
     summon=('scene_exploring', (0, 0, 1, 1), '#8B5CE6', (.78, .5), .34, 78),
-    fight=('scene_arena', (0, 0, 1, 1), '#94705E', (.02, .5), .80, 72),
+    fight=('scene_arena', (0, 0, 1, 1), '#806C5A', (.02, .5), .86, 73),
     people=('scene_town', (0, 0, 1, 1), '#2CA08C', (.5, .5), .34, 78),
     calm=('field_a_ground', (0, .42, 1, 1), '#6078B0', (.5, .5), .45, 78))
 
@@ -127,7 +127,7 @@ def eye(p):
 
 def ground(n, top=.150):
     src, box, hue, at, much, mean = GROUNDS[n]; i = raw(src); w, h = i.size; grey = np.array([.3, .59, .11])
-    i = cover(i.crop(tuple(round(v * k) for v, k in zip(box, (w, h, w, h)))), 720, 1560, *at).filter(ImageFilter.GaussianBlur(2.2)); a = np.asarray(i).astype('f8'); l = a @ grey
+    i = cover(i.crop(tuple(round(v * k) for v, k in zip(box, (w, h, w, h)))), 720, 1560, *at).filter(ImageFilter.GaussianBlur(1.6)); a = np.asarray(i).astype('f8'); l = a @ grey
     f = l - cv2.GaussianBlur(l, (0, 0), 220); v = mean + 40 * np.tanh(f / max(f.std(), 1) / 1.5) # its light and shade, without its bright and its dark half
     v = v * (1.08 - .16 * np.linspace(0, 1, 1560)[:, None]); c = np.array([int(hue[j:j + 2], 16) for j in (1, 3, 5)], 'f8'); c /= c @ grey
     m = much * c + (1 - much) * np.clip(a / np.maximum(l, 12)[..., None], .3, 2.2); p = v[..., None] * m / (m @ grey)[..., None]
@@ -136,7 +136,7 @@ def ground(n, top=.150):
     # the inside of a large window: the painted stone that it always had, lit, with a breath of that color. No painting shows through it, or the window looks hollow, and no flat color, or it looks unpainted (four blind judges)
     w = np.asarray(cover(raw('field_a_ground').crop((500, 1380, 780, 1824)), 480, 760).convert('L').filter(ImageFilter.GaussianBlur(1.5))).astype('f8'); w = w - cv2.GaussianBlur(w, (0, 0), 40)
     t = (62 + 11 * np.tanh(w / max(w.std(), 1) / 1.6)) * (1.10 - .2 * np.linspace(0, 1, 760)[:, None]); warm = np.array([1.05, .99, .93]); m = .78 * warm / (warm @ grey) + .22 * c
-    Image.fromarray(np.clip(t[..., None] * m / (m @ grey), 0, 255).round().astype('u1')).save(OUT + f'window_{n}.png')
+    Image.fromarray(np.clip(t[..., None] * m / (m @ grey), 0, 255).round().astype('u1')).resize((320, 506), Image.LANCZOS).save(OUT + f'window_{n}.png')
 
 def cloud():
     """A cloud of the sky behind the quests, which goes over it: soft, and a little lighter than what lies under it."""
