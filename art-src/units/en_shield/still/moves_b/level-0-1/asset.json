@@ -1,0 +1,94 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "en_shield",
+  "name": "moves_b",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "320c41fcf80d930cbc9b7a039c1d7d084480bf9c916170db8a8e56b367cfdc69",
+    "bytes": 2867478
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "3e50436256baffca8b7ece040b8c361fd5a48493ace6b5d2aab878a9cc6abd4b"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "strike",
+      "shows": "the soldier rams the shield forward to the right with his whole weight, his body slanted behind it",
+      "weapon": "one arm pushes the shield from behind, the shield leans forward, the mace trails low at the left in the other fist",
+      "stands": "a long step to the right, front knee bent, back leg stretched, both boots on the ground"
+    },
+    {
+      "name": "struck",
+      "shows": "the soldier is struck hard from the right, hat and body thrown back to the left",
+      "weapon": "the shield is knocked up and tilts back towards him, one arm still behind it, the mace hangs down at the left in the other fist",
+      "stands": "he stumbles back on one leg, the other boot is off the ground"
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one in the upper half and one in the lower half, each as wide as it needs, with empty background between them, nothing crosses the middle line.\nPicture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 108 squares high. It is the same one each time: a stocky siege soldier behind a tower shield as high as his chin, a dark iron kettle hat with a round bowl and a broad flat crimson brim, a crimson cloth around the neck, the face in shadow with one orange slit of eyes under the brim, dark padded coat with a crimson front and a black belt, one crimson shoulder plate, heavy boots with heel and toe, a short mace in the hand at the left, its steel head has four broad blunt flanges around a short core and lies wholly inside the picture. That hand is a closed fist in a dark grey glove, thumb and four fingers wrap all around the black handle. One real man, no doll, no ball joints, no stacked tubes: the upper arm is thick, the wrist narrow with a cuff. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.\nUPPER HALF: the soldier rams the shield forward to the right with his whole weight, his body slanted behind it. one arm pushes the shield from behind, the shield leans forward, the mace trails low at the left in the other fist. a long step to the right, front knee bent, back leg stretched, both boots on the ground.\nLOWER HALF: the soldier is struck hard from the right, hat and body thrown back to the left. the shield is knocked up and tilts back towards him, one arm still behind it, the mace hangs down at the left in the other fist. he stumbles back on one leg, the other boot is off the ground.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, heavy and stubborn, exactly two arms and two legs. Do not make the figure smaller to make room; mace and shield are exactly as large as in picture 1 in every drawing and lie wholly inside the picture.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2026-12-29T09:33:18Z",
+  "terms": {
+    "read_on": "2026-12-29",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-29/provider-d8cde71dc895.txt",
+        "sha256": "d8cde71dc89557e441eaf9572a7cf69e4a71b98c7f057d55d6abf88f03abf6ae"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-29/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-29/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/en_shield/still/stand/level-0-1/generated.png",
+      "sha256": "1f77806cb32ab67d245d1335220320fdffe28432927ac6abf9671d14fcaec6f7"
+    },
+    {
+      "path": "art-src/units/en_shield/still/guide_moves_b/guide_moves_b.png",
+      "sha256": "535cf74838dd47fc0b4e210dd24e512d67f402d5301c671ac05ea86540794721"
+    }
+  ],
+  "request_id": "01a2c125-a635-7e43-b19d-d99b35f5efe9",
+  "reservation": "44911972f1994c3e871ab36e4a7f56a8",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.071963778,
+    "state": "reported",
+    "estimate_usd": 0.6465,
+    "basis": "at most 2811 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

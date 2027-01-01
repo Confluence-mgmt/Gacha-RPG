@@ -1,0 +1,94 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "en_shield",
+  "name": "stand",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "1f77806cb32ab67d245d1335220320fdffe28432927ac6abf9671d14fcaec6f7",
+    "bytes": 2987209
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "3e50436256baffca8b7ece040b8c361fd5a48493ace6b5d2aab878a9cc6abd4b"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "stand",
+      "shows": "the soldier stands braced behind his shield and looks over its edge to the right",
+      "weapon": "the shield stands upright on the ground at the right, the mace hangs low at the left",
+      "stands": "feet wide apart and flat on the ground, hips low behind the shield"
+    }
+  ],
+  "prompt": "True pixel art: one battle figure of a game for phones, a grid of 256 by 256 large flat squares, seen from the side and a little from the front. It faces RIGHT.\nPicture 1 is a rough plan of colored blocks. It says only the size, the place, the proportions and the direction: copy these exactly, the feet on the same line, nothing larger and nothing smaller, and redraw every part as a finished figure. Picture 2 is another figure of the same game. Take from it only the finish: the size of the squares, the dark outline one square wide, three clear steps of shading for each material, few calm shapes. Take nothing else from it: no face, no hair, no clothes, no weapon.\nThe figure: a stocky siege soldier behind a tower shield as high as his chin, a dark iron kettle hat with a round bowl and a broad flat crimson brim, a crimson cloth around the neck, the face in shadow with one orange slit of eyes under the brim, dark padded coat with a crimson front and a black belt, one crimson shoulder plate, heavy boots with heel and toe, a short mace in the hand at the left, its steel head has four broad blunt flanges around a short core and lies wholly inside the picture. That hand is a closed fist in a dark grey glove, thumb and four fingers wrap all around the black handle. One real man, no doll, no ball joints, no stacked tubes: the upper arm is thick, the wrist narrow with a cuff. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.\nThe pose: the soldier stands braced behind his shield and looks over its edge to the right. the shield stands upright on the ground at the right, the mace hangs low at the left. feet wide apart and flat on the ground, hips low behind the shield.\nLight comes from above and a little from the left. It must be read at once when it is small and on a dark ground: the large shapes are lighter than black and a thin lighter edge lies just inside the outline.\nEvery square is one flat color, hard edges, no blur, no half squares, at most 40 colors. The background stays the flat green of picture 1 everywhere.\nNo light and no effects: no glow around it, no flame that leaves the body, no smoke, no sparks, no slash, no trail, no shadow on the ground, no ground, no text.",
+  "date": "2026-12-29T09:21:44Z",
+  "terms": {
+    "read_on": "2026-12-29",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-29/provider-d8cde71dc895.txt",
+        "sha256": "d8cde71dc89557e441eaf9572a7cf69e4a71b98c7f057d55d6abf88f03abf6ae"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-29/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-29/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/en_shield/still/guide_3/guide_3.png",
+      "sha256": "931bfdbe6b6beac9709a367103d643ab4546fbbe5fe8d461db078b6372d7301f"
+    },
+    {
+      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    }
+  ],
+  "request_id": "01a2c11b-0c8e-7882-b491-da5f61961f62",
+  "reservation": "d707a4d5394441aaaf1ca0659bd9accd",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.070298073,
+    "state": "reported",
+    "estimate_usd": 0.6455,
+    "basis": "at most 2253 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator: closed hand, flanged mace, one shield",
+    "date": "2026-12-29T09:24:41Z",
+    "sha256": "1f77806cb32ab67d245d1335220320fdffe28432927ac6abf9671d14fcaec6f7"
+  },
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

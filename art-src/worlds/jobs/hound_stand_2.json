@@ -1,0 +1,23 @@
+{
+ "kind": "still",
+ "unit": "en_hound",
+ "name": "stand_2",
+ "prompt": "True pixel art: one battle figure of a game for phones, a grid of 256 by 256 large flat squares, seen from the side and a little from the front. It faces RIGHT.\nPicture 1 is a rough plan of colored blocks. It says only the size, the place, the proportions and the direction: copy these exactly, the feet on the same line, nothing larger and nothing smaller, and redraw every part as a finished figure. Picture 2 is another figure of the same game. Take from it only the finish: the size of the squares, the dark outline one square wide, three clear steps of shading for each material, few calm shapes. Take nothing else from it: no face, no hair, no clothes, no weapon.\nThe figure: a large lean war dog, dark smoke grey coat, three riveted crimson steel plates with a thin lighter edge along the back, a crimson steel mask from brow to nose, dark grey pointed ears, a dark nose, a broad collar of glowing orange embers, bright orange eyes, strong jaws, a long tail. One muscular animal, legs taper, no segments, no machine: heavy shoulder and thigh, the elbow close to the chest, the hock bent back, a narrow lower leg, a rounded paw with toes, short fur over the muscles and no line across a leg where it bends.\nThe pose: the dog stands ready to spring, head a little lowered, ears up, lips drawn back. the closed jaws point to the right. hips and shoulders level, all four paws flat on one ground line.\nLight comes from above and a little from the left. It must be read at once when it is small and on a dark ground: the large shapes are lighter than black and a thin lighter edge lies just inside the outline.\nEvery square is one flat color, hard edges, no blur, no half squares, at most 40 colors. The background stays the flat green of picture 1 everywhere.\nNo light and no effects: no glow around it, no flame that leaves the body, no smoke, no sparks, no slash, no trail, no shadow on the ground, no ground, no text.",
+ "references": [
+  "art-src/units/en_hound/still/guide_2/guide_2.png",
+  "art-src/units/u01/still/battle/level-0-4/generated.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "stand",
+   "shows": "the dog stands ready to spring, head a little lowered, ears up, lips drawn back",
+   "weapon": "the closed jaws point to the right",
+   "stands": "hips and shoulders level, all four paws flat on one ground line"
+  }
+ ]
+}

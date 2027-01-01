@@ -15,6 +15,8 @@ namespace Game.BattleView
 
         private readonly Dictionary<PlainShape, Sprite> _shapes = new Dictionary<PlainShape, Sprite>();
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
+        private readonly Dictionary<string, Sprite[]?> _enemies = new Dictionary<string, Sprite[]?>(StringComparer.Ordinal);
+        private readonly List<Texture2D> _textures = new List<Texture2D>();
         private readonly Material _material;
         private Sprite? _giant;
 
@@ -71,10 +73,39 @@ namespace Game.BattleView
             return _giant;
         }
 
+        /// <summary>The drawings of one body in the colors of one element, by EnemyPose. All of his kind in a fight share them. Null: there is no such picture.</summary>
+        public Sprite[]? Enemy(string name)
+        {
+            if (_enemies.TryGetValue(name, out var known)) return known;
+            var texture = Resources.Load<Texture2D>(name);
+            if (texture != null && (texture.width, texture.height) != (EnemyFigures.CellWide * EnemyFigures.Across, EnemyFigures.CellHigh * EnemyFigures.Rows))
+            {
+                Debug.LogError($"{name} is {texture.width} x {texture.height}");
+                texture = null;
+            }
+            if (texture == null) return _enemies[name] = null;
+            var drawings = new Sprite[Enum.GetValues(typeof(EnemyPose)).Length];
+            var feet = new Vector2((float)EnemyFigures.FeetX / EnemyFigures.CellWide, 1 - ((float)EnemyFigures.FeetY / EnemyFigures.CellHigh));
+            for (var i = 0; i < drawings.Length; i++)
+            {
+                var (x, y) = EnemyFigures.FromBelow((EnemyPose)i);
+                var cell = new Rect(x, y, EnemyFigures.CellWide, EnemyFigures.CellHigh);
+                _made.Add(drawings[i] = Sprite.Create(texture, cell, feet, PixelsPerUnit, 0, SpriteMeshType.FullRect));
+            }
+            _textures.Add(texture);
+            return _enemies[name] = drawings;
+        }
+
         public void Dispose()
         {
             foreach (var one in _made) UnityEngine.Object.Destroy(one);
             _made.Clear();
+            _enemies.Clear();
+#if !UNITY_EDITOR
+            // In the editor it is an asset of the project: Game/FramePlayer/README.md.
+            foreach (var one in _textures) Resources.UnloadAsset(one);
+#endif
+            _textures.Clear();
         }
 
         private Sprite Make(byte[] bytes, int size, Vector2 pivot, float pixelsPerUnit)

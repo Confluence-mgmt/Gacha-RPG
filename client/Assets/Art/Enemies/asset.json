@@ -1,0 +1,69 @@
+{
+  "about": "One record for the drawn enemies of the worlds (law 8). Put together by our own code from pictures that were bought; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
+  "where": "Resources/Enemies, one picture for each body and element",
+  "tool": "art-src/worlds: cut.py, tools/art/post/run.sh grid, pack.py. pack.py puts each drawing over its feet, turns the crimson and the orange into the colors of each element, moves the stand by one pixel for the breath, takes five rows out of the thigh of the beaten knight colors the lines and gives plain areas two more tones, takes the short black crest off the captain and draws his comb on the helmet",
+  "sources": {
+    "hound": {
+      "stand": {
+        "from": "art-src/units/en_hound/still/stand_2/level-0-1/generated.png",
+        "sha256": "5f83665e18e81bd484f4319c3548c1b910ae8deba75a601e532429d4028d4dd1"
+      },
+      "wind_up, strike": {
+        "from": "art-src/units/en_hound/still/moves_a_2/level-0-1/generated.png",
+        "sha256": "464a91b84efc770fde11a46c9863f2ee9b730dcb2651d57c892dc11eb98a49d3"
+      },
+      "struck, down": {
+        "from": "art-src/units/en_hound/still/moves_b/level-0-1/generated.png",
+        "sha256": "54b3239f054a963ab762fe6a8461db1b5fd9c86645aabc2426223d166ae5b858"
+      }
+    },
+    "shield": {
+      "stand": {
+        "from": "art-src/units/en_shield/still/stand/level-0-1/generated.png",
+        "sha256": "1f77806cb32ab67d245d1335220320fdffe28432927ac6abf9671d14fcaec6f7"
+      },
+      "wind_up, down": {
+        "from": "art-src/units/en_shield/still/moves_a/level-0-1/generated.png",
+        "sha256": "18cfed34b2d0c244a304e5e789ee16859c1561fa69a29dcf0dd25f44333f23ff"
+      },
+      "strike, struck": {
+        "from": "art-src/units/en_shield/still/moves_b/level-0-1/generated.png",
+        "sha256": "320c41fcf80d930cbc9b7a039c1d7d084480bf9c916170db8a8e56b367cfdc69"
+      }
+    },
+    "mage": {
+      "stand": {
+        "from": "art-src/units/en_mage/still/stand/level-0-1/generated.png",
+        "sha256": "28b3ec9146fcfe126081fca3cdb465a8379120df4e1116cdf5f4610ba7c5c2e7"
+      },
+      "wind_up, down": {
+        "from": "art-src/units/en_mage/still/moves_a/level-0-1/generated.png",
+        "sha256": "bcc1c95597e8584d8241e11c5274b0a26838265080c069f8f2e0b4537af1ceb7"
+      },
+      "strike, struck": {
+        "from": "art-src/units/en_mage/still/moves_b/level-0-1/generated.png",
+        "sha256": "6e856054d6c4223296e0522cba68d4e30d72aa55ae236fc7ad3af5c84b6aa76e"
+      }
+    },
+    "knight": {
+      "stand": {
+        "from": "art-src/units/en_knight/still/stand_joined_2/stand_joined_2.png",
+        "sha256": "7dbeb2d95256cfdaf8c860387f90ab341967254d69e2811e952d2f1d9d1d4255"
+      },
+      "wind_up, down": {
+        "from": "art-src/units/en_knight/still/moves_a/level-0-1/generated.png",
+        "sha256": "755e5b1b076af9d2221f5311ebc1d966358c94557f50115fef2bbe15e5708538"
+      },
+      "strike, struck": {
+        "from": "art-src/units/en_knight/still/moves_b/level-0-1/generated.png",
+        "sha256": "6a63920197b4ae3b30b94512107dd665c714bcb16a51acd96181bcc7bcb00a0c"
+      }
+    },
+    "captain": "the knight; pack.py draws the ivory comb in its gold band"
+  },
+  "model": "google/nano-banana-3/edit by fal.ai, for the sources",
+  "measured": "client/Assets/Game/BattleView/Tests/Logic/enemies.json",
+  "date": "2026-12-29",
+  "licence": "ours, under the terms named in each asset.json",
+  "changed_by_a_person": "nothing"
+}
