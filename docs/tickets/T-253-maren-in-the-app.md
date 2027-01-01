@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, any other hero, the rules of the fight
 
-**Blocked by:** T-240, T-241
+**Blocked by:** T-240, T-241, T-258
 
 **Done when:**
 1. Her five abilities play in the app from her own sheets with her own water -> `MarenTests.PlaysHerOwn`; tests that read the sheet of u01 today read hers too

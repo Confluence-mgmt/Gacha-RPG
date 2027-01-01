@@ -12,7 +12,7 @@
 
 **Stays out of:** the calculation of the fight (not one step changes), the pictures of the cut-in (T-217), balls and numbers (T-221), pictures of the enemies (T-241), warm-up (T-243), sound (T-257), the ways of the heroes inside an ability (T-259), length of a cut-in, size of a shake
 
-**Blocked by:** none
+**Blocked by:** T-217, T-221
 
 **Done when:**
 1. A swipe counts at a distance and not when the finger lifts. Card and field answer in the same picture, the cut-in of the first level starts at once and is raised in place by the second and third swipe; 95% show something on the field within 50 ms, all within 100. The gauge is never spent for a level that was not asked for, no swipe is lost -> `SwipeTests`
