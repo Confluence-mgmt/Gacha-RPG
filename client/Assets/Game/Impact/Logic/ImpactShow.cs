@@ -127,7 +127,7 @@ namespace Game.Impact
 
         /// <summary>The score sheets of the fight, as soon as they are there: heroes who have one get their camera, their dark and dark enemies. Without: all as ever.</summary>
         public void Follow(MotionShow motion, BodyShow bodies) =>
-            (_motion, _bodies, _casting.Bodies, _camera, _shapes) = (motion, bodies, bodies, new SheetCamera(_fight, motion, bodies, _player), new StruckShow(_fight, motion));
+            (_motion, _bodies, _casting.Bodies, _camera, _shapes, _hits.Hurries) = (motion, bodies, bodies, new SheetCamera(_fight, motion, bodies, _player), new StruckShow(_fight, motion), i => motion.Of(i) is { Sheet: { Ability: { } } });
 
         /// <summary>The paintings of this hero. A step without one, and a hero who has none, keeps the cut-in that everybody has.</summary>
         public void Hang(string unit, ShowcaseBook book)
@@ -377,6 +377,7 @@ namespace Game.Impact
                 var isAll = kind == StrikeKind.Last;
                 var brings = Brings(what);
                 var isRefused = false;
+                if (_effects != null) _effects.HasOwnFilm = what.Source >= 0 && _motion?.Of(what.Source) is { Sheet: { Ability: { } } };
                 if (_effects != null) _effects.Keeps = kind < StrikeKind.Arts && TheHeaviestComes(1, what.Source) ? RoomForTheHeaviest : 0;
                 // Where too much changed already, there is no effect, and the hit has what a plain one has.
                 if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time, SlotOf(what).Weight)) isRefused = true;
@@ -387,6 +388,9 @@ namespace Game.Impact
                     _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest, _effects is { Painted: { } }, UntilTheNext(play, what.HitIndex));
                     if (SlotOf(what).IsHeaviest) _camera!.Strike(what.Source, what.Target);
                 }
+                // Whoever else of us strikes him is answered too, a plain blow more softly.
+                else if (what.Type == BattleEventType.Hit && what.Source >= 0 && !_fight.Figures[what.Source].IsEnemy)
+                    _shapes?.Strike(what.Target, SlotOf(what) is { IsHeaviest: true, Slot: var slot } && IsArts(slot), strength: IsArts(SlotOf(what).Slot) ? 1 : SlotOf(what).Slot == ActionSlot.Basic ? StruckShow.ByABasic : StruckShow.ByASkill);
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
                 if (isWhole && brings.Screen) _shoneAt = _time;
@@ -723,7 +727,7 @@ namespace Game.Impact
             // The way to the next battle gets dark by itself in a moment. A dark of ours that came now would only blink before it.
             if (_fight.Moment.Kind == MomentKind.Between) wanted = 0;
             if (ReducedFlashes) wanted = Math.Min(wanted, rules.ArtsBp); // no jump to black and back
-            if (IsFlooded) wanted = Math.Min(wanted, FloodCovers * 10_000);
+            if (IsFlooded || _isFlood) wanted = Math.Min(wanted, FloodCovers * 10_000); // one dark from his first blow to his last: each step of it would be a turn of the whole field
             if (isSheet) DarkenByTheSheet(seconds);
             else
             {

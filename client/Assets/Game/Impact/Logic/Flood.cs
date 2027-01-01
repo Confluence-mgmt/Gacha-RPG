@@ -31,8 +31,8 @@ namespace Game.Impact
 
         private void Flood(float seconds)
         {
-            var isOn = IsFlooded && !ReducedFlashes;
-            if (!isOn && !_isFlood) return; // what a sheet has left there goes as it is
+            if (!IsFlooded && !_isFlood) return; // what a sheet has left there goes as it is
+            var isOn = !ReducedFlashes; // it goes with the dark, and not before it
             var (red, green, blue) = isOn ? Grounds[(int)_ground] : default;
             if (_red < 0) (_red, _green, _blue) = (0, 0, 0);
             _isFlood = true;

@@ -23,7 +23,7 @@ namespace Game.Impact
     }
 
     /// <summary>
-    /// Whoever is struck by a hero with a score sheet is a dark shape with a cool rim (docs/MOTION.md, "Rules for every ability"): so one sees whom it hits, whatever burns. The numbers
+    /// Whoever is struck by a hero of ours is a dark shape with a cool rim (docs/MOTION.md, "Rules for every ability"): so one sees whom it hits, whatever burns. The numbers
     /// are those of the film (tools/motion/play.py, draw_giant).
     /// </summary>
     public sealed class StruckShow
@@ -33,6 +33,9 @@ namespace Game.Impact
 
         /// <summary>Painted blows that follow each other so soon find him still dark.</summary>
         public const float Together = 1;
+
+        /// <summary>So strong is the answer to a plain blow and to a Skill, beside that to an Arts: it is seen, and the great ones stay great.</summary>
+        public const float ByABasic = .45f, ByASkill = .7f;
 
         /// <summary>So much of his own color goes, and how strong the rim is: always while the field is dark, and more when he is struck.</summary>
         public const float Mix = .46f, RimAlways = .30f, RimStruck = .65f, HaloMost = .92f;
@@ -68,7 +71,8 @@ namespace Game.Impact
         private readonly Fight _fight;
         private readonly MotionShow _motion;
         private readonly double[] _at;
-        private readonly float[] _stays, _struck, _halo;
+        private readonly float[] _stays, _struck, _halo, _strength;
+        private float _dark;
         private readonly bool[] _burns, _isSteady;
         private readonly StruckLook[] _looks, _before;
 
@@ -76,7 +80,7 @@ namespace Game.Impact
         {
             (_fight, _motion) = (fight, motion);
             var count = fight.Figures.Count;
-            (_at, _stays, _struck, _halo, _burns, _isSteady) = (new double[count], new float[count], new float[count], new float[count], new bool[count], new bool[count]);
+            (_at, _stays, _struck, _strength, _halo, _burns, _isSteady) = (new double[count], new float[count], new float[count], new float[count], new float[count], new bool[count], new bool[count]);
             (_looks, _before) = (new StruckLook[count], new StruckLook[count]);
             Clear();
         }
@@ -84,8 +88,9 @@ namespace Game.Impact
         public StruckLook Of(int figure) => _looks[figure];
 
         /// <param name="isPainted">His blow brings painted fire. A rim that comes and goes with each blow would take turns that the fire needs in the last gate (ruling R105), so it comes once and stays as long as he or the field is dark.</param>
+        /// <param name="strength">Of a blow that no score sheet has planned. It takes nothing away from a stronger one that is still seen.</param>
         /// <param name="next">So many seconds until the same one strikes him again.</param>
-        public void Strike(int target, bool isHeaviest, bool isPainted = false, float next = float.PositiveInfinity)
+        public void Strike(int target, bool isHeaviest, bool isPainted = false, float next = float.PositiveInfinity, float strength = 1)
         {
             if (!_fight.Figures[target].IsEnemy) return; // a hero of ours keeps his colors: whom he is hurt by, one sees by his drawing
             var now = _fight.Clock.Time;
@@ -94,13 +99,16 @@ namespace Game.Impact
             if (isPainted && next < Together) stays = Math.Max(stays, next + .05f);
             // A light blow after a heavy one takes nothing away from it.
             if (_at[target] + (_stays[target] * SimInfo.TicksPerSecond) > now + (stays * SimInfo.TicksPerSecond)) return;
-            (_at[target], _stays[target], _isSteady[target]) = (now, stays, isPainted);
+            if (strength < _struck[target]) return;
+            (_at[target], _stays[target], _strength[target]) = (now, stays, strength);
+            _isSteady[target] = isPainted || (_isSteady[target] && _dark > 0); // while her field is dark his rim stays as it is
             _fight.Figures[target].IsDark = true; // he is drawn before this is asked for his look
         }
 
         /// <param name="dark">How dark the sheet of the player's own hero makes the field, 0 to 1.</param>
         public void Draw(float seconds, float dark, bool isCalm)
         {
+            _dark = dark;
             Array.Copy(_looks, _before, _looks.Length);
             Array.Clear(_burns, 0, _burns.Length);
             for (var i = 0; i < _looks.Length; i++)
@@ -118,6 +126,7 @@ namespace Game.Impact
                     continue;
                 }
                 var wanted = 1 - SheetCamera.Smooth((((float)(_fight.Clock.Time - _at[i]) / SimInfo.TicksPerSecond) - _stays[i]) / Goes);
+                wanted *= _strength[i];
                 _struck[i] = isCalm ? Math.Min(wanted, _struck[i] + (seconds / Goes)) : wanted;
                 figure.IsDark = wanted > 0;
                 _halo[i] = Part(_halo[i] + ((_burns[i] ? 1 : -1) * seconds / HaloIn));

@@ -96,7 +96,10 @@ namespace Game.Effects
         /// <summary>The same for the one who draws: FigurePlace.Sorting.</summary>
         public int Between => Math.Min(Front, Painted is { HasBetween: true } painted ? painted.Between : int.MaxValue);
 
-        /// <summary>So wide is the large shape of an Arts, a True Arts and a Super Arts, as parts of the glass.</summary>
+        /// <summary>Whoever strikes next has a score sheet: that says how large his fire is, and the turns of the light are planned for it (ruling R107).</summary>
+        public bool HasOwnFilm { private get; set; }
+
+        /// <summary>So wide is the large shape of an Arts of each level, the lowest first, as parts of the glass.</summary>
         public static float WidthOf(ActionSlot slot) => slot switch { ActionSlot.Arts => .72f, ActionSlot.TrueArts => .87f, ActionSlot.SuperArts => 1.04f, _ => 0 };
 
         // Each lighter blow of an Arts has the same shape, smaller. And it comes at most so often, in ticks.
@@ -161,7 +164,7 @@ namespace Game.Effects
                 Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size * (isOutshone ? Small : 1));
             }
             // Its heaviest blow always has it. Without room for a light it comes with two fifths of it, and that is no flash: the last gate looks at it as at everything.
-            if (WidthOf(slot) is var wide && wide > 0 && (weight >= 1 || (comes && isLarge))) Spread(cues, HitOf(cues, hit), source, target, weight >= 1 ? wide : wide * LightGreat, isLit && comes && isLarge);
+            if (!HasOwnFilm && WidthOf(slot) is var wide && wide > 0 && (weight >= 1 || (comes && isLarge))) Spread(cues, HitOf(cues, hit), source, target, weight >= 1 ? wide : wide * LightGreat, isLit && comes && isLarge);
             return comes;
         }
 
