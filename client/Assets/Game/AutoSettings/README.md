@@ -18,6 +18,6 @@ Reached by Auto on the page of the hero (`UnitPlaces.Auto`). The server keeps it
 
 No screen of the reference shows this page, so there is nothing to lay beside it. The hero stands behind the list and answers to what is set (`Answer`).
 Four blind judges gave 7, 10, 9 and 10 of 14, the last one with nothing broken (R106). What is missing: painted signs of our own for skill, Arts, a spear and an empty place, a face
-of the hero for each answer, and a line that says what each kind of Arts is. The soft ends of the list are the two pictures of `MoneyShop/Resources`, and only their lighter part lies on the list: their night end swallowed the words there (T-227); the preview does not look into that folder yet.
+of the hero for each answer, and a line that says what each kind of Arts is. The soft ends of the list are those of every list (`MenuFrame.Soften`), and the dark under the hero is `edge_foot`: both pictures lie in `Menu/Resources`.
 Preview without Unity: `--filter FullyQualifiedName~AutoSettings`, then `Units/README.md`. Screens `Auto-new`, `Auto-when`, `Auto`, `Auto-foot`.
 Unity draws it after each merge: `unit-auto`.
