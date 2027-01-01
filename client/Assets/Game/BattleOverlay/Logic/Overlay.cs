@@ -18,7 +18,7 @@ namespace Game.BattleOverlay
 
         /// <summary>How much larger the ring of the next blow is when it beats, and how far the Arts Chain stays away from it.</summary>
         private const float RingGrows = 8, ChainApart = 38;
-        private const float RingSeconds = 0.35f, GlowSeconds = 0.35f, NoFlash = 0.25f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
+        private const float RingSeconds = 0.35f, NoFlash = 0.25f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
 
         /// <summary>Ticks after the last wave has fallen: the strip and the rules of the boss come with the light, the large word strikes while the line still stands.</summary>
         private const float BossFrom = 62, LastFrom = 78;
@@ -46,11 +46,13 @@ namespace Game.BattleOverlay
         private Group[] _columns = null!, _plates = null!;
         private readonly Group[] _rings = new Group[Rings];
         private readonly float[] _ringSince = new float[Rings];
-        private Group _dark = null!, _endDark = null!, _glow = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
+        private Group _dark = null!, _endDark = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
         private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!, _wayGone = null!;
         private Mark[] _wayStops = null!;
         private Box _wayLine;
         private BigWord _last = null!, _victory = null!, _defeat = null!;
+        private VictoryLight _shine = null!;
+        private CardBurst _glow = null!;
         private Group? _reading;
         private TouchPlace _read;
         private Box _strip;
@@ -84,6 +86,8 @@ namespace Game.BattleOverlay
             _isOld = new bool[_plateSince.Length];
             Numbers = new Numbers(fight, words, width);
             _loot = new LootPanel(width);
+            Balls = new Balls(fight, _mine);
+            Gifts = new Gifts(fight, words, width);
             Chain = new ChainPanel(words, width, fight.Rules.Flow);
             var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
@@ -113,6 +117,12 @@ namespace Game.BattleOverlay
         /// <summary>Another one after the glass changed.</summary>
         public Sheet Sheet { get; private set; } = null!;
         public Numbers Numbers { get; }
+
+        /// <summary>What the hits give to the Arts, on its way.</summary>
+        public Balls Balls { get; }
+
+        /// <summary>The green words over our heads.</summary>
+        public Gifts Gifts { get; }
 
         /// <summary>How many Arts of different players hang together now.</summary>
         public ChainPanel Chain { get; }
@@ -164,10 +174,13 @@ namespace Game.BattleOverlay
             // From the back to the front: the light of the field, what lies over figures, the controls, the words, fingers.
             _dark = sheet.Add("Dark", new Box(0, 0, glass.Width, field.FieldHeight + 40));
             _dark.Picture("", _dark.Box, "ground", "shade");
+            // Under all that can be read.
+            Balls.FitField(sheet, field);
             // Under the bars over the heads, should there ever be no free place.
             Chain.Fit(sheet, At("Chain").Element, At("Chain").Box, Math.Min(field.BandBottom, At("Rules/1").Box.Y), At("Menu").Box, At("Speed").Box, At("Next blow").Box.Grown(ChainApart));
             _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words, _width)).ToArray();
             _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
+            Gifts.Fit(sheet);
             Numbers.Fit(sheet);
             _loot.Fit(sheet, At("Loot").Box);
             Moments(sheet);
@@ -179,7 +192,11 @@ namespace Game.BattleOverlay
             sheet.Add("Strip", At("Strip").Box).Add(At("Strip").Element, At("Strip").Box, Look);
             _strip = At("Strip").Box;
             var bosses = Fight.Figures.Where(f => f.IsGiant).ToArray();
-            _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i, Fight.State.Units, _width)).ToArray();
+            for (var i = 0; i < _mine.Length; i++) Balls.Goal(sheet, _mine[i].Unit.Index, At("Card " + (i + 1)).Box, false);
+            foreach (var boss in bosses) Balls.Goal(sheet, boss.Unit.Index, At("Boss/Element").Box, true);
+            Balls.FitStrip(sheet, new Box(0, At("Boss/Name").Box.Y, glass.Width, glass.Height - At("Boss/Name").Box.Y));
+            var were = _bosses;
+            _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i, Fight.State.Units, _width, were?[i])).ToArray();
             _auto = Put(sheet, "Auto");
             _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
             sheet.NextLayer();
@@ -195,11 +212,8 @@ namespace Game.BattleOverlay
             }
             sheet.NextLayer();
             _columns = _mine.Select((_, i) => Column(sheet, i)).ToArray();
-            var cards = new Box(At("Card 1").Box.X, At("Card 1").Box.Y, At("Card 4").Box.Right - At("Card 1").Box.X, At("Card 1").Box.Height);
-            _glow = sheet.Add("Glow", cards);
-            _glow.Picture("", cards.Grown(12), "edge_chosen", "gain");
-            _glow.Picture("/Light", cards.Grown(12), "card_ready", "gain").Alpha = .12f;
-            _glow.On = false;
+            for (var i = 0; i < _mine.Length; i++) Balls.Edge(sheet, _mine[i].Unit.Index, At("Card " + (i + 1)).Box);
+            _glow = new CardBurst(sheet, _mine.Select((_, i) => At("Card " + (i + 1)).Box).ToArray());
 
             _endDark = sheet.Add("End", new Box(0, 0, glass.Width, glass.Height));
             _endDark.Picture("", _endDark.Box, "ground", "scrim");
@@ -207,11 +221,11 @@ namespace Game.BattleOverlay
             // On a short glass it stands a little lower than the other two, because it strikes while the line of the way is still there.
             var under = _way["/Count"].Box.Bottom - (middle.MiddleY - BigWord.Half);
             _last = new BigWord(sheet, "Last", Words[TextIds.Last], place, middle.Moved(0, Math.Max(0, under)), WordWay.Strike, "danger", _width);
-            _victory = new BigWord(sheet, "Victory", Words[TextIds.Victory], place, middle, WordWay.Spin, "title", _width);
+            _victory = new BigWord(sheet, "Victory", Words[TextIds.Victory], place, middle, WordWay.Spin, "title", _width, () => _shine = new VictoryLight(sheet, middle));
             _defeat = new BigWord(sheet, "Defeat", Words[TextIds.Defeat], place, middle, WordWay.Sink, "shade", _width);
 
             _wayCovers = new Covers(Fight.Gate, LightSheet.WayBand, Look, _wayCovers, _way);
-            _wordsCover = new Covers(Fight.Gate, LightSheet.Words, Look, _wordsCover, new[] { _endDark }.Concat(_last.Covering).Concat(_victory.Covering).Concat(_defeat.Covering).ToArray());
+            _wordsCover = new Covers(Fight.Gate, LightSheet.Words, Look, _wordsCover, new[] { _endDark }.Concat(_last.Covering).Concat(_victory.Covering).Concat(_defeat.Covering).Concat(_shine.Rays).ToArray());
 
             _hand = sheet.Add("Hand", new Box(-55, -55, 110, 110));
             _handIcon = _hand.Picture("", _hand.Box, "icon_blade", "sign");
@@ -280,8 +294,10 @@ namespace Game.BattleOverlay
             Numbers.Put(_board, time, true);
             DrawPlates(seconds, time);
             Numbers.Put(_board, time, false);
+            Gifts.Draw(Fight.Clock.IsHeld ? 0 : seconds, _field, time, _board, _dark.On || _last.IsOn); // and not under the large word
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
+            Balls.Draw(burns, Calm);
             for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm, Fight.Flashes);
             for (var i = 0; i < _items.Length; i++) _items[i]?.Draw(seconds, Hands, Gestures, new TouchPlace(PlaceKind.Item, i % _mine.Length, i / _mine.Length), tick);
             Buttons();
@@ -356,6 +372,8 @@ namespace Game.BattleOverlay
                 _autoSent = null;
             }
             Numbers.Read(now);
+            Balls.Read();
+            Gifts.Read();
             Chain.Read(Fight.Events, Fight.State.Units);
             var events = Fight.Events;
             Array.Clear(_gifted, 0, _gifted.Length);
@@ -631,6 +649,7 @@ namespace Game.BattleOverlay
         private void DrawEnd()
         {
             var isWon = End.Outcome == BattleOutcome.Victory;
+            _shine.Draw(isWon ? End.WordSince : -1, Calm);
             _victory.Draw(isWon ? End.WordSince : -1, EndFlow.WordStays, Calm, Fight.Flashes);
             _defeat.Draw(isWon ? -1 : End.WordSince, EndFlow.WordStays, Calm, Fight.Flashes);
             _endDark.On = End.Dark > 0;
@@ -657,12 +676,7 @@ namespace Game.BattleOverlay
 
             if (_glowAsks) _glowShines = Calm < 1 || !Fight.Flashes.Ask() ? NoFlash : 1; // too faint to be a flash, and still to be seen
             _glowAsks = false;
-            _glow.On = _glowSince < GlowSeconds;
-            if (_glow.On)
-            {
-                _glow.Alpha = Math.Min(Calm, _glowShines) * (1 - _glowSince / GlowSeconds);
-                _glow.Scale = 1 + .04f * _glowSince / GlowSeconds;
-            }
+            _glow.Draw(_glowSince, Math.Min(Calm, _glowShines));
             _glowSince += seconds;
 
             var isDragged = Gestures.TryDrag(out var item, out var x, out var y, out var over) && Hands.Dragged.Equals(item);
@@ -711,13 +725,13 @@ namespace Game.BattleOverlay
             if (High() > room) between = "\n";
             while (shown > 1 && High() > room) shown--;
             e.Text2 = Text();
-            var high = Math.Max(box.Height, High());
+            var high = Math.Max(ReadingLeast, High());
             var top = Math.Max(Sheet.Glass.Above, Math.Min(box.MiddleY - high / 2, _field.FieldHeight - high));
             _reading = Sheet.Add(e, new Box(box.X, top, box.Width, high));
         }
 
         // Of the pop-up of the kit: how its words are written, and what is beside them, and over and under them. ScreenshotTests.EveryTextOfAnItemHasRoom looks whether that is so.
         private const string ReadingRole = "body";
-        private const float ReadingSides = 96, ReadingRest = 180;
+        private const float ReadingSides = 96, ReadingRest = 180, ReadingLeast = 300;
     }
 }

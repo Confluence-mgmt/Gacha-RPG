@@ -86,7 +86,7 @@ def first_days():
         "Opening": {"fight": fight(), "wait": "Lesson 1"}, "Lesson 1": lesson("Skill", tap="Between 1"), "Between 1": {"fight": fight(), "wait": "Lesson 2"}, "Lesson 2": lesson("Arts", swipe="Between 2"),
         "Between 2": {"fight": fight(), "wait": "Lesson 3"}, "Lesson 3": lesson("Break", tap="Free"), "Free": {"fight": fight(auto=False), "tap": "Auto"}, "Auto": {"fight": fight(), "wait": "Won"}, "Won": {"wait": "Scene"},
         "Scene": {"ways": {"Anywhere": "Scene 2"}}, "Scene 2": {"ways": {"Anywhere": "Starter"}}, "Starter": {"ways": {"Hero/u08": "Chosen", "Hero/u04": None}}, "Chosen": {"ways": {"Go": "Sure"}}, "Sure": {"ways": {"Yes": "Joy"}}, "Joy": {"wait": "Portal"},
-        "Portal": {"ways": {"Chances": "Chances", "Go": "Closed portal"}}, "Chances": {"ways": {"Close": "Portal"}}, "Closed portal": {"ways": {"Open": "Opens"}}, "Opens": {"wait": "All eleven"}, "All eleven": {"ways": {"Close": "Keep"}},
+        "Portal": {"ways": {"Chances": "Chances", "Go": "Closed portal"}}, "Chances": {"ways": {"Close": "Portal"}}, "Closed portal": {"ways": {"Open": "Opens"}}, "Opens": {"ways": {"Close": "All eleven"}}, "All eleven": {"ways": {"Close": "Keep"}},
         "Keep": {"ways": {"Go": "Sure to keep"}}, "Sure to keep": {"ways": {"Yes": "TeamView"}}, "TeamView": {"ways": {"Go": "Story before 1-1"}}, **battle("1-1", "Home / LevelView"),
         "Home / LevelView": {"ways": {"Go": "Home / WearView"}}, "Home / WearView": {"ways": {"Go": "Home / TeamView 2"}}, "Home / TeamView 2": {"ways": {"Go": "Story before 1-2"}}, **battle("1-2", "Home / TeamView 3"),
         "Home / TeamView 3": {"ways": {"Go": "Story before 1-3"}}, **battle("1-3", "Home / HomePage"), "Home / HomePage": {"ways": {"Continue": None}},
@@ -130,11 +130,12 @@ class Play(unittest.TestCase):
                 self.assertTrue((out / "pictures" / re.search(r"Picture: (\S+\.png)", report)[1]).exists())
 
     def test_a_mouse_that_rests_first_gets_stuck_where_only_a_flick_counts(self):
-        """What most likely happened to the founder in the first fight (T-255). When the game understands a slow pull the same run is green."""
+        """What most likely happened to the founder in the first fight. Since T-255 the second pull counts, whatever it was: then the same run is green."""
         green, report, taps, _ = self.play(first_days(), hand="mouse")
         self.assertFalse(green); self.assertIn('DEAD END: on the page "Lesson 2"', report); self.assertRegex(taps, r"drag 40 150 40 130 600 900 +the card, up")
-        pages = first_days(); pages["Lesson 2"]["drag"] = "Between 2"
-        self.assertTrue(self.play(pages, hand="mouse")[0])
+        pages = first_days(); pages["Lesson 2"]["drag"] = "Lesson 2, in vain"; pages["Lesson 2, in vain"] = pages["Lesson 2"] | {"drag": "Between 2"}
+        green, report, taps, _ = self.play(pages, hand="mouse")
+        self.assertTrue(green, report); self.assertEqual(2, taps.count("the card, up"))
 
     def test_a_page_with_nothing_on_it_is_one(self):
         pages = first_days(); pages["Portal"]["ways"] = {}

@@ -15,7 +15,7 @@ namespace Game.BattleOverlay.Tests
     public sealed class LabelTests
     {
         /// <summary>What can be read stands alone: all that is over the field in one picture, by what it belongs to.</summary>
-        private static readonly string[] OverTheField = { "Hits/", "Used ", "Enemy ", "Rules", "Boss", "Next blow", "Chain/", "Menu", "Speed", "Auto", "Way", "Last", "Loot/" };
+        private static readonly string[] OverTheField = { "Hits/", "Used ", "Gift ", "Enemy ", "Rules", "Boss", "Next blow", "Chain/", "Menu", "Speed", "Auto", "Way", "Last", "Loot/" };
 
         /// <summary>
         /// Names of whoever fights and of what he uses, words such as "Weak", numbers, bars and signs: none ever lies on another, from the first picture of a fight to its last, on three phones. Four

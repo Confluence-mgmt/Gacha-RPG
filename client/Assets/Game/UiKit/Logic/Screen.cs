@@ -79,6 +79,9 @@ namespace Game.UiKit
         /// </summary>
         [JsonIgnore] public bool Held;
 
+        /// <summary>It comes, waits or goes otherwise than its screen does (Motion.cs). Null: as its screen. For Menu/Logic/Layer, as Held.</summary>
+        [JsonIgnore] public Entry? Enters;
+
         /// <summary>Where a finger can press, drawn like rect. Only a picture (art) needs it: with it a figure can be tapped. Nothing else may lie there.</summary>
         [JsonProperty("hit")] public float[]? HitNumbers;
 

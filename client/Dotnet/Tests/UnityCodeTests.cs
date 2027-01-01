@@ -76,6 +76,7 @@ namespace Game.Client.Tests
 
         private static readonly string[] Allowed =
         {
+            "FrameWatch.cs: Time.unscaledDeltaTime", // how long the phone really takes for a picture: it moves nothing
             "GameTime.cs: Time.unscaledDeltaTime",
             "PurchasesFeature.cs: Time.realtimeSinceStartupAsDouble", // how long a store has to answer: that is real time
             "SoundKeeper.cs: Time.unscaledTime",

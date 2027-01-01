@@ -14,11 +14,17 @@ def lesson(p, fight):
     """Does what the lesson asks for, on the card that it lights."""
     x, y = fight["cards"][fight["lesson"]["column"]]
     now = fight["lesson"]["now"]
+    learnt = lambda look: not asks(look) or look["fight"]["lesson"]["now"] != now
     p.picture(f"lesson-{now}")
-    if now == "Arts": p.swipe(x, y, x, y - SWIPE * p.hello["width"] / 1080, "the card, up")
-    else: p.do(f"tap {x} {y}", "the card")
+    # A thumb does it at the first try. With a mouse the first pull may be in vain, and the second one has to count, whatever it was (T-255).
+    for _ in range(1 if p.hand == "thumb" else 2):
+        if now == "Arts": p.swipe(x, y, x, y - SWIPE * p.hello["width"] / 1080, "the card, up")
+        else: p.do(f"tap {x} {y}", "the card")
+        p.wait(2000)
+        if learnt(p.look()): break
+        p.picture(f"lesson-{now}-in-vain")
     # If nothing comes of it the lesson waits for ever: that is what the founder met.
-    p.until(lambda look: not asks(look) or look["fight"]["lesson"]["now"] != now, what=f"end of the lesson {now}")
+    p.until(learnt, what=f"end of the lesson {now}")
     p.picture(f"after-the-lesson-{now}")
 
 
@@ -77,7 +83,9 @@ def play(p):
     p.tap(HERO); p.tap("Go"); p.tap("Yes")
     p.tap("Chances"); p.tap("Close")
     p.tap("Go"); p.tap("Open")
-    p.until("Close"); p.tap("Close")
+    for _ in range(40):  # "Close" says Skip as long as something still comes, and Done in the end
+        if "ways" in p.until("Close", lambda look: p.ways(look, "Go")): break
+        p.tap("Close")
     p.tap("Go"); p.tap("Yes")
     p.until(lambda look: "TeamView" in look["page"] or p.ways(look, "Go"), what="team")
     battle(p, "1-1")

@@ -14,8 +14,11 @@ namespace Game.FirstSession
         /// <summary>So long he looks at the giant.</summary>
         private const float Looks = 1600;
 
-        private float _since;
-        private bool _asked, _opens;
+        /// <summary>So much longer than that nothing of it may take. Then he goes on, or chooses.</summary>
+        private const float Longest = 8000;
+
+        private float _since, _opening;
+        private bool _asked, _opens, _sent;
         private OpeningFile? _file;
 
         private bool Chooses => Page.Mine.OpeningHasBegun && !_opens;
@@ -62,17 +65,25 @@ namespace Game.FirstSession
             if (Desk.Busy || Desk.PopUp != null || !Page.IsShown) return;
             if (Page.Mine.OpeningWasWon)
             {
-                if (_opens) return; // it was sent. When that did not go, the player has the two buttons
-                _opens = true;
-                Page.Pass(Session.Step, _ =>
-                {
-                    _opens = false;
-                    Page.Mine.OpeningHasBegun = true;
-                    Page.Draw();
-                    return false;
-                });
+                if (_sent) Choose(); // and this is still the step: whatever it was, now the player has the two buttons
+                else (_sent, _opens) = (true, true);
+                if (_opens) Page.Pass(Session.Step);
             }
+            else if (_opens)
+            {
+                // It was opened, and its scene takes the place of this one. When that never comes, he is not left with a picture.
+                if ((_opening += milliseconds) >= Longest) Choose();
+            }
+            else if (_since >= Looks + Longest && _file == null) Without(new TimeoutException("nobody read " + OpeningFile.Path));
+            else if (_since >= Looks + Longest && !Page.Mine.OpeningHasBegun) Choose();
             else if (!Page.Mine.OpeningHasBegun && _file != null && _since >= Looks) Begin();
+        }
+
+        private void Choose()
+        {
+            if (Chooses) return;
+            (_opens, Page.Mine.OpeningHasBegun) = (false, true);
+            Page.Draw();
         }
 
         public override void Tapped(string id)
@@ -84,6 +95,7 @@ namespace Game.FirstSession
         private void Begin()
         {
             if (_file == null || _opens) return;
+            _opening = 0;
             try { _opens = Opening.Begin(Opening.Make(Desk.Config, _file), _file, Page.Mine); }
             catch (Exception e) { Without(e); }
         }

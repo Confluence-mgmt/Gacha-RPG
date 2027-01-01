@@ -64,7 +64,7 @@ for order in talk:
             if x <= numbers[0] < x + w and y <= numbers[1] < y + h and (to := pages[page]["ways"][id]): page, since = to, 0; break
         else:
             if "fight" in pages[page] and pages[page].get("tap"): page, since = pages[page]["tap"], 0
-    if kind in ("swipe", "drag") and pages[page].get(kind): page, since = pages[page]["swipe"], 0
+    if kind in ("swipe", "drag") and pages[page].get(kind): page, since = pages[page][kind], 0
     say(now({}))
 if film:
     for one_line in film: one_line.close()
