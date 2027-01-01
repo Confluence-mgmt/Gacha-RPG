@@ -27,10 +27,15 @@ namespace Game.Client.Tests
             foreach (var shop in PaperMenu.Config.Tables.ShopRowTable.All.Where(s => PaperMenu.Config.Tables.GameEventTable.All.All(e => e.Shop != s.Id)).OrderBy(s => s.Id, StringComparer.Ordinal))
                 calls.Shops.Add(new ShopPageInfo
                 {
-                    Shop = new ShopInfo { Id = shop.Id }, MostAtOnce = 100,
+                    Shop = new ShopInfo { Id = shop.Id },
+                    MostAtOnce = 100,
                     Lines = shop.Lines.Select(l => new ShopLineInfo
                     {
-                        Id = l.Id, Seen = l.Id, Stock = l.Stock?.Count ?? 0, Left = l.Stock?.Count ?? 0, StockEvery = l.Stock == null ? StockEvery.Ever : (StockEvery)Enum.Parse(typeof(StockEvery), l.Stock.Per.ToString()),
+                        Id = l.Id,
+                        Seen = l.Id,
+                        Stock = l.Stock?.Count ?? 0,
+                        Left = l.Stock?.Count ?? 0,
+                        StockEvery = l.Stock == null ? StockEvery.Ever : (StockEvery)Enum.Parse(typeof(StockEvery), l.Stock.Per.ToString()),
                         Gives = l.Gives.Select(g => new ItemCount { Item = g.Kind == RewardKind.UnitPlaces ? ShopsItems.UnitPlaces : g.Kind == RewardKind.ItemPlaces ? ShopsItems.ItemPlaces : g.Id!, Count = g.Count }).ToArray(),
                         Price = l.Price.Select(p => new ItemCount { Item = p.Id, Count = p.Count }).ToArray(),
                     }).ToArray(),
