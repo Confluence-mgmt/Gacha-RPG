@@ -1,12 +1,17 @@
 {
-  "about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).",
+  "about": "One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).",
   "tool": "art-src/units/by_code.py u07",
-  "sources": "art-src/units/u07/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here",
+  "sources": "art-src/units/u07/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. The drawings: art-src/units/u07/poses, bought, with their papers in asset.json there",
   "still": "8aa7c564b1c45c8270dfe09ecbe17cd11b691fe0b39e3d1f05dafb8b4c2dc465",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "0dee89e98204e55035cc2ed7ad6e1cfd20d44cab3c76ac950ff70f34b64dc723",
-  "atlas": "c4d1f276f9af485bf6d7dd2a146759b9a3974b7d3a160e78f71ac9a8cc01f6de",
+  "animation": "119d7a80e498cf75c720970aede12c32528cf6ec82c8b4f5819fea2c88be3f18",
+  "atlas": "4c8310d7d58cadf3c4f2fd51f8028e086e205715948bf61bdef2cc6a8cc70226",
+  "drawings": {
+    "bash": "d85cb977db3bb749fe3b55bfd88d5435d60d5ee2e245c391c8f7ba3c48176318",
+    "brace": "f4957cf41177d2cb1bf83868a2eebc82d07daae6922bb3aac7fef90b84662ec9",
+    "slam": "01f460f251edc83191361df19b0c4f56c8dd620d8f2a4188982b912e9ef0d776"
+  },
   "showcases": {
     "where": "Resources/Showcase/u07/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
     "tool": "client/Assets/Art/Heroes/Paint~/cut.py u07, then art-src/u01/showcase/heroes.py u07. No model paints here and nothing was bought",

@@ -45,7 +45,7 @@ class Play:
         there = {"up": 0, **there}; t, prev = self.hits[i], self.hits[i - 1] if i else 0; gap = t - prev
         # Who runs through the enemy strikes in the middle of him and comes out behind: a blow that lands past him would hit the air.
         through = None
-        if (there.get("way"), bool(there.get("flip", self.keys[-1]["flip"] if self.keys else 0))) in ((2, False), (1, True)): through, there = dict(way=there["way"], x=there["x"]), {**there, "way": 1.5, "x": 0}
+        if (there.get("way"), bool(there.get("flip", before.get("flip", self.keys[-1]["flip"] if self.keys else 0)))) in ((2, False), (1, True)): through, there = dict(way=there["way"], x=there["x"]), {**there, "way": 1.5, "x": 0}
         s = min(quick, max(1.5, gap * .3)); w = wind_up if wind_up is not None else min(9, max(2, gap * .38)); begin = max(prev + 1.5 if i else 0, t - s - w, min(t - s - 1, self.keys[-1]["at"] + 1) if self.keys and not self.keys[-1].get("hangs") else 0)
         self.struck |= {mid, hit}
         if wind: self.key(begin, wind, **{"go": (t - s - begin) * .8, **before})

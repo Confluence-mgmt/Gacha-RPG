@@ -8,6 +8,7 @@
         "Game.Config",
         "Game.FramePlayer",
         "Game.FramePlayer.ArtLab",
+        "Game.Impact", "Game.Boot", "Game.BattleOverlay", "Game.Effects", "Game.Menu", "Game.Motion", "UnityEngine.UI", "Unity.TextMeshPro",
         "Game.Sim",
         "Game.Sim.FromConfig",
         "UnityEngine.TestRunner",

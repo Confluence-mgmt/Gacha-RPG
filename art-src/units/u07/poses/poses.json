@@ -1,4 +1,9 @@
 {
+ "bash": {
+  "serves": [
+   "push"
+  ]
+ },
  "brace": {
   "serves": [
    "wall"

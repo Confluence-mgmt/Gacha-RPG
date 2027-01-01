@@ -43,6 +43,21 @@
     "the figure is 142 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
     "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
    ]
+  },
+  "bash": {
+   "from": "art-src/units/u07/still/motion_bash/level-0-1/generated.png",
+   "sha256": "35f96adebfa4da38d1c03f3e231e3c4d6d55eca0af4fb7f6734db60b30a44e3f",
+   "file_sha256": "d85cb977db3bb749fe3b55bfd88d5435d60d5ee2e245c391c8f7ba3c48176318",
+   "cell": [
+    8.0,
+    8.001
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 141 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ]
   }
  }
 }

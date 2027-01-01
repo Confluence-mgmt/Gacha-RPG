@@ -11,15 +11,30 @@ namespace Game.FramePlayer
     /// <summary>How much room there is, in pixels of the art, from where the fight has him.</summary>
     public readonly struct PlayRoom
     {
-        /// <summary>He is never so close that a blow has no way at all.</summary>
+        /// <summary>However close he is, a blow has so much way.</summary>
         private const float Least = 24;
 
-        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110) =>
-            (Near, Deep, Ahead, Behind, Over, Tall) = (Math.Max(Least, near), Math.Max(0, deep), ahead, behind, over, tall);
+        /// <param name="near">To the edge of whom he strikes. Below 0: he stands inside him, as large as a giant is.</param>
+        /// <param name="deep">How wide that one is from there.</param>
+        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110)
+        {
+            (Ahead, Behind, Over, Tall) = (ahead, behind, over, tall);
+            deep = Math.Max(0, deep);
+            Middle = near + (deep / 2);
+            // Who is as good as there still goes a little way, but never past the middle of him: behind it he would strike the air.
+            Near = near >= Least ? near : Math.Max(near, Math.Min(Least, Middle));
+            Deep = near + deep - Near;
+        }
 
-        /// <summary>To the edge of whom he strikes, and how wide that one is from there.</summary>
+        /// <summary>To where he lands before him, and from there to the other edge.</summary>
         public float Near { get; }
         public float Deep { get; }
+
+        /// <summary>To the middle of whom he strikes.</summary>
+        public float Middle { get; }
+
+        /// <summary>From where he lands: 0 there, a half in the middle of him, 1 at the other edge.</summary>
+        internal float Through(float share) => share <= .5f ? (Middle - Near) * share * 2 : Middle - Near + ((Near + Deep - Middle) * ((share * 2) - 1));
 
         /// <summary>To the edge of the glass on the side of the enemy, to the other one, and from his soles to its upper edge.</summary>
         public float Ahead { get; }
@@ -88,7 +103,24 @@ namespace Game.FramePlayer
         private readonly Bolt[] _bolts;
         private readonly Extent[] _sizes;
 
-        private PlaySheet(Line[] lines, double[] hits, double lasts, Extent[] sizes, Bolt[] bolts) => (_lines, _hits, _lasts, _sizes, _bolts) = (lines, hits, lasts, sizes, bolts);
+        private readonly float[][] _shapes;
+
+        private PlaySheet(Line[] lines, double[] hits, double lasts, Extent[] sizes, Bolt[] bolts, float[][] shapes) => (_lines, _hits, _lasts, _sizes, _bolts, _shapes) = (lines, hits, lasts, sizes, bolts, shapes);
+
+        /// <summary>Who leans puts a boot, a coat or a ball into the ground. So much higher his picture has to lie, that nothing of it is lower than when he stands upright.</summary>
+        /// <param name="up">So high his soles are.</param>
+        public float LiftOf(in PlayShot shot, float up)
+        {
+            var radians = shot.Turn * Math.PI / 180;
+            float c = (float)Math.Cos(radians), s = (float)Math.Sin(radians), middle = PlayShot.MiddleAt(shot.Up), low = float.MaxValue, stands = 0;
+            var shape = _shapes[shot.Pose - 1];
+            for (var i = 0; i < shape.Length; i += 2)
+            {
+                float x = shape[i] * shot.Wide, y = shape[i + 1] * shot.High;
+                (low, stands) = (Math.Min(low, (s * x) + (c * (y - middle)) + middle), Math.Min(stands, y));
+            }
+            return Math.Max(0, stands - low - up);
+        }
 
         /// <summary>At which ticks he strikes, as the config was when the file was written.</summary>
         public IReadOnlyList<double> Hits => _hits;
@@ -119,14 +151,14 @@ namespace Game.FramePlayer
             var share = line.Go > 0 ? Math.Min(1, age / line.Go) : 1;
             var (goes, springs, much) = (Ease(line.Ease, share), Math.Max(0, 1 - (age / Springs)), isCalm ? CalmShare : 1);
             var turn = isCalm && (Math.Abs(line.Turn) > Somersault || Math.Abs(fromTurn) > Somersault) ? 0 : (fromTurn + ((line.Turn - fromTurn) * goes)) * much;
+            float wide = 1 + ((line.Wide - 1) * springs * much), high = 1 + ((line.High - 1) * springs * much);
             (x, up) = (fromX + ((x - fromX) * goes), fromUp + ((up - fromUp) * goes) + (4 * share * (1 - share) * line.Arc * much));
             if (line.Exit == PlayExit.None && (i == 0 || _lines[i - 1].Exit == PlayExit.None || share >= 1))
             {
-                var size = _sizes[line.Pose - 1].Turned(turn, up, line.LooksBack); // on his way he leans otherwise than at its end
+                var size = _sizes[line.Pose - 1].Pressed(wide, high).Turned(turn, up, line.LooksBack); // on his way he leans otherwise than at its end
                 (x, up) = (Inside(x, size, room), Math.Min(up, Math.Max(0, room.Over - size.Top)));
             }
-            return new PlayShot(line.Pose, x, up, turn, line.LooksBack,
-                1 + ((line.Wide - 1) * springs * much), 1 + ((line.High - 1) * springs * much), isCalm || share >= 1 ? 0 : line.Ghosts);
+            return new PlayShot(line.Pose, x, up, turn, line.LooksBack, wide, high, isCalm || share >= 1 ? 0 : line.Ghosts);
         }
 
         /// <summary>How many things of light leave him.</summary>
@@ -140,7 +172,7 @@ namespace Game.FramePlayer
             if (!(share >= 0) || share > 1) return null;
             var him = ShotAt(one.At, room, isCalm);
             float x = him.X + (him.LooksBack ? -one.X : one.X), up = him.Up + one.Up;
-            float toX = one.IsUp ? x - Aside : -(room.Near + (room.Deep / 2)), toUp = one.IsUp ? room.Over + Beyond : room.Tall * Chest;
+            float toX = one.IsUp ? x - Aside : -room.Middle, toUp = one.IsUp ? room.Over + Beyond : room.Tall * Chest;
             var turn = (float)(Math.Atan2(up - toUp, x - toX) * 180 / Math.PI); // it points to the left, as he does
             return new BoltShot(x + ((toX - x) * share), up + ((toUp - up) * share), turn);
         }
@@ -162,7 +194,7 @@ namespace Game.FramePlayer
             var line = _lines[at];
             var size = _sizes[line.Pose - 1].Turned(line.Turn, line.Up, line.LooksBack);
             float ahead = Math.Min(1, line.Way), through = Math.Max(0, line.Way - 1);
-            var x = Inside(isCalm ? -(room.Near * ahead * CalmWay) + (line.X * CalmShare) : line.X - (room.Near * ahead) - (room.Deep * through), size, room);
+            var x = Inside(isCalm ? -(room.Near * ahead * CalmWay) + (line.X * CalmShare) : line.X - (room.Near * ahead) - room.Through(through), size, room);
             // He goes where the picture that comes next fits in too: a long sword may not push him aside in the moment of the blow.
             var top = size.Top;
             if (at + 1 < _lines.Length && _lines[at + 1] is { Go: 0, Exit: PlayExit.None } next)
@@ -183,6 +215,9 @@ namespace Game.FramePlayer
         /// <summary>His whole picture on the glass. But where the fight has put him he may always be.</summary>
         private static float Inside(float x, in Extent size, in PlayRoom room) => Math.Max(Math.Min(0, -room.Ahead - size.Left), Math.Min(Math.Max(0, room.Behind - size.Right), x));
 
+        /// <summary>He comes from somewhere else, and there he had another picture: so this one is on the glass too.</summary>
+        public float Inside(in PlayShot shot, float x, in PlayRoom room) => Inside(x, _sizes[shot.Pose - 1].Pressed(shot.Wide, shot.High).Turned(shot.Turn, shot.Up, shot.LooksBack), room);
+
         private static float Ease(PlayEase how, float share) => how switch
         {
             PlayEase.Out => 1 - ((1 - share) * (1 - share)),
@@ -191,7 +226,8 @@ namespace Game.FramePlayer
             _ => share,
         };
 
-        internal static PlaySheet Read(Reading row, IReadOnlyList<FramePicture> poses)
+        /// <param name="shapes">Of each picture the points that lie outermost, x and y from his soles, y up.</param>
+        internal static PlaySheet Read(Reading row, IReadOnlyList<FramePicture> poses, float[][] shapes)
         {
             var (hits, rows) = (row.List("hits"), row.List("lines"));
             if (rows.Length == 0) throw row.Fault("there is no line in it");
@@ -209,7 +245,7 @@ namespace Game.FramePlayer
             }
             if (lines[0].At != 0) throw rows[0].Fault("the first line has to begin at 0");
             var bolts = row.Has("bolts") ? Array.ConvertAll(row.List("bolts"), ReadBolt) : Array.Empty<Bolt>();
-            return new PlaySheet(lines, Array.ConvertAll(hits, h => (double)h.Whole(0, 10_000)), row.Whole("lasts", 1, 10_000), sizes, bolts);
+            return new PlaySheet(lines, Array.ConvertAll(hits, h => (double)h.Whole(0, 10_000)), row.Whole("lasts", 1, 10_000), sizes, bolts, shapes);
         }
 
         private static Bolt ReadBolt(Reading row)
@@ -232,6 +268,8 @@ namespace Game.FramePlayer
             public float Right { get; }
             public float Low { get; }
             public float Top { get; }
+
+            public Extent Pressed(float wide, float high) => new Extent(Left * wide, Right * wide, Low * high, Top * high);
 
             /// <summary>The same when he leans. Forward is to the left here, as the files look.</summary>
             public Extent Turned(float degrees, float up, bool looksBack)

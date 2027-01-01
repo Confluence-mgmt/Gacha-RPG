@@ -2,7 +2,7 @@
     python3 -I art-src/units/strip.py u04 <folder from before> <new folder> [folder from after]      a folder holds <unit>/animation.json and atlas_0.png; after: client/Assets/Art/Units
     python3 -I art-src/units/strip.py --film u04 <folder from before> <new folder>     all seven moves and the blow he takes, before at the left, after at the right: ffmpeg -framerate 30 -i %04d.png film.mp4
 Writes 1.png and 2.png, which is which stands in key.json (never shown to a judge). Both show the same moments, places and turns: only the drawings differ. The enemy is a plain shape."""
-import hashlib, json, sys
+import hashlib, json, math, sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -36,7 +36,9 @@ def shown(unit, home, play, tick):
         sprites = say["actions"]["play"]["sprites"]; keys = [{**plays.WHOLE, **line} for line in say["plays"][play]["lines"]]      # the lines of the file itself, as the app reads them
         at = plays.at(keys, tick, near, deep, x // K - 4, (WIDE - x) // K - 4, y // K - 4, (lambda pose: (-50, 50, 110))); s = sprites[at["pose"] - 1]
     rx, ry, w, h = s["rect"]; cut = atlas.crop((rx, ry, rx + w, ry + h))
-    film.lay(im, cut, s["offset"], say["pivot"], x + at["x"] * K, y - at["up"] * K, K, False, at["rot"], at["flip"], at["wide"], at["high"], at["up"]); return im.convert("RGB")
+    # The app leans him about a point as high as he is in the air, his middle at most (FighterShow); film.lay about his soles: so he is moved by the difference.
+    turn = -at["rot"] if at["flip"] else at["rot"]; middle, r = min(55, at["up"]) * K, math.radians(turn)
+    film.lay(im, cut, s["offset"], say["pivot"], x + at["x"] * K + middle * math.sin(r), y - at["up"] * K - middle * (1 - math.cos(r)), K, False, turn, at["flip"], at["wide"], at["high"]); return im.convert("RGB")
 
 
 def strip(unit, home):
