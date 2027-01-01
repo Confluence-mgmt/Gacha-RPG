@@ -119,7 +119,7 @@ namespace Game.SummonScreens
                 _eye.transform.SetParent(root, false);
                 _eye.orthographic = true;
                 _eye.clearFlags = CameraClearFlags.SolidColor;
-                _eye.backgroundColor = Color.black;
+                _eye.backgroundColor = KitArt.OfASheet(0, 1);
                 _eye.enabled = false; // it draws when it is asked, and not with every picture of the phone
                 _painter = new StagePainter(root, _fight, parts, place, book, painted.Atlas, painted.Pieces);
             }

@@ -62,25 +62,39 @@ namespace Game.RaidScreens
                 yield return Make.Part(Level + i, "stage-row", "list", 20, y, 1040, 246, e =>
                 {
                     var stage = Stages.Row(Desk, RoomPlaces.StageOf(Desk, level.Raid));
-                    (e.Form, e.Text, e.Tag, e.Max) = ("no-goals", words.Text(TextIds.Level, ("level", number)), words.Text(TextIds.Title), number);
-                    e.Text2 = string.Join(", ", level.Always.Concat(level.Full).Select(g => Stages.Thing(Desk, g.Item, g.Count)));
+                    (e.Form, e.Text, e.Tag, e.Max) = ("no-goals", words.Text(TextIds.Level, ("level", number)), "", number);
                     e.Text3 = stage == null ? "" : words.Text(TextIds.Energy, ("energy", Stages.Cost(Desk, stage)));
-                    if (number == _info.Levels.Length) e.Tint = "danger";
+                    if (number == _info.Levels.Length) (e.Tint, e.Flag, e.FlagTint) = ("danger", words.Text(TextIds.Hardest), "danger");
                     if (stage == null) e.Tint = "off";
                 });
+                // What a win gives, each with its sign and how many, and at the right the way in: the whole row leads there too.
+                var things = level.Always.Concat(level.Full).ToArray();
+                for (var k = 0; k < Math.Min(4, things.Length); k++)
+                {
+                    var thing = things[k];
+                    yield return Make.Part(Level + i + "/Gives/" + k, "art", "list", 48 + 176 * k, y + 156, 68, 68, e => e.Art = "icon_" + Things.Icon(thing.Item));
+                    yield return Make.Text(Level + i + "/Count/" + k, "list", 122 + 176 * k, y + 164, 104, 52, Written.Number(thing.Count), "number");
+                }
+                var row = Stages.Row(Desk, RoomPlaces.StageOf(Desk, level.Raid));
+                var dear = row != null && Stages.Cost(Desk, row) > Desk.Player.EnergyAt(Desk.Now).Points;
+                yield return Make.Part("Go/" + i, "icon-button", "list", 904, y + 22, 132, 124, e =>
+                {
+                    (e.Icon, e.Text, e.Tint) = ("raid", words.Text(TextIds.Go), row == null || dear ? "off" : number == _info.Levels.Length ? "danger" : "support");
+                });
+                if (dear) yield return Make.Text(Level + i + "/Dear", "list", 690, y + 96, 208, 48, words.Text(TextIds.Dear, ("energy", Desk.Player.EnergyAt(Desk.Now).Points)), "low", "right");
             }
             yield return Make.Room("End", "list", y, 180); // the last one clears Back
         }
 
         public override void Tapped(string id)
         {
-            if (!id.StartsWith(Level, StringComparison.Ordinal)) return;
+            if (!id.StartsWith(Level, StringComparison.Ordinal) && !id.StartsWith("Go/", StringComparison.Ordinal)) return;
             if (_info.Refused is { } why)
             {
                 RaidPlaces.Refuse(Desk, why);
                 return;
             }
-            var stage = RoomPlaces.StageOf(Desk, _info.Levels[int.Parse(id.Substring(Level.Length))].Raid);
+            var stage = RoomPlaces.StageOf(Desk, _info.Levels[int.Parse(id.Substring(id.IndexOf('/') + 1))].Raid);
             // A level that this app does not know: the server has a newer game.
             if (Stages.Row(Desk, stage) == null) RaidPlaces.Refuse(Desk, RoomsErrorCodes.WrongVersion);
             else Desk.Go(RoomPlaces.Room, stage);

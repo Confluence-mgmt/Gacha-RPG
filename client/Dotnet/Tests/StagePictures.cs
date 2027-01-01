@@ -29,8 +29,8 @@ namespace Game.Client.Tests
             if (!PaintedGlass.IsFetched) Assert.Pass("the pictures are not fetched (git lfs pull)");
             var stage = StageFightTests.Of(unit);
             // Glass shows a whole phone. Of it the stage is the field, which is as high.
-            var painted = new WithFire(new PaintedGlass(Place.Dusk, true), stage);
-            var glass = new Glass(stage.Fight, stage.Layout, Scale) { Painted = painted, Hers = unit == "u01" ? new Drawings(CameraPictures.Read) : null };
+            var painted = new WithFire(new PaintedGlass(Place.Dusk, true), stage, unit == "u01" ? new Drawings(CameraPictures.Read) : null);
+            var glass = new Glass(stage.Fight, stage.Layout, Scale) { Painted = painted };
             Assert.IsTrue(stage.Play(move));
             var (next, drawn) = (0f, 0);
             for (var t = 0f; !stage.Advance(1f / 60); t += 1f / 60)
@@ -59,7 +59,9 @@ namespace Game.Client.Tests
             private readonly StageFight _stage;
             private bool _isUnder;
 
-            public WithFire(PaintedGlass place, StageFight stage) => (_place, _stage) = (place, stage);
+            private readonly Drawings? _hers;
+
+            public WithFire(PaintedGlass place, StageFight stage, Drawings? hers) => (_place, _stage, _hers) = (place, stage, hers);
 
             public void Draw(Glass glass)
             {
@@ -71,6 +73,7 @@ namespace Game.Client.Tests
                         if (sheet.Quads[i].Painted.Page > 0) sheet.Quads[i].Painted = new PaintedQuad { Page = 1 }; // all corners in one point: Glass leaves it out
                 (_under, _over) = (kept[0], kept[1]);
                 glass.Draw(_stage.Show, _stage.Effects, bodies: _stage.Bodies);
+                if (_hers != null && _stage.Bodies.Of(0) is { } shot) _hers.Put(glass, _stage.Hero, shot); // in front of the giant: BodyShot.Order, which Glass does not know
                 Lay(glass, _over.Where(q => !q.IsBetween));
                 Array.Copy(kept[0], under.Quads, kept[0].Length);
                 Array.Copy(kept[1], over.Quads, kept[1].Length);
@@ -84,6 +87,7 @@ namespace Game.Client.Tests
             {
                 if (!_isUnder) Lay(glass, _under);
                 _isUnder = true;
+                if (!figure.IsEnemy && _hers != null) return true; // she comes after him
                 var isThere = _place.Put(glass, figure, place, time, flat);
                 if (flat == null) Lay(glass, _over.Where(q => q.IsBetween));
                 return isThere;
@@ -95,17 +99,26 @@ namespace Game.Client.Tests
                 {
                     if (quad.Painted.Page == 0) continue;
                     var (a, b, c, d, glow, light) = (quad.Painted.A, quad.Painted.B, quad.Painted.C, quad.Painted.D, quad.Painted.Glow, quad.Painted.Light);
-                    // A piece is a parallelogram: across from A to D, down from A to B.
-                    float acrossX = d.X - a.X, acrossY = d.Y - a.Y, downX = b.X - a.X, downY = b.Y - a.Y, all = (acrossX * downY) - (acrossY * downX);
-                    if (Math.Abs(all) < .01f) continue;
+                    // Two triangles, as the graphics card gets them: A B C and A C D. A piece is cut at the places of the gate, so it is hardly ever a rectangle.
                     var page = Pages[quad.Painted.Page - 1];
-                    float middleX = (a.X + c.X) / 2, middleY = (a.Y + c.Y) / 2, reach = Math.Max(Math.Abs(acrossX) + Math.Abs(downX), Math.Abs(acrossY) + Math.Abs(downY)) / 2;
+                    var all = new[] { a, b, c, d };
+                    float left = all.Min(p => p.X), wide = all.Max(p => p.X) - left, top = all.Min(p => p.Y), high = all.Max(p => p.Y) - top, middleX = left + (wide / 2), middleY = top + (high / 2);
                     glass.Put((right, up) =>
                     {
-                        float x = middleX + right - a.X, y = middleY - up - a.Y, s = ((x * downY) - (y * downX)) / all, t = ((y * acrossX) - (x * acrossY)) / all;
-                        if (s < 0 || s >= 1 || t < 0 || t >= 1) return default;
-                        float Mix(float one, float two, float three, float four) => (((one * (1 - s)) + (four * s)) * (1 - t)) + (((two * (1 - s)) + (three * s)) * t);
-                        var at = page.At(Mix(a.U, b.U, c.U, d.U), 1 - Mix(a.V, b.V, c.V, d.V));
+                        float x = middleX + right, y = middleY - up, s = 0, t = 0;
+                        bool In(in PaintedCorner two, in PaintedCorner three)
+                        {
+                            float oneX = two.X - a.X, oneY = two.Y - a.Y, otherX = three.X - a.X, otherY = three.Y - a.Y, size = (oneX * otherY) - (otherX * oneY);
+                            if (Math.Abs(size) < 1e-4f) return false;
+                            (s, t) = ((((x - a.X) * otherY) - (otherX * (y - a.Y))) / size, ((oneX * (y - a.Y)) - ((x - a.X) * oneY)) / size);
+                            return s >= 0 && t >= 0 && s + t < 1;
+                        }
+                        PaintedCorner m, n;
+                        if (In(b, c)) (m, n) = (b, c);
+                        else if (In(c, d) && s > 0) (m, n) = (c, d);
+                        else return default;
+                        float Of(float one, float two, float three) => one + ((two - one) * s) + ((three - one) * t);
+                        var at = page.At(Of(a.U, m.U, n.U), 1 - Of(a.V, m.V, n.V));
                         var soft = Math.Min(1, at.Alpha * 4);
                         if (soft <= 0) return default;
                         float Curve(float value) => (float)Math.Pow(Math.Max(value, .0001f), .4545);
@@ -119,12 +132,12 @@ namespace Game.Client.Tests
                             var depth = Math.Min(1, Math.Max(0, (at.Alpha - .25f) / .75f));
                             var isStorm = light % 3 == 1;
                             float step = Math.Min(1, isStorm ? depth / .7f : bright) * (PaintedBook.LightSteps - 1), edge = isStorm ? Math.Min(1, Math.Max(0, (depth - .7f) / .3f)) : 0;
-                            float Of(int c)
+                            float Tone(int c)
                             {
                                 int low = (int)step, high = Math.Min(PaintedBook.LightSteps - 1, low + 1), row = light * PaintedBook.LightSteps;
                                 return Glass.Linear(Lights[((row + low) * 4) + c] / 255f) + ((Glass.Linear(Lights[((row + high) * 4) + c] / 255f) - Glass.Linear(Lights[((row + low) * 4) + c] / 255f)) * (step - low));
                             }
-                            (red, green, blue) = (Of(0) + ((1 - Of(0)) * edge), Of(1) + ((.71f - Of(1)) * edge), Of(2) + ((.21f - Of(2)) * edge));
+                            (red, green, blue) = (Tone(0) + ((1 - Tone(0)) * edge), Tone(1) + ((.71f - Tone(1)) * edge), Tone(2) + ((.21f - Tone(2)) * edge));
                         }
                         if (glow < .999f)
                         {
@@ -132,11 +145,11 @@ namespace Game.Client.Tests
                             var back = lit / Math.Max((.2126f * red) + (.7152f * yellow) + (.0722f * cold), .0001f);
                             (red, green, blue) = (red * back, yellow * back, cold * back);
                         }
-                        var there = Math.Min(.97f, Mix(a.Body, b.Body, c.Body, d.Body) + ((Mix(a.Rim, b.Rim, c.Rim, d.Rim) - Mix(a.Body, b.Body, c.Body, d.Body)) * rim));
+                        var there = Math.Min(.97f, Of(a.Body, m.Body, n.Body) + ((Of(a.Rim, m.Rim, n.Rim) - Of(a.Body, m.Body, n.Body)) * rim));
                         // Glass wants the color and how much it covers; the shader lets thin fire shine more than it covers.
                         var shines = 1.8f - (.8f * there);
                         return (red * shines, green * shines, blue * shines, there * soft);
-                    }, middleX, middleY, reach, -1);
+                    }, middleX, middleY, Math.Max(wide, high) / 2, -1);
                 }
             }
         }

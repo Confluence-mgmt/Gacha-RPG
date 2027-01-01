@@ -23,6 +23,8 @@ namespace Game.RaidScreens
         private static readonly Box First = new Box(47, 867, 986, 124);
 
         private readonly LongList _list = new LongList("Row", 1, First, 0, 134);
+        /// <summary>The leading hero of each player, as large as the row: a list beside the rows that walks with them.</summary>
+        private readonly LongList _faces = new LongList("Face", 1, new Box(First.X + 4, First.Y + 4, 116, 116), 0, 134);
         private readonly WeekEnd _week = new WeekEnd();
         private Dictionary<(WeeklyRaidRankingBy By, bool Last), WeeklyRaidRanking> _rankings = new Dictionary<(WeeklyRaidRankingBy, bool), WeeklyRaidRanking>();
         private WeeklyRaidInfo? _info;
@@ -91,6 +93,8 @@ namespace Game.RaidScreens
             else
             {
                 foreach (var e in _list.Parts(Count(ranking), Row, Pushed)) yield return e;
+                if (_who != "me")
+                    foreach (var e in _faces.Parts(Count(ranking), Face, Pushed)) yield return e;
                 for (var i = 0; i < 3; i++)
                     if (At(i) is { Place: <= 3 } first)
                         foreach (var e in Crowned(i, first.Place)) yield return e;
@@ -102,6 +106,7 @@ namespace Game.RaidScreens
                 if (ranking == null) (e.Text, e.State) = ("", State.Loading);
                 else Fill(e, ranking.Me);
             });
+            if (ranking?.Me is { } me) yield return Make.Part("Mine/Face", "art", "bottom", First.X + 5, 1582, 104, 104, e => e.Art = FaceOf(me));
             yield return Make.Part("Mine/Edge", "art", "bottom", First.X, 1577, First.Width, 114, e => (e.Art, e.Form, e.Tint) = ("edge_metal", "plate", "ready"));
             if (_info?.Refused != null) // a tap says why
                 yield return Make.Part("Start", "second-button", "bottom", 43, 1704, 482, 183, e => (e.Icon, e.Text, e.Text2, e.Tint) = ("raid", words.Text(TextIds.Start), words.Text(TextIds.StartAbout), "off"));
@@ -152,18 +157,17 @@ namespace Game.RaidScreens
             else
             {
                 Fill(e, his.Me);
-                (e.Icon, e.Text, e.Text2) = ("clock", week, his.Me == null ? Desk.Words.Text(TextIds.NoPlace) : Desk.Words.Text(TextIds.Place, ("place", Written.Number(his.Me.Place))));
+                (e.Art, e.Icon, e.Text, e.Text2) = (null, "clock", week, his.Me == null ? Desk.Words.Text(TextIds.NoPlace) : Desk.Words.Text(TextIds.Place, ("place", Written.Number(his.Me.Place))));
             }
             return e;
         }
 
-        /// <summary>One of the first three: a crown with the place below it, and a rim, all in gold, silver or bronze. These rows never walk, so these parts just lie on them.</summary>
+        /// <summary>One of the first three: a crown on the head and a rim, all in gold, silver or bronze. These rows never walk, so these parts just lie on them.</summary>
         private static IEnumerable<Element> Crowned(int row, int place)
         {
             var (id, y) = ("First/" + row, First.Y + 134 * row);
             yield return Make.Part(id + "/Edge", "art", "list", First.X, y, First.Width, First.Height, e => (e.Art, e.Form, e.Tint) = ("edge_metal", "plate", place == 1 ? "ready" : place == 2 ? "silver" : "bronze"));
-            yield return Make.Part(id + "/Crown", "art", "list", First.X + 15, y + 12, 96, 66, e => e.Art = "raid_crown_" + place);
-            yield return Make.Text(id + "/Place", "list", First.X + 15, y + 70, 96, 46, Written.Number(place), "number", "center");
+            yield return Make.Part(id + "/Crown", "art", "list", First.X + 20, y + 1, 84, 58, e => e.Art = "raid_crown_" + place);
         }
 
         /// <summary>Who stands in this row. Null: nobody, or it is the own week.</summary>
@@ -194,14 +198,20 @@ namespace Game.RaidScreens
             var at = words.Text(TextIds.Place, ("place", Written.Number(place.Place)));
             e.Text2 = place.IsMe || place.Tag == 0 ? at : PlayerNames.Line(words, at, place.Name, place.Tag);
             e.Text3 = Written.Number(place.Value);
-            if (place.Place <= 3 && e.Id != "Mine" && _who != "me") e.Art = "clear"; // the crown lies there
-            else e.Icon = place.IsFriend ? "friend" : "units";
+            e.Art = "clear"; // his face lies there
             if (place.IsMe) e.Tint = Own;
         }
+
+        /// <summary>Whoever is not shown has the same head under a hood as all others of them, and whoever leads with nobody we know a shadow.</summary>
+        private static string FaceOf(WeeklyRaidPlace place) => place.Tag == 0 ? "icon_hooded" : Menu.Things.Head(place.Leader);
+
+        private Element Face(int index) => new Element { Part = "art", Art = At(index) is { } place ? FaceOf(place) : "clear" };
 
         public override void Tick(float milliseconds)
         {
             foreach (var e in _list.Walked(Pushed)) Change(e);
+            if (_who != "me")
+                foreach (var e in _faces.Walked(Pushed)) Change(e);
             if (_week.IsDue(Desk.Now)) Desk.Load(this);
         }
 

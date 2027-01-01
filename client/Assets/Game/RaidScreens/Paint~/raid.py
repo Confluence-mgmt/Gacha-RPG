@@ -42,7 +42,7 @@ for name, im in (('raid_boss_face', moved), ('raid_boss_iron', stands('boss_gian
     soft(im).save(OUT + name + '.png', optimize=True)
 
 # ---- the button that opens a raid, in the frame of the painted ones (../../../Art/UiKit/Paint~/look.py), twice as large as it stands there
-w, h = 482 * 2, 183 * 2
+w, h = 472 * 2, 173 * 2 # and 5 free at each side, as the one beside it
 def frame(body, c=36, t=2.5, gem=76):
     o = Image.new('RGBA', (w, h)); poly = lambda i: cutc(w, h, i, max(1, c - i * .59))
     for i, g in ((0, [(0, INK), (1, INK)]), (1.6, GOLD), (4.2, IRON), (7.6, GOLD[::-1]), (9.4, [(0, INK), (1, INK)])): lay(o, grad(w, h, g), mask(w, h, poly(i * t)))
@@ -52,4 +52,4 @@ def frame(body, c=36, t=2.5, gem=76):
     return o
 b = shade(cover(raw('scene_raid'), w, h, .1, .2, 1.1).filter(ImageFilter.GaussianBlur(7)).convert('RGBA'), 1.15); b.alpha_composite(light(w, h, .62, .5, .5, .9, '#FF7A22', .8))
 four = key(raw('giant_fight')); one = trim(four.crop((0, 0, 1024, 1024))); z = 860; one = premul(one, (round(one.width * z / one.height), z)); b.alpha_composite(one.crop((0, 0, min(one.width, w - 330), h)), (330, 20))
-b.alpha_composite(light(w, h, .42, .80, .60, .42, '#0A0418', .72)); frame(b).save(OUT + 'raid_open.png', optimize=True)
+b.alpha_composite(light(w, h, .42, .80, .60, .42, '#0A0418', .72)); o = Image.new('RGBA', (w + 20, h + 20)); o.alpha_composite(frame(b), (10, 10)); o.save(OUT + 'raid_open.png', optimize=True)

@@ -91,6 +91,9 @@ namespace Game.SummonScreens
                 ("count", Written.Number(things ? player.Items.Count : player.Units.Count)), ("places", Written.Number(things ? player.Box.ItemPlaces : player.Box.UnitPlaces))), "label");
             yield return Make.Text("Held", "bottom", 650, 1514, 400, 54, words.Text(TextIds.Held, ("count", Written.Number(player.Crystals))), "label", "right");
 
+            // One tray for all that is counted here. At its left the same pulls for money have their place, when there are some.
+            var offers = Ready && Beside is { } beside ? beside.Parts(Desk, _page!).ToArray() : Array.Empty<Element>();
+            yield return Make.Part("Tray", "art", "bottom", offers.Length > 0 ? 16 : 530, 1578, offers.Length > 0 ? 1048 : 534, 168, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", "well"));
             // The counter to the sure one, at the place of the counter for the exchange. With a free choice it is that one.
             var choice = _info.Choice;
             var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
@@ -103,8 +106,7 @@ namespace Game.SummonScreens
             yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
             yield return Make.Text("Free", "bottom", 800, 1662, 250, 50, words.Text(TextIds.Free, ("count", Written.Number(player.CrystalsFree))), "label", "right");
 
-            if (Ready && Beside is { } beside)
-                foreach (var e in beside.Parts(Desk, _page!)) yield return e;
+            foreach (var e in offers) yield return e;
             yield return Buy("Single", 30, words.Text(TextIds.PullOne), _info.PriceSingle);
             yield return Buy("Multi", 575, words.Text(TextIds.PullMany, ("count", _info.MultiCount)), _info.PriceMulti);
 
@@ -380,15 +382,16 @@ namespace Game.SummonScreens
             for (var i = 0; i < rows.Length; i++)
             {
                 var (word, tint, value) = rows[i];
-                yield return Make.Part(slot + "Value/" + i, "art", "top", (stats != null ? 92 : 3000) + aside, 746 + 58 * i, 110, 52, e => (e.Art, e.Tint) = ("pill", tint));
-                yield return Make.Text(slot + "Value/" + i + "/Word", "top", 92 + aside, 746 + 58 * i, 110, 52, there && stats != null ? words.Text(word) : null, "label", "center");
-                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 224 + aside, 746 + 58 * i, 240, 52, !there || value == null ? null : Written.Number((long)value), "number");
+                yield return Make.Part(slot + "Value/" + i, "art", "top", (stats != null ? 40 : 3000) + aside, 746 + 58 * i, 110, 52, e => (e.Art, e.Tint) = ("pill", tint));
+                yield return Make.Text(slot + "Value/" + i + "/Word", "top", 40 + aside, 746 + 58 * i, 110, 52, there && stats != null ? words.Text(word) : null, "label", "center");
+                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 172 + aside, 746 + 58 * i, 240, 52, !there || value == null ? null : Written.Number((long)value), "number");
             }
 
             // The words at the foot of the poster, as the reference has them: what is sure, and when.
             var poster = page is PosterPage;
             var lines = poster && there ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
-            yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1218, Wide, Bottom - 1218, e => (e.Art, e.Tint) = ("ground", "scrim"));
+            // It rises softly out of the page, so nothing cuts him.
+            yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1090, Wide, Bottom - 1090, e => e.Art = "ground_fade");
             yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) : null, "title", "center");
             for (var i = 0; i < 4; i++)
                 yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");

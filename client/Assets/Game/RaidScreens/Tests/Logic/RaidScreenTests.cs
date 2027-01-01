@@ -104,15 +104,15 @@ namespace Game.RaidScreens.Tests
             for (var i = 0; i < 3; i++)
             {
                 Assert.AreEqual("raid_crown_" + (i + 1), _menu.Part("First/" + i + "/Crown").Art, "gold, silver, bronze");
-                Assert.AreEqual((i + 1).ToString(), _menu.Part("First/" + i + "/Place").Text, "and never by the color alone");
+                StringAssert.Contains((i + 1).ToString(), _menu.Part("Row/" + i).Text2, "and never by the color alone");
                 var (row, crown) = (_menu.Place("Row/" + i), _menu.Place("First/" + i + "/Crown"));
                 Assert.That(crown.X >= row.X && crown.Right <= row.Right && crown.Y >= row.Y && crown.Bottom <= row.Bottom, "in its own row");
             }
             Assert.AreEqual(3, new[] { 0, 1, 2 }.Select(i => _menu.Part("First/" + i + "/Edge").Tint).Distinct().Count());
             Assert.IsFalse(_menu.Has("First/3/Crown"));
-            Assert.AreEqual("units", _menu.Part("Row/3").Icon);
+            Assert.AreEqual(new[] { "head_u02", "head_u03", "head_u15", "icon_hooded" }, Enumerable.Range(0, 4).Select(i => _menu.Part("Face/" + i).Art).ToArray(), "each has the face of who leads, and who is not shown has none");
+            Assert.AreEqual("head_u01", _menu.Part("Mine/Face").Art);
             StringAssert.DoesNotContain("0", _menu.Part("Row/3").Text, "one who is not shown has no number");
-            Assert.AreEqual("friend", _menu.Part("Row/4").Icon);
             StringAssert.Contains("1,204", _menu.Part("Mine").Text2);
             Assert.AreEqual(RaidPage.Own, _menu.Part("Mine").Tint);
             Assert.AreNotEqual(RaidPage.Own, _menu.Part("Row/3").Tint, "nobody else has this color");
@@ -147,6 +147,21 @@ namespace Game.RaidScreens.Tests
             var pictures = new[] { "Start", "Join" }.Select(id => _menu.Pieces.First(p => p.Id == id).Picture).ToArray();
             CollectionAssert.AreEqual(new[] { "raid_open", "button-friend" }, pictures);
             Assert.AreEqual(PaperMenu.Words.Text("raid.start"), _menu.Part("Start/Word").Text);
+        }
+
+        /// <summary>A level says with words and shape that the energy is missing, and its button leads where the whole row leads.</summary>
+        [Test]
+        public void TheLevelsSayWhatTheyGiveAndWhatIsMissing()
+        {
+            Go();
+            Tap("Start");
+            Assert.AreEqual(PaperMenu.Words.Text("raid.dear", ("energy", 12)), _menu.Part("Level/4/Dear").Text);
+            Assert.AreEqual("off", _menu.Part("Go/4").Tint);
+            Assert.AreEqual(PaperMenu.Words.Text("raid.hardest"), _menu.Part("Level/4").Flag);
+            Assert.AreEqual("4,000", _menu.Part("Level/4/Count/0").Text);
+            Assert.AreEqual("5", _menu.Part("Level/4/Count/1").Text);
+            Tap("Go/4");
+            Assert.AreEqual("raid_" + _raid.Info.Levels[4].Raid, _menu.Desk.Page!.With);
         }
 
         /// <summary>What was asked once is not asked again until the page comes up anew.</summary>
