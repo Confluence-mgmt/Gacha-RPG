@@ -40,7 +40,7 @@ git diff --cached --quiet || git commit -q -m "Notes: $1"
 [ -n "$remote" ] || { say "committed. There is no remote, so it is only on this machine."; exit 0; }
 for _ in 1 2 3; do
   if ! git merge -q --no-edit "origin/$MAIN"; then git merge --abort || true; die 2 "your notes clash with $MAIN. They are committed here. Join by hand."; fi
-  rules; no_skip_words "$(git log -1 --format=%B)"
+  rules
   if git push -q origin "HEAD:refs/heads/$MAIN"; then say "on $MAIN: $(git rev-parse --short HEAD)"; exit 0; fi
   fetch_all
 done

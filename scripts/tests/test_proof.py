@@ -107,7 +107,10 @@ class ProofTests(unittest.TestCase):
         self.assertEqual("need=all\n", self.need(), "notes must not hide what came before them")
 
     def test_any_other_kind_of_change(self):
-        for how in (lambda: (self.work / "code.txt").chmod(0o755), lambda: self.git("mv", "code.txt", "docs/archive.md"), lambda: self.git("rm", "-q", "code.txt"),
+        def move_into_the_notes():  # git would say only the new name of a file that moved
+            (self.work / "docs/archive").mkdir()
+            self.git("mv", "code.txt", "docs/archive/code.md")
+        for how in (lambda: (self.work / "code.txt").chmod(0o755), lambda: self.git("mv", "code.txt", "docs/archive.md"), move_into_the_notes, lambda: self.git("rm", "-q", "code.txt"),
                     lambda: self.write(**{"docs/tickets/first-ten.md": "x"}), lambda: self.write(**{"docs/tickets/PROGRESS.md.cs": "x"}), lambda: self.write(**{"docs/CAMPAIGN.md": "x"}),
                     lambda: self.write(**{"AGENTS.md": "x"}), lambda: self.write(**{"client/PROGRESS.md": "x"})):
             self.git("reset", "-q", "--hard", self.merged)
@@ -171,6 +174,8 @@ class ProofTests(unittest.TestCase):
             self.assertEqual("need=all\n", self.need(), "a cancelled one says nothing")
             self.run_of(self.first, branch="main", event=event)
             self.assertEqual("need=nothing\n", self.need())
+            self.run_of(self.first, branch="main", event=event, conclusion="cancelled")
+            self.assertEqual("need=nothing\n", self.need(), "nor does it take anything away")
 
     def test_a_full_run_of_main_is_a_proof_too(self):
         self.runs, self.jobs = [], {}

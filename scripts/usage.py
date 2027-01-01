@@ -49,7 +49,7 @@ def add_up(file, pause):
         total["largest"] = max(total["largest"], context)
         if before:
             # What was there in the last call and did not come out of the cache now. Never more than was written.
-            twice = min(one["written"], max(0, min(before["context"], context) - one["read"]))
+            twice = min(one["written"], max(0, before["context"] - one["read"]))
             long = (one["when"] - before["end"]).total_seconds() > pause * 60
             total["again" if long else "other"] += twice
         before = {"context": context, "end": one["end"]}

@@ -386,14 +386,14 @@ class MergeTests(unittest.TestCase):
         for word in self.words:
             code, said = self.run_it("save-notes", "now " + word)
             self.assertEqual((2, before), (code, self.main()), said)
-        self.write("docs/note.md", "new\n")  # one that was committed by hand
+        self.assertEqual(before, self.git("rev-parse", "HEAD"), "and nothing of it stays here for the next time")
+        self.write("docs/note.md", "new\n")  # one that was committed by hand: the script's own commit comes on top, and GitHub reads only the newest
         self.git("commit", "-qam", "a note [skip ci]")
-        code, said = self.run_it("save-notes", "[skip ci]")
-        self.assertEqual((2, before), (code, self.main()), said)
-        self.git("switch", "-q", "--detach"); self.git("branch", "-f", "main", "origin/main"); self.git("switch", "-q", "main")
         code, said = self.run_it("save-notes", "the check can skip nothing")
         self.assertEqual(0, code, said)
         self.assertNotEqual(before, self.main())
+        self.git("fetch", "-q")
+        self.assertNotIn("[skip", self.git("log", "-1", "--format=%B", "origin/main"))
 
 
 if __name__ == "__main__":
