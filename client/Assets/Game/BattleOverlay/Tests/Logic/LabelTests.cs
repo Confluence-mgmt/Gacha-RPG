@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Game.BattleView;
 using Game.Sim;
 using Game.Sim.FromConfig;
@@ -47,7 +49,7 @@ namespace Game.BattleOverlay.Tests
                     if (tag.Group.On && were.TryGetValue(tag, out var was) && Math.Abs(now.X - was.X) + Math.Abs(now.Y - was.Y) > 40) jumps++;
                     were[tag] = now;
                 }
-                AssertNoneLiesOnAnother(all, $"{kind} {seed} on {Desk.Glasses[glass].Name}, tick {desk.Fight.State.Tick}");
+                AssertNoneLiesOnAnother(all, () => $"{kind} {seed} on {Desk.Glasses[glass].Name}, tick {desk.Fight.State.Tick}");
             }
             TestContext.Out.WriteLine($"{kind} {seed} on {Desk.Glasses[glass].Name}: {desk.Fight.State.Tick} ticks, {arts} Arts, numbers {numbers}, names {names}, items {plates}, pictures with more than three numbers {crowded}, enemies without their name {nameless} of {wanted}, names that jump {jumps}");
             Assert.LessOrEqual(nameless, wanted / 100, "a name gives way only where there is no place at all");
@@ -249,23 +251,46 @@ namespace Game.BattleOverlay.Tests
             return new Fight(start.Rules, start.Setup with { Waves = new[] { new WaveSetup { Enemies = more }, new WaveSetup { Enemies = last } } }, seed, ids, config.Combat.Auto.SoloSpeeds);
         }
 
-        internal static void AssertNoneLiesOnAnother(IReadOnlyList<(string Owner, string Id, Box Box)> all, string where)
+        internal static void AssertNoneLiesOnAnother(IReadOnlyList<(string Owner, string Id, Box Box)> all, string where) => AssertNoneLiesOnAnother(all, () => where);
+
+        private static void AssertNoneLiesOnAnother(IReadOnlyList<(string Owner, string Id, Box Box)> all, Func<string> where)
         {
             for (var i = 0; i < all.Count; i++)
+            {
+                var one = all[i];
                 for (var k = i + 1; k < all.Count; k++)
-                    if (all[i].Owner != all[k].Owner && all[i].Box.Within(all[k].Box) != null) Assert.Fail($"{where}: {all[i].Id} {all[i].Box} lies on {all[k].Id} {all[k].Box}");
+                    if (one.Box.Within(all[k].Box) != null && one.Owner != all[k].Owner) Assert.Fail($"{where()}: {one.Id} {one.Box} lies on {all[k].Id} {all[k].Box}");
+            }
+        }
+
+        /// <summary>To whom each id belongs. Null: it is no thing that covers.</summary>
+        private static readonly ConcurrentDictionary<string, string?> Owners = new ConcurrentDictionary<string, string?>();
+
+        /// <summary>The groups in which something is that belongs to somebody, by how many marks each had: a card has none, and the pieces of it need not be made.</summary>
+        private static readonly ConditionalWeakTable<Group, StrongBox<(int Marks, bool Has)>> Owned = new ConditionalWeakTable<Group, StrongBox<(int Marks, bool Has)>>();
+
+        private static bool HasOwner(Group group)
+        {
+            var known = Owned.GetOrCreateValue(group);
+            if (known.Value.Marks != group.Marks.Count) known.Value = (group.Marks.Count, group.Marks.Any(m => Owners.GetOrAdd(m.Id, OwnerOf) != null));
+            return known.Value.Has;
+        }
+
+        private static string? OwnerOf(string id)
+        {
+            var kind = OverTheField.FirstOrDefault(o => id.StartsWith(o, StringComparison.Ordinal));
+            // Light is no thing that covers, and a band that dims the field is behind its own words.
+            if (kind == null || id == "Way/Band" || id.EndsWith("/Glow", StringComparison.Ordinal) || id.EndsWith("/Light", StringComparison.Ordinal)) return null;
+            return kind.EndsWith(" ", StringComparison.Ordinal) || kind == "Hits/" ? (id + "/").Substring(0, (id + "/").IndexOf('/', kind.Length)) : kind;
         }
 
         /// <summary>The ink of all that is over the field: measured here from what is painted, and not asked of whoever placed it.</summary>
         internal static List<(string Owner, string Id, Box Box)> Seen(Desk desk)
         {
             var all = new List<(string, string, Box)>();
-            foreach (var (p, alpha, _, scale) in desk.Overlay.Sheet.Painted())
+            foreach (var (p, alpha, _, scale) in desk.Overlay.Sheet.Painted(HasOwner))
             {
-                var kind = OverTheField.FirstOrDefault(o => p.Id.StartsWith(o, StringComparison.Ordinal));
-                // Light is no thing that covers, and a band that dims the field is behind its own words.
-                if (kind == null || alpha < .1f || p.Id == "Way/Band" || p.Id.EndsWith("/Glow", StringComparison.Ordinal) || p.Id.EndsWith("/Light", StringComparison.Ordinal)) continue;
-                var owner = kind.EndsWith(" ", StringComparison.Ordinal) || kind == "Hits/" ? (p.Id + "/").Substring(0, (p.Id + "/").IndexOf('/', kind.Length)) : kind;
+                if (alpha < .1f || !(Owners.GetOrAdd(p.Id, OwnerOf) is { } owner)) continue;
                 all.Add((owner, p.Id, p.Kind == PieceKind.Word ? Ink(p, scale) : p.Box));
             }
             return all;

@@ -660,6 +660,9 @@ namespace Game.Quests.Tests
             OnItsIsland();
             var small = _menu.Place("Chapter/2").X;
             Assert.AreEqual("Sea", _menu.Pieces.Single(p => p.Picture == "sea").Id, "one sky, and it stands still: one that moves along ends at the edges of a tablet");
+            var order = _menu.Pieces.Select(p => p.Id).ToList();
+            foreach (var button in new[] { "Smaller", "Larger" }) Assert.Less(order.IndexOf("List/Foot edge/Line"), order.IndexOf(button), "the dark end of the list covers no button");
+            Assert.Greater(order.IndexOf("List/Foot edge"), order.FindLastIndex(id => id.StartsWith("Chapter/", StringComparison.Ordinal)), "but the islands");
             Assert.IsFalse(_menu.Tap("Smaller"));
             Tap("Larger");
             OnItsIsland();

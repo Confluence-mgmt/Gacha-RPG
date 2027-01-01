@@ -244,11 +244,12 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>The same with how solid, how dark and how large each one is.</summary>
-        public IEnumerable<(Piece Piece, float Alpha, float Dark, float Scale)> Painted()
+        /// <param name="which">Only of these groups. Null: of all.</param>
+        public IEnumerable<(Piece Piece, float Alpha, float Dark, float Scale)> Painted(Func<Group, bool>? which = null)
         {
             foreach (var group in _groups)
             {
-                if (!group.On || group.Alpha <= .02f) continue;
+                if (!group.On || group.Alpha <= .02f || which?.Invoke(group) == false) continue;
                 foreach (var m in group.Marks)
                 {
                     if (!m.On || m.Alpha <= .02f || (m.Kind == PieceKind.Word && m.Count == 0)) continue;
