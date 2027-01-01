@@ -22,6 +22,9 @@ for class in PlaceTests ShowcaseTests; do # whole fights too, beside the economy
 done
 third+="|FullyQualifiedName~Game.BattleOverlay.Tests." rest+="&FullyQualifiedName!~Game.BattleOverlay.Tests." # whole folders, so a new class there goes along
 sixth+="|FullyQualifiedName~Game.BattleView.Tests." rest+="&FullyQualifiedName!~Game.BattleView.Tests."
+for class in NoDeadEndTests; do # the whole first session at each of its taps (T-255), in the part that had the most time left
+  seventh+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
+done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
 case ${CHECK_PART:-all} in client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${third:1}") ;; client-6) only=(--filter "${sixth:1}") ;; client-7) only=(--filter "${seventh:1}") ;; client-4) only=(--filter "${rest:1}") ;; *) only=() ;; esac
 timed dotnet test client/Dotnet/Tests "${only[@]}"

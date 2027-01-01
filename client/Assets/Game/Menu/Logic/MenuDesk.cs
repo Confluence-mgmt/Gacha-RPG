@@ -21,7 +21,7 @@ namespace Game.Menu
     /// </summary>
     public sealed class MenuDesk
     {
-        private const int PageLayer = 0, PlateLayer = 5, FrameLayer = 10, PopUpLayer = 20, RewardLayer = 40, WaitLayer = 50;
+        private const int PageLayer = 0, PlateLayer = 5, FrameLayer = 10, PopUpLayer = 20, RewardLayer = 40, WaitLayer = 50, CornerLayer = 60;
 
         /// <summary>A short wait shows nothing: a sheet that comes and goes at once only frightens.</summary>
         public const float WaitsQuietly = 500;
@@ -32,7 +32,8 @@ namespace Game.Menu
         private readonly IMenuGlass _glass;
         private readonly Func<DateTimeOffset> _now;
         private readonly Action<Exception> _report;
-        private readonly Layer _page, _plate, _frame, _wait;
+        private readonly Layer _page, _plate, _frame, _wait, _cornerLayer;
+        private readonly MenuCorner? _corner;
         private readonly TopBar _top;
         private readonly RewardFlight _flight;
         private readonly List<(MenuPopUp PopUp, Layer Layer, MenuPage? Over)> _popUps = new List<(MenuPopUp, Layer, MenuPage?)>();
@@ -95,6 +96,10 @@ namespace Game.Menu
                     if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
             };
             _wait = new Layer(glass, WaitLayer);
+            _cornerLayer = new Layer(glass, CornerLayer);
+            _corner = MenuPlaces.Corner?.Invoke();
+            if (_corner != null) _corner.On = this;
+            _cornerLayer.Tapped += id => _corner?.Tapped(id);
             _top = new TopBar(this, _frame);
             _flight = new RewardFlight(new Layer(glass, RewardLayer), glass.Look, _top.Arrived);
             player.Changed += PlayerChanged;
@@ -190,7 +195,7 @@ namespace Game.Menu
             }
             _popUps.Clear();
             _next.Clear();
-            foreach (var layer in new[] { _page, _plate, _frame, _wait }) layer.Drop();
+            foreach (var layer in new[] { _page, _plate, _frame, _wait, _cornerLayer }) layer.Drop();
             _flight.End();
         }
 
@@ -213,10 +218,21 @@ namespace Game.Menu
             _frame.Tick(milliseconds);
             _top.Tick(milliseconds);
             _flight.Tick(milliseconds);
+            if (_corner?.Tick(milliseconds) == true) DrawCorner();
+            _cornerLayer.Tick(milliseconds);
             Clock(Now.ToUnixTimeMilliseconds());
             if (_busy == null) return;
             _busy += milliseconds;
             if (_busy >= WaitsQuietly) Wait(_busy.Value - WaitsQuietly);
+        }
+
+        /// <summary>What stands in front of everything has other parts now.</summary>
+        public void DrawCorner()
+        {
+            if (_over || _corner == null) return;
+            var parts = _corner.Parts().ToArray();
+            if (parts.Length == 0) _cornerLayer.Drop();
+            else _cornerLayer.Show(new ScreenLayout("corner", parts), Game.UiKit.Way.PopUp);
         }
 
         /// <summary>A new day of the game brings new missions and refills, and what says how long something lasts goes on by itself.</summary>
@@ -312,6 +328,7 @@ namespace Game.Menu
         /// <summary>The back gesture of the phone: the pop-up first, then the page. False: there is nothing to go back from.</summary>
         public bool BackPressed()
         {
+            if (_corner?.GoesBack() == true) return true;
             if (PopUp == null && Held()) return true; // it is told also while Busy
             if (Busy) return true;
             if (PopUp is { } front)

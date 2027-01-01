@@ -134,6 +134,8 @@ public sealed class Phone : IMenuGlass, IDisposable
         OptionsPage.CutIns = new CutInChoice(() => cutIns);
         SessionPlaces.Memory = new(In("first-session"), () => SignIn.Player, Report);
         HomePage.Session = SessionPlaces.Runs;
+        MenuPlaces.Corner = () => new WayOut();
+        WayOut.Anew = WayOut.ToStart = () => _anew = true;
         LoginPopUp.Notes = new(In("home"), Report);
         Opening.Read = () => Task.FromResult(Text(OpeningFile.Path));
         QuestFight.Open = Opening.Open = order =>
@@ -189,7 +191,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         Look = Look.Parse(Look.Plain, Text($"client/Assets/Art/UiKit/Resources/Looks/{Look.Plain}/look.json"));
     }
 
-    private bool _left;
+    private bool _left, _anew;
 
     public StartFlow Flow { get; }
     public Wire Wire { get; }
@@ -367,6 +369,14 @@ public sealed class Phone : IMenuGlass, IDisposable
     /// <summary>One picture of the menus.</summary>
     private void Picture(float seconds = Step)
     {
+        if (_anew)
+        {
+            // The scene that WayOut asked for, with nothing of this one.
+            _anew = false;
+            Desk.End();
+            Menus();
+            return;
+        }
         if (_begun != Wire.Begun) _thread.Stir();
         _begun = Wire.Begun;
         if (Wire.Open > 0) _thread.Pump(1);
@@ -459,12 +469,15 @@ public sealed class Phone : IMenuGlass, IDisposable
         get
         {
             // Of two screens in one layer a finger reaches the newer one: what a tab took away leaves behind it (T-251).
-            var there = _screens.Where(s => !s.Gone && !s.Leaves).GroupBy(s => s.Layer).Select(layer => layer.Last()).OrderByDescending(s => s.Layer).ToArray();
+            var there = _screens.Where(s => !s.Gone && !s.Leaves && s.Layer != Corner).GroupBy(s => s.Layer).Select(layer => layer.Last()).OrderByDescending(s => s.Layer).ToArray();
             return Desk.PopUp == null ? there : there.Where(s => s.Layer >= PopUps && s.Layer != Flight).Take(1);
         }
     }
 
     private const int PopUps = 20, Flight = 40; // what was claimed flies up over everything, and no finger touches it
+
+    /// <summary>The way out of the first session lies over every pop-up and stops no finger beside it. The robot has to get through without it.</summary>
+    private const int Corner = 60;
 
     public IEnumerable<Element> Shown => Reached.SelectMany(s => s.Layout.Elements);
 
