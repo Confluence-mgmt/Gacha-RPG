@@ -86,7 +86,7 @@ namespace Game.Impact.Tests
             TestContext.Out.WriteLine($"{worst:0.0000} {gray:0.0000} {pictures}");
             Assert.AreEqual(162, pictures);
             Assert.AreEqual(.755f, worst, .02);
-            Assert.AreEqual(.971f, gray, .02);
+            Assert.AreEqual(.947f, gray, .02); // .971 until T-264: the place shows through the dark behind him. No limit, only what both must see; the limit is .45
         }
 
         private static (float Worst, float Gray, int Pictures) StandsOut((Game.Motion.MotionAction Action, int Phone, bool IsCrowded) one)

@@ -157,6 +157,7 @@ namespace Game.BattleOverlay
         public void Stop()
         {
             Fight.Ticked -= Read;
+            Hands.Stop();
             Fight.Skipped -= Miss;
             Tally.Stop();
         }

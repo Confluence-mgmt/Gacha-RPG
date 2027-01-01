@@ -157,6 +157,18 @@ namespace Game.BattleOverlay.Tests
             t.Rest(1);
             Assert.IsEmpty(t.Inputs);
             Assert.AreEqual(PlaceKind.None, t.Hands.Reading.Kind);
+
+            // Far aside on one height, and then up: from there it is as far up as a swipe is long, and it is none.
+            foreach (var aside in new[] { -500, -200, 300 })
+            {
+                t.Gestures.Down(1, t.X(0), CardY);
+                t.Rest(1);
+                for (var i = 1; i <= 20; i++) t.Gestures.Move(1, t.X(0) + (aside * i / 20f), CardY);
+                t.Gestures.Move(1, t.X(0) + aside, CardY - (Gestures.FlickFrom * 2));
+                t.Gestures.Up(1, t.X(0) + aside, CardY - (Gestures.FlickFrom * 2));
+                t.Rest(1);
+                Assert.IsEmpty(t.Inputs, "aside " + aside);
+            }
         }
 
         /// <summary>What was called and cannot come is taken back, once: else its hero stands poised for ever.</summary>

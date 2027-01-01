@@ -189,7 +189,7 @@ namespace Game.Impact
                 var over = seat.Since > goes && lands < 1 ? (float)Math.Sin(lands * Math.PI) * TooFar * Math.Sign(x - seat.FromX) * Part(Math.Abs(x - seat.FromX) / 60) : 0;
                 (figure.StageX, figure.StageY) = (seat.FromX + ((x - seat.FromX) * share) + over, seat.FromY + ((y - seat.FromY) * share));
                 // Wherever the camera goes meanwhile, he stays on the glass with it.
-                var half = place.Width * .2f; // an arm and his weapon may go over the edge for a moment: pushed further in he would stand before another one
+                var half = place.Width * .4f; // an arm and his weapon may go over the edge for a moment: pushed further in he would stand before another one
                 figure.StageX = Math.Max(_left + half - place.X, Math.Min(_right - half - place.X, figure.StageX));
                 figure.StageY = Math.Min(_low - place.FeetY, figure.StageY);
                 if (!seat.Casts && lands >= 1) seat.IsOnHisWay = false;

@@ -25,9 +25,10 @@ namespace Game.BattleOverlay
         public const float WaitSeconds = 1f;
 
         /// <summary>
-        /// So long after its order an Arts may take to begin, in seconds in which the fight runs. In a fight together the server can say no, and nobody tells us: his hero would stand poised for ever.
+        /// So long after its order an Arts may take to begin, in seconds in which the fight runs. That the sim refuses it, it says itself (<see cref="Refuse"/>). This is for an order that never came anywhere: else his hero would
+        /// stand poised for ever. Long, for on a slow line it comes late, and then it had two cut-ins (1.5 in T-258).
         /// </summary>
-        public const float ComesWithin = 1.5f;
+        public const float ComesWithin = 6;
 
         public const int Items = 3;
 
@@ -43,6 +44,28 @@ namespace Game.BattleOverlay
             IsSolo = isSolo;
             _columns = new Column[mine.Count];
             for (var i = 0; i < mine.Count; i++) _columns[i] = new Column(mine[i].Unit);
+            fight.Ticked += Hear;
+        }
+
+        /// <summary>The fight may go on without these hands.</summary>
+        public void Stop() => _fight.Ticked -= Hear;
+
+        private void Hear()
+        {
+            var events = _fight.Events;
+            for (var i = 0; i < events.Count; i++)
+                if (events[i].Type == BattleEventType.InputRejected && (InputAction)events[i].Amount is >= InputAction.Arts and <= InputAction.SuperArts) Refuse(events[i].Source);
+        }
+
+        /// <summary>The Arts that this unit was to begin does not come, in the sim of the server as in ours.</summary>
+        private void Refuse(int unit)
+        {
+            for (var i = 0; i < _columns.Length; i++)
+            {
+                if (_columns[i].Unit.Index != unit || !_columns[i].IsOrdered) continue;
+                _columns[i].IsOrdered = false;
+                Dropped?.Invoke(i);
+            }
         }
 
         public event Action<FightButton>? Button;

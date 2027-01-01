@@ -8,7 +8,7 @@
 
 **Borrows:** What is there: painted fire and its tool (`tools/art`), the layers of `EffectShow`, the places of `Casting`, the flood of T-258. A rule of thumb of the trade: one clear main effect and the rest quieter (the public effect guide of Riot Games)
 
-**Owns:** `client/Assets/Game/Impact/`, `client/Assets/Game/Effects/`, `client/Assets/Art/Effects/` with the tool that packs it
+**Owns:** `client/Assets/Game/Impact/`, `client/Assets/Game/Effects/`, `client/Assets/Art/Effects/` with the tool that packs it; single places in `BattleOverlay` (sparks for balls, buttons and names step back), `BattleView` (`Place`, `FigurePlace`, `Figure.DrawnLower`) and `Motion/Logic/Play/BodyShow.cs`
 
 **Stays out of:** the calculation of the fight, the painted heroes of the cut-ins (T-217), the ways of the heroes inside an ability (T-259), balls and numbers (T-221), drawings of enemies (T-241), the look of Kaeda's fire apart from its border (R98, R114)
 

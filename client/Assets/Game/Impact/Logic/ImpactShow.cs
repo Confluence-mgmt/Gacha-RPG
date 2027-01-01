@@ -138,7 +138,7 @@ namespace Game.Impact
             _guard = fight.Flashes;
             _guard.Allow(rules.Flashes.PerSecond, rules.Flashes.WholePerSecond);
             _struck = new bool[fight.Figures.Count];
-            (_isAhead, _casting) = (new bool[fight.Figures.Count], new Casting(fight));
+            (_isAhead, _aheadAt, _casting) = (new bool[fight.Figures.Count], new ActionSlot[fight.Figures.Count], new Casting(fight));
             _books = new ShowcaseBook?[fight.Figures.Count];
             var isSolo = true;
             foreach (var figure in fight.Figures) isSolo &= figure.IsEnemy || figure.Unit.Setup.PlayerSlot == player;

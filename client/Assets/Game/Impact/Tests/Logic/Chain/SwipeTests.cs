@@ -164,7 +164,7 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
-        /// In a fight together the server can refuse an Arts, because his skill began a moment before the order came, and nobody tells us. He stood poised until his next one, and that had no cut-in.
+        /// In a fight together an order can be lost on its way, and nobody tells us. He stood poised until his next one, and that had no cut-in.
         /// </summary>
         [Test]
         public void ARefusedArtsLetsHimGo([Values] bool comes)
@@ -183,7 +183,7 @@ namespace Game.Impact.Tests
             stage.Flick(1);
             stage.Next();
             Assert.That(stage.Show.Casting.Casts(1) && stage.Fight.Figures[1].Poised != null, "he answers at once");
-            for (var k = 0; k < 60 * 5; k++) stage.Next();
+            for (var k = 0; k < 60 * 8; k++) stage.Next();
             Assert.That((started, dropped), Is.EqualTo(comes ? (1, 0) : (0, 1)));
             if (comes) return;
             Assert.That(stage.Show.Casting.Casts(1), Is.False);
@@ -193,6 +193,69 @@ namespace Game.Impact.Tests
             stage.Flick(1);
             stage.Next();
             Assert.That(stage.Show.CutIn.IsOn && stage.Show.CutIn.Unit == 1, "and the next one has its cut-in");
+        }
+
+        /// <summary>The order came, and his skill had begun a moment before: the sim says no, and he is let go in the same tick and not seconds later.</summary>
+        [Test]
+        public void WhatTheServerRefusesIsLetGoAtOnce()
+        {
+            var server = new Late(9);
+            var stage = new ArtsStage(ArtsStage.Giant, 6, mode: CutInMode.Off, source: server);
+            for (var k = 0; k < 200; k++) stage.Next();
+            stage.Fill(1, 100_000);
+            var (dropped, refused) = (-1, -1);
+            stage.Hands.Dropped += _ => dropped = stage.Fight.State.Tick;
+            stage.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < stage.Fight.Events.Count; i++)
+                    if (stage.Fight.Events[i] is { Type: BattleEventType.InputRejected, Source: 1 }) refused = stage.Fight.State.Tick;
+            };
+            // Another finger, or another phone, was quicker.
+            server.Press(new BattleInput(0, stage.Fight.Setup.Players[1].PlayerSlot, stage.Fight.Setup.Players[1].UnitSlot, InputAction.Skill));
+            for (var k = 0; k < 4; k++) stage.Next();
+            stage.Flick(1);
+            for (var k = 0; k < 60 * 3 && dropped < 0; k++) stage.Next();
+            Assert.That(refused, Is.GreaterThan(0), "the skill was first");
+            Assert.That(dropped, Is.EqualTo(refused));
+            stage.Next();
+            Assert.That(stage.Show.Casting.Casts(1), Is.False);
+        }
+
+        /// <summary>A slow line: his Arts comes after two seconds, and his cut-in was there once.</summary>
+        [Test]
+        public void OnASlowLineTheCutInPlaysOnce()
+        {
+            var stage = new ArtsStage(ArtsStage.Giant, 6, source: new Late(60));
+            for (var k = 0; k < 200; k++) stage.Next();
+            stage.Fill(1, 100_000);
+            var (times, was, started) = (0, false, false);
+            stage.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < stage.Fight.Events.Count; i++) started |= stage.Fight.Events[i] is { Type: BattleEventType.ActionStarted, Source: 1 } e && ImpactRows.IsArts((ActionSlot)e.Kind);
+            };
+            stage.Flick(1);
+            for (var k = 0; k < 60 * 8; k++)
+            {
+                stage.Next();
+                if (stage.Show.CutIn.IsOn && !was) times++;
+                was = stage.Show.CutIn.IsOn;
+            }
+            Assert.That((started, times), Is.EqualTo((true, 1)));
+        }
+
+        /// <summary>Who swipes again at a hero who waits already sees no second cut-in: four heroes swiped twice are four cut-ins.</summary>
+        [Test]
+        public void SwipedAgainItPlaysOnce()
+        {
+            var stage = Ready(ArtsStage.Giant, 3, 100_000);
+            var seen = new List<(int, int)>();
+            for (var k = 0; k < 60 * 6; k++)
+            {
+                for (var i = 0; i < 8; i++) if (k == i * 9) stage.Flick(i % 4);
+                stage.Next();
+                if (stage.Show.CutIn.IsOn && (seen.Count == 0 || seen[^1] != (stage.Show.CutIn.Unit, 0))) seen.Add((stage.Show.CutIn.Unit, 0));
+            }
+            Assert.That(seen.Count, Is.EqualTo(4), string.Join(" ", seen));
         }
 
         /// <summary>A server that hears every order so many ticks later.</summary>

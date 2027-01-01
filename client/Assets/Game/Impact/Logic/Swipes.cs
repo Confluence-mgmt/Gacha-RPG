@@ -12,6 +12,7 @@ namespace Game.Impact
         /// <summary>After the last cut-in of several the field stands so long, with all of them poised. In ms.</summary>
         private const float ChainStill = 400;
 
+        private readonly ActionSlot[] _aheadAt; // and for this one
         private readonly bool[] _isAhead; // his cut-in has been called by a flick, and the sim has not begun his Arts yet
         private readonly Casting _casting;
         private int _chain;
@@ -31,6 +32,10 @@ namespace Game.Impact
             _casting.Call(unit, level);
             var was = _isAhead[unit];
             _isAhead[unit] = true;
+            // He waits already, and has had his cut-in or still gets it: the same flick again is lit, and nothing is played twice.
+            var isTheSame = was && level <= _aheadAt[unit];
+            if (!was || level > _aheadAt[unit]) _aheadAt[unit] = level;
+            if (isTheSame) return;
             if (Seen.Mode == CutInMode.Off) return;
             if (_isOn && _goodbye <= 0 && _now.Unit == unit && was)
             {
