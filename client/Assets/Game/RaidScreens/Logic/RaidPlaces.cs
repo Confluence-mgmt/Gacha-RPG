@@ -1,5 +1,6 @@
 using Game.Contracts;
 using Game.Menu;
+using Game.Quests;
 using Game.RoomScreens;
 using Game.UiKit;
 
@@ -23,6 +24,13 @@ namespace Game.RaidScreens
             if (code == ProgressErrorCodes.FeatureLocked && desk.WhyNot(Play) is { } why) desk.Open(new MessagePopUp(why.Title, why.Text, desk.Words.Text(Menu.TextIds.Close)));
             else RoomPlaces.Refuse(desk, code, null, true);
         }
+
+        /// <summary>
+        /// The painted boss of a raid, by his element, until each has drawings of his own (T-033): fire burns, iron and stone stand in armor, and of all others only the face is seen in the smoke.
+        /// The pictures: Paint~/raid.py.
+        /// </summary>
+        public static string Picture(MenuDesk desk, string raid) =>
+            Stages.Row(desk, RoomPlaces.StageOf(desk, raid)) is { } stage ? Stages.ElementOfGiant(desk, stage) switch { "fire" => "raid_boss_fire", "earth" => "raid_boss_iron", "dark" => "raid_boss_iron", _ => "raid_boss_face" } : "raid_boss_face";
 
         /// <summary>A row that is on its way.</summary>
         internal static Element Coming(int row, Box at) => Make.Part("Coming " + row, "list-row", "list", at.X, at.Y, at.Width, at.Height, e => (e.Text, e.State) = ("", State.Loading));

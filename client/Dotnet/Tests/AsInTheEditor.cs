@@ -143,6 +143,7 @@ namespace Game.Client.Tests
             ["RoomPlaces.Paste"] = "the clipboard",
             ["RevealPopUp.Opened"] = "a sound",
             ["LoginPopUp.Notes"] = "the folder of the phone; a test of what is remembered brings its own",
+            ["StageFigures.Has"] = "says for whom there is such a figure, and without Unity there is none; a test of the live stage brings its own",
             ["StageFigures.Of"] = "a figure of Unity's; the page has a picture without one",
             ["DropsPage.Canvas"] = "the elements that paint the chests; the show runs without them",
             ["StageFigures.Free"] = "the memory of those figures",

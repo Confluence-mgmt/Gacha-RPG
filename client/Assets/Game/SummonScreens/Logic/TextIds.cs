@@ -33,6 +33,8 @@ namespace Game.SummonScreens
         public const string TierHero = "summon.tier.hero";
         public const string Star5Others = "summon.tier.star5_others";
         public const string ChanceNow = "summon.chance_now";
+        public const string CardHero = "summon.card_hero";
+        public const string CardSure = "summon.card_sure";
         public const string SureAt = "summon.sure_at";
         public const string SureNow = "summon.sure_now";
         public const string FeaturedWithin = "summon.featured_within";
