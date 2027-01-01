@@ -21,14 +21,15 @@
     "changed_by_a_person": "nothing",
     "sha256": {
       "showcase_arts_figure": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3",
-      "showcase_true_figure": "1a86b993e807d861f1723c4a4f31d200b637dde711de39a80c8e99a3368132fa",
-      "showcase_true_light": "5dc7d0a91d587675feaafd930ec42f2388b2eadf775b9a5929152e66330ef56e",
-      "showcase_true_aura": "9bf6a0d80f633a9908cb96992d47ee287bbb77085d3f6d95b025268f898595db"
+      "showcase_true_figure": "6b8acaa5dc8705ac778f08c50755072eeeb18660e65351332685be29f89a7407",
+      "showcase_true_light": "9e5046cf3f8b1fbd4b43fa26ef0565da70db86abc09cdb98dbf5f34a32d7a17a",
+      "showcase_true_aura": "e4ff99f7d52769947236c99f704c707999ca5e381d4986a4caf919df2d1dfda9"
     },
     "true": {
       "where": "showcase_true_figure, showcase_true_light, showcase_true_aura",
       "tool": "art-src/u01/showcase/bought.py true",
       "source": "art-src/units/u01/still/showcase_true_4/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost (R121)",
+      "foot": 0.73,
       "ground_left": 0.0
     }
   }
