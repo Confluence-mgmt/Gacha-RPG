@@ -1,5 +1,7 @@
 # What to agree in writing, before the first file
 
+**For the owner only. This page is not in the folder that is handed over.**
+
 A list of points for the person who hires, and for a lawyer. **It is no contract and no legal advice.** Have a lawyer read the contract before anybody signs.
 
 ## For all
@@ -11,7 +13,7 @@ A list of points for the person who hires, and for a lawyer. **It is no contract
 | **Advertising** | Stores, trailers, social media, press, events. It is often left out and then costs extra, so name it |
 | Goods, music albums, other games, films | Named as not bought, or with a price |
 | Change | We may cut, color, scale, mix and adapt, and have somebody else go on with it |
-| Transfer | The right goes along if the game moves to a company, or is sold. There is no company yet |
+| Transfer | The right goes along if the game moves to a company, or is sold |
 | Their own work | They say in writing that all of it is theirs, or name every font, brush, photo, sample or model with its licence |
 | **Training of models** | Neither side gives the work to a picture, sound or voice model to learn from |
 | Rounds | How many are in the price, and what one more costs |
@@ -39,3 +41,14 @@ Full right of use with the layered sources. Under the law of some countries a wo
 - New lines later: a price for each line or each session, now.
 - The name of the voice in the game and in the credits: how it is written, and whether it may be used in advertising.
 - What happens if an actor cannot go on: may we cast anew?
+
+## Where this comes from
+
+Read or only seen in a search: what the words mean stands in `docs/handover/sources.md`.
+
+| Point | Source | |
+|---|---|---|
+| Use beyond the first one costs extra, often 30 to 100% of the fee. The numbers are for films and advertising, not for games | [Second use of recordings](https://atsoho.com/blog/video-secondary-use-talent-fee) | Search only |
+| Music: made for hire, advertising, whole world, later systems, credits | [Soundtracks and music contracts](https://www.gamedeveloper.com/audio/business-toolkit-soundtracks-and-music-contracts-part-1-the-basics), Game Developer, 2013, law of the USA | Read |
+
+**Not found:** a public rule for how long the use of a voice in a game is usually bought in Japan. Ask two agencies.

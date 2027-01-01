@@ -18,7 +18,3 @@
 | Scene, character, line and file name are the least a script holds | [Script making](https://twofive.co.jp/service/script/), Twofive | Search only |
 | WAV at 48 kHz and 24 bits can be asked for. No page names it as a fixed standard for Japan: **agree it with the studio** | [Voice Genseki](https://voice-genseki.com/order-game) | Search only |
 | Voices and models: consent for each step in writing, no general buyout, one year at most | [Guideline of the Japan Actors Union](https://nippairen.com/jau_guideline/), [report](https://kai-you.net/article/96835), October 2026 | Read |
-| Use beyond the first one costs extra, often 30 to 100% of the fee. The numbers are for films and advertising, not for games | [Second use of recordings](https://atsoho.com/blog/video-secondary-use-talent-fee) | Search only |
-| Music: made for hire, advertising, whole world, later systems, credits | [Soundtracks and music contracts](https://www.gamedeveloper.com/audio/business-toolkit-soundtracks-and-music-contracts-part-1-the-basics), Game Developer, 2013, law of the USA | Read |
-
-**Not found:** a public rule for how long the use of a voice in a game is usually bought in Japan. Ask two agencies.

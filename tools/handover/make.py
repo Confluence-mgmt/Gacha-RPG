@@ -6,7 +6,7 @@
 
 The facts come from the running code: client/Dotnet/Tests/HandOverFacts.cs writes them to client/Build/handover/facts.
 """
-import argparse, csv, fnmatch, html, json, re, shutil, statistics, subprocess, sys
+import argparse, csv, html, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -74,7 +74,7 @@ def picture_lines(repo):
         in_look = "/Looks/" in path
         use = repo.facts["pictures"].get(name, {}) if in_look else {}
         said = repo.said.get(name, {}) if in_look else {}
-        rule = next((r for r in repo.rules["rules"] if fnmatch.fnmatchcase(path, r["fits"]) and r.get("in", "") in path), {"who": "skin" if in_look else "us"})
+        rule = files.rule_for(path, repo.rules["rules"])
         pages = use.get("pages", [])
         what = said.get("what") or rule.get("what") or ("a piece that many pages use" if "/Art/UiKit/" in path else "a piece of the pages of " + files.short(path).split("/")[0]) + ": look at it in ours/"
         for hero, data in repo.heroes.items():
@@ -211,27 +211,23 @@ def sentences(repo):
 
 
 def sound_lines(repo):
-    loud, told, measured = repo.sounds["loudness"], sentences(repo), {}
-    singles = [s for s in repo.facts["sounds"] if s["kind"] != "music"]
-    for s in singles:
-        if s.get("standIn"): measured[s["id"]] = files.loudness(files.Wave((repo.facts_folder / s["standIn"]).read_bytes()))[0]
-    middle = statistics.median(measured.values()) if measured else -24
+    loud, told, measured = repo.sounds["loudness"], sentences(repo), files.levels(repo.facts_folder, repo.facts["sounds"])
     lines = []
     for s in repo.facts["sounds"]:
-        name = re.sub(r"(?<=[a-z])(?=[A-Z0-9])", "_", s["id"].split(".")[1]).lower().replace(" ", "_")
-        if s["file"]: name = s["file"].split("/")[1]
+        back = files.give_back(s)
+        name = Path(back).stem
         plain = re.sub(r"_", " ", name).capitalize()
         if s["kind"] == "music":
             moment, often, length = repo.sounds["music"].get(s["id"], [plain, "not known yet: ask", "60 to 120 s"])
             lines.append({"name": name, "id": s["id"], "kind": "music", "moment": moment, "length": length, "loudness": f"about {loud['music']} LUFS over all of it, {loud['music_near']} more or less. Highest peak {loud['peak']} dBTP",
-                          "how often it is heard": often, "goes round": "yes, without a gap" if s["loops"] else "no", "a file takes its place": "yes", "give it back as": name + ".wav", "our stand-in": "none"})
+                          "how often it is heard": often, "goes round": "yes, without a gap" if s["loops"] else "no", "a file takes its place": "yes", "give it back as": back, "our stand-in": "none"})
             continue
         places = repo.features(s["id"])
         moment, often = repo.sounds["sounds"].get(s["id"], [told.get(s["id"], plain), "not counted yet. Said by: " + (", ".join(places) or "nobody yet")])
-        level = measured.get(s["id"], middle)
+        level = measured[s["id"]]
         lines.append({"name": name, "id": s["id"], "kind": "menus and moments" if s["kind"] == "cue" else "the fight and the portal", "moment": moment, "length": f"{s['seconds']:.2f} s, at most {s['seconds'] * loud['longer']:.2f} s",
                       "loudness": f"about {level:.0f} LUFS in its loudest 0.4 s, {loud['near']} more or less. Highest peak {loud['peak']} dBTP", "how often it is heard": often, "goes round": "no",
-                      "a file takes its place": "yes" if s["file"] else "not yet: our code makes this sound. Deliver it all the same, we build the place for it", "give it back as": name + ".wav",
+                      "a file takes its place": "yes" if s["file"] else "not yet: our code makes this sound. Deliver it all the same, we build the place for it", "give it back as": back,
                       "our stand-in": "stand-ins/" + Path(s["standIn"]).name if s.get("standIn") else "none"})
     return lines
 
@@ -245,7 +241,7 @@ def voice_lines(repo):
         who = f"{known['who']}. Voice: {known['voice']}. {known['never']}" if known else f"TO BE WRITTEN. {data['element']}, {data['race']}, {data['role'].replace('_', ' ')}"
         for i, (moment, when, longest) in enumerate(repo.voices["moments"]):
             meaning, how = known["lines"][i] if known else ("TO BE WRITTEN: this hero is new", "TO BE WRITTEN")
-            lines.append({"number": f"{len(lines) + 1:03}", "file name": f"voice_{hero}_{moment}.wav", "hero id": hero, "hero": data["name"], "name in kana (please check)": known["kana"] if known else "", "who speaks": who, "moment": moment, "when it is heard": when,
+            lines.append({"number": f"{len(lines) + 1:03}", "file name": f"voice_{hero}_{moment}.wav", "give it back as": f"Voices/voice_{hero}_{moment}.wav", "hero id": hero, "hero": data["name"], "name in kana (please check)": known["kana"] if known else "", "who speaks": who, "moment": moment, "when it is heard": when,
                           "what it means (English)": meaning, "how it is said": how, "longest": longest, "line in Japanese (writer)": "", "reading of hard words": "", "take chosen": "", "remarks": ""})
     return lines
 

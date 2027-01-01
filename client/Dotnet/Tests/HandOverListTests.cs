@@ -125,6 +125,15 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>Two things under one name: one of them would take the place of the other.</summary>
+        [Test]
+        public void EverythingComesBackUnderANameOfItsOwn()
+        {
+            var names = new[] { "pictures.csv", "sounds.csv", "voices.csv" }.SelectMany(l => Lines(l)).Select(l => l["give it back as"]).ToArray();
+            CollectionAssert.AllItemsAreUnique(names.Select(n => n.ToLowerInvariant())); // a computer with Windows knows no large and small letters
+            CollectionAssert.IsSubsetOf(new[] { "Cues/defeat.wav", "Music/defeat.wav", "Music/victory.wav", "Fight/victory.wav", "UiKit/main.png", "new/app_icon.png" }, names);
+        }
+
         /// <summary>A folder with holes in it would go out to a stranger, and nobody would see it here.</summary>
         [Test]
         public void NoFolderIsMadeOfPointers()
@@ -187,7 +196,10 @@ namespace Game.Client.Tests
             foreach (var color in ((JObject)look["color"]!).Properties().Where(p => !p.Name.StartsWith('$') && p.Value["$value"] is JObject)) StringAssert.Contains((string)color.Value["$value"]!["hex"]!, page, color.Name);
             foreach (Match picture in Regex.Matches(page, "(?:src|href)=\"([^\"#:]+)\"")) FileAssert.Exists(Path.Combine(_out, "folder", picture.Groups[1].Value));
             foreach (var screen in new[] { "screens/home.jpg", "screens/team.jpg", "screens/fight.jpg" }) StringAssert.Contains(screen, page);
-            foreach (var file in new[] { "README.md", "brief-pictures.md", "brief-sounds.md", "brief-voices.md", "test-task.md", "rights.md", "sources.md" }) FileAssert.Exists(_out + "/folder/" + file);
+            foreach (var file in new[] { "README.md", "brief-pictures.md", "brief-sounds.md", "brief-voices.md", "test-task.md", "sources.md" }) FileAssert.Exists(_out + "/folder/" + file);
+            // What we advise the owner to ask for is not for the eyes of the one he talks to.
+            CollectionAssert.IsEmpty(Directory.GetFiles(_out + "/folder", "*", SearchOption.AllDirectories).Where(f => f.Contains("rights", StringComparison.OrdinalIgnoreCase) || f.Contains("owner", StringComparison.OrdinalIgnoreCase)));
+            foreach (var text in Directory.GetFiles(_out + "/folder", "*.md")) Assert.IsFalse(Regex.IsMatch(File.ReadAllText(text), @"rights\.md|buyout for|no company yet|% of the fee"), text);
         }
 
         /// <summary>The test task is written by hand, and a picture can get another name. Each part it asks for is in the list and stands at its top.</summary>

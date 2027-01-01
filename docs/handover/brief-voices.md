@@ -27,7 +27,7 @@ The names in kana are our suggestion. Please check them before the casting.
 | | |
 |---|---|
 | File | WAV, PCM, 48 kHz, 24 bits, mono. One line, one file |
-| Name | As in the sheet: `voice_u01_summon.wav`. A second good take: `voice_u01_summon_b.wav` |
+| Name | As in the sheet, in a folder `Voices`: `voice_u01_summon.wav`. A second good take: `voice_u01_summon_b.wav` |
 | Silence | At most 10 ms before the first sound, 100 ms after the last, no click |
 | Length | Not longer than in the sheet. The picture does not wait |
 | Loudness | The lines of all heroes stand at -18 LUFS (loudest 0.4 s), 2 more or less. A whisper and a shout may stay different by 4. Peak at most -1 dBTP |

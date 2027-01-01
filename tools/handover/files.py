@@ -1,5 +1,5 @@
 """What make.py and drop.py both need: our pictures, and what a PNG or a WAV file is. Plain Python, nothing to install."""
-import math, re, struct, zlib
+import fnmatch, math, re, statistics, struct, zlib
 from pathlib import Path
 
 # Never on the glass of a player. HandOverListTests has the same rule once more.
@@ -76,14 +76,14 @@ class Wave:
         return [all_[c::self.channels] for c in range(self.channels)]
 
 
-def loudness(wave):
+def loudness(wave, channels=None):
     """
     ITU-R BS.1770: the loudest 0.4 s, the loudness of all of it (both LUFS), and the highest sample in dB. None: it is silent.
-    The two filters are worked out for any rate from the analog values that BS.1770 gives for 48 kHz. A sound shorter than 0.4 s is measured with silence behind it.
+    The highest sample is not the true peak: true_peak. The two filters are worked out for any rate from the analog values that BS.1770 gives for 48 kHz. A sound shorter than 0.4 s is measured with silence behind it.
     """
     step = max(1, wave.rate // 10)
     blocks, peak = None, 0.0
-    for channel in wave.samples():
+    for channel in channels or wave.samples():
         if channel: peak = max(peak, max(channel), -min(channel))
         power = _power(_filter(channel, _shelf(wave.rate)), _high(wave.rate), step)
         blocks = power if blocks is None else [a + b for a, b in zip(blocks, power)]
@@ -132,3 +132,88 @@ def short(path):
     """Where a picture lies in the folder ours, such as UiKit/main.png. An artist gives it back under the same name."""
     path = re.sub(r"^client/Assets/(Art|Game)/", "", path)
     return re.sub(r"(Resources/)?(Looks/[^/]+/Pictures/|Resources/)", "", path)
+
+
+def rule_for(path, rules):
+    """Who makes a picture, and what it is: the first line of pictures.json that fits. One that fits none is part of the skin, when a look has it."""
+    return next((r for r in rules if fnmatch.fnmatchcase(path, r["fits"]) and r.get("in", "") in path), {"who": "skin" if "/Looks/" in path else "us"})
+
+
+def give_back(sound):
+    """Cues/claim.wav, Music/home.wav, Fight/break.wav. The folder belongs to the name: a defeat is a moment of the fight and a piece of music."""
+    name = sound["file"] or "Fight/" + re.sub(r"(?<=[a-z])(?=[A-Z0-9])", "_", sound["id"].split(".")[1]).lower()
+    return name + ".wav"
+
+
+def levels(facts, sounds):
+    """How loud each single sound shall be: as its stand-in, in LUFS. One without a stand-in: as the middle of all."""
+    known = {s["id"]: loudness(Wave((facts / s["standIn"]).read_bytes()))[0] for s in sounds if s.get("standIn")}
+    middle = statistics.median(known.values()) if known else -24
+    return {s["id"]: known.get(s["id"], middle) for s in sounds if s["kind"] != "music"}
+
+
+def _channel(rows, width, bytes_, which):
+    """One of the channels of a PNG, row by row, with its filters undone (PNG, part 9)."""
+    line, before = 1 + width * bytes_, [0] * width
+    for start in range(0, len(rows), line):
+        kind, now = rows[start], list(rows[start + 1 + which:start + line:bytes_])
+        if kind == 1:
+            left = 0
+            for i, v in enumerate(now): now[i] = left = (v + left) & 255
+        elif kind == 2: now = [(v + b) & 255 for v, b in zip(now, before)]
+        elif kind == 3:
+            left = 0
+            for i, v in enumerate(now): now[i] = left = (v + (left + before[i] >> 1)) & 255
+        elif kind == 4:
+            left = corner = 0
+            for i, v in enumerate(now):
+                up = before[i]
+                a, b, c = abs(up - corner), abs(left - corner), abs(left + up - 2 * corner)
+                left = (v + (left if a <= b and a <= c else up if b <= c else corner)) & 255
+                now[i], corner = left, up
+        yield now
+        before = now
+
+
+def kind_of(data):
+    """What can be seen in a good PNG: "empty" (nothing, or one plain color all over), "full" (no clear pixel anywhere), or "clear" (as a button or a figure is)."""
+    at, packed = 8, []
+    while at < len(data):
+        size, name = struct.unpack(">I4s", data[at:at + 8])
+        if name == b"IHDR": width, _, _, color = struct.unpack(">IIBB", data[at + 8:at + 18])
+        if name == b"IDAT": packed.append(data[at + 8:at + 8 + size])
+        at += 12 + size
+    rows, bytes_ = zlib.decompress(b"".join(packed)), 4 if color == 6 else 3
+    if bytes_ == 4:
+        low, high = 255, 0
+        for row in _channel(rows, width, 4, 3):
+            low, high = min(low, min(row)), max(high, max(row))
+            if low < 250 and high >= 8: return "clear"
+        if high < 8: return "empty"
+    for which in range(3):
+        first = None
+        for row in _channel(rows, width, bytes_, which):
+            first = row[0] if first is None else first
+            if max(abs(max(row) - first), abs(min(row) - first)) > 2: return "full"
+    return "empty"
+
+
+# Between two samples the real wave can stand higher than both. Four times as many points, each from 24 samples around it (ITU-R BS.1770, annex 2, asks for four times).
+_REACH = 12
+_BETWEEN = [[math.sin(math.pi * (q / 4 - k)) / (math.pi * (q / 4 - k)) * (.5 + .5 * math.cos(math.pi * (q / 4 - k) / (_REACH + .5))) for k in range(1 - _REACH, _REACH + 1)] for q in (1, 2, 3)]
+
+
+def true_peak(channels):
+    """In dBTP. Looked at only where a sample is at least half as high as the highest: a wave between two lower ones does not reach it."""
+    top = max((max(max(c), -min(c)) for c in channels if c), default=0.0)
+    if top < 1e-5: return -100.0
+    best, least = top, top / 2
+    for c in channels:
+        wide = [0.0] * _REACH + list(c) + [0.0] * _REACH
+        for i, v in enumerate(c):
+            if v > least or v < -least or i + 1 < len(c) and abs(c[i + 1]) > least:
+                near = wide[i + 1:i + 1 + 2 * _REACH]
+                for by in _BETWEEN:
+                    high = abs(sum(map(float.__mul__, near, by)))
+                    if high > best: best = high
+    return 20 * math.log10(best)

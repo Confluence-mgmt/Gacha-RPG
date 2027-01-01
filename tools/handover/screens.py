@@ -15,7 +15,7 @@ REPO = "repos/confluence-mgmt/gacha-rpg"
 # What it is called here: the page and the glass in the drawing, and for the samples the rows that are not empty.
 SCREENS = {
     "home": ("home/tall", None), "team": ("units/tall", None), "fight": ("overlay-ready/tall", None), "big-move": ("impact-arts/tall", None),
-    "gifts": ("gifts/tall", None), "stages": ("stages/tall", None), "home-small": ("home/small", None), "home-tablet": ("home/tablet", None),
+    "box": ("shop-buy/tall", None), "stages": ("stages/tall", None), "home-small": ("home/small", None), "home-tablet": ("home/tablet", None),
     "states-main": ("parts-1/tall", (368, 860)), "states-round": ("parts-2/tall", (368, 1680)), "states-second": ("parts-3/tall", (368, 1340)),
     "states-arch-danger": ("parts-4/tall", (368, 1570)), "states-icon": ("parts-5/tall", (368, 1380)), "states-tab": ("parts-6/tall", (368, 1460)), "states-panel": ("parts-7/tall", (368, 1140)),
 }

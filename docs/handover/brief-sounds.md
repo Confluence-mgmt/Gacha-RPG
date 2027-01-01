@@ -12,12 +12,12 @@ No bells as the sign of the game, no slot machine, no voice in a sound, nothing 
 | | |
 |---|---|
 | File | WAV, PCM, 48 kHz, 24 bits. We make the small files for the phone from it ourselves, so please no MP3 or OGG |
-| Channels | Single sounds: mono. Music, the portal and the break of a guard: stereo is fine |
-| Name | As in the list: `claim.wav`, `battle_1.wav` |
+| Channels | Single sounds: mono, and the game refuses a stereo one. Music: stereo. Portal and break of a guard: stereo is fine |
+| Name | Folder and name as in the list: `Cues/claim.wav`, `Music/battle_1.wav`, `Fight/break.wav` |
 | Start | The sound begins at once: at most 5 ms of silence. Under a finger every delay is felt |
 | End | Fades to silence by itself, no click |
-| Peak | At most -1 dBTP |
-| Loudness, single sounds | In the list for each one: its loudest 0.4 s in LUFS (momentary), 3 more or less. A shorter sound is measured with silence behind it, so a tap shows a low number |
+| Peak | At most -1 dBTP, true peak, measured between the samples too |
+| Loudness, single sounds | In the list for each one: its loudest 0.4 s in LUFS (momentary), 3 more or less; farther off comes back to you. A shorter sound is measured with silence behind it, so a tap shows a low number |
 | Loudness, music | -16 LUFS over the whole piece, 1 more or less. The game plays it 5 dB softer, so that warnings and big moves are always heard |
 | The whole game | Aims at -18 to -16 LUFS. That is what the standards for hand-held games ask for (`sources.md`). We mix, you listen |
 | Small speakers | Check everything on the speaker of a phone. It hardly plays what lies below 400 Hz: a deep blow also needs something at 500 to 2000 Hz. Then check on headphones |
