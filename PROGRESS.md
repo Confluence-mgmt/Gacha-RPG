@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T14:13Z | Notes: T-265 stands as merged in the index
+Heartbeat: 2027-01-01T16:00Z | Notes: the kit and the lesson repair are merged; who does what now
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,15 +20,15 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | tools merged | builder ghTfmweVCHNvvoqCY plays on: 1080x2400 without Skip, a slow thumb, the tablet (films only on `claude/T-254-first-play`, never into main); then the new build of 6f1bc7b2, robot run 53148757875 |
-| T-266 what that first play found: frozen slash, half numbers, gem for Maren, three styles, black, empty thirds | branch claude/T-266-first-play-faults | builder gh2ckLd7XJti15bCB. After it and T-258: the next build for the person |
-| T-264 an Arts looks finished | 385 | same builder; first judges 5.5 to 6 of 10 (before 4 to 6.5), goal 7. All three: heroes stand in one knot. Now: one lead hero, the others back in places of their own, clean cut-ins, a solid name band. Also from the long play: grey box at the last blow, flat violet place, the heap at the edge. Two rounds of judges left |
-| T-250 a calmer kit, first half now: the founder calls the UI the worst part | 375 | plate repaired at f8c0616d, second look by konH5nsuMPmCFn9zS, then merge. Then its pages, with What came, the black bar on Enhance, two heroes on Home, Menu from the long play; builder jaGeXuWLAphtVBx7a |
-| T-267 what a new player can do with what opens (shop, powder, first missions, Exploring, story, rank up) | claude/T-267-new-player-finds-something | builder kQihoUxCe3rutLL3w, from the robot's long play (`docs/pictures/T-254/long/README.md` on claude/T-254-first-play) |
+| T-254 a robot plays the real app, film and sound | 389 (script for the first fight, round two) | builder ghTfmweVCHNvvoqCY. Three glasses played on aea7e432: no dead end, findings handed out. Next: robot run 53162479442 on c7291bd9, the Arts lesson three ways first; films only on `claude/T-254-first-play` |
+| T-266 what the first play found | 383 at 4ee08d70, own check green | second look by j99ZV9HCYV4Kf8Jgb, then merge |
+| T-264 an Arts looks finished, and the line uses the stage | 385 | local worker. Everybody in the right third, flat violet ground, grey box, half dark field after a dropped Arts, 22 s standstill when somebody keeps swiping; goal 7 of 10, two rounds of judges left |
+| T-250 the kit is in main; now its pages | new pull request follows | builder jaGeXuWLAphtVBx7a: dead bar on Equipment first, What came, Enhance, portal keeps its shape, Menu, results |
+| T-267 what a new player can do with what opens | claude/T-267-new-player-finds-something at 537196ce | builder kQihoUxCe3rutLL3w joins main, then draft and review |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 
-Freeze of a fight (endless loop in Unity when numbers stacked): repaired, proved by Unity run 53124614302 (331 of 331). Three other play mode tests were red there: repaired (PR 382 merged), to be proved by Unity run 53144817603. A server test stood still once (PlayerNameTests.ExportAndDeletion): hunted by jS5nE2ZjBPMYC2BYt on claude/fix-name-deletion-hang. Unity keeps the middle of a float sum more exact than a field: cast to `(float)` and bound each loop that compares sums. To write: a lint for it, and the layout check before a merge train starts.
+Freeze of a fight (endless loop in Unity when numbers stacked): repaired, proved by Unity run 53124614302 (331 of 331). Three other play mode tests were red there: repaired and proved by Unity run 53144817603. That run found a real dead end in the Arts lesson (cut-in and lesson held the time against each other, since T-258): repaired by PR 388, to be proved by Unity run 53160447976. Lesson: a test without Unity must join ImpactShow with the overlay (LessonCutInTests). A server test stood still once (PlayerNameTests.ExportAndDeletion): cause not found in 1,200 runs; StoodWatch (PR 387) says where the next one stands. Unity keeps the middle of a float sum more exact than a field: cast to `(float)` and bound each loop that compares sums. To write: a lint for it, and the layout check before a merge train starts.
 
 Not started before the slice passes: T-141, T-148, T-149, T-196, T-226, T-248.
 Cloud sessions cannot message the orchestrator: list ALL of them (`list_sessions`, children, limit 60) and read the last result with a limit of 60; with 1 it comes back empty. The person played `a5891a12` (phone run 53084123992, server run 53084125933).
