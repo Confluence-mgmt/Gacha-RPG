@@ -53,7 +53,7 @@ namespace Game.FramePlayer
         private const float Edge = .68f;
 
         /// <summary>A plain blow is over in a moment, and everybody strikes them at his own place: for a scythe that swings out behind nobody goes before the face of another one.</summary>
-        private const float InABlow = 2, WhenItIsWon = 80, WhileHeGathers = 50;
+        private const float InABlow = 2, WhileHeWaits = 12, WhenItIsWon = 80, WhileHeGathers = 50;
 
         /// <summary>Counted from where the fight has him: his slot, wherever that is.</summary>
         public static PlayRoom RoomOf(Fight fight, FieldLayout layout, Fighter figure, int target)
@@ -67,7 +67,7 @@ namespace Game.FramePlayer
                 deep = Edge * foe.Width / pixel;
                 tall = foe.Height / pixel;
             }
-            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops, figure.KeepsOff / pixel, figure.IsEnemy ? 0 : figure.Pose switch { Pose.Skill or Pose.Arts or Pose.TrueArts or Pose.SuperArts => WhileHeGathers, Pose.Victory => WhenItIsWon, _ => InABlow });
+            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops, figure.KeepsOff / pixel, figure.IsEnemy ? 0 : figure.Pose switch { Pose.Skill or Pose.Arts or Pose.TrueArts or Pose.SuperArts => WhileHeGathers, Pose.Victory => WhenItIsWon, Pose.Idle => WhileHeWaits, _ => InABlow });
         }
 
         public FigureAction Action { get; private set; } = null!;
