@@ -37,9 +37,23 @@
     8.001
    ],
    "crumbs": 0,
-   "aside": "by the colors of his boots",
+   "aside": "said in the brief",
    "grid": [
     "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "aim": {
+   "from": "art-src/units/u14/still/motion_aim/level-0-1/generated.png",
+   "sha256": "c7725eb79bff0a155db2d1cd831c3c0bf319aee0a58c62049c024322e72729fa",
+   "file_sha256": "3bee0ada65e545e890f9efe53f2588e651e8abf782c0666e5e0789489078cca9",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by the colors of his boots",
+   "grid": [
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
    ]
   }
  }

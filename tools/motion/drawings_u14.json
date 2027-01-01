@@ -28,7 +28,12 @@
     "where": "THE DRAWING, faces left",
     "shows": "He calls the light from the sky, body stretched tall, head lifted, the coat spreads wide on both sides. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
     "weapon": "One arm is stretched straight up with an open palm, the other closed hand lifts the spear upright beside him at the right.",
-    "stands": "He hovers upright, legs long and close together, the toes point down."
+    "stands": "He hovers upright, legs long and close together, the toes point down.",
+    "x": -27,
+    "tip": [
+     -60,
+     125
+    ]
    }
   ],
   "motion_aim": [
