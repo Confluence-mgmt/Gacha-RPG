@@ -23,7 +23,9 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Game.Expedition",
-        "Game.ShopScreens.Tests"
+        "Game.ShopScreens.Tests",
+        "Game.Home",
+        "Game.Units"
     ],
     "overrideReferences": true,
     "autoReferenced": false,

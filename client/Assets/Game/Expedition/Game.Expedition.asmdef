@@ -1,6 +1,6 @@
 {
     "name": "Game.Expedition",
     "rootNamespace": "Game.Expedition",
-    "references": ["Game.App", "Game.Menu", "Game.Net", "Game.UiKit", "Game.Contracts", "Game.Strings", "Game.Config", "Game.Units", "Game.Comfort"],
+    "references": ["Game.App", "Game.Menu", "Game.Net", "Game.UiKit", "Game.Contracts", "Game.Strings", "Game.Config", "Game.Units", "Game.Comfort", "Game.BattleView", "Game.Sim", "Game.Sim.FromConfig"],
     "autoReferenced": true
 }
