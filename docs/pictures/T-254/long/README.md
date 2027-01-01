@@ -9,8 +9,8 @@ Films: [1, to Home](long-play-1-to-home.mp4) and [2, from Home](long-play-2-from
 
 | Time | What is wrong | Picture |
 |---|---|---|
-| 669.6 to 671.5, 675.9 to 677.4 | **Who presses and rests before the pull gets no Arts, in any fight.** Twice in 1-4, without a word. Not only in the lesson, and there the second pull counts, here it does not. A slow pull without the rest works (678), a flick too (679). For T-258 | |
-| 854.0 to 854.5, also 411 | **A grey box with hard edges over the whole stage** when Arts strike the last blow. It shakes with the camera, so a strip at its side is free. It should be a soft light at the rim | [01](01-grey-box-at-the-last-blow.jpg) |
+| 669.6 to 671.5, 675.9 to 677.4 | **Who presses and rests before the pull gets no Arts, in any fight.** Twice in 1-4: the box "Sable Wick. Nothing works on this unit now." comes up, the fight stands still under it, and after the pull nothing happens. In the lesson the second pull counts, here it does not. A slow pull without the rest works (678), a flick too (679). For T-258 | [15](15-no-arts-after-a-rest.jpg) |
+| 854.0 to 854.5, also 411.0 to 411.5 | **A grey box with hard edges over the whole stage** when Arts strike the last blow. It shakes with the camera, so a strip at its side is free. It should be a soft light at the rim | [01](01-grey-box-at-the-last-blow.jpg) |
 | 1-4 and 1-5 | **The place is gone for a large part of the fight.** During Arts everything behind the heroes is one flat violet: about 15 s of the 55 s of 1-4, 19 s of 1-5. With four heroes on Auto it comes again and again | [02](02-flat-ground-in-the-arts.jpg) |
 | 662 to 680, 799 to 815 | **All stand in one heap at the right edge.** Three heroes and two enemies lie on each other, half of Pell and Oriel is off the glass, their numbers on top, and the left two thirds are empty | [03](03-heap-at-the-edge.jpg) |
 | 869 to 872 | **Two heroes in each other** behind "Now open for you": Kaeda stands on the hero of Home, who changes behind her meanwhile | [04](04-two-heroes-in-each-other.jpg) |
