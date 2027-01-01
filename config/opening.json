@@ -6,9 +6,9 @@
   "skill": "u01",
   "arts": "u01",
   "break": "u04",
-  "giant": { "health": 1700000, "attackBp": 5000, "breakBar": 3400, "orbMs": 2200 },
+  "giant": { "health": 600000, "attackBp": 5000, "breakBar": 3400, "orbMs": 2200 },
   "gaugeGainBp": 12000,
   "firstLessonMs": 2000,
   "helpAfterMs": 8000,
-  "endAfterMs": 42000
+  "endAfterMs": 16000
 }

@@ -13,6 +13,8 @@ id=$(gh api repos/Confluence-mgmt/Gacha-RPG/actions/runs/<run>/artifacts --jq '.
 gh api repos/Confluence-mgmt/Gacha-RPG/actions/artifacts/$id/zip > /tmp/game.zip && unzip -q /tmp/game.zip -d /tmp/game-linux
 bash tools/robot/play.sh /tmp/game-linux                  # the first session, at 1080x1920
 bash tools/robot/play.sh /tmp/game-linux --hand mouse     # presses, rests and pulls slowly, as somebody with a mouse in BlueStacks. Play both
+bash tools/robot/play.sh /tmp/game-linux --script first_fight --hand tap   # only the first fight, and only with taps. Also --hand thumb and --hand mouse
+bash tools/robot/play.sh /tmp/game-linux --script long_session             # reads each page, skips nothing, and after 1-3 waits for hand.sh
 bash tools/robot/play.sh /tmp/game-linux --size all       # at 1080x1920, 900x1600, 1080x2400 and on a tablet, one after the other
 ```
 
@@ -97,9 +99,8 @@ A file beside `first_session.py` with `play(p)`, and `--script <its name>`. `p.t
 
 What a computer has and a phone has not is set in `ClientBuild.Linux` and taken back afterwards: a window of any size, going on without the focus, OpenGL. A build for Linux that is no test build does not compile.
 
-## Not proven yet
+## Proven, and not yet
 
-Written on 1 January 2027, before the first run on main. Nobody can start the workflow before it is there. So these are still open: that Unity makes the app, how long that takes, how large it is, that it starts on a machine without a graphics card,
-how long a run takes, and **that the first script fits the real pages**. It follows `client/Dotnet/RealServer/Hand.cs`, which goes the same way with the real server, but without Unity.
-Proven without Unity: the workflow and the script with a pretend Unity, the search with a made-up app, `play.py` with its film, alarm and script against a pretend app, the screen, the sound card and the real server on a cloud machine, and that all the code of the
-app compiles for the Linux player against the libraries of Unity 6000.3.31f1.
+On 1 January 2027 the app of main `aea7e432` was played by this robot from a fresh install to Home at all four sizes, with film and sound, and by hand as far as 1-5. Films, pictures and what a player would find broken: branch `claude/T-254-first-play`, `docs/pictures/T-254/`.
+It starts on a machine without a graphics card. One second of the game takes about 4 seconds there.
+Not yet: an app in which the robot looks at a fight the moment it is put up. In that first app such a look ended the robot, which then looked like a frozen game. The app is repaired (`RobotEyes`, `RobotRunner`), and until the older ones are gone nobody looks for 5 s (`LOADS` in `player.py`).

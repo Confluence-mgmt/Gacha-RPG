@@ -159,6 +159,9 @@ namespace Game.BattleOverlay
         public const string StateOf = "battle.state.";
         public const string StatOf = "battle.stat.";
 
+        /// <summary>With a kind of item behind it: what belongs in an empty place.</summary>
+        public const string PlaceOf = "battle.place.";
+
         /// <summary>With the name of a Game.Sim.Moment behind it.</summary>
         public const string WhenOf = "battle.when.";
 

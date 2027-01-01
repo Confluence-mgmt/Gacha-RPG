@@ -26,7 +26,7 @@ namespace Game.MenuPages
             OptionsPage.Settings = () => GameComfort.Settings;
             OptionsPage.Build = () => ShownBuild.Line?.Invoke();
             (KitScreen.LetterScale, KitScreen.ElementShapes) = (() => GameComfort.Settings.TextScale, () => GameComfort.Settings.ElementShapes);
-            MenuDesk.Still = () => GameComfort.Settings.ReducedShake;
+            MenuDesk.Still = UiKit.Bridge.Still = BattleView.StageCard.Still = () => GameComfort.Settings.ReducedShake;
             LicencesPage.Read = path => (Resources.Load<TextAsset>(path) ?? throw new System.InvalidOperationException("there is no text " + path)).text;
             SupportPage.Copy = words => GUIUtility.systemCopyBuffer = words;
             PersonalDataPage.HandOver = () => HandOverFeature.Files;

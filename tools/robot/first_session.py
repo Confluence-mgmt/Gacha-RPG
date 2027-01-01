@@ -16,7 +16,7 @@ def lesson(p, fight):
     now = fight["lesson"]["now"]
     learnt = lambda look: not asks(look) or look["fight"]["lesson"]["now"] != now
     p.picture(f"lesson-{now}")
-    # A thumb does it at the first try. With a mouse the first pull may be in vain, and the second one has to count, whatever it was (T-255).
+    # A thumb does it at the first try. With a mouse or a tap the first one may be in vain, and the second one has to count, whatever it was (T-255).
     for _ in range(1 if p.hand == "thumb" else 2):
         if now == "Arts": p.swipe(x, y, x, y - SWIPE * p.hello["width"] / 1080, "the card, up")
         else: p.do(f"tap {x} {y}", "the card")
@@ -95,6 +95,7 @@ def play(p):
     p.wait(1500)
     battle(p, "1-2")
     battle(p, "1-3")
+    p.tap("Go")  # what Auto does
     p.until(lambda look: "HomePage" in look["page"] and p.ways(look, "Continue"), what="Home")
     p.wait(2000)
     p.picture("home")

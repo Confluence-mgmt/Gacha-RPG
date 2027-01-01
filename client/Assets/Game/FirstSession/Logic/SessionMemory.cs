@@ -28,7 +28,7 @@ namespace Game.FirstSession
     /// <summary>When it cannot be read, the worst is that something is shown once more. When it cannot be written, it lives as long as the app.</summary>
     public sealed class PlayerSession
     {
-        private const string Through = "through", Won = "opening", Roll = "roll ", Gear = "gear ";
+        private const string Through = "through", Won = "opening", Roll = "roll ", Gear = "gear ", Auto = "auto";
 
         private readonly string _file;
         private readonly Action<string> _report;
@@ -50,6 +50,10 @@ namespace Game.FirstSession
 
         /// <summary>The first fight is over, and the server may not know it yet.</summary>
         public bool OpeningWasWon => _lines.Contains(Won);
+
+        /// <summary>He has read what Auto does.</summary>
+        public bool KnowsAuto => _lines.Contains(Auto);
+        public void HasReadAuto() => Keep(Auto);
 
         /// <summary>It was opened since the app runs. Not kept: who closed the app in it finds it begin again.</summary>
         public bool OpeningHasBegun { get; set; }
