@@ -4,7 +4,7 @@
     "references": [
         "Game.Strings",
         "Game.App",
-        "Game.BattleView",
+        "Game.BattleView", "Game.Comfort",
         "Game.Config",
         "Game.FramePlayer",
         "Game.FramePlayer.ArtLab",
