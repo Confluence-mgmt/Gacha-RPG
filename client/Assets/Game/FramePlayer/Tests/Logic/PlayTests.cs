@@ -84,10 +84,10 @@ namespace Game.FramePlayer.Tests
                 PlayShot[] arts = Shots(unit, "arts", room).ToArray(), higher = Shots(unit, "true_arts", room).ToArray(), super = Shots(unit, "super_arts", room).ToArray();
                 TestContext.WriteLine($"{unit} near {room.Near}: arts {Wide(arts) / Glass:P0} wide, {arts.Max(s => s.Up) / body:0.0} bodies high; true {Wide(higher) / Glass:P0}, {higher.Max(s => s.Up) / body:0.0}");
                 Assert.IsTrue(Wide(arts) >= .3f * Glass || arts.Max(s => s.Up) >= .5f * body, $"arts: {Wide(arts):0} wide, {arts.Max(s => s.Up):0} high");
-                Assert.IsTrue(Wide(higher) >= .3f * Glass || higher.Max(s => s.Up) >= .5f * body, "true arts");
-                Assert.IsTrue(higher.Max(s => s.Up) > arts.Max(s => s.Up) + 10 || Wide(higher) > Wide(arts) + 10, "true arts is no more than arts");
+                Assert.IsTrue(Wide(higher) >= .3f * Glass || higher.Max(s => s.Up) >= .5f * body, "true_arts");
+                Assert.IsTrue(higher.Max(s => s.Up) > arts.Max(s => s.Up) + 10 || Wide(higher) > Wide(arts) + 10, "true_arts is no more than arts");
                 var gone = super.Select(s => Edges(unit, s)).Select(e => e.Low >= room.Over || e.Right <= -room.Ahead || e.Left >= room.Behind).ToArray();
-                Assert.Greater(gone.Count(g => g), 1, "super arts: he leaves the glass");
+                Assert.Greater(gone.Count(g => g), 1, "super_arts: he leaves the glass");
                 Assert.LessOrEqual(gone.Count(g => g) / 4.0 / 30, .31, "and is not away for long");
             }
         }
