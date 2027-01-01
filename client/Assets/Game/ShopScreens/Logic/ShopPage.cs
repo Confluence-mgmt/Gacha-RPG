@@ -18,7 +18,9 @@ namespace Game.ShopScreens
 
         /// <summary>What a group needs beside its card: its name above, dots and line below. And by how much a card grows at most while there are few.</summary>
         private const float Beside = 187, Name = 83, MostTaller = 1.25f;
-        private const int MostDots = 20;
+
+        /// <summary>More offers than these are counted in numbers: nobody reads thirty dots.</summary>
+        private const int MostDots = 12;
 
         private readonly OpenShops _shops = new OpenShops();
         private readonly Dictionary<string, int> _stands = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -85,12 +87,13 @@ namespace Game.ShopScreens
             {
                 yield return Arrow(Before + id, 8, 0, "icon_before", y + Name + high / 2 - 62);
                 yield return Arrow(After + id, 1022, 956, "icon_next", y + Name + high / 2 - 62);
-                var step = count <= MostDots ? 34 : 34f * MostDots / count;
-                for (var i = 0; i < count; i++)
-                {
-                    var on = i == at;
-                    yield return Make.Part("Dot/" + id + "/" + i, "art", "list", 540 + step * (i - (count - 1) / 2f) - 11, y + Name + high + 17, 22, 22, e => (e.Art, e.Tint) = on ? ("orb_on", "ready") : ("orb", "edge"));
-                }
+                if (count > MostDots) yield return Make.Text("Dots/" + id, "list", 440, y + Name + high + 6, 200, 46, Desk.Words.Text(TextIds.Which, ("at", at + 1), ("count", count)), "label", "center");
+                else
+                    for (var i = 0; i < count; i++)
+                    {
+                        var on = i == at;
+                        yield return Make.Part("Dot/" + id + "/" + i, "art", "list", 540 + 34 * (i - (count - 1) / 2f) - 11, y + Name + high + 17, 22, 22, e => (e.Art, e.Tint) = on ? ("orb_on", "ready") : ("orb", "edge"));
+                    }
             }
             yield return Make.Part("Line/" + id, "art", "list", 20, y + Name + high + 61, 1040, 4, e => (e.Art, e.Tint) = ("line", "edge"));
         }

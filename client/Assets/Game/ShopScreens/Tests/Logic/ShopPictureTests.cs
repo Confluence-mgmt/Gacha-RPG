@@ -81,6 +81,8 @@ namespace Game.ShopScreens.Tests
                     Assert.GreaterOrEqual(menu.Place("Group/sh_new" + i).Y, menu.Place(cards[i - 1]).Bottom, where);
                     Assert.AreNotEqual(menu.Part(cards[i - 1]).Art, menu.Part(cards[i]).Art, where + ": neighbors look different");
                 }
+                Assert.AreEqual(offers > 12, menu.Has("Dots/sh_new0"), where);
+                Assert.IsFalse(offers > 12 && menu.Has("Dot/sh_new0/0"), where + ": nobody reads thirty dots");
                 Touch.Apart(menu, where);
                 for (var i = 0; i < 3 && offers > 1; i++)
                 {

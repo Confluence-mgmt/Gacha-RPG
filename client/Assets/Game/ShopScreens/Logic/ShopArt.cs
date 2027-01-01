@@ -73,6 +73,8 @@ namespace Game.ShopScreens
         /// <summary>The thing in a square, and its sign over the lower right corner, where it has one.</summary>
         public static IEnumerable<Element> Parts(string name, string at, float x, float y, float size, string id, bool dull = false)
         {
+            // A portrait fills its square to the edge, so it gets the frame of a card.
+            if (size > 100 && Things.IsUnit(id)) yield return Make.Part(name + "/Frame", "art", at, x - 8, y - 8, size + 16, size + 16, e => (e.Art, e.Tint) = ("card", "edge"));
             yield return Make.Part(name, "art", at, x, y, size, size, e =>
             {
                 if (Things.IsUnit(id)) (e.Art, e.Tint) = (Things.Face(id), dull ? "off" : null);

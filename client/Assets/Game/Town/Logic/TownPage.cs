@@ -92,9 +92,11 @@ namespace Game.Town
 
         private IEnumerable<Element> Part(int part, float aside, bool walks)
         {
-            // Scenery: high up and half as bright, so that the houses before it are what one sees first. The second part has hardly any houses in it, and stays brighter.
+            // Scenery: high up and less bright, so that the houses before it are what one sees first.
             // Wider than the glass, so that a tablet sees more of it and no edge shows while the parts slide.
-            yield return Make.Part("Ground/" + part, "art", "tall", -270 + aside, GroundAt, 1620, 2140 - GroundAt, e => (e.Art, e.Form, e.Tint, e.Held) = (part == 0 ? "town_ground1" : "town_ground2", "cover", part == 0 ? "off" : "faded", true));
+            yield return Make.Part("Ground/" + part, "art", "tall", -270 + aside, GroundAt, 1620, 2140 - GroundAt, e => (e.Art, e.Form, e.Tint, e.Held) = (part == 0 ? "town_ground1" : "town_ground2", "cover", "faded", true));
+            // The roofs of the painted town lie in the dark, the clouds below it do not.
+            if (part == 0) yield return Make.Part("Dark/" + part, "art", "tall", -270 + aside, -140, 1620, 1000, e => (e.Art, e.Turn, e.Held) = ("ground_fade", 180, true));
             foreach (var house in Houses.Where(h => h.Part == part))
             {
                 if (!(MenuPlaces.Find(house.Place) is { } place)) continue;

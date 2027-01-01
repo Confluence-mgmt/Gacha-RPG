@@ -9,6 +9,7 @@
   "shop.new_in": "New stock in {time}",
   "shop.sold_out": "Sold out",
   "shop.thing": "{name} x{count}",
+  "shop.which": "{at} of {count}",
   "shop.and_more": "and {count} more",
   "shop.buy": "Buy",
   "shop.pay": "You pay {things}",

@@ -23,7 +23,7 @@ namespace Game.ShopScreens
         private const float Foot = 84;
 
         /// <summary>Room for one digit of a price.</summary>
-        private const float Digit = 38;
+        private const float Digit = 34;
 
         /// <summary>So many things have a line of their own. A fourth line says how many more there are.</summary>
         private const int Lines = 4;
@@ -72,27 +72,39 @@ namespace Game.ShopScreens
             // Between the end in the corner and the price.
             var size = Math.Min(260, high - Foot - 72);
             foreach (var e in ShopArt.Parts(id + "/Picture", "list", x + 748 - size / 2, y + 66 + (high - Foot - 72 - size) / 2, size, first, soldOut)) yield return It(e);
-            // All of the price in one line, from the right, each with the sign of what is asked for.
+            // All of the price in one line, from the right, each with the sign of what is asked for, on a plate that looks like the button the card is. Dull: it cannot be had now.
             var count = line.Price.Length;
-            var sign = count > 2 ? 52f : 64f;
-            var end = x + Width - 32;
-            var most = Math.Min(236, (Width - 64) / Math.Max(1, count) - sign - 16);
+            var sign = count > 2 ? 50f : 60f;
+            const float Gap = 28;
+            var most = Math.Min(236, (Width - 84) / Math.Max(1, count) - sign - Gap);
+            var end = x + Width - 44;
+            var foot = y + high - Foot - 4;
+            var at = new (float X, float Wide, string Number)[count];
             for (var i = count - 1; i >= 0; i--)
             {
-                var (at, price) = (i, line.Price[i]);
-                var number = Written.Number(price.Count, count > 2 ? 10_000 : 1_000_000);
-                var wide = Math.Min(most, 24 + Digit * number.Length); // its sign stands right before it
-                yield return It(Make.Text(id + "/Price/" + at, "list", end - wide, y + high - Foot - 8, wide, 80, number, "title", "right"));
-                yield return It(Make.Part(id + "/Price/" + at + "/Sign", "art", "list", end - wide - sign, y + high - Foot - 8 + (80 - sign) / 2, sign, sign, e => (e.Art, e.Tint) = ("icon_" + ShopWords.Icon(price.Item), ShopArt.Tint(price.Item))));
-                end -= wide + sign + 16;
+                var number = Written.Number(line.Price[i].Count, count > 2 ? 10_000 : 1_000_000);
+                var wide = Math.Min(most, 12 + number.Sum(c => char.IsDigit(c) ? Digit : char.IsLetter(c) ? 1.4f * Digit : Digit / 2));
+                at[i] = (end - wide, wide, number);
+                end -= wide + sign + Gap;
             }
-            if (ShopWords.Stock(words, line) is { } stock)
+            if (count > 0) yield return It(Make.Part(id + "/Price", "art", "list", end, foot, x + Width - 16 - end, 80, e => (e.Art, e.Tint) = ("button", line.Refused != null ? "off" : "button")));
+            for (var i = 0; i < count; i++)
             {
-                // Beside the price, or over it when three prices take all of the foot.
-                var room = end - x - 48;
-                if (room >= 250) yield return Words("/Stock", 48, high - Foot - 8, room, 80, stock, "label");
-                else yield return It(Make.Part(id + "/Stock", "name-plate", "list", x + Width - 30 - 300, y + high - Foot - 58, 300, 48, e => (e.Text, e.Role) = (stock, "small")));
+                var (row, price) = (i, line.Price[i]);
+                yield return It(Make.Text(id + "/Price/" + row, "list", at[i].X, foot, at[i].Wide, 76, at[i].Number, "title", "right"));
+                yield return It(Make.Part(id + "/Price/" + row + "/Sign", "art", "list", at[i].X - sign - 4, foot + (80 - sign) / 2, sign, sign, e => (e.Art, e.Tint) = ("icon_" + ShopWords.Icon(price.Item), ShopArt.Tint(price.Item))));
             }
+            // Beside the price: how many are left, and what the player has of what is asked for. Where that does not fit beside two or three prices, the question after the tap says it.
+            var room = end - x - 60;
+            var stock = ShopWords.Stock(words, line);
+            var stockWide = stock == null ? 0 : 20 + 17f * stock.Length;
+            if (room >= stockWide)
+            {
+                if (stock != null) yield return Words("/Stock", 48, high - Foot - 4, stockWide, 80, stock, "label");
+                var held = count == 0 ? "" : words.Text(TextIds.Held, ("things", string.Join(" / ", line.Price.Select(p => Written.Number(desk.Player.Count(p.Item), 100_000)))));
+                if (count > 0 && room >= stockWide + 20 + 17f * held.Length) yield return Words("/Held", 48 + stockWide, high - Foot - 4, 20 + 17f * held.Length, 80, held, "label");
+            }
+            else if (stock != null) yield return It(Make.Part(id + "/Stock", "name-plate", "list", x + Width - 30 - 300, y + high - Foot - 58, 300, 48, e => (e.Text, e.Role) = (stock, "small")));
         }
     }
 }

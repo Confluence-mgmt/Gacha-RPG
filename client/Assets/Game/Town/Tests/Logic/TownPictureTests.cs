@@ -123,7 +123,7 @@ namespace Game.Town.Tests
                 using var menu = Open(glass);
                 foreach (var part in new[] { 0, 1 })
                 {
-                    Assert.AreEqual(part == 0 ? "off" : "faded", menu.Pieces.First().Tint, name + ": the painted town is scenery and darker");
+                    Assert.AreEqual("faded", menu.Pieces.First().Tint, name + ": the painted town is scenery and darker");
                     foreach (var row in Table.Where(r => r.Part == part))
                     {
                         var (house, plate) = (menu.Place("House/" + row.Place), menu.Place("Name/" + row.Place));
