@@ -135,7 +135,6 @@ namespace Game.FramePlayer.Tests
                     foreach (var shot in Shots("u07", blow, room)) Assert.AreEqual(0, shot.Up, blow);
         }
 
-        /// <summary>Nobody else slides over the ground: whoever changes his place there is in the air, or runs so fast that it is seen as a rush.</summary>
         [TestCaseSource(nameof(Heroes))]
         public void NobodyIsCutOff(string unit)
         {
@@ -149,6 +148,8 @@ namespace Game.FramePlayer.Tests
                         if (step / 4.0 >= away.From && step / 4.0 < away.To) continue; // he goes out there, and comes back
                         var shot = sheet.At(step / 4.0, hits, lasts, room, false);
                         var (left, right, top, _) = Edges(unit, shot);
+                        Assert.GreaterOrEqual(shot.Up, -1e-4f, $"{unit} {blow} {step / 4.0}: in the ground");
+                        if (step == 0) Assert.LessOrEqual(Math.Abs(shot.X) + shot.Up, 1, $"{unit} {blow}: he begins where he stands");
                         var stands = Edges(unit, new PlayShot(shot.Pose, 0, shot.Up, shot.Turn, shot.LooksBack, 1, 1, 0)); // the fight has put him so near to the edge: that is not his way
                         Assert.GreaterOrEqual(left, Math.Min(-room.Ahead, stands.Left) - 12, $"{unit} {blow} {step / 4.0}: cut off on the left");
                         Assert.LessOrEqual(right, Math.Max(room.Behind, stands.Right) + 12, $"{unit} {blow} {step / 4.0}: cut off on the right");
@@ -178,17 +179,19 @@ namespace Game.FramePlayer.Tests
         public void CutOffInTheAirHeFliesHome()
         {
             var fight = FightOrder.Test(Config.Value, 7).Start(Config.Value);
-            fight = new Fight(fight.Rules, fight.Setup, 7, fight.Figures.Select((f, i) => i == 0 ? "u04" : f.Id).ToArray(), Config.Value.Combat.Auto.SoloSpeeds);
             fight.SkipMoment();
-            var art = UnitFolder.All(Path.Combine(DrawnUnits.Project, UnitFolder.Root)).Single(f => f.Name == "u04").Read();
-            var frames = new FighterFrames(art, fight.Figures[0]);
+            var hero = fight.Figures.First(f => Heroes.Contains(f.Id));
+            var frames = new FighterFrames(UnitFolder.All(Path.Combine(DrawnUnits.Project, UnitFolder.Root)).Single(f => f.Name == hero.Id).Read(), hero);
+            frames.Show(Pose.Arts, 5, false); // he gathers before the sim lets him begin
+            Assert.IsNotNull(frames.Play);
+            frames.Show(Pose.Idle, 0, false);
+            Assert.IsNull(frames.Play);
             var flew = false;
             for (var i = 0; i < 30 * 120 && !flew; i++)
             {
-                if (i % 30 == 0) fight.Press(new BattleInput(0, 0, 0, i % 60 == 0 ? InputAction.Arts : InputAction.Skill));
+                if (i % 30 == 0) fight.Press(new BattleInput(0, 0, hero.Unit.Index, i % 60 == 0 ? InputAction.Arts : InputAction.Skill));
                 fight.Pass(1f / 30);
-                var figure = fight.Figures[0];
-                frames.Show(figure.Pose, (float)(fight.Clock.Time - figure.PoseSince), figure.IsHelpless);
+                frames.Show(hero.Pose, (float)(fight.Clock.Time - hero.PoseSince), hero.IsHelpless);
                 if (frames.Play is not { } || Math.Abs(frames.Feet.X) + frames.Feet.Y < 40) continue;
                 flew = true;
                 var was = frames.Feet;

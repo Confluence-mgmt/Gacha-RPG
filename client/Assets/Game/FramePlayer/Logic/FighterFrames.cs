@@ -103,7 +103,8 @@ namespace Game.FramePlayer
             else
             {
                 var does = _fighter.Unit.Action;
-                var config = Action.Hits.Count > 0 && does.Phase == ActionPhase.Performing ? _fighter.Unit.Config.ActionIn(does.Slot, does.InStance) : null;
+                // The screen may let him gather before the sim begins (T-258): that is the beginning of the same play.
+                var config = Action.Hits.Count == 0 ? null : does.Phase == ActionPhase.Performing ? _fighter.Unit.Config.ActionIn(does.Slot, does.InStance) : _plays[at] != null ? Gathers(pose) : null;
                 if (config != null && config != _timed) (_timed, _hits) = (config, Array.ConvertAll(config.Hits, h => h.AtTick));
                 if (config != null && _plays[at] is { } play && play.Fits(_hits.Length)) Play = play.At(ticks, _hits, config.DurationTicks, room, isCalm);
                 if (config != null && _hits.Length == 0) (Action, at) = (_cast, _actions.Length + 1);
@@ -122,5 +123,14 @@ namespace Game.FramePlayer
             var shade = _sets[at].Shade;
             Shade = Play is { } seen ? _poses!.Shade[seen.Pose - 1] * (seen.LooksBack ? -1 : 1) : shade.Count == 0 ? 0 : shade[Frame - 1];
         }
+
+        private ActionConfig? Gathers(Pose pose) => pose switch
+        {
+            Pose.Skill => _fighter.Unit.Config.ActionIn(ActionSlot.Skill, false),
+            Pose.Arts => _fighter.Unit.Config.ActionIn(ActionSlot.Arts, false),
+            Pose.TrueArts => _fighter.Unit.Config.ActionIn(ActionSlot.TrueArts, false),
+            Pose.SuperArts => _fighter.Unit.Config.ActionIn(ActionSlot.SuperArts, false),
+            _ => null,
+        };
     }
 }

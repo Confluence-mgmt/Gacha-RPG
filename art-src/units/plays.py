@@ -115,9 +115,9 @@ class Oriel(Hero):
     poses = dict(raised={"raise": 18, "turn": 0, "feet": OFF}, back=dict(turn=-22, feet=OFF, lean=2), lean=dict(turn=-10, feet=OFF, lean=-2), over=dict(turn=32, feet=OFF, **{"raise": 10}), point=dict(turn=88, feet=OFF, **{"raise": 26}), far=dict(turn=88, lean=-4, feet=OFF, **{"raise": 40}),
                  half=dict(turn=58, feet=OFF), high={"raise": 30, "turn": 14, "feet": OFF, "lean": -1}, bow=dict(turn=-14, dip=5, lean=3), float=dict(feet=OFF, head=(0, 1)))
 
-    def basic_1(p): p.blow(0, "back", "half", "point", dict(x=4, up=8), dict(x=-16, up=14, rot=4), (-5, 0), ghosts=2).home("float", arc=0)
+    def basic_1(p): p.blow(0, "back", "half", "point", dict(x=4, up=14), dict(x=-16, up=27, rot=4), (-5, 0), ghosts=2).home("float", arc=0)
     def basic_2(p): p.blow(0, "bow", "raised", "high", dict(x=3), dict(x=-8, up=26, rot=-5), (0, 6), ghosts=2).home("float", arc=0)
-    def basic_3(p): p.blow(0, "raised", "half", "far", dict(x=8, up=20, rot=-5), dict(x=-22, up=10, rot=7), (-6, 0), ghosts=2).home("float", arc=0)
+    def basic_3(p): p.blow(0, "raised", "half", "far", dict(x=8, up=32, rot=-5), dict(x=-30, up=22, rot=8), (-6, 0), ghosts=2).home("float", arc=0)
 
     def skill(p):       # a gift, in the middle of the time
         p.key(0, "bow", x=2, go=3).key(5, "back", x=4, up=58, go=8, ghosts=3, rot=-4).key(13, "raised", x=-6, up=66, go=7, ease="even", rot=3).key(20, "high", x=-10, up=78, go=3, wide=.96, high=1.06)
@@ -148,8 +148,8 @@ class Maren(Hero):
     poses = dict(back=dict(turn=-30, lean=2, feet=OFF), up=dict(turn=-10, feet=OFF, **{"raise": 16}), over=dict(turn=18, feet=OFF, **{"raise": 10}), swing=dict(turn=52, feet=OFF, lean=-2), jet=dict(turn=78, lean=-4, feet=OFF, **{"raise": 20}), low=dict(turn=64, lean=-3, feet=OFF),
                  high={"raise": 26, "turn": 4, "feet": OFF}, bow=dict(turn=-16, dip=5, lean=3), float=dict(feet=OFF), coil=dict(turn=-34, dip=4, lean=5))
 
-    def basic_1(p): p.blow(0, "coil", "over", "swing", dict(x=8), dict(x=-20, up=8, rot=4), ghosts=3).home("float", arc=4)
-    def basic_2(p): p.blow(0, "low", "over", "high", dict(x=5, up=4), dict(x=-10, up=24, rot=-6), (0, 7), ghosts=3).home("float", arc=0)
+    def basic_1(p): p.blow(0, "coil", "over", "swing", dict(x=14), dict(x=-30, up=20, rot=5), ghosts=3).home("float", arc=6)
+    def basic_2(p): p.blow(0, "low", "over", "high", dict(x=12, up=4), dict(x=-26, up=38, rot=-7), (0, 7), ghosts=3).home("float", arc=0)
     def basic_3(p): p.blow(0, "up", "swing", "jet", dict(x=12, up=14, rot=-6), dict(x=-26, up=6, rot=7), ghosts=3).home("float", arc=4)
 
     def skill(p):
@@ -323,7 +323,7 @@ class Garrick(Hero):
             p.key(at + go * i / n, "tuck", go=go / n, ease="even", ghosts=2, rot=(-1 if back else 1) * 360 * s, flip=to.get("flip", a.get("flip", 0)), **{c: round(a[c] + (to.get(c, a[c]) - a[c]) * s, 2) for c in ("way", "x")}, up=round(a["up"] + (to["up"] - a["up"]) * (1 - (1 - s) ** 2), 2))
         return p
 
-    def basic_1(p): p.blow(0, "draw", "sweep", "stab", dict(x=10), dict(way=1, x=42)).home(arc=10)
+    def basic_1(p): p.blow(0, "draw", "sweep", "stab", dict(x=18, up=16, rot=-6), dict(way=1, x=42, rot=5)).home(arc=16)
     def basic_2(p): p.blow(0, "air", "dive", "lunge", dict(x=8, up=34, rot=14, go=3.5), dict(way=1, x=40, rot=6)).home(arc=12)
     def basic_3(p): p.blow(0, "draw", "sweep", "dive", dict(x=5), dict(way=1, x=40, up=20, rot=-24), (-3, 7)).home(arc=6)
 
@@ -400,7 +400,7 @@ class Sable(Hero):
 
     def basic_1(p): p.blow(0, "back", "reap", "wide", dict(x=8, up=5, rot=-4), dict(x=-20, up=10, rot=6), ghosts=3).home("drift", arc=3)
     def basic_2(p): p.blow(0, "wide", "reap", "high", dict(x=18, up=12, rot=7), dict(x=-34, up=12, rot=-9), (-3, 7), ghosts=3).home("drift", arc=0)
-    def basic_3(p): p.blow(0, "up", "reap", "deep", dict(x=12, up=18, rot=-8), dict(x=-24, up=6, rot=8), ghosts=3).home("drift", arc=3)
+    def basic_3(p): p.blow(0, "up", "reap", "deep", dict(x=22, up=34, rot=-9), dict(x=-44, up=8, rot=9), ghosts=3).home("drift", arc=3)
 
     def skill(p):
         p.key(0, "bow", x=5, go=3)
@@ -440,7 +440,9 @@ def plays(unit, skills):
     out = {}
     for name, slot in SLOTS.items():
         row = skills[f"{unit}_{slot}"]; p = Play(f"{unit} {name}", [h["atTick"] for h in row.get("hits", [])], row["durationTicks"])
-        HEROES[unit].__dict__[name](p); out[name] = p
+        HEROES[unit].__dict__[name](p); first = min(p.keys, key=lambda k: k["at"])
+        first["go"], first["at"] = first["go"] + first["at"], 0  # the wind-up begins with the action
+        out[name] = p
     return out
 
 

@@ -172,6 +172,7 @@ namespace Game.FramePlayer
                 if (i > 0 && lines[i].At < lines[i - 1].At) throw r.Fault("comes before the line above it");
                 if (i > 0 && lines[i - 1].At + lines[i - 1].Go > lines[i].At + .02) throw r.Fault("begins while the line above it is still on its way");
             }
+            if (lines[0].At != 0) throw rows[0].Fault("the first line has to begin at 0");
             return new PlaySheet(lines, Array.ConvertAll(hits, h => (double)h.Whole(0, 10_000)), row.Whole("lasts", 1, 10_000), sizes);
         }
 
