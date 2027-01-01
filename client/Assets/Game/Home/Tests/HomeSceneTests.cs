@@ -53,7 +53,18 @@ namespace Game.Home.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator HomePicture() => Captures.Of("home", OpenHome);
+        public IEnumerator HomePicture()
+        {
+            _phone.Player.WithADay();
+            return Captures.Of("home", OpenHomeOfADay);
+        }
+
+        /// <summary>The normal state: banner, card of the event and mail are there, and only then the picture is made.</summary>
+        private static IEnumerator OpenHomeOfADay()
+        {
+            yield return OpenHome();
+            yield return Until(() => Finger.Part("Banner") != null && Finger.Part("Event") != null);
+        }
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator GiftsPicture() => Captures.Of("gifts", () => Open("Gifts", "Claim/9"));

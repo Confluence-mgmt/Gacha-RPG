@@ -34,13 +34,29 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 | No light, no smear, no effects in the drawing | Light painted into the body cannot be moved or dimmed |
 | One single drawing (the fall) came 12% too small, the second try 30% too large. The first one is taken as it is, for .1 s inside the comet: enlarged it would have other pixels than the rest (R75) | A third try. Another seller at .03 got the shell of the sword wrong |
 
+**A plan of the poses goes along** as picture 2 from the first sheet on (`plan_u02.py`, learned from the hound in `art-src/worlds/README.md`): flat blocks, each drawing at its true size and place. The seller follows it nearly to the pixel, so the poses of Maren's first sheet sat at the first try (.072 dollars). He copies its faults as faithfully: a strand of hair drawn as a spike comes back as a horn, a foot drawn to a point as a stake. Draw soft forms, and look at the plan as long as at the result.
+
 **Joining two tries** (R116). When both tries for a drawing are used and refused, each for a fault in **another** part, the good parts may be joined by code. Not before the second try, not when one part is bad in both, and never to save a purchase. A script in `art-src/` takes whole parts from the two pictures on the grid of the pixels and draws nothing but the outline where they meet. The result is recorded with `run.sh still ... --script <the script> --reference <try 1> --reference <try 2>`, laid beside both tries and approved by somebody who did not make it, with the fault of each try that is gone named in the approval, and may then go along to a sheet. The two tries themselves stay refused. What the tool holds of this: `tools/art/jobs/README.md`, "Sheets".
+
+**One head for all sheets.** Maren's first sheet, bought before there was a good one to go along, had another head than her still: a plain hood, and in `float` another woman. No words and no second try were needed: `mend_u02.py` lays the head of a good sheet over it, the same pixels moved by whole ones, free. It works when the head looks the same way in both. Look at the head of every drawing beside the still before anything else. `face.py` does not do that for you: it is honest for the **size** only. Four drawings with the very same head got .77, .86, .91 and .91 from it, because a sleeve or a staff behind the face counts too. The hair stays the limit, and who she is the eye decides.
 
 | For one hero | Pictures | Dollars |
 |---|---|---|
 | 16 to 18 drawings of the body, one sheet drawn again | 5 to 6 | .40 to .55 |
 | Three showcases, one drawn again, at the seller who draws light best | 4 | 1.25 to 1.40 |
 | Shapes of his own element, shared by all of that element | 3 to 4 | .10 to .30 |
+
+### An element made by code
+
+Water began by code alone (`tools/motion/water.py`, all shapes in seconds, free), and that was not enough: two blind judges found the painted one clearly better. Today its five large shapes come from painted pictures: seven bought at .03, .21 dollars in all, two of them refused (`shapes_water.json`). By code are still the thirteen drawings made of each, and the ribbons, the swell, rings and sparks. The recipe for the next element:
+
+1. **Three parts, not one color.** Water has a dark body, a pale rim and white foam. Name these three for the element first (stone: face, edge, dust). A fire in another color is not an element.
+2. **A shape is a mask** (crescent, splash, column, lance, drop), cut out of simple curves. `paint` lays few flat steps of one color ramp into it along a flow, then the rim, the foam and the drops. No soft gradients: they look like light, not like a drawing.
+3. **It goes in its own way.** Fire cools and gets dark. Water opens in round holes, draws itself together and leaves drops: soften the pattern before the holes are cut (`torn`, `soft`), or it breaks like glass.
+4. **Same names as the fire** (slash_a, slash_b, burst, pillar, comet, crack, aura, stones, towers), so sheets, film and packer stay as they are. `links.py` holds the ramp, the tones and which unit has which element; `rules.json` the lightest color, no brighter to the eye than that of the fire.
+5. **The ground and the horizon belong to it**: rings and the sea instead of cracks and burning cities.
+6. **Let the blows grow** and end on one large clear shape. The same burst eight times is no climax.
+7. **Then the shape that carries most is painted.** For water it is the column: stood up it is the pillar, laid down it is the jet. One picture for .03 dollars is enough, `water.column` makes the thirteen drawings of it (`painted` in `sources.json`). Ask for streams that run along the shape, not for curls: curled breakers one above the other look like a tree. Two judges who did not know what they saw both found the painted one clearly better. Measure the light again afterwards: painted foam is brighter than foam by numbers.
 
 ## The score sheet
 
@@ -76,7 +92,7 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 - **Within the first tenth of a second everybody sees whose Super Arts it is:** the whole painting stands still under its red veil, then the look jumps close, runs along the weapon up to the face, and back to the whole. While it runs, the painting is drawn out along its way, or it flickers.
 - Small numbers live .2 to .5 s when many come, on six places around the enemy, and go when the great one comes.
 - **Judged by eye, not measured:** that the hurt drawing is seen, that the three finishes look different, that a cut follows the weapon.
-- No place of the field changes between light and dark more than three times in a second (`flash.py`). **Our film does not hold this.** Share of the field with more than three flashes in one second, film 6: skill 22%, arts 34%, true 49%, super 34%; when only changes twice as strong count: 5%, 15%, 23%, 27%. Moves of the camera count too. Nobody copies this rhythm into the app: there the last gate for light (R85) holds the limit, whatever a sheet asks for.
+- No place of the field changes between light and dark more than three times in a second (`flash.py`). **Our film does not hold this.** Share of the field with more than three flashes in one second, film 6: skill 22%, arts 34%, true 49%, super 34%; when only changes twice as strong count: 5%, 15%, 23%, 27%. Moves of the camera count too. **Maren's film is worse** (1 January 2027, same tool): skill 31%, arts 33%, true 61%, super 53%, where Kaeda's true and super gave 47% and 28% on the same day. Her columns and lances come one after the other on the same place. All her sheets hold the limits of `check.py`; this one only the gate of the app can hold. Nobody copies this rhythm into the app: there the last gate for light (R85) holds the limit, whatever a sheet asks for.
 
 ## Into the app
 
