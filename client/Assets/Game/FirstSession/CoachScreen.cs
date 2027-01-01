@@ -20,7 +20,7 @@ namespace Game.FirstSession
         private StringTable? _words;
         private KitScreen? _screen;
         private Sheet? _faces;
-        private (Lesson, bool) _shown;
+        private (Lesson, bool, bool, bool) _shown;
 
         /// <summary>Null: another fight, or not loaded yet.</summary>
         public OpeningLessons? Lessons { get; private set; }
@@ -50,7 +50,7 @@ namespace Game.FirstSession
                 _faces = sheet; // another one after the glass changed
             }
             Lessons.Pass(Time.unscaledDeltaTime);
-            var now = (Lessons.Now, Lessons.Waits);
+            var now = Lessons.Shown;
             var layout = Lessons.Layout();
             if (layout == null || _screen == null || now != _shown)
             {

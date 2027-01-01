@@ -23,11 +23,11 @@ namespace Game.Quests.Tests
             ("map", "Smaller", 26, 122, 1512, 1608, true),
             ("exploring", "Pages/events", 4, 268, 236, 332, false),
             ("exploring", "Event/ev_market_01", 57, 1028, 372, 606, false),
-            ("mode", "Alone", 57, 500, 540, 1010, false),
-            ("mode", "Together", 588, 1031, 540, 1010, false),
+            ("mode", "Alone", 57, 500, 380, 1140, false),
+            ("mode", "Together", 580, 1023, 380, 1140, false),
             ("prepare", "Look", 700, 824, 230, 354, false),
             ("prepare", "Equipment", 390, 687, 836, 1126, false),
-            ("prepare", "Band", 10, 1070, 1176, 1396, true),
+            ("prepare", "Keep", 720, 1060, 986, 1112, false),
             ("prepare", MenuFrame.Main, 300, 780, 1523, 1655, true),
             ("prepare", "Auto", 826, 958, 1523, 1655, true),
             ("energy", "Row/refill", 70, 1025, 290, 526, false),
@@ -69,6 +69,11 @@ namespace Game.Quests.Tests
                 menu.Tap("Close");
                 menu.Pass(1000);
                 Look("prepare", "Stage/s2_4");
+                // No hole: from under the team down to Battle, as high as this phone has room.
+                Assert.That(menu.Place("Band").Y - menu.Place("Equipment").Bottom, Is.InRange(0f, 40f), name);
+                Assert.That(menu.Place(MenuFrame.Main).Y - menu.Place("Band").Bottom, Is.InRange(0f, 80f), name);
+                foreach (var id in new[] { "Foe", "Weak/0", "MadeFor", "Strength", "Cost" })
+                    Assert.IsTrue(menu.Place(id).Y > menu.Place("Band").Y && menu.Place(id).Bottom < menu.Place("Band").Bottom, id + " lies in the band on " + name);
                 Look("keep", "Keep");
                 Assert.IsTrue(menu.Tap("Go/next"));
                 Look("keep-next");
@@ -118,6 +123,18 @@ namespace Game.Quests.Tests
                 menu.Pass(1000);
                 Look("event", "Event/ev_test");
                 Look("mode", "Stage/" + QuestCalls.Giant);
+                Look("prepare-boss", "Alone");
+                Look("details-boss", "Look");
+                menu.Tap("Close");
+                menu.Pass(1000);
+                // A boss of the story stands at his place, and this player has not enough energy for him.
+                menu.Player.Energy.Points = 1;
+                menu.Desk.Refresh();
+                Assert.IsTrue(menu.Desk.Go(new PreparePage("h3_10")));
+                Look("prepare-story");
+                Assert.IsTrue(menu.Has("Foe/Face") && menu.Has("Short"), name);
+                Assert.IsTrue(menu.Desk.Open(new StagePopUp("h3_10")));
+                Look("details-story");
             }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Quests-map")));
         }

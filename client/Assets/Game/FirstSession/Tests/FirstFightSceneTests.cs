@@ -49,6 +49,10 @@ namespace Game.FirstSession.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        /// <summary>The fight stands still and one card is bright: the first lesson. A fight is opened for each size, here by the whole way from Home. Its places are measured without Unity (PlacesTests).</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator LessonPicture() => Captures.Of("first-lesson", Lesson, eachAnew: true, isMeasured: false);
+
         private static CoachScreen? Coach() => UnityEngine.Object.FindObjectsByType<CoachScreen>(FindObjectsSortMode.None).SingleOrDefault(c => c.Lessons != null);
 
         /// <summary>To the first lesson, from the start.</summary>

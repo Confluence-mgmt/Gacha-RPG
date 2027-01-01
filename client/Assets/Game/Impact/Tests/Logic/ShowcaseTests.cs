@@ -468,8 +468,13 @@ namespace Game.Impact.Tests
             stage.Rest(after);
             stage.Tap(0, SheetStage.Abilities[ability].Tap);
             stage.Until(() => stage.Show.CutIn.IsOn);
-            var shots = Watch(stage);
-            Assert.AreEqual(0, stage.Show.HeldBack[(int)LightSheet.CutIn]);
+            var (held, before) = ("", 0);
+            var shots = Watch(stage, shot =>
+            {
+                if (stage.Show.HeldBack[(int)LightSheet.CutIn] is var now && now > before) held += $" {shot.Ms:0}";
+                before = now;
+            });
+            Assert.AreEqual(0, stage.Show.HeldBack[(int)LightSheet.CutIn], "at" + held);
             float ends = Fights.Config.Combat.CutIn.Of(Levels[ability - 1]);
             Assert.IsTrue(shots.Where(s => s.Ms > 100 && s.Ms < ends - 20).All(s => s.HasPanel), "from the first picture to the last");
             Assert.IsTrue(shots.Where(s => s.Ms > 100 && s.Ms < ends - (ability == 1 ? 80 : 20)).All(s => s.HasFigure), "in the Arts she fades on the band before it closes");

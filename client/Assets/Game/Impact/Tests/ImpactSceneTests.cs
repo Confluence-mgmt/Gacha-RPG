@@ -65,6 +65,7 @@ namespace Game.Impact.Tests
             Assert.Greater(painted.Length, 0);
             Assert.IsTrue(painted.All(i => i.texture != null && i.texture.name == "showcase_arts_figure" && !i.raycastTarget));
             Assert.Less(painted.Last().uvRect.height, .7f, "cut at the foot of the band");
+            Assert.AreEqual("Ember March", overlay.OverTheField!.GetComponentsInChildren<TextMeshProUGUI>().First(t => t.name == "Impact name").text, "the ability, and not who does it");
             overlay.Overlay!.TapAnywhere(10, 10);
             var tapped = Time.realtimeSinceStartup;
             yield return Until(() => !fight.Clock.IsHeld);
@@ -176,7 +177,8 @@ namespace Game.Impact.Tests
             var over = _it.GetComponent<OverlayScreen>().OverTheField!;
             yield return Until(() => over.GetComponentsInChildren<TextMeshProUGUI>(true).Any(t => t.name == "Impact name"));
             var letters = over.GetComponentsInChildren<TextMeshProUGUI>(true).First(t => t.name == "Impact name").font;
-            foreach (var figure in fight.Figures.Where(f => !f.IsEnemy)) Assert.IsTrue(letters.HasCharacters(_it.Words.NameOf(figure.Id)), figure.Id);
+            foreach (var figure in fight.Figures.Where(f => !f.IsEnemy))
+                foreach (var name in _it.NamesOf(figure.Unit.Index)) Assert.IsTrue(name.Length > 0 && letters.HasCharacters(name), name);
         }
 
         [UnityTest, Category(Captures.Category)]

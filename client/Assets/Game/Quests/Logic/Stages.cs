@@ -102,6 +102,16 @@ namespace Game.Quests
             return Row(desk, id)?.Story?.HardOf is { } normal ? words.Text(TextIds.Hard, ("stage", Name(desk, normal))) : words.Text(TextIds.StageUnknown);
         }
 
+        /// <summary>2-4, for a Hard one the same as for its Normal one. Null: it is not of the story.</summary>
+        public static string? Number(MenuDesk desk, Stage stage) => stage.Story is { } story ? desk.Words.Text(TextIds.Number, ("chapter", story.Chapter), ("number", story.Number)) : null;
+
+        /// <summary>The name of a place in a chapter. Null: it has none yet.</summary>
+        public static string? PlaceName(MenuDesk desk, int chapter, int place) => desk.Words.HasText(TextIds.Place + chapter + "." + place) ? desk.Words.Text(TextIds.Place + chapter + "." + place) : null;
+
+        /// <summary>The picture of where it is fought, as on its banner.</summary>
+        public static string Picture(MenuDesk desk, Stage stage) => stage.Story is { } story ? BannerArt.OfPlace(story.Chapter, PlaceOf(desk, stage))
+            : stage.Daily != null ? BannerArt.OfDaily(KindOf(stage.Id)) : IsGiant(desk, stage) ? BannerArt.OfGiant(ElementOfGiant(desk, stage)) : BannerArt.Event;
+
         /// <summary>What a goal asks for.</summary>
         public static string Asks(MenuDesk desk, BonusGoal goal) => goal.Count switch
         {
