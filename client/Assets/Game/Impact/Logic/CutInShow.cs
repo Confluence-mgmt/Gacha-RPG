@@ -107,6 +107,14 @@ namespace Game.Impact
             over[BandAt].Alpha = over[ShineAt].Alpha = over[PlateAt].Alpha = 0;
         }
 
+        /// <summary>The bar of the name and its lines so much lower. Null: none.</summary>
+        internal static void LowerName(Piece[] over, float? by)
+        {
+            for (var i = BandAt; i <= PlateAt; i++)
+                if (by is { } units) over[i].Y += units;
+                else over[i].Alpha = 0;
+        }
+
         /// <summary>No white over the whole field here either (see LightLimits).</summary>
         public static void StayWeak(Piece[] over, FieldLayout layout)
         {

@@ -18,9 +18,9 @@ namespace Game.FramePlayer
         /// <param name="deep">How wide that one is from there.</param>
         /// <param name="goes">So much of the way there he goes, 0 to 1: Figure.Goes.</param>
         /// <param name="hops">And so much of his leaps and steps beside it: Figure.Hops.</param>
-        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110, float goes = 1, float hops = 1, float keepsOff = 0)
+        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110, float goes = 1, float hops = 1, float keepsOff = 0, float yields = 0)
         {
-            (Goes, Hops, _keepsOff) = (goes, hops, keepsOff);
+            (Goes, Hops, _keepsOff, Yields) = (goes, hops, keepsOff, yields);
             (Ahead, Behind, Over, Tall) = (ahead, behind, over, tall);
             deep = Math.Max(0, deep);
             Middle = near + (deep / 2);
@@ -31,6 +31,9 @@ namespace Game.FramePlayer
 
         public float Goes { get; }
         public float Hops { get; }
+
+        /// <summary>At most so far from his place does he go to the enemy, for what he has in his hands to be on the glass.</summary>
+        internal float Yields { get; }
 
         private readonly float _keepsOff;
 
@@ -87,11 +90,14 @@ namespace Game.FramePlayer
     /// <summary>A thing of light on its way from him to whom he strikes: the action "bolt", which looks to the enemy. From his place, as in PlayShot.</summary>
     public readonly struct BoltShot
     {
-        public BoltShot(float x, float up, float turn) => (X, Up, Turn) = (x, up, turn);
+        public BoltShot(float x, float up, float turn, float there = 1) => (X, Up, Turn, There) = (x, up, turn, there);
 
         public float X { get; }
         public float Up { get; }
         public float Turn { get; }
+
+        /// <summary>How much of it is still there.</summary>
+        public float There { get; }
     }
 
     /// <summary>
@@ -188,8 +194,11 @@ namespace Game.FramePlayer
             float x = him.X + (him.LooksBack ? -one.X : one.X), up = him.Up + one.Up;
             float toX = one.IsUp ? x - Aside : -room.Middle, toUp = one.IsUp ? room.Over + Beyond : room.Tall * Chest;
             var turn = (float)(Math.Atan2(up - toUp, x - toX) * 180 / Math.PI); // it points to the left, as he does
-            return new BoltShot(x + ((toX - x) * share), up + ((toUp - up) * share), turn);
+            return new BoltShot(x + ((toX - x) * share), up + ((toUp - up) * share), turn, one.IsUp ? Math.Max(0, 1 - (share / FadesWithin)) : 1);
         }
+
+        /// <summary>What is sent up is a prayer and no missile: it goes out over the staff. Farther on, it hung in the sky as a few crystals of nobody (T-264).</summary>
+        private const float FadesWithin = .3f;
 
         /// <summary>Evenly between two hits.</summary>
         private double OwnTime(double ticks, int[] hits, int lasts)
@@ -227,8 +236,13 @@ namespace Game.FramePlayer
             };
         }
 
-        /// <summary>His whole picture on the glass. But where the fight has put him he may always be.</summary>
-        private static float Inside(float x, in Extent size, in PlayRoom room) => Math.Max(Math.Min(0, -room.Ahead - size.Left), Math.Min(Math.Max(0, room.Behind - size.Right), x));
+        /// <summary>His whole picture on the glass, with the scythe that hangs out behind him: then he stands a little nearer to the enemy than the fight has put him (T-264).</summary>
+        private static float Inside(float x, in Extent size, in PlayRoom room) => Math.Max(Math.Min(0, -room.Ahead - size.Left), Math.Min(OnTheGlass(size.Right, room), x));
+
+        /// <summary>At most so far to the right may he be whose picture goes so far to the right of him.</summary>
+        internal static float OnTheGlass(float right, in PlayRoom room) => Math.Max(-room.Yields, room.Behind - right - BesideTheEdge);
+
+        private const float BesideTheEdge = 6;
 
         /// <summary>He comes from somewhere else, and there he had another picture: so this one is on the glass too.</summary>
         public float Inside(in PlayShot shot, float x, in PlayRoom room) => Inside(x, _sizes[shot.Pose - 1].Pressed(shot.Wide, shot.High).Turned(shot.Turn, shot.Up, shot.LooksBack), room);

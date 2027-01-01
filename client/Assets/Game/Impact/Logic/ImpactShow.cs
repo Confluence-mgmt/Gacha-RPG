@@ -343,13 +343,15 @@ namespace Game.Impact
             _wasClear = isClear;
             _hits.Hush = gone;
             if (_effects != null) _effects.Hush = gone;
-            for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = _hush;
+            // They stay until the picture is before them: a cut and a light round nobody is a fault. That of a True Arts covers the whole field by itself, and its edge uncovers them again.
+            _veil = isClear && _now.Level != ActionSlot.TrueArts && (CutInShow.HasPanel(_over) || _from > 0) ? 1 : Math.Max(0, _veil - (seconds / ComesIn));
+            for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = _veil;
         }
 
         // In seconds on a real clock.
         private const float GoesIn = .07f, ComesIn = .1f;
         private const float ComesWithinMs = 50;
-        private float _hush;
+        private float _hush, _veil;
         private bool _wasClear, _isBare;
 
         // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
@@ -1307,8 +1309,23 @@ namespace Game.Impact
             DrawPainting(true);
         }
 
-        private void Show(bool isSeen) =>
+        private const float UnderTheFeet = 140;
+
+        private void Show(bool isSeen)
+        {
             ShowcaseShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _painting!, _now.Tint, _hasPanel && isSeen ? _panel : null, _hasFigure && isSeen, _hasBand, _isFollowed, _isStill, _from > 0, _share, _holds ? (float?)null : _clear, _layout!);
+            // The bar belongs to the painting. Alone it would cut the figures of the fight at their legs.
+            if (!_holds || IsLeaving || (_hasPanel && isSeen) || _from > 0) return;
+            if (_hasRushed)
+            {
+                // She waits for her light: her name says meanwhile whose Arts holds the fight, under the feet of them all.
+                CutInShow.LowerName(_over, UnderTheFeet);
+                (_name.Y, _levelWord.Y) = (_name.Y + UnderTheFeet, _levelWord.Y + UnderTheFeet);
+                return;
+            }
+            CutInShow.LowerName(_over, null);
+            _name.Alpha = _levelWord.Alpha = 0;
+        }
 
         /// <summary>
         /// She begins as a slit, and that may fit where the whole of her does not: then she would stay a slit. So the gate is asked for all of her first. It counts only what it is asked last
@@ -1465,7 +1482,7 @@ namespace Game.Impact
             Array.Clear(_isLate, 0, _isLate.Length);
             _effects?.Clear();
             _shapes?.Clear();
-            _hush = 0;
+            _hush = _veil = 0;
             foreach (var figure in _fight.Figures) figure.Veil = 0;
             _camera?.Forget();
             See(default);

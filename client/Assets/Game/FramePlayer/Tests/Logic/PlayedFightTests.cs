@@ -111,7 +111,12 @@ namespace Game.FramePlayer.Tests
                         seen.Waits++;
                         // The blow that ended the battle is seen. Then he goes home.
                         if (fight.Clock.Time - fight.Moment.Since > 6) Is(show.Frames.Play == null, "the fight waits, and his play goes on");
-                        if (fight.Clock.Time - fight.Moment.Since > 12) Is(Math.Abs(body.X) + body.Up < 1, $"the fight waits, and he is not at home but at {body.X}, {body.Up}");
+                        if (fight.Clock.Time - fight.Moment.Since > 12) 
+                        {
+                            // At home, or so far before it as what he holds would be cut by the edge of the glass behind him, and not a pixel farther (T-264).
+                            var behind = hero.Set.Actions[body.Action!].Pictures.Max(p => (1 - p.PivotX) * p.Width) + ((place.X - glass) / place.Scale);
+                            Is(Math.Abs(body.X) + body.Up < 1 || (body.Up < 1 && body.X < 0 && body.X >= -behind - 7), $"the fight waits, and he is not at home but at {body.X}, {body.Up}, with {behind:0} behind the glass");
+                        }
                     }
                     if (show.Frames.Play is not { } play) { flew[i] = null; return; }
 

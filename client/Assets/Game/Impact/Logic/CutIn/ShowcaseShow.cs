@@ -112,6 +112,9 @@ namespace Game.Impact
         /// <summary>Where the plate over the bar begins: what shall be seen stands over it.</summary>
         private static float PlateTop(float foot) => foot - BandMiddle - (BandHeight / 2) - Plate - 4;
 
+        /// <summary>Behind the middle of the bar, which is solid: where a painting of the whole field ends.</summary>
+        private static float EndsAt(float foot) => foot - BandMiddle;
+
         private static float FootOf(float clear) => clear < LeastBand ? 0 : Math.Min(MostBand, clear);
 
         // ---- Arts: this is me
@@ -200,6 +203,8 @@ namespace Game.Impact
             var near = 1 + ((painting.Sign == null ? .6f : .4f) * (1 - comes)) + ((painting.Sign == null ? .06f : .03f) * at.Stays) + ((painting.Sign == null ? .25f : 0) * Ease(at.Leaves));
             // The whole figure with all he has, and round it the brightest field of the three.
             var spot = (painting.Sign == null ? Whole(painting, 0, wide, foot) : Framed(painting, Over * Math.Min(Math.Max(wide, foot * .8f), foot * 1.05f) * painting.Near, foot * .3f, wide, PlateTop(foot), foot, 1.045f)).Nearer(near);
+            // She ends at the bar of the name, like somebody behind a parapet: with the legs going on under it the bar would cut her.
+            within = new LightBox(within.Left, within.Top, within.Right, EndsAt(foot));
             // The lines behind are slower than the hero and the sparks before are faster: so there is depth. They come when the edge has uncovered the field.
             if (panel == tint) Field(over, spot, hue, at, foot, edge < 1 ? 0 : Smooth((at.Ms - OpensIn) / 120), at.IsShort ? 0 : .5f, at.IsShort ? .35f : .7f);
             Rim(over, spot, painting, hue.Aura, .7f * comes, within);
@@ -269,14 +274,15 @@ namespace Game.Impact
                 over[frame].Shade = ShadeOf(hue.Shine);
                 over[frame + 2].Shade = over[frame + 4].Shade = ShadeOf(hue.Aura);
             }
-            // The bar of the name stays inside the frame.
-            over[BandAt].Width = half * 2;
+            // The bar of the name stays inside the frame. Where somebody breaks out of it, it is before all of that one.
+            over[BandAt].Width = breaksOut && isWide ? layout.Width : half * 2;
             for (var i = 0; i < 2; i++) over[LineAt + i].Width = Math.Min(over[LineAt + i].Width, half * 2);
             over[PanelAt].Alpha *= gone;
             over[BorderAt].Alpha *= gone;
             name.Scale *= 1 + (.4f * Ease(at.Leaves));
             if (!hasFigure) return;
             var whole = painting.Sign == null ? Whole(painting, middle - half, middle + half, foot) : Framed(painting, Over * Math.Min(Math.Max(layout.Width, foot * .8f), foot * 1.05f) * painting.Near, foot * .24f, layout.Width, PlateTop(foot), foot, 1.035f);
+            within = new LightBox(within.Left, within.Top, within.Right, EndsAt(foot));
             var seen = at.Colored * .26f; // who it is, at once: the whole painting stands still
             if (isWide)
             {

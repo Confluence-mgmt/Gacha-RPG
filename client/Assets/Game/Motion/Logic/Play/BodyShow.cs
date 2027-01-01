@@ -313,7 +313,7 @@ namespace Game.Motion
                 if (isOther || !play.IsFinished)
                 {
                     isOther |= seat.Target != play.Target;
-                    if (isOther) (seat.Stands, seat.FoeRunUp) = (seat.Home.X, play.Target < 0 ? 0 : _fight.Figures[play.Target].RunUp);
+                    if (isOther) (seat.Stands, seat.FoeRunUp) = (WithHerWeapon(seat, play.Sheet), play.Target < 0 ? 0 : _fight.Figures[play.Target].RunUp);
                     seat.Meets = Meet(play, seat, isOther ? float.PositiveInfinity : (float)passed * Runs);
                 }
                 (seat.Sheet, seat.Serial, seat.Target, seat.Seconds, seat.GoesHome) = (play.Sheet, play.Serial, play.Target, seconds, false);
@@ -372,6 +372,21 @@ namespace Game.Motion
         /// When his last blow has ended the battle none is left: it is seen to its end like any other.
         /// </summary>
         private bool Waits(SheetPlay play) => _fight.Moment.Kind == MomentKind.Between && play.Sheet.Ability != null && play.IsPending(_fight.State.Tick);
+
+        /// <summary>
+        /// Where he waits with what he has in his hands on the glass: a long sword laid over the shoulder hangs out behind him, and its point was beyond the edge (T-264). By all the
+        /// drawings of this sheet, so he does not slide from one to the next.
+        /// </summary>
+        private float WithHerWeapon(Seat seat, MotionSheet sheet)
+        {
+            if (seat.Figure.Goes >= .5f) return seat.Home.X; // she goes the ways of her film (R98)
+            var out_ = 0f;
+            foreach (var line in sheet.Body)
+                if (line.Drawing?.Tip is { } tip) out_ = Math.Max(out_, (line.Mirror ? -tip[0] : tip[0]) * FieldLayout.ArtPixel);
+            return seat.Away > 0 ? Math.Min(seat.Home.X, _layout!.Width - BesideTheEdge - out_) : Math.Max(seat.Home.X, out_ + BesideTheEdge);
+        }
+
+        private const float BesideTheEdge = 12;
 
         /// <summary>Where he comes from, where he is, and whether he is still on the way. X on the canvas, up from the ground.</summary>
         private (float X, float Up, bool Moves, float FromX, float FromUp) PlaceOf(Seat seat)

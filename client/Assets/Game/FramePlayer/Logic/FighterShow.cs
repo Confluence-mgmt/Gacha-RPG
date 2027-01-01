@@ -97,7 +97,7 @@ namespace Game.FramePlayer
             {
                 Bolts[i] = default;
                 if (_isDark || (i > 0 && isDim)) continue;
-                if (Frames.BoltBefore(i * BoltEach, room, isCalm) is { } bolt) Bolts[i] = new LaidPicture(FrameSet.BoltAction, 1, bolt.X, bolt.Up, bolt.Turn, 1, 1, opacity * (1 - (i * BoltFades)));
+                if (Frames.BoltBefore(i * BoltEach, room, isCalm) is { There: > 0 } bolt) Bolts[i] = new LaidPicture(FrameSet.BoltAction, 1, bolt.X, bolt.Up, bolt.Turn, 1, 1, opacity * bolt.There * (1 - (i * BoltFades)));
             }
             if (fight != null && layout != null) _light.Ask(fight, layout, this);
         }

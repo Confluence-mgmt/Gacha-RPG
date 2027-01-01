@@ -161,9 +161,11 @@ namespace Game.Effects
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
+            var burns = 0f;
+            for (var i = 0; i < _count; i++) if (_wanted[i].Quad.Painted.Page > 0) burns = Math.Max(burns, _wanted[i].There * _limit.Share(i));
             for (var i = 0; i < _count; i++)
             {
-                if (!Has(i, out var quad)) continue;
+                if (!Has(i, out var quad) || (quad.Cell == EffectCell.Leaf && burns < BurnsWithACut)) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
                 if (quad.Painted.Page == 0) continue; // sparks never stay
@@ -1080,7 +1082,7 @@ namespace Game.Effects
                     ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
                     ref var p = ref quad.Painted;
                     (p.Page, p.Light, p.Glow, wanted.Picture) = (picture.Page, light, _glow, picture);
-                    (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
+                    (p.A, p.B, p.C, p.D) = (OnTheSeam(_cut[0]), OnTheSeam(_cut[i]), OnTheSeam(_cut[i + 1]), OnTheSeam(last));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
                     wanted.IsDrawn = form is Form.SlashA or Form.SlashB;
@@ -1135,6 +1137,16 @@ namespace Game.Effects
                 return Part((float)(((isA ? .5 : 0) + ((age + .017) / .055 * (isA ? 5.6 : 6)) - angle) * 3));
             }
 
+            // Two pieces meet on the line between two places. Worked out for each of them it is not quite the same line, and the field showed through as a row of dashes (T-264).
+            PaintedCorner OnTheSeam(in Point at)
+            {
+                var corner = Corner(at.Across, at.Down);
+                float seamX = (float)Math.Round(at.X), seamY = (float)Math.Round(at.Y);
+                if (Math.Abs(at.X - seamX) < NearASeam) corner.X = grid.Left + (grid.Wide * seamX);
+                if (Math.Abs(at.Y - seamY) < NearASeam) corner.Y = grid.Top + (grid.High * seamY);
+                return corner;
+            }
+
             PaintedCorner Corner(float across, float down)
             {
                 float pixelX = picture.Left + (across * (picture.Right - picture.Left)), pixelY = picture.Top + (down * (picture.Bottom - picture.Top)), strong = alpha;
@@ -1170,7 +1182,7 @@ namespace Game.Effects
         private const float Beside = 2;
 
         /// <summary>In shares of a place: what is less is not laid.</summary>
-        private const float SmallestPiece = .002f;
+        private const float SmallestPiece = .002f, NearASeam = .001f;
 
         private readonly Point[] _whole = new Point[4];
         private Point[] _cut = new Point[12], _spare = new Point[12];
@@ -1230,6 +1242,9 @@ namespace Game.Effects
 
         /// <summary>Thinner than this a line would be none.</summary>
         private const float Thinnest = .3f;
+
+        /// <summary>The white of the blade belongs to its fire. Where the last gate holds that back, a pale blade would hang over him alone (T-264).</summary>
+        private const float BurnsWithACut = .25f;
 
         /// <summary>As much of it as may be.</summary>
         private bool Has(int item, out EffectQuad quad)

@@ -51,9 +51,9 @@ namespace Game.Impact.Tests
         /// come again.
         /// </summary>
         [Test]
-        public void NothingHangsBehindACutIn([Values(ArtsStage.Giant, ArtsStage.Story)] string place)
+        public void NothingHangsBehindACutIn([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(100_000, 200_000, 300_000)] int gauge)
         {
-            var stage = SwipeTests.Ready(place, 3, 200_000);
+            var stage = SwipeTests.Ready(place, 3, gauge);
             int seen = 0, burned = 0;
             var wasThere = false;
             for (var k = 0; k < 400; k++)
@@ -71,7 +71,10 @@ namespace Game.Impact.Tests
                 seen++;
                 wasThere = true;
                 Assert.That(burns, Is.Zero, $"picture {k}: fire over or under the panel");
-                foreach (var figure in stage.Fight.Figures) Assert.That(figure.Veil, Is.EqualTo(1f), $"picture {k}: {figure.Id}");
+                // That of a True Arts is the whole field: who stands there is behind it, and its edge uncovers him again. Without them, the edge ran over an empty place (T-264, both judges).
+                var panel = stage.Show.Over[CutInShow.PanelAt];
+                if (gauge == 200_000) Assert.That(panel.Alpha == 1 && panel.Height >= stage.Layout.FieldHeight && panel.X - (panel.Width / 2) < 1, $"picture {k}: the painting covers them");
+                else foreach (var figure in stage.Fight.Figures) Assert.That(figure.Veil, Is.EqualTo(1f), $"picture {k}: {figure.Id}");
             }
             Assert.That(seen, Is.GreaterThan(40));
             Assert.That(burned, Is.GreaterThan(100), "there is fire in this fight");

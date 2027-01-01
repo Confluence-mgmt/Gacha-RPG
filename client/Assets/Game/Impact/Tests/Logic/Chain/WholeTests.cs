@@ -57,6 +57,8 @@ namespace Game.Impact.Tests
             count.Say();
             Assert.That(count.Good, Is.GreaterThanOrEqualTo(.95f), count.Who);
             Assert.That(count.Faces, Is.GreaterThanOrEqualTo(.97f), count.WhoseFace);
+            // In a leap and in the moment in which the camera strikes a weapon may pass the edge, and no longer.
+            Assert.That(count.Cut, Is.LessThanOrEqualTo(.1f), count.WhoIsCut);
         }
 
         private static void Need()
@@ -68,11 +70,14 @@ namespace Game.Impact.Tests
 
         private sealed class Count
         {
-            private int _all, _good, _faces;
+            private int _all, _good, _faces, _seen, _cut;
+            private readonly Dictionary<string, int> _whoIsCut = new Dictionary<string, int>();
 
             public float Most { get; private set; }
             public float Face { get; private set; }
             public string Who { get; private set; } = "";
+            public float Cut => _cut / (float)Math.Max(1, _seen);
+            public string WhoIsCut => $"{_cut} of {_seen} cut by the glass: {string.Join(", ", _whoIsCut.OrderByDescending(w => w.Value).Take(8).Select(w => $"{w.Key} {w.Value}"))}";
             public string WhoseFace { get; private set; } = "";
             public float Good => _good / (float)Math.Max(1, _all);
             public float Faces => _faces / (float)Math.Max(1, _all);
@@ -81,8 +86,19 @@ namespace Game.Impact.Tests
             public void Look(ArtsStage stage, Glass glass, string when, bool isPlayed)
             {
                 var figures = stage.Fight.Figures;
-                var there = Enumerable.Range(0, figures.Count).Where(i => stage.IsThere(i) && (figures[i].IsEnemy ? isPlayed && figures[i].Unit.Alive : !isPlayed || ((stage.Fight.IsOver || i != stage.Show.Casting.Lead) && Math.Abs(figures[i].Goes) < .01f && !(stage.Motion.Of(i) is { Action: not Motion.MotionAction.Victory })))).ToArray();
+                var there = Enumerable.Range(0, figures.Count).Where(i => stage.IsThere(i) && (figures[i].IsEnemy ? isPlayed && figures[i].Unit.Alive : !isPlayed || ((i != stage.Show.Casting.Lead || figures[i].Pose == Pose.Victory) && Math.Abs(figures[i].Goes) < .01f && !(stage.Motion.Of(i) is { Action: not Motion.MotionAction.Victory })))).ToArray();
                 var shapes = there.ToDictionary(i => i, i => glass.ShapeOf(figures[i], stage.Bodies));
+                // Whoever is there, also who leads: a weapon that the edge of the glass cuts off.
+                for (var i = 0; i < figures.Count; i++)
+                {
+                    if (!stage.IsThere(i) || (figures[i].IsEnemy && !(isPlayed && figures[i].Unit.Alive))) continue;
+                    _seen++;
+                    var beyond = (shapes.TryGetValue(i, out var his) ? his : glass.ShapeOf(figures[i], stage.Bodies)).Count(k => k % glass.Width == 0 || k % glass.Width == glass.Width - 1);
+                    if (beyond <= 2) continue;
+                    _cut++;
+                    var what = $"{figures[i].Id} {figures[i].Pose} zoom {stage.Fight.Gate.View.Zoom:0.0}";
+                    _whoIsCut[what] = _whoIsCut.GetValueOrDefault(what) + 1;
+                }
                 foreach (var i in there)
                 {
                     var mine = new HashSet<int>(shapes[i]);
@@ -104,7 +120,7 @@ namespace Game.Impact.Tests
                 }
             }
 
-            public void Say() => TestContext.Out.WriteLine($"{_all} looked at, {Good:0.000} no more than a quarter, {Faces:0.000} faces free; most: {Who}; {WhoseFace}");
+            public void Say() => TestContext.Out.WriteLine($"{_all} looked at, {Good:0.000} no more than a quarter, {Faces:0.000} faces free; most: {Who}; {WhoseFace}\n {WhoIsCut}");
         }
     }
 }

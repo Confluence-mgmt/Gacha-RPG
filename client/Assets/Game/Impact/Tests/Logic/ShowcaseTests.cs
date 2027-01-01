@@ -131,7 +131,8 @@ namespace Game.Impact.Tests
             foreach (var shot in settled.Concat(wideOnes)) Assert.IsTrue(Covers(shot), $"{shot.Ms}: the painting fills its place");
         }
 
-        private static bool Covers(Shot s) => s.Box.Left <= s.Panel.Left + .01f && s.Box.Right >= s.Panel.Right - .01f && s.Box.Top <= s.Panel.Top + .01f && s.Box.Bottom >= s.Panel.Bottom - .01f;
+        /// <summary>From edge to edge, and down to the bar of the name, behind which it ends: with the legs going on below, the bar cut her (T-264, both judges).</summary>
+        private static bool Covers(Shot s) => s.Box.Left <= s.Panel.Left + .01f && s.Box.Right >= s.Panel.Right - .01f && s.Box.Top <= s.Panel.Top + .01f && Math.Abs(s.Box.Bottom - s.Over[CutInShow.BandAt].Y) < 1 && s.Over[CutInShow.BandAt].Alpha > .99f;
 
         /// <summary>Four layers never go farther against each other than their drawings bear, and none shows its edge.</summary>
         [Test]

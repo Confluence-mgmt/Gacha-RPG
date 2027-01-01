@@ -46,10 +46,10 @@ namespace Game.Impact
         private const float ForAGiant = 45;
 
         /// <summary>Whoever acts has a place alone: who waits just there goes aside, so far and no further.</summary>
-        private const float RoomOfTheLead = 170, InHisRow = 190, LeastFromTheRight = 250;
+        private const float RoomOfTheLead = 170, InHisRow = 190, LeastFromTheRight = 280;
 
         /// <summary>Her film leaps, and hangs over the place behind her: as long as she leads, he who has it stands beside.</summary>
-        private const float BesideHerLeap = 245;
+        private const float BesideHerLeap = 245, OnHerLine = 110;
 
         /// <summary>So much of the glass is the party's and the room for the one who strikes.</summary>
         private const float OfTheParty = 600;
@@ -215,7 +215,8 @@ namespace Game.Impact
                 var ground = hasWays ? Bodies!.Of(i)!.Value.Ground : _fight.Place(layout, figure).FeetY;
                 seat.Order = FirstOrder + ((int)(Part((ground - layout.BandTop) / (layout.BandBottom + Before - layout.BandTop)) * Rows) * 10) + i;
                 // Among themselves whoever stands lower is nearer, as everywhere on the field. He who leads is before them all.
-                figure.Front = i == Lead ? LeadsOrder : seat.Casts ? seat.Order : seat.Goes > 0 && !hasWays ? GoesHome + i : 0;
+                // That holds for those who only stand there as well: who gathers behind another one is not before his face.
+                figure.Front = i == Lead ? LeadsOrder : !seat.Casts && seat.Goes > 0 && !hasWays ? GoesHome + i : seat.Order;
                 if (seat.Casts && (Lowest < 0 || figure.Front < Lowest)) Lowest = figure.Front;
                 if (!hasWays) Pose(ref seat, figure);
             }
@@ -290,8 +291,13 @@ namespace Game.Impact
             var (x, up) = (seat.IsBack ? Back : Front)[Math.Min(1, seat.Row)];
             if (!seat.IsBack && seat.Row > 0 && _hasGiant) x -= ForAGiant; // the lower one stands under his hand
             var isHerLeap = Lead >= 0 && Bodies?.Of(Lead) != null;
-            if (seat.IsBack && seat.Row > 0 && isHerLeap) x = BesideHerLeap;
             var right = Math.Min(layout.Width, _right);
+            if (seat.IsBack && seat.Row > 0 && isHerLeap)
+            {
+                // Her enemy stands far behind, so her film plays on the line of this one: then he takes the place that she has left.
+                if (Math.Abs(Bodies!.Of(Lead)!.Value.Ground - (Math.Min(layout.BandBottom - _higher, _low) - up)) < OnHerLine) (x, up) = Back[0];
+                else x = BesideHerLeap;
+            }
             var (atX, atY) = (right - FromTheRight - ((x - FromTheRight) * Together(layout)), Math.Min(layout.BandBottom - _higher, _low) - up);
             if (!seat.IsBack && Lead >= 0 && !isHerLeap && (_seats[Lead].IsBack || _seats[Lead].Row != seat.Row) && IsClose(_fight.Figures[Lead]) && Math.Abs(_seats[Lead].FrontY - atY) < InHisRow)
                 atX = Math.Max(atX, Math.Min(_seats[Lead].FrontX + RoomOfTheLead, right - LeastFromTheRight));
