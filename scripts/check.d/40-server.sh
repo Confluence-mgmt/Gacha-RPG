@@ -41,5 +41,6 @@ case ${CHECK_PART:-all} in
 esac
 found=server/Game.Server.Tests/bin/Debug/net10.0/one-connection.txt # TestServer.cs writes it. The tests of the watch itself do too
 stuck=server/Game.Server.Tests/bin/Debug/net10.0/stuck.txt # StuckWatch.cs writes it: what the database was at for more than 15 seconds, and who holds it up
-rm -f "$found" "$stuck"
-timed dotnet test server/Game.Server.Tests "${only[@]}" || { [ ! -f "$found" ] || sort -u "$found"; [ ! -f "$stuck" ] || tail -n 40 "$stuck"; exit 1; }
+stood=server/Game.Server.Tests/bin/Debug/net10.0/stood.txt # StoodWatch.cs writes it: where a test stands that has run for more than two minutes
+rm -f "$found" "$stuck" "$stood"
+timed dotnet test server/Game.Server.Tests "${only[@]}" || { [ ! -f "$found" ] || sort -u "$found"; [ ! -f "$stuck" ] || tail -n 40 "$stuck"; [ ! -f "$stood" ] || tail -n 300 "$stood"; exit 1; }
