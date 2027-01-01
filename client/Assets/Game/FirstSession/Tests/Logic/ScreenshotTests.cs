@@ -110,7 +110,13 @@ namespace Game.FirstSession.Tests
             var (name, glass) = PaperMenu.Glasses[size];
             var party = "u08 u05 u14 u07".Split(' ').Select((id, i) => new Sim.FromConfig.PlayerUnit
             {
-                UnitId = id, UnitSlot = i, MaxHealth = 1000, Attack = 450, Defense = 300, Equipment = new string?[3], Auto = new Sim.AutoSetup { Modes = Enumerable.Repeat(Sim.AutoMode.Off, Sim.AutoState.Slots).ToArray() },
+                UnitId = id,
+                UnitSlot = i,
+                MaxHealth = 1000,
+                Attack = 450,
+                Defense = 300,
+                Equipment = new string?[3],
+                Auto = new Sim.AutoSetup { Modes = Enumerable.Repeat(Sim.AutoMode.Off, Sim.AutoState.Slots).ToArray() },
             }).ToArray();
             var desk = new OpeningDesk(glass, new FightOrder("s1_1", party, 1));
             var hints = new FirstFightHints(desk.Overlay, PaperMenu.Words);

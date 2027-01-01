@@ -18,7 +18,7 @@ with all these faults: `docs/pictures/T-254/` (branch `claude/T-254-first-play`)
 **Why no layout test saw the page "Drops" beyond the glass:** it was not too wide. It walked in from the side, and the film caught it on its way; the test measured pages only at rest. Now the pages after a fight
 come up in their place, and `PlacesTests.ThePagesAfterAFightStayOnTheGlassOnTheirWay` and `DropsPageTests` look at the way too.
 
-**The giant after the lessons**, in the simulation without cut-ins: 51 s for who plays and 55 s for who watches before, 16 to 19 s now. Cut-ins come on top.
+**The giant after the lessons**, in the simulation without cut-ins: 51 s for who plays and 55 s for who watches before, 17 and 15 s now. Cut-ins come on top.
 
 ## What only Unity can prove
 

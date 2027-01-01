@@ -54,7 +54,11 @@ namespace Game.BattleView
         /// <summary>The pictures of Preview~/card.py: their sizes.</summary>
         private static readonly Dictionary<string, (float Wide, float High)> Foes = new Dictionary<string, (float, float)>(StringComparer.Ordinal)
         {
-            ["card_foe_giant"] = (1080, 1064), ["card_foe_hound"] = (839, 419), ["card_foe_shield"] = (769, 674), ["card_foe_mage"] = (549, 699), ["card_foe_knight"] = (704, 659),
+            ["card_foe_giant"] = (1080, 1064),
+            ["card_foe_hound"] = (839, 419),
+            ["card_foe_shield"] = (769, 674),
+            ["card_foe_mage"] = (549, 699),
+            ["card_foe_knight"] = (704, 659),
         };
 
         /// <summary>This player wants less movement. MenuPages says it.</summary>

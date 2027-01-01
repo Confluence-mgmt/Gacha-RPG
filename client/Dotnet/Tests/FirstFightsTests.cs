@@ -32,7 +32,13 @@ namespace Game.Client.Tests
             long Of(long most) => (long)(most * .16);
             return new PlayerUnit
             {
-                UnitId = id, Tier = Tier.Star5, UnitSlot = i, MaxHealth = Of(unit.Stats90.Hp), Attack = Of(unit.Stats90.Atk), Defense = Of(unit.Stats90.Def), Equipment = unit.Slots.Select(_ => (string?)null).ToArray(),
+                UnitId = id,
+                Tier = Tier.Star5,
+                UnitSlot = i,
+                MaxHealth = Of(unit.Stats90.Hp),
+                Attack = Of(unit.Stats90.Atk),
+                Defense = Of(unit.Stats90.Def),
+                Equipment = unit.Slots.Select(_ => (string?)null).ToArray(),
                 Auto = new AutoSetup { Modes = Enumerable.Repeat(auto, AutoState.Slots).ToArray() },
             };
         }).ToArray(), 1);
