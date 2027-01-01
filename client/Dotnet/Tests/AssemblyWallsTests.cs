@@ -55,6 +55,26 @@ namespace Game.Client.Tests
             ["Wrap"] = "UnityEngine.UIElements",
             ["Pen"] = "UnityEngine.InputSystem",
             ["Recorder"] = "UnityEngine.Profiling",
+            // Not ours yet. A new type of ours with such a name is easily written, and only Unity would notice the clash.
+            ["Background"] = "UnityEngine.UIElements",
+            ["Button"] = "UnityEngine.UIElements",
+            ["Cursor"] = "UnityEngine.UIElements",
+            ["Image"] = "UnityEngine.UIElements",
+            ["Label"] = "UnityEngine.UIElements",
+            ["Length"] = "UnityEngine.UIElements",
+            ["Position"] = "UnityEngine.UIElements",
+            ["Scale"] = "UnityEngine.UIElements",
+            ["Slider"] = "UnityEngine.UIElements",
+            ["Tab"] = "UnityEngine.UIElements",
+            ["Toggle"] = "UnityEngine.UIElements",
+            ["Animation"] = "UnityEngine",
+            ["Camera"] = "UnityEngine",
+            ["Color"] = "UnityEngine",
+            ["Display"] = "UnityEngine",
+            ["Event"] = "UnityEngine",
+            ["Light"] = "UnityEngine",
+            ["Space"] = "UnityEngine",
+            ["Time"] = "UnityEngine",
         };
 
         /// <summary>Two assemblies, the second one uses the first.</summary>
@@ -72,6 +92,11 @@ namespace Game.Client.Tests
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { Room _of; } }", "Game.One", "", "Two/User.cs(2): CS0246: ", "add \"using Game.One;\"")]
         [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { /* Room */ public string Is = \"Room\" + Thing.Open; Room _of; } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { Pose _of; } }", "Game.One", "", null, null)]
+        // Both are reached: Unity does not choose. ChestCanvas.cs stopped Unity on main for that (run 53102848518).
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Pose Pose; } }", "Game.One", "", "Two/User.cs(3): CS0104: 'Pose'", "using Pose = Game.One.Pose;")]
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nusing Pose = Game.One.Pose;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Pose Pose; object Is => Pose.GetType(); } }", "Game.One", "", null, null)]
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Game.One.Pose Pose; object Is => Pose; } }", "Game.One", "", null, null)]
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.One.Deep { public sealed class User : MonoBehaviour { Pose _of; } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "namespace Game.Two { public sealed class User : Behaviour { Pose _of; } }", "Game.One", "", "Two/User.cs(1): CS0246: ", "add \"using Game.One;\"")]
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.One.Deep { public sealed class User : MonoBehaviour { Room _of; } }", "Game.One", "", null, null)]
         // A member that a type of ours does not have. What Unity gives to one of ours, nobody here can know.
@@ -208,8 +233,31 @@ namespace Game.Client.Tests
 
             var faults = ours.AsParallel().SelectMany(w => w.Built!.GetDiagnostics()
                 .Where(d => d.Severity == DiagnosticSeverity.Error && d.Id.StartsWith("CS", StringComparison.Ordinal)).Select(d => Say(w, d)))
-                .Where(s => s != null).Select(s => s!).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList();
+                .Where(s => s != null).Select(s => s!).Concat(ours.AsParallel().SelectMany(Unclear)).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList();
             return (ours.Length, faults);
+
+            // A lonely name that a using finds with us and another using finds with Unity. Here only ours is known, so the compiler takes it and is content.
+            IEnumerable<string> Unclear(Wall wall)
+            {
+                foreach (var tree in files[wall])
+                {
+                    var usings = tree.GetRoot().DescendantNodes(n => !(n is TypeDeclarationSyntax)).OfType<UsingDirectiveSyntax>().ToArray();
+                    var used = usings.Where(u => u.Alias == null && u.StaticKeyword == default).Select(u => u.Name!.ToString()).ToHashSet();
+                    if (!used.Any(u => u.StartsWith("UnityEngine", StringComparison.Ordinal))) continue;
+                    var aliases = usings.Where(u => u.Alias != null).Select(u => u.Alias!.Name.Identifier.ValueText).ToHashSet();
+                    foreach (var name in tree.GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>())
+                    {
+                        var word = name.Identifier.ValueText;
+                        if (!UnitysToo.TryGetValue(word, out var unitys) || !used.Contains(unitys) || aliases.Contains(word)) continue;
+                        if (name.Parent is QualifiedNameSyntax whole && whole.Right == name || name.Parent is MemberAccessExpressionSyntax access && access.Name == name) continue;
+                        if (!(wall.Built!.GetSemanticModel(tree).GetSymbolInfo(name).Symbol is INamedTypeSymbol { ContainingType: null } type) || !walls.ContainsKey(type.ContainingAssembly.Name)) continue;
+                        var space = type.ContainingNamespace.ToDisplayString();
+                        // What stands in the same namespace, or in one around it, comes before every using.
+                        if (!used.Contains(space) || name.Ancestors().OfType<NamespaceDeclarationSyntax>().SelectMany(n => Up(n.Name.ToString())).Contains(space)) continue;
+                        yield return $"{Path.GetRelativePath(client, tree.FilePath)}({name.GetLocation().GetLineSpan().StartLinePosition.Line + 1}): CS0104: '{word}' is {space}'s and {unitys}'s{ToDo}add \"using {word} = {space}.{word};\"";
+                    }
+                }
+            }
 
             void Build(Wall wall)
             {

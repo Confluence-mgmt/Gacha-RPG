@@ -1,0 +1,9 @@
+{
+    "name": "Game.Touch.Tests",
+    "rootNamespace": "Game.Haptics.Tests",
+    "references": ["Game.App", "Game.Comfort", "Game.Strings", "Game.Touch", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "precompiledReferences": ["nunit.framework.dll"]
+}

@@ -1,0 +1,35 @@
+{
+  "about": "One record for the whole folder (law 8): the boss of the raid, the crowns of the first three and the painted button (T-220). All of it is cut and put together out of pictures that we had already paid for; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
+  "where": "Resources/Looks/Plain/Pictures",
+  "sources": {
+    "scene_raid": {
+      "from": "art-src/units/menu/still/scene_raid/level-0-1/generated.png",
+      "sha256": "dff8b6559cc5feba3ec4e96bd9c8430d100e460fbef3c94b8f103e3d59cc1c3d"
+    },
+    "boss_giant": {
+      "from": "art-src/units/menu/still/boss_giant/level-0-1/generated.png",
+      "sha256": "c003a1a40d3e63aec55457a3617941c6348ebb8b4f673b77c7cc8ce3c19646c2"
+    },
+    "boss_giant2": {
+      "from": "art-src/units/menu/still/boss_giant2/level-0-1/generated.png",
+      "sha256": "10a2d77d61014fc7b90555239ba9b0e6d3aeacdcd2f46005bd439f818a26d4f0"
+    },
+    "giant_fight": {
+      "from": "art-src/units/menu/still/giant_fight/level-0-1/generated.png",
+      "sha256": "ee2f5a3133dec64b2062467d3aa869fba9e8f8949c1bc742d8a66fb4483463f6"
+    },
+    "emblem_hero": {
+      "from": "art-src/units/menu/still/emblem_hero/level-0-1/generated.png",
+      "sha256": "cc7d896015bb3c61aee49a94e69b5ea0dddd4b03f8e8447e34dd589bba0cc5cd"
+    },
+    "frame_a_heavy": {
+      "from": "art-src/units/menu/still/frame_a_heavy/level-0-1/generated.png",
+      "sha256": "04b43faa6330d20926178d375d67170d0026d582af377483e76a4075d79bc87c"
+    }
+  },
+  "tool": "Paint~/raid.py: crop, scale, light, shade, lay over each other. No model paints here",
+  "date": "2027-01-01",
+  "cost_usd": 0,
+  "licence": "ours, under the terms named in each source",
+  "changed_by_a_person": "nothing"
+}

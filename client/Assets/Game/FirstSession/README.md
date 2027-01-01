@@ -25,6 +25,17 @@ that is made for more than the team's level it leads to Auto equip first, once f
 - **Nothing to grow with** (sold, used): the first battle is offered again, it always brings both items.
 - **No energy** is a time to wait and never an offer.
 
+## Nobody gets stuck (T-255)
+
+- **Every state leads on by itself.** `NoDeadEndTests` (client/Dotnet/Tests) walks a player who taps only what he sees from the first page to Home, and lets each kind of trouble happen at every single
+  tap. `DeadEndDays` (client/Dotnet/RealServer) does it against the real server with Gifts in the middle and the app closed after it. A new page or step needs nothing but to be on that way.
+- **A sign that waits goes away when nothing is on its way any more.** What a view shows while it has sent or asked something ends in every case: an answer, a no, no answer that he closed, an answer
+  nobody can read. A page that draws itself right after sending does so before the answer: `PaperMenu.Late` shows that.
+- **No lesson needs a way of the finger.** The second touch of the bright card counts, whatever it was: a mouse pulls too short or too slowly (WCAG 2.2, 2.5.1). And a lesson that cannot be done now lets
+  go of the fight.
+- **The way out** (`WayOut`) is the small button in the lower right corner, in front of everything in the menus: Try again (the Home scene anew), Start page (the Boot scene, with a new connection), and
+  before the first hero on to him. It changes nothing on the server. On pages of others it comes only when nothing has answered for 5 s. In a fight the same is Menu, then Leave.
+
 ## The first fight
 
 `config/opening.json` has its numbers, `config/schemas/opening.schema.json` says what they mean. It is made like every fight, then the giant gets the health, the
@@ -36,6 +47,8 @@ bars. Afterwards the fight is his. Who taps nothing for 8 s gets Auto, and after
 (`OpeningFightTests.NobodyLosesIt`, seven kinds of players). The heroes are not awakened there: so there is one Arts, and the two higher ones are still to come.
 
 ## Pictures
+
+Unity makes a picture of each page for every change: `first-*` in `client/ci/screens.txt`.
 
 `Preview~/figures.py` enlarges our own battle stills. Tamsin (`u06`) has none: she stands there as her own shadow out of `art-src/outlines`, until she is painted. See the pages without Unity: run
 `ScreenshotTests`, copy the pictures of `Menu/` and `Home/` and `SummonScreens/` beside those of a copy of the look, then `UiKit/Preview~/preview.mjs shots <folder>`.

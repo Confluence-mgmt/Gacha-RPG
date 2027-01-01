@@ -70,7 +70,7 @@ public static class Hand
     {
         phone.Until(() => phone.Desk.PopUp is RevealPopUp, "the portal");
         phone.Tap("Open");
-        phone.Until(() => phone.Desk.PopUp == null || phone.Sees("Head") && phone.Has("Close"), "what came out", 120);
+        phone.Until(() => phone.Desk.PopUp is not RevealPopUp portal || portal.AllStand && phone.Has("Close"), "what came out", 120);
         if (phone.Desk.PopUp is RevealPopUp) phone.Tap("Close");
     }
 

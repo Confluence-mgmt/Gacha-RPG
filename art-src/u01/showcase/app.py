@@ -41,25 +41,34 @@ def light(pic):
     return "".join(f"{round(float(v) * 255):02x}" for v in out)
 
 
+def small(pic):
+    """A layer as it goes into the app. Colour and clearness are made smaller together, so that nothing clear mixes in."""
+    full = bleed(np.asarray(pic).astype(float)); a = full[..., 3:] / 255
+    parts = [np.asarray(Image.fromarray(p.astype("f4")).resize((SIDE, SIDE), Image.LANCZOS)) for p in np.moveaxis(np.dstack([full[..., :3] * a, a * 255]), 2, 0)]
+    alpha = np.clip(parts[3], 0, 255); color = np.clip(np.dstack(parts[:3]) / np.maximum(alpha / 255, 1e-3)[..., None], 0, 255)
+    return bleed(np.dstack([color, np.where(alpha < 2, 0, alpha)])).round().astype(np.uint8)
+
+
+def write(file, unit, book):
+    """One line for each layer, so that a change can be read."""
+    steps = [f' "{s}": {{' + "".join(f"{json.dumps(k)}: {json.dumps(v)}, " for k, v in book[s].items() if k != "layers") + '"layers": [\n' + ",\n".join("  " + json.dumps(l) for l in book[s]["layers"]) + "]}" for s in ("arts", "true", "super") if s in book]
+    file.write_text(f'{{"unit": "{unit}",\n' + ",\n".join(steps) + "\n}\n")
+
+
 def main(unit, step, layer, source, x, y, moves=10):
     if step not in ("arts", "true", "super"): sys.exit("the step is arts, true or super")
     source = Path(source).resolve().relative_to(ROOT).as_posix()
     if any(word in source for word in REFUSED): sys.exit(f"{source} is refused (R95, R96): it goes nowhere")
     pic = Image.open(ROOT / source).convert("RGBA")
     if pic.width != pic.height: sys.exit("a painting is a square")
-    # Colour and clearness are made smaller together, so that nothing clear mixes in.
-    full = bleed(np.asarray(pic).astype(float)); a = full[..., 3:] / 255
-    small = [np.asarray(Image.fromarray(p.astype("f4")).resize((SIDE, SIDE), Image.LANCZOS)) for p in np.moveaxis(np.dstack([full[..., :3] * a, a * 255]), 2, 0)]
-    alpha = np.clip(small[3], 0, 255); color = np.clip(np.dstack(small[:3]) / np.maximum(alpha / 255, 1e-3)[..., None], 0, 255)
-    done = bleed(np.dstack([color, np.where(alpha < 2, 0, alpha)])).round().astype(np.uint8)
+    done = small(pic)
     home = ROOT / f"client/Assets/Art/Units/{unit}/Resources/Showcase/{unit}"; home.mkdir(parents=True, exist_ok=True)
     name = f"showcase_{step}_{layer}"; Image.fromarray(done, "RGBA").save(home / f"{name}.png", optimize=True)
     file = home / "showcase.json"; book = json.loads(file.read_text()) if file.exists() else {"unit": unit}
     line = {"file": name, "from": source, "moves": round(float(moves) / 2048, 5), "light": light(done.astype(float))}
     layers = book.get(step, {}).get("layers", []); at = next((i for i, l in enumerate(layers) if l["file"] == name), len(layers)); layers[at:at + 1] = [line]
-    book[step] = {"face": [float(x), float(y)], "layers": layers}
-    steps = [f' "{s}": {{"face": {json.dumps(book[s]["face"])}, "layers": [\n' + ",\n".join("  " + json.dumps(l) for l in book[s]["layers"]) + "]}" for s in ("arts", "true", "super") if s in book]
-    file.write_text(f'{{"unit": "{unit}",\n' + ",\n".join(steps) + "\n}\n")
+    book[step] = {**book.get(step, {}), "face": [float(x), float(y)], "layers": layers}
+    write(file, unit, book)
 
 
 if __name__ == "__main__":

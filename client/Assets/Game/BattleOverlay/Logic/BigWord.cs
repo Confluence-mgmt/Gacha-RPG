@@ -25,7 +25,7 @@ namespace Game.BattleOverlay
         private readonly string _text;
         private readonly bool[] _asked = new bool[3], _shines = new bool[3]; // each of its lights, in their order
 
-        internal BigWord(Sheet sheet, string id, string text, Element place, Box box, WordWay way, string bandTint, Func<string, string, float> width)
+        internal BigWord(Sheet sheet, string id, string text, Element place, Box box, WordWay way, string bandTint, Func<string, string, float> width, Action? behind = null)
         {
             _way = way;
             _text = text;
@@ -36,6 +36,7 @@ namespace Game.BattleOverlay
             _light = sheet.Add(id + "/Light", box);
             _light.Picture("", new Box(0, box.Y - 30, sheet.Glass.Width, box.Height + 60), "line", "sign");
             _light.On = false;
+            behind?.Invoke(); // what stands behind the letters and before the band
             _letters = new Group[text.Length];
             // The struck one stands in two lines, over and under the middle of its band.
             var cut = way == WordWay.Strike ? NearestSpace(text) : -1;
@@ -128,9 +129,8 @@ namespace Game.BattleOverlay
             if (!isOn) Array.Clear(_asked, 0, _asked.Length);
             _band.On = isOn;
             _band.Alpha = .72f * Math.Min(Part(since / .2f), 1 - Part(leaves / leaveSeconds));
-            // Light when all letters stand, and once more when the struck word goes.
-            var flash = !isOn || _way == WordWay.Sink ? 0 : _way == WordWay.Spin ? Shine(0, since - AllSeconds, guard)
-                : Math.Max(Shine(0, since, guard), Math.Max(Shine(1, since - AllSeconds, guard), Shine(2, leaves, guard)));
+            // Light when the struck word stands, when all of it is there, and once more when it goes. A victory has its own, without any white: VictoryLight.
+            var flash = !isOn || _way != WordWay.Strike ? 0 : Math.Max(Shine(0, since, guard), Math.Max(Shine(1, since - AllSeconds, guard), Shine(2, leaves, guard)));
             _light.On = flash > 0;
             _light.Alpha = .7f * flash * calm;
         }
