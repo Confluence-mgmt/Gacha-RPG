@@ -74,7 +74,7 @@ namespace Game.RoomScreens.Tests
                 Assert.IsTrue(menu.Tap("Kind/friends"));
                 menu.Pass(1000);
                 var guest = rooms.Mine!.Sit(222_222);
-                guest.Units = new[] { "u06", "u04" }.Select(u => new RoomUnit { Unit = u, Tier = 4, Level = 80 }).ToArray();
+                guest.Units = new[] { "u08", "u04" }.Select(u => new RoomUnit { Unit = u, Tier = 4, Level = 80 }).ToArray();
                 rooms.Mine.Moved();
                 menu.Pass(1000);
                 Look("lobby");

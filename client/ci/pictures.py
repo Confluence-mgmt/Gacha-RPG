@@ -54,7 +54,8 @@ def measure(root, screens, faults, say):
     parts = [screens[len(screens) * i // calls:len(screens) * (i + 1) // calls] for i in range(calls)]
     check = lambda part: subprocess.run(["bash", str(HERE.parent.parent / "tools/ui/run.sh"), "check", *map(str, part)], capture_output=True, text=True)
     with ThreadPoolExecutor(calls) as beside: runs = list(beside.map(check, parts))
-    text = redact.redact("".join(run.stdout + run.stderr for run in runs), os.environ).replace(f"{root}/", "")
+    # The folder goes first: the filter takes a long path with a strange name in it for a login, and hides the screen behind it too.
+    text = redact.redact("".join(run.stdout + run.stderr for run in runs).replace(f"{root}/", ""), os.environ)
     say(text.rstrip("\n"))
     if any(run.returncode not in (0, 1) for run in runs): say("pictures: tools/ui could not start, so nothing was measured")
     at = ""

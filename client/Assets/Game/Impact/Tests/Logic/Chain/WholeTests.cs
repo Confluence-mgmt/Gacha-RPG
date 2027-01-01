@@ -61,6 +61,65 @@ namespace Game.Impact.Tests
             Assert.That(count.Cut, Is.LessThanOrEqualTo(.1f), count.WhoIsCut);
         }
 
+        /// <summary>How far each one reaches behind him while he rests, in pixels of the art: Casting.Behind holds these numbers.</summary>
+        [Test]
+        public void EachOneStandsWhereHisDrawingHasRoom()
+        {
+            Need();
+            const float fine = .5f;
+            foreach (var id in Ten.Where(t => t != "u01")) // her film draws her where it says, and not where the place is
+            {
+                var stage = new ArtsStage("s1_1", 1, party: new[] { id, id == "u05" ? "u14" : "u05", id == "u02" ? "u15" : "u02", id == "u04" ? "u10" : "u04" }, height: 2400);
+                var glass = new Glass(stage.Fight, stage.Layout, fine) { Hers = Hers.Value, Painted = new PlayedGlass(stage, "s1_1") };
+                var most = 0f;
+                var seen = 0;
+                for (var k = 0; k < 240; k++)
+                {
+                    stage.Next();
+                    var figure = stage.Fight.Figures[0];
+                    if (figure.Pose != Pose.Idle || Math.Abs(figure.Goes) > .01f || stage.Motion.Of(0) != null) continue;
+                    figure.StageX -= 400; // so that the glass cuts nothing off while it is measured
+                    var place = stage.Fight.Place(stage.Layout, figure);
+                    seen++;
+                    foreach (var at in glass.ShapeOf(figure, stage.Bodies)) most = Math.Max(most, ((at % glass.Width) + 1) / fine - stage.Fight.Gate.View.OnGlass(place.X, 0).X);
+                }
+                TestContext.Out.WriteLine($"{id} reaches {most / FieldLayout.ArtPixel:0.0} behind him, in {seen} pictures");
+                Assert.That(seen, Is.GreaterThan(30), id);
+                Assert.That(Casting.RoomBehind(stage.Fight.Figures[0]) - most, Is.InRange(0f, 12 * FieldLayout.ArtPixel), id);
+            }
+        }
+
+        /// <summary>Whoever rests is whole on the glass, in every picture of it: a coat and a sword too, which no body knows of.</summary>
+        [Test]
+        public void WhoRestsIsWhole([Values("s1_1", "s1_4", ArtsStage.Giant)] string place, [Values("u01,u02,u04,u05", "u03,u07,u08,u14", "u02,u15,u10,u08", "u03,u10,u01,u15")] string party, [Values("1080x2400", "1080x1920", "1440x1920")] string size)
+        {
+            Need();
+            const float fine = .25f;
+            var (wide, high) = (float.Parse(size.Split('x')[0]), float.Parse(size.Split('x')[1]));
+            var stage = new ArtsStage(place, 1, true, party: party.Split(','), height: high, width: wide);
+            var glass = new Glass(stage.Fight, stage.Layout, fine) { Hers = Hers.Value, Painted = new PlayedGlass(stage, place) };
+            int seen = 0, cut = 0;
+            var who = new Dictionary<string, int>();
+            for (var k = 0; k < 60 * 12; k++)
+            {
+                stage.Next();
+                if (CastingTests.IsCovered(stage)) continue;
+                for (var i = 0; i < 4; i++)
+                {
+                    var figure = stage.Fight.Figures[i];
+                    if (!stage.IsThere(i) || figure.Pose != Pose.Idle || Math.Abs(figure.Goes) > .01f || stage.Motion.Of(i) != null) continue;
+                    seen++;
+                    var beyond = glass.ShapeOf(figure, stage.Bodies).Count(at => at % glass.Width == 0 || at % glass.Width == glass.Width - 1);
+                    if (beyond == 0) continue;
+                    cut++;
+                    who[figure.Id] = who.GetValueOrDefault(figure.Id) + 1;
+                }
+            }
+            TestContext.Out.WriteLine($"{place} {party} {size}: {cut} of {seen} who rest are cut: {string.Join(", ", who.Select(w => $"{w.Key} {w.Value}"))}");
+            Assert.That(seen, Is.GreaterThan(40));
+            Assert.That(cut, Is.Zero);
+        }
+
         private static void Need()
         {
             if (File.ReadAllBytes(ArtsStage.InRepo("client/Assets/Art/Units/u02/atlas_0.png"))[0] != 0x89) Assert.Ignore("the pictures are not fetched: git lfs pull");

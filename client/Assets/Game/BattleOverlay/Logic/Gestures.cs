@@ -87,6 +87,12 @@ namespace Game.BattleOverlay
             _touched = touched;
         }
 
+        /// <summary>
+        /// Asked when a finger comes down: it only repeats the tap that let the card before the fight go (SecondTap). Then its tap does nothing, wherever it lifts: no skill, no item, no button (T-270).
+        /// A swipe or a drag of the same finger counts.
+        /// </summary>
+        public Func<bool>? IsSecondTap { get; set; }
+
         private enum Way
         {
             Free,
@@ -110,7 +116,7 @@ namespace Game.BattleOverlay
             for (var i = 0; i < Fingers; i++)
             {
                 if (_fingers[i].Way != Way.Free) continue;
-                _fingers[i] = new Finger { Way = Way.Down, Id = finger, Place = place, FromX = x, FromY = y, LowX = x, LowY = y, X = x, Y = y };
+                _fingers[i] = new Finger { Way = Way.Down, Id = finger, Place = place, FromX = x, FromY = y, LowX = x, LowY = y, X = x, Y = y, IsSecondTap = IsSecondTap?.Invoke() == true };
                 _touched.Pressed(place, x, y);
                 return;
             }
@@ -168,7 +174,7 @@ namespace Game.BattleOverlay
             _fingers[i] = default;
             switch (f.Way)
             {
-                case Way.Down:
+                case Way.Down when !f.IsSecondTap:
                     _touched.Tapped(f.Place);
                     break;
                 case Way.Drag:
@@ -259,6 +265,7 @@ namespace Game.BattleOverlay
             public Way Way;
             public int Id;
             public TouchPlace Place;
+            public bool IsSecondTap;
             public float FromX, FromY, LowX, LowY, X, Y, Rests;
             public bool Strays;
 

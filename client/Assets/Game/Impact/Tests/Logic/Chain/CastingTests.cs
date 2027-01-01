@@ -135,6 +135,28 @@ namespace Game.Impact.Tests
             Assert.That(free / (float)near, Is.GreaterThanOrEqualTo(WithWays), "before a hero");
         }
 
+        /// <summary>
+        /// With three enemies on the field every spot that is tried asks how wide each of them is. That read their names anew each time, and made up to 180 KB in every picture (review of T-264). The test of the whole
+        /// show (ImpactTests.DrawingMakesNoGarbage) has one enemy.
+        /// </summary>
+        [Parallelizable(ParallelScope.None)] // the counter also has what a thread loses when another one makes the runtime collect
+        [Test]
+        public void AFieldOfEnemiesMakesNoGarbage([Values("s1_1", "s1_4")] string place, [Values("u01,u02,u04,u05", "u07,u01,u14,u03", "u14,u15,u05,u10")] string party)
+        {
+            var stage = new ArtsStage(place, 1, true, party: party.Split(','), enemiesFall: true);
+            for (var k = 0; k < 30; k++) stage.Next();
+            var (before, pictures, most) = (stage.Made, 0, 0);
+            for (; pictures < 60 * 12 && !stage.Fight.IsOver; pictures++)
+            {
+                stage.Next();
+                most = Math.Max(most, Enumerable.Range(4, stage.Fight.Figures.Count - 4).Count(i => stage.IsThere(i) && stage.Fight.Figures[i].Unit.Alive));
+            }
+            TestContext.Out.WriteLine($"{place} {party}: {(stage.Made - before) / pictures} bytes a picture, {most} enemies");
+            Assert.That(pictures, Is.GreaterThan(30));
+            Assert.That(most, Is.GreaterThanOrEqualTo(3));
+            Assert.That((stage.Made - before) / pictures, Is.LessThan(200), "bytes for each picture");
+        }
+
         private const float Spare = 12;
 
         /// <summary>It is a picture and no more: the same fight with the same flicks is the same one in the sim.</summary>

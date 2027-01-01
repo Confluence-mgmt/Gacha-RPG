@@ -14,6 +14,9 @@ namespace Game.ArenaScreens.Tests
     /// <summary>The Arena as the real server tells it, with made-up opponents. It plays each fight again from the taps. A test changes what it needs.</summary>
     public sealed class ArenaCalls
     {
+        /// <summary>Whoever a player can meet: nobody without a drawing is in a pool.</summary>
+        private string[] Drawn => _config.Tables.UnitTable.All.Select(u => u.Id).Where(u => Menu.HeroArt.Painted.Contains(u)).ToArray();
+
         private readonly FakePlayer _player;
         private readonly GameConfig _config;
 
@@ -112,7 +115,7 @@ namespace Game.ArenaScreens.Tests
             Id = Guid.NewGuid(),
             House = i == 4 ? "house_1" : null,
             Power = 61_300 + 2_750 * i,
-            Units = Enumerable.Range(0, 4).Select(u => _config.Tables.UnitTable.All[(3 * i + u) % _config.Tables.UnitTable.Count].Id).ToArray(),
+            Units = Enumerable.Range(0, 4).Select(u => Drawn[(3 * i + u) % Drawn.Length]).ToArray(),
         }).ToArray();
 
         /// <summary>Whichever question comes next settles the fight that ran out.</summary>

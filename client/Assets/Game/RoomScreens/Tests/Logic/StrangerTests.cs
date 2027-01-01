@@ -149,7 +149,7 @@ namespace Game.RoomScreens.Tests
 
             // The other phone does as this one does: it takes what the room lacks, each time that something is new.
             var before = _rooms.Calls.Count(c => c == "ChooseUnits");
-            foreach (var other in new[] { "u05", "u04", "u05", "u06", "u05", "u04" })
+            foreach (var other in new[] { "u05", "u04", "u05", "u08", "u05", "u04" })
             {
                 guest.Units = guest.Units.OrderBy(u => u.Unit != other).ToArray();
                 room.Moved();

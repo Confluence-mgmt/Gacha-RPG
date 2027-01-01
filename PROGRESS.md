@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T21:08Z | T-271 is in review
+Heartbeat: 2027-01-01T22:41Z | Blender: what it is for and how we work with it (R122)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,12 +20,17 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | tools merged (389), 403 reads the last page of the session (reviewer gtCLLaJRw9UJzQdqH) | builder ghTfmweVCHNvvoqCY plays run 53183689940 (b51a2fd7): first swipe, then fifteen minutes; crash hunt at the summon |
-| T-264 an Arts looks finished, and the line uses the stage | 385 at 22aebb89. Two blind judges: better in all six pairs, 6.5 and 6.0, goal 7. Step A (places with weapons, leftovers) goes in, step B (the actor has the stage, one ability after the other, closer camera) is a second pull request | local worker, then a reviewer |
-| T-271 the town and the length of a summon | 404 at 6fd62412: eleven new heroes 36 s -> 11 s. Reviewer konH5nsuMPmCFn9zS; samples must show heroes who exist | builder jaGeXuWLAphtVBx7a |
-| T-270 the first swipe of a fight | merged (399, second part 402); a third, small part is being built | builder gh2ckLd7XJti15bCB, reviewer j99ZV9HCYV4Kf8Jgb |
-| T-269 Unity's run is whole again and quick | merged (396, b0ff3a15). To prove in the next Unity run on main: summon suite without 139, Impact under 120 s, PlayMode-Together green, no suite "NOT to its end", under 60 minutes | nobody; the orchestrator reads the run |
-| T-263 Kaeda's paintings for True Arts and Super Arts | 400 opens the tool for 2 dollars (R121), round two: pin the briefs; nothing bought before the reviewer's yes | builder gVR7Z6FKAjMAi2uBk, reviewer hCMyyQzHkkaJ1DWni |
+| T-254 a robot plays the real app, film and sound | third build b0ff3a15 played (68c3044a on claude/T-254-first-play): first touch counts, twelve findings gone; next build after 404 and 406 | builder ghTfmweVCHNvvoqCY |
+| T-264 an Arts looks finished, and the line uses the stage | step A: 385 at ae47631d in review (gdyomScuFvn8moM99). Judges 6.5 and 6.0, goal 7. Step B after it: the actor has the stage, one ability after the other, closer camera | local worker |
+| T-271 the town and the length of a summon | merged (404). Small, later: a second quick tap on Skip runs past the banner's new hero | nobody |
+| T-273 the pages are light and full | from docs/tickets/round-3-compare.md (first full comparison: look 4.9, feel 4.2, function 7.4) | builder jaGeXuWLAphtVBx7a |
+| T-274 a win feels like a win | win word, last battle, result, drops | builder j6FBox3xHMFWQEFbV |
+| T-275 the card comes back for one picture; sums weigh | the swipe's last part (406) is merged | builder gh2ckLd7XJti15bCB |
+| T-245 the page of a hero | first the figures that breathe, as its own pull request, then the pages, then enhancing | builder i4LYkg6YRkL26ujSb |
+| T-272 the pages Unity really draws | six faults measured in run 53198181740, a black drawer among them, and why our fast pictures missed them | builder kQihoUxCe3rutLL3w |
+| T-270 the first swipe of a fight | merged, all three parts (399, 402, 406) | nobody |
+| T-269 Unity's run is whole again and quick | proved in run 53198181740: 38 of 38 suites, 4167 tests, no crash, 52 minutes. Left: one picture test (AHeroWithSheetsPlaysHisOwnMoves) and the key filter that hides 1.8 % of random folder names | builder khxY5ohN8unKfU4EU |
+| T-263 Kaeda's paintings for True Arts and Super Arts | tool open (400, R121); the builder buys, True Arts first, 2 dollars at most | builder gVR7Z6FKAjMAi2uBk |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 

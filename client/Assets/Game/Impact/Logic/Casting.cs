@@ -39,7 +39,7 @@ namespace Game.Impact
         /// The places of the party, from the right edge of what is seen and up from the lower edge of the band: two rows over the right half of the glass, the front one a little lower. With the ten heroes there are, as they are
         /// drawn with ring, scythe and glaive, nobody is hidden by more than a quarter there, in no team, and no face is (WholeTests). When the camera is near there is less room, and they move together.
         /// </summary>
-        private static readonly (float X, float Up)[] Back = { (110, 80), (160, 340) }, Front = { (450, 12), (430, 290) };
+        private static readonly (float X, float Up)[] Back = { (110, 80), (160, 340) }, Front = { (482, 12), (430, 290) };
         private const float FromTheRight = 110, NearTogether = .72f, HerRow = 80, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
 
         /// <summary>
@@ -247,7 +247,7 @@ namespace Game.Impact
         private void Stand(ref Seat seat, Figure figure, bool hasWays, float seconds, FieldLayout layout)
         {
             var bare = Bare(figure, layout);
-            var (x, y) = HomeOf(seat, layout);
+            var (x, y) = HomeOf(seat, figure, layout);
             if (_isCleared && seat.Wing == 0 && seat.HasPlace && !IsFree(x, y, figure.Unit.Index)) (x, y) = (seat.X, seat.Y);
             var step = seat.HasPlace ? (_hurries > 0 ? StepsBack : Glides) * seconds : float.PositiveInfinity; // the camera comes near, and he stays on the glass
             (seat.X, seat.Y) = (seat.HasPlace ? seat.X + Within(x - seat.X, step) : x, seat.HasPlace ? seat.Y + Within(y - seat.Y, step) : y);
@@ -297,10 +297,16 @@ namespace Game.Impact
             }
             var behind = Math.Max(hers, heroes / 2);
             int before = 0, back = 0;
+            // Of those who strike near, whoever reaches farthest behind him with his weapon comes last: behind he would have no room for it.
+            for (var i = 0; i < _seats.Length; i++) _seats[i].IsPlaced = figures[i].IsEnemy;
             for (var turn = 0; turn < 3; turn++)
-                for (var i = 0; i < _seats.Length; i++)
+                while (true)
                 {
-                    if (figures[i].IsEnemy || (Bodies?.Of(i) != null ? 0 : IsClose(figures[i]) ? 2 : 1) != turn) continue;
+                    var i = -1;
+                    for (var k = 0; k < _seats.Length; k++)
+                        if (!_seats[k].IsPlaced && (Bodies?.Of(k) != null ? 0 : IsClose(figures[k]) ? 2 : 1) == turn && (i < 0 || (turn == 2 && RoomBehind(figures[k]) < RoomBehind(figures[i])))) i = k;
+                    if (i < 0) break;
+                    _seats[i].IsPlaced = true;
                     ref var seat = ref _seats[i];
                     seat.IsBack = back < behind;
                     (seat.Row, seat.Rows) = seat.IsBack ? (back++, behind) : (before++, heroes - behind);
@@ -361,12 +367,12 @@ namespace Game.Impact
         private float _quiet = float.PositiveInfinity;
         private bool _isCleared;
 
-        private (float X, float Y) HomeOf(in Seat seat, FieldLayout layout)
+        private (float X, float Y) HomeOf(in Seat seat, Figure figure, FieldLayout layout)
         {
             if (_isCleared)
             {
                 var place = seat.Wing > 0 ? _wing[seat.Wing - 1] : Alone;
-                return (Math.Min(layout.Width, _right) - FromTheRight - ((place.X - FromTheRight) * Together(layout)), Math.Min(layout.BandBottom - _higher, _low) - place.Up);
+                return (Math.Min(layout.Width, _right) - Math.Max(RoomBehind(figure), FromTheRight + ((place.X - FromTheRight) * Together(layout))), Math.Min(layout.BandBottom - _higher, _low) - place.Up);
             }
             var (x, up) = (seat.IsBack ? Back : Front)[Math.Min(1, seat.Row)];
             if (!seat.IsBack && seat.Row > 0 && _hasGiant) x -= ForAGiant; // the lower one stands under his hand
@@ -381,8 +387,14 @@ namespace Game.Impact
             var (atX, atY) = (right - FromTheRight - ((x - FromTheRight) * Together(layout)), Math.Min(layout.BandBottom - _higher, _low) - up);
             if (!seat.IsBack && Lead >= 0 && !isHerLeap && (_seats[Lead].IsBack || _seats[Lead].Row != seat.Row) && IsClose(_fight.Figures[Lead]) && Math.Abs(_seats[Lead].FrontY - atY) < InHisRow)
                 atX = Math.Max(atX, Math.Min(_seats[Lead].FrontX + RoomOfTheLead, right - LeastFromTheRight));
-            return (atX, atY);
+            return (Math.Min(atX, right - RoomBehind(figure)), atY);
         }
+
+        /// <summary>
+        /// So far he reaches behind him while he rests, with his coat and his weapon, and a little more: whoever waits is whole on the glass. In pixels of the art, as the drawings have it
+        /// (WholeTests.EachOneStandsWhereHisDrawingHasRoom measures them again). Whoever is not here has less than any place leaves him.
+        /// </summary>
+        internal static float RoomBehind(Figure figure) => (figure.Id switch { "u01" => 70, "u02" => 77, "u03" => 124, "u04" => 90, "u05" => 58, "u07" => 92, "u08" => 83, "u10" => 83, "u14" => 59, "u15" => 60, _ => 50 } + 4) * FieldLayout.ArtPixel;
 
         private float Together(FieldLayout layout) => Mix(1, NearTogether, Part(((layout.Width / Math.Max(1, _right - _left)) - NearFrom) / (NearTo - NearFrom)));
 
@@ -593,7 +605,7 @@ namespace Game.Impact
 
         private struct Seat
         {
-            public bool IsCalled, Casts, HasPlace, IsBack, LeadsAlone;
+            public bool IsCalled, Casts, HasPlace, IsBack, IsPlaced, LeadsAlone;
             public ActionSlot Level;
             public int Number, Order, Row, Rows;
 
