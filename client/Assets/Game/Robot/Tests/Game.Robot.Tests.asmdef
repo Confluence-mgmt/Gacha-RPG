@@ -1,0 +1,48 @@
+{
+    "name": "Game.Robot.Tests",
+    "rootNamespace": "Game.Robot.Tests",
+    "references": [
+        "Game.App",
+        "Game.BattleOverlay",
+        "Game.BattleView",
+        "Game.Comfort",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Effects",
+        "Game.Equip",
+        "Game.FirstSession",
+        "Game.FramePlayer",
+        "Game.HandOver",
+        "Game.Home",
+        "Game.Impact",
+        "Game.Menu",
+        "Game.MenuPages",
+        "Game.Motion",
+        "Game.Net",
+        "Game.Quests",
+        "Game.Robot",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Story",
+        "Game.Strings",
+        "Game.SummonScreens",
+        "Game.UiKit",
+        "Game.Units",
+        "UnityEditor.TestRunner",
+        "UnityEngine.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Grpc.Core.Api.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "MasterMemory.dll",
+        "MessagePack.Annotations.dll",
+        "MessagePack.dll"
+    ]
+}

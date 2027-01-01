@@ -50,7 +50,7 @@ namespace Game.MenuPages
 
         private void Update()
         {
-            if (SignIn.IsIn) _here.Tick(Time.unscaledDeltaTime * 1000, SignIn.Player, GameNet.Server);
+            if (SignIn.IsIn) _here.Tick(GameTime.Delta * 1000, SignIn.Player, GameNet.Server);
         }
     }
 }

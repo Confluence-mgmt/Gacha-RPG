@@ -82,9 +82,9 @@ namespace Game.BattleOverlay
             if (Overlay == null || _screen.Layout is not { } field) return;
             if (!ReferenceEquals(field, _fitted)) Fit(field);
             _art!.Pass();
-            Overlay.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
+            Overlay.Draw(Frozen ? 0 : GameTime.Delta);
             _canvas!.Paint();
-            if (_page != null && Overlay.End.Phase is EndPhase.Fighting or EndPhase.Results) _pages.Pass(Frozen ? Pages.RunSeconds : Time.unscaledDeltaTime, _page.Change);
+            if (_page != null && Overlay.End.Phase is EndPhase.Fighting or EndPhase.Results) _pages.Pass(Frozen ? Pages.RunSeconds : GameTime.Delta, _page.Change);
             // Stopped by a call or by the button: the page says so either way.
             if (_page == null && Overlay.End.Phase == EndPhase.Fighting && (_wantsMenu || (Overlay.Fight.Clock.Holds & Hold.Player) != 0)) OpenPaused();
         }

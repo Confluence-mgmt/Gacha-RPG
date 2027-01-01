@@ -263,3 +263,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-255 | No dead end in the first session | serial | none | merged |
 | T-256 | The same work, without the waste | parallel | none | in flight |
 | T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | in flight |
+| T-259 | Every hero really moves | serial | T-258 | in flight |
