@@ -71,6 +71,25 @@ namespace Game.Client.Tests
             Assert.GreaterOrEqual(seen, 30);
         }
 
+        /// <summary>
+        /// Everything above measures a page that has come to rest. The pages after a fight were on the glass then, and walked in from the side before: whoever taps on quickly, as the robot of T-254, saw
+        /// them with half of their buttons beyond it, and no test did. So each of them comes and goes in its place.
+        /// </summary>
+        [Test]
+        public void ThePagesAfterAFightStayOnTheGlassOnTheirWay()
+        {
+            var pages = typeof(Results.EndPage).Assembly.GetTypes().Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(Results.EndPage))).ToArray();
+            Assert.GreaterOrEqual(pages.Length, 2);
+            foreach (var type in pages)
+            {
+                var page = (MenuPage)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
+                var stage = new Stage(new UiKit.Motion(KitFiles.Plain()), new[] { new Element { Id = "A", Part = "second-button" } }, 0, page.Way, 1080);
+                for (var ms = 0; ms < 600; ms += 16) Assert.AreEqual(0, stage.PoseOf("A", ms).Side, type.Name + " comes");
+                stage.Close(600);
+                for (var ms = 600; ms < 1200; ms += 16) Assert.AreEqual(0, stage.PoseOf("A", ms).Side, type.Name + " goes");
+            }
+        }
+
         /// <summary>As the four heroes were before: each wider than his place.</summary>
         [Test]
         public void ItSeesWhatLiesOnAnother()
