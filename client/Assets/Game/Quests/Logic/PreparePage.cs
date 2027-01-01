@@ -110,7 +110,7 @@ namespace Game.Quests
             yield return Make.Part("Band/Place", "art", "tall", 20, 1296, 1040, 524, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover"));
             yield return Make.Part("Band", "art", "tall", 10, 1286, 1060, 544, e => (e.Art, e.Tint, e.Form) = ("edge_metal", "gold", "plate"));
             if (chief != null && Foes.Face(chief) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
-                 yield return Make.Part("Foe/Face", "art", "field", 600, 1300, 440, 440, e => e.Art = face);
+                yield return Make.Part("Foe/Face", "art", "field", 600, 1300, 440, 440, e => e.Art = face);
             if (chief != null) yield return Make.Text("Foe", "field", 48, 1345, 660, 66, words.Name(chief.NameId), "section");
             else yield return Make.Text("Foe", "field", 48, 1353, 700, 50, string.Join(", ", last.Select(f => words.Name(f.NameId))), "label");
             foreach (var e in StagePopUp.WeakTo(Desk, Foes.WeakTo(Desk, stage), "field", 48, 1468)) yield return e;

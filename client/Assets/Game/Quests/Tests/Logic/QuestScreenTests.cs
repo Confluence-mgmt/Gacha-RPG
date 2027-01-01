@@ -672,6 +672,42 @@ namespace Game.Quests.Tests
             Assert.AreEqual(small, _menu.Place("Chapter/2").X, .01f);
         }
 
+        /// <summary>Round 2, Feel, 15: a swipe lets the map glide aside in about .3 s, quickly first and softly at the end. One more on the way goes on from where it is.</summary>
+        [Test]
+        public void TheLargeMapGlides()
+        {
+            _menu.Start();
+            Go("World");
+            Tap("Larger");
+            float Now(string id) => _menu.Place(id).X;
+            var (start, apart) = (Now("Chapter/2"), Now("Land/2") - Now("Chapter/2"));
+            _menu.Swipe("Water", 1);
+            var seen = new List<float>();
+            for (var i = 0; i < 25; i++)
+            {
+                _menu.Pass(16);
+                seen.Add(Now("Chapter/2"));
+                Assert.AreEqual(apart, Now("Land/2") - Now("Chapter/2"), .01f, "sign and island go together");
+            }
+            Assert.Greater(seen[0], start - 120, "it does not jump");
+            for (var i = 1; i < seen.Count; i++) Assert.LessOrEqual(seen[i], seen[i - 1], "one way only");
+            Assert.Greater(seen[4] - seen[9], seen[12] - seen[17], "softly at the end");
+            Assert.AreEqual(start - 270, seen[20], .01f, "there after about .3 s");
+            Assert.AreEqual(start - 270, seen[24], .01f);
+
+            _menu.Swipe("Water", -1);
+            _menu.Pass(100);
+            var half = Now("Chapter/2");
+            _menu.Swipe("Water", -1);
+            _menu.Pass(16);
+            Assert.Less(Math.Abs(Now("Chapter/2") - half), 150, "from where it is");
+            _menu.Pass(600);
+            Assert.AreEqual(start + 270, Now("Chapter/2"), .01f);
+            _menu.Swipe("Water", -1);
+            _menu.Pass(600);
+            Assert.AreEqual(start + 270, Now("Chapter/2"), .01f, "the end of the world");
+        }
+
         /// <summary>The next stage is known only with the first answer. The page waits for it, and Back works meanwhile.</summary>
         [Test]
         public void BeforeTheFirstAnswer()
