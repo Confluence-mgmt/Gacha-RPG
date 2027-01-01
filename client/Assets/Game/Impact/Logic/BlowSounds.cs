@@ -26,8 +26,17 @@ namespace Game.Impact
 
         private static readonly Dictionary<string, int> Counts = new Dictionary<string, int>
         {
-            ["hit_steel"] = 6, ["hit_magic"] = 6, ["hit_body"] = 4, ["critical"] = 4, ["break"] = 2, ["last"] = 1,
-            ["cutin"] = 4, ["slam"] = 4, ["tear"] = 4, ["portal"] = 1, ["portal_short"] = 4,
+            ["hit_steel"] = 6,
+            ["hit_magic"] = 6,
+            ["hit_body"] = 4,
+            ["critical"] = 4,
+            ["break"] = 2,
+            ["last"] = 1,
+            ["cutin"] = 4,
+            ["slam"] = 4,
+            ["tear"] = 4,
+            ["portal"] = 1,
+            ["portal_short"] = 4,
         };
 
         private static readonly string[] All = Counts.Keys.Concat(Skills).Concat(Heavy).Concat(Rises).ToArray();
