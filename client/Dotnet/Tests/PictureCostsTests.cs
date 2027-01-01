@@ -20,7 +20,7 @@ namespace Game.Client.Tests
         {
             var pipeline = ClientFolder.Read("Assets/Settings/Pipeline.asset");
             foreach (var name in Off) StringAssert.Contains($"\n  {name}: 0\n", pipeline);
-            // Not this one: without it the lights of Impact and of the painted fire are cut off at white one by one, and the ring on the ground of True Arts turns from orange to
+            // Not this one: without it the lights of Impact and of the painted fire are cut off at white one by one, and the ring on the ground of a great ability turns from orange to
             // yellow-green (review of T-243). Whoever wants it off shows both pictures out of Unity first.
             StringAssert.Contains("\n  m_SupportsHDR: 1\n", pipeline);
             StringAssert.Contains("\n  m_MSAA: 1\n", pipeline, "one sample for each pixel");
