@@ -8,7 +8,7 @@ using NUnit.Framework;
 
 namespace Game.Client.Tests
 {
-    /// <summary>T-233: tools/handover/drop.py takes what an artist delivers. The real tool on a small repo with the real pictures in it.</summary>
+    /// <summary>T-233: tools/handover/drop.py takes what an artist delivers. The real tool on a small repo with pictures of the real names and sizes: the real files are not there on GitHub (Git LFS).</summary>
     public sealed class DropInTests
     {
         private const string Main = "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/main.png", Sounds = "client/Assets/Game/Sound";
@@ -23,10 +23,15 @@ namespace Game.Client.Tests
         {
             _root = Directory.CreateTempSubdirectory("client-drop-").FullName;
             Directory.CreateDirectory(Given);
-            foreach (var file in new[] { Main, Main + ".meta", "client/Assets/Art/Units/u02/atlas_0.png", "client/Assets/Art/Units/u03/atlas_0.png", Sounds + "/README.md" })
+            foreach (var file in new[] { Main + ".meta", Sounds + "/README.md" })
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(Repo, file))!);
                 File.Copy(Path.Combine(HandOverFacts.Repo, file), Path.Combine(Repo, file));
+            }
+            foreach (var (file, width, height) in new[] { (Main, 96, 96), ("client/Assets/Art/Units/u02/atlas_0.png", 1020, 1380), ("client/Assets/Art/Units/u03/atlas_0.png", 1020, 924) })
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(Repo, file))!);
+                File.WriteAllBytes(Path.Combine(Repo, file), Png.Of(width, height));
             }
             Directory.CreateDirectory(_root + "/facts");
             File.WriteAllText(_root + "/facts/facts.json", "{\"pictures\":{},\"sounds\":[{\"kind\":\"cue\",\"id\":\"Cue.Claim\",\"file\":\"Cues/claim\",\"seconds\":0.85}," +
@@ -116,6 +121,16 @@ namespace Game.Client.Tests
             Assert.AreEqual(1, code, text);
             StringAssert.Contains("main.png is a link and no file", text);
             Assert.AreEqual("", Changed());
+        }
+
+        [Test]
+        public void OursIsNotHere()
+        {
+            File.WriteAllText(Path.Combine(Repo, Main), "version https://git-lfs.github.com/spec/v1\noid sha256:4d7a\nsize 12345\n");
+            File.WriteAllBytes(Given + "/main.png", Png.Of(96, 96));
+            var (code, text) = Drop("take");
+            Assert.AreEqual(1, code, text);
+            StringAssert.Contains("main.png: our own picture is not on this computer, so its size is not known. Run git lfs pull", text);
         }
 
         [Test]

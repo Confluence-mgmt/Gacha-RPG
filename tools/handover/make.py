@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.dont_write_bytecode = True
 import files  # ours, beside this one
 
+NOT_HERE = "the picture is not here: git lfs pull"
 LOOK = "client/Assets/Art/UiKit/Resources/Looks/Plain"
 read = lambda path: json.loads(path.read_text(encoding="utf-8"))
 say = lambda w, h: f"{w} x {h}"
@@ -68,7 +69,8 @@ def picture_lines(repo):
     lines = []
     for path in every:
         name = Path(path).stem
-        width, height, _ = files.png((repo.root / path).read_bytes())
+        data = (repo.root / path).read_bytes()
+        width, height = (0, 0) if files.is_pointer(data) else files.png(data)[:2]
         in_look = "/Looks/" in path
         use = repo.facts["pictures"].get(name, {}) if in_look else {}
         said = repo.said.get(name, {}) if in_look else {}
@@ -83,9 +85,9 @@ def picture_lines(repo):
             "draw it in round": "never" if rule["who"] == "us" else "1, the three screens" if first & set(pages) else "2" if pages or "where" in rule or said else "ask first",
             "state": next((words for end, words in STATES if re.search(end, name)), "normal"),
             "who makes it": repo.rules["who"][rule["who"]],
-            "size in pixels": say(width, height),
+            "size in pixels": say(width, height) if width else NOT_HERE,
             "how large on the glass (1080 wide)": drawn(use),
-            "safe area": safe(said.get("safe"), use.get("seen"), width, height),
+            "safe area": safe(said.get("safe"), use.get("seen"), width, height) if width else NOT_HERE,
             "corners that stretch": corners(repo, name, use) if in_look else "none, it is never stretched",
             "color": color(repo, use),
             "words stand on it": "yes, keep its middle calm (or empty, as ours)" if use.get("words") and use["most"][0] >= 200 and not name.startswith(("icon_", "element_", "edge_")) else "no",
@@ -295,11 +297,14 @@ def style(repo, lines, screens):
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("out", type=Path); ask.add_argument("--facts", type=Path); ask.add_argument("--repo", type=Path, default=HERE.parents[1]); ask.add_argument("--lists-only", action="store_true")
+    ask.add_argument("--without-large", action="store_true", help="for the check on GitHub, which fetches no large pictures. Never for a folder that is handed over")
     asked = ask.parse_args()
     facts = asked.facts or asked.repo / "client/Build/handover/facts"
     if not (facts / "facts.json").is_file(): sys.exit(f"handover: there are no facts in {facts}. Run tools/handover/make.sh, it makes them first")
     if asked.out.exists() and any(asked.out.iterdir()): sys.exit(f"handover: {asked.out} is not empty. Name a new folder: nothing is ever written over")
     repo = Repo(asked.repo.resolve(), facts)
+    absent = sum(files.is_pointer((repo.root / p).read_bytes()[:40]) for p in files.pictures(repo.root))
+    if absent and not asked.without_large: sys.exit(f"handover: {absent} pictures are not here, only their pointers. Run git lfs pull, then again. Nothing was made")
     lines, sounds, voices = picture_lines(repo), sound_lines(repo), voice_lines(repo)
     lines.sort(key=lambda l: (l["draw it in round"], l["give it back as"]))
     for name, rows in (("pictures", lines), ("pages", page_lines(repo)), ("sounds", sounds), ("voices", voices)): write(asked.out / "lists" / f"{name}.csv", rows)
@@ -322,6 +327,7 @@ def main():
         (asked.out / "made-from.txt").write_text(f"Made by tools/handover/make.py from commit {commit or 'unknown'}.\n", encoding="utf-8")
     new = sorted({v["hero"] for v in voices if v["what it means (English)"].startswith("TO BE")})
     count = lambda who: sum(l["who makes it"].startswith(who) for l in lines if l["file"])
+    if absent: print(f"handover: {absent} pictures were not here, so nobody looked at their size")
     print(f"handover: {count('a person')} pictures for a person, {count('us')} of ours, {len(sounds)} sounds, {len(voices)} voice lines in {asked.out}" + (f"\nhandover: still without words: {', '.join(new)} (tools/handover/voices.json)" if new else ""))
 
 

@@ -13,6 +13,11 @@ def pictures(repo):
     return sorted(p for p in found if not NOT_SEEN.search(p))
 
 
+def is_pointer(data):
+    """Git LFS has not brought the picture: its file is three lines of text (README.md, "Without the large pictures")."""
+    return data.startswith(b"version https://git-lfs")
+
+
 class Broken(Exception):
     """The words are for the artist."""
 

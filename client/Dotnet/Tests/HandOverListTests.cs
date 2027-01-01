@@ -27,8 +27,9 @@ namespace Game.Client.Tests
         {
             await HandOverFacts.Get();
             _out = Directory.CreateTempSubdirectory("client-handover-").FullName;
-            var (code, text) = ClientFolder.Run("python3", "", null, "-I", Tool, "--facts", HandOverFacts.Folder, _out + "/folder");
+            var (code, text) = ClientFolder.Run("python3", "", null, "-I", Tool, "--without-large", "--facts", HandOverFacts.Folder, _out + "/folder");
             Assert.AreEqual(0, code, text);
+            TestContext.Progress.WriteLine(text.Trim()); // how many pictures were not here
         }
 
         [OneTimeTearDown]
@@ -47,9 +48,18 @@ namespace Game.Client.Tests
             foreach (var line in lines)
                 foreach (var column in new[] { "name", "what it is", "size in pixels", "safe area", "corners that stretch", "where it is seen", "who makes it" })
                     Assert.IsNotEmpty(line[column], line["name"] + ": " + column);
+            var measured = 0;
             foreach (var line in lines.Where(l => l["file"] != ""))
             {
-                var (w, h) = HandOverFacts.SizeOf(File.ReadAllBytes(Path.Combine(HandOverFacts.Repo, line["file"])));
+                var png = File.ReadAllBytes(Path.Combine(HandOverFacts.Repo, line["file"]));
+                if (HandOverFacts.IsPointer(png))
+                {
+                    // On GitHub. make.sh runs this test with all pictures before it makes a folder.
+                    StringAssert.StartsWith("the picture is not here", line["size in pixels"], line["name"]);
+                    continue;
+                }
+                measured++;
+                var (w, h) = HandOverFacts.SizeOf(png);
                 Assert.AreEqual($"{w} x {h}", line["size in pixels"], line["name"]);
                 var safe = Regex.Match(line["safe area"], @"^(\d+) x (\d+), from (\d+) left and (\d+) top");
                 if (!safe.Success)
@@ -60,6 +70,7 @@ namespace Game.Client.Tests
                 var n = safe.Groups.Values.Skip(1).Select(g => int.Parse(g.Value)).ToArray();
                 Assert.That(n[0] > 0 && n[1] > 0 && n[0] + n[2] <= w && n[1] + n[3] <= h, line["name"] + ": " + line["safe area"]);
             }
+            Assert.Greater(measured, 100, "those of BattleOverlay, Units and the other features are always here");
             // What a page shows is found on that page.
             var seen = (JObject)(await HandOverFacts.Get())["pictures"]!;
             Assert.Greater(seen.Count, 250);
@@ -112,6 +123,24 @@ namespace Game.Client.Tests
                     File.Copy(Path.Combine(HandOverFacts.Repo, path), root + "/repo/" + path);
                 }
             }
+        }
+
+        /// <summary>A folder with holes in it would go out to a stranger, and nobody would see it here.</summary>
+        [Test]
+        public void NoFolderIsMadeOfPointers()
+        {
+            var root = Directory.CreateDirectory(_out + "/pointers").FullName;
+            foreach (var file in new[] { "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json", "config/units.json", "strings/names/units.en.json" })
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(root + "/repo/" + file)!);
+                File.Copy(Path.Combine(HandOverFacts.Repo, file), root + "/repo/" + file);
+            }
+            File.WriteAllText(root + "/repo/client/Assets/Art/UiKit/main.png", "version https://git-lfs.github.com/spec/v1\noid sha256:4d7a\nsize 12345\n");
+            Directory.CreateDirectory(root + "/repo/client/Assets/Game");
+            var (code, text) = ClientFolder.Run("python3", "", null, "-I", Tool, "--facts", HandOverFacts.Folder, "--repo", root + "/repo", root + "/out");
+            Assert.AreEqual(1, code, text);
+            StringAssert.Contains("1 pictures are not here, only their pointers. Run git lfs pull", text);
+            Assert.IsFalse(Directory.Exists(root + "/out"));
         }
 
         [Test]

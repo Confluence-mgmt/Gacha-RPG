@@ -18,6 +18,8 @@ The person hires (ruling R112); this gives them one folder to hand over, and tak
 - Voices: every hero of `config/units.json`, with the words in `voices.json`. A new hero stands there as "to be written".
 - The texts of the briefs and the style page: `docs/handover`. Names, colors and sizes in the style page come from `look.json`.
 
+**Without the large pictures.** Most pictures lie in Git LFS, and the check on every push fetches none of them. There the tests run with `--without-large`: names, pages, makers and texts are proved for all, size and safe area for those that are there, and the log says how many were not. `make.sh` has no such way out: it runs the same tests with all pictures, and refuses to make a folder when one is absent.
+
 Loudness is measured after ITU-R BS.1770 by `files.py`, held against ffmpeg's `ebur128`: within 0.1 LUFS.
 
 **Not there yet:** blows, break and portal are played by code (`Impact/Speaker.cs`, `SummonScreens/PortalSound.cs`) and look for no file. Nothing plays a voice. `drop.py` says so and takes none.

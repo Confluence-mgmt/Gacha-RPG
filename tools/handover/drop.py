@@ -49,6 +49,7 @@ class Places:
         ours = self.repo / found[0]
         try: width, height, clear = files.png(file.read_bytes())
         except files.Broken as e: raise Wrong(f"{called} {e}. Export it again")
+        if files.is_pointer(ours.read_bytes()[:40]): raise Wrong(f"{called}: our own picture is not on this computer, so its size is not known. Run git lfs pull, then again")
         want_w, want_h, was_clear = files.png(ours.read_bytes())
         if (width, height) != (want_w, want_h):
             times = width / want_w

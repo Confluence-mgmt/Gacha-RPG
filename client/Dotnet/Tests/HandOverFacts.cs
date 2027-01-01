@@ -169,7 +169,10 @@ namespace Game.Client.Tests
         private static readonly Lazy<Dictionary<string, string>> Files = new(() => Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.png", SearchOption.AllDirectories)
             .Where(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/", StringComparison.Ordinal)).GroupBy(f => Path.GetFileNameWithoutExtension(f)!).ToDictionary(f => f.Key, f => f.First()));
 
-        public static (int W, int H)? Size(string picture) => Files.Value.TryGetValue(picture, out var file) ? SizeOf(File.ReadAllBytes(file)) : null;
+        public static (int W, int H)? Size(string picture) => Files.Value.TryGetValue(picture, out var file) && File.ReadAllBytes(file) is var png && !IsPointer(png) ? SizeOf(png) : null;
+
+        /// <summary>Git LFS has not brought it: the check on GitHub fetches no large pictures.</summary>
+        public static bool IsPointer(byte[] file) => file.Length < 300 && Encoding.ASCII.GetString(file).StartsWith("version https://git-lfs", StringComparison.Ordinal);
 
         public static (int W, int H) SizeOf(byte[] png) => (png[16] << 24 | png[17] << 16 | png[18] << 8 | png[19], png[20] << 24 | png[21] << 16 | png[22] << 8 | png[23]);
     }
