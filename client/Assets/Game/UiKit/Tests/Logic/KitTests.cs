@@ -71,15 +71,15 @@ namespace Game.UiKit.Tests
             string Kind(Role r) => r.Size >= 54 ? "title" : r.Family == Ours.Font("heading") ? "button" : r.Size >= 36 ? "text" : "small";
             var kinds = menu.GroupBy(r => Kind(r.Role)).ToDictionary(g => g.Key, g => g.ToArray());
             CollectionAssert.AreEquivalent(new[] { "title", "button", "text", "small" }, kinds.Keys);
-            foreach (var (kind, most) in new[] { ("button", 1), ("text", 1), ("small", 2) }) // 30 beside 32 until the pages have room for 32 (point 4 of the ticket)
-                Assert.AreEqual(most, kinds[kind].Select(r => r.Role.Size).Distinct().Count(), kind + " has one size: " + string.Join(", ", kinds[kind].Select(r => r.Name + " " + r.Role.Size)));
+            foreach (var kind in new[] { "button", "text", "small" })
+                Assert.AreEqual(1, kinds[kind].Select(r => r.Role.Size).Distinct().Count(), kind + " has one size: " + string.Join(", ", kinds[kind].Select(r => r.Name + " " + r.Role.Size)));
             Assert.That(kinds["title"].Select(r => r.Role.Size).Distinct().Count(), Is.LessThanOrEqualTo(2), "of a page, and of a box on it");
             float Size(string kind) => kinds[kind].Max(r => r.Role.Size);
             Assert.That(kinds["title"].Min(r => r.Role.Size) / Size("button"), Is.GreaterThanOrEqualTo(1.15f));
             Assert.That(Size("button") / Size("text"), Is.GreaterThanOrEqualTo(1.1f));
             Assert.That(Size("text") / Size("small"), Is.GreaterThanOrEqualTo(1.1f));
             // A value is as large as the text and stronger. Everything else that is read is light.
-            var values = new[] { "number", "low", "gain", "full", "hp", "atk", "def" };
+            var values = new[] { "number", "low", "gain", "full" };
             foreach (var (name, role) in kinds["text"].Concat(kinds["small"])) Assert.AreEqual(values.Contains(name) ? 700 : 600, role.Weight, name);
 
             // What a value is can be told by its color, and what is a label is quieter than what it is the label of.
@@ -87,6 +87,33 @@ namespace Game.UiKit.Tests
             foreach (var n in new[] { "hp", "atk", "def", "gain", "full" }) Assert.AreNotEqual(Ours.Color("text").Hex, Ours.Color(Ours.Role(n).Color).Hex, n);
             Assert.AreEqual("quiet", Ours.Role("label").Color);
             Assert.AreEqual("text", Ours.Role("number").Color);
+        }
+
+        /// <summary>Apple's smallest, 11 points, on a phone 375 points wide: 31.7 of our units. PreviewFile holds every page against it.</summary>
+        [Test]
+        public void NoTextIsTooSmall()
+        {
+            foreach (var name in Ours.Roles) Assert.That(Ours.Role(name).Size, Is.GreaterThanOrEqualTo(Smallest), name);
+        }
+
+        public const float Smallest = 11 * 1080 / 375f;
+
+        /// <summary>A list that goes on ends with a whole row, and an arrow says so. No line of letters is ever cut while it rests at its top.</summary>
+        [Test]
+        public void AListEndsWithAWholeRow()
+        {
+            foreach (var (name, glass) in KitFiles.Glasses)
+                foreach (var high in new[] { 120, 168, 236 })
+                {
+                    var rows = Enumerable.Range(0, 30).Select(i => Part("Row " + i, "list-row", 60, 560 + (high + 16) * i, 960, high, e => (e.At, e.Text) = (Placing.List, "A row"))).ToList();
+                    rows.Insert(0, Part("Head", "panel", 60, 300, 960, 200));
+                    rows.Add(Part("Back", "second-button", 16, 1909, 212, 112, e => (e.At, e.Form) = ("bottom", "back")));
+                    var placing = new Placing(glass, new ScreenLayout("x", rows));
+                    float end = placing.Window.Bottom, back = placing.Rect(rows.Last()).Y;
+                    Assert.IsFalse(rows.Where(r => r.At == Placing.List).Select(placing.Rect).Any(r => r.Y < end - 3 && r.Bottom > end + 3), name + " " + high + ": a row is cut");
+                    Assert.That(back - end, Is.InRange(0, high + 16 + 60), name + " " + high);
+                    Assert.That(placing.Rect(rows[30]).Bottom - placing.ListWay, Is.LessThanOrEqualTo(end), "the last one comes out");
+                }
         }
 
         /// <summary>An outline is for a word that lies on a picture. In a box it only makes noise.</summary>

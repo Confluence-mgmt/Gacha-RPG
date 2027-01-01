@@ -174,12 +174,13 @@ namespace Game.UiKit
     /// between reaches from the top to the bottom and keeps its shape: a large figure, which other things may cover.
     /// tall hangs at the top and ends at the bottom: the frame of a pop-up. over stands at the bottom like Back, over a list that goes on under it.
     /// lid hangs at the top like top, over a list that begins under it: it takes no room from it.
+    /// sill stands at the foot of that window, wherever it ends: y counts from there.
     /// list is a list that a finger can move: its rows start where the top ends, and show only in the window above the bottom.
     /// </summary>
     public sealed class Placing
     {
         public const float DrawnWidth = 1080, DrawnHeight = 2340, DrawnAbove = 140, DrawnBelow = 100;
-        public const string List = "list";
+        public const string List = "list", Sill = "sill";
 
         /// <summary>Between the window of a list and what hangs above and stands below it.</summary>
         public const float Air = 10;
@@ -210,8 +211,27 @@ namespace Game.UiKit
         private float Up => _glass.Above - DrawnAbove;
         private float Down => _glass.Height - _glass.Below - (DrawnHeight - DrawnBelow);
 
-        /// <summary>Between what hangs at the top and what stands at the bottom.</summary>
-        public Box Window => new Box(0, _fieldTop + Up + Air, _glass.Width, _fieldEnd + Down - _fieldTop - Up - 2 * Air);
+        /// <summary>
+        /// Between what hangs at the top and what stands at the bottom. A list that goes on ends with a whole row: then it ends a little before the room there is, and under it stands an arrow. Where no row ends in the lower part of the room it takes all of it.
+        /// </summary>
+        public Box Window
+        {
+            get
+            {
+                if (_window is { } known) return known;
+                float top = _fieldTop + Up + Air, end = _fieldEnd + Down - Air;
+                var rows = _layout.Elements.Where(e => e.At == List && e.Rect.Width > 1).Select(Rect).ToArray();
+                if (rows.Length > 0 && Listed(_listEnd) + Up + Air > end)
+                {
+                    var whole = rows.Select(r => r.Bottom).Where(y => y <= end && y >= top + (end - top) * .55f && !rows.Any(r => r.Y < y - 1 && r.Bottom > y + 1)).DefaultIfEmpty(0).Max();
+                    if (whole > 0) end = whole + 2;
+                }
+                _window = new Box(0, top, _glass.Width, end - top);
+                return _window.Value;
+            }
+        }
+
+        private Box? _window;
 
         /// <summary>How far a finger can push the list up.</summary>
         public float ListWay => Math.Max(0, Listed(_listEnd) + Up + Air - Window.Bottom);
@@ -262,6 +282,7 @@ namespace Game.UiKit
                 case "lid":
                 case "top": return new Box(x, r.Y + Up, width, r.Height);
                 case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, ListTaller);
+                case Sill: return new Box(x, Math.Min(Window.Bottom + r.Y, _fieldEnd + Down - r.Height), width, r.Height);
                 case "over":
                 case "bottom": return new Box(x, r.Y + Down, width, r.Height);
                 case "tall": return new Box(x, r.Y + Up, width, r.Height + Down - Up);

@@ -44,8 +44,8 @@ ROW=[(0,'#3F3733'),(.5,'#2F2926'),(1,'#1F1B18')]
 def row(strip,dim=1.0):
     def between(b):
         if strip is None: return
-        W,H=b.size;c=toned(strip,min(lum(strip),.30)*dim);b.alpha_composite(grad(round(11.5*S),H,[(0,mix(c,'#FFFFFF',.22)),(.5,c),(1,mix(c,'#000000',.42))]));b.alpha_composite(solid(round(1.2*S),H,'#0B0908'),(round(11.5*S),0))
-        g=np.zeros((H,W,4),'u1');g[...,:3]=rgb(c);x=np.linspace(0,1,W)[None];g[...,3]=78*np.clip(1-x*1.7,0,1)**1.8*dim;b.alpha_composite(Image.fromarray(g),(0,0));b.alpha_composite(grad(round(11.5*S),H,[(0,mix(c,'#FFFFFF',.22)),(.5,c),(1,mix(c,'#000000',.42))]))
+        W,H=b.size;c=toned(strip,min(lum(strip),.36)*dim);b.alpha_composite(grad(round(11.5*S),H,[(0,mix(c,'#FFFFFF',.22)),(.5,c),(1,mix(c,'#000000',.42))]));b.alpha_composite(solid(round(1.2*S),H,'#0B0908'),(round(11.5*S),0))
+        g=np.zeros((H,W,4),'u1');g[...,:3]=rgb(c);x=np.linspace(0,1,W)[None];g[...,3]=(8+84*np.clip(1-x*1.35,0,1)**1.7)*dim;b.alpha_composite(Image.fromarray(g),(0,0));b.alpha_composite(grad(round(11.5*S),H,[(0,mix(c,'#FFFFFF',.22)),(.5,c),(1,mix(c,'#000000',.42))]))
     return slab(192,160,[(s,mix(c,'#000000',1-dim if dim<1 else 0)) for s,c in ROW],IRON,width=2.2,c=9,between=between,grain=.7,light_=.10,well=.42,sheen=.16)
 STRIPS=dict(heal='#2FB47E',title='#7E879C',button='#4A78E0',danger='#E0463A',support='#E8A62E',chosen='#FFD460')
 for n,c in {**HUE,**STRIPS}.items(): save('row-'+n,row(c),24)
@@ -90,7 +90,7 @@ for n in ('back','back-button'):
     save(n,slab(156,110,[(0,'#37507C'),(.5,'#2A3E63'),(1,'#1D2C4A')],STEEL,width=4.4,drop=5,poly=arrow,light_=.10),(52,0));d=slab(156,106,DARK('#2A3E63'),STEEL,width=4.4,poly=arrow,down=True);o=Image.new('RGBA',(156,110));o.alpha_composite(d,(0,4));save(n+'_down',o,(52,0))
     save(n+'_flat',slab(156,110,[(0,'#55575E'),(1,'#43454C')],SIL,width=2.4,poly=arrow),(52,0))
 slant=lambda w,h:[(-12,0),(w,0),(w-42,h),(-12,h)]
-def ribbon_of(c): return [(0,toned(c,.125)),(.5,toned(c,.075)),(1,toned(c,.036))]
+def ribbon_of(c): return [(0,toned(c,.124)),(.5,toned(c,.086)),(1,toned(c,.046))]
 for n,c in {'title':HUE['panel'],**{'title-'+k:v for k,v in HUE.items()},'title-title':HUE['panel']}.items():
     save(n,slab(160,84,ribbon_of(c),BRONZE,width=3.6,poly=slant,grain=3),(60,0))
 for n in ('title_down','title-title_down'): save(n,slab(160,84,DARK('#3E4658'),BRONZE,width=3.6,poly=slant,down=True),(60,0))
@@ -221,14 +221,14 @@ for g in ('slice','sliceDown'): # a picture that is gone has no line
 for n,(a,b) in SL.items():
     L['slice'][n]={'$value':{'value':a,'unit':'px'}};L['sliceDown'].pop(n,None)
     if b!=a: L['sliceDown'][n]={'$value':{'value':b,'unit':'px'}}
-# Four roles: title 64 and 54, button 44, text 38, small 32 and 30 (30 goes when the pages are laid out again, point 4 of T-250). What is to be read has the lighter weight, 600; a value is as large as the text and stronger, 700.
+# Four roles: title 64 and 54, button 44, text 38, small 32, which is 11 points on a phone 375 wide. What is to be read has the lighter weight, 600; a value is as large as the text and stronger, 700.
 Z=L['size']
-for n,v in dict(title=64,section=54,big=54,button=44,tab=44,number=38,body=38,label=32,smallest=30).items(): Z[n]['$value']['value']=v
+for n,v in dict(title=64,section=54,big=54,button=44,tab=44,number=38,body=38,label=32,smallest=32).items(): Z[n]['$value']['value']=v
 R=L['role']
 for n in 'body label quiet small smallQuiet mainSmall buttonSmall onStar rule'.split(): R[n]['$value']['fontWeight']=600
 for n in 'number low gain full'.split(): R[n]['$value']['fontWeight']=700
 for n in ('main','mainSmall'): R[n]['$extensions']['game.uikit']={'color':'onMain'} # dark on gold, in a fight too, whose words have no boxes
 R['label']['$extensions']['game.uikit']['color']='quiet';R['tabOn']['$extensions']['game.uikit']['color']='chosen'
-for n in ('hp','atk','def'): R[n]=json.loads(json.dumps(R['number']));R[n]['$extensions']['game.uikit']['color']=n
+for n in ('hp','atk','def'): R[n]=json.loads(json.dumps(R['label']));R[n]['$extensions']['game.uikit']['color']=n
 for n,v in dict(text=3,word=5,shadow=3).items(): L['outline'][n]['$value']['value']=v
 json.dump(L,open(F,'w'),indent=1)

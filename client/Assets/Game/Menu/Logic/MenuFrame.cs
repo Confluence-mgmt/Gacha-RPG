@@ -29,7 +29,7 @@ namespace Game.Menu
         public const float AboveBack = 1880;
 
         /// <summary>
-        /// So much of a list is under the dark at an end where it goes on, and a line closes it, so that a row cut in two looks like one that goes on behind a frame.
+        /// So much of a list is under the dark at an end where it goes on, and a line closes it, so that a row cut in two looks like one that goes on behind a frame. At rest no row is cut: the window ends with a whole one, and an arrow says that more follows (Placing.Window).
         /// The dark (edge_in, edge_out) covers .38 at most: words under it can still be read, as tools/ui measures it in the pictures of Unity. A darker one is red there.
         /// </summary>
         internal const float SoftHigh = 96;
@@ -78,7 +78,7 @@ namespace Game.Menu
         }
 
         /// <summary>
-        /// Both ends of the list, as wide as its rows. The lower one always lies there: under the last row there is room for it. The upper one would lie on the
+        /// Both ends of the list, as wide as its rows. The lower one and the arrow show themselves when they are needed (LiveScreen). The upper one would lie on the
         /// first row, so it comes only when the finger has pushed the list up (Tick).
         /// </summary>
         private static void Soften(MenuDesk desk, MenuPage page, List<Element> parts)
@@ -88,14 +88,13 @@ namespace Game.Menu
             if (rows.Length == 0) return;
             float left = rows.Min(r => r.X) - 4, right = rows.Max(r => r.Right) + 4;
             var top = parts.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(Placing.DrawnAbove).Max() + Placing.Air;
-            var foot = parts.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(Placing.DrawnHeight - Placing.DrawnBelow).Min() - Placing.Air;
             page.Lid = Make.Part(Named(page, TopEdge), "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_in", page.SoftTint));
-            page.Sill = Make.Part(Named(page, FootEdge), "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
+            page.Sill = Make.Part(Named(page, FootEdge), "art", Placing.Sill, left, -SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
             page.LidShown = desk.Pushed(page) > 1;
             parts.Add(Make.Room(Named(page, "List/End"), Placing.List, rows.Max(r => r.Bottom), 24));
             // Over the rows, and under what the page itself has laid over them: the dark covers no button (the map).
             var over = parts.FindIndex(parts.FindIndex(e => e.At == Placing.List), e => e.At == "over");
-            parts.InsertRange(over < 0 ? parts.Count : over, new[] { SillNow(page), Make.Part(Named(page, FootEdge + "/Line"), "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")) });
+            parts.InsertRange(over < 0 ? parts.Count : over, new[] { SillNow(page), Make.Part(Named(page, FootEdge + "/Line"), "art", Placing.Sill, left, -2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")), Make.Part(Named(page, "List/More"), "art", Placing.Sill, 520, 4, 40, 40, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "chosen", 90)) });
             parts.Add(LidNow(page));
             parts.Add(LineNow(page));
         }

@@ -275,7 +275,7 @@ namespace Game.Units
             yield return Make.Text("ValuesTitle", "top", 40, 742, 520, 42, s.ValuesTitle, "rule");
             for (var i = 0; i < s.Values.Length; i++)
             {
-                yield return Make.Text("Value/" + i + "/Name", "top", 58, 804 + 45 * i, 150, 44, s.Values[i].Name, "label");
+                yield return Make.Text("Value/" + i + "/Name", "top", 58, 804 + 45 * i, 150, 44, s.Values[i].Name, i < UnitPage.ValueRoles.Length ? UnitPage.ValueRoles[i] : "label");
                 if (_before == null && Grows(s.Values[i])) yield return Arrow(i, 0);
             }
             // What the unit says lies there for a while.

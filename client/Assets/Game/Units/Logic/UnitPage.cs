@@ -16,6 +16,9 @@ namespace Game.Units
     /// </summary>
     public sealed class UnitPage : MenuPage
     {
+        /// <summary>HP, ATK and DEF, in this order: each word has a color, the same on every page (look.json). The number beside it is white, and what it gains is green.</summary>
+        public static readonly string[] ValueRoles = { "hp", "atk", "def" };
+
         /// <summary>A kind of Arts, the name of it, and the tier that opens it.</summary>
         private static readonly (string Name, Func<Unit, string?> Of, Tier Needs)[] Kinds =
         {
@@ -91,7 +94,7 @@ namespace Game.Units
             for (var i = 0; i < values.Length; i++)
             {
                 var (y, v) = (486 + 46 * i, values[i]);
-                yield return Make.Text("Value/" + i + "/Name", "top", 46, y, 90, 44, words.Text(v.Name), "label");
+                yield return Make.Text("Value/" + i + "/Name", "top", 46, y, 90, 44, words.Text(v.Name), ValueRoles[i]);
                 // The boosts are in the value of the server already. What it wears is not.
                 yield return Make.Text("Value/" + i, "top", 136, y, 130, 44, v.Value is { } value ? Written.Number(value) : null, "number", "right");
                 yield return Make.Text("Value/" + i + "/Worn", "top", 276, y, 160, 44, v.Worn > 0 ? "+" + Written.Number(v.Worn) : null, "gain");
@@ -106,9 +109,9 @@ namespace Game.Units
             for (var i = 0; i < Math.Min(3, passives.Count); i++)
             {
                 var y = 1187 + 100 * i;
-                yield return Make.Part("Passive/" + i, "name-plate", "bottom", 0, y, 700, 88);
+                yield return Make.Part("Passive/" + i, "name-plate", "bottom", 0, y, 740, 88);
                 yield return Make.Part("Passive/" + i + "/Icon", "art", "bottom", 24, y + 12, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "ready"));
-                yield return Make.Text("Passive/" + i + "/Words", "bottom", 108, y + 4, 570, 80, KitWords.Sentences(words, KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
+                yield return Make.Text("Passive/" + i + "/Words", "bottom", 100, y + 4, 624, 80, KitWords.Sentences(words, KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
             }
             yield return Make.Part("Worn", "panel", "bottom", 20, 1492, 735, 204);
             for (var i = 0; i < 3; i++)

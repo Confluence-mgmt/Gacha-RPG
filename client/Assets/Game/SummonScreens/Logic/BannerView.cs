@@ -98,7 +98,7 @@ namespace Game.SummonScreens
             var choice = _info.Choice;
             var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
             if (end > 0)
-                yield return Make.Part("Counter", "second-button", "bottom", 545, 1600, 240, 124, e =>
+                yield return Make.Part("Counter", "second-button", "bottom", 543, 1600, 244, 124, e =>
                 {
                     (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choice : TextIds.Counter, ("count", end)), "number");
                     if (choice.Ready) (e.Tint, e.Mark) = ("heal", "!");

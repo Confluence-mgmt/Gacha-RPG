@@ -51,7 +51,7 @@ namespace Game.Equip
             var values = new[] { (Units.TextIds.Hp, look?.Numbers.Hp), (Units.TextIds.Atk, look?.Numbers.Atk), (Units.TextIds.Def, look?.Numbers.Def) };
             for (var i = 0; i < values.Length; i++)
             {
-                yield return Make.Text("Value/" + i + "/Name", "top", 62, 1056 + 44 * i, 90, 44, words.Text(values[i].Item1), "label");
+                yield return Make.Text("Value/" + i + "/Name", "top", 62, 1056 + 44 * i, 90, 44, words.Text(values[i].Item1), UnitPage.ValueRoles[i]);
                 yield return Make.Text("Value/" + i, "top", 140, 1056 + 44 * i, 100, 44, values[i].Item2 is { } v ? Written.Number(v) : null, "number", "right");
             }
             if (item.WornBy != 0 && Desk.Player.Unit(item.WornBy) is { } unit)

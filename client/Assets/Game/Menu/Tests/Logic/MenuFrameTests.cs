@@ -90,7 +90,10 @@ namespace Game.Menu.Tests
                 menu.Tap("Tabs/Units");
                 menu.Pass(1000);
                 var row = menu.Pieces.First(p => p.Id == "Row 1");
-                Assert.That(row.Window!.Value.Bottom, Is.LessThan(menu.Place("Back").Y).And.GreaterThan(menu.Place("Back").Y - 45), name);
+                // It ends with a whole row, at most one row away from Back (ruling of 1 January 2027 on lists).
+                var end = row.Window!.Value.Bottom;
+                Assert.That(end, Is.LessThan(menu.Place("Back").Y).And.GreaterThan(menu.Place("Back").Y - 45 - (menu.Place("Row 2").Y - menu.Place("Row 1").Y)), name);
+                Assert.IsTrue(Enumerable.Range(1, 20).Select(i => menu.Place("Row " + i)).All(r => r.Y >= end - 3 || r.Bottom <= end + 3), name + ": a row is cut");
                 menu.Scroll(100_000);
                 var last = menu.Place("Row 20").Bottom - menu.ListAt;
                 Assert.That(last, Is.LessThan(menu.Place("Back").Y), name);

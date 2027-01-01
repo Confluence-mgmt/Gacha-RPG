@@ -132,7 +132,7 @@ namespace Game.UiKit
             var painted = p.Plate(back ? "back" : p.Calls && p.Ready ? Jewel.Call : plate, tint);
             var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
-            float left = back ? 44 : 14, right = p.E.Text2 != null ? 28 : 14;
+            float left = back ? 44 : 14, right = p.E.Text2 != null && (e.Icon == null || p.State == State.Disabled) ? 28 : 14; // a lock sits at that corner
             if (e.Icon != null && !painted)
             {
                 var size = Math.Min(84, Math.Min(b.Height - 32, b.Width * .27f));

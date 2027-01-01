@@ -306,7 +306,7 @@ namespace Game.AutoSettings
         private IEnumerable<Element> Opens(string id, float x, float y, float wide, string text)
         {
             yield return Make.Part(id, "tab", "list", x, y, wide, 124); // plain: the jewels are for the panels and for the buttons at the foot
-            yield return Make.Text(id + "/Word", "list", x + 26, y + 36, wide - 92, 52, text, PlayerNames.Role(Desk.Look, text, wide - 92, "label", "small"));
+            yield return Make.Text(id + "/Word", "list", x + 22, y + 36, wide - 84, 52, text, PlayerNames.Role(Desk.Look, text, wide - 84, "label", "small"));
             yield return Arrow(id + "/Sign", x + wide - 58, y + 44, 32, 37, 90, "ready");
         }
 

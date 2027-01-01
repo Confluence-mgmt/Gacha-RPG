@@ -74,10 +74,26 @@ namespace Game.Menu.Tests
                 using var menu = Open(20);
                 menu.Scroll(100_000);
                 menu.Pass(50);
-                Box last = menu.Moved().First(p => p.Id == "Row/19").Box, end = menu.Moved().First(p => p.Id == "List/Foot edge").Box;
-                Assert.That(last.Bottom, Is.LessThanOrEqualTo(end.Bottom).And.GreaterThan(end.Y));
+                var row = menu.Moved().First(p => p.Id == "Row/19");
+                Assert.That(row.Box.Bottom, Is.LessThanOrEqualTo(row.Window!.Value.Bottom).And.GreaterThan(row.Window!.Value.Bottom - 96));
+                Assert.IsFalse(menu.Moved().Any(p => p.Id == "List/More" || p.Id == "List/Foot edge"), "nothing follows, and no row is cut");
             }
             finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
+        }
+
+        /// <summary>At rest no line of letters is cut, and an arrow says that more follows. Under a finger the dark closes the row that is cut (ruling of 1 January 2027).</summary>
+        [Test]
+        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2)] int glass)
+        {
+            using var menu = Open(20, glass);
+            bool Seen(string id) => menu.Moved().Any(p => p.Id == id);
+            var end = menu.Pieces.First(p => p.Id == "Row/0").Window!.Value.Bottom;
+            Assert.IsTrue(Enumerable.Range(0, 20).Select(i => BoxOf(menu, "Row/" + i)).All(r => r.Y >= end - 3 || r.Bottom <= end + 3));
+            Assert.AreEqual((true, false, false), (Seen("List/More"), Seen("List/Foot edge"), Seen("List/Foot edge/Line")));
+            Assert.LessOrEqual(BoxOf(menu, "List/More").Bottom, BoxOf(menu, "Back").Y + 1);
+            menu.Scroll(60);
+            menu.Pass(50);
+            Assert.AreEqual((true, true, true), (Seen("List/More"), Seen("List/Foot edge"), Seen("List/Foot edge/Line")));
         }
 
         private sealed class Over : MenuPopUp

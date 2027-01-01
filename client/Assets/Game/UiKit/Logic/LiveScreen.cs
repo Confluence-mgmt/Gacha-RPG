@@ -259,6 +259,17 @@ namespace Game.UiKit
             }
         }
 
+        /// <summary>At the foot of a list: the dark and its line only while they close a row that is cut, and the arrow only while more follows.</summary>
+        private bool IsNeeded(Element sill)
+        {
+            var at = _surface!.ListAt;
+            if (sill.Art != "edge_out" && sill.Art != "line") return _placing.ListWay - at > 4;
+            var end = _placing.Window.Bottom + at;
+            foreach (var e in _layout.Elements)
+                if (e.At == Placing.List && _at.TryGetValue(e.Id, out var row) && row.Width > 1 && row.Y < end - 3 && row.Bottom > end + 3) return true;
+            return false;
+        }
+
         /// <summary>What lies under a part, the nearest first. Asked only for words that have no ground of their own.</summary>
         private IEnumerable<IReadOnlyList<Piece>> Below(string id)
         {
@@ -283,6 +294,7 @@ namespace Game.UiKit
             foreach (var id in _elements.Keys)
             {
                 var pose = _stage.PoseOf(id, _now);
+                if (_elements[id].At == Placing.Sill && !IsNeeded(_elements[id])) pose = new Pose(pose.Scale, pose.Side, pose.Move, 0, pose.Dark, 0, 0);
                 if (_shown.TryGetValue(id, out var before) && before.Equals(pose)) continue;
                 _shown[id] = pose;
                 _surface.Pose(id, pose);

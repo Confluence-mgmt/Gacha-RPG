@@ -115,7 +115,7 @@ namespace Game.Equip
                 {
                     var ((name, value, more), y) = (rows[row], 910 + 52 * row);
                     var id = "Value/" + i + "/" + row;
-                    yield return Make.Text(id + "/Name", "top", x + 18, y, 60, 46, words.Text(name), "small");
+                    yield return Make.Text(id + "/Name", "top", x + 18, y, 60, 46, words.Text(name), UnitPage.ValueRoles[row]);
                     yield return Make.Text(id, "top", x + 70, y, 100, 46, value is { } v ? Written.Number(v) : null, "number", "right");
                     yield return Make.Text(id + "/Worn", "top", x + 174, y, 74, 46, more > 0 ? "+" + Written.Number(more) : null, "gain");
                 }
