@@ -57,6 +57,16 @@ namespace Game.FramePlayer
         public int Whole(int least, int most) => Token is JValue { Type: JTokenType.Integer } value && Number(value) >= least && Number(value) <= most
             ? (int)value : throw Fault($"must be a whole number from {least} to {most}");
 
+        /// <summary>One number.</summary>
+        public float Number(string name)
+        {
+            var at = Get(name);
+            return at.Token.Type is JTokenType.Integer or JTokenType.Float && Math.Abs(Number(at.Token)) <= 1_000_000 ? (float)Number(at.Token) : throw at.Fault("must be a number");
+        }
+
+        /// <param name="usual">When the file does not say it.</param>
+        public float Number(string name, float usual) => Has(name) ? Number(name) : usual;
+
         public double[] Numbers(string name, int count) => Get(name).Numbers(count);
 
         public double[] Numbers(int count)
