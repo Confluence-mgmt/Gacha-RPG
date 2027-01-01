@@ -9,115 +9,204 @@ using Game.UiKit;
 
 namespace Game.Results
 {
-    /// <summary>The second page: closed chests land one after the other and open into what dropped, below them the Luck bonus and what the player holds now.</summary>
+    /// <summary>The second page: chests fall one after the other and open into what dropped (ChestShow), below them the Luck bonus and what the player holds now.</summary>
     public sealed class DropsPage : EndPage
     {
-        /// <summary>After the page has come in: the first chest falls, each next one a little later, and then they open.</summary>
-        public const float FirstMs = 600, EachMs = 90, FallMs = 260, StandMs = 1200;
+        /// <summary>Unity paints the show. Null, as in a test: nobody does.</summary>
+        public static Func<IChestCanvas>? Canvas { get; set; }
+
+        /// <summary>Unity says it: this player wants fewer flashes, or less movement.</summary>
+        public static Func<bool>? Calm { get; set; }
+        public static Func<bool>? Still { get; set; }
 
         private const int Row = 5;
-        private const float Step = 184, Tile = 168, Fall = 90;
+        private const float Step = 184, Tile = 168, OwnAt = 520, LuckAt = 1168;
+        private const string Scene = "Show";
 
-        private readonly StageLoot _loot;
-        private readonly int _chests;
-        private float _time;
-        private bool _open;
+        private readonly FinishBattleReply _reply;
+        private DropThing[] _own = Array.Empty<DropThing>(), _luck = Array.Empty<DropThing>();
+        private (string Id, long Came)[] _counted = Array.Empty<(string, long)>();
+        private string[] _counts = Array.Empty<string>();
+        private bool[] _isShown = Array.Empty<bool>();
+        private ChestShow? _show;
+        private IChestCanvas? _canvas;
+        private float _high;
+        private bool _known, _open;
 
-        public DropsPage(FightResult fight, FinishBattleReply reply) : base(fight)
-        {
-            _loot = reply.Loot ?? new StageLoot();
-            _chests = Math.Max(Fit(_loot.Own, 3).Length, Fit(_loot.Luck, 2).Length);
-            _open = _chests == 0;
-        }
+        public DropsPage(FightResult fight, FinishBattleReply reply) : base(fight) => _reply = reply;
 
-        private float OpensAt => FirstMs + (_chests - 1) * EachMs + FallMs + StandMs;
-
-        /// <summary>So many chests stand on the ground, of the longer row.</summary>
-        private int Fallen => Math.Max(0, Math.Min(_chests, 1 + (int)Math.Floor((_time - FirstMs - FallMs) / EachMs)));
+        /// <summary>While it runs: for tests. Null: everything is open.</summary>
+        public ChestShow? Now => _open ? null : _show;
 
         public override Task LoadAsync() => LoadConfigAsync();
 
+        /// <summary>With the first question, for before that the page knows no config and no glass.</summary>
+        private void Know()
+        {
+            if (_known) return;
+            _known = true;
+            _own = Fit(Drops.Own(_reply, Desk.Config), 3);
+            _luck = Fit(_reply.Loot?.Luck ?? Array.Empty<DropThing>(), 2);
+            // Of everything that came, also of what had no chest of its own.
+            _counted = Drops.Own(_reply, Desk.Config).Concat(_reply.Loot?.Luck ?? Array.Empty<DropThing>()).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5)
+                .Select(g => (g.Key, g.Sum(t => (long)t.Count))).ToArray();
+            _open = _own.Length + _luck.Length == 0;
+            if (_open) return;
+            _high = Desk.GlassHigh;
+            // The foot of the page hangs at the foot of the glass, and the show is measured from the top.
+            var down = _high > 0 ? _high - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow) : 0;
+            (DropThing, Box, bool)[] Row(DropThing[] things, float y) => things.Select((t, i) => (t, CardAt(y, i), Drops.IsRare(t, Desk.Config))).ToArray();
+            _show = new ChestShow(Desk.Look, Row(_own, OwnAt), Row(_luck, LuckAt), _counted.Select((c, i) => (c.Id, IconAt(i).Moved(0, down))).ToArray(), Calm?.Invoke() == true, Still?.Invoke() == true);
+            _counts = _own.Concat(_luck).Select(CountOf).ToArray();
+            _isShown = new bool[_counts.Length];
+            _canvas = Canvas?.Invoke();
+        }
+
         public override IEnumerable<Element> Parts()
         {
+            Know();
             var words = Desk.Words;
             yield return Place(false);
             // The name makes room for the button that goes on with this stage or the next.
             var keeps = Desk.Player.Loaded && Quests.ByItself.IsOffered(Desk);
             foreach (var e in Strip("Stage", 392, 60, Quests.Stages.Name(Desk, Fight.Stage), x: keeps ? 10 : 150)) yield return e;
             if (keeps) yield return Make.Part("Keep", "second-button", "top", 744, 374, 320, 96, e => (e.Icon, e.Text) = ("auto", words.Text(Quests.TextIds.KeepGoing)));
-            foreach (var e in Things("Drop", TextIds.Drops, TextIds.DropsNone, 520, _loot.Own, 3)) yield return e;
-            foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, 1168, _loot.Luck, 2)) yield return e;
+            foreach (var e in Things("Drop", TextIds.Drops, TextIds.DropsNone, OwnAt, _own)) yield return e;
+            foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, LuckAt, _luck)) yield return e;
             // A tap up here ends the show. The buttons at the foot work all the time.
             if (!_open) yield return Make.Part(Anywhere + "/Up", "art", "top", 0, 600, 1, 1, e => (e.Art, e.HitNumbers) = ("line", new[] { 0f, 500, 1080, 1050 }));
             foreach (var e in Totals()) yield return e;
             foreach (var e in Buttons()) yield return e;
+            if (_open) yield break;
+            yield return Make.Part(Scene, "art", "top", 0, 600, 1, 1, e => e.Art = "line");
+            // Over the cards that spring up, where a card has its own words later: so nothing moves when it takes their place.
+            for (var i = 0; i < _counts.Length; i++) yield return CountPart(i);
         }
 
         public override void Tick(float milliseconds)
         {
+            if (_open || _show == null) return;
+            // Nothing goes on behind a window, and on another glass everything stands elsewhere.
+            if (Desk.PopUp != null || !Desk.GlassHigh.Equals(_high))
+            {
+                End();
+                return;
+            }
+            var (landed, opened) = (_show.Landed, Opened());
+            _show.Advance(milliseconds);
+            if (_show.Over)
+            {
+                End();
+                return;
+            }
+            if (_show.Landed > landed) Cues.Say(Cue.Chest);
+            if (Opened() > opened) Cues.Say(Cue.ChestOpen);
+            _canvas?.Draw(Scene, 600, _show.Spots);
+            for (var i = 0; i < _isShown.Length; i++)
+            {
+                if (_isShown[i] || !_show.IsShown(i)) continue;
+                _isShown[i] = true;
+                Change(CountPart(i));
+            }
+            for (var i = 0; i < _counted.Length; i++)
+            {
+                if (_show.Arrived(i) == _arrived[i]) continue;
+                _arrived[i] = _show.Arrived(i);
+                Cues.Say(Cue.Count);
+                Change(TotalPart(i));
+            }
+        }
+
+        private readonly long[] _arrived = new long[5];
+
+        private int Opened()
+        {
+            var opened = 0;
+            for (var i = 0; i < _show!.Chests; i++)
+                if (_show.Now >= _show.OpensAt(i)) opened++;
+            return opened;
+        }
+
+        /// <summary>Everything is there at once.</summary>
+        private void End()
+        {
             if (_open) return;
-            var down = Fallen;
-            _time += milliseconds;
-            if (Fallen > down) Cues.Say(Cue.Chest);
-            _open = _time >= OpensAt;
-            if (_open) Cues.Say(Cue.ChestOpen);
-            Show();
+            _open = true;
+            Show(); // what the canvas drew goes with the parts that are no more
+            _canvas?.Drop();
+            _canvas = null;
+        }
+
+        public override void Left()
+        {
+            _canvas?.Drop();
+            _canvas = null;
         }
 
         public override void Tapped(string id)
         {
             if (id == Anywhere + "/Up")
             {
-                _open = true;
                 Cues.Say(Cue.ChestOpen);
-                Show();
+                End();
             }
             else if (id == "Keep") AskToKeepGoing(Fight.Stage, Fight.Team);
-            else if (id.StartsWith("Drop/", StringComparison.Ordinal)) Tell(_loot.Own, 3, id);
-            else if (id.StartsWith("Luck/", StringComparison.Ordinal)) Tell(_loot.Luck, 2, id);
+            else if (id.StartsWith("Drop/", StringComparison.Ordinal)) Tell(_own, id);
+            else if (id.StartsWith("Luck/", StringComparison.Ordinal)) Tell(_luck, id);
             else base.Tapped(id);
         }
 
         /// <summary>Pictures alone do not say what a thing is.</summary>
-        private void Tell(DropThing[] things, int rows, string id)
+        private void Tell(DropThing[] things, string id)
         {
-            var thing = Fit(things, rows)[int.Parse(id.Substring(5))];
-            Desk.Open(new MessagePopUp(Game.Menu.Things.Name(Desk.Words, thing.Id), Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count))), Desk.Words.Text(Menu.TextIds.Close)));
+            var thing = things[int.Parse(id.Substring(5))];
+            Desk.Open(new MessagePopUp(Game.Menu.Things.Name(Desk.Words, thing.Id), CountOf(thing), Desk.Words.Text(Menu.TextIds.Close)));
         }
 
-        private IEnumerable<Element> Things(string id, string title, string none, float y, DropThing[] all, int rows)
+        private string CountOf(DropThing thing) => Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count)));
+
+        private static Box CardAt(float y, int i) => new Box(88 + Step * (i % Row), y + 88 + Step * (i / Row), Tile, Tile);
+
+        /// <summary>The card of a thing, here and in the show.</summary>
+        internal static Element Card(string id, DropThing thing, string count, Box at) => Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e =>
+            (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), count));
+
+        private Element CountPart(int i)
+        {
+            var (row, y, at) = i < _own.Length ? ("Drop", OwnAt, i) : ("Luck", LuckAt, i - _own.Length);
+            var card = CardAt(y, at);
+            return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] ? _counts[i] : "", "small", "center");
+        }
+
+        private IEnumerable<Element> Things(string id, string title, string none, float y, DropThing[] things)
         {
             foreach (var e in Strip(id, y, 68, Desk.Words.Text(title), "section")) yield return e;
-            var things = Fit(all, rows);
             if (things.Length == 0) yield return Make.Text(id + "/None", "top", 90, y + 100, 900, 60, Desk.Words.Text(none), "quiet", "center");
-            for (var i = 0; i < things.Length; i++)
-            {
-                var (x, top) = (88 + Step * (i % Row), y + 88 + Step * (i / Row));
-                var thing = things[i];
-                if (_open)
-                    yield return Make.Part(id + "/" + i, "item-card", "top", x, top, Tile, Tile, e =>
-                        (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count)))));
-                else
-                {
-                    var way = Math.Min(1, Math.Max(0, (_time - FirstMs - i * EachMs) / FallMs));
-                    if (way > 0) yield return Make.Part(id + "/Chest " + i, "art", "top", x + 28, top + 40 - Fall * (1 - way * way), 112, 112, e => (e.Art, e.Tint) = ("icon_chest", "support"));
-                }
-            }
+            if (_open)
+                for (var i = 0; i < things.Length; i++) yield return Card(id + "/" + i, things[i], CountOf(things[i]), CardAt(y, i));
         }
 
-        /// <summary>What the player holds of each thing that is counted: before the chests open without what is in them.</summary>
+        /// <summary>What the player holds of each thing that is counted: before it has flown down without what is in the chests.</summary>
         private IEnumerable<Element> Totals()
         {
             yield return Make.Part("Total/Band", "panel", "bottom", 10, 1893, 1060, 172);
             yield return Make.Part("Total", "name-plate", "bottom", 40, 1934, 226, 90, e => (e.Text, e.Role, e.Tint) = (Desk.Words.Text(TextIds.Total), "section", "title"));
-            var counted = _loot.Own.Concat(_loot.Luck).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5).ToArray();
-            for (var i = 0; i < counted.Length; i++)
+            for (var i = 0; i < _counted.Length; i++)
             {
-                var (thing, x) = (counted[i].Key, 290 + 154 * i);
-                var now = Desk.Player.Count(thing) - (_open ? 0 : counted[i].Sum(t => (long)t.Count));
-                yield return Make.Part("Total/" + thing + "/Icon", "art", "bottom", x + 34, 1908, 84, 84, e => (e.Art, e.Tint) = ("icon_" + Game.Menu.Things.Icon(thing), Game.Menu.Things.Tint(thing)));
-                yield return Make.Text("Total/" + thing, "bottom", x, 1996, 152, 50, Desk.Words.Text(TextIds.Count, ("count", Written.Number(Math.Max(0, now), 100_000))), "number", "center");
+                var (thing, at) = (_counted[i].Id, IconAt(i));
+                yield return Make.Part("Total/" + thing + "/Icon", "art", "bottom", at.X, at.Y, at.Width, at.Height, e => (e.Art, e.Tint) = ("icon_" + Game.Menu.Things.Icon(thing), Game.Menu.Things.Tint(thing)));
+                yield return TotalPart(i);
             }
+        }
+
+        private static Box IconAt(int i) => new Box(290 + 154 * i + 34, 1908, 84, 84);
+
+        private Element TotalPart(int i) => Make.Text("Total/" + _counted[i].Id, "bottom", 290 + 154 * i, 1996, 152, 50, TotalOf(i), "number", "center");
+
+        private string TotalOf(int i)
+        {
+            var now = Desk.Player.Count(_counted[i].Id) - (_open ? 0 : _counted[i].Came - _arrived[i]);
+            return Desk.Words.Text(TextIds.Count, ("count", Written.Number(Math.Max(0, now), 100_000)));
         }
 
         /// <summary>As the server gave them, one picture each. More than there is room for: the same ones together.</summary>

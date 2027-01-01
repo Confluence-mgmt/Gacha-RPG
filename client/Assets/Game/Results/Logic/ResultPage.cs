@@ -25,6 +25,9 @@ namespace Game.Results
         /// <summary>A quick answer needs no words about waiting.</summary>
         private const float Quiet = 700;
 
+        /// <summary>After a defeat: the tabs where a team grows and where it gets its items.</summary>
+        public const string ToUnits = "Units", ToItems = "Equip";
+
         private FinishBattleReply? _reply;
         private (string Title, string Text)? _over;
         private bool _known, _idle, _renewed;
@@ -103,6 +106,15 @@ namespace Game.Results
                 ToTheList();
                 if (help is { } books) LostFights.Train(Desk, Fight.Stage, books.Weakest, books.Team);
                 else Desk.Go(new PreparePage(yard!));
+            }
+            else if ((id == ToUnits || id == ToItems) && MenuPlaces.Find(id) is { } place)
+            {
+                if (Desk.WhyNot(place) == null) // else the desk says why, and the result stays
+                {
+                    Seen();
+                    ToTheList();
+                }
+                Desk.Go(id);
             }
             else if (_run != null) TappedBetween(_run, id);
             else if (id != Anywhere) base.Tapped(id);
@@ -262,6 +274,13 @@ namespace Game.Results
                 yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(TextIds.GrowBody, ("hero", Things.Name(Desk.Words, help.Value.Weakest.Unit))), "number", "center", true);
                 yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => (e.Icon, e.Text) = ("up", Desk.Words.Text(TextIds.Grow)));
             }
+            if (help == null && yard == null && _reply?.Result == BattleResult.Lost)
+            {
+                // The reason names a level and an item, so beside it stands the way to both (T-223). OK stays what most do next.
+                foreach (var (id, icon, x) in new[] { (ToUnits, "units", 130f), (ToItems, "equip", 560f) })
+                    if (MenuPlaces.Find(id) is { } there) yield return Make.Part(id, "second-button", "top", x, 1060, 390, 124, e =>
+                        (e.Icon, e.Text, e.Tint) = (icon, Desk.Words.Text(Menu.TextIds.Tab + icon), Desk.WhyNot(there) == null ? null : "off"));
+            }
             foreach (var e in Buttons(help == null && yard == null)) yield return e;
         }
 
@@ -285,8 +304,12 @@ namespace Game.Results
                 foreach (var e in Sum("Xp", 1410, TextIds.Xp, rank.Gained, share)) yield return e;
                 yield return Rank(rank, share);
             }
+            // The goods of an event have no room among gold and XP in the recording, so they stand below the rank, in the same way.
+            var goods = Drops.OfEvents(reply, Desk.Config).Take(2).ToArray();
+            for (var i = 0; i < goods.Length; i++)
+                foreach (var e in Sum("Event/" + goods[i].Id, 1610 + 84 * i, Things.Name(words, goods[i].Id), goods[i].Count, share, true)) yield return e;
             var notes = Notes(reply).ToArray();
-            if (notes.Length > 0) yield return Make.Text("Notes", "top", 90, 1606, 900, 290, string.Join("\n", notes), "label", "center", true);
+            if (notes.Length > 0) yield return Make.Text("Notes", "top", 90, 1606 + 88 * goods.Length, 900, 290 - 88 * goods.Length, string.Join("\n", notes), "label", "center", true);
             yield return Make.Text("Next", "bottom", 700, 2130, 250, 72, words.Text(TextIds.Next), "title", "right");
             yield return Make.Part("Next/Sign", "art", "bottom", 960, 2136, 60, 60, e => (e.Art, e.Tint) = ("icon_next", "ready"));
         }
@@ -319,10 +342,10 @@ namespace Game.Results
             yield return Make.Part("All", "list-row", "top", 290, y + 8, 660, 104, e => (e.Form, e.Text, e.Tint) = ("button", Desk.Words.Text(TextIds.AllGoals), "title"));
         }
 
-        private IEnumerable<Element> Sum(string id, float y, string text, long number, float share)
+        private IEnumerable<Element> Sum(string id, float y, string text, long number, float share, bool isSaid = false)
         {
             yield return Make.Part(id + "/Strip", "art", "top", 150, y, 780, 72, e => (e.Art, e.Tint) = ("band", "shade"));
-            yield return Make.Text(id + "/Word", "top", 240, y, 330, 72, Desk.Words.Text(text));
+            yield return Make.Text(id + "/Word", "top", 240, y, 330, 72, isSaid ? text : Desk.Words.Text(text));
             yield return Make.Text(id, "top", 580, y, 250, 72, Written.Number(share < 1 ? (long)(number * (double)share) : number), "number", "right");
         }
 

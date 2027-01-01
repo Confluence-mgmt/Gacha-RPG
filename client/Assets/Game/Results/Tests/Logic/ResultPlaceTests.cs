@@ -204,7 +204,7 @@ namespace Game.Results.Tests
                 return;
             }
             Look("one");
-            Tap(EndPage.Anywhere, 350 + DropsPage.FirstMs + 240);
+            Tap(EndPage.Anywhere, 350 + ChestShow.FirstMs + 240);
             Look("chests");
             menu.Pass(4000);
             Look("two");
