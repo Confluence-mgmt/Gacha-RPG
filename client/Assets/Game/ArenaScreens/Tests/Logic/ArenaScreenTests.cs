@@ -64,6 +64,7 @@ namespace Game.ArenaScreens.Tests
             _app.Tap(MenuFrame.Main);
             Assert.IsInstanceOf<ArenaPage>(_app.Page);
             StringAssert.Contains("145", Menu.Part("Shop").Text);
+            Assert.AreEqual(Things.Icon("arena_medal"), Menu.Part("Shop").Icon, "the star is the Echo Token");
             Assert.IsTrue(Menu.Has("None"), "the list is used up");
             _app.Tap("Find");
             Assert.AreEqual(1, Arena.Found);

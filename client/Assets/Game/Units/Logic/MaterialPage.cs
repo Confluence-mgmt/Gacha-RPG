@@ -40,7 +40,7 @@ namespace Game.Units
             new Material(item, Things.Name(desk.Words, item), () => new Element { Part = "item-card", Icon = Things.Icon(item), Tint = CardTint(item) }, have, group);
 
         /// <summary>The ground of a card. "sign" is for pictures and would be white.</summary>
-        public static string CardTint(string item) => Things.Tint(item) is var tint && tint.StartsWith("element_", StringComparison.Ordinal) ? tint : "edge";
+        public static string CardTint(string item) => Things.Card(item) is var tint && tint.StartsWith("element_", StringComparison.Ordinal) ? tint : "edge";
     }
 
     /// <summary>
