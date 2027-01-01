@@ -28,7 +28,7 @@ tell() {
   local name
   for name in "${plan[@]}"; do printf '%s\t%s\t%s\t%s\t%s\n' "$name" "${end_of[$name]:-none}" "${words_of[$name]:-had no turn}" "${out_of[$name]:-0}" "$log/${last_log[$name]:-none}"; done > "$log/suites"
   [ ! -f "$said" ] || cat "$said"
-  python3 -I - "$log/suites" "$([ "$what" = pictures ] && echo pictures || echo unity)" > "$log/told" <<'P'
+  python3 -I - "$log/suites" "$([ "$what" = pictures ] && echo pictures || echo unity)" <<'P' 2>&1 | python3 -I ci/redact.py > "$log/told" || red=1
 import re, sys, xml.etree.ElementTree as ET
 whole = passed = there = 0
 more, missing = False, []
