@@ -45,11 +45,6 @@ namespace Game.BattleOverlay
             for (var i = 0; i < mine.Count; i++) _columns[i] = new Column(mine[i].Unit);
         }
 
-        /// <summary>Asked when a finger comes down: it only repeats the tap that let the card before the fight go (SecondTap). Then its tap spends nothing; a swipe counts.</summary>
-        public Func<bool>? IsSecondTap { get; set; }
-
-        private TouchPlace _second;
-
         public event Action<FightButton>? Button;
 
         /// <summary>
@@ -125,17 +120,11 @@ namespace Game.BattleOverlay
             }
         }
 
-        public void Pressed(TouchPlace place, float x, float y)
-        {
-            if (IsSecondTap?.Invoke() == true) _second = place;
-            else if (_second.Equals(place)) _second = default;
-            Touched?.Invoke(place, x, y);
-        }
+        public void Pressed(TouchPlace place, float x, float y) => Touched?.Invoke(place, x, y);
 
         public void Tapped(TouchPlace place)
         {
             if (place.Kind == PlaceKind.Button) Button?.Invoke((FightButton)place.Row);
-            else if (place.Kind != PlaceKind.None && place.Equals(_second)) _second = default; // it meant the card before the fight once more
             else if (place.Kind == PlaceKind.Card) Wish(place, ActionSlot.Skill, BattleInput.AnyTarget);
             else if (place.Kind == PlaceKind.Item) Wish(place, SlotOf(place), BattleInput.AnyTarget);
         }
