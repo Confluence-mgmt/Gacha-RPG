@@ -1,0 +1,66 @@
+{
+ "about": "T-260. One drawing on a picture: in his still he is 177 x 139 pixels of the art and a quarter of a sheet holds 128 x 128. Bought in this order, each looked at enlarged before the next.",
+ "unit": "u04",
+ "person": "huge grown man with a lion's mane, same broad face, same wild red mane with two small golden lion ears, tan skin, bronze breastplate and one bronze shoulder plate at the left, red coat tails with a gold edge, broad gold belt, dark trousers, bronze boots, one tail with a red tuft",
+ "manner": "wild, heavy and joyful, the force comes from hips and shoulders",
+ "weapon": "his own two fists in the same two gauntlets of cracked dark stone with bronze bands and thin orange cracks, one on each hand, never larger than in picture 1. He holds nothing",
+ "references": [
+  "art-src/units/u04/still/battle_4/level-0-1/generated.png"
+ ],
+ "sheets": {
+  "motion_coil": [
+   {
+    "name": "coil",
+    "where": "THE DRAWING, faces left",
+    "shows": "He winds up for a huge punch like a spring, chest and shoulders turned away to the right, chin low, eyes fixed on the left, teeth clenched, mane and coat tails hang heavy.",
+    "weapon": "The arm at the right is drawn far back behind his hip with a closed fist, the other fist is closed in front of his chin.",
+    "stands": "Feet wide apart and flat on the ground, knees deeply bent, hips low and over the back foot at the right."
+   }
+  ],
+  "motion_jab": [
+   {
+    "name": "jab",
+    "where": "THE DRAWING, faces left",
+    "shows": "He drives one straight punch home to the left with his whole body behind it, shoulders turned into the blow, mouth open in a roar, mane, coat tails and tail stream to the right.",
+    "weapon": "One arm is stretched out level to the left with a closed fist at the height of his chest, the other fist is closed at his ribs.",
+    "stands": "One long step to the left, front knee bent over a flat foot, back leg straight with the toes on the ground."
+   }
+  ],
+  "motion_air": [
+   {
+    "name": "air",
+    "where": "THE DRAWING, faces left",
+    "shows": "He hangs in the air at the top of a leap and bends back like a bow, chest open, roaring, eyes down to the left, mane and coat tails float up.",
+    "weapon": "Both arms are lifted above his head, the two closed fists side by side, ready to come down.",
+    "stands": "Both knees are drawn up under him, the soles point down to the right and touch nothing."
+   }
+  ],
+  "motion_struck": [
+   {
+    "name": "struck",
+    "where": "THE DRAWING, faces left",
+    "shows": "He is struck hard from the left, head thrown back to the right, eyes squeezed shut, teeth clenched in pain, chest caved in, mane flies to the left.",
+    "weapon": "Both arms are flung loosely forward to the left, the hands in the gauntlets half open with five fingers each.",
+    "stands": "The heel at the left digs into the ground, the other foot has slipped back to the right, hips pushed back."
+   }
+  ],
+  "motion_up": [
+   {
+    "name": "up",
+    "where": "THE DRAWING, faces left",
+    "shows": "He rises with an uppercut, body stretched long from the toes to the fist, chin lifted, a wide fierce grin, mane and coat tails pulled down behind him.",
+    "weapon": "The arm at the left is driven straight up with a closed fist above his mane, the other fist is closed beside his hip.",
+    "stands": "He has just left the ground, both legs long with the toes pointing down, one knee a little bent."
+   }
+  ],
+  "motion_deep": [
+   {
+    "name": "deep",
+    "where": "THE DRAWING, faces left",
+    "shows": "He has smashed both fists down, back round, shoulders above the blow, eyes on his fists at the left, mane thrown forward, coat tails still high behind him.",
+    "weapon": "Both arms reach down in front of him to the left, the two closed fists rest side by side on the ground.",
+    "stands": "Feet very wide apart and flat on the ground, front knee bent deeply, hips low."
+   }
+  ]
+ }
+}

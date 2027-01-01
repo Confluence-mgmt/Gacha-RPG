@@ -12,8 +12,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import plays
+import plays, poses
 SKILLS = {s["id"]: s for s in json.loads((ROOT / "config/skills.json").read_text())["skills"]}
+POSES = ROOT / "art-src/units"            # <unit>/poses/<pose>.png: drawings of his own
 WIDE, HIGH, FOOT = 512, 352, (256, 312)   # the canvas of all frames and the ground between the feet in it
 EDGE = 1                                  # clear pixels round each picture in the atlas
 clear = lambda: np.zeros((HIGH, WIDE, 4), "u1")
@@ -133,7 +134,7 @@ class Hero:
 
     def drawing(self, pose):
         """His own drawing for a pose, when it is there: art-src/units/<unit>/poses/<pose>.png, true pixels, as large as the still and with its feet where the still has them. Nothing else has to change."""
-        file = ROOT / f"art-src/units/{self.unit}/poses/{pose}.png"
+        file = POSES / f"{self.unit}/poses/{pose}.png"
         if not file.exists(): return None
         o = clear(); put(o, np.asarray(Image.open(file).convert("RGBA")), *self.by); o[o[..., 3] < 128] = 0; return o
 
@@ -462,6 +463,7 @@ STANDINS = ROOT / "client/Assets/Art/Effects/Resources/StandInEffects"
 
 BOLT = "bolt"       # what flies from him to whom he strikes, of his own pixels. It points to the enemy, and its lowest row lies on the ground line
 RIM = dict(light=(255, 240, 176), dark=(206, 160, 255), water=(160, 222, 255), fire=(255, 196, 120), earth=(206, 240, 160))
+STRUCK_FOR = 4      # so many pictures of "hit" show his own drawing "struck", then he gets up
 PLAY = "play"       # an action that nobody plays from its first picture to its last: the poses that the lines of "plays" name by their number
 
 
@@ -472,7 +474,9 @@ def frames(h):
         pose = {k: v for k, v in pose.items() if k != "still"}; key = json.dumps(pose, sort_keys=True)
         if key not in drawn: drawn[key] = h.draw(pose)
         return drawn[key]
-    return {**{name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}, PLAY: [(h.drawing(name) if h.drawing(name) is not None else h.rimmed(pose, one(pose)) if name in h.struck() else one(pose), 0, 0) for name, pose in used(h).items()], **({BOLT: [(h.bolt(), 0, 0)]} if plays.HEROES[h.unit].throws else {})}
+    by_name = {name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}
+    if (mine := h.drawing(poses.STRUCK)) is not None: by_name["hit"] = [(mine, x, up) if i < STRUCK_FOR else (a, x, up) for i, (a, x, up) in enumerate(by_name["hit"])]
+    return {**by_name, PLAY: [(h.drawing(name) if h.drawing(name) is not None else h.rimmed(pose, one(pose)) if name in h.struck() else one(pose), 0, 0) for name, pose in used(h).items()], **({BOLT: [(h.bolt(), 0, 0)]} if plays.HEROES[h.unit].throws else {})}
 
 
 def used(h):
@@ -487,7 +491,7 @@ def check(h, all_of_it):
         want = {"basic": 12, "skill": 20, "arts": 30, "true": 36, "super": 36, "hit": 6, "ko": 16, "idle": 48, "move": 16, "victory": 24}.get(name if name == "arts" else name.split("_")[0])
         if want and len(rows) != want: raise SystemExit(f"{h.unit} {name}: {len(rows)} pictures, not {want}")
         for i, (a, x, up) in enumerate(rows):
-            if name == BOLT or name == PLAY and h.drawing(list(used(h))[i]) is not None: continue
+            if name == BOLT or name == PLAY and h.drawing(list(used(h))[i]) is not None or name == "hit" and i < STRUCK_FOR and h.drawing(poses.STRUCK) is not None: continue     # drawn anew: poses.py looks at those
             lies = name == "ko" and i > 1
             if not (find_lying(a, h, *marks[0]) if lies else find(a, *marks[0])): raise SystemExit(f"{h.unit} {name} {i + 1}: the face is another one")
             before = rows[i - 1] if i else None
@@ -555,7 +559,7 @@ def on_ground(a, x, up, wide=300, high=300, ground=(112, 122, 116, 255)):
 if __name__ == "__main__":
     words = sys.argv[1:]; look = Path(words.pop(words.index("--look") + 1)) if "--look" in words else None; units = [w for w in words if w in HEROES] or list(HEROES)
     for unit in units:
-        h = HEROES[unit](unit); all_of_it = frames(h); check(h, all_of_it); n, size = pack(h, all_of_it, ROOT / "client/Assets/Art/Units" / unit)
+        h = HEROES[unit](unit); poses.check(h); all_of_it = frames(h); check(h, all_of_it); n, size = pack(h, all_of_it, ROOT / "client/Assets/Art/Units" / unit)
         print(f"{unit}: {n} drawings, atlas {size[1]} x {size[0]}, {size[0] * size[1] * 4 / 1048576:.1f} MB")
         if look:
             look.mkdir(parents=True, exist_ok=True); sheet = Image.new("RGB", (300 * 8, 0 + 300 * 9)); k = 0

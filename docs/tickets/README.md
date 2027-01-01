@@ -260,3 +260,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253 | todo |
 | T-253 | Maren fights with her own moves in the app | serial | T-240, T-241 | todo |
 | T-259 | Every hero really moves | serial | T-258 | in flight |
+| T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | in flight |
