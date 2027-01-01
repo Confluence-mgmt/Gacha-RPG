@@ -36,4 +36,4 @@
 - Team first, then story, then the fight: it breaks no lesson, because the first session has its own page for its scene. The scene opens with the tap on Battle and its end leads into the fight. Nothing is paid before that.
 - Three equal enemies are too small side by side on a low screen: the first stands there large, the names say the rest.
 - Not done: the giants in the story stay larger than the glass, and Oriel (chapter 2) is not whole when she stands at the left. Kaeda still smiles in a grave scene: there is no other painting of her.
-- **With T-250:** both touch `BuyPopUp`. Whoever joins second puts the two lines "what it does" and "from which rank" into its `About()`.
+- T-250 is joined: what a thing does and from which rank it can be paid stand in the `About()` of its calmer window.

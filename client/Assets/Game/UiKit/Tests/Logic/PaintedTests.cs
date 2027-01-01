@@ -87,9 +87,9 @@ namespace Game.UiKit.Tests
             var look = KitFiles.Plain();
             float Light(string name) => LightOf(look.Color(name), 1);
             foreach (var word in new[] { "text", "quiet", "skillText", "gain" })
-                foreach (var ground in new[] { "panel", "raised", "well" })
+                foreach (var ground in new[] { "row", "panel_", "window", "raised", "well" })
                 {
-                    float a = Light(word), b = Light(ground);
+                    float a = Light(word), b = LightOf(look.Plate(ground), 1);
                     Assert.GreaterOrEqual((Math.Max(a, b) + .05f) / (Math.Min(a, b) + .05f), 4.5f, word + " on " + ground);
                 }
         }

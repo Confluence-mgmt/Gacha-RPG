@@ -1160,7 +1160,7 @@
    "sha256": "5c6ab3914cf448ae30abb3f5c40736af6d5123fd830381f1632d773e33f7197a"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/home_console.png": {
-   "sha256": "d33114bf16648dc36f17a22a06d81608707790e9a0d5dea484e2d8079f6774cb",
+   "sha256": "05353ee32e006bfb0e7601e23d4ae1464edf43823f235162f97e07d4a42f3dd9",
    "edge": 0.683,
    "rings": 0.0,
    "halo": 0.0
@@ -4406,7 +4406,7 @@
    "halo": 0.0
   },
   "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_open.png": {
-   "sha256": "178067c4bf1ec0ca59d941c6681abaa2db8acf2d788163dad22d3407c78b6a52",
+   "sha256": "c4dd59ead62db532d5bd1cfaddad3b8d837fa9f92159a008eb17613ad1deb5f0",
    "edge": 0.0,
    "rings": 0.0,
    "halo": 0.0

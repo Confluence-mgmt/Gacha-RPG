@@ -105,7 +105,8 @@ namespace Game.FirstSession
             if (Waits)
             {
                 // The card itself refuses what cannot be done now. Its Arts instead of its skill is his good right: it hits harder.
-                if (Fight.Waiting.Any(i => i.UnitSlot == Hero.Setup.UnitSlot && (i.Action == InputAction.Skill || i.Action == InputAction.Arts))) Go(Now + 1);
+                // A swipe counts in the moment it is made: its cut-in holds the time from then on and the order waits for its end, so a lesson that waited for the order would hold both for ever.
+                if (_overlay.Hands.LevelOf(Column) > 0 || Fight.Waiting.Any(i => i.UnitSlot == Hero.Setup.UnitSlot && (i.Action == InputAction.Skill || i.Action == InputAction.Arts))) Go(Now + 1);
                 else if (!CanBeDone()) Waits = false; // it comes again as soon as it can be: a fight that stands still for something that no touch can do would stand for ever
                 else
                 {
