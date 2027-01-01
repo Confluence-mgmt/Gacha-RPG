@@ -30,7 +30,13 @@ namespace Game.Comfort.InFight
             new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2),
         };
 
-        private const int Floats = 13;
+        /// <summary>One corner in that layout.</summary>
+        private struct Point
+        {
+            public Vector3 Place;
+            public Vector4 Tint, Where;
+            public Vector2 Painted;
+        }
 
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
 
@@ -96,20 +102,25 @@ namespace Game.Comfort.InFight
 
         private void PutSprite(Material material)
         {
-            var white = Texture2D.whiteTexture;
             var drawn = Child("Sprite").AddComponent<SpriteRenderer>();
-            drawn.sprite = Keep(Sprite.Create(white, new Rect(0, 0, white.width, white.height), new Vector2(.5f, .5f), white.width, 0, SpriteMeshType.FullRect));
+            drawn.sprite = White();
             drawn.sharedMaterial = material;
             drawn.color = Color.clear;
             drawn.sortingOrder = short.MinValue;
+        }
+
+        private Sprite White()
+        {
+            var white = Texture2D.whiteTexture;
+            return Keep(Sprite.Create(white, new Rect(0, 0, white.width, white.height), new Vector2(.5f, .5f), white.width, 0, SpriteMeshType.FullRect));
         }
 
         private void PutEffect(Material material)
         {
             var mesh = Keep(new Mesh { name = "Warm up" });
             mesh.SetVertexBufferParams(3, Corner);
-            var corners = new float[3 * Floats]; // no light and no cover
-            (corners[Floats], corners[(2 * Floats) + 1]) = (1, 1);
+            var corners = new Point[3]; // no light and no cover
+            (corners[1].Place, corners[2].Place) = (Vector3.right, Vector3.up);
             mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
             mesh.SetIndexBufferParams(3, IndexFormat.UInt16);
             mesh.SetIndexBufferData(new ushort[] { 0, 1, 2 }, 0, 0, 3);
@@ -127,11 +138,12 @@ namespace Game.Comfort.InFight
             drawn.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
-        private static void PutImage(Material material, Transform under)
+        private void PutImage(Material material, Transform under)
         {
             var image = new GameObject("Image", typeof(RectTransform)).AddComponent<Image>();
             image.transform.SetParent(under, false);
             image.rectTransform.sizeDelta = Vector2.one * Tiny;
+            image.sprite = White();
             image.material = material;
             image.color = Color.clear;
             image.raycastTarget = false;
