@@ -72,7 +72,13 @@
     "estimate_usd": 0.3452,
     "basis": "at most 1219 tokens text_in, 14000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "rejected",
+    "by": "reviewer",
+    "why": "Blind judge, enlarged: the rear arm (left in the picture) has its elbow right at the cuff, so the forearm is only about half the upper arm. The elbow of the front arm is hard to read. Face, hands, sword and legs are sound (T-263, R95)",
+    "date": "2027-01-01T22:17:26Z",
+    "sha256": "73e017a2c929f2ac96ba665a80fe660cdb5a3b7d3e771c2813b1062d803c8a68"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,
