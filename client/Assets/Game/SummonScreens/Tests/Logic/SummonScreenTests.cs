@@ -338,20 +338,24 @@ namespace Game.SummonScreens.Tests
             {
                 menu.Desk.Load(menu.Desk.Page!);
                 menu.Pass(100);
+                Fits();
             }
+            // Beside the hero there is half a card for it. tools/ui found it too long there in Unity.
+            void Fits() => CollectionAssert.IsEmpty(menu.Moved().Where(p => p.Id.StartsWith("Banner/", StringComparison.Ordinal) && p.Id.EndsWith("/Line", StringComparison.Ordinal) && !Game.UiKit.Tests.Letters.Fit(p, menu.Look)).Select(p => p.Text + ": " + Game.UiKit.Tests.Letters.Width(p.Text, menu.Look.Role(p.Role)) + " of " + p.Box.Width));
+            Fits();
             Assert.AreEqual(3, summon.Banners.Count);
             foreach (var info in summon.Banners.Select(b => b.Info))
             {
                 var best = info.Next.Tiers[0];
                 Assert.IsFalse(best.OfBanner);
-                Assert.AreEqual($"Your next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
+                Assert.AreEqual($"Next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
             }
-            Assert.AreEqual("Your next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
+            Assert.AreEqual("Next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
 
             var limited = summon.Banners[0].Info;
             limited.Next.Tiers[0].Percent = "17.05";
             Again();
-            Assert.AreEqual("Your next summon: Ascended 17.05 %", Card("ba_lim"));
+            Assert.AreEqual("Next summon: Ascended 17.05 %", Card("ba_lim"));
             // With a line of his own it is his chance, wherever the line stands, and never that of his tier.
             limited.Next.Tiers = new[]
             {

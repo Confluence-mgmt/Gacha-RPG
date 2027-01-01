@@ -105,6 +105,9 @@ namespace Game.UiKit
             return pen.Pieces;
         }
 
+        /// <summary>A button less wide than this has a smaller sign, or "Menu" has no room beside it.</summary>
+        private const float Narrow = 210;
+
         private static void Button(Pen p, string plate, string tint, string role)
         {
             var e = p.E;
@@ -136,7 +139,7 @@ namespace Game.UiKit
             float left = back ? 44 : calls ? p.Ends : 14, right = calls ? p.Ends : e.Text2 != null && (e.Icon == null || p.State == State.Disabled) ? 28 : 14; // a lock sits at that corner
             if (e.Icon != null && !painted)
             {
-                var size = Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * .27f)); // between the end pieces the words need the room
+                var size = Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * (b.Width < Narrow ? .21f : .27f))); // between the end pieces and on a narrow one the words need the room
                 p.Icon("/Icon", b.Part(left + 4, (b.Height - size) / 2 + sink, size, size), e.Icon, role + "Icon");
                 left += size + 12;
             }
