@@ -140,10 +140,12 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>How much of this one others hide who are drawn after him, 0 to 1.</summary>
-        public float HiddenShare(int i, Func<int, bool>? by = null)
+        /// <param name="isUpper">Only of his upper half: his head and his chest.</param>
+        public float HiddenShare(int i, Func<int, bool>? by = null, bool isUpper = false)
         {
             const int steps = 12;
             var (box, order) = Seen(i);
+            if (isUpper) box = new LightBox(box.Left, box.Top, box.Right, (box.Top + box.Bottom) / 2);
             var before = new List<LightBox>();
             for (var other = 0; other < Fight.Figures.Count; other++)
             {

@@ -58,11 +58,11 @@ namespace Game.FramePlayer
             if (target >= 0 && fight.Figures[target].IsEnemy != figure.IsEnemy)
             {
                 var foe = fight.Place(layout, fight.Figures[target]);
-                near = (((place.X - foe.X) * (place.Flipped ? -1 : 1)) - (Edge * foe.Width / 2)) / pixel;
+                near = (((place.X - foe.X) * (place.Flipped ? -1 : 1)) - (Edge * foe.Width / 2) - figure.KeepsOff) / pixel;
                 deep = Edge * foe.Width / pixel;
                 tall = foe.Height / pixel;
             }
-            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall);
+            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops);
         }
 
         public FigureAction Action { get; private set; } = null!;

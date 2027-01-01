@@ -96,6 +96,18 @@ namespace Game.BattleView
         /// <summary>So much of the light of his after-images is left. Less while the painted blow of another one needs the turns of the light (Motion.BodyShow).</summary>
         public float GhostShare { get; set; } = 1;
 
+        /// <summary>So much of the ways of his ability to the enemy he goes, 0 to 1: only one goes there at a time, and the others strike from their places (Impact.Casting, T-264).</summary>
+        public float Goes { get; set; } = 1;
+
+        /// <summary>And so much of his leaps and his steps, when he strikes or casts from there.</summary>
+        public float Hops { get; set; } = 1;
+
+        /// <summary>He lands so much sooner, in units of the canvas: beside whom he strikes, and not before his face.</summary>
+        public float KeepsOff { get; set; }
+
+        /// <summary>In the sim he walks, and in the picture he stands where he is.</summary>
+        public bool StandsStill { get; set; }
+
         /// <summary>He gathers his strength for this, as far as so many ticks of it, and holds it until the sim begins. Null: he does what the sim says.</summary>
         public (Pose Pose, float Ticks)? Poised { get; set; }
 
@@ -104,6 +116,7 @@ namespace Game.BattleView
         public (Pose Pose, float Ticks) ShownAt(double time)
         {
             var ticks = (float)Math.Max(0, time - PoseSince);
+            if (Poised == null && StandsStill && (Pose == Pose.Move || Pose == Pose.Idle)) return (Pose.Idle, (float)time);
             return Poised is not { } held ? (Pose, ticks) : Pose == held.Pose ? (Pose, Math.Max(ticks, held.Ticks)) : held;
         }
 

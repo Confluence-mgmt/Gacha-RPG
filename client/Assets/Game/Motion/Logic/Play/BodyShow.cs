@@ -364,7 +364,7 @@ namespace Game.Motion
             // Before a giant he comes from afar, before all others he is soon at the edge: he is on the line first, or he would stand on the shield for a moment.
             var left = 1 - seat.Forward;
             var share = seat.StepsFast ? 1 - (left * left * left) : seat.Forward * seat.Forward * (3 - (2 * seat.Forward));
-            seat.Home = new FigurePlace(home.X, home.FeetY + ((seat.Feet - home.FeetY) * share), home.Scale, home.PlainScale, home.Height, home.Width, home.Flipped, home.Order);
+            seat.Home = new FigurePlace(home.X, home.FeetY + ((seat.Feet - home.FeetY) * share * seat.Figure.Goes), home.Scale, home.PlainScale, home.Height, home.Width, home.Flipped, home.Order);
         }
 
         /// <summary>
@@ -466,7 +466,7 @@ namespace Game.Motion
             (seat.Usual, seat.IsFoeDrawn) = (enemy.Width, figure.Kind != null);
             // Another one who runs up may hop away meanwhile. The blow goes where he stood.
             var way = ((enemy.X - figure.RunUp + seat.FoeRunUp - home) * ahead) - seat.FoeEdge;
-            return (home + (ahead * Math.Max(way, LeastOfRunUp * ReachTo(figure.Body))), seat.FoeEdge + beyond);
+            return (home + (ahead * Math.Max(way, LeastOfRunUp * ReachTo(figure.Body)) * seat.Figure.Goes), (seat.FoeEdge + beyond) * seat.Figure.Goes);
         }
 
         private BodyShot Draw(Seat seat, int at, bool isBare)

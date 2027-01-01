@@ -16,8 +16,11 @@ namespace Game.FramePlayer
 
         /// <param name="near">To the edge of whom he strikes. Below 0: he stands inside him, as large as a giant is.</param>
         /// <param name="deep">How wide that one is from there.</param>
-        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110)
+        /// <param name="goes">So much of the way there he goes, 0 to 1: Figure.Goes.</param>
+        /// <param name="hops">And so much of his leaps and steps beside it: Figure.Hops.</param>
+        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110, float goes = 1, float hops = 1)
         {
+            (Goes, Hops) = (goes, hops);
             (Ahead, Behind, Over, Tall) = (ahead, behind, over, tall);
             deep = Math.Max(0, deep);
             Middle = near + (deep / 2);
@@ -25,6 +28,9 @@ namespace Game.FramePlayer
             Near = near >= Least ? near : Math.Max(near, Math.Min(Least, Middle));
             Deep = near + deep - Near;
         }
+
+        public float Goes { get; }
+        public float Hops { get; }
 
         /// <summary>To where he lands before him, and from there to the other edge.</summary>
         public float Near { get; }
@@ -152,7 +158,7 @@ namespace Game.FramePlayer
             var (goes, springs, much) = (Ease(line.Ease, share), Math.Max(0, 1 - (age / Springs)), isCalm ? CalmShare : 1);
             var turn = isCalm && (Math.Abs(line.Turn) > Somersault || Math.Abs(fromTurn) > Somersault) ? 0 : (fromTurn + ((line.Turn - fromTurn) * goes)) * much;
             float wide = 1 + ((line.Wide - 1) * springs * much), high = 1 + ((line.High - 1) * springs * much);
-            (x, up) = (fromX + ((x - fromX) * goes), fromUp + ((up - fromUp) * goes) + (4 * share * (1 - share) * line.Arc * much));
+            (x, up) = (fromX + ((x - fromX) * goes), fromUp + ((up - fromUp) * goes) + (4 * share * (1 - share) * line.Arc * much * room.Hops));
             if (line.Exit == PlayExit.None && (i == 0 || _lines[i - 1].Exit == PlayExit.None || share >= 1))
             {
                 var size = _sizes[line.Pose - 1].Pressed(wide, high).Turned(turn, up, line.LooksBack); // on his way he leans otherwise than at its end
@@ -194,7 +200,7 @@ namespace Game.FramePlayer
             var line = _lines[at];
             var size = _sizes[line.Pose - 1].Turned(line.Turn, line.Up, line.LooksBack);
             float ahead = Math.Min(1, line.Way), through = Math.Max(0, line.Way - 1);
-            var x = Inside(isCalm ? -(room.Near * ahead * CalmWay) + (line.X * CalmShare) : line.X - (room.Near * ahead) - room.Through(through), size, room);
+            var x = Inside(isCalm ? -(room.Near * ahead * CalmWay * room.Goes) + (line.X * CalmShare) : (line.X * room.Hops) - (((room.Near * ahead) + room.Through(through)) * room.Goes), size, room);
             // He goes where the picture that comes next fits in too: a long sword may not push him aside in the moment of the blow.
             var top = size.Top;
             if (at + 1 < _lines.Length && _lines[at + 1] is { Go: 0, Exit: PlayExit.None } next)
@@ -202,13 +208,14 @@ namespace Game.FramePlayer
                 var follows = _sizes[next.Pose - 1].Turned(next.Turn, next.Up, next.LooksBack);
                 (x, top) = (Inside(x, follows, room), Math.Max(top, follows.Top));
             }
+            if (room.Hops < .5f) return (x, line.Exit == PlayExit.None ? line.Up * room.Hops * (isCalm ? CalmShare : 1) : 0); // he does not lead: he stays where one sees him
             if (isCalm) return (x, line.Exit == PlayExit.None ? line.Up * CalmShare : 0);
             return line.Exit switch
             {
                 PlayExit.Up => (x, room.Over - size.Low + Beyond),
                 PlayExit.Left => (-room.Ahead - size.Right - Beyond, line.Up),
                 PlayExit.Right => (room.Behind - size.Left + Beyond, line.Up),
-                _ => (x, Math.Min(line.Up, Math.Max(0, room.Over - top))),
+                _ => (x, Math.Min(line.Up * room.Hops, Math.Max(0, room.Over - top))),
             };
         }
 

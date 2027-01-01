@@ -23,6 +23,7 @@ namespace Game.Impact.Tests
         public void NoPaintedFireIsCutOff()
         {
             var folder = ArtsStage.InRepo("client/Assets/Art/Effects/Resources/PaintedEffects/fire/");
+            if (File.ReadAllBytes(folder + PaintedBook.FileName + "_0.png")[0] != 0x89) Assert.Ignore("the pictures are not fetched: git lfs pull"); // GitHub's check has only their pointers
             var book = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(folder + PaintedBook.FileName + ".json"));
             var pages = Enumerable.Range(0, book["pages"]!.Count()).Select(i => PaintedGlass.Image.OfFile($"{folder}{PaintedBook.FileName}_{i}.png")).ToArray();
             var looked = 0;
