@@ -584,6 +584,22 @@ namespace Game.Equip.Tests
             return menu;
         }
 
+        /// <summary>Between the columns one sees the dark ground and nothing of the stage: its red and gold foot looked out there (T-271).</summary>
+        [Test]
+        public void NothingLooksOutBetweenTheColumns([Values(0, 1, 2)] int glass)
+        {
+            using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            menu.Start();
+            menu.Desk.Go(UnitPlaces.Columns);
+            menu.Pass(1000);
+            var pieces = menu.Pieces.ToList();
+            var (under, column) = (menu.Place("Under"), menu.Place("Column/0"));
+            Assert.That(under.Y, Is.LessThanOrEqualTo(column.Y));
+            foreach (var strip in pieces.Where(p => p.Id.StartsWith("Strip", StringComparison.Ordinal) && p.Box.Bottom > under.Y))
+                Assert.Less(pieces.IndexOf(strip), pieces.FindIndex(p => p.Id == "Under"), strip.Id + " lies over the dark ground");
+        }
+
         private const string Before = "101.0=302 102.1=309";
 
         /// <summary>The old item goes straight into its slot. Only what must end empty is taken off, what another slot gets back leaves its own by that, and nobody stands there without anything meanwhile.</summary>

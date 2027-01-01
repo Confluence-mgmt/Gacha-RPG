@@ -455,7 +455,7 @@ namespace Game.RoomScreens.Tests
         public FakeSeat Sit(int tag, bool ready = false)
         {
             var seat = Take(tag);
-            seat.Units = new[] { "u06", "u05", "u04", "u02" }.Select((u, i) => new RoomUnit { Unit = u, Tier = 4, Level = 80 - i }).ToArray();
+            seat.Units = new[] { "u08", "u05", "u04", "u02" }.Select((u, i) => new RoomUnit { Unit = u, Tier = 4, Level = 80 - i }).ToArray();
             Changed(true);
             if (ready) Ready(seat, true);
             return seat;
