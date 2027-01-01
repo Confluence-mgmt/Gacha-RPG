@@ -72,6 +72,12 @@ namespace Game.Impact.Tests
                 var time = stage.Fight.Clock.Time;
                 for (var i = 0; i < Math.Min(before.Length, stage.Fight.Figures.Count); i++)
                 {
+                    // Whose film was made with his pauses runs as it was made (ruling R98).
+                    if (stage.Motion.Of(i) is { Sheet: { Ability: { } } } || stage.Motion.Leaving(i) is { Sheet: { Ability: { } } })
+                    {
+                        before[i] = double.PositiveInfinity;
+                        continue;
+                    }
                     var shown = time - stage.Fight.Figures[i].Late;
                     if (ticks > 0) Assert.That(shown - before[i], Is.LessThanOrEqualTo(((time - ticks) * 1.25) + .001));
                     before[i] = shown;

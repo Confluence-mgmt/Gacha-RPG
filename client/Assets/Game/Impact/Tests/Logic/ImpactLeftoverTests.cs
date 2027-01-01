@@ -52,7 +52,7 @@ namespace Game.Impact.Tests
         public void TheLastHitHasASmallLightWhenThereIsNoRoomForALargeOne()
         {
             // A fight in whose last second the place where he falls was not bright too often: there the guard would refuse the small one too.
-            const ulong Seed = 6;
+            const ulong Seed = 7; // 6 until T-258: two heaviest blows never fall together now, and there the same place was bright too often. Of the first twelve fights 7 are like that, before 8
             var end = Fights.Start(Seed, Fights.WithSetHealth);
             Fights.PlayUntil(end, () => end.IsOver);
             var stage = Stage.Of(Fights.Start(Seed, Fights.WithSetHealth), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });

@@ -32,6 +32,13 @@ namespace Game.Impact
 
         /// <summary>He strikes from so far before the edge of the one he strikes, and the next column of places is so much further back.</summary>
         private const float Beyond = .7f, FromTheEdge = 30, Column = 150, Row = 20;
+        private const int Nearer = 5;
+
+        /// <summary>And so far before everybody else there is still ground to stand on.</summary>
+        private const float Before = 40;
+
+        /// <summary>So long he stays at least where he is before he steps aside, in seconds.</summary>
+        private const float Rests = .25f;
 
         /// <summary>A stroke carries the drawing so far towards the enemy, and back: that much of the lane is his as well.</summary>
         private const float Lunges = 75;
@@ -131,9 +138,11 @@ namespace Game.Impact
                 ref var seat = ref _seats[i];
                 var figure = figures[i];
                 var hasWays = Bodies?.Of(i) != null;
+                if (seat.Casts && seat.HasPlace && !hasWays && seat.Since > Rests && IsInTheWay(seat, i, layout))
+                    (seat.HasPlace, seat.IsOnHisWay, seat.Since, seat.FromX, seat.FromY) = (false, true, 0, figure.StageX, figure.StageY);
                 if (seat.Casts && !seat.HasPlace && !hasWays) Choose(ref seat, i, layout);
                 // Among themselves whoever stands lower is nearer, as everywhere on the field.
-                if (seat.Casts) seat.Order = FirstOrder + ((int)(Part(((hasWays ? Bare(figure, layout).FeetY : seat.Y) - layout.BandTop) / (layout.BandBottom - layout.BandTop)) * Rows) * 10) + i;
+                if (seat.Casts) seat.Order = FirstOrder + ((int)(Part(((hasWays ? Bodies!.Of(i)!.Value.Ground : seat.Y) - layout.BandTop) / (layout.BandBottom - layout.BandTop)) * Rows) * 10) + i;
                 figure.Front = seat.Casts || (seat.IsOnHisWay && seat.Since < Home) ? seat.Order : 0;
                 if (seat.Casts && (Lowest < 0 || figure.Front < Lowest)) Lowest = figure.Front;
                 if (hasWays) continue;
@@ -224,8 +233,9 @@ namespace Game.Impact
             var edge = his.X + (side * Math.Max((BodyShow.Edge * his.Width / 2) + FromTheEdge, ((his.Width * Painted) + (bare.Width * Beyond)) / 2));
             var isClose = me.Unit.Config.Movement.Style is MovementStyle.Melee or MovementStyle.Dash;
             float best = float.PositiveInfinity, low = bare.Width / 2, high = layout.Width - (bare.Width / 2);
-            for (var column = 0; column < 7; column++)
-                for (var y = layout.BandTop; y <= layout.BandBottom; y += Row)
+            // At the edge of the glass there is no room behind the first column: then sooner before the one he strikes than before a friend.
+            for (var column = foe.IsGiant ? 0 : -Nearer; column < 7; column++)
+                for (var y = layout.BandTop; y <= layout.BandBottom + Before; y += Row)
                 {
                     var x = Math.Min(high, Math.Max(low, edge + (side * column * Column / 2)));
                     var wanted = isClose ? edge : Math.Max(edge, bare.X);
@@ -241,8 +251,10 @@ namespace Game.Impact
             for (var i = 0; i < _seats.Length; i++)
             {
                 if (i == at || _fight.Figures[i].IsEnemy || !_fight.Figures[i].Unit.Alive) continue;
-                if (Bodies?.Of(i) != null)
+                if (Bodies?.Of(i) is { } shot)
                 {
+                    if (_seats[i].Casts) Takes(i, shot.X, shot.Ground, me); // where she is now, and in the air
+                    if (_seats[i].Casts) Takes(i, shot.X, shot.Y, me);
                     // She begins where she waits, and then runs along the lane of the enemy: wherever somebody stands in it, he stands before her for a moment.
                     var home = Bare(_fight.Figures[i], layout);
                     Takes(i, home.X + _fight.Figures[i].RunUp, home.FeetY, me);
@@ -254,10 +266,8 @@ namespace Game.Impact
 
             void Takes(int i, float hisX, float hisY, in FigurePlace me)
             {
-                var high = _fight.Figures[i].Body.Rows * FieldLayout.ArtPixel;
-                float wide = (high * .62f / 2) + (me.Width / 2), between = Math.Max(0, Math.Abs(hisX - x) - Lunges), across = Part(1 - (between / wide));
-                var (top, foot) = (Math.Max(y - me.Height - Rises, hisY - high - Rises), Math.Min(y, hisY));
-                most = Math.Max(most, Math.Max(0, (across * Part((foot - top) / Math.Min(me.Height, high))) - Spare));
+                var between = Math.Max(0, Math.Abs(hisX - x) - Lunges);
+                most = Math.Max(most, Shares(me, x, y, _fight.Figures[i], hisX, hisY, Lunges) - Spare);
                 if ((between * between) + ((hisY - y) * (hisY - y)) < Apart * Apart) most = Math.Max(most, 1);
             }
         }
@@ -283,6 +293,25 @@ namespace Game.Impact
                 if (away < far) (near, far) = (other, away);
             }
             return near;
+        }
+
+        /// <summary>She who runs her own ways is right there and works on her Arts. Then he steps aside once, and she goes on.</summary>
+        private bool IsInTheWay(in Seat seat, int at, FieldLayout layout)
+        {
+            if (Bodies == null) return false;
+            var me = Bare(_fight.Figures[at], layout);
+            for (var i = 0; i < _seats.Length; i++)
+                if (i != at && _seats[i].Casts && Bodies.Of(i) is { } shot && Math.Max(Shares(me, seat.X, seat.Y, _fight.Figures[i], shot.X, shot.Ground, 0), Shares(me, seat.X, seat.Y, _fight.Figures[i], shot.X, shot.Y, 0)) > Hidden * .8f) return true;
+            return false;
+        }
+
+        /// <summary>How much of the smaller one of two lies over the other, 0 to 1, or before him when his drawing is so much further aside than his place.</summary>
+        private static float Shares(in FigurePlace me, float x, float y, Figure other, float hisX, float hisY, float aside)
+        {
+            var high = other.Body.Rows * FieldLayout.ArtPixel;
+            var across = Part(1 - (Math.Max(0, Math.Abs(hisX - x) - aside) / ((high * .62f / 2) + (me.Width / 2))));
+            var rises = aside > 0 ? Rises : 0;
+            return across * Part((Math.Min(y, hisY) - Math.Max(y - me.Height, hisY - high) + rises) / Math.Min(me.Height, high));
         }
 
         private struct Seat

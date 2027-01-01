@@ -102,11 +102,11 @@ namespace Game.Effects
         /// <summary>So wide is the large shape of an Arts of each level, the lowest first, as parts of the glass.</summary>
         public static float WidthOf(ActionSlot slot) => slot switch { ActionSlot.Arts => .72f, ActionSlot.TrueArts => .87f, ActionSlot.SuperArts => 1.04f, _ => 0 };
 
-        // Each lighter blow of an Arts has the same shape, smaller. And it comes at most so often, in ticks.
-        private const float LightGreat = .6f, GreatAgain = 9;
+        // It comes with the heaviest blow alone: that one is to be the largest. And when several are as heavy, at most so often, in ticks.
+        private const float GreatAgain = 9;
 
-        /// <summary>How strong the newest one is, the one before it, and all that are older: the eye follows one at a time. And how long that takes, in ticks.</summary>
-        private static readonly float[] ByAge = { 1, .6f, .3f };
+        /// <summary>How strong the newest one is, the two before it, and those that are older still: the eye follows one at a time, and a phone shall not fill what nobody sees. And how long that takes, in ticks.</summary>
+        private static readonly float[] ByAge = { 1, .6f, .3f, .1f, 0 };
         private const float Yields = 3;
 
         /// <summary>What a hit brings along, so that the plain sparks and lights of a hit can stay away.</summary>
@@ -164,7 +164,7 @@ namespace Game.Effects
                 Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size * (isOutshone ? Small : 1));
             }
             // Its heaviest blow always has it. Without room for a light it comes with two fifths of it, and that is no flash: the last gate looks at it as at everything.
-            if (!HasOwnFilm && WidthOf(slot) is var wide && wide > 0 && (weight >= 1 || (comes && isLarge))) Spread(cues, HitOf(cues, hit), source, target, weight >= 1 ? wide : wide * LightGreat, isLit && comes && isLarge);
+            if (!HasOwnFilm && WidthOf(slot) is var wide && wide > 0 && weight >= 1) Spread(cues, HitOf(cues, hit), source, target, wide, isLit && comes && isLarge);
             return comes;
         }
 

@@ -32,7 +32,7 @@ namespace Game.Effects.Tests
             Judge("only small shapes", new PaintedStage(new[] { Element.Fire, Element.Water, Element.Light, Element.Earth }, isPainted: false), 60 * 25, (stage, picture) =>
             {
                 if (picture % 12 == 0) stage.Tap(picture / 12 % 4, Taps[1 + (picture / 48 % 3)]);
-            }, 15_000, 105_000);
+            }, 15_000, 130_000); // 105,000 until T-258. Which picture has the most depends on when the blows fall, and those of an Arts now wait for each other: the same fight has 106,000 to 124,000 in its worst one, and no more than before on average.
 
         private static readonly InputAction[] Taps = { InputAction.Skill, InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts };
 
