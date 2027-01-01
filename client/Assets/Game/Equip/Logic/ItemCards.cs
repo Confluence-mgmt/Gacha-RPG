@@ -8,7 +8,7 @@ using Element = Game.UiKit.Element;
 
 namespace Game.Equip
 {
-    /// <summary>What every page says about a piece of equipment in the same way.</summary>
+    /// <summary>What every page says about a piece of equipment in the same way. A worn and a polished one look like the real one: its stars tell them apart.</summary>
     public static class ItemCards
     {
         public static Element Small(MenuDesk desk, ItemInfo item, string? flag = null)
@@ -23,6 +23,7 @@ namespace Game.Equip
                 Text = desk.Words.Text(Units.TextIds.Level, ("level", item.Level)),
                 Count = item.Breaks,
                 On = item.Locked,
+                Icons = Enumerable.Repeat("star", Stars(desk, item.Item)).ToArray(),
                 Flag = flag,
             };
         }

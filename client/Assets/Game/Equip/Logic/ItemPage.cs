@@ -15,10 +15,15 @@ namespace Game.Equip
     {
         private readonly long _id;
         private GetItemReply? _look;
+
+        /// <summary>What the next level makes of it. It belongs to _look, and goes with that.</summary>
         private ItemLook? _next;
         private int _asked;
 
-        public ItemPage(long item) => _id = item;
+        /// <param name="overEnhance">The page that enhances it lies right behind this one: its button leads back there, and no second one is opened.</param>
+        public ItemPage(long item, bool overEnhance = false) => (_id, _overEnhance) = (item, overEnhance);
+
+        private readonly bool _overEnhance;
 
         private ItemInfo? Item => Desk.Player.Items.FirstOrDefault(i => i.Id == _id);
 
@@ -31,24 +36,32 @@ namespace Game.Equip
             var asked = ++_asked;
             var server = Desk.Server.Service<IEquipmentService>();
             var look = await server.GetItem(new GetItemRequest { ItemId = _id });
-            if (asked != _asked) return;
+            if (asked != _asked || !Stands) return;
             (_look, _next) = (look, null);
+            // What the server says now counts, also where the menus knew something older.
+            if (Look == null && Item != null) Desk.Player.Take(look.Item.Item);
             Show();
             if (Top || !MayEnhance) return;
             // Only to look at: what one more level makes of it. Without an answer the page is whole all the same, so nobody is told.
             ItemPreview preview;
             try { preview = await server.GetEnhancePreview(new EnhanceRequest { RequestId = Guid.NewGuid(), ItemId = _id, ToLevel = look.Item.Item.Level + 1 }); }
             catch (RpcException) { return; }
-            if (asked != _asked) return;
+            if (asked != _asked || !Stands) return;
             _next = preview.Step?.After;
             Show();
         }
+
+        /// <summary>
+        /// Its numbers. Null: not there yet, or those of before, as after a step on the page that enhances it. Level, values and what comes next are all drawn out of this one answer:
+        /// an old number beside a new level would be a lie.
+        /// </summary>
+        private ItemLook? Look => _look?.Item is { } look && Item is { } item && look.Item.Level == item.Level && look.Item.Breaks == item.Breaks ? look : null;
 
         private static MenuPlace? Enhance => MenuPlaces.FindThere(EquipPlaces.Enhance);
         private bool MayEnhance => Enhance is { } place && Desk.WhyNot(place) == null;
 
         /// <summary>It has the highest level.</summary>
-        private bool Top => _look != null && _look.Item.Item.Level >= _look.MaxLevel;
+        private bool Top => Look != null && Look.Item.Level >= _look!.MaxLevel;
 
         /// <summary>
         /// The smithy, and the thing in its light. Whatever room a tall glass has goes to these: they stand in the field, and all else at the foot. 240 pixels at a side is what there is of it
@@ -81,10 +94,10 @@ namespace Game.Equip
             yield return Make.Part("Stars", "star-row", "top", 652, 412, 200, 44, e => (e.Count, e.Max) = (ItemCards.Stars(Desk, item.Item), 5));
             yield return Make.Part("Type", "art", "top", 866, 408, 52, 52, e => (e.Art, e.Tint) = ("icon_" + UnitPage.ItemIcon(type), ItemCards.Word(type)));
             yield return Make.Text("Type/Name", "top", 926, 408, 150, 52, words.Text(Units.TextIds.Slot + ItemCards.Word(type)), "small");
-            var look = _look?.Item;
+            var look = Look;
             foreach (var e in Values(item, look)) yield return e;
             foreach (var e in Skill(item, look)) yield return e;
-            foreach (var e in Next(item, look)) yield return e;
+            foreach (var e in Next(look)) yield return e;
             if (Enhance is { } place) yield return Make.Part("Enhance", "main-button", "bottom", 250, 2105, 508, 135, e =>
             {
                 e.Text = words.Text(Units.TextIds.EnhanceDo);
@@ -103,7 +116,7 @@ namespace Game.Equip
             var words = Desk.Words;
             yield return Make.Part("Values", "panel", "bottom", 40, 1296, 1000, 206);
             yield return Make.Text("Level/Name", "bottom", 72, 1320, 96, 52, words.Text(Units.TextIds.LevelName), "label");
-            yield return Make.Text("Level", "bottom", 174, 1312, 160, 64, item.Level + (_look == null ? "" : "/" + _look.MaxLevel), "section");
+            yield return Make.Text("Level", "bottom", 174, 1312, 160, 64, item.Level + (look == null ? "" : "/" + _look!.MaxLevel), "section");
             yield return Make.Part("Star", "art", "bottom", 344, 1310, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "star"));
             yield return Make.Text("Star/Now", "bottom", 344, 1316, 64, 52, item.Breaks.ToString(), "onStar", "center");
             if (item.WornBy != 0 && Desk.Player.Unit(item.WornBy) is { } unit)
@@ -126,7 +139,7 @@ namespace Game.Equip
             yield return Make.Part("Skill/Kind", "name-plate", "bottom", 46, 1530, 220, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(Units.TextIds.Skill), "label", "title"));
             if (look == null || !(ItemCards.Row(Desk, item.Item) is { } row))
             {
-                yield return Make.Part("Skill/Coming", "panel", "bottom", 64, 1640, 950, 140, e => e.State = _look == null ? State.Loading : State.Normal);
+                yield return Make.Part("Skill/Coming", "panel", "bottom", 64, 1640, 950, 140, e => e.State = look == null ? State.Loading : State.Normal);
                 yield break;
             }
             // When it is ready again, and what it takes off the bar of a boss: side by side, each only when it has one.
@@ -137,20 +150,21 @@ namespace Game.Equip
             yield return Make.Text("Skill/Words", "bottom", 72, 1672, 936, 116, ItemCards.Ability(Desk, look), "body", "left", true);
         }
 
-        private IEnumerable<Element> Next(ItemInfo item, ItemLook? look)
+        private IEnumerable<Element> Next(ItemLook? look)
         {
             var words = Desk.Words;
-            if (look == null || Enhance == null) yield break;
-            yield return Make.Part("Next", "panel", "bottom", 40, 1836, 1000, 220);
+            if (Enhance == null) yield break;
+            yield return Make.Part("Next", "panel", "bottom", 40, 1836, 1000, 220, e => e.State = look == null ? State.Loading : State.Normal);
+            if (look == null) yield break;
             if (Top || _next == null)
             {
                 yield return Make.Text("Next/None", "bottom", 72, 1892, 936, 108, Top ? Refusals.Long(Desk, EquipmentErrorCodes.MaxLevel) : Desk.WhyNot(Enhance) is { } shut ? shut.Text : null, "body", "center", true);
                 yield break;
             }
-            yield return Make.Text("Next/From", "bottom", 72, 1852, 120, 64, words.Text(Units.TextIds.Level, ("level", item.Level)), "section");
+            yield return Make.Text("Next/From", "bottom", 72, 1852, 120, 64, words.Text(Units.TextIds.Level, ("level", look.Item.Level)), "section");
             yield return Make.Part("Next/Arrow", "art", "bottom", 192, 1864, 40, 40, e => (e.Art, e.Tint) = ("icon_next", "gain"));
-            yield return Make.Text("Next/Level", "bottom", 246, 1852, 200, 64, words.Text(Units.TextIds.Level, ("level", item.Level + 1)), "section");
-            yield return Make.Text("Next/ToGo", "bottom", 560, 1860, 448, 48, words.Text(Units.TextIds.LevelsToGo, ("count", _look!.MaxLevel - item.Level)), "label", "right");
+            yield return Make.Text("Next/Level", "bottom", 246, 1852, 200, 64, words.Text(Units.TextIds.Level, ("level", _next.Item.Level)), "section");
+            yield return Make.Text("Next/ToGo", "bottom", 560, 1860, 448, 48, words.Text(Units.TextIds.LevelsToGo, ("count", _look!.MaxLevel - look.Item.Level)), "label", "right");
             yield return Make.Part("Next/Line", "art", "bottom", 64, 1930, 952, 4, e => (e.Art, e.Tint) = ("line", "edge"));
             var (now, then) = (Of(look.Numbers), Of(_next.Numbers));
             var x = 72;
@@ -172,7 +186,8 @@ namespace Game.Equip
             {
                 if (Desk.WhyNot(place) is { } why) Desk.Open(new MessagePopUp(why.Title, why.Text, Desk.Words.Text(Units.TextIds.Shut)));
                 else if (Top) Desk.Open(new MessagePopUp(Desk.Words.Text(Units.TextIds.EnhanceDo), Refusals.Long(Desk, EquipmentErrorCodes.MaxLevel), Desk.Words.Text(Units.TextIds.Shut)));
-                else Desk.Go(new ItemEnhancePage(_id));
+                else if (_overEnhance) Desk.Back();
+                else Desk.Go(new ItemEnhancePage(_id, true));
             }
             if (id == "Lock" && Item is { } item) _ = Desk.ChangeAsync(new LockItemRequest { RequestId = Guid.NewGuid(), ItemId = _id, Locked = !item.Locked }, (s, r) => s.Service<IBoxService>().LockItem(r), reply =>
             {

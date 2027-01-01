@@ -58,6 +58,7 @@ namespace Game.Equip
             Show();
         }
 
+        /// <summary>The page of the item, which leads to enhancing it too. The two never lie on each other more than once: who goes to and fro comes back to the one that is open.</summary>
         protected override void InfoTapped() => Desk.Go(new ItemPage(ItemId));
 
         /// <summary>Something is chosen: the old preview does not count.</summary>
@@ -124,7 +125,16 @@ namespace Game.Equip
     {
         private int _to;
 
-        public ItemEnhancePage(long item) : base(item) { }
+        private readonly bool _overItsPage;
+
+        /// <param name="overItsPage">The page of the item lies right behind this one.</param>
+        public ItemEnhancePage(long item, bool overItsPage = false) : base(item) => _overItsPage = overItsPage;
+
+        protected override void InfoTapped()
+        {
+            if (_overItsPage) Desk.Back();
+            else Desk.Go(new ItemPage(ItemId, true));
+        }
 
         public override string? Title => Desk.Words.Text(TextIds.Enhance);
         protected override string Does => Desk.Words.Text(Units.TextIds.EnhanceDo);

@@ -36,6 +36,12 @@ namespace Game.Equip.Tests
             CollectionAssert.AreEquivalent(Things.Painted.Select(p => "item_" + p), pictures.Keys, "so many are held at once at most, and no picture without a thing");
         }
 
+        /// <summary>The sign of each kind, by the color of its card. "": the card is dull and has no color.</summary>
+        private static readonly Dictionary<string, string> KindOf = new Dictionary<string, string>
+        {
+            [""] = "", ["physical"] = "icon_blade", ["magic"] = "icon_staff", ["heal"] = "icon_heal", ["defense"] = "icon_shield", ["support"] = "icon_horn",
+        };
+
         private static PaperMenu Open(Glass glass, Action<FakePlayer>? with = null)
         {
             var menu = new PaperMenu(glass, UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
@@ -82,7 +88,9 @@ namespace Game.Equip.Tests
                     foreach (var card in cards)
                     {
                         var kind = menu.Pieces.Single(p => p.Id == card.Id.Replace("/Icon", "/Kind"));
-                        StringAssert.StartsWith("icon_", kind.Picture);
+                        var id = card.Id.Replace("/Icon", "");
+                        Assert.AreEqual("icon_" + menu.Part(id).Icon, kind.Picture, id);
+                        Assert.AreEqual(KindOf[menu.Part(id).Tint is "off" or null ? "" : menu.Part(id).Tint!], menu.Part(id).Tint is "off" or null ? "" : kind.Picture, id);
                         Assert.Less(kind.Box.Width, card.Box.Width / 2, name + " " + card.Id);
                     }
                 }
