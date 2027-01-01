@@ -123,7 +123,7 @@ namespace Game.RaidScreens
                 if (_info?.Refused != null) e.Tint = "off";
             });
             yield return Make.Part("Rewards", "icon-button", "bottom", 53, 1908, 134, 124, e => (e.Icon, e.Text) = ("chest", words.Text(TextIds.Rewards)));
-            yield return Make.Part("Cores", "second-button", "bottom", 529, 1912, 513, 112, e => (e.Icon, e.Text) = ("raid", words.Text(TextIds.Cores, ("count", Written.Number(Desk.Player.Count("raid_core"))))));
+            yield return Make.Part("Cores", "second-button", "bottom", 529, 1912, 513, 112, e => (e.Icon, e.Text) = (Things.Icon("raid_core"), words.Text(TextIds.Cores, ("count", Written.Number(Desk.Player.Count("raid_core"))))));
         }
 
         private Element Tab(string id, string text, bool chosen, float x, float width) => Make.Part(By + id, "tab", "top", x, 657, width, 88, e =>
