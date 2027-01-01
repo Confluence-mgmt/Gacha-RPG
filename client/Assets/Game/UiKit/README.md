@@ -11,6 +11,8 @@ screen.Swiped += (name, way) => { if (name == "Team") Show(team += way); };  // 
 screen.Change("Quests", e => e.State = State.Loading);
 ```
 
+While a screen fades it swallows fingers: a second tap must not hit what comes behind it. Where that is played already, as the field behind the card before a fight, it goes with `Close(letsThrough: true)` and keeps no finger from it (T-270).
+
 - **Layout**: `Resources/UiKit/home.layout.json` and the other samples: `id`, `part`, `rect`, `at`, `text` and so on. Each field is
   explained in `Logic/Screen.cs`. Every part and form, once each: `Resources/UiKit/gallery.json`.
 - **Measures**: a rect is drawn for a glass of 1080 x 2340 with 140 above and 100 below that are not ours. Numbers of

@@ -290,6 +290,7 @@ namespace Game.UiKit.Tests
             public void Touch(string part, Box place, Hand touch) { }
             public void Light(string part, Box place) { }
             public void Pose(string part, Pose pose) { }
+            public void LetThrough() { }
             public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
             public void ShowWords(bool on) { }
             public void Dispose() { }

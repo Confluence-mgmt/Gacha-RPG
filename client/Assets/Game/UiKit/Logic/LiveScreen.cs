@@ -28,7 +28,7 @@ namespace Game.UiKit
         private Stage _stage = null!;
         private float _now;
         private float? _closedAt;
-        private bool _told;
+        private bool _told, _letsThrough;
         private float _listAt;
 
         public LiveScreen(ScreenLayout layout, Way way)
@@ -96,11 +96,14 @@ namespace Game.UiKit
 
         public void Roll(string id, long from, long to) => _rolling[id] = (from, to, _now);
 
-        public void Close()
+        /// <param name="letsThrough">What lies behind it stands there already and is played: no finger is kept from it while this one fades.</param>
+        public void Close(bool letsThrough = false)
         {
             if (_closedAt != null) return;
-            _closedAt = _now;
-            if (_surface != null) _stage.Close(_now);
+            (_closedAt, _letsThrough) = (_now, letsThrough);
+            if (_surface == null) return;
+            _stage.Close(_now);
+            if (letsThrough) _surface.LetThrough();
         }
 
         /// <summary>
@@ -142,9 +145,10 @@ namespace Game.UiKit
                 }
                 Put(e);
                 // It is not always the first piece that has the tap area: a platform lies behind the plate of a hero.
-                if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id].FirstOrDefault(p => p.Hit != null)?.Hit ?? _placing.Rect(e), HandFor(e));
+                if (!_letsThrough && (Parts.CanBeTouched(e) || e.Swipe != null)) surface.Touch(id, _drawn[id].FirstOrDefault(p => p.Hit != null)?.Hit ?? _placing.Rect(e), HandFor(e));
             }
             if (list) surface.ListAt = Math.Min(_listAt * _placing.ListTaller, _placing.ListWay);
+            if (_letsThrough) surface.LetThrough(); // the window of a list takes fingers too
             Show();
         }
 
