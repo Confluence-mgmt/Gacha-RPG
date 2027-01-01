@@ -80,7 +80,8 @@ class Poses(unittest.TestCase):
         rot = lambda h: [(k["pose"], k["rot"]) for p in h.plays().values() for k in p.keys if not k["up"] and k["arc"] < poses.LEAP]
         h = by_code.HEROES["u04"]("u04"); before = rot(h); self.put("u04", "deep"); after = rot(h)
         self.assertEqual({n: p.keys[-1]["at"] for n, p in h.plays().items()}, {n: p.keys[-1]["at"] for n, p in plays.plays("u04", by_code.SKILLS).items()}, "he is home as soon as before")
-        self.assertTrue(any(r for p, r in before if p == "deep")); self.assertEqual(after, [(p, 0 if p in ("deep", "final") else r) for p, r in before], "and the Super ends in it, as long as it has no drawing of its own")
+        self.assertTrue(any(r for p, r in before if p == "deep")); mine = ("deep", "final")      # the Super ends in it, as long as it has no drawing of its own
+        self.assertEqual({r for p, r in after if p in mine}, {0}); self.assertEqual([(p, r) for p, r in before if p not in mine], [(p, r) for p, r in after if p not in mine])
 
     def test_the_strip_shows_what_lies_in_the_files(self):
         """Two folders with the same files give the same pictures, another drawing another one."""
@@ -99,6 +100,22 @@ class Poses(unittest.TestCase):
         a = still("u04"); b = take.shorter(a, 190, 222, 8); self.assertTrue((b[:8] == 0).all()); self.assertTrue((b[222:] == a[222:]).all()); self.assertTrue((b[8:190] == a[:182]).all())
         rows = [r.tobytes() for r in a]; self.assertTrue(all(r.tobytes() in rows for r in b))
         with self.assertRaises(SystemExit): take.shorter(a, 190, 222, 17)
+
+    def test_a_weapon_turns_about_his_hand_and_he_stays(self):
+        import take
+        a = still("u14"); swing = dict(shaft=[163, 33, 177, 234], head=[152, 33, 190, 88], fist=[158, 164, 178, 180], hand=[170, 171]); b = take.with_weapon_turned(a, **swing, degrees=12)
+        self.assertTrue((b[120:, :150] == a[120:, :150]).all()); self.assertTrue((b[164:180, 158:178][a[164:180, 158:178, 3] > 0] == a[164:180, 158:178][a[164:180, 158:178, 3] > 0]).all())      # he and his fist, to the pixel
+        self.assertLess(np.nonzero(b[:60, :, 3])[1].mean() + 15, np.nonzero(a[:60, :, 3])[1].mean()); self.assertLessEqual({tuple(c) for c in b[b[..., 3] > 0]}, {tuple(c) for c in a[a[..., 3] > 0]})
+        with self.assertRaises(SystemExit): take.with_weapon_turned(a, **swing, degrees=-60)
+
+    def test_no_skill_ends_like_a_plain_blow(self):
+        """The judges of T-260 wanted it. Counted is what is seen: the drawing."""
+        poses.HOME = UNITS
+        for unit, hero in by_code.HEROES.items():
+            h = hero(unit)
+            if not h.said(): continue
+            p = h.plays(); shown = lambda name: [h.drawn_as(k["pose"]) or k["pose"] for k in p[name].keys if k["at"] <= (p[name].hits or [p[name].lasts * .55])[-1]][-1]
+            self.assertNotIn(shown("skill"), {shown(f"basic_{i}") for i in (1, 2, 3)}, unit)
 
     def test_wrong_words_about_drawings_are_refused(self):
         for words, unit, said in (("no drawing up.png", "u04", dict(up={})), ("nobody knows the word y", "u04", dict(jab=dict(y=3))), ("serves dance", "u04", dict(jab=dict(serves=["dance"]))), ("two drawings want", "u04", dict(jab=dict(serves=["coil"]), coil=dict(serves=[]))),

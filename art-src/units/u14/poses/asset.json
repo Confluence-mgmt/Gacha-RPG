@@ -17,7 +17,7 @@
   "throw": {
    "from": "art-src/units/u14/still/motion_throw/level-0-1/generated.png",
    "sha256": "f45e7221b5ad173b377b81327e5e662841c64e980017a3a01965ba4e3382fddc",
-   "file_sha256": "10d65107c99a04117ebf61de5d1c238ec58653c8e7489ed6721884eca7106fba",
+   "file_sha256": "dc0b5ef5e4ebdf0ce3b0c861b5dd63c93b6d12942095cb1ebc06b1886cde0125",
    "cell": [
     8.001,
     7.997
@@ -26,12 +26,13 @@
    "aside": "said in the brief",
    "grid": [
     "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
-   ]
+   ],
+   "turned": "his weapon by 16 degrees about his hand: no pixel drawn, by_code.turned"
   },
   "high": {
    "from": "art-src/units/u14/still/motion_high/level-0-1/generated.png",
    "sha256": "4749ad4e9dbe630e33594421f357e4d65dae31082b2e7f4056aab04fd0559783",
-   "file_sha256": "6b44d55c8010af29626f3e173262a8965d4e42d643eacd48154052c4752bdff4",
+   "file_sha256": "a881648f91f824732f66fd5499e53d7f880ebb337d4ef4b05ac0b42957474bb5",
    "cell": [
     8.0,
     8.001
@@ -40,12 +41,13 @@
    "aside": "said in the brief",
    "grid": [
     "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
-   ]
+   ],
+   "turned": "his weapon by -9 degrees about his hand: no pixel drawn, by_code.turned"
   },
   "aim": {
    "from": "art-src/units/u14/still/motion_aim/level-0-1/generated.png",
    "sha256": "c7725eb79bff0a155db2d1cd831c3c0bf319aee0a58c62049c024322e72729fa",
-   "file_sha256": "3bee0ada65e545e890f9efe53f2588e651e8abf782c0666e5e0789489078cca9",
+   "file_sha256": "182b43bbd5e965ad7028b39feac113d65d0a01ac658867405ffc79e55e5b95b7",
    "cell": [
     8.0,
     8.0
@@ -54,7 +56,8 @@
    "aside": "said in the brief",
    "grid": [
     "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
-   ]
+   ],
+   "turned": "his weapon by -16 degrees about his hand: no pixel drawn, by_code.turned"
   },
   "struck": {
    "from": "art-src/units/u14/still/motion_struck/level-0-1/generated.png",

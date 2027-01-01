@@ -25,7 +25,7 @@
 
 **Notes:** At most .55 dollars a hero, 4 in all, two tries for a drawing. Rusk alone first, to the end, then the others in this order: u10, u07, u14, u05, u15, u08.
 
-- **Six heroes are in the fight** with drawings of their own; Pell (u08) is not begun. Proof: `docs/pictures/T-260/`.
+- **All seven heroes are in the fight** with drawings of their own. Proof: `docs/pictures/T-260/`.
 
 | Hero | Pictures bought | Used | Dollars | Two blind judges each, after / before |
 |---|---|---|---|---|
@@ -35,14 +35,16 @@
 | u14 Halden | 5 | 5 | .4459 | 6 and 6 / 2.5 and 2 |
 | u05 Oriel | 5 | 5 | .4332 | 6.5 and 6 / 2 and 2 |
 | u15 Sable | 6 | 4 | .5413 | 7 and 6 / 3 and 2.5 |
-| All | 32 | 29 | 2.8344 | |
+| u08 Pell | 6 | 4 | 0.5386 | 6 and 6.5 / 3 and 3 |
+| All | 38 | 33 | 3.3730 | |
 
-- After the judges, free: Sable's second blow and Halden's Skill and Arts show other drawings. That state was not judged again.
+- After the judges, free, and not judged again for the first six: no Skill ends in a drawing that a plain blow shows (`test_no_skill_ends_like_a_plain_blow`), Rusk's comes out of a leap; Halden's spear swings back in the wind-up and forward in the throw (`turn` in his briefs); Pell steps in so that the ball arrives.
+- **For the next round of money:** a last blow of the Super for Rusk (`later` in his briefs: an uppercut), Garrick, Sable and Pell; an Arts of its own for Dorrin (shield lifted high), Oriel and Halden; Pell in the air.
 - **Why no 8:** all four say it in the same words. The drawings are good, there are too few: a Skill looks like a plain blow, and the highest point like the last blow. Wanted first: a last blow of the Super for Rusk, Garrick and Sable, a shield lifted high for Dorrin, a staff that comes down for Oriel, an arm that comes down for Halden.
-- **Thrown away, by the maker** (the tool lets only the founder or a reviewer say so, the pictures have no verdict yet): `u10/still/motion_dive/level-0-1`, `u15/still/motion_back/level-0-1`, `u15/still/motion_final/level-0-1`. Each a fifth too small: squares of 10.24 in place of 8. Two of the three briefs asked for room for the weapon. "The figure is never made smaller, the weapon comes close to the edge" mended one at once; the last had those words too.
+- **Thrown away, by the maker** (the tool lets only the founder or a reviewer say so, the pictures have no verdict yet): `u10/still/motion_dive/level-0-1`, `u15/still/motion_back/level-0-1`, `u15/still/motion_final/level-0-1`, `u08/still/motion_hook/level-0-1` and `level-0-2`. Each a fifth to a quarter too small: squares of 10.24 in place of 8. All five are floating or leaping poses. "The figure is never made smaller, the weapon comes close to the edge" mended one of them; three had those words and came small all the same. Next time a plan of blocks in the right size goes along (`docs/MOTION.md`, Buying).
 - **Taken although the numbers said no**, with the reason in `poses/asset.json`: Dorrin's last blow (the hair flies up), Sable struck (six in a hundred small).
 - **He came out too long in some**, head and hands right. `shorter` takes whole rows out, free, and no pixel is changed.
-- **What the sum really allows:** the tool holds .65 before each picture, so of the 4 dollars it lets about 3.35 be spent. That is Pell's five and perhaps one more.
+- **The sum is used up:** the tool holds .65 before each picture, so no more begins once about 3.35 of the 4 dollars are spent.
 - **The purse** is on main since pull request 370.
 - **One drawing on a picture, not four.** None of the seven fits a quarter of a sheet at cells of 8.0, even standing. A picture costs .082 on average (17 of ours, .070 to .101), so six drawings are about .49 and hardly leave room for a second try. Five drawings leave room for one.
 - **40 jobs are ready**, `tools/motion/drawings_<unit>.json`, in the order in which they are to be bought: u04, u10, u07, u14, u08 six each, u05 and u15 five. They passed every check of the picture tool but the one that it is the tool on main.

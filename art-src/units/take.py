@@ -79,6 +79,19 @@ def shorter(a, first, last, rows):
     out = np.zeros_like(a); out[rows:] = a[[y for y in range(len(a)) if y not in gone]]; return out
 
 
+def with_weapon_turned(a, shaft, head, fist, hand, degrees):
+    """A straight thing that he holds upright beside him is cut out, turned about his hand against the clock, and his fist is laid over it again. shaft, head, fist: boxes; hand: the point it turns about. Nothing may cross it but the fist."""
+    a = a.copy(); cut = lambda box: (slice(box[1], box[3]), slice(box[0], box[2])); big = by_code.clear(); by = (128, 48)
+    piece = np.zeros_like(a)
+    for box in (shaft, head): s = cut(box); piece[s] = a[s]
+    f = cut(fist); grip = a[f].copy(); rows = fist[3] - fist[1]; x0, x1 = shaft[0], shaft[2]
+    piece[fist[1]:fist[3]] = 0; piece[fist[1]:fist[3], x0:x1] = a[fist[3] + 1:fist[3] + 1 + rows, x0:x1]      # what the fist hides of the shaft: as it goes on below
+    for box in (shaft, head): a[cut(box)] = 0
+    by_code.put(big, piece, *by); big = by_code.turned(big, degrees, (hand[0] + by[0], hand[1] + by[1])); back = big[by[1]:by[1] + a.shape[0], by[0]:by[0] + a.shape[1]]
+    if (big[..., 3] > 0).sum() != (back[..., 3] > 0).sum(): raise SystemExit("turned so far his weapon leaves the canvas")
+    a = np.where(back[..., 3:] > 0, back, a); a[f] = np.where(grip[..., 3:] > 0, grip, a[f]); return a
+
+
 def last_try(unit, pose):
     tries = sorted((ROOT / f"art-src/units/{unit}/still/motion_{pose}").glob("level-*/generated.png"))
     if not tries: raise SystemExit(f"{unit} {pose}: no picture yet")
@@ -120,6 +133,7 @@ def main(words):
     if wiped: about["erased"] = f"{wiped}, boxes in the drawing: {brief(o.unit, o.pose)['erase_why']}"
     for step in steps: a = shorter(a, *step)
     if steps: about["mended"] = "he came out too long, so whole rows were taken out (shorter in take.py): " + ", ".join(f"{n} between row {y0} and {y1}" for y0, y1, n in steps)
+    if swing := brief(o.unit, o.pose).get("turn"): a = with_weapon_turned(a, **swing); about["turned"] = f"his weapon by {swing['degrees']} degrees about his hand: no pixel drawn, by_code.turned"
     if o.look: side_by_side(o.unit, a, o.look)          # also of one that is refused below
     h = by_code.HEROES[o.unit](o.unit); still = np.asarray(Image.open(ROOT / f"art-src/units/{o.unit}/still/pixels/pixels.png").convert("RGBA"))
     if why := poses.fault(h, o.pose, a, still): raise SystemExit(f"{o.unit} {o.pose}: {why}")

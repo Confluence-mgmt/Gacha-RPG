@@ -5,14 +5,14 @@
   "still": "cae3f349968a451bb8f33f43bd9c61cc1ba2e40947f8991dc777b663bcc3d7d9",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "f062fbad66d46c8bec5120ad7376c256e9cb379cb5407220c878d3a8600acf6e",
-  "atlas": "5e9de81db8f4a5b2ceaab40cc7f47b3732df219fb8a1ff59fb2e327a45f140df",
+  "animation": "bb1607588b2b84c5c828404d988c96643fefd11a24e3a94d47600d9b6c131893",
+  "atlas": "5d3d6906f56056114485eeafa4fe7e065484b6e1ca4aaf35aba24e6d87cabe22",
   "drawings": {
-    "aim": "3bee0ada65e545e890f9efe53f2588e651e8abf782c0666e5e0789489078cca9",
+    "aim": "182b43bbd5e965ad7028b39feac113d65d0a01ac658867405ffc79e55e5b95b7",
     "final": "0e5ef1cdc16c8c5fcf7b2d03aefb0a4906b9bf4a8603bcbfbf427519af57a047",
-    "high": "6b44d55c8010af29626f3e173262a8965d4e42d643eacd48154052c4752bdff4",
+    "high": "a881648f91f824732f66fd5499e53d7f880ebb337d4ef4b05ac0b42957474bb5",
     "struck": "3f46f80ba8339e7341610fe52680c52f99c3d6b5ae32be21ba58a1dacb1c9e7b",
-    "throw": "10d65107c99a04117ebf61de5d1c238ec58653c8e7489ed6721884eca7106fba"
+    "throw": "dc0b5ef5e4ebdf0ce3b0c861b5dd63c93b6d12942095cb1ebc06b1886cde0125"
   },
   "showcases": {
     "where": "Resources/Showcase/u14/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",

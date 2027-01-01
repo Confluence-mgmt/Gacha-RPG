@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Pell. The whirl (w0 to w4, over, drag) stays made by code: there the ball goes round him in five places. final: the last blow of the Super, seen nowhere else.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Pell. The whirl (w0 to w4, over, drag) stays made by code: there the ball goes round him in five places. final: the last blow of the Super, seen nowhere else. hook was bought twice and thrown away, a quarter too small both times.",
  "unit": "u08",
  "person": "sly slim fighter, a grown man, same narrow face with a crooked smile, same messy black hair with red tips, long red coat with gold edges, orange marks on his bare chest, black trousers and boots, black gloves without fingers",
  "manner": "loose, quick and mocking, he lets the weight of the ball do the work",
@@ -45,7 +45,10 @@
     "shows": "He has pulled the ball down on the ground, back bent forward, eyes on the ball, teeth bared, the coat still high behind him.",
     "weapon": "Both hands grip the taut chain before his knees, the ball lies on the ground far at the left, the handle hangs at his hip.",
     "stands": "Feet wide apart and flat on the ground, knees deeply bent, hips low.",
-    "x": 30
+    "x": 30,
+    "serves": [
+     "drag"
+    ]
    }
   ],
   "motion_struck": [
@@ -56,15 +59,6 @@
     "weapon": "One hand still holds the handle up at the right, the chain hangs in a curve to the ball, which lies on the ground at the left, the other hand is flung forward with open fingers.",
     "stands": "One heel digs in at the left, the other foot has slipped back to the right.",
     "x": 30
-   }
-  ],
-  "motion_hook": [
-   {
-    "name": "hook",
-    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
-    "shows": "He rips the ball up from below in a low crouching leap, his body bent like a bow and turned to the left, a wide grin, the coat swings out at the right.",
-    "weapon": "One arm is half stretched to the left at the height of his face and grips the chain, the ball is at the left only a little higher than his hair and close to his fist, the chain between them is very short, the other hand holds the handle at his hip.",
-    "stands": "He is just off the ground, both knees bent deeply, the feet close under him with the toes down."
    }
   ]
  },
@@ -85,6 +79,15 @@
     "shows": "He hangs in the air turned on his side and whips the ball round, looking back to the left over his shoulder, coat and hair in a wide round swing.",
     "weapon": "Both hands grip the taut chain, the ball is far out at the left a little lower than his hips, the handle is at his chest.",
     "stands": "Both knees are drawn up, the feet touch nothing."
+   }
+  ],
+  "motion_hook": [
+   {
+    "name": "hook",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
+    "shows": "He rips the ball up from below in a low crouching leap, his body bent like a bow and turned to the left, a wide grin, the coat swings out at the right.",
+    "weapon": "One arm is half stretched to the left at the height of his face and grips the chain, the ball is at the left only a little higher than his hair and close to his fist, the chain between them is very short, the other hand holds the handle at his hip.",
+    "stands": "He is just off the ground, both knees bent deeply, the feet close under him with the toes down."
    }
   ]
  }

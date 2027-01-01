@@ -90,11 +90,11 @@ class Rusk(Hero):
 
     def basic_1(p): p.blow(0, "wind", "rush", "jab", dict(x=10), dict(way=1, x=26)).home(arc=12)
     def basic_2(p): p.blow(0, "coil", "rush", "up", dict(x=6), dict(way=1, x=22, up=20, rot=-14), (-3, 8)).home(arc=6)
-    def basic_3(p): p.blow(0, "air", "dive", "deep", dict(x=14, up=34, rot=-8, go=5), dict(way=1, x=20, rot=4), (-9, 0)).home(arc=14)
+    def basic_3(p): p.blow(0, "air", "dive", "jab", dict(x=14, up=34, rot=-8, go=5), dict(way=1, x=20, rot=4), (-9, 0)).home(arc=14)
 
     def skill(p):
-        p.key(0, "wind", x=24, go=5).key(6, "coil", x=34, go=3).key(10, "roar", x=34, rot=-6, high=1.05).key(17, "coil", x=52, go=5, rot=4)
-        p.blow(0, None, "rush", "jab", {}, dict(way=1, x=12, rot=8), (-14, 0)).home()
+        p.key(0, "wind", x=24, go=5).key(6, "coil", x=44, go=6, rot=-4, wide=1.05, high=.93).key(14, "air", x=30, up=104, go=6, rot=-10, ghosts=3).key(21, "air", x=18, up=112, go=5, rot=-16, ease="even")
+        p.blow(0, None, "dive", "deep", {}, dict(way=1, x=12, rot=8), (-14, 0), "deep", quick=4).home()
 
     def arts(p):
         p.key(0, "coil", x=18, go=3).key(4, "air", x=60, go=7, arc=34).key(11, "coil", x=64, wide=1.05, high=.93).key(13, "roar", rot=-6).key(18, "coil", x=72, go=5, rot=6)
@@ -127,7 +127,7 @@ class Oriel(Hero):
                  half=dict(turn=18, feet=OFF, dip=5), high={"raise": 30, "turn": 14, "feet": OFF, "dip": 5, "lean": -1}, bow=dict(turn=-14, dip=5, lean=3), float=dict(feet=OFF, dip=5, head=(0, 1)), final={"raise": 18, "turn": 0, "feet": OFF, "dip": 5})
 
     def basic_1(p): p.blow(0, "back", "half", "point", dict(x=4, up=14), dict(x=-16, up=27, rot=4), (-5, 0), ghosts=2).home("float", arc=0)
-    def basic_2(p): p.blow(0, "bow", "raised", "high", dict(x=3), dict(x=-8, up=26, rot=-5), (0, 6), ghosts=2).home("float", arc=0)
+    def basic_2(p): p.blow(0, "back", "half", "far", dict(x=16, up=6, rot=-6), dict(x=-14, up=34, rot=-3), (-4, 3), ghosts=2).home("float", arc=0)
     def basic_3(p): p.blow(0, "raised", "half", "far", dict(x=8, up=32, rot=-5), dict(x=-30, up=22, rot=8), (-6, 0), ghosts=2).home("float", arc=0)
 
     def skill(p):       # a gift, in the middle of the time
@@ -245,12 +245,12 @@ class Dorrin(Hero):
         p.key(t + rest * (hold + go), "land", way=0, x=0).key(p.lasts - 1, "still")
 
     def basic_1(p): p.key(0, "brace", x=20, go=1, run=1, rot=-3).run(2, 4, way=.6, x=8, rot=4); p.blow(0, None, "push", "bash", {}, dict(way=1, x=26, run=1), ghosts=2, quick=2.5); Dorrin.back(p)
-    def basic_2(p): p.key(0, "brace").key(2, "lift", x=22, go=2, run=1, rot=-6, high=1.03).run(5, 2, way=.7, x=10); p.blow(0, None, "high", "slam", {}, dict(way=1, x=24, rot=5, run=1), (-3, 0), ghosts=2, quick=2); Dorrin.back(p)
+    def basic_2(p): p.key(0, "brace").key(2, "lift", x=22, go=2, run=1, rot=-6, high=1.03).run(5, 2, way=.7, x=10); p.blow(0, None, "wall", "bash", {}, dict(way=1, x=24, rot=5, run=1), (-3, 0), ghosts=2, quick=2); Dorrin.back(p)
     def basic_3(p): p.key(0, "wall", x=16, go=1, run=1, rot=3).run(2, 4, way=.7, x=10, rot=6); p.blow(0, None, "wall", "push", {}, dict(way=1, x=18, rot=-5, run=1), ghosts=2, quick=2.5); Dorrin.back(p)
 
     def skill(p):
-        p.key(0, "brace", rot=-4).run(1, 4, x=52, rot=-3).key(5, "lift", rot=-9, high=1.04).key(10, "slam", rot=3, wide=1.05, high=.94).key(13, "wall").key(18, "brace", rot=-5).run(21, 7, way=.7, x=20, rot=7, ghosts=2)
-        p.blow(0, None, "push", "bash", {}, dict(way=1, x=18, rot=9, run=1), (-14, 0), "rest", quick=3); Dorrin.back(p)
+        p.key(0, "brace", rot=-4).run(1, 4, x=52, rot=-3).key(13, "wall").key(18, "brace", rot=-5).run(21, 7, way=.7, x=20, rot=7, ghosts=2)
+        p.blow(0, None, "push", "slam", {}, dict(way=1, x=18, rot=9, run=1), (-14, 0), "rest", quick=3); Dorrin.back(p)
 
     def arts(p):
         p.key(0, "brace", rot=-3).run(3, 7, x=88, rot=-3).key(10, "lift", rot=-10, high=1.04).key(14, "slam", rot=4, wide=1.06, high=.93).key(17, "wall", rot=6)
@@ -292,9 +292,9 @@ class Pell(Hero):
             if k["up"] < 3 and (k["x"] != a["x"] or k["way"] != a["way"]): k["arc"] = 4
         return p
 
-    def basic_1(p): p.blow(0, "gather", "fly", "throw", dict(x=10), dict(x=-12, rot=3), (-5, 0), ghosts=2).home(arc=8)
-    def basic_2(p): p.blow(0, "w1", "over", "smash", dict(x=6, up=18, rot=-6), dict(x=-26, rot=5), (-4, 0), ghosts=2).home(arc=10)
-    def basic_3(p): p.blow(0, "w3", "w4", "hook", dict(x=12), dict(x=-18, up=22, rot=-8), (-2, 6), ghosts=2).home(arc=6)
+    def basic_1(p): p.blow(0, "gather", "fly", "throw", dict(x=10), dict(x=-46, rot=3), (-5, 0), ghosts=2).home(arc=8)
+    def basic_2(p): p.blow(0, "w1", "over", "throw", dict(x=6, up=18, rot=-6), dict(x=-58, rot=5), (-4, 0), ghosts=2).home(arc=10)
+    def basic_3(p): p.blow(0, "gather", "fly", "throw", dict(x=24, up=10), dict(x=-52, up=8, rot=-3), (-8, 2), ghosts=2).home(arc=6)
 
     def skill(p):
         p.key(0, "gather", x=14, go=3); Pell.whirl(p, 3, 1, 1.2, x=20, up=22)
@@ -304,21 +304,21 @@ class Pell(Hero):
     def arts(p):
         p.key(0, "gather", x=16, go=3); Pell.whirl(p, 4, 3, 1.1, x=34, up=40, rot=-4)
         p.blow(0, None, "fly", "throw", {}, dict(x=-50, up=0, rot=6), (-9, 0), quick=3.5)
-        p.blow(1, "w3", "w4", "hook", dict(x=-56, go=2), dict(x=-74, up=70, rot=-12), (-3, 9), ghosts=3)
-        p.blow(2, "w1", "fly", "air", dict(x=-50, up=86, rot=-8), dict(x=-104, up=62, rot=9), ghosts=3)
+        p.blow(1, "w3", "over", "smash", dict(x=-56, up=30, go=2), dict(x=-74, rot=6), (-6, 0), ghosts=3)
+        p.blow(2, "gather", "fly", "throw", dict(x=-50, up=86, rot=-8), dict(x=-104, up=62, rot=9), ghosts=3)
         p.blow(3, "w2", "w3", "hook", dict(x=-112, up=72, rot=8), dict(x=-76, up=104, rot=-12), (-3, 9), ghosts=3)
-        p.blow(4, "over", "over", "throw", dict(x=-70, up=142, rot=-16, go=5), dict(x=-130, rot=9), (-8, 0), "drag", quick=4).home(arc=40)
+        p.blow(4, "over", "over", "smash", dict(x=-70, up=142, rot=-16, go=5), dict(x=-130, rot=9), (-8, 0), "drag", quick=4).home(arc=40)
 
     def true_arts(p):
         p.key(0, "gather", x=18, go=4); Pell.whirl(p, 5, 3, 1.3, x=30, up=136, rot=-8, ghosts=3)
         p.blow(0, "over", "over", "smash", dict(x=0, up=150, rot=-16), dict(x=-140, rot=10), (-9, 0), "drag", quick=4, wind_up=3)
-        p.blow(1, "w3", "w4", "hook", dict(x=-150, go=3), dict(x=-120, up=96, rot=-13), (-3, 10), ghosts=3)
-        p.blow(2, "w1", "fly", "air", dict(x=-70, up=128, rot=-10), dict(x=-10, up=104, rot=10), (8, 0), ghosts=4)
+        p.blow(1, "gather", "fly", "throw", dict(x=-150, go=3), dict(x=-120, up=96, rot=-6), (-9, 4), ghosts=3)
+        p.blow(2, "w1", "over", "smash", dict(x=-70, up=128, rot=-10), dict(x=-10, rot=8), (8, 0), ghosts=4)
         p.blow(3, "over", "over", "throw", dict(x=-20, up=172, rot=-20, go=4), dict(x=-120, rot=10), (-10, 0), "drag", quick=4).home(arc=46)
 
     def super_arts(p):
         p.key(0, "gather", x=20, go=4); Pell.whirl(p, 5, 3, 1.2, x=40, up=70, rot=-5, ghosts=3)
-        way = (("gather", "fly", "throw", -40, 0, 7), ("w3", "w4", "hook", -90, 80, -12), ("w1", "fly", "air", -150, 60, 10), ("over", "over", "smash", -120, 0, 9), ("w2", "w3", "hook", -60, 96, -13), ("w1", "fly", "air", 0, 76, 9), ("w3", "w4", "hook", -50, 120, -12))
+        way = (("gather", "fly", "throw", -40, 0, 7), ("w1", "over", "smash", -90, 0, 9), ("gather", "fly", "throw", -150, 60, 6), ("w1", "over", "smash", -120, 0, 9), ("gather", "fly", "throw", -60, 96, -6), ("w1", "over", "smash", 0, 0, 9), ("gather", "fly", "throw", -50, 110, -6))
         for i, (w, m, s, x, up, rot) in enumerate(way): p.blow(i, w if i else None, m, s, dict(x=x + 26, up=up + 22 if up else (60 if s == "smash" else 0), rot=-rot), dict(x=x, up=up, rot=rot), (-8, 0) if s != "hook" else (-3, 9), ghosts=3)
         p.key(115, "over", x=-80, out="up", go=4, ghosts=4, high=1.1, wide=.95, ease="in").key(122, "over", x=-150, out="up")
         p.blow(7, None, "over", "final", {}, dict(x=-150, rot=8), (-5, 0), "final", quick=5).home(arc=54)
@@ -338,14 +338,14 @@ class Garrick(Hero):
         return p
 
     def basic_1(p): p.blow(0, "draw", "sweep", "stab", dict(x=18, up=16, rot=-6), dict(way=1, x=42, rot=-7)).home(arc=16)
-    def basic_2(p): p.blow(0, "air", "dive", "lunge", dict(x=8, up=34, rot=14, go=3.5), dict(way=1, x=40, rot=-7)).home(arc=12)
+    def basic_2(p): p.blow(0, "air", "dive", "stab", dict(x=8, up=34, rot=14, go=3.5), dict(way=1, x=40, rot=-7)).home(arc=12)
     def basic_3(p): p.blow(0, "draw", "sweep", "dive", dict(x=5), dict(way=1, x=40, up=20, rot=-24), (-3, 7)).home(arc=6)
 
     def skill(p):
         p.key(0, "draw", x=12, go=3).key(4, "air", x=20, up=72, go=5, ghosts=3, rot=-8)
-        p.blow(0, None, "dive", "lunge", {}, dict(way=1, x=34, rot=-7), (-10, 0), ghosts=3, quick=3)
+        p.blow(0, None, "dive", "stab", {}, dict(way=1, x=34, rot=-7), (-10, 0), ghosts=3, quick=3)
         p.blow(1, "draw", "sweep", "dive", dict(way=1, x=30, go=2), dict(way=1, x=10, up=70, rot=-20), (-3, 9), quick=3)
-        Garrick.turn(p, 22.5, 5.5, 5, way=1, x=36, up=108); p.blow(2, None, "dive", "stab", {}, dict(way=1, x=24, rot=-7), (-9, 0), "stab", quick=3).home(arc=26)
+        Garrick.turn(p, 22.5, 5.5, 5, way=1, x=36, up=108); p.blow(2, None, "dive", "lunge", {}, dict(way=1, x=24, rot=-7), (-9, 0), "held", quick=3).home(arc=26)
 
     def arts(p):
         p.key(0, "draw", x=14, go=3); Garrick.turn(p, 5, 9, 7, 1, x=40, up=112); p.key(14, "air", x=44, up=118, go=4, rot=20, ease="even")
@@ -381,8 +381,8 @@ class Halden(Hero):
     poses = dict(raised={"raise": 18, "turn": -6, "lean": 1, "feet": OFF}, draw=dict(turn=-12, lean=2, dip=1), aim=dict(turn=12, feet=OFF, lean=-2), throw=dict(turn=26, lean=-5, dip=3, feet=STEP, **{"raise": 8}), down=dict(turn=34, feet=OFF, lean=-4), high={"raise": 24, "turn": 6, "feet": OFF}, bow=dict(turn=-12, dip=2), final=dict(turn=26, lean=-5, dip=3, feet=STEP, **{"raise": 8}))
 
     def basic_1(p): p.blow(0, "draw", "aim", "throw", dict(x=8, up=6), dict(x=-16, up=8), (-6, 0), ghosts=2).home("still", arc=0)
-    def basic_2(p): p.blow(0, "raised", "aim", "high", dict(x=3), dict(x=-4, up=22), (0, 7), ghosts=2).home("still", arc=0)
-    def basic_3(p): p.blow(0, "raised", "aim", "down", dict(x=6, up=26), dict(x=-14, up=20), (-5, -3), ghosts=2).home("still", arc=0)
+    def basic_2(p): p.blow(0, "draw", "aim", "throw", dict(x=20, up=12), dict(x=-4, up=26), (-4, 4), ghosts=2).home("still", arc=0)
+    def basic_3(p): p.blow(0, "draw", "aim", "throw", dict(x=6, up=30), dict(x=-26, up=14), (-7, -3), ghosts=2).home("still", arc=0)
 
     def skill(p):
         p.key(0, "bow", go=0).key(4, "raised", x=10, up=47, go=4, ghosts=4).key(9, "high", x=10, up=52, go=8, ease="even").key(18, "raised", x=10, up=49, go=2)
@@ -416,13 +416,13 @@ class Sable(Hero):
     poses = dict(back=dict(turn=-30, feet=OFF, lean=3), up=dict(turn=-12, feet=OFF, **{"raise": 14}), reap=dict(turn=40, feet=OFF, lean=-3), wide=dict(turn=66, feet=OFF, lean=-4), deep=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}), high={"raise": 22, "turn": 10, "feet": OFF}, drift=dict(feet=OFF, lean=-2), sink=dict(feet=OFF, lean=3), bow=dict(turn=-14, dip=5, lean=4), final=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}))
 
     def basic_1(p): p.blow(0, "back", "reap", "wide", dict(x=8, up=5, rot=-4), dict(x=-20, up=10, rot=6), ghosts=3).home("drift", arc=3)
-    def basic_2(p): p.blow(0, "up", "reap", "deep", dict(x=18, up=12, rot=7), dict(x=-34, up=12, rot=-9), (-3, 7), ghosts=3).home("drift", arc=0)
+    def basic_2(p): p.blow(0, "up", "reap", "wide", dict(x=18, up=12, rot=7), dict(x=-34, up=12, rot=-9), (-3, 7), ghosts=3).home("drift", arc=0)
     def basic_3(p): p.blow(0, "back", "reap", "wide", dict(x=22, up=34, rot=-9), dict(x=-44, up=8, rot=9), ghosts=3).home("drift", arc=3)
 
     def skill(p):
         p.key(0, "bow", x=5, go=3)
-        p.blow(0, "up", "reap", "deep", dict(x=16, up=54, rot=-8), dict(x=-30, up=60, rot=9), (-9, 0), "sink", ghosts=3, wind_up=6)
-        p.blow(1, "back", "reap", "wide", dict(x=-70, up=86, flip=1, rot=-8, go=5), dict(x=-20, up=56, flip=0, rot=9), (-9, 0), "wide", ghosts=4).home("drift", arc=8)
+        p.blow(0, "back", "reap", "wide", dict(x=16, up=54, rot=-8), dict(x=-30, up=60, rot=9), (-9, 0), "sink", ghosts=3, wind_up=6)
+        p.blow(1, "up", "reap", "deep", dict(x=-70, up=86, flip=1, rot=-8, go=5), dict(x=-20, up=56, flip=0, rot=9), (-9, 0), "deep", ghosts=4).home("drift", arc=8)
 
     def arts(p):
         p.key(0, "bow", x=6, go=3).key(4, "sink", x=30, up=64, go=8, ghosts=3, rot=-8, ease="both").key(12, "back", x=10, up=94, go=7, rot=-10, ease="both")

@@ -3,6 +3,9 @@
   "x": 36
  },
  "smash": {
+  "serves": [
+   "drag"
+  ],
   "x": 30
  },
  "struck": {
