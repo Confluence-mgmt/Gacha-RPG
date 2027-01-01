@@ -143,6 +143,9 @@ namespace Game.Menu
         /// <summary>The page that stands there, or is about to come.</summary>
         public MenuPage? Page => Way.Now;
 
+        /// <summary>The page is on the glass.</summary>
+        public bool IsDrawn => _page.IsDrawn;
+
         /// <summary>
         /// The one question whether a page is still shown: it stands there or is about to come, or this pop-up is still open. False after the end
         /// of the menus too. Whoever works on after an answer asks it (MenuPage.Stands): by then the player may be somewhere else.

@@ -22,6 +22,9 @@ namespace Game.Menu
         public const string RefusedTitle = "menu.refused_title";
         public const string LostTitle = "menu.lost_title";
         public const string LostBody = "menu.lost";
+        public const string UnreadTitle = "menu.unread_title";
+        public const string UnreadBody = "menu.unread";
+        public const string UnreadRetry = "menu.unread_retry";
         public const string Days = "menu.days";
         public const string Hours = "menu.hours";
         public const string Minutes = "menu.minutes";

@@ -45,6 +45,9 @@ namespace Game.Menu
         public bool IsOpen => _screen != null;
         public bool Leaving { get; private set; }
 
+        /// <summary>It is on the glass, and not only on its way there.</summary>
+        public bool IsDrawn => _screen?.Ready == true;
+
         /// <summary>The next list begins at its top. What leaves does not jump there first.</summary>
         public void ToTop() => _toTop = _screen != null;
 

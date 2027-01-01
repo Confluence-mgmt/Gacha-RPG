@@ -1,16 +1,16 @@
 {
   "$schema": "schemas/story.schema.json",
   "speakers": [
-    { "id": "u01", "element": "fire", "picture": { "id": "story_u01", "width": 1031, "height": 1400, "middle": 498 } },
-    { "id": "u07", "element": "earth", "picture": { "id": "story_u07", "width": 1585, "height": 1560, "middle": 1147 } },
-    { "id": "u02", "element": "water" },
-    { "id": "u05", "element": "light" },
-    { "id": "gorvane", "element": "fire" },
-    { "id": "maelis", "element": "water" },
-    { "id": "harrec", "element": "earth" }
+    { "id": "u01", "element": "fire", "picture": { "id": "story_u01", "width": 913, "height": 1240, "middle": 441, "from": 149, "to": 810 } },
+    { "id": "u07", "element": "earth", "picture": { "id": "story_u07", "width": 1062, "height": 1045, "middle": 769, "from": 0, "to": 1051 } },
+    { "id": "u02", "element": "water", "picture": { "id": "figure_u02", "width": 880, "height": 1420, "middle": 493, "from": 18, "to": 861 } },
+    { "id": "u05", "element": "light", "picture": { "id": "figure_u05", "width": 980, "height": 1581, "middle": 560 } },
+    { "id": "gorvane", "element": "fire", "picture": { "id": "story_gorvane", "width": 1380, "height": 1360, "middle": 560 } },
+    { "id": "maelis", "element": "water", "picture": { "id": "story_maelis", "width": 1267, "height": 1400, "middle": 590 } },
+    { "id": "harrec", "element": "earth", "picture": { "id": "story_harrec", "width": 1320, "height": 1360, "middle": 420 } }
   ],
   "scenes": [
-    { "stage": "s1_1", "when": "before", "left": "u01", "right": "u02", "lines": [
+    { "stage": "s1_1", "when": "before", "left": "u01", "right": "u02", "leftBehind": { "percent": 100, "up": 130 }, "lines": [
       { "who": "u01", "text": "story.s1_1.before.1" },
       { "who": "u02", "text": "story.s1_1.before.2" },
       { "who": "u02", "text": "story.s1_1.before.3" },
@@ -22,7 +22,7 @@
       { "who": "u02", "text": "story.s1_1.before.9" },
       { "who": "u01", "text": "story.s1_1.before.10" }
     ] },
-    { "stage": "s1_4", "when": "before", "left": "u01", "right": "u07", "lines": [
+    { "stage": "s1_4", "when": "before", "left": "u01", "right": "u07", "leftBehind": { "percent": 78, "up": 250 }, "lines": [
       { "who": "u07", "text": "story.s1_4.before.1" },
       { "who": "u01", "text": "story.s1_4.before.2" },
       { "who": "u07", "text": "story.s1_4.before.3" },
@@ -32,7 +32,7 @@
       { "who": "u07", "text": "story.s1_4.before.7" },
       { "who": "u01", "text": "story.s1_4.before.8" }
     ] },
-    { "stage": "s1_6", "when": "before", "left": "u01", "right": "u07", "lines": [
+    { "stage": "s1_6", "when": "before", "left": "u01", "right": "u07", "leftBehind": { "percent": 78, "up": 250 }, "lines": [
       { "who": "u07", "text": "story.s1_6.before.1" },
       { "who": "u01", "text": "story.s1_6.before.2" },
       { "who": "u07", "text": "story.s1_6.before.3" },
@@ -69,7 +69,7 @@
       { "who": "u01", "text": "story.s2_7.before.7" },
       { "who": "u05", "text": "story.s2_7.before.8" }
     ] },
-    { "stage": "s2_9", "when": "before", "left": "u05", "right": "u02", "lines": [
+    { "stage": "s2_9", "when": "before", "left": "u05", "right": "u02", "leftBehind": { "percent": 95, "up": 0 }, "lines": [
       { "who": "u05", "text": "story.s2_9.before.1" },
       { "who": "u02", "text": "story.s2_9.before.2" },
       { "who": "u05", "text": "story.s2_9.before.3" },
@@ -85,7 +85,7 @@
       { "who": "u05", "text": "story.s2_10.after.5" },
       { "who": "u05", "text": "story.s2_10.after.6" }
     ] },
-    { "stage": "s3_1", "when": "before", "left": "u01", "right": "u07", "lines": [
+    { "stage": "s3_1", "when": "before", "left": "u01", "right": "u07", "leftBehind": { "percent": 78, "up": 250 }, "lines": [
       { "who": "u07", "text": "story.s3_1.before.1" },
       { "who": "u01", "text": "story.s3_1.before.2" },
       { "who": "u07", "text": "story.s3_1.before.3" },
@@ -97,7 +97,7 @@
       { "who": "u07", "text": "story.s3_1.before.9" },
       { "who": "u01", "text": "story.s3_1.before.10" }
     ] },
-    { "stage": "s3_10", "when": "after", "left": "u02", "right": "harrec", "lines": [
+    { "stage": "s3_10", "when": "after", "left": "u02", "right": "harrec", "leftMayLeave": true, "lines": [
       { "who": "harrec", "text": "story.s3_10.after.1" },
       { "who": "u02", "text": "story.s3_10.after.2" },
       { "who": "harrec", "text": "story.s3_10.after.3" },

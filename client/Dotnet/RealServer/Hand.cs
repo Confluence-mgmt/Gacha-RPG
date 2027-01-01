@@ -47,6 +47,8 @@ public static class Hand
         phone.Battle("Go");
         phone.Until(() => phone.Desk.Player.Progress.Next.Stage == "s1_3" && phone.Has("Go"), "1-3");
         phone.Battle("Go");
+        phone.Until(() => phone.Sees("Says"), "what Auto does");
+        phone.Tap("Go");
         phone.Until(() => phone.Desk.Page is HomePage, "Home");
         phone.GoHome();
         Assert.Equal(SessionStep.Finished, phone.Desk.Player.Progress.Session.Step);

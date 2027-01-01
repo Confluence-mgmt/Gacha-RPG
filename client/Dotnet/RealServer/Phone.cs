@@ -296,14 +296,16 @@ public sealed class Phone : IMenuGlass, IDisposable
         };
         using var arena = ArenaFights.Began(order, fight);
         using var recorder = _fights.Began(order, fight);
-        // Alone, on auto, the first fight takes its lessons to be won: OpeningFightTests plays and measures it, 78 to 100 seconds.
+        // Alone, on auto, the first fight takes its lessons to be won: OpeningFightTests plays and measures it, 35 to 65 seconds.
         if (opening)
         {
-            Owe(90);
+            Owe(45);
             _ended(order, overlay, EndPhase.Results);
             _left = true;
         }
         if (recorder != null) fight.Clock.Set(Hold.Player, false); // the page "Paused", and Go on
+        // In his first battles he does what the light on a card says, as in the app (CoachScreen).
+        var hints = !opening && Config.Story?.FirstSession is { } rules && FirstFightHints.IsFor(order, SessionPlaces.Memory.Mine(), rules.FirstStages.Concat(rules.LaterStages)) ? new FirstFightHints(overlay, Words) : null;
         var together = fight.Source != null; // the server plays it, in its own time
         var (began, last) = (Stopwatch.GetTimestamp(), Stopwatch.GetTimestamp());
         for (var pictures = 0; !_left; pictures++)
@@ -320,6 +322,12 @@ public sealed class Phone : IMenuGlass, IDisposable
             fight.Pass(picture);
             if ((fight.Clock.Holds & Hold.Saving) != 0) (recorder ?? arena)?.Settle(5000);
             overlay.Draw(picture);
+            hints?.Pass(picture);
+            if (hints is { Column: >= 0 and var column } && pictures % 5 == 0)
+            {
+                if (hints.IsArts) overlay.Hands.Flicked(column);
+                else overlay.Hands.Tapped(new TouchPlace(PlaceKind.Card, column));
+            }
             Owe(picture);
             if (until?.Invoke(fight) != true) continue;
             (recorder ?? arena)?.Settle(5000);

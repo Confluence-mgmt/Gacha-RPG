@@ -192,7 +192,8 @@
   "Art/Banners/*/banner_u*": true,
   "Game/Story/*/story_u*": true,
   "Game/BattleOverlay/*/card_nobody.png": false,
-  "Game/BattleOverlay/*/card_u*": true
+  "Game/BattleOverlay/*/card_u*": true,
+  "Game/FirstSession/*/whole_u*": true
  },
  "grounds": {
   "u01": [
@@ -244,6 +245,11 @@
    224,
    223,
    223
+  ],
+  "whole_u14": [
+   239,
+   234,
+   226
   ]
  },
  "reasons": {
@@ -583,6 +589,56 @@
    },
    {
     "why": "silver moon, buckles and boots"
+   }
+  ],
+  "whole_u14": [
+   {
+    "in": [
+     690,
+     300,
+     830,
+     480
+    ],
+    "why": "the light that he calls, and his glove in it"
+   },
+   {
+    "in": [
+     480,
+     410,
+     640,
+     560
+    ],
+    "why": "light on his hair and his face"
+   },
+   {
+    "in": [
+     640,
+     560,
+     920,
+     810
+    ],
+    "why": "his white sleeve, and light on his hair"
+   },
+   {
+    "in": [
+     290,
+     880,
+     380,
+     990
+    ],
+    "why": "his white glove"
+   },
+   {
+    "in": [
+     40,
+     1090,
+     262,
+     1410
+    ],
+    "why": "light on the gold of the spear"
+   },
+   {
+    "why": "his white coat and its gold"
    }
   ]
  },
@@ -4201,6 +4257,179 @@
     ]
    }
   },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_giant.png": {
+   "sha256": "8a351154750b305d0e3b5bbf8a560fe07063a4d734a4b3b7ae290ee4b37dfedd",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_hound.png": {
+   "sha256": "ca692a79fabc65a2906339d8f3e825d64bd98ce0bba1da610e26f0da79322b24",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_knight.png": {
+   "sha256": "b27f9c90f875b0baaaf57a01def0f2c23bccd36c322998238e12959ed5e74626",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_mage.png": {
+   "sha256": "7c4202cf9e0f788621e3cca6502775276af1bb3c7546b4741d996646866c5e0c",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_shield.png": {
+   "sha256": "623955428eb142c54bac77319727220f28ef0cc75d51a8ca396decb6f0e2884a",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_place_day.png": {
+   "sha256": "3601c4734329ddfe750f30e50f437a88fcd72a80d5b2a49f5480bb3175c5609c"
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_place_dusk.png": {
+   "sha256": "54e6b70f2f71a356cdb886d8597a50d63f4f66edb6abaff4eaf226f94f4aa01d"
+  },
+  "Game/FirstSession/Resources/Looks/Plain/Pictures/whole_u14.png": {
+   "sha256": "c1606f04eb910dafd62d0cd4048134ed5d2680078794569aa4c02ffdee0459d9",
+   "edge": 0.0,
+   "rings": 0.003,
+   "halo": 0.0,
+   "rim": 0.084,
+   "pale": {
+    "the light that he calls, and his glove in it": [
+     "762,383,5123",
+     "776,446,11",
+     "774,456,10"
+    ],
+    "light on his hair and his face": [
+     "541,421,35",
+     "558,424,27",
+     "519,423,10",
+     "541,424,10",
+     "571,427,16",
+     "585,439,79",
+     "503,434,20",
+     "498,443,21",
+     "550,442,9",
+     "594,458,70",
+     "604,485,46",
+     "570,514,73",
+     "633,525,176",
+     "613,525,14",
+     "608,530,10",
+     "612,544,80"
+    ],
+    "his white coat and its gold": [
+     "713,519,55",
+     "703,537,81",
+     "647,530,13",
+     "776,544,94",
+     "670,532,12",
+     "684,540,31",
+     "625,566,196",
+     "617,565,9",
+     "632,588,215",
+     "604,571,38",
+     "608,582,41",
+     "591,584,40",
+     "623,581,13",
+     "598,586,15",
+     "624,649,835",
+     "632,609,10",
+     "637,618,116",
+     "463,612,43",
+     "607,685,308",
+     "658,815,2073",
+     "609,784,1587",
+     "591,751,208",
+     "623,769,287",
+     "397,764,16",
+     "629,875,742",
+     "613,828,26",
+     "621,842,23",
+     "643,858,14",
+     "653,891,32",
+     "756,1010,5004",
+     "744,1091,7559",
+     "581,928,21",
+     "716,1006,10",
+     "739,1027,21",
+     "274,1048,11",
+     "755,1085,12",
+     "780,1088,20",
+     "797,1111,21",
+     "804,1124,9",
+     "915,1223,7150",
+     "895,1194,14",
+     "886,1199,32",
+     "897,1206,74",
+     "863,1202,12",
+     "890,1205,12",
+     "897,1217,23",
+     "907,1228,15",
+     "918,1246,14",
+     "623,1272,47",
+     "1001,1275,27",
+     "854,1315,9",
+     "851,1325,37",
+     "858,1348,73",
+     "943,1352,11",
+     "926,1370,18",
+     "878,1388,14",
+     "775,1556,18"
+    ],
+    "his white sleeve, and light on his hair": [
+     "678,561,360",
+     "661,573,38",
+     "650,568,9",
+     "770,574,14",
+     "860,580,26",
+     "641,587,28",
+     "839,588,50",
+     "653,592,35",
+     "743,597,15",
+     "751,610,402",
+     "838,598,14",
+     "781,602,28",
+     "654,603,11",
+     "647,607,27",
+     "824,607,125",
+     "859,615,274",
+     "889,645,24",
+     "687,647,27",
+     "736,643,10",
+     "890,652,9",
+     "743,655,17",
+     "845,657,9",
+     "675,676,224",
+     "881,685,379",
+     "873,668,11",
+     "864,676,12",
+     "737,710,109",
+     "885,728,33",
+     "908,730,13",
+     "691,749,23",
+     "827,772,18"
+    ],
+    "his white glove": [
+     "338,933,1346",
+     "357,908,13",
+     "341,973,53"
+    ],
+    "light on the gold of the spear": [
+     "245,1094,14",
+     "174,1137,11",
+     "190,1211,82",
+     "170,1241,10",
+     "92,1327,20"
+    ]
+   },
+   "line": 0.0486
+  },
   "Game/Home/Resources/Looks/Plain/Pictures/glow.png": {
    "sha256": "f0c474110adae18e80932316cc48ef748fa940e6458b183192df7cf7dae1402a",
    "edge": 0.0,
@@ -4288,6 +4517,24 @@
   "Game/Results/Resources/Looks/Plain/Pictures/chest_rare_open.png": {
    "sha256": "f76dd566762f917c29c770548bd00222f1e50ba2b6b6e4502aaa4bcf78502f2f",
    "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_gorvane.png": {
+   "sha256": "491bcec8c2d9ae0686818b14f8fa396e9681a24d29726e1adbd88e210a438cdc",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_harrec.png": {
+   "sha256": "2ba83847f7a2c21fe28c43722e42bdc84d3ccc5df2def72d47ddec9317641813",
+   "edge": 0.006,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_maelis.png": {
+   "sha256": "4f7596fa69605429aa5cebcebc389eba9ed75b57aba73cd58a045100efe31410",
+   "edge": 0.003,
    "rings": 0.0,
    "halo": 0.0
   },
