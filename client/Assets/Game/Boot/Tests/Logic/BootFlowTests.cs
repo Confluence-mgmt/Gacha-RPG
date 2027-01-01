@@ -459,25 +459,52 @@ namespace Game.Boot.Tests
         public void EveryStepHasItsScreen()
         {
             foreach (StartStep step in Enum.GetValues(typeof(StartStep)))
-            {
-                var page = StartPage.For(step, _texts, Guid.NewGuid(), true, true, false, step == StartStep.AccountUnsure ? 1_798_210_983_000 : (long?)null, step == StartStep.AccountGone || step == StartStep.AccountUnsure ? TextIds.OfflineBody : null, new DeletionInfo { IsRunning = true, CanTakeBack = true });
-                var layout = StartLayout.For(_texts.Text(TextIds.Title), page);
-                var parts = layout.Elements.ToDictionary(e => e.Id);
-                Assert.AreEqual("Fragments of Infinity", parts["title"].Text);
-                Assert.AreEqual(page.Title == null, parts.ContainsKey("status"), step.ToString());
-                Assert.AreEqual(page.Title != null, parts.ContainsKey("box"), step.ToString());
-                if (step == StartStep.AgeQuestion) continue; // its pages: StartFlowTests.EveryPageOfTheQuestionStandsOnThreeGlasses
-                var buttons = new[] { ("start", page.Start), ("new-game", page.NewGame), ("have-account", page.HaveAccount), ("keep", page.Keep), ("go-on", page.GoOn), ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
-                foreach (var (id, words) in buttons) Assert.AreEqual(words, parts.TryGetValue(id, out var b) ? b.Text : null, step + " " + id);
-                var places = buttons.Where(b => b.Item2 != null).Select(b => parts[b.Item1].Rect).ToArray();
-                for (var i = 0; i < places.Length; i++)
+                foreach (var canSignIn in new[] { false, true })
                 {
-                    Assert.That(places[i].Y, Is.GreaterThan(i == 0 ? parts["box"].Rect.Y + 500 : places[i - 1].Bottom), "one below the other, under the words");
-                    Assert.That(places[i].Bottom, Is.LessThan(parts["box"].Rect.Bottom));
+                    var page = StartPage.For(step, _texts, Guid.NewGuid(), true, true, false, step == StartStep.AccountUnsure ? 1_798_210_983_000 : (long?)null, step == StartStep.AccountGone || step == StartStep.AccountUnsure ? TextIds.OfflineBody : null, new DeletionInfo { IsRunning = true, CanTakeBack = true }, logins: LoginWindows.Both, canSignIn: canSignIn);
+                    var layout = StartLayout.For(_texts.Text(TextIds.Title), page);
+                    var parts = layout.Elements.ToDictionary(e => e.Id);
+                    Assert.AreEqual("Fragments of Infinity", parts["title"].Text);
+                    Assert.AreEqual(page.Title == null, parts.ContainsKey("status"), step.ToString());
+                    Assert.AreEqual(page.Title != null, parts.ContainsKey("box"), step.ToString());
+                    // Kaeda and the name are large, and no box hides her face: in her painting it lies between .09 and .28 of the height.
+                    // Only where three buttons stand under many words is there no room for her.
+                    Assert.AreEqual(("mainBig", !(step == StartStep.SecretLost && canSignIn)), (parts["title"].Role, parts.ContainsKey("hero")), step.ToString());
+                    if (parts.TryGetValue("hero", out var her))
+                    {
+                        var (hero, title) = (her.Rect, parts["title"].Rect);
+                        Assert.AreEqual("figure_u01", her.Art);
+                        Assert.GreaterOrEqual(hero.Height, 1400);
+                        Assert.LessOrEqual(title.Bottom, hero.Y + .1f * hero.Height, step + ": the name stands over her");
+                        if (page.Title != null) Assert.GreaterOrEqual(parts["box"].Rect.Y, hero.Y + .28f * hero.Height, step + ": her face is free");
+                    }
+                    if (page.Title != null)
+                    {
+                        var room = parts["body"].Rect;
+                        Assert.LessOrEqual(page.Body!.Split('\n').Sum(p => LinesOf(p, room.Width)) * 48, room.Height, step + ": the box holds all of its words");
+                        Assert.LessOrEqual(parts["title"].Rect.Bottom, parts["box"].Rect.Y, step + ": the name is free");
+                    }
+                    if (step == StartStep.AgeQuestion) continue; // its pages: StartFlowTests.EveryPageOfTheQuestionStandsOnThreeGlasses
+                    var buttons = new[] { ("start", page.Start), ("apple", page.Apple), ("google", page.Google), ("new-game", page.NewGame), ("have-account", page.HaveAccount), ("keep", page.Keep), ("go-on", page.GoOn), ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
+                    foreach (var (id, words) in buttons) Assert.AreEqual(words, parts.TryGetValue(id, out var b) ? b.Text : null, step + " " + id);
+                    var places = buttons.Where(b => b.Item2 != null).Select(b => parts[b.Item1].Rect).OrderBy(r => r.Y).ToArray();
+                    for (var i = 0; i < places.Length; i++)
+                    {
+                        Assert.That(places[i].Y, Is.GreaterThan(i == 0 ? parts["box"].Rect.Y + 500 : places[i - 1].Bottom), "one below the other, under the words");
+                        Assert.That(places[i].Bottom, Is.LessThan(parts["box"].Rect.Bottom));
+                    }
+                    foreach (var (name, glass) in KitFiles.Glasses)
+                        PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), "Start-" + step + (canSignIn ? "-sign" : ""), name, Composer.Pieces(layout, new Placing(glass, layout), KitFiles.Plain()).ToArray(), KitFiles.Plain(), glass);
                 }
-                foreach (var (name, glass) in KitFiles.Glasses)
-                    PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), "Start-" + step, name, Composer.Pieces(layout, new Placing(glass, layout), KitFiles.Plain()).ToArray(), KitFiles.Plain(), glass);
-            }
+        }
+
+        /// <summary>So many lines these words take with the letters of the app.</summary>
+        private static int LinesOf(string words, float width)
+        {
+            var (look, lines) = (KitFiles.Plain(), 1);
+            while (!Letters.Fit(new Piece("body", PieceKind.Word, new Box(0, 0, width, lines * 48 + .1f)) { Text = words, Role = "body", Lines = true }, look))
+                Assert.Less(++lines, 40, words);
+            return lines;
         }
 
         private static string Time(StartFlow flow) => flow.Clock!.Now.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
