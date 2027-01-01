@@ -58,22 +58,25 @@ namespace Game.Units
         /// </summary>
         public static IEnumerable<Element> Stage(string? unit, string? element, bool ascended, string picture, string? tint)
         {
-            const float Top = 480, Line = GrowFeet - 87, End = 1650; // the gold edge at its foot lies behind the panel of the material
+            const float Top = 480, Line = GrowFloor, End = 1650; // the gold edge at its foot lies behind the panel of the material
             var known = element != null && element != "neutral";
             var kind = !known ? "empty" : ascended ? "ascended" : element;
             float x = (1080 - Whole) / 2, reach = unit != null && Reach.TryGetValue(unit, out var r) ? r.Right * 1.5f : 0;
             yield return Make.Part("Strip", "art", "top", x, Top, Whole, Line - Top, e => e.Art = "strip_wall_" + kind);
             yield return Make.Part("StripFloor", "art", "tall", x, Line, Whole, End - Line, e => e.Art = "strip_floor_" + kind);
             yield return Make.Part("StripEdge", "art", "top", x, Top, Whole, 40, e => e.Art = "strip_edge_" + kind);
-            yield return Make.Part("Platform", "art", "top", GrowMiddle - 225, GrowFeet - Parts.PlatformFeet * 1.5f, 450, 600, e => e.Art = "platform_" + (known ? element : "plain"));
+            yield return Make.Part("Platform", "art", "amid", GrowMiddle - 225, GrowFeet - Parts.PlatformFeet * 1.5f, 450, 600, e => e.Art = "platform_" + (known ? element : "plain"));
             // The edge of a phone cuts nothing of him: he stands so far to the left, and what is long there lies behind the values.
             var aside = Math.Min(0, (float)Math.Floor((1076 - reach - GrowMiddle) / 3) * 3);
-            if (unit != null) yield return Make.Part("Picture", "art", "top", GrowMiddle - 360 + aside, GrowFeet - 624, 720, 624, e => e.Art = Figure(unit));
-            else yield return Make.Part("Picture", "art", "top", GrowMiddle - 160, GrowFeet - 350, 320, 320, e => (e.Art, e.Tint) = (picture, tint));
+            if (unit != null) yield return Make.Part("Picture", "art", "amid", GrowMiddle - 360 + aside, GrowFeet - 624, 720, 624, e => e.Art = Figure(unit));
+            else yield return Make.Part("Picture", "art", "amid", GrowMiddle - 160, GrowFeet - 350, 320, 320, e => (e.Art, e.Tint) = (picture, tint));
         }
 
         /// <summary>Where the feet of whoever grows stand.</summary>
-        public const float GrowMiddle = 846, GrowFeet = 1040;
+        public const float GrowMiddle = 846, GrowFeet = 1166;
+
+        /// <summary>The floor of that stage begins here. On a tall phone he stands further to the front of it.</summary>
+        private const float GrowFloor = 953;
 
         /// <summary>One of the four, or the free place. The last part of its id is the place, from 0.</summary>
         public Element Member(MenuDesk desk, string id, IReadOnlyList<UnitInfo?> team, string? swipe)

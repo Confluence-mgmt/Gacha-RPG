@@ -90,7 +90,9 @@ namespace Game.MenuPages.Tests
                     if (!menu.Has("Main") || menu.Pieces.LastOrDefault(p => p.Window != null && !p.Id.StartsWith("Column/", StringComparison.Ordinal)) is not { } row) continue;
                     seen += place + " ";
                     Assert.LessOrEqual(row.Window!.Value.Bottom, menu.Place("Main").Y, name + ": " + place);
-                    Assert.Greater(row.Window!.Value.Bottom, menu.Place("Main").Y - 40, name + ": " + place);
+                    // Or it ends with a whole row: then the next one, which has no room, begins right there.
+                    var end = row.Window!.Value.Bottom;
+                    Assert.IsTrue(end > menu.Place("Main").Y - 40 || menu.Pieces.Where(p => p.Window != null && p.Part != null).All(p => p.Box.Y >= end - 3 || p.Box.Bottom <= end + 3), name + ": " + place);
                 }
                 Assert.AreEqual("Friends Guild LoginRewards", string.Join(" ", seen.Trim().Split(' ').OrderBy(s => s, StringComparer.Ordinal)), name);
             }
@@ -141,7 +143,7 @@ namespace Game.MenuPages.Tests
 
         private static PaperMenu Open(Glass glass, out MenuCalls calls, out SocialCalls social)
         {
-            var menu = new PaperMenu(glass, MenuPagesPlaces.All().ToArray());
+            var menu = new PaperMenu(glass, MenuPagesPlaces.All().Append(new MenuPlace("Join", _ => { })).ToArray());
             calls = menu.Player.WithMenuPages();
             social = menu.Player.WithSocial();
             menu.Start();

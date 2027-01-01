@@ -99,12 +99,12 @@ namespace Game.SummonScreens
             var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
             if (end == 1 && sign == "summon") end = 0; // always sure: nothing to count
             if (end > 0)
-                yield return Make.Part("Counter", "second-button", "bottom", 545, 1600, 240, 124, e =>
+                yield return Make.Part("Counter", "second-button", "bottom", 543, 1600, 244, 124, e =>
                 {
                     (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choice : TextIds.Counter, ("count", end)), "number");
                     if (choice.Ready) (e.Tint, e.Mark) = ("heal", "!");
                 });
-            if (end > 0 && offers.Length == 0) yield return Make.Part("Counter/Bar", "progress-bar", "bottom", 48, 1644, 472, 36, e => (e.Value, e.Tint) = (Math.Min(1, (float)now / end), choice.Ready ? "heal" : "gold"));
+            if (end > 1 && offers.Length == 0) yield return Make.Part("Counter/Bar", "progress-bar", "bottom", 48, 1644, 472, 36, e => (e.Value, e.Tint) = (Math.Min(1, (float)now / end), choice.Ready ? "heal" : "gold"));
             yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
             yield return Make.Text("Free", "bottom", 800, 1662, 250, 50, words.Text(TextIds.Free, ("count", Written.Number(player.CrystalsFree))), "label", "right");
 
@@ -336,9 +336,18 @@ namespace Game.SummonScreens
 
             yield return Make.Part(slot + "Ground", "art", "tall", aside - (Wide - 1080) / 2, Top, Wide, Bottom - Top, e =>
             {
-                e.Art = moves != null ? "stage_floor" : values != null ? "stage_gate" : "stage_poster"; // beside the values the portal stands at the right, behind the figure
+                e.Art = moves != null ? "stage_floor" : "stage_poster";
                 if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, Bottom - Top });
             });
+
+            // The words stand at the very foot of the poster, so that all the rest is for the portal: it is the heart of this page.
+            var poster = page is PosterPage;
+            var promises = poster ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
+            var wordsAt = Bottom - 12 - 98 - 48 * Math.Max(1, promises.Length);
+            // The portal behind the figure, beside the values at the right. It is round on every glass, and as large as there is room over the words: painted into the ground it was pressed flat on a tablet.
+            var largest = wordsAt - Top - 12;
+            var (middleX, middleY, ring) = values != null ? (893f, 1010f, 560f) : (540f, Top + 8 + largest / 2, largest);
+            yield return Make.Part(slot + "Portal", "art", "between", (moves == null ? middleX - ring / 2 : 3000) + aside, middleY - ring / 2, ring, ring, e => e.Art = "portal_lit");
 
             // Poster and values: the whole figure, as high as the stage. On the poster the words lie over his boots.
             var large = moves == null && about != null;
@@ -385,20 +394,19 @@ namespace Game.SummonScreens
             for (var i = 0; i < rows.Length; i++)
             {
                 var (word, tint, value) = rows[i];
-                yield return Make.Part(slot + "Value/" + i, "art", "top", (stats != null ? 92 : 3000) + aside, 746 + 58 * i, 110, 52, e => (e.Art, e.Tint) = ("pill", tint));
-                yield return Make.Text(slot + "Value/" + i + "/Word", "top", 92 + aside, 746 + 58 * i, 110, 52, there && stats != null ? words.Text(word) : null, "label", "center");
-                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 224 + aside, 746 + 58 * i, 240, 52, !there || value == null ? null : Written.Number((long)value), "number");
+                yield return Make.Part(slot + "Value/" + i, "art", "top", (stats != null ? 110 : 3000) + aside, 746 + 58 * i, 110, 52, e => (e.Art, e.Tint) = ("pill", tint));
+                yield return Make.Text(slot + "Value/" + i + "/Word", "top", 110 + aside, 746 + 58 * i, 110, 52, there && stats != null ? words.Text(word) : null, "label", "center");
+                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 242 + aside, 746 + 58 * i, 240, 52, !there || value == null ? null : Written.Number((long)value), "number");
             }
 
             // The words at the foot of the poster, as the reference has them: what is sure, and when.
-            var poster = page is PosterPage;
-            var lines = poster && there ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
+            var lines = there ? promises : Array.Empty<string>();
             // It rises softly out of the page, so nothing cuts him.
             yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1090, Wide, Bottom - 1090, e => e.Art = "ground_fade");
-            yield return Make.Part(slot + "Band/Words", "art", "bottom", (poster ? 40 : 3000) + aside, 1216, 1000, 84 + 48 * Math.Max(1, lines.Length) + 14, e => (e.Art, e.Tint) = ("band", "shade"));
-            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) : null, "title", "center");
+            yield return Make.Part(slot + "Band/Words", "art", "bottom", (poster ? 40 : 3000) + aside, wordsAt, 1000, 84 + 48 * Math.Max(1, lines.Length) + 14, e => (e.Art, e.Tint) = ("band", "shade"));
+            yield return Make.Text(slot + "Title", "bottom", 40 + aside, wordsAt + 10, 1000, 72, poster && there ? Say.Banner(Desk, _info) : null, "title", "center");
             for (var i = 0; i < 4; i++)
-                yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, "label", "center");
+                yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, wordsAt + 84 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, "label", "center");
             // Who plays is as in the fight, so nothing has to be said. A painting says what it is.
             yield return Make.Text(slot + "Note", "top", 40 + aside, 680, 620, 44, moves != null && there && !StageFigures.Has(moves.Unit.Id) ? words.Text(TextIds.Note) : null, "small");
         }

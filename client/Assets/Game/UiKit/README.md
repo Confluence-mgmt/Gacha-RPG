@@ -57,6 +57,7 @@ While a screen fades it swallows fingers: a second tap must not hit what comes b
 - **A picture that words stand on**: `art` with form `plate` and a line under `slice`. It gets taller with its list for larger words. Any other picture keeps its shape.
 - **Shapes of the elements**: a thing whose `tint` is `element_...` (`item-card`, or `art` with an `icon_`) gets the badge of the element in a corner when the
   player wants it. Any other picture in such a color is red in `client/Dotnet/Tests/ShapeTests` until its badge or its reason is there.
+- **Fingers**: what is smaller than 144 x 144 (48 dp on a phone 360 wide) is hit beside its edges too, up to the middle to the next one: `Touches`. No page does anything for it. What is still smaller stands in `TouchesTests.Smaller` with its reason.
 - **Contrast without Unity**: `ReadableWords.Of(pieces, look, pushed up)` in `Tests/Logic` says how well each word stands out in its weakest row: on its outline, its
   plate or the brightest backdrop, and under what lies over it. `EveryWordOnAutoIsReadable` asks it at every place of a list. A fade over words needs it.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).

@@ -26,6 +26,7 @@ namespace Game.Town
         public ExchangePage(string title, bool ends) => (_title, _ends) = (title, ends);
 
         public override string? Title => Desk.Words.Text(_title);
+        public override string? LeadsTo => "Missions";
 
         private ShopPageInfo[] Shops => _shops.At(Desk.Now).Where(s => s.Shop.ClosesAtMs > 0 == _ends && !s.Lines.All(ShopWords.OnlyPlaces) && !s.Lines.Any(l => l.Price.Any(p => p.Item == "crystals"))).ToArray();
 

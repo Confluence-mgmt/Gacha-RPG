@@ -92,6 +92,39 @@ namespace Game.Equip.Tests
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
         }
 
+        /// <summary>The bar at the foot leads on from here as from every page, and what was put on stays on: it is with the server already. It was dull and dead without a word (the play with a slow thumb, 1 January 2027).</summary>
+        [Test]
+        public void TheBarAtTheFootLeadsOn()
+        {
+            using var menu = Open();
+            menu.Desk.Go(UnitPlaces.Columns);
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            foreach (var tab in MenuFrame.Tabs.Where(t => menu.Has("Tabs/" + t))) Assert.AreNotEqual("off", menu.Part("Tabs/" + tab).Tint, tab);
+            menu.Tap("Auto");
+            menu.Pass(3000);
+            var worn = Count(menu, "Equip");
+            Assert.That(worn, Is.GreaterThan(0));
+            Assert.IsTrue(menu.Tap("Tabs/Units"));
+            menu.Pass(1000);
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+            Assert.AreEqual(worn, Count(menu, "Equip"), "nothing is taken back");
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
+        /// <summary>A scythe is higher than the strip: title, team and power lie over it and not under it (the long play of 1 January 2027).</summary>
+        [Test]
+        public void NoWeaponLiesOverTheTitle()
+        {
+            using var menu = Open();
+            menu.Desk.Go(UnitPlaces.Columns);
+            menu.Pass(1000);
+            var ids = menu.Pieces.Select(p => p.Id).ToList();
+            var last = ids.FindLastIndex(i => i.StartsWith("Member/", StringComparison.Ordinal));
+            Assert.That(last, Is.GreaterThan(0));
+            foreach (var over in new[] { "Title", "Team", "Power" }) Assert.That(ids.IndexOf(over), Is.GreaterThan(last), over);
+        }
+
         /// <summary>T-234: each button that has nothing to do is dull, and a tap says why. None of them asks the server for anything.</summary>
         [Test]
         public void NoButtonIsSilent()
@@ -618,6 +651,36 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>He taps Home, another tab or Finish at any moment of the work: he comes there, and not to the page before (review of 55118eaa). The last tap counts.</summary>
+        [Test]
+        public void HeComesToWhereHeTapped([Values("Auto", "Reset")] string work, [Values("Tabs/Home", "Tabs/Equip", "Finish")] string tap)
+        {
+            var held = 0;
+            for (var at = 0; at < 12; at++)
+            {
+                using var menu = work == "Reset" ? OpenToReset() : Open();
+                menu.Hold = true;
+                menu.Tap(work == "Reset" ? "Yes" : "Auto");
+                menu.Pass(300);
+                for (var i = 0; i < at; i++) menu.LetOneCome();
+                Assert.AreEqual(State.Loading, menu.Part(work).State, "call " + at);
+                // First another place: the last one counts. Finish itself shows that it waits, so it is the first one there.
+                if (tap != "Finish" && (work == "Reset" || menu.Desk.Busy)) menu.Tap(tap == "Tabs/Home" ? "Tabs/Equip" : "Tabs/Home");
+                menu.Tap(tap);
+                if (menu.Part("Finish").State == State.Loading)
+                {
+                    held++;
+                }
+                else Assert.AreEqual("Auto", work, "nothing of Reset runs behind another page");
+                menu.Hold = false;
+                menu.Pass(3000);
+                if (tap == "Finish") Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page, "call " + at);
+                else Assert.AreEqual(tap.Substring(5), menu.Desk.Way.Place, "call " + at);
+                if (work == "Reset") Assert.AreEqual(Before, Worn(menu), "call " + at);
+            }
+            Assert.That(held, Is.GreaterThan(2));
+        }
+
         /// <summary>A step got no answer, he goes back, and a day later nobody can say any more what became of it: it is told, and the page leaves.</summary>
         [TestCase(25)]
         [TestCase(-2)]
@@ -729,6 +792,8 @@ namespace Game.Equip.Tests
                     menu.Tap(menu.Has("Close") ? "Close" : "Yes");
                     menu.Pass(300);
                 }
+                menu.Pass(1000);
+                if (Worn(menu) != Before) Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page, "call " + at + ": something is not back, so he stays and sees it");
                 if (menu.Desk.Page is ColumnsPage)
                 {
                     Assert.AreEqual(State.Normal, menu.Part("Reset").State, "call " + at);

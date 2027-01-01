@@ -172,7 +172,7 @@ namespace Game.Town.Tests
 
         private static PaperMenu Open(Glass glass)
         {
-            var others = new[] { new MenuPlace("Guild", () => new ForgePage()), new MenuPlace("Arena", () => new ForgePage()) }.Concat(MenuFrame.Tabs.Skip(1).Select(id => new MenuPlace(id, _ => { })));
+            var others = new[] { new MenuPlace("Guild", () => new ForgePage()), new MenuPlace("Arena", () => new ForgePage()), new MenuPlace("Missions", () => new ForgePage()) }.Concat(MenuFrame.Tabs.Skip(1).Select(id => new MenuPlace(id, _ => { })));
             var menu = new PaperMenu(glass, TownPlaces.All().Concat(others).ToArray());
             menu.Player.WithForge();
             menu.Player.WithShops();

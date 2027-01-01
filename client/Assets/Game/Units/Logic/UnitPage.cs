@@ -16,6 +16,9 @@ namespace Game.Units
     /// </summary>
     public sealed class UnitPage : MenuPage
     {
+        /// <summary>HP, ATK and DEF, in this order: each word has a color, the same on every page (look.json). The number beside it is white, and what it gains is green.</summary>
+        public static readonly string[] ValueRoles = { "hp", "atk", "def" };
+
         /// <summary>A kind of Arts, the name of it, and the tier that opens it.</summary>
         private static readonly (string Name, Func<Unit, string?> Of, Tier Needs)[] Kinds =
         {
@@ -66,10 +69,11 @@ namespace Game.Units
             var growth = _growth?.Unit.Id == unit.Id ? _growth : null;
             var worn = _slots?.UnitId == unit.Id ? _slots : null;
             // The lit ground under the feet; it stays when the next unit comes in.
-            yield return Make.Part("Ground", "art", "top", 415, 360, 669, 1080, e => (e.Art, e.Held) = ("home_ground", true));
+            yield return Make.Part("Ground", "art", "between", 415, 360, 669, 1080, e => (e.Art, e.Held) = ("home_ground", true));
+            // As high as the glass leaves room: on a short one he is smaller, and the boxes lie less over his legs.
             // A picture for each unit, so that the next one comes in and does not only change.
             var (left, top, wide, high) = HeroArt.Stand(unit.Unit, 415, 360, 669, 1080);
-            yield return Make.Part("Picture/" + unit.Id, "art", "top", left, top, wide, high, e => // in the shape of the paintings, and right of the values
+            yield return Make.Part("Picture/" + unit.Id, "art", "between", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
                 (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit");
                 // Between the arrows, and clear of everything else that a finger may mean.
@@ -91,7 +95,7 @@ namespace Game.Units
             for (var i = 0; i < values.Length; i++)
             {
                 var (y, v) = (486 + 46 * i, values[i]);
-                yield return Make.Text("Value/" + i + "/Name", "top", 46, y, 90, 44, words.Text(v.Name), "label");
+                yield return Make.Text("Value/" + i + "/Name", "top", 46, y, 90, 44, words.Text(v.Name), ValueRoles[i]);
                 // The boosts are in the value of the server already. What it wears is not.
                 yield return Make.Text("Value/" + i, "top", 136, y, 130, 44, v.Value is { } value ? Written.Number(value) : null, "number", "right");
                 yield return Make.Text("Value/" + i + "/Worn", "top", 276, y, 160, 44, v.Worn > 0 ? "+" + Written.Number(v.Worn) : null, "gain");
@@ -106,9 +110,9 @@ namespace Game.Units
             for (var i = 0; i < Math.Min(3, passives.Count); i++)
             {
                 var y = 1187 + 100 * i;
-                yield return Make.Part("Passive/" + i, "name-plate", "bottom", 0, y, 700, 88);
+                yield return Make.Part("Passive/" + i, "name-plate", "bottom", 0, y, 740, 88);
                 yield return Make.Part("Passive/" + i + "/Icon", "art", "bottom", 24, y + 12, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "ready"));
-                yield return Make.Text("Passive/" + i + "/Words", "bottom", 108, y + 4, 570, 80, KitWords.Sentences(words, KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
+                yield return Make.Text("Passive/" + i + "/Words", "bottom", 100, y + 4, 624, 80, KitWords.Sentences(words, KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
             }
             yield return Make.Part("Worn", "panel", "bottom", 20, 1492, 735, 204);
             for (var i = 0; i < 3; i++)
