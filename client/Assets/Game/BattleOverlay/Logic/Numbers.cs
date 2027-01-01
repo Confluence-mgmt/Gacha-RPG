@@ -49,6 +49,9 @@ namespace Game.BattleOverlay
         /// become a wall.
         /// </summary>
         public const float SumWide = 1 / 3f;
+
+        /// <summary>A tablet is wider, but who fights there is as large as on a phone, and so is what he does.</summary>
+        private const float Phone = 1080;
         private const float SumWider = 1.5f, SumLeast = 1.3f, SumMost = 3.3f;
 
         /// <summary>So far from its place a sum may stand to leave every face free. There is always room in the sky.</summary>
@@ -210,7 +213,9 @@ namespace Game.BattleOverlay
                 n.Group.Alpha = n.GaveWay ? 0 : .75f + .25f * there;
                 // What an enemy loses stands on his body, under his face. Over our own it stands over the head. Healing rises, damage falls.
                 var ink = n.Ink;
-                float wide = ink.Width * n.Group.Scale, high = ink.Height * n.Group.Scale;
+                // A great one asks at once for all the room that it needs when its last digit lands. Else each digit would push the name over it a little further.
+                var room = Weight(n.Kind, n.Flags) == 2 && life < ComesTicks ? Math.Max(n.Group.Scale, 1 + Pops) : n.Group.Scale;
+                float wide = ink.Width * room, high = ink.Height * room;
                 var y = n.Kind == NumberKind.Total ? layout.BandTop - TotalOver
                     : !figure.IsEnemy ? place.HeadY - high - OverHead
                     : Math.Max(place.HeadY, place.FeetY - place.Height) + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh); // on his body, however high his comb is
@@ -228,7 +233,7 @@ namespace Game.BattleOverlay
         private static float SizeOfSum(Number n, Figure figure, FieldLayout layout)
         {
             var share = Math.Min(1, n.Sum / (float)Math.Max(1, figure.Unit.MaxHealth));
-            return Math.Min(SumMost, Math.Max(SumLeast, layout.Width * SumWide * (1 + (SumWider - 1) * share) / Math.Max(1, n.Letters)));
+            return Math.Min(SumMost, Math.Max(SumLeast, Math.Min(Phone, layout.Width) * SumWide * (1 + (SumWider - 1) * share) / Math.Max(1, n.Letters)));
         }
 
         /// <summary>So far his drawing goes beyond the half of a usual body: beside a dog's shoulder or rump a number is still his.</summary>
