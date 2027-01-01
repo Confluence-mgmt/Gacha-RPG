@@ -63,7 +63,9 @@
     "weapon": "Both closed hands lift the staff level above her head, the crystal is at the upper left.",
     "stands": "She floats, back arched, both feet together under the long dress, the toes point down."
    }
-  ],
+  ]
+ },
+ "later": {
   "motion_float": [
    {
     "name": "float",

@@ -48,15 +48,6 @@
     "stands": "One heel digs into the ground at the left, the other foot has slipped back to the right."
    }
   ],
-  "motion_high": [
-   {
-    "name": "high",
-    "where": "THE DRAWING, faces left",
-    "shows": "She rises out of a cut from below, body stretched in a proud curve, chin lifted, hair and skirt pulled down below her.",
-    "weapon": "Both closed hands lift the pole up, the blade is high above her hat and its point looks to the left.",
-    "stands": "She floats upright, legs long and close together, the toes point down."
-   }
-  ],
   "motion_final": [
    {
     "name": "final",
@@ -64,6 +55,17 @@
     "shows": "She has spun once round and ends with her back half turned to us, a cold look over her shoulder to the left, skirt and hair stand out in a wide round circle.",
     "weapon": "Both closed hands swing the pole low round her, the blade is far out at the lower left with its edge forward.",
     "stands": "She floats, legs crossed at the ankles, the toes point down."
+   }
+  ]
+ },
+ "later": {
+  "motion_high": [
+   {
+    "name": "high",
+    "where": "THE DRAWING, faces left",
+    "shows": "She rises out of a cut from below, body stretched in a proud curve, chin lifted, hair and skirt pulled down below her.",
+    "weapon": "Both closed hands lift the pole up, the blade is high above her hat and its point looks to the left.",
+    "stands": "She floats upright, legs long and close together, the toes point down."
    }
   ]
  }

@@ -80,7 +80,7 @@ class Poses(unittest.TestCase):
         rot = lambda h: [(k["pose"], k["rot"]) for p in h.plays().values() for k in p.keys if not k["up"] and k["arc"] < poses.LEAP]
         h = by_code.HEROES["u04"]("u04"); before = rot(h); self.put("u04", "deep"); after = rot(h)
         self.assertEqual({n: p.keys[-1]["at"] for n, p in h.plays().items()}, {n: p.keys[-1]["at"] for n, p in plays.plays("u04", by_code.SKILLS).items()}, "he is home as soon as before")
-        self.assertTrue(any(r for p, r in before if p == "deep")); self.assertEqual(after, [(p, 0 if p == "deep" else r) for p, r in before])
+        self.assertTrue(any(r for p, r in before if p == "deep")); self.assertEqual(after, [(p, 0 if p in ("deep", "final") else r) for p, r in before], "and the Super ends in it, as long as it has no drawing of its own")
 
     def test_the_strip_shows_what_lies_in_the_files(self):
         """Two folders with the same files give the same pictures, another drawing another one."""

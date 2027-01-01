@@ -21,18 +21,6 @@
     ]
    }
   ],
-  "motion_bash": [
-   {
-    "name": "bash",
-    "where": "THE DRAWING, faces left",
-    "shows": "He rams the shield forward with his whole weight, head behind its edge, mouth open in a roar, hair streams to the right.",
-    "weapon": "The arm at the left is stretched and pushes the upright shield far out to the left, the closed steel fist is at his ribs.",
-    "stands": "One long step to the left, front knee bent over a flat boot, back leg straight.",
-    "serves": [
-     "push"
-    ]
-   }
-  ],
   "motion_slam": [
    {
     "name": "slam",
@@ -45,6 +33,18 @@
     ]
    }
   ],
+  "motion_bash": [
+   {
+    "name": "bash",
+    "where": "THE DRAWING, faces left",
+    "shows": "He rams the shield forward with his whole weight, head behind its edge, mouth open in a roar, hair streams to the right.",
+    "weapon": "The arm at the left is stretched and pushes the upright shield far out to the left, the closed steel fist is at his ribs.",
+    "stands": "One long step to the left, front knee bent over a flat boot, back leg straight.",
+    "serves": [
+     "push"
+    ]
+   }
+  ],
   "motion_struck": [
    {
     "name": "struck",
@@ -54,6 +54,17 @@
     "stands": "One boot slides back to the right, both soles on the ground, knees bent."
    }
   ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left",
+    "shows": "He hammers his steel fist down with the weight of his whole body, mouth open in a great roar, hair and braids stand up behind him.",
+    "weapon": "The closed steel fist is driven down to the ground in front of him at the left, the arm with the shield is pulled back and holds the upright shield behind him at the right.",
+    "stands": "On one knee with the other boot flat on the ground in front, back bent over the fist."
+   }
+  ]
+ },
+ "later": {
   "motion_step_0": [
    {
     "name": "step_0",
@@ -64,15 +75,6 @@
     "serves": [
      "step_2"
     ]
-   }
-  ],
-  "motion_final": [
-   {
-    "name": "final",
-    "where": "THE DRAWING, faces left",
-    "shows": "He hammers his steel fist down with the weight of his whole body, mouth open in a great roar, hair and braids stand up behind him.",
-    "weapon": "The closed steel fist is driven down to the ground in front of him at the left, the arm with the shield is pulled back and holds the upright shield behind him at the right.",
-    "stands": "On one knee with the other boot flat on the ground in front, back bent over the fist."
    }
   ],
   "motion_lift": [

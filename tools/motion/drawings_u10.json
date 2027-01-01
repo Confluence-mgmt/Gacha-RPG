@@ -64,9 +64,19 @@
     "stands": "A very wide step, front knee deeply bent, back leg stretched to the right, both soles on the ground.",
     "serves": [
      "held"
+    ],
+    "x": -42,
+    "shorter": [
+     [
+      196,
+      222,
+      5
+     ]
     ]
    }
-  ],
+  ]
+ },
+ "later": {
   "motion_final": [
    {
     "name": "final",

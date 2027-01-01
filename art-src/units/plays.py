@@ -390,19 +390,19 @@ class Halden(Hero):
 
     def arts(p):
         p.key(0, "bow").key(4, "raised", x=14, up=71, go=5, ghosts=4).key(10, "high", x=14, up=77, go=6, ease="even").key(17, "raised", x=14, up=74, go=2)
-        p.blow(0, "draw", "aim", "throw", dict(x=34, up=74), dict(x=-30, up=68), (-11, 0), "still")
-        p.key(33, "raised", x=-120, up=89, go=3, ghosts=4).blow(1, "raised", "aim", "down", dict(x=-124, up=96), dict(x=-136, up=83), (-7, -6), "still", wind_up=5)
+        p.blow(0, "raised", "aim", "high", dict(x=34, up=74), dict(x=-30, up=68), (-11, 0), "still")
+        p.key(33, "raised", x=-120, up=89, go=3, ghosts=4).blow(1, "draw", "aim", "throw", dict(x=-124, up=96), dict(x=-136, up=83), (-7, -6), "still", wind_up=5)
         p.key(49, "raised", x=-20, up=101, go=3, ghosts=4).blow(2, "draw", "aim", "high", dict(x=-10, up=92), dict(x=-10, up=111), (0, 12), "raised", wind_up=6).home("still", arc=0)
 
     def true_arts(p):
         p.key(0, "bow").key(5, "raised", x=20, up=96, go=5, ghosts=4).key(11, "high", x=20, up=104, go=9, ease="even").key(21, "raised", x=20, up=99, go=2)
         p.blow(0, "draw", "aim", "throw", dict(x=40, up=101), dict(x=-150, up=89), (-12, 0), "still", quick=4)
-        p.key(38, "raised", x=-160, up=117, go=3, ghosts=3).blow(1, "draw", "aim", "down", dict(x=-170, up=123), dict(x=10, up=89), (10, -4), "still", quick=4, wind_up=5)
-        p.key(53, "raised", x=-60, up=126, go=3, ghosts=4).blow(2, "raised", "aim", "high", dict(x=-60, up=118), dict(x=-60, up=139), (0, 12), "raised", wind_up=6).home("still", arc=0)
+        p.key(38, "raised", x=-160, up=117, go=3, ghosts=3).blow(1, "raised", "aim", "high", dict(x=-170, up=123), dict(x=10, up=89), (10, -4), "still", quick=4, wind_up=5)
+        p.key(53, "raised", x=-60, up=126, go=3, ghosts=4).blow(2, "draw", "aim", "throw", dict(x=-60, up=118), dict(x=-60, up=139), (0, 12), "throw", wind_up=6).home("still", arc=0)
 
     def super_arts(p):
         p.key(0, "bow").key(6, "raised", x=18, up=81, go=5, ghosts=4).key(12, "high", x=18, up=87, go=9, ease="even").key(22, "raised", up=83, go=2)
-        way = (("throw", -40, 74), ("down", -140, 96), ("high", -90, 118), ("throw", -170, 80), ("down", -20, 104), ("high", 20, 126))
+        way = (("throw", -40, 74), ("high", -140, 96), ("throw", -90, 118), ("high", -170, 80), ("throw", -20, 104), ("high", 20, 126))
         for i, (s, x, up) in enumerate(way):
             if i: p.key(p.hits[i - 1] + 5, "raised", x=x + 20, up=up + 8, go=3, ghosts=4)
             p.blow(i, "raised" if s == "high" else "draw", "aim", s, dict(x=x + 26, up=up + 6), dict(x=x, up=up), (0, 10) if s == "high" else (-10, 0), wind_up=4)
@@ -426,24 +426,24 @@ class Sable(Hero):
 
     def arts(p):
         p.key(0, "bow", x=6, go=3).key(4, "sink", x=30, up=64, go=8, ghosts=3, rot=-8, ease="both").key(12, "back", x=10, up=94, go=7, rot=-10, ease="both")
-        p.blow(0, None, "reap", "wide", {}, dict(x=-56, up=80, rot=10), (-10, 0), ghosts=4)
-        p.blow(1, "wide", "reap", "high", dict(x=-80, up=70, rot=6), dict(x=-120, up=108, rot=-10), (-3, 9), ghosts=3)
+        p.blow(0, None, "reap", "deep", {}, dict(x=-56, up=80, rot=10), (-10, 0), ghosts=4)
+        p.blow(1, "wide", "reap", "wide", dict(x=-80, up=70, rot=6), dict(x=-120, up=108, rot=-10), (-3, 9), ghosts=3)
         p.blow(2, "back", "reap", "deep", dict(x=-140, up=112, flip=1, rot=-9), dict(x=-80, up=76, flip=0, rot=10), (-10, 0), ghosts=4)
-        p.blow(3, "wide", "reap", "high", dict(x=-50, up=70, flip=1, rot=6), dict(x=-20, up=114, flip=0, rot=-10), (-3, 9), ghosts=3)
+        p.blow(3, "wide", "reap", "wide", dict(x=-50, up=70, flip=1, rot=6), dict(x=-20, up=114, flip=0, rot=-10), (-3, 9), ghosts=3)
         p.blow(4, "up", "reap", "deep", dict(x=10, up=136, flip=0, rot=-14, go=5), dict(x=-84, up=70, rot=12), (-13, 0), "drift", ghosts=4).home("drift", arc=14)
 
     def true_arts(p):
         p.key(0, "bow", x=6, go=3).key(4, "sink", x=36, up=90, go=8, ghosts=3, rot=-9, ease="both").key(12, "up", x=10, up=136, go=7, rot=-12, ease="both")
         p.blow(0, None, "reap", "deep", {}, dict(x=-130, up=88, rot=12), (-12, 0), ghosts=4, quick=5)
-        p.blow(1, "wide", "reap", "high", dict(x=-170, up=90, flip=1, rot=5), dict(x=-150, up=140, flip=0, rot=-10), (-3, 9), ghosts=3)
-        p.blow(2, "back", "reap", "wide", dict(x=-160, up=146, flip=1, rot=-12), dict(x=-30, up=100, flip=0, rot=11), (-12, 0), ghosts=4)
-        p.blow(3, "wide", "reap", "high", dict(x=0, up=96, flip=0, rot=5), dict(x=-20, up=158, rot=-11), (-3, 9), ghosts=3)
+        p.blow(1, "wide", "reap", "wide", dict(x=-170, up=90, flip=1, rot=5), dict(x=-150, up=140, flip=0, rot=-10), (-3, 9), ghosts=3)
+        p.blow(2, "back", "reap", "deep", dict(x=-160, up=146, flip=1, rot=-12), dict(x=-30, up=100, flip=0, rot=11), (-12, 0), ghosts=4)
+        p.blow(3, "wide", "reap", "wide", dict(x=0, up=96, flip=0, rot=5), dict(x=-20, up=158, rot=-11), (-3, 9), ghosts=3)
         p.blow(4, "up", "reap", "deep", dict(x=16, up=166, rot=-16), dict(x=-90, up=84, rot=13), (-13, 0), "drift", ghosts=4).home("drift", arc=14)
 
     def super_arts(p):
         p.key(0, "bow", x=6, go=4).key(5, "sink", x=34, up=80, go=8, ghosts=3, rot=-9, ease="both").key(13, "back", x=14, up=112, go=6, rot=-11, ease="both")
-        way = (("wide", -60, 88, 0, 10), ("high", -120, 126, 0, -10), ("deep", -176, 90, 0, 11), ("high", -150, 140, 1, -10), ("wide", -80, 96, 1, 11), ("high", -30, 146, 1, -10), ("deep", 10, 100, 1, 10), ("high", -20, 156, 0, -10), ("wide", -90, 110, 0, 11))
-        for i, (s, x, up, flip, rot) in enumerate(way): p.blow(i, None if not i else "wide" if s == "high" else "back", "reap", s, dict(x=x + 22, up=up + (-14 if s == "high" else 16), flip=flip, rot=-rot * .7), dict(x=x, up=up, flip=0, rot=rot), (-3, 9) if s == "high" else (-10, 0), ghosts=3)
+        way = (("wide", -60, 88, 0, 10), ("deep", -120, 126, 0, -10), ("wide", -176, 90, 0, 11), ("deep", -150, 140, 1, -10), ("wide", -80, 96, 1, 11), ("deep", -30, 146, 1, -10), ("wide", 10, 100, 1, 10), ("deep", -20, 156, 0, -10), ("wide", -90, 110, 0, 11))
+        for i, (s, x, up, flip, rot) in enumerate(way): p.blow(i, None if not i else "up" if s == "deep" else "back", "reap", s, dict(x=x + 22, up=up + (-14 if rot < 0 else 16), flip=flip, rot=-rot * .7), dict(x=x, up=up, flip=0, rot=rot), (-3, 9) if rot < 0 else (-10, 0), ghosts=3)
         p.key(117, "high", x=-90, out="up", go=4, ghosts=4, ease="in", high=1.08, wide=.95).key(123, "up", x=-110, out="up", rot=-12)
         p.blow(9, None, "reap", "final", {}, dict(x=-110, up=52, rot=12), (-9, 0), "final", quick=5).home("drift", arc=10)
 
