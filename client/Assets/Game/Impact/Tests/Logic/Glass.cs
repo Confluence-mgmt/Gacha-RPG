@@ -63,6 +63,9 @@ namespace Game.Impact.Tests
         /// <summary>Whoever strikes stands before whom he strikes, as in the app (BodyShot.Order). For pictures to look at: what is measured keeps the rows alone.</summary>
         public bool HasOrderOfBlows { get; set; }
 
+        /// <summary>Whoever draws his own shadow, where his feet are and not where his place is (FrameLooks).</summary>
+        public Func<Figure, FigurePlace, (float X, float Wide, float Dark)?>? ShadowOf { get; set; }
+
         /// <summary>2: only every second pixel of every second row, for whoever looks at no other ones.</summary>
         public int Every { get; set; } = 1;
 
@@ -98,6 +101,16 @@ namespace Game.Impact.Tests
             foreach (var figure in figures)
             {
                 var place = _fight.Place(_layout, figure);
+                if (HasOrderOfBlows && bodies?.Of(figure.Unit.Index) is { } shot)
+                {
+                    Put(Dot, 64, 64, shot.X, shot.Ground, shot.ShadowWidth, shot.ShadowWidth * Motion.BodyShot.ShadowHigh / Motion.BodyShot.ShadowWide, 0, false, 0, 0, 0, shot.ShadowAlpha);
+                    continue;
+                }
+                if (ShadowOf?.Invoke(figure, place) is { } his)
+                {
+                    Put(Dot, 64, 64, his.X, place.FeetY, his.Wide, his.Wide * .3f, 0, false, 0, 0, 0, his.Dark);
+                    continue;
+                }
                 Put(Dot, 64, 64, place.X + figure.AsideX, place.FeetY, place.Width * 1.1f, place.Width * .3f, 0, false, 0, 0, 0, PlaceView.Shadow * figure.OpacityAt(time - figure.Late));
             }
             for (var i = ImpactShow.BehindTheFigures; i < ImpactShow.UnderTheFigures; i++) Put(show.Field[i]);

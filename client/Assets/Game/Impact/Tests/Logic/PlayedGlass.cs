@@ -75,6 +75,14 @@ namespace Game.Impact.Tests
         public PlayedGlass(ArtsStage stage, string place) =>
             (_stage, _others) = (stage, new PaintedGlass(Place.Of(Fights.Config, place), true) { Fight = stage.Fight, HasCaptain = EnemyFigures.HasCaptain(Fights.Config, place) });
 
+        /// <summary>As FrameLook lays it.</summary>
+        public (float X, float Wide, float Dark)? ShadowOf(Figure figure, FigurePlace place)
+        {
+            if (figure.IsEnemy || _stage.HeroOf(figure.Unit.Index) is not { } hero) return null;
+            var x = ((float)hero.Frames.Feet.X + (float)hero.Frames.Shade) * FieldLayout.ArtPixel * (place.Flipped ? -1 : 1);
+            return (place.X + figure.AsideX + x, place.Width * 1.1f * (1 - Math.Min(.5f, (float)hero.Frames.Feet.Y / 120)), .35f * hero.Body.Alpha);
+        }
+
         public void PutPlace(Glass glass, FieldLayout layout) => _others.PutPlace(glass, layout);
 
         public bool Put(Glass glass, Figure figure, FigurePlace place, double time, ((float Right, float Up) Aside, int Shade, float Alpha)? flat)

@@ -20,6 +20,9 @@ namespace Game.Impact
             (.24f, .25f, .30f), (.50f, .15f, .07f), (.06f, .25f, .46f), (.20f, .29f, .09f), (.42f, .32f, .14f), (.31f, .11f, .44f),
         };
 
+        /// <summary>So much of it: with all of it the place lay behind a sheet of colored milk, and now it is dusk of that color (T-264).</summary>
+        private const float Deep = .6f;
+
         private double _coloredAt = double.NegativeInfinity;
         private Element _ground;
         private bool _isFlood; // the color of the dark is from here, and not from a sheet
@@ -34,6 +37,7 @@ namespace Game.Impact
             if (!IsFlooded && !_isFlood) return; // what a sheet has left there goes as it is
             var isOn = !ReducedFlashes; // it goes with the dark, and not before it
             var (red, green, blue) = isOn ? Grounds[(int)_ground] : default;
+            (red, green, blue) = (red * Deep, green * Deep, blue * Deep);
             if (_red < 0) (_red, _green, _blue) = (0, 0, 0);
             _isFlood = true;
             var share = Math.Min(1, seconds / FloodIn * (isOn ? 2 : 1));

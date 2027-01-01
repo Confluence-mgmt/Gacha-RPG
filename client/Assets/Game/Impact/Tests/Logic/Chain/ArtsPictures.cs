@@ -33,7 +33,8 @@ namespace Game.Impact.Tests
                 paintings[unit] = book.Files.ToDictionary(f => f, f => CameraPictures.Read(Path.Combine(Paintings.FolderOf(unit), f + ".png")));
                 stage.Show.Hang(unit, book);
             }
-            var glass = new Glass(stage.Fight, stage.Layout, scale) { IsSmooth = true, HasOrderOfBlows = true, Hers = new Drawings(CameraPictures.Read), Painted = new PlayedGlass(stage, place), Pages = new PaintedPages() };
+            var played = new PlayedGlass(stage, place);
+            var glass = new Glass(stage.Fight, stage.Layout, scale) { IsSmooth = true, HasOrderOfBlows = true, Hers = new Drawings(CameraPictures.Read), Painted = played, ShadowOf = played.ShadowOf, Pages = new PaintedPages() };
             for (var k = 0; k < (isAuto ? 300 : 274); k++) stage.Next();
             if (!isAuto) for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
             var start = stage.Now;
