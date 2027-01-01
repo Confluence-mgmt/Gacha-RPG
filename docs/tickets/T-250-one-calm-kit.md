@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, new art, places of pages
 
-**Blocked by:** T-244, T-245, T-246, T-247, T-248, T-249
+**Blocked by:** T-244, T-245, T-246, T-247, T-248, T-249, T-251
 
 **Done when:**
 1. Ground, row, plate and button differ in color: five pages before and after, then all; contrast of 4.5 to 1 holds (find 14)
