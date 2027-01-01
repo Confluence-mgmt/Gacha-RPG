@@ -65,9 +65,24 @@
     8.0
    ],
    "crumbs": 0,
-   "aside": "by the colors of his boots",
+   "aside": "said in the brief",
    "grid": [
     "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "final": {
+   "from": "art-src/units/u14/still/motion_final/level-0-1/generated.png",
+   "sha256": "c4ad3e48d798cdb3d487cf723d287d0604b1d7bbd66902bd65b793015ca68384",
+   "file_sha256": "0e5ef1cdc16c8c5fcf7b2d03aefb0a4906b9bf4a8603bcbfbf427519af57a047",
+   "cell": [
+    8.0,
+    7.987
+   ],
+   "crumbs": 0,
+   "aside": "by the colors of his boots",
+   "grid": [
+    "the figure is 136 px high from sole to the top of the head, the still 192. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
    ]
   }
  }
