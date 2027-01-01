@@ -177,7 +177,7 @@ namespace Game.Motion.Tests
         public void SheSharesTheGroundOfWhomSheStrikes(string stage)
         {
             var u01 = Shipped.Value.Tables.UnitTable.All.Single(u => u.Id == "u01");
-            var (struckBodies, far, tips) = (new HashSet<EnemyBody>(), 0f, 0);
+            var (struckBodies, far, tips, beside, onHim) = (new HashSet<EnemyBody>(), 0f, 0, 0, 0);
             for (var slot = 0; slot < 4; slot++)
             {
                 var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 3, Defense = u01.Stats90.Def, UnitSlot = slot };
@@ -193,6 +193,15 @@ namespace Game.Motion.Tests
                     fight.Pass(1f / 60);
                     var shot = bodies.Of(0)!.Value;
                     if ((show.Of(0)?.Target ?? -1) != aimed) (aimed, since) = (show.Of(0)?.Target ?? -1, picture);
+                    // Beside him already, and not on his line yet: there she would stand on his shield.
+                    if (show.Of(0) is { Target: >= 0, IsFinished: false } comes && comes.Sheet.Ability != null && comes.Seconds < comes.Sheet.Tail - .03 && fight.Figures[comes.Target] is { Kind: not null } before && shot.Y > shot.Ground - 20)
+                    {
+                        var at = fight.Place(layout, before);
+                        var (pose, forward, _) = EnemyMoves.Now(fight, before);
+                        var isBeside = Math.Abs(shot.X - at.X) < ((EnemyFigures.EdgesOf(before.Kind.Value, pose).Front + forward) * at.Scale) + 32;
+                        if (isBeside) beside++;
+                        if (isBeside && shot.Ground < at.FeetY - 12) onHim++;
+                    }
                     if (picture - since <= BodyShow.Steps * 60) continue; // the blows that are left go to one of the next wave: she steps over to him
                     if (show.Of(0) is not { Target: >= 0 } play || play.Sheet.Ability == null || play.IsFinished || play.Seconds >= play.Sheet.Tail - .03 || play.Seconds < play.Sheet.Hits[0]) continue; // she comes, or goes home
                     if (!fight.Strikes.Any(s => s.Source == 0 && s.Target == play.Target && fight.Clock.Time - s.Since is >= 0 and < 1) || !fight.Figures[play.Target].Unit.Alive) continue;
@@ -208,7 +217,8 @@ namespace Game.Motion.Tests
                     Assert.Less(play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Drawing!.Tip![1], enemy.Body.Head, what + ": the tip is over his head");
                 }
             }
-            TestContext.Out.WriteLine($"{stage}: {string.Join(", ", struckBodies)}, their rows up to {far:0} apart, {tips} pictures of the tip");
+            TestContext.Out.WriteLine($"{stage}: {string.Join(", ", struckBodies)}, their rows up to {far:0} apart, {tips} pictures of the tip; {onHim} of {beside} pictures beside him still above his line");
+            Assert.LessOrEqual(onHim, beside / 50, "only in the one picture in which she leaves her row");
             Assert.Greater(far, 80, "it was worth a step");
             Assert.Greater(tips, 3);
             Assert.GreaterOrEqual(struckBodies.Count, 2);

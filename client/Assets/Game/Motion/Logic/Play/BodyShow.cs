@@ -70,6 +70,9 @@ namespace Game.Motion
         /// <summary>Before a giant he fights on the ground at its feet, as in the film (T-179): so far before them, and so many seconds from his own row to there, or back.</summary>
         public const float BeforeItsFeet = 6, Steps = .18f;
 
+        /// <summary>To the line of a drawn enemy he steps in so many seconds, and from there to that of another one with so many units a second.</summary>
+        private const float FastStep = .05f, FastSteps = 2_400;
+
         /// <summary>So much further from the edge of a drawn enemy than from that of a stand-in: her own shoulder, or she would hide his jaws and his shield (T-241).</summary>
         private const float Shoulder = 20 * FieldLayout.ArtPixel;
 
@@ -343,11 +346,19 @@ namespace Game.Motion
         {
             var his = play is { Target: >= 0 } && play.Sheet.Ability != null && play.SecondsAt(seat.Figure.Late) < play.Sheet.Tail - Early ? _fight.Figures[play.Target] : null;
             var strikes = his != null && (his.IsGiant || his.Kind != null);
-            if (strikes) seat.Feet = _fight.Place(_layout!, his!).FeetY + BeforeItsFeet;
-            seat.Forward = Part((float)(seat.Forward + ((strikes ? passed : -passed) / Steps)));
+            if (strikes)
+            {
+                var feet = _fight.Place(_layout!, his!).FeetY + BeforeItsFeet;
+                seat.StepsFast = his!.Kind != null;
+                // The blows that are left may go to the next one, in another row.
+                seat.Feet = seat.StepsFast && seat.Forward > 0 ? seat.Feet + Math.Min(FastSteps * (float)passed, Math.Max(-FastSteps * (float)passed, feet - seat.Feet)) : feet;
+            }
+            seat.Forward = Part((float)(seat.Forward + ((strikes ? passed : -passed) / (strikes && seat.StepsFast ? FastStep : Steps))));
             if (seat.Forward == 0) return;
             var home = seat.Home;
-            var share = seat.Forward * seat.Forward * (3 - (2 * seat.Forward));
+            // Before a giant he comes from afar, before all others he is soon at the edge: he is on the line first, or he would stand on the shield for a moment.
+            var left = 1 - seat.Forward;
+            var share = seat.StepsFast ? 1 - (left * left * left) : seat.Forward * seat.Forward * (3 - (2 * seat.Forward));
             seat.Home = new FigurePlace(home.X, home.FeetY + ((seat.Feet - home.FeetY) * share), home.Scale, home.PlainScale, home.Height, home.Width, home.Flipped, home.Order);
         }
 
@@ -612,7 +623,7 @@ namespace Game.Motion
 
             /// <summary>How far from his middle the enemy ends for him by now, and how wide a usual body of his height is.</summary>
             public float FoeEdge, Usual;
-            public bool IsFoeDrawn;
+            public bool IsFoeDrawn, StepsFast;
             public (float X, float Wide) Meets;
 
             /// <summary>Where he was drawn last, and what is left of the way from there.</summary>
