@@ -63,31 +63,48 @@ def rock(wide, turned=False):
     return premul(r, (wide, round(r.height * wide / r.width)))
 
 def bush(box, wide):
-    """A piece of the crown of a tree of the town, round below: it hides where a wall meets the grass."""
-    i = TOWN.crop(box); m = Image.new('L', i.size); ImageDraw.Draw(m).ellipse((0, -i.height * .5, i.width, i.height), fill=255); i.putalpha(ImageChops.multiply(i.getchannel('A'), m.filter(ImageFilter.GaussianBlur(1.2))))
-    return premul(trim(i), (wide, round(trim(i).height * wide / trim(i).width)))
-
-FIGURES = os.environ.get('HEROES') or os.path.join(OUT, '../../../../../Heroes/Resources/Looks/Plain/Pictures')
-def keeper(unit, tall):
-    """Who looks after the house: the whole painted hero of T-215, small."""
-    i = Image.open(f'{FIGURES}/figure_{unit}.png').convert('RGBA'); a = i.getchannel('A'); box = a.point(lambda v: 255 * (v > 200)).getbbox(); i = i.crop(box)
-    a = np.asarray(i).copy(); a[..., 3] = np.clip((a[..., 3].astype('f4') - 120) * 1.9, 0, 255); i = Image.fromarray(a); i = premul(i, (round(i.width * tall / i.height), tall)); r, g, b_, al = i.split(); c = Image.merge('RGB', (r, g, b_)).filter(ImageFilter.UnsharpMask(1, 60, 2)); c.putalpha(al); return c
+    """A piece of the crown of a tree of the town with a ragged edge, as leaves have it: it hides where a wall meets the grass."""
+    i = TOWN.crop(box); w, h = i.size; y, x = np.mgrid[0:h, 0:w]; n = nd.gaussian_filter(np.random.default_rng(box[0]).random((h, w)), 2.6); n = (n - n.mean()) / n.std()
+    m = np.clip((1 - np.hypot((x - w / 2) / (w * .46), (y - h * .55) / (h * .43)) + n * .07) * 14, 0, 1); i.putalpha(ImageChops.multiply(i.getchannel('A'), Image.fromarray((m * 255).astype('u1')))); i = trim(i)
+    return premul(i, (wide, round(i.height * wide / i.width)))
 
 def tint(im, c, k):
     a = np.asarray(im).astype('f4'); a[..., :3] = np.clip(a[..., :3] * (1 - k + k * hexc(c) / 128), 0, 255); return Image.fromarray(a.astype('u1'))
 
-def isle(house, wide, sinks, lamp, turned=False, up=1.25, things=(), bushes=True):
-    """A house on a rock of its own, and a light behind it. things: who and what stands before it, as (picture, x as a share, how far below the foot of the house)."""
-    r = shade(rock(wide, turned), 1.12); house = shade(house, up)
-    w, h = max(wide, house.width) + 160, house.height + r.height + 160 - sinks; o = light(w, h, .5, .46, .5, .44, lamp, 1); foot = 80 + house.height
-    put(o, r, (w - r.width) / 2, foot - sinks); put(o, house, (w - house.width) / 2, 80)
+NIGHT, LAMP = (.60, .66, .92), '#FFA848'
+def behind(w, h, color, strength, seed=265):
+    """One quiet light behind an island: nothing of it is left where the picture ends, and grain breaks its steps (T-265)."""
+    y, x = np.mgrid[0:h, 0:w]; a = np.clip(1 - ((x - w / 2) / (w * .485)) ** 2 - ((y - h * .46) / (h * .445)) ** 2, 0, 1) ** 3 * 255 * strength; g = np.random.default_rng(seed)
+    a = np.where(a > .5, a + g.random(a.shape) - g.random(a.shape), 0); return Image.fromarray(np.dstack([np.broadcast_to(hexc(color), (h, w, 3)), np.clip(a + .5, 0, 255)]).astype('u1'))
+def evening(i, up=1.0):
+    """The rocks were painted by day, the houses by night. Here both stand in the night of the houses: its light comes from the upper left, so what looks to the right and down is darker."""
+    a = np.asarray(i).astype('f4'); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w]; k = np.clip(1.16 - .34 * x / w - .30 * y / h, 0, 2)[..., None]
+    a[..., :3] = np.clip(a[..., :3] * np.array(NIGHT, 'f4') * k * up, 0, 255); return Image.fromarray(a.astype('u1'))
+def fallen(w, h, x, y, rx, ry, strength):
+    """The shadow where something touches the ground: dark and narrow at the wall, and wider and soft to the right, away from the light."""
+    yy, xx = np.mgrid[0:h, 0:w]; a = np.zeros((h, w))
+    for cx, cy, kx, ky, s in ((0, 0, 1, .55, 1), (rx * .16, ry * .35, 1.12, 1, .62)): a = np.maximum(a, np.clip(1 - np.hypot((xx - x - cx) / (rx * kx), (yy - y - cy) / (ry * ky)), 0, 1) ** .9 * s)
+    return Image.fromarray(np.dstack([np.broadcast_to(hexc('#05030E'), (h, w, 3)), a * 255 * strength]).astype('u1'))
+def onto(o, r, x, y, *what):
+    """Light and shadow fall on the rock only, never on the air beside it."""
+    t = Image.new('RGBA', o.size); t.paste(r, (round(x), round(y))); m = t.getchannel('A')
+    for i in what: t.alpha_composite(i)
+    t.putalpha(m); o.alpha_composite(t)
+
+def isle(house, wide, sinks, lamp, up=1.25, door=None, bushes=True):
+    """A house on a rock of its own. Nobody and nothing is pasted before it (T-265): its name says what it is. door: where the light of its window falls, as a share of the width."""
+    r = evening(rock(wide), 1.25); house = shade(house, up)
+    w, h = max(wide, house.width) + 160, house.height + r.height + 160 - sinks; o = behind(w, h, lamp, .42); foot = 80 + house.height
+    dark = fallen(w, h, w / 2, foot + 2, house.width * .56, 62, .95); fall = [dark]
+    if door is not None: fall.append(light(w, h, door, (foot + 30) / h, .17, 62 / h, LAMP, .55))
+    onto(o, r, (w - r.width) / 2, foot - sinks, *fall); put(o, house, (w - house.width) / 2, 80)
     if bushes:
-        for box, bw, x, y in (((1215, 180, 1330, 260), 120, .22, 14), ((90, 160, 250, 260), 130, .78, 16)): i = shade(bush(box, bw), 1.35); put(o, i, w * x - bw / 2, foot + y - i.height)
-    for i, x, y in things: shadow(o, i, w * x - i.width / 2, foot + y - i.height, 7, .7, 5)
+        for box, bw, x, y in (((1215, 180, 1330, 260), 116, .27, 20), ((90, 160, 250, 260), 124, .74, 22)):
+            i = shade(bush(box, bw), 1.2); px, py = w * x - bw / 2, foot + y - i.height; s = fallen(w, h, w * x + 4, foot + y - 4, bw * .56, 20, .7); t = Image.new('RGBA', o.size); t.alpha_composite(s); t.putalpha(ImageChops.multiply(t.getchannel('A'), o.getchannel('A'))); o.alpha_composite(t); put(o, i, px, py)
     return o
 
 # along the edges of two houses that stand free in the painting
-GABLE = [(301, 352), (330, 344), (352, 322), (372, 300), (374, 284), (380, 276), (386, 284), (404, 278), (424, 262), (445, 242), (454, 232), (456, 222), (464, 219), (467, 232), (468, 250), (474, 282), (484, 308), (498, 332), (512, 346), (500, 351), (484, 348), (482, 372), (510, 372), (514, 400), (480, 408), (400, 412), (296, 414), (296, 368), (318, 364), (302, 360)]
+GABLE = [(301, 352), (330, 344), (352, 322), (372, 300), (374, 284), (380, 276), (386, 284), (404, 278), (424, 262), (445, 242), (454, 232), (456, 222), (464, 219), (467, 232), (468, 250), (474, 282), (484, 308), (498, 332), (512, 346), (500, 351), (486, 348), (484, 372), (484, 407), (460, 411), (430, 408), (400, 412), (370, 409), (337, 412), (337, 366), (318, 361), (302, 360)]
 LONG = [(988, 330), (992, 334), (1012, 316), (1030, 292), (1038, 268), (1036, 256), (1038, 238), (1046, 238), (1056, 250), (1100, 262), (1140, 280), (1190, 300), (1212, 300), (1216, 314), (1226, 344), (1244, 368), (1260, 380), (1238, 380), (1238, 436), (1250, 446), (1180, 436), (1080, 414), (990, 403), (990, 345)]
 # the round place of the drowned island, in pixels of its picture shown 1610 wide
 RING = [(590, 690), (588, 575), (640, 566), (678, 532), (682, 508), (697, 508), (704, 530), (752, 526), (756, 508), (772, 508), (778, 526), (840, 528), (842, 512), (854, 512), (858, 530), (918, 540), (935, 556), (985, 580), (996, 566), (1014, 570), (1020, 600), (1030, 625), (1030, 680), (985, 698), (925, 730), (850, 748), (770, 748), (700, 734), (640, 708)]
@@ -95,15 +112,13 @@ RING = [(590, 690), (588, 575), (640, 566), (678, 532), (682, 508), (697, 508), 
 # the large house in the middle of the painting, with its porch
 HALL = [(566, 316), (590, 298), (612, 262), (628, 214), (626, 190), (634, 183), (643, 188), (648, 206), (680, 226), (720, 246), (752, 262), (782, 296), (812, 326), (800, 334), (776, 330), (774, 376), (768, 392), (700, 392), (626, 390), (612, 388), (606, 340), (600, 318)]
 
-def sign(i, tall): return premul(i, (round(i.width * tall / i.height), tall))
 def houses():
-    save('town_forge', isle(bigger(cut(TOWN, GABLE), 1.75), 440, 70, '#FF7A1E', things=[(sign(SIGNS1[2], 132), .22, 44), (keeper('u08', 215), .70, 62)]))
-    save('town_alchemist', isle(bigger(cut(TOWN, LONG).transpose(0), 1.45), 440, 78, '#B44BFF', True, 1.5, things=[(sign(SIGNS3[4], 120), .24, 44), (keeper('u15', 225), .66, 62)]))
-    r = cut(pink(raw('land_2')).crop((840, 730, 1580, 1270)), [(x * 1.5 - 840, y * 1.5 - 730) for x, y in RING]); r = premul(r, (440, round(r.height * 440 / r.width)))
-    save('town_arena', isle(r, 430, 96, '#FF4A3A', up=1.12, bushes=False, things=[(keeper('u03', 215), .5, -44)]))
-    s = trim(key(raw('sign_guild'))); s = premul(s, (110, round(s.height * 110 / s.width)))
-    save('town_guild', isle(bigger(cut(TOWN, HALL), 1.65), 470, 72, '#FFC04A', things=[(s, .20, 40), (keeper('u07', 190), .68, 62)]))
-    t = trim(pink(raw('land_3'))); t = premul(t, (640, round(t.height * 640 / t.width))); w = 760; o = light(w, t.height + 100, .5, .4, .5, .5, '#FF9A6A', .75); put(o, shade(t, 1.18), 60, 50); shadow(o, keeper('u05', 170), w * .47 - 40, 50 + t.height * .74 - 170, 7, .7, 5); save('town_shrine', o)
+    save('town_forge', isle(bigger(cut(TOWN, GABLE), 1.75), 440, 70, '#FF7A1E', door=.47))
+    save('town_alchemist', isle(bigger(cut(TOWN, LONG), 1.45), 440, 78, '#B44BFF', 1.5, door=.60))
+    r = cut(pink(raw('land_2')).crop((840, 730, 1580, 1270)), [(x * 1.5 - 840, y * 1.5 - 730) for x, y in RING]); r = premul(r, (400, round(r.height * 400 / r.width)))
+    save('town_arena', isle(evening(r, 1.35), 560, 150, '#FF4A3A', up=1, bushes=False))
+    save('town_guild', isle(bigger(cut(TOWN, HALL), 1.65), 470, 72, '#FFC04A', door=.40))
+    t = trim(pink(raw('land_3'))); t = premul(t, (640, round(t.height * 640 / t.width))); w, h = 760, t.height + 100; o = behind(w, h, '#FF9A6A', .36); put(o, evening(t, 1.45), 60, 50); save('town_shrine', o)
 
 def save(n, i):
     # the light fades out by itself at three sides; below, the picture ends with the rock
@@ -117,7 +132,7 @@ def ground():
     k = HIGH / sky.height; sky = sky.resize((round(sky.width * k), HIGH), Image.LANCZOS); o = Image.new('RGBA', (w, HIGH))
     o.paste(sky, (0, 0)); o.paste(sky.transpose(0), (sky.width, 0))
     big = shade(bigger(TOWN, 1.28), 1.18); x, y = -20, 330
-    g, p = glow(big, '#FFB04A', 60, .35); put(o, g, x - p, y - p); put(o, big, x, y)
+    put(o, big, x, y)  # without a line of light round it: that had an outline of its own (T-265)
     # the second part: the same town far away and small, and clouds between
     small = shade(bigger(TOWN.transpose(0), .62), .92); hazy = Image.blend(small.convert('RGB'), Image.new('RGB', small.size, (52, 40, 92)), .38); hazy.putalpha(small.getchannel('A')); put(o, hazy, 1790, 900)
     c = trim(key(raw('cloud_bank'))); c = tint(shade(c, .50), '#6A78C0', .6)
@@ -126,4 +141,6 @@ def ground():
     o.alpha_composite(light(w, HIGH, .5, 1.02, 1.2, .5, '#0A0418', .95))
     for n, x in ((1, 0), (2, SIDE)): o.crop((x, 0, x + WIDE, HIGH)).convert('RGB').save(OUT + f'town_ground{n}.png')
 
-if __name__ == '__main__': houses(); ground()
+if __name__ == '__main__':
+    houses()
+    if 'houses' not in sys.argv: ground()

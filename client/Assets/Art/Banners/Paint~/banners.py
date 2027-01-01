@@ -1,5 +1,5 @@
 # The banners of chapters, events, giants, material, training, missions and news, each a cut of its own out of pictures we own (T-216).
-#   [HEROES=<folder>] python3 banners.py [name ...]      writes into ../Resources/Looks/Plain/Pictures. Needs numpy, scipy, opencv, pillow. No model is asked, nothing is painted anew.
+#   [HEROES=<folder>] python3 banners.py [name ... | heroes]      writes into ../Resources/Looks/Plain/Pictures. Needs numpy, scipy, opencv, pillow. No model is asked, nothing is painted anew.
 # Each is 1200 x 400. A banner shows the middle 270 of it, the news and the missions more. What it is about stands right of the middle; at the left it is dark, there the name lies.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -118,5 +118,6 @@ def fade():
     Image.fromarray(o).save(OUT + 'ground_fade.png')
 
 if __name__ == '__main__':
-    all_()
-    if len(sys.argv) < 2: quiet(); fade(); heroes(os.environ.get('HEROES') or os.path.join(OUT, '../../../../../Heroes/Resources/Looks/Plain/Pictures'))
+    if sys.argv[1:] != ['heroes']: all_()
+    if len(sys.argv) < 2: quiet(); fade()
+    if sys.argv[1:] in ([], ['heroes']): heroes(os.environ.get('HEROES') or os.path.join(OUT, '../../../../../Heroes/Resources/Looks/Plain/Pictures'))
