@@ -74,6 +74,8 @@ namespace Game.Net
             new KeychainSecretStore();
 #elif UNITY_ANDROID
             new KeystoreSecretStore();
+#elif UNITY_STANDALONE_LINUX && GAME_TEST_BUILD
+            new RobotSecretStore();
 #else
 #error This app is for iOS and Android. Another platform needs a secure storage of its own first.
 #endif

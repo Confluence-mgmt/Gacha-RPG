@@ -40,7 +40,7 @@ namespace Game.SummonScreens.Tests
             CollectionAssert.Contains(words, "Kaeda Voss joins \"Always here\" on 13 September 2099");
             CollectionAssert.Contains(words, "Kaeda Voss is not stronger than other 5-star heroes");
             CollectionAssert.Contains(words, "Kaeda Voss for sure by summon 90 since the last one");
-            CollectionAssert.Contains(words, "Number 11 of 11, if none before it was Kaeda Voss");
+            CollectionAssert.Contains(words, "The last of 11, if none of them was Kaeda Voss yet");
             Assert.IsEmpty(words.Where(w => w.StartsWith("Of all", StringComparison.Ordinal) || w.Contains("Ascended") || w == "5 stars"));
 
             // Each number stands beside the line it belongs to.

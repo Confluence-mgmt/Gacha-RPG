@@ -65,6 +65,8 @@ namespace Game.BattleView
             if (Interlocked.Exchange(ref _standing, null) is { } standing) return standing;
             var (rules, setup) = Make(config);
             var fight = new Fight(rules, setup, Seed, Ids(config).ToArray(), Together == null ? config.Combat.Auto.SoloSpeeds : config.Combat.Auto.CoopSpeeds, Together?.Source);
+            if (EnemyFigures.HasCaptain(config, Stage))
+                foreach (var figure in fight.Figures.Where(f => f.IsEnemy && EnemyFigures.BodyOf(f.Id) == EnemyBody.Knight)) figure.WearComb();
             fight.SkipAll();
             return fight;
         }

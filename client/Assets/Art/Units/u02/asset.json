@@ -6,5 +6,16 @@
   "licence": "ours",
   "changed_by_a_person": "nothing",
   "animation": "628c1be4baecee72ac5340f77c32b5708be965267fcb6271014ada1a13ca1258",
-  "atlas": "d2159a0c41b8fd9a371fc4479216fd7e7f496f021b9f253ffe440f3fa5a12ac3"
+  "atlas": "d2159a0c41b8fd9a371fc4479216fd7e7f496f021b9f253ffe440f3fa5a12ac3",
+  "showcases": {
+    "where": "Resources/Showcase/u02/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
+    "tool": "client/Assets/Art/Heroes/Paint~/cut.py u02, then art-src/u01/showcase/heroes.py u02. No model paints here and nothing was bought",
+    "sources": "art-src/units/u01/still/key_u02/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost. The same key picture as in the menus (T-215)",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": {
+      "showcase_figure": "48832e8408dc957e5bc021e2b298ce16fd05451185782af92b40eaa16151b13e",
+      "showcase_aura": "8bdfbb4436588d61a34cbf043bb50d0bd8a546dd05951690aa928fba541d44f9"
+    }
+  }
 }

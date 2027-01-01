@@ -108,7 +108,7 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
             phone.SeeReveal();
         }
 
-        // What the event brings stands on its own page only. The page after a fight does not say it yet: T-223, point 13 of docs/playtest/first-week.md.
+        // What the event brings for a fight stands on its own page, and the page after the fight has to say the same (T-223).
         phone.FromHome("Exploring");
         phone.Tap(phone.Own.First(e => e.Id.StartsWith("Event/") && Parts.Answers(e)).Id);
         var strands = Regex.Match(phone.Own.Single(e => e.Id == "None").Text!, "^Win any stage: ([0-9]+) (.+) for each point of energy");
@@ -130,7 +130,7 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
         for (var i = 0; i < 5 && phone.Desk.Page is not DropsPage; i++) phone.Tap(EndPage.Anywhere);
         phone.Pass(10);
         output.WriteLine(phone.Where);
-        var drops = new List<Dictionary<string, long>> { new() { [Purse.IdOf(strands.Groups[2].Value)] = energy * Purse.Number(strands.Groups[1].Value) } };
+        var drops = new List<Dictionary<string, long>>();
         foreach (var drop in phone.Own.Where(e => Regex.IsMatch(e.Id, "^(Drop|Luck)/[0-9]+$") && Parts.Answers(e)).Select(e => e.Id).ToArray())
         {
             phone.Tap(drop);
@@ -138,6 +138,7 @@ public sealed class PromiseTests(PostgresFixture postgres, ITestOutputHelper out
             drops.Add(Purse.Read(said.Text + " " + said.Text2));
             phone.Tap("Close");
         }
+        Assert.Equal(energy * Purse.Number(strands.Groups[1].Value), Sum(drops).GetValueOrDefault(Purse.IdOf(strands.Groups[2].Value)));
         Purse.Of(phone).Keeps(before, Sum(drops), "the end of a fight");
         Assert.True(done.Count >= 24, "something was not there to be tried: " + string.Join(", ", done));
         output.WriteLine($"{done.Count} deeds: {string.Join(", ", done)}");

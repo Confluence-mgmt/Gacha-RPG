@@ -30,6 +30,9 @@ namespace Game.Menu
         /// <summary>Everything below was there once. Until then pages show the shapes of what will come.</summary>
         public bool Loaded { get; private set; }
 
+        /// <summary>A question for all of it is on its way.</summary>
+        public bool IsAsking => _asks;
+
         public RankProgress Rank { get; private set; } = new RankProgress();
         /// <summary>The own name, and when another one can be chosen. How to show it: PlayerNames.</summary>
         public MyNameReply Name { get; private set; } = new MyNameReply();

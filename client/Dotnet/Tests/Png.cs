@@ -24,6 +24,21 @@ namespace Game.Client.Tests
             return Head(width, height).Concat(Part("IDAT", packed.ToArray())).Concat(Part("IEND", Array.Empty<byte>())).ToArray();
         }
 
+        /// <summary>With transparency: clear all around, and a box of one color in the middle half. Without the box nothing can be seen.</summary>
+        public static byte[] Clear(int width, int height, byte red = 200, bool box = true, byte solid = 255)
+        {
+            var rows = new byte[height * (1 + width * 4)];
+            for (var y = height / 4; box && y < height * 3 / 4; y++)
+                for (var x = width / 4; x < width * 3 / 4; x++)
+                {
+                    var at = y * (1 + width * 4) + 1 + x * 4;
+                    (rows[at], rows[at + 1], rows[at + 2], rows[at + 3]) = (red, 20, 20, solid);
+                }
+            using var packed = new MemoryStream();
+            using (var zip = new ZLibStream(packed, CompressionLevel.Fastest, true)) zip.Write(rows);
+            return Head(width, height, 6).Concat(Part("IDAT", packed.ToArray())).Concat(Part("IEND", Array.Empty<byte>())).ToArray();
+        }
+
         /// <summary>A good picture with one more part in it.</summary>
         public static byte[] With(string kind, byte[] data)
         {
@@ -32,8 +47,8 @@ namespace Game.Client.Tests
             return good.Take(head).Concat(Part(kind, data)).Concat(good.Skip(head)).ToArray();
         }
 
-        private static byte[] Head(int width, int height) => new byte[] { 0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10 }
-            .Concat(Part("IHDR", Number(width).Concat(Number(height)).Concat(new byte[] { 8, 2, 0, 0, 0 }).ToArray())).ToArray();
+        private static byte[] Head(int width, int height, byte color = 2) => new byte[] { 0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10 }
+            .Concat(Part("IHDR", Number(width).Concat(Number(height)).Concat(new byte[] { 8, color, 0, 0, 0 }).ToArray())).ToArray();
 
         private static byte[] Number(int value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
 

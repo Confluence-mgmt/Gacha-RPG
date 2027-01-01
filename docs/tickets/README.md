@@ -228,7 +228,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239 | todo |
-| T-223 | Chests that open | serial | T-206, T-235 | todo |
+| T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237 | todo |
@@ -245,19 +245,21 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-237 | The way on after the first wall | serial | T-216, T-235 | merged |
 | T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | merged |
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | merged |
-| T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | in flight |
-| T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |
+| T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | merged |
+| T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | merged |
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
 | T-243 | The game answers at once and never stutters the first time | parallel | none | in flight |
 | T-244 | Items look like themselves | serial | none | in flight |
 | T-245 | The page of a hero tells who the hero is | serial | T-244 | todo |
-| T-246 | The way to a fight looks like an adventure | serial | none | in flight |
-| T-247 | Home and the first sight invite me in | serial | none | in flight |
+| T-246 | The way to a fight looks like an adventure | serial | none | merged |
+| T-247 | Home and the first sight invite me in | serial | none | merged |
 | T-248 | Other players have a face | serial | none | todo |
-| T-249 | The town and the shop are places | serial | none | in flight |
+| T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | T-244, T-245, T-246, T-247, T-248, T-249, T-251 | todo |
 | T-251 | Menus answer sooner and move in one piece | serial | none | in flight |
 | T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253 | todo |
 | T-253 | Maren fights with her own moves in the app | serial | T-240, T-241 | todo |
+| T-254 | The real app is played from the first tap, filmed and heard | serial | none | in flight |
+| T-255 | No dead end in the first session | serial | none | in flight |
 | T-259 | Every hero really moves | serial | T-258 | in flight |
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | in flight |
