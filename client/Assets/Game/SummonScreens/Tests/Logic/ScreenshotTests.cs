@@ -165,6 +165,28 @@ namespace Game.SummonScreens.Tests
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Summon")));
         }
 
+        /// <summary>What the menus show over a hero who plays. He himself is the picture of a camera: StagePictures draws him.</summary>
+        [Test]
+        public void PiecesForThePreviewOfWhoPlays()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                for (var move = 0; move < 4; move++)
+                {
+                    var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, name + move), glass, new[] { "Units", "Equip", "Shop", "Menu" }.Select(tab => new MenuPlace(tab, () => new Elsewhere())).ToArray());
+                    using var _1 = menu;
+                    using var _2 = new SummonScreenTests.Lent(new SummonScreenTests.Player(null) { IsReady = true }, null);
+                    summon.OneHero();
+                    menu.Start();
+                    menu.Tap("Tabs/Summon");
+                    menu.Pass(1000);
+                    menu.Tap("Banner/ba_lim");
+                    menu.Pass(1000);
+                    menu.Tap("Next");
+                    menu.Pass(900 + 1000 * move);
+                    menu.WritePieces("Banner-live-" + move, name);
+                }
+        }
+
         private static void Compare(PaperMenu menu, Glass glass, string name, (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] table)
         {
             var side = (glass.Width - 1080) / 2;

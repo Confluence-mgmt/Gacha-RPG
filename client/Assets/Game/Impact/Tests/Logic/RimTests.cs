@@ -83,12 +83,22 @@ namespace Game.Impact.Tests
             stage.Rest(1);
             Assert.IsTrue(Enumerable.Range(0, stage.Fight.Figures.Count).All(i => stage.Show.LookOf(i).IsNothing));
             Assert.IsFalse(stage.Fight.Figures.Any(f => f.IsDark));
+            // A friend without a sheet is answered just so (T-258): whom he strikes is dark, and nobody else.
+            dark.Clear();
+            var struck = new HashSet<int>();
+            stage.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < stage.Fight.Events.Count; i++)
+                    if (stage.Fight.Events[i].Type == BattleEventType.Hit && stage.Fight.Events[i].Source is 0 or 1) struck.Add(stage.Fight.Events[i].Target);
+            };
             stage.Tap(1, InputAction.Skill);
             for (var i = 0; i < 180; i++)
             {
                 stage.Next();
-                Assert.IsTrue(Enumerable.Range(0, stage.Fight.Figures.Count).All(f => stage.Show.LookOf(f).IsNothing), "u02 has no sheet");
+                dark.UnionWith(Enumerable.Range(0, stage.Fight.Figures.Count).Where(f => stage.Show.LookOf(f).Dark > 0));
             }
+            Assert.Greater(dark.Count, 0);
+            CollectionAssert.IsSubsetOf(dark, struck);
         }
 
         /// <summary>While the field is dark every enemy has a weak rim, or he would vanish in it. It goes as the dark goes, and not in one picture when the ability is over.</summary>

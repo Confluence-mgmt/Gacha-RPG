@@ -13,7 +13,10 @@
  "words_that_touch_most": 0,
  "large_effect_lightest": "#faa82b",
  "thin_effect_lightest": "#ffed94",
+ "large_effect_lightest_water": "#99bdd6",
+ "thin_effect_lightest_water": "#94f4ff",
  "how": {
+  "water": "The same two limits for a hero of water: as light to the eye as those of the fire (relative luminance .49 and .78 against .49 and .84), in the colors of water. The large one is a pale grey blue, so that foam stays foam.",
   "white": "R87. Share of the picture in which all three channels are at least 204 of 255. Counts in the showcase too.",
   "light": "R87. How far the picture has come from the plain field to white, by lightness, on average over the whole picture, and over each half of it alone (left, right, top, bottom). An even white veil of 35% gives .35. The app is stricter: docs/MOTION.md.",
   "veil": "R87. How much of what is behind it a layer over the whole field takes away (flood, white).",

@@ -52,18 +52,20 @@ namespace Game.RaidScreens.Tests
         public WeeklyRaidRanking Last { get; set; } = new WeeklyRaidRanking { Boss = "hollow_mountain", Me = new WeeklyRaidPlace { Place = 12, Tag = 111_111, Value = 7, IsMe = true } };
         public List<(WeeklyRaidRankingBy By, bool Last)> Asked { get; } = new List<(WeeklyRaidRankingBy, bool)>();
 
+        private static readonly string[] Heroes = { "u10", "u02", "u03", "u15", "u07", "u05", "u08", "u04" };
+
         /// <summary>The fourth is not shown, the fifth is a friend. The player himself stands far below.</summary>
         private WeeklyRaidRanking Of(string boss, int count, long one)
         {
-            var me = new WeeklyRaidPlace { Place = 1204, Tag = 111_111, Value = 2 * one, IsMe = true };
-            var top = Enumerable.Range(1, count).Select(i => new WeeklyRaidPlace { Place = i, Tag = i == 4 ? 0 : 200_000 + i, Value = (count + 5 - i) * one, IsFriend = i == 5 }).ToArray();
+            var me = new WeeklyRaidPlace { Place = 1204, Tag = 111_111, Value = 2 * one, IsMe = true, Leader = "u01" };
+            var top = Enumerable.Range(1, count).Select(i => new WeeklyRaidPlace { Place = i, Tag = i == 4 ? 0 : 200_000 + i, Value = (count + 5 - i) * one, IsFriend = i == 5, Leader = i == 4 ? "" : Heroes[i % Heroes.Length] }).ToArray();
             return new WeeklyRaidRanking
             {
                 Boss = boss,
                 EndsAtMs = Info.EndsAtMs,
                 Top = top,
                 Me = me,
-                Friends = new[] { new WeeklyRaidPlace { Place = 1, Tag = 200_005, Value = count * one, IsFriend = true }, new WeeklyRaidPlace { Place = 2, Tag = 111_111, Value = 2 * one, IsMe = true } },
+                Friends = new[] { new WeeklyRaidPlace { Place = 1, Tag = 200_005, Value = count * one, IsFriend = true, Leader = "u05" }, new WeeklyRaidPlace { Place = 2, Tag = 111_111, Value = 2 * one, IsMe = true, Leader = "u01" } },
             };
         }
     }

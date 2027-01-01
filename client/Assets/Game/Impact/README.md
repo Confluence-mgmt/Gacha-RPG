@@ -29,7 +29,10 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | Reduced flashes | While a cut-in holds the clock, no star of the blow before it. No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
 | Reduced shake | No shake, no camera move |
 | Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole and begins with its Arts, whatever name is there. Of somebody else's only the name, after the own ones. The pause button and an open text stop it |
-| Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands |
+| The swipe answers | `Hands.Called` comes in the picture in which the swipe is long enough: the cut-in of the first step begins at once, before the sim has heard of it, and a second and third swipe raise it in its place. The order goes out when the picture goes on, for the step that was asked for and no other. If nothing comes of it (`Hands.Dropped`), the cut-in goes |
+| Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands. Between two that wait the clock does not run, and after the last one everybody holds his pose for a moment |
+| Two climaxes | At least 300 ms apart (`Climax`, `ChainBeatTests`): `Hands.IsItsTurn` gives the order a little later, and `Fight.Pace` slows the picture when Auto or the sim brought them together. The sim decides the same as ever. What a hit held up is caught up in at a quarter more speed, by heroes with a score sheet at double speed, for their films were made so |
+| Who stands where | `Casting`, drawing only: whoever works on an Arts dashes to a place of his own before the boss and before all who wait, at least 120 units from the next one, and home after it. The large light lies behind him, sparks and impact over him. A giant keeps his half of the glass. Tests: `CastingTests` |
 | Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone. The counts lie in `cut-ins/times.json` and go with the account |
 | It cannot start, or fails later | What was made is taken back once, the field stands in its place again, and the fight goes on with the plain hits (`Beside`) |
 | Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
@@ -37,7 +40,8 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 ## Paintings: three steps, each above the last
 
 A hero with a `showcase.json` has a painted cut-in for each step that has a line in it (rulings R88, R95). **A step without a line, a picture that is missing and a hero without the file keep the cut-in of everybody.** A file that is wrong says so in words and counts as none.
-Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painted later; the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+All ten painted heroes have one (T-217, `HeroCutInTests`). Kaeda has hers for her Arts, bought and approved; those for her `trueArts` and `superArts` come with the plan that the person approves, and nothing stands in for them: the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+The nine others have all three from the key picture that the menus show too, cut out by code: `art-src/u01/showcase/heroes.py` has the crops, found by eye, and writes picture, shape of light, lines and record. Halden's raised hand has no thumb (T-215), so a star of his light burns there.
 
 | Step | What one sees | Alone |
 |---|---|---|
@@ -46,17 +50,27 @@ Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painte
 | `superArts`, "my final form" | A pane between two burning lines. All of her for a moment, dark red; close, from the grip along the weapon up to the face; then the jump to all of her in her own colors, all else night, sparks rise. Grows and is gone | 2.0 s |
 
 - **A new painting**: `python3 -I art-src/u01/showcase/app.py u01 true figure <picture> <face x> <face y>` writes the picture and its line. Up to four layers, from the back to the front; one figure on a clear ground is enough, the field, the lines and the aura are code. Then a line in `asset.json` of the unit, and the test that counts which steps have one.
+- **The band says the ability, not the hero** (`CutInNames`), and the small word on the plate the step. The name falls, goes 7% too far and lies still; it rests at 1.12, 1.28 and 1.45 of its size.
+- **Lines of a step**: `near` (how large, if there is room), `sign` (what the hero fights with: lantern, blade, fist or shield), `look` (where the close look of the `superArts` begins, if not at the sign), `aura` (the shape of light; without it copies of the figure shine, as for Kaeda). Colors of the five elements: `Hue` in `ShowcaseShow`.
+- **Face and weapon are framed together** (`Framed`, `TheWeaponIsOnTheGlass`), on every glass and in every step. The three differ by what they are about: Arts the face, close, on a band; `trueArts` the whole figure in the brightest field; `superArts` the largest, at night, with the light from below.
+- **Each picture is the one whose sum stands in the `asset.json` of its hero** (`EachPaintingIsItsOwn`).
+- **What moves how fast**: the lines of the field slowly toward the head, the hero a little faster, lines and splinters the fastest. In the `superArts` the hero breaks out of the frame, which burns behind. Nothing lies over a face (`TheFaceIsNeverCovered`).
+- **On a page without a fight** (T-220): `await CutInStage.MakeAsync(over, unit, config, texts, art, layout)`, `Play(level)`, `Step(seconds)` once for each picture, `Dispose()`. In plain C#, for previews and tests: `CutInReel.At(ms)`. Nothing else may flash beside it, and `CutInReel.RestMs` lies between two of them, for no gate of light is there.
 - `ShowcaseShow` says where all is, `Showcase` reads the file, `ShowcasePictures` loads it (only for the player's own heroes), `CutInPainter` draws. Ways from the film (`tools/motion/play.py`), lengths from `combat.cutIn`: the film shows the Arts 1.6 s long, the config .8.
 - Layers go farther than the one behind them only by `moves` of their line, and the painting is 8% larger than its place, so no edge shows.
-- **Shortened**: half as long, all in the same order. The `superArts` then has no close look: eyes would have to bear all of it within a second.
+- **Shortened**: half as long, all in the same order. The hero then comes in the own colors at once, and the `superArts` has no close look: eyes would have to bear all of it within a second.
 - **A tap** where nothing can be pressed ends it on its usual way out (`ImpactShow.EndCutIn`, `Overlay.FieldTapped`). When so much light changed just before that one more change would be too many, the gate keeps the picture up to .4 s.
 - **In a fight together** only a band, over all heads and the first row of numbers. It gets smaller when somebody goes farther back, and below 130 units nothing comes. A step without a painting has the cut-in of everybody there too, over the whole field.
 - **Light**: the file has the light of each layer in 16 x 16 places, for the gate. One dark red over all of the close look, an aura of two copies that are together always as strong, a frame that hardly flickers: so the gate has nothing to hold back (`ShowcaseTests.TheGateLetsThemThroughInAFight`). When another cut-in ran just before and there is no room yet, only her name is there, and she comes a little later, whole and at once, and goes at once too. She never stands in the bare field, and nothing half open stays (`RightAfterAnotherOne`, gaps from 0 to 1 s). Whoever is called in the same moment before a painting has no white disc, or the painting would have to wait for its light
-- Memory: 1 MB for a layer of 1500 x 1500 in ASTC 6x6.
+- Memory: 1 MB for a layer of 1500 x 1500 in ASTC 6x6, .1 MB for a shape of light. Only the heroes of the fight are loaded. In the app all ten are about 10 MB.
 
 **A judge without words** (28 December 2026) got the three as strips of moments, without name, level or order, with the same drawing in all: band, whole picture, close then wide, as it should be (90, 75 and 75% sure). They found the gold line across her hair, a dull night in the last one and a close look that began at the belt; all three were changed afterwards. Not seen by them: speed.
 
-To look at: `SHOWCASE_FILM=1 SHOWCASE_PHONE=0 dotnet test client/Dotnet/Tests --filter Name~OfEachStep` (0 small phone, 1 tall, 2 tablet), pictures in `client/Build/effects/showcase`. There her Arts picture stands in for the two that are missing.
+**Judges of T-217** (1 January 2027), two fresh ones each time, 7 rows of add-on 12.1 (a cut-in has no controls): 9 and 10 of 14, after the first repair 10 and 10, after the second 10 and 10. The goal was 12. What holds it back, in the words of all six: one drawing for three steps, so the `superArts` shows no new action, and a look around it that could be of any game. The first ends only with the bought showcases (R95). Full marks each time for order and character. After that the independent review found weapons cut off and three steps too alike; both are repaired, and no judge has seen that state.
+
+To look at all ten: `HERO_CUTINS=all HERO_SCALE=1 dotnet test client/Dotnet/Tests --filter Name~OfEachHero` (also `HERO_MS`, `HERO_PHONE`), then `art-src/u01/showcase/words.py client/Build/effects/heroes` lays the words over them.
+
+To look at Kaeda in a fight: `SHOWCASE_FILM=1 SHOWCASE_PHONE=0 dotnet test client/Dotnet/Tests --filter Name~OfEachStep` (0 small phone, 1 tall, 2 tablet), pictures in `client/Build/effects/showcase`. There her Arts picture stands in for the two that are missing.
 
 ## What a score sheet brings
 
@@ -71,6 +85,7 @@ The numbers are those of the film; `CameraTests.TheNumbersOfTheFilm` reads them 
 | `Fight.Gate.View` | How the field is seen, for all. The gate and the limits find every light on the glass with it: painted in places of the field, counted where it is seen. Numbers, names and bars go along, as large as ever: `Fight.PlaceOnGlass` |
 | Whoever plans light in places of the gate | Finds them with `Fight.Gate.View`, too: it is set before `EffectShow.Draw`. A planner that counts places of the field plans for others than the gate sees, and then the gate holds its light back |
 | The gate says no | A light that has to stay as it was would be larger after a step of the camera. So the camera stands still for that picture and catches up in .2 s |
+| Who owns the ground | While an Arts of another element runs, the ground has its deep color and not black, and it changes slowly: 80% at most, so the place shows through (`Flood`) |
 | Dark and flood | One color for the glass, `Piece.Shade`, so they are one layer. The film mixes colors, the glass light: `FilmColor.Over`. A dark comes in .05 s at least, with the panel of a cut-in if there is one, and waits when the guard has no room. The rushing lines of the flood would flicker in each place if they ran: so they stand (`ImpactPicture.Rush`), dark lines over red, and each band of them is as bright as the next one. At most 35% |
 | Struck enemy | `StruckShow`: his own shape over him (.46 of his color goes), eight times behind him as a rim of 6 units, .12 s, after the heaviest blow .30 s, then .25 s to go. While the field is dark every enemy has a weak rim. For everybody's hits, if the one who strikes has a sheet. With painted fire the rim comes once and stays as long as he or the field is dark: a new one with each blow would take turns that the fire needs in the last gate (ruling R105). For the same reason he stays dark between two such blows that are less than a second apart (`Together`). A stand-in does not flash white then (`Figure.IsDark`) |
 | Fire behind him | As long as a `burst`, `pillar` or `cone` of the sheet stands behind him (`under`), a soft dark lies between it and him; a third of it where the field is light |
@@ -127,10 +142,16 @@ Left as T-021 has them: win letters, burning cards, words at a Break. The record
 
 ## Sounds
 
-All are **stand-ins**, made by `Sounds.cs` when a fight starts: struck metal, wood, rope. No file, record in `client/Assets/Art/Placeholder/asset.json`. Each is
-played up to 8% higher or lower. A bell is hum, prime, minor third, fifth and nominal at 0.5, 1, 1.2, 1.5 and 2 of its note
-([strike tone](https://en.wikipedia.org/wiki/Strike_tone)). At a Break everything drops out for 120 ms, then the deep bell alone. Hits in that time make no sound, a cut-in that begins then rings after it. `Sound.Portal` is no bell and belongs to the summon pages. There is no music yet, so at a victory
-only the notes come; whoever brings music stops it when `ImpactShow.Struck` says `Last`.
+Files in `Resources/Blows`, built out of free recordings by `tools/sounds/make.py` (how, and how to put a better one there: `tools/sounds/README.md`). Nothing is made by code any more, and there is no bell (rulings R74, R112).
+
+- `Sounds.cs` has the kinds of blow, `BlowSounds.cs` which file each takes: by what strikes (steel, magic, a body), by the element for a Skill and an Arts. Of each there are two to six, never the same twice in a row, up to
+  4% higher or lower and up to 16% softer. The light blows of a series begin softer and climb.
+- `BlowDesk` (in the same file) decides which voice plays it: twelve of them, an Arts takes one from a small blow and never the other way round, and of the same kind two at most within 50 ms. Who makes room for whom:
+  "The mix" in `client/Assets/Game/Sound/README.md`.
+- **On time**: a sound starts in the picture of its contact, because both come from the same hit of the fight. Nothing is counted from the swipe. Before the heaviest hit of an Arts something swells, louder and higher **by how near the
+  hit is** (`ImpactShow.Rise`), so a pause, another cut-in or double speed moves it along. 70 ms before the hit all is still, then the one built sound of the Arts.
+- At a Break everything drops out for 120 ms, then the Break alone. Hits in that time make no sound, a cut-in that begins then is heard after it. `Sound.Portal` belongs to the summon pages.
+- Measured in the whole first fight: `FightMixTests` (in FirstSession). Measured in each file: `BlowFileTests` (there too). **Nobody has heard them yet but the person**: a machine measures, it has no ear.
 
 ## For others
 

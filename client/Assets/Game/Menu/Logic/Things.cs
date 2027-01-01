@@ -1,27 +1,53 @@
 using System;
+using System.Collections.Generic;
 using Game.Config;
 using Game.Strings;
 
 namespace Game.Menu
 {
     /// <summary>
-    /// How a thing of the config is drawn and called, for every screen that lists some. The pictures are those of the plain look:
-    /// a better one for a single thing comes with the look (T-076), and nothing here changes. Those of the heroes: HeroArt.
+    /// How a thing of the config is drawn and called, for every screen that lists some. Picture is the one to ask: what is worn
+    /// has a picture of its own, the rest the sign of its kind. Those of the heroes: HeroArt.
     /// </summary>
     public static class Things
     {
+        /// <summary>
+        /// Each thing has a sign of its own on every page, in the shop too: no two things share a picture, not even under two names of one file (ThingsTests, ruling R120). Those that are not among
+        /// the painted ones of the kit come out of UiKit/Paint~/things.py. The same sign in the colors of the elements is a family: books, stones, fragments. What this app does not know yet has the sign of its kind.
+        /// </summary>
         public static string Icon(string id) => id switch
         {
             "gold" => "gold",
             "crystals" => "crystal",
+            "soul" => "lantern",
+            "dupe_token" => "star",
+            "arena_medal" => "medal_arena",
+            "guild_mark" => "mark_guild",
+            "market_bell" => "coin_war",
+            "reed_lantern" => "lantern_black",
+            "choir_sheet" => "hymn",
+            "tinker_button" => "gear_brass",
+            "kite_ribbon" => "ribbon",
+            "rope_strand" => "rope",
+            "forge_nail" => "nails",
+            "root_acorn" => "acorn",
+            "xp_big" => "books",
+            "break_stone" => "heart",
+            "enhance_small" => "powder",
+            "enhance_large" => "ingots",
+            "stone_physical" or "stone_magic" or "stone_defense" or "stone_heal" or "stone_support" => id,
+            "boost_hp" or "boost_atk" or "boost_def" or "boost_hp_king" or "boost_atk_king" or "boost_def_king" => "seed_" + id.Substring(6),
+            "raid_core" => "core",
             _ when Begins(id, "xp_") => "book",
             _ when Begins(id, "boost_") => "potion",
             _ when Begins(id, "eq_") => "blade",
             _ when Begins(id, "enhance_") || Begins(id, "stone_") => "settings",
-            _ when Begins(id, "giant_") || id == "raid_core" => "raid",
+            _ when Begins(id, "giant_") => "shard",
             _ when id.EndsWith("_token", StringComparison.Ordinal) || id.EndsWith("_medal", StringComparison.Ordinal) || id.EndsWith("_mark", StringComparison.Ordinal) => "star",
             _ when IsUnit(id) => "units",
-            _ when Begins(id, "small_") || Begins(id, "medium_") || Begins(id, "large_") => "ring_item",
+            _ when Begins(id, "small_") => "gem_small",
+            _ when Begins(id, "medium_") => "gem_medium",
+            _ when Begins(id, "large_") => "gem_large",
             _ => "chest",
         };
 
@@ -35,9 +61,35 @@ namespace Game.Menu
             return "sign";
         }
 
-        /// <summary>The name of an item, a unit or a piece of equipment. One that the words do not know yet shows its id.</summary>
+        /// <summary>
+        /// The things to wear that are painted: item_[name].png, which the fight and the menus share (BattleOverlay/Resources). A closed list, as that of HeroArt: a new thing that this app does
+        /// not know yet is drawn as the sign of its kind, and not as a fault. A look keeps what it has shown, so at most these are held at once, however long a list is.
+        /// </summary>
+        public static IReadOnlyCollection<string> Painted => Known;
+
+        private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal) { "clapper_spear", "yoke_hammer", "storm_glass", "mending_chime", "warding_bell", "tuning_fork", "cracked_mirror" };
+
+        /// <summary>
+        /// The picture of this thing: its own where it is painted, else the sign of its kind in its color. For a part that takes a picture and a tint ("art"). Null as tint: as it is painted.
+        /// A worn or a polished one is the same thing.
+        /// </summary>
+        public static (string Art, string? Tint) Picture(string id) => OwnPicture(id) is { } own ? (own, (string?)null) : ("icon_" + Icon(id), Tint(id));
+
+        /// <summary>Only its own. Null: it has none, and a part that can also draw a sign (Element.Icon) takes that.</summary>
+        public static string? OwnPicture(string id)
+        {
+            if (!Begins(id, "eq_")) return null;
+            var name = id.Substring(3);
+            foreach (var state in new[] { "worn_", "polished_" })
+                if (Begins(name, state)) name = name.Substring(state.Length);
+            return Known.Contains(name) ? "item_" + name : null;
+        }
+
+        /// <summary>The name of an item, a unit or a piece of equipment. One that the words do not know yet, as the goods of an event that is newer than this app, has words for all of these: nobody reads an id.</summary>
         public static string Name(StringTable words, string id) =>
-            words.HasName("item." + id) ? words.Name("item." + id) : words.HasName("unit." + id) ? words.Name("unit." + id) : id;
+            words.HasName("item." + id) ? words.Name("item." + id) : words.HasName("unit." + id) ? words.Name("unit." + id) : words.Text(Nameless);
+
+        private const string Nameless = "menu.nameless_thing";
 
         /// <summary>
         /// The words for an id out of the config, or for the kind it is of: "about.xp_fire", else "about.xp". So new things need no new
@@ -57,8 +109,8 @@ namespace Game.Menu
         /// <summary>The standing picture of a unit: his own, or a shadow when he is not painted yet (HeroArt).</summary>
         public static string Figure(string unit) => HeroArt.Of(HeroArt.Figure, unit);
 
-        /// <summary>As he stands in a fight, for pages on which several stand side by side (FirstSession/Preview~/figures.py). Who has no such figure stands there painted.</summary>
-        public static string Fighter(string unit) => unit == "u01" || unit == "u02" || unit == "u04" || unit == "u05" || unit == "u06" ? "hero_" + unit : Figure(unit);
+        /// <summary>Painted from head to foot, for pages on which he stands beside others: one way of painting for all of them. The whole picture of Halden is an arch that ends at his thighs (FirstSession/Preview~/whole.py).</summary>
+        public static string Fighter(string unit) => unit == "u14" ? "whole_u14" : Figure(unit);
 
         /// <summary>The same for his face.</summary>
         public static string Face(string unit) => HeroArt.Of(HeroArt.Face, unit);

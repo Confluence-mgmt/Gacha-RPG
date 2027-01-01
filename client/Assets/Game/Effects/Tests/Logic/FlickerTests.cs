@@ -37,7 +37,7 @@ namespace Game.Effects.Tests
             if (way == "the brightest picture") film = new[] { film.OrderByDescending(p => Lit(p.All)).First() };
             var gate = new LightGate();
             gate.Fit(layout);
-            var (plain, byEye, byGate, last) = (new FlashCount(layout), new FlashCount(layout), new FlashCount(layout), new LightMap());
+            var (plain, byEye, byGate, last) = (new FlashCount(layout), new FlashCount(layout), new FlashCount(layout), new LightMap { HasShares = true });
             last.Fit(layout.Width, layout.FieldHeight);
             var shown = Nothing.Value;
             var (held, apart) = (0, 0f);

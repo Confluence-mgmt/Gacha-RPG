@@ -33,6 +33,10 @@ namespace Game.ShopScreens
             .Where(s => s.Lines.Length > 0 && (s.Shop.ClosesAtMs == 0 || s.Shop.ClosesAtMs > now.ToUnixTimeMilliseconds()))
             .OrderBy(s => s.Shop.ClosesAtMs == 0 ? long.MaxValue : s.Shop.ClosesAtMs).ToArray();
 
+        /// <summary>Those of the town, where things are taken for others: nothing in them costs crystals, and none sells only room in the box. ends: those of the shrine, not of the alchemist.</summary>
+        public IReadOnlyList<ShopPageInfo> Exchanges(DateTimeOffset now, bool ends) =>
+            At(now).Where(s => s.Shop.ClosesAtMs > 0 == ends && !s.Lines.All(ShopWords.OnlyPlaces) && !s.Lines.Any(l => l.Price.Any(p => p.Item == "crystals"))).ToArray();
+
         public async Task LoadAsync(MenuDesk desk)
         {
             var server = desk.Server.Service<IShopsService>();

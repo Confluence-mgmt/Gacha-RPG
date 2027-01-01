@@ -3,6 +3,7 @@ using Game.App;
 using Game.BattleView;
 using Game.Net;
 using Game.Strings;
+using Game.UiKit;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using GameConfig = Game.Config.GameConfig;
@@ -39,10 +40,17 @@ namespace Game.Menu
             _frame = frame;
             try
             {
-                var words = Words.LoadAsync();
-                _config = await GameConfigText.LoadAsync();
-                _words = await words;
-                if (this == null) return; // the scene is gone already
+                var (words, config) = (Words.LoadAsync(), GameConfigText.LoadAsync());
+                // With the first scene of the menus the config is still being read. Afterwards it is there, and no bridge is needed.
+                Bridge? bridge = null;
+                if (Reading.IsMissing(words, config)) bridge = Bridge.Open(frame, () => Desk?.IsDrawn == true);
+                _words = await words; // never fails
+                _config = await Reading.UntilItIsThere(GameConfigText.LoadAsync, why =>
+                {
+                    Debug.LogException(why);
+                    return bridge!.AskAsync(_words.Text(TextIds.UnreadTitle), _words.Text(TextIds.UnreadBody), _words.Text(TextIds.UnreadRetry));
+                }, () => this == null);
+                if (this == null || _config == null) return; // the scene is gone already
                 SignIn.Changed += Follow;
                 Follow();
             }
@@ -79,7 +87,7 @@ namespace Game.Menu
         private void Update()
         {
             if (Desk == null) return;
-            Desk.Tick(Time.unscaledDeltaTime * 1000);
+            Desk.Tick(GameTime.Delta * 1000);
             // Android says its back gesture with this key.
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Desk?.BackPressed();
         }

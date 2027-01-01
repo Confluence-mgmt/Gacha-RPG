@@ -197,11 +197,11 @@ namespace Game.Comfort.Tests
             Assert.IsTrue(1f < large && large < settings.TextScale);
         }
 
-        private static readonly object[] Defaults = { TextSize.Normal, false, false, false, false, 100, 100, 100 };
+        private static readonly object[] Defaults = { TextSize.Normal, false, false, false, false, 100, 100, 100, true, false };
 
         private static object[] All(ComfortSettings s) => new object[]
         {
-            s.TextSize, s.ReducedFlashes, s.ReducedShake, s.ElementShapes, s.BatterySaver, s.MusicVolume, s.EffectsVolume, s.VoiceVolume,
+            s.TextSize, s.ReducedFlashes, s.ReducedShake, s.ElementShapes, s.BatterySaver, s.MusicVolume, s.EffectsVolume, s.VoiceVolume, s.Vibration, s.LargeSoundBuffer,
         };
 
         private static void ChangeAll(ComfortSettings s)
@@ -214,6 +214,8 @@ namespace Game.Comfort.Tests
             s.MusicVolume = 70;
             s.EffectsVolume = 0;
             s.VoiceVolume = 35;
+            s.Vibration = false;
+            s.LargeSoundBuffer = true;
         }
 
         private ComfortSettings Start() => new ComfortSettings(_file, _reports.Add);

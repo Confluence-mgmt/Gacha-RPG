@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.App;
 using Game.Boot;
@@ -16,14 +17,17 @@ namespace Game.BattleView.Tests
     /// <summary>Needs Unity: play mode. The real Battle scene with the shipped config.</summary>
     public sealed class BattleSceneTests
     {
-        private static IFigureLooks? _ofTheApp;
+        private static (IFigureLooks? Art, IFigureLooks? Second) _ofTheApp;
 
         [OneTimeSetUp]
-        public void KeepTheArt() => _ofTheApp ??= BattleLooks.Art;
+        public void KeepTheArt() => _ofTheApp = (BattleLooks.Art, BattleLooks.Second);
 
-        /// <summary>Before as well: when the app starts, Motion brings its own art.</summary>
+        [OneTimeTearDown]
+        public void GiveTheArtBack() => (BattleLooks.Art, BattleLooks.Second) = _ofTheApp;
+
+        /// <summary>Before as well: when the app starts, Motion brings its own art, and FramePlayer that of the heroes who move by code.</summary>
         [SetUp, TearDown]
-        public void NoArt() => BattleLooks.Art = null;
+        public void NoArt() => (BattleLooks.Art, BattleLooks.Second) = (null, null);
 
         [UnityTest]
         public IEnumerator SameFightOnTheScreen()
@@ -38,11 +42,42 @@ namespace Game.BattleView.Tests
 
             fight.SkipMoment();
             yield return Until(() => fight.State.Tick > 30);
-            var drawn = Frame().GetComponentsInChildren<SpriteRenderer>().Where(s => s.enabled && s.name == "Plain").ToArray();
-            Assert.AreEqual(fight.Figures.Count(f => f.OpacityAt(fight.Clock.Time) > 0), drawn.Length);
+            var drawn = Frame().GetComponentsInChildren<SpriteRenderer>().Where(s => s.enabled && s.name is "Plain" or "Enemy").ToArray();
+            var there = fight.Figures.Where(f => f.OpacityAt(fight.Clock.Time) > 0).ToArray();
+            Assert.AreEqual(there.Count(f => f.Kind == null), drawn.Count(s => s.name == "Plain"), "heroes without their art");
+            Assert.AreEqual(there.Count(f => f.Kind != null), drawn.Count(s => s.name == "Enemy"));
+            Assert.Greater(drawn.Count(s => s.name == "Enemy"), 0);
+            foreach (var figure in fight.Figures.Where(f => f.IsEnemy && !f.IsGiant)) AssertIsDrawn(figure);
 
             screen.It.Pause();
             Assert.AreEqual(WithoutAScreen(fight), fight.Hash);
+        }
+
+        /// <summary>A body that we know has his own drawing: the right picture in its true size, the right cell of it, and he looks to the right, at the heroes. Everybody else is a plain shape.</summary>
+        private static void AssertIsDrawn(Figure figure)
+        {
+            foreach (var holder in Frame().GetComponentsInChildren<Transform>(true).Where(t => t.name == figure.Id))
+            {
+                if (figure.Kind is not { } kind)
+                {
+                    Assert.IsNotNull(holder.Find("Plain"), figure.Id + ": no art: a plain shape");
+                    Assert.IsNull(holder.Find("Enemy"), figure.Id);
+                    continue;
+                }
+                Assert.IsNull(holder.Find("Plain"), figure.Id);
+                var body = holder.Find("Enemy").GetComponent<SpriteRenderer>();
+                var (sprite, texture) = (body.sprite, body.sprite.texture);
+                Assert.AreEqual(EnemyFigures.PictureOf(kind, figure.Unit.Config.Element), "Enemies/" + texture.name);
+                Assert.AreEqual((EnemyFigures.CellWide * EnemyFigures.Across, EnemyFigures.CellHigh * EnemyFigures.Rows), (texture.width, texture.height), "not scaled to a power of two");
+                Assert.AreEqual(FilterMode.Point, texture.filterMode, "the rim of whoever is struck stays sharp");
+                var cells = ((EnemyPose[])Enum.GetValues(typeof(EnemyPose))).Select(EnemyFigures.FromBelow).ToArray();
+                CollectionAssert.Contains(cells, ((int)sprite.rect.x, (int)sprite.rect.y), figure.Id);
+                Assert.AreEqual((EnemyFigures.CellWide, EnemyFigures.CellHigh), ((int)sprite.rect.width, (int)sprite.rect.height));
+                Assert.AreEqual(new Vector2(EnemyFigures.FeetX, EnemyFigures.CellHigh - EnemyFigures.FeetY), sprite.pivot, "on his feet");
+                Assert.AreEqual("Game/Figures", body.sharedMaterial.shader.name, "its pixels stay equally large");
+                // One that has not come yet was never shown.
+                if (holder.gameObject.activeInHierarchy) Assert.Greater(body.transform.lossyScale.x, 0, figure.Id + " looks to the right, as he is drawn");
+            }
         }
 
         [UnityTest]
@@ -60,7 +95,8 @@ namespace Game.BattleView.Tests
                 Assert.Less(layer.bounds.min.x, -screen.It.Layout!.Width / 200);
                 Assert.Greater(layer.bounds.max.x, screen.It.Layout!.Width / 200);
             }
-            Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<Game.UiKit.KitScreen>(FindObjectsSortMode.None), "the card is gone");
+            // It goes softly, over the field that stands behind it already.
+            yield return Until(() => UnityEngine.Object.FindObjectsByType<Game.UiKit.KitScreen>(FindObjectsSortMode.None).Length == 0, 3, "the card is gone");
 
             screen.It.Fight!.SkipMoment();
             var boss = screen.It.Fight.Figures.Single(f => f.IsGiant);
@@ -92,14 +128,15 @@ namespace Game.BattleView.Tests
             Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("battle").style.display.value);
         }
 
+        /// <summary>Art comes first, Second is asked for whoever has none there, and who has none at all stays a plain shape.</summary>
         [UnityTest]
         public IEnumerator ArtTakesThePlaceOfTheShapes()
         {
-            var art = new ArtForTheFirst();
-            BattleLooks.Art = art;
+            var (art, code) = (new ArtForOne(0), new ArtForOne(1));
+            (BattleLooks.Art, BattleLooks.Second) = (art, code);
             var screen = new Found();
             yield return Ready(screen);
-            yield return Until(() => art.Shots > 2);
+            yield return Until(() => art.Shots > 2 && code.Shots > 2);
             var first = screen.It.Fight!.Figures[0];
             var holder = Frame().GetComponentsInChildren<Transform>().Single(t => t.name == first.Id);
             Assert.IsNull(holder.Find("Plain"));
@@ -112,8 +149,16 @@ namespace Game.BattleView.Tests
                 Assert.AreEqual(Mathf.Round(y + (eye.pixelHeight / 2f)), y + (eye.pixelHeight / 2f), .01f, "feet stand on whole pixels of the glass");
             }
             Assert.Greater(holder.localScale.x, 0, "the art looks to the left, as our party does");
-            var enemy = screen.It.Fight.Figures.First(f => f.IsEnemy).Id;
-            Assert.IsTrue(Frame().GetComponentsInChildren<Transform>(true).Where(t => t.name == enemy).All(t => t.Find("Plain") != null), "no art: a plain shape");
+            foreach (var enemy in screen.It.Fight.Figures.Where(f => f.IsEnemy && !f.IsGiant)) AssertIsDrawn(enemy);
+            foreach (var hero in screen.It.Fight.Figures.Where(f => !f.IsEnemy && f.Unit.Index > 1)) AssertIsDrawn(hero);
+
+            var second = screen.It.Fight.Figures[1];
+            Assert.IsFalse(second.IsEnemy);
+            var drawn = Frame().GetComponentsInChildren<Transform>().Single(t => t.name == second.Id);
+            Assert.IsNull(drawn.Find("Plain"), "his pictures come from the second place");
+            Assert.AreEqual("Game/Figures", drawn.Find("Art").GetComponent<SpriteRenderer>().sharedMaterial.shader.name);
+            CollectionAssert.DoesNotContain(code.AskedFor, 0, "whom Art draws nobody else is asked for");
+            CollectionAssert.Contains(code.AskedFor, 2);
         }
 
         [UnityTest, Category(Captures.Category)]
@@ -125,7 +170,7 @@ namespace Game.BattleView.Tests
         /// <summary>Opens the test fight and holds it at one moment.</summary>
         private static IEnumerator At(Func<Fight, bool> there)
         {
-            BattleLooks.Art = _ofTheApp; // the pictures show what the player sees
+            (BattleLooks.Art, BattleLooks.Second) = _ofTheApp; // the pictures show what the player sees
             var config = GameConfigText.LoadAsync();
             yield return Until(() => config.IsCompleted);
             var before = InBattle();
@@ -173,12 +218,12 @@ namespace Game.BattleView.Tests
 
         private static SceneFrame Frame() => UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
 
-        private static IEnumerator Until(Func<bool> done)
+        private static IEnumerator Until(Func<bool> done, float most = 30, string what = "")
         {
-            var end = Time.realtimeSinceStartup + 30;
+            var end = Time.realtimeSinceStartup + most;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("waited 30 seconds");
+                if (Time.realtimeSinceStartup > end) Assert.Fail($"waited {most} seconds: {what}");
                 yield return null;
             }
         }
@@ -188,13 +233,19 @@ namespace Game.BattleView.Tests
             public BattleScreen It = null!;
         }
 
-        private sealed class ArtForTheFirst : IFigureLooks, IFigureLook
+        private sealed class ArtForOne : IFigureLooks, IFigureLook
         {
+            private readonly int _index;
+
+            public ArtForOne(int index) => _index = index;
+
+            public List<int> AskedFor { get; } = new List<int>();
             public int Shots { get; private set; }
 
             public IFigureLook? Make(Figure figure, Transform holder)
             {
-                if (figure.Unit.Index != 0) return null;
+                AskedFor.Add(figure.Unit.Index);
+                if (figure.Unit.Index != _index) return null;
                 new GameObject("Art").AddComponent<SpriteRenderer>().transform.SetParent(holder, false);
                 return this;
             }

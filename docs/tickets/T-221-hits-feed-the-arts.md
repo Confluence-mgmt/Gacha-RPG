@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the rules of the fight, the server
 
-**Blocked by:** T-219, T-230, T-236
+**Blocked by:** T-219, T-230, T-236, T-257
 
 **Done when:**
 1. `EachDropGivesABall`: on `EtherDropped` gold balls leave the enemy, hang a moment and stream to the hero's card, all there within .5 to 1 s; a red ball flies to the boss's portrait when its orb fills. The count has a cap, and nothing is made anew in each frame

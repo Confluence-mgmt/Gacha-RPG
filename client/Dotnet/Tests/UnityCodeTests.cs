@@ -61,6 +61,27 @@ namespace Game.Client.Tests
                     Does.Contain("importer.textureShape = TextureImporterShape.Texture2D"), rule.SyntaxTree.FilePath);
         }
 
+        /// <summary>
+        /// What moves by Unity's own clock runs away from the rest in the film of the robot (GameTime), and then sound and picture look out of step although they are not.
+        /// Use GameTime.Delta and GameTime.Wait. Only for the real phone: the look at its volume every half second.
+        /// </summary>
+        [Test]
+        public void OneClockForEverythingThatMoves()
+        {
+            var clock = new[] { "unscaledDeltaTime", "unscaledTime", "unscaledTimeAsDouble", "realtimeSinceStartup", "realtimeSinceStartupAsDouble" };
+            var users = Trees().Where(t => !t.FilePath.Contains("/Tests/", StringComparison.Ordinal)).SelectMany(t => t.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Where(m => m.Expression.ToString() is "Time" or "UnityEngine.Time" && clock.Contains(m.Name.Identifier.ValueText))
+                .Select(m => $"{Path.GetFileName(t.FilePath)}: {m}")).Distinct().OrderBy(u => u, StringComparer.Ordinal).ToArray();
+            Assert.AreEqual(Allowed, users);
+        }
+
+        private static readonly string[] Allowed =
+        {
+            "FrameWatch.cs: Time.unscaledDeltaTime", // how long the phone really takes for a picture: it moves nothing
+            "GameTime.cs: Time.unscaledDeltaTime",
+            "PurchasesFeature.cs: Time.realtimeSinceStartupAsDouble", // how long a store has to answer: that is real time
+            "SoundKeeper.cs: Time.unscaledTime",
+        };
+
         /// <summary>uGUI and the menus both: without it a button lies under the notch.</summary>
         [TestCase("Awake", "Safe.gameObject.AddComponent<SafeArea>()")]
         [TestCase("MakeDocument", "holder.AddComponent<SafeArea>()")]

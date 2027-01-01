@@ -10,6 +10,9 @@ namespace Game.App
     {
         /// <summary>One step of a number that runs up.</summary>
         Count,
+
+        /// <summary>A gold ball is in the card of its hero, and feeds his Arts.</summary>
+        GoldBall,
         Tap,
 
         /// <summary>One page back, or a box that closes.</summary>
@@ -36,6 +39,19 @@ namespace Game.App
         /// <summary>Heroes are stronger for a while.</summary>
         Strengthen,
 
+        /// <summary>One of ours calls his skill.</summary>
+        SkillCalled,
+
+        /// <summary>A hero can use his Arts from now on.</summary>
+        ArtsReady,
+
+        /// <summary>An enemy falls.</summary>
+        EnemyFalls,
+        HeroFalls,
+
+        /// <summary>The finger leaves the glass upwards, and the Arts is ordered. In that very picture.</summary>
+        Swipe,
+
         /// <summary>The material goes into what grows.</summary>
         Grow,
 
@@ -51,9 +67,12 @@ namespace Game.App
 
         /// <summary>The boss raises his fist: the great blow comes.</summary>
         Warning,
+
+        /// <summary>A boss stands before the party, and the fight begins.</summary>
+        Roar,
     }
 
-    /// <summary>The music of spec 16. Its file is Resources/Music/(the name in small letters, with _ between the words). None of them is there yet.</summary>
+    /// <summary>The music of spec 16. Its file is Resources/Music/(the name in small letters, with _ between the words). Which ones are there: client/Assets/Game/Sound/README.md.</summary>
     public enum Track { Title, Home, StoryCalm, StoryTense, Battle1, Battle2, Battle3, GiantBoss, WeeklyRaid, Summon, Victory, Defeat }
 
     /// <summary>

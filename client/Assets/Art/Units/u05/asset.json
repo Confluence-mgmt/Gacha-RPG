@@ -1,10 +1,28 @@
 {
-  "about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).",
+  "about": "One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).",
   "tool": "art-src/units/by_code.py u05",
-  "sources": "art-src/units/u05/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here",
+  "sources": "art-src/units/u05/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. The drawings: art-src/units/u05/poses, bought, with their papers in asset.json there",
   "still": "2e41bce40e2cbfe48841739658b0327f3fba0d8cd453fc98c109f0a04514981e",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "90f1c58c3b04f87a4be84458e63d5e6d551f1eec0bb446510acf9f22452537ca",
-  "atlas": "3d5ace1afcfa53e7215ed95d6dc518183efd46eaa93d15cd601121e6313541a2"
+  "animation": "7f1c07ad8b67ce31a22b8dc583d192465c85a760ea3dcc50462696fc0dd25141",
+  "atlas": "efa28b7574d15365e305036e4e304d94cb60630aaae483da85601243fb711e63",
+  "drawings": {
+    "back": "f3c0b03ce7b8f0c3f90520f17a6a2199aa494d355328bd7a97d38ae6c4b91fcb",
+    "final": "1f181af25f7cad16cb2adc28b770849f40ebd636db5a3aa87b36138a284a04ab",
+    "high": "b2d82b36322b9008f53b9d842fb8ca61861facd95933754c286622987e135a95",
+    "point": "57e2d09a7cda0c2393fa558cf42fa5ad4ee8b4c30f18148cadc6e39e26cef565",
+    "struck": "48581f7c7185b8ec272697f7897aa8470d93b3a3faba38508fe8d718deb78722"
+  },
+  "showcases": {
+    "where": "Resources/Showcase/u05/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
+    "tool": "client/Assets/Art/Heroes/Paint~/cut.py u05, then art-src/u01/showcase/heroes.py u05. No model paints here and nothing was bought",
+    "sources": "art-src/units/u01/still/key_u05b/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost. The same key picture as in the menus (T-215)",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": {
+      "showcase_figure": "0f54e7a03f989f5978edf4fca286fe3406cb0277a669ea2b5585d96be6045853",
+      "showcase_aura": "e25d7f87e08295ef60b98d83b1117401988090e582b90f46599fcff0f8efdc10"
+    }
+  }
 }

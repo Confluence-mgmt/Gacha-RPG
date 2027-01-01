@@ -1,0 +1,29 @@
+{
+ "kind": "still",
+ "unit": "en_mage",
+ "name": "moves_a",
+ "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one above and one below, placed as in picture 2: the upper one takes more than half of the height, with empty background between them, nothing touches the other.\nPicture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 104 squares high from hood to hem. It is the same one each time: the ghost of a mage who burned, floating without legs, a torn long robe of violet grey cloth with a crimson stole, a deep round hood that falls back in one soft fold, nothing inside it but shadow and two orange eyes, long wide sleeves that hang open from the wrist, two small thin grey hands, the one that holds the staff closed around it with thumb and four fingers, the other a loose closed fist at the end of its sleeve, the hem of the robe torn in broad blunt rags of plain cloth, no points, no teeth, no orange, a tall black staff with one cut orange crystal with flat facets in a plain dark holder on top, no flame. One flowing figure of cloth, no doll, no stacked tubes.\nABOVE: the mage rears back and gathers his strength, the hand at the right lifted as a fist, the sleeves hang wide. the hand at the left holds the staff drawn far back, the crystal points up to the left. there are no legs, the robe curls forward to the right under him and hangs free in the air.\nBELOW: the mage has fallen, a flat heap of robe on the ground, the hood sunk at the left with nothing inside but shadow, the eyes gone out. the staff lies flat on the ground in front of the heap, the crystal to the right, one closed hand still on it. the whole robe lies on the ground line, nothing floats any more.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, light and eerie, exactly two arms, one staff. Do not make the figure smaller to make room; the staff and its crystal are exactly as long and as large as in picture 1 in every drawing and lie wholly inside the picture.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+ "references": [
+  "art-src/units/en_mage/still/stand/level-0-1/generated.png",
+  "art-src/units/en_mage/still/guide_moves_a/guide_moves_a.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "wind_up",
+   "shows": "the mage rears back and gathers his strength, the hand at the right lifted as a fist, the sleeves hang wide",
+   "weapon": "the hand at the left holds the staff drawn far back, the crystal points up to the left",
+   "stands": "there are no legs, the robe curls forward to the right under him and hangs free in the air"
+  },
+  {
+   "name": "down",
+   "shows": "the mage has fallen, a flat heap of robe on the ground, the hood sunk at the left with nothing inside but shadow, the eyes gone out",
+   "weapon": "the staff lies flat on the ground in front of the heap, the crystal to the right, one closed hand still on it",
+   "stands": "the whole robe lies on the ground line, nothing floats any more"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "kind": "still",
+ "unit": "en_knight",
+ "name": "moves_a",
+ "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one at the left and one at the right, both with the feet on the same line low in the picture, placed as in picture 2: the left one takes a little more than half, with empty background between them, nothing touches the other.\nPicture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 122 squares high. It is the same one each time: an imperial knight in full crimson plate, tall and broad, closed helmet with one orange slit and a low narrow black crest swept back, the dark neck seen between helmet and shoulders, round heavy shoulder plates with a thin orange trim, a smooth chest plate, a dark belt, a dark crimson short cloak with a ragged hem, armored boots, one great sword with a broad plain steel blade, a gold guard, a black grip and a round gold pommel. Both hands are closed fists in dark grey gauntlets, lighter than the grip: where a hand holds the sword its thumb and four fingers wrap all around the black grip, no hand is open and none is hidden. One strong man in armor made to his body, no machine, no doll, no ball joints, no stacked tubes: the upper arm is thick, the forearm tapers to a narrow wrist with a short flared cuff, the thigh is thick, the calf is curved, the ankle narrow, the boot has a heel and a toe.\nLEFT: the knight lifts the sword over his head for a great blow, chest stretched, both elbows high, both arms seen up to the fists. both fists hold the grip above and before the helmet, the long blade lies back over his head and points to the left and a little up. he stands wide with bent knees, both boots flat on the ground.\nRIGHT: the knight is beaten and has sunk on both knees, helmet hanging forward, the slit gone dark. one fist leans on the grip of the sword, which stands upright before him with its tip on the ground at the right, the other fist rests on his thigh. both knees and boots are on the ground line, hips on the heels.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, heavy and proud, exactly two arms and two legs, one sword. Do not make the figure smaller to make room; the blade is exactly as long and as broad as in picture 1 in every drawing, never shortened, and lies wholly inside the picture.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+ "references": [
+  "art-src/units/en_knight/still/stand_joined_2/stand_joined_2.png",
+  "art-src/units/en_knight/still/guide_moves_a_3/guide_moves_a_3.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "wind_up",
+   "shows": "the knight lifts the sword over his head for a great blow, chest stretched, both elbows high, both arms seen up to the fists",
+   "weapon": "both fists hold the grip above and before the helmet, the long blade lies back over his head and points to the left and a little up",
+   "stands": "he stands wide with bent knees, both boots flat on the ground"
+  },
+  {
+   "name": "down",
+   "shows": "the knight is beaten and has sunk on both knees, helmet hanging forward, the slit gone dark",
+   "weapon": "one fist leans on the grip of the sword, which stands upright before him with its tip on the ground at the right, the other fist rests on his thigh",
+   "stands": "both knees and boots are on the ground line, hips on the heels"
+  }
+ ]
+}

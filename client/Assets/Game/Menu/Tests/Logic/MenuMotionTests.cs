@@ -141,6 +141,51 @@ namespace Game.Menu.Tests
             Assert.AreEqual("191,250", menu.Part("Top/Gold").Text);
         }
 
+        /// <summary>T-223: one after the other, each in a bow, and the counter is lit from the first one until a moment after the last.</summary>
+        [Test]
+        public void RewardsFlyOneAfterTheOtherInABow()
+        {
+            using var menu = new PaperMenu(new MenuPlace("Units", () => new Rows("Units")));
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            var got = menu.Player.Got(Net.Tests.FakePlayer.Goods(("gold", 5000), ("crystals", 20), ("xp_big", 2)));
+            menu.Desk.Fly(got, "Row 2");
+            Box Way(int i) => menu.Place("Reward " + i);
+            var from = Way(1);
+            float FarFromTheWay(Box now, Box to)
+            {
+                float x = to.MiddleX - from.MiddleX, y = to.MiddleY - from.MiddleY;
+                return Math.Abs(x * (from.MiddleY - now.MiddleY) - (from.MiddleX - now.MiddleX) * y) / (float)Math.Sqrt(x * x + y * y);
+            }
+            string Later()
+            {
+                menu.Pass(One);
+                Assert.IsTrue(menu.Has("Reward 3"));
+                return menu.Part("Top/Gold").Text!;
+            }
+            menu.Desk.Player.Take(got);
+            var (bow, apart) = (0f, 0f);
+            for (var i = 0; i < 34; i++)
+            {
+                menu.Pass(One);
+                bow = Math.Max(bow, FarFromTheWay(Way(1), menu.Place("Top/Gold")));
+                apart = Math.Max(apart, Way(2).MiddleY - Way(1).MiddleY);
+                Assert.IsFalse(menu.Has("Light 1"));
+            }
+            Assert.Greater(bow, 50);
+            Assert.Greater(apart, 40, "the second one is behind");
+            menu.Pass(60); // the first one is there, the second not yet
+            var gold = menu.Place("Top/Gold");
+            Assert.AreEqual(gold.MiddleX, menu.Place("Light 1").MiddleX, 1);
+            Assert.Greater(menu.Place("Light 2").X, 1080, "the crystals are still on their way");
+            Assert.AreNotEqual("184,250", Later(), "the gold counts while the others still fly");
+            menu.Pass(60);
+            Assert.Less(menu.Place("Light 2").X, 1080);
+            menu.Pass(500);
+            Assert.IsFalse(menu.Has("Light 1") || menu.Has("Reward 3"));
+        }
+
         /// <summary>Another scene comes while they fly: they do not hang over it.</summary>
         [Test]
         public void RewardsAreGoneWithTheMenus()

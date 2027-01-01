@@ -7,6 +7,7 @@ using Game.Effects;
 using Game.Motion;
 using Game.Sim;
 using ActionSlot = Game.Sim.ActionSlot;
+using Element = Game.Sim.Element;
 
 namespace Game.Impact.Tests
 {
@@ -28,8 +29,9 @@ namespace Game.Impact.Tests
         private static readonly Lazy<MotionSheets> Hers = new Lazy<MotionSheets>(() => MotionSheets.Read(File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/Resources/Motion/u01/motion.json")), "u01"));
 
         /// <param name="ids">Who fights. u01 has the shipped sheets.</param>
+        /// <param name="element">Of everybody in the party, for whoever looks at the cut-in of a hero who is not in it. Null: their own.</param>
         /// <param name="isTogether">Each belongs to another player. This phone is the first one's.</param>
-        public SheetStage(string ids = "u01", int phone = 0, bool isTogether = false, CutInMode mode = CutInMode.Off, bool hasBoss = true, bool hasSheets = true, bool isAwake = false, Game.Config.ImpactRules? rules = null, MotionSheets? sheets = null)
+        public SheetStage(string ids = "u01", int phone = 0, bool isTogether = false, CutInMode mode = CutInMode.Off, bool hasBoss = true, bool hasSheets = true, bool isAwake = false, Game.Config.ImpactRules? rules = null, MotionSheets? sheets = null, Element? element = null)
         {
             var whole = Fights.Start(2);
             var party = ids.Split(' ');
@@ -41,7 +43,7 @@ namespace Game.Impact.Tests
                 {
                     PlayerSlot = isTogether ? i : 0,
                     UnitSlot = isTogether ? 0 : i,
-                    Unit = one.Unit with { MaxHealth = 1_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = one.Unit.Actions.Where(a => a.Slot != ActionSlot.Basic || isAwake).Select(a => a with { GaugeCostMilli = 0, CooldownTicks = a.Slot == ActionSlot.Basic ? a.CooldownTicks : 0 }).ToArray() },
+                    Unit = one.Unit with { Element = element ?? one.Unit.Element, MaxHealth = 1_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = one.Unit.Actions.Where(a => a.Slot != ActionSlot.Basic || isAwake).Select(a => a with { GaugeCostMilli = 0, CooldownTicks = a.Slot == ActionSlot.Basic ? a.CooldownTicks : 0 }).ToArray() },
                     Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() },
                 };
             }).ToArray();

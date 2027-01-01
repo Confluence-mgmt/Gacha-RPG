@@ -102,8 +102,16 @@ public sealed class MissionReporterTests(PostgresFixture postgres)
             Assert.Equal(2, await CountAsync(smiths.Odd, smith.Me, MissionKinds.UnitGrown));
             await smith.DoAsync(Smith.Break(sword, 2));
             await smith.DoAsync(Smith.Craft("craft_sword"));
-            await smith.DoAsync(Smith.Equip(await smith.UnitAsync(), 0, sword));
-            Assert.Equal(4, await CountAsync(smiths.Odd, smith.Me, MissionKinds.UnitGrown));
+            var (one, other) = (await smith.UnitAsync(), await smith.UnitAsync());
+            await smith.DoAsync(Smith.Equip(one, 0, sword));
+            Assert.Equal((4, 4), (await CountAsync(smiths.Odd, smith.Me, MissionKinds.UnitGrown), await CountAsync(smiths.Odd, smith.Me, MissionKinds.ItemGrown)));
+            // A piece counts when it comes out of the box, not when it goes from one unit to another or comes off.
+            Assert.Equal(1, await CountAsync(smiths.Odd, smith.Me, MissionKinds.ItemWorn));
+            var take = Smith.Equip(other, 0, sword);
+            take.TakeFromOther = true;
+            await smith.DoAsync(take);
+            await smith.DoAsync(Smith.Equip(other, 0, 0));
+            Assert.Equal(1, await CountAsync(smiths.Odd, smith.Me, MissionKinds.ItemWorn));
         }
         finally
         {
@@ -168,6 +176,24 @@ public sealed class MissionReporterTests(PostgresFixture postgres)
                     using var me = await Grower.NewAsync(server, ("break_stone", 1));
                     await me.BreakAsync(await me.UnitAsync("ua", new(UnitTier.Star5, 1, 0, 0, 1, new(0, 0, 0))), BreakWith.Stone);
                     return await CountAsync(server, me.Me, kind);
+                }
+            case MissionKinds.ItemWorn or MissionKinds.ItemGrown:
+                {
+                    var smiths = new EquipmentServers(postgres);
+                    await smiths.InitializeAsync();
+                    try
+                    {
+                        Wait(smiths.Odd);
+                        using var smith = await Smith.NewAsync(smiths.Odd, Smith.Rich);
+                        var sword = await smith.ItemAsync("sword", 2, 1);
+                        if (kind == MissionKinds.ItemGrown) await smith.DoAsync(Smith.Enhance(sword, 3));
+                        else await smith.DoAsync(Smith.Equip(await smith.UnitAsync(), 0, sword));
+                        return await CountAsync(smiths.Odd, smith.Me, kind);
+                    }
+                    finally
+                    {
+                        await smiths.DisposeAsync();
+                    }
                 }
             default: throw new InvalidOperationException($"Nobody has shown yet that a player can move \"{kind}\" on: do it here");
         }

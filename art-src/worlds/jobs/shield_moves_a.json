@@ -1,0 +1,29 @@
+{
+ "kind": "still",
+ "unit": "en_shield",
+ "name": "moves_a",
+ "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one above and one below, placed as in picture 2: the upper one takes more than half of the height, with empty background between them, nothing touches the other.\nPicture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 108 squares high. It is the same one each time: a stocky siege soldier behind a tower shield as high as his chin, a dark iron kettle hat with a round bowl and a broad flat crimson brim, a crimson cloth around the neck, the face in shadow with one orange slit of eyes under the brim, dark padded coat with a crimson front and a black belt, one crimson shoulder plate, heavy boots with heel and toe, a short mace in the hand at the left, its steel head has four broad blunt flanges around a short core and lies wholly inside the picture. That hand is a closed fist in a dark grey glove, thumb and four fingers wrap all around the black handle. One real man, no doll, no ball joints, no stacked tubes: the upper arm is thick, the wrist narrow with a cuff. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.\nABOVE: the soldier leans back and swings the mace up behind his hat for a blow, the shield drawn close to his body. the fist at the left holds the mace high, its head points up to the left, the shield stands close before him. knees deeply bent, both boots flat on the ground.\nBELOW: the soldier lies beaten flat on his back, head at the left, the eyes gone dark, the iron hat still on his head. the shield lies lengthwise on top of him, the mace lies flat on the ground before him, still in his closed fist, its head to the right. back, hips and legs lie on the ground line, both boots at the right, toes up.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, heavy and stubborn, exactly two arms and two legs. Do not make the figure smaller to make room; mace and shield are exactly as large as in picture 1 in every drawing and lie wholly inside the picture.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+ "references": [
+  "art-src/units/en_shield/still/stand/level-0-1/generated.png",
+  "art-src/units/en_shield/still/guide_moves_a/guide_moves_a.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "wind_up",
+   "shows": "the soldier leans back and swings the mace up behind his hat for a blow, the shield drawn close to his body",
+   "weapon": "the fist at the left holds the mace high, its head points up to the left, the shield stands close before him",
+   "stands": "knees deeply bent, both boots flat on the ground"
+  },
+  {
+   "name": "down",
+   "shows": "the soldier lies beaten flat on his back, head at the left, the eyes gone dark, the iron hat still on his head",
+   "weapon": "the shield lies lengthwise on top of him, the mace lies flat on the ground before him, still in his closed fist, its head to the right",
+   "stands": "back, hips and legs lie on the ground line, both boots at the right, toes up"
+  }
+ ]
+}

@@ -1,0 +1,439 @@
+{
+ "unit": "u02", "pixel": 2,
+ "drawings": {
+  "bring": {"pictures": ["bring"], "guard": [-21, 76], "tip": [-75.9, 41.6]},
+  "calm": {"pictures": ["calm"], "guard": [-22, 65], "tip": [-93.5, 54.0]},
+  "command": {"pictures": ["command"], "guard": [44, 43], "tip": [18.0, 122.0]},
+  "float": {"pictures": ["float"], "guard": [-23, 69], "tip": [-49.0, 130.0]},
+  "high": {"pictures": ["high"], "guard": [-25, 118], "tip": [-48.4, 179.1]},
+  "hip": {"pictures": ["hip"], "guard": [7, 36], "tip": [73.4, 27.1]},
+  "hurt": {"pictures": ["hurt"], "guard": [-7, 39], "tip": [44.5, 50.8]},
+  "idle": {"pictures": ["idle0", "idle1", "idle2", "idle3"], "fps": 4, "guard": [-32, 61], "tip": [-58.0, 122.0]},
+  "kneel": {"pictures": ["kneel"], "guard": [-31, 42], "tip": [-57.0, 122.0]},
+  "lying": {"pictures": ["lying"], "guard": [-3, 12], "tip": [-101.4, 17.4]},
+  "press": {"pictures": ["press"], "guard": [-27, 45], "tip": [-53.0, 122.0]},
+  "raise": {"pictures": ["raise"], "guard": [-22, 75], "tip": [-46.3, 136.0]},
+  "recoil": {"pictures": ["recoil"], "guard": [-10, 34], "tip": [-77.5, 23.0]},
+  "sink": {"pictures": ["sink"], "guard": [-16, 49], "tip": [-55.8, 106.1]},
+  "sweep": {"pictures": ["sweep"], "guard": [-19, 40], "tip": [-81.7, 35.1]},
+  "thrust": {"pictures": ["thrust"], "guard": [-27, 50], "tip": [-91.9, 39.1]},
+  "win": {"pictures": ["win"], "guard": [-22, 45], "tip": [-48.0, 122.0]}
+ },
+ "actions": {
+  "basic": {
+   "for": "u02_basic",
+   "length": 1.6,
+   "start": 0.0,
+   "tail": 0.767,
+   "hits": [0.267],
+   "body": [
+    {"at": 0.0, "pose": "hip", "way": 0.0, "up": 0.0, "go": 0.05},
+    {"at": 0.17, "pose": "thrust", "way": 0.0893, "up": 0.0, "go": 0.05, "swings": true},
+    {"at": 0.98, "pose": "recoil", "way": 0.0357, "up": 0.0, "go": 0.07},
+    {"at": 1.2, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.08}
+   ],
+   "effects": [
+    {"at": 0.02, "what": "gather", "from": "hero", "x": 0.136, "y": 0.034, "layer": "over", "w": 0.13, "reach": 0.22, "n": 26, "for": 0.15},
+    {"at": 0.18, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "mid", "w": 0.66, "rot": 14, "tall": 0.6, "hot": 0.12, "thin": 0, "for": 0.42},
+    {"at": 0.257, "hit": 0, "what": "burst", "from": "enemy", "x": 0.025, "y": 0.22, "layer": "mid", "w": 0.62, "thin": 0.6, "for": 0.42},
+    {"at": 0.287, "hit": 0, "what": "ring", "from": "enemy", "x": 0.025, "y": 0.22, "layer": "over", "w": 0.4, "thick": 12, "for": 0.26},
+    {"at": 0.267, "hit": 0, "what": "rocks", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "n": 7, "reach": 0.5, "size": 34, "seed": 3},
+    {"at": 0.267, "hit": 0, "what": "embers", "from": "enemy", "x": 0.025, "y": 0.22, "layer": "over", "n": 26, "reach": 0.4, "seed": 7, "for": 0.5},
+    {"at": 0.267, "hit": 0, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.42, "layer": "over", "w": 0.44, "rot": 4, "for": 0.12}
+   ],
+   "enemy": [],
+   "camera": [],
+   "dark": [],
+   "flood": [],
+   "weapon": []
+  },
+  "skill": {
+   "for": "u02_skill",
+   "length": 2.35,
+   "start": 0.0,
+   "tail": 1.567,
+   "hits": [0.467, 0.767, 1.067],
+   "body": [
+    {"at": 0.0, "pose": "hip", "way": -0.0357, "up": 0.0, "go": 0.06},
+    {"at": 0.36, "pose": "sweep", "way": 0.1071, "up": 0.0, "go": 0.05, "ghosts": 4, "swings": true},
+    {"at": 0.64, "pose": "command", "way": 0.0536, "up": 0.0, "go": 0.06},
+    {"at": 0.92, "pose": "raise", "way": 0.0357, "up": 0.0, "go": 0.05},
+    {"at": 1.02, "pose": "press", "way": 0.0714, "up": 0.0, "go": 0.03, "ghosts": 4, "swings": true},
+    {"at": 1.9, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.08}
+   ],
+   "effects": [
+    {"at": 0.02, "what": "gather", "from": "hero", "x": 0.136, "y": 0.034, "layer": "over", "w": 0.18, "reach": 0.34, "n": 50, "for": 0.32},
+    {"at": 0.3, "what": "glint", "from": "weapon", "x": 0.0001, "y": 0.0005, "layer": "over", "w": 0.34, "for": 0.08},
+    {"at": 0.417, "hit": 0, "what": "slash_a", "from": "enemy", "x": 0.085, "y": 0.2, "layer": "over", "w": 0.86, "rot": -6, "for": 0.42},
+    {"at": 0.467, "hit": 0, "what": "burst", "from": "enemy", "x": -0.005, "y": 0.16, "layer": "under", "w": 0.6, "for": 0.4},
+    {"at": 0.467, "hit": 0, "what": "rocks", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "n": 6, "reach": 0.6, "size": 46, "seed": 11},
+    {"at": 0.467, "hit": 0, "what": "embers", "from": "enemy", "x": 0.005, "y": 0.2, "layer": "over", "n": 34, "reach": 0.5, "seed": 7, "for": 0.6},
+    {"at": 0.727, "hit": 1, "what": "slash_a", "from": "enemy", "x": 0.025, "y": 0.3, "layer": "over", "w": 0.8, "rot": 12, "flip": "h", "for": 0.42},
+    {"at": 0.767, "hit": 1, "what": "rocks", "from": "enemy", "x": -0.015, "y": 0.0, "layer": "over", "n": 6, "reach": 0.6, "size": 46, "seed": 12},
+    {"at": 0.767, "hit": 1, "what": "embers", "from": "enemy", "x": -0.015, "y": 0.3, "layer": "over", "n": 34, "reach": 0.5, "seed": 9, "for": 0.6},
+    {"at": 0.907, "hit": 1, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "w": 0.8, "flat": 0.24, "thick": 14, "for": 0.15},
+    {"at": 1.037, "hit": 2, "what": "crack", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "floor", "w": 1.0, "for": 1.1},
+    {"at": 1.047, "hit": 2, "what": "pillar", "from": "enemy", "x": 0.015, "y": -0.05, "layer": "under", "w": 0.8, "tall": 1.15, "hot": 0.1, "for": 0.85},
+    {"at": 1.067, "hit": 2, "what": "burst", "from": "enemy", "x": 0.015, "y": 0.1, "layer": "under", "w": 1.0, "for": 0.45},
+    {"at": 1.077, "hit": 2, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.02, "layer": "over", "w": 1.5, "flat": 0.22, "thick": 26, "for": 0.4},
+    {"at": 1.067, "hit": 2, "what": "rocks", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "n": 14, "reach": 0.95, "size": 60, "seed": 13},
+    {"at": 1.067, "hit": 2, "what": "embers", "from": "enemy", "x": 0.015, "y": 0.12, "layer": "over", "n": 70, "reach": 0.8, "seed": 14, "for": 1.0},
+    {"at": 0.467, "hit": 0, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.42, "layer": "over", "w": 0.44, "rot": -8, "for": 0.12},
+    {"at": 0.767, "hit": 1, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.5, "layer": "over", "w": 0.44, "rot": 24, "for": 0.12},
+    {"at": 1.067, "hit": 2, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.42, "layer": "over", "w": 0.68, "rot": 86, "for": 0.12}
+   ],
+   "enemy": [
+    {"at": 0.467, "hit": 0, "pose": "struck", "for": 0.05},
+    {"at": 0.517, "hit": 0, "pose": "hurt", "for": 1.233},
+    {"at": 1.75, "hit": 0, "pose": "struck", "for": 0.07}
+   ],
+   "lean": [
+    {"at": 1.087, "hit": 2, "rot": -3, "x": -0.02, "for": 0.35}
+   ],
+   "camera": [
+    {"at": 0.3, "zoom": 1.08, "from": "enemy", "x": 0.115, "y": 0.25, "go": 0.15, "for": 1.1, "back": 0.35}
+   ],
+   "dark": [
+    {"at": 0.05, "much": 0.45, "color": "#06122c", "in": 0.2, "for": 1.35, "out": 0.35}
+   ],
+   "flood": [],
+   "weapon": []
+  },
+  "arts": {
+   "for": "u02_arts",
+   "length": 3.6,
+   "start": 0.0,
+   "tail": 2.633,
+   "hits": [0.8, 1.1, 1.4, 1.7, 2.133],
+   "body": [
+    {"at": 0.0, "pose": "raise", "way": 0.0, "up": 0.0, "go": 0.06, "look": "tense", "ghosts": 4},
+    {"at": 0.46, "pose": "hip", "way": -0.0714, "up": 0.0, "go": 0.06, "look": "tense", "ghosts": 4},
+    {"at": 0.71, "pose": "thrust", "way": 0.0893, "up": 0.0, "go": 0.05, "ghosts": 4, "swings": true},
+    {"at": 0.9, "pose": "thrust", "way": 0.0714, "up": 0.0, "go": 0.0, "look": "tense"},
+    {"at": 1.89, "pose": "recoil", "way": 0.0, "up": 0.0, "go": 0.05, "look": "tense", "ghosts": 4},
+    {"at": 2.05, "pose": "thrust", "way": 0.1964, "up": 0.0, "go": 0.05, "ghosts": 4, "swings": true},
+    {"at": 2.98, "pose": "recoil", "way": 0.0357, "up": 0.0, "go": 0.06},
+    {"at": 3.2, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.09}
+   ],
+   "effects": [
+    {"at": 0.04, "what": "aura", "from": "hero", "x": 0.0, "y": 0.0, "layer": "mid", "w": 0.4, "for": 0.62},
+    {"at": 0.04, "what": "gather", "from": "hero", "x": -0.086, "y": 0.235, "layer": "over", "w": 0.3, "reach": 0.52, "n": 80, "for": 0.44},
+    {"at": 0.5, "what": "ring", "from": "hero", "x": -0.01, "y": 0.0, "layer": "over", "w": 0.7, "flat": 0.24, "thick": 20, "for": 0.24},
+    {"at": 0.56, "what": "glint", "from": "weapon", "x": 0.0001, "y": 0.0005, "layer": "over", "w": 0.6, "for": 0.14},
+    {"at": 0.73, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "mid", "w": 1.02, "rot": 14, "tall": 0.72, "hot": 0.16, "thin": 0, "for": 0.8},
+    {"at": 0.8, "hit": 0, "what": "burst", "from": "enemy", "x": 0.035, "y": 0.2, "layer": "mid", "w": 0.34, "thin": 0.62, "for": 0.34},
+    {"at": 0.8, "hit": 0, "what": "rocks", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "n": 6, "reach": 0.6, "size": 46, "seed": 30},
+    {"at": 0.8, "hit": 0, "what": "embers", "from": "enemy", "x": 0.025, "y": 0.2, "layer": "over", "n": 32, "reach": 0.6, "seed": 20, "for": 0.55},
+    {"at": 1.03, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "mid", "w": 1.07, "rot": 16, "tall": 0.78, "hot": 0.16, "thin": 0, "for": 0.8},
+    {"at": 1.1, "hit": 1, "what": "burst", "from": "enemy", "x": 0.045, "y": 0.26, "layer": "mid", "w": 0.38, "thin": 0.62, "for": 0.34},
+    {"at": 1.1, "hit": 1, "what": "rocks", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "n": 6, "reach": 0.6, "size": 46, "seed": 31},
+    {"at": 1.1, "hit": 1, "what": "embers", "from": "enemy", "x": 0.025, "y": 0.2, "layer": "over", "n": 32, "reach": 0.6, "seed": 21, "for": 0.55},
+    {"at": 1.33, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "mid", "w": 1.12, "rot": 12, "tall": 0.84, "hot": 0.16, "thin": 0, "for": 0.56},
+    {"at": 1.4, "hit": 2, "what": "burst", "from": "enemy", "x": 0.035, "y": 0.17, "layer": "mid", "w": 0.42000000000000004, "thin": 0.62, "for": 0.34},
+    {"at": 1.4, "hit": 2, "what": "rocks", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "n": 6, "reach": 0.6, "size": 46, "seed": 32},
+    {"at": 1.4, "hit": 2, "what": "embers", "from": "enemy", "x": 0.025, "y": 0.2, "layer": "over", "n": 32, "reach": 0.6, "seed": 22, "for": 0.55},
+    {"at": 1.63, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "mid", "w": 1.17, "rot": 15, "tall": 0.8999999999999999, "hot": 0.16, "thin": 0, "for": 0.26},
+    {"at": 1.7, "hit": 3, "what": "burst", "from": "enemy", "x": 0.045, "y": 0.24, "layer": "mid", "w": 0.46, "thin": 0.62, "for": 0.34},
+    {"at": 1.7, "hit": 3, "what": "rocks", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "n": 6, "reach": 0.6, "size": 46, "seed": 33},
+    {"at": 1.7, "hit": 3, "what": "embers", "from": "enemy", "x": 0.025, "y": 0.2, "layer": "over", "n": 32, "reach": 0.6, "seed": 23, "for": 0.55},
+    {"at": 1.9, "what": "gather", "from": "hero", "x": -0.144, "y": 0.026, "layer": "over", "w": 0.26, "reach": 0.42, "n": 60, "seed": 9, "for": 0.16},
+    {"at": 1.94, "what": "glint", "from": "weapon", "x": -0.0005, "y": 0.0001, "layer": "over", "w": 0.6, "for": 0.11},
+    {"at": 2.083, "hit": 4, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "under", "w": 1.42, "rot": 14, "tall": 1.45, "hot": 0.18, "for": 0.9},
+    {"at": 2.083, "hit": 4, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "mid", "w": 1.3, "rot": 14, "tall": 0.75, "hot": 0.14, "thin": 0, "for": 0.8},
+    {"at": 2.083, "hit": 4, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "under", "w": 1.3, "rot": 23, "tall": 0.62, "hot": 0.1, "for": 0.85},
+    {"at": 2.083, "hit": 4, "what": "cone", "from": "hero", "x": -0.17, "y": 0.056, "layer": "under", "w": 1.3, "rot": 6, "tall": 0.62, "hot": 0.1, "for": 0.85},
+    {"at": 2.133, "hit": 4, "what": "burst", "from": "enemy", "x": -0.035, "y": 0.22, "layer": "under", "w": 0.95, "for": 0.6},
+    {"at": 2.133, "hit": 4, "what": "crack", "from": "enemy", "x": 0.005, "y": 0.0, "layer": "floor", "w": 1.2, "for": 1.2},
+    {"at": 2.153, "hit": 4, "what": "ring", "from": "enemy", "x": 0.025, "y": 0.2, "layer": "over", "w": 1.0, "thick": 26, "for": 0.35},
+    {"at": 2.133, "hit": 4, "what": "dust", "from": "hero", "x": -0.045, "y": 0.0, "layer": "over", "w": 0.5, "for": 0.5},
+    {"at": 2.133, "hit": 4, "what": "rocks", "from": "enemy", "x": -0.055, "y": 0.0, "layer": "over", "n": 18, "reach": 1.0, "size": 70, "seed": 35},
+    {"at": 2.133, "hit": 4, "what": "embers", "from": "enemy", "x": 0.115, "y": 0.16, "layer": "over", "n": 120, "reach": 1.2, "seed": 31, "for": 1.1, "up": 0.05, "spread": 1.1, "ang": 3.0},
+    {"at": 2.333, "hit": 4, "what": "embers", "from": "enemy", "x": -0.035, "y": 0.2, "layer": "over", "n": 60, "reach": 0.7, "seed": 32, "for": 1.3, "up": 0.2, "spread": 1.6, "ang": 2.7},
+    {"at": 0.8, "hit": 0, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.34, "layer": "over", "w": 0.44, "rot": 4, "for": 0.12},
+    {"at": 1.1, "hit": 1, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.39, "layer": "over", "w": 0.44, "rot": -6, "for": 0.12},
+    {"at": 1.4, "hit": 2, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.44, "layer": "over", "w": 0.44, "rot": 8, "for": 0.12},
+    {"at": 1.7, "hit": 3, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.34, "layer": "over", "w": 0.44, "rot": -3, "for": 0.12},
+    {"at": 2.133, "hit": 4, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.42, "layer": "over", "w": 0.68, "rot": 2, "for": 0.12}
+   ],
+   "enemy": [
+    {"at": 0.8, "hit": 0, "pose": "struck", "for": 0.05},
+    {"at": 0.85, "hit": 0, "pose": "hurt", "for": 2.1},
+    {"at": 2.95, "hit": 0, "pose": "struck", "for": 0.07}
+   ],
+   "lean": [
+    {"at": 2.153, "hit": 4, "rot": -5, "x": -0.03, "sink": 0.03, "for": 0.6}
+   ],
+   "camera": [
+    {"at": 0.02, "zoom": 1.16, "from": "hero", "x": -0.02, "y": 0.2, "go": 0.3, "for": 0.62, "back": 0.1},
+    {"at": 1.8, "zoom": 1.08, "from": "enemy", "x": 0.165, "y": 0.26, "go": 0.22, "for": 0.28, "back": 0.1}
+   ],
+   "dark": [
+    {"at": 0.0, "much": 0.8, "color": "#04102a", "in": 0.15, "for": 2.12, "out": 0.03},
+    {"at": 2.123, "hit": 4, "much": 0.68, "color": "#061c40", "in": 0.02, "for": 0.7, "out": 0.45}
+   ],
+   "flood": [],
+   "weapon": []
+  },
+  "true_arts": {
+   "for": "u02_true",
+   "length": 3.75,
+   "start": 0.0,
+   "tail": 2.567,
+   "hits": [0.867, 1.167, 1.467, 1.767, 2.067],
+   "body": [
+    {"at": 0.0, "pose": "raise", "way": 0.0, "up": 0.0, "go": 0.05, "look": "tense", "ghosts": 4},
+    {"at": 0.24, "pose": "press", "way": 0.0, "up": 0.0, "go": 0.03, "ghosts": 4, "swings": true},
+    {"at": 0.62, "pose": "float", "way": 0.0357, "up": 0.09, "go": 0.16, "ghosts": 4},
+    {"at": 1.7, "pose": "high", "way": 0.0536, "up": 0.17, "go": 0.12, "look": "tense", "ghosts": 4},
+    {"at": 2.0, "pose": "bring", "way": 0.1071, "up": 0.11, "go": 0.05, "ghosts": 4, "swings": true},
+    {"at": 2.62, "pose": "sink", "way": 0.0536, "up": 0.05, "go": 0.14},
+    {"at": 2.86, "pose": "press", "way": 0.0357, "up": 0.0, "go": 0.08},
+    {"at": 3.3, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.08}
+   ],
+   "effects": [
+    {"at": 0.02, "what": "gather", "from": "hero", "x": -0.086, "y": 0.235, "layer": "over", "w": 0.24, "reach": 0.46, "n": 60, "for": 0.2},
+    {"at": 0.26, "what": "ring", "from": "hero", "x": -0.02, "y": -0.005, "layer": "over", "w": 0.9, "flat": 0.25, "thick": 26, "for": 0.36},
+    {"at": 0.26, "what": "burst", "from": "hero", "x": -0.04, "y": 0.01, "layer": "mid", "w": 0.42, "tone": "deep", "for": 0.3},
+    {"at": 0.27, "what": "rocks", "from": "hero", "x": -0.04, "y": 0.0, "layer": "over", "n": 6, "reach": 0.5, "size": 36, "seed": 39},
+    {"at": 0.42, "what": "crack", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "floor", "w": 1.25, "for": 2.7},
+    {"at": 0.5, "what": "gather", "from": "hero", "x": -0.45, "y": 0.02, "layer": "over", "w": 0.34, "reach": 0.55, "n": 80, "seed": 6, "for": 0.34},
+    {"at": 0.6, "what": "aura", "from": "hero", "x": -0.01, "y": 0.0, "layer": "mid", "w": 0.4, "for": 1.36},
+    {"at": 0.837, "hit": 0, "what": "pillar", "from": "enemy", "x": 0.015, "y": -0.05, "layer": "under", "w": 0.6, "tall": 1.05, "flip": "", "hot": 0.1, "for": 0.72},
+    {"at": 0.877, "hit": 0, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "w": 0.9, "flat": 0.22, "thick": 14, "for": 0.3},
+    {"at": 0.867, "hit": 0, "what": "rocks", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "n": 6, "reach": 0.7, "size": 44, "seed": 40},
+    {"at": 0.867, "hit": 0, "what": "embers", "from": "enemy", "x": 0.015, "y": 0.02, "layer": "over", "n": 34, "reach": 0.14, "seed": 41, "for": 0.8, "up": 0.9, "wide": 0.55},
+    {"at": 1.137, "hit": 1, "what": "pillar", "from": "enemy", "x": 0.015, "y": -0.05, "layer": "under", "w": 0.69, "tall": 1.15, "flip": "h", "hot": 0.1, "for": 0.72},
+    {"at": 1.177, "hit": 1, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "w": 1.0, "flat": 0.22, "thick": 14, "for": 0.3},
+    {"at": 1.167, "hit": 1, "what": "rocks", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "n": 6, "reach": 0.7, "size": 44, "seed": 41},
+    {"at": 1.167, "hit": 1, "what": "embers", "from": "enemy", "x": 0.015, "y": 0.02, "layer": "over", "n": 34, "reach": 0.14, "seed": 42, "for": 0.8, "up": 0.9, "wide": 0.55},
+    {"at": 1.437, "hit": 2, "what": "pillar", "from": "enemy", "x": 0.015, "y": -0.05, "layer": "under", "w": 0.78, "tall": 1.25, "flip": "", "hot": 0.1, "for": 0.72},
+    {"at": 1.477, "hit": 2, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "w": 1.1, "flat": 0.22, "thick": 14, "for": 0.3},
+    {"at": 1.467, "hit": 2, "what": "rocks", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "n": 6, "reach": 0.7, "size": 44, "seed": 42},
+    {"at": 1.467, "hit": 2, "what": "embers", "from": "enemy", "x": 0.015, "y": 0.02, "layer": "over", "n": 34, "reach": 0.14, "seed": 43, "for": 0.8, "up": 0.9, "wide": 0.55},
+    {"at": 1.737, "hit": 3, "what": "pillar", "from": "enemy", "x": 0.015, "y": -0.05, "layer": "under", "w": 0.86, "tall": 1.35, "flip": "h", "hot": 0.1, "for": 0.72},
+    {"at": 1.777, "hit": 3, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "w": 1.2, "flat": 0.22, "thick": 14, "for": 0.3},
+    {"at": 1.767, "hit": 3, "what": "rocks", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "n": 6, "reach": 0.7, "size": 44, "seed": 43},
+    {"at": 1.767, "hit": 3, "what": "embers", "from": "enemy", "x": 0.015, "y": 0.02, "layer": "over", "n": 34, "reach": 0.14, "seed": 44, "for": 0.8, "up": 0.9, "wide": 0.55},
+    {"at": 2.037, "hit": 4, "what": "pillar", "from": "enemy", "x": 0.015, "y": -0.05, "layer": "under", "w": 1.04, "tall": 1.42, "flip": "", "hot": 0.1, "for": 1.5},
+    {"at": 2.077, "hit": 4, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "w": 2.2, "flat": 0.22, "thick": 36, "for": 0.5},
+    {"at": 2.067, "hit": 4, "what": "rocks", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "n": 24, "reach": 1.15, "size": 90, "seed": 44},
+    {"at": 2.067, "hit": 4, "what": "embers", "from": "enemy", "x": 0.015, "y": 0.02, "layer": "over", "n": 110, "reach": 0.14, "seed": 45, "for": 1.4, "up": 0.9, "wide": 0.55},
+    {"at": 1.78, "what": "glint", "from": "weapon", "x": -0.0004, "y": 0.0, "layer": "over", "w": 0.7, "for": 0.16},
+    {"at": 2.047, "hit": 4, "what": "burst", "from": "enemy", "x": 0.015, "y": 0.1, "layer": "under", "w": 1.1, "tone": "deep", "for": 0.5},
+    {"at": 2.227, "hit": 4, "what": "ring", "from": "enemy", "x": 0.015, "y": 0.0, "layer": "over", "w": 1.6, "flat": 0.22, "thick": 20, "for": 0.5},
+    {"at": 0.867, "hit": 0, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.3, "layer": "over", "w": 0.44, "rot": 88, "for": 0.12},
+    {"at": 1.167, "hit": 1, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.37, "layer": "over", "w": 0.44, "rot": 82, "for": 0.12},
+    {"at": 1.467, "hit": 2, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.44, "layer": "over", "w": 0.44, "rot": 95, "for": 0.12},
+    {"at": 1.767, "hit": 3, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.51, "layer": "over", "w": 0.44, "rot": 86, "for": 0.12},
+    {"at": 2.067, "hit": 4, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.42, "layer": "over", "w": 0.68, "rot": 90, "for": 0.12}
+   ],
+   "enemy": [
+    {"at": 0.867, "hit": 0, "pose": "struck", "for": 0.05},
+    {"at": 0.917, "hit": 0, "pose": "hurt", "for": 2.033},
+    {"at": 2.95, "hit": 0, "pose": "struck", "for": 0.07}
+   ],
+   "lean": [
+    {"at": 2.087, "hit": 4, "rot": -6, "x": -0.03, "sink": 0.04, "for": 0.8}
+   ],
+   "camera": [
+    {"at": 0.0, "zoom": 1.2, "from": "hero", "x": -0.03, "y": 0.16, "go": 0.25, "for": 0.34, "back": 0.14},
+    {"at": 0.7, "zoom": 1.06, "from": "enemy", "x": 0.125, "y": 0.34, "go": 0.4, "for": 1.2, "back": 0.1},
+    {"at": 2.287, "zoom": 1.07, "from": "enemy", "x": 0.145, "y": 0.26, "go": 0.4, "for": 0.6, "back": 0.3}
+   ],
+   "dark": [
+    {"at": 0.0, "much": 0.55, "color": "#06122c", "in": 0.1, "for": 0.24, "out": 0.1},
+    {"at": 0.3, "much": 0.86, "color": "#04102a", "in": 0.15, "for": 1.7, "out": 0.03},
+    {"at": 2.057, "hit": 4, "much": 0.8, "color": "#07244c", "in": 0.02, "for": 1.15, "out": 0.6}
+   ],
+   "flood": [],
+   "weapon": []
+  },
+  "super_arts": {
+   "for": "u02_super",
+   "length": 6.7,
+   "start": 0.0,
+   "tail": 4.767,
+   "hits": [1.0, 1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8, 4.267],
+   "body": [
+    {"at": 0.0, "pose": "press", "way": 0.0, "up": 0.0, "go": 0.04, "look": "tense", "ghosts": 4},
+    {"at": 0.26, "pose": "raise", "way": 0.0357, "up": 0.04, "go": 0.07},
+    {"at": 0.38, "pose": "high", "way": 0.0893, "up": 0.3, "go": 0.26, "ghosts": 4},
+    {"at": 1.0, "pose": "command", "way": 0.0893, "up": 0.3, "go": 0.0, "look": "tense", "swings": true},
+    {"at": 1.8, "pose": "high", "way": 0.1071, "up": 0.31, "go": 0.08, "look": "tense", "ghosts": 4},
+    {"at": 2.6, "pose": "command", "way": 0.0893, "up": 0.31, "go": 0.0, "look": "tense", "swings": true},
+    {"at": 3.4, "pose": "float", "way": 0.0893, "up": 0.32, "go": 0.08, "look": "tense", "ghosts": 4},
+    {"at": 3.86, "pose": "high", "way": 0.1071, "up": 0.36, "go": 0.12, "look": "tense", "ghosts": 4},
+    {"at": 4.19, "pose": "bring", "way": 0.2143, "up": 0.24, "go": 0.06, "ghosts": 4, "swings": true},
+    {"at": 4.82, "pose": "sink", "way": 0.1071, "up": 0.08, "go": 0.26},
+    {"at": 5.12, "pose": "calm", "way": 0.0, "up": 0.0, "go": 0.1},
+    {"at": 6.28, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0}
+   ],
+   "effects": [
+    {"at": 0.02, "what": "gather", "from": "hero", "x": -0.098, "y": 0.209, "layer": "over", "w": 0.24, "reach": 0.5, "n": 70, "for": 0.26},
+    {"at": 0.26, "what": "ring", "from": "hero", "x": 0.0, "y": -0.045, "layer": "over", "w": 1.0, "flat": 0.25, "thick": 28, "for": 0.38},
+    {"at": 0.27, "what": "pillar", "from": "enemy", "x": 0.455, "y": -0.05, "layer": "under", "w": 0.34, "tall": 1.0, "for": 0.62},
+    {"at": 0.27, "what": "rocks", "from": "hero", "x": 0.0, "y": 0.0, "layer": "over", "n": 8, "reach": 0.6, "size": 40, "seed": 58},
+    {"at": 0.44, "what": "towers", "from": "field", "x": 0.0, "y": 0.0, "layer": "back", "w": 1.02, "for": 1.62},
+    {"at": 1.8, "hit": 2, "what": "towers", "from": "field", "x": -0.03, "y": 0.0, "layer": "back", "w": 1.3, "for": 1.5},
+    {"at": 3.0, "hit": 5, "what": "towers", "from": "field", "x": 0.03, "y": 0.0, "layer": "back", "w": 1.66, "for": 1.4},
+    {"at": 0.62, "what": "aura", "from": "hero", "x": 0.0, "y": 0.0, "layer": "mid", "w": 0.36, "for": 0.5},
+    {"at": 0.74, "what": "glint", "from": "weapon", "x": -0.0004, "y": 0.0, "layer": "over", "w": 0.8, "for": 0.22},
+    {"at": 0.9, "what": "crack", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "floor", "w": 1.7, "for": 4.2},
+    {"at": 0.88, "what": "cone", "from": "hero", "x": -0.567, "y": 0.78, "layer": "mid", "w": 1.12, "rot": -97.2, "tall": 0.13, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 1.0, "hit": 0, "what": "pillar", "from": "enemy", "x": 0.005, "y": -0.05, "layer": "under", "w": 0.26, "tall": 0.8, "flip": "", "for": 0.6},
+    {"at": 1.01, "hit": 0, "what": "ring", "from": "enemy", "x": 0.005, "y": 0.0, "layer": "over", "w": 0.6, "flat": 0.22, "thick": 10.0, "for": 0.34},
+    {"at": 1.0, "hit": 0, "what": "burst", "from": "enemy", "x": 0.005, "y": 0.1, "layer": "mid", "w": 0.46, "thin": 0.7, "for": 0.3},
+    {"at": 1.0, "hit": 0, "what": "rocks", "from": "enemy", "x": 0.005, "y": 0.0, "layer": "over", "n": 3, "reach": 0.5, "size": 36.0, "seed": 60},
+    {"at": 1.0, "hit": 0, "what": "embers", "from": "enemy", "x": 0.005, "y": 0.08, "layer": "over", "n": 14, "reach": 0.4, "seed": 60, "for": 0.6},
+    {"at": 1.28, "what": "cone", "from": "hero", "x": -0.367, "y": 0.78, "layer": "mid", "w": 1.12, "rot": -80.9, "tall": 0.14285714285714285, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 1.4, "hit": 1, "what": "pillar", "from": "enemy", "x": -0.095, "y": -0.05, "layer": "under", "w": 0.2914285714285714, "tall": 0.8571428571428572, "flip": "h", "for": 0.65},
+    {"at": 1.41, "hit": 1, "what": "ring", "from": "enemy", "x": -0.095, "y": 0.0, "layer": "over", "w": 0.7714285714285714, "flat": 0.22, "thick": 12.571428571428571, "for": 0.34},
+    {"at": 1.4, "hit": 1, "what": "rocks", "from": "enemy", "x": -0.095, "y": 0.0, "layer": "over", "n": 4, "reach": 0.5714285714285714, "size": 40.285714285714285, "seed": 61},
+    {"at": 1.4, "hit": 1, "what": "embers", "from": "enemy", "x": -0.095, "y": 0.08, "layer": "over", "n": 20, "reach": 0.4571428571428572, "seed": 61, "for": 0.6},
+    {"at": 1.68, "what": "cone", "from": "hero", "x": -0.407, "y": 0.78, "layer": "mid", "w": 1.12, "rot": -93.9, "tall": 0.15571428571428572, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 1.8, "hit": 2, "what": "pillar", "from": "enemy", "x": 0.105, "y": -0.05, "layer": "under", "w": 0.32285714285714284, "tall": 0.9142857142857144, "flip": "", "for": 0.7},
+    {"at": 1.81, "hit": 2, "what": "ring", "from": "enemy", "x": 0.105, "y": 0.0, "layer": "over", "w": 0.9428571428571428, "flat": 0.22, "thick": 15.142857142857142, "for": 0.34},
+    {"at": 1.8, "hit": 2, "what": "rocks", "from": "enemy", "x": 0.105, "y": 0.0, "layer": "over", "n": 6, "reach": 0.6428571428571428, "size": 44.57142857142857, "seed": 62},
+    {"at": 1.8, "hit": 2, "what": "embers", "from": "enemy", "x": 0.105, "y": 0.08, "layer": "over", "n": 25, "reach": 0.5142857142857143, "seed": 62, "for": 0.6},
+    {"at": 2.08, "what": "cone", "from": "hero", "x": -0.266, "y": 0.77, "layer": "mid", "w": 1.12, "rot": -79.0, "tall": 0.16857142857142857, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 2.2, "hit": 3, "what": "pillar", "from": "enemy", "x": -0.035, "y": -0.05, "layer": "under", "w": 0.3542857142857143, "tall": 0.9714285714285715, "flip": "h", "for": 0.75},
+    {"at": 2.21, "hit": 3, "what": "ring", "from": "enemy", "x": -0.035, "y": 0.0, "layer": "over", "w": 1.1142857142857143, "flat": 0.22, "thick": 17.714285714285715, "for": 0.34},
+    {"at": 2.2, "hit": 3, "what": "burst", "from": "enemy", "x": -0.035, "y": 0.1, "layer": "mid", "w": 0.5028571428571429, "thin": 0.7, "for": 0.3},
+    {"at": 2.2, "hit": 3, "what": "rocks", "from": "enemy", "x": -0.035, "y": 0.0, "layer": "over", "n": 7, "reach": 0.7142857142857143, "size": 48.857142857142854, "seed": 63},
+    {"at": 2.2, "hit": 3, "what": "embers", "from": "enemy", "x": -0.035, "y": 0.08, "layer": "over", "n": 31, "reach": 0.5714285714285714, "seed": 63, "for": 0.6},
+    {"at": 2.48, "what": "cone", "from": "hero", "x": -0.55, "y": 0.77, "layer": "mid", "w": 1.12, "rot": -99.7, "tall": 0.18142857142857144, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 2.6, "hit": 4, "what": "pillar", "from": "enemy", "x": 0.065, "y": -0.05, "layer": "under", "w": 0.3857142857142857, "tall": 1.0285714285714287, "flip": "", "for": 0.8},
+    {"at": 2.61, "hit": 4, "what": "ring", "from": "enemy", "x": 0.065, "y": 0.0, "layer": "over", "w": 1.2857142857142856, "flat": 0.22, "thick": 20.285714285714285, "for": 0.34},
+    {"at": 2.6, "hit": 4, "what": "rocks", "from": "enemy", "x": 0.065, "y": 0.0, "layer": "over", "n": 8, "reach": 0.7857142857142857, "size": 53.14285714285714, "seed": 64},
+    {"at": 2.6, "hit": 4, "what": "embers", "from": "enemy", "x": 0.065, "y": 0.08, "layer": "over", "n": 37, "reach": 0.6285714285714286, "seed": 64, "for": 0.6},
+    {"at": 2.88, "what": "cone", "from": "hero", "x": -0.479, "y": 0.77, "layer": "mid", "w": 1.12, "rot": -84.8, "tall": 0.19428571428571428, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 3.0, "hit": 5, "what": "pillar", "from": "enemy", "x": -0.135, "y": -0.05, "layer": "under", "w": 0.41714285714285715, "tall": 1.0857142857142859, "flip": "h", "for": 0.85},
+    {"at": 3.01, "hit": 5, "what": "ring", "from": "enemy", "x": -0.135, "y": 0.0, "layer": "over", "w": 1.457142857142857, "flat": 0.22, "thick": 22.857142857142858, "for": 0.34},
+    {"at": 3.0, "hit": 5, "what": "rocks", "from": "enemy", "x": -0.135, "y": 0.0, "layer": "over", "n": 9, "reach": 0.8571428571428572, "size": 57.42857142857143, "seed": 65},
+    {"at": 3.0, "hit": 5, "what": "embers", "from": "enemy", "x": -0.135, "y": 0.08, "layer": "over", "n": 43, "reach": 0.6857142857142857, "seed": 65, "for": 0.6},
+    {"at": 3.28, "what": "cone", "from": "hero", "x": -0.235, "y": 0.77, "layer": "mid", "w": 1.12, "rot": -80.3, "tall": 0.20714285714285713, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 3.4, "hit": 6, "what": "pillar", "from": "enemy", "x": 0.025, "y": -0.05, "layer": "under", "w": 0.44857142857142857, "tall": 1.1428571428571428, "flip": "", "for": 0.827},
+    {"at": 3.41, "hit": 6, "what": "ring", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "w": 1.6285714285714286, "flat": 0.22, "thick": 25.428571428571427, "for": 0.34},
+    {"at": 3.4, "hit": 6, "what": "burst", "from": "enemy", "x": 0.025, "y": 0.1, "layer": "mid", "w": 0.5457142857142857, "thin": 0.7, "for": 0.3},
+    {"at": 3.4, "hit": 6, "what": "rocks", "from": "enemy", "x": 0.025, "y": 0.0, "layer": "over", "n": 11, "reach": 0.9285714285714286, "size": 61.71428571428571, "seed": 66},
+    {"at": 3.4, "hit": 6, "what": "embers", "from": "enemy", "x": 0.025, "y": 0.08, "layer": "over", "n": 48, "reach": 0.7428571428571429, "seed": 66, "for": 0.6},
+    {"at": 3.68, "what": "cone", "from": "hero", "x": -0.615, "y": 0.76, "layer": "mid", "w": 1.12, "rot": -96.5, "tall": 0.22, "hot": 0.24, "thin": 0, "for": 0.26},
+    {"at": 3.8, "hit": 7, "what": "pillar", "from": "enemy", "x": -0.055, "y": -0.05, "layer": "under", "w": 0.48, "tall": 1.2000000000000002, "flip": "h", "for": 0.427},
+    {"at": 3.81, "hit": 7, "what": "ring", "from": "enemy", "x": -0.055, "y": 0.0, "layer": "over", "w": 1.7999999999999998, "flat": 0.22, "thick": 28.0, "for": 0.34},
+    {"at": 3.8, "hit": 7, "what": "rocks", "from": "enemy", "x": -0.055, "y": 0.0, "layer": "over", "n": 12, "reach": 1.0, "size": 66.0, "seed": 67},
+    {"at": 3.8, "hit": 7, "what": "embers", "from": "enemy", "x": -0.055, "y": 0.08, "layer": "over", "n": 54, "reach": 0.8, "seed": 67, "for": 0.6},
+    {"at": 3.88, "what": "gather", "from": "hero", "x": -0.09, "y": 0.315, "layer": "over", "w": 0.34, "reach": 0.7, "n": 110, "seed": 15, "for": 0.3},
+    {"at": 4.02, "what": "glint", "from": "weapon", "x": -0.0004, "y": 0.0, "layer": "over", "w": 1.0, "for": 0.18},
+    {"at": 4.147, "hit": 7, "what": "slash_b", "from": "enemy", "x": 0.125, "y": 0.44, "layer": "under", "w": 1.62, "hot": 0.2, "thin": 0.6, "for": 1.15},
+    {"at": 4.267, "hit": 8, "what": "pillar", "from": "enemy", "x": -0.035, "y": -0.06, "layer": "under", "w": 0.62, "tall": 0.62, "tone": "deep", "hot": 0.05, "for": 1.0},
+    {"at": 4.267, "hit": 8, "what": "ring", "from": "enemy", "x": 0.025, "y": 0.26, "layer": "over", "w": 2.2, "thick": 9, "color": "#bfefff", "for": 0.4},
+    {"at": 4.277, "hit": 8, "what": "ring", "from": "enemy", "x": 0.035, "y": 0.02, "layer": "over", "w": 3.0, "flat": 0.22, "thick": 14, "for": 0.6},
+    {"at": 4.267, "hit": 8, "what": "rocks", "from": "enemy", "x": 0.035, "y": 0.0, "layer": "over", "n": 40, "reach": 1.3, "size": 62, "seed": 77},
+    {"at": 4.267, "hit": 8, "what": "embers", "from": "enemy", "x": 0.035, "y": 0.2, "layer": "over", "n": 120, "reach": 1.1, "seed": 51, "for": 1.9},
+    {"at": 4.387, "hit": 8, "what": "embers", "from": "enemy", "x": 0.115, "y": 1.02, "layer": "over", "n": 150, "reach": 0.05, "seed": 61, "for": 2.3, "up": -0.9, "wide": 1.3},
+    {"at": 1.0, "hit": 0, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.24, "layer": "over", "w": 0.44, "rot": 74, "for": 0.12},
+    {"at": 1.4, "hit": 1, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.29, "layer": "over", "w": 0.44, "rot": -70, "for": 0.12},
+    {"at": 1.8, "hit": 2, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.34, "layer": "over", "w": 0.44, "rot": 82, "for": 0.12},
+    {"at": 2.2, "hit": 3, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.39, "layer": "over", "w": 0.44, "rot": -66, "for": 0.12},
+    {"at": 2.6, "hit": 4, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.24, "layer": "over", "w": 0.44, "rot": 64, "for": 0.12},
+    {"at": 3.0, "hit": 5, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.29, "layer": "over", "w": 0.44, "rot": -80, "for": 0.12},
+    {"at": 3.4, "hit": 6, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.34, "layer": "over", "w": 0.44, "rot": -68, "for": 0.12},
+    {"at": 3.8, "hit": 7, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.39, "layer": "over", "w": 0.44, "rot": 72, "for": 0.12},
+    {"at": 4.267, "hit": 8, "what": "cut", "from": "enemy", "x": 0.03, "y": 0.42, "layer": "over", "w": 0.68, "rot": -28, "for": 0.12}
+   ],
+   "enemy": [
+    {"at": 1.0, "hit": 0, "pose": "struck", "for": 0.05},
+    {"at": 1.05, "hit": 0, "pose": "hurt", "for": 3.95},
+    {"at": 5.0, "hit": 8, "pose": "sink", "for": 0.1},
+    {"at": 5.1, "hit": 8, "pose": "knee", "for": 1.6}
+   ],
+   "lean": [
+    {"at": 4.307, "hit": 8, "rot": -6, "x": -0.02, "sink": 0.06, "for": 0.7}
+   ],
+   "camera": [
+    {"at": 0.1, "zoom": 1.18, "from": "hero", "x": -0.06, "y": 0.3, "go": 0.4, "for": 0.62, "back": 0.16},
+    {"at": 3.86, "zoom": 1.12, "from": "hero", "x": -0.17, "y": 0.08, "go": 0.2, "for": 0.32, "back": 0.08},
+    {"at": 4.767, "zoom": 1.08, "from": "enemy", "x": 0.185, "y": 0.24, "go": 0.6, "for": 0.9, "back": 0.4}
+   ],
+   "dark": [
+    {"at": 0.0, "much": 0.7, "color": "#04102a", "in": 0.1, "for": 0.5, "out": 0.2},
+    {"at": 0.4, "much": 0.9, "color": "#020818", "in": 0.35, "for": 3.84, "out": 0.03},
+    {"at": 4.247, "hit": 8, "much": 0.84, "color": "#041a3c", "in": 0.02, "for": 1.9, "out": 0.7}
+   ],
+   "flood": [],
+   "weapon": []
+  },
+  "hit": {
+   "length": 1.5,
+   "start": 0.54,
+   "tail": 1.5,
+   "hits": [],
+   "body": [
+    {"at": 0.54, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0},
+    {"at": 0.55, "pose": "hurt", "way": 0.0536, "up": 0.0, "go": 0.1, "swings": true},
+    {"at": 0.92, "pose": "recoil", "way": 0.0357, "up": 0.0, "go": 0.0},
+    {"at": 1.17, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.08}
+   ],
+   "effects": [
+    {"at": 0.54, "what": "burst", "from": "hero", "x": 0.081, "y": 0.161, "layer": "mid", "w": 0.5, "hot": 0.03, "for": 0.34},
+    {"at": 0.54, "what": "ring", "from": "hero", "x": 0.065, "y": 0.145, "layer": "mid", "w": 0.484, "thick": 14, "for": 0.25},
+    {"at": 0.58, "what": "dust", "from": "hero", "x": 0.06, "y": 0.0, "layer": "over", "w": 0.323, "for": 0.4},
+    {"at": 0.55, "what": "embers", "from": "hero", "x": 0.012, "y": 0.161, "layer": "over", "n": 30, "reach": 0.4, "seed": 7, "for": 0.5}
+   ],
+   "enemy": [],
+   "camera": [],
+   "dark": [],
+   "flood": [],
+   "weapon": []
+  },
+  "victory": {
+   "length": 1.8,
+   "start": 0.0,
+   "tail": 1.8,
+   "hits": [],
+   "body": [
+    {"at": 0.0, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0},
+    {"at": 0.22, "pose": "raise", "way": 0.0, "up": 0.0, "go": 0.0},
+    {"at": 0.36, "pose": "win", "way": 0.0, "up": 0.0, "go": 0.0, "punch": 0.6}
+   ],
+   "effects": [
+    {"at": 0.24, "what": "gather", "from": "hero", "x": -0.089, "y": 0.209, "layer": "over", "w": 0.12, "reach": 0.2, "n": 24, "for": 0.14},
+    {"at": 0.42, "what": "glint", "from": "weapon", "x": -0.0001, "y": -0.0003, "layer": "over", "w": 0.4, "for": 0.3},
+    {"at": 0.4, "what": "embers", "from": "hero", "x": 0.0, "y": 0.081, "layer": "over", "n": 40, "reach": 0.35, "seed": 4, "for": 1.2, "up": 0.4}
+   ],
+   "enemy": [],
+   "camera": [],
+   "dark": [
+    {"at": 0.3, "much": 0.35, "color": "#06122c", "in": 0.3, "for": 1.4, "out": 0.3}
+   ],
+   "flood": [],
+   "weapon": []
+  },
+  "ko": {
+   "length": 3.0,
+   "start": 0.44,
+   "tail": 3.0,
+   "hits": [],
+   "body": [
+    {"at": 0.44, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0},
+    {"at": 0.45, "pose": "hurt", "way": 0.1429, "up": 0.0, "go": 0.12, "swings": true},
+    {"at": 0.8, "pose": "kneel", "way": 0.0714, "up": 0.0, "go": 0.0, "shade": 1.2},
+    {"at": 1.72, "pose": "lying", "way": 0.3571, "up": 0.0, "go": 0.0, "punch": 0.8, "shade": 1.7}
+   ],
+   "effects": [
+    {"at": 0.44, "what": "burst", "from": "hero", "x": 0.065, "y": 0.161, "layer": "mid", "w": 0.581, "hot": 0.03, "for": 0.36},
+    {"at": 0.44, "what": "ring", "from": "hero", "x": 0.048, "y": 0.145, "layer": "mid", "w": 0.565, "thick": 16, "for": 0.25},
+    {"at": 0.45, "what": "embers", "from": "hero", "x": -0.016, "y": 0.161, "layer": "over", "n": 36, "reach": 0.45, "seed": 7, "for": 0.6},
+    {"at": 0.82, "what": "dust", "from": "hero", "x": -0.06, "y": 0.0, "layer": "over", "w": 0.202, "for": 0.4},
+    {"at": 1.74, "what": "dust", "from": "hero", "x": 0.032, "y": 0.0, "layer": "over", "w": 0.403, "for": 0.55}
+   ],
+   "enemy": [],
+   "camera": [],
+   "dark": [
+    {"at": 1.75, "much": 0.45, "color": "#06122c", "in": 0.5, "for": 1.3, "out": 0.1}
+   ],
+   "flood": [],
+   "weapon": []
+  }
+ }
+}

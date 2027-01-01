@@ -34,6 +34,9 @@ namespace Game.FirstSession
 
         protected override bool HasGo => true;
 
+        /// <summary>False: the server names none, or one of a newer version. Then the page has nothing but a button that asks again.</summary>
+        private bool Knows(string? stage) => stage != null && Stages.Row(Desk, stage) != null;
+
         private IReadOnlyList<string> Rules(Func<Config.FirstSession, IReadOnlyList<string>> of) => Desk.Config.Story is { } rules ? of(rules.FirstSession) : Array.Empty<string>();
         private IReadOnlyList<string> Later() => Rules(s => s.LaterStages);
 
@@ -53,12 +56,16 @@ namespace Game.FirstSession
             var (title, line) = Says();
             var waits = Waits();
             foreach (var e in Head(title, waits)) yield return e;
-            if (Stage == null) yield break;
+            if (!Knows(Stage))
+            {
+                foreach (var e in Go(Text(TextIds.GoOn))) yield return e; // it asks the server again
+                yield break;
+            }
             // The three battles of the session, and which of them is won.
             var way = Rules(s => s.FirstStages).Concat(Later()).ToArray();
             yield return Make.Part("Next", "panel", "top", 110, 440, 860, 306);
             yield return Make.Text("Next/Line", "top", 140, 456, 800, 52, line, "label", "center");
-            yield return Make.Text("Stage", "top", 140, 502, 800, 92, Stages.Name(Desk, Stage), "title", "center");
+            yield return Make.Text("Stage", "top", 140, 502, 800, 92, Stages.Name(Desk, Stage!), "title", "center");
             yield return Make.Part("Way", "art", "top", 540 - 150 * (way.Length - 1), 667, 300 * (way.Length - 1), 6, e => (e.Art, e.Tint) = ("line", "edge"));
             for (var i = 0; i < way.Length; i++)
             {
@@ -69,14 +76,15 @@ namespace Game.FirstSession
                 else yield return Make.Text("Way/" + (i + 1) + "/Number", "top", 540 - 150 * (way.Length - 1) + 300 * i - 40, 644, 80, 52, Written.Number(i + 1), "number", "center");
             }
             var team = Team;
-            // They stand together on the lit stone, the two in the middle a step nearer.
+            // They stand together on the lit stone, all painted, on one line and true to each other.
             yield return Picture("Stone", "portal_floor", "bottom", 540, 1590, 1060, 365);
-            for (var i = 0; i < 4; i++)
+            var here = team.Take(4).Select(u => Desk.Player.Unit(u)).ToArray();
+            var row = Stand.Row(here.Where(u => u != null).Select(u => u!.Unit).ToArray(), 540, 1600, 1040);
+            for (int i = 0, at = 0; i < here.Length; i++)
             {
-                var unit = i < team.Length ? Desk.Player.Unit(team[i]) : null;
-                if (unit == null) continue;
-                float middle = 540 + 215 * (i - (team.Length - 1) / 2f), foot = i == 0 || i == team.Length - 1 ? 1585 : 1635;
-                yield return Picture("Member/" + (i + 1), Things.Fighter(unit.Unit), "bottom", middle, foot - 432 * .46f, 720 * .46f, 864 * .46f);
+                if (!(here[i] is { } unit)) continue;
+                var (x, y, wide, high) = row[at++];
+                yield return Make.Part("Member/" + (i + 1), "art", "bottom", x, y, wide, high, e => e.Art = Things.Fighter(unit.Unit));
             }
             for (var i = 0; i < team.Length && i < 4; i++)
             {
@@ -86,15 +94,25 @@ namespace Game.FirstSession
                 yield return Make.Part("Element/" + (i + 1), "element-badge", "bottom", middle - 112, 1782, 60, 60, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
                 yield return Make.Text("Name/" + (i + 1) + "/Word", "bottom", middle - 50, 1782, 158, 60, Name(unit.Unit).Split(' ')[0], "label", "center");
             }
-            foreach (var e in Go(Text(TextIds.TeamGo), waits == null && team.Length > 0, _wants)) yield return e;
+            // Without a team it is no less ready: the tap makes one first.
+            foreach (var e in Go(Text(TextIds.TeamGo), waits == null, _wants)) yield return e;
         }
 
         /// <summary>The server plays the fight with a config, and the app has to have the same.</summary>
         public override async Task LoadAsync()
         {
             if (Stage == null) return;
-            var version = await Desk.Server.Service<IPlayerService>().GetConfigVersion();
-            _config = version.ContentHash;
+            try { _config = (await Desk.Server.Service<IPlayerService>().GetConfigVersion()).ContentHash; }
+            catch
+            {
+                // Nobody asks any more, so the button may not wait any longer: a tap asks again.
+                if (_wants && Page.IsShown)
+                {
+                    _wants = false;
+                    Page.Draw();
+                }
+                throw;
+            }
             if (!Page.IsShown) return;
             var wants = _wants;
             _wants = false;
@@ -121,8 +139,9 @@ namespace Game.FirstSession
 
         public override void Tapped(string id)
         {
-            if (id != "Go" || Stage == null) return;
-            if (QuestFight.Result?.Invoke(null) is { } result) Desk.Go(result); // he chose Later: this one first, or the win is lost
+            if (id != "Go") return;
+            if (Stage == null || !Knows(Stage)) Desk.Refresh();
+            else if (QuestFight.Result?.Invoke(null) is { } result) Desk.Go(result); // he chose Later: this one first, or the win is lost
             else if (Waits() != null || QuestPlaces.IsShut(Desk, Stage)) Page.Draw();
             else if (Team.Length == 0) Save(Begin);
             else Begin();
@@ -137,7 +156,9 @@ namespace Game.FirstSession
                 Page.Next(); // the answer is still on its way, the question failed, or the config is another one by now
                 return;
             }
-            QuestFight.Start(Desk, Stage, Team, QuestPlaces.ChoiceOf(Desk).Auto, _config, () => _config = null);
+            // By hand: else there is nothing to do for him in his first three battles. Auto is explained after them (AutoView), and "Again" on the result is by hand too.
+            QuestPlaces.ChoiceOf(Desk).Auto = false;
+            QuestFight.Start(Desk, Stage, Team, false, _config, () => _config = null);
         }
     }
 }

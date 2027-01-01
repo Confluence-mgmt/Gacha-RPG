@@ -5,6 +5,17 @@
   "still": "7afd7f120522a4a7baf5626501cebecbb1c5948bf6d95c9af60d38d0fb460da6",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "dd8b7d174962a952b3947d2bd8e420354d0ce0671acfe3f1cd0e37389487ddc3",
-  "atlas": "1a1c09b7e9709f2e66c7025547a05eed3557ef8f1cc339a2bba7fd333179e04e"
+  "animation": "e1b3fcb92c3e46f273b88353ff4c879fc3469fda36608255a626d8620052c0cf",
+  "atlas": "d2159a0c41b8fd9a371fc4479216fd7e7f496f021b9f253ffe440f3fa5a12ac3",
+  "showcases": {
+    "where": "Resources/Showcase/u02/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
+    "tool": "client/Assets/Art/Heroes/Paint~/cut.py u02, then art-src/u01/showcase/heroes.py u02. No model paints here and nothing was bought",
+    "sources": "art-src/units/u01/still/key_u02/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost. The same key picture as in the menus (T-215)",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": {
+      "showcase_figure": "48832e8408dc957e5bc021e2b298ce16fd05451185782af92b40eaa16151b13e",
+      "showcase_aura": "8bdfbb4436588d61a34cbf043bb50d0bd8a546dd05951690aa928fba541d44f9"
+    }
+  }
 }

@@ -79,6 +79,7 @@ namespace Game.Client.Tests
             // From the order into the one call of Unity, and nothing on the way.
             var build = ClientFolder.Read("Assets/Editor/ClientBuild.cs");
             StringAssert.IsMatch(@"\n +Build\(BuildTarget\.Android, [^;]*, order\.Defines\);\n", build);
+            StringAssert.IsMatch(@"\n +Build\(target, BuildTargetGroup\.Standalone, [^;]*, order\.Defines\);\n", build);
             StringAssert.IsMatch(@"private static void Build\([^)]*, string\[\] defines\)", build);
             StringAssert.IsMatch(@"BuildPipeline\.BuildPlayer\(new BuildPlayerOptions\s*\{[^}]*\n +extraScriptingDefines = defines,\n", build);
             Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(build, @"BuildPlayer\(").Count);

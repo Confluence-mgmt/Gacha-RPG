@@ -50,7 +50,7 @@ namespace Game.SummonScreens
             yield return Make.Room("Foot", "bottom", 1870);
             if (_own && _before.Count > 1) yield return Make.Part("Newer", "icon-button", "bottom", 64, 1885, 150, 124, e => e.Icon = "before");
             if (_own && _pulls?.More == true) yield return Make.Part("Older", "icon-button", "bottom", 230, 1885, 150, 124, e => e.Icon = "next");
-            yield return Make.Part("Close", "main-button", "bottom", 536, 1881, 480, 132, e => e.Text = words.Text(Menu.TextIds.Close));
+            yield return Make.Part("Close", "second-button", "bottom", 536, 1881, 480, 132, e => e.Text = words.Text(Menu.TextIds.Close));
         }
 
         public override async Task LoadAsync()
@@ -123,7 +123,8 @@ namespace Game.SummonScreens
                 if (info.Next.LastOfMulti.Length == 0) yield return (words.Text(TextIds.SureInMany, ("tier", tier), ("count", info.MultiCount)), null, "label");
                 else
                 {
-                    yield return (words.Text(TextIds.LastOfMany, ("tier", tier), ("count", info.MultiCount)), null, "label");
+                    yield return ("", null, "body"); // another table
+                    yield return (words.Text(TextIds.LastOfMany, ("tier", tier), ("count", info.MultiCount)), null, "body");
                     foreach (var line in Table(info.Next.LastOfMulti)) yield return line;
                 }
             }

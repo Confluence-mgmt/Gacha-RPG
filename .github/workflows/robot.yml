@@ -1,0 +1,82 @@
+# The app for 64-bit Linux, for the robot that plays it from the first tap (T-254): tools/robot/README.md
+# The same scenes and the same code as the test build of phone.yml. It needs no licence to run, so testers can play it on a machine of their own in the cloud.
+# Only by hand, and only on main. It signs in to Unity like client.yml, by the same scripts, in the same queue and behind the same guard:
+# client/README.md, "The Unity job". Unity's licence is one, so nothing of the three runs side by side.
+# The repo is public: everybody with a GitHub account can download what this hands over.
+name: robot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read # how the runs before this one ended: client/ci/sign_in.py
+concurrency:
+  # With client.yml and phone.yml. Of those that wait only the newest stays, so start this one when no other waits.
+  group: unity
+  cancel-in-progress: false # a run that is cut off could not give the licence back
+jobs:
+  linux:
+    if: github.ref == 'refs/heads/main'
+    environment: unity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # First of all, and without the login. A refused one is never tried again by itself: the account could be locked.
+      - name: Was the last sign-in refused
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I client/ci/sign_in.py guard
+      # The same cache as client.yml, which fills it.
+      - name: Pictures that a run before has kept
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('client/Assets/Art/**') }}
+          restore-keys: lfs-
+      - name: Fetch the pictures of the app that are missing
+        run: git lfs install --local && git lfs pull --include 'client/**'
+      - run: bash scripts/setup.sh
+      - run: bash client/ci/prepare.sh
+      - run: bash client/ci/install-unity.sh
+      - name: Take the licence
+        id: licence
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash client/ci/licence.sh take
+      - name: Build the game for Linux
+        id: build
+        timeout-minutes: 65
+        env:
+          NUMBER: ${{ github.run_number }}
+        run: exec bash client/ci/unity-tests.sh linux # exec: so it hears itself when GitHub cuts it off, and ends Unity
+      - name: Give the licence back
+        if: always() && steps.licence.outcome != 'skipped'
+        env:
+          TAKEN: ${{ steps.licence.outcome }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash client/ci/licence.sh return
+      # Everybody can download it, so every file of it is searched first.
+      - name: Look through the finished files
+        id: look
+        timeout-minutes: 15
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: . client/ci/versions.sh && python3 -I tools/robot/check_game.py client/Build/linux "$RUNNER_TEMP/game-linux"
+      - name: Hand it over
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: game-linux
+          path: ${{ runner.temp }}/game-linux
+          if-no-files-found: error
+          retention-days: 14

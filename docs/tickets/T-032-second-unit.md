@@ -15,7 +15,7 @@
 
 **Stays out of:** `art-src/u01/`
 
-**Blocked by:** T-031, T-041
+**Blocked by:** T-031, T-041, T-253
 
 **Done when:**
 1. All 252 frames, every check green, 8 or better in every row → `art-src/u02/review.md`

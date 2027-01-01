@@ -27,7 +27,6 @@ namespace Game.FirstSession
 
         private StepView? _view, _asked;
         private float _since;
-        private bool _leaves;
 
         /// <summary>
         /// What the server has said about his way, as the store of the player holds it. Whoever goes from here drops it: he may win a battle meanwhile, and then the
@@ -68,7 +67,7 @@ namespace Game.FirstSession
                 SessionStep.FirstStages => typeof(TeamView),
                 SessionStep.LaterStages => typeof(TeamView),
                 SessionStep.Grow => Session.LeveledUp ? typeof(WearView) : typeof(LevelView),
-                SessionStep.Finished => typeof(WaitView),
+                SessionStep.Finished => Mine.KnowsAuto ? typeof(WaitView) : typeof(AutoView),
                 _ => typeof(PassView), // also a step that this app does not know yet
             };
             if (_view?.GetType() == type) return _view;
@@ -116,12 +115,11 @@ namespace Game.FirstSession
         public override void Tick(float milliseconds)
         {
             _since += milliseconds;
-            if (Desk.Player.Loaded && !IsOld && Session.Step == SessionStep.Finished && _view is not { Holds: true })
+            if (Desk.Player.Loaded && !IsOld && Session.Step == SessionStep.Finished && Mine.KnowsAuto && _view is not { Holds: true })
             {
-                if (_leaves) return;
-                _leaves = true;
                 Mine.IsOver();
-                Desk.Back();
+                // With each picture: it does nothing while this page is going already. Home lies behind it. Should it ever not, he goes there all the same.
+                if (!Desk.Back() && Desk.Way.Depth < 2) Desk.Go(MenuFrame.Home);
                 return;
             }
             var view = View();
@@ -276,8 +274,23 @@ namespace Game.FirstSession
     {
         protected override bool HasGo => HasToAsk;
         public override IEnumerable<Element> Parts() => AskAgain();
-        public override void Tick(float milliseconds) => Waits(milliseconds);
         public override void Tapped(string id) => Asks(id);
+
+        private bool _asked;
+
+        /// <summary>
+        /// Somebody else may have heard that there was no answer, as the result of a fight that lay in front, and nobody asks any more: then this one does, once. When that gets no answer either, the
+        /// player reads it here, and has the button.
+        /// </summary>
+        public override void Tick(float milliseconds)
+        {
+            if (!_asked && !Desk.Player.Loaded && !Desk.Player.IsAsking && !Desk.Busy && Desk.PopUp == null)
+            {
+                _asked = true;
+                Desk.Refresh();
+            }
+            Waits(milliseconds);
+        }
     }
 
     /// <summary>

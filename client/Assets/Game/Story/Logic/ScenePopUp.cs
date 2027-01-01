@@ -18,7 +18,7 @@ namespace Game.Story
         private const string Next = "Anywhere", Everything = "All", OnTheLeft = "Left", OnTheRight = "Right";
 
         /// <summary>Where the figures end, behind the box, and where the bodies stand from the left.</summary>
-        private const float Floor = 2110, LeftMiddle = 262, RightMiddle = 760;
+        private const float Floor = 2110, LeftMiddle = 262, RightMiddle = 760, Edge = 10;
 
         private readonly StoryFile _file;
         private readonly (Scene Scene, Line Line)[] _lines;
@@ -77,24 +77,34 @@ namespace Game.Story
                 (e.Art, e.Form) = ("place", "cover");
                 e.HitNumbers = new[] { 0f, 350, 1080, 1990 };
             });
-            foreach (var part in Figure(words, config, OnTheRight, scene.Right, RightMiddle, line).Concat(Figure(words, config, OnTheLeft, scene.Left, LeftMiddle, line))) yield return part;
+            var (right, left) = (Figure(words, config, OnTheRight, scene.Right, RightMiddle, line), Figure(words, config, OnTheLeft, scene.Left, LeftMiddle, line, scene.LeftBehind, scene.LeftMayLeave));
+            foreach (var part in scene.LeftBehind == null ? right.Concat(left) : left.Concat(right)) yield return part;
             var speaker = _file.Who(line.Who);
             yield return Make.Part("Box", "panel", "bottom", 20, 1776, 1040, 344);
             yield return Make.Part("Name", "name-plate", "bottom", 148, 1680, 560, 92, e => (e.Text, e.Tint, e.Role) = (NameOf(words, config, speaker), "title", "section"));
             yield return Make.Part("Sign", "element-badge", "bottom", 22, 1652, 120, 120, e => e.Icon = speaker.Element);
             yield return Make.Text("Words", "bottom", 76, 1822, 888, 240, words.Text(line.Text), "section", "left", true);
             yield return Make.Part("More", "art", "bottom", 978, 2030, 48, 56, e => (e.Art, e.Tint) = ("icon_next", "ready"));
-            yield return Make.Part(Everything, "tick-box", "top", 20, 160, 300, 172, e => (e.Text, e.On) = (words.Text(TextIds.SkipAll), _mine.SkipsAll));
+            // The switch of the options, and its words on one plate with it: over a bright sky they are to be read too.
+            yield return Make.Part("AllPlate", "name-plate", "top", 20, 160, 490, 124);
+            yield return Make.Part(Everything, "switch", "top", 44, 182, 180, 80, e => e.On = _mine.SkipsAll);
+            yield return Make.Text("AllWords", "top", 236, 186, 258, 72, words.Text(TextIds.SkipAll), "label");
             yield return Make.Part(MenuFrame.Close, "second-button", "top", 800, 160, 260, 124, e => e.Text = words.Text(TextIds.Skip));
         }
 
         /// <summary>Who does not speak stands there darker. Nobody without a picture leaves an empty place.</summary>
-        private IEnumerable<Element> Figure(StringTable words, GameConfig config, string id, string? who, float middle, Line line)
+        private IEnumerable<Element> Figure(StringTable words, GameConfig config, string id, string? who, float middle, Line line, Behind? behind = null, bool mayLeave = false)
         {
             if (who == null) yield break;
             var (speaker, speaks) = (_file.Who(who), line.Who == who);
             if (speaker.Picture is { } p && _pictures.Contains(p.Id))
-                yield return Make.Part(id, "art", "bottom", middle - p.Middle, Floor - p.Height, p.Width, p.Height, e => (e.Art, e.Tint) = (p.Id, speaks ? null : "off"));
+            {
+                var share = (behind?.Percent ?? 100) / 100;
+                // All of him above the waist lies on the glass; the box hides the rest.
+                var x = middle - p.Middle * share;
+                if (!mayLeave && p.From is { } from && p.To is { } to) x = Math.Max(Edge - from * share, Math.Min(1080 - Edge - to * share, x));
+                yield return Make.Part(id, "art", "bottom", x, Floor - (behind?.Up ?? 0) - p.Height * share, p.Width * share, p.Height * share, e => (e.Art, e.Tint) = (p.Id, speaks ? null : "off"));
+            }
             else
             {
                 yield return Make.Part(id + "Sign", "element-badge", "bottom", middle - 180, 1000, 360, 360, e => e.Icon = speaker.Element);

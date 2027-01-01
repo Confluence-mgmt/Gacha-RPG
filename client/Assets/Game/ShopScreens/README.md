@@ -9,11 +9,11 @@ frames are not in the repo; the seconds are those of the full tour. Our captures
 
 | Capture | Second | The same | Not the same, and why |
 |---|---|---|---|
-| `Shop` | 386 to 393 | dark head with one button at the left and the two counts of crystals, a pill with the name of the group, a wide card, arrows at both sides, dots, a line, step from group to group | Two buttons of the head and the large banner sell for real money: not there, their room is free. The card is drawn from what the server says (things, how often, price, end), because we have no painted offers |
+| `Shop` | 386 to 393 | dark head with one button at the left and the two counts of crystals, a pill with the name of the group, a wide card, arrows at both sides, dots, a line, step from group to group | Two buttons of the head and the large banner sell for real money: not there. Without the banner the groups begin right under the head, and while there are few their cards grow by up to a quarter (T-249). The card is drawn from what the server says (things, how often, price, end): behind it the place of its group, before it the thing itself, the price as the largest word |
 | `Shop-buy`, `Shop-room` | - | not shown there | a question before anything is paid |
 | `Menu-Menu` | 454 to 457 | width, height, step and order of the buttons, the first one's place, no Back | Moving the account and gift codes: their rooms stay free until somebody brings the place. Personal data and what others have made (Licences) stand at the end. Back to the title is not there yet |
 | `Menu-Player` and the other pages behind it | - | not shown there | rows and panels of the kit |
-| `Town`, `Town-2` | 296 to 310 | each house, its name and the arrows at the same share of the picture, no top bar, no title, no Back, the parts slide sideways | the painted town we own lies behind, and each house stands on an island of its own (`Art/Banners/Paint~/town.py`, T-216): put together out of paintings until the town gets its own. Islands swing a little. The third part of the recording has no house of ours. Mines and diner come after launch: no button, no name. No red mark at the shrine: the server has nothing that waits there |
+| `Town`, `Town-2` | 296 to 310 | order and sides of the houses and the arrows, no top bar, no title, no Back, the parts slide sideways | The houses are 1.3 to 2 times as large and stand further apart: they are what one can tap, and the painted town behind is higher up and darker (T-249). The painted town we own lies behind, and each house stands on an island of its own (`Art/Banners/Paint~/town.py`, T-216): put together out of paintings until the town gets its own; house and rock only, one light, nobody pasted before them (T-265). Islands swing a little. The third part of the recording has no house of ours. Mines and diner come after launch: no button, no name. No red mark at the shrine: what ends must not push |
 | `Town-Forge`, `Town-Alchemist`, `Town-Shrine`, `Town-Craft` | - | not shown there | long list with a row for each thing, a question before anything is paid |
 
 `ShopPictureTests`, `MenuPagesPictureTests` and `TownPictureTests` hold these places on three kinds of glass. The pictures out of Unity
@@ -28,6 +28,9 @@ come from the three `...SceneTests` after each merge.
   goes to what the player can pay, and it stays while it is being paid. What did not fit into the box is said after it.
 - **The shop** shows every open shop. One that only sells room in the box stands behind the button at the top. **The alchemist** has the
   exchanges that never end, **the shrine** those that do. Nothing that costs crystals is an exchange. No id of a shop is written down here.
+- **The red sign in the town** (`TownWaits`): something can be made at the forge or taken at the alchemist that the player has not seen there yet. It goes with the visit, comes again only for something
+  else, and lasts as long as the app runs. Without an answer there is no sign and no message. What costs crystals never gives one.
+- **Pictures of the shop** are chosen in `ShopArt` alone: the place behind a group, the thing of an offer. A group that the app does not know gets one of its own, so the config may sell what it likes.
 - **The forge** asks the server for each count what it would do, and gives the mark of that answer back. While it waits nothing can be made. Another price for the same count is said, as in BuyPopUp.
 - **Guild house** and **Arena** open the places `Guild` and `Arena`, whoever brings them.
 - **SurePopUp** before anything that is gone for good. Its yes is deaf for 0.8 s, so a double tap never says yes.

@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.UiKit.Tests;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+namespace Game.Menu.Tests
+{
+    /// <summary>T-244: what can be given has a word and a picture.</summary>
+    public sealed class ThingsTests
+    {
+        private static readonly string[] Kinds = { "currency", "material", "equipment", "unit" };
+
+        /// <summary>Every thing that a file of the config names: what it gives and takes, what is made, what an event is paid in, who can be had.</summary>
+        private static IEnumerable<string> Named()
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(PaperMenu.Repo, "config"), "*.json"))
+                foreach (var row in ((JContainer)JToken.Parse(File.ReadAllText(file))).DescendantsAndSelf().OfType<JObject>())
+                {
+                    // With a count it is a gift or a price. Without one it is an ability or a banner of that kind.
+                    if (Kinds.Contains(Text(row, "kind")) && row["count"] != null && Text(row, "id") is { } id) yield return id;
+                    if (Text(row, "currency") is { } pays) yield return pays;
+                    if (Text(row, "makes") is { } makes) yield return makes;
+                }
+            foreach (var item in PaperMenu.Config.Tables.EquipmentTable.All) yield return item.Id;
+            foreach (var unit in PaperMenu.Config.Tables.UnitTable.All) yield return unit.Id;
+            foreach (var stone in PaperMenu.Config.Equipment!.BreakStones.All().Values) yield return stone;
+        }
+
+        private static string? Text(JObject row, string key) => row[key] is { Type: JTokenType.String } text ? (string?)text : null;
+
+        [Test]
+        public void EveryThingHasAWord()
+        {
+            var all = Named().Distinct().ToArray();
+            CollectionAssert.IsSubsetOf(new[] { "gold", "rope_strand", "raid_core", "eq_storm_glass", "enhance_small", "stone_heal", "u01" }, all, "the search finds all kinds");
+            CollectionAssert.IsEmpty(all.Where(id => !PaperMenu.Words.HasName("item." + id) && !PaperMenu.Words.HasName("unit." + id)), "a player would not know what he gets");
+            Assert.AreEqual("Event goods", Things.Name(PaperMenu.Words, "event_shell"), "of a newer config, and still no id");
+        }
+
+        /// <summary>Its own picture, or the sign of its kind in the color of that: whoever draws it asks no more.</summary>
+        [Test]
+        public void EveryThingHasAPicture()
+        {
+            var files = Directory.GetFiles(KitFiles.Assets, "*.png", SearchOption.AllDirectories).Where(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/")).ToLookup(Path.GetFileNameWithoutExtension);
+            foreach (var id in Named().Distinct())
+            {
+                var (art, tint) = Things.Picture(id);
+                Assert.AreEqual(1, files[art].Count(), id + " is drawn as " + art);
+                if (tint != null) Assert.IsTrue(KitFiles.Plain().HasColor(tint), id + " " + tint);
+            }
+        }
+
+        /// <summary>
+        /// Ruling R120, by what is IN the files and not by their names: two names of one file are one picture. Only a family may share one, and then each has the color of its own element.
+        /// </summary>
+        [Test]
+        public void NoTwoThingsLookAlike()
+        {
+            var goods = PaperMenu.Config.Tables.CurrencyTable.All.Select(c => c.Id).Concat(PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id)).ToArray();
+            CollectionAssert.IsSubsetOf(new[] { "arena_medal", "guild_mark", "market_bell", "enhance_small", "stone_support", "stone_defense", "boost_hp_king", "raid_core" }, goods);
+            CollectionAssert.IsEmpty(Alike(goods));
+            static string Family(string id) => id.Substring(0, Math.Max(0, id.IndexOf('_')));
+            var families = goods.GroupBy(id => Inside(Things.Picture(id).Art)).Where(g => g.Count() > 1).ToArray();
+            CollectionAssert.IsEmpty(families.Where(g => g.Select(Family).Distinct().Count() > 1).Select(g => string.Join(" = ", g)), "one picture for two kinds of things");
+        }
+
+        /// <summary>What a line of the shop gives looks like nothing that it costs, and like nothing else it gives.</summary>
+        [Test]
+        public void NoOfferLooksLikeItsPrice()
+        {
+            var lines = PaperMenu.Config.Tables.ShopRowTable.All.SelectMany(s => s.Lines).ToArray();
+            Assert.Greater(lines.Length, 20);
+            foreach (var line in lines)
+                CollectionAssert.IsEmpty(Alike(line.Gives.Select(g => g.Id).Concat(line.Price.Select(p => p.Id)).OfType<string>().Distinct()), line.Id);
+        }
+
+        private static IEnumerable<string> Alike(IEnumerable<string> ids) => ids.GroupBy(id =>
+        {
+            var (art, tint) = Things.Picture(id);
+            // As it is painted: no tint, or the word for that.
+            if (tint is null or "sign") return Inside(art);
+            var color = KitFiles.Plain().Color(tint);
+            return Inside(art) + $" {color.R} {color.G} {color.B}";
+        }).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g));
+
+        private static string Inside(string art)
+        {
+            var file = Directory.GetFiles(KitFiles.Assets, art + ".png", SearchOption.AllDirectories).Single(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/"));
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(file)));
+        }
+
+        [Test]
+        public void AnItemThatThisAppDoesNotKnowHasTheSignOfItsKind()
+        {
+            foreach (var id in new[] { "eq_new", "eq_worn_new", "eq_", "item_storm_glass", "eq_storm_glass_2" })
+                StringAssert.StartsWith("icon_", Things.Picture(id).Art, id);
+            Assert.AreEqual(("icon_gold", (string?)"gold"), Things.Picture("gold"));
+            Assert.AreEqual(("icon_book", (string?)"element_fire"), Things.Picture("xp_fire"));
+        }
+    }
+}

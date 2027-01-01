@@ -35,6 +35,7 @@ namespace Game.Menu.Tests
             Assert.AreEqual("Rank 43", menu.Part("Top/Rank").Text);
             Assert.AreEqual("120/120", menu.Part("Top/Energy").Text2);
             Assert.AreEqual("Energy", menu.Part("Top/Energy").Text, "full: nothing to wait for");
+            menu.Pass(1000); // the bar runs there (T-251)
             Assert.AreEqual(1, menu.Part("Top/Energy").Value);
         }
 
@@ -230,6 +231,67 @@ namespace Game.Menu.Tests
             menu.Hold = false;
             Assert.AreEqual(1, seen.Count, "the newer one is there");
         }
+
+        /// <summary>The bars run like the numbers beside them (T-251): within .4 to .9 s, without a step back, and with a new rank over the end and on from 0. The words are right at once.</summary>
+        [Test]
+        public void TheBarsRun()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            void Energy(int points) => menu.Desk.Player.Take(new DailyInfo { Energy = new EnergyInfo { Points = points, Cap = 100, MsForOnePoint = 180_000, NextPointAtMs = menu.Server.TimeMs + 3_600_000 } });
+            Energy(20);
+            menu.Pass(1000);
+            Assert.AreEqual(.2f, menu.Part("Top/Energy").Value, .001f);
+            Energy(80);
+            Assert.AreEqual("80/100", menu.Part("Top/Energy").Text2);
+            var seen = Values(menu, "Top/Energy");
+            CollectionAssert.AreEqual(seen.OrderBy(v => v), seen);
+            Assert.That(seen.Distinct().Count(), Is.GreaterThan(10), "it jumped");
+            Assert.That(seen.First(), Is.LessThan(.5f));
+            Assert.AreEqual(.8f, seen.Last(), .0001f);
+            // The next change in the middle of it goes on from where the bar is.
+            Energy(100);
+            menu.Pass(100);
+            var at = menu.Part("Top/Energy").Value;
+            Energy(10);
+            menu.Pass(PaperMenu.Picture);
+            Assert.AreEqual(at, menu.Part("Top/Energy").Value, .2f);
+            seen = Values(menu, "Top/Energy");
+            CollectionAssert.AreEqual(seen.OrderByDescending(v => v), seen);
+            Assert.AreEqual(.1f, seen.Last(), .0001f);
+
+            void Rank(int rank, int xp) => menu.Desk.Player.Take(new RankEarned { After = new RankProgress { Rank = rank, Xp = xp, Need = 100 } });
+            Rank(5, 70);
+            menu.Pass(1500);
+            Rank(6, 30);
+            seen = Values(menu, "Top/Rank");
+            var turn = seen.ToList().FindIndex(v => v < .5f);
+            Assert.That(seen[turn - 1], Is.GreaterThan(.85f), "over the end");
+            Assert.That(seen[turn], Is.LessThan(.3f), "and on from 0");
+            CollectionAssert.AreEqual(seen.Skip(turn).OrderBy(v => v), seen.Skip(turn));
+            Assert.AreEqual(.3f, seen.Last(), .0001f);
+        }
+
+        /// <summary>Who wants less movement has them where they belong at once.</summary>
+        [Test]
+        public void TheBarsStandStill()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            MenuDesk.Still = () => true;
+            try
+            {
+                menu.Desk.Player.Take(new RankEarned { After = new RankProgress { Rank = 50, Xp = 25, Need = 100 } });
+                Assert.AreEqual(.25f, menu.Part("Top/Rank").Value, .0001f);
+            }
+            finally { MenuDesk.Still = null; }
+        }
+
+        private static float[] Values(PaperMenu menu, string id) => Enumerable.Range(0, 60).Select(_ =>
+        {
+            menu.Pass(PaperMenu.Picture);
+            return menu.Part(id).Value;
+        }).ToArray();
 
         private static void Runs(PaperMenu menu, string id, long from, long to)
         {

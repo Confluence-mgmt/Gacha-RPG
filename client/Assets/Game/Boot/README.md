@@ -70,3 +70,8 @@ Looked up on 2026-12-26.
 | Apple | The age range that a parent shares, as another source (`PhoneSays`, not built yet) | https://developer.apple.com/documentation/declaredagerange |
 
 We ask for month and year and not for the day: less about the person, and the server takes the later birthday (`AgeBook`).
+
+## What it looks like until the logo comes (R112)
+
+The name in the largest letters of a heading, a gold line, and Kaeda's painting of Home. While the app connects she stands there whole. A box is as high as its words need and ends where a test
+build has its own buttons. A high box gets the name on one line and the hero higher, so that it never hides her face; where even that is not enough (many words and three buttons) she is not there (`BootFlowTests`, `StartFlowTests`).

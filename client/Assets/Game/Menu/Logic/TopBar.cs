@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Game.UiKit;
+using KitMotion = Game.UiKit.Motion;
 
 namespace Game.Menu
 {
     /// <summary>
-    /// The name, rank, gold, crystals and energy, as the server last said them. A number that changed runs to its new value. Energy counts down
-    /// to the next point with the clock of the server.
+    /// The name, rank, gold, crystals and energy, as the server last said them. A number that changed runs to its new value, and so do the two bars. Energy counts
+    /// down to the next point with the clock of the server.
     /// </summary>
     internal sealed class TopBar
     {
@@ -19,6 +20,8 @@ namespace Game.Menu
         private readonly MenuDesk _desk;
         private readonly Layer _frame;
         private readonly Dictionary<string, long> _shown = new Dictionary<string, long>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Running> _runs = new Dictionary<string, Running>(StringComparer.Ordinal);
+        private readonly KitMotion _motion;
         private int _onTheWay;
         private (int Points, long Second) _energy;
 
@@ -26,6 +29,7 @@ namespace Game.Menu
         {
             _desk = desk;
             _frame = frame;
+            _motion = new KitMotion(desk.Look);
         }
 
         /// <summary>Where more crystals come from. Null: nowhere for this player, and then the counter only counts.</summary>
@@ -63,9 +67,23 @@ namespace Game.Menu
         }
 
         /// <summary>With every picture. While neither the energy nor its second is another one, there is nothing to do, not even to write words.</summary>
-        public void Tick()
+        public void Tick(float milliseconds)
         {
+            Run(Rank, milliseconds);
+            Run(Energy, milliseconds);
             if (Clock(_desk.Player.EnergyAt(_desk.Now)) != _energy) Show();
+        }
+
+        private void Run(string id, float milliseconds)
+        {
+            if (_runs.TryGetValue(id, out var bar) && bar.IsOn) Move(id, bar, milliseconds);
+        }
+
+        private void Move(string id, Running bar, float milliseconds)
+        {
+            bar.Since += milliseconds;
+            var share = bar.Share(_motion);
+            if (_frame.Has(id) && _frame.Part(id).State == State.Normal) _frame.Change(id, b => b.Value = share);
         }
 
         /// <summary>After each answer of the server: it touches only what is new.</summary>
@@ -82,7 +100,7 @@ namespace Game.Menu
             if (_frame.Part(Name) is var plate && (plate.State != State.Normal || plate.Text != name))
                 _frame.Change(Name, e => (e.Text, e.Role, e.State) = (name, PlayerNames.Role(_desk.Look, name, 383, "number", "label"), State.Normal));
             var rank = player.Rank;
-            Bar(Rank, _desk.Words.Text(TextIds.Rank, ("rank", rank.Rank)), rank.Need > 0 ? Written.Number(Math.Max(0, rank.Need - rank.Xp)) : "", rank.Need > 0 ? Math.Min(1, (float)rank.Xp / rank.Need) : 1);
+            Bar(Rank, _desk.Words.Text(TextIds.Rank, ("rank", rank.Rank)), rank.Need > 0 ? Written.Number(Math.Max(0, rank.Need - rank.Xp)) : "", rank.Need > 0 ? Math.Min(1, (float)rank.Xp / rank.Need) : 1, rank.Rank);
             var energy = player.EnergyAt(_desk.Now);
             _energy = Clock(energy);
             var (points, cap, next) = energy;
@@ -103,11 +121,40 @@ namespace Game.Menu
             else _frame.Change(id, e => (e.Text, e.State) = (Written.Number(now, most), State.Normal));
         }
 
-        private void Bar(string id, string text, string number, float share)
+        /// <param name="round">Which time it fills: the rank. One more, and the bar runs over its end and on from 0.</param>
+        private void Bar(string id, string text, string number, float share, int round = 0)
         {
             var e = _frame.Part(id);
-            if (e.State == State.Normal && e.Text == text && e.Text2 == number && e.Value.Equals(share)) return;
-            _frame.Change(id, b => (b.Text, b.Text2, b.Value, b.State) = (text, number, share, State.Normal));
+            if (!_runs.TryGetValue(id, out var run) || e.State != State.Normal || MenuDesk.Still?.Invoke() == true) _runs[id] = run = new Running(round, share);
+            else if (run.Round != round || !run.To.Equals(share)) _runs[id] = run = new Running(round, share, round > run.Round ? e.Value - 1 : round < run.Round ? share : e.Value);
+            var now = run.Share(_motion);
+            if (e.State == State.Normal && e.Text == text && e.Text2 == number && e.Value.Equals(now)) return;
+            _frame.Change(id, b => (b.Text, b.Text2, b.Value, b.State) = (text, number, now, State.Normal));
+        }
+
+        /// <summary>A bar on its way, in the time that a number takes for as many steps of a hundredth. From is below 0 when it has to go over the end first.</summary>
+        private sealed class Running
+        {
+            private readonly float _from;
+
+            public Running(int round, float to, float? from = null)
+            {
+                (Round, To, _from) = (round, to, from ?? to);
+                IsOn = !_from.Equals(to);
+            }
+
+            public int Round { get; }
+            public float To { get; }
+            public float Since { get; set; }
+            public bool IsOn { get; private set; }
+
+            public float Share(KitMotion motion)
+            {
+                if (!IsOn) return To;
+                var (share, over) = motion.Ran(_from, To, Since);
+                if (over) IsOn = false;
+                return over ? To : share < 0 ? share + 1 : share;
+            }
         }
     }
 }

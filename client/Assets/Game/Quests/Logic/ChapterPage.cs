@@ -45,8 +45,7 @@ namespace Game.Quests
                 var goals = stages.Select(s => Stages.Known(Desk, s.Id)).Where(s => s != null).SelectMany(s => s!.Goals).ToArray();
                 yield return Make.Part(Banner + place, "banner-card", "list", 57, 395 + 273 * (place - 1), 971, 234, e =>
                 {
-                    var name = TextIds.Place + chapter + "." + place;
-                    (e.Form, e.Text, e.Art) = ("place", Desk.Words.HasText(name) ? Desk.Words.Text(name) : Stages.Name(Desk, stages[0].Id), BannerArt.OfPlace(chapter, place));
+                    (e.Form, e.Text, e.Art) = ("place", Stages.PlaceName(Desk, chapter, place) ?? Stages.Name(Desk, stages[0].Id), BannerArt.OfPlace(chapter, place));
                     e.Role = BannerArt.NameIn(BannerArt.ElementOfChapter(chapter));
                     var standing = Stages.StandingOf(Desk, stages);
                     e.Text3 = Desk.Words.Text(goals.Length > 0 ? TextIds.PlaceGoals : TextIds.PlaceStages, ("chapter", chapter), ("first", normal.Min()), ("last", normal.Max()), ("done", goals.Count(g => g.Done)), ("goals", goals.Length));

@@ -17,8 +17,10 @@ No code. One more entry under `scenes` in `config/story.json`, and its words in 
 - `left` and `right`: who stands there, one or two of `speakers`.
 - `lines`: who says it, and the id of the words.
 
-A new speaker is one more entry under `speakers`: his element, and his picture if there is one. The picture lies in `Resources/Looks/Plain/Pictures`; `width` and
-`height` are its size on a screen 1080 wide, `middle` says how far from its left edge the body stands. Without a picture the sign of the element and the name stand there.
+A new speaker is one more entry under `speakers`: his element, and his picture if there is one. The picture lies in `Resources/Looks/Plain/Pictures`; `from` and `to` say where he begins and ends above the waist, and then all of that is kept on the glass. `leftBehind` of a scene
+puts whoever stands at the left behind the other one, smaller and higher: so Kaeda looks over the shield of Dorrin. The giants have neither: they are larger than the glass. In no scene lies anything on a face (`SceneFitsTests`, which knows where each face is). `width` and
+`height` are its size on a screen 1080 wide, `middle` says how far from its left edge the body stands. **Everybody who speaks needs one of his own** (`SpeakerTests`, T-266): only when the app
+cannot load it the sign of the element and the name stand there. The three marshals are three giants that we own, each with an outline of his own and the color of his element (`Preview~/marshals.py`), until T-261 paints them; `SpeakerTests` compares the outlines, so nobody is somebody else in another color.
 
 **Names.** A unit of `config/units.json` has the name that every screen calls it. For anybody else `story.name.[id]` is a stopgap. When he becomes a unit,
 `SceneTests.NobodyHasTwoNames` is red until that line is gone. Dorrin (`u07`) is such a case today. A boss points at his
@@ -26,7 +28,7 @@ name as an enemy, `{name:enemy.…}`, so it also stands in one place.
 
 ## When it comes
 
-- `before`: by itself on the page with Battle, once, as long as the stage was not won. Nothing is begun or paid there yet.
+- `before`: with the tap on Battle, once, as long as the stage was not won: first the team, then the story, and its end leads into the fight (T-267). Nothing is begun or paid before its end, and then everything is asked once more.
 - `after`: by itself on the list that OK on the result leads to, once, for who saw that stage unwon on this phone.
 - **Skip**, and the back gesture of the phone, end it at once. It counts as seen then, for the player who was there when it opened. For the next 0.6 s
   the page is dark and takes no tap (`BreathPopUp`): a tap anywhere lies over Battle too, and a quick tapper taps once too often. When the app closes in the middle it does not, and it comes again.

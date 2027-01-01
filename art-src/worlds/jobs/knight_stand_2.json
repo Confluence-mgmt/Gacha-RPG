@@ -1,0 +1,23 @@
+{
+ "kind": "still",
+ "unit": "en_knight",
+ "name": "stand_2",
+ "prompt": "True pixel art: one battle figure of a game for phones, a grid of 256 by 256 large flat squares, seen from the side and a little from the front. It faces RIGHT.\nPicture 1 is a rough plan of colored blocks. It says only the size, the place, the proportions and the direction: copy these exactly, the feet on the same line, nothing larger and nothing smaller, and redraw every part as a finished figure. Picture 2 is another figure of the same game. Take from it only the finish: the size of the squares, the dark outline one square wide, three clear steps of shading for each material, few calm shapes. Take nothing else from it: no face, no hair, no clothes, no weapon.\nThe figure: an imperial knight in full crimson plate, tall and broad, closed helmet with one orange slit and a low narrow black crest swept back, the dark neck seen between helmet and shoulders, round heavy shoulder plates with a thin orange trim, a smooth chest plate, a dark belt, a dark crimson short cloak with a ragged hem, armored boots, one great sword with a broad plain steel blade, a gold guard, a black grip and a round gold pommel. Both hands are closed fists in dark grey gauntlets, lighter than the grip: each thumb and four fingers wrap all around the black grip, one fist right behind the other, no hand is open and none is hidden. One strong man in armor made to his body, no machine, no doll, no ball joints, no stacked tubes: the upper arm is thick, the forearm tapers to a narrow wrist with a short flared cuff, the thigh is thick, the calf is curved, the ankle narrow, the boot has a heel and a toe.\nThe pose: the knight stands upright and looks to the right, chest out, cloak at his back. both fists are closed around the grip before the belly, the blade rests over the shoulder and points up to the left. feet wide apart and flat on the ground, both armored legs clearly seen.\nLight comes from above and a little from the left. It must be read at once when it is small and on a dark ground: the large shapes are lighter than black and a thin lighter edge lies just inside the outline.\nEvery square is one flat color, hard edges, no blur, no half squares, at most 40 colors. The background stays the flat green of picture 1 everywhere.\nNo light and no effects: no glow around it, no flame that leaves the body, no smoke, no sparks, no slash, no trail, no shadow on the ground, no ground, no text.",
+ "references": [
+  "art-src/units/en_knight/still/guide_3/guide_3.png",
+  "art-src/units/u01/still/battle/level-0-4/generated.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "stand",
+   "shows": "the knight stands upright and looks to the right, chest out, cloak at his back",
+   "weapon": "both fists are closed around the grip before the belly, the blade rests over the shoulder and points up to the left",
+   "stands": "feet wide apart and flat on the ground, both armored legs clearly seen"
+  }
+ ]
+}

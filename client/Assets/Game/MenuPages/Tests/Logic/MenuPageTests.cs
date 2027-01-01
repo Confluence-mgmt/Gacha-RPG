@@ -107,6 +107,19 @@ namespace Game.MenuPages.Tests
             menu.Pass(50);
             Assert.That(_settings.EffectsVolume, Is.InRange(50, 90));
             Assert.AreEqual((100, 100), (_settings.MusicVolume, _settings.VoiceVolume), "only the one under the finger");
+            Assert.IsFalse(menu.Has("Build"), "a build for the stores has no number");
+            var build = OptionsPage.Build;
+            try
+            {
+                OptionsPage.Build = () => "v1 · a · #?";
+                menu.Pass(50);
+                Assert.AreEqual("v1 · a · #?", menu.Part("Build").Text);
+                OptionsPage.Build = () => "v1 · a · #12";
+                menu.Pass(50);
+                Assert.AreEqual("v1 · a · #12", menu.Part("Build").Text, "the server has answered");
+                Assert.AreEqual(menu.Ids.Last(i => i == "Build" || i.StartsWith("Switch/", StringComparison.Ordinal)), "Build", "under all switches");
+            }
+            finally { OptionsPage.Build = build; }
             Assert.IsFalse(menu.Has("Volume/music") || menu.Has("Volume/voices"), "the app has neither yet");
         }
 
@@ -604,8 +617,46 @@ namespace Game.MenuPages.Tests
             menu.Tap("Tabs/Menu");
             menu.Pass(1000);
             Assert.AreEqual("1", menu.Part("Column/Friends").Mark);
-            here.Tick(16, Guid.NewGuid(), menu.Desk.Server); // somebody else signs in: nothing of the one before
-            Assert.AreEqual(1, Here.FriendsWait);
+            // Somebody else signs in, and his answer is still on its way: nothing of the one before.
+            menu.Hold = true;
+            var other = Guid.NewGuid();
+            here.Tick(16, other, menu.Desk.Server);
+            Assert.AreEqual(0, Here.FriendsWait);
+            Assert.IsNull(menu.Part("Tabs/Menu").Mark);
+            Assert.IsNull(menu.Part("Column/Friends").Mark);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual(1, Here.FriendsWait, "and then his own");
+        }
+
+        /// <summary>A line of one row stands level with its switch, on every glass and with every size of letters. One of several rows fills its place from the top.</summary>
+        [Test]
+        public void TheWordsOfASwitchStandBesideIt([Values(1f, 1.3f)] float letters)
+        {
+            Game.UiKit.Tests.KitFiles.LetterScale = letters;
+            try
+            {
+                foreach (var (name, glass) in PaperMenu.Glasses)
+                {
+                    using var menu = new PaperMenu(glass, MenuPagesPlaces.All().ToArray());
+                    menu.Player.WithMenuPages();
+                    menu.Start();
+                    menu.Desk.Go("Options");
+                    menu.Pass(1000);
+                    var single = 0;
+                    foreach (var id in menu.Ids.Where(i => i.StartsWith("Switch/", StringComparison.Ordinal)).Select(i => i.Substring(7)).ToArray())
+                    {
+                        Piece word = menu.Pieces.Single(p => p.Id == "Word/" + id), beside = menu.Pieces.First(p => p.Id == "Switch/" + id);
+                        var rows = Wrap.Lines(word.Text, word.Box.Width, s => Game.UiKit.Tests.Letters.Width(s, menu.Desk.Look.Role(word))).Count;
+                        Assert.AreEqual(rows > 1, word.Lines, id + " on " + name + ": words in lines begin at the top of their place");
+                        if (rows > 1) continue;
+                        single++;
+                        Assert.AreEqual(beside.Box.MiddleY, word.Box.MiddleY, 3, id + " on " + name);
+                    }
+                    Assert.Greater(single, 0, name);
+                }
+            }
+            finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
         }
 
         /// <summary>Two rows of login rewards, two names: the words belong to the ids of the config.</summary>

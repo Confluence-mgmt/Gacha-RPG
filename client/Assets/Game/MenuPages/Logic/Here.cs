@@ -22,7 +22,12 @@ namespace Game.MenuPages
         public static int FriendsWait { get; private set; }
 
         /// <summary>The app begins anew, or a test does.</summary>
-        public static void Forget() => FriendsWait = 0;
+        public static void Forget()
+        {
+            if (FriendsWait == 0) return;
+            FriendsWait = 0;
+            MenuPlaces.MarksAreNew();
+        }
 
         /// <summary>The page of friends knows it too.</summary>
         internal static void Heard(GetFriendsReply friends)
@@ -44,7 +49,7 @@ namespace Game.MenuPages
         public void Tick(float milliseconds, Guid player, GameConnection server)
         {
             if (server.IsSignedOut) return;
-            if (_player != player) FriendsWait = 0;
+            if (_player != player) Forget(); // that was the count of somebody else
             if (_player != player || _seen != _again) (_player, _seen, _wait) = (player, _again, 0);
             _wait -= milliseconds;
             if (_wait > 0 || _asks) return;

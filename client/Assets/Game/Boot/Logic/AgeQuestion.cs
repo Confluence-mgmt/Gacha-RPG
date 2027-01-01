@@ -13,7 +13,7 @@ namespace Game.Boot
     public sealed class AgeQuestion
     {
         private const string MonthKey = "month-", YearKey = "year-";
-        private const float Top = 640, Foot = Top + 960;
+        private const float Top = 680, Foot = Top + 960;
 
         private enum Ask { Month, Year, Both }
 

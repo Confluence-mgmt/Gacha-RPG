@@ -35,12 +35,30 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), Daily.DailyServer.AnyTime);
         using var player = await server.PlayerAsync(("crystals", 7), ("dupe_token", 120), ("guild_mark", 1_000));
         // The event has not begun, so nobody hears of its shop.
-        Assert.Equal(["sh_arena", "sh_garden", "sh_guild", "sh_shrine", "sh_supplies", "sh_tokens", "sh_weekly_raid"], (await player.Shops.GetShops()).Shops.Select(shop => shop.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["sh_arena", "sh_garden", "sh_guild", "sh_shrine", "sh_smith", "sh_supplies", "sh_tokens", "sh_weekly_raid"], (await player.Shops.GetShops()).Shops.Select(shop => shop.Id).Order(StringComparer.Ordinal));
         await player.BuyAsync("sh_supplies", "supplies_item_places", 2);
         await player.BuyAsync("sh_tokens", "tokens_break_stone", 2);
         await player.BuyAsync("sh_guild", "guild_soul", 2);
         Assert.Equal("break_stone 2, crystals_free 1, dupe_token 20, guild_mark 800, soul 10", await player.HasAsync());
         await Refusal.IsAsync(Grpc.Core.StatusCode.FailedPrecondition, ShopsErrorCodes.SoldOut, () => player.BuyAsync("sh_guild", "guild_soul", 1));
+    }
+
+    /// <summary>T-267: what a new player can buy with his first gold, by price, amount and how often a day.</summary>
+    [Fact]
+    public async Task TheCampStoreSellsForGold()
+    {
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), Daily.DailyServer.AnyTime);
+        using var player = await server.PlayerAsync(("gold", 6_500));
+        var lines = (await player.PageAsync("sh_smith")).Lines;
+        Assert.Equal(
+            [("smith_enhance_small", "enhance_small", 3, "gold", 1_000, 3, StockEvery.Day), ("smith_xp_small", "xp_small", 10, "gold", 1_000, 3, StockEvery.Day)],
+            lines.Select(line => (line.Id, Assert.Single(line.Gives).Item, (int)line.Gives[0].Count, Assert.Single(line.Price).Item, (int)line.Price[0].Count, line.Stock, line.StockEvery)));
+        foreach (var line in lines)
+        {
+            await player.BuyAsync("sh_smith", line.Id, 3);
+            await Refusal.IsAsync(Grpc.Core.StatusCode.FailedPrecondition, ShopsErrorCodes.SoldOut, () => player.BuyAsync("sh_smith", line.Id, 1));
+        }
+        Assert.Equal("enhance_small 9, gold 500, xp_small 30", await player.HasAsync());
     }
 
     /// <summary>The event of /config, on a clock of its own: open for 14 days, its shop for 7 more, and energy that was paid counts.</summary>

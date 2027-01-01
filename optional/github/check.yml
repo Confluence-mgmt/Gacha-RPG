@@ -1,10 +1,12 @@
-# Copy to .github/workflows/check.yml. Runs scripts/check.sh on every pushed branch, main included.
+# Copy to .github/workflows/check.yml. Runs scripts/check.sh on main after every push, and on a branch
+# when scripts/ci.sh or scripts/merge-pr.sh asks for it. A save alone starts nothing.
 # scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
 # If the project needs tools that GitHub's machine does not have, write scripts/setup.sh. It is run when it exists.
 name: check
 on:
   push:
-    branches: ['**', '!**/run-**']
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

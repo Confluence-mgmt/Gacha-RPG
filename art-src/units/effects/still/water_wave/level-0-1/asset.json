@@ -1,0 +1,74 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "effects",
+  "name": "water_wave",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "e9f17402b971d42071ae642de1e8579427b6ab9241f73adcdc5bf50e648b2a41",
+    "bytes": 1522727
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "3e50436256baffca8b7ece040b8c361fd5a48493ace6b5d2aab878a9cc6abd4b"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "drawings": [
+    {
+      "name": "water_wave",
+      "shows": "the wave rises from the right and its crest curls over and breaks to the left, the whole height of the picture, on its inner side dense long curved streams run up out of the depth side by side in bright turquoise, clear blue and deep navy, a thick torn crest of white foam throws ragged white claws of spray forward to the left, below it a dark hollow, at its base a wide flat strip of churning foam, many small irregular flecks of foam fly ahead of it. One single closed wave, no second wave behind it, no sky, no moon, no boat. It fills the whole width. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail."
+    }
+  ],
+  "prompt": "One gigantic breaking ocean wave, seen from the side, on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: the wave rises from the right and its crest curls over and breaks to the left, the whole height of the picture, on its inner side dense long curved streams run up out of the depth side by side in bright turquoise, clear blue and deep navy, a thick torn crest of white foam throws ragged white claws of spray forward to the left, below it a dark hollow, at its base a wide flat strip of churning foam, many small irregular flecks of foam fly ahead of it. One single closed wave, no second wave behind it, no sky, no moon, no boat. It fills the whole width. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail. No ground line. No fire, no person, no weapon, no object, no letters, no writing, no logo, no frame, no border, nothing else.",
+  "date": "2026-12-29T10:43:54Z",
+  "terms": {
+    "read_on": "2026-12-29",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-29/provider-d8cde71dc895.txt",
+        "sha256": "d8cde71dc89557e441eaf9572a7cf69e4a71b98c7f057d55d6abf88f03abf6ae"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-29/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-29/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "1K",
+    "shape": "16:9"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2c166-44c9-7470-9e1e-0b594d9050ab",
+  "reservation": "2787659f6af44a23bf64fe08088a75dc",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.03,
+    "state": "list_price",
+    "estimate_usd": 0.03,
+    "basis": "1 picture x 0.03 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

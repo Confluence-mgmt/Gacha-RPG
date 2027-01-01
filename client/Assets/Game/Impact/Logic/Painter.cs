@@ -38,6 +38,8 @@ namespace Game.Impact
             ImpactPicture.Disc => (256, 256),
             ImpactPicture.Panel => (256, 128),
             ImpactPicture.Rush => (32, RushRows),
+            ImpactPicture.PanelLines => (128, 512),
+            ImpactPicture.Rays => (512, 512),
             _ => (384, 384),
         };
 
@@ -64,11 +66,13 @@ namespace Game.Impact
                 case ImpactPicture.Edge: return (1, Smooth((Math.Max(Math.Abs(x), Math.Abs(y)) - .62f) / .38f));
                 case ImpactPicture.Panel:
                     // Measured: at the left it begins at 296, at the right at 414, and ends at 783. So the slope is 118 of 487.
-                    var top = 1 - (118f / 487 * (x + 1));
+                    var top = 1 - (PanelSlope * (x + 1));
                     var light = 1 - (.45f * Math.Abs(y + .1f));
                     return (light, Soft(top - y, .012f) * Soft(y + 1, .012f));
                 case ImpactPicture.FigureBack: return Back(x, y);
                 case ImpactPicture.Rush: return (Lines(x, y), 1);
+                case ImpactPicture.PanelLines: return (1, LinesOfPanel(x, y));
+                case ImpactPicture.Rays: return (1, Ray(x, y, far));
                 case ImpactPicture.FigureBody: return Body(x, y);
                 default: return Front(x, y);
             }
@@ -77,6 +81,7 @@ namespace Game.Impact
         /// <summary>So much of the light of a plain field the rushing lines have, on the whole and in each of their <see cref="ShowcaseLayer.Fine"/> bands: whoever lays them makes their color brighter by that.</summary>
         public const float RushMean = .42f;
 
+        private const float PanelSlope = 118f / 487;
         private const int RushRows = 512, RushColumns = 5;
         private static readonly float[] Rows = RushingRows();
 
@@ -121,6 +126,36 @@ namespace Game.Impact
             var column = Math.Min(RushColumns - 2, (int)across);
             return (float)Math.Pow(Mix(Rows[(row * RushColumns) + column], Rows[(row * RushColumns) + column + 1], across - column), 1 / 2.2);
         }
+
+        /// <summary>They follow the slope above and lie flat below, as the band does. Each comes from nothing on the right, where the hero comes from, and is strongest on the left.</summary>
+        private static float LinesOfPanel(float x, float y)
+        {
+            var top = 1 - (PanelSlope * (x + 1));
+            if (y >= top || y <= -1) return 0;
+            const int lines = 34;
+            float up = (y + 1) / (top + 1) * lines, within = Math.Abs(up - (float)Math.Floor(up) - .5f) * 2;
+            var line = (int)up;
+            float thick = .12f + (.6f * Chance(line, 1) * Chance(line, 2)), from = -1 + (1.2f * Chance(line, 3)), long_ = .5f + (1.3f * Chance(line, 4));
+            var along = (x - from) / long_;
+            if (along <= 0 || along >= 1) return 0;
+            return Soft(thick * (float)Math.Sin(along * Math.PI) - within, .3f) * (.35f + (.65f * Chance(line, 5)));
+        }
+
+        /// <summary>Thin at its inner end and wide outside. None reaches the middle, where the face is.</summary>
+        private static float Ray(float x, float y, float far)
+        {
+            const int rays = 84;
+            var turn = (float)((Math.Atan2(y, x) / (2 * Math.PI)) + .5) * rays;
+            var ray = Math.Min(rays - 1, (int)turn);
+            var from = .2f + (.3f * Chance(ray, 6));
+            if (far <= from) return 0;
+            float wide = (.12f + (.36f * Chance(ray, 7))) * Part((far - from) / .5f), aside = Math.Abs(turn - ray - .5f);
+            // The rim as wide everywhere on the glass, so none gets ragged outside.
+            return Soft((wide - aside) * far * 2 * (float)Math.PI / rays, .006f) * Part((far - from) / .18f) * (.45f + (.55f * Chance(ray, 8)));
+        }
+
+        /// <summary>From 0, below 1, always the same for the same line.</summary>
+        private static float Chance(int line, int what) => new Dice((uint)(((line + 1) * 0x9E3779B1L) ^ (what * 0x85EBCA6BL)) | 1).Next();
 
         /// <summary>A cloak in the wind, and long hair: both blow to the right, away from the enemy.</summary>
         private static (float, float) Back(float x, float y)

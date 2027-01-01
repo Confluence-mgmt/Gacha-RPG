@@ -187,13 +187,16 @@ public sealed class OfferedStageTests(PostgresFixture postgres)
 
         private string Said => _desk.PopUp is null ? "nothing is said" : string.Join(" ", _screens.Last(s => s.Has("Box")).Layout.Elements.Where(e => e.Id == "Box").Select(e => e.Text + ": " + e.Text2));
 
-        private string[] Ids(params string[] starts) => [.. _screens.SelectMany(s => s.Layout.Elements).Where(e => e.State != State.Loading && starts.Any(start => e.Id.StartsWith(start, StringComparison.Ordinal)) && e.Id.Count(c => c == '/') == 1).Select(e => e.Id)];
+        /// <summary>Of two screens in one layer a finger reaches the newer one: what a tab took away leaves behind it (T-251).</summary>
+        private IEnumerable<Screen> Reached => _screens.GroupBy(s => s.Layer).Select(layer => layer.Last());
 
-        private bool Has(string id) => _screens.Any(s => s.Has(id));
+        private string[] Ids(params string[] starts) => [.. Reached.SelectMany(s => s.Layout.Elements).Where(e => e.State != State.Loading && starts.Any(start => e.Id.StartsWith(start, StringComparison.Ordinal)) && e.Id.Count(c => c == '/') == 1).Select(e => e.Id)];
+
+        private bool Has(string id) => Reached.Any(s => s.Has(id));
 
         private async Task TapAsync(string id)
         {
-            var screen = _screens.Last(s => s.Has(id));
+            var screen = Reached.Last(s => s.Has(id));
             Assert.NotEqual(State.Disabled, screen.Layout.Elements.Single(e => e.Id == id).State);
             screen.Tap(id);
             await StillAsync();
@@ -229,7 +232,7 @@ public sealed class OfferedStageTests(PostgresFixture postgres)
 
         IMenuScreen IMenuGlass.Open(ScreenLayout layout, Way way, int layer)
         {
-            var screen = new Screen(layout);
+            var screen = new Screen(layout, layer);
             _screens.Add(screen);
             return screen;
         }
@@ -253,7 +256,7 @@ public sealed class OfferedStageTests(PostgresFixture postgres)
         }
 
         /// <summary>What was laid out, without a picture of it. Nothing takes time.</summary>
-        private sealed class Screen(ScreenLayout layout) : IMenuScreen
+        private sealed class Screen(ScreenLayout layout, int layer) : IMenuScreen
         {
             private bool _closes;
 
@@ -263,6 +266,7 @@ public sealed class OfferedStageTests(PostgresFixture postgres)
             public event Action? Closed;
 
             public ScreenLayout Layout => layout;
+            public int Layer => layer;
             public bool Gone { get; private set; }
             public bool Ready => true;
             public float ListAt { get; set; }

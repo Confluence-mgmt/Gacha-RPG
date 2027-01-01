@@ -66,12 +66,14 @@ namespace Game.Impact.Tests
             Assert.AreEqual(1 + (row.ZoomBp / 10_000f), zoom, .002f);
             Assert.AreEqual(-row.PushSize, pushed, 2, "to the left, away from us");
             Assert.AreEqual(kind == StrikeKind.Break, shards > 0, "the bar shatters");
-            Assert.AreEqual(0, them.Late, 1e-3, "it has caught up");
 
             var sounds = stage.Heard.Where(h => h.Sound != Sound.None).ToArray();
             Assert.AreEqual(1, sounds.Length, "one sound");
             Assert.That(sounds[0].Pitch, Is.InRange(.92f, 1.08f));
             Lasts(row.QuietMs, (float)sounds[0].At, "silence before it");
+            // A quarter faster and not twice as fast since T-258, so it takes longer. Then the fight goes on, and with it the next pause.
+            for (var t = 0f; t < 6 && them.Late > 0; t += Stage.Picture) stage.Next();
+            Assert.AreEqual(0, them.Late, 1e-3, "it has caught up");
         }
 
         [Test]
@@ -201,9 +203,11 @@ namespace Game.Impact.Tests
             var tick = stage.Fight.State.Tick;
             var name = stage.Fight.Figures[stage.Show.CutIn.Unit].Id;
             Assert.IsTrue(stage.Fight.Clock.IsHeld);
-            Assert.AreEqual(1, stage.Heard.Count(h => h.Sound == Sound.Bell), "one bell note");
+            Assert.AreEqual(1, stage.Heard.Count(h => h.Sound == Sound.CutIn), "one sound for it");
             Assert.AreEqual(0, stage.Count(ImpactPicture.FigureBody), "the strike comes first");
 
+            // Each step says its name louder than the last (docs/REFERENCE_TOUR.md: "the name grows").
+            var rest = level == ActionSlot.Arts ? 1.12f : level == ActionSlot.TrueArts ? 1.28f : 1.45f;
             float seen = 0, back = 0, body = 0, front = 0, largest = 0, wasLarge = 0;
             for (var ms = 2 * Stage.Picture * 1000; stage.Fight.State.Tick == tick; ms += Stage.Picture * 1000)
             {
@@ -227,10 +231,11 @@ namespace Game.Impact.Tests
                     Assert.That(a > 0 && b > a && c > b, $"{a} {b} {c}");
                 }
                 largest = Math.Max(largest, show.Name.Scale);
-                if (show.Name.Scale > 1.01f) wasLarge = ms;
+                if (show.Name.Scale > rest * 1.01f) wasLarge = ms;
+                if (ms > steps.NameMs + 20 && show.Name.Alpha > 0) Assert.AreEqual(rest, show.Name.Scale, .001f, "and then it lies still");
                 Assert.IsTrue(ms > length || show.Name.Alpha > 0);
             }
-            Assert.Greater(largest, 1.05f, "the name comes large");
+            Assert.Greater(largest, rest * 1.05f, "the name comes large");
             Assert.That(wasLarge, Is.LessThanOrEqualTo(steps.NameMs + 20));
             Assert.AreEqual((length + still) / 1000f, stage.Held, .05f, name);
 
@@ -266,7 +271,7 @@ namespace Game.Impact.Tests
             two.Until(() => two.Show.CutIn.Unit == 1, () => Assert.IsTrue(two.Fight.Clock.IsHeld && two.Show.Over.Any(p => p.Alpha > 0)));
             Assert.AreEqual(.45f, two.Held, .04f);
             two.Until(() => !two.Fight.Clock.IsHeld);
-            Assert.AreEqual(.45f + 1.2f + .3f, two.Held, .07f);
+            Assert.AreEqual(.45f + 1.2f + .4f, two.Held, .07f); // after a chain the field stands for .4 s, and not for the .3 s of a single one of this level: a breath with all of them poised (T-258)
 
             // The eleventh time it is half as long, and the player can have it otherwise.
             float Length(SeenCutIns seen)
@@ -487,18 +492,18 @@ namespace Game.Impact.Tests
             }
             Assert.AreEqual(.12f, quiet, 1.5f * Stage.Picture);
             stage.Next();
-            CollectionAssert.AreEqual(new[] { Sound.Break }, stage.Heard.Select(h => h.Sound), "the bell alone, and nothing that had waited");
+            CollectionAssert.AreEqual(new[] { Sound.Break }, stage.Heard.Select(h => h.Sound), "the Break alone, and nothing that had waited");
             stage.Show.Strike(StrikeKind.Skill, 0, enemy, Element.Fire);
             stage.Next();
             Assert.AreEqual(2, stage.Heard.Count, "and it goes on");
 
-            // A cut-in that begins in the silence is only late: its bell is not lost.
+            // A cut-in that begins in the silence is only late: its sound is not lost.
             stage = Stage.Quiet();
             stage.Show.Strike(StrikeKind.Break, 0, enemy, Element.Fire);
             stage.Next();
             stage.Show.Call(0, ActionSlot.Arts);
             stage.Rest(.3f);
-            CollectionAssert.IsSubsetOf(new[] { Sound.Break, Sound.Bell }, stage.Heard.Select(h => h.Sound));
+            CollectionAssert.IsSubsetOf(new[] { Sound.Break, Sound.CutIn }, stage.Heard.Select(h => h.Sound));
         }
 
         [Test]
@@ -645,9 +650,11 @@ namespace Game.Impact.Tests
                 stage.Show.Strike(StrikeKind.Skill, 0, stage.Enemy.Unit.Index, Element.Fire);
                 stage.Next();
             }
-            Assert.That(stage.Heard.Min(h => h.Pitch), Is.InRange(.92f, .94f));
-            Assert.That(stage.Heard.Max(h => h.Pitch), Is.InRange(1.06f, 1.08f));
-            Assert.IsTrue(stage.Heard.All(h => Math.Abs(h.Loud - .6f) < .001f), "loud enough, and not at the limit: many come together");
+            // Less than before (8 %, all equally loud): each is another recording now, so the height has to do less, and a voice of matter that is much higher sounds like a toy.
+            Assert.That(stage.Heard.Min(h => h.Pitch), Is.InRange(.95f, .97f));
+            Assert.That(stage.Heard.Max(h => h.Pitch), Is.InRange(1.03f, 1.05f));
+            Assert.That(stage.Heard.Min(h => h.Loud), Is.InRange(.7f, .9f));
+            Assert.That(stage.Heard.Max(h => h.Loud), Is.InRange(.9f, 1f), "how loud each kind is stands in its file");
         }
 
         [Test]
@@ -726,7 +733,8 @@ namespace Game.Impact.Tests
                 else before = Math.Max(before, stage.Dark);
             });
             Assert.That(before, Is.InRange(.45f, .55f), "before the first hit");
-            Assert.Greater(after, .9f, "after it");
+            // .9 until T-258, when it was black. Now it is the deep color of the element, and a little of the place shows through: on film a full color was a wall.
+            Assert.Greater(after, .75f, "after it");
         }
 
         [Test]
@@ -930,69 +938,7 @@ namespace Game.Impact.Tests
             Assert.Less(made / pictures, 8, "bytes for each picture");
         }
 
-        // ---- Sounds and pictures that our own code makes
-
-        [Test]
-        public void SoundsAreShortQuietAndEnd()
-        {
-            var made = new HashSet<double>();
-            foreach (var sound in (Sound[])Enum.GetValues(typeof(Sound)))
-            {
-                if (sound == Sound.None) continue;
-                var wave = Sounds.Make(sound);
-                var seconds = wave.Length / (float)Sounds.Rate;
-                Assert.That(seconds, Is.InRange(.05f, 2.5f), sound.ToString());
-                Assert.That(wave.Max(Math.Abs), Is.InRange(.2f, .51f), sound.ToString());
-                Assert.AreEqual(0, wave[wave.Length - 1], .001f, "no click at the end");
-                Assert.Less(Math.Abs(wave[0]), .06f, "nor at the start");
-                Assert.IsTrue(made.Add(wave.Sum(v => (double)Math.Abs(v))), "each is another one");
-                CollectionAssert.AreEqual(wave, Sounds.Make(sound), "always the same");
-            }
-        }
-
-        /// <summary>The portal opens: first a deep rush, then one clear high note, with nothing of what makes a bell a bell (its minor third, its hum).</summary>
-        [Test]
-        public void PortalSound()
-        {
-            var wave = Sounds.Make(Sound.Portal);
-            double Loud(double note, double from, double to)
-            {
-                double x = 0, y = 0;
-                for (var i = (int)(from * Sounds.Rate); i < (int)(to * Sounds.Rate); i++)
-                {
-                    x += wave[i] * Math.Cos(2 * Math.PI * note * i / Sounds.Rate);
-                    y += wave[i] * Math.Sin(2 * Math.PI * note * i / Sounds.Rate);
-                }
-                return Math.Sqrt(x * x + y * y) / ((to - from) * Sounds.Rate);
-            }
-            double Sum(int from, int to, double begin, double end) => Enumerable.Range(0, (to - from) / 10).Sum(i => Loud(from + 10 * i, begin, end));
-            Assert.Greater(Sum(60, 400, 0, .4), 3 * Sum(800, 4000, 0, .4), "deep first, for as long as it opens");
-            var note = Enumerable.Range(8, 392).Select(i => i * 10.0).OrderByDescending(n => Loud(n, .6, 1)).First();
-            Assert.That(note, Is.InRange(1000, 2000), "then high");
-            foreach (var part in new[] { .5, 1.2, 1.5 }) Assert.Less(Loud(note * part, .6, 1), .02 * Loud(note, .6, 1), "clear: no " + part + " of it");
-            Assert.Less(Loud(note, 0, .3), .02 * Loud(note, .6, 1), "and not before its time");
-        }
-
-        /// <summary>As loud as a Break at most, over the loudest tenth of a second. The short one for the portals after the first is no louder.</summary>
-        [Test]
-        public void ThePortalIsNoLouderThanABreak()
-        {
-            double Loudest(Sound sound)
-            {
-                var wave = Sounds.Make(sound);
-                var (window, sum, most) = (Sounds.Rate / 10, 0.0, 0.0);
-                for (var i = 0; i < wave.Length; i++)
-                {
-                    sum += wave[i] * wave[i] - (i >= window ? wave[i - window] * wave[i - window] : 0);
-                    most = Math.Max(most, sum);
-                }
-                return Math.Sqrt(most / window);
-            }
-            var limit = Loudest(Sound.Break);
-            Assert.That(Loudest(Sound.Portal), Is.InRange(.6 * limit, 1.05 * limit));
-            Assert.That(Loudest(Sound.PortalShort), Is.InRange(.4 * limit, 1.05 * limit));
-            Assert.Less(Sounds.Make(Sound.PortalShort).Length, Sounds.Make(Sound.Portal).Length / 2);
-        }
+        // ---- Pictures that our own code makes. The sounds are files now: BlowFileTests.
 
         [Test]
         public void TheRushingLinesAreNoLightMoreInAnyBand()
@@ -1018,7 +964,7 @@ namespace Game.Impact.Tests
                 var bytes = Painter.Paint(picture);
                 Assert.AreEqual(width * height * 4, bytes.Length, picture.ToString());
                 Assert.Greater(bytes.Where((_, i) => i % 4 == 3).Max(), 200, picture.ToString());
-                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush) continue; // these reach over the whole field, or to its edge
+                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush or ImpactPicture.Rays) continue; // these reach over the whole field, or to its edge
                 for (var x = 0; x < width; x++) Assert.AreEqual((0, 0), ((int)bytes[(x * 4) + 3], (int)bytes[((height - 1) * width + x) * 4 + 3]), picture + " is cut off");
             }
         }

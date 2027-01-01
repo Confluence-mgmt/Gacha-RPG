@@ -37,7 +37,7 @@ Their pages are in `.claude/agents/`. Add a role only when the numbers show it p
 7. Making or judging a screen, character or animation? Look at the real screenshots first, the drawings second (rulings R28, R30). Where they are and what to see: `docs/REFERENCE_SCREENS.md`.
 8. "Done" means its files are on main. Then update `PROGRESS.md` and the index, run `scripts/save-notes.sh`, start what became free, in the same turn.
 
-With GitHub: `docs/addons/GITHUB.md`. Without: join main into the branch, run `scripts/check.sh` there, then `git merge --no-ff <approved commit>` on main.
+With GitHub: `docs/addons/GITHUB.md`, the merge train. Without: join main into the branch, run `scripts/check.sh` there, then `git merge --no-ff <approved commit>` on main.
 
 ## Keeping the loop alive
 
@@ -53,10 +53,18 @@ An agent works only during its own turn.
 
 ## Keeping usage down
 
-- Ask for short reports back. They stay in the main chat's history.
-- A worker reads its ticket and the files it touches, not every ticket.
+Never save on tests, on independent review, or on the strongest model for code and review. Save on waste:
+
+- One task for one session, a new session for the next. Each step pays for the whole conversation again.
+- Ask for short reports back, 25 lines at most. They stay in the main chat's history.
+- A worker reads its ticket and the files it touches, not every ticket. Parts of files, not whole ones. Big logs by grep.
+- While building and reviewing, run the tests near the change on your own machine. The full check comes with the merge train, once for three to six changes. Only risky work asks for its own before the review, with `scripts/ci.sh`: wallet, buying, summon, accounts, migrations, `shared/`, `sim/`, the check itself.
+- Do not wait in the chat for a run longer than a few minutes without need: end the turn, the result comes back as a new one.
+- Subscribe to a pull request only once it is ready. Answer a cancelled or old run with nothing.
+- Pictures go to judges small and in one sheet, full size only for what is doubtful. At most two blind rounds for each page.
+- Who used how much: `scripts/usage.py`.
 - Small things: do them yourself. Agents are for parallel work, long output and independent eyes.
-- A smaller model for collecting and notes. Code, tests and review stay on the strongest.
+- Collecting, lists and logs: the agent `scout`, on a smaller model. Code, tests, review and judging never.
 
 ## Here and away
 

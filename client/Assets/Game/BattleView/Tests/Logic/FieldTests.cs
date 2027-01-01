@@ -22,6 +22,9 @@ namespace Game.BattleView.Tests
             (720, 1280), (720, 1600), (750, 1334), (828, 1792), (1080, 1920), (1080, 2340), (1125, 2436), (1170, 2532), (1290, 2796), (1440, 3200), (1640, 2360), (2048, 2732),
         };
 
+        /// <summary>Each of them in units of the canvas.</summary>
+        internal static IEnumerable<(float Width, float Height)> EveryGlass() => Glasses.Select(g => (g.Width / PerUnit(g.Width, g.Height), g.Height / PerUnit(g.Width, g.Height)));
+
         [Test]
         public void OneScaleForAll()
         {
@@ -170,9 +173,9 @@ namespace Game.BattleView.Tests
         public void NobodyIsCutOff()
         {
             var waves = Shipped.Value.Tables.StageTable.All.SelectMany(stage => stage.Waves.Select(wave => (stage.Id, wave)))
-                .GroupBy(w => string.Join(" ", w.wave.Enemies.Select(e => $"{e.XMilli} {e.DepthMilli} {e.Boss != null}"))).Select(g => g.First()).ToArray();
+                .GroupBy(w => string.Join(" ", w.wave.Enemies.Select(e => $"{e.XMilli} {e.DepthMilli} {e.Boss != null} {(e.Boss == null ? EnemyFigures.BodyOf(e.Enemy!) : null)}")) + EnemyFigures.HasCaptain(Shipped.Value, w.Id)).Select(g => g.First()).ToArray();
             Assert.Greater(waves.Length, 2, "a crowd, one enemy, one boss");
-            var worst = 0f;
+            var (worst, drawn) = (0f, 0);
             foreach (var (stage, wave) in waves)
                 foreach (var glass in OnTheseGlasses)
                 {
@@ -181,12 +184,31 @@ namespace Game.BattleView.Tests
                     var all = Team(fight, layout, 0, 4).ToList();
                     foreach (var enemy in wave.Enemies)
                     {
-                        var body = Body.Of("en_anybody", enemy.Boss != null);
-                        all.Add(new Standing(layout.Place(enemy.XMilli, enemy.DepthMilli, true, body, all.Count), new[] { StandIn(enemy.Boss != null ? PlainShape.Giant : PlainShape.Beast, body) }));
+                        var (id, body) = (enemy.Boss == null ? enemy.Enemy! : "en_anybody", Body.Of("en_anybody", enemy.Boss != null));
+                        if (enemy.Boss != null || EnemyFigures.BodyOf(id) is not { } kind)
+                        {
+                            all.Add(new Standing(layout.Place(enemy.XMilli, enemy.DepthMilli, true, body, all.Count), new[] { StandIn(enemy.Boss != null ? PlainShape.Giant : PlainShape.Beast, body) }));
+                            continue;
+                        }
+                        drawn++;
+                        if (kind == EnemyBody.Knight && EnemyFigures.HasCaptain(Shipped.Value, stage)) kind = EnemyBody.Captain;
+                        var place = layout.Place(enemy.XMilli, enemy.DepthMilli, true, Body.Of(kind), all.Count);
+                        all.Add(new Standing(place, new[] { Drawn(kind, EnemyPose.Stand) }));
+                        // And whatever he does there, with the whole weapon and the steps he takes.
+                        foreach (EnemyPose pose in Enum.GetValues(typeof(EnemyPose)))
+                        {
+                            var (shape, (back, forth)) = (Drawn(kind, pose), EnemyMoves.StepsIn(pose));
+                            var name = $"{stage} on {glass}: {kind} {pose} at {place.X:0} {place.FeetY:0}";
+                            // He looks to the left in this list and to the right on the field.
+                            Assert.GreaterOrEqual(place.X - ((shape.Right + back) * place.Scale), 0, name + ": left edge");
+                            Assert.LessOrEqual(place.X - ((shape.Left - forth) * place.Scale), layout.Width, name + ": right edge");
+                            Assert.GreaterOrEqual(place.FeetY + (shape.Top * place.Scale), 0, name + ": top");
+                        }
                     }
                     worst = Math.Max(worst, Check(all, layout, 1f / 3, .03f, stage + " on " + glass));
                 }
-            TestContext.Out.WriteLine($"at most {worst:0.00} of one is hidden");
+            TestContext.Out.WriteLine($"at most {worst:0.00} of one is hidden; {drawn} drawn enemies in {waves.Length} waves");
+            Assert.Greater(drawn, 20);
         }
 
         /// <summary>
@@ -306,8 +328,19 @@ namespace Game.BattleView.Tests
             Right = (int)unit.Value["right"]!,
             Head = (int)unit.Value["head"]!,
             Rows = Body.Of(unit.Name, false).Rows,
-            Solid = unit.Value["cells"]!.Select(row => ((string)row!).SelectMany(digit => Enumerable.Range(0, 4).Select(bit => (Convert.ToInt32(digit.ToString(), 16) & (8 >> bit)) != 0)).ToArray()).ToArray(),
+            Solid = Cells(unit.Value["cells"]!),
         }).ToArray());
+
+        /// <summary>What art-src/worlds/pack.py saw of the drawn enemies.</summary>
+        private static readonly Lazy<JObject> Enemies = new Lazy<JObject>(() => JObject.Parse(File.ReadAllText(Path.Combine(Here(), "enemy_silhouettes.json"))));
+
+        private static Shape Drawn(EnemyBody body, EnemyPose pose)
+        {
+            var seen = Enemies.Value[body.ToString().ToLowerInvariant()]![pose == EnemyPose.Windup ? "wind_up" : pose.ToString().ToLowerInvariant()]!;
+            return new Shape { Name = body + " " + pose, Left = (int)seen["x"]!, Top = (int)seen["y"]!, Right = (int)seen["right"]!, Rows = EnemyFigures.RowsOf(body), Solid = Cells(seen["cells"]!) };
+        }
+
+        private static bool[][] Cells(JToken rows) => rows.Select(row => ((string)row!).SelectMany(digit => Enumerable.Range(0, 4).Select(bit => (Convert.ToInt32(digit.ToString(), 16) & (8 >> bit)) != 0)).ToArray()).ToArray();
 
         private static Shape StandIn(PlainShape shape, Body body)
         {

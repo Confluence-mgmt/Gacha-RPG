@@ -15,6 +15,7 @@ namespace Game.ShopScreens
         public const string NewIn = "shop.new_in";
         public const string SoldOut = "shop.sold_out";
         public const string Thing = "shop.thing";
+        public const string Which = "shop.which";
         public const string AndMore = "shop.and_more";
         public const string Buy = "shop.buy";
         public const string Pay = "shop.pay";
@@ -27,6 +28,16 @@ namespace Game.ShopScreens
         public const string Room = "shop.room";
         public const string UnitPlaces = "shop.unit_places";
         public const string ItemPlaces = "shop.item_places";
+
+        /// <summary>What a thing is for, as the page Items says it: "home.about." and its id, or the kind it is of.</summary>
+        public const string About = "home.about.";
+
+        public const string PlaceArena = "shop.place_arena";
+        public const string PlaceGuild = "shop.place_guild";
+        public const string NeedsRank = "shop.needs_rank";
+        public const string NeedsChapter = "shop.needs_chapter";
+        public const string NeedsStage = "shop.needs_stage";
+        public const string NeedsLater = "shop.needs_later";
 
         /// <summary>How often: "shop.stock." and day, week, month, event or ever.</summary>
         public const string Stock = "shop.stock.";

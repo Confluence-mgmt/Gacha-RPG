@@ -35,6 +35,9 @@ namespace Game.SummonScreens
         /// <summary>The stage: wider than a phone, so that a tablet has no edge either.</summary>
         private const float Wide = 1440, Top = 523, Bottom = 1506;
 
+        /// <summary>How high the stage is on the glass the pages are drawn for. A taller one shows more ground.</summary>
+        public const float StageHigh = Bottom - Top;
+
         private const string New = "Stage/", Old = "Before/", Swipe = "Stage";
 
         /// <summary>Set by the feature that brings it, by a test in the test. Null: the place stays free.</summary>
@@ -88,20 +91,24 @@ namespace Game.SummonScreens
                 ("count", Written.Number(things ? player.Items.Count : player.Units.Count)), ("places", Written.Number(things ? player.Box.ItemPlaces : player.Box.UnitPlaces))), "label");
             yield return Make.Text("Held", "bottom", 650, 1514, 400, 54, words.Text(TextIds.Held, ("count", Written.Number(player.Crystals))), "label", "right");
 
+            // One tray for all that is counted here. At its left the same pulls for money have their place. Without any the way to the sure one is there, as a bar.
+            var offers = Ready && Beside is { } beside ? beside.Parts(Desk, _page!).ToArray() : Array.Empty<Element>();
+            yield return Make.Part("Tray", "art", "bottom", 16, 1578, 1048, 168, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", "well"));
             // The counter to the sure one, at the place of the counter for the exchange. With a free choice it is that one.
             var choice = _info.Choice;
             var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
+            if (end == 1 && sign == "summon") end = 0; // always sure: nothing to count
             if (end > 0)
                 yield return Make.Part("Counter", "second-button", "bottom", 545, 1600, 240, 124, e =>
                 {
                     (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choice : TextIds.Counter, ("count", end)), "number");
                     if (choice.Ready) (e.Tint, e.Mark) = ("heal", "!");
                 });
+            if (end > 0 && offers.Length == 0) yield return Make.Part("Counter/Bar", "progress-bar", "bottom", 48, 1644, 472, 36, e => (e.Value, e.Tint) = (Math.Min(1, (float)now / end), choice.Ready ? "heal" : "gold"));
             yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
             yield return Make.Text("Free", "bottom", 800, 1662, 250, 50, words.Text(TextIds.Free, ("count", Written.Number(player.CrystalsFree))), "label", "right");
 
-            if (Ready && Beside is { } beside)
-                foreach (var e in beside.Parts(Desk, _page!)) yield return e;
+            foreach (var e in offers) yield return e;
             yield return Buy("Single", 30, words.Text(TextIds.PullOne), _info.PriceSingle);
             yield return Buy("Multi", 575, words.Text(TextIds.PullMany, ("count", _info.MultiCount)), _info.PriceMulti);
 
@@ -333,12 +340,12 @@ namespace Game.SummonScreens
                 if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, Bottom - Top });
             });
 
-            // Poster and values: the whole figure. Moves: the small one of a fight.
+            // Poster and values: the whole figure, as high as the stage. On the poster the words lie over his boots.
             var large = moves == null && about != null;
             var known = about != null && Things.IsUnit(about);
-            float wide = known ? 520 : 420, high = known ? 780 : 420, left = values != null ? 540 : known ? 280 : 330;
-            yield return Make.Part(slot + "Whole", "art", "between", (large ? left : 3000) + aside, known ? 560 : 700, wide, high, e => e.Art = about == null ? "icon_summon" : known ? Things.Figure(about) : "icon_" + Things.Icon(about));
-            foreach (var e in _moves.Parts(slot, moves, aside, slot == New && _walks == null, about)) yield return e;
+            var (left, top, wide, high) = known ? HeroArt.Stand(about!, values != null ? 490 : 228, 520, 624, 1006) : (values != null ? 540 : 330, 700, 420, 420);
+            yield return Make.Part(slot + "Whole", "art", "between", (large ? left : 3000) + aside, top, wide, high, e => e.Art = about == null ? "icon_summon" : known ? Things.Figure(about) : "icon_" + Things.Icon(about));
+            foreach (var e in _moves.Parts(slot, moves, aside, slot == New && _walks == null)) yield return e;
 
             var head = moves != null || values != null;
             yield return Make.Part(slot + "Element", "art", "top", (unit != null ? 30 : 3000) + aside, 540, 64, 64, e =>
@@ -348,9 +355,22 @@ namespace Game.SummonScreens
             });
             yield return Make.Text(slot + "Name", "top", (moves != null ? 108 : 40) + aside, moves != null ? 538 : 626, 900, 68, head && there ? Things.Name(words, about!) : null, "section");
             yield return Make.Part(slot + "Move/Plate", "art", "top", (move != null ? 0 : 3000) + aside, 612, 640, 64, e => (e.Art, e.Tint) = ("title", "title"));
-            var kind = move == null ? null : move.Words == TextIds.Skill ? words.Text(move.Words) : words.Name(move.Words);
-            var called = move != null && words.HasName("skill." + move.Skill) ? words.Name("skill." + move.Skill) : null;
-            yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 540, 60, !there || called == null ? there ? kind : null : kind + "  " + called, "body");
+            yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 560, 60, move != null && there ? Called(move) : null, "body");
+            // All four at the foot, with the one that is on now lit: what he can do is there at a glance, also before it was played.
+            for (var i = 0; i < 4; i++)
+            {
+                var one = moves != null && i < moves.Moves.Length ? moves.Moves[i] : null;
+                var isNow = one != null && _moves.IsNow(moves!, i);
+                float x = 30 + 515 * (i % 2), y = 1382 + 60 * (i / 2);
+                yield return Make.Part(slot + "All/" + i + "/Plate", "art", "bottom", (one != null ? x : 3000) + aside, y, 505, 54, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", isNow ? "title" : "well"));
+                yield return Make.Text(slot + "All/" + i, "bottom", x + 26 + aside, y, 453, 54, one != null && there ? Called(one) : null, "small");
+            }
+
+            string Called(StageMove what)
+            {
+                var kind = what.Words == TextIds.Skill ? words.Text(what.Words) : words.Name(what.Words);
+                return words.HasName("skill." + what.Skill) ? kind + "  " + words.Name("skill." + what.Skill) : kind;
+            }
 
             var stats = values?.Unit?.Stats90 ?? values?.Item?.Stats;
             var stars = values?.Unit?.Stars ?? values?.Item?.Stars ?? 0;
@@ -360,6 +380,7 @@ namespace Game.SummonScreens
                 yield return Make.Part(slot + "Star/" + (i + 1), "art", "top", x + aside, 545, 54, 54, e => (e.Art, e.Tint) = ("icon_star", "star"));
             }
             yield return Make.Text(slot + "Level", "top", 40 + aside, 692, 440, 50, there && values?.Unit != null ? words.Text(TextIds.Level90) : null, "body");
+            // Right of the arrow, which stands at their height on a small glass.
             var rows = new[] { (TextIds.Hp, "heal", stats?.Hp), (TextIds.Atk, "physical", stats?.Atk), (TextIds.Def, "defense", stats?.Def) };
             for (var i = 0; i < rows.Length; i++)
             {
@@ -372,11 +393,14 @@ namespace Game.SummonScreens
             // The words at the foot of the poster, as the reference has them: what is sure, and when.
             var poster = page is PosterPage;
             var lines = poster && there ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
-            yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1218, Wide, Bottom - 1218, e => (e.Art, e.Tint) = ("ground", "scrim"));
-            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) + "  " + Say.Kind(Desk, _info.Kind) : null, "title", "center");
+            // It rises softly out of the page, so nothing cuts him.
+            yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1090, Wide, Bottom - 1090, e => e.Art = "ground_fade");
+            yield return Make.Part(slot + "Band/Words", "art", "bottom", (poster ? 40 : 3000) + aside, 1216, 1000, 84 + 48 * Math.Max(1, lines.Length) + 14, e => (e.Art, e.Tint) = ("band", "shade"));
+            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) : null, "title", "center");
             for (var i = 0; i < 4; i++)
-                yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");
-            yield return Make.Text(slot + "Note", "bottom", 40 + aside, 1456, 1000, 44, moves != null && there ? words.Text(TextIds.Note) : null, "small");
+                yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, "label", "center");
+            // Who plays is as in the fight, so nothing has to be said. A painting says what it is.
+            yield return Make.Text(slot + "Note", "top", 40 + aside, 680, 620, 44, moves != null && there && !StageFigures.Has(moves.Unit.Id) ? words.Text(TextIds.Note) : null, "small");
         }
     }
 }

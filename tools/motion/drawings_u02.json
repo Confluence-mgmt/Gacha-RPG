@@ -1,0 +1,154 @@
+{
+ "unit": "u02",
+ "person": "slim young sorceress, same face, same long light violet hair, deep violet hood and cape with thin gold edges and a pale blue lining, violet tunic with a dark belt, dark tights and dark boots",
+ "manner": "calm, light and proud, the force comes from the staff and from the cloth and never from muscle",
+ "weapon": "the staff of dark driftwood, a straight shaft with one gold ring below its bent top, from which hangs one great gold lantern with pale blue water inside, as large as her head",
+ "references": [
+  "art-src/units/u02/still/battle/level-0-1/generated.png"
+ ],
+ "sheets": {
+  "motion_a": [
+   {
+    "name": "raise",
+    "where": "UPPER LEFT, faces left",
+    "shows": "She calls the water up, her body stretched tall, chin lifted, eyes open, the other hand open at the right with the palm up, the cape begins to rise behind her to the right.",
+    "weapon": "The arm nearer to us lifts the staff straight up beside her at the left, the closed fist as high as her chin, the lantern hangs from its bent top beside her head and higher than her face.",
+    "stands": "Feet together and flat on the ground, hips straight above them."
+   },
+   {
+    "name": "hip",
+    "where": "UPPER RIGHT, faces left",
+    "shows": "She gathers force and looks to the left, the cape is wrapped forward round her body at the left.",
+    "weapon": "Both closed hands hold the shaft level at her right hip, the lantern hangs behind her at the right.",
+    "stands": "Knees softly bent, both soles on the ground, hips turned away to the right."
+   },
+   {
+    "name": "thrust",
+    "where": "LOWER LEFT, faces left",
+    "shows": "She thrusts the staff forward with both arms stretched to the left at the height of the chest, hair and cape stream out to the right.",
+    "weapon": "The shaft is level and points to the left, both hands closed round it one behind the other, the lantern hangs down far in front of her at the left.",
+    "stands": "One long step to the left, front knee bent, back leg straight, hips low between the feet."
+   },
+   {
+    "name": "float",
+    "where": "LOWER RIGHT, faces left",
+    "shows": "She floats upright in the air like a dancer, eyes closed, the other arm spread out to the right with an open palm, the cape spreads wide on both sides, one strand of hair floats up at the right.",
+    "weapon": "The staff is upright in the closed fist at the left of her, the lantern hangs from its bent top beside her head.",
+    "stands": "Hips straight, legs close together, one knee slightly pulled up, the toes point down and touch nothing."
+   }
+  ],
+  "motion_b": [
+   {
+    "name": "run",
+    "where": "UPPER LEFT, faces left",
+    "shows": "The first half of a light run to the left, body leaning forward, the cape streams to the right.",
+    "weapon": "The arm nearer to us carries the staff low beside her hip, the closed fist round the shaft, the lantern hangs behind her at the right.",
+    "stands": "The front leg reaches far out to the left, the back leg is stretched behind to the right, hips low."
+   },
+   {
+    "name": "run_b",
+    "where": "UPPER RIGHT, faces left",
+    "shows": "The second half of the same run, body leaning forward, the cape streams to the right.",
+    "weapon": "The arm nearer to us carries the staff low beside her hip as before, the closed fist round the shaft, the lantern hangs behind her at the right.",
+    "stands": "Both knees are bent and pass each other under the hips, one foot on the ground, the other one lifted behind her."
+   },
+   {
+    "name": "sweep",
+    "where": "LOWER LEFT, faces left",
+    "shows": "The end of a wide sweep from the right to the left, the body turned with it, the other arm spread to the right with an open hand as a balance, the cape swings behind her in a wide round curve.",
+    "weapon": "One closed fist holds the shaft in front of her, the lantern hangs far at the left just above the ground.",
+    "stands": "The weight is on the bent front foot, the back foot drags behind, hips turned to the left."
+   },
+   {
+    "name": "hurt",
+    "where": "LOWER RIGHT, faces left",
+    "shows": "She is struck hard from the left, head thrown back, eyes squeezed shut, chest pushed back to the right, the free hand flung out to the left, the hood stays on.",
+    "weapon": "The other hand still holds the staff, which leans back over her shoulder to the upper right, the lantern hangs behind her head.",
+    "stands": "One heel digs in at the left, the other foot is lifted off the ground, hips bent."
+   }
+  ],
+  "motion_c": [
+   {
+    "name": "kneel",
+    "where": "UPPER LEFT, faces left",
+    "shows": "She is exhausted, head hanging, eyes closed, the cape lies round her on the ground.",
+    "weapon": "Both closed hands hold the upright staff in front of her at the left, its lower end stands on the ground and carries her weight, the lantern hangs at the left.",
+    "stands": "On one knee, the other foot flat on the ground, hips low above the heel."
+   },
+   {
+    "name": "lying",
+    "where": "UPPER RIGHT",
+    "shows": "She lies beaten on her back, head to the right, eyes closed, violet hair and the cape spread on the ground under her, one arm limp across her body.",
+    "weapon": "The staff has fallen across her legs, its lower end on the ground at the right, the lantern stands upright on the ground at her feet.",
+    "stands": "Hips and both legs flat on the ground, the feet at the left."
+   },
+   {
+    "name": "calm",
+    "where": "LOWER LEFT, seen from behind",
+    "shows": "The end of the great spell, her back to us, the hood up, the face in lost profile to the left, the cape hangs down long and calm.",
+    "weapon": "The staff rests level behind her neck on both shoulders with both wrists laid over it and the hands hanging loose, the lantern hangs at the left.",
+    "stands": "She stands straight, feet together and flat on the ground, hips straight above them."
+   },
+   {
+    "name": "win",
+    "where": "LOWER RIGHT, turned half toward us",
+    "shows": "She stands relaxed with a gentle smile, her head leans softly against the shaft, hair and cape swing to the right.",
+    "weapon": "The staff is upright on the ground at the left, both hands closed round the shaft one above the other, the lantern hangs at the left.",
+    "stands": "Both soles on the ground, the weight on one leg, hips a little to the right."
+   }
+  ],
+  "motion_d": [
+   {
+    "name": "press",
+    "where": "UPPER LEFT, faces left",
+    "shows": "She presses the tide down, head bowed, eyes on the ground, the cape is blown up high behind her.",
+    "weapon": "The staff stands upright at the left, its lower end struck on the ground in front of her, both hands closed round the shaft one above the other, the lantern hangs at the left.",
+    "stands": "Feet wide apart and flat, knees deeply bent, hips low between them."
+   },
+   {
+    "name": "command",
+    "where": "UPPER RIGHT, faces left",
+    "shows": "She commands with the open hand, which is stretched out to the left at the height of the shoulder, a stern look, the cape streams to the right.",
+    "weapon": "The other hand holds the staff upright behind her at the right, its lower end on the ground, the lantern hangs between the staff and her hood.",
+    "stands": "She stands upright, front foot pointing left, hips straight above the feet."
+   },
+   {
+    "name": "recoil",
+    "where": "LOWER LEFT, faces left",
+    "shows": "The end after a strong push, her body leans back to the right, chin up, calm eyes, the cape settles behind her.",
+    "weapon": "Both closed hands hold the shaft level at the waist, its lower end shows behind her at the right, the lantern hangs at the left.",
+    "stands": "The back knee is bent and carries her, the front leg is straight with the heel down, hips to the right."
+   },
+   {
+    "name": "sink",
+    "where": "LOWER RIGHT, faces left",
+    "shows": "She sinks slowly through the air, head bowed, eyes closed, the cape streams straight up behind her at the right.",
+    "weapon": "Both closed hands hold the staff close in front of her body, it leans a little, the lantern hangs beside her head at the left.",
+    "stands": "Both knees are drawn up in front, the feet under the hips point down and touch nothing."
+   }
+  ],
+  "motion_e": [
+   {
+    "name": "high",
+    "where": "LEFT HALF, faces left",
+    "shows": "She hangs high in the air and rules the sea, chest forward in a proud curve, chin up, the other arm spread to the right with an open palm, the cape spreads wide behind her to the right like a wing.",
+    "weapon": "The arm nearer to us lifts the staff straight up, the closed fist beside her hood, the bent top and the lantern high above her head at the left.",
+    "stands": "One knee is pulled up, the other leg is long with the toes down, nothing under the feet."
+   },
+   {
+    "name": "bring",
+    "where": "RIGHT HALF, faces left",
+    "shows": "She brings the water down, her body in the air bent far forward to the left, face to the lower left, the cape flies straight up.",
+    "weapon": "Both arms have swung the staff down in front of her, both hands closed round the shaft, the lantern hangs at the lower left.",
+    "stands": "The hips are the highest point of the bend, both legs trail behind to the right in the air."
+   }
+  ]
+ },
+ "plans": {
+  "motion_a": "art-src/units/u02/still/guide_motion_a/guide_motion_a.png",
+  "motion_b": "art-src/units/u02/still/guide_motion_b/guide_motion_b.png",
+  "motion_c": "art-src/units/u02/still/guide_motion_c/guide_motion_c.png",
+  "motion_d": "art-src/units/u02/still/guide_motion_d/guide_motion_d.png",
+  "motion_e": "art-src/units/u02/still/guide_motion_e/guide_motion_e.png"
+ }
+}

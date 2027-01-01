@@ -90,9 +90,11 @@ namespace Game.Home.Tests
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, Everything());
+                menu.Player.WithADay();
                 MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "Siege Ropes") { UntilMs = menu.Server.TimeMs + 13 * 86_400_000L + 60_000, Art = BannerArt.OfEvent("ev_rope_01") }, new MenuBanner("Items", "Lamps") });
                 menu.Start();
                 menu.WritePieces("Home", name);
+                foreach (var id in new[] { "Banner", "Event", "News", "Gifts", "Missions", "Raid", "Continue" }) Assert.IsTrue(menu.Has(id), id);
                 menu.Tap("Figure");
                 menu.Pass(300);
                 menu.WritePieces("Home-values", name);
@@ -158,10 +160,11 @@ namespace Game.Home.Tests
         }
 
         /// <summary>Home as it will be when every feature has brought its place.</summary>
-        internal static MenuPlace[] Everything() => HomePlaces.All()
+        /// <param name="next">What Continue says: the name of the next stage.</param>
+        internal static MenuPlace[] Everything(string? next = null) => HomePlaces.All()
             .Concat(HomePage.Places.Concat(MenuFrame.Tabs).Distinct().Except(HomePlaces.All().Select(p => p.Id)).Select(id => new MenuPlace(id, _ => { })
             {
-                Line = id == "Raid" ? desk => "Open for " + desk.Left(desk.Now.ToUnixTimeMilliseconds() + 7_200_000) : id == "Event" ? desk => desk.Left(desk.Now.ToUnixTimeMilliseconds() + 41 * 86_400_000L) : (Func<MenuDesk, string?>?)null,
+                Line = id == "Continue" ? _ => next ?? PaperMenu.Words.Name("stage." + HomeDay.Stage) : id == "Raid" ? desk => desk.Words.Text(TextIds.RaidEnds, ("time", desk.Left(desk.Now.ToUnixTimeMilliseconds() + 3 * HomeDay.Day + 60_000))) : id == "Event" ? desk => desk.Left(desk.Now.ToUnixTimeMilliseconds() + 41 * 86_400_000L) : (Func<MenuDesk, string?>?)null,
                 Missions = id == "Summon" ? new[] { "summoned" } : Array.Empty<string>(),
                 Picture = id == "Event" ? _ => BannerArt.CardOfEvent("ev_ferry_01") : (Func<MenuDesk, string?>?)null,
                 Name = id == "Event" ? _ => "The Black Ferry" : (Func<MenuDesk, string?>?)null,

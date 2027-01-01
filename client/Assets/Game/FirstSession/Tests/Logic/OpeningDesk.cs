@@ -16,25 +16,28 @@ namespace Game.FirstSession.Tests
 
         public static readonly Look Look = Look.Parse(Look.Plain, System.IO.File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
 
-        public OpeningDesk(int glass = 0)
+        public OpeningDesk(int glass = 0) : this(PaperMenu.Glasses[glass].Glass) { }
+
+        /// <param name="order">Another fight than the first one: then there are no lessons.</param>
+        public OpeningDesk(Glass glass, FightOrder? order = null)
         {
             File = OpeningFile.Parse(System.IO.File.ReadAllText(Path.Combine(PaperMenu.Repo, OpeningFile.Path)));
-            Order = Opening.Make(PaperMenu.Config, File);
+            Order = order ?? Opening.Make(PaperMenu.Config, File);
             Fight = Order.Start(PaperMenu.Config);
             var words = new FightWords(PaperMenu.Words, PaperMenu.Config);
             var layout = ScreenLayout.Parse(System.IO.File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/BattleOverlay/Resources/BattleOverlay/fight.layout.json")), words.Say);
             Overlay = new Overlay(Fight, words, layout, Look, (t, r) => t.Length * 20, "Giant");
-            Glass = PaperMenu.Glasses[glass].Glass;
+            Glass = glass;
             Field = new FieldLayout(Glass.Width, Glass.Height, Glass.Below, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
             Overlay.Fit(Glass, Field);
-            Lessons = new OpeningLessons(Overlay, File, PaperMenu.Words);
+            if (order == null) Lessons = new OpeningLessons(Overlay, File, PaperMenu.Words);
         }
 
         public OpeningFile File { get; }
         public FightOrder Order { get; }
         public Fight Fight { get; }
         public Overlay Overlay { get; }
-        public OpeningLessons Lessons { get; }
+        public OpeningLessons Lessons { get; } = null!;
         public Glass Glass { get; }
         public FieldLayout Field { get; }
         public float Seconds { get; private set; }

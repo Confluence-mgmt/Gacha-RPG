@@ -1,0 +1,144 @@
+using System;
+using System.Linq;
+using Game.BattleView;
+using Game.Config;
+using Game.Effects;
+using Game.Impact;
+using Game.Motion;
+using Game.Sim;
+using Game.Sim.FromConfig;
+using ActionSlot = Game.Sim.ActionSlot;
+using EffectConfig = Game.Sim.EffectConfig;
+using Element = Game.Sim.Element;
+using GameConfig = Game.Config.GameConfig;
+
+namespace Game.SummonScreens
+{
+    /// <summary>
+    /// The small stage of a banner: a real fight of one hero with score sheets against a giant who stands, takes everything and never falls. So each move is the one of
+    /// the battle, to the last spark, with its camera, its dark and the limits of its light (R85), and nothing here knows a hero by name. Whoever draws it: StageGlass.
+    /// </summary>
+    public sealed class StageFight
+    {
+        /// <summary>The field that is seen, in units of the canvas: as wide as a phone, as high as the stage of the banner.</summary>
+        public const float Wide = 1080, High = BannerView.StageHigh;
+
+        /// <summary>So long the two stand there before the next move, and no move takes longer than that, whatever goes wrong. In seconds.</summary>
+        public const float Rests = .5f, Longest = 12;
+
+        private const float Picture = 1f / 30;
+
+        private (ActionSlot Slot, MotionAction Action, InputAction Tap) _move;
+        private bool _tapped, _began;
+        private float _since, _rests;
+
+        private StageFight(GameConfig config, ImpactRules rules, string unit, MotionSheets sheets, PaintedBook? book, Func<Element, string?> standIn, Action<string> say)
+        {
+            var (setup, boss) = Setup(config, unit);
+            Fight = new Fight(RulesFromConfig.Make(config), setup, 1, new[] { unit, boss }, config.Combat.Auto.SoloSpeeds);
+            Layout = new FieldLayout(Wide, High + FieldLayout.ControlsHeight, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
+            MotionSheets? Of(string id) => id == unit ? sheets : null;
+            Motion = new MotionShow(Fight, config, Of, say);
+            Bodies = new BodyShow(Fight, Motion, Of);
+            Bodies.Fit(Layout, 1);
+            Effects = new EffectShow(Fight, new EffectBook(Fight, _ => null, standIn, say));
+            if (book != null) Effects.Painted = new PaintedShow(Fight, Motion, Bodies, book);
+            // The cut-in belongs to whoever brings one for the stage (StageFigures.CutIn), before the move and not inside it.
+            Show = new ImpactShow(Fight, rules, config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, 0, Effects);
+            Show.Follow(Motion, Bodies);
+            Show.Fit(Layout);
+            Fight.SkipMoment();
+            // He walks up to the giant before anybody looks.
+            for (var t = 0f; t < 3; t += Picture) Pass(Picture);
+        }
+
+        public Fight Fight { get; }
+        public FieldLayout Layout { get; }
+        public MotionShow Motion { get; }
+        public BodyShow Bodies { get; }
+        public EffectShow Effects { get; }
+        public ImpactShow Show { get; }
+        public Figure Hero => Fight.Figures[0];
+        public Figure Giant => Fight.Figures[1];
+
+        /// <param name="book">The painted effects. Null: the small shapes.</param>
+        /// <param name="standIn">The list of effects of an element, as EffectPainter.StandIn.</param>
+        /// <returns>Null: this config has no giant, no such hero or nothing about hits.</returns>
+        public static StageFight? Of(GameConfig config, string unit, MotionSheets sheets, PaintedBook? book, Func<Element, string?> standIn, Action<string> say) =>
+            config.Impact is { } rules && config.Tables.UnitTable.TryFindById(unit, out _) && config.Tables.StageTable.TryFindById(FightOrder.TestStage, out _) ? new StageFight(config, rules, unit, sheets, book, standIn, say) : null;
+
+        /// <summary>skill, arts, true_arts, super_arts. False: he has no sheet for it.</summary>
+        public bool Play(string action)
+        {
+            var move = action switch
+            {
+                "skill" => (ActionSlot.Skill, MotionAction.Skill, InputAction.Skill),
+                "arts" => (ActionSlot.Arts, MotionAction.Arts, InputAction.Arts),
+                "true_arts" => (ActionSlot.TrueArts, MotionAction.TrueArts, InputAction.TrueArts),
+                "super_arts" => (ActionSlot.SuperArts, MotionAction.SuperArts, InputAction.SuperArts),
+                _ => default,
+            };
+            if (Hero.Unit.Config.Actions.All(a => a.Slot != move.Item1) || move.Item1 == ActionSlot.Basic) return false;
+            (_move, _tapped, _began, _since, _rests) = (move, false, false, 0, 0);
+            return true;
+        }
+
+        /// <summary>True when the move is over, and what burnt with it.</summary>
+        public bool Advance(float seconds)
+        {
+            _since += seconds;
+            if (!_tapped && _since >= Rests)
+            {
+                _tapped = true;
+                Fight.Press(new BattleInput(0, 0, 0, _move.Tap));
+            }
+            Pass(seconds);
+            var plays = Motion.Of(0)?.Action == _move.Action;
+            _began |= plays;
+            if (_began && !plays) _rests += seconds;
+            return _rests >= Rests || _since > Longest;
+        }
+
+        public void Stop()
+        {
+            Show.Stop();
+            Bodies.Stop();
+            Motion.Stop();
+        }
+
+        private void Pass(float seconds)
+        {
+            Fight.Pass(seconds);
+            Show.Draw(seconds);
+            while (Show.TakeSound(out _)) { } // the pages have no sounds of a fight
+        }
+
+        private static (BattleSetup Setup, string Boss) Setup(GameConfig config, string id)
+        {
+            var unit = config.Tables.UnitTable.FindById(id);
+            var hero = new PlayerUnit
+            {
+                UnitId = id,
+                MaxHealth = unit.Stats90.Hp,
+                Attack = unit.Stats90.Atk,
+                Defense = unit.Stats90.Def,
+                Equipment = unit.Slots.Select(_ => (string?)null).ToArray(),
+                Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() },
+            };
+            var whole = SetupFromConfig.Make(config, FightOrder.TestStage, new[] { hero });
+            var waves = config.Tables.StageTable.FindById(FightOrder.TestStage).Waves;
+            var (wave, at) = whole.Waves.SelectMany((w, i) => w.Enemies.Select((e, k) => (Enemy: e, Wave: i, At: k))).Where(e => e.Enemy.Unit.IsBoss).Select(e => (e.Wave, e.At)).First();
+            var (giant, spawn) = (whole.Waves[wave].Enemies[at], waves[wave].Enemies[at]);
+            var setup = new BattleSetup
+            {
+                // Everything is free for him and nobody strikes back. No passives: they would count as something that happened.
+                Players = whole.Players.Select(p => p with
+                {
+                    Unit = p.Unit with { Passives = Array.Empty<EffectConfig>(), Actions = p.Unit.Actions.Where(a => a.Slot != ActionSlot.Basic).Select(a => a with { GaugeCostMilli = 0, CooldownTicks = 0 }).ToArray() },
+                }).ToArray(),
+                Waves = new[] { new WaveSetup { Enemies = new[] { giant with { Unit = giant.Unit with { MaxHealth = 1_000_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = Array.Empty<ActionConfig>() } } } } },
+            };
+            return (setup, spawn.Boss == null ? spawn.Enemy! : config.Tables.BossTable.FindById(spawn.Boss).Enemy);
+        }
+    }
+}

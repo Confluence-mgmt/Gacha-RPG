@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The sounds of the menus</title>
+<title>The sounds of the game</title>
 <style>
   body { font: 17px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 24px 16px 64px; max-width: 760px; background: #1d1a26; color: #efe9dc; }
   h1 { font-size: 26px; margin: 0 0 4px; }
@@ -21,8 +21,8 @@
 </style>
 </head>
 <body>
-<h1>The sounds of the menus</h1>
-<p>Stand-ins, made by our own code, and switched off in the game (ruling R112): a sound designer makes the real ones. Tap one to hear it, as loud as in the game with the slider at full. Best on a phone: that is where they belong.</p>
+<h1>The sounds of the game</h1>
+<p>The very files the game plays, built out of free recordings (docs/BORROWED.md). Tap one to hear it, and again for its next version. Open this page out of the project folder: it reads the files beside it.</p>
 <div class="row"><button id="ten">The first ten, one after the other</button><button id="all">All, one after the other</button><button id="stop">Stop</button></div>
 <h2>As they come in the game</h2>
 <div class="row" id="scenes"></div>
@@ -30,48 +30,47 @@
 <div class="list" id="first"></div>
 <h2>The others</h2>
 <div class="list" id="rest"></div>
-<h2>Beside them: three that were there before</h2>
-<div class="list" id="old"></div>
+<h2>The blows, each in its versions</h2>
+<div class="list" id="blows"></div>
+<h2>Music</h2>
+<div class="list" id="music"></div>
 <script>
 const sounds = [
 /*SOUNDS*/
 ];
-let audio, running = [];
-const buttons = {};
-async function ready() {
-  audio ??= new AudioContext();
-  await audio.resume();
-  for (const s of sounds) s.buffer ??= await audio.decodeAudioData(Uint8Array.from(atob(s.wav), c => c.charCodeAt(0)).buffer);
-}
+const folder = '../../client/Assets/Game/', length = {};
+let running = [];
+const buttons = {}, turn = {};
 function stop() {
-  for (const r of running) { clearTimeout(r.timer); try { r.source.stop(); } catch { } }
+  for (const r of running) { clearTimeout(r.timer); r.sound?.pause(); }
   running = [];
   document.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
 }
-// steps: [milliseconds, name, pitch]
-async function play(steps) {
+// steps: [milliseconds, name, pitch]. An <audio> each: a page out of a folder may play a file beside it, but not read it.
+function play(steps) {
   stop();
-  await ready();
-  const start = audio.currentTime + .08;
   for (const [at, name, pitch = 1] of steps) {
-    const source = audio.createBufferSource(), button = buttons[name];
-    source.buffer = sounds.find(s => s.name === name).buffer;
-    source.playbackRate.value = pitch;
-    source.connect(audio.destination);
-    source.start(start + at / 1000);
-    source.onended = () => button.classList.remove('on');
-    running.push({ source, timer: setTimeout(() => button.classList.add('on'), at + 80) });
+    const { files } = sounds.find(s => s.name === name), button = buttons[name], r = {};
+    const file = files[turn[name] = ((turn[name] ?? -1) + 1) % files.length];
+    r.sound = new Audio(folder + file);
+    r.sound.preservesPitch = false;
+    r.sound.playbackRate = pitch;
+    r.sound.onended = () => button.classList.remove('on');
+    r.timer = setTimeout(() => { button.classList.add('on'); r.sound.play(); }, at);
+    running.push(r);
   }
 }
-const row = list => { let at = 0; return list.map(s => { const step = [at, s.name]; at += s.seconds * 1000 + 700; return step; }); };
+const row = list => list.map((s, i) => [i * 1700, s.name]);
 for (const s of sounds) {
   const b = buttons[s.name] = document.createElement('button');
-  b.innerHTML = `${s.title}<small>${s.when}</small><span>${s.seconds.toFixed(2)} s</span>`;
+  b.innerHTML = `${s.title}<small>${s.when}</small><span>${s.files.length > 1 ? s.files.length + ' versions' : ''}</span>`;
   b.onclick = () => play([[0, s.name]]);
   document.getElementById(s.group).append(b);
 }
 const many = (n, gap, name, from, step) => Array.from({ length: n }, (_, i) => [from + i * gap, name, 1 + step * Math.min(i, 24)]);
 const scenes = {
+  'An Arts': [[0, 'Swipe'], [350, 'cutin'], [700, 'rise_fire'], [2300, 'arts_fire']],
+  'Ten blows': Array.from({ length: 10 }, (_, i) => [i * 130, i % 3 ? 'hit_steel' : 'hit_magic', 1 + i * .012]),
   'Twenty taps': Array.from({ length: 20 }, (_, i) => [i * 260, 'Tap', 1 + (i % 2 ? -1 : 1) * .03 * (.25 + .75 * Math.random())]),
   'Through the menus': [[0, 'Page'], [900, 'Tap'], [1500, 'Open'], [2500, 'Back'], [3200, 'Refused'], [4100, 'Back'], [4800, 'Back']],
   'A reward is claimed': [[0, 'Claim'], [600, 'Coin'], ...many(12, 66, 'Count', 660, .02)],
@@ -85,7 +84,7 @@ for (const [name, steps] of Object.entries(scenes)) {
   document.getElementById('scenes').append(b);
 }
 document.getElementById('ten').onclick = () => play(row(sounds.filter(s => s.group === 'first')));
-document.getElementById('all').onclick = () => play(row(sounds));
+document.getElementById('all').onclick = () => play(row(sounds.filter(s => s.group !== 'music')));
 document.getElementById('stop').onclick = stop;
 </script>
 </body>

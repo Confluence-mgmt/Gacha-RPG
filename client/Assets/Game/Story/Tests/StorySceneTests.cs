@@ -25,6 +25,7 @@ namespace Game.Story.Tests
         private QuestCalls? _calls;
         private Action<MenuDesk, MenuPage, string?>? _scenes;
         private Func<MenuDesk, string, Action?>? _again;
+        private Func<Game.BattleView.FightOrder, bool> _open = null!;
         private string _folder = "";
 
         [SetUp]
@@ -32,14 +33,15 @@ namespace Game.Story.Tests
         {
             _phone = new TestPhone();
             _phone.Player.Energy.Points = 100;
-            (_scenes, _again) = (QuestPlaces.Scenes, QuestPlaces.ReadAgain);
+            (_scenes, _again, _open) = (QuestPlaces.Scenes, QuestPlaces.ReadAgain, QuestFight.Open);
+            QuestFight.Open = _ => true; // the end of a scene leads into the fight, which is not what is looked at here
             _folder = Path.Combine(Application.temporaryCachePath, "story-" + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
         public void RealPhoneAgain()
         {
-            (QuestPlaces.Scenes, QuestPlaces.ReadAgain) = (_scenes, _again);
+            (QuestPlaces.Scenes, QuestPlaces.ReadAgain, QuestFight.Open) = (_scenes, _again, _open);
             _calls = null;
             _phone.Dispose();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
@@ -48,16 +50,16 @@ namespace Game.Story.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator ScenePicture() => Captures.Of("story-scene", Open);
 
-        /// <summary>One tap is the next line, Skip leads back to the page with Battle, and nothing was begun.</summary>
+        /// <summary>One tap is the next line, Skip leads on into the fight, and nothing was begun before it.</summary>
         [UnityTest]
         public IEnumerator NextAndSkip()
         {
             yield return Open();
             Assert.AreEqual("I know this gate.", Finger.Part("Words")!.Text);
+            Assert.IsEmpty(_calls!.Started, "nothing is begun before its end");
             yield return Go("Anywhere", () => Finger.Part("Words")?.Text == "So do I.");
-            yield return Go("Close", () => Finger.Part("Words") == null && Finger.Part("Story") != null);
-            Assert.IsEmpty(_calls!.Started);
-            Assert.AreEqual(100, _phone.Player.Energy.Points);
+            yield return Go("Close", () => _calls!.Started.Count > 0);
+            Assert.AreEqual(Stage, _calls!.Started.Single().Stage);
         }
 
         /// <summary>To the page with Battle of 1-4, where the scene comes by itself: each time for a player who has seen none.</summary>
@@ -79,7 +81,7 @@ namespace Game.Story.Tests
             {
                 if (Finger.Part("title") != null) return false; // the start screen: still signing in
                 if (Finger.Part("Words") != null) return true;
-                if (Time.realtimeSinceStartup >= again && (Finger.Tap("Stage/" + Stage) || Finger.Tap("Quests"))) again = Time.realtimeSinceStartup + 1;
+                if (Time.realtimeSinceStartup >= again && (Finger.Tap("Main") || Finger.Tap("Stage/" + Stage) || Finger.Tap("Quests"))) again = Time.realtimeSinceStartup + 1;
                 return false;
             }, "the scene");
         }

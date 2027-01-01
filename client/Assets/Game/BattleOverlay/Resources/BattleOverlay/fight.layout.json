@@ -9,7 +9,7 @@
   {"id": "Loot", "part": "text", "rect": [226, 164, 640, 86], "at": "top", "text": "-", "role": "button", "align": "center"},
   {"id": "Words", "part": "text", "rect": [40, 700, 1000, 190], "at": "field", "text": "-", "role": "battle", "align": "center"},
   {"id": "Way", "part": "text", "rect": [90, 233, 903, 60], "at": "top", "text": "-", "role": "label", "align": "center"},
-  {"id": "Opening", "part": "text", "rect": [180, 760, 720, 60], "at": "field", "text": "-", "role": "label", "align": "center"},
+  {"id": "Opening", "part": "text", "rect": [180, 350, 720, 60], "at": "field", "text": "-", "role": "label", "align": "center"},
   {"id": "Reading", "part": "pop-up", "rect": [60, 560, 960, 500], "at": "field", "text": "-", "text2": "-"},
   {"id": "Rules/1", "part": "text", "rect": [12, 1209, 860, 46], "at": "bottom", "text": "-", "role": "rule"},
   {"id": "Rules/2", "part": "text", "rect": [12, 1259, 860, 46], "at": "bottom", "text": "-", "role": "rule"},

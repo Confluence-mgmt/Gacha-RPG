@@ -79,6 +79,7 @@ namespace Game.Client.Tests
             BannerView.Beside = new DirectDoor();
             SessionPlaces.Memory = new SessionMemory(In("first-session"), () => SignIn.Player, Ignore);
             HomePage.Session = SessionPlaces.Runs;
+            MenuPlaces.Corner = () => new WayOut();
             Opening.Read = () => File.ReadAllTextAsync(Path.Combine(PaperMenu.Repo, OpeningFile.Path));
             Opening.Report = Reports.Add;
             RoomPlaces.ShowFight = RoomFights.Show;
@@ -88,10 +89,11 @@ namespace Game.Client.Tests
             var cutIns = new SeenCutIns(null, Ignore);
             OptionsPage.Settings = () => comfort;
             OptionsPage.CutIns = new CutInChoice(() => cutIns);
+            OptionsPage.Build = () => null; // BuildInfo gives the line only to a Home where somebody is signed in
             LicencesPage.Read = LicenceFiles.Read;
             Units.TeamStrip.Read(ClientFolder.Read("Assets/Game/Units/Resources/" + Units.TeamStrip.Figures + ".txt"));
-            RevealPopUp.Still = SessionPage.Still = HomePage.Still = Units.GrowPage.Still = Town.TownPage.Still = () => comfort.ReducedShake;
-            RevealPopUp.Calm = () => comfort.ReducedFlashes;
+            RevealPopUp.Still = MenuDesk.Still = BattleView.StageCard.Still = SessionPage.Still = HomePage.Still = Units.GrowPage.Still = Town.TownPage.Still = DropsPage.Still = () => comfort.ReducedShake;
+            RevealPopUp.Calm = DropsPage.Calm = () => comfort.ReducedFlashes;
         }
 
         /// <summary>A question that no stand-in knows, and a fault that Unity writes into its log, which makes a test red there.</summary>
@@ -128,6 +130,8 @@ namespace Game.Client.Tests
         {
             ["QuestFight.Open"] = "loads the Battle scene; a test that begins a fight brings its own",
             ["Opening.Open"] = "loads the Battle scene; a test that begins the first fight brings its own",
+            ["WayOut.Anew"] = "loads the Home scene",
+            ["WayOut.ToStart"] = "loads the Boot scene with a new connection",
             ["QuickAnswer.Server"] = "the connection of the phone (GameNet); a test that tells a victory early brings that of its server",
             ["RoomFights.Leave"] = "leaves the Battle scene, and does nothing without one",
             ["ByItself.Awake"] = "keeps the glass of the phone lit",
@@ -140,7 +144,9 @@ namespace Game.Client.Tests
             ["RoomPlaces.Paste"] = "the clipboard",
             ["RevealPopUp.Opened"] = "a sound",
             ["LoginPopUp.Notes"] = "the folder of the phone; a test of what is remembered brings its own",
+            ["StageFigures.Has"] = "says for whom there is such a figure, and without Unity there is none; a test of the live stage brings its own",
             ["StageFigures.Of"] = "a figure of Unity's; the page has a picture without one",
+            ["DropsPage.Canvas"] = "the elements that paint the chests; the show runs without them",
             ["StageFigures.Free"] = "the memory of those figures",
         };
 

@@ -159,7 +159,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual("New", _menu.Part("Chapter/2").Flag);
             Assert.IsNull(_menu.Part("Chapter/3").Flag);
             Tap("Chapter/3");
-            Assert.AreEqual("It opens when you have won Saint Maelis.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Assert.AreEqual("Win the stage \"Saint Maelis\" to open it.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
             Tap("Close");
 
             Tap("Chapter/1");
@@ -171,7 +171,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual(2, _menu.Part("Stage/s1_3").Count);
             Assert.AreEqual("Complete", _menu.Part("Stage/s1_4").Flag);
             Assert.AreEqual(3, _menu.Part("Stage/s1_4").Count);
-            Assert.AreEqual("Battles 3\nEnergy 5", _menu.Part("Stage/s1_3").Text3);
+            Assert.AreEqual(("Battles 3", "5"), (_menu.Part("Battles/s1_3").Text, _menu.Part("Energy/s1_3").Text));
             Tap("Look/s1_3");
             Assert.AreEqual("Crystals x1", _menu.Part("Goal/three").Text2);
             Assert.AreEqual("Done and paid", _menu.Part("Goal/standing").Text2);
@@ -191,7 +191,7 @@ namespace Game.Quests.Tests
             _menu.Desk.Refresh();
             _menu.Pass(100);
             Go("Quests");
-            Assert.AreEqual("Battles 3\nEnergy 0", _menu.Part("Stage/s2_4").Text3);
+            Assert.AreEqual(("Battles 3", "0"), (_menu.Part("Battles/s2_4").Text, _menu.Part("Energy/s2_4").Text));
             Tap("Stage/s2_4");
             Assert.AreEqual("Energy cost: 0", _menu.Part("Cost").Text);
 
@@ -220,6 +220,43 @@ namespace Game.Quests.Tests
             _menu.Desk.Go("Exploring", with);
             _menu.Pass(1000);
             Assert.AreEqual(State.Selected, _menu.Part("Pages/" + tab).State);
+        }
+
+        /// <summary>T-267: whoever can wait in a stage of the config has a picture that this app brings, before the fight and on the page of the stage: nobody is only a name on an empty panel.</summary>
+        [Test]
+        public void EveryFoeHasHisPicture()
+        {
+            var folder = System.IO.Path.Combine(PaperMenu.Repo, "client/Assets/Game/Quests/Resources/Looks/Plain/Pictures");
+            foreach (var stage in PaperMenu.Config.Tables.StageTable.All)
+                for (var i = 0; i < stage.Waves.Count; i++)
+                    foreach (var foe in Foes.Of(_menu.Desk, stage, i))
+                    {
+                        var face = Foes.Face(_menu.Desk, stage, foe);
+                        Assert.IsTrue(face == "boss" || face != null && System.IO.File.Exists(System.IO.Path.Combine(folder, face + ".png")), stage.Id + " " + foe.Id + ": " + face);
+                    }
+            var fifth = PaperMenu.Config.Tables.StageTable.FindById("s1_5");
+            Assert.AreEqual("foe_captain_fire", Foes.Face(_menu.Desk, fifth, Foes.ChiefOf(_menu.Desk, fifth)!), "the one whom the fight shows");
+        }
+
+        /// <summary>T-267: a new player has no event and no giant, but the daily stages. He lands on those and not on an empty page; a tab that he taps himself stays, empty or not.</summary>
+        [Test]
+        public void ExploringOpensWhereSomethingIs()
+        {
+            _calls.Events.Clear();
+            var giants = _menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.GiantBosses);
+            (giants.Open, giants.Chapter) = (false, 1);
+            _menu.Start();
+            Go("Exploring");
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/material").State);
+            Assert.IsTrue(_menu.Has("Daily/d_gear") && !_menu.Has("None"));
+            Tap("Pages/events");
+            Assert.IsTrue(_menu.Has("None"));
+            _menu.Desk.Refresh();
+            _menu.Pass(1000);
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/events").State, "he asked for it");
+            _calls.Events.Add(new Game.Contracts.EventInfo { Id = "ev_market_01", Earning = true, EndsAtMs = _menu.Player.Server.TimeMs + 90_000_000, Currency = "market_bell" });
+            Go("Exploring");
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/events").State, "an event is what ends first");
         }
 
         [Test]
@@ -421,7 +458,7 @@ namespace Game.Quests.Tests
             Go("Exploring");
             Tap("Pages/giants");
             Tap("Giant/" + QuestCalls.Giant);
-            Assert.AreEqual("Battles 3\nEnergy 15", _menu.Part("Stage/" + QuestCalls.Giant).Text3);
+            Assert.AreEqual(("Battles 3", "15"), (_menu.Part("Battles/" + QuestCalls.Giant).Text, _menu.Part("Energy/" + QuestCalls.Giant).Text));
         }
 
         /// <summary>What a goal pays and when the main reward is sure are the words of the server.</summary>
@@ -660,6 +697,9 @@ namespace Game.Quests.Tests
             OnItsIsland();
             var small = _menu.Place("Chapter/2").X;
             Assert.AreEqual("Sea", _menu.Pieces.Single(p => p.Picture == "sea").Id, "one sky, and it stands still: one that moves along ends at the edges of a tablet");
+            var order = _menu.Pieces.Select(p => p.Id).ToList();
+            foreach (var button in new[] { "Smaller", "Larger" }) Assert.Less(order.IndexOf("List/Foot edge/Line"), order.IndexOf(button), "the dark end of the list covers no button");
+            Assert.Greater(order.IndexOf("List/Foot edge"), order.FindLastIndex(id => id.StartsWith("Chapter/", StringComparison.Ordinal)), "but the islands");
             Assert.IsFalse(_menu.Tap("Smaller"));
             Tap("Larger");
             OnItsIsland();
@@ -670,6 +710,42 @@ namespace Game.Quests.Tests
             Assert.Less(_menu.Place("Chapter/2").X, large);
             Tap("Smaller");
             Assert.AreEqual(small, _menu.Place("Chapter/2").X, .01f);
+        }
+
+        /// <summary>Round 2, Feel, 15: a swipe lets the map glide aside in about .3 s, quickly first and softly at the end. One more on the way goes on from where it is.</summary>
+        [Test]
+        public void TheLargeMapGlides()
+        {
+            _menu.Start();
+            Go("World");
+            Tap("Larger");
+            float Now(string id) => _menu.Place(id).X;
+            var (start, apart) = (Now("Chapter/2"), Now("Land/2") - Now("Chapter/2"));
+            _menu.Swipe("Water", 1);
+            var seen = new List<float>();
+            for (var i = 0; i < 25; i++)
+            {
+                _menu.Pass(16);
+                seen.Add(Now("Chapter/2"));
+                Assert.AreEqual(apart, Now("Land/2") - Now("Chapter/2"), .01f, "sign and island go together");
+            }
+            Assert.Greater(seen[0], start - 120, "it does not jump");
+            for (var i = 1; i < seen.Count; i++) Assert.LessOrEqual(seen[i], seen[i - 1], "one way only");
+            Assert.Greater(seen[4] - seen[9], seen[12] - seen[17], "softly at the end");
+            Assert.AreEqual(start - 270, seen[20], .01f, "there after about .3 s");
+            Assert.AreEqual(start - 270, seen[24], .01f);
+
+            _menu.Swipe("Water", -1);
+            _menu.Pass(100);
+            var half = Now("Chapter/2");
+            _menu.Swipe("Water", -1);
+            _menu.Pass(16);
+            Assert.Less(Math.Abs(Now("Chapter/2") - half), 150, "from where it is");
+            _menu.Pass(600);
+            Assert.AreEqual(start + 270, Now("Chapter/2"), .01f);
+            _menu.Swipe("Water", -1);
+            _menu.Pass(600);
+            Assert.AreEqual(start + 270, Now("Chapter/2"), .01f, "the end of the world");
         }
 
         /// <summary>The next stage is known only with the first answer. The page waits for it, and Back works meanwhile.</summary>
@@ -727,10 +803,13 @@ namespace Game.Quests.Tests
                 var page = new AllStages();
                 Assert.IsTrue(menu.Desk.Go(page));
                 menu.Pass(1500);
-                var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith("Stage/", StringComparison.Ordinal)).ToArray();
+                var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word && new[] { "Stage/", "Number/", "Name/", "Battles/", "Energy/" }.Any(i => p.Id.StartsWith(i, StringComparison.Ordinal))).ToArray();
                 Assert.Greater(page.All.Count, 60);
-                foreach (var part in new[] { "/Name", "/Players", "/Words", "/Cost" })
+                foreach (var part in new[] { "/Players", "/Words" })
                     CollectionAssert.AreEquivalent(page.All.Select(s => "Stage/" + s.Id + part), words.Where(w => w.Id.EndsWith(part, StringComparison.Ordinal)).Select(w => w.Id), name);
+                foreach (var part in new[] { "Name/", "Battles/", "Energy/" })
+                    CollectionAssert.AreEquivalent(page.All.Select(s => part + s.Id), words.Where(w => w.Id.StartsWith(part, StringComparison.Ordinal)).Select(w => w.Id), name);
+                CollectionAssert.AreEquivalent(page.All.Where(s => s.Story != null).Select(s => "Number/" + s.Id), words.Where(w => w.Id.StartsWith("Number/", StringComparison.Ordinal)).Select(w => w.Id), name);
                 CollectionAssert.IsEmpty(words.Where(w => !Letters.Fit(w, menu.Look)).Select(w => $"{w.Id} on {name}: {w.Text}"));
             }
         }

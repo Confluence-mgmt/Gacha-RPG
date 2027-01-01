@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Game.Menu;
 using Game.UiKit;
 using Game.UiKit.Tests;
 using Newtonsoft.Json.Linq;
@@ -32,7 +33,7 @@ namespace Game.Client.Tests
             ("^First-lesson-", "  overlap  Say.* lies on Item ", "the words of a lesson cover the items that cannot be used now"),
             ("^First-lesson-", "  overlap  Tap lies on Card ", "the word over the card that is to be tapped"),
             ("^First-lesson-", "  overlap  Tap/Name .* lies on Card ./Word/Text ", "it covers the word of the card, because the tap is what counts"),
-            ("^First-lesson-", "  cut-off  Hits/./Big ", "a number of the fight that flies up and has no box to stay in"),
+            ("^First-lesson-", "  cut-off  Hits/./(Big|Small) ", "a number of the fight that flies up and has no box to stay in"),
             ("^First-lesson-", "  overlap  Card ./Skill/Ready lies on Card ./SkillBar", "the sign stands at the end of its own bar"),
             ("^Unit-word$", "Word \"LEVEL UP\" lies on", "the word flies over the values"),
             ("^Home-values$", " lies on Continue", "the sheet with the values opens over the buttons"),
@@ -53,6 +54,40 @@ namespace Game.Client.Tests
             bool Fits((string Screens, string Fault, string Why) known, string fault) => Regex.IsMatch(fault.Split(' ')[0], known.Screens) && Regex.IsMatch(fault, known.Fault);
             CollectionAssert.IsEmpty(faults.Where(f => !Known.Any(k => Fits(k, f))));
             CollectionAssert.IsEmpty(Known.Where(k => pages.Any(p => Regex.IsMatch(p.Name.Split(' ')[0], k.Screens)) && !faults.Any(f => Fits(k, f))).Select(k => k.Screens), "not needed any more, take it out");
+        }
+
+        /// <summary>The pages after a fight bring their ground themselves, so QuietGroundTests cannot ask them for it. They are to be read: the dark and soft one, over all of the glass.</summary>
+        [Test]
+        public async Task ResultsLieOnTheQuietGround()
+        {
+            var seen = 0;
+            foreach (var test in EveryPage.Tests().Select(t => (MethodInfo)t.Arguments[0]!).Where(t => EveryPage.FeatureOf(t) == "Results"))
+                foreach (var page in (await EveryPage.Of(test, false)).Values.Where(p => p.Name.StartsWith("Results-", StringComparison.Ordinal) && !p.Name.StartsWith("Results-stop ", StringComparison.Ordinal)))
+                {
+                    var grounds = page.Pieces.Where(p => p.Kind == PieceKind.Picture && p.Cover && p.Box.Width >= page.Glass.Width && p.Box.Height >= page.Glass.Height).Select(p => p.Picture).Distinct().ToArray();
+                    CollectionAssert.AreEqual(new[] { MenuPage.QuietGround }, grounds, page.Name);
+                    seen++;
+                }
+            Assert.GreaterOrEqual(seen, 30);
+        }
+
+        /// <summary>
+        /// Everything above measures a page that has come to rest. The pages after a fight were on the glass then, and walked in from the side before: whoever taps on quickly, as the robot of T-254, saw
+        /// them with half of their buttons beyond it, and no test did. So each of them comes and goes in its place.
+        /// </summary>
+        [Test]
+        public void ThePagesAfterAFightStayOnTheGlassOnTheirWay()
+        {
+            var pages = typeof(Results.EndPage).Assembly.GetTypes().Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(Results.EndPage))).ToArray();
+            Assert.GreaterOrEqual(pages.Length, 2);
+            foreach (var type in pages)
+            {
+                var page = (MenuPage)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
+                var stage = new Stage(new UiKit.Motion(KitFiles.Plain()), new[] { new Element { Id = "A", Part = "second-button" } }, 0, page.Way, 1080);
+                for (var ms = 0; ms < 600; ms += 16) Assert.AreEqual(0, stage.PoseOf("A", ms).Side, type.Name + " comes");
+                stage.Close(600);
+                for (var ms = 600; ms < 1200; ms += 16) Assert.AreEqual(0, stage.PoseOf("A", ms).Side, type.Name + " goes");
+            }
         }
 
         /// <summary>As the four heroes were before: each wider than his place.</summary>

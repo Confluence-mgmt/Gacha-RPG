@@ -31,7 +31,11 @@ namespace Game.FirstSession
         public override IEnumerable<Element> Parts()
         {
             var unit = Shown;
-            if (unit == "") yield break;
+            if (unit == "")
+            {
+                foreach (var e in Go(Text(TextIds.GoOn))) yield return e; // nobody to choose from: it asks the server again
+                yield break;
+            }
             var element = Things.ElementOf(Desk.Config, unit);
             foreach (var e in _joined != null ? Head(Text(TextIds.StarterJoins, ("hero", Name(unit))), null) : Head(Text(TextIds.StarterTitle), Text(TextIds.StarterLine))) yield return e;
             yield return Aura(0);
@@ -59,7 +63,11 @@ namespace Game.FirstSession
 
         public override IEnumerable<Element> Moving(float since)
         {
-            if (Shown == "") yield break;
+            if (Shown == "")
+            {
+                yield return Glow(since);
+                yield break;
+            }
             yield return Aura(since);
             yield return Burst();
             yield return Figure(Shown, 540, Foot, Large, Hop(since), "Figure");
@@ -86,7 +94,8 @@ namespace Game.FirstSession
         public override void Tapped(string id)
         {
             if (_joined != null) return;
-            if (id == "Go") Desk.Open(new ForEverPopUp(Shown, Choose));
+            if (id == "Go" && Shown == "") Desk.Refresh();
+            else if (id == "Go") Desk.Open(new ForEverPopUp(Shown, Choose));
             else if (id.StartsWith("Hero/", StringComparison.Ordinal)) Turn(id.Substring(5));
         }
 

@@ -452,6 +452,29 @@ class Motion(unittest.TestCase):
         self.assertEqual([1.0], [c["at"] for c in cameras(line(.1, .2), line(1.0, .5))])
         self.assertEqual(1, cameras({**line(1.4, .5), "hit": 1})[0]["hit"], "a hit it hangs on is not lost")
 
+    def test_water_keeps_its_own_colors_and_horizon(self):
+        """The unit's element chooses the lightest color, the other lights and the picture on the horizon. Fire's yellow would take the blue out of water."""
+        home = self.dir / "water"
+        home.mkdir()
+        make_parts(home)
+        doc = json.loads(motion.write("u02"))
+        names = {n for d in doc["drawings"].values() for k in ("pictures", "breaking", "freed") for n in d.get(k, [])}
+        figure = np.pad(np.full((60, 40, 4), 255, "u1"), ((172, 24), (108, 108), (0, 0)))
+        np.savez(home / "pic/poses.npz", **{n: figure for n in sorted(names)})
+        sea = blob(560, 1500, (.1, .3, .8))
+        np.save(home / "pic/towers.npy", sea)
+        effects = parts.collect(doc, home)[1]
+        rules = json.loads((motion.TOOLS / "rules.json").read_text())
+        for name, rule in (("burst", "large"), ("slash_a", "thin")):
+            top = parts.color(rules[f"{rule}_effect_lightest_water"])
+            a = effects[name][0]
+            seen = a[a[..., 3] > 250][:, 2::-1].max(0) / 255  # blue lies first
+            np.testing.assert_allclose(top, seen, atol=.02, err_msg=name)
+            self.assertGreater(seen[2], seen[0], name)
+        b, g, r = effects["towers"][0][200, 600, :3]
+        self.assertGreater(int(b), int(r) + 50, "the sea, not the burning cities")
+        self.assertEqual([c for _, c in links.TONES_WATER["deep"]], [c for _, c in parts.tones("#99bdd6", "water")["deep"]])
+
     def test_tones_and_soles(self):
         self.assertEqual((.985, 1080), (self.enemy["soles"], self.enemy["field"]))
         self.assertEqual([s for s, _ in links.TONES["storm"]], [s for s, _ in parts.tones("#ffffff")["storm"]], "without a limit nothing moves")

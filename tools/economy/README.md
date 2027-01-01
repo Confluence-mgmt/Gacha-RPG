@@ -25,7 +25,7 @@ Then write the report again, and look at `Checks`: what it gives must still be u
 **What the player buys:** only what a unit of his can use, and never with what a unit still waits for (`Player.Buying.cs`). When nothing is wanted he plays for what a shop takes for whetstones.
 Until T-145 he bought everything that he could pay, so Bond Stones piled up that nobody would have bought.
 
-**How long growth lasts** (`TheGate`, 330 days of twelve free daily players): four heroes at the cap with 5 breaks and three best items on about day 200. About day 270 all ten are at their end. New
+**How long growth lasts** (`TheGate`, 330 days of twelve free daily players): four heroes at the cap with 5 breaks and three best items on about day 180 to 200. About day 270 all ten are at their end. New
 heroes and the level cap that rises with the chapters are what comes then; neither is in the config yet. **Four heroes at the cap come on day 20**, and the plan had guessed 45 to 90. The Giant gives one soul
 for sure, the least that spec 9.4 allows, and awakening costs what it costs. With the giants at 25 energy it was day 27.
 

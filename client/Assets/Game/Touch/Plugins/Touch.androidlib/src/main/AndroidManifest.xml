@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For AndroidMotor.cs. Android gives it to every app and asks no player (https://developer.android.com/reference/android/Manifest.permission#VIBRATE).
+         Unity adds it by itself only when the code calls Handheld.Vibrate, and ours does not. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+</manifest>

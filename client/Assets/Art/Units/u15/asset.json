@@ -1,10 +1,27 @@
 {
-  "about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).",
+  "about": "One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).",
   "tool": "art-src/units/by_code.py u15",
-  "sources": "art-src/units/u15/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here",
+  "sources": "art-src/units/u15/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. The drawings: art-src/units/u15/poses, bought, with their papers in asset.json there",
   "still": "b82cc7703f4830976ad46bf079813a552edbcbe1e69a7c271cd7e0f719a3eb86",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "f0e2eb4297cfccff74eced4fbe05d1b2aafaae869dcba00f73b9dc93de9d655b",
-  "atlas": "380f32bcc516234b6d4f892e1c98693abf73248289570d11dea23723762abd1c"
+  "animation": "be45bd28df8a315081f0c6cd87af339874ec1748650b910c4ed0c2fa2bab3f07",
+  "atlas": "8e6ba9b7c99ddd083d030c6389c783154eb9729c6c94d2b51cec7a482831da87",
+  "drawings": {
+    "back": "d0db4f83c35443237eeddf1d40cc9f80c96d9f12a73d9c187ac86a15f81cebe4",
+    "deep": "cec62cba88ee366de4701146490bf132d03c755b68d9b9d22104b595f9b961e1",
+    "struck": "240e53771545cd4b52b174c171dc43e94beacad473876cbe093d0ad0c169b86b",
+    "wide": "cd932451f3eca23cd806343c12d550c385f30636844fd16b6703260963b5612c"
+  },
+  "showcases": {
+    "where": "Resources/Showcase/u15/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
+    "tool": "client/Assets/Art/Heroes/Paint~/cut.py u15, then art-src/u01/showcase/heroes.py u15. No model paints here and nothing was bought",
+    "sources": "art-src/units/u01/still/key_u15c/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost. The same key picture as in the menus (T-215)",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": {
+      "showcase_figure": "df975ce89bc6e86f9e5047419263a200910bdde59ca4bd3479193092ec786d3a",
+      "showcase_aura": "bb089c3cc3395eba8f717eca5378f9579bcbe12181bf3bc097220ea9de87e97d"
+    }
+  }
 }

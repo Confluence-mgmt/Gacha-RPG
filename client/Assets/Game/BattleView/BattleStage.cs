@@ -30,7 +30,7 @@ namespace Game.BattleView
         private readonly PlacePainter _place;
         private FieldLayout _layout = null!;
 
-        public BattleStage(SceneFrame frame, Fight fight, PlainPictures pictures, Place place)
+        public BattleStage(SceneFrame frame, Fight fight, PlainPictures pictures, Place place, bool hasCaptain)
         {
             _fight = fight;
             _pictures = pictures;
@@ -53,7 +53,7 @@ namespace Game.BattleView
             // Lies in Resources, so every build has it.
             _pixels = new Material(Resources.Load<Shader>("Figures"));
             _shown = new Shown[fight.Figures.Count];
-            for (var i = 0; i < _shown.Length; i++) _shown[i] = new Shown(fight.Figures[i], pictures, _pixels, _root);
+            for (var i = 0; i < _shown.Length; i++) _shown[i] = new Shown(fight, fight.Figures[i], hasCaptain, pictures, _pixels, _root);
             for (var i = 0; i < _hits.Length; i++) _hits[i] = (pictures.Put("Hit", _root, pictures.Dot, Hits), pictures.Put("Line", _root, pictures.Bar, Hits));
         }
 
@@ -126,7 +126,8 @@ namespace Game.BattleView
             var feet = At(feetX, feetY);
             one.Holder.localPosition = feet;
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
-            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, place.Sorting));
+            var (pose, ticks) = figure.ShownAt(late);
+            one.Look.Show(new FigureShot(withLight ? Pose.Move : pose, ticks, figure.IsHelpless, opacity, place.Sorting));
 
             var (shadowWide, shadowHigh, dark) = PlaceView.ShadowOf(place, opacity, one.Look is IOwnShadow);
             one.Shadow.enabled = dark > 0;
@@ -218,7 +219,7 @@ namespace Game.BattleView
 
         private sealed class Shown
         {
-            public Shown(Figure figure, PlainPictures pictures, Material pixels, Transform root)
+            public Shown(Fight fight, Figure figure, bool hasCaptain, PlainPictures pictures, Material pixels, Transform root)
             {
                 Figure = figure;
                 Holder = new GameObject(figure.Id).transform;
@@ -226,7 +227,7 @@ namespace Game.BattleView
                 var art = BattleLooks.Art == null ? null : BattleLooks.Art.Make(figure, Holder) ?? BattleLooks.Second?.Make(figure, Holder);
                 if (art != null)
                     foreach (var part in Holder.GetComponentsInChildren<SpriteRenderer>(true)) part.sharedMaterial = pixels;
-                Look = art ?? GiantLook.Make(figure, pictures, Holder) ?? new PlainFigure(pictures, figure, Holder);
+                Look = art ?? EnemyLook.Make(fight, figure, hasCaptain, pictures, Holder, pixels) ?? GiantLook.Make(figure, pictures, Holder) ?? new PlainFigure(pictures, figure, Holder);
                 Shadow = pictures.Put("Shadow", root, pictures.Dot, Shadows);
                 Light = pictures.Put("Light", root, pictures.Dot, Shadows + 1);
                 BarBack = pictures.Put("Bar", root, pictures.Bar, Bars);

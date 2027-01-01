@@ -1,6 +1,7 @@
 using System.IO;
 using Game.App;
 using Game.BattleOverlay;
+using Game.Comfort;
 using Game.Menu;
 using Game.Net;
 using Game.Quests;
@@ -24,6 +25,9 @@ namespace Game.Results
             SignIn.Changed -= ByItself.PlayerChanged; // the editor can start the game twice
             SignIn.Changed += ByItself.PlayerChanged;
             MenuPlaces.First = AfterTheFight.First;
+            DropsPage.Canvas = () => new ChestCanvas();
+            DropsPage.Calm = () => GameComfort.Settings.ReducedFlashes;
+            DropsPage.Still = () => GameComfort.Settings.ReducedShake;
             QuestFight.Result = AfterTheFight.Waiting;
         }
 

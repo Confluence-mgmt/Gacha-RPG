@@ -40,6 +40,13 @@ namespace Game.FirstSession.Tests
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
         }
 
+        /// <summary>As the way out to the start page does it, on the phone of the test.</summary>
+        protected void StartAgain()
+        {
+            _phone.CloseTheApp();
+            SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
+        }
+
         protected IEnumerator Begin(SessionStep step)
         {
             if (Server == null)

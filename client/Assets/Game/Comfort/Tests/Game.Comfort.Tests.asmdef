@@ -3,8 +3,18 @@
     "rootNamespace": "Game.Comfort.Tests",
     "references": [
         "Game.App",
-        "Game.Strings",
+        "Game.BattleView",
+        "Game.Boot",
         "Game.Comfort",
+        "Game.Comfort.InFight",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Net",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Strings",
+        "Game.UiKit",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -14,6 +24,12 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "MasterMemory.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
     ]
 }

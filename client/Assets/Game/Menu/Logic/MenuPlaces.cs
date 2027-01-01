@@ -110,6 +110,9 @@ namespace Game.Menu
         /// <summary>What the player has to see before he goes on, such as the result of his fight. Asked each time the menus come up: the page lies on the way then. Null: nothing.</summary>
         public static Func<MenuDesk, MenuPage?>? First { get; set; }
 
+        /// <summary>Makes what stands in front of everything, for each desk anew. The feature FirstSession brings its way out. Null: nothing does.</summary>
+        public static Func<MenuCorner>? Corner { get; set; }
+
         /// <summary>Until the real one comes. It never matters who is first.</summary>
         public static void StandIn(MenuPlace place) => StandIns[place.Id] = place;
 

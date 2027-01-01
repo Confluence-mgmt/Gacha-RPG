@@ -13,6 +13,8 @@
   "u15": {"hair": 0.33, "eyes": [0.51, 0.535], "chin": 0.645, "cut": [0.18582, 0.32, 0.64837, 0.4386]}
  },
  "pictures": [
+  {"name": "ball_gold", "size": [96, 96], "safe": [8, 8, 80, 80], "what": "what a hit gives to the Arts, on its way to a card"},
+  {"name": "ball_red", "size": [96, 96], "safe": [8, 8, 80, 80], "what": "the same for the boss, on its way to his portrait"},
   {"name": "card_nobody", "size": [476, 322], "safe": [90, 10, 300, 215], "what": "the shadow of who is not painted yet"},
   {"name": "card_u01", "size": [476, 322], "safe": [90, 10, 300, 215], "what": "the face of u01 on the card, from the hair to the chin; signs may stand over its two lower corners"},
   {"name": "card_u02", "size": [476, 322], "safe": [90, 10, 300, 215], "what": "the face of u02 on the card, from the hair to the chin; signs may stand over its two lower corners"},
@@ -74,6 +76,8 @@
   {"name": "item_warding_bell", "size": [240, 240], "safe": [10, 10, 220, 220], "what": "a square seal standing on its corner, with a shield on it: what a finger carries away"},
   {"name": "item_warding_bell_cut", "size": [448, 236], "safe": [184, 8, 256, 220], "what": "a square seal standing on its corner, with a shield on it as it stands on its button: at the right, cut by the edge, its name over its foot"},
   {"name": "item_yoke_hammer", "size": [240, 240], "safe": [10, 10, 220, 220], "what": "a hammer: what a finger carries away"},
-  {"name": "item_yoke_hammer_cut", "size": [448, 236], "safe": [184, 8, 256, 220], "what": "a hammer as it stands on its button: at the right, cut by the edge, its name over its foot"}
+  {"name": "item_yoke_hammer_cut", "size": [448, 236], "safe": [184, 8, 256, 220], "what": "a hammer as it stands on its button: at the right, cut by the edge, its name over its foot"},
+  {"name": "victory_ray", "size": [100, 560], "safe": [0, 0, 100, 560], "what": "a ray behind the word of a victory, its narrow end at the word: white, the game colors it"},
+  {"name": "victory_ring", "size": [480, 480], "safe": [6, 6, 468, 468], "what": "the ring that grows round the word of a victory: white, the game colors it"}
  ]
 }

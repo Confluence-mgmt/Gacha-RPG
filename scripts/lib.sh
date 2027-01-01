@@ -4,13 +4,16 @@
 #   KIT_REPO=owner/name   if it cannot be read from the address of "origin"
 #   KIT_MAIN=main         the name of the main branch
 #   KIT_CHECK=check       the name of the GitHub job that must be green
+LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ME=$(basename "$0" .sh)
 MAIN=${KIT_MAIN:-main}
 CHECK=${KIT_CHECK:-check}
-POLL=${KIT_POLL:-8}      # seconds between two looks
-TRIES=${KIT_TRIES:-225}  # looks before giving up: 30 minutes
-# The orchestrator's own notes. If only these moved on main, nothing has to be checked again.
-NOTES='^(PROGRESS|QUESTIONS)\.md$|^docs/(LESSONS|RULINGS|VISION)\.md$|^docs/(tickets|archive)/'
+POLL=${KIT_POLL:-15}     # seconds between two looks
+TRIES=${KIT_TRIES:-120}  # looks before giving up when there is no run at all: 30 minutes
+FAR=${KIT_FAR:-480}      # looks while a run stands in the queue or runs: 2 hours
+# The orchestrator's own notes. If only these moved on main, nothing has to be checked again. Read by scripts/proof.py too.
+# docs/tickets/first-ten.md is none: tests read it.
+NOTES='^(PROGRESS|QUESTIONS)\.md$|^docs/(LESSONS|RULINGS|VISION)\.md$|^docs/archive/|^docs/tickets/(README|T-[0-9]+[^/]*|_TEMPLATE|cloud-machines|picture-list|round-2-[a-z]+|test-loop)\.md$'
 
 say() { echo "$ME: $*"; }
 # die <exit code> <words>    1 = the check is red, 2 = refused, nothing was changed by this step, 3 = no answer
@@ -101,35 +104,69 @@ guard_pr() {
   fi
 }
 
-# Prints: green | red <job:id ...> | pending | none
+# check_state <commit> [--main]: green | red <job:id ...> | pending <how far> | lost | none. What counts as green: scripts/proof.py.
 check_state() {
-  gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq '
-    .check_runs as $all
-    | ($all | map(select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral"))) as $bad
-    | if ($bad | length) > 0 then "red " + ($bad | map("\(.name):\(.id)") | join(" "))
-      elif ($all | map(select(.status != "completed")) | length) > 0 then "pending"
-      elif ($all | map(select(.name == "'"$CHECK"'" and .conclusion == "success")) | length) > 0 then "green"
-      else "none" end'
+  if [ "$CHECK" = check ]; then python3 -I "$LIB/proof.py" state "$REPO" "$@"
+  else python3 -I "$LIB/proof.py" state "$REPO" "$1" --job "$CHECK"; fi
 }
-# wait_check <commit>: 0 green, 1 red, 3 no answer. STATE holds the last word.
+# ask_check <commit> <branch>: starts the full check of the newest commit of a branch, once (T-256), and once more when GitHub lost the first.
+# A push starts it only on main.
+ask_check() {
+  local flow runs tip
+  flow=$(git show "$1:.github/workflows/check.yml" 2>/dev/null) || return 0
+  grep '^  workflow_dispatch:' <<< "$flow" >/dev/null || return 0 # a branch from before T-256: its push has started it
+  runs=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?head_sha=$1&per_page=1" --jq .total_count) || die 3 "GitHub does not say whether ${1:0:9} has a check."
+  if [ "$runs" != 0 ]; then
+    [ "$runs" = 1 ] && [ "$(check_state "$1" 2>/dev/null)" = lost ] || return 0
+    say "the check of ${1:0:9} was cancelled or lost. That says nothing about the change, so it is asked for once more"
+  fi
+  tip=$(git ls-remote origin "refs/heads/$2" | cut -f1)
+  [ "$tip" = "$1" ] || die 2 "$2 is not at ${1:0:9} any more. Somebody pushed just now."
+  gh api -X POST "repos/$REPO/actions/workflows/check.yml/dispatches" -f "ref=$2" >/dev/null || die 3 "GitHub did not start the check of ${1:0:9}."
+}
+# full_check <commit> <branch>: asks for it and waits. 0 green, 1 red, 3 no answer.
+full_check() {
+  local code=0
+  ask_check "$1" "$2"; wait_check "$1" || code=$?
+  if [ $code = 3 ] && [ "$STATE" = lost ]; then code=0; ask_check "$1" "$2"; wait_check "$1" || code=$?; fi
+  return $code
+}
+# GitHub starts no check for a push whose newest commit says one of these. Main must never have one.
+# https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs
+no_skip_words() {
+  ! grep -iE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks' <<< "$1" >/dev/null || die 2 "with these words GitHub would leave out the check of $MAIN: $1"
+}
+# wait_check <commit> [--main]: 0 green, 1 red, 3 no answer. STATE holds the last word. What stands in GitHub's queue is waited for.
 wait_check() {
-  local i
+  local i told='' lost=0
   STATE=none
-  for ((i = 0; i < TRIES; i++)); do
-    STATE=$(check_state "$1" 2>/dev/null) || STATE=unreachable
-    case "$STATE" in green) return 0 ;; red*) return 1 ;; esac
+  for ((i = 0; i < FAR; i++)); do
+    STATE=$(check_state "$@" 2>/dev/null) || STATE=unreachable
+    case "$STATE" in green) return 0 ;; red*) return 1 ;; pending*) ;;
+      lost) lost=$((lost + 1)); [ $lost -lt 5 ] || return 3 ;; # a new run needs a moment until GitHub shows it
+      *) [ "$i" -lt "$TRIES" ] || return 3 ;; esac
+    if [ "$STATE" != "$told" ] && [ $((i % 40)) = 39 ]; then say "${1:0:9}: $STATE"; told=$STATE; fi # seldom: each line is read
     sleep "$POLL"
   done
   return 3
 }
 # no_answer <commit>: says why there may be none.
-no_answer() { die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?"; }
-# show_log <red ...>: the telling lines of each red job.
+no_answer() {
+  case "$STATE" in
+    pending*) die 3 "${1:0:9} is still in the queue: ${STATE#pending }. Nothing is wrong, GitHub has no free machine. Run this again, it goes on waiting." ;;
+    lost) die 3 "the check of ${1:0:9} was cancelled or lost, more than once or by a newer one. It is neither red nor green. Look at GitHub, then run this again." ;;
+    *) die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?" ;;
+  esac
+}
+# show_log <red ...>: the telling lines of each red job, and where its whole log is.
 show_log() {
-  local job
+  local job log
+  # shellcheck source=scripts/short.sh
+  . "$LIB/short.sh" # only here: unity-state.sh is tested with this file alone beside it
   for job in ${1#red }; do
-    echo "--- ${job%:*}"
+    echo "--- ${job%:*}"; log=$(log_file "job-${job##*:}")
     { gh api "repos/$REPO/actions/jobs/${job##*:}/logs" 2>/dev/null || echo "(no log)"; } |
-      LC_ALL=C sed -E 's/^[0-9TZ:.-]+ //' | grep -v '^##\[' | tail -n "${KIT_LOG_LINES:-60}"
+      LC_ALL=C sed -E 's/^[0-9TZ:.-]+ //' | grep -v '^##\[' > "$log" || true
+    short_red "$log"
   done
 }

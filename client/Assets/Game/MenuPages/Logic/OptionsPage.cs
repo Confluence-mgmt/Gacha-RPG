@@ -28,6 +28,11 @@ namespace Game.MenuPages
         /// <summary>The cut-ins of the fights. CutInOptions brings them: fights know nothing of menus, and menus nothing of fights.</summary>
         public static ICutInChoice? CutIns { get; set; }
 
+        /// <summary>Which build this is, for who tests it. BuildInfo brings it, and only to a test build. It stands here and on no other page (T-265): a number over every page says "not finished".</summary>
+        public static Func<string?>? Build { get; set; }
+
+        private string? _build;
+
         private static ICutInChoice Seen => CutIns ?? throw new InvalidOperationException("nobody said where the cut-ins are");
 
         /// <summary>Only what the app has: there is no music and no voice yet. Whoever brings one adds its line; ComfortSettings has kept the value all the while.</summary>
@@ -40,8 +45,10 @@ namespace Game.MenuPages
         {
             ("flashes", s => s.ReducedFlashes, (s, v) => s.ReducedFlashes = v),
             ("shake", s => s.ReducedShake, (s, v) => s.ReducedShake = v),
+            ("vibration", s => s.Vibration, (s, v) => s.Vibration = v),
             ("shapes", s => s.ElementShapes, (s, v) => s.ElementShapes = v),
             ("battery", s => s.BatterySaver, (s, v) => s.BatterySaver = v),
+            ("crackle", s => s.LargeSoundBuffer, (s, v) => s.LargeSoundBuffer = v),
         };
 
         private static ComfortSettings Now => (Settings ?? throw new InvalidOperationException("nobody said where the settings are"))();
@@ -74,6 +81,8 @@ namespace Game.MenuPages
                 yield return Make.Text("Word/" + id, "list", 92, y + 20, 660, 100, text, "body", "left", WordRoom.High(text, 660, size) > size * Wrap.Lead + 9);
                 yield return Make.Part(Switch + id, "switch", "list", 800, y + 30, 180, 80, e => e.On = get(now));
             }
+            _build = Build?.Invoke();
+            if (_build != null) yield return Make.Text("Build", "list", 92, 1455 + 134 * Volumes.Length + 156 * Switches.Length, 896, 60, _build, "quiet", "center");
         }
 
         /// <summary>A box with one line or two about it, and its choices beside each other. The one that counts now has a tick.</summary>
@@ -91,6 +100,12 @@ namespace Game.MenuPages
                     if (one.Equals(now)) e.State = State.Selected;
                 });
             }
+        }
+
+        /// <summary>The number of the config comes from the server, a moment later than the page.</summary>
+        public override void Tick(float milliseconds)
+        {
+            if (Build?.Invoke() != _build) Show();
         }
 
         public override void Slid(string id, float value)

@@ -77,6 +77,11 @@ namespace Game.BattleOverlay
         private bool _on = true;
         public bool On { get => _on; set { if (_on == value) return; _on = value; Version++; } }
 
+        private int _seen = int.MaxValue;
+
+        /// <summary>So many of the letters are there already, from the left: a number comes digit by digit. Whoever uses it makes the box as wide as what is there, or the digits would move.</summary>
+        public int Seen { get => _seen; set { if (_seen == value) return; _seen = value; Said++; } }
+
         public char[] Letters => _letters;
         public int Count { get; private set; }
 
@@ -244,11 +249,12 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>The same with how solid, how dark and how large each one is.</summary>
-        public IEnumerable<(Piece Piece, float Alpha, float Dark, float Scale)> Painted()
+        /// <param name="which">Only of these groups. Null: of all.</param>
+        public IEnumerable<(Piece Piece, float Alpha, float Dark, float Scale)> Painted(Func<Group, bool>? which = null)
         {
             foreach (var group in _groups)
             {
-                if (!group.On || group.Alpha <= .02f) continue;
+                if (!group.On || group.Alpha <= .02f || which?.Invoke(group) == false) continue;
                 foreach (var m in group.Marks)
                 {
                     if (!m.On || m.Alpha <= .02f || (m.Kind == PieceKind.Word && m.Count == 0)) continue;
@@ -257,7 +263,7 @@ namespace Game.BattleOverlay
                         Picture = m.Picture,
                         Tint = m.Tint,
                         Share = m.Share,
-                        Text = m.Text,
+                        Text = m.Seen < m.Count ? m.Text.Substring(0, m.Seen) : m.Text,
                         Role = m.Role,
                         WordColor = m.WordColor,
                         Align = m.Align,

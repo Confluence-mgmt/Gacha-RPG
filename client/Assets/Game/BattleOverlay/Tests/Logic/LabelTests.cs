@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Game.BattleView;
 using Game.Sim;
 using Game.Sim.FromConfig;
@@ -13,7 +15,7 @@ namespace Game.BattleOverlay.Tests
     public sealed class LabelTests
     {
         /// <summary>What can be read stands alone: all that is over the field in one picture, by what it belongs to.</summary>
-        private static readonly string[] OverTheField = { "Hits/", "Used ", "Enemy ", "Rules", "Boss", "Next blow", "Chain/", "Menu", "Speed", "Auto", "Way", "Last", "Loot/" };
+        private static readonly string[] OverTheField = { "Hits/", "Used ", "Gift ", "Enemy ", "Rules", "Boss", "Next blow", "Chain/", "Menu", "Speed", "Auto", "Way", "Last", "Loot/" };
 
         /// <summary>
         /// Names of whoever fights and of what he uses, words such as "Weak", numbers, bars and signs: none ever lies on another, from the first picture of a fight to its last, on three phones. Four
@@ -47,7 +49,7 @@ namespace Game.BattleOverlay.Tests
                     if (tag.Group.On && were.TryGetValue(tag, out var was) && Math.Abs(now.X - was.X) + Math.Abs(now.Y - was.Y) > 40) jumps++;
                     were[tag] = now;
                 }
-                AssertNoneLiesOnAnother(all, $"{kind} {seed} on {Desk.Glasses[glass].Name}, tick {desk.Fight.State.Tick}");
+                AssertNoneLiesOnAnother(all, () => $"{kind} {seed} on {Desk.Glasses[glass].Name}, tick {desk.Fight.State.Tick}");
             }
             TestContext.Out.WriteLine($"{kind} {seed} on {Desk.Glasses[glass].Name}: {desk.Fight.State.Tick} ticks, {arts} Arts, numbers {numbers}, names {names}, items {plates}, pictures with more than three numbers {crowded}, enemies without their name {nameless} of {wanted}, names that jump {jumps}");
             Assert.LessOrEqual(nameless, wanted / 100, "a name gives way only where there is no place at all");
@@ -103,6 +105,70 @@ namespace Game.BattleOverlay.Tests
             }
             TestContext.Out.WriteLine($"said {said}, of them under a quarter of the health {quarter}, scratches {scratches}, unsaid {unsaid}");
             Assert.IsTrue(quarter > 30 && scratches > 10 && unsaid <= said / 20);
+        }
+
+        /// <summary>
+        /// The name of an enemy hangs two units into the place over a head: then the name of the item comes a little nearer to the head, and does not step aside by half its width. With the calmer letters that
+        /// happened in half of all pictures (T-250). Where the gap is too low, or nothing is in the way, nothing changes.
+        /// </summary>
+        [TestCase(0, 0)]
+        [TestCase(14, 7)]
+        [TestCase(20, 0)]
+        public void ANameSettlesIntoTheGapOverTheHead(float tall, float down)
+        {
+            var (board, berth, wants) = (new Board(), new Berth(210, 220, 230, true), new Box(630, 569, 312, 50));
+            board.Clear(new Box(8, 8, 1064, 1200));
+            if (tall > 0) board.Take(new Box(468, 557, 235, tall));
+            board.Spare(new Box(700, 631, 100, 90)); // the face
+            Assert.AreEqual(down, board.IntoGap(wants, 8));
+            var box = berth.Put(board, wants, 0, gap: 8)!.Value;
+            if (tall < 20) Assert.AreEqual(wants.Moved(0, down), box, "it stands over its hero");
+            else Assert.AreNotEqual(wants, box, "no room: it goes to the nearest free place");
+        }
+
+        /// <summary>However far the name of the enemy hangs in, and wherever a face is: in the gap it lies on neither.</summary>
+        [Test]
+        public void InTheGapItLiesOnNoFace()
+        {
+            var settled = 0;
+            for (var face = 600; face < 660; face++)
+                for (var ends = 560; ends < 590; ends++)
+                {
+                    var (board, wants, head, name) = (new Board(), new Box(630, 569, 312, 50), new Box(700, face, 100, 90), new Box(468, ends - 62, 235, 62));
+                    board.Clear(new Box(8, 8, 1064, 1200));
+                    board.Take(name);
+                    board.Spare(head);
+                    // Also who stands there already goes before a face comes to him.
+                    for (var last = 1; last <= 8; last++)
+                        if (board.IntoGap(wants, 8, last) is > 0 and var kept)
+                            Assert.That(Math.Min(head.Y - wants.Bottom - kept, wants.Y + kept - name.Bottom), Is.GreaterThanOrEqualTo(Board.KeptAir), $"{last} down, the face at {face}, the name ends at {ends}");
+                    if (board.IntoGap(wants, 8) is var down && down <= 0) continue;
+                    settled++;
+                    var box = wants.Moved(0, down);
+                    Assert.That(down, Is.LessThanOrEqualTo(8));
+                    Assert.That(head.Y - box.Bottom, Is.GreaterThanOrEqualTo(Board.TightAir), $"on the face at {face}");
+                    Assert.That(box.Y - name.Bottom, Is.GreaterThanOrEqualTo(Board.TightAir), $"on the name that ends at {ends}");
+                }
+            Assert.That(settled, Is.GreaterThan(100));
+        }
+
+        /// <summary>The gap opens and closes while he moves. Who stands over his hero keeps the step he has as long as it is free, and who stands aside does not hear of it (review of f8c0616d: it trembled).</summary>
+        [Test]
+        public void ItDoesNotTrembleAtTheEdgeOfTheGap([Values(true, false)] bool aside)
+        {
+            var (board, berth, wants) = (new Board(), new Berth(210, 220, 230, true), new Box(630, 569, 312, 50));
+            Box Put(int picture, float ends, bool full)
+            {
+                board.Clear(new Box(8, 8, 1064, 1200));
+                board.Take(new Box(468, ends - 62, 235, 62));
+                if (full) board.Take(new Box(560, 620, 400, 80)); // something under it: there is no gap
+                board.Spare(new Box(700, 631, 100, 90));
+                return berth.Put(board, wants, picture, gap: 8)!.Value;
+            }
+            var first = Put(0, 571, aside);
+            Assert.AreEqual(aside ? 0 : 7, aside ? 0 : first.Y - wants.Y, .01f);
+            Assert.AreNotEqual(wants, first);
+            for (var picture = 1; picture < 9; picture++) Assert.AreEqual(first, Put(picture, picture % 2 == 0 ? 571 : 570, false), "picture " + picture);
         }
 
         /// <summary>A name that had to go aside comes back over its own head as soon as that place is free for a while. A number stays where it is read.</summary>
@@ -249,23 +315,46 @@ namespace Game.BattleOverlay.Tests
             return new Fight(start.Rules, start.Setup with { Waves = new[] { new WaveSetup { Enemies = more }, new WaveSetup { Enemies = last } } }, seed, ids, config.Combat.Auto.SoloSpeeds);
         }
 
-        internal static void AssertNoneLiesOnAnother(IReadOnlyList<(string Owner, string Id, Box Box)> all, string where)
+        internal static void AssertNoneLiesOnAnother(IReadOnlyList<(string Owner, string Id, Box Box)> all, string where) => AssertNoneLiesOnAnother(all, () => where);
+
+        private static void AssertNoneLiesOnAnother(IReadOnlyList<(string Owner, string Id, Box Box)> all, Func<string> where)
         {
             for (var i = 0; i < all.Count; i++)
+            {
+                var one = all[i];
                 for (var k = i + 1; k < all.Count; k++)
-                    if (all[i].Owner != all[k].Owner && all[i].Box.Within(all[k].Box) != null) Assert.Fail($"{where}: {all[i].Id} {all[i].Box} lies on {all[k].Id} {all[k].Box}");
+                    if (one.Box.Within(all[k].Box) != null && one.Owner != all[k].Owner) Assert.Fail($"{where()}: {one.Id} {one.Box} lies on {all[k].Id} {all[k].Box}");
+            }
+        }
+
+        /// <summary>To whom each id belongs. Null: it is no thing that covers.</summary>
+        private static readonly ConcurrentDictionary<string, string?> Owners = new ConcurrentDictionary<string, string?>();
+
+        /// <summary>The groups in which something is that belongs to somebody, by how many marks each had: a card has none, and the pieces of it need not be made.</summary>
+        private static readonly ConditionalWeakTable<Group, StrongBox<(int Marks, bool Has)>> Owned = new ConditionalWeakTable<Group, StrongBox<(int Marks, bool Has)>>();
+
+        private static bool HasOwner(Group group)
+        {
+            var known = Owned.GetOrCreateValue(group);
+            if (known.Value.Marks != group.Marks.Count) known.Value = (group.Marks.Count, group.Marks.Any(m => Owners.GetOrAdd(m.Id, OwnerOf) != null));
+            return known.Value.Has;
+        }
+
+        private static string? OwnerOf(string id)
+        {
+            var kind = OverTheField.FirstOrDefault(o => id.StartsWith(o, StringComparison.Ordinal));
+            // Light is no thing that covers, and a band that dims the field is behind its own words.
+            if (kind == null || id == "Way/Band" || id.EndsWith("/Glow", StringComparison.Ordinal) || id.EndsWith("/Light", StringComparison.Ordinal)) return null;
+            return kind.EndsWith(" ", StringComparison.Ordinal) || kind == "Hits/" ? (id + "/").Substring(0, (id + "/").IndexOf('/', kind.Length)) : kind;
         }
 
         /// <summary>The ink of all that is over the field: measured here from what is painted, and not asked of whoever placed it.</summary>
         internal static List<(string Owner, string Id, Box Box)> Seen(Desk desk)
         {
             var all = new List<(string, string, Box)>();
-            foreach (var (p, alpha, _, scale) in desk.Overlay.Sheet.Painted())
+            foreach (var (p, alpha, _, scale) in desk.Overlay.Sheet.Painted(HasOwner))
             {
-                var kind = OverTheField.FirstOrDefault(o => p.Id.StartsWith(o, StringComparison.Ordinal));
-                // Light is no thing that covers, and a band that dims the field is behind its own words.
-                if (kind == null || alpha < .1f || p.Id == "Way/Band" || p.Id.EndsWith("/Glow", StringComparison.Ordinal) || p.Id.EndsWith("/Light", StringComparison.Ordinal)) continue;
-                var owner = kind.EndsWith(" ", StringComparison.Ordinal) || kind == "Hits/" ? (p.Id + "/").Substring(0, (p.Id + "/").IndexOf('/', kind.Length)) : kind;
+                if (alpha < .1f || !(Owners.GetOrAdd(p.Id, OwnerOf) is { } owner)) continue;
                 all.Add((owner, p.Id, p.Kind == PieceKind.Word ? Ink(p, scale) : p.Box));
             }
             return all;

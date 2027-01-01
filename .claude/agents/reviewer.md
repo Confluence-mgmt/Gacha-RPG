@@ -16,7 +16,7 @@ Work on a copy: `git worktree add --detach /tmp/<project>-<ticket>-review <commi
 6. Did the tests really run? Look for their names or their number in the check's output.
 7. Look for real bugs: wrong logic, a crash, lost data. No opinions on style.
 
-The full check must be green for this commit. Heavy runs go behind `scripts/turn.sh` or `scripts/remote.sh`.
+Run the tests near the change yourself: the full check comes with the merge train. Risky work (the list in AGENTS.md, "Keeping usage down") must have a green one for this very commit already: `scripts/ci.sh`. Heavy runs go behind `scripts/turn.sh` or `scripts/remote.sh`.
 
 **Report**, short:
 - `APPROVE <full commit id>` or `REQUEST CHANGES <full commit id>`. An approval is only for that commit.

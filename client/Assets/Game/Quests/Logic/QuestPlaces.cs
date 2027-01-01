@@ -13,7 +13,7 @@ namespace Game.Quests
         /// <summary>Of others. No button as long as nobody brings them. Room gets the id of the stage, Units and Columns the number of the team, Shop the id of the shop.</summary>
         public const string Room = "Room", Units = "Units", Columns = "Columns", Shop = "Shop";
 
-        /// <summary>Told with every picture of the page with Battle, with its stage, and of every list, with null: a scene may open there. Story sets both. Null: there are none.</summary>
+        /// <summary>Told with every picture of the page with Battle and of every list, with null: the scene after a fight may open there. And once when Battle is tapped, with the stage: the one before it. Story sets both. Null: there are none.</summary>
         public static Action<MenuDesk, MenuPage, string?>? Scenes { get; set; }
 
         /// <summary>Opens the scenes of a stage again. It answers null when that stage has none.</summary>

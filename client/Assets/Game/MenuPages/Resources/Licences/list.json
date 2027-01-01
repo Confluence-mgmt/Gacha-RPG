@@ -177,5 +177,29 @@
     "texts": [
       "Licences/pcg32"
     ]
+  },
+  {
+    "name": "Sounds and music",
+    "by": "Kenney, rubberduck and 16 others",
+    "licence": "CC0 1.0",
+    "covers": [
+      "file:client/Assets/Game/Impact/Resources/Blows",
+      "file:client/Assets/Game/Sound/Resources/Cues",
+      "file:client/Assets/Game/Sound/Resources/Music/title.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/home.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/story_calm.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/battle_1.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/battle_2.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/battle_3.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/giant_boss.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/weekly_raid.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/summon.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/victory.ogg",
+      "file:client/Assets/Game/Sound/Resources/Music/defeat.ogg"
+    ],
+    "texts": [
+      "Licences/sounds",
+      "Licences/cc0"
+    ]
   }
 ]

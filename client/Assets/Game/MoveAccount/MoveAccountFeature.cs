@@ -51,7 +51,7 @@ namespace Game.MoveAccount
         private void Update()
         {
             if (_menu == null) _menu = GetComponent<MenuRoot>();
-            if (_menu != null && _menu.Desk is { } desk) Watch?.Tick(Time.unscaledDeltaTime * 1000, desk);
+            if (_menu != null && _menu.Desk is { } desk) Watch?.Tick(GameTime.Delta * 1000, desk);
         }
     }
 }

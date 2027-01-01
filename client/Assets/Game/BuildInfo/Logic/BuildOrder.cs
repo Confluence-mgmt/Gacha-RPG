@@ -9,7 +9,7 @@ using Newtonsoft.Json;
 namespace Game.BuildInfo
 {
     /// <summary>
-    /// What a build for phones is told on the command line, checked before Unity begins: -kind test|store, -as apk|aab, -number (always a
+    /// What a build is told on the command line, checked before Unity begins: -kind test|store, -as apk|aab, or linux for our own robot, -number (always a
     /// higher one), -server https://... (without one a test build looks for the server that a tester runs at home, tools/playtest, and only a test build may say http). Never in an app: the whole file is for the editor.
     /// </summary>
     public sealed class BuildOrder
@@ -23,11 +23,19 @@ namespace Game.BuildInfo
         /// <summary>With this word the code of the test fight is compiled in: Assets/Game/TestBuild.</summary>
         private const string TestDefine = "GAME_TEST_BUILD";
 
+        /// <summary>With this one the robot is compiled in, which plays and films the app: Assets/Game/Robot. Only for Linux, so no phone ever has it: RobotBuildTests.</summary>
+        private const string RobotDefine = "GAME_ROBOT";
+
         /// <summary>The highest that Google Play takes: https://developer.android.com/studio/publish/versioning</summary>
         private const int HighestNumber = 2_100_000_000;
 
-        private BuildOrder(bool isTest, string id, bool isBundle, int number, string settings) =>
-            (IsTest, Id, Defines, IsBundle, Number, Settings) = (isTest, id, isTest ? new[] { TestDefine } : Array.Empty<string>(), isBundle, number, settings);
+        /// <summary>The robot has the server of tools/robot on its own machine.</summary>
+        private static readonly string RobotServer = $"http://127.0.0.1:{HouseServer.Port}";
+
+        private BuildOrder(bool isTest, string id, string form, int number, string settings) =>
+            (IsTest, Id, Defines, Form, Number, Settings) = (isTest, id, !isTest ? Array.Empty<string>() : form == "linux" ? new[] { TestDefine, RobotDefine } : new[] { TestDefine }, form, number, settings);
+
+        private string Form { get; }
 
         /// <summary>For testers. Else for the store.</summary>
         public bool IsTest { get; }
@@ -36,7 +44,10 @@ namespace Game.BuildInfo
         public string[] Defines { get; }
 
         /// <summary>An .aab, which Google Play wants. Else an .apk, which a phone can install.</summary>
-        public bool IsBundle { get; }
+        public bool IsBundle => Form == "aab";
+
+        /// <summary>The same app for 64-bit Linux, for the robot that plays it (tools/robot). Nobody else gets it, and it is always a test build.</summary>
+        public bool IsLinux => Form == "linux";
 
         public int Number { get; }
 
@@ -55,15 +66,16 @@ namespace Game.BuildInfo
             }
 
             var isTest = Word("-kind") switch { "test" => true, "store" => false, _ => throw new FormatException("say for whom: -kind test or -kind store") };
-            var isBundle = Word("-as") switch { "aab" => true, "apk" => false, _ => throw new FormatException("say what: -as apk or -as aab") };
+            var form = Word("-as") is "aab" or "apk" or "linux" ? Word("-as")! : throw new FormatException("say what: -as apk, -as aab or -as linux");
+            if (form == "linux" && !isTest) throw new FormatException("-as linux is for our own tests only: no store gets it, and it keeps the key of an account in an open file");
             if (!int.TryParse(Word("-number"), NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number < 1 || number > HighestNumber)
                 throw new FormatException($"say which build it is: -number, from 1 to {HighestNumber}");
             if (!isTest && (storeId == "" || storeId == TestId))
                 throw new FormatException("the id for the store is not chosen yet, and it can never change later. The person decides: BuildOrder.StoreId");
-            var server = Word("-server") ?? (isTest ? HouseServer.Usual : throw new FormatException("a build for the store needs the address of the server: -server https://..."));
+            var server = Word("-server") ?? (isTest ? form == "linux" ? RobotServer : HouseServer.Usual : throw new FormatException("a build for the store needs the address of the server: -server https://..."));
             var settings = JsonConvert.SerializeObject(new { server, store = "" });
             AppSettings.ReadForBuild(settings, isTest);
-            return new BuildOrder(isTest, isTest ? TestId : storeId, isBundle, number, settings);
+            return new BuildOrder(isTest, isTest ? TestId : storeId, form, number, settings);
         }
     }
 }

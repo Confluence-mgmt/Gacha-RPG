@@ -31,8 +31,11 @@ namespace Game.BattleOverlay
         private float _trail = 1, _trailWaits, _shown = 1;
         private int _wereFull;
 
-        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number, IReadOnlyList<UnitState> all, Func<string, string, float> width)
+        /// <param name="before">The one of the same boss on the glass before.</param>
+        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number, IReadOnlyList<UnitState> all, Func<string, string, float> width, BossPanel? before)
         {
+            // On a glass of another size: he is here since then, and not only now. The clock of the fight may stand still, and then a strip that comes anew would never be seen.
+            if (before != null) (_here, _trail, _trailWaits, _shown, _wereFull) = (before._here, before._trail, before._trailWaits, before._shown, before._wereFull);
             _figure = figure;
             _rules = rules;
             Facts = BossFacts.Of(figure.Unit.Setup, rules, words);
@@ -186,13 +189,15 @@ namespace Game.BattleOverlay
 
         private readonly Mark _fill;
         private readonly float _wide;
-        private readonly Berth _berth = new Berth(150, 190, 60, true);
+        private readonly Berth _berth;
 
         internal EnemyTag(Sheet sheet, Figure figure, FightWords words, Func<string, string, float> width)
         {
             var rim = sheet.Look.Role("small").OutlineWidth;
             _wide = Math.Max(Sign + 6 + width(words.ShortNameOf(figure.Id), "small") + rim, Sign - 2 + BarWide);
             Figure = figure;
+            LeavesFaces = figure.Kind != null;
+            _berth = new Berth(150, 190, 60, true, LeavesFaces);
             Group = sheet.Add("Enemy " + figure.Unit.Index, new Box(0, 0, Wide, High));
             Group.Word("/Name", new Box(Sign + 6, 0, Wide - Sign - 6, 40), "small", "left", words.ShortNameOf(figure.Id));
             var bar = new Box(Sign - 2, 42, BarWide, 18);
@@ -206,6 +211,9 @@ namespace Game.BattleOverlay
         public Figure Figure { get; }
         public Group Group { get; }
 
+        /// <summary>One of the drawn enemies: heroes come close to strike him. In the arena the enemies are heroes, and their names stay.</summary>
+        internal bool LeavesFaces { get; }
+
         /// <param name="board">Not out of the glass when the camera is near, and never over another one: where two stand close, one name goes up. No place at all: it gives way.</param>
         internal void Draw(Fight fight, FieldLayout layout, double time, float light, Board board)
         {
@@ -218,10 +226,29 @@ namespace Game.BattleOverlay
             }
             _fill.Fill(Figure.HealthShare);
             var place = fight.PlaceOnGlass(layout, Figure);
-            var wants = new Box(place.X - (Sign + BarWide) / 2, place.HeadY - High - Over, _wide, High); // the bar over the head, the name as long as it is
-            if (_berth.Put(board, wants, time) is { } box) (Group.X, Group.Y) = (box.X, box.Y);
+            var top = place.HeadY - (RaisedOver(fight, time) * place.Scale);
+            var wants = new Box(place.X - (Sign + BarWide) / 2, top - High - Over, _wide, High); // the bar over the head, the name as long as it is
+            if (_berth.Put(board, wants, time, 0, LeavesFaces ? place.FeetY - place.HeadY + High : 0) is { } box) (Group.X, Group.Y) = (box.X, box.Y);
             else Group.On = false;
         }
+
+        /// <summary>
+        /// The raised blade is the warning, and no name lies on it: it goes up with the blade, at once, and comes down by degrees when the blow has fallen. So many pixels of the art over his head.
+        /// </summary>
+        private float RaisedOver(Fight fight, double time)
+        {
+            if (Figure.Kind is not { } kind) return 0;
+            var (pose, _, up) = EnemyMoves.Now(fight, Figure);
+            var over = pose == EnemyPose.Windup ? Math.Max(0, EnemyFigures.WholeOf(kind, pose).High + up - Figure.Body.Head) : 0;
+            _raised = Math.Max(over, _raised - (float)Math.Max(0, time - _raisedAt) * ComesDown);
+            _raisedAt = time;
+            return _raised;
+        }
+
+        /// <summary>Pixels of the art in a tick.</summary>
+        private const float ComesDown = 6;
+        private float _raised;
+        private double _raisedAt;
 
         /// <summary>The Arts Chain came to stand here, because there was no other place for it.</summary>
         internal void GiveWayTo(Box? other)
@@ -230,6 +257,6 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>Where it can be read now.</summary>
-        internal Box Seen => new Box(Group.X, Group.Y, _wide, High);
+        public Box Seen => new Box(Group.X, Group.Y, _wide, High);
     }
 }

@@ -167,6 +167,158 @@ namespace Game.Motion.Tests
         }
 #endif
 
+        /// <summary>
+        /// She and the drawn enemy she strikes stand on one line of the ground (T-241), she by the 6 units nearer by which she stands before the feet of a giant: never on his shield and never at his chest, from whatever row she
+        /// comes, and she is drawn before him. So her blade is under his head too.
+        /// </summary>
+        [TestCase("s1_1")]
+        [TestCase("s1_3")]
+        [TestCase("s1_5")]
+        public void SheSharesTheGroundOfWhomSheStrikes(string stage)
+        {
+            var u01 = Shipped.Value.Tables.UnitTable.All.Single(u => u.Id == "u01");
+            var (struckBodies, far, tips, beside, onHim) = (new HashSet<EnemyBody>(), 0f, 0, 0, 0);
+            for (var slot = 0; slot < 4; slot++)
+            {
+                var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 3, Defense = u01.Stats90.Def, UnitSlot = slot };
+                var fight = new FightOrder(stage, new[] { she }, 3).Start(Shipped.Value);
+                var show = new MotionShow(fight, Shipped.Value, Sheets, text => Assert.Fail(text));
+                var bodies = new BodyShow(fight, show, Sheets);
+                var (layout, perUnit) = BodyTests.Glass(0, fight);
+                bodies.Fit(layout, perUnit);
+                var (aimed, since) = (-1, 0);
+                for (var picture = 0; picture < 60 * 60 && !fight.IsOver; picture++)
+                {
+                    if (picture % 100 == 10) fight.Press(new BattleInput(0, 0, fight.Figures[0].Unit.Slot, Scene.Tapped[picture / 100 % 4].Tap));
+                    fight.Pass(1f / 60);
+                    var shot = bodies.Of(0)!.Value;
+                    if ((show.Of(0)?.Target ?? -1) != aimed) (aimed, since) = (show.Of(0)?.Target ?? -1, picture);
+                    // Beside him already, and not on his line yet: there she would stand on his shield.
+                    if (show.Of(0) is { Target: >= 0, IsFinished: false } comes && comes.Sheet.Ability != null && comes.Seconds < comes.Sheet.Tail - .03 && fight.Figures[comes.Target] is { Kind: not null } before && shot.Y > shot.Ground - 20)
+                    {
+                        var at = fight.Place(layout, before);
+                        var (pose, forward, _) = EnemyMoves.Now(fight, before);
+                        var isBeside = Math.Abs(shot.X - at.X) < ((EnemyFigures.EdgesOf(before.Kind.Value, pose).Front + forward) * at.Scale) + 32;
+                        if (isBeside) beside++;
+                        if (isBeside && shot.Ground < at.FeetY - 12) onHim++;
+                    }
+                    if (picture - since <= BodyShow.Steps * 60) continue; // the blows that are left go to one of the next wave: she steps over to him
+                    if (show.Of(0) is not { Target: >= 0 } play || play.Sheet.Ability == null || play.IsFinished || play.Seconds >= play.Sheet.Tail - .03 || play.Seconds < play.Sheet.Hits[0]) continue; // she comes, or goes home
+                    if (!fight.Strikes.Any(s => s.Source == 0 && s.Target == play.Target && fight.Clock.Time - s.Since is >= 0 and < 1) || !fight.Figures[play.Target].Unit.Alive) continue;
+                    var enemy = fight.Figures[play.Target];
+                    var (his, hers) = (fight.Place(layout, enemy), fight.Place(layout, fight.Figures[0]));
+                    var what = $"slot {slot}, picture {picture}, {enemy.Id}: his feet at {his.FeetY:0}, her row at {hers.FeetY:0}";
+                    Assert.AreEqual(his.FeetY + BodyShow.BeforeItsFeet, shot.Ground, 1, what);
+                    if (!play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Behind) Assert.Greater(hers.Order + shot.Order, his.Order, what + ": she is before him");
+                    struckBodies.Add(enemy.Kind!.Value);
+                    far = Math.Max(far, Math.Abs(his.FeetY - hers.FeetY));
+                    if (shot.Picture?.StartsWith("hit", StringComparison.Ordinal) != true || shot.Y < shot.Ground) continue;
+                    tips++;
+                    Assert.Less(play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Drawing!.Tip![1], enemy.Body.Head, what + ": the tip is over his head");
+                }
+            }
+            TestContext.Out.WriteLine($"{stage}: {string.Join(", ", struckBodies)}, their rows up to {far:0} apart, {tips} pictures of the tip; {onHim} of {beside} pictures beside him still above his line");
+            Assert.LessOrEqual(onHim, beside / 50, "only in the one picture in which she leaves her row");
+            Assert.Greater(far, 80, "it was worth a step");
+            Assert.Greater(tips, 3);
+            Assert.GreaterOrEqual(struckBodies.Count, 2);
+        }
+
+        /// <summary>
+        /// Whoever strikes stands on the line of whom she strikes, but BattleStage leaves her holder in her own row (Fight.Place). What hangs on it, body, after-images and shadow, must come out where BodyShow says. Once
+        /// the height was counted from the line she stood on: her body struck up to a row away from her own fire, and only a test in Unity saw it.
+        /// </summary>
+        [TestCase("s1_5")]
+        [TestCase("fire_giant_advanced")]
+        public void HerBodyHangsWhereSheStands(string stage)
+        {
+            var u01 = Shipped.Value.Tables.UnitTable.All.Single(u => u.Id == "u01");
+            var (onAnotherLine, ghosts) = (0, 0);
+            for (var slot = 0; slot < 4; slot++)
+            {
+                var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 3, Defense = u01.Stats90.Def, UnitSlot = slot };
+                var fight = new FightOrder(stage, new[] { she }, 3).Start(Shipped.Value);
+                var bodies = new BodyShow(fight, new MotionShow(fight, Shipped.Value, Sheets, text => Assert.Fail(text)), Sheets);
+                var (layout, perUnit) = BodyTests.Glass(0, fight);
+                bodies.Fit(layout, perUnit);
+                for (var picture = 0; picture < 40 * 60 && !fight.IsOver; picture++)
+                {
+                    if (picture % 100 == 10) fight.Press(new BattleInput(0, 0, fight.Figures[0].Unit.Slot, Scene.Tapped[picture / 100 % 4].Tap));
+                    fight.Pass(1f / 60);
+                    var shot = bodies.Of(0)!.Value;
+                    if (shot.Picture == null) continue;
+                    var row = fight.Place(layout, fight.Figures[0]);
+                    var holder = FieldLayout.OnPixels(row.X, row.FeetY, perUnit); // as BattleStage puts it
+                    var what = $"{stage}, slot {slot}, picture {picture}";
+                    Hangs(shot.X, shot.Y, what + ": her feet");
+                    Hangs(shot.X, shot.Ground, what + ": her shadow");
+                    for (var i = 1; i <= shot.Ghosts; i++, ghosts++)
+                    {
+                        var (x, y, _) = shot.Ghost(i, perUnit);
+                        Hangs(x, y, what + ": after-image " + i);
+                    }
+                    if (Math.Abs(shot.Ground - holder.Y) > 80) onAnotherLine++;
+
+                    void Hangs(float x, float y, string who)
+                    {
+                        var (right, up) = shot.FromHolder(x, y);
+                        Assert.AreEqual(x, holder.X + right, .01f, who + ", across");
+                        Assert.AreEqual(y, holder.Y - up, .01f, who + ", in height");
+                    }
+                }
+            }
+            TestContext.Out.WriteLine($"{stage}: {onAnotherLine} pictures on another line than her row, {ghosts} after-images");
+            Assert.Greater(onAnotherLine, 100, "else this shows nothing");
+            Assert.Greater(ghosts, 10);
+        }
+
+        /// <summary>
+        /// Before a long enemy she stands at the edge of what is drawn of him and not in his middle (T-241): when her blow lands she hides at most .3 of him, and the tip of the blade lies on him. A knight is
+        /// 134 pixels long with his sword and 45 reach before his feet: she, who counts as 64 wide and steps 3 further in, hides .26 of him there.
+        /// Pressed to the end of the glass, with less room behind his jaws than her least run-up needs, she strikes deeper into him, as into everybody: a bite then reaches over her.
+        /// </summary>
+        [Test]
+        public void SheStandsBeforeALongEnemy()
+        {
+            const float most = .3f, pressed = .35f;
+            var u01 = Shipped.Value.Tables.UnitTable.All.Single(u => u.Id == "u01");
+            var (blows, hidden, close, reached, heights) = (0, new List<float>(), new List<float>(), new List<float>(), new List<float>());
+            for (var slot = 0; slot < 4; slot++)
+            {
+                var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 20, Defense = u01.Stats90.Def, UnitSlot = slot };
+                var fight = new FightOrder("s1_1", new[] { she }, 3).Start(Shipped.Value);
+                var show = new MotionShow(fight, Shipped.Value, Sheets, text => Assert.Fail(text));
+                var bodies = new BodyShow(fight, show, Sheets);
+                var (layout, perUnit) = BodyTests.Glass(0, fight);
+                bodies.Fit(layout, perUnit);
+                for (var picture = 0; picture < 60 * 30 && !fight.IsOver; picture++)
+                {
+                    if (picture % 100 == 10) fight.Press(new BattleInput(0, 0, fight.Figures[0].Unit.Slot, Scene.Tapped[picture / 100 % 4].Tap));
+                    fight.Pass(1f / 60);
+                    var shot = bodies.Of(0)!.Value;
+                    if (show.Of(0) is not { Target: >= 0 } play || play.Sheet.Ability == null || play.IsFinished || shot.Picture == null || !shot.Picture.StartsWith("hit", StringComparison.Ordinal) || shot.Y < shot.Ground) continue;
+                    var his = fight.Figures[play.Target];
+                    if (EnemyFigures.BodyOf(his.Id) != EnemyBody.Hound || !his.Unit.Alive || !fight.Strikes.Any(s => s.Source == 0 && s.Target == play.Target && fight.Clock.Time - s.Since is >= 0 and < 1)) continue;
+                    var (pose, forward, _) = EnemyMoves.Of(fight, his, EnemyBody.Hound, his.Pose, (float)Math.Max(0, fight.Clock.Time - his.Late - his.PoseSince));
+                    var ((back, front), place) = (EnemyFigures.EdgesOf(EnemyBody.Hound, pose), fight.Place(layout, his));
+                    float at = ((shot.X - place.X) / FieldLayout.ArtPixel) - forward, half = fight.Place(layout, fight.Figures[0]).Width / FieldLayout.ArtPixel / 2;
+                    var tip = play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Drawing!.Tip!;
+                    var way = shot.LooksRight ? -1 : 1; // drawings look to the left
+                    blows++;
+                    var room = layout.Width - BodyShow.AtTheEdge - place.X - ((front + forward) * FieldLayout.ArtPixel);
+                    (pose == EnemyPose.Strike && room < BodyShow.LeastOfRunUp * BodyShow.ReachTo(his.Body) ? close : hidden).Add(Math.Max(0, Math.Min(front, at + half) - Math.Max(-back, at - half)) / (back + front));
+                    reached.Add(Math.Max(at + (tip[0] * way) - front, -back - (at + (tip[0] * way))));
+                    heights.Add(((place.FeetY - shot.Ground) / FieldLayout.ArtPixel) + tip[1]);
+                }
+            }
+            TestContext.Out.WriteLine($"{blows} pictures of a blow: hidden {string.Join(" ", hidden.Select(h => $"{h:.00}"))}, in a bite without room {string.Join(" ", close.Select(h => $"{h:.00}"))}; the tip beside him {string.Join(" ", reached.Select(r => $"{r:0}"))}; above his ground {string.Join(" ", heights.Select(h => $"{h:0}"))}");
+            Assert.Greater(hidden.Count, 5);
+            Assert.IsTrue(close.All(h => h <= pressed), "of him behind her, in a bite without room");
+            Assert.LessOrEqual(hidden.Max(), most, "of him behind her");
+            Assert.Less(reached.Max(), 0, "the tip is on him along the ground");
+            Assert.Less(heights.Max(), EnemyFigures.RowsOf(EnemyBody.Hound), "and not over his back");
+        }
+
         /// <summary>A boss before her, as in film 7: she waits 485 from his middle, 183 of it is his edge, and she is .28 of the field away from there. The smallest enemy needs .7 of that.</summary>
         [Test]
         public void SheWaitsWhereTheFilmHasHer()

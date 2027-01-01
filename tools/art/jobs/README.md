@@ -184,8 +184,8 @@ eyes in what came (`{"thing": {"people": 0, "faces": 0, "hands": 0, "eyes": 0}}`
 
 | Held by the tool (`artjobs/sheets.py`, numbers in `north_star.json`, "sheets") | |
 |---|---|
-| **Who** | Bodies: `en_hound`, `en_shield`, `en_mage`, `en_knight` (T-241), `u02` (T-240). Shapes: `effects`. Another unit: a change there, with a ruling |
-| **Sum** | 4 dollars for the four enemies together. 1 dollar for `u02` and `effects` together. The hold of a nano sheet, about .65, has to fit in as well: with one dollar the last of them starts at .35 spent or less, a shape for .03 later |
+| **Who** | Bodies: `en_hound`, `en_shield`, `en_mage`, `en_knight` (T-241), `u02` (T-240), `u04`, `u05`, `u07`, `u08`, `u10`, `u14`, `u15` (T-260). Shapes: `effects`. Another unit: a change there, with a ruling |
+| **Sum** | 4 dollars for the four enemies together. 1 dollar for `u02` and `effects` together. 4 dollars for the seven heroes of T-260 together, and of these at most .65 for each: no sheet of a hero begins once he has spent more than .54 (`each`, `sheet`). The hold of a nano sheet, about .65, has to fit in as well: with one dollar the last of them starts at .35 spent or less, a shape for .03 later |
 | **Brief** | `drawings`, one entry for each on the picture: at most four of a body, one shape. Every text of it stands in the prompt word for word. A shape has only `name` and `shows` |
 | **Tries** | Two for each drawing, by its name and by the words of `shows`, whatever the job is called. A request that was never taken is none |
 | **One after the other** | Nothing of the same sum is on its way |

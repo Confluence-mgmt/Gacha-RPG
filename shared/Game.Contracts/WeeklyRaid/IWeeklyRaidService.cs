@@ -74,6 +74,9 @@ namespace Game.Contracts
 
         /// <summary>As FriendInfo.Name. Always empty where Tag is 0.</summary>
         [Key(5)] public string Name { get; set; } = "";
+
+        /// <summary>Who stands first in the first team, by the id in the config. Empty where Tag is 0, and for somebody without a team.</summary>
+        [Key(6)] public string Leader { get; set; } = "";
     }
 
     [MessagePackObject]

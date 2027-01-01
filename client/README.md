@@ -248,7 +248,7 @@ return the next run waits for step 2 below. After one between them, with the lic
 
 It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32), for the whole development (R53).
 
-**After a refusal nothing signs in again**, here and in `phone.yml`, which makes the files for phones: it is one account, one licence and one queue. Each run first asks GitHub how the last sign-in ended (`ci/sign_in.py`). Only "taken and
+**After a refusal nothing signs in again**, here, in `phone.yml`, which makes the files for phones, and in `robot.yml`, which makes the app for Linux (`tools/robot/README.md`): it is one account, one licence and one queue. Each run first asks GitHub how the last sign-in ended (`ci/sign_in.py`). Only "taken and
 given back, both well" lets it go on. Red, cut off or without an answer counts as refused: a code, a captcha, a wrong password, but
 also a network that failed just then, or somebody who stopped the run in the middle of it. A run that ended in GitHub's own first
 steps, or before the sign-in, does not count, if GitHub's list says so for certain. If it does not, the run counts as refused too,

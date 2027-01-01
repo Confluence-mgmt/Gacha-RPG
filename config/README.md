@@ -227,7 +227,7 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | `contentBp` | one for each level, found with the balance tool: the kits are strong for low levels, and those of T-134 the more so at 50 and above. It weakens both sides, and the tool makes up for it in the power of the enemies |
 | Health shares, breaks and bodies of the new enemies | those of the first fight, the story bosses with 24,000 break and a big attack of 35% (spec 6.10) |
 | `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
-| 1-1 | surely XP, a Worn Breach Spear and a Worn Storm Glass, so that each starter can grow and wear something: Garrick in his first place, Dorrin and Pell in their second |
+| 1-1 | surely XP, a Old Breach Spear and a Old Storm Glass, so that each starter can grow and wear something: Garrick in his first place, Dorrin and Pell in their second |
 | Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
 | Starters | `u07`, `u08`, `u10` (`docs/tickets/first-ten.md`): a tank, a debuffer and a fighter, and one of each damage type at least |
 | `freeSummon` | the seven units of the standard banner with the same chance. An Awakened one is pulled as 5 stars |
@@ -290,6 +290,7 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
 | `fire_giant_advanced` | surely 1 soul (2.6 on average before T-145: see "Growth that lasts"), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, `enhance_small`, seeds |
 | `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
+| `sh_smith` | For gold, from the first visit on (T-267): 3 Smith's Powder or 10 Training Notes for 1,000, each three times a day |
 | `sh_tokens` | Bond Stone 50 tokens, whetstones 20 each, 8 souls for 20 (twice a week). No choice ticket: it needs 5-star units |
 | `sh_arena` | 5 souls for 200 medals (10 times a month), whetstones 250 (one of each a month), large seeds 100 (5 of each a month) |
 | `sh_guild` | 5 souls for 100 marks (twice a week), whetstones 150 (one of each a week), 5 `enhance_large` for 50 (5 times a week) |
@@ -309,6 +310,11 @@ on the standard banner 100%. The hero of a limited banner has the chance, the ri
 **Closed for now:** the Water and Dark Giants do not exist, so their fragments have no source. The 5-star choice ticket for the mission list of day 1 (spec 5.3) is not there, so the four missions of the first two days
 (`first_stages`, `first_summon`, `first_growth`, `first_return`) have no list with a prize yet.
 
+**The first steps (T-267):** the missions that are there once and count something a player does are the page "Starter missions". Each gives a little gold, books or powder, never crystals: the crystals of the first month
+are counted out (`tools/economy`). `first_second_summon` wants 12, because the free summon of the first session counts 11. Days of play (`first_return` and the two of weeks) stand under Missions alone.
+
+**`first` at a stage** is for its first win, whatever goals it met, once for each player. Only 1-5 has one: it opens "Enhance equipment", and gives what the first step costs for a piece of five stars, the dearest.
+
 ### Growth that lasts (T-145)
 
 Before T-145 a free daily player had everything at its end after a month, and gold, souls and XP came 20 to 100 times faster than he used them. Two things changed: the Giant gives fewer souls, and
@@ -327,7 +333,7 @@ what is left over buys something that helps. All measured with `tools/economy`. 
 | `awakened.levelCap` 75 | The table of `docs/POWER_PLAN.md`, part 1: 75 at the launch, 77, 78, 79, 80, 81, 82, 84, 86, 88 and 90 with the chapters. **Whoever brings a chapter raises it here.** The Arena house teams are at most as high, so they can follow |
 | `dr_giant_fire_soul` 1 | Spec 9.4 wants a soul for sure, so one is the least. 2.6 gave 1,470 a month, and all ten heroes together need about 1,500 once |
 | `dr_giant_fire_item`, `dr_giant_fire_luck` | 2 `enhance_large` and 6 `enhance_small` for 3 and 12, `enhance_small` in place of the soul: a daily player used one in ten |
-| `sh_weekly_raid`: Bond Stone 10 cores (2 a month), each best item 25 (1 a month) | Level 5 gives 39 cores a month: an item and a stone, or a choice between them. Twelve best items for four heroes are then ready on about day 200. Without the Yoke Hammer: only the Giant gives it |
+| `sh_weekly_raid`: Bond Stone 10 cores (2 a month), each best item 25 (1 a month) | Level 5 gives 39 cores a month: an item and a stone, or a choice between them. Twelve best items for four heroes are then ready on about day 180 to 200. Without the Yoke Hammer: only the Giant gives it |
 | `sh_garden`: 5 seeds for 10 souls and 50,000 gold, or 300 `xp_big` and 40,000 gold (1 a week of each kind) | 40,000 to 50,000 gold is about one run of the third gold stage (44,000). All seeds for ten heroes are about 3,900. With those of the events that is enough for nine months. Lines that take two things keep gold in use without a price that hurts whoever plays little |
 | a great seed for 10 fire fragments and 40,000 gold (1 a week of each kind) | 130 of the 280 fragments that a daily player finds in a month. The rest is for a hero who comes later |
 | three great seeds for a Bond Stone (2 a week) | For whoever has every break. A Bond Stone is worth far more while one is missing |

@@ -5,6 +5,7 @@
         "Game.App",
         "Game.BattleOverlay",
         "Game.BattleView",
+        "Game.Boot",
         "Game.Comfort",
         "Game.Config",
         "Game.Contracts",

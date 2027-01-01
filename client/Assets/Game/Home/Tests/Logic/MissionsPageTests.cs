@@ -28,13 +28,15 @@ namespace Game.Home.Tests
             MissionCount.UnitGrown => "Units",
             MissionCount.ArenaPlayed => "Arena",
             MissionCount.CoopWon => "Join",
+            MissionCount.ItemWorn => "Columns",
+            MissionCount.ItemGrown => "Equip_enhance",
             _ => throw new ArgumentOutOfRangeException(nameof(counts), counts, "a new kind: say here where it is done"),
         };
 
         private static MenuPlace Place(string id, params string[] missions) => new MenuPlace(id, () => new Elsewhere()) { Missions = missions };
 
         /// <summary>The names that the features themselves give (QuestPlaces, SummonPlaces, UnitPlaces, MenuPagesPlaces). EveryMissionLeadsSomewhere walks with the real ones.</summary>
-        private static PaperMenu Menu() => new PaperMenu(HomePlaces.All().Concat(new[] { Place("Quests", "stage_won", "story", "boss_won"), Place("Summon", "summoned"), Place("Units", "unit_grown"), Place("LoginRewards", "login") }).ToArray());
+        private static PaperMenu Menu() => new PaperMenu(HomePlaces.All().Concat(new[] { Place("Quests", "stage_won", "story", "boss_won"), Place("Summon", "summoned"), Place("Units", "unit_grown"), Place("LoginRewards", "login"), Place("Columns", "item_worn"), Place("Equip_enhance", "item_grown") }).ToArray());
 
         [Test]
         public void TheShippedMissions()

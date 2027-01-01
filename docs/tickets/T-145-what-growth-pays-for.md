@@ -12,7 +12,7 @@
 
 **Stays out of:** crystals and their income, chances of banners, `server/`, `client/`
 
-**Blocked by:** T-134, T-144
+**Blocked by:** T-134, T-144, T-267
 
 **Done when:**
 1. Awakening costs the same as before; the ascend step keeps its price in the file and is closed → `EconomyTests.AscendIsClosed`

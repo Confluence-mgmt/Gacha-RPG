@@ -7,8 +7,6 @@ using Game.App;
 using Game.Boot.Tests;
 using Game.Comfort;
 using Game.Contracts;
-using Game.FramePlayer;
-using Game.FramePlayer.Tests;
 using Game.Menu;
 using Game.UiKit.Tests;
 using NUnit.Framework;
@@ -46,7 +44,6 @@ namespace Game.SummonScreens.Tests
         {
             _places?.Dispose();
             _places = null;
-            UnitLibrary.Use(null);
             GameComfort.Use(null);
             _phone.Dispose();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
@@ -83,25 +80,60 @@ namespace Game.SummonScreens.Tests
             yield return Until(() => Directory.GetFiles(_folder).Length == 0, At("the pull was seen"));
         }
 
-        /// <summary>A unit that has its pictures plays its own Skill on the stage, frame by frame, and leaves nothing behind.</summary>
+        /// <summary>A hero with score sheets plays his own moves on the stage, drawn by a camera of its own, and leaves nothing behind.</summary>
         [UnityTest]
-        public IEnumerator AUnitWithArtPlaysItsOwnMoves()
+        public IEnumerator AHeroWithSheetsPlaysHisOwnMoves() => WhereNothingDraws(HePlaysHisOwnMoves());
+
+        /// <summary>
+        /// Without a graphics device the camera of the stage has no glass to draw on, and Unity says so as an error with each picture, which would fail the test. That one sentence may come there, and no other error.
+        /// </summary>
+        private static IEnumerator WhereNothingDraws(IEnumerator all)
         {
-            UnitLibrary.Use(new Lent());
+            if (TestGlass.CanDraw)
+            {
+                yield return all;
+                yield break;
+            }
+            var others = new List<string>();
+            void Hear(string text, string stack, LogType type)
+            {
+                if (type is LogType.Error or LogType.Exception or LogType.Assert && !text.StartsWith("RenderTexture.Create failed", StringComparison.Ordinal)) others.Add(text);
+            }
+            Application.logMessageReceived += Hear;
+            LogAssert.ignoreFailingMessages = true;
+            yield return Steps.WithEnd(all, () =>
+            {
+                LogAssert.ignoreFailingMessages = false;
+                Application.logMessageReceived -= Hear;
+                CollectionAssert.IsEmpty(others, "errors that have nothing to do with the missing device");
+            });
+        }
+
+        private static IEnumerator HePlaysHisOwnMoves()
+        {
+            Assert.IsTrue(StageFigures.Has("u01"), "SummonFeature says who has sheets, once at the start of the app: an earlier test took it away");
+            Assert.IsFalse(StageFigures.Has("u06"));
             yield return OpenBanner();
             var menu = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single().Menu;
-            VisualElement? Figure() => menu.Q("Stage/Ground")?.Q("Figure of the unit");
-            yield return Go("Next", () => Figure() != null);
-            var seen = new HashSet<Sprite>();
+            VisualElement? Picture() => menu.Q("Stage/Ground")?.Q("The fight on the stage");
+            yield return Go("Next", () => Finger.Part("Stage/Move")?.Text != null);
+            yield return Until(() => Picture()?.style.backgroundImage.value.renderTexture != null, At("the stage is drawn"));
+            var glass = Picture()!.style.backgroundImage.value.renderTexture;
+            Assert.That(glass.width, Is.GreaterThanOrEqualTo(1080));
+            var eye = GameObject.Find("Eye of the stage").GetComponent<Camera>();
+            Assert.AreSame(glass, eye.targetTexture);
+            var drawings = new HashSet<Sprite>();
+            var body = GameObject.Find("Stage of a banner").GetComponentsInChildren<SpriteRenderer>(true).Single(r => r.name == "Body");
+            var first = Finger.Part("Stage/Move")!.Text;
             yield return Until(() =>
             {
-                if (Figure() is { } figure && figure[0].style.backgroundImage.value.sprite is { } sprite) seen.Add(sprite);
-                return seen.Count > 5;
-            }, At("the figure moves"));
+                if (body.sprite != null) drawings.Add(body.sprite);
+                return drawings.Count > 5 && Finger.Part("Stage/Move")!.Text != first;
+            }, At("he moves, and the next one comes"));
             yield return Go("Next", () => Finger.Part("Stage/Level")?.Text != null);
-            yield return Until(() => Figure() == null, At("the figure has left"));
+            yield return Until(() => Picture() == null, At("he has left"));
             yield return Go("Back", () => Finger.Part("Banner/ba_lim") != null);
-            yield return Until(() => seen.All(s => s == null), At("the pictures are free again"));
+            yield return Until(() => drawings.All(s => s == null) && glass == null && GameObject.Find("Stage of a banner") == null, At("the pictures are free again"));
         }
 
         /// <summary>The menus stand where the player left them, also after a new start of the scene: so Home first, then the tab.</summary>
@@ -161,25 +193,6 @@ namespace Game.SummonScreens.Tests
                 if (Time.realtimeSinceStartup > end) Assert.Fail("20 seconds: " + what());
                 yield return null;
             }
-        }
-
-        /// <summary>The drawn puppet of the frame player, lent to the first unit.</summary>
-        private sealed class Lent : IUnitSource
-        {
-            private readonly DrawnSource _drawn = new DrawnSource();
-
-            public IReadOnlyList<string> Names => new[] { "u01" };
-
-            /// <summary>The drawn unit under the name of one that the banner is about: its only part has the name of its unit.</summary>
-            public UnitArt? Load(string unit)
-            {
-                if (unit != "u01") return null;
-                var art = _drawn.Load(DrawnUnits.Unit)!;
-                art.Parts.Single().Set = unit;
-                return art;
-            }
-
-            public void Free(UnitArt art) => _drawn.Free(art);
         }
     }
 }

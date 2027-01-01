@@ -54,7 +54,7 @@ namespace Game.Quests
             if (rows.Count == 0) yield return Make.Text("None", "list", 80, y + 60, 920, 110, Nothing, "number", "center", true);
             foreach (var stage in rows)
             {
-                yield return One(stage, y);
+                foreach (var e in One(stage, y)) yield return e;
                 yield return Make.Part(Look + stage.Id, "icon-button", "list", 916, y + 20, 130, 130, e => (e.Form, e.Icon) = ("round", "search"));
                 y += Step;
             }
@@ -80,25 +80,44 @@ namespace Game.Quests
             else if (id.StartsWith(Look, StringComparison.Ordinal)) Desk.Open(new StagePopUp(id.Substring(Look.Length)));
         }
 
-        private Element One(Stage stage, float y) => Make.Part(Row + stage.Id, "stage-row", "list", 20, y, 1040, 246, e =>
+        /// <summary>
+        /// The row, and on it what the kit's row has no place for: number, name, battles, energy. A normal one is blue and a Hard one red. What was won is dark, and only its number still has the color.
+        /// </summary>
+        private IEnumerable<Element> One(Stage stage, float y)
+        {
+            var words = Desk.Words;
+            var known = Stages.Known(Desk, stage.Id);
+            var kind = stage.Story?.HardOf != null || stage.Story == null && Stages.IsGiant(Desk, stage) ? "danger" : "button";
+            yield return Make.Part(Row + stage.Id, "stage-row", "list", 20, y, 1040, 246, e => Fill(e, stage, known, known?.Won == true ? "title" : kind == "button" ? "defense" : kind));
+            var left = 48f;
+            if (Stages.Number(Desk, stage) is { } number)
+            {
+                yield return Make.Part("Number/" + stage.Id + "/Plate", "art", "list", 40, y + 32, 156, 58, e => (e.Art, e.Tint, e.Form) = ("band_points", kind, "plate"));
+                yield return Make.Text("Number/" + stage.Id, "list", 46, y + 24, 144, 70, number, "name_light", "center");
+                left = 208;
+            }
+            yield return Make.Text("Name/" + stage.Id, "list", left, y + 30, 726 - left, 60, Stages.Name(Desk, stage.Id), "number");
+            yield return Make.Text("Battles/" + stage.Id, "list", 750, y + 148, 284, 44, words.Text(TextIds.Battles, ("battles", stage.Waves.Count)), "label", "right");
+            yield return Make.Part("Energy/" + stage.Id + "/Sign", "art", "list", 926, y + 190, 46, 46, e => e.Art = "icon_energy");
+            yield return Make.Text("Energy/" + stage.Id, "list", 974, y + 189, 60, 48, Written.Number(Stages.Cost(Desk, stage)), "number", "right");
+        }
+
+        private void Fill(Element e, Stage stage, StageInfo? known, string tint)
         {
             var words = Desk.Words;
             var together = IsTogether(stage) && MenuPlaces.Find(QuestPlaces.Room) != null;
-            e.Text = Stages.Name(Desk, stage.Id);
+            e.Tint = Stages.WhyNot(Desk, stage) != null ? "off" : tint; // a tap says why
             e.Tag = words.Text(together ? TextIds.Together : TextIds.Alone);
             e.Max = Stages.Stars(stage);
             e.Text2 = Stages.About(Desk, stage);
-            e.Text3 = words.Text(TextIds.Cost, ("battles", stage.Waves.Count), ("energy", Stages.Cost(Desk, stage)));
-            if (stage.Story?.HardOf != null || stage.Story == null && Stages.IsGiant(Desk, stage)) e.Tint = "danger";
-            if (Stages.WhyNot(Desk, stage) != null) e.Tint = "off"; // a tap says why
-            if (Stages.Known(Desk, stage.Id) is { } known)
+            if (known != null)
             {
                 e.Count = known.Goals.Count(g => g.Done);
                 e.Icons = known.Goals.Select(_ => "shield").ToArray();
                 if (Stages.Flag(Stages.StandingOf(known)) is { } flag) (e.Flag, e.FlagTint) = (words.Text(flag.Text), flag.Tint);
             }
             else if (stage.Story == null) e.Form = "no-goals";
-        });
+        }
     }
 
     /// <summary>One place of a chapter: its Hard stages first, and the newest at the top. What is not open is not here.</summary>
@@ -107,6 +126,9 @@ namespace Game.Quests
         private readonly Spot _spot;
 
         public StoryListPage(Spot spot) => _spot = spot;
+
+        /// <summary>Where one is. Before the first answer nobody knows it.</summary>
+        public override string? Title => _spot.Chapter(Desk) is var chapter && chapter > 0 && Stages.PlaceName(Desk, chapter, _spot.Place(Desk)) is { } name ? name : base.Title;
 
         protected override string? Picture => _spot.Chapter(Desk) is var chapter && chapter > 0 ? BannerArt.OfPlace(chapter, _spot.Place(Desk)) : null;
 

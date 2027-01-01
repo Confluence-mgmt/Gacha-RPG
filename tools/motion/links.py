@@ -7,8 +7,15 @@ W,PIXEL,FEET=1080,2,(128,232)   # PIXEL: screen pixels for one pixel of the art,
 HOME,BOSS,EDGE=.80,.335,.52        # the hero's place, the middle of the enemy, and where a hero stands who strikes him
 ENEMY,ENEMY_SOLES=.93,.985        # his drawings are 800 wide or so: shown by this factor, his soles at this share of their height
 FIRE=[(0,(0,0,0)),(.10,(.16,0,.03)),(.33,(.86,.10,.03)),(.55,(1,.46,.06)),(.78,(1,.87,.22)),(.93,(1,1,.92)),(1,(1,1,1))]   # how light -> its color, of our own fire
+WATER=[(0,(0,0,0)),(.10,(.01,.05,.16)),(.33,(.04,.24,.60)),(.55,(.10,.52,.90)),(.78,(.45,.86,1)),(.93,(.90,1,1)),(1,(1,1,1))]   # the same for water
 TONES=dict(storm=[(0,'#0d0210'),(.35,'#26040f'),(.6,'#5c0a0c'),(.82,'#8f1a0a'),(.95,'#c22c0a'),(1,'#d8400c')],
  deep=[(0,'#1c0206'),(.3,'#7a0a08'),(.55,'#c8240a'),(.78,'#f06a10'),(1,'#ffc040')])   # the same effect in another light: how light it was -> its color
+TONES_WATER=dict(storm=[(0,'#020818'),(.35,'#061a40'),(.6,'#0c3f86'),(.82,'#1660ae'),(.95,'#2590dc'),(1,'#48aeea')],
+ deep=[(0,'#030a22'),(.3,'#0a2f78'),(.55,'#1a6fc4'),(.78,'#3fa4e6'),(1,'#9be4f6')])
+ELEMENT=dict(u02='water')            # who does not burn. Everybody else is shown with fire
+def cold(c):
+    """a warm light of the fire -> the light of water that is about as light. A cold one stays"""
+    r,g,b=[float(v) for v in c]; return (r,g,b) if b>=r else (b+.12*(r-b),g*.62+r*.38,r)
 LEAD=.07                           # so long before the blow its cut may begin, and still belongs to it
 CHARGE=('gather','glint','aura','rays','comet')   # comes before a blow, whether it strikes or not
 def tips(unit):

@@ -47,9 +47,19 @@ public static class Hand
         phone.Battle("Go");
         phone.Until(() => phone.Desk.Player.Progress.Next.Stage == "s1_3" && phone.Has("Go"), "1-3");
         phone.Battle("Go");
+        phone.Until(() => phone.Sees("Says"), "what Auto does");
+        phone.Tap("Go");
         phone.Until(() => phone.Desk.Page is HomePage, "Home");
         phone.GoHome();
         Assert.Equal(SessionStep.Finished, phone.Desk.Player.Progress.Session.Step);
+    }
+
+    /// <summary>Battle, and the scene that comes with it where the stage has one: its end leads into the fight (T-267).</summary>
+    public static void TapBattle(this Phone phone)
+    {
+        phone.Tap(MenuFrame.Main);
+        phone.ReadScenes();
+        phone.Settle();
     }
 
     public static void ReadScenes(this Phone phone)
@@ -70,7 +80,7 @@ public static class Hand
     {
         phone.Until(() => phone.Desk.PopUp is RevealPopUp, "the portal");
         phone.Tap("Open");
-        phone.Until(() => phone.Desk.PopUp == null || phone.Sees("Head") && phone.Has("Close"), "what came out", 120);
+        phone.Until(() => phone.Desk.PopUp is not RevealPopUp portal || portal.AllStand && phone.Has("Close"), "what came out", 120);
         if (phone.Desk.PopUp is RevealPopUp) phone.Tap("Close");
     }
 
@@ -204,7 +214,7 @@ public static class Hand
             phone.Settle();
             phone.UpToTheFight();
             if (phone.Desk.Page is not PreparePage) return $"{next.Stage}: Continue leads to {phone.Where}";
-            phone.Tap(MenuFrame.Main);
+            phone.TapBattle();
             if (!phone.HasFight) return $"{next.Stage}: no fight. {phone.Where}";
             var began = phone.Seconds;
             var end = phone.Fight();

@@ -1,0 +1,157 @@
+{
+ "ability": "Beaten",
+ "length": 3.0,
+ "start": 0.44,
+ "body": [
+  {
+   "at": 0,
+   "pose": "idle"
+  },
+  {
+   "at": 0.45,
+   "pose": "hurt",
+   "x": 0.76,
+   "go": 0.12,
+   "look": "plain",
+   "flash": 1
+  },
+  {
+   "at": 0.8,
+   "pose": "kneel",
+   "x": 0.78,
+   "look": "plain",
+   "shade": 1.2
+  },
+  {
+   "at": 1.72,
+   "pose": "lying",
+   "x": 0.7,
+   "look": "plain",
+   "shade": 1.7,
+   "shade_x": 0.03,
+   "punch": 0.8
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.44,
+   "what": "burst",
+   "x": 0.865,
+   "y": 0.161,
+   "w": 0.581,
+   "hot": 0.03,
+   "layer": "mid",
+   "for": 0.36,
+   "from": "hero"
+  },
+  {
+   "at": 0.44,
+   "what": "ring",
+   "x": 0.848,
+   "y": 0.145,
+   "w": 0.565,
+   "thick": 16,
+   "layer": "mid",
+   "for": 0.25,
+   "from": "hero"
+  },
+  {
+   "at": 0.45,
+   "what": "embers",
+   "x": 0.744,
+   "y": 0.161,
+   "n": 36,
+   "reach": 0.45,
+   "seed": 7,
+   "for": 0.6,
+   "from": "hero"
+  },
+  {
+   "at": 0.82,
+   "what": "dust",
+   "x": 0.72,
+   "w": 0.202,
+   "for": 0.4,
+   "from": "hero"
+  },
+  {
+   "at": 1.74,
+   "what": "dust",
+   "x": 0.732,
+   "w": 0.403,
+   "for": 0.55,
+   "from": "hero"
+  }
+ ],
+ "hits": [
+  {
+   "at": 0.45,
+   "on": 1,
+   "x": 0.74,
+   "y": 0.2,
+   "ny": 0.47,
+   "numbers": [
+    4870
+   ],
+   "push": 0,
+   "big": 0
+  }
+ ],
+ "freeze": [
+  {
+   "at": 0.47,
+   "for": 0.08
+  }
+ ],
+ "shake": [
+  {
+   "at": 0.45,
+   "much": 0.018,
+   "for": 0.12
+  },
+  {
+   "at": 1.73,
+   "much": 0.006,
+   "for": 0.06
+  }
+ ],
+ "giant": [
+  {
+   "at": 0.04,
+   "pose": "windup"
+  },
+  {
+   "at": 0.4,
+   "pose": "punch"
+  },
+  {
+   "at": 0.95,
+   "pose": "stand"
+  }
+ ],
+ "stagger": [
+  {
+   "at": 0.05,
+   "rot": -4,
+   "x": -0.05,
+   "for": 0.22
+  },
+  {
+   "at": 0.32,
+   "rot": 3,
+   "x": 0.12,
+   "for": 0.45
+  }
+ ],
+ "dark": [
+  {
+   "at": 1.75,
+   "much": 0.45,
+   "color": "#06122c",
+   "for": 1.3,
+   "in": 0.5,
+   "out": 0.1
+  }
+ ],
+ "rules": "see rules.json"
+}

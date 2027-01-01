@@ -50,6 +50,37 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(way, next.ListAt, .01f);
         }
 
+        /// <summary>What the robot of tools/robot is told: where a finger would land now, in a list that is pushed up too, and nothing that gives no answer.</summary>
+        [Test]
+        public void WhereAFingerFindsEachButton()
+        {
+            var layout = KitFiles.Layout("stages");
+            var paper = new Paper();
+            var live = Open(layout, paper);
+            var before = live.Ways().ToDictionary(w => w.Id, w => w.At);
+            CollectionAssert.AreEquivalent(live.Elements.Where(e => e.At != Placing.List && Parts.Answers(e)).Select(e => e.Id), before.Keys.Except(live.Elements.Where(e => e.At == Placing.List).Select(e => e.Id)));
+            var rows = live.Elements.Where(e => e.At == Placing.List && Parts.Answers(e)).Select(e => e.Id).ToArray();
+            Assert.IsNotEmpty(rows);
+            var window = new Placing(Tall, layout).Window;
+            paper.ListAt = 100;
+            var after = live.Ways().ToDictionary(w => w.Id, w => w.At);
+            foreach (var row in rows.Where(r => after.ContainsKey(r)))
+            {
+                Assert.GreaterOrEqual(after[row].Y, window.Y);
+                Assert.LessOrEqual(after[row].Bottom, window.Bottom);
+            }
+            var whole = rows.First(r => before.ContainsKey(r) && after.ContainsKey(r) && before[r].Height == after[r].Height);
+            Assert.AreEqual(before[whole].Y - 100, after[whole].Y, .01f);
+            paper.ListAt = 100_000;
+            Assert.IsEmpty(live.Ways().Select(w => w.Id).Intersect(rows), "all pushed out of the window");
+
+            var some = new ScreenLayout("x", new[] { E("Go", "main-button", "bottom"), E("Dull", "second-button", "bottom", e => e.Tint = "off"), E("Gone", "main-button", "bottom", e => e.State = State.Disabled), E("Word", "text", "top") });
+            live = Open(some, new Paper());
+            CollectionAssert.AreEqual(new[] { ("Go", false), ("Dull", true) }, live.Ways().Select(w => (w.Id, w.IsDull)));
+            live.Close();
+            Assert.IsEmpty(live.Ways(), "it leaves and answers nobody");
+        }
+
         [Test]
         public void TallReachesDownAndOverDoesNotEndTheList()
         {

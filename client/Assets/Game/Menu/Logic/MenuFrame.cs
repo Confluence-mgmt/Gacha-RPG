@@ -93,8 +93,9 @@ namespace Game.Menu
             page.Sill = Make.Part(Named(page, FootEdge), "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
             page.LidShown = desk.Pushed(page) > 1;
             parts.Add(Make.Room(Named(page, "List/End"), Placing.List, rows.Max(r => r.Bottom), 24));
-            parts.Add(SillNow(page));
-            parts.Add(Make.Part(Named(page, FootEdge + "/Line"), "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")));
+            // Over the rows, and under what the page itself has laid over them: the dark covers no button (the map).
+            var over = parts.FindIndex(parts.FindIndex(e => e.At == Placing.List), e => e.At == "over");
+            parts.InsertRange(over < 0 ? parts.Count : over, new[] { SillNow(page), Make.Part(Named(page, FootEdge + "/Line"), "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")) });
             parts.Add(LidNow(page));
             parts.Add(LineNow(page));
         }
@@ -140,7 +141,7 @@ namespace Game.Menu
 
         private static bool HasStillPlate(MenuPage page) => page.Title != null && page.Foot != MenuFoot.Quests && page.Way == Way.Page;
 
-        private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2) = (page.Title, page.TitleCount));
+        private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2, e.Tint) = (page.Title, page.TitleCount, page.On?.Look.HueOf(page.GetType().Name) is { Length: > 0 } hue ? hue : null));
 
         /// <summary>A pop-up lies over a dark sheet, which takes every tap beside it. Nobody is ever locked in: it always has a Close.</summary>
         internal static ScreenLayout PopUp(MenuDesk desk, MenuPopUp popUp)

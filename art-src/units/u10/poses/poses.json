@@ -1,0 +1,26 @@
+{
+ "dive": {
+  "serves": [
+   "air",
+   "tuck"
+  ],
+  "x": -14
+ },
+ "draw": {
+  "serves": [
+   "sweep"
+  ]
+ },
+ "lunge": {
+  "serves": [
+   "held"
+  ],
+  "x": -42
+ },
+ "stab": {
+  "x": -43
+ },
+ "struck": {
+  "x": 3
+ }
+}

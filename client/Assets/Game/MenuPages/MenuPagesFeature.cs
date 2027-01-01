@@ -24,7 +24,9 @@ namespace Game.MenuPages
         {
             foreach (var place in MenuPagesPlaces.All()) MenuPlaces.Add(place);
             OptionsPage.Settings = () => GameComfort.Settings;
+            OptionsPage.Build = () => ShownBuild.Line?.Invoke();
             (KitScreen.LetterScale, KitScreen.ElementShapes) = (() => GameComfort.Settings.TextScale, () => GameComfort.Settings.ElementShapes);
+            MenuDesk.Still = UiKit.Bridge.Still = BattleView.StageCard.Still = () => GameComfort.Settings.ReducedShake;
             LicencesPage.Read = path => (Resources.Load<TextAsset>(path) ?? throw new System.InvalidOperationException("there is no text " + path)).text;
             SupportPage.Copy = words => GUIUtility.systemCopyBuffer = words;
             PersonalDataPage.HandOver = () => HandOverFeature.Files;
@@ -49,7 +51,7 @@ namespace Game.MenuPages
 
         private void Update()
         {
-            if (SignIn.IsIn) _here.Tick(Time.unscaledDeltaTime * 1000, SignIn.Player, GameNet.Server);
+            if (SignIn.IsIn) _here.Tick(GameTime.Delta * 1000, SignIn.Player, GameNet.Server);
         }
     }
 }

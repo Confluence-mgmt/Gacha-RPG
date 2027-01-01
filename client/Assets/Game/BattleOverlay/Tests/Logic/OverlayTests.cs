@@ -665,33 +665,35 @@ namespace Game.BattleOverlay.Tests
             }
         }
 
-        /// <summary>Five signs and "+n" leave the middle of the foot free: there is the collar, by which one knows the hero.</summary>
+        /// <summary>
+        /// All five signs and "+n" stand in one row at the foot of the picture, over the health: under the eyes, whoever it is. Until round 2 they stood two and two, so that the collar was free, and the upper
+        /// two were beside the eyes (find 3, and the person's own words of 28 December).
+        /// </summary>
         [Test]
-        public void TheSignsLeaveTheCollarFree([Values(0, 1, 2)] int glass)
+        public void TheSignsStandInOneRowUnderTheEyes([Values(0, 1, 2)] int glass)
         {
             var desk = new Desk(Fights.Start(1, Fights.WithoutAuto), glass);
             foreach (var card in desk.Overlay.Cards)
             {
                 var (g, face) = (card.Group, card.Group["/Face"].Box);
-                var collar = new Box(face.MiddleX - face.Width * .16f, g["/Word"].Drawn.Bottom, face.Width * .32f, face.Bottom - g["/Word"].Drawn.Bottom);
-                var signs = Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Box).Append(g["/More"].Box).Append(g["/Alarm"].Box).ToArray();
-                for (var i = 0; i < signs.Length; i++)
+                // In every picture of a face the eyes are in its upper half: CardTests.FacesFillTheCard.
+                var eyes = face.Y + face.Height * .5f + 12;
+                var signs = Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Box).ToArray();
+                Assert.AreEqual(1, signs.Select(s => s.Y).Distinct().Count(), "one row");
+                Assert.IsTrue(signs.All(s => s.Width >= 40 && s.Height == s.Width), "no smaller than they were made");
+                var parts = signs.Concat(Enumerable.Range(1, 5).SelectMany(i => new[] { g["/Number " + i].Box, g["/Rest " + i].Box })).Append(g["/More"].Box).ToArray();
+                foreach (var part in parts)
                 {
-                    Assert.IsNull(signs[i].Within(collar), "sign " + (i + 1));
-                    Assert.IsTrue(face.Holds(signs[i].X, signs[i].Y) && face.Holds(signs[i].Right, signs[i].Bottom), "sign " + (i + 1) + " is on the face");
-                    Assert.GreaterOrEqual(signs[i].Y, g["/Word"].Drawn.Bottom);
-                    for (var k = 0; k < i; k++) Assert.IsNull(signs[i].Within(signs[k].Grown(-.5f)), i + " on " + k);
+                    Assert.Greater(part.Y, eyes);
+                    Assert.IsTrue(face.Holds(part.X, part.Y) && face.Holds(part.Right - .01f, part.Bottom), part.ToString());
                 }
-                Assert.IsTrue(signs.Take(5).All(s => s.Width >= 40 && s.Height == s.Width), "no smaller than they were made");
-                for (var i = 1; i <= 5; i++)
-                    for (var k = 0; k < 5; k++) Assert.IsNull(g["/Rest " + i].Box.Within(signs[k].Grown(-.5f)), "what is left of " + i + " on sign " + (k + 1));
-                for (var i = 1; i <= 5; i++)
-                    foreach (var part in new[] { g["/Number " + i].Box, g["/Rest " + i].Box })
-                    {
-                        Assert.IsNull(part.Within(collar), "sign " + i);
-                        Assert.IsTrue(face.Holds(part.X, part.Y) && face.Holds(part.Right, part.Bottom), "sign " + i);
-                    }
+                var row = signs.Append(g["/More"].Box).ToArray();
+                for (var i = 1; i < row.Length; i++) Assert.GreaterOrEqual(row[i].X, row[i - 1].Right - .01f, "beside each other, from the left");
+                Assert.LessOrEqual(row[0].X - face.X, 1);
                 Assert.LessOrEqual(Desk.Width("+9", g["/More"].Role), g["/More"].Box.Width);
+                // The heart of a hero in danger stands over the row, at the edge: no eye is there.
+                Assert.IsNull(g["/Alarm"].Box.Within(new Box(face.MiddleX - face.Width * .28f, face.Y, face.Width * .56f, face.Height)));
+                foreach (var part in parts) Assert.IsNull(g["/Alarm"].Box.Within(part));
             }
         }
 
@@ -754,10 +756,11 @@ namespace Game.BattleOverlay.Tests
             var numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 100, HitFlags.None, 0);
             numbers.Show(NumberKind.Dealt, 4, 50, HitFlags.Critical, 9);
-            Assert.AreEqual((150L, HitFlags.Critical), numbers.Shown.Select(n => (n.Sum, n.Flags)).Single());
+            // Since T-221 each hit has a number of its own, and only the limit of eight joins them (R59). Before that these two were one.
+            CollectionAssert.AreEqual(new[] { (100L, HitFlags.None), (50L, HitFlags.Critical) }, numbers.Shown.Select(n => (n.Sum, n.Flags)));
             for (var i = 0; i < 9; i++) numbers.Show(i % 2 == 0 ? NumberKind.Dealt : NumberKind.Healed, 5, 5, HitFlags.None, 9 + i * 10);
-            Assert.AreEqual(3, numbers.Shown.Count(), "one sum for each kind at each target, however long the row of small hits (T-219)");
-            Assert.AreEqual(new[] { 5L, 10L }.OrderBy(x => x).ToArray(), numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum).OrderBy(x => x).ToArray(), "a sum that has grown for a second begins anew");
+            Assert.AreEqual(8, numbers.Shown.Count(), "six of them have room, then they are joined");
+            CollectionAssert.AreEqual(new[] { 5L, 10, 5, 5, 10, 10 }, numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum), "what we get back is one running number that begins anew after a second; of the hits only the last one found all eight taken, and went into the newest");
             numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 150, HitFlags.Critical, 9);
             numbers.Show(NumberKind.Dealt, 4, 7, HitFlags.None, 18.5);

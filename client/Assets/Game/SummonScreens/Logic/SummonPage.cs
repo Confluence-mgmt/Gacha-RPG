@@ -43,32 +43,50 @@ namespace Game.SummonScreens
                 yield return Make.Part("None", "empty-state", "list", 60, 640, 960, 460, e => (e.Icon, e.Text, e.Text2) = ("summon", words.Text(TextIds.NoneTitle), words.Text(TextIds.None)));
                 yield break;
             }
+            var pictures = Pictures(Desk, _banners ?? Array.Empty<BannerInfo>());
             for (var i = 0; i < (_banners?.Length ?? 3); i++)
             {
                 var first = i == 0;
-                float x = first ? 60 : 32, y = first ? 595 : 1110 + 325 * (i - 1);
+                float x = first ? 60 : 32, y = first ? 595 : 1110 + 325 * (i - 1), width = first ? 968 : 1016, height = first ? 440 : 255;
                 var info = _banners?[i];
-                yield return Make.Part(info == null ? "Coming " + i : Card + info.Id, "banner-card", "list", x, y, first ? 968 : 1016, first ? 440 : 255, e =>
+                var hero = info?.Featured is { } id && Things.IsUnit(id) ? id : null;
+                yield return Make.Part(info == null ? "Coming " + i : Card + info.Id, "banner-card", "list", x, y, width, height, e =>
                 {
                     if (info == null)
                     {
                         (e.Text, e.State) = ("", State.Loading);
                         return;
                     }
-                    (e.Text, e.Tag, e.Art) = (Say.Banner(Desk, info), Say.Kind(Desk, info.Kind), "stage_gate");
+                    // He stands before it, cut out at the hip, larger than the card is high. What the next summon can bring stands right below his name.
+                    (e.Form, e.Text, e.Tag, e.Art, e.Icon) = ("place", Say.Banner(Desk, info), Say.Kind(Desk, info.Kind), pictures[i], BannerArt.Hero(hero));
+                    e.Role = BannerArt.NameIn(hero == null ? null : Things.ElementOf(Desk.Config, hero));
+                    if (!Say.IsOver(Desk, info)) e.Text3 = Say.OnTheCard(Desk, info);
                     if (Say.IsOver(Desk, info)) e.State = State.Disabled;
                     if (info.Choice.Ready) e.Flag = words.Text(TextIds.Choose);
                 });
+                // Somebody whose painting cannot be cut out is there with head and shoulders.
+                if (hero != null && BannerArt.Hero(hero) == null)
+                    yield return Make.Part("Figure/" + info!.Id, "art", "list", x + width - height - 30, y + 14, height - 28, height - 28, e => e.Art = Things.Bust(hero));
                 // The end stands over the right corner of its picture, on the edge of the smaller ones, as in the reference.
                 yield return Make.Text("Ends/" + (info?.Id ?? "Coming " + i), "list", 440, first ? y - 46 : y - 26, first ? 588 : 608, 44, info == null ? null : Say.Ends(Desk, info), "label", "right");
-                if (info?.Featured is { } id && Things.IsUnit(id))
-                {
-                    // He stands before the portal that is painted at the right of the card: a large one whole, a small one as a face.
-                    var (wide, high) = first ? (270f, 405f) : (180f, 180f);
-                    yield return Make.Part("Figure/" + info.Id, "art", "list", x + (first ? 760 : 795) - wide / 2, y + 12, wide, high, e => e.Art = first ? Things.Figure(id) : Things.Face(id));
-                }
             }
         }
+
+        /// <summary>
+        /// One picture for each banner, and never the same twice: behind a hero the place of his element, the portal for the one that is always there, weapons for equipment. Where two want the
+        /// same, the later one gets another of our places.
+        /// </summary>
+        public static string[] Pictures(MenuDesk desk, IReadOnlyList<BannerInfo> banners)
+        {
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            return banners.Select(b => new[] { Wants(desk, b) }.Concat(Others).First(used.Add)).ToArray();
+        }
+
+        private static string Wants(MenuDesk desk, BannerInfo info) =>
+            info.Kind == SummonKind.Equipment ? BannerArt.OfDaily("d_gear") : info.Featured is { } id && Things.IsUnit(id) ? BannerArt.OfDaily("d_evolve_" + Things.ElementOf(desk.Config, id)) : "stage_gate";
+
+        /// <summary>Places without anybody in them.</summary>
+        private static readonly string[] Others = new[] { BannerArt.Sky, BannerArt.Event }.Concat(from chapter in Enumerable.Range(1, 3) from place in Enumerable.Range(1, 5) select BannerArt.OfPlace(chapter, place)).ToArray();
 
         public override async Task LoadAsync()
         {

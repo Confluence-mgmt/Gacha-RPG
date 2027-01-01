@@ -56,6 +56,12 @@ namespace Game.SummonScreens
         /// <summary>The best tier that a pull here can bring. Null: the server sent no chances.</summary>
         public static TierChance? Best(BannerInfo info) => info.Next.Tiers.OrderByDescending(t => t.OfBanner).ThenByDescending(t => t.Tier).FirstOrDefault();
 
+        /// <summary>The first thing to know before a pull: what the next one can bring, in the number of the server. The hero of the banner is not named again:
+        /// his name stands right above. Null: it sent no chances.</summary>
+        public static string? OnTheCard(MenuDesk desk, BannerInfo info) =>
+            !(Best(info) is { } best) ? null : info.Next.Sure ? desk.Words.Text(TextIds.CardSure, ("tier", best.OfBanner ? desk.Words.Text(TextIds.TierHero) : Tier(desk, best.Tier)))
+            : best.OfBanner ? desk.Words.Text(TextIds.CardHero, ("percent", best.Percent)) : desk.Words.Text(TextIds.ChanceNow, ("tier", Tier(desk, best.Tier)), ("percent", best.Percent));
+
         /// <summary>What holds for this player now, and the worst case (docs/GACHA_RPG_SPEC.md, 9.4). For the poster and for the details.</summary>
         public static IEnumerable<string> Promises(MenuDesk desk, BannerInfo info)
         {
@@ -63,6 +69,14 @@ namespace Game.SummonScreens
             if (!(Best(info) is { } best)) yield break;
             var tier = Best(desk, info, best);
             var name = info.Featured == null ? "" : Things.Name(words, info.Featured);
+            // Where the next one is always sure, as now while every hero has five stars, there is nothing to count: one line says all of it.
+            if (info.SureAt == 1)
+            {
+                yield return words.Text(TextIds.SureEach, ("tier", tier));
+                if (info.Featured != null && !best.OfBanner && info.FeaturedWithin > 0 && !info.Next.FeaturedSure) yield return words.Text(TextIds.FeaturedWithin, ("name", name), ("count", info.FeaturedWithin));
+                if (info.Featured != null && !best.OfBanner && info.Next.FeaturedSure) yield return words.Text(TextIds.FeaturedNext, ("tier", tier), ("name", name));
+                yield break;
+            }
             yield return info.Next.Sure ? words.Text(TextIds.SureNow, ("tier", tier)) : words.Text(TextIds.ChanceNow, ("tier", tier), ("percent", best.Percent));
             if (info.SureAt > 0) yield return words.Text(TextIds.SureAt, ("tier", tier), ("count", info.SureAt));
             if (info.Featured == null || best.OfBanner) yield break; // that is the featured one already

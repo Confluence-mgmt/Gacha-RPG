@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using Newtonsoft.Json.Linq;
 
@@ -10,7 +11,17 @@ namespace Game.Impact.Tests
     /// </summary>
     internal static class Paintings
     {
-        public static string Folder => Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/Resources/Showcase/u01");
+        public static string Folder => FolderOf("u01");
+        public static string FolderOf(string unit) => Path.Combine(Fights.Project, $"client/Assets/Art/Units/{unit}/Resources/Showcase/{unit}");
+
+        /// <summary>The ten whom a player can have and who are painted (T-217).</summary>
+        public static readonly string[] Heroes = { "u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15" };
+
+        private static readonly ConcurrentDictionary<string, string> Texts = new ConcurrentDictionary<string, string>();
+
+        /// <summary>A book of its own each time, for whoever takes something out of it.</summary>
+        public static ShowcaseBook Of(string unit) => ShowcaseBook.Read(Texts.GetOrAdd(unit, one => File.ReadAllText(Path.Combine(FolderOf(one), ShowcaseBook.FileName))), unit);
+
         private static readonly Lazy<string> Read = new Lazy<string>(() => File.ReadAllText(Path.Combine(Folder, ShowcaseBook.FileName)));
         public static string Json => Read.Value;
 

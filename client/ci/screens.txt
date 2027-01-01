@@ -18,6 +18,16 @@ equip-list
 equip-sell
 equip-wear
 exploring
+first-came
+first-for-ever
+first-free
+first-giant
+first-lesson
+first-level
+first-starter
+first-team
+first-way-out
+first-wear
 forge
 friends
 gifts

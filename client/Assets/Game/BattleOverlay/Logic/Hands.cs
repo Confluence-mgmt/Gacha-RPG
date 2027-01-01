@@ -18,11 +18,16 @@ namespace Game.BattleOverlay
     /// </summary>
     public sealed class Hands : ITouched
     {
-        /// <summary>After a flick so long for the next one, when the gauge pays for more.</summary>
+        /// <summary>After a flick so long for the next one, when the gauge pays for more. The eye does not wait for it: <see cref="Called"/>.</summary>
         public const float AgainSeconds = 0.35f;
 
         /// <summary>So long a tap waits for a busy unit.</summary>
         public const float WaitSeconds = 1f;
+
+        /// <summary>
+        /// So long after its order an Arts may take to begin, in seconds in which the fight runs. In a fight together the server can say no, and nobody tells us: his hero would stand poised for ever.
+        /// </summary>
+        public const float ComesWithin = 1.5f;
 
         public const int Items = 3;
 
@@ -42,13 +47,27 @@ namespace Game.BattleOverlay
 
         public event Action<FightButton>? Button;
 
+        /// <summary>
+        /// In the moment of each flick that counts, long before the sim hears of it (T-258): which column, which Arts it is by now, and whether the hero can begin soon. A second flick raises it.
+        /// </summary>
+        public event Action<int, ActionSlot, bool>? Called;
+
+        /// <summary>What was called does not come after all.</summary>
+        public event Action<int>? Dropped;
+
         /// <summary>It cannot be done now: the card or the item shakes its head.</summary>
         public event Action<TouchPlace, ActionRefusal>? Refused;
 
         /// <summary>For the ring of light under a finger.</summary>
         public event Action<TouchPlace, float, float>? Touched;
 
+        /// <summary>The same moment as <see cref="Called"/>, for its sound.</summary>
+        public event Action<int>? Swiped;
+
         public bool IsSolo { get; }
+
+        /// <summary>The place in Fight.Figures of the one whose card this is.</summary>
+        public int UnitOf(int column) => _columns[column].Unit.Index;
 
         /// <summary>The text of this one is open.</summary>
         public TouchPlace Reading { get; private set; }
@@ -56,8 +75,11 @@ namespace Game.BattleOverlay
         /// <summary>The item in the hand. Kind None: no item is dragged.</summary>
         public TouchPlace Dragged => _dragged;
 
-        /// <summary>The Arts that the flicks so far have chosen, 0 to 3.</summary>
-        public int LevelOf(int column) => _columns[column].Level;
+        /// <summary>The Arts that the flicks so far have chosen, 0 to 3. Also while it waits for its turn: it can still be raised.</summary>
+        public int LevelOf(int column) => Math.Max(_columns[column].Level, OrderedLevel(_columns[column]));
+
+        private static int OrderedLevel(Column c) => c.HasWish && IsArts(c.WishSlot) ? c.WishSlot - ActionSlot.Arts + 1 : 0;
+        private static bool IsArts(ActionSlot slot) => slot >= ActionSlot.Arts && slot <= ActionSlot.SuperArts;
 
         /// <summary>A tap waits until this unit is free.</summary>
         public bool Waits(int column) => _columns[column].HasWish;
@@ -83,8 +105,7 @@ namespace Game.BattleOverlay
                 var c = _columns[i];
                 if (_fight.IsOver)
                 {
-                    c.Level = 0;
-                    c.HasWish = false;
+                    Forget(c);
                     continue;
                 }
                 if (c.Level > 0)
@@ -92,8 +113,9 @@ namespace Game.BattleOverlay
                     c.SinceFlick += seconds;
                     if (c.SinceFlick >= AgainSeconds && (isPulled == null || !isPulled(i))) CastArts(i);
                 }
+                Expect(c, seconds);
                 if (!c.HasWish) continue;
-                if (!_fight.Clock.IsHeld && _fight.Moment.Kind == MomentKind.None) c.WishAge += seconds;
+                if (Runs) c.WishAge += seconds;
                 TryWish(i);
             }
         }
@@ -111,6 +133,7 @@ namespace Game.BattleOverlay
         {
             if (_fight.IsOver) return;
             var c = _columns[column];
+            if (c.PressedAt == _fight.State.Tick && IsArts(c.PressedSlot)) return; // his is on its way in this very tick
             var most = Readiness.ArtsLevel(c.Unit);
             if (most == 0)
             {
@@ -118,10 +141,71 @@ namespace Game.BattleOverlay
                 Refused?.Invoke(new TouchPlace(PlaceKind.Card, column), RefusalOf(column, ActionSlot.Arts));
                 return;
             }
-            c.Level = Math.Min(most, c.Level + 1);
+            // Stunned, or down: it will not come, and waiting for a second flick would only say so later.
+            if (RefusalOf(column, ActionSlot.Arts) is var refusal && refusal != ActionRefusal.None && refusal != ActionRefusal.Busy)
+            {
+                Forget(c);
+                Refused?.Invoke(new TouchPlace(PlaceKind.Card, column), refusal);
+                return;
+            }
+            c.Level = Math.Min(most, LevelOf(column) + 1);
+            if (OrderedLevel(c) > 0) c.HasWish = false; // it is raised before the sim has heard of it
             c.SinceFlick = 0;
+            (c.IsCalled, c.IsOrdered) = (true, false); // this one counts now
+            c.Calls++;
+            Swiped?.Invoke(column);
+            Called?.Invoke(column, Readiness.Arts(c.Level), ComesSoon(c.Unit));
             if (c.Level == most) CastArts(column); // nothing higher to wait for
         }
+
+        /// <summary>Nobody sees a cut-in now and its deed long after: whoever is busy for longer, or on the way to the next battle, is only lit.</summary>
+        private bool ComesSoon(UnitState unit)
+        {
+            if (_fight.Moment.Kind != MomentKind.None) return false;
+            var action = unit.Action;
+            if (action.Phase == ActionPhase.None || action.Slot == ActionSlot.Basic) return true;
+            return action.Phase == ActionPhase.Performing && unit.RunningAction is { } runs &&
+                action.StartTick + runs.DurationTicks - _fight.State.Tick <= WaitSeconds * SimInfo.TicksPerSecond * _fight.Clock.Speed;
+        }
+
+        /// <summary>How many flicks this card has answered with a level. His card shows each of them.</summary>
+        public int CallsOf(int column) => _columns[column].Calls;
+
+        private void Forget(Column c)
+        {
+            (c.Level, c.HasWish) = (0, false);
+            c.IsCalled |= c.IsOrdered;
+            c.IsOrdered = false;
+            Drop(c);
+        }
+
+        private void Drop(Column c)
+        {
+            if (!c.IsCalled) return;
+            c.IsCalled = false;
+            Dropped?.Invoke(Array.IndexOf(_columns, c));
+        }
+
+        /// <summary>His Arts is ordered. It begins, or after <see cref="ComesWithin"/> it does not come any more.</summary>
+        private void Expect(Column c, float seconds)
+        {
+            if (!c.IsOrdered) return;
+            if (c.Unit.Action.Phase != ActionPhase.None && IsArts(c.Unit.Action.Slot) && c.Unit.Action.StartTick > c.PressedAt) c.IsOrdered = false;
+            else if (Runs && (c.OrderAge += seconds) > ComesWithin)
+            {
+                c.IsOrdered = false;
+                Dropped?.Invoke(Array.IndexOf(_columns, c));
+            }
+        }
+
+        /// <summary>The fight goes on in this picture.</summary>
+        private bool Runs => !_fight.Clock.IsHeld && _fight.Moment.Kind == MomentKind.None;
+
+        /// <summary>
+        /// Only a text holds the picture, and no cut-in is there that could raise an Arts. The lessons of the first fight hold it the same way until they hear the order: it goes out now, or both would
+        /// wait for each other for ever (T-255).
+        /// </summary>
+        private bool IsReading => _fight.Clock.Holds == Hold.Reading && _fight.Moment.Kind == MomentKind.None;
 
         public void Reads(TouchPlace place)
         {
@@ -129,10 +213,16 @@ namespace Game.BattleOverlay
             if (IsSolo) _fight.Clock.Set(Hold.Reading, true);
         }
 
+        /// <summary>
+        /// A lesson holds the time with the same hold as a text: whoever lets go of the card he read must not let the fight go on behind it, not for a single tick. A blow in that tick would stand on the
+        /// glass as long as the lesson does.
+        /// </summary>
+        public bool IsTaught { get; set; }
+
         public void ReadIt()
         {
             Reading = default;
-            if (IsSolo) _fight.Clock.Set(Hold.Reading, false);
+            if (IsSolo) _fight.Clock.Set(Hold.Reading, IsTaught);
         }
 
         public void DragBegan(TouchPlace item)
@@ -166,7 +256,11 @@ namespace Game.BattleOverlay
             c.Level = 0;
             var card = new TouchPlace(PlaceKind.Card, column);
             if (level > 0) Wish(card, Readiness.Arts(level), BattleInput.AnyTarget);
-            else Refused?.Invoke(card, RefusalOf(column, ActionSlot.Arts));
+            else
+            {
+                Drop(c);
+                Refused?.Invoke(card, RefusalOf(column, ActionSlot.Arts));
+            }
         }
 
         /// <summary>The newest one counts: whoever taps again has changed his mind.</summary>
@@ -175,6 +269,7 @@ namespace Game.BattleOverlay
             if (_fight.IsOver || _columns[place.Column].Unit.Config.ActionIn(slot) == null) return;
             var c = _columns[place.Column];
             var (hadOne, old) = (c.HasWish, c.WishPlace);
+            if (!IsArts(slot)) Drop(c);
             (c.HasWish, c.WishPlace, c.WishSlot, c.WishTarget, c.WishAge) = (true, place, slot, target, 0);
             if (hadOne && !old.Equals(place)) Refused?.Invoke(old, ActionRefusal.Busy); // it will not come any more, and says so
             TryWish(place.Column);
@@ -184,18 +279,41 @@ namespace Game.BattleOverlay
         {
             var c = _columns[column];
             var tick = _fight.State.Tick;
+            // An Arts is ordered when the picture goes on: until then it can be raised, and nothing is paid for a level that nobody asked for.
+            var isArts = IsArts(c.WishSlot);
+            if (isArts && _fight.Source == null && ((!Runs && !IsReading) || !IsItsTurn(c))) return;
             // What was pressed since the last tick is not in the state yet: a second one would be thrown away by the sim.
             var refusal = c.PressedAt == tick ? ActionRefusal.Busy : RefusalOf(column, c.WishSlot);
-            if (refusal == ActionRefusal.Busy && c.WishAge < WaitSeconds) return;
+            if (refusal == ActionRefusal.Busy && (isArts || c.WishAge < WaitSeconds)) return; // no flick is lost, however long he is busy
             c.HasWish = false;
             if (refusal != ActionRefusal.None)
             {
+                Drop(c);
                 Refused?.Invoke(c.WishPlace, refusal);
                 return;
             }
             c.PressedAt = tick;
+            (c.PressedSlot, c.IsCalled, c.IsOrdered, c.OrderAge) = (c.WishSlot, false, isArts && c.IsCalled, 0);
             var setup = c.Unit.Setup;
             _fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputOf(c.WishSlot), c.WishTarget));
+        }
+
+        /// <summary>
+        /// Who is called together would strike his last blow together too, and one would cover the other (T-258). So the next one begins when his heaviest blow falls so long after theirs: that is only
+        /// when this player gives his order, the sim knows nothing of it. Whom Auto would send anyway goes at once, or Auto would take another Arts than the one he was asked for.
+        /// </summary>
+        private bool IsItsTurn(Column c)
+        {
+            if (c.Unit.Auto[AutoSlot.Arts] != AutoMode.Off) return true;
+            var mine = Climax.Of(_fight, c.Unit, c.WishSlot);
+            if (mine == null) return true;
+            foreach (var other in _columns)
+            {
+                if (other == c) continue;
+                var his = other.PressedAt == _fight.State.Tick && IsArts(other.PressedSlot) ? Climax.Of(_fight, other.Unit, other.PressedSlot) : Climax.Left(_fight, other.Unit);
+                if (his is { } left && Math.Abs(left - mine.Value) < Climax.Apart * _fight.Clock.Speed) return false;
+            }
+            return true;
         }
 
         private static InputAction InputOf(ActionSlot slot) => InputAction.Skill + (slot - ActionSlot.Skill);
@@ -213,6 +331,10 @@ namespace Game.BattleOverlay
             public int WishTarget;
             public float WishAge;
             public int PressedAt = -1;
+            public ActionSlot PressedSlot;
+            public bool IsCalled, IsOrdered;
+            public float OrderAge;
+            public int Calls;
         }
     }
 }

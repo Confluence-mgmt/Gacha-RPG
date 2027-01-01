@@ -1,0 +1,28 @@
+{
+ "kind": "still",
+ "unit": "en_hound",
+ "name": "moves_a",
+ "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one in the upper half and one in the lower half, each as wide as it needs, with empty background between them, nothing crosses the middle line.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 155 squares long and 78 high. It is the same one each time: a large lean war dog, dark smoke grey coat, crimson steel plates on back, neck and skull with pointed ears showing, a broad collar of glowing orange embers, bright orange eyes, strong jaws, four legs with paws, hind legs with a clear bent hock, a long tail.\nUPPER HALF: the dog crouches back before the leap, head low between the shoulders, teeth bared, ears laid back. the jaws point to the right, slightly open. the hips are pushed far back and low, all four paws on the ground, front legs stretched to the right.\nLOWER HALF: the dog lunges and bites, body stretched long to the right, jaws wide open, plates and tail streaming back. the open jaws reach far to the right. hind paws push off the ground at the left, front paws are in the air and reach forward.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, fast and dangerous, a real dog with exactly four legs and one tail. Do not make the figure smaller to make room; let the tail be shorter or bent instead.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+ "references": [
+  "art-src/units/en_hound/still/stand/level-0-1/generated.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "wind_up",
+   "shows": "the dog crouches back before the leap, head low between the shoulders, teeth bared, ears laid back",
+   "weapon": "the jaws point to the right, slightly open",
+   "stands": "the hips are pushed far back and low, all four paws on the ground, front legs stretched to the right"
+  },
+  {
+   "name": "strike",
+   "shows": "the dog lunges and bites, body stretched long to the right, jaws wide open, plates and tail streaming back",
+   "weapon": "the open jaws reach far to the right",
+   "stands": "hind paws push off the ground at the left, front paws are in the air and reach forward"
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
@@ -14,7 +15,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(1f, m.Pressed(0));
             Assert.AreEqual(.96f, m.Pressed(80), .0001f, "a touch answers within 80 ms");
             Assert.That(m.Pressed(40), Is.LessThan(.975f), "it starts late");
-            Assert.That(m.Darkness(80), Is.GreaterThan(.1f));
+            Assert.AreEqual(.38f, m.Darkness(0), .0001f);
             Assert.AreEqual(.96f, m.Released(0, .96f), .0001f);
             Assert.That(m.Released(70, .96f), Is.GreaterThan(1.005f), "no overshoot");
             Assert.AreEqual(1f, m.Released(120, .96f), .0001f);
@@ -38,6 +39,46 @@ namespace Game.UiKit.Tests
             Assert.AreEqual((0f, 0f), m.Ring(350));
             Assert.That(m.Ring(300).Way, Is.GreaterThan(m.Ring(100).Way));
             Assert.That(m.Ring(300).Alpha, Is.LessThan(m.Ring(100).Alpha - .3f));
+        }
+
+        /// <summary>The film of the reference, 326.7 s: 38% darker in the first picture under the finger, and bright again within .1 s. A quick tap is seen as well.</summary>
+        [Test]
+        public void DarkAtOnce()
+        {
+            var stage = new Stage(new Motion(KitFiles.Plain()), new[] { new Element { Id = "A", Part = "main-button" }, new Element { Id = "Figure", Part = "art", HitNumbers = new float[] { 0, 0, 9, 9 } } }, 0);
+            Assert.AreEqual(0f, stage.PoseOf("A", 999).Dark);
+            stage.Press("A", 1000);
+            foreach (var time in new[] { 1000f, 1017, 1500 }) Assert.AreEqual(.38f, stage.PoseOf("A", time).Dark, .001f, "at " + time);
+            stage.Release("A", 1500);
+            Assert.That(stage.PoseOf("A", 1517).Dark, Is.InRange(.2f, .38f), "a tap within one picture would not be seen");
+            Assert.That(stage.PoseOf("A", 1560).Dark, Is.InRange(.01f, .25f));
+            Assert.AreEqual(0f, stage.PoseOf("A", 1600).Dark);
+            stage.Press("Figure", 2000);
+            Assert.AreEqual(0f, stage.PoseOf("Figure", 2017).Dark, "a whole figure only has the light at the finger");
+        }
+
+        /// <summary>A grid comes as one block (327.17), what stands above it or below it has its own step. A stage with its magnifier is a row and no grid.</summary>
+        [Test]
+        public void AGridIsOneBlock()
+        {
+            static Element At(string id, string part, float x, float y, float wide, float high) => new Element { Id = id, Part = part, At = "list", Numbers = new[] { x, y, wide, high } };
+            var parts = new List<Element> { At("Head", "panel", 20, 400, 1000, 80) };
+            for (var i = 0; i < 20; i++) parts.Add(At("Card " + i, "unit-card", 36 + 204 * (i % 5), 500 + 184 * (i / 5), 168, 168));
+            parts.Add(At("Foot", "panel", 20, 1300, 1000, 80));
+            var stage = new Stage(new Motion(KitFiles.Plain()), parts, 0);
+            foreach (var time in new[] { 20f, 60, 100, 150 })
+                for (var i = 1; i < 20; i++) Assert.AreEqual(stage.PoseOf("Card 0", time), stage.PoseOf("Card " + i, time), i + " at " + time);
+            Assert.That(stage.PoseOf("Card 0", 60).Side, Is.GreaterThan(stage.PoseOf("Head", 60).Side));
+            Assert.That(stage.PoseOf("Foot", 110).Side, Is.GreaterThan(stage.PoseOf("Card 19", 110).Side));
+            parts.Clear();
+            foreach (var i in new[] { 0, 1 })
+            {
+                parts.Add(At("Row " + i, "list-row", 20, 1400 + 200 * i, 1040, 180));
+                foreach (var b in new[] { 0, 1 }) parts.Add(At("Row " + i + "/" + b, "second-button", 500 + 260 * b, 1440 + 200 * i, 240, 100));
+            }
+            stage = new Stage(new Motion(KitFiles.Plain()), parts, 0);
+            Assert.That(stage.PoseOf("Row 1", 70).Side, Is.GreaterThan(stage.PoseOf("Row 0", 70).Side));
+            Assert.AreEqual(stage.PoseOf("Row 1", 70), stage.PoseOf("Row 1/1", 70));
         }
 
         /// <summary>All of a new page but its list comes from the right together, and stands before the last row does.</summary>
@@ -148,7 +189,7 @@ namespace Game.UiKit.Tests
             Assert.That(stage.PoseOf("Row 2", 60).Side, Is.GreaterThan(stage.PoseOf("Row 1", 60).Side));
             var units = new Stage(m, KitFiles.Layout("units").Elements, 0);
             Assert.AreEqual(units.PoseOf("Unit 1", 40), units.PoseOf("Unit 5", 40));
-            Assert.AreEqual(units.PoseOf("Unit 1", 40).Side, units.PoseOf("Unit 6", 90).Side, .01f);
+            Assert.AreEqual(units.PoseOf("Unit 1", 40), units.PoseOf("Unit 6", 40), "a grid is one block: 327.17 s of the film (T-251), it was a step for each row before");
 
             var fade = new Stage(m, layout.Elements, 0, Way.Fade);
             Assert.AreEqual(.5f, fade.PoseOf("Top", 100).Alpha, .0001f);

@@ -85,6 +85,24 @@ namespace Game.Story.Tests
             _menu.Pass(1500);
         }
 
+        /// <summary>The team stands, he taps Battle, and the scene is there.</summary>
+        private void Tell(string stage = Stage)
+        {
+            Prepare(stage);
+            Assert.IsFalse(Speaks, "first the team, then the story");
+            Tap(MenuFrame.Main);
+        }
+
+        /// <summary>That fight is over, and nobody won it: the page with Battle is as before.</summary>
+        private void Over()
+        {
+            if (QuestFight.Now is { } now) QuestFight.Ended(now.Token);
+            _calls.Battle = null;
+            _fights.Clear();
+            _menu.ComeBack();
+            _menu.Pass(900);
+        }
+
         private void Tap(string id)
         {
             Assert.IsTrue(_menu.Tap(id), id + " takes no tap; there are " + string.Join(", ", _menu.Ids));
@@ -103,7 +121,7 @@ namespace Game.Story.Tests
         [Test]
         public void FromData()
         {
-            Prepare();
+            Tell();
             var file = StoryFile.Parse(Real);
             var scene = file.Scenes.Single(s => s.Stage == Stage);
             for (var i = 0; i < scene.Lines.Count; i++)
@@ -116,12 +134,15 @@ namespace Game.Story.Tests
                 Tap("Anywhere");
             }
             Assert.IsFalse(Speaks);
+            Assert.AreEqual(Stage, _fights.Single().Stage, "its last word leads into the fight");
+            Over();
             Assert.IsEmpty(_reports);
 
             // Other data, no code: one who speaks alone, without a picture, and at another stage.
             NewApp(With(One("s2_4", "before", 2)));
             _menu.Desk.Go(new PreparePage("s2_4"));
             _menu.Pass(1500);
+            Tap(MenuFrame.Main);
             Assert.IsTrue(_menu.Has("RightSign") && !_menu.Has("Right") && !_menu.Has("LeftSign") && !_menu.Has("Left"));
             Assert.AreEqual(("fire", "Kaeda Voss"), (_menu.Part("RightSign").Icon, _menu.Part("RightName").Text), "a missing picture is no empty place");
         }
@@ -129,36 +150,39 @@ namespace Game.Story.Tests
         [Test]
         public void Skips()
         {
-            Prepare();
+            Tell();
             Assert.AreEqual(First, _menu.Part("Words").Text);
             Tap(Skip);
             Assert.IsFalse(Speaks);
-            Assert.IsTrue(_menu.Desk.Page is PreparePage);
-            Tap(MenuFrame.Main);
             Assert.AreEqual(Stage, _fights.Single().Stage);
 
             // The back gesture of the phone skips too.
             _who = Guid.NewGuid();
             NewApp();
-            _menu.ComeBack();
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsTrue(Speaks);
             Assert.IsTrue(_menu.Desk.BackPressed());
             _menu.Pass(900);
             Assert.IsFalse(Speaks);
-            Assert.IsTrue(_menu.Desk.Page is PreparePage, "only the scene is gone");
+            Assert.AreEqual(Stage, _fights.Single().Stage, "only the scene is skipped");
 
             // One tick, and no scene comes by itself any more, not even after the app was closed.
             _who = Guid.NewGuid();
             NewApp();
-            _menu.ComeBack();
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsFalse(_menu.Part("All").On);
             Tap("All");
             Assert.IsTrue(_menu.Part("All").On);
             Tap(Skip);
+            Over();
             NewApp(With(One("s2_4", "before", 2)));
             _menu.Desk.Go(new PreparePage("s2_4"));
             _menu.Pass(1500);
+            Tap(MenuFrame.Main);
             Assert.IsFalse(Speaks);
+            Over();
             Assert.AreEqual(0, _reports.Count);
 
             // It is taken back on a scene that is read again.
@@ -172,6 +196,7 @@ namespace Game.Story.Tests
             NewApp(With(One("s2_4", "before", 2)));
             _menu.Desk.Go(new PreparePage("s2_4"));
             _menu.Pass(1500);
+            Tap(MenuFrame.Main);
             Assert.IsTrue(Speaks);
         }
 
@@ -268,7 +293,7 @@ namespace Game.Story.Tests
                 Assert.AreNotEqual(isUnit, PaperMenu.Words.HasText(TextIds.Name + speaker.Id), speaker.Id + ": his name belongs in one place");
                 if (isUnit) Assert.AreEqual(unit!.Element.ToString().ToLowerInvariant(), speaker.Element, speaker.Id);
                 if (speaker.Picture is { } picture)
-                    Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Game/Story/Resources/Looks/Plain/Pictures", picture.Id + ".png")), picture.Id);
+                    Assert.AreEqual(1, Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Assets"), picture.Id + ".png", SearchOption.AllDirectories).Count(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/")), picture.Id);
             }
             Assert.That(file.Speakers.Select(s => PaperMenu.Words.HasText(TextIds.Name + s.Id) ? PaperMenu.Words.Text(TextIds.Name + s.Id) : PaperMenu.Words.Name("unit." + s.Id)), Is.Unique);
         }
@@ -276,14 +301,17 @@ namespace Game.Story.Tests
         [Test]
         public void Once()
         {
-            Prepare();
+            Tell();
             Tap("Anywhere");
             Tap(Skip);
-            _menu.ComeBack();
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsFalse(Speaks, "another scene of the app and back");
             NewApp();
-            _menu.ComeBack();
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsFalse(Speaks, "the app was closed");
+            Over();
             Assert.IsEmpty(_reports);
 
             // Again from the page of the stage, as often as he likes, and it does not come by itself after that.
@@ -298,18 +326,21 @@ namespace Game.Story.Tests
             // It is the player who has seen it, not the phone.
             var me = _who;
             _who = Guid.NewGuid();
-            _menu.Pass(100);
+            Tap(MenuFrame.Main);
             Assert.IsTrue(Speaks);
             Tap(Skip);
             _who = me;
-            _menu.Pass(100);
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsFalse(Speaks);
 
             // One who has won it already has no use for it, but can read it.
             _who = Guid.NewGuid();
             Won(true);
-            _menu.ComeBack();
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsFalse(Speaks);
+            Over();
             Tap("Story");
             Assert.IsTrue(Speaks);
             Tap(Skip);
@@ -326,8 +357,9 @@ namespace Game.Story.Tests
         {
             var two = With(One(Stage, "before", 1), One(Stage, "after", 4, 6));
             NewApp(two);
-            Prepare();
+            Tell();
             Tap(Skip);
+            Over();
             Won(true);
             NewApp(two); // also when the app was closed on the result
             _menu.Desk.Go("Home");
@@ -371,14 +403,16 @@ namespace Game.Story.Tests
                 var asked = _menu.Server.Calls.Length;
                 Assert.IsTrue(_menu.Desk.Go(new PreparePage(Stage)));
                 _menu.Pass(1500);
-                Assert.AreEqual(way != "none", Speaks);
+                Assert.IsFalse(Speaks);
                 var before = _menu.Server.Calls.Skip(asked).ToArray();
+                _fights.Clear();
+                Tap(MenuFrame.Main);
+                Assert.AreEqual(way != "none", Speaks);
+                if (way != "none") CollectionAssert.AreEqual(before, _menu.Server.Calls.Skip(asked), "a scene asks the server nothing, and nothing is begun before its end");
                 if (way == "read") for (var i = 0; i < 8; i++) Tap("Anywhere");
                 if (way == "skipped") Tap("Anywhere");
                 if (way == "skipped") Tap(Skip);
-                CollectionAssert.AreEqual(before, _menu.Server.Calls.Skip(asked), "a scene asks the server nothing");
                 CollectionAssert.DoesNotContain(before, "StartBattle");
-                Assert.AreEqual(100, _menu.Player.Energy.Points);
                 if (way == "closed")
                 {
                     // The app ends in the middle: nothing was begun, and he has not seen it to its end.
@@ -386,11 +420,12 @@ namespace Game.Story.Tests
                     NewApp();
                     _menu.ComeBack();
                     Assert.IsNull(_calls.Battle);
+                    Assert.AreEqual(100, _menu.Player.Energy.Points);
+                    Assert.IsFalse(Speaks, "nor does a fight begin that he did not ask for");
+                    Tap(MenuFrame.Main);
                     Assert.AreEqual(First, _menu.Part("Words").Text);
                     Tap(Skip);
                 }
-                _fights.Clear();
-                Tap(MenuFrame.Main);
                 var fight = _fights.Single();
                 ends.Add(string.Join(" ", _menu.Player.Energy.Points, _calls.Started.Count, fight.Stage, fight.Seed, _calls.Battle!.StartHash, string.Join(",", _calls.Started.Single().Units)));
             }
@@ -417,16 +452,16 @@ namespace Game.Story.Tests
                 case "without": QuestPlaces.Scenes = null; QuestPlaces.ReadAgain = null; break;
             }
             Prepare();
+            Assert.AreEqual(what == "disk", _menu.Has("Story") && what != "nobody", what);
+            Tap(MenuFrame.Main);
             if (what == "disk")
             {
                 Tap(Skip);
                 File.Delete(_folder);
             }
-            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.IsFalse(Speaks);
             Assert.AreEqual(what != "slow" && what != "without", _reports.Count > 0, string.Join(", ", _reports));
             Assert.LessOrEqual(_reports.Count, 2, "not with every picture");
-            Assert.AreEqual(what == "disk", _menu.Has("Story"));
-            Tap(MenuFrame.Main);
             Assert.AreEqual(Stage, _fights.Single().Stage);
         }
 
@@ -444,9 +479,10 @@ namespace Game.Story.Tests
             Assert.IsFalse(Speaks);
             _menu.Desk.Go(new PreparePage(Stage));
             _menu.Pass(1500);
-            Assert.IsTrue(Speaks);
-            Tap(Skip);
             Assert.IsTrue(_menu.Has("Story"));
+            Assert.IsFalse(Speaks);
+            Tap(MenuFrame.Main);
+            Assert.IsTrue(Speaks);
         }
 
         /// <summary>He was faster than the file and has begun the fight: no scene comes over it, neither while the server is asked nor while the fight loads.</summary>
@@ -467,7 +503,7 @@ namespace Game.Story.Tests
             Assert.IsFalse(Speaks);
         }
 
-        /// <summary>He reads something else when the file comes: the scene waits until that is closed.</summary>
+        /// <summary>He reads something else when the file comes: nothing comes over it, and the scene is there with Battle.</summary>
         [Test]
         public void ALateFileWaitsForTheBoxInFront()
         {
@@ -482,15 +518,17 @@ namespace Game.Story.Tests
             Assert.AreSame(box, _menu.Desk.PopUp);
             _menu.Desk.Close(box!);
             _menu.Pass(900);
+            Assert.IsFalse(Speaks, "he has not asked for the fight yet");
+            Tap(MenuFrame.Main);
             Assert.IsTrue(Speaks);
         }
 
-        /// <summary>Who taps quickly taps once more than there are lines, and Battle lies under his finger. That tap does nothing, and the next one after a moment works at once.</summary>
+        /// <summary>Who taps quickly taps once more than there are lines. That tap does nothing for a moment, and then the one fight that he asked for begins, by itself.</summary>
         [TestCase("Anywhere")]
         [TestCase(Skip)]
         public void OneTapTooManyDoesNothing(string end)
         {
-            Prepare();
+            Tell();
             if (end != Skip) for (var i = 0; i < 7; i++) Tap("Anywhere");
             Assert.IsTrue(_menu.Tap(end));
             for (var ms = 0; ms < 550; ms += 50)
@@ -501,18 +539,16 @@ namespace Game.Story.Tests
             Assert.IsTrue(_menu.Desk.PopUp is { HasClose: false } && !_menu.Has(MenuFrame.Close), "a breath has nothing to close");
             Assert.IsTrue(_menu.Desk.BackPressed(), "the back gesture is taken too");
             Assert.IsTrue(_menu.Desk.Page is PreparePage);
-            _menu.Pass(350);
             Assert.IsEmpty(_calls.Started);
-            Assert.AreEqual(100, _menu.Player.Energy.Points);
-            Assert.IsTrue(_menu.Tap(MenuFrame.Main), "at the first tap");
-            _menu.Pass(900);
+            _menu.Pass(1200);
             Assert.AreEqual(Stage, _fights.Single().Stage);
+            Assert.AreEqual(1, _calls.Started.Count);
         }
 
         [Test]
         public void HeHasSeenItWhoWasThereWhenItOpened()
         {
-            Prepare();
+            Tell();
             var me = _who;
             _who = Guid.NewGuid();
             Tap(Skip);
@@ -520,7 +556,8 @@ namespace Game.Story.Tests
             Tap(Skip);
             _who = me;
             NewApp();
-            _menu.ComeBack();
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsFalse(Speaks);
         }
 
@@ -528,7 +565,7 @@ namespace Game.Story.Tests
         [Test]
         public void ALineThatDoesNotFitIsFound()
         {
-            Prepare();
+            Tell();
             var words = _menu.Pieces.Last(p => p.Id == "Words");
             Piece With(string text) => new Piece(words.Id, words.Kind, words.Box) { Text = text, Role = words.Role, Lines = words.Lines };
             var longest = string.Join(" ", Enumerable.Repeat("overwhelm", 11)) + " oak";
@@ -542,11 +579,12 @@ namespace Game.Story.Tests
         public void APictureThatIsNotInTheAppIsNoEmptyPlace()
         {
             _missing.Add("story_u07");
-            Prepare();
+            Tell();
             Assert.IsTrue(_menu.Has("Left") && !_menu.Has("Right"));
             Assert.AreEqual(("earth", "Dorrin Holt"), (_menu.Part("RightSign").Icon, _menu.Part("RightName").Text));
             Tap("Anywhere");
             Tap(Skip);
+            Over();
             Tap("Story");
             Assert.IsTrue(_menu.Has("RightSign"));
             Tap(Skip);
@@ -559,9 +597,10 @@ namespace Game.Story.Tests
         public void SkipAllAlsoSkipsWhatComesAfterAFight()
         {
             NewApp(Two);
-            Prepare();
+            Tell();
             Tap("All");
             Tap(Skip);
+            Over();
             Won(true);
             _menu.Desk.Go("Home");
             _menu.Pass(1500);
@@ -587,8 +626,9 @@ namespace Game.Story.Tests
         public void WhatComesAfterTheFightCannotBeReadBeforeIt()
         {
             NewApp(Two);
-            Prepare();
+            Tell();
             Tap(Skip);
+            Over();
             Tap("Story");
             Assert.AreEqual(First, _menu.Part("Words").Text);
             Tap("Anywhere");
@@ -604,12 +644,13 @@ namespace Game.Story.Tests
         [Test]
         public void TheMemoryIsWholeAtEveryMoment()
         {
-            Prepare();
+            Tell();
             Tap(Skip);
             Assert.IsFalse(File.Exists(Written + ".new"));
             File.Move(Written, Written + ".new");
             NewApp();
-            _menu.ComeBack();
+            Over();
+            Tap(MenuFrame.Main);
             Assert.IsFalse(Speaks);
             Assert.IsEmpty(_reports);
         }
@@ -617,17 +658,17 @@ namespace Game.Story.Tests
         [Test]
         public void AMemoryThatCannotBeReadOnlyBringsTheSceneOnceMore()
         {
-            Prepare();
+            Tell();
             Tap(Skip);
             using (new FileStream(Written, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
                 NewApp();
-                _menu.ComeBack();
+                Over();
+                Tap(MenuFrame.Main);
                 Assert.IsTrue(Speaks);
                 StringAssert.Contains("cannot be read", _reports.Single());
             }
             Tap(Skip);
-            Tap(MenuFrame.Main);
             Assert.AreEqual(Stage, _fights.Single().Stage);
         }
     }

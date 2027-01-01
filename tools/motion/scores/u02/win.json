@@ -1,0 +1,72 @@
+{
+ "ability": "Win",
+ "length": 1.8,
+ "body": [
+  {
+   "at": 0,
+   "pose": "idle"
+  },
+  {
+   "at": 0.22,
+   "pose": "raise",
+   "look": "plain"
+  },
+  {
+   "at": 0.36,
+   "pose": "win",
+   "look": "plain",
+   "punch": 0.6
+  }
+ ],
+ "giant": [
+  {
+   "at": 0,
+   "pose": "knee"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.24,
+   "what": "gather",
+   "w": 0.12,
+   "reach": 0.2,
+   "n": 24,
+   "x": 0.711,
+   "y": 0.209,
+   "for": 0.14,
+   "from": "hero"
+  },
+  {
+   "at": 0.42,
+   "what": "glint",
+   "w": 0.4,
+   "x": 0.711,
+   "y": 0.209,
+   "for": 0.3,
+   "from": "weapon"
+  },
+  {
+   "at": 0.4,
+   "what": "embers",
+   "x": 0.8,
+   "y": 0.081,
+   "n": 40,
+   "reach": 0.35,
+   "seed": 4,
+   "for": 1.2,
+   "up": 0.4,
+   "from": "hero"
+  }
+ ],
+ "dark": [
+  {
+   "at": 0.3,
+   "much": 0.35,
+   "color": "#06122c",
+   "for": 1.4,
+   "in": 0.3,
+   "out": 0.3
+  }
+ ],
+ "rules": "see rules.json"
+}

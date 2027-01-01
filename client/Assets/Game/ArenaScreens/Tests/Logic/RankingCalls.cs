@@ -94,27 +94,62 @@ namespace Game.ArenaScreens.Tests
                 answer.NotReady = true;
                 return answer;
             }
-            var all = (request.LastSeason ? Last : Now).OrderByDescending(p => p.Rating).ToList();
+            var all = InOrder(request.LastSeason ? Last : Now);
             var moves = Moves && !request.LastSeason;
             answer.MovesSinceMs = moves ? _player.Server.TimeMs - 86_400_000 : 0;
-            answer.Masters = all.Count;
-            answer.Places = all.Skip(PageSize * request.Page).Take(PageSize).Select(Show).ToArray();
-            answer.More = all.Count > PageSize * (request.Page + 1) && request.Page + 1 < GetArenaRankingRequest.MostPages;
-            var me = request.Page == 0 ? all.FindIndex(p => p.IsMe) : -1;
-            if (me >= 0) answer.Near = all.Skip(me - Neighbours).Take(Math.Min(me, Neighbours) + 1 + Neighbours).Select(Show).ToArray();
+            answer.Masters = all.Length;
+            // The places before, the best first: only when somebody asks for them.
+            int[]? before = null;
+            answer.Places = all.Skip(PageSize * request.Page).Take(PageSize).Select((p, i) => Show(p, PageSize * request.Page + i)).ToArray();
+            answer.More = all.Length > PageSize * (request.Page + 1) && request.Page + 1 < GetArenaRankingRequest.MostPages;
+            var me = request.Page == 0 ? Array.FindIndex(all, p => p.IsMe) : -1;
+            if (me >= 0) answer.Near = all.Skip(me - Neighbours).Take(Math.Min(me, Neighbours) + 1 + Neighbours).Select((p, i) => Show(p, Math.Max(0, me - Neighbours) + i)).ToArray();
             answer.Me = answer.Near.FirstOrDefault(p => p.IsMe);
             return answer;
 
-            ArenaRankingPlace Show(Person p) => new ArenaRankingPlace
+            // How many have more: they all stand above him, so it is enough to go up past those who have as many.
+            int Above(int at)
             {
-                Place = 1 + all.Count(o => o.Rating > p.Rating),
+                while (at > 0 && all[at - 1].Rating == all[at].Rating) at--;
+                return at;
+            }
+
+            int AboveBefore(Person p)
+            {
+                before ??= all.Select(o => -o.Before).OrderBy(b => b).ToArray();
+                int low = 0, high = before.Length;
+                while (low < high)
+                {
+                    var middle = (low + high) / 2;
+                    if (before[middle] < -p.Before) low = middle + 1;
+                    else high = middle;
+                }
+                return low;
+            }
+
+            ArenaRankingPlace Show(Person p, int at) => new ArenaRankingPlace
+            {
+                Place = 1 + Above(at),
                 Rating = p.Rating,
                 IsMe = p.IsMe,
                 Tag = p.IsHidden ? 0 : p.Tag,
                 Name = p.IsHidden ? "" : p.Name,
                 Portrait = p.IsHidden ? "" : p.Portrait,
-                PlaceBefore = !moves || p.Before == 0 ? 0 : 1 + all.Count(o => o.Before > p.Before),
+                PlaceBefore = !moves || p.Before == 0 ? 0 : 1 + AboveBefore(p),
             };
+        }
+
+        private (List<Person>? Of, int[] Order) _sorted = (null, Array.Empty<int>());
+
+        /// <summary>The best first, and those with the same rating as they stand in the list. Most answers come while nobody has moved: then the order of before is still right, which is seen in one walk through it.</summary>
+        private Person[] InOrder(List<Person> people)
+        {
+            var order = _sorted.Order;
+            var isRight = _sorted.Of == people && order.Length == people.Count;
+            for (var i = 1; isRight && i < order.Length; i++)
+                isRight = people[order[i - 1]].Rating > people[order[i]].Rating || people[order[i - 1]].Rating == people[order[i]].Rating && order[i - 1] < order[i];
+            if (!isRight) _sorted = (people, order = Enumerable.Range(0, people.Count).OrderByDescending(i => people[i].Rating).ToArray());
+            return Array.ConvertAll(order, i => people[i]);
         }
     }
 }

@@ -32,19 +32,20 @@ namespace Game.UiKit.Tests
         /// another glass, and does so for every first picture too, since a page opens in the window. Between the glasses nothing else of the
         /// game runs, so all of them show the same moment. eachAnew: called once for each glass, for a fight, whose parts need their Update to
         /// find their places. Walking to a page is what costs most: client/README.md, "What a picture costs". state: one of tools/ui/README.md.
+        /// isMeasured: false for a fight with a dark sheet that has a hole, as a lesson has: tools/ui knows only whole ones, so that picture is made to be looked at, like those of a fight without the kit.
         /// exceptions: what tools/ui may let pass on this screen, as in captures.json there, with its reasons: the same for all states of a screen.
         /// </summary>
-        public static IEnumerator Of(string name, Func<IEnumerator> open, string state = "normal", string exceptions = "[]", bool eachAnew = false)
+        public static IEnumerator Of(string name, Func<IEnumerator> open, string state = "normal", string exceptions = "[]", bool eachAnew = false, bool isMeasured = true)
         {
             var asleep = new List<MonoBehaviour>();
-            return Steps.WithEnd(EachGlass(name, open, state, exceptions, eachAnew, asleep), () =>
+            return Steps.WithEnd(EachGlass(name, open, state, exceptions, eachAnew, isMeasured, asleep), () =>
             {
                 Wake(asleep); // also after a fault: what lives on in the next scene must not stay still there
                 SafeArea.Phone = null;
             });
         }
 
-        private static IEnumerator EachGlass(string name, Func<IEnumerator> open, string state, string exceptions, bool eachAnew, List<MonoBehaviour> asleep)
+        private static IEnumerator EachGlass(string name, Func<IEnumerator> open, string state, string exceptions, bool eachAnew, bool isMeasured, List<MonoBehaviour> asleep)
         {
             MustDrawWhereAsked();
             Stopwatch clock = Stopwatch.StartNew(), all = Stopwatch.StartNew();
@@ -61,7 +62,7 @@ namespace Game.UiKit.Tests
                 way += clock.Elapsed.TotalSeconds;
                 TestGlass.Count(clock, TestGlass.Part.Opening);
                 var paper = new TestGlass(UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single(), glass);
-                yield return Save(paper, name, glass.Name, state, exceptions, asleep, files);
+                yield return Save(paper, name, glass.Name, state, exceptions, asleep, files, isMeasured);
                 if (eachAnew) Wake(asleep);
                 paper.End(); // and the next one takes its place in the same frame: the page never goes back to the window
                 sizes += FormattableString.Invariant($", {glass.Name} {clock.Elapsed.TotalSeconds:0.00}");
@@ -94,7 +95,7 @@ namespace Game.UiKit.Tests
         }
 
         /// <summary>asleep: what else counts the time gets into it and stays still, until Wake. files: packs and writes them, until Finish.</summary>
-        private static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, List<MonoBehaviour> asleep, Beside files)
+        private static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, List<MonoBehaviour> asleep, Beside files, bool isMeasured = true)
         {
             var clock = Stopwatch.StartNew();
             for (var i = 0; i < 3; i++) yield return null; // the canvas takes its new size
@@ -125,7 +126,7 @@ namespace Game.UiKit.Tests
             {
                 yield return paper.Picture(p => first = p);
                 Assert.IsNotNull(first, $"{name} on {glass}: no picture was taken");
-                if (screens.Length > 0)
+                if (screens.Length > 0 && isMeasured)
                 {
                     foreach (var screen in screens) screen.ShowWords(false);
                     yield return paper.Picture(p => second = p, screens.All(s => s.DrawnBy == KitSystem.Menu));
@@ -136,7 +137,7 @@ namespace Game.UiKit.Tests
             // All that only Unity knows, now. The rest goes on beside the next page.
             clock.Restart();
             var (words, root) = (paper.Words(), Path.Combine("Build", TestGlass.CanDraw ? "captures" : "layouts"));
-            var layouts = screens.Select(s => (s.name.Replace("KitScreen ", ""), s.Describe())).ToArray();
+            var layouts = (isMeasured ? screens : Array.Empty<KitScreen>()).Select(s => (s.name.Replace("KitScreen ", ""), s.Describe())).ToArray();
             TestGlass.Count(clock, TestGlass.Part.Describing);
             files.Add(() =>
             {

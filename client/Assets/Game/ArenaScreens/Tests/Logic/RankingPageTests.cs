@@ -426,6 +426,26 @@ namespace Game.ArenaScreens.Tests
             Assert.IsTrue(Menu.Has("Near/2/Row"), "a tall one by now");
         }
 
+        /// <summary>At rest the list ends with a whole row, and that one is to be read: the dark begins below its words, or takes the first third of itself, where it is hardly there. When the finger has pushed the list up, the end is as soft as every other.</summary>
+        [Test]
+        public void TheLastRowAtRestIsReadable()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                _app.Dispose();
+                _app = new ArenaApp(glass);
+                Go();
+                Box Edge() => Menu.Pieces.Single(p => p.Id == "List/Foot edge").Box;
+                var end = Edge();
+                var words = Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "" && p.Window is { } w && p.Box.Y < end.Bottom && p.Box.Bottom > w.Y).ToArray();
+                Assert.Greater(words.Length, 5, name);
+                foreach (var word in words) Assert.LessOrEqual(word.Box.MiddleY + Menu.Desk.Look.Role(word).Size * .36f, end.Y + end.Height / 3, $"{word.Id} '{word.Text}' on {name}");
+                Menu.Scroll(400);
+                Menu.Pass(100);
+                Assert.Greater(Edge().Height, 3 * end.Height, name);
+            }
+        }
+
         /// <summary>Two people with the same name and the same six digits are two, and they do not make the app ask for ever.</summary>
         [Test]
         public void TwoOfTheSameName()
@@ -529,6 +549,53 @@ namespace Game.ArenaScreens.Tests
             TestContext.Out.WriteLine("LOST " + lost.Count + " of 200, hidden " + hidden);
             Assert.LessOrEqual(lost.Count, most, string.Join("\n", lost));
             Assert.LessOrEqual(questions, RankingList.MostCalls);
+        }
+
+        /// <summary>
+        /// Somebody leaps out of the pages that are here to far below, or from there right into them, at any question. All between move by one place, and he himself stands nowhere twice. So whoever
+        /// goes over the end of a page then would be on neither: not on the one that was asked for before, and not on the one that is asked for after. leaps: how often it happens for one list.
+        /// </summary>
+        [Test]
+        public void NobodyIsLostWhenOneLeaps([Values] bool isNext, [Values] bool isOut, [Values(1, 2)] int leaps)
+        {
+            Ranking.Moves = false;
+            var lost = new List<string>();
+            for (var seed = 1; seed <= 200; seed++)
+            {
+                Ranking.Fill(1000, 0);
+                var random = new Random(seed);
+                var (pages, asked) = (3 + random.Next(8), 0);
+                var when = Enumerable.Range(0, leaps).Select(_ => 1 + random.Next(isNext ? pages : 2 * pages)).ToArray();
+                var movers = new HashSet<RankingCalls.Person>();
+                Task<ArenaRanking> Ask(GetArenaRankingRequest request)
+                {
+                    asked++;
+                    foreach (var _ in when.Where(w => w == asked))
+                    {
+                        var order = Ranking.Now.Where(p => !p.IsHidden && !movers.Contains(p)).OrderByDescending(p => p.Rating).ToArray();
+                        // The last page is left out: who goes over its end is not one of these.
+                        var (inside, outside) = (order.Take(40 * (pages - 1)).ToArray(), order.Skip(50 * pages + 50).ToArray());
+                        var who = isOut ? inside[random.Next(inside.Length)] : outside[random.Next(outside.Length)];
+                        who.Rating = (isOut ? outside[random.Next(outside.Length)] : inside[random.Next(inside.Length)]).Rating + 1;
+                        movers.Add(who);
+                    }
+                    return Task.FromResult(Ranking.Answer(request));
+                }
+                RankingList list;
+                if (isNext)
+                {
+                    list = RankingList.LoadAsync(r => Task.FromResult(Ranking.Answer(r)), false, pages - 1).Result;
+                    list = list.NextAsync(Ask, false).Result;
+                }
+                else list = RankingList.LoadAsync(Ask, false, pages).Result;
+                Assert.AreEqual(pages, list.Pages);
+                Assert.LessOrEqual(asked, RankingList.MostCalls);
+                var there = list.Places.Where(p => p.Tag != 0).Select(p => p.Tag).ToArray();
+                CollectionAssert.AllItemsAreUnique(there, "seed " + seed);
+                var missing = Ranking.Now.OrderByDescending(p => p.Rating).Take(50 * pages - leaps).Where(p => !p.IsHidden && !movers.Contains(p)).Select(p => p.Tag).Except(there).ToArray();
+                if (missing.Length > 0) lost.Add($"seed {seed}, {pages} pages, at question {string.Join(" and ", when)} of {asked}: {string.Join(" ", missing)}");
+            }
+            Assert.IsEmpty(lost, "{0} of 200\n{1}", lost.Count, string.Join("\n", lost.Take(8)));
         }
 
         /// <summary>Two people of one name are both there also when all twenty pages are read at once.</summary>
@@ -712,16 +779,17 @@ namespace Game.ArenaScreens.Tests
             Assert.AreEqual(4, sent.Count);
         }
 
-        /// <summary>Ticket T-200: a player who may not be shown and "no place yet" have signs that stand for nothing else in the game, and the pictures are there.</summary>
+        /// <summary>Ticket T-200: a player who may not be shown and "no place yet" have signs that stand for nothing else in the game, and the pictures are there. The raid's ranking (T-220) has the hood for the same people, and its own test says that nobody else there gets it.</summary>
         [Test]
         public void OwnSigns()
         {
             Assert.AreNotEqual(RankingRow.HiddenSign, RankingRow.NoPlaceSign);
             var game = Path.Combine(PaperMenu.Repo, "client/Assets/Game");
+            var raid = new[] { "/RaidScreens/Logic/RaidPage.cs", "/RaidScreens/Tests/Logic/RaidScreenTests.cs" };
             foreach (var sign in new[] { RankingRow.HiddenSign, RankingRow.NoPlaceSign })
             {
                 Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/icon_" + sign + ".png")), sign);
-                var others = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/ArenaScreens/") && File.ReadAllText(f) is var code && (code.Contains("\"" + sign + "\"") || code.Contains("icon_" + sign)));
+                var others = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/ArenaScreens/") && !(sign == RankingRow.HiddenSign && raid.Any(f.Replace('\\', '/').EndsWith)) && File.ReadAllText(f) is var code && (code.Contains("\"" + sign + "\"") || code.Contains("icon_" + sign)));
                 CollectionAssert.IsEmpty(others, sign + " means something else already");
             }
             foreach (var i in new[] { 1, 4, 42 }) Ranking.Now[i].IsHidden = true;

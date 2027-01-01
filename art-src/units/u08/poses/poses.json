@@ -1,0 +1,20 @@
+{
+ "gather": {
+  "x": 36
+ },
+ "smash": {
+  "serves": [
+   "drag"
+  ],
+  "x": 30
+ },
+ "struck": {
+  "x": 30
+ },
+ "throw": {
+  "serves": [
+   "fly"
+  ],
+  "x": -12
+ }
+}

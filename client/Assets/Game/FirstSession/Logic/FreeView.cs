@@ -14,8 +14,6 @@ namespace Game.FirstSession
     /// </summary>
     internal sealed class FreeView : StepView
     {
-        private RevealPopUp? _portal;
-
         /// <summary>Whom the player saw in the draws before. They are new to his box, but no news: Skip does not stop for them.</summary>
         private readonly HashSet<string> _known = new HashSet<string>(StringComparer.Ordinal);
 
@@ -111,7 +109,7 @@ namespace Game.FirstSession
         public override void Tick(float milliseconds)
         {
             // Of before the app was closed, or of this moment.
-            if (Session.Free is { } free && free.Drawn.Length > 0 && !free.Lost && !IsSeen && _portal == null && !Desk.Busy && Desk.PopUp == null) Open(free);
+            if (Session.Free is { } free && free.Drawn.Length > 0 && !free.Lost && !IsSeen && !Desk.Busy && Desk.PopUp == null) Open(free);
         }
 
         public override void Tapped(string id)
@@ -136,14 +134,13 @@ namespace Game.FirstSession
             var cards = free.Drawn.Select(d => new RevealCard(d.Id, d.Tier, d.Featured, had.Add(d.Id), ReceivedAs.Unit)).OrderBy(c => c.Tier).ThenBy(c => c.IsNew).ToArray();
             var roll = free.Roll;
             RevealPopUp portal = null!;
-            portal = _portal = new RevealPopUp(cards, null, () =>
+            portal = new RevealPopUp(cards, null, () =>
             {
                 Page.Mine.HasSeen(roll);
-                _portal = null;
                 Desk.Close(portal); // the page behind it shows all of them, with what can be done now
                 Page.Draw();
             }, null);
-            if (!Desk.Open(portal)) _portal = null;
+            Desk.Open(portal);
         }
     }
 

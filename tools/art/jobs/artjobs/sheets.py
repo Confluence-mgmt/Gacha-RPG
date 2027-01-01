@@ -70,6 +70,7 @@ def check(studio, job):
     if shows == "shape" and (found := PEOPLE.search(_asked(job["prompt"]))): raise Refused(f"prompt: \"{found[0]}\" speaks of a figure. {unit} holds the shapes of an element and nobody in them")
     _references(studio, job, shows)
     _tries(studio, job, purse)
+    _share(studio, job, purse)
 
 
 def _brief(job, shows, rules, plain):
@@ -165,3 +166,10 @@ def _tries(studio, job, purse):
     for name, words in facts(job)["drawings"].items():
         used = sum(gate._counts(line) and unit == job["unit"] and (name in line["drawings"] or words in line["drawings"].values()) for unit, line in before)
         if used >= RULES["tries"]: raise Refused(f"{job['unit']} {name}: {used} of {RULES['tries']} tries for this drawing are used up, whatever the job is called. Take the better one, or another way (docs/MOTION.md, {RULES['ruling']})")
+
+
+def _share(studio, job, purse):
+    """What one unit may take of a sum that many share."""
+    if "each" not in purse: return
+    spent = round(sum(studio.cost(line, unit) for unit, line in _bought(studio, purse) if unit == job["unit"]), 6)
+    if round(spent + purse["sheet"], 6) > purse["each"]: raise Refused(f"budget: {job['unit']} used {spent:.2f} of its {purse['each']:.2f} USD in {purse['called']}, and one more sheet may cost {purse['sheet']:.2f} ({RULES['ruling']})")

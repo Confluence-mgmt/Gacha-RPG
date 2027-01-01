@@ -134,6 +134,8 @@ public sealed class Phone : IMenuGlass, IDisposable
         OptionsPage.CutIns = new CutInChoice(() => cutIns);
         SessionPlaces.Memory = new(In("first-session"), () => SignIn.Player, Report);
         HomePage.Session = SessionPlaces.Runs;
+        MenuPlaces.Corner = () => new WayOut();
+        WayOut.Anew = WayOut.ToStart = () => _anew = true;
         LoginPopUp.Notes = new(In("home"), Report);
         Opening.Read = () => Task.FromResult(Text(OpeningFile.Path));
         QuestFight.Open = Opening.Open = order =>
@@ -146,7 +148,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         PersonalDataPage.HandOver = () => _files;
         _comfort = new(In("comfort.json"), Report);
         OptionsPage.Settings = () => _comfort;
-        HomePage.Still = Units.GrowPage.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
+        HomePage.Still = MenuDesk.Still = Units.GrowPage.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
         RevealPopUp.Calm = () => _comfort.ReducedFlashes;
         LicencesPage.Read = Resource;
         SupportPage.Copy = RoomPlaces.Copy = text => Clipboard = text;
@@ -189,7 +191,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         Look = Look.Parse(Look.Plain, Text($"client/Assets/Art/UiKit/Resources/Looks/{Look.Plain}/look.json"));
     }
 
-    private bool _left;
+    private bool _left, _anew;
 
     public StartFlow Flow { get; }
     public Wire Wire { get; }
@@ -294,14 +296,16 @@ public sealed class Phone : IMenuGlass, IDisposable
         };
         using var arena = ArenaFights.Began(order, fight);
         using var recorder = _fights.Began(order, fight);
-        // Alone, on auto, the first fight takes its lessons to be won: OpeningFightTests plays and measures it, 78 to 100 seconds.
+        // Alone, on auto, the first fight takes its lessons to be won: OpeningFightTests plays and measures it, 35 to 65 seconds.
         if (opening)
         {
-            Owe(90);
+            Owe(45);
             _ended(order, overlay, EndPhase.Results);
             _left = true;
         }
         if (recorder != null) fight.Clock.Set(Hold.Player, false); // the page "Paused", and Go on
+        // In his first battles he does what the light on a card says, as in the app (CoachScreen).
+        var hints = !opening && Config.Story?.FirstSession is { } rules && FirstFightHints.IsFor(order, SessionPlaces.Memory.Mine(), rules.FirstStages.Concat(rules.LaterStages)) ? new FirstFightHints(overlay, Words) : null;
         var together = fight.Source != null; // the server plays it, in its own time
         var (began, last) = (Stopwatch.GetTimestamp(), Stopwatch.GetTimestamp());
         for (var pictures = 0; !_left; pictures++)
@@ -318,6 +322,12 @@ public sealed class Phone : IMenuGlass, IDisposable
             fight.Pass(picture);
             if ((fight.Clock.Holds & Hold.Saving) != 0) (recorder ?? arena)?.Settle(5000);
             overlay.Draw(picture);
+            hints?.Pass(picture);
+            if (hints is { Column: >= 0 and var column } && pictures % 5 == 0)
+            {
+                if (hints.IsArts) overlay.Hands.Flicked(column);
+                else overlay.Hands.Tapped(new TouchPlace(PlaceKind.Card, column));
+            }
             Owe(picture);
             if (until?.Invoke(fight) != true) continue;
             (recorder ?? arena)?.Settle(5000);
@@ -367,13 +377,21 @@ public sealed class Phone : IMenuGlass, IDisposable
     /// <summary>One picture of the menus.</summary>
     private void Picture(float seconds = Step)
     {
+        if (_anew)
+        {
+            // The scene that WayOut asked for, with nothing of this one.
+            _anew = false;
+            Desk.End();
+            Menus();
+            return;
+        }
         if (_begun != Wire.Begun) _thread.Stir();
         _begun = Wire.Begun;
         if (Wire.Open > 0) _thread.Pump(1);
         else _thread.CatchUp(IsQuick);
         See();
         Beside?.Invoke(seconds);
-        foreach (var screen in _screens.ToArray()) screen.Tick();
+        foreach (var screen in _screens.ToArray()) screen.Tick(seconds);
         _screens.RemoveAll(s => s.Gone);
         var ms = seconds * 1000;
         _purchases.Tick(SignIn.IsIn ? SignIn.Player : null);
@@ -421,7 +439,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     /// <summary>How long the last picture stood, at the pace of the rooms. Never more than a second: a machine that was busy for a moment is no line that has gone silent.</summary>
     private static float Live(ref long last)
     {
-        var passed = Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
+        var passed = Stopwatch.GetElapsedTime(last).TotalSeconds * global::Robot.WorldClockFeature.RoomSpeed;
         last = Stopwatch.GetTimestamp();
         return (float)Math.Min(1, passed);
     }
@@ -458,12 +476,16 @@ public sealed class Phone : IMenuGlass, IDisposable
     {
         get
         {
-            var there = _screens.Where(s => !s.Gone && !s.Leaves).OrderByDescending(s => s.Layer).ToArray();
+            // Of two screens in one layer a finger reaches the newer one: what a tab took away leaves behind it (T-251).
+            var there = _screens.Where(s => !s.Gone && !s.Leaves && s.Layer != Corner).GroupBy(s => s.Layer).Select(layer => layer.Last()).OrderByDescending(s => s.Layer).ToArray();
             return Desk.PopUp == null ? there : there.Where(s => s.Layer >= PopUps && s.Layer != Flight).Take(1);
         }
     }
 
     private const int PopUps = 20, Flight = 40; // what was claimed flies up over everything, and no finger touches it
+
+    /// <summary>The way out of the first session lies over every pop-up and stops no finger beside it. The robot has to get through without it.</summary>
+    private const int Corner = 60;
 
     public IEnumerable<Element> Shown => Reached.SelectMany(s => s.Layout.Elements);
 
@@ -575,9 +597,12 @@ public sealed class Phone : IMenuGlass, IDisposable
         public void Close() => Leaves = true;
         public void Drop() => Gone = true;
 
-        public void Tick()
+        private float _leaves;
+
+        /// <summary>It takes as long to leave as on a phone: the next page asks the server meanwhile (T-251).</summary>
+        public void Tick(float seconds)
         {
-            if (!Leaves || Gone) return;
+            if (!Leaves || Gone || (_leaves += seconds) < .199f) return;
             Gone = true;
             Closed?.Invoke();
         }

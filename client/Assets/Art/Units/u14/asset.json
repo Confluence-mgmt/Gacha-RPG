@@ -1,10 +1,29 @@
 {
-  "about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).",
+  "about": "One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).",
   "tool": "art-src/units/by_code.py u14",
-  "sources": "art-src/units/u14/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here",
+  "sources": "art-src/units/u14/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. The drawings: art-src/units/u14/poses, bought, with their papers in asset.json there",
   "still": "cae3f349968a451bb8f33f43bd9c61cc1ba2e40947f8991dc777b663bcc3d7d9",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "c66a1244f904a30c2b3b187005d9bb7ef6ed1dc524af4a9fa528db9553004005",
-  "atlas": "2a2cc8fbc6f449e14c878cd169923d3f614f3d5dda787a7dd37669e6c2c4135e"
+  "animation": "bb1607588b2b84c5c828404d988c96643fefd11a24e3a94d47600d9b6c131893",
+  "atlas": "5d3d6906f56056114485eeafa4fe7e065484b6e1ca4aaf35aba24e6d87cabe22",
+  "drawings": {
+    "aim": "182b43bbd5e965ad7028b39feac113d65d0a01ac658867405ffc79e55e5b95b7",
+    "final": "0e5ef1cdc16c8c5fcf7b2d03aefb0a4906b9bf4a8603bcbfbf427519af57a047",
+    "high": "a881648f91f824732f66fd5499e53d7f880ebb337d4ef4b05ac0b42957474bb5",
+    "struck": "3f46f80ba8339e7341610fe52680c52f99c3d6b5ae32be21ba58a1dacb1c9e7b",
+    "throw": "dc0b5ef5e4ebdf0ce3b0c861b5dd63c93b6d12942095cb1ebc06b1886cde0125"
+  },
+  "showcases": {
+    "where": "Resources/Showcase/u14/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
+    "tool": "client/Assets/Art/Heroes/Paint~/cut.py u14, then art-src/u01/showcase/heroes.py u14. No model paints here and nothing was bought",
+    "sources": "art-src/units/u01/still/key_u14/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost. The same key picture as in the menus (T-215)",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": {
+      "showcase_figure": "62b592995d6933caec6cdc1d3c586a05eb17d9885229f30c5a93952b4627da83",
+      "showcase_aura": "151b49547b6ddc832304b23d71c8e583179f7046e0aa186421616a8365cee9f8"
+    },
+    "hidden": "his raised hand, which has five fingers and no thumb (T-215): gone under a star of light, by code"
+  }
 }

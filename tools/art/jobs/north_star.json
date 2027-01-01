@@ -7,9 +7,11 @@
  "sheets": {
   "ruling": "R116",
   "about": "What is bought by docs/MOTION.md and not by the north star. A unit that is in no purse buys nothing here. All units of a purse share its sum. Counted is what went through this door, not the older stills of the same unit.",
+  "each_why": "each: the most that one unit of a purse may take of its sum. What a request holds before its bill (about .65) is more than that, so it is not laid against it: instead no sheet begins when what the unit has spent and one more sheet (sheet: the dearest of ours so far cost .101) would pass it.",
   "purses": [
    {"called": "the enemies of T-241", "usd": 4, "bodies": ["en_hound", "en_shield", "en_mage", "en_knight"], "shapes": []},
-   {"called": "u02 with the shapes of its element, T-240", "usd": 1, "bodies": ["u02"], "shapes": ["effects"]}
+   {"called": "u02 with the shapes of its element, T-240", "usd": 1, "bodies": ["u02"], "shapes": ["effects"]},
+   {"called": "the drawn poses of seven heroes, T-260", "usd": 4, "each": 0.65, "sheet": 0.11, "bodies": ["u04", "u10", "u07", "u14", "u05", "u15", "u08"], "shapes": []}
   ],
   "tries": 2,
   "body": {"most": 4, "models": {"google/nano-banana-3/edit": ["2K"]}, "shape": "1:1", "says": ["pixel art", "no light and no effects"]},

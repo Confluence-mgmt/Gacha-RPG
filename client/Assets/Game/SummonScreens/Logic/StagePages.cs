@@ -10,17 +10,17 @@ namespace Game.SummonScreens
     /// <summary>One move of a unit on the stage: its kind in words, the id of its skill, and what its action is called in the art.</summary>
     internal sealed class StageMove
     {
-        public StageMove(string words, string skill, string action, float time, float x) => (Words, Skill, Action, Time, X) = (words, skill, action, time, x);
+        public StageMove(string words, string skill, string action, float time, float light) => (Words, Skill, Action, Time, Light) = (words, skill, action, time, light);
 
         public string Words { get; }
         public string Skill { get; }
         public string Action { get; }
 
-        /// <summary>Milliseconds until the next one, as measured in the recording. A unit with art takes as long as its action.</summary>
+        /// <summary>Milliseconds until the next one, as measured in the recording. Who plays takes as long as his action.</summary>
         public float Time { get; }
 
-        /// <summary>Where the unit stands: the largest move needs the most room in front of it.</summary>
-        public float X { get; }
+        /// <summary>How large the light behind a painting is: the greater the move, the larger.</summary>
+        public float Light { get; }
     }
 
     /// <summary>One page of the stage of a banner.</summary>
@@ -61,9 +61,9 @@ namespace Game.SummonScreens
             Moves = new[]
             {
                 new StageMove(TextIds.Skill, unit.Skill, "skill", 2700, 620),
-                new StageMove("arts", unit.Arts, "arts", 2000, 660),
-                new StageMove("true_arts", unit.TrueArts ?? "", "true_arts", 2300, 660),
-                new StageMove("super_arts", unit.SuperArts ?? "", "super_arts", 4900, 850),
+                new StageMove("arts", unit.Arts, "arts", 2000, 820),
+                new StageMove("true_arts", unit.TrueArts ?? "", "true_arts", 2300, 1000),
+                new StageMove("super_arts", unit.SuperArts ?? "", "super_arts", 4900, 1200),
             }.Where(m => m.Skill != "").ToArray();
         }
 
@@ -80,29 +80,48 @@ namespace Game.SummonScreens
         public Equipment? Item { get; }
     }
 
-    /// <summary>
-    /// A unit with its own pictures on the stage, drawn frame by frame over the floor. Unity brings it (FigureOnStage); without art, and
-    /// in tests, there is none and a figure of the look makes the move.
-    /// </summary>
+    /// <summary>A hero with score sheets who plays on the stage, over the whole of it. Unity brings it (StageGlass); in tests there is none.</summary>
     public interface IStageFigure
     {
-        /// <summary>False: it has no such action.</summary>
+        /// <summary>False: his pictures are still on their way. Until then nothing below may be asked.</summary>
+        bool IsReady { get; }
+
+        /// <summary>skill, arts, true_arts or super_arts. False: he has no such action.</summary>
         bool Play(string action);
 
         /// <summary>True when the action is over.</summary>
         bool Advance(double seconds);
 
-        /// <summary>ground: the part it stands on. x and up: its feet, from the left and from the bottom of that part.</summary>
-        void Draw(string ground, float x, float up);
+        /// <summary>ground: the part that it fills.</summary>
+        void Draw(string ground);
 
-        /// <summary>Nothing of it is to be seen any more.</summary>
+        /// <summary>Nothing of it is to be seen any more, until it is drawn again.</summary>
+        void Hide();
+    }
+
+    /// <summary>The place for the cut-in of an Arts (T-217): it comes before the move, over the whole stage, and the fight waits for it.</summary>
+    public interface IStageCutIn
+    {
+        /// <summary>False: this hero has none for this action.</summary>
+        bool Begin(string unit, string action);
+
+        /// <summary>True when it is over.</summary>
+        bool Advance(double seconds);
+
+        void Draw(string ground);
         void Hide();
     }
 
     public static class StageFigures
     {
-        /// <summary>Null: this unit has no pictures yet.</summary>
+        /// <summary>He has score sheets and nothing is wrong with them, so he will play. Everybody else stands there as his painting. Asked with every picture.</summary>
+        public static Func<string, bool> Has { get; set; } = _ => false;
+
+        /// <summary>Asked only for somebody who has. Null: his files are broken, and the painting stays.</summary>
         public static Func<string, IStageFigure?> Of { get; set; } = _ => null;
+
+        /// <summary>Null: no cut-ins here yet, and the moves follow each other.</summary>
+        public static IStageCutIn? CutIn { get; set; }
 
         /// <summary>All pictures may go: the menus are left.</summary>
         public static Action Free { get; set; } = () => { };

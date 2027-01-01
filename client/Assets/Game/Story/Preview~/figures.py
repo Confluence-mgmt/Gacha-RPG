@@ -10,7 +10,7 @@ FIGURES={
     'story_u01':dict(cut='u01',low=.3,high=.9,box=(90,40,1776,2330),height=1240,soft=1,whole=None),
     'story_u07':dict(cut='u07',low=.75,high=.97,box=(110,130,1960,1950),height=1240,soft=260,whole=[(190,450),(900,330),(945,1480),(900,1560),(560,1780),(250,1540)]),
 }
-for name,f in FIGURES.items():
+for name,f in FIGURES.items() if os.environ.get('LOOK_WORK') else ():
     a=np.asarray(Image.open(f"{os.environ['LOOK_WORK']}/hero_{f['cut']}.png").convert('RGBA')).astype('f4')
     alpha=np.clip((a[...,3]/255-f['low'])/(f['high']-f['low']),0,1)*255
     if f['whole']:
@@ -23,3 +23,8 @@ for name,f in FIGURES.items():
     b=np.dstack([np.asarray(Image.fromarray(a[y0:y1,x0:x1,c]).resize((wide,high),Image.LANCZOS)) for c in range(4)]).clip(0,255)
     b[...,:3]=np.where(b[...,3:]>0,b[...,:3]*255/np.maximum(b[...,3:],1),0).clip(0,255)
     Image.fromarray(b.round().astype('u1')).save(OUT+name+'.png',optimize=True);print(name,wide,high)
+# T-265: ground had been left between the locks of u01. Outside the blade, which this figure never showed, she gets the cleaned alpha of Art/Heroes/Paint~/alpha.
+#   HERO_WORK=<folder with cut_u01.png of Heroes/Paint~/mend.py --cut u01>
+if os.environ.get('HERO_WORK'):
+    f=FIGURES['story_u01'];x0,y0,x1,y1=f['box'];a=np.asarray(Image.open(os.environ['HERO_WORK']+'/cut_u01.png').convert('RGBa').crop((x0,y0,x1,y1)).resize((913,1240),Image.LANCZOS).convert('RGBA'));old=np.asarray(Image.open(OUT+'story_u01.png').convert('RGBA'));y,x=np.mgrid[0:1240,0:913]
+    Image.fromarray(np.where(((x<285)&(y<585))[...,None],old,a)).save(OUT+'story_u01.png',optimize=True)

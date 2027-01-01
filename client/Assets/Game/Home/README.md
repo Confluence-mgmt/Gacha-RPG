@@ -35,6 +35,18 @@ who wants less movement (`HomePage.Still`) sees no breath.
 `ScreenshotTests.Home` holds the places on three kinds of glass without Unity, `HomeSceneTests` the same in Unity. The four pictures
 `home`, `gifts`, `items` and `missions` come from Unity after each merge: `client/README.md`, "Pictures of every screen".
 
+## What lives, and what it costs (T-247)
+
+Behind the hero, and so never over a face or a word: a soft light and two layers of sparks (`Paint~/air.py` makes them by code). The far layer goes a third of the way of the near one.
+Breath 3.8 s, button 2.2, light 7.1, sparks 8.9 and 11.3: none fits into another. Nothing grows brighter or darker, so nothing can flash (R85). All of it takes a step each
+50 ms (`HomePage.Beat`): in two of three pictures the page makes not one byte, and no part is ever built anew (`HomeLifeTests`). In the third it makes a few small elements, because
+`MenuPage.Change` takes a new one; that part belongs to Menu and UiKit. Less movement: all of it stands.
+
+`Continue` has the line that FirstSession gives it, and the number of the stage before its word when that line names the next stage of the story. `Raid` says when the next boss comes, or the
+rank that is missing. It asks the server once each time Home comes up, and again when the boss goes while Home stands open (at most once a minute); without an answer it says only its name. A `Line` that the place itself brings wins.
+
+`HomeDay` (tests) is an ordinary day: news, an event that runs, a raid. The pictures are made with it: `Preview~/home-*.jpg`, with Pass and Expedition in their places, which other tickets bring.
+
 ## Words
 
 What a gift is for, a mission asks for or a thing does is looked up by its id, then by the beginning of its id, then there is a plain

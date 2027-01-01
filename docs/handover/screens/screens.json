@@ -1,0 +1,22 @@
+{
+ "about": "Drawn by our own game in Unity (client.yml), fetched by tools/handover/screens.py",
+ "date": "2026-12-29",
+ "commit": "a5891a12d03a797aab43d52ee94fb7796cb5c47f",
+ "screens": {
+  "home": "home/tall",
+  "team": "units/tall",
+  "fight": "overlay-ready/tall",
+  "big-move": "impact-arts/tall",
+  "box": "shop-buy/tall",
+  "stages": "stages/tall",
+  "home-small": "home/small",
+  "home-tablet": "home/tablet",
+  "states-main": "parts-1/tall",
+  "states-round": "parts-2/tall",
+  "states-second": "parts-3/tall",
+  "states-arch-danger": "parts-4/tall",
+  "states-icon": "parts-5/tall",
+  "states-tab": "parts-6/tall",
+  "states-panel": "parts-7/tall"
+ }
+}

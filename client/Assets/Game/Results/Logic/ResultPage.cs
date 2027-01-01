@@ -25,6 +25,9 @@ namespace Game.Results
         /// <summary>A quick answer needs no words about waiting.</summary>
         private const float Quiet = 700;
 
+        /// <summary>After a defeat: the tabs where a team grows and where it gets its items.</summary>
+        public const string ToUnits = "Units", ToItems = "Equip";
+
         private FinishBattleReply? _reply;
         private (string Title, string Text)? _over;
         private bool _known, _idle, _renewed;
@@ -104,6 +107,15 @@ namespace Game.Results
                 if (help is { } books) LostFights.Train(Desk, Fight.Stage, books.Weakest, books.Team);
                 else Desk.Go(new PreparePage(yard!));
             }
+            else if ((id == ToUnits || id == ToItems) && MenuPlaces.Find(id) is { } place)
+            {
+                if (Desk.WhyNot(place) == null) // else the desk says why, and the result stays
+                {
+                    Seen();
+                    ToTheList();
+                }
+                Desk.Go(id);
+            }
             else if (_run != null) TappedBetween(_run, id);
             else if (id != Anywhere) base.Tapped(id);
             else if (Runs)
@@ -120,9 +132,12 @@ namespace Game.Results
         private void RunTo(float ran)
         {
             // The bar is full and begins again with the next rank.
-            if (_ran < Long / 2 && ran >= Long / 2 && _reply!.Rank is { } rank && rank.After.Rank > rank.Before.Rank) Cues.Say(Cue.LevelUp);
+            if (_ran < Long / 2 && ran >= Long / 2 && _reply!.Rank is { } rank && RankUpPopUp.IsNew(rank)) Cues.Say(Cue.LevelUp);
+            var stood = !Runs;
             _ran = ran;
             Show();
+            // Once, when everything stands. In a run of many fights nobody looks, and a window would stop it.
+            if (!stood && !Runs && _run == null && RankUpPopUp.IsNew(_reply!.Rank)) Desk.Open(new RankUpPopUp(_reply.Rank!));
         }
 
         /// <summary>The gesture does what a tap on the page does.</summary>
@@ -262,6 +277,15 @@ namespace Game.Results
                 yield return Make.Text("Grow/Words", "top", 130, 1020, 820, 150, Desk.Words.Text(TextIds.GrowBody, ("hero", Things.Name(Desk.Words, help.Value.Weakest.Unit))), "number", "center", true);
                 yield return Make.Part("Grow", "main-button", "top", 290, 1190, 500, 140, e => (e.Icon, e.Text) = ("up", Desk.Words.Text(TextIds.Grow)));
             }
+            if (help == null && yard == null && _reply?.Result == BattleResult.Lost)
+            {
+                // The reason names a level and an item, so beside it stands the way to both (T-223). OK stays what most do next.
+                foreach (var (id, icon, x) in new[] { (ToUnits, "units", 130f), (ToItems, "equip", 560f) })
+                    if (MenuPlaces.Find(id) is { } there) yield return Make.Part(id, "second-button", "top", x, 1060, 390, 124, e =>
+                        (e.Icon, e.Text, e.Tint) = (icon, Desk.Words.Text(Menu.TextIds.Tab + icon), Desk.WhyNot(there) == null ? null : "off"));
+            }
+            // Whom the advice is about, else who did the most: a defeat is no page of words alone.
+            if (_reply?.Result == BattleResult.Lost && (help?.Weakest.Unit ?? Hero) is { } hero) yield return Standing(hero, Desk.IsLow ? 430 : 410, Desk.IsLow ? 1370 : 1400, Desk.IsLow ? 420 : 560);
             foreach (var e in Buttons(help == null && yard == null)) yield return e;
         }
 
@@ -277,22 +301,31 @@ namespace Game.Results
         {
             var words = Desk.Words;
             var share = Math.Min(1, _ran / Long);
-            foreach (var e in Goals()) yield return e;
+            // The page fills its glass (find 18 of the second round): on a tall one there is more air between the rows, on a small one all of it stands closer.
+            var low = Desk.IsLow;
+            // With many notes the numbers move up, so that the last line does not reach Next. Counted from the first picture on, also what is said only when the numbers stand: nothing jumps.
+            var lines = Notes(reply, true).Sum(n => 1 + n.Length / LetterOfALine);
+            var full = lines > LinesBelow;
+            foreach (var e in Goals(low || full ? 142 : 168)) yield return e;
+            var (y, step, bar) = low ? full ? (1290f, 92f, 1556f) : (1300f, 104f, 1606f) : full ? (1306f, 128f, 1716f) : (1410f, 138f, 1850f);
+            if (Hero is { } hero) yield return Standing(hero, 40, y - 10, low ? full ? 266 : 300 : full ? 410 : 430);
             var gold = QuickAnswer.Of(reply).Gold; // the very number that the fight has counted, with what sold copies brought
-            foreach (var e in Sum("Gold", 1310, TextIds.Gold, gold, share)) yield return e;
+            foreach (var e in Sum("Gold", y, words.Text(TextIds.Gold), gold, share)) yield return e;
             if (reply.Rank is { } rank)
             {
-                foreach (var e in Sum("Xp", 1410, TextIds.Xp, rank.Gained, share)) yield return e;
-                yield return Rank(rank, share);
+                foreach (var e in Sum("Xp", y += step, words.Text(TextIds.Xp), rank.Gained, share)) yield return e;
+                yield return Rank(rank, share, bar);
             }
-            var notes = Notes(reply).ToArray();
-            if (notes.Length > 0) yield return Make.Text("Notes", "top", 90, 1606, 900, 290, string.Join("\n", notes), "label", "center", true);
+            // The goods of an event have no row in the recording. They stand with what else came in.
+            foreach (var goods in Drops.OfEvents(reply, Desk.Config).Take(1))
+                foreach (var e in Sum("Event/" + goods.Id, y += step, Things.Name(words, goods.Id), goods.Count, share)) yield return e;
+            if (lines > 0) yield return Make.Text("Notes", "top", 90, bar + 86, 900, (low ? 1878 : 2130) - bar - 86, string.Join("\n", Notes(reply)), low && full ? "small" : "label", "center", true);
             yield return Make.Text("Next", "bottom", 700, 2130, 250, 72, words.Text(TextIds.Next), "title", "right");
             yield return Make.Part("Next/Sign", "art", "bottom", 960, 2136, 60, 60, e => (e.Art, e.Tint) = ("icon_next", "ready"));
         }
 
         /// <summary>Whether a goal is reached only the server says, so until his answer they show the shapes of what will come.</summary>
-        private IEnumerable<Element> Goals()
+        private IEnumerable<Element> Goals(float step)
         {
             var goals = Stages.Row(Desk, Fight.Stage)?.Story?.Goals;
             if (goals == null) yield break;
@@ -312,22 +345,32 @@ namespace Game.Results
                 yield return Words("/Gets", 70, 44, "quiet", string.Join(", ", gets.Select(g => Stages.Thing(Desk, g.Item, g.Count))));
                 Element Words(string id, float down, float high, string role, string text) => Make.Part("Goal/" + goal.Id + id, "text", "top", 314, y + down, 612, high, e =>
                     (e.Text, e.Role, e.Align, e.State) = (text, role, "left", _known ? State.Normal : State.Loading));
-                y += 142;
+                y += step;
             }
             if (!all) yield break;
             yield return Make.Part("All/Sign", "art", "top", 160, y + 4, 112, 112, e => (e.Art, e.Tint) = ("icon_star", "star"));
             yield return Make.Part("All", "list-row", "top", 290, y + 8, 660, 104, e => (e.Form, e.Text, e.Tint) = ("button", Desk.Words.Text(TextIds.AllGoals), "title"));
         }
 
+        /// <summary>What counts is larger than the words beside it.</summary>
         private IEnumerable<Element> Sum(string id, float y, string text, long number, float share)
         {
-            yield return Make.Part(id + "/Strip", "art", "top", 150, y, 780, 72, e => (e.Art, e.Tint) = ("band", "shade"));
-            yield return Make.Text(id + "/Word", "top", 240, y, 330, 72, Desk.Words.Text(text));
-            yield return Make.Text(id, "top", 580, y, 250, 72, Written.Number(share < 1 ? (long)(number * (double)share) : number), "number", "right");
+            yield return Make.Part(id + "/Strip", "art", "top", 330, y, 700, 88, e => (e.Art, e.Tint) = ("band", "shade"));
+            yield return Make.Text(id + "/Word", "top", 380, y, 330, 88, text);
+            yield return Make.Text(id, "top", 700, y, 290, 88, Up(number, share), "numberBig", "right");
+        }
+
+        /// <summary>Who did the most damage in the fight. Null: the phone does not know any more, as after another one finished it.</summary>
+        private string? Hero => Fight.Units.Length == 0 ? null : Fight.Units.OrderByDescending(u => u.Sums.ElementAtOrDefault((int)BattleOverlay.Count.Dealt)).First().Unit;
+
+        private static Element Standing(string unit, float x, float y, float height)
+        {
+            var (left, top, width, high) = HeroArt.Stand(unit, x, y, height * 1050 / 1694, height);
+            return Make.Part("Hero", "art", "top", left, top, width, high, e => e.Art = Things.Figure(unit));
         }
 
         /// <summary>From where the rank was to where it is now. With a new rank the bar fills first and then begins again.</summary>
-        private Element Rank(RankEarned rank, float share, float y = 1510)
+        private Element Rank(RankEarned rank, float share, float y)
         {
             var isNew = rank.After.Rank > rank.Before.Rank;
             var (now, from, to) = !isNew ? (rank.After, Part(rank.Before), Part(rank.After)) : share < .5f ? (rank.Before, Part(rank.Before), 1) : (rank.After, 0f, Part(rank.After));
@@ -342,10 +385,14 @@ namespace Game.Results
 
         private static float Part(RankProgress rank) => rank.Need > 0 ? Math.Min(1, (float)((double)rank.Xp / rank.Need)) : 1;
 
-        private IEnumerable<string> Notes(FinishBattleReply reply)
+        /// <summary>So many lines of notes have room below the rank, and so many letters at least a line.</summary>
+        private const int LinesBelow = 4, LetterOfALine = 62;
+
+        /// <param name="all">Also what is said only when the numbers have run up.</param>
+        private IEnumerable<string> Notes(FinishBattleReply reply, bool all = false)
         {
             var words = Desk.Words;
-            if (reply.Rank is { } rank && rank.After.Rank > rank.Before.Rank && !Runs) yield return words.Text(rank.Energy != null ? TextIds.RankUpEnergy : TextIds.RankUp);
+            if (reply.Rank is { } rank && rank.After.Rank > rank.Before.Rank && (all || !Runs)) yield return words.Text(rank.Energy != null ? TextIds.RankUpEnergy : TextIds.RankUp);
             if (reply.FreeAgain) yield return words.Text(TextIds.FreeAgain);
             if (reply.Loot?.Halved == true) yield return words.Text(TextIds.Halved);
             if (reply.Sold != null) yield return words.Text(TextIds.Sold, ("count", reply.Sold.Items.Sum(i => i.Count)), ("gold", Written.Number(reply.Sold.Gold)));

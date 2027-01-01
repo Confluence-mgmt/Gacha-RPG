@@ -6,6 +6,10 @@ namespace Game.Home
         /// <summary>The word on a button: "home.button." and its id in small letters.</summary>
         public const string Button = "home.button.";
 
+        /// <summary>The line on the button of the raid.</summary>
+        public const string RaidEnds = "home.raid_ends";
+        public const string RaidRank = "home.raid_rank";
+
         public const string Level = "home.level";
         public const string Luck = "home.luck";
         public const string Hp = "home.hp";

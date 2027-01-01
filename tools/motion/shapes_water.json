@@ -1,0 +1,63 @@
+{
+ "unit": "effects",
+ "about": "Water of the element, shared by everybody who uses it. Water has a body, a rim and foam; it is no blue fire. One picture for each shape, .03 dollars; water.py makes the thirteen drawings of it. The style is that of the column (water_pillar/level-0-2), so its words come back in every one. takes: its place in prep.py (\"painted\" in sources.json). where: what it replaces in which move. watch: the faults that would earn a second try, the only one. drawings.py writes the jobs.",
+ "trial": "motion",
+ "shapes": {
+  "water_pillar": {
+   "shape": "3:4",
+   "model": "blackforestlabs/flux-3.1/text-to-image",
+   "shows": "a wide towering jet of water shoots straight up over the whole height at enormous speed, solid bright white foaming heart in the middle and at the base, around it dense long straight streams and slender pointed tongues of water that all race upwards side by side in bright turquoise, clear blue and deep navy, the outer ones lean a little outwards like a crown, every stream painted with sharp flat shadows and thin white highlight lines along its way up, torn white foam only at the pointed ends, at the base a wide flat wave of thick white foam that runs to the left and to the right, spray of many small irregular flecks of foam that fly upwards. One closed mass, no curled breakers at the sides. Strong contrast of light and dark, rich small detail. It fills the whole height.",
+   "prompt": "One gigantic violent eruption of sea water on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: a wide towering jet of water shoots straight up over the whole height at enormous speed, solid bright white foaming heart in the middle and at the base, around it dense long straight streams and slender pointed tongues of water that all race upwards side by side in bright turquoise, clear blue and deep navy, the outer ones lean a little outwards like a crown, every stream painted with sharp flat shadows and thin white highlight lines along its way up, torn white foam only at the pointed ends, at the base a wide flat wave of thick white foam that runs to the left and to the right, spray of many small irregular flecks of foam that fly upwards. One closed mass, no curled breakers at the sides. Strong contrast of light and dark, rich small detail. It fills the whole height. No fire, no person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "references": [],
+   "refused": "level-0-1",
+   "chosen": "level-0-2. level-0-1 is well painted, but its curled breakers stand above each other like a tree and would point backwards in the jet.",
+   "takes": "pillar",
+   "where": "Bought. Column in skill, true and super; laid down it is every jet in attack and arts and every lance in super."
+  },
+  "water_burst": {
+   "shape": "1:1",
+   "model": "blackforestlabs/flux-3.1/text-to-image",
+   "takes": "burst",
+   "where": "attack: the blow. skill: blows 1 and 3. arts: all five blows. true: her strike on the ground and the last blow. super: blows 1, 4 and 7. hurt and fall: the blow that meets her.",
+   "watch": "a star or a flower with even rays; balls at the ends; a white middle larger than a third. level-0-1 had two of them: a real heart in the middle (the word heart was taken for one) and the petals of a flower",
+   "shows": "a crushed ragged core of churning white foam in the middle, out of it long straight streams and slender pointed tongues of water shoot away at enormous speed, uneven and wild: four or five long mighty jets to the upper left, to the left and to the upper right, only short torn spray below, each jet made of many thin parallel streams in bright turquoise, clear blue and deep navy that spread like a brush stroke and break into ragged white spray at the end, many small irregular flecks of foam fly ahead. Lopsided, black gaps between the jets. No symmetry, no petals, no flower, no layers of curls, no sign or symbol in the middle, no round balls. It almost reaches the edges. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail.",
+   "prompt": "One violent burst of sea water, seen from the front, on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: a crushed ragged core of churning white foam in the middle, out of it long straight streams and slender pointed tongues of water shoot away at enormous speed, uneven and wild: four or five long mighty jets to the upper left, to the left and to the upper right, only short torn spray below, each jet made of many thin parallel streams in bright turquoise, clear blue and deep navy that spread like a brush stroke and break into ragged white spray at the end, many small irregular flecks of foam fly ahead. Lopsided, black gaps between the jets. No symmetry, no petals, no flower, no layers of curls, no sign or symbol in the middle, no round balls. It almost reaches the edges. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail. No ground line. No fire, no person, no weapon, no object, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "references": [],
+   "refused": "level-0-1",
+   "chosen": "level-0-2"
+  },
+  "water_wave": {
+   "shape": "16:9",
+   "model": "blackforestlabs/flux-3.1/text-to-image",
+   "takes": "slash_b",
+   "where": "super: the one great picture of the last beat, over the whole field, and in small the sea at the horizon (great_wave).",
+   "watch": "breaks to the right; an old woodcut with outlines and a pattern; a white crest larger than a quarter; cut off at an edge other than the lower one",
+   "shows": "the wave rises from the right and its crest curls over and breaks to the left, the whole height of the picture, on its inner side dense long curved streams run up out of the depth side by side in bright turquoise, clear blue and deep navy, a thick torn crest of white foam throws ragged white claws of spray forward to the left, below it a dark hollow, at its base a wide flat strip of churning foam, many small irregular flecks of foam fly ahead of it. One single closed wave, no second wave behind it, no sky, no moon, no boat. It fills the whole width. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail.",
+   "prompt": "One gigantic breaking ocean wave, seen from the side, on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: the wave rises from the right and its crest curls over and breaks to the left, the whole height of the picture, on its inner side dense long curved streams run up out of the depth side by side in bright turquoise, clear blue and deep navy, a thick torn crest of white foam throws ragged white claws of spray forward to the left, below it a dark hollow, at its base a wide flat strip of churning foam, many small irregular flecks of foam fly ahead of it. One single closed wave, no second wave behind it, no sky, no moon, no boat. It fills the whole width. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail. No ground line. No fire, no person, no weapon, no object, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "references": [],
+   "chosen": "level-0-1"
+  },
+  "water_slash_a": {
+   "shape": "4:3",
+   "model": "blackforestlabs/flux-3.1/text-to-image",
+   "takes": "slash_a",
+   "where": "skill: blow 1 as it is, blow 2 turned over.",
+   "watch": "a closed ring; open to the left; a moon; curls like clouds",
+   "shows": "a single wide ribbon of water curves from the upper right around the left side to the lower right like the letter C, needle thin at both ends, dense long streams run side by side along the whole curve in bright turquoise, clear blue and deep navy, along the outer curve a ragged rim of torn white foam that throws off small irregular flecks, the inner edge clean and sharp. The middle and the right side stay empty and black. No round curls, no balls, no closed ring. It fills the picture. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail.",
+   "prompt": "One huge crescent of rushing sea water on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: a single wide ribbon of water curves from the upper right around the left side to the lower right like the letter C, needle thin at both ends, dense long streams run side by side along the whole curve in bright turquoise, clear blue and deep navy, along the outer curve a ragged rim of torn white foam that throws off small irregular flecks, the inner edge clean and sharp. The middle and the right side stay empty and black. No round curls, no balls, no closed ring. It fills the picture. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail. No ground line. No fire, no person, no weapon, no object, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "references": [],
+   "chosen": "level-0-1"
+  },
+  "water_pool": {
+   "shape": "16:9",
+   "model": "blackforestlabs/flux-3.1/text-to-image",
+   "takes": "crack",
+   "where": "skill: blow 3. arts: the last blow. true and super: the ground during the whole move.",
+   "watch": "seen from above as a circle; glowing lines; something standing up in the middle",
+   "shows": "deep navy and clear blue water with sharp flat patches of turquoise, on it three uneven broken rings of torn white foam that run outwards from the middle, thin and ragged, open in many places, long streaks of water between the rings follow their curve, the outer edge a low ragged lip of foam. Flat on the ground, nothing rises from it, no spray, no drops in the air, no glowing lines. The ellipse is about three times as wide as it is high and lies in the middle of the picture, all of it visible. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail.",
+   "prompt": "One round pool of sea water lying flat on the ground, seen from low in front, so that the circle is a wide flat ellipse, on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: deep navy and clear blue water with sharp flat patches of turquoise, on it three uneven broken rings of torn white foam that run outwards from the middle, thin and ragged, open in many places, long streaks of water between the rings follow their curve, the outer edge a low ragged lip of foam. Flat on the ground, nothing rises from it, no spray, no drops in the air, no glowing lines. The ellipse is about three times as wide as it is high and lies in the middle of the picture, all of it visible. Every stream painted with sharp flat shadows and thin white highlight lines along its way. Far more blue than white. Strong contrast of light and dark, rich small detail. No fire, no person, no weapon, no object, no letters, no writing, no logo, no frame, no border, nothing else.",
+   "references": [],
+   "chosen": "level-0-1"
+  }
+ }
+}

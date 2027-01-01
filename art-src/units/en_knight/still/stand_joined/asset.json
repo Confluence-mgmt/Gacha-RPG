@@ -1,0 +1,43 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "en_knight",
+  "tool": {
+    "name": "own script, art-src/worlds/join.py"
+  },
+  "model": "none, joined by code from two pictures of google/nano-banana-3/edit",
+  "prompt": "Joined by code, art-src/worlds/join.py: helmet with visor plate, cheek and slit from the first stand (en_knight stand), everything else with the swept crest from the second (en_knight stand_2). Both were refused as a whole, each for other parts: the first for hands, forearm and crest, the second for the helmet. Only the outline where they meet is new.",
+  "date": "2026-12-29T07:35:24Z",
+  "terms": {
+    "page": "https://github.com/Confluence-mgmt/Gacha-RPG",
+    "read_on": "2026-12-29"
+  },
+  "references": [
+    {
+      "path": "art-src/units/en_knight/still/stand/level-0-1/generated.png",
+      "sha256": "f247571fe3ae10d5746e690b9b9bc66ddafcb1ed503819b8c65939af63779db1"
+    },
+    {
+      "path": "art-src/units/en_knight/still/stand_2/level-0-1/generated.png",
+      "sha256": "183800500181401239ad7e535f2e642f4f839c96969df9fffd80397c07efb8d6"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator: helmet of the first try, all else of the second, clean where they meet",
+    "date": "2026-12-29T07:47:07Z",
+    "sha256": "7dbeb2d95256cfdaf8c860387f90ab341967254d69e2811e952d2f1d9d1d4255"
+  },
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "stand_joined.png",
+    "sha256": "7dbeb2d95256cfdaf8c860387f90ab341967254d69e2811e952d2f1d9d1d4255",
+    "bytes": 562201
+  }
+}

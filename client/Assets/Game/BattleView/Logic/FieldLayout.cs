@@ -5,7 +5,7 @@ namespace Game.BattleView
     /// <summary>Where one figure is drawn. Canvas units, x from the left, y from the TOP of the screen.</summary>
     public readonly struct FigurePlace
     {
-        public FigurePlace(float x, float feetY, float scale, float plainScale, float height, float width, bool flipped, int order)
+        public FigurePlace(float x, float feetY, float scale, float plainScale, float height, float width, bool flipped, int order, float? head = null)
         {
             X = x;
             FeetY = feetY;
@@ -15,6 +15,7 @@ namespace Game.BattleView
             Width = width;
             Flipped = flipped;
             Order = order;
+            HeadY = feetY - (head ?? height);
         }
 
         /// <summary>The middle of the feet.</summary>
@@ -30,13 +31,19 @@ namespace Game.BattleView
         /// <summary>Of the figure, not of its frame.</summary>
         public float Height { get; }
         public float Width { get; }
-        public float HeadY => FeetY - Height;
+
+        /// <summary>Where his head ends: Body.Head.</summary>
+        public float HeadY { get; }
 
         /// <summary>Pictures face left. Enemies stand on the left and look to the right.</summary>
         public bool Flipped { get; }
 
         /// <summary>Who stands nearer is drawn later.</summary>
         public int Order { get; }
+
+        /// <summary>The same one so much lower, and drawn in this order: Figure.StageY and Front.</summary>
+        internal FigurePlace On(float lower, int front) =>
+            lower == 0 && front == 0 ? this : new FigurePlace(X, FeetY + lower, Scale, PlainScale, Height, Width, Flipped, front > 0 ? front : Order);
 
         /// <summary>For SpriteRenderer.sortingOrder. What lies on the ground is below <see cref="FirstSorting"/>. Whoever draws between two figures counts from here too.</summary>
         public int Sorting => FirstSorting + Order;
@@ -117,7 +124,9 @@ namespace Game.BattleView
             var row = Math.Min(1, Math.Max(0, depthMilli / _fieldDepth));
             float height = body.Rows * ArtPixel, plain = body.PlainScale * ArtPixel;
             var x = Width - Side - (xMilli / _fieldWidth * (Width - (2 * Side))) + aside;
-            return new FigurePlace(x, BandTop + (row * BandHeight), ArtPixel, plain, height, body.IsBoss ? plain * BossFrame : height * BodyWidth, isEnemy, ((int)(row * Orders) * 10) + index);
+            // An enemy looks to the right: behind him is the left edge.
+            if (body.Needs is var (back, front) && back + front > 0) x = Math.Max(back * ArtPixel, Math.Min(Width - (front * ArtPixel), x));
+            return new FigurePlace(x, BandTop + (row * BandHeight), ArtPixel, plain, height, body.IsBoss ? plain * BossFrame : height * BodyWidth, isEnemy, ((int)(row * Orders) * 10) + index, body.Head * ArtPixel);
         }
     }
 }

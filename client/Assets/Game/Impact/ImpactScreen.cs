@@ -12,6 +12,7 @@ using Game.FramePlayer;
 using Game.Motion;
 using Game.UiKit;
 using UnityEngine;
+using ActionSlot = Game.Sim.ActionSlot;
 
 namespace Game.Impact
 {
@@ -26,6 +27,8 @@ namespace Game.Impact
         private Overlay? _tapped;
         private KitArt? _art;
         private FightWords _words = null!;
+        private static readonly ActionSlot[] Levels = { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts };
+        private string[][] _names = null!; // of each figure, in the order of Levels
         private Dictionary<string, Color> _colors = null!;
         private ImpactPictures? _pictures;
         private ShowcasePictures? _paintings;
@@ -48,20 +51,23 @@ namespace Game.Impact
 
         internal FightWords Words => _words;
 
+        /// <summary>What the band says for this figure, in the order Arts, trueArts, superArts.</summary>
+        internal string[] NamesOf(int figure) => _names[figure];
+
         /// <summary>For the test of a start that fails.</summary>
         internal static Action? Making { get; set; }
 
         /// <summary>For the test of one that fails in the middle of a fight.</summary>
         internal Action? Stepping { get; set; }
 
-        private static Task<(byte[][] Pictures, float[][] Waves, byte[] Atlas)>? _made;
+        private static Task<(byte[][] Pictures, byte[] Atlas)>? _made;
 
         /// <summary>
-        /// The shapes and the sounds, worked out beside the main thread. They are the same in every fight and take a second of a processor, so they are made for the first one and kept, a few MB.
+        /// The shapes, worked out beside the main thread. They are the same in every fight and take a part of a second of a processor, so they are made for the first one and kept, a few MB.
         /// Nobody writes into them.
         /// </summary>
-        private static Task<(byte[][] Pictures, float[][] Waves, byte[] Atlas)> MakeAsync() =>
-            _made == null || _made.IsFaulted ? _made = Task.Run(() => (ImpactPictures.PaintAll(), Speaker.MakeAll(), EffectAtlas.Paint())) : _made;
+        internal static Task<(byte[][] Pictures, byte[] Atlas)> MakeAsync() =>
+            _made == null || _made.IsFaulted ? _made = Task.Run(() => (ImpactPictures.PaintAll(), EffectAtlas.Paint())) : _made;
 
         internal async void Begin(SceneFrame frame)
         {
@@ -91,11 +97,13 @@ namespace Game.Impact
                     var effects = new EffectShow(fight, new EffectBook(fight, id => BattleLooks.Art == null ? null : UnitLibrary.Load(id)?.Figure, EffectPainter.StandIn, text => Debug.LogWarning("Effects: " + text, this)));
                     Show = new ImpactShow(fight, rules, config.Combat.CutIn, ImpactFeature.CutIns, _screen.Order?.Player ?? 0, effects);
                     _paintings = new ShowcasePictures(fight, _screen.Order?.Player ?? 0, Show, text => Debug.LogWarning("Impact: " + text, this));
+                    // One list for each figure: its three abilities. An enemy has no cut-in.
+                    _names = fight.Figures.Select(f => f.IsEnemy ? new[] { "", "", "" } : Levels.Select(level => CutInNames.Of(f, level, config, texts)).ToArray()).ToArray();
                     _colors = ImpactRows.Tints.ToDictionary(tint => tint, _art.Color);
                     _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
                     _effects = new EffectPainter(_screen.Field!, made.Atlas, element => _art.Color(ImpactRows.TintOf(element)), effects);
                     _struck = new StruckPainter(_screen, _pictures);
-                    _speaker = new Speaker(frame, made.Waves);
+                    _speaker = new Speaker(frame);
                     Making?.Invoke();
                     _screen.HidePlainHits();
                 }
@@ -114,7 +122,7 @@ namespace Game.Impact
             if (!ReferenceEquals(layout, _fitted)) show.Fit(_fitted = layout);
             FindSheets(show);
             (show.ReducedFlashes, show.ReducedShake) = (GameComfort.Settings.ReducedFlashes, GameComfort.Settings.ReducedShake);
-            show.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
+            show.Draw(Frozen ? 0 : GameTime.Delta);
             _field!.Paint(show, layout);
             _effects!.Paint(layout);
             _struck!.Paint(show, layout);
@@ -127,12 +135,19 @@ namespace Game.Impact
                 if (_overlay.Overlay is { } overlay)
                 {
                     overlay.FieldTapped += EndCutIn;
+                    overlay.Hands.Called += Swiped;
+                    overlay.Hands.Dropped += Dropped;
                     _tapped = overlay;
                 }
-                _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _paintings!, _art!, _colors, _words, _screen.Fight!, show.Over);
+                _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _paintings!.Of, _art!, _colors, _names.SelectMany(n => n), _words.Arts, show.Over);
             }
-            _cutIn.Paint(show);
+            var (unit, level) = show.OnTheGlass;
+            _cutIn.Paint(show.Over, show.CutInBottom, show.Name, show.LevelWord, show.CutIn.IsOn ? (_names[unit][level - ActionSlot.Arts], _words.Arts[level - ActionSlot.Arts]) : ((string, string)?)null);
         }
+
+        /// <summary>A finger on a card, in the moment when it counts. The units of this player are the first ones of the fight, or those with his number.</summary>
+        private void Swiped(int column, Game.Sim.ActionSlot level, bool isSoon) => Show?.Swipe(_tapped!.Hands.UnitOf(column), level, isSoon);
+        private void Dropped(int column) => Show?.Drop(_tapped!.Hands.UnitOf(column));
 
         /// <summary>A finger on the field.</summary>
         private void EndCutIn() => Show?.EndCutIn();
@@ -170,7 +185,12 @@ namespace Game.Impact
             _field?.Dispose();
             _effects?.Dispose();
             _struck?.Dispose();
-            if (_tapped != null) _tapped.FieldTapped -= EndCutIn;
+            if (_tapped != null)
+            {
+                _tapped.FieldTapped -= EndCutIn;
+                _tapped.Hands.Called -= Swiped;
+                _tapped.Hands.Dropped -= Dropped;
+            }
             _tapped = null;
             _cutIn?.Dispose();
             _speaker?.Dispose();

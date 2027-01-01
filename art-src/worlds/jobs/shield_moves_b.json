@@ -1,0 +1,29 @@
+{
+ "kind": "still",
+ "unit": "en_shield",
+ "name": "moves_b",
+ "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one in the upper half and one in the lower half, each as wide as it needs, with empty background between them, nothing crosses the middle line.\nPicture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 108 squares high. It is the same one each time: a stocky siege soldier behind a tower shield as high as his chin, a dark iron kettle hat with a round bowl and a broad flat crimson brim, a crimson cloth around the neck, the face in shadow with one orange slit of eyes under the brim, dark padded coat with a crimson front and a black belt, one crimson shoulder plate, heavy boots with heel and toe, a short mace in the hand at the left, its steel head has four broad blunt flanges around a short core and lies wholly inside the picture. That hand is a closed fist in a dark grey glove, thumb and four fingers wrap all around the black handle. One real man, no doll, no ball joints, no stacked tubes: the upper arm is thick, the wrist narrow with a cuff. The shield is crimson steel with a dark frame and one broad stripe of red hot orange down its middle.\nUPPER HALF: the soldier rams the shield forward to the right with his whole weight, his body slanted behind it. one arm pushes the shield from behind, the shield leans forward, the mace trails low at the left in the other fist. a long step to the right, front knee bent, back leg stretched, both boots on the ground.\nLOWER HALF: the soldier is struck hard from the right, hat and body thrown back to the left. the shield is knocked up and tilts back towards him, one arm still behind it, the mace hangs down at the left in the other fist. he stumbles back on one leg, the other boot is off the ground.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, heavy and stubborn, exactly two arms and two legs. Do not make the figure smaller to make room; mace and shield are exactly as large as in picture 1 in every drawing and lie wholly inside the picture.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+ "references": [
+  "art-src/units/en_shield/still/stand/level-0-1/generated.png",
+  "art-src/units/en_shield/still/guide_moves_b/guide_moves_b.png"
+ ],
+ "model": "google/nano-banana-3/edit",
+ "resolution": "2K",
+ "shape": "1:1",
+ "trial": "motion",
+ "level": 0,
+ "drawings": [
+  {
+   "name": "strike",
+   "shows": "the soldier rams the shield forward to the right with his whole weight, his body slanted behind it",
+   "weapon": "one arm pushes the shield from behind, the shield leans forward, the mace trails low at the left in the other fist",
+   "stands": "a long step to the right, front knee bent, back leg stretched, both boots on the ground"
+  },
+  {
+   "name": "struck",
+   "shows": "the soldier is struck hard from the right, hat and body thrown back to the left",
+   "weapon": "the shield is knocked up and tilts back towards him, one arm still behind it, the mace hangs down at the left in the other fist",
+   "stands": "he stumbles back on one leg, the other boot is off the ground"
+  }
+ ]
+}

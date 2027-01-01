@@ -17,6 +17,10 @@ namespace Game.SummonScreens
         /// <summary>So far a finger pulls until the portal opens, and so long it takes by itself after a tap.</summary>
         public const float DragWay = 400, DragTime = 350;
 
+        /// <summary>At the end they come one after the other, so far apart, each a little too large at first, and the best one last, after a breath, with a ring of light round it. Milliseconds.</summary>
+        public const float Apart = 60, Lands = 120, Breath = 120, BestShines = 350;
+        private const float TooLarge = .15f;
+
         /// <summary>To the side of every glass, for what is not there now: nothing is built anew while the portal is open.</summary>
         private const float Away = 3000;
 
@@ -48,6 +52,9 @@ namespace Game.SummonScreens
         private bool _back;
         private bool _all;
 
+        /// <summary>Since all of them began to come. Infinite: they stand.</summary>
+        private float _came = float.PositiveInfinity;
+
         /// <param name="guarantee">How many pulls the player has made since the last best one, and by which the next is sure. Null: there is none.</param>
         /// <param name="seen">Called once, when the player sees all of it.</param>
         /// <param name="again">What the button Again does. Null: no such button.</param>
@@ -77,6 +84,12 @@ namespace Game.SummonScreens
 
         public override void Tapped(string id)
         {
+            if (_all && !AllStand)
+            {
+                // A tap shows all, and does nothing else: no finger that was still hurrying goes or pulls again.
+                Stand();
+                return;
+            }
             switch (id)
             {
                 case "Close" when _all:
@@ -106,7 +119,19 @@ namespace Game.SummonScreens
 
         public override void Tick(float milliseconds)
         {
-            if (_all) return;
+            if (_all)
+            {
+                if (!IsComing) return;
+                var before = _came;
+                _came += milliseconds;
+                // Only those who move now: whoever stands is not built again.
+                for (var i = 0; i < _cards.Length; i++)
+                    if (_came >= ComesAt(i) && before < ComesAt(i) + Lands)
+                        foreach (var e in One(i)) Change(e);
+                Change(BestRing());
+                if (_came >= AllStandAt) _came = float.PositiveInfinity;
+                return;
+            }
             _here += milliseconds;
             if (_reveal.Beat != Beat.Wait)
             {
@@ -153,6 +178,7 @@ namespace Game.SummonScreens
             {
                 if (_all) return;
                 _all = true;
+                if (_cards.Length > 1 && !IsStill) _came = 0;
                 Show();
                 _seen?.Invoke();
                 return;
@@ -263,22 +289,9 @@ namespace Game.SummonScreens
             yield return Make.Part("Ground", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = ("place", "cover"));
             yield return Make.Part("Night", "scrim", "fill", 0, 0, 1080, 2340);
             yield return Make.Text("Head", "top", 90, 185, 900, 80, words.Text(TextIds.Results), "title", "center");
-            // The best one first here, where all of them stand still.
+            yield return BestRing();
             for (var i = 0; i < _cards.Length; i++)
-            {
-                var card = _cards[_cards.Length - 1 - i];
-                float x = 90 + 320 * (_cards.Length == 1 ? 1 : i % 3), y = 300 + 345 * (i / 3);
-                var element = Things.IsUnit(card.Id) ? Things.ElementOf(Desk.Config, card.Id) : "neutral";
-                yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", x + 25, y, 210, 210, e =>
-                {
-                    e.Tint = Reveal.TintOf(card.Tier);
-                    if (element == "neutral") e.Icon = Things.Icon(card.Id);
-                    else (e.Icon, e.Art) = (element, Things.Face(card.Id));
-                    if (card.IsNew) e.Flag = words.Text(TextIds.New);
-                });
-                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 88, y + 171, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
-                yield return Make.Text("Name/" + (i + 1), "field", x - 26, y + 250, 312, 44, Things.Name(words, card.Id), "small", "center");
-            }
+                foreach (var e in One(i)) yield return e;
             var mail = _cards.Count(c => c.As == ReceivedAs.UnitInMail || c.As == ReceivedAs.ItemInMail);
             var tokens = _cards.Count(c => c.As == ReceivedAs.UnitAsTokens);
             yield return Make.Text("Left", "bottom", 40, 1700, 1000, 50, string.Join("  ", new[]
@@ -291,6 +304,55 @@ namespace Game.SummonScreens
                     (e.Text, e.Text2, e.Value, e.Tint) = (words.Text(TextIds.Counter, ("count", g.SureAt)), g.Now + "/" + g.SureAt, Math.Min(1, (float)g.Now / g.SureAt), "gold"));
             if (_again != null) yield return Make.Part("Again", "second-button", "bottom", 64, 1893, 330, 124, e => e.Text = words.Text(TextIds.Again));
             yield return Make.Part("Close", "main-button", "bottom", 536, 1893, 480, 132, e => e.Text = words.Text(TextIds.Done));
+        }
+
+        /// <summary>The last one has landed: from now on the buttons do what they say. Before that a tap only shows all.</summary>
+        public bool AllStand => _all && _came >= ComesAt(0) + Lands;
+
+        private bool IsComing => _came < float.PositiveInfinity;
+
+        /// <summary>When the one in this place comes. The best stands in the first place, and comes last.</summary>
+        private float ComesAt(int place) => Apart * (_cards.Length - 1 - place) + (place == 0 ? Breath : 0);
+
+        private float AllStandAt => ComesAt(0) + Lands + BestShines;
+
+        private void Stand()
+        {
+            _came = float.PositiveInfinity;
+            for (var i = 0; i < _cards.Length; i++)
+                foreach (var e in One(i)) Change(e);
+            Change(BestRing());
+        }
+
+        private static (float X, float Y) PlaceOf(int place, int all) => (90 + 320 * (all == 1 ? 1 : place % 3) + 25, 300 + 345 * (place / 3));
+
+        /// <summary>One of all in its place, the best one first.</summary>
+        private IEnumerable<Element> One(int i)
+        {
+            var (words, card) = (Desk.Words, _cards[_cards.Length - 1 - i]);
+            var (x, y) = PlaceOf(i, _cards.Length);
+            var since = _came - ComesAt(i);
+            var isHere = since >= 0;
+            var size = 210 * (since >= Lands ? 1 : 1 + TooLarge * (1 - Math.Max(0, since) / Lands));
+            var element = Things.IsUnit(card.Id) ? Things.ElementOf(Desk.Config, card.Id) : "neutral";
+            yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", isHere ? x + (210 - size) / 2 : Away, y + (210 - size) / 2, size, size, e =>
+            {
+                e.Tint = Reveal.TintOf(card.Tier);
+                if (element == "neutral") e.Icon = Things.Icon(card.Id);
+                else (e.Icon, e.Art) = (element, Things.Face(card.Id));
+                if (card.IsNew) e.Flag = words.Text(TextIds.New);
+            });
+            yield return Make.Part("Stars/" + (i + 1), "star-row", "field", isHere ? x + 63 : Away, y + 171, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
+            yield return Make.Text("Name/" + (i + 1), "field", x - 51, y + 250, 312, 44, isHere ? Things.Name(words, card.Id) : null, "small", "center");
+        }
+
+        /// <summary>A thin ring that runs out from behind the best one as it lands, once. No burst and nothing white over a large place (R85, R87).</summary>
+        private Element BestRing()
+        {
+            var (x, y) = PlaceOf(0, _cards.Length);
+            var share = (_came - ComesAt(0) - Lands / 2) / BestShines;
+            var size = IsComing && share > 0 && share < 1 ? 230 + 210 * Desk.Look.Ease("arrive").At(share) : 0;
+            return Placed(Picture("Best/Ring", "light_ring", "field", x + 105, y + 105, size, size, Reveal.TintOf(_cards[_cards.Length - 1].Tier)));
         }
 
         private static Element Picture(string id, string art, string at, float middleX, float middleY, float width, float height, string tint = "", Action<Element>? more = null) =>

@@ -25,6 +25,7 @@ TARGET, OLDEST, PAGE = 36, 29, 16384
 TEST_ID = ".test"  # BuildOrder.TestId ends so
 FIGHT = b"TestBuildFeature"  # its class. IL2CPP keeps the names of classes as plain text
 HOUSE = b"HouseServer"  # the same for the way to a server at home, which speaks http: client/Assets/Game/Net/Logic/HouseServer.cs
+ROBOT = b"RobotRunner"  # what lets our robot play the app for Linux (client/Assets/Game/Robot). No phone may have it, a tester's neither
 PLAIN = re.compile(rb'"server"\s*:\s*"http:')  # app-settings.json, which a build takes in as it is
 DEBUG_KEY = "CN=Android Debug"
 RULES = ("cloud-backup", "device-transfer")  # phone_folder_rules.xml in client/Assets/Plugins/PhoneFolder. A part that is missing means "everything"
@@ -227,9 +228,10 @@ def about(find, login=False, known=False):
     return f"after {word or 'no word that can be told'}, {size}, {', '.join(kinds)}, " + ("no hash, because it could be guessed" if guess else f"sha256 {print_of(find)}")
 
 
-def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
+def keys(files, env, own, shipped=None, look_up=lambda texts: {}, near=None):
     """The places with a key in [(name, bytes)]. shipped: the pieces of text that Unity itself puts into a library of this name, for everybody.
     In its libunity.so gitleaks takes one for a key. The login is looked for in there all the same.
+    near(name, find): more words on a find, such as what lies around it. They must not show it.
     global-metadata.dat is read twice: each text alone, and as it lies there. A find of the second kind stops too, unless it is harmless(). look_up(texts) says which of its texts are public."""
     values = redact.known({**env, "UNITY_LICENSE": ""}, own)
     plain = [line.strip().encode(way) for value in [env.get(n, "") for n in redact.NAMES] + own for line in value.splitlines() if len(line.strip()) >= 8 for way in ("utf-8", "utf-16-le")]
@@ -253,7 +255,7 @@ def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
 
         def tell(where, find):
             seen.add((where, find["RuleID"], find["Secret"]))
-            return about(find, login)
+            return about(find, login) + (f"; {near(where, find)}" if near else "")
 
         def tell_across(where, find):
             if {(where, find["RuleID"], find["Secret"]), (where, find["RuleID"], find["Match"], "let through")} & seen: return None
@@ -310,6 +312,7 @@ def asked(manifest, files, kind, number):
         if name.endswith(".so") and min(page_sizes(data), default=0) < PAGE: yield f"{name} has no room for memory pages of 16 KB"
     if any(FIGHT in data for _, data in files) != (kind == "test"): yield "the fight without a server is " + ("missing" if kind == "test" else "in it")
     if any(HOUSE in data for _, data in files) != (kind == "test"): yield "the way to a server at home, without TLS, is " + ("missing" if kind == "test" else "in it")
+    if any(ROBOT in data for _, data in files): yield "the robot of tools/robot is in it"
     if kind == "store" and any(PLAIN.search(data) for _, data in files): yield "its server has no TLS: the address begins with http:"
 
 

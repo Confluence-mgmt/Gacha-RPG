@@ -111,7 +111,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(3, menu.Part("Dots").Max, "poster, moves and values of the one it is about");
             StringAssert.StartsWith("Kaeda Voss", menu.Part("Stage/Title").Text);
             Assert.AreEqual("Your next summon: Ascended 1.63 %", menu.Part("Stage/Line/0").Text);
-            Assert.AreEqual("Ascended for sure by summon 73 since the last one", menu.Part("Stage/Line/1").Text);
+            Assert.AreEqual("Ascended for sure at least every 73 summons", menu.Part("Stage/Line/1").Text);
             Assert.AreEqual("Kaeda Voss for sure within 146 summons", menu.Part("Stage/Line/2").Text, "the worst case, on the banner itself");
             Assert.AreEqual("Limited", menu.Part("Title").Text, "the kind of summon");
             Assert.AreEqual("Units 4/1,000", menu.Part("Room").Text);
@@ -129,9 +129,9 @@ namespace Game.SummonScreens.Tests
             for (var i = 0; i < 25; i++)
             {
                 menu.Pass(40);
-                places.Add(menu.Place("Stage/Figure").X + " " + menu.Place("Stage/Light").Width);
+                places.Add(menu.Place("Stage/Figure").Y + " " + menu.Place("Stage/Light").Width);
             }
-            Assert.That(places.Count, Is.GreaterThan(8), "it moves");
+            Assert.That(places.Count, Is.GreaterThan(8), "the painting breathes");
             var kinds = new List<string>();
             for (var i = 0; i < 113; i++)
             {
@@ -159,6 +159,256 @@ namespace Game.SummonScreens.Tests
             menu.Tap("Previous");
             menu.Pass(400);
             Assert.AreEqual("At level 90", menu.Part("Stage/Level").Text, "round again");
+        }
+
+        /// <summary>
+        /// The pages of a banner: the hero painted as high as the stage, then his four moves played one after the other with their names, each after its cut-in when somebody
+        /// brings one (T-217). Who plays has no painting in front of it, and the note that it is one is not there either.
+        /// </summary>
+        [Test]
+        public void TheBannerPlaysTheHero()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            var cutIn = new Before();
+            var he = new Player(cutIn);
+            using var _2 = new Lent(he, cutIn);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            Assert.AreEqual("figure_u01", menu.Part("Stage/Whole").Art);
+            Assert.That(menu.Place("Stage/Whole").Height, Is.GreaterThan(menu.Place("Stage/Ground").Height * .98f));
+            menu.Tap("Next");
+            menu.Pass(500);
+            var ids = new[] { "u01_skill", "u01_arts", "u01_true", "u01_super" };
+            string Called(int i) => (i == 0 ? "Skill" : PaperMenu.Words.Name(new[] { "", "arts", "true_arts", "super_arts" }[i])) + "  " + PaperMenu.Words.Name("skill." + ids[i]);
+            for (var i = 0; i < 4; i++) Assert.AreEqual(Called(i), menu.Part("Stage/All/" + i).Text, "all four are named from the beginning");
+            Assert.IsEmpty(he.Played, "his pictures are still on their way");
+            Assert.AreEqual("clear", menu.Part("Stage/Figure").Art, "and no painting jumps away when they come");
+            Assert.IsNull(menu.Part("Stage/Note").Text);
+
+            he.IsReady = true;
+            var said = new List<string>();
+            while (he.Played.Count < 5)
+            {
+                menu.Pass(50);
+                if (said.LastOrDefault() != menu.Part("Stage/Move").Text) said.Add(menu.Part("Stage/Move").Text!);
+                Assert.AreEqual(said.Count, he.Played.Count, "the name changes with the move");
+                Assert.AreEqual("title", menu.Part("Stage/All/" + (said.Count - 1) % 4 + "/Plate").Tint, "and lights up below");
+            }
+            CollectionAssert.AreEqual(new[] { "skill", "arts", "true_arts", "super_arts", "skill" }, he.Played);
+            CollectionAssert.AreEqual(Enumerable.Range(0, 5).Select(i => Called(i % 4)), said);
+            CollectionAssert.AreEqual(new[] { "arts", "true_arts", "super_arts" }, cutIn.Shown, "a Skill has none");
+            menu.Tap("Next");
+            menu.Pass(400);
+            Assert.IsTrue(he.IsHidden);
+
+            // His files turn out to be broken: the painting stands there, and says that it is one.
+            he.IsReady = false;
+            menu.Tap("Previous");
+            menu.Pass(400);
+            StageFigures.Has = _ => false;
+            menu.Pass(100);
+            Assert.AreEqual("figure_u01", menu.Part("Stage/Figure").Art);
+            CollectionAssert.IsEmpty(menu.Faults);
+        }
+
+        /// <summary>
+        /// What Unity tells the stage once, at the start of the app, is still there after these tests: the scene tests come after them in the same app, and without it nobody plays there (run 53124614302).
+        /// </summary>
+        [Test]
+        public void WhatUnityToldTheStageStays()
+        {
+            Func<string, bool> has = _ => true;
+            Func<string, IStageFigure?> of = _ => null;
+            IStageCutIn? cutIn = new Before();
+            var real = (StageFigures.Has, StageFigures.Of, StageFigures.CutIn);
+            try
+            {
+                (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = (has, of, cutIn);
+                var (here, pieces) = (new SummonScreenTests(), new ScreenshotTests());
+                foreach (var (before, test, after) in new (Action, Action, Action)[] { (here.NewPhone, here.TheBannerPlaysTheHero, here.ThrowAway), (pieces.NewPhone, pieces.PiecesForThePreviewOfWhoPlays, pieces.ThrowAway) })
+                {
+                    before();
+                    try { test(); }
+                    finally { after(); }
+                    Assert.AreEqual((has, of, cutIn), (StageFigures.Has, StageFigures.Of, StageFigures.CutIn));
+                }
+            }
+            finally { (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = real; }
+        }
+
+        /// <summary>In Unity SummonFeature says who plays once for the whole app: afterwards as it was, not empty.</summary>
+        internal sealed class Lent : IDisposable
+        {
+            private readonly (Func<string, bool> Has, Func<string, IStageFigure?> Of, IStageCutIn? CutIn) _unity = (StageFigures.Has, StageFigures.Of, StageFigures.CutIn);
+
+            public Lent(IStageFigure he, IStageCutIn? cutIn) => (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = (u => u == "u01", _ => he, cutIn);
+
+            public void Dispose() => (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = _unity;
+        }
+
+        /// <summary>Each of his moves takes a second.</summary>
+        internal sealed class Player : IStageFigure
+        {
+            private readonly Before? _cutIn;
+            private double _since;
+
+            public Player(Before? cutIn) => _cutIn = cutIn;
+
+            public bool IsReady { get; set; }
+            public bool IsHidden { get; private set; }
+            public List<string> Played { get; } = new List<string>();
+
+
+            public bool Play(string action)
+            {
+                _since = 0;
+                Played.Add(action);
+                return true;
+            }
+
+            public bool Advance(double seconds)
+            {
+                Assert.IsFalse(_cutIn?.IsOn == true, "the fight waits for it");
+                return (_since += seconds) >= 1;
+            }
+
+            public void Draw(string ground)
+            {
+                Assert.AreEqual("Stage/Ground", ground);
+                IsHidden = false;
+            }
+
+            public void Hide() => IsHidden = true;
+        }
+
+        internal sealed class Before : IStageCutIn
+        {
+            private double _since;
+
+            public List<string> Shown { get; } = new List<string>();
+            public bool IsOn { get; private set; }
+
+            public bool Begin(string unit, string action)
+            {
+                Assert.AreEqual("u01", unit);
+                if (action == "skill") return false;
+                Shown.Add(action);
+                (_since, IsOn) = (0, true);
+                return true;
+            }
+
+            public bool Advance(double seconds) => (_since += seconds) >= .8;
+            public void Draw(string ground) => Assert.AreEqual("Stage/Ground", ground);
+            public void Hide() => IsOn = false;
+        }
+
+        /// <summary>He stands there twice as large as before (a whole figure 405 high, his head 54), and no two banners have the same picture, however many there are and whoever they are about.</summary>
+        [Test]
+        public void TheHeroIsLargeAndNoPictureComesTwice()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            menu.Tap("Tabs/Summon");
+            menu.Pass(1000);
+            var hero = menu.Pieces.Single(p => p.Id == "Banner/ba_lim/Hero");
+            Assert.AreEqual("banner_u01", hero.Picture);
+            Assert.That(hero.Box.Height, Is.GreaterThanOrEqualTo(440), "from the hip up, as high as the card");
+
+            BannerInfo Of(string id, SummonKind kind, string? about) => new BannerInfo { Id = id, Kind = kind, Featured = about };
+            var many = PaperMenu.Config.Tables.BannerTable.All.Select(b => Of(b.Id, (SummonKind)Enum.Parse(typeof(SummonKind), b.Kind.ToString()), b.Featured))
+                .Concat(HeroArt.Painted.Select(u => Of("x_" + u, SummonKind.Limited, u))).Append(Of("y", SummonKind.Standard, null)).ToArray();
+            var pictures = SummonPage.Pictures(menu.Desk, many);
+            Assert.AreEqual(many.Length, pictures.Distinct().Count(), string.Join(" ", pictures));
+            foreach (var picture in pictures.Where(p => p != "stage_gate")) CollectionAssert.Contains(BannerArt.All, picture);
+        }
+
+        /// <summary>The card in the list says the chance of the best that the next summon can bring, in the very digits of the server, also after they changed.</summary>
+        [Test]
+        public void TheCardSaysTheChanceOfTheServer()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            menu.Tap("Tabs/Summon");
+            menu.Pass(1000);
+            string? Card(string id) => menu.Part("Banner/" + id).Text3;
+            void Again()
+            {
+                menu.Desk.Load(menu.Desk.Page!);
+                menu.Pass(100);
+            }
+            Assert.AreEqual(3, summon.Banners.Count);
+            foreach (var info in summon.Banners.Select(b => b.Info))
+            {
+                var best = info.Next.Tiers[0];
+                Assert.IsFalse(best.OfBanner);
+                Assert.AreEqual($"Your next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
+            }
+            Assert.AreEqual("Your next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
+
+            var limited = summon.Banners[0].Info;
+            limited.Next.Tiers[0].Percent = "17.05";
+            Again();
+            Assert.AreEqual("Your next summon: Ascended 17.05 %", Card("ba_lim"));
+            // With a line of his own it is his chance, wherever the line stands, and never that of his tier.
+            limited.Next.Tiers = new[]
+            {
+                new TierChance { Tier = SummonTier.Ascended, Percent = "4.44", Items = Array.Empty<ItemChance>() },
+                new TierChance { Tier = SummonTier.Star5, OfBanner = true, Percent = "1.03", Items = new[] { new ItemChance { Id = "u01", Featured = true, Percent = "1.0300" } } },
+            };
+            Again();
+            Assert.AreEqual("This hero, next summon: 1.03 %", Card("ba_lim"));
+            limited.Next.Sure = true;
+            Again();
+            Assert.IsFalse(Card("ba_lim")!.Contains('%'), "what is sure has no chance beside it");
+            StringAssert.StartsWith("Next, for sure: ", Card("ba_lim"));
+            limited.Next = new NextPull { Pull = 13, Tiers = Array.Empty<TierChance>() };
+            Again();
+            Assert.That(Card("ba_lim"), Is.Null.Or.Empty, "no number of our own");
+        }
+
+        /// <summary>On every page of a stage and on every glass no word lies under something that can be tapped: the arrows stand in the middle of the glass, and the words of a small one come down to them.</summary>
+        [Test]
+        public void NothingToTapLiesOverTheWordsOfTheStage()
+        {
+            var found = new List<string>();
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var banner in new[] { "ba_lim", "ba_std", "ba_gear" })
+                {
+                    using var menu = Open(Path.Combine(_folder, name + banner), glass).Menu;
+                    menu.Start();
+                    ToBanner(menu, banner);
+                    var (pages, seen) = (menu.Part("Dots").Max, 0);
+                    for (var page = 0; page < pages; page++)
+                    {
+                        // Of the stage itself a finger drags the whole page, and that is no button.
+                        var taps = menu.Pieces.Where(p => p.Hit != null && !p.Id.StartsWith("Stage/", StringComparison.Ordinal)).ToArray();
+                        foreach (var arrow in new[] { "Previous", "Next" }) Assert.IsTrue(taps.Any(p => p.Id.StartsWith(arrow, StringComparison.Ordinal)), arrow);
+                        foreach (var word in menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "" && p.Id.StartsWith("Stage/", StringComparison.Ordinal)))
+                        {
+                            seen++;
+                            var said = Said(menu, word);
+                            foreach (var tap in taps.Where(t => Lies(t.Hit!.Value, said) || Lies(t.Box, said))) found.Add($"{name} {banner} page {page}: {tap.Id} over {word.Id} '{word.Text}'");
+                        }
+                        menu.Tap("Next");
+                        menu.Pass(500);
+                    }
+                    Assert.Greater(seen, 5, name + " " + banner);
+                }
+            Assert.IsEmpty(found);
+
+            static bool Lies(Box a, Box b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
+        }
+
+        /// <summary>Where the letters themselves stand in their room.</summary>
+        private static Box Said(PaperMenu menu, Piece word)
+        {
+            var size = menu.Desk.Look.Role(word).Size;
+            var wide = Math.Min(word.Box.Width, PlayerNames.Wide(word.Text) * size);
+            var x = word.Align == "center" ? word.Box.MiddleX - wide / 2 : word.Align == "right" ? word.Box.Right - wide : word.Box.X;
+            return new Box(x, word.Box.MiddleY - size * .4f, wide, size * .8f);
         }
 
         /// <summary>Equipment has no moves. A banner about nobody shows the best it has, and counts to its free choice.</summary>
@@ -249,7 +499,7 @@ namespace Game.SummonScreens.Tests
             Assert.IsEmpty(lines.Where(l => l.Number != "" && !sent.Contains(l.Number)));
             var words = lines.Select(l => l.Words).ToArray();
             CollectionAssert.Contains(words, "Your next summon, number 13");
-            CollectionAssert.Contains(words, "Ascended for sure by summon 73 since the last one");
+            CollectionAssert.Contains(words, "Ascended for sure at least every 73 summons");
             CollectionAssert.Contains(words, "Kaeda Voss for sure within 146 summons");
             CollectionAssert.Contains(words, "Of all Ascended, 51.30 % are Kaeda Voss");
             CollectionAssert.Contains(words, "Everybody, from summon 61 on");
@@ -269,7 +519,7 @@ namespace Game.SummonScreens.Tests
             words = Lines(menu).Select(l => l.Words).ToArray();
             CollectionAssert.Contains(words, "One of the 11 is Ascended for sure");
             CollectionAssert.Contains(words, "These hold again after your promised Kaeda Voss:");
-            CollectionAssert.DoesNotContain(words, "Number 11 of 11, if none before it was Ascended");
+            CollectionAssert.DoesNotContain(words, "The last of 11, if none of them was Ascended yet");
             info.Next.Sure = true;
             menu.Tap("Close");
             menu.Desk.Load(menu.Desk.Page!);

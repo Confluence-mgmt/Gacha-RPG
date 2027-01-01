@@ -38,6 +38,64 @@ namespace Game.SummonScreens.Tests
 
         private static RevealCard Card(SummonTier tier, bool isNew = false, bool featured = false) => new RevealCard("u01", tier, featured, isNew, ReceivedAs.Unit);
 
+        /// <summary>At the end they come one after the other, the best one last with its ring, each a little too large at first. A tap shows all and does nothing else. In their order nothing changes.</summary>
+        [Test]
+        public void AllOfThemComeOneAfterTheOther([Values("waits", "taps", "still")] string how)
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            RevealPopUp.Still = () => how == "still";
+            var (seen, again) = (0, 0);
+            var cards = Enumerable.Range(0, 10).Select(i => Card(i == 9 ? SummonTier.Ascended : SummonTier.Star4)).ToArray();
+            menu.Desk.Open(new RevealPopUp(cards, null, () => seen++, () => again++));
+            menu.Pass(400);
+            menu.Tap("Open");
+            while (!menu.Has("Card/1"))
+            {
+                if (menu.Has("Close")) menu.Tap("Close");
+                menu.Pass(16);
+            }
+            Assert.AreEqual(1, seen, "known from the first moment: nothing is lost when the app goes now");
+            bool IsThere(int card) => menu.Place("Card/" + card).X < 2000;
+            int Count() => Enumerable.Range(1, 10).Count(IsThere);
+            if (how == "still")
+            {
+                Assert.AreEqual(10, Count(), "with less movement they simply stand there");
+                return;
+            }
+            Assert.That(Count(), Is.LessThan(4));
+            Assert.IsTrue(IsThere(10) && !IsThere(1), "the best one is the last");
+            if (how == "taps")
+            {
+                menu.Tap("Again");
+                menu.Pass(16);
+                Assert.AreEqual((10, 0), (Count(), again), "a finger in a hurry buys nothing");
+                Assert.IsTrue(menu.Has("Card/1"));
+                menu.Tap("Again");
+                menu.Pass(300);
+                Assert.AreEqual(1, again);
+                return;
+            }
+            var (last, largest, ring) = (Count(), 0f, 0f);
+            for (var t = 0; t < 1400; t += 10)
+            {
+                menu.Pass(10);
+                Assert.That(Count() - last, Is.InRange(0, 1));
+                if (Count() < 10) Assert.IsFalse(IsThere(1));
+                last = Count();
+                if (IsThere(1)) largest = Math.Max(largest, menu.Place("Card/1").Width);
+                if (menu.Place("Best/Ring").X < 2000) ring = Math.Max(ring, menu.Place("Best/Ring").Width);
+            }
+            Assert.AreEqual(10, last);
+            Assert.That(largest, Is.InRange(225, 242));
+            Assert.AreEqual(210, menu.Place("Card/1").Width, .5f);
+            Assert.That(ring, Is.InRange(350, 441));
+            Assert.That(menu.Place("Best/Ring").X, Is.GreaterThan(2000), "once");
+            menu.Built();
+            menu.Pass(1000);
+            Assert.AreEqual(0, menu.Built(), "then nothing is built any more");
+        }
+
         /// <summary>One new unit: wait, open, rings, landing, the whole picture, all. In the seconds of the add-on.</summary>
         [Test]
         public void Order()
@@ -392,7 +450,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(built, menu.Opened.Count);
 
             menu.Tap("Close");
-            menu.Pass(300);
+            menu.Pass(1000); // they come one after the other, and until the last one stands a tap only shows all
             Assert.AreEqual("What came", menu.Part("Head").Text);
             Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Card/", StringComparison.Ordinal)));
             Assert.AreEqual("Tamsin Reyk", menu.Part("Name/1").Text, "the best one first");

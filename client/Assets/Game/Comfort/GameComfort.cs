@@ -15,16 +15,43 @@ namespace Game.Comfort
     public static class GameComfort
     {
         private static ComfortSettings? _settings;
+        private static SoundDelay _sound = new SoundDelay();
 
         public static ComfortSettings Settings => _settings ??= new ComfortSettings(Path.Combine(PhoneFolder.Path, "comfort.json"), Report);
 
         /// <summary>For tests, before the scene is loaded: another file. Null: the real one again.</summary>
         public static void Use(ComfortSettings? settings)
         {
-            if (_settings != null) _settings.Changed -= SetFrameRate;
+            if (_settings != null) _settings.Changed -= Apply;
             _settings = settings;
-            Settings.Changed += SetFrameRate;
+            Settings.Changed += Apply;
+            Apply();
+        }
+
+        private static void Apply()
+        {
             SetFrameRate();
+            SetSoundBuffer();
+        }
+
+        /// <summary>
+        /// The file of the project has the small one. To begin anew cuts off every sound and tells it in OnAudioConfigurationChanged, where SoundKeeper fills its clips again:
+        /// https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioSettings.Reset.html
+        /// </summary>
+        private static void SetSoundBuffer()
+        {
+            if (!(_sound.Wanted(Settings.LargeSoundBuffer) is { } samples)) return;
+            var now = AudioSettings.GetConfiguration();
+            if (now.dspBufferSize == samples) return;
+            now.dspBufferSize = samples;
+            if (!AudioSettings.Reset(now)) Report("the sound did not take a buffer of " + samples);
+        }
+
+        private static void AnotherDevice(bool deviceWasChanged)
+        {
+            if (!deviceWasChanged) return; // our own Reset
+            _sound.AnotherDevice();
+            SetSoundBuffer();
         }
 
         /// <summary>Phones obey only this one and not vSyncCount. In the editor it is the other way round, unless VSync is off.</summary>
@@ -35,11 +62,13 @@ namespace Game.Comfort
 
         /// <summary>The editor can start the game twice without loading the code anew.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Forget() => _settings = null;
+        private static void Forget() => (_settings, _sound) = (null, new SoundDelay());
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Begin()
         {
+            AudioSettings.OnAudioConfigurationChanged -= AnotherDevice;
+            AudioSettings.OnAudioConfigurationChanged += AnotherDevice;
             Use(null);
             Object.DontDestroyOnLoad(new GameObject("Comfort", typeof(ComfortKeeper)));
         }

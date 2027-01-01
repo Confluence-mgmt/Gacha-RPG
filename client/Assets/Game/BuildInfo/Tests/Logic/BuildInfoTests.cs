@@ -60,5 +60,18 @@ namespace Game.BuildInfo.Tests
             StringAssert.Contains("-kind", Refusal("Unity -kind both -as apk -number 1"));
             StringAssert.Contains("-as", Refusal("Unity -kind test -as exe -number 1"));
         }
+
+        /// <summary>The app for the robot is the test build of the phones with another address, and never one for the store.</summary>
+        [Test]
+        public void TheRobotHasTheSameAppOnLinux()
+        {
+            var (robot, phone) = (Read("Unity -kind test -as linux -number 7"), Read("Unity -kind test -as apk -number 7"));
+            Assert.AreEqual((true, false, 7), (robot.IsLinux, robot.IsBundle, robot.Number));
+            Assert.IsFalse(phone.IsLinux);
+            Assert.AreEqual(new[] { "GAME_TEST_BUILD" }, phone.Defines, "the robot is in no app for a phone");
+            Assert.AreEqual(new[] { "GAME_TEST_BUILD", "GAME_ROBOT" }, robot.Defines);
+            Assert.AreEqual("http://127.0.0.1:28211", AppSettings.ReadForBuild(robot.Settings, forTests: true).Server);
+            StringAssert.Contains("-as linux", Refusal("Unity -kind store -as linux -number 1 -server https://play.example.com", "com.example.game"));
+        }
     }
 }

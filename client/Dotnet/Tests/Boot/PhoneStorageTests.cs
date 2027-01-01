@@ -43,6 +43,17 @@ namespace Game.Client.Tests
             Assert.AreEqual(new[] { "EditorOnlySecretStore" }, Made(phone, "UNITY_EDITOR").ToArray());
         }
 
+        /// <summary>The robot's stand-in is an open file. It is there in a test build for Linux, and nowhere else.</summary>
+        [Test]
+        public void TheOpenFileOfTheRobotIsInNoPhone()
+        {
+            Assert.AreEqual(new[] { "RobotSecretStore" }, Stores("UNITY_STANDALONE", "UNITY_STANDALONE_LINUX", "GAME_TEST_BUILD").ToArray());
+            Assert.AreEqual(new[] { "RobotSecretStore" }, Made("UNITY_STANDALONE", "UNITY_STANDALONE_LINUX", "GAME_TEST_BUILD").ToArray());
+            foreach (var phone in new[] { "UNITY_IOS", "UNITY_ANDROID" })
+                foreach (var more in new[] { "GAME_TEST_BUILD", "DEVELOPMENT_BUILD" }) CollectionAssert.DoesNotContain(Stores(phone, more).Concat(Made(phone, more)).ToArray(), "RobotSecretStore");
+            StringAssert.Contains("#error", string.Join("\n", Trees("UNITY_STANDALONE", "UNITY_STANDALONE_LINUX").SelectMany(t => t.GetDiagnostics()).Select(d => d.Id == "CS1029" ? "#error" : d.ToString())), "no Linux for players");
+        }
+
         [Test]
         public void AnotherPlatformDoesNotCompile() =>
             StringAssert.Contains("#error", string.Join("\n", Trees("UNITY_STANDALONE").SelectMany(t => t.GetDiagnostics()).Select(d => d.Id == "CS1029" ? "#error" : d.ToString())));
@@ -168,9 +179,9 @@ namespace Game.Client.Tests
             StringAssert.Contains(": IPreprocessBuildWithReport", hook);
             StringAssert.Contains("var development = (report.summary.options & BuildOptions.Development) != 0;", hook);
             StringAssert.Contains("AppSettings.ReadForBuild(File.ReadAllText(file), development || ForTesters)", hook);
-            // Only a build that is made for testers says so, and only as long as it is made.
+            // Only a build that is made for testers says so, and only as long as it is made. Android and Linux.
             var build = File.ReadAllText(Path.Combine(Game, "../Editor/ClientBuild.cs"));
-            Assert.AreEqual(new[] { "order.IsTest", "false" }, System.Text.RegularExpressions.Regex.Matches(build, @"ForTesters = ([^;]+);").Select(m => m.Groups[1].Value));
+            Assert.AreEqual(new[] { "order.IsTest", "false", "order.IsTest", "false" }, System.Text.RegularExpressions.Regex.Matches(build, @"ForTesters = ([^;]+);").Select(m => m.Groups[1].Value));
             Assert.AreEqual(0, Directory.GetFiles(Path.Combine(Game, ".."), "*.cs", SearchOption.AllDirectories).Count(f => Path.GetFileName(f) != "ClientBuild.cs" && File.ReadAllText(f).Contains("ForTesters =", StringComparison.Ordinal)));
             StringAssert.Contains("throw new BuildFailedException", hook);
         }

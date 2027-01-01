@@ -20,10 +20,21 @@ namespace Game.Quests
         private readonly string _stage;
         private string? _config;
         private bool _free, _story;
+        private readonly TeamPower _power = new TeamPower();
+
+        /// <summary>So long a team has to stand there before the server is asked how strong it is, as on the page of the teams: whoever turns through ten of them asks once.</summary>
+        private const float Rests = 300;
+        private float? _since;
+
+        /// <summary>What waits behind the scene before the fight: the fight itself. First the team, then the story, and its last word leads into the battle (T-267).</summary>
+        private Action? _behind;
 
         public PreparePage(string stage) => _stage = stage;
 
-        public override string? Title => Stages.Name(Desk, _stage);
+        /// <summary>A Hard one has the name of its Normal one here: both words together are longer than the plate. "Hard" stands beside the level.</summary>
+        public override string? Title => Stages.Name(Desk, HardOf ?? _stage);
+
+        private string? HardOf => Stages.Row(Desk, _stage)?.Story?.HardOf;
         public override string? Main => Desk.Words.Text(TextIds.Battle);
         public override bool MainReady => _config != null && Team().Length > 0 && Stages.Row(Desk, _stage) is { } stage && Stages.WhyNot(Desk, stage) == null;
 
@@ -43,8 +54,12 @@ namespace Game.Quests
         /// <summary>The server plays the fight with this one, and the app has to have the same.</summary>
         public override async Task LoadAsync()
         {
+            if (Desk.PopUp == null) _behind = null; // he came back from elsewhere: no fight begins that he does not ask for now
             _config = await QuestFight.BeforeAsync(Desk);
             Show();
+            if (!Desk.Player.Loaded) return;
+            try { await _power.AskAsync(Desk, Places(Number)); }
+            finally { Show(); }
         }
 
         public override IEnumerable<Element> Parts()
@@ -53,7 +68,7 @@ namespace Game.Quests
             var stage = Stages.Row(Desk, _stage);
             var number = Number;
             if (stage != null) yield return Make.Part("Stars", "star-row", "top", 26, 482, 30 * Stages.Stars(stage), 30, e => e.Count = e.Max = Stages.Stars(stage));
-            if (stage?.Level is { } level) yield return Make.Text("Level", "top", 38 + 30 * Stages.Stars(stage), 474, 200, 46, words.Text(TextIds.StageLevel, ("level", level)), "label");
+            if (stage?.Level is { } level) yield return Make.Text("Level", "top", 38 + 30 * Stages.Stars(stage), 474, 300, 46, HardOf == null ? LevelWords(level) : words.Text(TextIds.Hard, ("stage", LevelWords(level))), "label");
             yield return Make.Part("Look", "icon-button", "top", 700, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "search"));
             if (_story) yield return Make.Part("Story", "icon-button", "top", 850, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "book"));
             var places = Places(number);
@@ -79,22 +94,59 @@ namespace Game.Quests
                 });
             if (MenuPlaces.Find(QuestPlaces.Units) != null)
                 yield return Make.Part("Change", "second-button", "top", 20, 1126, 340, 126, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.TeamChange)));
-            yield return Make.Part("Band", "panel", "bottom", 10, 1545, 1060, 220);
             if (stage != null)
             {
-                var cost = Stages.Cost(Desk, stage);
-                yield return Make.Text("Cost", "bottom", 560, 1580, 470, 60, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
-                if (ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "bottom", 40, 1590, 400, 124, e => (e.Icon, e.Text) = ("auto", words.Text(TextIds.KeepGoing)));
-                if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "bottom", 560, 1650, 470, 56, words.Text(TextIds.EnergyShort), "low", "right");
+                if (ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "top", 720, 1126, 340, 126, e => (e.Icon, e.Text) = ("auto", words.Text(TextIds.KeepGoing)));
+                foreach (var e in WhoWaits(stage, places)) yield return e;
             }
             yield return Make.Part("Auto", "tick-box", "over", 826, 1892, 132, 132, e => (e.Text, e.On) = (words.Text(TextIds.Auto), QuestPlaces.ChoiceOf(Desk).Auto));
         }
+
+        /// <summary>
+        /// From the buttons of the team down to Battle, as high as the phone has room: the place, who waits there, what he is weak to, and how the team stands against it. The lines stand in the
+        /// field and come closer together on a low phone; the picture of a boss gets smaller with it.
+        /// </summary>
+        private IEnumerable<Element> WhoWaits(Config.Stage stage, UnitInfo?[] team)
+        {
+            var words = Desk.Words;
+            var (chief, last) = (Foes.ChiefOf(Desk, stage), Foes.Last(Desk, stage));
+            yield return Make.Room("Foot", "bottom", 1829); // the field ends with the band
+            yield return Make.Part("Band/Place", "art", "tall", 20, 1296, 1040, 524, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover"));
+            yield return Make.Part("Band", "art", "tall", 10, 1286, 1060, 544, e => (e.Art, e.Tint, e.Form) = ("edge_metal", "gold", "plate"));
+            // Without a chief the first of them stands there for all, and the names say who else waits.
+            if ((chief ?? last.FirstOrDefault()) is { } shown && Foes.Face(Desk, stage, shown) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
+                yield return Make.Part("Foe/Face", "art", "field", 600, 1300, 440, 440, e => e.Art = face);
+            if (chief != null) yield return Make.Text("Foe", "field", 48, 1345, 660, 66, words.Name(chief.NameId), "section");
+            else yield return Make.Text("Foe", "field", 48, 1353, 700, 50, string.Join(", ", last.Select(f => words.Name(f.NameId))), "label");
+            foreach (var e in StagePopUp.WeakTo(Desk, Foes.WeakTo(Desk, stage), "field", 48, 1468)) yield return e;
+            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1599, 460, 50, team.Any(u => u != null)
+                ? words.Text(TextIds.LevelTeam, ("level", level), ("team", (int)Math.Round(team.Where(u => u != null).Average(u => u!.Level)))) : words.Text(TextIds.Level, ("level", level)), "label");
+            var strong = _power.Parts(Desk, team).FirstOrDefault()?.Text;
+            if (strong != null) yield return Make.Text("Strength", "field", 48, 1711, 420, 50, words.Text(TextIds.Strength, ("power", strong)), "full");
+            var cost = Stages.Cost(Desk, stage);
+            yield return Make.Text("Cost", "field", 560, 1706, 470, 62, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
+            if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "field", 720, 1590, 310, 56, words.Text(TextIds.EnergyShort), "low", "right");
+        }
+
+        private string LevelWords(int level) => Desk.Words.Text(TextIds.StageLevel, ("level", level));
 
         /// <summary>The free week can end, and the story can come, while the page stands there.</summary>
         public override void Tick(float milliseconds)
         {
             QuestFight.TellOfTheOld(Desk, this);
-            QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            if (_behind != null && Desk.PopUp == null && !Desk.Busy)
+            {
+                var begin = _behind;
+                _behind = null;
+                begin();
+            }
+            // A scene after another fight may wait for him. The one before this fight comes with Battle.
+            QuestPlaces.Scenes?.Invoke(Desk, this, null);
+            if (_since != null && (_since += milliseconds) >= Rests)
+            {
+                _since = null;
+                Desk.Load(this);
+            }
             var now = (Stages.IsFree(Desk), QuestPlaces.ReadAgain?.Invoke(Desk, _stage) != null);
             if (now == (_free, _story)) return;
             (_free, _story) = now;
@@ -122,12 +174,21 @@ namespace Game.Quests
 
         private void Begin()
         {
-            if (Ready() is { } team) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config!, () => _config = null);
+            if (Ready() is { } team && !Tells(Begin)) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config!, () => _config = null);
         }
 
         private void KeepGoing(string first, bool next, int most)
         {
-            if (Ready() is { } team) ByItself.Begin(Desk, first, team, next, most, _config!, () => _config = null);
+            if (Ready() is { } team && !Tells(() => KeepGoing(first, next, most))) ByItself.Begin(Desk, first, team, next, most, _config!, () => _config = null);
+        }
+
+        /// <summary>True: there is a scene that he has not seen, and it is open now. Behind it everything is asked once more, and it does not come a second time.</summary>
+        private bool Tells(Action then)
+        {
+            QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            if (Desk.PopUp == null) return false;
+            _behind = then;
+            return true;
         }
 
         /// <summary>Null: no fight can begin now, and the player was told why.</summary>
@@ -149,6 +210,7 @@ namespace Game.Quests
         {
             if (!Desk.Player.Loaded) return;
             QuestPlaces.ChoiceOf(Desk).Team = (Number - 1 + way + Most) % Most + 1;
+            _since = 0;
             Show();
         }
 

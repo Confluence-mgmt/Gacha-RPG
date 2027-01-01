@@ -1,11 +1,14 @@
 using System.IO;
 using Game.App;
+using Game.Boot;
 using Game.BattleOverlay;
 using Game.BattleView;
 using Game.Comfort;
 using Game.Home;
 using Game.Menu;
+using Game.Net;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.FirstSession
 {
@@ -32,6 +35,15 @@ namespace Game.FirstSession
             SessionPlaces.Memory = new SessionMemory(Folder, () => SignIn.Player, text => Debug.LogWarning("FirstSession: " + text));
             foreach (var place in SessionPlaces.All()) MenuPlaces.Add(place);
             HomePage.Session = SessionPlaces.Runs;
+            MenuPlaces.Corner = () => new WayOut();
+            WayOut.Anew = () => SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
+            WayOut.ToStart = () =>
+            {
+                // All that a new start of the app has: a connection that is not stuck, and a login. What still waits to be sent lies on the phone and goes out again with its old id.
+                GameNet.Use(null, null);
+                BootFeature.Forget();
+                SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
+            };
             SessionPage.Still = () => GameComfort.Settings.ReducedShake;
             Opening.Open = BattleScreen.Open;
             Opening.Read = () => PackedFiles.TextAsync(OpeningFile.Path);

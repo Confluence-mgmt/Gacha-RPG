@@ -1,0 +1,6 @@
+{
+    "name": "Game.Comfort.InFight",
+    "rootNamespace": "Game.Comfort.InFight",
+    "references": ["Game.App", "Game.BattleView", "Game.Boot", "Game.Comfort", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit", "UnityEngine.UI"],
+    "autoReferenced": true
+}

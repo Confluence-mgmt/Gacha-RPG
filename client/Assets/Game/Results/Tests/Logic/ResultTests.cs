@@ -123,21 +123,23 @@ namespace Game.Results.Tests
             Tap(EndPage.Anywhere, 350);
             Assert.IsTrue(_menu.Desk.Page is DropsPage);
 
-            // Chests land one after the other, wait and open.
-            for (var i = 0; i < 100 && !_menu.Has("Drop/Chest 0"); i++) _menu.Pass(PaperMenu.Picture);
-            Assert.IsTrue(_menu.Has("Drop/Chest 0"));
-            Assert.IsFalse(_menu.Has("Drop/Chest 2"));
-            var high = _menu.Place("Drop/Chest 0").Y;
-            _menu.Pass(600);
-            Assert.Greater(_menu.Place("Drop/Chest 0").Y, high);
-            Assert.IsTrue(_menu.Has("Drop/Chest 2") && _menu.Has("Luck/Chest 0"));
+            // Chests land one after the other, wait and open: ChestTests has every moment of it. What was in them counts only when it has come down.
+            var show = ((DropsPage)_menu.Desk.Page!).Now!;
+            ChestSpot Chest(string id) => show.Spots.Single(c => c.Id == id + "/Chest");
+            for (var i = 0; i < 100 && Chest("Drop/0").Alpha <= 0; i++) _menu.Pass(PaperMenu.Picture);
+            Assert.Greater(Chest("Drop/0").Alpha, 0);
+            Assert.AreEqual(0, Chest("Drop/2").Alpha);
+            var high = Chest("Drop/0").Box.Y;
+            _menu.Pass(480);
+            Assert.Greater(Chest("Drop/0").Box.Y, high);
+            Assert.IsTrue(Chest("Drop/2").Alpha > 0 && Chest("Luck/0").Alpha > 0);
             Assert.IsFalse(_menu.Has("Drop/0"));
             Assert.AreEqual("x34", _menu.Part("Total/xp_big").Text);
-            _menu.Pass(DropsPage.StandMs + 200);
+            _menu.Pass(3000);
             Assert.AreEqual("x800", _menu.Part("Drop/0").Text);
             Assert.AreEqual("x2", _menu.Part("Drop/1").Text);
             Assert.AreEqual("x3", _menu.Part("Luck/0").Text);
-            Assert.IsFalse(_menu.Has("Drop/Chest 0"));
+            Assert.IsNull(((DropsPage)_menu.Desk.Page!).Now);
             Assert.AreEqual("x39", _menu.Part("Total/xp_big").Text);
             _menu.Pass(300);
             Tap("Drop/2");
@@ -851,6 +853,46 @@ namespace Game.Results.Tests
             StringAssert.StartsWith("Rank up", notes[0]);
             Assert.AreEqual("Copies sold for you: 2. Their 1,500 gold is in the number above.", notes[3]);
             Assert.AreEqual(121, _menu.Desk.Player.Daily.Energy.Points);
+        }
+
+        /// <summary>T-267: a new rank has a moment of its own, when the numbers stand and only once. It says what the rank gave, a tap anywhere ends it, and the result goes on as always.</summary>
+        [TestCase(true, "Ok")]
+        [TestCase(false, EndPage.Anywhere)]
+        public void ANewRankHasItsMoment(bool taps, string ends)
+        {
+            _calls.Also = reply =>
+            {
+                reply.Rank!.Before = new RankProgress { Rank = 1, Xp = 180, Need = 200 };
+                reply.Rank.After = new RankProgress { Rank = 2, Xp = 30, Need = 370 };
+                reply.Rank.Energy = new EnergyInfo { Points = 23, Cap = 23 };
+            };
+            Fight(Easy);
+            Assert.IsNull(_menu.Desk.PopUp, "first the numbers");
+            if (taps) Tap(EndPage.Anywhere);
+            else _menu.Pass(ResultPage.RunMs + 200);
+            _menu.Pass(1000);
+            Assert.IsInstanceOf<RankUpPopUp>(_menu.Desk.PopUp);
+            Assert.AreEqual(("Rank up!", "Rank 1 to rank 2"), (_menu.Part("Title").Text, _menu.Part("New").Text));
+            Assert.AreEqual("Energy is full again: 23", _menu.Part("Full").Text);
+            var rules = PaperMenu.Config.Energy;
+            Assert.AreEqual("Room for " + rules.CapPerRank + " more energy", _menu.Part("Room").Text);
+            CollectionAssert.IsEmpty(_menu.Pieces.Where(q => q.Kind == UiKit.PieceKind.Word && q.Id is "Title" or "New" or "Full" or "Room" && !UiKit.Tests.Letters.Fit(q, _menu.Look)).Select(q => q.Id));
+            Tap(ends);
+            _menu.Pass(2000);
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.IsInstanceOf<ResultPage>(_menu.Desk.Page);
+            Tap(EndPage.Anywhere);
+            Assert.IsInstanceOf<DropsPage>(_menu.Desk.Page);
+        }
+
+        /// <summary>Without a new rank nothing comes between.</summary>
+        [Test]
+        public void TheSameRankHasNone()
+        {
+            Fight(Easy);
+            Tap(EndPage.Anywhere);
+            _menu.Pass(1000);
+            Assert.IsNull(_menu.Desk.PopUp);
         }
 
         /// <summary>The numbers are heard while they run, and the new rank once: when the bar begins anew, or with the tap that ends it all.</summary>

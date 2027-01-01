@@ -1384,7 +1384,10 @@ namespace Game.Boot.Tests
 
             void Check(string name, params string[] taps)
             {
-                Draw(name, StartLayout.For(Words.Text(TextIds.Title), flow.Age, Words));
+                var page = StartLayout.For(Words.Text(TextIds.Title), flow.Age, Words);
+                var hero = page.Elements.Single(e => e.Id == "hero").Rect;
+                Assert.GreaterOrEqual(page.Elements.Single(e => e.Id == "box").Rect.Y, hero.Y + .28f * hero.Height, name + ": her face is free");
+                Draw(name, page);
                 foreach (var tap in taps) Assert.IsTrue(flow.TapAgeAsync(tap).IsCompleted);
             }
         }

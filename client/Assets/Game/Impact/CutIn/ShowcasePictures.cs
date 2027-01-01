@@ -15,26 +15,37 @@ namespace Game.Impact
         public ShowcasePictures(Fight fight, int player, ImpactShow show, Action<string> say)
         {
             foreach (var unit in fight.Figures.Where(f => !f.IsEnemy && f.Unit.Setup.PlayerSlot == player).Select(f => f.Id).Distinct())
+                if (Load(unit, say) is { } book) show.Hang(unit, book);
+        }
+
+        /// <summary>For a page that shows one hero.</summary>
+        public ShowcasePictures() { }
+
+        /// <summary>The paintings of this hero, with their pictures. Null: there are none, or the file is wrong.</summary>
+        public ShowcaseBook? Load(string unit, Action<string> say)
+        {
+            var place = "Showcase/" + unit + "/";
+            var text = Resources.Load<TextAsset>(place + "showcase");
+            if (text == null) return null;
+            try
             {
-                var place = "Showcase/" + unit + "/";
-                var text = Resources.Load<TextAsset>(place + "showcase");
-                if (text == null) continue;
-                try
+                var book = ShowcaseBook.Read(text.text, unit);
+                foreach (var file in book.Files.ToArray())
                 {
-                    var book = ShowcaseBook.Read(text.text, unit);
-                    foreach (var file in book.Files.ToArray())
+                    var texture = Resources.Load<Texture2D>(place + file);
+                    if (texture != null) book.Hold(file, layer => _textures[layer] = texture);
+                    else
                     {
-                        var texture = Resources.Load<Texture2D>(place + file);
-                        if (texture != null) book.Hold(file, layer => _textures[layer] = texture);
-                        else
-                        {
-                            say($"{unit}: {file}.png is missing");
-                            book.Without(file);
-                        }
+                        say($"{unit}: {file}.png is missing");
+                        book.Without(file);
                     }
-                    show.Hang(unit, book);
                 }
-                catch (FormatException e) { say(e.Message); }
+                return book;
+            }
+            catch (FormatException e)
+            {
+                say(e.Message);
+                return null;
             }
         }
 

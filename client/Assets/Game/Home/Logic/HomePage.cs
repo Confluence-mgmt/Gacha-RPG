@@ -51,10 +51,27 @@ namespace Game.Home
         public static Func<bool>? Still { get; set; }
 
         /// <summary>The one button that glows: what the server says is next. A breath of its light in milliseconds.</summary>
-        private const string Next = "Continue", Glow = Next + "/Glow";
-        private const float Breath = 1400;
+        private const string Next = "Continue", Glow = Next + "/Glow", NextStage = Next + "/Stage";
+        private const float Breath = 2200;
 
-        private const string AskAgain = "Go";
+        /// <summary>
+        /// So often what lives by itself takes a step, in milliseconds: the breath, the light of the button, the air. No step is larger than about a point of the glass, so nobody
+        /// sees steps, and between two of them Home makes nothing new. Something that turns still moves with every picture.
+        /// </summary>
+        public const float Beat = 50;
+
+        /// <summary>
+        /// The air behind the hero, from the back to the front: light, far sparks, near ones. How long its way lasts and how far it goes to each side: the far one a third of the near
+        /// one, so there is depth. None of the times fits into another one or into the breath, so the whole never looks like a loop.
+        /// </summary>
+        private static readonly (string Id, string Art, float Lasts, float Way, float X, float Y, float Width, float Height)[] Air =
+        {
+            ("Air/Light", "home_light", 7100, 16, 190, 560, 700, 800),
+            ("Air/Far", "home_sparks_far", 11_300, 8, 60, 560, 960, 740),
+            ("Air/Near", "home_sparks_near", 8900, 24, 60, 600, 960, 740),
+        };
+
+        private const string AskAgain = "Go", RaidPlace = "Raid";
         private readonly Patience _patience = new Patience();
 
         private const string Figure = "Figure", Gone = "Figure/Before", Banner = "Banner", Under = "Banner/Next";
@@ -63,10 +80,10 @@ namespace Game.Home
         {
             new Spot("Gifts", "icon-button", "gift", "top", 666, 370, 130, 118),
             new Spot("News", "icon-button", "news", "top", 806, 370, 130, 118),
-            new Spot("Items", "icon-button", "chest", "top", 946, 370, 130, 118),
+            new Spot("Items", "icon-button", "potion", "top", 946, 370, 130, 118),
             new Spot("Starter", "icon-button", "mission", "top", 21, 600, 220, 220, "round", "support"),
             new Spot("Event_missions", "icon-button", "star", "top", 852, 664, 206, 206, "round"),
-            new Spot("Expedition", "icon-button", "chest", "top", 865, 898, 191, 177, "round"),
+            new Spot("Expedition", "icon-button", "lantern", "top", 865, 898, 191, 177, "round"),
             new Spot("Pass", "icon-button", "crystal", "bottom", 38, 1271, 156, 156, "round"),
             new Spot("Missions", "second-button", "check", "bottom", 0, 1465, 290, 126, "", "heal"),
             new Spot("Event", "banner-card", null, "bottom", 772, 1347, 277, 283),
@@ -80,7 +97,18 @@ namespace Game.Home
         };
 
         private readonly Turning _figures = new Turning(FigureTurns), _offers = new Turning(BannerTurns);
-        private float _stands, _bannerStands, _breath, _here;
+        private float _stands, _bannerStands, _breath, _beat, _here;
+
+        /// <summary>What the server said last about the raid of this week. Null: nothing yet, or nobody can play it now.</summary>
+        private WeeklyRaidInfo? _raid;
+        private bool _asksRaid;
+
+        /// <summary>How long ago it was asked. Home can stand open when a boss goes: then it asks for the next one, and not more often than this while the server still says the old one.</summary>
+        private float _raidSince;
+        private const float RaidAgain = 60_000;
+
+        /// <summary>It was drawn at rest already, for who wants less movement.</summary>
+        private bool _calm;
 
         /// <summary>How long the band with the values is there. Null: it is not.</summary>
         private float? _band;
@@ -126,6 +154,9 @@ namespace Game.Home
                 {
                     if (spot.Id == Next) yield return Light();
                     yield return Button(spot, place);
+                    // Inside of its frame, before the word.
+                    if (spot.Id == Next && StageOf(place.Line?.Invoke(Desk)) is { } number)
+                        yield return Make.Part(NextStage, "name-plate", spot.At, spot.X + 16, spot.Y + 17, 90, 50, e => (e.Text, e.Role, e.Tint) = (number, "label", "title"));
                 }
             if (_band == null || Team.Count == 0) yield break;
             foreach (var e in Band(Chosen)) yield return e;
@@ -161,7 +192,15 @@ namespace Game.Home
             _here = Desk.PopUp == null && !Desk.Busy ? _here + milliseconds : 0;
             if (_here >= LoginWaits && LoginPopUp.IsDue(Desk)) Desk.Open(new LoginPopUp());
             _breath += milliseconds;
-            if (MenuPlaces.Find(Next) != null) Change(Light());
+            _beat += milliseconds;
+            var beats = _beat >= Beat;
+            if (beats) _beat %= Beat;
+            _raidSince += milliseconds;
+            if (Desk.Player.Loaded && (_asksRaid || beats && _raidSince >= RaidAgain && _raid is { Refused: null } raid && raid.EndsAtMs <= Desk.Now.ToUnixTimeMilliseconds()))
+            {
+                (_asksRaid, _raidSince) = (false, 0);
+                _ = LoadRaidAsync();
+            }
             _bannerStands += milliseconds;
             if (_bannerStands >= BannerStays) TurnBanner(1);
             var slides = _offers.Tick(milliseconds);
@@ -171,7 +210,7 @@ namespace Game.Home
                 return;
             }
             if (slides) Show();
-            else if (Team.Count > 0) Change(Standing(Figure, Chosen, 0));
+            else if (beats && !(IsCalm && _calm)) Live();
             if (_band != null)
             {
                 _band += milliseconds;
@@ -185,12 +224,30 @@ namespace Game.Home
             if (_stands >= FigureStays) TurnFigure(1);
         }
 
-        /// <summary>glow.png has its edge 90 of 640 and of 300 inside.</summary>
+        /// <summary>One step of all that lives. Places and sizes only: no light grows brighter or darker, so nothing here can flash (R85).</summary>
+        private void Live()
+        {
+            _calm = IsCalm;
+            if (MenuPlaces.FindThere(Next) != null) Change(Light());
+            if (Team.Count == 0) return;
+            foreach (var air in Air) Change(Drifting(air));
+            Change(Standing(Figure, Chosen, 0));
+        }
+
+        /// <summary>A long flat round, so it never stops and never turns back at once.</summary>
+        private Element Drifting((string Id, string Art, float Lasts, float Way, float X, float Y, float Width, float Height) air)
+        {
+            var at = IsCalm ? 0 : _breath * Math.PI * 2 / air.Lasts;
+            float side = air.Way * (float)Math.Sin(at), up = air.Way / 2 * (float)(1 - Math.Cos(at));
+            return Make.Part(air.Id, "art", "between", air.X + side, air.Y - up, air.Width, air.Height, e => (e.Art, e.Held) = (air.Art, true));
+        }
+
+        /// <summary>A small rim of light. glow.png has its edge 90 of 640 and of 300 inside, so the picture is a little smaller than the button needs: its edge lies under the plate.</summary>
         private Element Light()
         {
             var spot = Spots.First(s => s.Id == Next);
-            var more = IsCalm ? 0 : 12 * (1 - (float)Math.Cos(_breath * Math.PI * 2 / Breath));
-            float wide = spot.Width * 640 / 460 + more, high = spot.Height * 300 / 120 + more;
+            var more = IsCalm ? 0 : 6 * (1 - (float)Math.Cos(_breath * Math.PI * 2 / Breath));
+            float wide = 576 + more, high = 252 + more;
             return Make.Part(Glow, "art", spot.At, spot.X + spot.Width / 2 - wide / 2, spot.Y + spot.Height / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "skill"));
         }
 
@@ -199,10 +256,29 @@ namespace Game.Home
             (e.Form, e.Icon, e.Tint) = (spot.Form, spot.Icon, spot.Tint);
             // The three small ones at the top are only pictures.
             if (spot.Part != "icon-button" || spot.Form == "round") e.Text = place.Name?.Invoke(Desk) ?? Desk.Words.Text(TextIds.Button + spot.Id.ToLowerInvariant());
+            if (spot.Id == Next) e.Role = "section"; // what to do is larger than where it leads
             if (spot.Part == "banner-card") (e.Art, e.Role) = (place.Picture?.Invoke(Desk) ?? place.Art, "small"); // "The War Banners" has to fit
-            e.Text2 = place.Line?.Invoke(Desk);
+            e.Text2 = place.Line?.Invoke(Desk) ?? (spot.Id == RaidPlace ? RaidState() : null);
             Desk.Sign(e, place);
         });
+
+        /// <summary>"2-4", when the line of Continue names the stage of the story that the server says is next, and not something that helps first.</summary>
+        private string? StageOf(string? line)
+        {
+            if (!Desk.Player.Loaded || line == null) return null;
+            var next = Desk.Player.Progress.Next;
+            if (next.Kind != NextKind.Story || next.Stage == null || !Desk.Words.HasName("stage." + next.Stage) || line != Desk.Words.Name("stage." + next.Stage)) return null;
+            if (!Desk.Config.Tables.StageTable.TryFindById(next.Stage, out var row) || !(row.Story is { } story)) return null;
+            return story.Chapter + "-" + story.Number;
+        }
+
+        /// <summary>How long the boss of this week stays, or the rank that is missing. Null: nobody knows, and then the button says only its name.</summary>
+        private string? RaidState()
+        {
+            if (!Desk.Player.Loaded) return null;
+            if (Desk.Player.Progress.Unlocks.FirstOrDefault(u => u.What == Unlock.WeeklyRaid) is { Open: false } shut) return shut.Rank > 0 ? Desk.Words.Text(TextIds.RaidRank, ("rank", shut.Rank)) : null;
+            return _raid is { Refused: null } raid && raid.EndsAtMs > Desk.Now.ToUnixTimeMilliseconds() ? Desk.Words.Text(TextIds.RaidEnds, ("time", Desk.Left(raid.EndsAtMs))) : null;
+        }
 
         private Element Offer(string id, MenuBanner b, float aside) => Make.Part(id, "banner-card", "top", 4 + aside, 384, 530, 160, e =>
         {
@@ -216,6 +292,7 @@ namespace Game.Home
             var team = Team;
             if (team.Count == 0) yield break;
             yield return Make.Part("Figure/Ground", "art", "between", 540 - FigureWide / 2, FigureTop, FigureWide, FigureHigh, e => (e.Art, e.Held) = ("home_ground", true));
+            foreach (var air in Air) yield return Drifting(air);
             var gone = _figures.To > _figures.At ? _figures.To - 1 : _figures.To + 1;
             if (team.Count > 1) yield return Standing(Gone, team[Turning.Of(gone, team.Count)], _figures.Moves ? Out * (gone - _figures.At) : Out);
             yield return Standing(Figure, Chosen, Out * (_figures.To - _figures.At));
@@ -275,7 +352,18 @@ namespace Game.Home
         public override Task LoadAsync()
         {
             _values = null; // the unit may have grown since
+            _asksRaid = true;
             return Task.CompletedTask;
+        }
+
+        /// <summary>Only for the one line on its button. Home does not wait for it, and without an answer it says what it said before.</summary>
+        private async Task LoadRaidAsync()
+        {
+            if (!(MenuPlaces.FindThere(RaidPlace) is { Line: null, Feature: { } } place) || Desk.WhyNot(place) != null) return;
+            if (Desk.Player.Progress.Unlocks.FirstOrDefault(u => u.What == Unlock.WeeklyRaid) is { Open: false }) return;
+            try { _raid = await Desk.Server.Service<IWeeklyRaidService>().GetWeeklyRaid(); }
+            catch (Grpc.Core.RpcException) { return; }
+            Show();
         }
 
         private void TurnFigure(int way)

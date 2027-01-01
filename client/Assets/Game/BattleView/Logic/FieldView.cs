@@ -29,7 +29,7 @@ namespace Game.BattleView
         public FigurePlace OnGlass(in FigurePlace place)
         {
             var (x, feet) = OnGlass(place.X, place.FeetY);
-            return new FigurePlace(x, feet, place.Scale * Zoom, place.PlainScale * Zoom, place.Height * Zoom, place.Width * Zoom, place.Flipped, place.Order);
+            return new FigurePlace(x, feet, place.Scale * Zoom, place.PlainScale * Zoom, place.Height * Zoom, place.Width * Zoom, place.Flipped, place.Order, (place.FeetY - place.HeadY) * Zoom);
         }
 
         public FieldView Times(float share) => new FieldView(More * share, _asideX * share, _asideY * share);

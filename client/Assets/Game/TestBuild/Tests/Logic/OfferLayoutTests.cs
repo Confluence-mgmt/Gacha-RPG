@@ -48,11 +48,11 @@ namespace Game.TestBuild.Tests
                 Assert.GreaterOrEqual(over.Y, glass.Safe.Y);
                 Assert.LessOrEqual(over.Bottom, glass.Safe.Bottom);
             }
-            foreach (var step in new[] { StartStep.Offline, StartStep.Trouble, StartStep.SecretLater, StartStep.SecretLost })
+            foreach (var step in new[] { StartStep.Connecting, StartStep.LoggingIn, StartStep.Offline, StartStep.Trouble, StartStep.SecretLater, StartStep.SecretLost })
             {
                 var start = StartLayout.For("", StartPage.For(step, Words, null, hasStorePage: false, canGiveUp: true));
                 var end = start.Elements.Where(e => e.At == "middle").Max(e => new Placing(glass, start).Rect(e).Bottom);
-                Assert.LessOrEqual(end, mine[0].Box.Y, step + ": the box ends above the offer");
+                Assert.LessOrEqual(end, mine[0].Box.Y, step + ": the start screen ends above the offer");
             }
             Assert.AreEqual("Play a fight", offer.Elements.Single(e => e.Id == OfferLayout.Fight).Text);
         }
@@ -130,6 +130,10 @@ namespace Game.TestBuild.Tests
                 PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), both.Name, name, pieces, KitFiles.Plain(), glass);
                 Assert.IsTrue(pieces.Any(p => p.Text == "Play a fight"));
             }
+            var waits = StartLayout.For(Words.Text(TextIds.Title), StartPage.For(StartStep.Connecting, Words, null, hasStorePage: false));
+            both = new ScreenLayout("test-build-connecting", waits.Elements.Concat(OfferLayout.For(Words, "v0.1.0 · 12 · 01234567").Elements).ToArray());
+            foreach (var (name, glass) in KitFiles.Glasses)
+                PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), both.Name, name, Composer.Pieces(both, new Placing(glass, both), KitFiles.Plain()).ToArray(), KitFiles.Plain(), glass);
             foreach (var over in new[] { new ServerPage(Words, HouseServer.Usual).Layout(), OtherBuild.For(Words, App, Server) })
                 foreach (var (name, glass) in KitFiles.Glasses)
                     PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), over.Name, name, Composer.Pieces(over, new Placing(glass, over), KitFiles.Plain()).ToArray(), KitFiles.Plain(), glass);

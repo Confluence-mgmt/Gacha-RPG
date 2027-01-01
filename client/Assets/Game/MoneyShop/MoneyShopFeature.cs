@@ -49,7 +49,7 @@ namespace Game.MoneyShop
                 Forget();
                 (_watch, _whose) = (new MoneyWatch(), SignIn.Player);
             }
-            _watch.Tick(Time.unscaledDeltaTime * 1000, desk);
+            _watch.Tick(GameTime.Delta * 1000, desk);
         }
     }
 }

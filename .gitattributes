@@ -8,5 +8,6 @@ art-src/**/*.png filter=lfs diff=lfs merge=lfs -text
 art-src/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 art-src/**/*.wav filter=lfs diff=lfs merge=lfs -text
 client/Assets/Art/**/*.png filter=lfs diff=lfs merge=lfs -text
+client/Assets/Art/**/*.wav filter=lfs diff=lfs merge=lfs -text
 # Lines are only ever added. Two branches that both paid keep the lines of both; the same line twice counts once (T-158).
 art-src/units/*/ledger.jsonl text eol=lf merge=union

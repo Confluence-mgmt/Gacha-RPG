@@ -11,8 +11,12 @@ namespace Game.BattleView
         Element,
         /// <summary>The after-images of whoever leaps (Motion).</summary>
         Bodies,
+        /// <summary>The after-images of whoever moves by code (FramePlayer).</summary>
+        Afterimages,
         /// <summary>The dark shape and the rim of whoever is struck.</summary>
         Struck,
+        /// <summary>What flies from somebody to whom he strikes (FramePlayer).</summary>
+        Bolts,
         /// <summary>All that burns on the ones who are hit.</summary>
         Target,
         /// <summary>White over the field, or round its edge.</summary>
@@ -80,7 +84,7 @@ namespace Game.BattleView
 
         public LightGate()
         {
-            for (var i = 0; i < Sheets; i++) (_shown[i], _wanted[i]) = (new LightMap(), new LightMap());
+            for (var i = 0; i < Sheets; i++) (_shown[i], _wanted[i]) = (new LightMap { HasShares = true }, new LightMap { HasShares = true });
         }
 
         /// <summary>How often somebody was held back since the beginning.</summary>
@@ -111,7 +115,8 @@ namespace Game.BattleView
         /// has to stay there as it is, each piece of these sheets.
         /// </summary>
         /// <param name="isLeaving">Whoever asks is on his way out, also where a piece of it moves over a new place. He needs only this one change, when nobody else shone beside him.</param>
-        public bool Shows(bool isLeaving = false)
+        /// <param name="spare">So many changes more must be free in nearly all places: for whoever wants to come step by step and can come at once as well. The rule itself is asked as ever.</param>
+        public bool Shows(bool isLeaving = false, int spare = 0)
         {
             var isAny = false;
             var isOther = false;
@@ -123,7 +128,7 @@ namespace Game.BattleView
             }
             var isAlone = _isWanted[(int)LightSheet.CutIn] && _otherAt < _now - Second;
             isAlone &= !isOther;
-            var fits = !isAny || Fits(isAlone, isAlone && isLeaving);
+            var fits = !isAny || Fits(isAlone, isAlone && isLeaving, spare);
             if (fits && isOther) _otherAt = _now;
             for (var i = 0; i < Sheets; i++)
             {
@@ -171,10 +176,11 @@ namespace Game.BattleView
         /// Whether the places with too many changes stay small together. What only gets less there may use the last change: what comes and could not
         /// go again would stand there until there is room.
         /// </summary>
-        private bool Fits(bool isAlone, bool isLeaving)
+        private bool Fits(bool isAlone, bool isLeaving, int spare)
         {
             var most = (int)(FlashGuard.Area / _shown[0].AreaOnGlass);
-            return _middles.Fits(this, most, isAlone, isLeaving) && _all.Fits(this, most, isAlone, true);
+            return _middles.Fits(this, most, isAlone, isLeaving, 0) && _all.Fits(this, most, isAlone, true, 0)
+                && (spare == 0 || _middles.Fits(this, most * 2, isAlone, isLeaving, spare)); // that one is a guess at what is to come, on top of the rule: a few places without room do not stop him
         }
 
         /// <summary>None of the sheets that ask takes more away in this place than it did, or adds more.</summary>
@@ -210,14 +216,14 @@ namespace Game.BattleView
                 for (var i = 0; i < _eyes.Length; i++) _eyes[i].Far = _eyes[i].From = Grounds[i % Grounds.Length];
             }
 
-            public bool Fits(LightGate gate, int left, bool isAlone, bool isLeaving)
+            public bool Fits(LightGate gate, int left, bool isAlone, bool isLeaving, int spare)
             {
                 LayTogether(gate);
                 var now = gate._now;
                 for (var i = 0; i < Places; i++)
                 {
                     var isFull = (isLeaving ? _fullUntil[i] : _usedUntil[i]) > now;
-                    var changes = isLeaving ? Leaves : gate.IsLess(i) ? GetsLess : isAlone || IsBare(i) ? Comes : ComesOnTop;
+                    var changes = Math.Min(TooMany - 1, (isLeaving ? Leaves : gate.IsLess(i) ? GetsLess : isAlone || IsBare(i) ? Comes : ComesOnTop) + spare);
                     if (!isFull && (_nextBlack[i] != _black[i] || _nextPart[i] != _part[i]))
                         for (var g = 0; g < Grounds.Length && !isFull; g++)
                         {
@@ -319,7 +325,10 @@ namespace Game.BattleView
         public float[] Adds { get; } = new float[LightGate.Places];
         public float[] Stays { get; } = new float[LightGate.Places];
 
-        /// <summary>The same with all light at its real share, also of what lies between the middles of the places.</summary>
+        /// <summary>Somebody asks for the real shares below. Only the gate does, and to find them is by far the most work, so whoever lays thin things leaves them out where this is not said.</summary>
+        public bool HasShares { get; set; }
+
+        /// <summary>The same with all light at its real share, also of what lies between the middles of the places. Only where <see cref="HasShares"/> is said.</summary>
         public float[] AllAdds { get; } = new float[LightGate.Places];
         public float[] AllStays { get; } = new float[LightGate.Places];
         internal bool IsEmpty { get; private set; }

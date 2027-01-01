@@ -24,7 +24,8 @@ public sealed record StageGoal(string Id, IReadOnlyList<ItemAmount> Gets, GoalNe
 /// <summary>A stage of the story as /config has it. Its id never changes, also when it moves.</summary>
 /// <param name="HardOf">The Normal stage that this is the Hard one of. Null: this is a Normal one. It must be won before, directly or not. Whatever else a Hard one waits for stands in After.</param>
 /// <param name="After">Open when all of these are won. Empty: open from the start.</param>
-public sealed record StoryStage(string Id, int Chapter, string? HardOf, IReadOnlyList<string> After, IReadOnlyList<StageGoal> Goals);
+/// <param name="First">For the first win alone, whatever goals it met. Null: nothing but the goals.</param>
+public sealed record StoryStage(string Id, int Chapter, string? HardOf, IReadOnlyList<string> After, IReadOnlyList<StageGoal> Goals, IReadOnlyList<ItemAmount>? First = null);
 
 public sealed record DoneGoal(string Stage, string Goal);
 
@@ -75,7 +76,8 @@ public sealed class StageBook
             }
             Need(stage.Goals!.All(goal => !string.IsNullOrWhiteSpace(goal?.Id) && Amounts.Good(goal!.Gets)), $"{id}: a goal has no id, or no reward or a broken one");
             Need(stage.Goals!.DistinctBy(goal => goal.Id, StringComparer.Ordinal).Count() == stage.Goals!.Count, $"{id} has a goal twice");
-            byId[id] = stage with { After = [.. stage.After], Goals = [.. stage.Goals.Select(goal => goal with { Gets = [.. goal.Gets] })] };
+            Need(stage.First is null or [] || Amounts.Good(stage.First), $"{id}: a broken reward for the first win");
+            byId[id] = stage with { After = [.. stage.After], First = [.. stage.First ?? []], Goals = [.. stage.Goals.Select(goal => goal with { Gets = [.. goal.Gets] })] };
         }
         this.stages = [.. stages.Select(stage => byId[stage.Id])];
 
@@ -107,6 +109,7 @@ public sealed class StageBook
         Chapters = state.Chapters.Union(ChaptersInARow(state)),
     };
 
+    /// <summary>Pays the goals that are new, and the first win.</summary>
     /// <param name="goals">The goals that the checked battle met. Those paid before give nothing.</param>
     public ProgressAnswer<StoryChange> Win(StoryState state, string id, IEnumerable<string> goals)
     {
@@ -117,7 +120,7 @@ public sealed class StageBook
             throw new ArgumentException($"{id} has no goal {unknown}", nameof(goals));
         StageGoal[] fresh = [.. stage.Goals.Where(goal => met.Contains(goal.Id) && !state.Goals.Contains(new(id, goal.Id)))];
         var after = state with { Won = state.Won.Add(id), Goals = state.Goals.Union(fresh.Select(goal => new DoneGoal(id, goal.Id))) };
-        return ProgressAnswer<StoryChange>.Yes(new(after, Amounts.Merge(fresh.SelectMany(goal => goal.Gets))));
+        return ProgressAnswer<StoryChange>.Yes(new(after, Amounts.Merge([.. state.Won.Contains(id) ? [] : stage.First!, .. fresh.SelectMany(goal => goal.Gets)])));
     }
 
     /// <summary>For the map.</summary>

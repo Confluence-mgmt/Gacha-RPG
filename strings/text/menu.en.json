@@ -10,7 +10,7 @@
   "menu.off_until": "About {time} to go.",
   "menu.locked_title": "Not open yet",
   "menu.locked": "You will find the way there later in the story.",
-  "menu.locked_stage": "It opens when you have won {stage}.",
+  "menu.locked_stage": "Win the stage \"{stage}\" to open it.",
   "menu.locked_chapter": "It opens when you have won every stage of chapter {chapter}.",
   "menu.locked_rank": "It opens at rank {rank}.",
   "menu.locked_awakened": "It opens with your first awakened unit.",
@@ -18,6 +18,9 @@
   "menu.refused_title": "That did not work",
   "menu.lost_title": "No answer came",
   "menu.lost": "We cannot tell whether that went through. You see now how it is: please look before you do it again.",
+  "menu.unread_title": "The game could not be read",
+  "menu.unread": "Your phone could not read a file of the game. Nothing of yours is lost. Try again. If it happens once more, close the game and start it anew.",
+  "menu.unread_retry": "Try again",
   "menu.days": "{count} d",
   "menu.hours": "{count} h",
   "menu.minutes": "{count} min",
@@ -45,5 +48,6 @@
   "refused.daily_mission_claimed": "You have that already.",
   "refused.daily_mission_not_finished": "That one is not done yet.",
   "refused.daily_nothing_to_claim": "There is nothing to take right now.",
-  "refused.not_found": "It is not there any more. You see now how it is."
+  "refused.not_found": "It is not there any more. You see now how it is.",
+  "menu.nameless_thing": "Event goods"
 }

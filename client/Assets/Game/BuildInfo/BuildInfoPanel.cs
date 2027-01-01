@@ -2,60 +2,33 @@ using System;
 using Game.App;
 using Game.Boot;
 using Game.Net;
-using Game.UiKit;
 using UnityEngine;
 
 namespace Game.BuildInfo
 {
-    /// <summary>Draws the BuildInfoLine. It takes no tap and moves nothing.</summary>
+    /// <summary>Gives the BuildInfoLine to the page of the options, as long as the menus are there. It draws nothing itself: no page but that one shows it (T-265).</summary>
     internal sealed class BuildInfoPanel : MonoBehaviour
     {
-        public const string LabelName = "build-info";
-
-        /// <summary>
-        /// The free strip over the top bar: every screen begins 33 under the edge of the safe area or lower. At the foot Back, the main
-        /// button and the rows of a list take all the room.
-        /// </summary>
-        private static float[] Strip => BuildInfoLine.Strip;
-
-        /// <summary>Over the pages, under pop-ups and what covers everything.</summary>
-        private const int Layer = 15;
-
-        private SceneFrame _frame = null!;
-        private KitScreen? _strip;
         private BuildInfoLine? _line;
+        private Func<string?>? _mine;
 
-        public async void Begin(SceneFrame frame)
+        public async void Begin()
         {
             try
             {
                 var commit = await BuildLine.CommitAsync();
                 if (this == null) return; // the scene is gone already
-                _frame = frame;
-                _line = new BuildInfoLine(Application.version, commit, BootFeature.Flow, GameNet.Server, Debug.LogException);
-                _line.Changed += Show;
-                Show();
+                var line = _line = new BuildInfoLine(Application.version, commit, BootFeature.Flow, GameNet.Server, Debug.LogException);
+                ShownBuild.Line = _mine = () => line.Text;
             }
             catch (Exception e) { Debug.LogException(e); }
         }
 
-        private void OnDestroy() => _line?.Dispose();
-
-        private void Show()
+        private void OnDestroy()
         {
-            var text = _line!.Text;
-            if (text == null)
-            {
-                if (_strip != null) Destroy(_strip.gameObject);
-                _strip = null;
-            }
-            else if (_strip == null)
-            {
-                // Held: it is simply there, and does not come flying in with a page.
-                var line = new Element { Id = LabelName, Part = "text", At = "top", Numbers = Strip, Text = text, Role = "smallQuiet", Align = "center", Held = true };
-                _strip = KitScreen.Open(_frame, new ScreenLayout(LabelName, new[] { line }), KitSystem.Menu, Way.Fade, layer: Layer);
-            }
-            else _strip.Change(LabelName, e => e.Text = text);
+            _line?.Dispose();
+            // The next scene may have brought its own already.
+            if (_mine != null && ShownBuild.Line == _mine) ShownBuild.Line = null;
         }
     }
 }

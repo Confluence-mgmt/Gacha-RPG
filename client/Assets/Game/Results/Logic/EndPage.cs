@@ -11,6 +11,9 @@ namespace Game.Results
     {
         protected EndPage(FightResult fight) => Fight = fight;
 
+        /// <summary>It comes and goes in its place. Walking in from the side, half of it was beyond the glass for as long as a quick player looks at it (T-266).</summary>
+        public override Way Way => Way.Fade;
+
         protected FightResult Fight { get; private protected set; }
 
         /// <summary>The player has seen how it ended, so nobody needs it any more once he goes.</summary>

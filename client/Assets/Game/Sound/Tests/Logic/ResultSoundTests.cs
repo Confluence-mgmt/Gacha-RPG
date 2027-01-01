@@ -19,7 +19,8 @@ namespace Game.Audio.Tests
             using var menu = Open();
             using var ear = new Ear();
             var heard = ear.Hear(menu.Pass, 4000);
-            CollectionAssert.AreEqual(new[] { Cue.Chest, Cue.Chest, Cue.Chest, Cue.ChestOpen }, heard.Where(c => c != Cue.Page));
+            CollectionAssert.AreEqual(new[] { Cue.Chest, Cue.Chest, Cue.Chest, Cue.ChestOpen, Cue.Count }, heard.Where(c => c != Cue.Page).Distinct().SelectMany(c => c == Cue.Count ? new[] { c } : heard.Where(h => h == c)),
+                "and when the gold has flown down, its counter runs");
         }
 
         [Test]
@@ -27,7 +28,7 @@ namespace Game.Audio.Tests
         {
             using var menu = Open();
             using var ear = new Ear();
-            for (var i = 0; i < 100 && !menu.Has("Drop/Chest 1"); i++) menu.Pass(PaperMenu.Picture);
+            for (var i = 0; i < 100 && !(menu.Desk.Page is DropsPage { Now: { Landed: 2 } }); i++) menu.Pass(PaperMenu.Picture);
             ear.Hear(menu.Pass, 0);
             Assert.IsTrue(menu.Tap(EndPage.Anywhere + "/Up"));
             CollectionAssert.AreEqual(new[] { Cue.ChestOpen }, ear.Hear(menu.Pass, 4000));

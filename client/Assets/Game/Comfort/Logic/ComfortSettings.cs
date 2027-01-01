@@ -37,6 +37,8 @@ namespace Game.Comfort
         private int _musicVolume = LoudestVolume;
         private int _effectsVolume = LoudestVolume;
         private int _voiceVolume = LoudestVolume;
+        private bool _vibration = true;
+        private bool _largeSoundBuffer;
 
         private bool _unsaved;
         private float _untilSave;
@@ -77,6 +79,12 @@ namespace Game.Comfort
 
         public int VoiceVolume { get => _voiceVolume; set => Set(ref _voiceVolume, Volume(value)); }
 
+        /// <summary>The phone shakes at a few great moments (Feels). Off: never.</summary>
+        public bool Vibration { get => _vibration; set => Set(ref _vibration, value); }
+
+        /// <summary>For a phone on which the sound crackles: it then comes a hundredth of a second later. GameComfort takes care of it (SoundDelay).</summary>
+        public bool LargeSoundBuffer { get => _largeSoundBuffer; set => Set(ref _largeSoundBuffer, value); }
+
         /// <summary>Called with every frame.</summary>
         public void Tick(float seconds)
         {
@@ -100,6 +108,8 @@ namespace Game.Comfort
                 ["musicVolume"] = _musicVolume,
                 ["effectsVolume"] = _effectsVolume,
                 ["voiceVolume"] = _voiceVolume,
+                ["vibration"] = _vibration,
+                ["largeSoundBuffer"] = _largeSoundBuffer,
             };
             try
             {
@@ -144,6 +154,8 @@ namespace Game.Comfort
             Read(file, "musicVolume", ref _musicVolume, Percent);
             Read(file, "effectsVolume", ref _effectsVolume, Percent);
             Read(file, "voiceVolume", ref _voiceVolume, Percent);
+            Read(file, "vibration", ref _vibration, Switch);
+            Read(file, "largeSoundBuffer", ref _largeSoundBuffer, Switch);
         }
 
         private static bool? Switch(object? value) => value as bool?;

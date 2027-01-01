@@ -12,7 +12,7 @@ import json, os, re, subprocess, sys, time
 from pathlib import Path
 
 # Every workflow that signs in, each with both steps in every job. A refusal in one stops them all: it is one account. "state" tells of the first alone.
-WORKFLOWS = ("client.yml", "phone.yml")
+WORKFLOWS = ("client.yml", "phone.yml", "robot.yml")
 GUARD, TAKE, BACK = "Was the last sign-in refused", "Take the licence", "Give the licence back"  # steps of the job. The last two sign in
 # GitHub is asked for these alone. A copy of the repo can add as many runs with other events as it likes, also from a branch it calls main,
 # and they would push ours off the end of the list.

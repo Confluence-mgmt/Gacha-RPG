@@ -15,6 +15,7 @@ namespace Game.MenuPages.Tests
     public sealed class MenuPagesPictureTests
     {
         private Func<ComfortSettings>? _before;
+        private System.Func<string?>? _build;
 
         [SetUp]
         public void OwnSettings()
@@ -24,10 +25,12 @@ namespace Game.MenuPages.Tests
             (settings.TextSize, settings.ElementShapes) = (KitFiles.LetterScale > 1 ? TextSize.VeryLarge : TextSize.Normal, KitFiles.ElementShapes);
             (_before, OptionsPage.Settings) = (OptionsPage.Settings, () => settings);
             (OptionsPage.CutIns, LicencesPage.Read) = (new PaperCutIns(), LicenceFiles.Read);
+            _build = OptionsPage.Build;
+            if (_build?.Invoke() == null) OptionsPage.Build = () => "v0.1.0 · 1a2b3c4d · #12";
         }
 
         [TearDown]
-        public void RealSettings() => (OptionsPage.Settings, OptionsPage.CutIns, LicencesPage.Read) = (_before, null, null);
+        public void RealSettings() => (OptionsPage.Settings, OptionsPage.CutIns, LicencesPage.Read, OptionsPage.Build) = (_before, null, null, _build);
 
         /// <summary>Left, right, top, bottom on a glass 1871 high without a rim.</summary>
         internal static readonly (string Id, float Left, float Right, float Top, float Bottom)[] Table =

@@ -1,0 +1,339 @@
+{
+ "ability": "Skill",
+ "name": "Lantern Tide",
+ "length": 2.35,
+ "body": [
+  {
+   "at": 0,
+   "pose": "hip",
+   "x": 0.81,
+   "go": 0.06,
+   "look": "plain"
+  },
+  {
+   "at": 0.36,
+   "pose": "sweep",
+   "x": 0.77,
+   "go": 0.05,
+   "flash": 1
+  },
+  {
+   "at": 0.64,
+   "pose": "command",
+   "x": 0.785,
+   "go": 0.06,
+   "look": "plain"
+  },
+  {
+   "at": 0.92,
+   "pose": "raise",
+   "x": 0.79,
+   "go": 0.05,
+   "look": "plain"
+  },
+  {
+   "at": 1.02,
+   "pose": "press",
+   "x": 0.78,
+   "go": 0.03,
+   "flash": 1
+  },
+  {
+   "at": 1.9,
+   "pose": "idle",
+   "x": 0.8,
+   "go": 0.08,
+   "look": "plain"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.02,
+   "what": "gather",
+   "w": 0.18,
+   "reach": 0.34,
+   "n": 50,
+   "x": 0.946,
+   "y": 0.034,
+   "for": 0.32,
+   "from": "hero"
+  },
+  {
+   "at": 0.3,
+   "what": "glint",
+   "w": 0.34,
+   "x": 0.946,
+   "y": 0.034,
+   "for": 0.08,
+   "from": "weapon"
+  },
+  {
+   "at": 0.41700000000000004,
+   "what": "slash_a",
+   "x": 0.42,
+   "y": 0.2,
+   "w": 0.86,
+   "rot": -6,
+   "for": 0.42,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.467,
+   "what": "burst",
+   "x": 0.33,
+   "y": 0.16,
+   "w": 0.6,
+   "layer": "under",
+   "for": 0.4,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.467,
+   "what": "rocks",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 6,
+   "reach": 0.6,
+   "size": 46,
+   "seed": 11,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.467,
+   "what": "embers",
+   "x": 0.34,
+   "y": 0.2,
+   "n": 34,
+   "reach": 0.5,
+   "seed": 7,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.727,
+   "what": "slash_a",
+   "x": 0.36,
+   "y": 0.3,
+   "w": 0.8,
+   "rot": 12,
+   "flip": "h",
+   "for": 0.42,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 0.767,
+   "what": "rocks",
+   "x": 0.32,
+   "y": 0.3,
+   "n": 6,
+   "reach": 0.6,
+   "size": 46,
+   "seed": 12,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 0.767,
+   "what": "embers",
+   "x": 0.32,
+   "y": 0.3,
+   "n": 34,
+   "reach": 0.5,
+   "seed": 9,
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 0.9069999999999999,
+   "what": "ring",
+   "x": 0.35,
+   "y": 0.0,
+   "w": 0.8,
+   "flat": 0.24,
+   "thick": 14,
+   "for": 0.15,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.037,
+   "what": "crack",
+   "x": 0.35,
+   "w": 1.0,
+   "layer": "floor",
+   "for": 1.1,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.047,
+   "what": "pillar",
+   "x": 0.35,
+   "y": -0.05,
+   "w": 0.8,
+   "tall": 1.15,
+   "layer": "under",
+   "hot": 0.1,
+   "for": 0.85,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.067,
+   "what": "burst",
+   "x": 0.35,
+   "y": 0.1,
+   "w": 1.0,
+   "layer": "under",
+   "for": 0.45,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.077,
+   "what": "ring",
+   "x": 0.35,
+   "y": 0.02,
+   "w": 1.5,
+   "flat": 0.22,
+   "thick": 26,
+   "for": 0.4,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.067,
+   "what": "rocks",
+   "x": 0.35,
+   "y": 0.1,
+   "n": 14,
+   "reach": 0.95,
+   "size": 60,
+   "seed": 13,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.067,
+   "what": "embers",
+   "x": 0.35,
+   "y": 0.12,
+   "n": 70,
+   "reach": 0.8,
+   "seed": 14,
+   "for": 1.0,
+   "from": "enemy",
+   "hit": 2
+  }
+ ],
+ "hits": [
+  {
+   "at": 0.467,
+   "push": 0.03,
+   "numbers": [
+    6214
+   ],
+   "row": 0,
+   "cut": -8
+  },
+  {
+   "at": 0.767,
+   "push": -0.03,
+   "numbers": [
+    9320
+   ],
+   "row": 4,
+   "cut": 24,
+   "y": 0.5
+  },
+  {
+   "at": 1.067,
+   "push": 0.07,
+   "big": 1,
+   "numbers": [
+    15540
+   ],
+   "ny": 0.72,
+   "cut": 86
+  }
+ ],
+ "freeze": [
+  {
+   "at": 0.48700000000000004,
+   "for": 0.04
+  },
+  {
+   "at": 0.787,
+   "for": 0.04
+  },
+  {
+   "at": 1.087,
+   "for": 0.09
+  }
+ ],
+ "dark": [
+  {
+   "at": 0.05,
+   "much": 0.45,
+   "color": "#06122c",
+   "for": 1.35,
+   "in": 0.2,
+   "out": 0.35
+  }
+ ],
+ "camera": [
+  {
+   "at": 0.3,
+   "zoom": 1.08,
+   "x": 0.45,
+   "y": 0.25,
+   "go": 0.15,
+   "back": 0.35,
+   "for": 1.1,
+   "from": "enemy"
+  }
+ ],
+ "shake": [
+  {
+   "at": 0.467,
+   "much": 0.008,
+   "for": 0.07
+  },
+  {
+   "at": 0.767,
+   "much": 0.008,
+   "for": 0.07
+  },
+  {
+   "at": 1.067,
+   "much": 0.022,
+   "for": 0.2
+  }
+ ],
+ "giant": [
+  {
+   "at": 0.467,
+   "pose": "hurt",
+   "hit": 0
+  },
+  {
+   "at": 1.75,
+   "pose": "stand"
+  }
+ ],
+ "stagger": [
+  {
+   "at": 1.087,
+   "rot": -3,
+   "x": -0.02,
+   "for": 0.35
+  }
+ ],
+ "rules": "see rules.json"
+}

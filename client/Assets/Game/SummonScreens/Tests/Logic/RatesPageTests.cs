@@ -31,7 +31,7 @@ namespace Game.SummonScreens.Tests
             SummonScreenTests.ToBanner(menu, "ba_lim");
             // The poster: whom, how likely, after how many at the latest. Nothing else, and nobody else.
             Assert.AreEqual("Your next summon: Kaeda Voss 1.03 %", menu.Part("Stage/Line/0").Text);
-            Assert.AreEqual("Kaeda Voss for sure by summon 90 since the last one", menu.Part("Stage/Line/1").Text);
+            Assert.AreEqual("Kaeda Voss for sure at least every 90 summons", menu.Part("Stage/Line/1").Text);
             Assert.That(menu.Part("Stage/Line/2").Text, Is.Null.Or.Empty);
 
             Assert.IsTrue(menu.Tap("Details"));
@@ -39,8 +39,8 @@ namespace Game.SummonScreens.Tests
             var words = SummonScreenTests.Lines(menu).Select(l => l.Words).ToArray();
             CollectionAssert.Contains(words, "Kaeda Voss joins \"Always here\" on 13 September 2099");
             CollectionAssert.Contains(words, "Kaeda Voss is not stronger than other 5-star heroes");
-            CollectionAssert.Contains(words, "Kaeda Voss for sure by summon 90 since the last one");
-            CollectionAssert.Contains(words, "Number 11 of 11, if none before it was Kaeda Voss");
+            CollectionAssert.Contains(words, "Kaeda Voss for sure at least every 90 summons");
+            CollectionAssert.Contains(words, "The last of 11, if none of them was Kaeda Voss yet");
             Assert.IsEmpty(words.Where(w => w.StartsWith("Of all", StringComparison.Ordinal) || w.Contains("Ascended") || w == "5 stars"));
 
             // Each number stands beside the line it belongs to.

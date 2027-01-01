@@ -275,6 +275,7 @@ public class ProgressConfigTests
         ["a goal for nobody"] = Of("s1_1", "nobody can meet the goal three", s => s["story"]!["goals"]![2]!["most"] = 0),
         ["a goal for everybody"] = Of("s1_1", "everybody meets the goal three", s => s["story"]!["goals"]![2]!["most"] = 4),
         ["a goal that gives what is not there"] = Of("s1_1", "rubies", s => s["story"]!["goals"]![0]!["gets"]![0]!["id"] = "rubies"),
+        ["a first win that gives what is not there"] = Of("s1_5", "rubies", s => s["story"]!["first"]![0]!["id"] = "rubies"),
         ["a time goal for nobody"] = Of("s1_1", "nobody can meet the goal fast", s => s["story"]!["goals"]![1]!["most"] = 0),
         ["after itself twice"] = Of("s1_3", "names \"s1_2\" 2 times", s => s["story"]!["after"] = new JArray("s1_2", "s1_2")),
         ["another order than the numbers"] = ("stages", "s1_7", "waits for s1_8, which comes after it in the story", r =>

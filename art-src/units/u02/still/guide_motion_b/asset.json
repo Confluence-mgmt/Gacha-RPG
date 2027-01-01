@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u02",
+  "tool": {
+    "name": "own script, tools/motion/plan_u02.py"
+  },
+  "model": "none, drawn by code",
+  "prompt": "Drawn by tools/motion/plan_u02.py: flat colored blocks that say only the pose, the size and the place of the four drawings of motion_b.",
+  "date": "2026-12-29T07:40:41Z",
+  "terms": {
+    "page": "https://github.com/Confluence-mgmt/Gacha-RPG",
+    "read_on": "2026-12-29"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "guide_motion_b.png",
+    "sha256": "23bd20620eb9cf64a25b9de294e025fe915685831516d68f9c77aebc0942f99e",
+    "bytes": 159797
+  }
+}

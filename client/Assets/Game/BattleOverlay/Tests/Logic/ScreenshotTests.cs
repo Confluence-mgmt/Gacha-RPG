@@ -409,9 +409,19 @@ namespace Game.BattleOverlay.Tests
                 pieces.Add(Json(new Piece("Figure " + ++kinds, PieceKind.Picture, new Box(place.X - wide / 2, place.HeadY, wide, place.Height)) { Picture = picture, Tint = figure.IsEnemy && !figure.IsGiant ? "faded" : "" }, seen, 0));
             }
             var k = 0;
+            // What is turned is turned round the middle of its group, and the painter turns each piece round its own.
+            var turned = desk.Overlay.Sheet.Groups.Where(g => g.On && g.Turn != 0).SelectMany(g => g.Marks.Select(m => (m.Id, Group: g))).ToDictionary(m => m.Id, m => m.Group);
             foreach (var (piece, alpha, dark, scale) in desk.Overlay.Sheet.Painted())
             {
-                pieces.Add(Json(piece, alpha, dark, scale));
+                var json = Json(piece, alpha, dark, scale);
+                if (turned.TryGetValue(piece.Id, out var group))
+                {
+                    float x = group.Box.MiddleX + group.X, y = group.Box.MiddleY + group.Y, dx = piece.Box.MiddleX - x, dy = piece.Box.MiddleY - y;
+                    var (sin, cos) = (Math.Sin(-group.Turn * Math.PI / 180), Math.Cos(-group.Turn * Math.PI / 180));
+                    json["box"] = new JArray(x + (dx * cos) - (dy * sin) - (piece.Box.Width / 2), y + (dx * sin) + (dy * cos) - (piece.Box.Height / 2), piece.Box.Width, piece.Box.Height);
+                    json["turn"] = -group.Turn;
+                }
+                pieces.Add(json);
                 k++;
             }
             Assert.AreEqual(desk.Overlay.Sheet.Pieces().Count(), k);
@@ -438,6 +448,30 @@ namespace Game.BattleOverlay.Tests
                 if (isWritten) File.WriteAllText(Path.Combine(folder, i.ToString("000") + ".json"), new JObject { ["pieces"] = Painted(it.Desk), ["layout"] = new JObject { ["canvas"] = new JArray(size.Width, size.Height) } }.ToString(Formatting.None));
             }
             Assert.IsTrue(it.Begun.Count == 7 && !it.IsOn, "eight Arts, each in time, and it is gone at the end");
+        }
+
+        /// <summary>
+        /// What T-221 is about, for whoever wants to look: FEED_FILM=1 writes 30 pictures a second into client/Build/film/feed (not in git), a folder for each part: a fight against the boss, items for
+        /// everybody, and the victory. Played always, written only then.
+        /// </summary>
+        [Test]
+        public void FeedFilm([Values("fight", "items", "victory")] string part, [Values(0, 1, 2)] int glass)
+        {
+            var isWritten = Environment.GetEnvironmentVariable("FEED_FILM") == "1";
+            var desk = new Desk(Fights.Start(1, part == "victory" ? null : Fights.WithALastingBoss), glass);
+            if (part == "fight") desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown && desk.Overlay.Balls.Flying.Count() > 4);
+            else if (part == "items") desk.Until(() => desk.Overlay.Bosses[0].IsShown && desk.Group("Glow").On);
+            else desk.Until(() => desk.Overlay.End.Phase == EndPhase.Word);
+            var folder = Path.Combine(Fights.InRepo("client"), "Build/film/feed", part, Desk.Glasses[glass].Name);
+            if (isWritten) Directory.CreateDirectory(folder);
+            var size = desk.Glass;
+            for (var i = 0; i < 30 * (part == "victory" ? 3 : 2.5f); i++)
+            {
+                if (isWritten) File.WriteAllText(Path.Combine(folder, i.ToString("000") + ".json"), new JObject { ["pieces"] = Painted(desk), ["layout"] = new JObject { ["canvas"] = new JArray(size.Width, size.Height) } }.ToString(Formatting.None));
+                desk.Picture();
+                desk.Picture();
+            }
+            Assert.IsTrue(part != "fight" || desk.Overlay.Balls.Flying.Any() || desk.Overlay.Numbers.Shown.Any());
         }
 
         /// <summary>The light of a full gauge falls on the edge of the next card too. The frame itself does not.</summary>

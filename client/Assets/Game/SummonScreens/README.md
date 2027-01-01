@@ -30,21 +30,39 @@ Of many, each runs by in 0.35 s, one of 5 stars or more stops the run and the po
 Skip stops only at a new 5-star and at every Ascended. `RevealPopUp` moves the same parts all the time, so nothing is built while it is open.
 A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; without one there is none.
 
+- **All of them at the end** come .06 s apart, each from 115% to 100% in .12 s, the best one last with a thin ring (`RevealPopUp.Apart`). Until it stands a tap only shows all, so a
+  hurried finger never pulls again. With "Less shaking" they simply stand there. The numbers are our own judgement.
 - **Under the finger**: the crystal is pulled down 400 units, the ring makes a third of a turn, its eight jewels light up one by one. Let go
   before, and it turns back. A tap, or the button, does the same by itself in 0.35 s.
 - **Told without color**: three, four or five rings of light. An Ascended one has five, and the portal tears the air open to both sides.
 - **Eyes**: one burst of 0.16 s in the middle of the ring, the rings are thin lines, and the shine leaves the dark arms of the light dark
   (rulings R85, R87). With "Less shaking" (`RevealPopUp.Still`) nothing turns.
   With "Fewer flashes" (`RevealPopUp.Calm`) nothing bursts: a soft light comes and goes in 0.4 s.
-- **Sound**: `Sounds.Make(Sound.Portal)`, a deep rush, then a clear high note as the rings begin. No louder
+- **Sound**: `Blows/portal`, .42 s of deep grinding, then air and light as the rings begin; no note and no bell. No louder
   than a Break. Later portals of the same pull, and one he skips to, have `PortalShort`, the later ones at about half.
   `PortalSound` plays both, as loud as effects are set. `SummonFeature` tells `RevealPopUp` once, at the start of the app: a test that
   puts something else there puts back what it found, or the scene tests after it have a silent portal (`WhatUnityToldThePortalStays`).
 
-## A unit on the stage
+## A hero on the stage
 
-As soon as a unit has art, `FigureOnStage` plays its own actions `skill`, `arts`, `true_arts`, `super_arts`. Until then a plain figure
-makes a stand-in move in the measured time. Nothing has to be switched. Pictures of this folder: the arrows are drawn by `Preview~/pictures.mjs`,
+**Who has score sheets plays** (`Resources/Motion/<unit>/`, `Motion/README.md`). `StageFight` is a real fight without a screen: he alone against a giant who stands and never falls, everything free, each move
+tapped as a player would. So drawings, painted effects, camera, dark and the limits of light (R85) are those of the battle, and whoever gets sheets plays here the same day: `StageFightTests` takes every folder that has some.
+`StageGlass` and `StagePainter` only draw it, far beside the scene, before a camera of its own whose picture fills `Stage/Ground`. It draws when the page asks, so it stands still under a pop-up. One hero is kept at most, and freed when the
+banner is left. **The same numbers as the painters of the Battle scene:** those need that scene and are internal, so whoever changes `MotionLook`, `GiantLook`, `PlacePainter`, `FieldPainter`, `StruckPainter` or `EffectPainter` looks here too.
+
+**Who has none stands there as his painting**, which breathes before a light of his element, with the names of his moves, and a line says that it is painted. The same for somebody whose files turn out to be broken. The figures that code
+moves (`FramePlayer/README.md`) are not shown here: a banner sells, and they are stand-ins.
+
+**The cut-in (T-217)** has its place: set `StageFigures.CutIn`. It is asked before each move, the fight waits until it is over, and it may lay what it likes into `Stage/Ground`. Null: the moves follow each other.
+
+To look at it without Unity: the test `StagePictures` (`client/Dotnet/Tests`) draws moments of each move into `client/Build/stage`.
+
+## Pictures in the list
+
+Each banner has a picture of its own (`SummonPage.Pictures`): behind a hero the place of his element, the portal for the one that is always there, weapons for equipment. Where two want the same, the later one gets another place
+that we own. The hero is cut out at the hip (`BannerArt.Hero`), whoever cannot be cut out is there with head and shoulders.
+
+Pictures of this folder: the arrows are drawn by `Preview~/pictures.mjs`,
 all others are put together by `Preview~/portal.py` from our own painted sheets (ring and light from `signs_4`, crystal from `emblem_shard`, sky from
 `field_a_far2`, field from the look). A better one with the same name in `Resources/Looks/Plain/Pictures` takes its place.
 
@@ -58,7 +76,7 @@ run the tests (`--filter FullyQualifiedName~SummonScreens`), copy the pictures o
 |---|---|---|---|
 | `Summon` | 395 | first banner 966 x 440, the next 1016 x 255, one every 325, ends at the right corner, over the first picture and on the edge of the others (an exception for `overlap` in `SummonSceneTests`), no Back | no flag for trying a unit out and no tickets: we have neither. An end is told as the time that is left |
 | `Banner` | 396.5 | stage from edge to edge, 383 to 1137, words about what is sure at its foot, arrows that blink, dots, room and crystals, counter, bought and free, both pulls, end and Details | no try-out, no pull for bought crystals only: their places are free. The counter says how near the sure one is, or the free choice; there is no exchange. `Counter` and `Details` are larger on purpose (240 x 124 and 200 x 124, there 170 x 95 and 135 x 67): each has to be hit with a finger and holds a word beside its sign |
-| `Banner-draws`, `-moves`, `-arts` | 402 to 415 | name and kind at the top left, small figure on a floor that goes back, note at the foot, moves one after the other for as long as there, page stays until the player turns it | a plain figure until there is art. No name of the move: there are none in `strings/` yet, `skill.[id]` in the names shows one |
+| `Banner-draws`, `-moves`, `-arts` | 402 to 415 | name and kind at the top left, small figure on a floor that goes back, note at the foot, moves one after the other for as long as there, page stays until the player turns it | all four names stand at the foot, the one that is on now is lit. Against a giant, where the recording shows an empty floor: our light is measured on one |
 | `Banner-slides` | 401 | a page goes out sideways, the next one comes after it | in the time of the look, 0.25 s, there about 0.3 |
 | `Banner-values` | 434 | element and stars on top, name under them, values left, figure right | what the moves do is not there: no such texts yet |
 | `Chances`, `Pulls` | not opened there | - | specification, 9.4 |
@@ -66,7 +84,7 @@ run the tests (`--filter FullyQualifiedName~SummonScreens`), copy the pictures o
 | `Portal`, `-pulled`, `-opens`, `-3-rings`, `-runs`, `-Ascended`, `-steps-out`, `-lands`, `-art`, `-all` | not shown there | - | add-on 8: ours alone |
 
 Measured there: the poster turns after 4.4 s, the arrows change every 0.6 s, Skill 2.7 s, then the three others 2.0, 2.3 and 4.9 s.
-The portal has the only sound of these pages (above); there is no music yet.
+The portal has the only sound of these pages (above). The music is `summon`.
 
 `ScreenshotTests.Places` holds the places on three kinds of glass without Unity. The pictures `summon`, `banner`, `chances`,
 `summon-price` and `portal` come from Unity after each merge.

@@ -46,6 +46,7 @@ public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends
         else mine = null;
         var shown = await ShownAsync(Command, me, mates, [.. top.Select(one => one.Player).Where(one => one != me && !mates.Contains(one))], cancel);
         var named = await names.ReadAsync(Command, shown, cancel);
+        var leaders = await LeadersAsync(Command, shown, cancel);
         return new()
         {
             Boss = week.Boss,
@@ -63,7 +64,19 @@ public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends
             IsMe = one.Player == me,
             IsFriend = mates.Contains(one.Player),
             Name = named.GetValueOrDefault(one.Player, NameBook.None), // of those who are shown alone
+            Leader = leaders.GetValueOrDefault(one.Player, ""), // the same
         };
+    }
+
+    /// <summary>Who stands first in the first team of each of these. Whoever has no team is not in it.</summary>
+    private static async Task<Dictionary<Guid, string>> LeadersAsync(Func<string, NpgsqlCommand> command, IReadOnlyCollection<Guid> players, CancellationToken cancel)
+    {
+        var leaders = new Dictionary<Guid, string>();
+        await using var read = command("SELECT DISTINCT ON (t.player_id) t.player_id, u.unit FROM teams t JOIN units u ON u.player_id = t.player_id AND u.id = t.unit_id WHERE t.player_id = ANY(@players) AND t.team = 1 ORDER BY t.player_id, t.place");
+        read.Parameters.AddWithValue("players", players.ToArray());
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel)) leaders.Add(row.GetGuid(0), row.GetString(1));
+        return leaders;
     }
 
     /// <summary>

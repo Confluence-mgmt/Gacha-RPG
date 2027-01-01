@@ -463,7 +463,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         // Only drops that a stage really gives.
         var used = tables.StageTable.All.SelectMany(s => s.LuckTable is { } luck ? s.Drops.Append(luck) : s.Drops).ToHashSet(StringComparer.Ordinal);
         foreach (var drop in tables.DropTable.All.Where(d => used.Contains(d.Id))) Give(drop.Entries.Select(e => e.Reward));
-        foreach (var stage in tables.StageTable.All) Give((stage.Story?.Goals ?? []).SelectMany(goal => goal.Gets));
+        foreach (var stage in tables.StageTable.All) Give((stage.Story?.Goals ?? []).SelectMany(goal => goal.Gets).Concat(stage.Story?.First ?? []));
         // The free summon of the first session. What has no chance is refused in its own check.
         foreach (var id in config.Story?.FirstSession.FreeSummon.Pool ?? []) sources.Add((RewardKind.Unit, id));
         Give(DailyRewards.Where(line => !line.Retired).SelectMany(line => line.Rewards));

@@ -9,6 +9,7 @@ set -euo pipefail
 # shellcheck disable=SC2015
 [ $# = 1 ] && [ -n "$1" ] || die 2 "usage: scripts/save-notes.sh \"<what is going on now>\""
 need git python3
+no_skip_words "$1"
 top=$(git rev-parse --show-toplevel 2>/dev/null) || die 2 "there is no git repository here yet. First: git init -b $MAIN, then commit everything once."
 cd "$top"
 [ "$(git branch --show-current)" = "$MAIN" ] || die 2 "run this in the folder that is on $MAIN."
@@ -16,12 +17,12 @@ cd "$top"
 not_notes() { grep -vE '^docs/|^[^/]+\.md$' || true; }
 rules() { python3 -I scripts/lint_project.py || die 1 "the project rules are broken, see above. Nothing was pushed."; }
 
-staged=$(git diff --cached --name-only | not_notes)
+staged=$(git diff --cached --no-renames --name-only | not_notes)
 [ -z "$staged" ] || die 2 "these are not notes and need a branch and a review: $staged"
 remote=yes; git remote get-url origin >/dev/null 2>&1 || remote=''
 if [ -n "$remote" ]; then
   fetch_all
-  ahead=$(git diff --name-only "origin/$MAIN...HEAD" | not_notes)
+  ahead=$(git diff --no-renames --name-only "origin/$MAIN...HEAD" | not_notes)
   [ -z "$ahead" ] || die 2 "your local $MAIN holds commits that nobody checked, with: $ahead"
 fi
 
@@ -33,7 +34,7 @@ if n != 1: sys.exit("PROGRESS.md has no line that starts with Heartbeat:")
 open("PROGRESS.md", "w", encoding="utf-8").write(t)'
 rules
 git add -A -- docs ./*.md
-left=$(git status --porcelain -- . ':!docs' | sed 's/^...//' | not_notes)
+left=$(git status --porcelain --no-renames -- . ':!docs' | sed 's/^...//' | not_notes)
 [ -z "$left" ] || say "NOT saved, because these are not notes: $(printf "%s" "$left" | tr "\n" " ")"
 git diff --cached --quiet || git commit -q -m "Notes: $1"
 [ -n "$remote" ] || { say "committed. There is no remote, so it is only on this machine."; exit 0; }

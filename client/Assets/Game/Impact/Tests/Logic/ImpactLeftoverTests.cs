@@ -52,7 +52,7 @@ namespace Game.Impact.Tests
         public void TheLastHitHasASmallLightWhenThereIsNoRoomForALargeOne()
         {
             // A fight in whose last second the place where he falls was not bright too often: there the guard would refuse the small one too.
-            const ulong Seed = 6;
+            const ulong Seed = 7; // 6 until T-258: two heaviest blows never fall together now, and there the same place was bright too often. Of the first twelve fights 7 are like that, before 8
             var end = Fights.Start(Seed, Fights.WithSetHealth);
             Fights.PlayUntil(end, () => end.IsOver);
             var stage = Stage.Of(Fights.Start(Seed, Fights.WithSetHealth), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
@@ -180,14 +180,14 @@ namespace Game.Impact.Tests
         {
             var stage = Stage.Quiet();
             var enemy = stage.Enemy.Unit.Index;
-            // A cut-in in the same moment, before the Break: other sounds drop out, its bell only waits.
+            // A cut-in in the same moment, before the Break: other sounds drop out, its own sound only waits.
             stage.Show.Strike(StrikeKind.Skill, 0, enemy, Element.Fire);
             stage.Show.Call(0, ActionSlot.Arts);
             stage.Show.Strike(StrikeKind.Break, 0, enemy, Element.Fire);
             stage.Rest(.1f);
             Assert.IsEmpty(stage.Heard);
             stage.Rest(.1f);
-            CollectionAssert.AreEquivalent(new[] { Sound.Bell, Sound.Break }, stage.Heard.Where(h => h.Sound != Sound.Rush).Select(h => h.Sound));
+            CollectionAssert.AreEquivalent(new[] { Sound.CutIn, Sound.Break }, stage.Heard.Where(h => h.Sound != Sound.Rush).Select(h => h.Sound));
             Assert.IsTrue(stage.Heard.All(h => h.At > .115f), "none of them in the silence");
         }
 
