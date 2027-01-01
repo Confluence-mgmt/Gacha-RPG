@@ -171,7 +171,7 @@ namespace Game.Units.Tests
                     var word = menu.Part("Up").Text ?? "";
                     if (words.LastOrDefault() != word) words.Add(word);
                     bars.Add(menu.Part("Bar").Value);
-                    Assert.AreEqual(1389, menu.Place("Up").Y + menu.Place("Up").Height / 2, 1, "over the bar, as measured");
+                    Assert.That(menu.Place("Up").X, Is.GreaterThan(menu.Place("Quiet").Right), "never over the values");
                 }
                 CollectionAssert.AreEqual(Enumerable.Repeat(Enumerable.Range(1, 8).Select(n => "LEVEL UP".Substring(0, n)).Append(""), 3).SelectMany(w => w), words.SkipWhile(w => w == ""));
                 CollectionAssert.IsOrdered(bars);
@@ -537,6 +537,31 @@ namespace Game.Units.Tests
             menu.Tap("Fill");
             menu.Pass(300);
             StringAssert.Contains("no material that helps", Says(menu));
+        }
+
+        /// <summary>On every glass, before, in and after the show: nothing of it crosses the plate with the values, and on a tall phone no hole is left under it (review of 55118eaa).</summary>
+        [Test]
+        public void NothingCrossesTheValues([Values("Units_enhance", "Units_break", "Units_evolve")] string page, [Values(0, 1, 2)] int glass)
+        {
+            using var menu = page == "Units_evolve" ? Open(page, 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 1, 60)), glass) : Open(page, 104, null, glass);
+            if (menu.Has("Fill")) menu.Tap("Fill");
+            menu.Pass(300);
+            void Look(string when)
+            {
+                var plate = menu.Place("Quiet");
+                foreach (var id in new[] { "Bar", "Next", "Up", "Word", "Word/Band", "Level", "Level/Plate", "Tag", "Panel", "Says" })
+                    if (menu.Has(id) && menu.Place(id) is { Width: > 1 } box && box.Within(plate) is { } both)
+                        Assert.That(Math.Min(both.Width, both.Height), Is.LessThan(1), id + " " + when);
+                Assert.That(menu.Place("Bar").Y - plate.Bottom, Is.InRange(0, 40), "no hole " + when);
+                Assert.That(menu.Place("Panel").Y - menu.Place("Bar").Bottom, Is.InRange(0, 40), "no hole " + when);
+            }
+            Look("before");
+            menu.Tap("Main");
+            for (var i = 0; i < 9; i++)
+            {
+                menu.Pass(900);
+                Look("after " + i);
+            }
         }
 
         /// <summary>LEVEL UP comes while the sentence stands there: neither lies over the other, on no glass, and the sentence stands in the middle.</summary>

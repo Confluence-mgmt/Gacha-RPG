@@ -18,7 +18,7 @@ namespace Game.Units
     public abstract class GrowPage : MenuPage
     {
         /// <summary>
-        /// After the answer, in milliseconds, as measured in the recording: light from the places, a flash on the figure, the word over the values.
+        /// After the answer, in milliseconds, as measured in the recording: light from the places, a flash on the figure, the word beside the values.
         /// Then the figure says something, the values are at their end at once, and the bar runs one step after the other. At each step it
         /// reaches, UpFor long, two words come letter by letter.
         /// </summary>
@@ -88,7 +88,7 @@ namespace Game.Units
             if (sheet == null)
             {
                 yield return Make.Part("Coming/Name", "name-plate", "top", 40, 615, 424, 58, e => e.State = State.Loading);
-                yield return Make.Part("Coming/Values", "panel", "top", 40, 760, 520, 460, e => e.State = State.Loading);
+                yield return Make.Part("Coming/Values", "panel", "amid", 40, 886, 520, 460, e => e.State = State.Loading);
                 yield return Make.Part("Coming/Places", "panel", "bottom", 4, 1552, 1072, 333, e => e.State = State.Loading);
                 yield break;
             }
@@ -102,8 +102,8 @@ namespace Game.Units
                 foreach (var e in Lights()) yield return e;
             if (_phase == 1 || _phase == 2)
             {
-                // The values lie under it: a quiet band, so that the word is read and not they.
-                yield return Make.Part("Word/Band", "art", "top", 90, 800, 900, 146, e => (e.Art, e.Tint) = ("band", "shade"));
+                // The platform lies under it: a quiet band, so that the word is read.
+                yield return Make.Part("Word/Band", "art", "amid", 560, 1160, 516, 146, e => (e.Art, e.Tint) = ("band", "shade"));
                 yield return Word();
             }
             if (_phase != 3) yield break;
@@ -248,8 +248,8 @@ namespace Game.Units
             }
         }
 
-        /// <summary>What he says lies over the plate with his level.</summary>
-        private bool Speaks => _before != null && _phase == 3;
+        /// <summary>The words of the show stand where the plate with his level is.</summary>
+        private bool InTheWords => _before != null && _phase > 0;
 
         private static float[] PlaceAt(int place) => new[] { 32f + 211.5f * place, 1618, 160, 160 };
 
@@ -259,7 +259,7 @@ namespace Game.Units
             // He stands before the plate of the values: a fist or a long weapon may lie over its edge.
             foreach (var e in TeamStrip.Stage(s.Unit, s.Element, s.Ascended, s.Picture, s.PictureTint))
             {
-                if (e.Id == "Platform") yield return Make.Part("Quiet", "art", "top", 0, 526, 556, 716, q => q.Art = "grow_panel");
+                if (e.Id == "Platform") yield return Make.Part("Quiet", "art", "tall", 0, 526, 556, 968, q => q.Art = "grow_panel");
                 yield return e;
             }
             if (s.Element != null) yield return Make.Part("Element", "element-badge", "top", 36, 551, 54, 54, e => e.Icon = s.Element);
@@ -273,35 +273,33 @@ namespace Game.Units
                 if (_before == null && Grows(line)) yield return Make.Part("Line/" + i + "/Arrow", "art", "top", 446, y + 17, 24, 24, e => (e.Art, e.Tint) = ("icon_next", "gain"));
             }
             yield return Make.Part("Info", "icon-button", "top", 632, 540, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
-            yield return Make.Text("ValuesTitle", "top", 40, 742, 520, 42, s.ValuesTitle, "rule");
+            yield return Make.Text("ValuesTitle", "amid", 40, 868, 520, 42, s.ValuesTitle, "rule");
             for (var i = 0; i < s.Values.Length; i++)
             {
-                yield return Make.Text("Value/" + i + "/Name", "top", 58, 804 + 45 * i, 150, 44, s.Values[i].Name, i < UnitPage.ValueRoles.Length ? UnitPage.ValueRoles[i] : "label");
+                yield return Make.Text("Value/" + i + "/Name", "amid", 58, 930 + 45 * i, 150, 44, s.Values[i].Name, i < UnitPage.ValueRoles.Length ? UnitPage.ValueRoles[i] : "label");
                 if (_before == null && Grows(s.Values[i])) yield return Arrow(i, 0);
             }
-            // What the unit says lies there for a while.
-            var plates = !Speaks;
-            if (s.PlatesTitle != null && plates) yield return Make.Text("PlatesTitle", "top", 40, 994, 520, 42, s.PlatesTitle, "rule");
-            for (var i = 0; plates && i < s.Plates.Length; i++)
+            if (s.PlatesTitle != null) yield return Make.Text("PlatesTitle", "bottom", 40, 1246, 520, 42, s.PlatesTitle, "rule");
+            for (var i = 0; i < s.Plates.Length; i++)
             {
                 var (text, then, tint, later) = s.Plates[i];
-                var y = 1038 + 65 * i;
-                yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
+                var y = 1290 + 65 * i;
+                yield return Make.Part("Plate/" + i, "name-plate", "bottom", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
                 if (later)
                 {
-                    yield return Make.Text("Plate/" + i + "/Then", "top", 270, y, 270, 51, then, "quiet");
+                    yield return Make.Text("Plate/" + i + "/Then", "bottom", 270, y, 270, 51, then, "quiet");
                     continue;
                 }
-                yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
-                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
+                yield return Make.Part("Plate/" + i + "/Arrow", "art", "bottom", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
+                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "bottom", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
             }
-            if (s.Level != null && !Speaks) yield return Make.Part("Level/Plate", "name-plate", "top", TeamStrip.GrowMiddle - 100, 1082, 200, 54);
-            if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "top", 656, 1142, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
+            if (s.Level != null && !InTheWords) yield return Make.Part("Level/Plate", "name-plate", "amid", TeamStrip.GrowMiddle - 100, 1208, 200, 54);
+            if (s.Tag != null && _before == null) yield return Make.Part("Tag", "second-button", "amid", 656, 1268, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
             if (s.HasSteps)
             {
-                yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => (e.Icon, e.Tint) = ("minus", s.AtLeast ? "off" : null));
-                yield return Make.Part("More", "icon-button", "bottom", 866, 1428, 124, 124, e => (e.Icon, e.Tint) = ("plus", s.AtMost ? "off" : null));
+                yield return Make.Part("Less", "icon-button", "bottom", 580, 1388, 124, 124, e => (e.Icon, e.Tint) = ("minus", s.AtLeast ? "off" : null));
+                yield return Make.Part("More", "icon-button", "bottom", 940, 1388, 124, 124, e => (e.Icon, e.Tint) = ("plus", s.AtMost ? "off" : null));
             }
 
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
@@ -354,9 +352,9 @@ namespace Game.Units
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
-                var (y, v) = (804 + 45 * i, s.Values[i]);
-                yield return Make.Text("Value/" + i + "/Now", "top", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 126, 44, Then(v), v.Full ? "full" : "gain");
+                var (y, v) = (930 + 45 * i, s.Values[i]);
+                yield return Make.Text("Value/" + i + "/Now", "amid", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
+                yield return Make.Text("Value/" + i + "/Then", "amid", 424, y, 126, 44, Then(v), v.Full ? "full" : "gain");
             }
             if (s.Star is { } star)
             {
@@ -365,15 +363,15 @@ namespace Game.Units
                 yield return Make.Text("Star/Now", "top", 412, 551, 56, 52, star.Write(At(star, _before?.Star)), "onStar", "center");
                 yield return Make.Text("Star/Then", "top", 500, 551, 50, 52, Then(star), "gain");
             }
-            if (s.Level is { } level && !Speaks) yield return Make.Text("Level", "top", TeamStrip.GrowMiddle - 95, 1084, 190, 50, level.Write(At(level, _before?.Level)), "number", "center");
+            if (s.Level is { } level && !InTheWords) yield return Make.Text("Level", "amid", TeamStrip.GrowMiddle - 95, 1210, 190, 50, level.Write(At(level, _before?.Level)), "number", "center");
             var full = _before == null ? s.Full : _before.Full + (s.Full - _before.Full) * run;
             var more = _before == null ? Math.Max(0, s.FullThen - s.Full) : 0;
-            yield return Make.Part("Bar", "progress-bar", "bottom", 256, 1472, 603, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
-            yield return Make.Text("Next", "bottom", 430, 1509, 430, 46, s.Next, "small", "right");
-            yield return Make.Text("Up", "bottom", 404, 1354, 560, 70, Up(), "title");
+            yield return Make.Part("Bar", "progress-bar", "bottom", 24, 1512, s.HasSteps || s.Next == null ? 1032 : 660, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
+            yield return (s.HasSteps ? Make.Text("Next", "bottom", 710, 1404, 224, 92, s.Next, "small", "center", true) : Make.Text("Next", "bottom", 700, 1506, 356, 46, s.Next, "small", "right"));
+            yield return Make.Text("Up", "amid", 715, 1198, 360, 70, Up(), "title");
         }
 
-        /// <summary>Over the middle of the bar. A letter stays where it came.</summary>
+        /// <summary>Under the feet of the figure, where his level stands when nothing runs: never over the values. A letter stays where it came.</summary>
         private string? Up()
         {
             if (_before == null) return null;
@@ -401,7 +399,7 @@ namespace Game.Units
             var (toX, toY) = (TeamStrip.GrowMiddle, TeamStrip.GrowFeet - 160);
             var flash = Math.Max(0, Math.Min(1, (_since - FlashFrom) / (Flash - FlashFrom)));
             var glow = Math.Max(2, 640 * (float)Math.Sin(Math.PI * flash));
-            yield return Make.Part("Glow", "art", "top", toX - glow / 2, toY - glow / 2, glow, glow, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
+            yield return Make.Part("Glow", "art", "amid", toX - glow / 2, toY - glow / 2, glow, glow, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
             for (var i = 0; i < _from.Length; i++)
             {
                 var burns = (_since - FireEvery * i) / FireFor;
@@ -417,15 +415,15 @@ namespace Game.Units
                     var (now, next) = (At(t), At(t + .02f));
                     var wide = t >= 1 || t <= 0 ? 2 : 190 - 40 * tail;
                     var turn = (float)(Math.Atan2(next.Y - now.Y, next.X - now.X) * 180 / Math.PI);
-                    yield return Make.Part("Light/" + i + "/" + tail, "art", "top", now.X - wide / 2f, now.Y - wide / 10f, wide, wide / 5f, e => (e.Art, e.Tint, e.Turn) = ("grow_ribbon", Colors[i % Colors.Length], turn));
+                    yield return Make.Part("Light/" + i + "/" + tail, "art", "amid", now.X - wide / 2f, now.Y - wide / 10f, wide, wide / 5f, e => (e.Art, e.Tint, e.Turn) = ("grow_ribbon", Colors[i % Colors.Length], turn));
                 }
             }
             var ring = Math.Max(2, 520 * (float)Math.Sin(Math.PI * flash));
-            yield return Make.Part("Flash", "art", "top", toX - ring / 2, toY - ring / 2, ring, ring, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
+            yield return Make.Part("Flash", "art", "amid", toX - ring / 2, toY - ring / 2, ring, ring, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
         }
 
-        /// <summary>What was done, letter by letter over the values. A letter stays where it came.</summary>
-        private Element Word() => Make.Text("Word", "top", 185, 783, 700, 180, Letters(_word, _since - Flash, WordComes), "mainBig");
+        /// <summary>What was done, letter by letter at the feet of the figure, beside the values that it changed. A letter stays where it came.</summary>
+        private Element Word() => Make.Text("Word", "amid", 606, 1143, 466, 180, Letters(_word, _since - Flash, WordComes), "mainBig");
 
         private static string Letters(string word, float age, float all) => word.Substring(0, Math.Max(1, Math.Min(word.Length, 1 + (int)(age / all * word.Length))));
 
@@ -445,6 +443,6 @@ namespace Game.Units
 
         private static bool Grows(GrowValue value) => value.Then is { } then && then != value.Now;
 
-        private static Element Arrow(int i, float more) => Make.Part("Value/" + i + "/Arrow", "art", "top", 380 - more, 810 + 45 * i - more, 32 + 2 * more, 32 + 2 * more, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+        private static Element Arrow(int i, float more) => Make.Part("Value/" + i + "/Arrow", "art", "amid", 380 - more, 936 + 45 * i - more, 32 + 2 * more, 32 + 2 * more, e => (e.Art, e.Tint) = ("icon_next", "gain"));
     }
 }

@@ -44,7 +44,11 @@ namespace Game.Menu
             var parts = new List<Element>();
             for (var row = _top; row < Math.Min(_top + _rows, RowsOf(count)); row++) Row(row, parts);
             // Its end stands from the beginning: the way of a finger does not change while rows walk.
-            if (count > 0) parts.Add(Make.Room(_name + "/End", Placing.List, Bottom(count) - 10, 10));
+            if (count == 0) return parts;
+            var end = Make.Room(_name + "/End", Placing.List, Bottom(count) - 10, 10);
+            // Where its rows lie, also those that are not drawn: the window ends with a whole one, and is the same one when the page is drawn anew at the end of the list.
+            end.Rows = new[] { _first.Y, _first.Height, _down, RowsOf(count) };
+            parts.Add(end);
             return parts;
         }
 

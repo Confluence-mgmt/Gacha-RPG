@@ -141,6 +141,69 @@ namespace Game.Menu.Tests
             Assert.AreEqual((true, true, true), (Seen("List/More"), Seen("List/Foot edge"), Seen("List/Foot edge/Line")));
         }
 
+        private sealed class Cards : MenuPage
+        {
+            private readonly LongList _list = new LongList("Card", 5, new Box(36, 552, 168, 168), 204, 184);
+            public override string Title => "Cards";
+            public override IEnumerable<Element> Parts() => _list.Parts(Count, i => new Element { Part = "item-card", Text = i + "" }, Pushed);
+            public static int Count;
+
+            public override void Tick(float milliseconds)
+            {
+                foreach (var e in _list.Walked(Pushed)) Change(e);
+            }
+
+            public void Again() => Show();
+        }
+
+        /// <summary>A long list draws only the rows in sight. Its window is as high as before when the page is drawn anew at its end, where others are in sight (review of 55118eaa: it grew by 33).</summary>
+        [Test]
+        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2)] int glass)
+        {
+            Cards.Count = count;
+            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            Box Window() => menu.Pieces.First(p => p.Id.StartsWith("Card/", System.StringComparison.Ordinal) && p.Window != null).Window!.Value;
+            var before = Window();
+            foreach (var at in new[] { 100_000f, 500, 0 })
+            {
+                menu.Scroll(at);
+                menu.Pass(50);
+                var end = menu.ListAt;
+                ((Cards)menu.Desk.Page!).Again();
+                menu.Pass(1000);
+                Assert.AreEqual(before, Window(), count + " at " + at);
+                Assert.AreEqual(end, menu.ListAt, .01f);
+            }
+        }
+
+        /// <summary>The arrow says that something follows. Empty space is nothing.</summary>
+        [Test]
+        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2)] int glass)
+        {
+            Cards.Count = count;
+            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            bool Arrow() => menu.Moved().Any(p => p.Id == "List/More");
+            menu.Scroll(100_000);
+            menu.Pass(50);
+            var end = menu.ListAt;
+            Assert.IsFalse(Arrow());
+            for (var back = 2; back < 60; back += 6)
+            {
+                if (back > end) break;
+                menu.Scroll(end - back);
+                menu.Pass(50);
+                var last = menu.Pieces.Where(p => p.Id.StartsWith("Card/", System.StringComparison.Ordinal)).Max(p => p.Box.Bottom) - menu.ListAt;
+                var window = menu.Pieces.First(p => p.Id.StartsWith("Card/", System.StringComparison.Ordinal)).Window!.Value;
+                Assert.AreEqual(last > window.Bottom + 3, Arrow(), back + " before the end");
+            }
+        }
+
         private sealed class Over : MenuPopUp
         {
             public override IEnumerable<Element> Parts() => Enumerable.Range(0, 20).Select(i => Make.Part("Line/" + i, "list-row", "list", 100, 563 + 150 * i, 880, 134, e => e.Text = "Line " + i));

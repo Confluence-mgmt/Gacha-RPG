@@ -421,6 +421,8 @@ namespace Game.SummonScreens.Tests
                     Assert.AreEqual(glass.Width / 2, ring.MiddleX, 1, name + banner);
                     Assert.That(ring.Y, Is.GreaterThan(ground.Y), name + banner);
                     Assert.That(ring.Bottom, Is.LessThanOrEqualTo(menu.Place("Stage/Band/Words").Y), name + banner + ": no words on its rim");
+                    Assert.That(ring.Height, Is.GreaterThan(.9f * (menu.Place("Stage/Band/Words").Y - ground.Y)), name + banner + ": all the room over the words");
+                    Assert.That(menu.Place("Stage/Band/Words").Bottom, Is.LessThanOrEqualTo(ground.Bottom).And.GreaterThan(ground.Bottom - 20));
                 }
         }
 

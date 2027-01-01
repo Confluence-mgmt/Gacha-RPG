@@ -277,8 +277,9 @@ namespace Game.UiKit
         private bool IsNeeded(Element sill)
         {
             var at = _surface!.ListAt;
-            if (sill.Art != "edge_out" && sill.Art != "line") return _placing.ListWay - at > 4;
             var end = _placing.Window.Bottom + at;
+            // The air under the last row is nothing that follows.
+            if (sill.Art != "edge_out" && sill.Art != "line") return _placing.ListWay - at > 4 && _layout.Elements.Any(e => e.At == Placing.List && _at.TryGetValue(e.Id, out var row) && row.Width > 1 && row.Bottom > end + 3);
             foreach (var e in _layout.Elements)
                 if (e.At == Placing.List && _at.TryGetValue(e.Id, out var row) && row.Width > 1 && row.Y < end - 3 && row.Bottom > end + 3) return true;
             return false;
