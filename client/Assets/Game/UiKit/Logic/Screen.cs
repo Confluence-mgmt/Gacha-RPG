@@ -70,6 +70,9 @@ namespace Game.UiKit
         [JsonProperty("flag")] public string? Flag;
         [JsonProperty("flagTint")] public string? FlagTint;
 
+        /// <summary>A flag that has to be read among many small cards: higher, and in this role. Null: the quiet one.</summary>
+        [JsonProperty("flagRole")] public string? FlagRole;
+
         /// <summary>It is the frame of the menus, such as the top bar: it stands still while one page goes and the next one comes.</summary>
         [JsonProperty("still")] public bool Still;
 
@@ -185,6 +188,9 @@ namespace Game.UiKit
     {
         public const float DrawnWidth = 1080, DrawnHeight = 2340, DrawnAbove = 140, DrawnBelow = 100;
         public const string List = "list", Sill = "sill";
+
+        /// <summary>The form of a picture in the field that belongs to a card, as a ring round it: it keeps its size and its side as the card does.</summary>
+        public const string Drawn = "drawn";
 
         /// <summary>Between the window of a list and what hangs above and stands below it.</summary>
         public const float Air = 10;
@@ -308,7 +314,7 @@ namespace Game.UiKit
                     var tall = r.Height + Down - Up;
                     return new Box(_glass.Width / 2 + r.MiddleX - DrawnWidth / 2 - r.Width * tall / r.Height / 2, r.Y + Up, r.Width * tall / r.Height, tall);
                 case "field":
-                    float top = _fieldTop + Up, share = (_fieldEnd + Down - top) / (_fieldEnd - _fieldTop), small = e.Part == "art" ? Math.Min(1, share) : 1; // words stay as large as they are
+                    float top = _fieldTop + Up, share = (_fieldEnd + Down - top) / (_fieldEnd - _fieldTop), small = e.Part == "art" && e.Form != Drawn ? Math.Min(1, share) : 1; // words stay as large as they are
                     float w = r.Width * small, h = r.Height * small;
                     return new Box(_glass.Width / 2 + (r.MiddleX - DrawnWidth / 2) * small - w / 2, top + (r.MiddleY - _fieldTop) * share - h / 2, w, h);
                 default: throw new FormatException(e.Id + ": nobody knows the place '" + e.At + "'");

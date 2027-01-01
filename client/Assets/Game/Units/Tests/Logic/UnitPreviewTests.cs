@@ -17,7 +17,7 @@ namespace Game.Units.Tests
         public static void Many(FakePlayer player)
         {
             player.WithUnits().WithGear().WithItems();
-            var kinds = new[] { "u01", "u02", "u04", "u05", "u06" };
+            var kinds = new[] { "u01", "u02", "u04", "u05", "u08" };
             for (var i = 0; i < 60; i++) player.Units.Add(new UnitInfo { Id = 1000 + i, Unit = kinds[i % 5], Tier = i % 5, Level = 5 + i % 40, Luck = 5, Breaks = i % 5, Locked = i % 7 == 0 });
             player.Wears(101, 0, 301);
             player.Wears(101, 1, 305);
@@ -105,7 +105,7 @@ namespace Game.Units.Tests
         public void TeamsOfEveryColor()
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
-                foreach (var (screen, tier, units) in new[] { ("water", 3, new[] { "u02", "u08", "u03", "u06" }), ("earth", 2, new[] { "u07", "u10", "u14", "u04" }), ("light", 1, new[] { "u14", "u05", "", "u01" }), ("dark", 3, new[] { "u15", "u03", "u08", "u10" }), ("ascended", 4, new[] { "u01", "u15", "u07", "u05" }), ("empty", 0, new string[0]) })
+                foreach (var (screen, tier, units) in new[] { ("water", 3, new[] { "u02", "u08", "u03", "u14" }), ("earth", 2, new[] { "u07", "u10", "u14", "u04" }), ("light", 1, new[] { "u14", "u05", "", "u01" }), ("dark", 3, new[] { "u15", "u03", "u08", "u10" }), ("ascended", 4, new[] { "u01", "u15", "u07", "u05" }), ("empty", 0, new string[0]) })
                 {
                     using var menu = new PaperMenu(glass, Places());
                     menu.Player.WithUnits();

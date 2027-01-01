@@ -29,7 +29,7 @@ namespace Game.Net.Tests
             {
                 Letter(9, "Admin.Gift", ("gold", 10_000)),
                 Letter(8, "Shops.Leftovers", ("event_shell", 40)),
-                Letter(7, "Summon.Pull", ("u06", 1)),
+                Letter(7, "Summon.Pull", ("u08", 1)),
             };
             server.Daily = Daily;
             server

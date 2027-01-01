@@ -198,7 +198,7 @@ namespace Game.Units.Tests
         {
             using var menu = Open("Units_list", p =>
             {
-                var kinds = new[] { "u01", "u02", "u04", "u05", "u06" };
+                var kinds = new[] { "u01", "u02", "u04", "u05", "u08" };
                 for (var i = 0; i < 996; i++) p.Units.Add(FakePlayer.Unit(1000 + i, kinds[i % 5], i % 3, 1 + i % 40));
             });
             Assert.AreEqual("1000/1000", menu.Part("Title").Text2);
