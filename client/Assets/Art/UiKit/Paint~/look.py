@@ -329,3 +329,5 @@ L['role']['onStar']['$extensions']['game.uikit'].update(color='text',outline='ou
 json.dump(L,open(OUT+'/look.json','w'),indent=1)
 left=sorted({f[:-4] for f in os.listdir(P) if f.endswith('.png')}-PAINTED-{f[:-4] for f in FROM})
 if left: print('from an earlier run, nobody paints them any more:',*left)
+# The finish of T-250 lies over all of it: thin edges, light on buttons, colors for each kind of page.
+subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'calm.py')],env={**os.environ,'LOOK_OUT':OUT},check=True)
