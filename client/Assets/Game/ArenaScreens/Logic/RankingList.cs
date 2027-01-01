@@ -11,7 +11,7 @@ namespace Game.ArenaScreens
     /// of another moment. When the next page comes, the one before it is asked for again. As long as the same people are on it, nobody has crossed its end, and all
     /// is well. Otherwise somebody went over it, up or down: then the one before that is asked for too, and so on up to one where nothing has changed.
     /// Who goes from one page to another moves everybody between by one place. So somebody stands on two pages, and the one that was asked for longer ago is asked
-    /// for again, then the next, until the whole way is new.
+    /// for again, then the next, until the whole way is new. And whoever stood at the end of a page and is nowhere when it comes again went over that end: then the page there is asked for again.
     /// However restless it is, a list is made with MostCalls questions at most. Who stands on two pages even then is shown once, and the next page asks again.
     /// It never changes: the next page makes a new one.
     /// </summary>
@@ -77,6 +77,12 @@ namespace Game.ArenaScreens
             private readonly List<(int, string)> _names = new List<(int, string)>();
             private readonly Dictionary<ArenaRanking, int[]> _known = new Dictionary<ArenaRanking, int[]>();
 
+            /// <summary>
+            /// The pages to which somebody went who stands nowhere now. When one player leaps far, over the end of what is here, all between move by one place, and nobody has to stand anywhere twice
+            /// for it: without these he who went over the end of a page would be missing.
+            /// </summary>
+            private readonly HashSet<int> _beside = new HashSet<int>();
+
             /// <summary>Known to be two people.</summary>
             private readonly HashSet<int> _two;
 
@@ -111,11 +117,22 @@ namespace Game.ArenaScreens
             /// <summary>One page once more. True: the same people stand on it.</summary>
             public async Task<bool> Again(int at)
             {
-                var now = await Page(at);
-                var same = SamePeople(Pages[at], now);
+                var (before, now) = (Pages[at], await Page(at));
+                var same = SamePeople(before, now);
                 Pages[at] = now;
-                if (!now.More) Pages.RemoveRange(at + 1, Pages.Count - at - 1); // so many are gone
-                return same;
+                _beside.Remove(at);
+                if (!now.More)
+                {
+                    Pages.RemoveRange(at + 1, Pages.Count - at - 1); // so many are gone
+                    _beside.RemoveWhere(i => i > at);
+                }
+                if (same || before.Places.Length == 0) return same;
+                // Whoever stood at an end of it and is nowhere now went over that end: he is on the page there, and what we have of that one is older.
+                var (still, here) = (new HashSet<int>(Known(now)), new HashSet<int>(Pages.SelectMany(Known)));
+                bool IsGone(IEnumerable<int> fromTheEnd) => fromTheEnd.TakeWhile(who => !still.Contains(who)).Any(who => !here.Contains(who));
+                if (at > 0 && IsGone(Known(before))) _beside.Add(at - 1);
+                if (at + 1 < Pages.Count && IsGone(Known(before).Reverse())) _beside.Add(at + 1);
+                return false;
             }
 
             /// <summary>From this page up to one where nothing has changed.</summary>
@@ -146,6 +163,7 @@ namespace Game.ArenaScreens
                         }
                         at = quiet.Contains(Pages[older]) ? Oldest(p => !quiet.Contains(p)) : older;
                     }
+                    else if (_beside.Count > 0) at = _beside.Min();
                     else
                     {
                         if (!twice || _calls >= MostCalls - Kept) break;
