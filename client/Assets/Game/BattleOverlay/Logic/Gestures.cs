@@ -141,18 +141,20 @@ namespace Game.BattleOverlay
 
         /// <summary>
         /// Up from a card. A thumb begins aslant, or sinks a little before it goes up: all of that is still a swipe, and none may be lost (T-258).
-        /// Whoever rested until the text opened is reading, and moves as he likes: that never calls an Arts (T-255 asks for it).
+        /// A hand with a mouse presses, rests and only then pulls: the text has opened by then, and it is a swipe all the same. It closes, and the Arts comes (played in the real app on 1 January 2027).
         /// </summary>
         private void Swipe(ref Finger f)
         {
-            if (f.Way is not (Way.Down or Way.Wanders or Way.Pull)) return;
+            if (f.Way is not (Way.Down or Way.Wanders or Way.Pull or Way.Reading)) return;
             if (f.Y >= f.LowY) (f.LowX, f.LowY) = (f.X, f.Y); // the way up counts from the lowest place
             float aside = f.X - f.FromX, down = f.LowY - f.FromY, up = f.Pull;
             if (f.Way == Way.Down && aside * aside + (f.Y - f.FromY) * (f.Y - f.FromY) >= Slip * Slip) f.Way = Way.Wanders;
             if (f.Way == Way.Wanders && (Math.Abs(aside) > Aside || down > Aside) && up < Slip) f.Way = Way.Lost;
             if (f.Way == Way.Wanders && up >= Slip && up > Math.Abs(f.X - f.LowX) * Steep) f.Way = Way.Pull;
-            if (f.Way != Way.Pull || up < FlickFrom) return;
+            var reads = f.Way == Way.Reading && up > Math.Abs(f.X - f.LowX) * Steep;
+            if ((f.Way != Way.Pull && !reads) || up < FlickFrom) return;
             f.Way = Way.Done;
+            if (reads) _touched.ReadIt();
             _touched.Flicked(f.Place.Column);
         }
 
@@ -203,7 +205,7 @@ namespace Game.BattleOverlay
                 _fingers[i].Rests += seconds;
                 // One text at a time: a second finger that rests does not open another one.
                 if (_fingers[i].Rests < HoldSeconds || Has(Way.Reading)) continue;
-                _fingers[i].Way = Way.Reading;
+                (_fingers[i].Way, _fingers[i].LowX, _fingers[i].LowY) = (Way.Reading, _fingers[i].X, _fingers[i].Y);
                 _touched.Reads(_fingers[i].Place);
             }
         }

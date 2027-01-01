@@ -120,6 +120,66 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(1, t.Inputs.Length, "just far enough");
         }
 
+        /// <summary>A hand with a mouse presses, rests longer than it takes for the text to open, and only then pulls. That was the first swipe of the founder, and nothing came of it.</summary>
+        [Test]
+        public void APullAfterARestCounts([Values(0f, .3f, .5f, .6f, 1f)] float rests, [Values(1, 3, 30)] int steps)
+        {
+            var t = new Table(Fights.Start(1, Fights.WithoutAuto));
+            t.Fight.State.Units[0].Gauge.Milli = 150_000;
+            var calls = 0;
+            t.Hands.Called += (_, _, _) => calls++;
+            t.Gestures.Down(1, t.X(0), CardY);
+            t.Rest(rests);
+            for (var i = 1; i <= steps; i++)
+            {
+                t.Gestures.Move(1, t.X(0) + 10f * i / steps, CardY - 200f * i / steps);
+                t.Rest(Fights.Picture);
+            }
+            t.Gestures.Up(1, t.X(0) + 10, CardY - 200);
+            Assert.AreEqual(PlaceKind.None, t.Hands.Reading.Kind, "the text is closed");
+            t.Rest(1);
+            Assert.AreEqual(1, calls);
+            Assert.AreEqual(InputAction.Arts, t.Inputs.Single());
+        }
+
+        /// <summary>Whoever reads and lets his finger wander a little calls nothing, and no skill either.</summary>
+        [Test]
+        public void WhoReadsCallsNothing()
+        {
+            var t = new Table(Fights.Start(1, Fights.WithoutAuto));
+            t.FillGauge(0);
+            t.Gestures.Down(1, t.X(0), CardY);
+            t.Rest(1);
+            Assert.AreEqual(PlaceKind.Card, t.Hands.Reading.Kind);
+            t.Gestures.Move(1, t.X(0) + 150, CardY - Gestures.FlickFrom + 2);
+            t.Gestures.Move(1, t.X(0) - 200, CardY + 40);
+            t.Gestures.Up(1, t.X(0) - 200, CardY + 20);
+            t.Rest(1);
+            Assert.IsEmpty(t.Inputs);
+            Assert.AreEqual(PlaceKind.None, t.Hands.Reading.Kind);
+        }
+
+        /// <summary>What was called and cannot come is taken back, once: else its hero stands poised for ever.</summary>
+        [Test]
+        public void WhatDoesNotComeIsTakenBack([Values("falls", "has no gauge", "taps his skill")] string why)
+        {
+            var t = new Table(Fights.Start(1, Fights.WithoutAuto));
+            t.FillGauge(0);
+            var (called, dropped) = (new List<int>(), new List<int>());
+            t.Hands.Called += (column, _, _) => called.Add(column);
+            t.Hands.Dropped += dropped.Add;
+            t.Flick(0);
+            Assert.AreEqual(1, called.Count);
+            Assert.IsEmpty(dropped);
+            var unit = t.Fight.State.Units[0];
+            if (why == "falls") (unit.Health, unit.Alive) = (0, false);
+            else if (why == "has no gauge") unit.Gauge.Milli = 0;
+            else t.Tap(0, CardY);
+            t.Rest(Hands.AgainSeconds + .2f);
+            CollectionAssert.AreEqual(new[] { 0 }, dropped);
+            CollectionAssert.DoesNotContain(t.Inputs, InputAction.Arts);
+        }
+
         [Test]
         public void ItemTapDragHold()
         {

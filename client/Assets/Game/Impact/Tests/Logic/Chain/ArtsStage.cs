@@ -29,7 +29,7 @@ namespace Game.Impact.Tests
         private readonly FighterShow?[] _heroes;
 
         /// <param name="stage">Of the config. The heroes never fall, and an enemy only when <paramref name="enemiesFall"/>.</param>
-        public ArtsStage(string stage, ulong seed, bool isAuto = false, CutInMode mode = CutInMode.Full, string[]? party = null, bool enemiesFall = false, bool isCalm = false)
+        public ArtsStage(string stage, ulong seed, bool isAuto = false, CutInMode mode = CutInMode.Full, string[]? party = null, bool enemiesFall = false, bool isCalm = false, IFightSource? source = null)
         {
             var config = Fights.Config;
             var test = FightOrder.Test(config, seed);
@@ -47,7 +47,7 @@ namespace Game.Impact.Tests
             };
             if (!enemiesFall) setup = setup with { Waves = new[] { setup.Waves.Last() } };
             var ids = fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id).Concat(enemiesFall ? fight.Figures.Where(f => f.IsEnemy).Select(f => f.Id) : fight.Figures.Where(f => f.IsEnemy).Select(f => f.Id).TakeLast(setup.Waves[0].Enemies.Length)).ToArray();
-            Fight = new Fight(fight.Rules, setup, seed, ids, config.Combat.Auto.SoloSpeeds);
+            Fight = new Fight(fight.Rules, setup, seed, ids, config.Combat.Auto.SoloSpeeds, source);
             Layout = new FieldLayout(1080, 1920, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
             Motion = new MotionShow(Fight, config, Sheet, _ => { });
             Bodies = new BodyShow(Fight, Motion, Sheet);
