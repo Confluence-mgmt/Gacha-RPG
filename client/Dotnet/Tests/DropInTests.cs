@@ -27,19 +27,25 @@ namespace Game.Client.Tests
         {
             _root = Directory.CreateTempSubdirectory("client-drop-").FullName;
             Directory.CreateDirectory(Given);
-            foreach (var file in new[] { Main + ".meta", Figure + ".meta", Heroes + "/asset.json", Heroes + "/asset.json.meta", "client/Assets/Art/UiKit/asset.json", "client/Assets/Art/UiKit/asset.json.meta" }) Put(file, File.ReadAllBytes(Path.Combine(HandOverFacts.Repo, file)));
+            foreach (var file in new[] { Main + ".meta", Figure + ".meta", Heroes + "/asset.json.meta", "client/Assets/Art/UiKit/asset.json", "client/Assets/Art/UiKit/asset.json.meta" }) Put(file, File.ReadAllBytes(Path.Combine(HandOverFacts.Repo, file)));
+            // Made up: the real one changes with the first painting that a person delivers.
+            Put(Heroes + "/asset.json", System.Text.Encoding.UTF8.GetBytes("{\"about\":\"heroes\",\"heroes\":{\"u01\":{\"from\":\"somewhere\"}},\"changed_by_a_person\":\"nothing\",\"made\":{\"face_u01\":\"aa\",\"figure_u01\":\"bb\"}}"));
             Put(Main, Png.Clear(96, 96, 90));
             Put(Figure, Png.Clear(1050, 1694, 90));
             Put(Card, Png.Of(476, 322, box: (9, 9, 90, 90, 1, 2, 3)));
             foreach (var unit in new[] { "u02", "u03" }) Put($"client/Assets/Art/Units/{unit}/atlas_0.png", Png.Clear(1020, 924, 90));
             // The facts as the running code writes them, with stand-ins of half the full level.
-            var facts = new JObject { ["pictures"] = new JObject(), ["sounds"] = new JArray(
+            var facts = new JObject
+            {
+                ["pictures"] = new JObject(),
+                ["sounds"] = new JArray(
                 new JObject { ["kind"] = "cue", ["id"] = "Cue.Claim", ["file"] = CueFiles.Of(Cue.Claim), ["seconds"] = 1, ["standIn"] = "claim.wav" },
                 new JObject { ["kind"] = "cue", ["id"] = "Cue.Defeat", ["file"] = CueFiles.Of(Cue.Defeat), ["seconds"] = 1, ["standIn"] = "claim.wav" },
                 new JObject { ["kind"] = "blow", ["id"] = "Sound.Break", ["file"] = "", ["seconds"] = 2.2 },
                 new JObject { ["kind"] = "music", ["id"] = "Track.Defeat", ["file"] = MusicMix.FileOf(Track.Defeat), ["loops"] = false },
                 new JObject { ["kind"] = "music", ["id"] = "Track.GiantBoss", ["file"] = MusicMix.FileOf(Track.GiantBoss), ["loops"] = true },
-                new JObject { ["kind"] = "music", ["id"] = "Track.GiantBoss upper", ["file"] = MusicMix.FileOf(Track.GiantBoss, true), ["loops"] = true }) };
+                new JObject { ["kind"] = "music", ["id"] = "Track.GiantBoss upper", ["file"] = MusicMix.FileOf(Track.GiantBoss, true), ["loops"] = true })
+            };
             Directory.CreateDirectory(_root + "/facts");
             File.WriteAllText(_root + "/facts/facts.json", facts.ToString());
             File.WriteAllBytes(_root + "/facts/claim.wav", HandOverFacts.Wav(Tone(1, .3f), 48000));
@@ -200,6 +206,39 @@ namespace Game.Client.Tests
             // A ground that is full in ours may be full in theirs.
             Give("card_u01.png", Png.Of(476, 322, box: (9, 9, 90, 90, 200, 2, 3)));
             Right("check");
+        }
+
+        /// <summary>Plain where ours is plain, and one picture under two names where ours is one too, is right. Where ours are two, one of the names is wrong.</summary>
+        [Test]
+        public void OursDecideWhatIsPlainAndWhatIsTwice()
+        {
+            const string Folder = "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/";
+            foreach (var name in new[] { "line", "ground" }) Put(Folder + name + ".png", Png.Of(8, 8));
+            Put(Folder + "button.png", Png.Clear(96, 96, 91));
+            Give("UiKit/line.png", Png.Of(8, 8, 40));
+            Give("UiKit/ground.png", Png.Of(8, 8, 40));
+            Right("check");
+            Give("UiKit/main.png", Png.Clear(96, 96));
+            Give("UiKit/button.png", Png.Clear(96, 96));
+            Wrong("UiKit/main.png is the very same picture as UiKit/button.png, and ours are two different ones");
+        }
+
+        /// <summary>Whoever gives back exactly what he was given is never told that it is wrong. With the real pictures: all of them on a computer that has them, on GitHub those that are not in Git LFS.</summary>
+        [Test]
+        public void OurWholeSetGoesIn()
+        {
+            var given = 0;
+            foreach (var file in Directory.GetFiles(Path.Combine(HandOverFacts.Repo, "client", "Assets"), "*.png", SearchOption.AllDirectories))
+            {
+                var path = Path.GetRelativePath(HandOverFacts.Repo, file).Replace('\\', '/');
+                if (System.Text.RegularExpressions.Regex.IsMatch(path, "/(Tests|Editor|ArtLab)/|~/") || HandOverFacts.IsPointer(File.ReadAllBytes(file))) continue;
+                Give(System.Text.RegularExpressions.Regex.Replace(path, "^client/Assets/(Art|Game)/|(Resources/)?Looks/[^/]+/Pictures/|Resources/", ""), File.ReadAllBytes(file));
+                given++;
+            }
+            Assert.Greater(given, 100);
+            var (code, text) = ClientFolder.Run("python3", "", null, "-I", Tool, "check", Given, "--repo", HandOverFacts.Repo, "--facts", _root + "/facts");
+            Assert.AreEqual(0, code, string.Join("\n", text.Split('\n').Where(l => !l.StartsWith("right", StringComparison.Ordinal))));
+            Assert.AreEqual(given, text.Split('\n').Count(l => l.StartsWith("right: ", StringComparison.Ordinal) || l.Contains("this one is ours")), text);
         }
 
         /// <summary>What the game has no place for, and what is ours, is set aside: the rest goes in.</summary>

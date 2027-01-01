@@ -78,12 +78,13 @@ class Places:
             times = width / want_w
             hint = f"It is exactly {times:g} times as large: export it at {100 / times:g}%" if times == height / want_h and times > 1 and times == int(times) else "Export it again in that size, do not stretch it"
             raise Wrong(f"{called} is {width} x {height} pixels. It must be {want_w} x {want_h}. {hint}")
+        # Some of ours are plain on purpose (a line, a ground, a clear picture), and some are the same picture under two names. Only what ours are not is a mistake.
         seen = files.kind_of(data)
-        if seen == "empty": raise Wrong(f"{called} is empty: nothing can be seen, or one plain color fills it. Were the layers switched off?")
+        if seen == "empty" and files.kind_of(ours) != "empty": raise Wrong(f"{called} is empty: nothing can be seen, or one plain color fills it. Were the layers switched off?")
         if seen == "full" and files.kind_of(ours) == "clear": raise Wrong(f"{called} has no transparent pixel, and ours has: it would stand in a box. Export it without the background")
-        print_, twin = hashlib.sha256(data).hexdigest(), None
-        twin = self.prints.setdefault(print_, called)
-        if twin != called: raise Wrong(f"{called} is the very same picture as {twin}. One of the two names is wrong")
+        for twin, other in self.prints.setdefault(hashlib.sha256(data).hexdigest(), []):
+            if (self.repo / other).read_bytes() != ours: raise Wrong(f"{called} is the very same picture as {twin}, and ours are two different ones. One of the two names is wrong")
+        self.prints[hashlib.sha256(data).hexdigest()].append((called, path))
         return path, ""
 
     def sound(self, file, called, known):
