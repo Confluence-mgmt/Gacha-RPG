@@ -11,6 +11,9 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plays
+SKILLS = {s["id"]: s for s in json.loads((ROOT / "config/skills.json").read_text())["skills"]}
 WIDE, HIGH, FOOT = 512, 352, (256, 312)   # the canvas of all frames and the ground between the feet in it
 EDGE = 1                                  # clear pixels round each picture in the atlas
 clear = lambda: np.zeros((HIGH, WIDE, 4), "u1")
@@ -425,6 +428,9 @@ LOOPS, HITS = dict(idle=1, move=1, victory=13, dazed=1), dict(basic_1=5, basic_2
 STANDINS = ROOT / "client/Assets/Art/Effects/Resources/StandInEffects"
 
 
+PLAY = "play"       # an action that nobody plays from its first picture to its last: the poses that the lines of "plays" name by their number
+
+
 def frames(h):
     """For each action its pictures: the drawing, and the way of the feet."""
     drawn = {}
@@ -432,7 +438,12 @@ def frames(h):
         pose = {k: v for k, v in pose.items() if k != "still"}; key = json.dumps(pose, sort_keys=True)
         if key not in drawn: drawn[key] = h.draw(pose)
         return drawn[key]
-    return {name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}
+    return {**{name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}, PLAY: [(one(pose), 0, 0) for pose in used(h).values()]}
+
+
+def used(h):
+    """The poses of his plays that some line shows, in their order."""
+    shown = {k["pose"] for p in plays.plays(h.unit, SKILLS).values() for k in p.keys}; return {n: p for n, p in plays.HEROES[h.unit].all_poses().items() if n in shown}
 
 
 def check(h, all_of_it):
@@ -445,7 +456,7 @@ def check(h, all_of_it):
             lies = name == "ko" and i > 1
             if not (find_lying(a, h, *marks[0]) if lies else find(a, *marks[0])): raise SystemExit(f"{h.unit} {name} {i + 1}: the face is another one")
             before = rows[i - 1] if i else None
-            if before and before[2] == up == 0 and before[1] != x: raise SystemExit(f"{h.unit} {name} {i + 1}: he slides from {before[1]} to {x}")
+            if name != PLAY and before and before[2] == up == 0 and before[1] != x: raise SystemExit(f"{h.unit} {name} {i + 1}: he slides from {before[1]} to {x}")
 
 
 def find_lying(a, h, face, box):
@@ -468,12 +479,14 @@ def pack(h, all_of_it, out):
             ys, xs = np.nonzero(a[..., 3]); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; cut = a[y0:y1, x0:x1]; key = (cut.shape, cut.tobytes())
             if key not in seen: seen[key] = len(cuts); cuts.append(cut)
             sprites[name].append((seen[key], int(x0 + x), int(y0 - up)))
-    place, x, y, high, width = {}, 0, 0, 0, 1020
+    place, rows, width = {}, [], 1020                    # each goes into the first row that has room for it, the tall ones first
     for i in sorted(range(len(cuts)), key=lambda i: (-cuts[i].shape[0], -cuts[i].shape[1], i)):
         hh, ww = cuts[i].shape[0] + 2 * EDGE, cuts[i].shape[1] + 2 * EDGE
-        if x + ww > width: x, y, high = 0, y + high, 0
-        place[i] = (x + EDGE, y + EDGE); x += ww; high = max(high, hh)
-    sheet = np.zeros((-(-(y + high) // 12) * 12, width, 4), "u1")
+        row = next((r for r in rows if r[0] + ww <= width), None)
+        if row is None: row = [0, sum(r[2] for r in rows), hh]; rows.append(row)
+        place[i] = (row[0] + EDGE, row[1] + EDGE); row[0] += ww
+    high = sum(r[2] for r in rows)
+    sheet = np.zeros((-(-high // 12) * 12, width, 4), "u1")
     for i, (px, py) in place.items(): sheet[py:py + cuts[i].shape[0], px:px + cuts[i].shape[1]] = cuts[i]
     if sheet.shape[0] > 2040: raise SystemExit(f"{h.unit}: the atlas is {sheet.shape[0]} high")
     out.mkdir(parents=True, exist_ok=True); Image.fromarray(sheet).save(out / "atlas_0.png", optimize=True)
@@ -483,7 +496,8 @@ def pack(h, all_of_it, out):
         doc["actions"][name] = {"frames": len(rows), "loop": name in LOOPS, **({"loop_from": LOOPS[name]} if LOOPS.get(name, 1) > 1 else {}), "hits": [HITS[name]] if name in HITS else [],
                                 "effects": lent["actions"].get(name, {}).get("effects", []), "path": [[x, up] for _, x, up in rows], "shade": [h.under_him(name, i) for i in range(len(rows))],
                                 "sprites": [dict(atlas=0, rect=[*place[i], cuts[i].shape[1], cuts[i].shape[0]], offset=[x, y]) for i, x, y in sprites[name]]}
-    text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"") + "\n")
+    number = {n: i + 1 for i, n in enumerate(used(h))}; doc["plays"] = {name: plays.words(p, number) for name, p in plays.plays(h.unit, SKILLS).items()}
+    text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"").replace('"plays":{', '"plays":{\n') + "\n")
     (out / "asset.json").write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
         "sources": f"art-src/units/{h.unit}/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here", "still": summed(ROOT / f"art-src/units/{h.unit}/still/pixels/pixels.png"),
         "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}, indent=2) + "\n")

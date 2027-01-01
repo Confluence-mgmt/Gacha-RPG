@@ -154,7 +154,7 @@ namespace Game.FramePlayer.Tests
             var fight = Start(7, "u02", "u04", "u05", "u10");
             var shown = fight.Figures.Take(4).Select(f => new FighterFrames(Read(f.Id), f)).ToArray();
             var seen = new HashSet<string>();
-            var struck = 0;
+            int struck = 0, played = 0;
             fight.Ticked += () =>
             {
                 for (var i = 0; i < 4; i++)
@@ -168,6 +168,7 @@ namespace Game.FramePlayer.Tests
                     var what = fight.Events[i];
                     if (what.Type != BattleEventType.Hit || what.Source < 0 || what.Source > 3 || fight.Figures[what.Source].Unit.Action.Phase != ActionPhase.Performing || shown[what.Source].Action.Hits.Count == 0) continue;
                     if (fight.Figures[what.Source].Unit.Action.StartTick + fight.Figures[what.Source].Unit.Config.ActionIn(fight.Figures[what.Source].Unit.Action.Slot)!.Hits[0].AtTick > fight.State.Tick) continue; // a burn, or an older blow
+                    if (shown[what.Source].Play is { }) played++;
                     Assert.GreaterOrEqual(shown[what.Source].Frame, shown[what.Source].Action.Hits[0] - 2, $"{fight.Figures[what.Source].Id} {shown[what.Source].Action.Name} in tick {fight.State.Tick}");
                     if (shown[what.Source].Frame == shown[what.Source].Action.Hits[0]) struck++;
                 }
@@ -178,6 +179,7 @@ namespace Game.FramePlayer.Tests
                 fight.Pass(1f / 30);
             }
             Assert.Greater(struck, 40, "the strike was seen with a hit");
+            Assert.Greater(played, 40, "and it was one of his own plays (T-259)");
             foreach (var name in new[] { "idle", "move", "basic_1", "basic_2", "basic_3", "skill", FighterFrames.Cast }) CollectionAssert.Contains(seen, name);
         }
 
@@ -234,7 +236,7 @@ namespace Game.FramePlayer.Tests
         }
 
         /// <summary>
-        /// For a film: HERO_FILM=[file] writes what stands where in each picture of a fight, 30 a second. art-src/units/film.py draws it. HERO_LOOKS=u03,u07,u08,u14: who fights.
+        /// For a film: HERO_FILM=[file] writes what stands where in each picture of a fight, 60 a second. art-src/units/film.py draws it. HERO_LOOKS=u03,u07,u08,u14: who fights.
         /// </summary>
         [Test]
         public void Film()
@@ -246,10 +248,12 @@ namespace Game.FramePlayer.Tests
             var layout = new FieldLayout(1080, 1920, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
             var shown = looks.Select((id, i) => new FighterFrames(Read(id), fight.Figures[i])).ToArray();
             var lines = new List<string>();
-            for (var i = 0; i < 30 * 24 && !fight.IsOver; i++)
+            const int second = 60;
+            var target = new int[shown.Length];
+            for (var i = 0; i < second * 24 && !fight.IsOver; i++)
             {
-                if (i % 45 == 0) foreach (var tap in new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts }) fight.Press(new BattleInput(0, 0, i / 45 % 4, tap));
-                fight.Pass(1f / 30);
+                if (i % (second * 3 / 2) == 0) foreach (var tap in new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts }) fight.Press(new BattleInput(0, 0, i / (second * 3 / 2) % 4, tap));
+                fight.Pass(1f / second);
                 var row = new List<string>();
                 foreach (var figure in fight.Figures)
                 {
@@ -259,8 +263,19 @@ namespace Game.FramePlayer.Tests
                     var what = "- 0 0 0";
                     if (at < shown.Length)
                     {
-                        shown[at].Show(figure.Pose, (float)(fight.Clock.Time - figure.PoseSince), figure.IsHelpless);
-                        what = FormattableString.Invariant($"{shown[at].Action.Name} {shown[at].Frame} {(shown[at].IsDown ? 1 : 0)} {shown[at].Feet.X + shown[at].Shade}~{shown[at].Feet.X}");
+                        target[at] = figure.Unit.Action is { Phase: ActionPhase.Performing } action ? target[at] > 0 ? target[at] : action.Target : -1;
+                        var room = FighterFrames.RoomOf(fight, layout, figure, target[at]);
+                        shown[at].Show(figure.Pose, (float)(fight.Clock.Time - figure.PoseSince), figure.IsHelpless, room, false);
+                        if (shown[at].Play is { } play)
+                        {
+                            what = FormattableString.Invariant($"{FrameSet.PlayAction} {play.Pose} 0 {shown[at].Feet.X + shown[at].Shade:0.#}~0 {shown[at].Way.X:0.#} {shown[at].Way.Y:0.#} {play.Turn:0.#} {(play.LooksBack ? 1 : 0)} {play.Wide:0.##} {play.High:0.##}");
+                            for (var g = 1; g <= play.Ghosts; g++)
+                            {
+                                var ghost = shown[at].PlayBefore(g * .8f, room, false);
+                                what += FormattableString.Invariant($" {ghost.X:0.#},{ghost.Up:0.#}");
+                            }
+                        }
+                        else what = FormattableString.Invariant($"{shown[at].Action.Name} {shown[at].Frame} {(shown[at].IsDown ? 1 : 0)} {shown[at].Feet.X + shown[at].Shade}~{shown[at].Feet.X}");
                     }
                     row.Add(FormattableString.Invariant($"{figure.Id} {place.X:0.#} {place.FeetY:0.#} {place.Scale:0.##} {(place.Flipped ? 1 : 0)} {place.Order} {place.Width:0} {place.Height:0} {figure.HealthShare:0.00} {what}"));
                 }
