@@ -11,7 +11,7 @@
     },
     {
       "id": "tree", "after": "s2_10", "heroes": 3, "awayMs": 43200000,
-      "rewards": [{ "kind": "currency", "id": "gold", "count": 5000 }, { "kind": "material", "id": "xp_big", "count": 12 }, { "kind": "material", "id": "enhance_small", "count": 2 }]
+      "rewards": [{ "kind": "currency", "id": "gold", "count": 4000 }, { "kind": "material", "id": "xp_big", "count": 12 }, { "kind": "material", "id": "enhance_small", "count": 2 }]
     }
   ]
 }
