@@ -84,6 +84,7 @@ namespace Game.BattleOverlay
             _isOld = new bool[_plateSince.Length];
             Numbers = new Numbers(fight, words, width);
             _loot = new LootPanel(width);
+            Balls = new Balls(fight, _mine);
             Chain = new ChainPanel(words, width, fight.Rules.Flow);
             var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
@@ -113,6 +114,9 @@ namespace Game.BattleOverlay
         /// <summary>Another one after the glass changed.</summary>
         public Sheet Sheet { get; private set; } = null!;
         public Numbers Numbers { get; }
+
+        /// <summary>What the hits give to the Arts, on its way.</summary>
+        public Balls Balls { get; }
 
         /// <summary>How many Arts of different players hang together now.</summary>
         public ChainPanel Chain { get; }
@@ -164,6 +168,8 @@ namespace Game.BattleOverlay
             // From the back to the front: the light of the field, what lies over figures, the controls, the words, fingers.
             _dark = sheet.Add("Dark", new Box(0, 0, glass.Width, field.FieldHeight + 40));
             _dark.Picture("", _dark.Box, "ground", "shade");
+            // Under all that can be read.
+            Balls.FitField(sheet, field);
             // Under the bars over the heads, should there ever be no free place.
             Chain.Fit(sheet, At("Chain").Element, At("Chain").Box, Math.Min(field.BandBottom, At("Rules/1").Box.Y), At("Menu").Box, At("Speed").Box, At("Next blow").Box.Grown(ChainApart));
             _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words, _width)).ToArray();
@@ -179,6 +185,9 @@ namespace Game.BattleOverlay
             sheet.Add("Strip", At("Strip").Box).Add(At("Strip").Element, At("Strip").Box, Look);
             _strip = At("Strip").Box;
             var bosses = Fight.Figures.Where(f => f.IsGiant).ToArray();
+            for (var i = 0; i < _mine.Length; i++) Balls.Goal(sheet, _mine[i].Unit.Index, At("Card " + (i + 1)).Box, false);
+            foreach (var boss in bosses) Balls.Goal(sheet, boss.Unit.Index, At("Boss/Element").Box, true);
+            Balls.FitStrip(sheet, new Box(0, At("Boss/Name").Box.Y, glass.Width, glass.Height - At("Boss/Name").Box.Y));
             _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i, Fight.State.Units, _width)).ToArray();
             _auto = Put(sheet, "Auto");
             _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
@@ -196,6 +205,7 @@ namespace Game.BattleOverlay
             sheet.NextLayer();
             _columns = _mine.Select((_, i) => Column(sheet, i)).ToArray();
             var cards = new Box(At("Card 1").Box.X, At("Card 1").Box.Y, At("Card 4").Box.Right - At("Card 1").Box.X, At("Card 1").Box.Height);
+            for (var i = 0; i < _mine.Length; i++) Balls.Edge(sheet, _mine[i].Unit.Index, At("Card " + (i + 1)).Box);
             _glow = sheet.Add("Glow", cards);
             _glow.Picture("", cards.Grown(12), "edge_chosen", "gain");
             _glow.Picture("/Light", cards.Grown(12), "card_ready", "gain").Alpha = .12f;
@@ -279,6 +289,7 @@ namespace Game.BattleOverlay
             Numbers.Put(_board, time, false);
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
+            Balls.Draw(burns, Calm);
             for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm, Fight.Flashes);
             for (var i = 0; i < _items.Length; i++) _items[i]?.Draw(seconds, Hands, Gestures, new TouchPlace(PlaceKind.Item, i % _mine.Length, i / _mine.Length), tick);
             Buttons();
@@ -353,6 +364,7 @@ namespace Game.BattleOverlay
                 _autoSent = null;
             }
             Numbers.Read(now);
+            Balls.Read();
             Chain.Read(Fight.Events, Fight.State.Units);
             var events = Fight.Events;
             Array.Clear(_gifted, 0, _gifted.Length);
