@@ -122,6 +122,10 @@ namespace Game.Client.Tests
                     var layout = hints.Layout()!;
                     Assert.IsTrue(layout.Elements.All(e => e.HitNumbers == null), "the finger goes to the card");
                     Assert.AreEqual(!hints.IsArts, layout.Elements.Any(e => e.Id == "Tap"));
+                    // The light and the plate lie on that very card, and not on the one beside it.
+                    var (placing, card) = (new Placing(size, layout), overlay.Sheet.Groups.Single(g => g.Id == "Card " + (hints.Column + 1)).Box);
+                    foreach (var e in layout.Elements.Where(e => e.Id is "Frame" or "Tap"))
+                        Assert.AreEqual(card.MiddleX, placing.Rect(e).MiddleX, 6, $"{e.Id} lies beside card {hints.Column + 1}");
                     Assert.AreEqual(ActionRefusal.None, overlay.Hands.RefusalOf(hints.Column, hints.IsArts ? ActionSlot.Arts : ActionSlot.Skill), "it can be done");
                 }
                 // Not while a cut-in holds the time: each swipe then calls one more, and as long as he goes on the time stands. That is the swipe's own (T-258), and not what is asked here.
@@ -142,6 +146,45 @@ namespace Game.Client.Tests
             else Assert.Less(first, 12, "the light comes soon");
             Assert.AreEqual(kind != "plays" && kind != "does what the light says", overlay.IsAuto, "whoever lets most of it go by is helped, and nobody else");
             if (kind == "plays") Assert.Greater(swipes, 0, "his Arts had their cut-ins");
+        }
+
+        /// <summary>The page that explains Auto shows his team, whole and on the glass, whoever is in it.</summary>
+        [Test]
+        public void TheTeamOnTheAutoPageIsWhole([Values(0, 1, 2)] int size, [Values("u04 u05 u07 u14", "u14 u08 u05 u07", "u15 u10 u04 u08", "u07 u07 u07 u07")] string four)
+        {
+            var glass = PaperMenu.Glasses[size].Glass;
+            using var walk = new NewPlayerWalk(glass, SessionStep.FirstStages);
+            var (all, units, isThere) = (walk.All, four.Split(' '), false);
+            bool IsIt() => all.Menu.Has("Head") && all.Menu.Part("Head").Text == PaperMenu.Words.Text(FirstSession.TextIds.AutoTitle);
+            all.Menu.Start();
+            walk.Stuck((_, __) =>
+            {
+                if (isThere || !IsIt()) return null;
+                isThere = true;
+                var player = all.Menu.Player;
+                player.Units.Clear();
+                for (var i = 0; i < 4; i++) player.Units.Add(new UnitInfo { Id = 100 + i, Unit = units[i], Level = 1 });
+                player.Teams.Clear();
+                player.Teams.Add(new TeamInfo { Number = 1, Units = new long[] { 100, 101, 102, 103 } });
+                all.Menu.ComeBack();
+                all.Menu.Pass(1500);
+                Assert.IsTrue(IsIt());
+                TheyStand();
+                return null;
+            });
+            Assert.IsTrue(isThere, "the page never came");
+
+            void TheyStand()
+            {
+                for (var i = 0; i < 4; i++)
+                {
+                    var (box, one) = (all.Menu.Place("Member/" + (i + 1)), Stand.Of(units[i]));
+                    var scale = box.Width / Stand.Wide;
+                    Assert.IsTrue(box.X + (one.Left * scale) >= 0 && box.X + (one.Right * scale) <= glass.Width, units[i] + " is cut off");
+                    Assert.Less(box.Y + (Stand.Sole * scale), all.Menu.Place("Panel").Y, units[i] + " stands behind the words");
+                    Assert.Greater(box.Y + (one.Top * scale), all.Menu.Place("Head").Bottom, units[i] + " stands before the title");
+                }
+            }
         }
 
         /// <summary>A player who has been through the session, and a fight with others, get none of it.</summary>

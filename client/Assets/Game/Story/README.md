@@ -17,7 +17,8 @@ No code. One more entry under `scenes` in `config/story.json`, and its words in 
 - `left` and `right`: who stands there, one or two of `speakers`.
 - `lines`: who says it, and the id of the words.
 
-A new speaker is one more entry under `speakers`: his element, and his picture if there is one. The picture lies in `Resources/Looks/Plain/Pictures`; `width` and
+A new speaker is one more entry under `speakers`: his element, and his picture if there is one. The picture lies in `Resources/Looks/Plain/Pictures`; `from` and `to` say where he begins and ends above the waist, and then all of that is kept on the glass. `leftBehind` of a scene
+puts whoever stands at the left behind the other one, smaller and higher: so Kaeda looks over the shield of Dorrin. The giants have neither: they are larger than the glass. In no scene lies anything on a face (`SceneFitsTests`, which knows where each face is). `width` and
 `height` are its size on a screen 1080 wide, `middle` says how far from its left edge the body stands. **Everybody who speaks needs one of his own** (`SpeakerTests`, T-266): only when the app
 cannot load it the sign of the element and the name stand there. The three marshals are three giants that we own, each with an outline of his own and the color of his element (`Preview~/marshals.py`), until T-261 paints them; `SpeakerTests` compares the outlines, so nobody is somebody else in another color.
 

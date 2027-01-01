@@ -25,7 +25,9 @@
               "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
               "width": { "type": "integer", "minimum": 200, "maximum": 2400 },
               "height": { "type": "integer", "minimum": 200, "maximum": 1700 },
-              "middle": { "type": "integer", "minimum": 0, "maximum": 2400 }
+              "middle": { "type": "integer", "minimum": 0, "maximum": 2400 },
+              "from": { "type": "integer", "minimum": 0, "maximum": 2400, "description": "Where he begins above the waist, from the left edge of the picture. With to: he is moved so far that all of this lies on the glass" },
+              "to": { "type": "integer", "minimum": 0, "maximum": 2400 }
             }
           }
         }
@@ -43,6 +45,17 @@
           "when": { "enum": ["before", "after"] },
           "left": { "type": "string" },
           "right": { "type": "string" },
+          "leftMayLeave": { "type": "boolean", "description": "Beside a giant, whose face needs the room: who stands at the left keeps his place, though a hem or a staff leaves the glass" },
+          "leftBehind": {
+            "type": "object",
+            "description": "Who stands at the left stands behind the other one: so large, and so much higher on the glass",
+            "additionalProperties": false,
+            "required": ["percent", "up"],
+            "properties": {
+              "percent": { "type": "integer", "minimum": 50, "maximum": 100 },
+              "up": { "type": "integer", "minimum": 0, "maximum": 600 }
+            }
+          },
           "lines": { "type": "array", "minItems": 1, "maxItems": 10, "items": {
             "type": "object",
             "additionalProperties": false,

@@ -105,6 +105,11 @@ namespace Game.Client.Tests
             Assert.AreEqual((2, 2, false), (reads, asked.Count, all.IsCompleted));
             asked[1].SetResult(true);
             Assert.AreEqual("there", all.Result);
+            // As long as anything is missing there is a bridge, also when it could not be read at all. With everything there nobody sees one.
+            var (slow, done) = (new TaskCompletionSource<string>(), Task.FromResult("there"));
+            Assert.IsTrue(Game.Menu.Reading.IsMissing(slow.Task, done) && Game.Menu.Reading.IsMissing(done, slow.Task));
+            Assert.IsTrue(Game.Menu.Reading.IsMissing(done, Task.FromException(new IOException("for the test"))));
+            Assert.IsFalse(Game.Menu.Reading.IsMissing(done, done));
             // And a scene that goes away in between asks nobody.
             (reads, isGone) = (0, false);
             var gone = Game.Menu.Reading.UntilItIsThere(Read, Ask, () => isGone);
@@ -170,8 +175,8 @@ namespace Game.Client.Tests
                     at = next;
                 }
             }
-            InOrder("Boot/StartScreen.cs", "void Begin(", "Bridge.Open(", "await Words.LoadAsync()");
-            InOrder("Menu/MenuRoot.cs", "void Begin(", "Bridge.Open(", "Reading.UntilItIsThere(GameConfigText.LoadAsync", ".AskAsync(");
+            InOrder("Boot/StartScreen.cs", "void Begin(", "if (frame.SceneName == SceneNames.Boot) Bridge.Open(frame,", "await Words.LoadAsync()");
+            InOrder("Menu/MenuRoot.cs", "void Begin(", "if (Reading.IsMissing(words, config)) bridge = Bridge.Open(frame,", "await words", "Reading.UntilItIsThere(GameConfigText.LoadAsync", ".AskAsync(");
             InOrder("Menu/MenuFeature.cs", "SceneNames.Boot) _ = GameConfigText.LoadAsync()");
             InOrder("BattleView/BattleScreen.cs", "KitScreen.Open(frame, StageCard.Make(config, texts, stage, 0)", "_card.Tapped +=", "await Task.Run", "TakeTheCard()");
             StringAssert.Contains("new StageBlack(true)", Read("BattleView/PlacePainter.cs"));

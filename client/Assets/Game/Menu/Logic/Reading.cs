@@ -6,6 +6,14 @@ namespace Game.Menu
     /// <summary>Something without which no menu can stand there. When it cannot be read the player is asked, and it is read again as often as he wants: never a portal that turns for ever.</summary>
     public static class Reading
     {
+        /// <summary>Something that this scene needs is not there yet, or could not be read: then the glass needs a bridge.</summary>
+        public static bool IsMissing(params Task[] what)
+        {
+            foreach (var one in what)
+                if (one.Status != TaskStatus.RanToCompletion) return true;
+            return false;
+        }
+
         /// <param name="read">Begins anew each time.</param>
         /// <param name="ask">Says what is wrong, and is done when he wants it tried again.</param>
         /// <param name="isGone">The scene is gone, so nobody can be asked.</param>

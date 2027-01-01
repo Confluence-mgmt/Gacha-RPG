@@ -86,6 +86,74 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>
+        /// A hand that only rests on the bright card, reads and lets go, as often as the lesson lasts, and plays the rest by chance. The time never goes on for a single tick: a blow that fell in it
+        /// would stand on the glass as long as he goes on reading, and that is the fire over the giant again.
+        /// </summary>
+        [Test]
+        public void AHandThatRestsLetsNoTickThrough([Range(1, 24)] int seed)
+        {
+            var dice = new Random(seed);
+            float Between(float from, float to) => from + ((float)dice.NextDouble() * (to - from));
+            var scene = new Scene(seed % 3);
+            var (desk, lessons, gestures) = (scene.Desk, scene.Desk.Lessons, scene.Desk.Overlay.Gestures);
+            if (dice.Next(2) == 0) desk.Fight.Clock.NextSpeed();
+            var (waited, rested) = (new HashSet<Lesson>(), 0);
+            var tick = -1;
+            for (var all = 0f; lessons.Now != Lesson.Free; all += 1)
+            {
+                Assert.Less(all, 400, "the lessons never end");
+                if (!lessons.Waits)
+                {
+                    Pass(.1f);
+                    continue;
+                }
+                waited.Add(lessons.Now);
+                var card = desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (lessons.Column + 1)).Box;
+                gestures.Down(1, card.MiddleX, card.MiddleY);
+                Pass(Between(.5f, 1.6f));
+                if (lessons.Waits) rested++;
+                gestures.Up(1, card.MiddleX, card.MiddleY);
+                Pass(Between(.02f, .5f));
+            }
+            Assert.AreEqual(3, waited.Count);
+            Assert.GreaterOrEqual(rested, 3);
+
+            void Pass(float seconds)
+            {
+                for (var t = 0f; t < seconds;)
+                {
+                    var (was, picture) = (lessons.Waits, Between(1 / 90f, 1 / 20f));
+                    scene.Pass(picture);
+                    t += picture;
+                    if (!was || !lessons.Waits)
+                    {
+                        tick = desk.Fight.State.Tick;
+                        continue;
+                    }
+                    Assert.AreEqual(tick, desk.Fight.State.Tick, $"{lessons.Now}: the fight goes on behind his text");
+                    CollectionAssert.IsEmpty(scene.Flies().ToArray(), lessons.Now + ": and something stays over the giant");
+                }
+            }
+        }
+
+        /// <summary>Something that never ends its flight does not keep the lesson away for ever, and does not bring it early either.</summary>
+        [Test]
+        public void WhatNeverGoesKeepsTheLessonAwayForThreeSeconds()
+        {
+            var desk = new OpeningDesk();
+            desk.Fight.Flies += () => true;
+            while (!desk.Fight.Clock.RunsOut) desk.Pass();
+            var seconds = 0f;
+            for (; !desk.Lessons.Waits; seconds += 1f / 30)
+            {
+                Assert.Less(seconds, 10, "it never comes");
+                desk.Pass(1f / 30);
+            }
+            Assert.AreEqual(OpeningLessons.LongestClear, seconds, .2f);
+            Assert.AreEqual(3, OpeningLessons.LongestClear);
+        }
+
         /// <summary>He rests his finger on a card while the field is being cleared: the time stands, nothing can fly away, and those seconds do not count. Else the lesson would come with all the fire.</summary>
         [Test]
         public void ReadingACardDoesNotEndTheClearing()

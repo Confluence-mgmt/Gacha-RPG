@@ -43,7 +43,7 @@ namespace Game.Menu
                 var (words, config) = (Words.LoadAsync(), GameConfigText.LoadAsync());
                 // With the first scene of the menus the config is still being read. Afterwards it is there, and no bridge is needed.
                 Bridge? bridge = null;
-                if (!words.IsCompletedSuccessfully || !config.IsCompletedSuccessfully) bridge = Bridge.Open(frame, () => Desk?.IsDrawn == true);
+                if (Reading.IsMissing(words, config)) bridge = Bridge.Open(frame, () => Desk?.IsDrawn == true);
                 _words = await words; // never fails
                 _config = await Reading.UntilItIsThere(GameConfigText.LoadAsync, why =>
                 {
