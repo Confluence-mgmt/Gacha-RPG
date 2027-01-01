@@ -55,6 +55,7 @@
     {"fits": "*/Pictures/item-*.png", "who": "skin", "what": "the plate of a thing that a hero wears. Its color tells the kind"},
     {"fits": "*/Pictures/item_*.png", "who": "skin", "what": "a thing that a hero uses in the fight"},
     {"fits": "*/Pictures/item.png", "who": "skin", "what": "the plate of a thing that a hero wears"},
+    {"fits": "*/Pictures/edge_down.png", "who": "skin", "what": "the shade that lies over a button while a finger is on it, when the button has no pressed picture of its own", "where": "over many buttons, while a finger is on them"},
     {"fits": "*/Pictures/edge_*.png", "who": "skin", "what": "a frame that lies round something: chosen, pressed, or the edge of a page"},
     {"fits": "*/Pictures/strip_*.png", "who": "skin", "what": "the stage behind the four heroes of a team"},
     {"fits": "*/Pictures/platform_*.png", "who": "skin", "what": "the lit platform under a hero of the team"}

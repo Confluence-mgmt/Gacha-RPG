@@ -122,6 +122,8 @@ def relatives(lines):
     """A page that is measured shows no button under a finger and not every hero. Such a picture is wanted as much as its relative that is seen."""
     seen = [l for l in lines if l["draw it in round"][0] in "12"]
     for line in lines:
+        # All states of one thing are drawn together, whoever said something about one of them.
+        if line["draw it in round"] == "2" and any(l["draw it in round"][0] == "1" and stem(l["name"]) == stem(line["name"]) for l in seen): line["draw it in round"] = "1, the test task"
         if line["draw it in round"] != "ask first": continue
         for same, words in ((stem, "the same thing as"), (family, "one of a family with")):
             near = [l for l in seen if same(l["name"]) == same(line["name"]) and Path(l["file"]).parent == Path(line["file"]).parent]

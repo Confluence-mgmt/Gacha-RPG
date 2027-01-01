@@ -46,7 +46,7 @@ namespace Game.Client.Tests
                 var desk = new Desk(Fights.Start(1), glass);
                 desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown);
                 Take(uses, "BattleOverlay/Fight", desk.Overlay.Sheet.Pieces(), desk.Glass);
-                desk.Rest(4);
+                desk.Until(() => OverlayPictures.Ready(desk.Overlay)); // a big move can be had: the frames of gold
                 Take(uses, "BattleOverlay/Fight", desk.Overlay.Sheet.Pieces(), desk.Glass);
             }
 

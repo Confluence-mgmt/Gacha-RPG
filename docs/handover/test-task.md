@@ -8,9 +8,9 @@ New skin for these parts, in the look of `style.html` or a better one of the sam
 
 | For | Parts (names in `lists/pictures.csv`) |
 |---|---|
-| **Home** (`screens/home.jpg`) | `main-main` and `main-main_down`, `disc-map`, `arch-danger`, `tab-home` and `tab_on-home`, `bar_bottom-bar` |
-| **Team page** (`screens/team.jpg`) | `title-title`, `button-console`, `button-console_main`, `console`, `platform_fire` |
-| **Fight** (`screens/fight.jpg`) | `gauge_empty`, `gauge_metal`, `gauge_1`, `card-element_fire`, `item_storm_glass_cut`, `icon_target_foe`, `bar` |
+| **Home** (`screens/home.jpg`) | `main-main`, `disc-map`, `arch-danger`, `tab-home` and `tab_on-home`, `bar_bottom-bar` |
+| **Team page** (`screens/team.jpg`) | `title-title`, `button-console`, `button-console_main` and `button-console_main_down`, `console`, `platform_fire` |
+| **Fight** (`screens/fight.jpg`) | `gauge_empty`, `gauge_metal`, `gauge_1`, `card`, `item_storm_glass_cut`, `icon_target_foe`, `bar` |
 
 Nothing else: figures, paintings and effects stay as they are.
 

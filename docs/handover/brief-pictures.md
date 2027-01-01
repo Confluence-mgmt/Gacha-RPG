@@ -10,7 +10,7 @@
 | File | PNG, 8 bits a channel, sRGB, with transparency (RGBA), not interlaced. No shadow or glow that is cut off at the edge |
 | Size | Exactly the pixels in the list. One pixel of most pictures is one unit of a glass 1080 wide. The fight panel, tabs and signs are drawn twice as large or more, so that they stay sharp. **The size in the list decides** |
 | Name | Exactly as in the list: small letters, `_` between words, no blanks, no version in the name. `_down` is pressed, `_flat` cannot be used now, `_on` is chosen |
-| States | All states of one thing have the same size and the same outline, so nothing jumps under a finger |
+| States | All states of one thing have the same size and the same outline, so nothing jumps under a finger. Where the list has no `_down`, the game darkens the normal picture itself. A lock, a tick and a mark are laid over by the game |
 | Words | **Never a word, letter or number in a picture.** The game writes them, in many languages. "Words stand on it: yes" means: keep that part calm. Small words need a contrast of 4.5 to 1 |
 | Stretching | The list says how many pixels at each side keep their shape (nine-slice). Ornament lives in the four corners. The edges between them are stretched lengthwise, the middle both ways: nothing round, no grain and no highlight that ends there |
 | Safe area | The part that no phone cuts and nothing covers. Face, sign and everything that matters lie inside it. The picture still goes on to the edge |

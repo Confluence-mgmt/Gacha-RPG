@@ -158,6 +158,22 @@ namespace Game.Client.Tests
             foreach (var file in new[] { "README.md", "brief-pictures.md", "brief-sounds.md", "brief-voices.md", "test-task.md", "rights.md", "sources.md" }) FileAssert.Exists(_out + "/folder/" + file);
         }
 
+        /// <summary>The test task is written by hand, and a picture can get another name. Each part it asks for is in the list, in the first round.</summary>
+        [Test]
+        public void TheTestTaskAsksForWhatIsThere()
+        {
+            var lines = Lines("pictures.csv").ToLookup(l => l["name"]);
+            var rows = File.ReadAllLines(_out + "/folder/test-task.md").Where(l => l.StartsWith("| **", StringComparison.Ordinal)).ToArray();
+            Assert.AreEqual(3, rows.Length, "Home, the team page, the fight");
+            foreach (var row in rows)
+                foreach (Match name in Regex.Matches(row.Split('|')[2], "`([^`]+)`"))
+                {
+                    var line = lines[name.Groups[1].Value].SingleOrDefault();
+                    Assert.IsNotNull(line, name.Value + " is not in the list");
+                    StringAssert.StartsWith("1", line!["draw it in round"], name.Value);
+                }
+        }
+
         /// <summary>Done when 6. Words by our own list; every picture is one of the repo, byte for byte.</summary>
         [Test]
         public void NothingOfTheReferenceGame()
