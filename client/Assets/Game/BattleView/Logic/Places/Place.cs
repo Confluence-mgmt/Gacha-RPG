@@ -16,7 +16,7 @@ namespace Game.BattleView
         /// <summary>For the arena and every stage that nobody knows: the darker one, before which every effect stands out.</summary>
         public static Place Safe => Dusk;
 
-        /// <summary>How bright one of them can be in a part of the glass that the eye sees as one (LightGate.Places), linear, and the middle between that and black. PlacesTests looks at the pictures.</summary>
+        /// <summary>How bright one of them can be in a part of the glass that the eye sees as one (LightGate.Places), linear, and the middle between that and black. PlacesTests.ThePlaceIsDarkerThanWhatHappensInIt looks at every spot of the pictures.</summary>
         public const float Brightest = .3f, Middle = .1f;
 
         private Place(string id) => Id = id;

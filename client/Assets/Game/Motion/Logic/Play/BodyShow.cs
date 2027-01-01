@@ -122,7 +122,7 @@ namespace Game.Motion
         {
             _fight.Passed -= Pass;
             foreach (var seat in _seats)
-                if (seat != null) (seat.Figure.RunUp, seat.Figure.Drawn) = (0, 0);
+                if (seat != null) (seat.Figure.RunUp, seat.Figure.Drawn, seat.Figure.DrawnLower) = (0, 0, 0);
             for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].GhostShare = 1;
             _fight.Gate.Drop(LightSheet.Bodies);
         }
@@ -497,6 +497,7 @@ namespace Game.Motion
             if (bridge > 0 && Math.Abs(seat.OffX) > Far && line != null && !moves) (ghosts, fromX, fromUp) = (4, seat.BridgeFrom.X, seat.BridgeFrom.Up);
 
             var ground = seat.Home.FeetY;
+            figure.DrawnLower = ground - seat.Row.FeetY;
             figure.Drawn = Math.Min(_layout!.Width, Math.Max(0, seat.X)) - seat.Home.X;
             var (footX, footY) = FieldLayout.OnPixels(Math.Min(_layout!.Width, Math.Max(0, seat.X)) + tremble, ground - seat.Up, _perUnit);
             var order = 0;

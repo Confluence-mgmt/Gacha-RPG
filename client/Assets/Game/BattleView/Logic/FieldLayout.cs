@@ -43,7 +43,10 @@ namespace Game.BattleView
 
         /// <summary>The same one so much lower, and drawn in this order: Figure.StageY and Front.</summary>
         internal FigurePlace On(float lower, int front) =>
-            lower == 0 && front == 0 ? this : new FigurePlace(X, FeetY + lower, Scale, PlainScale, Height, Width, Flipped, front > 0 ? front : Math.Max(0, Order + ((int)(lower / FieldLayout.BandHeight * FieldLayout.Orders) * 10)));
+            lower == 0 && front == 0 ? this : new FigurePlace(X, FeetY + lower, Scale, PlainScale, Height, Width, Flipped, front > 0 ? front : Math.Max(0, Order + ((int)(lower / FieldLayout.BandHeight * FieldLayout.Orders) * 10)), FeetY - HeadY);
+
+        /// <summary>The same one so much lower, in the order that he has: Figure.DrawnLower.</summary>
+        internal FigurePlace Lower(float units) => units == 0 ? this : new FigurePlace(X, FeetY + units, Scale, PlainScale, Height, Width, Flipped, Order, FeetY - HeadY);
 
         /// <summary>For SpriteRenderer.sortingOrder. What lies on the ground is below <see cref="FirstSorting"/>. Whoever draws between two figures counts from here too.</summary>
         public int Sorting => FirstSorting + Order;

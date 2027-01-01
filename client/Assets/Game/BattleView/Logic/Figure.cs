@@ -127,6 +127,9 @@ namespace Game.BattleView
         /// </summary>
         public float Drawn { get; set; }
 
+        /// <summary>And so far below it: who strikes stands on the line of whom he strikes, and not in his own row.</summary>
+        public float DrawnLower { get; set; }
+
         public float DepthAt(float blend) => _fromDepth + ((_depth - _fromDepth) * blend);
 
         /// <summary>
