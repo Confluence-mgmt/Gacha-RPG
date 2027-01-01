@@ -26,6 +26,8 @@ namespace Game.BattleView
         private BattleStage? _stage;
         private PlainControls? _controls;
         private KitScreen? _card;
+        private Func<float, System.Collections.Generic.IEnumerable<Game.UiKit.Element>>? _moves;
+        private float _cardSince;
         private Action? _whenReady;
         private bool _plain = true, _plainHits = true, _leaving;
         private (float Width, float Height, float Bottom, float Top) _size;
@@ -134,9 +136,13 @@ namespace Game.BattleView
             if (this == null) return;
             var order = _order;
             var stage = order?.Stage ?? FightOrder.TestStage;
-            _card = KitScreen.Open(frame, StageCard.Make(config, texts, stage), KitSystem.Battle, Way.Fade);
+            _card = KitScreen.Open(frame, StageCard.Make(config, texts, stage, 0), KitSystem.Battle, Way.Fade);
+            (_moves, _cardSince) = (seconds => StageCard.All(config, texts, stage, seconds, StageCard.Still()), 0);
+            var tapped = new TaskCompletionSource<bool>();
+            _card.Tapped += _ => tapped.TrySetResult(true);
             Apply();
-            var read = GameTime.Wait(StageCard.SecondsFor(order));
+            // As long as somebody reads it, or until he taps.
+            var read = Task.WhenAny(GameTime.Wait(StageCard.SecondsFor(order)), tapped.Task);
 #if UNITY_EDITOR || GAME_TEST_BUILD
             order ??= FightOrder.Test(config, (ulong)DateTime.UtcNow.Ticks);
 #endif
@@ -155,7 +161,7 @@ namespace Game.BattleView
 
         private void TakeTheCard()
         {
-            if (_card != null) Destroy(_card.gameObject);
+            if (_card != null) _card.Close(); // softly, over the field that stands behind it now; it takes itself away
             _card = null;
             Apply();
         }
@@ -163,6 +169,11 @@ namespace Game.BattleView
         private void Update()
         {
             Fit(false);
+            if (_card != null && _card.Ready && _moves != null)
+            {
+                _cardSince += GameTime.Delta;
+                foreach (var e in _moves(_cardSince)) _card.Change(e.Id, now => (now.Numbers, now.Text, now.Count) = (e.Numbers, e.Text, e.Count));
+            }
             if (Fight == null || _stage == null || Layout == null) return;
             Fight.Pass(GameTime.Delta);
             _stage.Draw();

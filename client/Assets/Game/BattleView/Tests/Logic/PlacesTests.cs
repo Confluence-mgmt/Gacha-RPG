@@ -191,7 +191,7 @@ namespace Game.BattleView.Tests
                 var stars = card.Elements.Single(e => e.Id == "Stars");
                 Assert.IsTrue(stars.Count == stars.Max && stars.Count >= 1 && stars.Count <= 10, stage.Id);
                 Assert.AreEqual(540, stars.Rect.MiddleX, .01f);
-                Assert.IsTrue(card.Elements.All(e => e.Rect.X >= 0 && e.Rect.Right <= 1080));
+                Assert.IsTrue(card.Elements.Where(e => e.Id != "Place").All(e => e.Rect.X >= 0 && e.Rect.Right <= 1080));
                 Assert.Less(card.Elements.Single(e => e.Id == "Line above").Rect.Bottom, stars.Rect.Y);
                 Assert.Less(name.Rect.Bottom, card.Elements.Single(e => e.Id == "Line below").Rect.Y);
             }

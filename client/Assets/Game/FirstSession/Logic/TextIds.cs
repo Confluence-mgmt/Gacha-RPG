@@ -28,6 +28,10 @@ namespace Game.FirstSession
         public const string TeamTitle = F + "team.title", TeamNext = F + "team.next", TeamLast = F + "team.last", TeamGo = F + "team.go", TeamEnergy = F + "team.energy";
         public const string LevelTitle = F + "level.title", LevelLine = F + "level.line", LevelGo = F + "level.go", LevelDone = F + "level.done", LevelOf = F + "level.of", LevelUses = F + "level.uses";
         public const string WearTitle = F + "wear.title", WearLine = F + "wear.line", WearGo = F + "wear.go", WearDone = F + "wear.done";
+        public const string AutoTitle = F + "auto.title", AutoLine = F + "auto.line", AutoButton = F + "auto.button";
+
+        /// <summary>Plus the painted name of an item (Things.OwnPicture): what it does for him, in one plain line.</summary>
+        public const string ItemDoes = F + "item.";
         public const string NoneTitle = F + "none.title", NoneLine = F + "none.line";
         public const string Hp = F + "hp", Atk = F + "atk", Def = F + "def";
     }

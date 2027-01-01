@@ -1,4 +1,9 @@
 {
+  "battle.place.physical": "Attack item",
+  "battle.place.magic": "Magic item",
+  "battle.place.defense": "Guard item",
+  "battle.place.heal": "Healing item",
+  "battle.place.support": "Support item",
   "battle.item.hits_line": "{percent}% {type} damage to all enemies in one line",
   "battle.item.hits_all": "{percent}% {type} damage to all enemies",
   "battle.item.ground": "{line}, but not to those that float",

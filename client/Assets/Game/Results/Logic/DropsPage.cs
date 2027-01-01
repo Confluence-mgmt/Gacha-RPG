@@ -27,6 +27,9 @@ namespace Game.Results
         private const string Scene = "Show";
 
         private readonly FinishBattleReply _reply;
+        /// <summary>A few things and no luck: then they have the whole page, large and with their names. Those are the first finds, and every small battle after them.</summary>
+        private const int MostLarge = 6;
+        private bool _isLarge;
         private DropThing[] _own = Array.Empty<DropThing>(), _luck = Array.Empty<DropThing>();
         private (string Id, long Came)[] _counted = Array.Empty<(string, long)>();
         private string[] _counts = Array.Empty<string>();
@@ -54,11 +57,12 @@ namespace Game.Results
             _counted = Drops.Own(_reply, Desk.Config).Concat(_reply.Loot?.Luck ?? Array.Empty<DropThing>()).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5)
                 .Select(g => (g.Key, g.Sum(t => (long)t.Count))).ToArray();
             _open = _own.Length + _luck.Length == 0;
+            _isLarge = _luck.Length == 0 && _own.Length <= MostLarge;
             if (_open) return;
             _high = Desk.GlassHigh;
             // The foot of the page hangs at the foot of the glass, and the show is measured from the top.
             var down = _high > 0 ? _high - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow) : 0;
-            (DropThing, Box, bool)[] Row(DropThing[] things, float y) => things.Select((t, i) => (t, CardAt(y, i), Drops.IsRare(t, Desk.Config))).ToArray();
+            (DropThing, Box, bool)[] Row(DropThing[] things, float y) => things.Select((t, i) => (t, CardAt(y, i, things.Length), Drops.IsRare(t, Desk.Config))).ToArray();
             _show = new ChestShow(Desk.Look, Row(_own, OwnAt), Row(_luck, LuckAt), _counted.Select((c, i) => (c.Id, IconAt(i).Moved(0, down))).ToArray(), Calm?.Invoke() == true, Still?.Invoke() == true, 1893 + down);
             _counts = _own.Concat(_luck).Select(CountOf).ToArray();
             _isShown = new bool[_counts.Length];
@@ -75,9 +79,12 @@ namespace Game.Results
             foreach (var e in Strip("Stage", 392, 60, Quests.Stages.Name(Desk, Fight.Stage), x: keeps ? 10 : 150)) yield return e;
             if (keeps) yield return Make.Part("Keep", "second-button", "top", 744, 374, 320, 96, e => (e.Icon, e.Text) = ("auto", words.Text(Quests.TextIds.KeepGoing)));
             foreach (var e in Things("Drop", TextIds.Drops, TextIds.DropsNone, OwnAt, _own)) yield return e;
-            foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, LuckAt, _luck)) yield return e;
+            // What he did not get is no news: no heading over nothing.
+            if (_luck.Length > 0) foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, LuckAt, _luck)) yield return e;
             // A tap up here ends the show. The buttons at the foot work all the time.
             if (!_open) yield return Make.Part(Anywhere + "/Up", "art", "top", 0, 600, 1, 1, e => (e.Art, e.HitNumbers) = ("line", new[] { 0f, 500, 1080, 1050 }));
+            if (_isLarge)
+                for (var i = 0; i < _own.Length; i++) yield return NameUnder(i);
             foreach (var e in Totals()) yield return e;
             foreach (var e in Buttons()) yield return e;
             if (_open) yield break;
@@ -113,6 +120,7 @@ namespace Game.Results
                 if (_isShown[i] || !_show.IsInPlace(i)) continue;
                 _isShown[i] = true;
                 Change(CountPart(i));
+                if (_isLarge) Change(NameUnder(i));
             }
             for (var i = 0; i < _counted.Length; i++)
             {
@@ -125,7 +133,11 @@ namespace Game.Results
             if (_show.Covers != _covers)
             {
                 _covers = _show.Covers;
-                for (var i = 0; i < _counts.Length; i++) Change(CountPart(i));
+                for (var i = 0; i < _counts.Length; i++)
+                {
+                    Change(CountPart(i));
+                    if (_isLarge) Change(NameUnder(i));
+                }
             }
             if (_show.Large == _large) return;
             var before = _large;
@@ -189,7 +201,22 @@ namespace Game.Results
 
         private string CountOf(DropThing thing) => Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count)));
 
-        private static Box CardAt(float y, int i) => new Box(88 + Step * (i % Row), y + 88 + Step * (i / Row), Tile, Tile);
+        private Box CardAt(float y, int i, int count)
+        {
+            if (!_isLarge) return new Box(88 + Step * (i % Row), y + 88 + Step * (i / Row), Tile, Tile);
+            // One or two beside each other, four as two and two, five and six in threes; the last row stands in the middle.
+            var row = count <= 2 ? count : count == 4 ? 2 : 3;
+            var (size, wide, high) = row == 3 ? (270f, 330f, 430f) : (330f, 440f, 500f);
+            var here = Math.Min(row, count - i / row * row);
+            return new Box(540 + wide * (i % row - (here - 1) / 2f) - size / 2, y + 100 + high * (i / row), size, size);
+        }
+
+        /// <summary>What it is, in words under it: a player who sees a thing for the first time knows no picture yet.</summary>
+        private Element NameUnder(int i)
+        {
+            var card = CardAt(OwnAt, i, _own.Length);
+            return Make.Text("Name/" + i, "top", card.MiddleX - 160, card.Bottom + 10, 320, 96, _open || (_isShown[i] && !_covers) ? Game.Menu.Things.Name(Desk.Words, _own[i].Id) : "", "label", "center", true);
+        }
 
         /// <summary>The name of the piece that shows the thing itself: it rises out of the chest, and flies.</summary>
         internal const string ThingEnd = "/Icon";
@@ -207,7 +234,7 @@ namespace Game.Results
             return all.Select(p => p.Id != id + ThingEnd ? p : new Piece(p.Id, p.Kind, PaintedAt(at)) { Picture = BattleOverlay.FightWords.PictureOf(thing.Id) }).ToArray();
         }
 
-        private static Box PaintedAt(Box card) => new Box(card.MiddleX - 54, card.Y + 12, 108, 108);
+        private static Box PaintedAt(Box card) => new Box(card.MiddleX - card.Width * .32f, card.Y + card.Width * .07f, card.Width * .64f, card.Width * .64f);
 
         private IEnumerable<Element> Card(string id, DropThing thing, Box at)
         {
@@ -230,7 +257,7 @@ namespace Game.Results
         private Element CountPart(int i)
         {
             var (row, y, at) = i < _own.Length ? ("Drop", OwnAt, i) : ("Luck", LuckAt, i - _own.Length);
-            var card = CardAt(y, at);
+            var card = CardAt(y, at, i < _own.Length ? _own.Length : _luck.Length);
             return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] && !_covers ? _counts[i] : "", "small", "center");
         }
 
@@ -251,9 +278,9 @@ namespace Game.Results
             if (_open)
                 for (var i = 0; i < things.Length; i++)
                 {
-                    foreach (var e in Card(id + "/" + i, things[i], CardAt(y, i))) yield return e;
+                    foreach (var e in Card(id + "/" + i, things[i], CardAt(y, i, things.Length))) yield return e;
                     if (!Drops.IsRare(things[i], Desk.Config)) continue;
-                    var edge = CardAt(y, i).Grown(8);
+                    var edge = CardAt(y, i, things.Length).Grown(8);
                     yield return Make.Part(id + "/" + i + "/Edge", "art", "top", edge.X, edge.Y, edge.Width, edge.Height, e => (e.Art, e.Tint) = (RareEdge, RareTint));
                 }
         }
@@ -275,9 +302,11 @@ namespace Game.Results
 
         private Element TotalPart(int i) => Make.Text("Total/" + _counted[i].Id, "bottom", 290 + 154 * i, 1996, 152, 50, TotalOf(i), "number", "center");
 
+        /// <summary>Empty as long as he has none of it: "x0" says that something is missing, and it is only still on its way.</summary>
         private string TotalOf(int i)
         {
             var now = Desk.Player.Count(_counted[i].Id) - (_open ? 0 : _counted[i].Came - _arrived[i]);
+            if (now <= 0) return "";
             return Desk.Words.Text(TextIds.Count, ("count", Written.Number(Math.Max(0, now), 100_000)));
         }
 

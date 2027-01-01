@@ -610,7 +610,7 @@ namespace Game.Results.Tests
         }
 
         /// <summary>The real pages up to the end of a fight, with a stand-in for the server.</summary>
-        private sealed class Stand : IDisposable
+        internal sealed class Stand : IDisposable
         {
             private readonly Func<FightOrder, bool> _open = QuestFight.Open;
             private readonly Func<MenuDesk, MenuPage?>? _first = MenuPlaces.First;

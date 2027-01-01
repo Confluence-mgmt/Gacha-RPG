@@ -138,6 +138,18 @@ namespace Game.Impact
             _holds = isSolo ? lengths.PausesSolo : lengths.PausesCoop;
             fight.Ticked += Read;
             fight.Passed += Pass;
+            fight.Flies += IsFlying;
+        }
+
+        /// <summary>A light of a hit, an effect or a cut-in is on the glass, as the last picture had it. The dark behind the figures is no light.</summary>
+        private bool IsFlying()
+        {
+            if (_isOn || (_effects != null && _effects.Under.Count + _effects.Over.Count > 0)) return true;
+            for (var i = BehindTheFigures; i < _field.Length; i++)
+                if (_field[i].Alpha > 0) return true;
+            foreach (ref readonly var piece in _over.AsSpan())
+                if (piece.Alpha > 0) return true;
+            return false;
         }
 
         /// <summary>The score sheets of the fight, as soon as they are there: heroes who have one get their camera, their dark and dark enemies. Without: all as ever.</summary>
@@ -345,6 +357,7 @@ namespace Game.Impact
         {
             _fight.Ticked -= Read;
             _fight.Passed -= Pass;
+            _fight.Flies -= IsFlying;
             Clear();
             // Nobody draws any more, so nothing can stay.
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = _fieldBefore[i].Alpha = 0;

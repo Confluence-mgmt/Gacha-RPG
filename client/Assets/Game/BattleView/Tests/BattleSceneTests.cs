@@ -95,7 +95,8 @@ namespace Game.BattleView.Tests
                 Assert.Less(layer.bounds.min.x, -screen.It.Layout!.Width / 200);
                 Assert.Greater(layer.bounds.max.x, screen.It.Layout!.Width / 200);
             }
-            Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<Game.UiKit.KitScreen>(FindObjectsSortMode.None), "the card is gone");
+            // It goes softly, over the field that stands behind it already.
+            yield return Until(() => UnityEngine.Object.FindObjectsByType<Game.UiKit.KitScreen>(FindObjectsSortMode.None).Length == 0, 3, "the card is gone");
 
             screen.It.Fight!.SkipMoment();
             var boss = screen.It.Fight.Figures.Single(f => f.IsGiant);
@@ -217,12 +218,12 @@ namespace Game.BattleView.Tests
 
         private static SceneFrame Frame() => UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
 
-        private static IEnumerator Until(Func<bool> done)
+        private static IEnumerator Until(Func<bool> done, float most = 30, string what = "")
         {
-            var end = Time.realtimeSinceStartup + 30;
+            var end = Time.realtimeSinceStartup + most;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("waited 30 seconds");
+                if (Time.realtimeSinceStartup > end) Assert.Fail($"waited {most} seconds: {what}");
                 yield return null;
             }
         }
