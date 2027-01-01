@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.BattleView;
 using Game.Config;
 using Game.Menu;
 using Element = Game.Config.Element;
@@ -54,10 +55,16 @@ namespace Game.Quests
         }
 
         /// <summary>
-        /// His picture, or null: then the sign of his element stands there. Every boss is the painted giant, as in the fight (PaintedGiant). The drawn enemies come with T-241: their
-        /// faces are one line here, and the pages have the room for them already.
+        /// His picture, or null: then the sign of his element stands there. Every boss is the painted giant, as in the fight (PaintedGiant). All others stand there as in the fight too, out of the same
+        /// drawings (Preview~/foes.py): the knight of a fifth stage is the captain.
         /// </summary>
-        public static string? Face(Foe foe) => foe.IsBoss ? "boss" : null;
+        public static string? Face(MenuDesk desk, Stage stage, Foe foe)
+        {
+            if (foe.IsBoss) return "boss";
+            if (!(EnemyFigures.BodyOf(foe.Id) is { } body)) return null;
+            if (body == EnemyBody.Knight && EnemyFigures.HasCaptain(desk.Config, stage.Id)) body = EnemyBody.Captain;
+            return EnemyFigures.PictureOf(body, (Sim.Element)Enum.Parse(typeof(Sim.Element), foe.Element.ToString())) is { } sheet ? "foe_" + sheet.Substring(sheet.IndexOf('/') + 1) : null;
+        }
 
         public static string SignOf(Element element) => element.ToString().ToLowerInvariant();
 

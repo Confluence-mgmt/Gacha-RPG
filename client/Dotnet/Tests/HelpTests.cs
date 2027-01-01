@@ -108,7 +108,7 @@ namespace Game.Client.Tests
             StringAssert.Contains("or a Bond Stone", Says("grow"));
             var opens = Config.Story!.Unlocks.Single(u => u.Feature == UnlockFeature.Coop);
             Assert.IsTrue(opens.Chapter == null && opens.Rank == null && opens.Unit == null && opens.Closed == null, "nothing but the stage");
-            StringAssert.EndsWith("won " + PaperMenu.Words.Name("stage." + opens.Stage) + ".", Says("rooms"));
+            StringAssert.EndsWith("after the stage \"" + PaperMenu.Words.Name("stage." + opens.Stage) + "\".", Says("rooms"));
             StringAssert.Contains($"Up to {Config.Combat.Battle.UnitsPerParty} players", Says("rooms"));
             Assert.AreEqual(180_000, Config.Energy.RegenMs);
             StringAssert.Contains("every 3 minutes", Says("energy"));

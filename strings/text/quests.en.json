@@ -108,7 +108,7 @@
   "quests.boss": "Boss",
   "quests.foe_count": "x{count}",
   "quests.weak_to": "Weak to",
-  "quests.level_team": "Made for level {level}, your team is level {team}",
+  "quests.level_team": "Made for level {level}, your team: {team}",
   "quests.strength": "Your strength {power}",
   "quests.drops": "What a win gives",
   "quests.drops_luck": "What Luck adds",

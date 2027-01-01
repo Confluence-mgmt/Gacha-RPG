@@ -21,7 +21,7 @@ namespace Game.Quests
 
         private string _tab = Events;
         private EventInfo[]? _events;
-        private bool _led, _stands;
+        private bool _led, _stands, _chosen;
 
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
@@ -33,6 +33,12 @@ namespace Game.Quests
         {
             var events = await Desk.Server.Service<IShopsService>().GetEvents();
             _events = events.Events;
+            // Nobody begins on an empty tab while another one has something. Once he has chosen one himself, or was led to one, it stays.
+            if (!_chosen && Desk.Player.Loaded)
+            {
+                _chosen = true;
+                if (!Has(_tab)) _tab = Tabs.FirstOrDefault(Has) ?? _tab;
+            }
             Show();
             // An offer on Home leads to its own event. Once: the way back from there ends here.
             if (_led || !Stands || !(With is string id) || _events.All(e => e.Id != id)) return;
@@ -50,7 +56,7 @@ namespace Game.Quests
             if (!_stands && Desk.Player.Loaded)
             {
                 _stands = true;
-                if (With is string led) _tab = Tabs.FirstOrDefault(t => Banners(t)?.Any(b => b.Id == DailyPrefix + led || b.Id == GiantPrefix + led) == true) ?? _tab;
+                if (With is string led && Tabs.FirstOrDefault(t => Banners(t)?.Any(b => b.Id == DailyPrefix + led || b.Id == GiantPrefix + led) == true) is { } his) (_tab, _chosen) = (his, true);
             }
             for (var i = 0; i < Tabs.Length; i++)
             {
@@ -89,6 +95,7 @@ namespace Game.Quests
             if (id.StartsWith(TabPrefix, StringComparison.Ordinal))
             {
                 var tab = id.Substring(TabPrefix.Length);
+                _chosen = true;
                 if (_tab == tab) return;
                 _tab = tab;
                 Desk.ToTop(this);
@@ -107,6 +114,9 @@ namespace Game.Quests
                 if (!QuestPlaces.IsShut(Desk, stage)) Desk.Go(new GiantListPage(stage));
             }
         }
+
+        /// <summary>Something on it can be entered now. A giant that is still shut is none.</summary>
+        private bool Has(string tab) => Banners(tab)?.Any(b => !b.IsShut) == true;
 
         /// <summary>Null: the answer about them is not there yet.</summary>
         private List<Banner>? Banners(string tab)

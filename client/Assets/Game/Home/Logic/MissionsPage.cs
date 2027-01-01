@@ -20,10 +20,16 @@ namespace Game.Home
         /// <param name="starter">Only those of a new player.</param>
         public MissionsPage(bool starter = false) => _starter = starter;
 
-        /// <summary>Once for each account, and its reward still waits.</summary>
-        public static bool IsStarter(MissionInfo m) => m.Repeat == MissionRepeat.Once && m.State != MissionProgress.Claimed;
+        /// <summary>There once for each account too, but nobody can do anything for them today: they stand among the missions alone. A test holds these to config/missions.json.</summary>
+        public static readonly IReadOnlyList<string> DaysOfPlay = new[] { "first_return", "first_two_weeks", "first_four_weeks" };
 
-        private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed && (!_starter || m.Repeat == MissionRepeat.Once));
+        /// <summary>One of the first steps: there once for each account, and done by doing something.</summary>
+        private static bool IsStep(MissionInfo m) => m.Repeat == MissionRepeat.Once && !DaysOfPlay.Contains(m.Id);
+
+        /// <summary>One of the first steps, and its reward still waits.</summary>
+        public static bool IsStarter(MissionInfo m) => IsStep(m) && m.State != MissionProgress.Claimed;
+
+        private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed && (!_starter || IsStep(m)));
 
         public override string? Title => Desk.Words.Text(_starter ? TextIds.Starter : TextIds.Missions);
         public override string? Ground => BannerArt.Quiet;
@@ -48,9 +54,9 @@ namespace Game.Home
                 for (var i = 0; i < 3; i++) yield return Make.Part("Coming " + i, "list-row", "list", 62, y + 251 * i, 956, 233, e => (e.Text, e.State) = ("", State.Loading));
                 yield break;
             }
-            // One id can be there twice, that of an older day first. What can be claimed stands at the top.
+            // One id can be there twice, that of an older day first. What can be claimed stands at the top, and what cannot be done yet at the end.
             var seen = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var m in Shown.OrderBy(m => m.State == MissionProgress.Ready ? 0 : 1))
+            foreach (var m in Shown.OrderBy(m => m.State == MissionProgress.Ready ? 0 : !IsShut(m) ? 1 : 2))
             {
                 seen[m.Id] = seen.TryGetValue(m.Id, out var n) ? n + 1 : 1;
                 var id = seen[m.Id] == 1 ? m.Id : m.Id + "#" + seen[m.Id];
@@ -69,7 +75,7 @@ namespace Game.Home
                 if (m.State == MissionProgress.Ready)
                     yield return Make.Part(ClaimOne + id, "main-button", "list", 790, y + 24, 200, 142, e => e.Text = words.Text(TextIds.Claim));
                 else if (m.State == MissionProgress.Open && MenuPlaces.ForMission(Does(Desk.Config, m.Id)) != null)
-                    yield return Make.Part(GoTo + id, "second-button", "list", 800, y + 24, 180, 142, e => (e.Text, e.Tint) = (words.Text(TextIds.Go), "support"));
+                    yield return Make.Part(GoTo + id, "second-button", "list", 800, y + 24, 180, 142, e => (e.Text, e.Tint) = (words.Text(TextIds.Go), IsShut(m) ? "off" : "support")); // a tap says when it opens
                 y += 251;
             }
             if (y == 857f) yield return Make.Text("None", "list", 80, 960, 920, 60, words.Text(_claimed ? TextIds.MissionsNoneClaimed : TextIds.MissionsNone), "body", "center");
@@ -91,6 +97,9 @@ namespace Game.Home
                     reply => Got(reply, Row + id.Substring(ClaimOne.Length)));
             else if (id.StartsWith(GoTo, StringComparison.Ordinal) && MenuPlaces.ForMission(Does(Desk.Config, Mission(id, GoTo))) is { } place) Desk.Go(place.Id);
         }
+
+        /// <summary>The place where it is done is not open for this player.</summary>
+        private bool IsShut(MissionInfo m) => m.State == MissionProgress.Open && MenuPlaces.ForMission(Does(Desk.Config, m.Id)) is { } place && Desk.WhyNot(place) != null;
 
         private void Got(DailyReply reply, params string[] from)
         {

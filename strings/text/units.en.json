@@ -163,7 +163,7 @@
   "units.changed": "EXCHANGED",
   "units.damage": "{power}% {element} damage ({kind}), {area}.",
   "units.cooldown": "{seconds}s",
-  "units.break_of": "Break {value}",
+  "units.break_of": "Boss Break bar -{value}",
   "units.for": "{what} for {seconds}s",
   "units.chance": "{what} ({chance}% chance)",
   "units.only_of": "{who} ({only})",

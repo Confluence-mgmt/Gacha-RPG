@@ -31,6 +31,12 @@ public static class MissionKinds
     /// </summary>
     public const string UnitGrown = "unit_grown";
 
+    /// <summary>A unit has put on a piece of equipment that nobody was wearing. Not one that only moves from one unit to another, and not taking one off. The same piece counts again when it was off in between: nothing is written down about it.</summary>
+    public const string ItemWorn = "item_worn";
+
+    /// <summary>The steps of UnitGrown that were steps of a piece of equipment, counted once more on their own.</summary>
+    public const string ItemGrown = "item_grown";
+
     public static IReadOnlySet<string> All { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { Login, StageWon, BossWon, CoopWon, ArenaPlayed, Summoned, UnitGrown };
+        new HashSet<string>(StringComparer.Ordinal) { Login, StageWon, BossWon, CoopWon, ArenaPlayed, Summoned, UnitGrown, ItemWorn, ItemGrown };
 }

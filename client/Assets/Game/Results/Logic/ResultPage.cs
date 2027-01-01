@@ -132,9 +132,12 @@ namespace Game.Results
         private void RunTo(float ran)
         {
             // The bar is full and begins again with the next rank.
-            if (_ran < Long / 2 && ran >= Long / 2 && _reply!.Rank is { } rank && rank.After.Rank > rank.Before.Rank) Cues.Say(Cue.LevelUp);
+            if (_ran < Long / 2 && ran >= Long / 2 && _reply!.Rank is { } rank && RankUpPopUp.IsNew(rank)) Cues.Say(Cue.LevelUp);
+            var stood = !Runs;
             _ran = ran;
             Show();
+            // Once, when everything stands. In a run of many fights nobody looks, and a window would stop it.
+            if (!stood && !Runs && _run == null && RankUpPopUp.IsNew(_reply!.Rank)) Desk.Open(new RankUpPopUp(_reply.Rank!));
         }
 
         /// <summary>The gesture does what a tap on the page does.</summary>

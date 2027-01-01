@@ -159,7 +159,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual("New", _menu.Part("Chapter/2").Flag);
             Assert.IsNull(_menu.Part("Chapter/3").Flag);
             Tap("Chapter/3");
-            Assert.AreEqual("It opens when you have won Saint Maelis.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Assert.AreEqual("Win the stage \"Saint Maelis\" to open it.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
             Tap("Close");
 
             Tap("Chapter/1");
@@ -220,6 +220,43 @@ namespace Game.Quests.Tests
             _menu.Desk.Go("Exploring", with);
             _menu.Pass(1000);
             Assert.AreEqual(State.Selected, _menu.Part("Pages/" + tab).State);
+        }
+
+        /// <summary>T-267: whoever can wait in a stage of the config has a picture that this app brings, before the fight and on the page of the stage: nobody is only a name on an empty panel.</summary>
+        [Test]
+        public void EveryFoeHasHisPicture()
+        {
+            var folder = System.IO.Path.Combine(PaperMenu.Repo, "client/Assets/Game/Quests/Resources/Looks/Plain/Pictures");
+            foreach (var stage in PaperMenu.Config.Tables.StageTable.All)
+                for (var i = 0; i < stage.Waves.Count; i++)
+                    foreach (var foe in Foes.Of(_menu.Desk, stage, i))
+                    {
+                        var face = Foes.Face(_menu.Desk, stage, foe);
+                        Assert.IsTrue(face == "boss" || face != null && System.IO.File.Exists(System.IO.Path.Combine(folder, face + ".png")), stage.Id + " " + foe.Id + ": " + face);
+                    }
+            var fifth = PaperMenu.Config.Tables.StageTable.FindById("s1_5");
+            Assert.AreEqual("foe_captain_fire", Foes.Face(_menu.Desk, fifth, Foes.ChiefOf(_menu.Desk, fifth)!), "the one whom the fight shows");
+        }
+
+        /// <summary>T-267: a new player has no event and no giant, but the daily stages. He lands on those and not on an empty page; a tab that he taps himself stays, empty or not.</summary>
+        [Test]
+        public void ExploringOpensWhereSomethingIs()
+        {
+            _calls.Events.Clear();
+            var giants = _menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.GiantBosses);
+            (giants.Open, giants.Chapter) = (false, 1);
+            _menu.Start();
+            Go("Exploring");
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/material").State);
+            Assert.IsTrue(_menu.Has("Daily/d_gear") && !_menu.Has("None"));
+            Tap("Pages/events");
+            Assert.IsTrue(_menu.Has("None"));
+            _menu.Desk.Refresh();
+            _menu.Pass(1000);
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/events").State, "he asked for it");
+            _calls.Events.Add(new Game.Contracts.EventInfo { Id = "ev_market_01", Earning = true, EndsAtMs = _menu.Player.Server.TimeMs + 90_000_000, Currency = "market_bell" });
+            Go("Exploring");
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/events").State, "an event is what ends first");
         }
 
         [Test]

@@ -7,7 +7,7 @@ using Game.Menu;
 namespace Game.Story
 {
     /// <summary>
-    /// When a scene comes. The one before a fight comes on the page with Battle, so before anything is begun or paid; the one after it on the list that leads on from the
+    /// When a scene comes. The one before a fight comes with the tap on Battle, when the team stands, and before anything is begun or paid; the one after it on the list that leads on from the
     /// result. Only these pages ask: a fight that begins without them, as Again or one after the other, never meets a scene. Nothing in here may stop a page:
     /// what goes wrong is reported, and the story is quiet until the app is started again.
     /// </summary>

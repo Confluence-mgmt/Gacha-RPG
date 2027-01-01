@@ -12,7 +12,7 @@
 
 **Stays out of:** more crystals than the spec gives, chances of banners
 
-**Blocked by:** T-134, T-145, T-189, T-237
+**Blocked by:** T-134, T-145, T-189, T-237, T-267
 
 **Done when:**
 1. The story of 60 stages lasts: who plays 15 minutes a day stands before the last stage not before day 10, who plays 60 minutes not before day 5, by the levels of the enemies and what a stage gives, not by a wall: a first try at a boss wins at least about 60% by hand at the level reached -> `TheStoryLasts`

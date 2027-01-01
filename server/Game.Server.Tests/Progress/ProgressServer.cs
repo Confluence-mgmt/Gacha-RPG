@@ -213,6 +213,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
         ["event"] = _ => Odd with { Story = [.. Odd.Story!, new("v_fair", 7, null, ["t_d"], [])] },
         ["raid"] = _ => Odd with { Daily = [.. Odd.Daily!, new("r_king", null)] },
         ["reward"] = _ => Odd with { Story = [.. Odd.Story!, new("t_x", 7, null, ["t_d"], [new("one", [new("ghost", 1)], new(GoalCount.Falls, 0))])] },
+        ["first"] = _ => Odd with { Story = [.. Odd.Story!, new("t_x", 7, null, ["t_d"], [], [new("ghost", 1)])] },
         ["need"] = _ => Odd with { Story = [.. Odd.Story!, new("t_x", 7, null, ["t_d"], [new("one", [new("gold", 1)])])] },
         ["order"] = _ => Odd with { Story = [.. Odd.Story!.Reverse()] },
         ["broken_and_missing"] = _ => Odd with { Starters = ["w_sun", "w_ghost"], Week = null },

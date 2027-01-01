@@ -13,8 +13,8 @@ namespace Game.Equip
         public static IEnumerable<MenuPlace> All()
         {
             yield return new MenuPlace(Tab, () => new EquipPage());
-            yield return new MenuPlace(UnitPlaces.Columns, () => new ColumnsPage()) { Feature = "Equipment" };
-            yield return new MenuPlace(Enhance, () => new ItemListPage(ItemsFor.Enhance)) { Feature = "Equipment", Needs = Unlock.EquipmentUpgrade };
+            yield return new MenuPlace(UnitPlaces.Columns, () => new ColumnsPage()) { Feature = "Equipment", Missions = new[] { "item_worn" } };
+            yield return new MenuPlace(Enhance, () => new ItemListPage(ItemsFor.Enhance)) { Feature = "Equipment", Needs = Unlock.EquipmentUpgrade, Missions = new[] { "item_grown" } };
             yield return new MenuPlace(Break, () => new ItemListPage(ItemsFor.Break)) { Feature = "Equipment", Needs = Unlock.EquipmentUpgrade };
             yield return new MenuPlace(List, () => new ItemListPage(ItemsFor.Look));
             yield return new MenuPlace(Sell, () => new SellPage()) { Feature = "Selling" };

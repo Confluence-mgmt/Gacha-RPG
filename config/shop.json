@@ -19,6 +19,13 @@
   ],
   "shops": [
     {
+      "id": "sh_smith",
+      "lines": [
+        { "id": "smith_enhance_small", "gives": [{ "kind": "material", "id": "enhance_small", "count": 3 }], "price": [{ "kind": "currency", "id": "gold", "count": 1000 }], "stock": { "count": 3, "per": "day" } },
+        { "id": "smith_xp_small", "gives": [{ "kind": "material", "id": "xp_small", "count": 10 }], "price": [{ "kind": "currency", "id": "gold", "count": 1000 }], "stock": { "count": 3, "per": "day" } }
+      ]
+    },
+    {
       "id": "sh_tokens",
       "lines": [
         { "id": "tokens_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 50 }] },
