@@ -1,4 +1,5 @@
 """Our own drawings -> ready parts in <home>/pic. run.sh prep.py [sources.json], default <home>/sources.json. What belongs in that list: README.md.
+Maren's list lies in the project: run.sh prep.py tools/motion/sources_u02.json
 Pixel figures are only enlarged by whole pixels, never softened."""
 import sys,json,os,numpy as np,cv2
 from PIL import Image
@@ -6,6 +7,7 @@ from scipy import ndimage as nd
 from links import FIRE as STOPS
 cv2.setNumThreads(1); M=os.path.join(os.environ.get('MOTION_HOME') or '/tmp/gacha-motion','')   # the pictures and everything made: README.md
 os.makedirs(M+'pic',exist_ok=True); C=json.load(open(sys.argv[1] if len(sys.argv)>1 else M+'sources.json'))
+if C.get('from_project'): M=os.path.join(os.path.abspath(M),''); os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))   # its places count from the root of the project
 def pre(im): a=np.asarray(im.convert('RGBA')).astype('f4')/255; a[...,:3]*=a[...,3:]; return a
 def rs(a,w,h): return cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA if w<a.shape[1] else cv2.INTER_CUBIC)
 def green(path):   # takes the flat green away and what of it shines on the edges
@@ -33,6 +35,8 @@ def drawing(v):
     if isinstance(v,str): return Image.open(v).convert('RGBA')
     A=json.load(open(v[0]+'/animation.json')); s=A['actions'][v[1]]['sprites'][v[2]]; r=s['rect']; im=Image.new('RGBA',(256,256)); im.paste(Image.open(v[0]+'/atlas_0.png').convert('RGBA').crop((r[0],r[1],r[0]+r[2],r[1]+r[3])),tuple(s['offset'])); return im
 poses={n:np.array(drawing(v)) for n,v in C['poses'].items()}
+if 'staff' in C:   # the one right staff into every drawing (staff.py)
+    import staff; w=json.load(open(C['staff'])); parts=staff.cut(Image.open(w['still']).convert('RGBA')); poses={n:staff.lay(a,parts,w['drawings'][n])[0] for n,a in poses.items()}
 if 'weapon' in C: import states; poses=states.make(poses,C['weapon'])
 np.savez_compressed(M+'pic/poses.npz',**poses); print('drawings',len(poses))
 # showcases: layers of 1500 x 1500. A hero without showcases has none to give

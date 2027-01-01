@@ -38,6 +38,8 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 
 **Joining two tries** (R116). When both tries for a drawing are used and refused, each for a fault in **another** part, the good parts may be joined by code. Not before the second try, not when one part is bad in both, and never to save a purchase. A script in `art-src/` takes whole parts from the two pictures on the grid of the pixels and draws nothing but the outline where they meet. The result is recorded with `run.sh still ... --script <the script> --reference <try 1> --reference <try 2>`, laid beside both tries and approved by somebody who did not make it, with the fault of each try that is gone named in the approval, and may then go along to a sheet. The two tries themselves stay refused. What the tool holds of this: `tools/art/jobs/README.md`, "Sheets".
 
+**One head for all sheets.** Maren's first sheet, bought before there was a good one to go along, had another head than her still: a plain hood, and in `float` another woman. No words and no second try were needed: `mend_u02.py` lays the head of a good sheet over it, the same pixels moved by whole ones, free. It works when the head looks the same way in both. Look at the head of every drawing beside the still before anything else. `face.py` does not do that for you: it is honest for the **size** only. Four drawings with the very same head got .77, .86, .91 and .91 from it, because a sleeve or a staff behind the face counts too. The hair stays the limit, and who she is the eye decides.
+
 | For one hero | Pictures | Dollars |
 |---|---|---|
 | 16 to 18 drawings of the body, one sheet drawn again | 5 to 6 | .40 to .55 |
@@ -46,7 +48,7 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 
 ### An element made by code
 
-Water was made without buying a picture: `tools/motion/water.py`, all shapes in seconds, free. The recipe for the next element:
+Water began by code alone (`tools/motion/water.py`, all shapes in seconds, free), and that was not enough: two blind judges found the painted one clearly better. Today its five large shapes come from painted pictures: seven bought at .03, .21 dollars in all, two of them refused (`shapes_water.json`). By code are still the thirteen drawings made of each, and the ribbons, the swell, rings and sparks. The recipe for the next element:
 
 1. **Three parts, not one color.** Water has a dark body, a pale rim and white foam. Name these three for the element first (stone: face, edge, dust). A fire in another color is not an element.
 2. **A shape is a mask** (crescent, splash, column, lance, drop), cut out of simple curves. `paint` lays few flat steps of one color ramp into it along a flow, then the rim, the foam and the drops. No soft gradients: they look like light, not like a drawing.

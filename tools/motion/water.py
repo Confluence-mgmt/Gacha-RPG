@@ -98,10 +98,12 @@ def drop(k,n=180):
     for t in np.linspace(0,1,24): m=np.maximum(m,np.clip((R*(1-.80*t**.8)-np.hypot(X,Y-.30+long*t))*n*.5+.5,0,1))
     return paint(soft(m),.35+.3*step(-.2,.6,Y),[(n*(.5-R*.18),n*(.5+.12),n*.05)],rim=7)
 def great_wave(wave,h=560,w=1500,turn=True):
-    """The sea stands up at the horizon: breakers behind each other over a dark swell. wave: the crescent, painted or by numbers. In place of the cities of the fire."""
+    """The sea stands up at the horizon: breakers behind each other over a dark swell. wave: the crescent, painted or by numbers. In place of the cities of the fire.
+    Every crest stays clear of the upper edge, and its back runs down into the swell: the painted wave goes on to the edge of its picture and would stand there cut off straight."""
+    if not turn: n,m=wave.shape[:2]; v,u=np.mgrid[0:n,0:m].astype('f4'); wave=wave*step(-.012,.012,v/n-np.clip((u/m-.60)/.37,0,1)**1.7-.05*(noise(n,m,97,18,12)-.5)*step(.60,.70,u/m)+.02)[...,None]
     out=np.zeros((h,w,4),'f4'); yy,xx=np.mgrid[0:h,0:w].astype('f4')
     def lay(p): nonlocal out; out=out*(1-p[...,3:])+p
-    for j,(line,swell,row) in enumerate(((.42,26,((.10,.40,.62),(.44,.34,.74),(.80,.40,.64))),(.66,20,((.26,.62,.44),(.62,.60,.50),(.97,.63,.42))),(.84,12,()))):
+    for j,(line,swell,row) in enumerate(((.42,26,((.10,.42,.60),(.44,.40,.58),(.80,.43,.62))),(.66,20,((.26,.62,.44),(.62,.60,.50),(.97,.63,.42))),(.84,12,()))):
         for cx,cy,z in row:   # the crescent turned over, so that it breaks to the left. A painted wave does so by itself
             hh,ww=wave.shape[:2]; k=z*h*1.15/hh; t=np.radians(-26); c,q=np.cos(t),np.sin(t); A=np.float32([[-c*k,-q*k,0],[-q*k,c*k,0]] if turn else [[k,0,0],[0,k,0]]); A[:,2]=np.float32([cx*w,cy*h])-A[:,:2]@np.float32([ww/2,hh/2]); p=cv2.warpAffine(wave.astype('f4'),A,(w,h),flags=cv2.INTER_AREA); lay(p*np.float32([(.50,.72)[j]]*3+[1]))
         top=line*h+swell*np.sin(xx/w*(9+5*j)+j*2)+swell*.5*np.sin(xx/w*(23+7*j)+j); d=yy-top; m=np.clip(d,0,1); f=sample(noise(256,256,95+j,3,14),xx/w*2+j*.3,d/h*2.2); p=paint(m,f*.78,rim=3); p[...,:3]*=(.42,.60,.80)[j]; lay(p)

@@ -18,15 +18,12 @@
   "about": "Maren's 18 drawings of 256 x 256 (T-240): tools/motion split.py, tools/art/post grid with her still, then mend_u02.py. The staff in them is still the one the seller drew; staff.py with weapon_u02.json takes it out and lays the one of her still in, before packing.",
   "pretend": false,
   "exceptions": {
-    "raise": "hair 41 pixels wide",
-    "hip": "hair 40",
-    "float": "hair 40",
     "sweep": "hair 32",
     "hurt": "hair 30",
     "win": "hair 32, but the face fits the still at .93 in size 1.00",
     "recoil": "hair 31, face .87 in size .90: chin lifted, below .9 the face is no proof. To the eye a little smaller than the still",
     "bring": "hair 31, face .87 in size .93: head bent 23 degrees. To the eye as large as the still",
-    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for these eight drawings alone; in sweep the face is that of the still to the pixel. The blind judges look at it later. win, recoil and bring: subject to those judges."
+    "why": "The still has 36, the limit is 3 more or less and stays. Kept by the orchestrator on 2026-12-29 for eight drawings; raise, hip and float have had the head of command since 1 January 2027 and need no exception any more; in sweep the face is that of the still to the pixel. The blind judges look at it later. win, recoil and bring: subject to those judges."
   },
   "drawings": {
     "raise": {
@@ -34,31 +31,36 @@
       "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
       "part": 1,
       "read": "tools/motion split.py, tools/art/post grid",
-      "file_sha256": "62a05a67b7733d05479bb52106ebd3c72f1a06f67c289a639ba58a18a55fdcbf"
+      "file_sha256": "6a42ca72273f18f05f0ac4474f7c13d7fe9929dd385042b0a61c130228d25982",
+      "mended": "her own head, the same pixels as in command, and the scarf tabs of her still (tools/motion/mend_u02.py)",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
     },
     "hip": {
       "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
       "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
       "part": 2,
       "read": "tools/motion split.py, tools/art/post grid",
-      "mended": "the framed window in the cape closed (tools/motion/mend_u02.py)",
-      "file_sha256": "1caf202161d11f675c206f39335366c3a30c1956afcc6c6508173abb54e4fabd"
+      "mended": "the framed window in the cape closed, a loose gold patch over the right hand gone, her own head, the same pixels as in command (tools/motion/mend_u02.py)",
+      "file_sha256": "12ca067d517f1ebe2be46441914336eac186da9b64118e3a7a413b22aa5403dd",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
     },
     "thrust": {
       "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
       "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
       "part": 3,
       "read": "tools/motion split.py, tools/art/post grid",
-      "mended": "hair spike gone, the staff passes behind the shoulder and shows its end (tools/motion/mend_u02.py)",
-      "file_sha256": "530f5b23ce249edec10868bfa8f0e3d0c789e3d6b45ff3bf9d54b1b1fb939874"
+      "mended": "hair spike gone, the staff passes behind the shoulder and shows its end, her own head, the same pixels as in command (tools/motion/mend_u02.py)",
+      "file_sha256": "03c986d30fc44cdeb819b816002ccd2fb653efed5f82267bb8923cd01bbdc653",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
     },
     "float": {
       "from": "art-src/units/u02/still/motion_a/level-0-1/generated.png",
       "sha256": "ef369d8f2be84b578acdd11e70ea36569a6e56acc67eeda29fdf4067c06fd557",
       "part": 4,
       "read": "tools/motion split.py, tools/art/post grid",
-      "mended": "hair spike gone, a round boot, two closed lids (tools/motion/mend_u02.py)",
-      "file_sha256": "043584f0649131dd8675b0071356a9a61012e13e9b43b68963f045ac64478d0e"
+      "mended": "hair spike gone, a round boot, her own head with open eyes, the same pixels as in command, in place of another woman, and the scarf tabs of her still; read with --lift 9 (tools/motion/mend_u02.py)",
+      "file_sha256": "dac97f1206c14e48fcb1f9860182a7bc7b9528e235b9be33c796f88797192265",
+      "head_from": "art-src/units/u02/still/motion_d/level-0-1/generated.png, part 2 (command)"
     },
     "run": {
       "from": "art-src/units/u02/still/motion_b/level-0-1/generated.png",
@@ -162,30 +164,30 @@
     }
   },
   "measures": {
-    "how": "hair: width of the hair, tools/motion/lineup.py --hair violet, still 36. likeness, size, turned: the face of the still laid over the drawing, tools/motion/face.py; only from likeness .9 on does size prove something. lying and calm (from behind) can only be judged by eye. The search of face.py was made finer after command had come out at .94: before .90 and .94, after .91 and .97. The reviewer decides on this measure.",
+    "how": "hair: width of the hair, tools/motion/lineup.py --hair violet, still 36. likeness, size, turned: the face of the still laid over the drawing, tools/motion/face.py; only from likeness .9 on does size prove something. lying and calm (from behind) can only be judged by eye. The search of face.py was made finer after command had come out at .94: before .90 and .94, after .91 and .97. After the review: this measure is honest for size only. The hair stays the limit, and who she is the eye decides. Proof: raise, hip, thrust and float carry the very same head, and it says .77, .91, .91 and .86, because the sleeve and the staff behind the face count too.",
     "raise": {
-      "hair": 41,
-      "likeness": 0.74,
-      "size": 0.88,
-      "turned": 16
+      "hair": 33,
+      "likeness": 0.77,
+      "size": 0.95,
+      "turned": -1
     },
     "hip": {
-      "hair": 40,
-      "likeness": 0.82,
+      "hair": 33,
+      "likeness": 0.91,
       "size": 0.97,
-      "turned": 3
+      "turned": -2
     },
     "thrust": {
       "hair": 33,
-      "likeness": 0.93,
-      "size": 1.0,
-      "turned": 0
+      "likeness": 0.91,
+      "size": 0.97,
+      "turned": -2
     },
     "float": {
-      "hair": 40,
-      "likeness": 0.72,
-      "size": 0.82,
-      "turned": 7
+      "hair": 33,
+      "likeness": 0.86,
+      "size": 0.93,
+      "turned": -1
     },
     "run": {
       "hair": 33,

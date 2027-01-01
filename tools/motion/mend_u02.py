@@ -1,10 +1,12 @@
-"""Small faults of Maren's bought drawings, mended in the pixels. The bought pictures stay as they are; no color comes in that the drawing or her still does not have.
+"""Faults of Maren's bought drawings, mended in the pixels. The bought pictures stay as they are; no color comes in that the drawing or her still does not have.
   run.sh mend_u02.py folder_of_grid out_folder     <folder>/<name>.png or <folder>/<name>/<name>.png, 256 x 256, from split.py and tools/art/post grid
-Each entry names what is wrong and touches only its box."""
+Each entry names what is wrong and touches only its box.
+Her first sheet had another head than her still: a plain hood, and in `float` another woman. HEAD lays the head of `command`, a good sheet of hers, over it:
+the same pixels, moved by whole ones. So the folder has to hold `command` too. The scarf tabs on her chest come from her still."""
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 LINE, SOLE, SHINE, SKIN, LASH = (36, 30, 36), (42, 37, 58), (80, 70, 94), (255, 207, 168), (96, 40, 36)
@@ -52,6 +54,7 @@ def hip(d):
         x = edge.get(y, 115); d.dot(CAPE, 104, y, x - 1, y)
         if y > 179: d.dot(GOLD, x, y); d.dot(LINE, x + 1, y)
     for y in range(184, 200): d.dot(SHADE, 109 - (y - 184) // 5, y); d.dot(DEEP, 110 - (y - 184) // 5, y)
+    a = d.a; box = a[189:194, 130:142]; r, g, b = (box[..., i].astype(int) for i in range(3)); box[(box[..., 3] > 0) & (r > 130) & (g < 200) & (b < 110)] = d.near(SHADE)  # a loose patch of gold over her right hand: the sleeve goes on
 
 
 def lying(d):
@@ -113,16 +116,65 @@ def calm(d):
         a[y0:y1, x0:x1][a[y0:y1, x0:x1, 3] > 0] = (*STILL_SHINE, 255)
 
 
+# Her head out of `command`: all of it down to the hem of the hood, below that only the strands of hair
+HEAD, STRANDS = (126, 170, 90, 147), (170, 180, 93, 124)  # first row, row after the last, first column, column after the last
+# Where it goes in the drawings of the first sheet (columns, rows), the row where the hood that stood there ends, and the columns it took
+HEADS = {'raise': ((18, 2), 171, (109, 166)), 'hip': ((-5, 5), 174, (84, 142)), 'thrust': ((23, 5), 174, (113, 169)), 'float': ((16, -11), 158, (110, 165))}
+
+
+def hair(a):
+    r, g, b = (a[..., i].astype(int) for i in range(3)); return (a[..., 3] > 0) & (r > 110) & (b > 125) & (b - g > 45) & (r - g > 15) & (b - r > 10)
+
+
+def head_of(a):
+    """The head alone, on 256 x 256."""
+    m = np.zeros((256, 256), bool); y, y1, x, x1 = HEAD; m[y:y1, x:x1] = a[y:y1, x:x1, 3] > 0
+    y, y1, x, x1 = STRANDS; m[y:y1, x:x1] = hair(a)[y:y1, x:x1]
+    bits, n = ndimage.label(m, np.ones((3, 3))); return np.where((bits == 1 + np.argmax(np.bincount(bits.ravel())[1:]))[..., None], a, 0).astype('u1')
+
+
+def head(name, a, command):
+    (dx, dy), end, (x0, x1) = HEADS[name]; out = a.copy(); y, x = np.mgrid[:256, :256]; column = (x >= x0) & (x < x1)
+    bits, _ = ndimage.label((a[..., 3] > 0) & column & (y <= end) & ~body_beside(name, x, y), np.ones((3, 3)))  # what stood there, not the staff and not an arm beside it
+    out[bits == bits[end - 25, (x0 + x1) // 2]] = 0
+    old = hair(out) & column & (y > end) & (y < end + 12); far, (v, u) = ndimage.distance_transform_edt(old | (out[..., 3] == 0) | (out[..., :3].astype(int).sum(-1) < 130), return_indices=True); out[old] = out[v, u][old]  # strands that hung over her clothes: the cloth goes on
+    new = np.roll(head_of(command), (dy, dx), (0, 1)); return np.where(new[..., 3:] > 0, new, out)
+
+
+def body_beside(name, x, y):
+    """Shoulder, sleeve and hand that reach up beside the head."""
+    if name == 'raise': return (x < 121) & (y > 156 + (x - 112) * 1.3) | (x < 112) & (y > 150)
+    if name == 'float': return (x > 156) & (y > 149) & (y > 157 - (x - 157)) | (y > 156) & (x < 114)
+    if name == 'thrust': return (x > 161) & (y > 166)
+    return np.zeros_like(x, bool)
+
+
+# The two scarf tabs with their clasps, in her still: first column, first row, last column, last row; and how far they move in a drawing that shows her chest
+TABS = ((132, 167, 138, 187), (150, 167, 159, 187))
+TABBED = {'raise': ((-5, 6), (-11, 6)), 'float': ((-6, -7), (-12, -7))}
+
+
+def tabs(name, a, still):
+    """Only the tab: its gold, its pale cloth and the line round it, none of the tunic behind."""
+    out = a.copy(); r, g, b = (still[..., i].astype(int) for i in range(3)); y, x = np.mgrid[:256, :256]
+    for (x0, y0, x1, y1), (dx, dy) in zip(TABS, TABBED[name]):
+        m = (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1) & (still[..., 3] > 0); cloth = m & ((r > b + 30) & (r > 140) | (b > 170) & (g > 110)); bits, _ = ndimage.label(cloth, np.ones((3, 3)))
+        cloth = bits == 1 + np.argmax(np.bincount(bits.ravel())[1:]); m &= cloth | ndimage.binary_dilation(cloth) & (r + g + b < 130)
+        new = np.roll(np.where(m[..., None], still, 0), (dy, dx), (0, 1)); out = np.where(new[..., 3:] > 0, new, out)
+    return out.astype('u1')
+
+
 MENDED = {'float': float_, 'thrust': thrust, 'hip': hip, 'lying': lying, 'calm': calm}
-def mend(name, a):
+def mend(name, a, command, still):
     d = Drawing(a)
     if name in MENDED: MENDED[name](d)
-    return d.a
+    a = tabs(name, d.a, still) if name in TABBED else d.a
+    return head(name, a, command) if name in HEADS else a
 
 
 if __name__ == '__main__':
     home, out = map(Path, sys.argv[1:3]); out.mkdir(parents=True, exist_ok=True)
-    for f in sorted([*home.glob('*/*.png'), *home.glob('*.png')]):
-        if f.parent != home and f.parent.name != f.stem or f.stem.endswith('_big'): continue
-        a = np.array(Image.open(f).convert('RGBA'))
-        if a.shape == (256, 256, 4): Image.fromarray(mend(f.stem, a)).save(out / f.name); print(f.stem, 'mended' if f.stem in MENDED else 'as it is')
+    found = {f.stem: f for f in sorted([*home.glob('*/*.png'), *home.glob('*.png')]) if (f.parent == home or f.parent.name == f.stem) and not f.stem.endswith('_big')}
+    read = lambda f: np.array(Image.open(f).convert('RGBA')); still = read(Path(__file__).resolve().parents[2] / 'art-src/units/u02/still/pixels/pixels.png')
+    if set(HEADS) & set(found) and 'command' not in found: sys.exit('command.png is missing: her head comes from it')
+    for n, f in found.items(): Image.fromarray(mend(n, read(f), read(found['command']) if n in HEADS else None, still)).save(out / f.name); print(n, 'mended' if n in MENDED or n in HEADS else 'as it is')

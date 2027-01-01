@@ -1,5 +1,5 @@
 """The motion tools, with a hero, an enemy and effects made here by numbers. No picture of the project is needed, no key, no network."""
-import contextlib, glob, json, os, re, subprocess, sys, tempfile, unittest
+import contextlib, glob, hashlib, json, os, re, subprocess, sys, tempfile, unittest
 import cv2
 import numpy as np
 from pathlib import Path
@@ -351,17 +351,84 @@ class Motion(unittest.TestCase):
         a = np.dstack([np.kron(rng.integers(20, 250, (32, 32, 3)), np.ones((8, 8, 1))), np.full((256, 256), 255)]).astype('u1')
         a[:, 200:] = 0
         colors = {tuple(c) for c in a[a[..., 3] > 0]} | {(*c, 255) for c in mend_u02.STILL}  # from her still, for the bare back in calm
+        self.assertEqual({'float', 'thrust', 'hip', 'lying', 'calm'}, set(mend_u02.MENDED), 'no fault is left as it was bought')
         for name in mend_u02.MENDED:
             with self.subTest(drawing=name):
-                was, now = a.copy(), mend_u02.mend(name, a)
+                was, d = a.copy(), mend_u02.Drawing(a); mend_u02.MENDED[name](d); now = d.a
                 self.assertTrue((a == was).all(), 'the drawing that came in is untouched')
                 self.assertLessEqual({tuple(c) for c in now[now[..., 3] > 0]}, colors)
                 self.assertTrue(set(np.unique(now[..., 3])) <= {0, 255})
                 self.assertGreater(int((now != a).any(-1).sum()), 0)
-                x, y, x1, y1 = {'float': (121, 118, 256, 227), 'thrust': (141, 148, 256, 186), 'hip': (104, 179, 118, 201), 'lying': (90, 198, 166, 234), 'calm': (105, 123, 172, 227)}[name]
+                x, y, x1, y1 = {'float': (121, 118, 256, 227), 'thrust': (141, 148, 256, 186), 'hip': (104, 179, 142, 201), 'lying': (90, 198, 166, 234), 'calm': (105, 123, 172, 227)}[name]
                 rest = np.ones((256, 256), bool); rest[y:y1, x:x1] = False
                 self.assertTrue((now[rest] == a[rest]).all(), 'nothing outside its box')
-        self.assertTrue((mend_u02.mend('raise', a) == a).all())
+        self.assertTrue((mend_u02.mend('press', a, None, a) == a).all())
+
+    def test_the_first_sheet_gets_her_own_head(self):
+        """A plain large head on a body: it goes, the head of `command` comes, pixel for pixel, and the body below stays."""
+        good = np.zeros((256, 256, 4), 'u1'); good[130:170, 98:142] = (96, 58, 144, 255); good[140:165, 104:122] = (255, 207, 168, 255); good[170:232, 105:135] = (60, 50, 90, 255); good[170:177, 117:121] = (164, 132, 222, 255); good[100:140, 145:150] = (225, 178, 101, 255)
+        taken = mend_u02.head_of(good); there = taken[..., 3] > 0
+        self.assertEqual(40 * 44 + 7 * 4, int(there.sum()), 'the head and a strand of hair; no body, no lantern beside it')
+        self.assertEqual({'raise', 'hip', 'thrust', 'float'}, set(mend_u02.HEADS))
+        for name, ((dx, dy), end, (x0, x1)) in mend_u02.HEADS.items():
+            with self.subTest(drawing=name):
+                a = np.zeros((256, 256, 4), 'u1'); middle = (x0 + x1) // 2; a[end - 43:end + 1, middle - 22:middle + 22] = (10, 200, 10, 255); a[end + 1:232, middle - 10:middle + 12] = (60, 50, 90, 255)
+                now = mend_u02.head(name, a, good); new = np.roll(there, (dy, dx), (0, 1))
+                self.assertTrue((now[new] == np.roll(taken, (dy, dx), (0, 1))[new]).all())
+                self.assertFalse((now[..., :3] == (10, 200, 10)).all(-1).any(), 'nothing is left of the other head')
+                below = ~new & (np.arange(256)[:, None] > end); self.assertTrue((now[below] == a[below]).all(), 'the body stays')
+
+    def test_the_drawings_of_maren_are_the_mended_ones(self):
+        """What lies in the project is what its paper names, also in a copy without the large files; with them, the head is that of `command`."""
+        home = ROOT / 'art-src/units/u02/motion'; paper = json.loads((home / 'asset.json').read_text())['drawings']
+        self.assertEqual({f.stem for f in home.glob('*.png')}, set(paper))
+        for name, about in paper.items():
+            raw = (home / f'{name}.png').read_bytes(); pointer = re.match(rb'version https://git-lfs.*?sha256:(\w+)', raw, re.S)
+            self.assertEqual(about['file_sha256'], pointer[1].decode() if pointer else hashlib.sha256(raw).hexdigest(), name)
+        for name in (*mend_u02.MENDED, *mend_u02.HEADS): self.assertIn('mended', paper[name], name)
+        if not pointer:
+            read = lambda n: np.array(staff.Image.open(home / f'{n}.png').convert('RGBA')); head = mend_u02.head_of(read('command'))
+            for name, ((dx, dy), _, _) in mend_u02.HEADS.items():
+                new = np.roll(head, (dy, dx), (0, 1)); self.assertTrue((read(name)[new[..., 3] > 0] == new[new[..., 3] > 0]).all(), name)
+
+    def test_every_hand_of_maren_is_where_the_staff_is_held(self):
+        """A hand moved in weapon_u02.json takes the staff out of her fist: its lantern no longer fits `tip`, and there is no skin at that place."""
+        a = np.zeros((256, 256, 4), 'u1'); a[84:232, 93:99] = (110, 78, 60, 255); a[84:232, 93] = (30, 22, 30, 255); a[78:84, 66:99] = (110, 78, 60, 255); a[88:136, 56:84] = (90, 170, 230, 255); parts = staff.cut(a)
+        for name, o in json.loads((HERE / 'weapon_u02.json').read_text())['drawings'].items():
+            with self.subTest(drawing=name):
+                self.assertEqual(list(staff.staff(parts, o)[1]), o['tip'])
+                file = ROOT / f'art-src/units/u02/motion/{name}.png'
+                if name.startswith('idle') or file.read_bytes().startswith(b'version https://git-lfs'): continue
+                skin = staff.skin(np.array(staff.Image.open(file).convert('RGBA')))
+                for x, y in staff.hands(o): self.assertGreater(int((skin & (np.hypot(*(np.mgrid[:256, :256] - np.float64([y, x])[:, None, None])) < 7)).sum()), 15, (x, y))
+
+    def test_everything_a_list_of_maren_names_is_there(self):
+        """Plans, pictures that go along and the sources of the film. And the painted water is the try that was chosen, never the refused one."""
+        sheets, shapes, src = [json.loads((HERE / f).read_text()) for f in ('drawings_u02.json', 'shapes_water.json', 'sources_u02.json')]
+        self.assertEqual(set(sheets['sheets']), set(sheets['plans']))
+        names = [*sheets['references'], *sheets['plans'].values(), *src['field'].values(), *src['poses'].values(), *src['painted'].values(), *(src[k] for k in ('enemy', 'enemy_hurt', 'enemy_fight', 'staff', 'effects'))]
+        for name in names: self.assertTrue((ROOT / name).exists(), name)
+        self.assertEqual(set(json.loads((HERE / 'weapon_u02.json').read_text())['drawings']), set(src['poses']))
+        self.assertEqual({'water_pillar': 'level-0-1', 'water_burst': 'level-0-1'}, {k: v['refused'] for k, v in shapes['shapes'].items() if 'refused' in v})
+        for name, one in shapes['shapes'].items():
+            chosen = re.match(r'level-0-\d', one['chosen'])[0]
+            self.assertNotEqual(one.get('refused'), chosen, name); self.assertEqual(f'art-src/units/effects/still/{name}/{chosen}/generated.png', src['painted'][one['takes']])
+
+    def test_water_has_light_caps_of_its_own(self):
+        """The lightest a large and a thin effect may be: for her those of water in rules.json, for Kaeda those of the fire."""
+        for unit, end in (('u01', ''), ('u02', '_water')):
+            out = subprocess.run([sys.executable, '-c', 'import play as p,json;print(json.dumps([[round(float(v)*255) for v in c] for c in (p.CAP_BIG,p.CAP_THIN)]))'], cwd=HERE, env={**os.environ, 'MOTION_UNIT': unit}, capture_output=True, text=True, check=True).stdout
+            self.assertEqual([[int(play.RULES[k + end][i:i + 2], 16) for i in (1, 3, 5)] for k in ('large_effect_lightest', 'thin_effect_lightest')], json.loads(out), unit)
+
+    def test_the_sea_at_the_horizon_is_not_cut_off(self):
+        """Nothing in its upper rows, and no crest that ends in an upright cut. A painted wave breaks to the left and goes on to the right edge of its picture."""
+        v, u = np.mgrid[0:1:192j, 0:1:340j].astype('f4'); m = np.clip((v - .95 * (1 - np.clip(u / .55, 0, 1)) - .01) * 90, 0, 1); painted = np.dstack([m * .2, m * .5, m * .8, m]).astype('f4')
+        for wave, turn in ((painted, False), (water.slash_a(1), True)):
+            there = water.great_wave(wave, turn=turn)[..., 3] > .02
+            self.assertEqual(0, int(there[:8].sum()), 'the top is clear')
+            self.assertGreater(int(there[:200].any(0).sum()), 300, 'and the crests stand high')
+            if not turn:
+                top = np.argmax(there, 0).astype(int); self.assertLess(int(np.diff(top).max()), 45, 'the back of a crest runs down into the swell')
 
     def test_a_job_for_a_shape_of_an_element(self):
         h = json.loads((HERE / 'shapes_water.json').read_text())
@@ -506,10 +573,10 @@ class Motion(unittest.TestCase):
 
     def test_a_face_is_found_again_in_its_size(self):
         a = np.random.default_rng(5).integers(0, 255, (16, 16, 3)).astype('u1'); a = cv2.resize(a, (114, 114), interpolation=cv2.INTER_CUBIC).astype('f4')
-        for size in (.92, 1.06):
+        for size, near in ((.92, .015), (.93, .006), (1.06, .015)):  # .93 lies between two of the large steps: only the small ones find it
             field = np.full((400, 400, 3), 90, 'f4'); q = cv2.resize(a, None, fx=size, fy=size, interpolation=cv2.INTER_AREA); field[100:100 + len(q), 150:150 + len(q)] = q
             like, found, turn = face.fit(a, field)
-            self.assertGreater(like, .95); self.assertAlmostEqual(size, found, delta=.015); self.assertLessEqual(abs(turn), 1)
+            self.assertGreater(like, .95); self.assertAlmostEqual(size, found, delta=near); self.assertLessEqual(abs(turn), 1)
 
     def test_the_sheets_of_maren_strike_when_the_sim_does(self):
         """R92: the hits stand in config/skills.json, 30 ticks a second, and she never leaves the picture."""

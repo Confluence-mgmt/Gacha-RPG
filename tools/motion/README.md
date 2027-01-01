@@ -27,14 +27,16 @@ tools/motion/run.sh --test                                  # one minute, with f
 | `showcase.json` | The measured beats of the three showcases |
 | `drawings.py`, `drawings_<unit>.json` | The job for a sheet of drawings. Buys nothing |
 | `plan_u02.py` | The rough plan of the poses that goes along with a sheet as picture 2 (`plans` in `drawings_u02.json`), taken into `art-src` with `tools/art/jobs/run.sh still` |
-| `face.py` | A second measure for the size of a head: the face of the still laid over a drawing in many sizes and turns. From likeness .9 on it can be trusted |
-| `mend_u02.py` | Small faults of Maren's bought drawings, mended in the pixels, each with its box |
+| `face.py` | A second measure for the size of a head: the face of the still laid over a drawing in many sizes and turns. From likeness .9 on its size can be trusted. It is honest for size only: the limit stays the hair (`lineup.py`), and who it is the eye decides |
+| `mend_u02.py` | Faults of Maren's bought drawings, mended in the pixels, each with its box; the head of `command` for the four drawings of her first sheet (so `command` has to lie in the folder), the scarf tabs of her still |
 | `split.py`, `lineup.py`, `sword.py` | Sheet into drawings, drawings against the still (`--hair violet` for u02), the right weapon into each |
 | `measure.py` | A new recording into numbers and a first sheet. Recordings are only looked at: never in the repo, never traced, never in a prompt (law 7) |
 
 `MOTION_UNIT` (u01) picks the folder in `scores/`, `MOTION_SCORES` any other folder.
 
 ## sources.json
+
+Maren's lies here, `sources_u02.json`: `run.sh prep.py tools/motion/sources_u02.json`, nothing else is needed. `from_project`: places count from the root of the project. `staff`: `staff.py` lays the right staff into every drawing.
 
 ```json
 { "field": { "far": "...png", "middle": "...png", "ground": "...png" },
