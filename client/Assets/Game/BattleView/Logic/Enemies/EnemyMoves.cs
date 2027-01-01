@@ -14,6 +14,13 @@ namespace Game.BattleView
         private const float BreathTicks = 45, HopTicks = 9, FloatTicks = 80, FallsFor = 4;
         private const int Hop = 5, Floats = 3, Back = 5, Forth = 12, Thrown = 7;
 
+        /// <summary>How far from his place a drawing may be shown, back and forth, in pixels of the art.</summary>
+        internal static (int Back, int Forth) StepsIn(EnemyPose pose) => pose switch { EnemyPose.Windup => (Back, 0), EnemyPose.Strike => (0, Forth), EnemyPose.Struck => (Thrown, 0), _ => (0, 0) };
+
+        /// <summary>What he shows in this picture. Only for <see cref="Figure.Kind"/>.</summary>
+        public static (EnemyPose Pose, int Forward, int Up) Now(Fight fight, Figure figure) =>
+            Of(fight, figure, figure.Kind!.Value, figure.Pose, (float)Math.Max(0, fight.Clock.Time - figure.Late - figure.PoseSince));
+
         /// <summary>Forward: to whom he fights. Up: from his ground. Both in pixels of the art.</summary>
         public static (EnemyPose Pose, int Forward, int Up) Of(Fight fight, Figure figure, EnemyBody body, Pose pose, float ticks)
         {

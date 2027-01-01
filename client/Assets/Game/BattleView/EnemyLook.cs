@@ -35,9 +35,8 @@ namespace Game.BattleView
         {
             var (pose, forward, up) = EnemyMoves.Of(_fight, _figure, _kind, shot.Pose, shot.Ticks);
             _body.sprite = _drawings[(int)pose];
-            // The holder turns whoever fights to the right, for heroes look to the left in their pictures. An enemy is drawn looking to the right, so that his light comes from the same side as theirs.
-            _body.transform.localPosition = new Vector3(-forward, up, 0) / PlainPictures.PixelsPerUnit;
-            _body.transform.localScale = new Vector3(-1, 1, 1);
+            _body.transform.localPosition = new Vector3(EnemyFigures.Turn * forward, up, 0) / PlainPictures.PixelsPerUnit;
+            _body.transform.localScale = new Vector3(EnemyFigures.Turn, 1, 1);
             var color = pose == EnemyPose.Down ? Down : Usual;
             color.a = shot.Opacity;
             _body.color = color;

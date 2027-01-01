@@ -19,6 +19,7 @@ ROOT = HERE.parents[1]
 OURS = len(sys.argv) < 2
 FROM = HERE / "pixels" if OURS else Path(sys.argv[1])
 OUT = ROOT / "client/Assets/Art/Enemies/Resources/Enemies" if OURS else FROM / "out"
+SHAPES = ROOT / "client/Assets/Game/BattleView/Tests/Logic/enemy_silhouettes.json" if OURS else FROM / "enemy_silhouettes.json"
 MEASURED = ROOT / "client/Assets/Game/BattleView/Tests/Logic/enemies.json" if OURS else FROM / "enemies.json"
 
 WIDE, HIGH, ACROSS, FEET = 240, 192, 3, (120, 180)
@@ -109,7 +110,10 @@ def read(body, pose):
 
 
 def crested(pose, picture):
-    """Each pixel asks where it lies on the turned head: so the comb has clean pixels in every drawing. It stands behind blade, hands and helmet, only its band lies on the helmet."""
+    """
+    The comb sits on the helmet: each of its pixels asks how far it is from the steel of his dome, so the gold band follows that in every drawing, and the tufts stand on the band. The short black crest he was
+    drawn with goes first, or it would show under the comb. Blade, hands and arms stay before it.
+    """
     x, y, turn = HEADS[pose]
     dx, dy = MOVED.get(f"knight_{pose}", (0, 0))
     rows, columns = np.mgrid[:FRAME, :FRAME]
@@ -117,19 +121,36 @@ def crested(pose, picture):
     right, down = columns - x - dx, rows - y - dy
     u, v = right * np.cos(a) + down * np.sin(a) + 2, -right * np.sin(a) + down * np.cos(a) + 17
     far, angle = np.hypot(u, v), np.degrees(np.arctan2(u, -v))                                        # 0 is up, less than 0 is behind
-    inside = (angle > -112) & (angle < 44)
-    ends = 39 - np.clip(-angle - 60, 0, 60) * .1
-    band, tufts = inside & (far >= 25) & (far < 29), inside & (far >= 29) & (far < ends)
-    # The end of his old black crest lies where the comb goes down behind the helmet.
-    out, free = picture.copy(), (picture[..., 3] == 0) | (tufts & (angle < -62) & (angle > -100) & (picture[..., :3].max(-1) < 80))
+    there, rgb = picture[..., 3] > 0, picture[..., :3].astype(int)
+    cloth = there & (to_lch(rgb.astype(float))[..., 1] > COLORED) & (rgb.max(-1) >= 100)
+    dome = cloth & (far < 21) & (v < 12)
+    dome_rows, dome_columns = np.nonzero(dome)
+    near = np.hypot(rows[..., None] - dome_rows, columns[..., None] - dome_columns).min(-1) if len(dome_rows) else far
+    inside = (angle > -116) & (angle < 40) & (far > 15)
+    old = there & inside & (near > 1.5) & (far < 36) & (rgb.max(-1) < 90) & ~held(rgb, there, near)
+    out = picture.copy()
+    out[old] = 0
+    free = out[..., 3] == 0
+    ends = 15.5 - np.clip(-angle - 60, 0, 60) * .07
+    band, tufts = inside & (near >= 1.5) & (near < 5), inside & (near >= 5) & (near < ends)
     shape = band | tufts
     edge = np.zeros_like(shape)
     for i, j in ((0, 1), (0, -1), (1, 0), (-1, 0)): edge |= np.roll(shape, (i, j), (0, 1))
-    line = np.abs(angle / 11 - np.round(angle / 11)) * 11 * np.pi / 180 * far < .6                       # between two tufts
-    for where, color in ((edge & ~shape & free, (32, 26, 32)), (tufts & free, (238, 230, 212)), (tufts & free & ((far < 32) | (angle < -70)), (196, 184, 170)), (tufts & free & line, (146, 132, 128)),
-                         (band, (240, 184, 64)), (band & (far < 26.5), (176, 112, 36))):
-        out[where] = (*color, 255)
+    line = np.abs(angle / 12 - np.round(angle / 12)) * 12 * np.pi / 180 * far < .6                       # between two tufts
+    for where, color in ((edge & ~shape, (32, 26, 32)), (tufts, (238, 230, 212)), (tufts & ((near < 7.5) | (angle < -70)), (196, 184, 170)), (tufts & line, (146, 132, 128)),
+                         (band, (240, 184, 64)), (band & (near < 2.9), (176, 112, 36))):
+        out[where & free] = (*color, 255)
     return out
+
+
+def held(rgb, there, near):
+    """Dark pixels of blade, gloves and grip: they hang together with light steel or gold, and the old crest does not."""
+    light = there & (rgb.max(-1) >= 90)
+    light &= near > 3
+    around = light.copy()
+    for i in range(-2, 3):
+        for j in range(-2, 3): around |= np.roll(light, (i, j), (0, 1))
+    return around
 
 
 def cell_of(picture, name):
@@ -142,7 +163,7 @@ def cell_of(picture, name):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    measured = {}
+    measured, shapes = {}, {}
     for body, elements in BODIES.items():
         if not (FROM / f"{body}_stand.png").exists():
             print(f"{body}: not drawn yet, so he stays a plain shape and EveryEnemyHasAFigure stays red")
@@ -160,6 +181,7 @@ def main():
                 for i, pose in enumerate(POSES):
                     x, y = i % ACROSS * WIDE, i // ACROSS * HIGH
                     sheet[y:y + HIGH, x:x + WIDE] = cell_of(all_of[pose], f"{kind} {pose}")
+                shapes[kind] = {pose: shape(cell_of(all_of[pose], pose)) for pose in POSES}
                 file = OUT / f"{kind}_{element}.png"
                 # What Unity knows a file by. It never changes once it is there.
                 if OURS and not (meta := OUT / f"{file.name}.meta").exists(): meta.write_text(f"fileFormatVersion: 2\nguid: {uuid.uuid4().hex}\n", newline="\n")
@@ -169,6 +191,7 @@ def main():
                                        "head": {pose: head(cell_of(all_of[pose], pose)) for pose in POSES},
                                        "reach": {pose: reach(cell_of(drawings["stand" if pose == "breath" else pose], pose), body == "hound" or pose == "down") for pose in POSES}}
     MEASURED.write_text(json.dumps(measured, indent=1) + "\n")
+    SHAPES.write_text("{\n" + ",\n".join(f' "{kind}": {{\n' + ",\n".join(f'  "{pose}": {json.dumps(one)}' for pose, one in of.items()) + "\n }" for kind, of in shapes.items()) + "\n}\n")
     print(len(measured), "pictures in", OUT)
 
 
@@ -176,6 +199,18 @@ def bounds(cell):
     """left, top, right, bottom of what is drawn, the last two not in it, and how many pixels."""
     rows, columns = np.nonzero(cell[..., 3])
     return [int(columns.min()), int(rows.min()), int(columns.max()) + 1, int(rows.max()) + 1, len(rows)]
+
+
+def shape(cell):
+    """What is solid, as BattleView/Tests/silhouettes.py says it for the heroes, and turned to the left like them: cells of 4 x 4 pixels, x and y seen from the feet."""
+    turned = cell[:, ::-1, 3] > 0
+    left, top, right, bottom, _ = bounds(cell[:, ::-1])
+    wide, rows = -(-(right - left) // 16) * 4, []
+    for y in range(top, bottom, 4):
+        bits = 0
+        for x in range(wide): bits = bits * 2 + int(turned[y:y + 4, left + x * 4:left + x * 4 + 4].sum() >= 8)
+        rows.append(f"{bits:0{wide // 4}x}")
+    return {"x": left - (WIDE - FEET[0]), "y": top - FEET[1], "right": right - (WIDE - FEET[0]), "cells": rows}
 
 
 def head(cell):

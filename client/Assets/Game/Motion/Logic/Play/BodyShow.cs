@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Game.BattleView;
 using Game.Sim;
 
@@ -71,13 +70,12 @@ namespace Game.Motion
         /// <summary>Before a giant he fights on the ground at its feet, as in the film (T-179): so far before them, and so many seconds from his own row to there, or back.</summary>
         public const float BeforeItsFeet = 6, Steps = .18f;
 
-        /// <summary>From so far behind an enemy a blow at half his own height still lands on him: half a usual body.</summary>
-        private static readonly float Behind = Body.Normal.Rows / 2f * FieldLayout.ArtPixel;
+        /// <summary>So much further from the edge of a drawn enemy than from that of a stand-in: her own shoulder, or she would hide his jaws and his shield (T-241).</summary>
+        private const float Shoulder = 20 * FieldLayout.ArtPixel;
 
         private readonly Fight _fight;
         private readonly MotionShow _show;
         private readonly Seat?[] _seats;
-        private readonly EnemyBody?[] _kinds;
         private FieldLayout? _layout;
         private float _perUnit;
         private bool _isOld = true;
@@ -88,7 +86,6 @@ namespace Game.Motion
             _fight = fight;
             _show = show;
             _seats = new Seat?[fight.Figures.Count];
-            _kinds = fight.Figures.Select(f => f.IsEnemy ? EnemyFigures.BodyOf(f.Id) : null).ToArray();
             for (var i = 0; i < _seats.Length; i++)
                 if (sheets(fight.Figures[i].Id) is { } all) _seats[i] = new Seat(fight.Figures[i], all);
             fight.Passed += Pass;
@@ -339,20 +336,14 @@ namespace Game.Motion
         }
 
         /// <summary>
-        /// In the sim he strikes from his own row, however far from the feet of a giant that is: there he would stand in the air beside its hand. And from a row behind a low enemy he would strike over
-        /// his back (T-241): he comes nearer by as many rows as that one lacks to a usual body, never past him. Before anybody drawn he stands at most <see cref="Behind"/> him: from further away the blade passes over his helmet.
+        /// In the sim he strikes from his own row, however far from the feet of a giant that is: there he would stand in the air beside its hand. And from a row behind or before a drawn enemy he would stand on
+        /// his shield or strike over his helmet (T-241). So both stand on one line, he a little nearer. In the Arena both have drawings and both go to the other: there everybody keeps his row.
         /// </summary>
         private void StepForward(Seat seat, SheetPlay? play, double passed)
         {
             var his = play is { Target: >= 0 } && play.Sheet.Ability != null && play.SecondsAt(seat.Figure.Late) < play.Sheet.Tail - Early ? _fight.Figures[play.Target] : null;
-            var lacks = his == null || his.IsGiant ? 0 : (his.Body.Rows - his.Body.Head) * FieldLayout.ArtPixel;
-            var isDrawn = his != null && !his.IsGiant && _kinds[his.Unit.Index] != null;
-            var strikes = his != null && (his.IsGiant || lacks > 0 || isDrawn);
-            if (strikes)
-            {
-                var feet = _fight.Place(_layout!, his!).FeetY;
-                seat.Feet = his!.IsGiant ? feet + BeforeItsFeet : Math.Max(Math.Max(seat.Home.FeetY, Math.Min(seat.Home.FeetY + lacks, feet)), isDrawn ? feet - Behind : 0);
-            }
+            var strikes = his != null && (his.IsGiant || his.Kind != null);
+            if (strikes) seat.Feet = _fight.Place(_layout!, his!).FeetY + BeforeItsFeet;
             seat.Forward = Part((float)(seat.Forward + ((strikes ? passed : -passed) / Steps)));
             if (seat.Forward == 0) return;
             var home = seat.Home;
@@ -391,7 +382,9 @@ namespace Game.Motion
             var home = line.At >= seat.Sheet.Tail - Early && line.Way < .75f ? seat.Home.X : seat.Stands;
             var (edge, wide) = seat.Meets;
             if (line.Way <= 1) return home + ((edge - home) * line.Way);
-            float beyond = line.Way - 1, usual = Edge * seat.Usual;
+            var beyond = line.Way - 1;
+            if (!seat.IsFoeDrawn) return edge + (ahead * wide * beyond); // the film's own way, to the last bit (R98)
+            var usual = Edge * seat.Usual;
             return edge + (ahead * (beyond <= StepIn ? usual * beyond : (usual * StepIn) + ((wide - (usual * StepIn)) * (beyond - StepIn) / (1 - StepIn))));
         }
 
@@ -433,11 +426,11 @@ namespace Game.Motion
         /// <param name="stands">As when he stands: who waits for his turn does not step about with every bite.</param>
         private float EdgeOf(Figure enemy, in FigurePlace place, int away, bool stands)
         {
-            if (_kinds[enemy.Unit.Index] is not { } kind) return Edge * place.Width / 2;
+            if (enemy.Kind is not { } kind) return Edge * place.Width / 2;
             var (pose, forward) = (EnemyPose.Stand, 0);
-            if (!stands) (pose, forward, _) = EnemyMoves.Of(_fight, enemy, kind, enemy.Pose, (float)Math.Max(0, _fight.Clock.Time - enemy.Late - enemy.PoseSince));
+            if (!stands) (pose, forward, _) = EnemyMoves.Now(_fight, enemy);
             var edges = EnemyFigures.EdgesOf(kind, pose);
-            return place.Scale * (away > 0 == place.Flipped ? edges.Front + forward : edges.Back - forward);
+            return (place.Scale * (away > 0 == place.Flipped ? edges.Front + forward : edges.Back - forward)) + Shoulder;
         }
 
         /// <summary>The edge of the one it is aimed at, and how wide he is from there to the other one.</summary>
@@ -447,14 +440,14 @@ namespace Game.Motion
             var (home, ahead) = (seat.Stands, -seat.Away);
             if (play.Target < 0 || play.Sheet.Ability == null)
             {
-                seat.Usual = Reach / Edge;
+                seat.IsFoeDrawn = false;
                 return (home + (ahead * Reach), Reach);
             }
             var figure = _fight.Figures[play.Target];
             var enemy = _fight.Place(_layout!, figure);
             var (edge, beyond) = (EdgeOf(figure, enemy, seat.Away, false), EdgeOf(figure, enemy, -seat.Away, false));
             seat.FoeEdge = float.IsPositiveInfinity(most) ? edge : seat.FoeEdge + Math.Min(most, Math.Max(-most, edge - seat.FoeEdge));
-            seat.Usual = enemy.Width;
+            (seat.Usual, seat.IsFoeDrawn) = (enemy.Width, figure.Kind != null);
             // Another one who runs up may hop away meanwhile. The blow goes where he stood.
             var way = ((enemy.X - figure.RunUp + seat.FoeRunUp - home) * ahead) - seat.FoeEdge;
             return (home + (ahead * Math.Max(way, LeastOfRunUp * ReachTo(figure.Body))), seat.FoeEdge + beyond);
@@ -619,6 +612,7 @@ namespace Game.Motion
 
             /// <summary>How far from his middle the enemy ends for him by now, and how wide a usual body of his height is.</summary>
             public float FoeEdge, Usual;
+            public bool IsFoeDrawn;
             public (float X, float Wide) Meets;
 
             /// <summary>Where he was drawn last, and what is left of the way from there.</summary>

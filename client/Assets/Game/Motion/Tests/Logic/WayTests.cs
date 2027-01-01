@@ -168,49 +168,50 @@ namespace Game.Motion.Tests
 #endif
 
         /// <summary>
-        /// Whoever is low is struck on his body and not over it (T-241). From a row behind him she comes nearer by as many rows as he lacks to a usual body, and never past him. So a blow at half her height
-        /// is as far under his head as under that of a usual one. Before any drawn enemy she stands at most half a usual body behind him: from further behind, the blade passed over the helmet of a shield bearer.
-        /// Along the ground nothing changes.
+        /// She and the drawn enemy she strikes stand on one line of the ground (T-241), she by the 6 units nearer by which she stands before the feet of a giant: never on his shield and never at his chest, from whatever row she
+        /// comes, and she is drawn before him. So her blade is under his head too.
         /// </summary>
-        [Test]
-        public void ALowEnemyIsStruckOnHisBody()
+        [TestCase("s1_1")]
+        [TestCase("s1_3")]
+        [TestCase("s1_5")]
+        public void SheSharesTheGroundOfWhomSheStrikes(string stage)
         {
             var u01 = Shipped.Value.Tables.UnitTable.All.Single(u => u.Id == "u01");
-            var (low, usual, nearer) = (0, 0, 0f);
+            var (struckBodies, far, tips) = (new HashSet<EnemyBody>(), 0f, 0);
             for (var slot = 0; slot < 4; slot++)
             {
-                var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 20, Defense = u01.Stats90.Def, UnitSlot = slot };
-                var fight = new FightOrder("s1_1", new[] { she }, 3).Start(Shipped.Value);
+                var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 3, Defense = u01.Stats90.Def, UnitSlot = slot };
+                var fight = new FightOrder(stage, new[] { she }, 3).Start(Shipped.Value);
                 var show = new MotionShow(fight, Shipped.Value, Sheets, text => Assert.Fail(text));
                 var bodies = new BodyShow(fight, show, Sheets);
                 var (layout, perUnit) = BodyTests.Glass(0, fight);
                 bodies.Fit(layout, perUnit);
-                for (var picture = 0; picture < 60 * 30 && !fight.IsOver; picture++)
+                var (aimed, since) = (-1, 0);
+                for (var picture = 0; picture < 60 * 60 && !fight.IsOver; picture++)
                 {
+                    if (picture % 100 == 10) fight.Press(new BattleInput(0, 0, fight.Figures[0].Unit.Slot, Scene.Tapped[picture / 100 % 4].Tap));
                     fight.Pass(1f / 60);
                     var shot = bodies.Of(0)!.Value;
-                    if (show.Of(0) is not { Target: >= 0 } play || play.Sheet.Ability == null || play.IsFinished) continue;
-                    var struck = fight.Strikes.Where(s => s.Source == 0 && s.Target == play.Target && fight.Clock.Time - s.Since is >= 0 and < 1).ToArray();
-                    if (struck.Length == 0 || !fight.Figures[play.Target].Unit.Alive) continue;
-                    var (his, row) = (fight.Place(layout, fight.Figures[play.Target]), fight.Place(layout, fight.Figures[0]).FeetY);
-                    var body = fight.Figures[play.Target].Body;
-                    float behind = his.FeetY - row, lacks = Math.Max(0, body.Rows - body.Head) * FieldLayout.ArtPixel, half = Body.Normal.Rows / 2f * FieldLayout.ArtPixel;
-                    var wanted = Math.Max(Math.Max(0, Math.Min(lacks, behind)), behind - half);
-                    Assert.AreEqual(row + wanted, shot.Ground, 2, $"slot {slot}, picture {picture}, {fight.Figures[play.Target].Id}: his row is {behind:0} before hers");
-                    if (shot.Picture?.StartsWith("hit", StringComparison.Ordinal) == true && shot.Y >= shot.Ground)
-                    {
-                        var tip = play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Drawing!.Tip!;
-                        Assert.Less(((his.FeetY - shot.Ground) / FieldLayout.ArtPixel) + tip[1], body.Head, $"slot {slot}, {fight.Figures[play.Target].Id}: the tip is over his head");
-                    }
-                    if (lacks > 0) low++;
-                    else usual++;
-                    nearer = Math.Max(nearer, wanted);
+                    if ((show.Of(0)?.Target ?? -1) != aimed) (aimed, since) = (show.Of(0)?.Target ?? -1, picture);
+                    if (picture - since <= BodyShow.Steps * 60) continue; // the blows that are left go to one of the next wave: she steps over to him
+                    if (show.Of(0) is not { Target: >= 0 } play || play.Sheet.Ability == null || play.IsFinished || play.Seconds >= play.Sheet.Tail - .03 || play.Seconds < play.Sheet.Hits[0]) continue; // she comes, or goes home
+                    if (!fight.Strikes.Any(s => s.Source == 0 && s.Target == play.Target && fight.Clock.Time - s.Since is >= 0 and < 1) || !fight.Figures[play.Target].Unit.Alive) continue;
+                    var enemy = fight.Figures[play.Target];
+                    var (his, hers) = (fight.Place(layout, enemy), fight.Place(layout, fight.Figures[0]));
+                    var what = $"slot {slot}, picture {picture}, {enemy.Id}: his feet at {his.FeetY:0}, her row at {hers.FeetY:0}";
+                    Assert.AreEqual(his.FeetY + BodyShow.BeforeItsFeet, shot.Ground, 1, what);
+                    if (!play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Behind) Assert.Greater(hers.Order + shot.Order, his.Order, what + ": she is before him");
+                    struckBodies.Add(enemy.Kind!.Value);
+                    far = Math.Max(far, Math.Abs(his.FeetY - hers.FeetY));
+                    if (shot.Picture?.StartsWith("hit", StringComparison.Ordinal) != true || shot.Y < shot.Ground) continue;
+                    tips++;
+                    Assert.Less(play.Sheet.Body[play.Sheet.BodyAt(play.Seconds)].Drawing!.Tip![1], enemy.Body.Head, what + ": the tip is over his head");
                 }
             }
-            TestContext.Out.WriteLine($"{low} pictures of a blow at a low one, {usual} at others, at most {nearer:0} nearer");
-            Assert.Greater(low, 3);
-            Assert.Greater(usual, 3);
-            Assert.Greater(nearer, 40);
+            TestContext.Out.WriteLine($"{stage}: {string.Join(", ", struckBodies)}, their rows up to {far:0} apart, {tips} pictures of the tip");
+            Assert.Greater(far, 80, "it was worth a step");
+            Assert.Greater(tips, 3);
+            Assert.GreaterOrEqual(struckBodies.Count, 2);
         }
 
         /// <summary>

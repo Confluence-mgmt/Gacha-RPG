@@ -12,7 +12,7 @@ namespace Game.BattleView.Editor
         private static readonly string[] Phones = { "iPhone", "Android" };
 
         /// <summary>One higher after every change here: then Unity imports all of them again.</summary>
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
@@ -26,7 +26,7 @@ namespace Game.BattleView.Editor
             importer.mipmapEnabled = false;
             importer.isReadable = false;
             importer.wrapMode = TextureWrapMode.Clamp;
-            importer.filterMode = FilterMode.Bilinear; // Figures.shader reads only the middles of the pixels
+            importer.filterMode = FilterMode.Point; // Figures.shader reads only the middles of the pixels, but the rim of whoever is struck (Impact, Struck.shader) reads anywhere
             importer.maxTextureSize = 2048;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             foreach (var phone in Phones)

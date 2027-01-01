@@ -37,7 +37,7 @@ namespace Game.BattleView
         };
 
         /// <summary>How many rows of pixels, from the highest of the body to the ground. A usual hero has 104. A weapon above the head is not counted, the comb of the captain and the air under the mage are.</summary>
-        public static int RowsOf(EnemyBody body) => body switch { EnemyBody.Hound => 78, EnemyBody.Shield => 127, EnemyBody.Mage => 118, EnemyBody.Captain => 144, _ => 126 };
+        public static int RowsOf(EnemyBody body) => body switch { EnemyBody.Hound => 78, EnemyBody.Shield => 127, EnemyBody.Mage => 118, EnemyBody.Captain => 135, _ => 126 };
 
         /// <summary>
         /// How far a drawing reaches from the middle of his feet, in pixels of the art: behind him, and before him, where he looks. A mace, a staff and a slanted blade are not counted, the shield is.
@@ -51,11 +51,42 @@ namespace Game.BattleView
             _ => pose switch { EnemyPose.Windup => (80, 80), EnemyPose.Strike => (97, 96), EnemyPose.Struck => (78, 77), EnemyPose.Down => (85, 85), _ => (82, 81) },
         };
 
+        /// <summary>The same with all that is drawn, staff, blade and mace too, and how high it goes: that much glass he needs. Measured and held against the pictures in the same way.</summary>
+        public static (int Back, int Front, int High) WholeOf(EnemyBody body, EnemyPose pose) => body switch
+        {
+            EnemyBody.Shield => pose switch { EnemyPose.Windup => (89, 88, 135), EnemyPose.Strike => (92, 108, 120), EnemyPose.Struck => (96, 96, 119), EnemyPose.Down => (89, 89, 72), EnemyPose.Breath => (75, 74, 129), _ => (75, 74, 130) },
+            EnemyBody.Mage => pose switch { EnemyPose.Windup => (118, 50, 116), EnemyPose.Strike => (96, 108, 111), EnemyPose.Struck => (90, 89, 112), EnemyPose.Down => (79, 79, 53), EnemyPose.Breath => (66, 39, 139), _ => (66, 39, 140) },
+            EnemyBody.Knight => pose switch { EnemyPose.Windup => (75, 62, 172), EnemyPose.Strike => (69, 116, 118), EnemyPose.Struck => (116, 83, 116), EnemyPose.Down => (45, 62, 137), EnemyPose.Breath => (90, 46, 126), _ => (90, 46, 127) },
+            EnemyBody.Captain => pose switch { EnemyPose.Windup => (75, 62, 172), EnemyPose.Strike => (69, 116, 126), EnemyPose.Struck => (116, 83, 126), EnemyPose.Down => (45, 62, 137), EnemyPose.Breath => (90, 46, 134), _ => (90, 46, 135) },
+            _ => pose switch { EnemyPose.Windup => (80, 80, 79), EnemyPose.Strike => (97, 96, 94), EnemyPose.Struck => (78, 77, 105), EnemyPose.Down => (85, 85, 40), EnemyPose.Breath => (82, 81, 78), _ => (82, 81, 79) },
+        };
+
+        /// <summary>So much glass, in pixels of the art, he needs on both sides of his place for whatever he may do there, with the steps of <see cref="EnemyMoves"/>: then nothing of him is ever cut off.</summary>
+        public static (int Back, int Front) NeedsOf(EnemyBody body)
+        {
+            var (back, front) = (0, 0);
+            foreach (EnemyPose pose in Enum.GetValues(typeof(EnemyPose)))
+            {
+                var (most, whole) = (EnemyMoves.StepsIn(pose), WholeOf(body, pose));
+                (back, front) = (Math.Max(back, whole.Back + most.Back), Math.Max(front, whole.Front + most.Forth));
+            }
+            return (back, front);
+        }
+
         /// <summary>The picture in Resources, or null when nobody drew this body in the colors of this element.</summary>
         public static string? PictureOf(EnemyBody body, Element element) => element == Element.Neutral ? null : $"Enemies/{body}_{element}".ToLowerInvariant().Replace("enemies/", "Enemies/");
 
         /// <summary>Where a drawing lies in the picture, from its top left.</summary>
         public static (int X, int Y) CellOf(EnemyPose pose) => ((int)pose % Across * CellWide, (int)pose / Across * CellHigh);
+
+        /// <summary>The same place as Unity counts it: textures begin at the bottom. Its lower left corner.</summary>
+        public static (int X, int Y) FromBelow(EnemyPose pose) => (CellOf(pose).X, (CellHigh * (Rows - 1)) - CellOf(pose).Y);
+
+        /// <summary>
+        /// How he is turned under his holder. The holder turns whoever fights to the right, for heroes look to the left in their pictures. An enemy is drawn looking to the right, so that his light comes from the same side
+        /// as theirs: he is turned back.
+        /// </summary>
+        public const int Turn = -1;
 
         /// <summary>Is the knight of this stage the captain? Asked by the place in the story, for he has no row of his own in the config.</summary>
         public static bool HasCaptain(GameConfig config, string stage) => config.Tables.StageTable.All.FirstOrDefault(s => s.Id == stage)?.Story?.Number == CaptainStage;

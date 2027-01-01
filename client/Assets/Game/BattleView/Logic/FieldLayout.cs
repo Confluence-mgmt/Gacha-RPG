@@ -120,6 +120,8 @@ namespace Game.BattleView
             var row = Math.Min(1, Math.Max(0, depthMilli / _fieldDepth));
             float height = body.Rows * ArtPixel, plain = body.PlainScale * ArtPixel;
             var x = Width - Side - (xMilli / _fieldWidth * (Width - (2 * Side))) + aside;
+            // An enemy looks to the right: behind him is the left edge.
+            if (body.Needs is var (back, front) && back + front > 0) x = Math.Max(back * ArtPixel, Math.Min(Width - (front * ArtPixel), x));
             return new FigurePlace(x, BandTop + (row * BandHeight), ArtPixel, plain, height, body.IsBoss ? plain * BossFrame : height * BodyWidth, isEnemy, ((int)(row * Orders) * 10) + index, body.Head * ArtPixel);
         }
     }

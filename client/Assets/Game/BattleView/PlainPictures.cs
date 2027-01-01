@@ -88,9 +88,8 @@ namespace Game.BattleView
             var feet = new Vector2((float)EnemyFigures.FeetX / EnemyFigures.CellWide, 1 - ((float)EnemyFigures.FeetY / EnemyFigures.CellHigh));
             for (var i = 0; i < drawings.Length; i++)
             {
-                var (x, y) = EnemyFigures.CellOf((EnemyPose)i);
-                // Textures begin at the bottom.
-                var cell = new Rect(x, texture.height - y - EnemyFigures.CellHigh, EnemyFigures.CellWide, EnemyFigures.CellHigh);
+                var (x, y) = EnemyFigures.FromBelow((EnemyPose)i);
+                var cell = new Rect(x, y, EnemyFigures.CellWide, EnemyFigures.CellHigh);
                 _made.Add(drawings[i] = Sprite.Create(texture, cell, feet, PixelsPerUnit, 0, SpriteMeshType.FullRect));
             }
             _textures.Add(texture);
