@@ -26,7 +26,7 @@ namespace Game.FirstSession
         /// <summary>The Boot scene, as after the app was closed.</summary>
         public static Action ToStart { get; set; } = () => { };
 
-        private bool _there, _open, _gone;
+        private bool _there, _open;
         private float _stuck;
 
         public override bool Tick(float milliseconds)
@@ -36,7 +36,7 @@ namespace Game.FirstSession
             // On Home and on other pages the player has other ways. There it comes only when nothing answers for long.
             var silent = Desk.Busy || Desk.PopUp is { HasClose: false } && !(Desk.PopUp is MessagePopUp) || front is HomePage;
             _stuck = runs != false && silent ? _stuck + milliseconds : 0;
-            var there = !_gone && runs != false && (runs == true && front is SessionPage || _stuck >= Patience);
+            var there = runs != false && (runs == true && front is SessionPage || _stuck >= Patience);
             if (there == _there) return false;
             _there = there;
             _open &= there;
@@ -75,7 +75,6 @@ namespace Game.FirstSession
 
         public override void Tapped(string id)
         {
-            if (_gone) return;
             if (id == Button || id == Shut) Open(id == Button);
             else if (id == Again) Go(Anew);
             else if (id == Start) Go(ToStart);
@@ -101,12 +100,15 @@ namespace Game.FirstSession
             Desk.DrawCorner();
         }
 
-        /// <summary>Once: the scene that comes takes this one with it.</summary>
+        /// <summary>
+        /// Once: with the end of the menus nothing here takes a tap any more. They end before the next scene loads and not with it: until it is there an answer can come, and the pages of before would go on
+        /// with it on the empty way, where the next ones begin.
+        /// </summary>
         private void Go(Action there)
         {
-            (_gone, _there, _open) = (true, false, false);
-            Desk.DrawCorner();
-            Desk.Way.Forget(); // no page comes along, so nothing that one of them remembers wrongly
+            var way = Desk.Way;
+            Desk.End();
+            way.Forget(); // no page comes along, so nothing that one of them remembers wrongly
             there();
         }
     }

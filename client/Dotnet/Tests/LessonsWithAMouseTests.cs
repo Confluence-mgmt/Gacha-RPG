@@ -82,6 +82,47 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>The first touch that is no swipe is refused, as in every fight, and the second one counts.</summary>
+        [Test]
+        public void TheSecondTouchCounts([Values("a short pull", "a slow pull", "a click that slips", "a long click")] string way)
+        {
+            var player = new Player(NewPlayerWalk.Glasses[0].Glass, 1f / 30);
+            foreach (var lesson in new[] { Lesson.Skill, Lesson.Arts, Lesson.Break })
+            {
+                while (!player.Desk.Lessons.Waits) player.Pass(.05f);
+                Assert.AreEqual(lesson, player.Desk.Lessons.Now);
+                Ways[way](player);
+                Assert.IsTrue(player.Desk.Lessons.Waits && player.Desk.Lessons.Now == lesson, lesson + " by the first touch");
+                Ways[way](player);
+                Assert.IsFalse(player.Desk.Lessons.Waits && player.Desk.Lessons.Now == lesson, lesson + " is not over after the second");
+            }
+        }
+
+        /// <summary>The moment of a lesson never comes: after half a minute of the fight the cards are his.</summary>
+        [Test]
+        public void NobodyWaitsForALessonForEver()
+        {
+            var desk = new OpeningDesk();
+            var file = OpeningFile.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Game.Menu.Tests.PaperMenu.Repo, OpeningFile.Path)).Replace("\"firstLessonMs\": 2000", "\"firstLessonMs\": 600000"));
+            Assert.AreEqual(600_000, file.FirstLessonMs);
+            var lessons = new OpeningLessons(desk.Overlay, file, Game.Menu.Tests.PaperMenu.Words);
+            void Until(float seconds)
+            {
+                while (desk.Fight.State.Tick < seconds * 30)
+                {
+                    desk.Fight.Pass(1f / 30);
+                    desk.Overlay.Draw(1f / 30);
+                    lessons.Pass(1f / 30);
+                }
+            }
+            Until(29);
+            Assert.AreEqual(Lesson.Skill, lessons.Now);
+            Assert.IsNotNull(lessons.Layout());
+            Until(33);
+            Assert.AreEqual(Lesson.Free, lessons.Now);
+            Assert.IsNull(lessons.Layout());
+        }
+
         /// <summary>Who rests on the card lets the fight go on for a tick each time. Nobody can rest until the lesson cannot be done any more.</summary>
         [Test]
         public void HeRestsOnTheCardForEver([Values(Lesson.Skill, Lesson.Arts, Lesson.Break)] Lesson at)

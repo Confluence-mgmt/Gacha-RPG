@@ -118,7 +118,8 @@ namespace Game.FirstSession
             if (Desk.Player.Loaded && !IsOld && Session.Step == SessionStep.Finished && _view is not { Holds: true })
             {
                 Mine.IsOver();
-                Desk.Back(); // with each picture: it does nothing while this page is going already
+                // With each picture: it does nothing while this page is going already. Home lies behind it. Should it ever not, he goes there all the same.
+                if (!Desk.Back() && Desk.Way.Depth < 2) Desk.Go(MenuFrame.Home);
                 return;
             }
             var view = View();

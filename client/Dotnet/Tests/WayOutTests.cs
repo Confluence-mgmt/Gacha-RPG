@@ -131,8 +131,7 @@ namespace Game.Client.Tests
                         }
                         _walk.All.Tap(Button, 400);
                         _walk.All.Tap(Button + "/" + row, 0);
-                        _walk.All.Menu.Desk.End();
-                        _walk.All.Menu.Hold = false;
+                        _walk.All.Menu.Hold = false; // while the scene loads: nobody but the way out itself has ended the menus of this one
                         Arrive(row == "Again" ? "anew" : "start");
                     };
                 });
@@ -166,6 +165,77 @@ namespace Game.Client.Tests
             _walk.All.Menu.Pass(300);
             Assert.IsFalse(_walk.All.Menu.Has(Button + "/Box"), "the gesture of the phone closes it");
             _walk.All.Menu.Hold = false;
+        }
+
+        /// <summary>
+        /// The answers about the player come while the scene loads. The old Home would lead to the session then, on a way that has no Home any more, and after the last battle nothing would lead back.
+        /// </summary>
+        [Test]
+        public void TheAnswersComeWhileTheSceneLoads([Values("Again", "Start")] string row)
+        {
+            At(SessionStep.LaterStages);
+            _walk.All.Menu.Hold = true;
+            _walk.All.Kill();
+            Assert.IsInstanceOf<HomePage>(_walk.All.Menu.Desk.Page);
+            _walk.All.Menu.Pass(WayOut.Patience + 500);
+            _walk.All.Tap(Button, 400);
+            _walk.All.Tap(Button + "/" + row, 0);
+            _walk.All.Menu.Hold = false;
+            _walk.All.Menu.Pass(1000);
+            Arrive(row == "Again" ? "anew" : "start");
+            Assert.AreEqual(2, _walk.All.Menu.Desk.Way.Depth, "Home lies behind the session");
+            Assert.IsNull(_walk.Stuck());
+        }
+
+        /// <summary>A way without Home, whoever made it: the end of the session leads there all the same.</summary>
+        [Test]
+        public void TheEndLeadsHomeAlsoWithoutOneBehindIt()
+        {
+            At(SessionStep.LaterStages);
+            var desk = _walk.All.Menu.Desk;
+            desk.Way.Forget();
+            desk.Way.Push(SessionPlaces.Session, new SessionPage());
+            _walk.All.Menu.ComeBack();
+            _walk.All.ElsewhereTo(SessionStep.Finished);
+            _walk.All.Menu.Desk.Refresh();
+            _walk.All.Menu.Pass(3000);
+            Assert.IsInstanceOf<HomePage>(_walk.All.Menu.Desk.Page);
+        }
+
+        [Test]
+        public void TwoTapsAreOne()
+        {
+            At(SessionStep.FirstStages);
+            _walk.All.Tap(Button, 400);
+            _walk.All.Tap(Button + "/Again", 0);
+            _walk.All.Menu.Tap(Button + "/Again");
+            _walk.All.Menu.Tap(Button + "/Start");
+            Arrive("anew");
+        }
+
+        /// <summary>On a page with ways of its own it comes when nothing has answered for five seconds, and goes when something does. And it leaves that page behind.</summary>
+        [Test]
+        public void OnOtherPagesItComesOnlyWhenNothingAnswers()
+        {
+            At(SessionStep.FirstStages);
+            var menu = _walk.All.Menu;
+            menu.Desk.Go("Items");
+            menu.Pass(WayOut.Patience * 2);
+            Assert.IsFalse(menu.Has(Button), "nothing waits");
+            var sheet = new Sheet();
+            menu.Desk.Open(sheet);
+            menu.Pass(WayOut.Patience - 500);
+            Assert.IsFalse(menu.Has(Button), "not yet");
+            menu.Pass(1000);
+            Assert.IsTrue(menu.Has(Button));
+            menu.Desk.Close(sheet);
+            menu.Pass(300);
+            Assert.IsFalse(menu.Has(Button), "it is over");
+            menu.Desk.Open(new Sheet());
+            menu.Pass(WayOut.Patience + 500);
+            Take("Again", "anew");
+            Assert.IsInstanceOf<SessionPage>(menu.Desk.Page, "from the beginning, and not where he was stuck");
+            Assert.AreEqual(2, menu.Desk.Way.Depth);
         }
 
         /// <summary>No page of the whole way has anything there that a finger could want.</summary>

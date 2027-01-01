@@ -295,6 +295,48 @@ namespace Game.Client.Tests
             walk.Dispose();
         }
 
+        /// <summary>The fight was opened, and its scene never comes: after eight seconds he chooses.</summary>
+        [Test]
+        public void TheSceneOfTheFirstFightNeverComes()
+        {
+            using var walk = At(SessionStep.OpeningFight);
+            var (menu, open, asked) = (walk.All.Menu, Opening.Open, 0);
+            Opening.Open = _ => ++asked > 0;
+            menu.Start();
+            menu.Pass(7000);
+            Assert.AreEqual(1, asked);
+            Assert.IsFalse(menu.Has("Skip"), "it may still come");
+            menu.Pass(4000);
+            Assert.IsTrue(walk.CanReach("Skip") && walk.CanReach("Go"), walk.Where());
+            Opening.Open = open;
+            Assert.IsNull(walk.Stuck());
+        }
+
+        /// <summary>The fight is over, and the step itself fails, not a question before it: an answer nobody can read, or a no.</summary>
+        [Test]
+        public void TheStepOfTheFirstFightFails([Values] bool refused)
+        {
+            using var walk = At(SessionStep.OpeningFight);
+            var (menu, left) = (walk.All.Menu, 1);
+            menu.Start();
+            SessionPlaces.Memory.Mine().OpeningIsOver();
+            menu.Late = Line;
+            var slow = menu.Server.Slow!;
+            menu.Server.Slow = async () =>
+            {
+                var mine = menu.Server.Calls.Last() == "PassStep" && left-- > 0;
+                if (mine) walk.All.Info.Step = SessionStep.OpeningFight; // it was not done
+                await slow();
+                if (mine) throw refused ? FakeServer.Refused(ErrorCodes.BadRequest) : new FormatException("for the test");
+            };
+            menu.Pass(1000);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp, walk.Where());
+            walk.All.Tap("Close");
+            Assert.IsTrue(walk.CanReach("Skip") && walk.CanReach("Go"), walk.Where());
+            Assert.IsNull(walk.Stuck());
+            menu.Faults.Clear();
+        }
+
         /// <summary>Energy comes with the time, the button wakes up by itself, and meanwhile the page says how long.</summary>
         [Test]
         public void NoEnergyIsOverOneDay()
