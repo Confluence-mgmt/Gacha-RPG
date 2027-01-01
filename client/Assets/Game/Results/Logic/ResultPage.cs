@@ -321,7 +321,7 @@ namespace Game.Results
             // All of it stands on the foot of the glass, and above it there is room for the hero. Counted from the first picture on, also what is said only when the numbers stand: nothing jumps.
             var lines = Notes(reply, true).Sum(n => 1 + n.Length / LetterOfALine);
             var goods = Drops.OfEvents(reply, Desk.Config).Take(1).ToArray();
-            var bar = NextAt - Math.Max(1, lines) * NoteLine - 86;
+            var bar = NextAt - Math.Max(1, lines) * NoteLine - 86 - (lines > 0 ? 2 * NoteEdge + 20 : 0);
             var y = bar - NumberStep * (goods.Length > 0 ? 2 : 1) - 8;
             foreach (var e in Goals(y - GoalStep * 4 - 8)) yield return e;
             var gold = QuickAnswer.Of(reply).Gold; // the very number that the fight has counted, with what sold copies brought
@@ -334,7 +334,9 @@ namespace Game.Results
             // The goods of an event have no row in the recording. They stand with what else came in.
             foreach (var thing in goods)
                 foreach (var e in Sum("Event/" + thing.Id, 300, y + NumberStep, Things.Name(words, thing.Id), thing.Count, share)) yield return e;
-            if (lines > 0) yield return Make.Text("Notes", "top", 90, bar + 82, 900, NextAt - bar - 82, string.Join("\n", Notes(reply)), "small", "center", true);
+            // On a plate of their own, and off the word that goes on: small letters straight on the painting were hard to read.
+            if (lines > 0) yield return Make.Part("Notes/Plate", "panel", "top", 60, bar + 82, 960, lines * NoteLine + 2 * NoteEdge);
+            if (lines > 0) yield return Make.Text("Notes", "top", 90, bar + 82 + NoteEdge, 900, lines * NoteLine, string.Join("\n", Notes(reply)), "small", "center", true);
             yield return Make.Text("Next", "bottom", 700, 2130, 250, 72, words.Text(TextIds.Next), "title", "right");
             yield return Make.Part("Next/Sign", "art", "bottom", 960, 2136, 60, 60, e => (e.Art, e.Tint) = ("icon_next", "ready"));
         }
@@ -383,7 +385,7 @@ namespace Game.Results
         /// <summary>Of the glass that is ours, where the word Next begins: everything stands on it.</summary>
         private float NextAt => 2130 + Math.Min(0, (Desk.GlassHigh > 0 ? Desk.GlassHigh : 2100) - 2100);
 
-        private const float GoalHigh = 88, GoalStep = 96, NumberStep = 92, NoteLine = 38;
+        private const float GoalHigh = 88, GoalStep = 96, NumberStep = 92, NoteLine = 38, NoteEdge = 12;
 
         /// <summary>
         /// The one who won it: nearly half of the glass high, before a slow light, and he breathes. He comes in with a step and a little too far, as somebody who is pleased. The rows at the foot lie over his

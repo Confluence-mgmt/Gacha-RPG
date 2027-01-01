@@ -301,7 +301,7 @@ namespace Game.Results.Tests
             }
             Assert.Greater(seen.Count, 2, "it counts up from " + start + ": " + string.Join(", ", seen));
             Assert.AreEqual("x39", Total());
-            Assert.AreEqual("x800", at.Menu.Part("Drop/0").Text);
+            Assert.AreEqual("x800", at.Menu.Part("Drop/0/Count").Text);
             Assert.AreEqual(built + 1, at.Menu.Opened.Count);
         }
 
@@ -412,8 +412,8 @@ namespace Game.Results.Tests
             Assert.AreEqual("12", at.Menu.Part("Event/rope_strand").Text);
             at.Menu.Tap(AfterPage.Anywhere);
             at.Menu.Pass(6000);
-            Assert.AreEqual("x12", at.Menu.Part("Drop/0").Text);
-            Assert.AreEqual("x800", at.Menu.Part("Drop/1").Text);
+            Assert.AreEqual("x12", at.Menu.Part("Drop/0/Count").Text);
+            Assert.AreEqual("x800", at.Menu.Part("Drop/1/Count").Text);
             Assert.IsTrue(at.Menu.Has("Total/rope_strand"));
             at.Menu.Tap("Drop/0");
             at.Menu.Pass(300);
@@ -429,7 +429,7 @@ namespace Game.Results.Tests
             at.Calls.Also = reply => reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "rope_strand", Count = 12 }).ToArray(); // and the 5 stand there already
             at.ToTheDrops();
             at.Menu.Pass(6000);
-            CollectionAssert.AreEqual(new[] { "x12", "x800", "x5" }, Enumerable.Range(0, 3).Select(i => at.Menu.Part("Drop/" + i).Text));
+            CollectionAssert.AreEqual(new[] { "x12", "x800", "x5" }, Enumerable.Range(0, 3).Select(i => at.Menu.Part("Drop/" + i + "/Count").Text));
         }
 
         /// <summary>After a win stands who did the most damage, wherever he stands in the team; after a defeat with books the one they are for.</summary>

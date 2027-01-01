@@ -1,0 +1,25 @@
+# A win feels like a win (T-274)
+
+Before: main `69823055`. After: this branch. **None of these pictures comes from Unity**, which runs on main only: pages are drawn by `UiKit/Preview~/preview.mjs`, films by `Results/Preview~/film.mjs`.
+
+| | What was wrong | What it is now | Held by |
+|---|---|---|---|
+| [1](1-win.jpg), film [win](win.mp4) | The word 40 % wide on a grey band | 84 % wide, letter by letter, with body, rays and rings, 2.3 s | `MomentTests`, `FeedTests` |
+| [1](1-win.jpg), film [drops](drops.mp4) | Small things at the top of an empty dark page | The largest size that fits, the place behind, a rare one before all with its name | `ChestTests`, `FilledPagesTests` |
+| [2](2-wave.jpg), film [wave](wave.mp4) | Two small lines on a flat red bar | One line, 84 % wide, over a painted band, and it bursts into rays | `MomentTests` |
+| [3](3-pages.jpg) | Result about 70 % flat and dark, drops 84 % | The hero half of the glass high on the place he won. Three sizes: 1080 x 2340, 1080 x 1920, 1440 x 1920 | `ResultPlaceTests`, `FilledPagesTests` |
+
+## What only Unity can prove
+
+How the two lights of the word, the rays and the breathing look on a phone, and that the larger pictures cost no frames.
+
+## Two blind judges, pictures only (look/feel, before to after)
+
+| | Judge 1 | Judge 2 |
+|---|---|---|
+| Win word | 5/5 to 7/6 | 4/5 to 6/7 |
+| Result | 3/3 to 7/6 | 3/3 to 6/5 |
+| Drops | 4/5 to 7/7 | 4/6 to 6/7 |
+| Last battle | 3/3 to 6/5 | 3/4 to 6/6 |
+
+What both still miss: the fight and its numbers already run under "Last battle", the boss has no entrance, the heroes do not cheer, the letters are plain yellow, and the foot of the result is tight.

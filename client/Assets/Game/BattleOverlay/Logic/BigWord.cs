@@ -23,6 +23,9 @@ namespace Game.BattleOverlay
         /// <summary>So much of the glass a word takes across (the recording: 80 to 85 %). On a tablet no more than on a wide phone: it would hide the field.</summary>
         private const float Across = .84f, MostAcross = 1180;
 
+        /// <summary>So thick are its letters.</summary>
+        private const float Depth = 7;
+
         private const int RayCount = 10;
 
         private readonly Group[] _letters;
@@ -41,7 +44,15 @@ namespace Game.BattleOverlay
             _band = sheet.Add(id + "/Band", box);
             _band.Picture("", new Box(0, box.Y, sheet.Glass.Width, box.Height), "line", bandTint);
             if (way == WordWay.Strike)
-                foreach (var (name, y) in new[] { ("/Over", box.Y - 7), ("/Under", box.Bottom) }) _band.Picture(name, new Box(0, y, sheet.Glass.Width, 7), "line", "skill");
+            {
+                // Painted, and not one flat red: it is deep at its edges and glows in its middle, between two lines of gold that run out at their ends. Only its plain ground is counted by the gate of light:
+                // what lies over it makes it darker.
+                var wide = sheet.Glass.Width;
+                _band.Picture("/Deep", new Box(0, box.Y, wide, box.Height), "line", "shade").Alpha = .5f;
+                _band.Picture("/Glow", new Box(-wide * .1f, box.Y + box.Height * .2f, wide * 1.2f, box.Height * .6f), "band", bandTint).Alpha = .28f;
+                foreach (var (name, y) in new[] { ("/Top", box.Y), ("/Foot", box.Bottom - 26) }) _band.Picture(name, new Box(0, y, wide, 26), "line", "shade").Alpha = .45f;
+                foreach (var (name, y) in new[] { ("/Over", box.Y - 4), ("/Under", box.Bottom - 4) }) _band.Picture(name, new Box(0, y, wide, 8), "band", "skill");
+            }
             _band.On = false;
             _light = sheet.Add(id + "/Light", box);
             _light.Picture("", new Box(0, box.Y - 30, sheet.Glass.Width, box.Height + 60), "line", "sign");
@@ -55,7 +66,7 @@ namespace Game.BattleOverlay
                 {
                     var (wide, high) = i % 2 == 0 ? (150, 900) : (110, 680);
                     _rays[i] = sheet.Add(id + "/Ray " + (i + 1), from);
-                    _rays[i].Picture("", new Box(box.MiddleX - wide / 2, box.MiddleY - high, wide, high), "victory_ray", i % 2 == 0 ? "main" : "skill");
+                    _rays[i].Picture("/Light", new Box(box.MiddleX - wide / 2, box.MiddleY - high, wide, high), "victory_ray", i % 2 == 0 ? "main" : "skill");
                     _rays[i].On = false;
                 }
             }
@@ -68,6 +79,8 @@ namespace Game.BattleOverlay
                 var wide = width(text.Substring(i, 1), role) * _large;
                 var at = new Box(x, box.Y, wide, box.Height);
                 _letters[i] = sheet.Add(id + "/" + (i + 1), at);
+                // Its side, in bronze, and before it its face: so it has a body.
+                _letters[i].Word("/Side", at.Moved(0, Depth), role, "center", text.Substring(i, 1)).WordColor = "bronze";
                 _letters[i].Word("", at, role, "center", text.Substring(i, 1));
                 _letters[i].On = false;
                 x += wide;
@@ -132,7 +145,7 @@ namespace Game.BattleOverlay
             if (!isOn) Array.Clear(_asked, 0, _asked.Length);
             _band.On = isOn;
             // A victory stands on its own light alone, and not on a bar.
-            _band.Alpha = _way == WordWay.Spin ? 0 : .66f * Math.Min(Part(since / .12f), 1 - Part(leaves / (leaveSeconds * .6f)));
+            _band.Alpha = _way == WordWay.Spin ? 0 : .9f * Math.Min(Part(since / .12f), 1 - Part(leaves / (leaveSeconds * .6f)));
             Burst(isOn ? leaves : -1, leaveSeconds, calm);
             // Light when the struck word stands, when all of it is there, and when it goes its rays. A victory has its own, without any white: VictoryLight.
             var flash = !isOn || _way != WordWay.Strike ? 0 : Math.Max(Shine(0, since, guard), Shine(1, since - AllSeconds, guard));
