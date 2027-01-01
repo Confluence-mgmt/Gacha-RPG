@@ -106,6 +106,11 @@ namespace Game.Menu.Tests
             }
         }
 
+        /// <summary>So many milliseconds each answer takes from now on, as on a real line: a page that draws itself right after it has sent something does so before the answer. 0: it is there at once.</summary>
+        public float Late { get; set; }
+
+        private readonly Queue<(float At, TaskCompletionSource<bool> Turn)> _late = new Queue<(float, TaskCompletionSource<bool>)>();
+
         /// <summary>The oldest answer that waits (Hold) comes, and no other.</summary>
         public void LetOneCome() => _held.Dequeue().SetResult(true);
 
@@ -137,6 +142,7 @@ namespace Game.Menu.Tests
             {
                 var step = Math.Min(left, Picture);
                 Time += step;
+                while (_late.Count > 0 && _late.Peek().At <= Time) _late.Dequeue().Turn.SetResult(true);
                 foreach (var s in _screens.ToArray()) s.Update(step);
                 _screens.RemoveAll(s => s.Gone);
                 Desk.Tick(step);
@@ -261,8 +267,13 @@ namespace Game.Menu.Tests
 
         private Task Answer()
         {
-            if (!_hold) return Task.CompletedTask;
+            if (!_hold && Late <= 0) return Task.CompletedTask;
             var turn = new TaskCompletionSource<bool>();
+            if (!_hold)
+            {
+                _late.Enqueue((Time + Late, turn));
+                return turn.Task;
+            }
             _held.Enqueue(turn);
             return turn.Task;
         }
