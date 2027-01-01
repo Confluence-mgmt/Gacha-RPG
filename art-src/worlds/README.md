@@ -8,6 +8,8 @@ Four bodies serve all elements: hound, shield bearer, mage, knight. The captain 
    How they lie: `sides` for the knight's `moves_a`, `rows` for all others. Sheet a of shield bearer, mage and knight holds wind-up and down, sheet b strike and struck. The mage floats: `--lift 12` for all but `down`.
 4. `pack.py`: `pixels/` into the pictures of the app, in the lights of every element, and the measured numbers for the tests. By hand in it, for each drawing: `MOVED` (the tool centres a drawing with its weapon, the body has to stay over its feet), `HEADS` (neck and tilt: where the captain's comb begins and ends), `SINKS` (the beaten knight, who knelt nearly as high as he stands). It measures how far each body reaches without its weapon and with it, and where its head ends: `EnemyFigures.EdgesOf`, `WholeOf` and `RowsOf`, held against it by `EnemyFigureTests`.
 
+`finished` in it takes the lines and flat areas as they were bought nearer to the heroes: lines in the color of what they go round, a lighter and a darker tone in each large area. It adds and takes no pixel of the outline.
+
 What was bought is crimson with orange light. `pack.py` turns those two hues for each element and leaves steel, grey cloth, gold and outlines alone, so a new drawing keeps to these colors.
 
 ## A plan of the poses goes along with every sheet

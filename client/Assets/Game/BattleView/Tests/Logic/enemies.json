@@ -1,11 +1,11 @@
 {
  "hound_fire": {
-  "sha256": "3ba053518762f20a17c42041b7f6925650d11468afa7efcca577286806778eaf",
+  "sha256": "c2aa0cc20a2eb35a8eb57b34c10187f33f20e5a0428dc6e896dedac60e5889b0",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 55,
   "drawings": {
    "stand": [
     38,
@@ -86,12 +86,12 @@
   }
  },
  "hound_water": {
-  "sha256": "8e4f2e71c4d7309d602fe213f84ea33d21d65bc8080de4dadb940e9d9b098f5e",
+  "sha256": "da8f3f7c3ad71309592b7221a75d09b33c99f3cbbae34b0eaf0d643909af016a",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 55,
   "drawings": {
    "stand": [
     38,
@@ -172,12 +172,12 @@
   }
  },
  "hound_earth": {
-  "sha256": "eb2f9741c4891fd1882fa22aced1ab553dfb1d8f6b8080dbbbc467260a6baf84",
+  "sha256": "44e6d42da94cca4aaec86afb24a1c2ac7a6d300e12882dd7d35364ebafd212e1",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 53,
   "drawings": {
    "stand": [
     38,
@@ -258,12 +258,12 @@
   }
  },
  "hound_light": {
-  "sha256": "624a3b0cce6561ea7e3a919238ae0d41a1563e3cffaa308a14cf8d089b8719bb",
+  "sha256": "d56b5df48bf8fe668b92445da4e6e469090147083a67d9704bb911df9267be0b",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 53,
   "drawings": {
    "stand": [
     38,
@@ -344,12 +344,12 @@
   }
  },
  "hound_dark": {
-  "sha256": "120086ae14f40c9688fea9b9ffc101085bc99bfb38ca5b11495664f98e897bae",
+  "sha256": "c2278fb4075d89e09bd60471fbc640c65a21f650bf49a62a1e734ad6d0d66514",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 55,
   "drawings": {
    "stand": [
     38,
@@ -430,12 +430,12 @@
   }
  },
  "shield_fire": {
-  "sha256": "cee2cecb00155024900ac3e7616d028926e70db4e94c51a44ffea0cea88eb516",
+  "sha256": "5e7decf80bd0212f240410388b8a9dcda70a6e87f92b11c9c9c22397b1050400",
   "size": [
    720,
    384
   ],
-  "colors": 24,
+  "colors": 47,
   "drawings": {
    "stand": [
     45,
@@ -516,12 +516,12 @@
   }
  },
  "shield_water": {
-  "sha256": "8919ae0817d6e74ba51d6581c728d432c849e7a5f2c1ce77e43e50d57004071e",
+  "sha256": "188f23c8ce06b9456954f6bb76462be1ad25c8fa53d78cb22efb12b5908d9ae0",
   "size": [
    720,
    384
   ],
-  "colors": 24,
+  "colors": 47,
   "drawings": {
    "stand": [
     45,
@@ -602,12 +602,12 @@
   }
  },
  "shield_earth": {
-  "sha256": "f332f1ee741f7c16581bc3b1219c7831d3ad23764ad80d5566a8e050285c36b4",
+  "sha256": "bd1762157756a1a602e5bc5436d05c2d8c9e3f4b3802c1c5a0b34843cc4eee8b",
   "size": [
    720,
    384
   ],
-  "colors": 24,
+  "colors": 46,
   "drawings": {
    "stand": [
     45,
@@ -688,12 +688,12 @@
   }
  },
  "mage_fire": {
-  "sha256": "17597652e6a0f794bd55ce47ccd44c06da4a56abc972b7468f1d1e1d6c85cb53",
+  "sha256": "0d86343a4815784ac8caffdba5105ad90f770b5ec705c406c4755c97656dbc68",
   "size": [
    720,
    384
   ],
-  "colors": 21,
+  "colors": 44,
   "drawings": {
    "stand": [
     54,
@@ -774,12 +774,12 @@
   }
  },
  "mage_water": {
-  "sha256": "43beab60de800c11bd1aa2771a844e0facc98c4e49d998dc3f18171eb711a84b",
+  "sha256": "fed261fae671ac25d0b84b6619e812702a4ab7c92f6b1695c6f2b67152466239",
   "size": [
    720,
    384
   ],
-  "colors": 21,
+  "colors": 44,
   "drawings": {
    "stand": [
     54,
@@ -860,12 +860,12 @@
   }
  },
  "mage_earth": {
-  "sha256": "4e8e3b407469db0e0b775f89333a6716856f5c8b4352a54ed5592fee1c192239",
+  "sha256": "3e3ceb9b73ed119f21f85cd78ece4b4066440bce2e6275c7d5b045a82763a2a3",
   "size": [
    720,
    384
   ],
-  "colors": 21,
+  "colors": 43,
   "drawings": {
    "stand": [
     54,
@@ -946,12 +946,12 @@
   }
  },
  "knight_fire": {
-  "sha256": "cfd145725aa9b123ec2d6d4dd323425086d7c7e2431d90b0a4c6c888724500ab",
+  "sha256": "32da497ccd52ce24c1a4b1acfdfe1bf0192700946d5c40fde6f8542fd76cccd3",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 58,
   "drawings": {
    "stand": [
     30,
@@ -1032,12 +1032,12 @@
   }
  },
  "knight_water": {
-  "sha256": "e8c5e3d75e36834c271ff0ea96464a981d2986c4375b39f0adc49199950a0378",
+  "sha256": "bdccd2461e5e8aa9c43a237d27f8c5bba47409f99ff452e3065b680182d83080",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 58,
   "drawings": {
    "stand": [
     30,
@@ -1118,12 +1118,12 @@
   }
  },
  "knight_earth": {
-  "sha256": "3c95ba1eb02bec269800f7d9650ab4e7a7092a28cef109e80d3c4dbae47dd7e8",
+  "sha256": "46ceb61c35dfacd186fbf49856bb4573a4e475f35ea37f7d20cbd38801dfcc2b",
   "size": [
    720,
    384
   ],
-  "colors": 31,
+  "colors": 57,
   "drawings": {
    "stand": [
     30,
@@ -1204,12 +1204,12 @@
   }
  },
  "captain_fire": {
-  "sha256": "8b92175d8f9653c9cf509a5c59444f9be6f82614c01b767134fe389473a6aeb9",
+  "sha256": "df500d3f6a5c050010924cb7f011f3bb17c6c0b405b76b0f76977417f466e5c6",
   "size": [
    720,
    384
   ],
-  "colors": 37,
+  "colors": 64,
   "drawings": {
    "stand": [
     30,
@@ -1230,7 +1230,7 @@
     8,
     182,
     180,
-    11447
+    11445
    ],
    "strike": [
     51,
@@ -1251,7 +1251,7 @@
     43,
     182,
     180,
-    8789
+    8788
    ]
   },
   "head": {
@@ -1290,12 +1290,12 @@
   }
  },
  "captain_water": {
-  "sha256": "b33e029887e5be6c3588289c27a644607c7c37c71e98e022a354b7ac98873731",
+  "sha256": "bbf787263366e19f9cd2aed8634d6a45891b3f414e6b6c0ba0fba76584964ac1",
   "size": [
    720,
    384
   ],
-  "colors": 37,
+  "colors": 64,
   "drawings": {
    "stand": [
     30,
@@ -1316,7 +1316,7 @@
     8,
     182,
     180,
-    11447
+    11445
    ],
    "strike": [
     51,
@@ -1337,7 +1337,7 @@
     43,
     182,
     180,
-    8789
+    8788
    ]
   },
   "head": {
@@ -1376,12 +1376,12 @@
   }
  },
  "captain_earth": {
-  "sha256": "71dea335f699aff82ea33456dd9b0b3ad98d0ac3b3af53906e1628090dd051b9",
+  "sha256": "5b9aab9327ab5a615da12a02b12577aad79c2af398783c7fad23f6f8c206a284",
   "size": [
    720,
    384
   ],
-  "colors": 37,
+  "colors": 63,
   "drawings": {
    "stand": [
     30,
@@ -1402,28 +1402,28 @@
     8,
     182,
     180,
-    11194
+    11320
    ],
    "strike": [
     51,
     54,
     236,
     181,
-    10192
+    10282
    ],
    "struck": [
     4,
     54,
     203,
     180,
-    10061
+    10053
    ],
    "down": [
     75,
     43,
     182,
     180,
-    8594
+    8728
    ]
   },
   "head": {

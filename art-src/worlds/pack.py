@@ -34,6 +34,8 @@ MOVED = {"knight_wind_up": (-6, 0), "knight_strike": (24, 0), "knight_struck": (
 SINKS = {"knight_down": {"row": 220, "rows": 5, "left_of": 158, "guard": (slice(135, 142), slice(154, 158))}}
 # A column of a drawing belongs to the body when so many of its pixels are drawn. The mace and a slanted blade have fewer, chest and tower shield many more. Who lies is counted whole, and the hound, who has no weapon.
 BODY = 34
+# A color with so many pixels is a plain area that gets more tones.
+PLAIN = 350
 # The guard of the sword is 23 wide, blade, grip and staff less.
 UPRIGHT = 25
 # The captain is the knight with a stiff comb over his helmet, ivory in a gold band (docs/CAMPAIGN.md, the Empire). For each drawing: the middle of his neck, and how far the head is turned.
@@ -78,6 +80,50 @@ def dressed(picture, element, body):
         mine = colored & (hue >= low) & (hue < high)
         lch[mine] = np.stack([np.minimum(.97, lch[mine][:, 0] * light), lch[mine][:, 1] * much, np.full(int(mine.sum()), float(to))], -1)
         out[mine, :3] = to_rgb(lch[mine])
+    return out
+
+
+def finished(picture):
+    """
+    As the heroes are drawn (two blind judges of T-241: black lines and flat cloth made another game of them). The lines take the color of what they go round, darker at the outer edge. And each large plain area
+    gets a lighter tone under the edge that the light meets, from above and before him, and a darker one over the other, each with a row of single pixels where it ends. No pixel is added or taken away.
+    """
+    out, there, rgb = picture.copy(), picture[..., 3] > 0, picture[..., :3].astype(float)
+    dark = there & (rgb.max(-1) < 46)
+    clear = ~there
+
+    def seen(mask, down, right):
+        """Is there one of these so far from here?"""
+        moved = np.zeros_like(mask)
+        rows, columns = mask.shape
+        moved[max(0, -down):rows - max(0, down), max(0, -right):columns - max(0, right)] = mask[max(0, down):rows + min(0, down), max(0, right):columns + min(0, right)]
+        return moved
+
+    near = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if (i, j) != (0, 0)]
+    total, many, outer = np.zeros_like(rgb), np.zeros(dark.shape), np.zeros_like(dark)
+    for i, j in near:
+        beside = seen(there & ~dark, i, j)
+        total += np.where(beside[..., None], np.roll(rgb, (-i, -j), (0, 1)), 0)
+        many += beside
+        outer |= seen(clear, i, j)
+    line = dark & (many > 0)
+    mixed = to_lch(total[line] / many[line][:, None])
+    mixed[:, 0] = np.where(outer[line], .24, .30)
+    mixed[:, 1] = np.minimum(mixed[:, 1] * .55, .085)
+    mixed = np.stack([mixed[:, 0], np.round(mixed[:, 1] / .0425) * .0425, np.round(mixed[:, 2] / 30) * 30 % 360], -1)   # few colors
+    out[line, :3] = to_rgb(mixed)
+
+    edge = dark | clear
+    checker = np.indices(dark.shape).sum(0) % 2 == 0
+    colors, sizes = np.unique(picture[there & ~dark][:, :3], axis=0, return_counts=True)
+    for color, size in zip(colors, sizes):
+        if size < PLAIN: continue
+        mine = there & (picture[..., :3] == color).all(-1)
+        lit, soft = [np.any([seen(edge, -k, j) for k in range(1, far + 1) for j in (0, k // 2)], 0) for far in (2, 4)]
+        deep, dim = [np.any([seen(edge, k, -j) for k in range(1, far + 1) for j in (0, k // 2, k)], 0) for far in (3, 5)]
+        tone = to_lch(color[None].astype(float))[0]
+        for where, light in ((mine & (deep | (dim & checker)), .86), (mine & ~deep & (lit | (soft & checker)), 1.13)):
+            out[where, :3] = to_rgb(np.array([[tone[0] * light, tone[1], tone[2]]]))[0]
     return out
 
 
@@ -174,7 +220,7 @@ def main():
             kinds["captain"] = drawings
         for kind, plain in kinds.items():
             for element in elements:
-                all_of = {pose: dressed(drawing, element, body) for pose, drawing in plain.items()}
+                all_of = {pose: dressed(finished(drawing), element, body) for pose, drawing in plain.items()}
                 # The comb comes last: ivory and gold are the same in every element.
                 if kind == "captain": all_of = {pose: breath(crested("stand", all_of["stand"]), BREATHES[body]) if pose == "breath" else crested(pose, all_of[pose]) for pose in POSES}
                 sheet = np.zeros((HIGH * 2, WIDE * ACROSS, 4), np.uint8)
