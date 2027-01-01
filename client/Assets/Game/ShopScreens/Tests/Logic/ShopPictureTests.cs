@@ -97,15 +97,13 @@ namespace Game.ShopScreens.Tests
         [Test]
         public void WhatIsSoldHasAPicture()
         {
-            var tables = PaperMenu.Config.Tables;
             var shops = ShopArt.Of(new[] { "sh_tokens", "sh_arena", "sh_guild", "sh_market" });
             CollectionAssert.AreEqual(new[] { "banner_shrine_light", "banner_yard", "banner_join", "banner_market" }, shops);
-            var root = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(UiKit.Tests.KitFiles.Assets, "../../config/shop.json")));
-            var sold = root["shops"]!.SelectMany(s => s["lines"]!).Select(l => (string?)l["gives"]![0]!["id"] ?? (string)l["gives"]![0]!["kind"]!).Distinct().ToArray();
+            var sold = PaperMenu.Config.Tables.ShopRowTable.All.SelectMany(s => s.Lines).Select(l => l.Gives[0])
+                .Select(g => g.Kind == Game.Config.RewardKind.UnitPlaces ? Contracts.ShopsItems.UnitPlaces : g.Kind == Game.Config.RewardKind.ItemPlaces ? Contracts.ShopsItems.ItemPlaces : g.Id!).Distinct().ToArray();
             Assert.IsNotEmpty(sold);
             foreach (var thing in sold) Assert.AreNotEqual("chest", ShopArt.Icon(thing), thing + ": a chest says nothing about what is in it");
             CollectionAssert.IsEmpty(sold.GroupBy(Seen).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g)).Where(g => !g.Contains("_king")), "two things look the same");
-            Assert.IsNotNull(tables);
         }
 
         private static string Seen(string id) => string.Join("+", ShopArt.Parts("It", "list", 0, 0, 100, id).Select(e => e.Art + "/" + e.Tint));
