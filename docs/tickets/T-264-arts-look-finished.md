@@ -12,7 +12,7 @@
 
 **Stays out of:** the calculation of the fight, the painted heroes of the cut-ins (T-217), the ways of the heroes inside an ability (T-259), balls and numbers (T-221), drawings of enemies (T-241), the look of Kaeda's fire apart from its border (R98, R114)
 
-**Blocked by:** T-258, T-259
+**Blocked by:** T-258, T-259, T-269
 
 **Done when:**
 1. No picture of an effect shows its border on the glass: it fades there, or it runs out past the glass. A test looks at the border of every effect picture we have -> `BorderTests`

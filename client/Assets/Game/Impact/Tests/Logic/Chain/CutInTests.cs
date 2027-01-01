@@ -1,3 +1,4 @@
+#if !UNITY_5_3_OR_NEWER // whole fights, which need nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
 using System;
 using System.Linq;
 using NUnit.Framework;
@@ -91,3 +92,5 @@ namespace Game.Impact.Tests
         }
     }
 }
+
+#endif
