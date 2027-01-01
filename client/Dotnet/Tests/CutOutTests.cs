@@ -54,7 +54,7 @@ namespace Game.Client.Tests
         public void NothingIsOverALimit()
         {
             var limits = ((JObject)Book.Value["limits"]!).Properties().ToDictionary(p => p.Name, p => (double)p.Value);
-            CollectionAssert.AreEquivalent(new[] { "edge", "rings", "halo", "seams" }, limits.Keys);
+            CollectionAssert.AreEquivalent(new[] { "edge", "rings", "halo", "rim", "seams" }, limits.Keys);
             var excepted = Book.Value["excepted"]!.Select(e => (Picture: (string)e["picture"]!, Fault: (string)e["fault"]!, Why: (string)e["why"]!)).ToArray();
             var pictures = ((JObject)Book.Value["pictures"]!).Properties().ToArray();
             CollectionAssert.IsEmpty(pictures.SelectMany(p => limits.Where(l => (double?)p.Value[l.Key] > l.Value && !excepted.Any(e => e.Fault == l.Key && Fits(p.Name, e.Picture))).Select(l => p.Name + ": " + l.Key + " " + p.Value[l.Key])));
@@ -79,6 +79,12 @@ namespace Game.Client.Tests
             var made = Regex.Matches(houses, "save\\('(town_\\w+)', (isle\\()?").Select(m => (Name: m.Groups[1].Value, Isle: m.Groups[2].Success)).ToArray();
             CollectionAssert.AreEquivalent(new[] { "town_forge", "town_alchemist", "town_arena", "town_guild", "town_shrine" }, made.Select(m => m.Name));
             Assert.AreEqual(4, made.Count(m => m.Isle), "the shrine is one painting, with its own shadows");
+            // And the five pictures are what this script made, as it is now. Whoever pastes something onto one, or changes the script without running it, is seen.
+            var record = JObject.Parse(File.ReadAllText(Path.Combine(Assets, "Art/Banners/asset.json")))["town_made"]!;
+            foreach (var by in ((JObject)record["by"]!).Properties()) Assert.AreEqual((string)by.Value!, Print(Path.Combine(Assets, "Art/Banners/Paint~", by.Name)), by.Name + " has changed: run town.py houses");
+            var pictures = ((JObject)record["pictures"]!).Properties().ToDictionary(p => p.Name, p => (string)p.Value!);
+            CollectionAssert.AreEquivalent(made.Select(m => m.Name), pictures.Keys);
+            foreach (var (name, print) in pictures) Assert.AreEqual(print, Print(Path.Combine(Assets, "Art/Banners/Resources/Looks/Plain/Pictures", name + ".png")), name + " is not what town.py made");
             StringAssert.Contains("fall = [dark]", houses);
             StringAssert.Contains("onto(o, r, (w - r.width) / 2, foot - sinks, *fall)", houses);
         }

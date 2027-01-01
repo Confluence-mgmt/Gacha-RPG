@@ -32,15 +32,32 @@ class CutOuts(unittest.TestCase):
 
     def test_a_clean_hero(self): self.assertEqual([], self.said(hero(light())))
 
+    def spots(self, picture): return c.measure(HERO, picture, {**BOOK, "grounds": {"u01": list(GROUND)}})["pale"]
+
     def test_ground_between_the_locks(self):
-        for hole in ((190, 200, 200, 212), (230, 330, 236, 336)):
+        for hole in ((190, 200, 200, 212), (230, 330, 236, 336), (200, 300, 203, 304)):
             with self.subTest(hole):
-                picture = hero(light(), hole); self.assertIn("nobody has looked at", " ".join(self.said(picture)))
-                cells = c.measure(HERO, picture, {**BOOK, "grounds": {"u01": list(GROUND)}})["pale"]; self.assertEqual([], self.said(picture, looked=cells))
+                picture = hero(light(), hole); self.assertIn("nobody has looked at", " ".join(self.said(picture))); self.assertEqual([], self.said(picture, looked=self.spots(picture)))
+
+    def test_ground_mixed_with_another_color(self):
+        """The gap between two red threads, as it stood at u03: pink, 12 pixels."""
+        for color in ((215, 184, 182), (222, 205, 180), (186, 196, 214)):
+            with self.subTest(color):
+                a = np.asarray(hero(light())).copy(); a[300:303, 200:204, :3] = color; self.assertIn("nobody has looked at", " ".join(self.said(Image.fromarray(a))))
 
     def test_a_place_once_looked_at_frees_no_other(self):
-        first = hero(light(), (190, 200, 200, 212)); cells = c.measure(HERO, first, {**BOOK, "grounds": {"u01": list(GROUND)}})["pale"]
-        self.assertTrue(self.said(hero(light(), (230, 330, 240, 342)), looked=cells))
+        """Not the one that has grown, and not the one right beside it."""
+        first = self.spots(hero(light(), (190, 200, 200, 212)))
+        for other in ((230, 330, 240, 342), (203, 200, 208, 206), (186, 196, 204, 216)):
+            with self.subTest(other): self.assertTrue(self.said(hero(light(), other), looked=first))
+
+    def test_a_pale_ring_round_the_body(self):
+        y, x = np.mgrid[0:H, 0:W]; out = (np.hypot((x - W / 2) / 90, (y - H / 2) / 200) - 1) * 90
+        for wide in (2, 3, 6):
+            for color in ((255, 255, 255), GROUND):
+                with self.subTest((wide, color)):
+                    a = np.asarray(hero(light())).copy(); a[(out >= 0) & (out < wide)] = (*color, 255); self.assertIn("rim", " ".join(self.said(Image.fromarray(a), looked=self.spots(Image.fromarray(a)))))
+        a = np.asarray(hero(light())).copy(); a[y > H / 2, :3] = (235, 232, 228); self.assertNotIn("rim", " ".join(self.said(Image.fromarray(a), looked=self.spots(Image.fromarray(a)))))  # a white coat
 
     def test_a_light_that_ends_in_a_straight_line(self):
         glow = light(rx=.47, ry=.6, cy=.42); glow[:7] *= np.linspace(0, 1, 7)[:, None]

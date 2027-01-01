@@ -46,10 +46,17 @@ def ground(a,M):
 # boxes in pixels of the key picture. GONE: ground that stood between locks and in water. BACK: what an earlier pass took for ground.
 GONE=dict(u03=[(522,668,552,698),(1445,1630,1478,1660)],u07=[(1438,344,1492,382)],u08=[(865,1060,905,1098)],u02=[(500,200,740,330),(280,740,400,830),(1085,640,1200,765),(1420,770,1560,803),(70,1095,100,1130),(160,1080,262,1200)],u05=[(760,380,795,460),(1300,870,1335,920)],u10=[(1340,640,1375,685),(575,1290,620,1350),(1395,800,1450,850),(1225,885,1290,915)],u15=[(605,400,665,435),(1262,490,1290,530),(1055,490,1085,515)])
 R=lambda a,b,c,d:[(a,b),(c,b),(c,d),(a,d)]
-BACK=dict(u03=[R(606,824,624,852),R(780,940,832,984),R(905,1018,930,1040),R(840,1395,860,1425),R(868,1350,884,1372)],u10=[[(1352,812),(1372,812),(1387,850),(1380,864),(1360,852)],[(1402,1465),(1414,1465),(1416,1482),(1402,1482)]],u02=[[(1290,1364),(1330,1372),(1342,1390),(1300,1400),(1284,1384)]])
+BACK=dict(u15=[[(452,573),(457,580),(450,592),(437,612),(436,632),(441,655),(428,662),(421,640),(419,620),(432,596)]],u03=[R(606,824,624,852),R(780,940,832,984),R(905,1018,930,1040),R(840,1395,860,1425),R(868,1350,884,1372)],u10=[[(1352,812),(1372,812),(1387,850),(1380,864),(1360,852)],[(1402,1465),(1414,1465),(1416,1482),(1402,1482)]],u02=[[(1290,1364),(1330,1372),(1342,1390),(1300,1400),(1284,1384)]])
 # u01, hair only, in pixels of the key picture: everything but face, earring, collar and coat
 # holes so small, in dark cloth or a chain, that everything pale in the box is ground
-PALE=dict(u03=[(1445,1630,1478,1660)],u10=[(1350,650,1366,676),(1408,812,1428,832),(590,1300,612,1350)],u15=[(612,404,662,432),(1055,490,1085,515)])
+PALE=dict(u02=[(1533,42,1563,68),(440,680,478,732)],u03=[(1445,1630,1478,1660)],u05=[(664,664,688,710),(782,478,800,508),(1273,668,1302,690),(1168,540,1202,578)],u10=[(1350,650,1366,676),(1392,690,1428,722),(1430,716,1462,752),(1408,812,1428,832),(590,1300,612,1350)],u15=[(612,404,662,432),(1055,490,1085,515)])
+# What is darker than the ground here is solid: thin chains and single locks had become half clear, and without the old line of light round them they vanished
+DARK=dict(u01=[(500,1095,780,1560)],u05=[(1100,200,1752,900)],u08=[(1180,200,1752,1100),(60,940,640,1500)],u10=[(1290,0,1776,1700)])
+# Red threads before the light ground: as clear as they are little red
+THREADS=dict(u03=(975,770,1080,880))
+# u01: round her burning sword the ground stood between flames and stones, mixed with orange. Inside BLADE all is solid; in the rest of FLAMES a pixel is as solid as it differs from the ground
+BLADE=[(143,28),(230,122),(296,220),(344,314),(400,421),(461,550),(540,723),(610,880),(415,950),(372,800),(312,605),(266,447),(214,225),(152,62)]
+FLAMES=[(0,0),(600,0),(600,800),(612,878),(412,952),(375,985),(350,1113),(0,1113)]
 def hair(shape):
     m=Image.new('L',(shape[1],shape[0])); d=ImageDraw.Draw(m); d.rectangle((600,20,1230,560),fill=255)
     q=lambda p:[(600+x*.6,20+y*.6) for x,y in p]
@@ -73,7 +80,8 @@ def make(u):
         box=np.zeros(M.shape,bool)
         for x0,y0,x1,y1 in GONE.get(u,[]): box[y0:y1,x0:x1]=True
         c=box&(d<30)&(ch<16); L,_=nd.label(c); s=np.bincount(L.ravel()); ok=s>=12; ok[0]=False; hol=ok[L]
-        for x0,y0,x1,y1 in PALE.get(u,[]): hol[y0:y1,x0:x1]|=g[y0:y1,x0:x1].min(-1)>150
+        for x0,y0,x1,y1 in PALE.get(u,[]):
+            L,_=nd.label(g[y0:y1,x0:x1].min(-1)>150); s=np.bincount(L.ravel()); ok=s>=24; ok[0]=False; hol[y0:y1,x0:x1]|=ok[L]  # a smaller one is a light on metal
         tri=np.full(M.shape,.5); tri[shrunk(M>.985,2)&~grown(hol,4)]=1; tri[shrunk(M<.015,2)]=0; tri[hol]=0
     back=np.zeros(M.shape,'u1')
     for p in BACK.get(u,[]): cv2.fillPoly(back,[np.array(p)],1)
@@ -88,6 +96,26 @@ def make(u):
         w=cv2.GaussianBlur(nd.binary_dilation(hair(M.shape),iterations=4).astype('f4'),(0,0),3); body=M*(1-np.clip((14-cv2.GaussianBlur(d,(0,0),1.))/5,0,1)*grown(out,2))
         st=Image.open(f'{OLD}/story_u01.png').getchannel('A').resize((1776-90,2330-40),Image.BICUBIC); net=np.zeros(M.shape,'f4'); net[40:2330,90:1776]=np.asarray(st)/255.
         y,x=np.mgrid[0:H_,0:W_]; sword=cv2.GaussianBlur(((x<.34*W_)&(y<.47*H_)).astype('f4'),(0,0),12); body=np.maximum(net,body*np.maximum(sword,np.clip((cv2.GaussianBlur(d,(0,0),.8)-60)/30,0,1))); al=al*w+body*(1-w)
+    under=np.maximum(bg-a,0).max(-1)
+    for x0,y0,x1,y1 in DARK.get(u,[]):
+        q=slice(y0,y1),slice(x0,x1); al[q]=np.maximum(al[q],nd.grey_closing(np.clip((under[q]-28)/50,0,1),(3,3))*(~hol[q]))
+    if u in THREADS:
+        x0,y0,x1,y1=THREADS[u]; q=slice(y0,y1),slice(x0,x1); al[q]=np.minimum(al[q],np.clip((bg[q][...,1]-a[q][...,1])/(bg[q][...,1]-45)*1.1-.05,0,1))
+    if u=='u01':
+        zone,blade=(np.asarray(mask(W_,H_,p,2,1.5)).astype('f4')/255 for p in (FLAMES,BLADE)); less=np.clip((bg-a)/(bg*.5),0,1).max(-1); more=np.clip((a[...,0]-bg[...,0])/(255-bg[...,0]),0,1)*.75*np.clip((a[...,0]-a[...,2]-22)/30,0,1)
+        free=np.minimum(al,np.clip((np.maximum(less,more)-.1)/.8,0,1)); w=zone*(1-blade)
+        L,_=nd.label(less>.5); s=np.bincount(L.ravel()); ok=(s>=12)&(s<20000); ok[np.unique(L[nd.binary_dilation(blade>.5,iterations=3)])]=False; ok[0]=False  # the flying stones, whole
+        stones=np.zeros(M.shape,'u1')
+        for i,q in enumerate(nd.find_objects(L),1):
+            if ok[i]: y,x=np.nonzero(L[q]==i); cv2.fillConvexPoly(stones,cv2.convexHull(np.stack([x+q[1].start,y+q[0].start],1).astype('i4')),1)  # their pale faces look like the ground
+        free=np.maximum(free,cv2.GaussianBlur(stones.astype('f4'),(0,0),.8)*np.clip((d-11)/12,0,1)); al=al*(1-w)+free*w
+    # a rim of the ground, 2 to 10 pixels wide, round hand, guard and boots: what is as the ground and hangs together with the open air goes
+    dd=cv2.GaussianBlur(d,(0,0),.6); L,_=nd.label((dd<17)|(al<.03)); air=np.unique(L[al<.01]); rim=np.isin(L,air[air>0])&(nd.distance_transform_edt(al>.03)<=round(11*k))&(al>.03)
+    if u=='u01':
+        # there the ground shines up beside the dark outline: also what is lighter than it, without color, is ground
+        q=slice(880,1180),slice(330,800); e1=cv2.GaussianBlur(a-bg,(0,0),.6)[q]; lit=(e1.min(-1)>-14)&(e1.max(-1)-e1.min(-1)<26); L,_=nd.label(lit|(al[q]<.03)); air=np.unique(L[al[q]<.01]); gone=np.isin(L,air[air>0]); al[q]=np.where(gone,0,np.minimum(al[q],np.where(nd.binary_dilation(gone,iterations=1),.55,1)))
+        al[948:980,566:594]*=1-nd.binary_dilation(a[948:980,566:594].min(-1)>185)  # between thumb and guard
+    if u!='u02': al=np.where(rim,al*np.clip((dd-7)/10,0,1),al)
     os.makedirs(HERE+'/alpha',exist_ok=True); Image.fromarray((np.clip(al,0,1)*255).round().astype('u1')).save(f'{HERE}/alpha/{u}.png',optimize=True)
 def colored(u):
     """The key picture with this alpha: at the edge the light of the ground is taken out of the color."""

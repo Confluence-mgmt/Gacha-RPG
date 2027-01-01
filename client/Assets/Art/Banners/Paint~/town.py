@@ -70,6 +70,10 @@ def rock(wide, turned=False):
     k = 1.5; p = wood()
     # the far right corner goes along the grass: behind it hung a wisp of mist
     r = cut(p, [(x * k, y * k) for x, y in ((575, 850), (640, 792), (740, 768), (840, 762), (930, 770), (985, 826), (1060, 834), (1130, 856), (1080, 925), (1010, 1060), (900, 1082), (838, 1138), (780, 1092), (690, 1062), (610, 950))])
+    # below the grass the cut went straight through the stone: it breaks off there in splinters, darker at the break
+    a = np.asarray(r).copy(); h, w = a.shape[:2]; y = np.mgrid[0:h, 0:w][0] / h; deep = nd.distance_transform_edt(np.pad(a[..., 3] > 128, 1))[1:-1, 1:-1]; g = np.random.default_rng(265)
+    n = sum(v * (lambda q: (q - q.mean()) / q.std())(nd.gaussian_filter(g.random((h, w)), q)) for q, v in ((12, 5), (5, 3.5), (2, 1.5))); n = np.clip(9 + n, 0, 24) * np.clip((y - .34) / .06, 0, 1)
+    a[..., :3] = a[..., :3] * np.where(deep < n + 3, .55, 1)[..., None]; a[..., 3] = a[..., 3] * np.clip(deep - n + .5, 0, 1); r = trim(Image.fromarray(a))
     r = r.transpose(0) if turned else r
     return premul(r, (wide, round(r.height * wide / r.width)))
 
@@ -152,6 +156,12 @@ def ground():
     o.alpha_composite(light(w, HIGH, .5, 1.02, 1.2, .5, '#0A0418', .95))
     for n, x in ((1, 0), (2, SIDE)): o.crop((x, 0, x + WIDE, HIGH)).convert('RGB').save(OUT + f'town_ground{n}.png')
 
+def made():
+    """Says in the record that these five come out of this script as it is now, and out of nothing else (T-265): CutOutTests holds both against it."""
+    import hashlib, json
+    here = os.path.dirname(os.path.abspath(__file__)); f = here + '/../asset.json'; r = json.load(open(f)); sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
+    r['town_made'] = dict(by={n: sha(here + '/' + n) for n in ('town.py', '../../UiKit/Paint~/kit.py')}, pictures={n: sha(OUT + n + '.png') for n in ('town_alchemist', 'town_arena', 'town_forge', 'town_guild', 'town_shrine')}); open(f, 'w').write(json.dumps(r, indent=2) + '\n')
+
 if __name__ == '__main__':
-    houses()
+    houses(); made()
     if 'houses' not in sys.argv: ground()

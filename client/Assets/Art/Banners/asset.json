@@ -140,5 +140,18 @@
   "cost_usd": 0,
   "licence": "ours, under the terms named in each source",
   "changed_by_a_person": "nothing",
-  "town_houses": "house and rock only, both in the same night light, with a shadow by code (T-265): nobody and no sign stands before them"
+  "town_houses": "house and rock only, both in the same night light, with a shadow by code (T-265): nobody and no sign stands before them",
+  "town_made": {
+    "by": {
+      "town.py": "2a7a488b48759872e985a7c54674e546a3cbad1454f875b85c5fac486c00da30",
+      "../../UiKit/Paint~/kit.py": "e68bf0713bf9d86a48d271a3c40f05be5d55280317cf530e0a2428dc96324311"
+    },
+    "pictures": {
+      "town_alchemist": "00ba49217c1c39a968d47869d05be053ddd928112a5ee53c57287a86340d1c30",
+      "town_arena": "036a37271cda9e7cfd24654dd4f46f6dce70f64bca147a54d60ba9536ae0b0d4",
+      "town_forge": "93127095a6501de85ea174efaf09d2d6fc1f3f67592f6ba0e85d3f8a2b10392b",
+      "town_guild": "2b783f1ddc4afe497f1ee915b2ff51c313496c2b2228526de941a874152cd636",
+      "town_shrine": "2b967cd8f223a93659e6063d6c787aa435e0c3729ecdc40bfbd038bfe5660655"
+    }
+  }
 }

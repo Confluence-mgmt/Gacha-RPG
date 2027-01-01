@@ -9,7 +9,8 @@ Measured in each picture:
   edge    a light or a figure that is cut off straight by the border of its picture: share of the border that is not clear
   rings   a soft light in visible steps: share of its pixels in which nothing changes round about
   halo    a line of light round a body: how much stronger the light is right at it than further away
-  pale    only heroes: solid places in the color of the ground that the key picture was painted on, where nobody has looked yet
+  rim     only heroes: a pale ring round the body, 1 to 9 pixels wide: share of the outline that wears one
+  pale    only heroes: each solid spot of 9 pixels or more in the color of the ground of the key picture, or of that ground mixed with a little of another color, where nobody has looked yet
   seams   only the grounds of the fights: how far the brightest lines stand out from the stone round them
 The client's own test (CutOutTests) needs neither this program nor Git LFS: it holds cutouts.json against the fingerprints of ALL pictures in scope, so a new or changed one is red until it was measured here.
 """
@@ -21,7 +22,6 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
 BOOK = Path(__file__).resolve().parent / "cutouts.json"
-CELL = 32
 
 
 def pictures(root, book):
@@ -70,12 +70,25 @@ def seams(rgb):
     return float(np.percentile(d[20:], 99))
 
 
-def pale(rgba, ground):
-    """The cells of 32 pixels that hold a solid place in the color of the ground. What is thinner than three pixels is a light on a line."""
-    d = rgba[..., :3].astype("f4") - np.array(ground, "f4"); like = (np.abs(d).max(-1) < 24) & (d.max(-1) - d.min(-1) < 13) & (rgba[..., 3] > 200)
-    like = cv2.morphologyEx(like.astype("u1"), cv2.MORPH_OPEN, np.ones((3, 3), "u1")); n, label, stats, _ = cv2.connectedComponentsWithStats(like)
-    keep = np.isin(label, [i for i in range(1, n) if stats[i, 4] >= 14]); y, x = np.where(keep)
-    return sorted({f"{a // CELL},{b // CELL}" for a, b in zip(x, y)}, key=lambda c: tuple(map(int, c.split(","))))
+def rim(rgba):
+    """A ring of the old ground or of white: pale without color at the outline, and the body behind it is not pale. A white coat is pale all the way in, so it does not count."""
+    c = rgba[..., :3].astype("f4"); there = (rgba[..., 3] > 90).astype("u1"); there = cv2.morphologyEx(there, cv2.MORPH_OPEN, np.ones((9, 9), "u1"))
+    light = ((c.min(-1) > 165) & (c.max(-1) - c.min(-1) < 38)).astype("u1") & there; wide = cv2.morphologyEx(light, cv2.MORPH_OPEN, np.ones((11, 11), "u1"))
+    deep = cv2.distanceTransform(there, cv2.DIST_L2, 5); outline = (deep > 1) & (deep < 3)
+    return share((light > wide)[outline])
+
+
+def spots(rgba, ground):
+    """Where the ground may still stand, as x, y and how many pixels. Mixed with a little of another color it counts too: the gap between two red threads is pink."""
+    d = rgba[..., :3].astype("f4") - np.array(ground, "f4"); like = (np.abs(d).max(-1) < 45) & (d.max(-1) - d.min(-1) < 40) & (rgba[..., 3] > 170)
+    n, _, stats, middle = cv2.connectedComponentsWithStats(like.astype("u1"), connectivity=4)
+    return [f"{round(middle[i][0])},{round(middle[i][1])},{stats[i, 4]}" for i in range(1, n) if stats[i, 4] >= 9]
+
+
+def unseen(found, looked):
+    """A spot was looked at when one of about that size lies in that very place. A new one beside it was not."""
+    known = np.array([[float(v) for v in k.split(",")] for k in looked] or [[-99, -99, 0]])
+    return [f for f in found if not ((np.hypot(known[:, 0] - (p := [float(v) for v in f.split(",")])[0], known[:, 1] - p[1]) <= 3) & (p[2] <= known[:, 2] * 1.3 + 4)).any()]
 
 
 def skipped(name, book): return any(fnmatch.fnmatch(name, o["pictures"]) for o in book["not_here"])
@@ -92,7 +105,7 @@ def measure(name, picture, book):
     if a[..., 3].min() < 255: got.update(edge=round(edge(a[..., 3]), 3), rings=round(rings(a[..., 3]), 3), halo=round(halo(a[..., 3]), 3))
     if fnmatch.fnmatch(name, "Art/Places/*_ground.png"): got["seams"] = round(seams(a[..., :3]), 3)
     ground = ground_of(name, book)
-    if ground: got["pale"] = pale(a, ground)
+    if ground: got.update({"rim": round(rim(a), 3)} if a[..., 3].min() < 255 else {}, pale=spots(a, ground))
     return got
 
 
@@ -101,8 +114,8 @@ def allowed(name, kind, book): return next((e for e in book["excepted"] if e["fa
 
 def faults(name, got, looked, book):
     said = [f"{name}: {kind} {got[kind]}, at most {most}" for kind, most in book["limits"].items() if got.get(kind, 0) > most and not allowed(name, kind, book)]
-    new = [c for c in got.get("pale", []) if c not in looked]
-    if new: said.append(f"{name}: pale places in the color of the old ground that nobody has looked at, in the cells of {CELL} pixels {' '.join(new[:12])}")
+    new = unseen(got.get("pale", []), looked)
+    if new: said.append(f"{name}: {len(new)} spots in the color of the old ground that nobody has looked at, as x,y,pixels: {' '.join(new[:12])}")
     return said
 
 
