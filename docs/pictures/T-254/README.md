@@ -14,7 +14,7 @@ All times are those of the mouse film.
 |---|---|---|
 | 21.5 to 22.1 and 25.1 to 25.6 | **The Arts lesson argues with whoever uses a mouse.** It says "Swipe Kaeda up". He presses, rests, and a box comes up over the fight: "Kaeda Voss. Nothing works on this unit now." The first pull does nothing. The second one counts (T-255) | [04](04-nothing-works-on-this-unit.jpg) |
 | 15 to 25 | **The giant cannot be seen in the lesson.** The slash of fire from the skill stands still over him, together with its numbers, for as long as the lesson waits | [03](03-arts-lesson-giant-hidden.jpg) |
-| 51.2, and often in the big fight | **Half numbers.** A large number builds up digit by digit. When a cut-in stops the time, "1  6" stands there for more than a second. Elsewhere "44,12" and "10,4" | [05](05-half-numbers.jpg) |
+| 51.2, and often in the big fight | **Half numbers.** A large number builds up digit by digit. When a cut-in stops the time, "1  6" stands there for more than a second. (Half numbers seen in a single picture, such as "44,12" and "10,4", may just be building up) | [05](05-half-numbers.jpg) |
 | 95 to 99 | **Maren has no picture in the first story scene:** a blue gem stands beside Kaeda and talks | [06](06-maren-is-a-gem.jpg) |
 | 108 and before each battle | **Three styles on one stage.** Of the four heroes two are painted figures, Halden is a painting in an oval frame, and Oriel is a small pixel figure | [07](07-team-three-styles.jpg) |
 | 110 to 222 | **The lower third of the screen is empty** in 1-1, and has one single item in 1-2 and 1-3. Auto is on by itself, so there is nothing to do for about half a minute each | [09](09-empty-lower-half.jpg) |
@@ -66,9 +66,12 @@ The strip [12](12-thumb-arts-answer.jpg) shows six pictures in a row (1/30 s eac
 | 4.7 to 6.7 | fully black after "Send" |
 | 8.7, 102.6, 134.4, 164.9 | black card of 2 s before each fight |
 | 14 to 21 | the giant is hidden behind the slash that stands still |
-| 24.2 | half numbers: "45,1" stands there for 45 thousand and something |
+| 43.8 to 44.6 | half numbers: "4,5" and "7,84" stand still until the cut-in "Soft Dawn" is over. Without a cut-in a number is complete after about 0.3 s, which is fine |
 | 29 to 85 | almost a minute of watching after the lessons |
 | 90 to 93 | Maren is a gem |
+| 102.3 | three styles on the team stage |
+| 128 | the page "Drops" is nearly empty, "x0" twice |
+| 131.4 | "3,942% Neutral damage (Magic)" |
 | 105 to 209 | the lower third is empty, or has one item |
 
 Not seen here either: the heroes coming out of the portal (skipped), Home behind "Today's reward", other sizes.
