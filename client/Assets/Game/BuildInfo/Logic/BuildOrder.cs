@@ -23,6 +23,9 @@ namespace Game.BuildInfo
         /// <summary>With this word the code of the test fight is compiled in: Assets/Game/TestBuild.</summary>
         private const string TestDefine = "GAME_TEST_BUILD";
 
+        /// <summary>With this one the robot is compiled in, which plays and films the app: Assets/Game/Robot. Only for Linux, so no phone ever has it: RobotBuildTests.</summary>
+        private const string RobotDefine = "GAME_ROBOT";
+
         /// <summary>The highest that Google Play takes: https://developer.android.com/studio/publish/versioning</summary>
         private const int HighestNumber = 2_100_000_000;
 
@@ -30,7 +33,7 @@ namespace Game.BuildInfo
         private static readonly string RobotServer = $"http://127.0.0.1:{HouseServer.Port}";
 
         private BuildOrder(bool isTest, string id, string form, int number, string settings) =>
-            (IsTest, Id, Defines, Form, Number, Settings) = (isTest, id, isTest ? new[] { TestDefine } : Array.Empty<string>(), form, number, settings);
+            (IsTest, Id, Defines, Form, Number, Settings) = (isTest, id, !isTest ? Array.Empty<string>() : form == "linux" ? new[] { TestDefine, RobotDefine } : new[] { TestDefine }, form, number, settings);
 
         private string Form { get; }
 

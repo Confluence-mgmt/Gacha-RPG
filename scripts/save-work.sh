@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commits AND pushes everything in this work folder. Run it after every step: what is only on this machine can be lost.
 #   scripts/save-work.sh "<what you did>"
-# Unfinished work is fine, it is your own branch. It refuses main, open clashes and anything that looks like a secret.
+# It starts no check: scripts/ci.sh asks for one. Unfinished work is fine, it is your own branch. It refuses main, open clashes and anything that looks like a secret.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"

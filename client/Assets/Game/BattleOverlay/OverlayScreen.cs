@@ -61,7 +61,7 @@ namespace Game.BattleOverlay
                     var stage = words.NameOfStage(_order?.Stage ?? FightOrder.TestStage);
                     var overlay = new Overlay(_screen.Fight!, words, Read("fight", words), _art.Look, (text, role) => _art.Width(text, _art.Look.Role(role)), stage, _order?.Player ?? 0, BattleOverlayFeature.TallyOf?.Invoke(_screen.Fight!));
                     (_paused, _offer, _results) = (Read("paused", words), Read("offer", words), Read("results", words));
-                    new FightCues(overlay.Fight, words, _order).Begin(overlay.Hands);
+                    new FightCues(overlay.Fight, words, _order).Begin(overlay.Hands, overlay.Balls);
                     overlay.Keep(new SavedSpeed(Path.Combine(PhoneFolder.Path, SpeedFile), text => Debug.LogWarning("BattleOverlay: " + text)));
                     var isTest = _order == null;
                     _pages = new Pages(overlay, stage, isTest ? (int?)null : config.Combat.Battle.ContinueCostCrystals);
@@ -82,9 +82,9 @@ namespace Game.BattleOverlay
             if (Overlay == null || _screen.Layout is not { } field) return;
             if (!ReferenceEquals(field, _fitted)) Fit(field);
             _art!.Pass();
-            Overlay.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
+            Overlay.Draw(Frozen ? 0 : GameTime.Delta);
             _canvas!.Paint();
-            if (_page != null && Overlay.End.Phase is EndPhase.Fighting or EndPhase.Results) _pages.Pass(Frozen ? Pages.RunSeconds : Time.unscaledDeltaTime, _page.Change);
+            if (_page != null && Overlay.End.Phase is EndPhase.Fighting or EndPhase.Results) _pages.Pass(Frozen ? Pages.RunSeconds : GameTime.Delta, _page.Change);
             // Stopped by a call or by the button: the page says so either way.
             if (_page == null && Overlay.End.Phase == EndPhase.Fighting && (_wantsMenu || (Overlay.Fight.Clock.Holds & Hold.Player) != 0)) OpenPaused();
         }

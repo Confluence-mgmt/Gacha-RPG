@@ -84,13 +84,14 @@ namespace Game.Audio
             return true;
         }
 
-        /// <summary>What a finger does, over and over. A number that runs climbs instead.</summary>
-        private static bool IsTouch(Cue cue) => cue >= Cue.Tap && cue <= Cue.Page;
+        /// <summary>What a finger does, over and over, and what flies to the cards. A number that runs climbs instead.</summary>
+        private static bool IsTouch(Cue cue) => cue >= Cue.GoldBall && cue <= Cue.Page;
 
         /// <summary>So long after itself it is not heard again, in milliseconds.</summary>
         private static float Gap(Cue cue) => cue switch
         {
             Cue.Count => 60,
+            Cue.GoldBall => 90,
             Cue.Heal => 600,
             Cue.Strengthen => 600,
             Cue.Warning => 1500,
