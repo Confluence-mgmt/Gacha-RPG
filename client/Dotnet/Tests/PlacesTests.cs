@@ -35,7 +35,6 @@ namespace Game.Client.Tests
             ("^First-lesson-", "  overlap  Tap/Name .* lies on Card ./Word/Text ", "it covers the word of the card, because the tap is what counts"),
             ("^First-lesson-", "  cut-off  Hits/./(Big|Small) ", "a number of the fight that flies up and has no box to stay in"),
             ("^First-lesson-", "  overlap  Card ./Skill/Ready lies on Card ./SkillBar", "the sign stands at the end of its own bar"),
-            ("^Unit-word$", "Word \"LEVEL UP\" lies on", "the word flies over the values"),
             ("^Home-values$", " lies on Continue", "the sheet with the values opens over the buttons"),
             ("^Home-values$", " lies on Pass", "the sheet with the values opens over the buttons"),
             // As in SummonSceneTests, with its reason.

@@ -142,6 +142,9 @@ namespace Game.Results.Tests
             Assert.IsNull(((DropsPage)_menu.Desk.Page!).Now);
             Assert.AreEqual("x39", _menu.Part("Total/xp_big").Text);
             _menu.Pass(300);
+            Tap("Drop/1");
+            StringAssert.Contains(PaperMenu.Words.Text("home.about.xp"), _menu.Part("Box").Text2, "what it is for");
+            Tap("Close");
             Tap("Drop/2");
             Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), _menu.Part("Box").Text);
             Tap("Close");
@@ -853,6 +856,46 @@ namespace Game.Results.Tests
             StringAssert.StartsWith("Rank up", notes[0]);
             Assert.AreEqual("Copies sold for you: 2. Their 1,500 gold is in the number above.", notes[3]);
             Assert.AreEqual(121, _menu.Desk.Player.Daily.Energy.Points);
+        }
+
+        /// <summary>T-267: a new rank has a moment of its own, when the numbers stand and only once. It says what the rank gave, a tap anywhere ends it, and the result goes on as always.</summary>
+        [TestCase(true, "Ok")]
+        [TestCase(false, EndPage.Anywhere)]
+        public void ANewRankHasItsMoment(bool taps, string ends)
+        {
+            _calls.Also = reply =>
+            {
+                reply.Rank!.Before = new RankProgress { Rank = 1, Xp = 180, Need = 200 };
+                reply.Rank.After = new RankProgress { Rank = 2, Xp = 30, Need = 370 };
+                reply.Rank.Energy = new EnergyInfo { Points = 23, Cap = 23 };
+            };
+            Fight(Easy);
+            Assert.IsNull(_menu.Desk.PopUp, "first the numbers");
+            if (taps) Tap(EndPage.Anywhere);
+            else _menu.Pass(ResultPage.RunMs + 200);
+            _menu.Pass(1000);
+            Assert.IsInstanceOf<RankUpPopUp>(_menu.Desk.PopUp);
+            Assert.AreEqual(("Rank up!", "Rank 1 to rank 2"), (_menu.Part("Title").Text, _menu.Part("New").Text));
+            Assert.AreEqual("Energy is full again: 23", _menu.Part("Full").Text);
+            var rules = PaperMenu.Config.Energy;
+            Assert.AreEqual("Room for " + rules.CapPerRank + " more energy", _menu.Part("Room").Text);
+            CollectionAssert.IsEmpty(_menu.Pieces.Where(q => q.Kind == UiKit.PieceKind.Word && q.Id is "Title" or "New" or "Full" or "Room" && !UiKit.Tests.Letters.Fit(q, _menu.Look)).Select(q => q.Id));
+            Tap(ends);
+            _menu.Pass(2000);
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.IsInstanceOf<ResultPage>(_menu.Desk.Page);
+            Tap(EndPage.Anywhere);
+            Assert.IsInstanceOf<DropsPage>(_menu.Desk.Page);
+        }
+
+        /// <summary>Without a new rank nothing comes between.</summary>
+        [Test]
+        public void TheSameRankHasNone()
+        {
+            Fight(Easy);
+            Tap(EndPage.Anywhere);
+            _menu.Pass(1000);
+            Assert.IsNull(_menu.Desk.PopUp);
         }
 
         /// <summary>The numbers are heard while they run, and the new rank once: when the bar begins anew, or with the tap that ends it all.</summary>

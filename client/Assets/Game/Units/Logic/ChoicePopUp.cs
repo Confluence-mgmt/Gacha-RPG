@@ -17,13 +17,13 @@ namespace Game.Units
 
         public override IEnumerable<Element> Parts()
         {
-            var high = 350 + 140 * _choices.Length;
+            var high = 350 + 148 * _choices.Length;
             var top = 1190 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = Desk.Words.Text(_title));
             for (var i = 0; i < _choices.Length; i++)
             {
                 var (word, chosen) = (_choices[i], i == _now);
-                yield return Make.Part("Choice/" + i, "tab", "middle", 160, top + 150 + 140 * i, 760, 124, e => (e.Text, e.State) = (word, chosen ? State.Selected : State.Normal));
+                yield return Make.Part("Choice/" + i, "tab", "middle", 160, top + 150 + 148 * i, 760, 124, e => (e.Text, e.State) = (word, chosen ? State.Selected : State.Normal));
             }
             yield return Make.Part("Close", "second-button", "middle", 330, top + high - 165, 420, 130, e => e.Text = Desk.Words.Text(TextIds.Shut));
         }

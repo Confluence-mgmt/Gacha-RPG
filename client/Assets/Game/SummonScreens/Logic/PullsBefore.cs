@@ -93,7 +93,7 @@ namespace Game.SummonScreens
                 memory.Forget(kept.Request.RequestId); // an answer without anything in it: there is nothing to see
                 return true;
             }
-            return desk.Open(new RevealPopUp(cards, info is { SureAt: > 0 } ? (reply.Counters.SinceBest, info.SureAt) : ((long, long)?)null, () =>
+            return desk.Open(new RevealPopUp(cards, info is { SureAt: > 1 } ? (reply.Counters.SinceBest, info.SureAt) : ((long, long)?)null, () =>
             {
                 memory.Forget(kept.Request.RequestId);
                 desk.Refresh(); // the sign at the tab goes

@@ -25,7 +25,8 @@
   {"id": "Row 4/Face", "part": "art", "rect": [56, 1012, 132, 132], "at": "top", "art": "face"},
   {"id": "Row 4/Element", "part": "element-badge", "rect": [50, 1090, 56, 56], "at": "top", "icon": "fire"},
   {"id": "Row 4/Bar", "part": "progress-bar", "rect": [220, 1032, 710, 88], "at": "top", "text": "-", "text2": "0", "value": 0, "tint": "progress"},
-  {"id": "Leave", "part": "danger-button", "rect": [60, 2040, 440, 130], "at": "bottom", "text": "{text:battle.leave}"},
-  {"id": "Go on", "part": "main-button", "rect": [580, 2040, 440, 130], "at": "bottom", "text": "{text:battle.go_on}"}
+  {"id": "Foot", "part": "bottom-bar", "rect": [0, 2034, 1080, 306], "at": "floor", "wide": true},
+  {"id": "Leave", "part": "danger-button", "rect": [60, 2062, 440, 130], "at": "bottom", "text": "{text:battle.leave}"},
+  {"id": "Go on", "part": "main-button", "rect": [580, 2062, 440, 130], "at": "bottom", "text": "{text:battle.go_on}"}
  ]
 }

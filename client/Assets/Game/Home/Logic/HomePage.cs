@@ -78,9 +78,9 @@ namespace Game.Home
 
         private static readonly Spot[] Spots =
         {
-            new Spot("Gifts", "icon-button", "gift", "top", 666, 370, 130, 118),
-            new Spot("News", "icon-button", "news", "top", 806, 370, 130, 118),
-            new Spot("Items", "icon-button", "potion", "top", 946, 370, 130, 118),
+            new Spot("Gifts", "icon-button", "gift", "top", 659, 370, 130, 118),
+            new Spot("News", "icon-button", "news", "top", 801, 370, 130, 118),
+            new Spot("Items", "icon-button", "potion", "top", 943, 370, 130, 118),
             new Spot("Starter", "icon-button", "mission", "top", 21, 600, 220, 220, "round", "support"),
             new Spot("Event_missions", "icon-button", "star", "top", 852, 664, 206, 206, "round"),
             new Spot("Expedition", "icon-button", "lantern", "top", 865, 898, 191, 177, "round"),

@@ -158,6 +158,9 @@ namespace Game.Units.Tests
                 Assert.AreEqual(("61/90", "5,550"), (menu.Part("Line/0/Now").Text, menu.Part("Value/0/Now").Text));
                 menu.Pass(400);
                 Assert.IsTrue(menu.Has("Says"));
+                var says = menu.Place("Says");
+                Assert.That(says.X, Is.GreaterThan(Math.Max(menu.Place("Quiet").Right, menu.Place("Title").Right)), "beside the values and the title");
+                Assert.That(says.Bottom, Is.LessThan(menu.Place("Info").Y), "over his head");
                 Assert.AreEqual(("64/90", "5,700"), (menu.Part("Line/0/Now").Text, menu.Part("Value/0/Now").Text), "at the end at once, only the bar runs");
                 // At each of the three levels, letter by letter, also while the sentence stands there.
                 var (words, bars) = (new List<string>(), new List<float>());
@@ -168,7 +171,7 @@ namespace Game.Units.Tests
                     var word = menu.Part("Up").Text ?? "";
                     if (words.LastOrDefault() != word) words.Add(word);
                     bars.Add(menu.Part("Bar").Value);
-                    Assert.AreEqual(1389, menu.Place("Up").Y + menu.Place("Up").Height / 2, 1, "over the bar, as measured");
+                    Assert.That(menu.Place("Up").X, Is.GreaterThan(menu.Place("Quiet").Right), "never over the values");
                 }
                 CollectionAssert.AreEqual(Enumerable.Repeat(Enumerable.Range(1, 8).Select(n => "LEVEL UP".Substring(0, n)).Append(""), 3).SelectMany(w => w), words.SkipWhile(w => w == ""));
                 CollectionAssert.IsOrdered(bars);
@@ -534,6 +537,66 @@ namespace Game.Units.Tests
             menu.Tap("Fill");
             menu.Pass(300);
             StringAssert.Contains("no material that helps", Says(menu));
+        }
+
+        /// <summary>On every glass, before, in and after the show: nothing of it crosses the plate with the values, and on a tall phone no hole is left under it (review of 55118eaa).</summary>
+        [Test]
+        public void NothingCrossesTheValues([Values("Units_enhance", "Units_break", "Units_evolve")] string page, [Values(0, 1, 2)] int glass)
+        {
+            using var menu = page == "Units_evolve" ? Open(page, 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 1, 60)), glass) : Open(page, 104, null, glass);
+            if (menu.Has("Fill")) menu.Tap("Fill");
+            menu.Pass(300);
+            void Look(string when)
+            {
+                var plate = menu.Place("Quiet");
+                foreach (var id in new[] { "Bar", "Next", "Up", "Word", "Word/Band", "Level", "Level/Plate", "Tag", "Panel", "Says" })
+                    if (menu.Has(id) && menu.Place(id) is { Width: > 1 } box && box.Within(plate) is { } both)
+                        Assert.That(Math.Min(both.Width, both.Height), Is.LessThan(1), id + " " + when);
+                Assert.That(menu.Place("Bar").Y - plate.Bottom, Is.InRange(0, 40), "no hole " + when);
+                Assert.That(menu.Place("Panel").Y - menu.Place("Bar").Bottom, Is.InRange(0, 40), "no hole " + when);
+            }
+            Look("before");
+            menu.Tap("Main");
+            for (var i = 0; i < 9; i++)
+            {
+                menu.Pass(900);
+                Look("after " + i);
+            }
+        }
+
+        /// <summary>
+        /// Each word that a step can end with, on every glass, by its letters: from the first to the last one it stands on the glass and beside the values (review of defc2e85: LIMIT BREAK lost its K).
+        /// </summary>
+        [Test]
+        public void EveryWordStaysOnTheGlass([Values(0, 1, 2)] int glass)
+        {
+            var words = new[] { TextIds.LevelUp, TextIds.Stronger, TextIds.Evolved, TextIds.Awakened, TextIds.Ascended, TextIds.Broken, TextIds.Changed };
+            // A new step brings its word along: it has to be in here.
+            var names = typeof(TextIds).GetFields().Where(f => f.IsLiteral).ToDictionary(f => f.Name, f => (string)f.GetValue(null)!);
+            var said = new[] { "Units", "Equip" }.SelectMany(f => System.IO.Directory.GetFiles(System.IO.Path.Combine(Game.UiKit.Tests.KitFiles.Assets, "Game", f, "Logic"), "*Page.cs"))
+                .SelectMany(f => System.IO.File.ReadLines(f)).Where(l => l.Contains("Send(", StringComparison.Ordinal) && l.Contains("(s, r) =>", StringComparison.Ordinal))
+                .SelectMany(l => System.Text.RegularExpressions.Regex.Matches(l, @"TextIds\.(\w+)").Select(m => names[m.Groups[1].Value])).Distinct();
+            CollectionAssert.AreEquivalent(words, said);
+
+            using var menu = Open("Units_enhance", 104, null, glass);
+            menu.Tap("Fill");
+            menu.Pass(300);
+            menu.Tap("Main");
+            menu.Pass(GrowPage.Flash + 400);
+            var word = typeof(GrowPage).GetField("_word", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            foreach (var id in words)
+            {
+                var text = PaperMenu.Words.Text(id);
+                word.SetValue(menu.Desk.Page, text);
+                menu.Pass(PaperMenu.Picture);
+                var piece = menu.Pieces.Single(p => p.Id == "Word");
+                Assert.AreEqual(text, piece.Text, "all its letters are there");
+                Assert.AreEqual("left", piece.Align);
+                var wide = Game.UiKit.Tests.Letters.Width(text, menu.Desk.Look.Role(piece.Role));
+                Assert.That(piece.Box.X, Is.GreaterThan(menu.Place("Quiet").Right), text);
+                // So exactly does Letters know what Unity draws.
+                Assert.That(piece.Box.X + wide * 1.035f, Is.LessThanOrEqualTo(menu.Place("Quiet").X + 1080), text + " ends on the glass");
+            }
         }
 
         /// <summary>LEVEL UP comes while the sentence stands there: neither lies over the other, on no glass, and the sentence stands in the middle.</summary>

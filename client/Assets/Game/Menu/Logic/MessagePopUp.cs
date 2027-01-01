@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.UiKit;
 
 namespace Game.Menu
@@ -50,12 +51,20 @@ namespace Game.Menu
             return true;
         }
 
+        private const float Middle = 1120, Least = 440, WordsFrom = 148, Line = 50;
+
+        /// <summary>Rather one too many than one too few: a line holds some fifty letters, and a word that does not fit goes to the next one.</summary>
+        private static int Lines(string text) => text.Split('\n').Sum(part => 1 + part.Length / 44);
+
         public override IEnumerable<Element> Parts()
         {
-            yield return Make.Part("Box", "pop-up", "middle", 60, 800, 960, 640, e => (e.Text, e.Text2) = (_title, _text));
+            // As high as its words: title, lines, buttons.
+            var high = Math.Max(Least, WordsFrom + Line * Lines(_text) + 210);
+            float top = Middle - high / 2, foot = top + high - 170;
+            yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => (e.Text, e.Text2) = (_title, _text));
             var both = _yes != null && _no != null;
-            if (_no != null) yield return Make.Part("Close", "second-button", "middle", both ? 110 : 330, 1270, both ? 410 : 420, 130, e => e.Text = _no);
-            if (_yes != null) yield return Make.Part("Yes", "main-button", "middle", both ? 560 : 330, 1270, both ? 410 : 420, 130, e => e.Text = _yes);
+            if (_no != null) yield return Make.Part("Close", "second-button", "middle", both ? 110 : 330, foot, both ? 410 : 420, 130, e => e.Text = _no);
+            if (_yes != null) yield return Make.Part("Yes", "main-button", "middle", both ? 560 : 330, foot, both ? 410 : 420, 130, e => e.Text = _yes);
         }
 
         public override void Tapped(string id)

@@ -95,7 +95,7 @@ namespace Game.Quests
                     // He stands where the stage is: its picture fills the box, dark where the words are.
                     all.Add(Make.Part(id + "/Place", "art", "list", Side + 12, y + 12, Width - 24, 226, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover")));
                     var words = Side + (Stages.IsGiant(Desk, stage) ? 28 : 226);
-                    if (!Stages.IsGiant(Desk, stage)) all.Add(Face(id + "/Face", chief, Side + 24, y + 56, 176)); // a giant is on his own picture already
+                    if (!Stages.IsGiant(Desk, stage)) all.Add(Face(stage, id + "/Face", chief, Side + 24, y + 56, 176)); // a giant is on his own picture already
                     all.Add(Make.Text(id + "/Chief", "list", words, y + 62, 700, 70, Desk.Words.Name(chief.NameId), "section"));
                     if (chief.IsBoss)
                     {
@@ -109,7 +109,7 @@ namespace Game.Quests
                 for (var n = 0; n < others.Length; n++)
                 {
                     var (foe, x, at) = (others[n], Side + 20 + step * (n % across), line + 92 * (n / across));
-                    all.Add(Face(id + "/" + n + "/Face", foe, x, at, 84));
+                    all.Add(Face(stage, id + "/" + n + "/Face", foe, x, at, 84));
                     all.Add(Make.Text(id + "/" + n + "/Name", "list", x + 90, at + (foe.Count > 1 ? 0 : 18), step - 92, 46, Desk.Words.Name(foe.NameId), "label"));
                     if (foe.Count > 1) all.Add(Make.Text(id + "/" + n + "/Count", "list", x + 90, at + 42, step - 92, 44, Desk.Words.Text(TextIds.FoeCount, ("count", foe.Count)), "quiet"));
                 }
@@ -119,7 +119,7 @@ namespace Game.Quests
         }
 
         /// <summary>His picture. Who has none yet is the sign of his element, a little smaller.</summary>
-        private static Element Face(string id, Foe foe, float x, float y, float size) => Foes.Face(foe) is { } face
+        private Element Face(Config.Stage stage, string id, Foe foe, float x, float y, float size) => Foes.Face(Desk, stage, foe) is { } face
             ? Make.Part(id, "art", "list", x, y, size, size, e => e.Art = face)
             : Make.Part(id, "element-badge", "list", x + size * .06f, y + size * .06f, size * .88f, size * .88f, e => e.Icon = foe.Sign);
 

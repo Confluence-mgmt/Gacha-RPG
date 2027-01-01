@@ -20,6 +20,7 @@ namespace Game.Quests
         private bool _free;
 
         public override string? Title => Desk.Words.Text(TextIds.List);
+        public override string? LeadsTo => "Missions";
         public override string? Ground => BannerArt.Quiet;
 
         /// <summary>The picture of the place, behind the title and the first row. Null: the page has a banner of its own, or it is not known yet.</summary>

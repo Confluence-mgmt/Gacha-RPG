@@ -66,6 +66,22 @@ namespace Game.Menu.Tests
             CollectionAssert.AreEqual(new[] { "a", "b", "a" }, BannerArt.Apart(new[] { "a", "b", "a" }), "who is different stays as he is");
         }
 
+        /// <summary>A banner that leads on shows its own place. One with the picture of a daily stage, an event or a chapter would promise that (review of 55118eaa: the Alchemist had the gold stage).</summary>
+        [Test]
+        public void ALeadHasAPictureOfItsOwn()
+        {
+            var config = PaperMenu.Config.Tables;
+            var others = config.StageTable.All.Where(s => s.Daily != null).Select(s => BannerArt.OfDaily(s.Id))
+                .Concat(config.GameEventTable.All.SelectMany(e => new[] { BannerArt.OfEvent(e.Id), BannerArt.CardOfEvent(e.Id) }))
+                .Concat(Enumerable.Range(1, 3).SelectMany(c => Enumerable.Range(1, 5).Select(p => BannerArt.OfPlace(c, p))))
+                .Concat(new[] { "fire", "earth", "dark" }.Select(BannerArt.OfGiant)).ToArray();
+            // What one knows it by: what stands before it, or the picture itself.
+            var shown = MenuFrame.Leads.Values.Select(l => l.Before ?? l.Art).ToArray();
+            CollectionAssert.AllItemsAreUnique(shown);
+            CollectionAssert.IsEmpty(shown.Concat(MenuFrame.Leads.Values.Select(l => l.Art)).Intersect(others));
+            foreach (var name in shown) Assert.IsTrue(File.Exists(Path.Combine(Pictures, name + ".png")), name);
+        }
+
         /// <summary>Law 8, and R74: out of which paid picture each came, and none of those with a bell.</summary>
         [Test]
         public void TheRecordNamesTheSources()

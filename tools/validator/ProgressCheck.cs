@@ -72,6 +72,7 @@ internal sealed partial class LinkCheck
                 else if ((its.Chapter, its.Number) != (place.Chapter, place.Number)) Bad("stages", stage.Id, $"is the Hard one of {normal} and has another chapter or number");
                 else if (!Before(stage.Id).Contains(normal)) Bad("stages", stage.Id, $"opens without its Normal stage {normal}");
             }
+            foreach (var gets in place.First) CheckReward("stages", stage.Id, gets);
             foreach (var twice in place.Goals.GroupBy(goal => goal.Id).Where(g => g.Count() > 1)) Bad("stages", stage.Id, $"has {twice.Count()} goals with the id {twice.Key}");
             foreach (var goal in place.Goals)
             {

@@ -49,7 +49,7 @@ namespace Game.Units.Tests
             Skill Of(string id) => PaperMenu.Config.Tables.SkillTable.FindById(id);
             string Power(string id) => (Of(id).PowerBp!.Value / 100).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + "%";
             StringAssert.StartsWith(Power("u01_skill") + " Fire damage (Physical), all in an area.", menu.Part("Skill/Words").Text!);
-            Assert.AreEqual(Of("u01_skill").CooldownMs / 1000 + "s   Break " + Of("u01_skill").BreakValue, menu.Part("Skill/Head").Text);
+            Assert.AreEqual(Of("u01_skill").CooldownMs / 1000 + "s   Boss Break bar -" + Of("u01_skill").BreakValue, menu.Part("Skill/Head").Text);
             Assert.AreEqual("Arts", menu.Part("Arts/Kind").Text);
             StringAssert.StartsWith(Power("u01_arts"), menu.Part("Arts/Words").Text!);
             StringAssert.Contains("Fire damage of this unit +", menu.Part("Passive/0/Words").Text!);
@@ -200,7 +200,7 @@ namespace Game.Units.Tests
             CollectionAssert.AreEqual(new[]
             {
                 "Ignites this unit for 180s",
-                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. If lit, raises the flame of this unit to stage 2. Break 2000.",
+                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. If lit, raises the flame of this unit to stage 2. Boss Break bar -2,000.",
             }, Says("x_true"));
         }
 

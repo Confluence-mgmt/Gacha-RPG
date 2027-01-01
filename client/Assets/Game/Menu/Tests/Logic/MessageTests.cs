@@ -14,6 +14,24 @@ namespace Game.Menu.Tests
     public sealed class MessageTests
     {
         /// <summary>A server that refuses a question is asked again by the player and by nobody else.</summary>
+        /// <summary>A box is as high as its words: a short one is no empty hall, and a long one has all of its lines over the buttons.</summary>
+        [Test]
+        public void ABoxFitsItsWords()
+        {
+            (float Box, float Free) Of(string text)
+            {
+                var parts = new MessagePopUp("Title", text, "Close", "Yes", () => { }).Parts().ToArray();
+                var (box, yes) = (parts.Single(p => p.Id == "Box").Rect, parts.Single(p => p.Id == "Yes").Rect);
+                Assert.AreEqual(1120, box.MiddleY, .01f, "it stands in the middle");
+                Assert.AreEqual(40, box.Bottom - yes.Bottom, .01f);
+                return (box.Height, yes.Y - box.Y - 148);
+            }
+            Assert.That(Of("Short.").Box, Is.LessThan(450));
+            var words = string.Join(" ", Enumerable.Repeat("seven letters", 30));
+            Assert.That(Of(words).Free, Is.GreaterThanOrEqualTo(48 * (words.Length / 48f)), "room for all of its lines");
+            Assert.That(Of(words).Box, Is.GreaterThan(Of("Short.").Box + 300));
+        }
+
         [Test]
         public void ARefusedQuestionIsOneMessage()
         {

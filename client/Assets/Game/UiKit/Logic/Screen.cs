@@ -85,6 +85,9 @@ namespace Game.UiKit
         /// <summary>Where a finger can press, drawn like rect. Only a picture (art) needs it: with it a figure can be tapped. Nothing else may lie there.</summary>
         [JsonProperty("hit")] public float[]? HitNumbers;
 
+        /// <summary>Of the room at the end of a list that draws only the rows in sight: where the first one lies, how high it is, how far it is to the next, and how many there are.</summary>
+        [JsonIgnore] public float[]? Rows;
+
         /// <summary>
         /// What a finger turns when it goes over this part to the left or right: KitScreen.Swiped says this name. All four cards of a
         /// team say the same one.
@@ -172,14 +175,16 @@ namespace Game.UiKit
     /// field is what lies between: it gives way. A tablet gets more room, not bigger buttons. What runs to the edge of the glass, also
     /// where nothing can be pressed: fill all of it, roof from its top, floor to its bottom, sky from its top to the floor.
     /// between reaches from the top to the bottom and keeps its shape: a large figure, which other things may cover.
+    /// amid goes halfway with the bottom and keeps its size: a group in the middle of a page whose parts must not drift apart. So a tall phone has no hole at one end.
     /// tall hangs at the top and ends at the bottom: the frame of a pop-up. over stands at the bottom like Back, over a list that goes on under it.
     /// lid hangs at the top like top, over a list that begins under it: it takes no room from it.
+    /// sill stands at the foot of that window, wherever it ends: y counts from there.
     /// list is a list that a finger can move: its rows start where the top ends, and show only in the window above the bottom.
     /// </summary>
     public sealed class Placing
     {
         public const float DrawnWidth = 1080, DrawnHeight = 2340, DrawnAbove = 140, DrawnBelow = 100;
-        public const string List = "list";
+        public const string List = "list", Sill = "sill";
 
         /// <summary>Between the window of a list and what hangs above and stands below it.</summary>
         public const float Air = 10;
@@ -207,11 +212,41 @@ namespace Game.UiKit
         /// <summary>The same for words of another size.</summary>
         public Placing With(float letters) => letters == _letters ? this : new Placing(_glass, _layout, letters);
 
+        /// <summary>The part of the glass without camera and edge.</summary>
+        public Box Safe => new Box(0, _glass.Above, _glass.Width, _glass.Height - _glass.Above - _glass.Below);
+
         private float Up => _glass.Above - DrawnAbove;
         private float Down => _glass.Height - _glass.Below - (DrawnHeight - DrawnBelow);
 
-        /// <summary>Between what hangs at the top and what stands at the bottom.</summary>
-        public Box Window => new Box(0, _fieldTop + Up + Air, _glass.Width, _fieldEnd + Down - _fieldTop - Up - 2 * Air);
+        /// <summary>
+        /// Between what hangs at the top and what stands at the bottom. A list that goes on ends with a whole row: then it ends a little before the room there is, and under it stands an arrow. Where no row ends in the lower part of the room it takes all of it.
+        /// </summary>
+        public Box Window
+        {
+            get
+            {
+                if (_window is { } known) return known;
+                float top = _fieldTop + Up + Air, end = _fieldEnd + Down - Air;
+                var rows = _layout.Elements.Where(e => e.At == List).SelectMany(Rows).ToArray();
+                if (rows.Length > 0 && Listed(_listEnd) + Up + Air > end)
+                {
+                    var whole = rows.Select(r => r.Bottom).Where(y => y <= end && y >= top + (end - top) * .55f && !rows.Any(r => r.Y < y - 1 && r.Bottom > y + 1)).DefaultIfEmpty(0).Max();
+                    if (whole > 0) end = whole + 2;
+                }
+                _window = new Box(0, top, _glass.Width, end - top);
+                return _window.Value;
+            }
+        }
+
+        private Box? _window;
+
+        /// <summary>What a list shows here: the part itself, or all the rows that an empty room stands for. Empty rooms say nothing else about rows.</summary>
+        private IEnumerable<Box> Rows(Element e)
+        {
+            if (e.Rect.Width > 1) return new[] { Rect(e) };
+            if (!(e.Rows is { } r)) return Array.Empty<Box>();
+            return Enumerable.Range(0, (int)Math.Min(r[3], _glass.Height / r[2] + 1)).Select(i => Rect(new Element { Part = "list-row", At = List, Numbers = new[] { 0, r[0] + r[2] * i, 100, r[1] } }));
+        }
 
         /// <summary>How far a finger can push the list up.</summary>
         public float ListWay => Math.Max(0, Listed(_listEnd) + Up + Air - Window.Bottom);
@@ -261,7 +296,9 @@ namespace Game.UiKit
                 case "sky": return new Box(0, 0, _glass.Width, Math.Min(_glass.Height, _floor + Down + 8)); // a little under the edge of the floor
                 case "lid":
                 case "top": return new Box(x, r.Y + Up, width, r.Height);
+                case "amid": return new Box(x, r.Y + (Up + Down) / 2, width, r.Height);
                 case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, ListTaller);
+                case Sill: return new Box(x, Math.Min(Window.Bottom + r.Y, _fieldEnd + Down - r.Height), width, r.Height);
                 case "over":
                 case "bottom": return new Box(x, r.Y + Down, width, r.Height);
                 case "tall": return new Box(x, r.Y + Up, width, r.Height + Down - Up);

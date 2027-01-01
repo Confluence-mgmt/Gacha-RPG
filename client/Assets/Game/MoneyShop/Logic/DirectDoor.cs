@@ -31,12 +31,12 @@ namespace Game.MoneyShop
             string Line((DirectPullOffer Offer, PurchaseOfferInfo Info, StorePrice Price) o, string role)
             {
                 var line = desk.Words.Text(TextIds.DirectLine, ("what", Name(desk, o.Offer)), ("price", o.Price.Text));
-                if (PlayerNames.Wide(line) * desk.Look.Role(role).Size <= 452) return line;
+                if (PlayerNames.Wide(line) * desk.Look.Role(role).Size <= 472) return line;
                 return desk.Words.Text(TextIds.DirectShort, ("count", o.Offer.Pulls), ("price", o.Price.Text)); // never a price that is cut
             }
-            yield return Make.Part(Id, "second-button", "bottom", 30, 1600, 485, 124, e =>
+            yield return Make.Part(Id, "second-button", "bottom", 26, 1600, 500, 124, e =>
             {
-                var fits = PlayerNames.Wide(Line(offers[0], "small")) * desk.Look.Role("label").Size <= 452;
+                var fits = PlayerNames.Wide(Line(offers[0], "small")) * desk.Look.Role("label").Size <= 472;
                 (e.Text, e.Role) = (Line(offers[0], "small"), fits ? "label" : "small");
                 if (offers.Length > 1) e.Text2 = Line(offers[offers.Length - 1], "buttonSmall");
             });

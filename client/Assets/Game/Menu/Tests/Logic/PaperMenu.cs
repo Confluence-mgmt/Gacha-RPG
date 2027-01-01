@@ -212,7 +212,7 @@ namespace Game.Menu.Tests
             PreviewFile.Write(Path.Combine(Repo, "client/Build"), page, glass, Moved().ToArray(), Look, _glass);
 
         /// <summary>The pieces where they are now, in a list that was pushed up and while they come in.</summary>
-        internal IEnumerable<Piece> Moved()
+        public IEnumerable<Piece> Moved()
         {
             foreach (var screen in _screens.OrderBy(s => s.Layer))
             {

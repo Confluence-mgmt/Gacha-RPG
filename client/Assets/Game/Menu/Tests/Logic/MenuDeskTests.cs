@@ -119,6 +119,30 @@ namespace Game.Menu.Tests
             Assert.AreEqual((1, 0), (other.Questions.Count, other.Lefts));
         }
 
+        /// <summary>A page that held the player back sends him on to where he wanted to go. That wish was for this page: another one that goes on later knows nothing of it and goes one step back.</summary>
+        [Test]
+        public void AWishBelongsToThePageThatHeldHim([Values] bool another)
+        {
+            Asks units = new Asks("Units") { Free = false }, other = new Asks("Other"), shop = new Asks("Shop");
+            using var menu = new PaperMenu(new MenuPlace("Units", () => units), new MenuPlace("Other", () => other), new MenuPlace("Shop", () => shop));
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            menu.Tap("Tabs/Shop");
+            menu.Pass(1000);
+            Assert.AreSame(units, menu.Desk.Page, "it holds him");
+            units.Free = true;
+            if (another)
+            {
+                Assert.IsTrue(menu.Desk.Go("Other"));
+                menu.Pass(1000);
+                Assert.AreSame(other, menu.Desk.Page);
+            }
+            Assert.IsTrue(menu.Desk.GoOn());
+            menu.Pass(1000);
+            Assert.AreSame(another ? units : shop, menu.Desk.Page);
+        }
+
         /// <summary>The last tab counts. The one before it was asked for, and its answer finds nobody.</summary>
         [Test]
         public void AnotherTabDropsTheAnswerToo()

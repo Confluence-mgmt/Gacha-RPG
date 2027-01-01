@@ -113,7 +113,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         tired.FromHome("Continue");
         tired.ReadScenes();
         tired.UpToTheFight();
-        if (tired.Desk.Page is PreparePage) tired.Tap(MenuFrame.Main);
+        if (tired.Desk.Page is PreparePage) tired.TapBattle();
         Assert.True(tired.Desk.PopUp is EnergyPopUp, tired.Where);
         output.WriteLine(tired.Where);
         tired.Desk.BackPressed();
@@ -128,7 +128,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         phone.FromHome("Continue");
         phone.ReadScenes();
         phone.UpToTheFight();
-        phone.Tap(MenuFrame.Main);
+        phone.TapBattle();
         phone.Fight(until: fight => fight.State.Tick > 300);
         phone.Dispose();
         phone.Wait(world.PassAsync(TimeSpan.FromMinutes(3)));
@@ -140,7 +140,7 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         next.ReadScenes();
         next.UpToTheFight();
         output.WriteLine(next.Where);
-        next.Tap(MenuFrame.Main);
+        next.TapBattle();
         Assert.True(next.Desk.PopUp is OpenBattlePopUp, next.Where);
         next.Tap("GoOn");
         next.Until(() => next.HasFight, "the fight goes on");
@@ -154,11 +154,11 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         last.FromHome("Continue");
         last.ReadScenes();
         last.UpToTheFight();
-        last.Tap(MenuFrame.Main);
+        last.TapBattle();
         output.WriteLine(last.Where);
         if (last.Desk.PopUp is OpenBattlePopUp) last.Tap("GiveUp");
         while (last.Desk.PopUp is MessagePopUp) last.Tap(last.Has("Yes") ? "Yes" : "Close");
-        if (!last.HasFight) last.Tap(MenuFrame.Main);
+        if (!last.HasFight) last.TapBattle();
         last.Fight();
         last.ReadResult();
         last.GoHome();

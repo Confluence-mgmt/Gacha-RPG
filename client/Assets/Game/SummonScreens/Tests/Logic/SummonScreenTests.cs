@@ -111,7 +111,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(3, menu.Part("Dots").Max, "poster, moves and values of the one it is about");
             StringAssert.StartsWith("Kaeda Voss", menu.Part("Stage/Title").Text);
             Assert.AreEqual("Your next summon: Ascended 1.63 %", menu.Part("Stage/Line/0").Text);
-            Assert.AreEqual("Ascended for sure by summon 73 since the last one", menu.Part("Stage/Line/1").Text);
+            Assert.AreEqual("Ascended for sure at least every 73 summons", menu.Part("Stage/Line/1").Text);
             Assert.AreEqual("Kaeda Voss for sure within 146 summons", menu.Part("Stage/Line/2").Text, "the worst case, on the banner itself");
             Assert.AreEqual("Limited", menu.Part("Title").Text, "the kind of summon");
             Assert.AreEqual("Units 4/1,000", menu.Part("Room").Text);
@@ -338,20 +338,24 @@ namespace Game.SummonScreens.Tests
             {
                 menu.Desk.Load(menu.Desk.Page!);
                 menu.Pass(100);
+                Fits();
             }
+            // Beside the hero there is half a card for it. tools/ui found it too long there in Unity.
+            void Fits() => CollectionAssert.IsEmpty(menu.Moved().Where(p => p.Id.StartsWith("Banner/", StringComparison.Ordinal) && p.Id.EndsWith("/Line", StringComparison.Ordinal) && !Game.UiKit.Tests.Letters.Fit(p, menu.Look)).Select(p => p.Text + ": " + Game.UiKit.Tests.Letters.Width(p.Text, menu.Look.Role(p.Role)) + " of " + p.Box.Width));
+            Fits();
             Assert.AreEqual(3, summon.Banners.Count);
             foreach (var info in summon.Banners.Select(b => b.Info))
             {
                 var best = info.Next.Tiers[0];
                 Assert.IsFalse(best.OfBanner);
-                Assert.AreEqual($"Your next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
+                Assert.AreEqual($"Next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
             }
-            Assert.AreEqual("Your next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
+            Assert.AreEqual("Next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
 
             var limited = summon.Banners[0].Info;
             limited.Next.Tiers[0].Percent = "17.05";
             Again();
-            Assert.AreEqual("Your next summon: Ascended 17.05 %", Card("ba_lim"));
+            Assert.AreEqual("Next summon: Ascended 17.05 %", Card("ba_lim"));
             // With a line of his own it is his chance, wherever the line stands, and never that of his tier.
             limited.Next.Tiers = new[]
             {
@@ -400,6 +404,26 @@ namespace Game.SummonScreens.Tests
             Assert.IsEmpty(found);
 
             static bool Lies(Box a, Box b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
+        }
+
+        /// <summary>The portal keeps its shape: on a tablet it was half as wide again as high, and the words lay over its rim (the play on the tablet, 1 January 2027).</summary>
+        [Test]
+        public void ThePortalIsRoundOnEveryGlass()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var banner in new[] { "ba_lim", "ba_std", "ba_gear" })
+                {
+                    using var menu = Open(Path.Combine(_folder, name + banner + "round"), glass).Menu;
+                    menu.Start();
+                    ToBanner(menu, banner);
+                    var (ring, ground) = (menu.Place("Stage/Portal"), menu.Place("Stage/Ground"));
+                    Assert.AreEqual(ring.Width, ring.Height, .1f, name + banner);
+                    Assert.AreEqual(glass.Width / 2, ring.MiddleX, 1, name + banner);
+                    Assert.That(ring.Y, Is.GreaterThan(ground.Y), name + banner);
+                    Assert.That(ring.Bottom, Is.LessThanOrEqualTo(menu.Place("Stage/Band/Words").Y), name + banner + ": no words on its rim");
+                    Assert.That(ring.Height, Is.GreaterThan(.9f * (menu.Place("Stage/Band/Words").Y - ground.Y)), name + banner + ": all the room over the words");
+                    Assert.That(menu.Place("Stage/Band/Words").Bottom, Is.LessThanOrEqualTo(ground.Bottom).And.GreaterThan(ground.Bottom - 20));
+                }
         }
 
         /// <summary>Where the letters themselves stand in their room.</summary>
@@ -499,7 +523,7 @@ namespace Game.SummonScreens.Tests
             Assert.IsEmpty(lines.Where(l => l.Number != "" && !sent.Contains(l.Number)));
             var words = lines.Select(l => l.Words).ToArray();
             CollectionAssert.Contains(words, "Your next summon, number 13");
-            CollectionAssert.Contains(words, "Ascended for sure by summon 73 since the last one");
+            CollectionAssert.Contains(words, "Ascended for sure at least every 73 summons");
             CollectionAssert.Contains(words, "Kaeda Voss for sure within 146 summons");
             CollectionAssert.Contains(words, "Of all Ascended, 51.30 % are Kaeda Voss");
             CollectionAssert.Contains(words, "Everybody, from summon 61 on");

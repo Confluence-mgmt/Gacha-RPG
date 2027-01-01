@@ -26,7 +26,9 @@ public sealed class DailyRulesTests
             string.Join(" / ", rules.LoginTracks.Select(track => string.Join(", ", track.Days.Select(Show)))));
         Assert.Equal(
             [
-                "first_stages Once stage_won 3: gold 500", "first_summon Once summoned 1: gold 500", "first_growth Once unit_grown 1: gold 500", "first_return Once login 2: gold 500",
+                "first_stages Once stage_won 3: gold 500", "first_summon Once summoned 1: gold 500", "first_growth Once unit_grown 1: gold 500",
+                "first_gear Once item_worn 3: gold 500", "first_road Once stage_won 5: xp_small 10", "first_second_summon Once summoned 12: xp_small 10",
+                "first_enhance Once item_grown 1: enhance_small 2", "first_strength Once unit_grown 10: gold 1000", "first_gate Once stage_won 10: enhance_small 3", "first_return Once login 2: gold 500",
                 "first_two_weeks Once login 14: crystals 30", "first_four_weeks Once login 28: crystals 30",
                 "day_login Daily login 1: gold 500", "day_stages Daily stage_won 3: crystals 1", "week_login Weekly login 5: crystals 2", "week_stages Weekly stage_won 20: crystals 3",
             ],
@@ -115,8 +117,10 @@ public sealed class DailyRulesTests
         new DailyBook(rules, config).Check();
         var all = rules.Missions.Single(m => m.Id == "first_all");
         Assert.Equal([new("star5_choice_ticket", 1)], all.Gets);
-        // Without the two that take weeks: the ticket is for the second day.
-        var list = rules.Missions.Where(m => m.Period == MissionPeriod.Once && m != all && m is not { Counts: MissionKinds.Login, Goal: > 2 }).ToArray();
+        // Without the two that take weeks, for the ticket is for the second day, and without the first steps of T-267: some of them take longer, and each pays by itself.
+        string[] steps = ["first_gear", "first_road", "first_second_summon", "first_enhance", "first_strength", "first_gate"];
+        Assert.All(steps, step => Assert.Contains(rules.Missions, m => m.Id == step));
+        var list = rules.Missions.Where(m => m.Period == MissionPeriod.Once && m != all && m is not { Counts: MissionKinds.Login, Goal: > 2 } && !steps.Contains(m.Id)).ToArray();
         Assert.Equal(list.Select(m => m.Id), all.Members!);
         Assert.Equal(4, new DailyBook(rules, config).Missions.Look(MissionState.Empty, Noon).Single(line => line.Mission.Id == "first_all").Mission.Goal);
         Assert.Contains(list, m => m is { Counts: MissionKinds.Login, Goal: 2 });

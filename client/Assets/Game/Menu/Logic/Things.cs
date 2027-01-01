@@ -11,18 +11,43 @@ namespace Game.Menu
     /// </summary>
     public static class Things
     {
+        /// <summary>
+        /// Each thing has a sign of its own on every page, in the shop too: no two things share a picture, not even under two names of one file (ThingsTests, ruling R120). Those that are not among
+        /// the painted ones of the kit come out of UiKit/Paint~/things.py. The same sign in the colors of the elements is a family: books, stones, fragments. What this app does not know yet has the sign of its kind.
+        /// </summary>
         public static string Icon(string id) => id switch
         {
             "gold" => "gold",
             "crystals" => "crystal",
+            "soul" => "lantern",
+            "dupe_token" => "star",
+            "arena_medal" => "medal_arena",
+            "guild_mark" => "mark_guild",
+            "market_bell" => "coin_war",
+            "reed_lantern" => "lantern_black",
+            "choir_sheet" => "hymn",
+            "tinker_button" => "gear_brass",
+            "kite_ribbon" => "ribbon",
+            "rope_strand" => "rope",
+            "forge_nail" => "nails",
+            "root_acorn" => "acorn",
+            "xp_big" => "books",
+            "break_stone" => "heart",
+            "enhance_small" => "powder",
+            "enhance_large" => "ingots",
+            "stone_physical" or "stone_magic" or "stone_defense" or "stone_heal" or "stone_support" => id,
+            "boost_hp" or "boost_atk" or "boost_def" or "boost_hp_king" or "boost_atk_king" or "boost_def_king" => "seed_" + id.Substring(6),
+            "raid_core" => "core",
             _ when Begins(id, "xp_") => "book",
             _ when Begins(id, "boost_") => "potion",
             _ when Begins(id, "eq_") => "blade",
             _ when Begins(id, "enhance_") || Begins(id, "stone_") => "settings",
-            _ when Begins(id, "giant_") || id == "raid_core" => "raid",
+            _ when Begins(id, "giant_") => "shard",
             _ when id.EndsWith("_token", StringComparison.Ordinal) || id.EndsWith("_medal", StringComparison.Ordinal) || id.EndsWith("_mark", StringComparison.Ordinal) => "star",
             _ when IsUnit(id) => "units",
-            _ when Begins(id, "small_") || Begins(id, "medium_") || Begins(id, "large_") => "ring_item",
+            _ when Begins(id, "small_") => "gem_small",
+            _ when Begins(id, "medium_") => "gem_medium",
+            _ when Begins(id, "large_") => "gem_large",
             _ => "chest",
         };
 
