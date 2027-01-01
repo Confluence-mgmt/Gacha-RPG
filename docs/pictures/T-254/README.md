@@ -8,6 +8,8 @@ A person needs longer: the robot reads nothing, and it tapped "Skip" in the summ
 
 ## What a player would find, the worst first
 
+All times are those of the mouse film.
+
 | Film | What is wrong | Picture |
 |---|---|---|
 | 21.5 to 22.1 and 25.1 to 25.6 | **The Arts lesson argues with whoever uses a mouse.** It says "Swipe Kaeda up". He presses, rests, and a box comes up over the fight: "Kaeda Voss. Nothing works on this unit now." The first pull does nothing. The second one counts (T-255) | [04](04-nothing-works-on-this-unit.jpg) |
@@ -39,3 +41,34 @@ There is sound in every second of it, -19.9 LUFS as a whole. Whether it is beaut
 ## What this play did not see
 
 The heroes coming out of the portal (skipped), Home itself (the reward of the day stands in front of it), other sizes than 1080x1920, and everything after Home. Speed, heat and touch need a phone.
+
+# The second play: a thumb
+
+The same build, server and size, a fresh install again, but with a quick swipe of 150 ms. Film: [first-play-thumb.mp4](first-play-thumb.mp4) (smaller than the first). All taps: [taps-thumb.txt](taps-thumb.txt).
+
+**It got all the way too:** 214 s of the game, no dead end, no fault in the log, sound and picture 5 ms apart at both ends, sound in every second, -19.9 LUFS.
+
+| | Mouse | Thumb |
+|---|---|---|
+| Arts lesson | first pull does nothing, a box comes up, second pull counts | **first swipe counts, no box** |
+| Finger let go until the card answers | next picture | next picture |
+| until the name "Ember March" | 0.1 s | under 0.1 s |
+| until her picture | 0.13 s | 0.1 s |
+| until the first large blow | about 2 s | a little over 2 s |
+| The three lessons, from the first tap to "Auto" | 20 s | 15 s |
+
+The strip [12](12-thumb-arts-answer.jpg) shows six pictures in a row (1/30 s each) around the moment when the thumb leaves.
+
+**So the fault with the Arts lesson belongs to the mouse, or to a slow thumb that rests first. All the other faults are there with the thumb as well:**
+
+| Thumb film | What is wrong |
+|---|---|
+| 4.7 to 6.7 | fully black after "Send" |
+| 8.7, 102.6, 134.4, 164.9 | black card of 2 s before each fight |
+| 14 to 21 | the giant is hidden behind the slash that stands still |
+| 24.2 | half numbers: "45,1" stands there for 45 thousand and something |
+| 29 to 85 | almost a minute of watching after the lessons |
+| 90 to 93 | Maren is a gem |
+| 105 to 209 | the lower third is empty, or has one item |
+
+Not seen here either: the heroes coming out of the portal (skipped), Home behind "Today's reward", other sizes.
