@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Contracts;
 using Game.UiKit;
 
 namespace Game.Menu
@@ -71,6 +72,7 @@ namespace Game.Menu
             if (LeadOf(desk, page, parts) is { } lead)
             {
                 parts.Add(lead);
+                if (Leads[page.LeadsTo!].Before is { } house) parts.Add(Make.Part(Lead + "/Before", "art", Placing.List, lead.Rect.Right - 324, lead.Rect.Y + 2, 217, 226, e => e.Art = house));
                 // A banner could be only a picture. The arrow of a row says that it leads somewhere.
                 parts.Add(Make.Part(Lead + "/Go", "art", Placing.List, lead.Rect.Right - 82, lead.Rect.MiddleY - 28, 56, 56, e => (e.Art, e.Tint) = ("icon_next", lead.Tint == "off" ? "off" : "ready")));
             }
@@ -84,13 +86,16 @@ namespace Game.Menu
             return new ScreenLayout(page.GetType().Name, parts);
         }
 
-        /// <summary>What a short list can lead to, and the picture of it.</summary>
-        public static readonly IReadOnlyDictionary<string, string> Leads = new Dictionary<string, string>
+        /// <summary>
+        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the quiet ground.
+        /// And what must be open for it: a place may let everybody look (the ranking of the raid), and a banner still leads nobody to what he cannot do yet.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, (string Art, string? Before, Unlock Needs)> Leads = new Dictionary<string, (string, string?, Unlock)>
         {
-            ["Raid"] = BannerArt.Raid,
-            ["Missions"] = BannerArt.Missions,
-            ["Alchemist"] = "banner_gold",
-            ["Join"] = BannerArt.Join,
+            ["Raid"] = (BannerArt.Raid, null, Unlock.WeeklyRaid),
+            ["Missions"] = (BannerArt.Missions, null, Unlock.DailyMissions),
+            ["Alchemist"] = (BannerArt.Quiet, "town_alchemist", Unlock.Shop),
+            ["Join"] = (BannerArt.Join, null, Unlock.Coop),
         };
 
         private const float LeadHigh = 234, LeadAir = 40;
@@ -99,6 +104,7 @@ namespace Game.Menu
         private static Element? LeadOf(MenuDesk desk, MenuPage page, List<Element> parts)
         {
             if (page.LeadsTo is not { } to || !desk.Player.Loaded || MenuPlaces.FindThere(to) is not { } place || desk.WhyNot(place) != null) return null;
+            if (desk.Player.Progress.Unlocks.Any(u => u.What == Leads[to].Needs && !u.Open)) return null;
             var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).ToArray();
             if (rows.Length == 0 || rows.Any(e => e.State == State.Loading)) return null;
             var end = parts.Where(e => e.At == "bottom").Select(e => e.Rect.Y).Min();
@@ -110,7 +116,7 @@ namespace Game.Menu
             var (left, width) = wide.Width > 900 ? (wide.X, wide.Width) : (54, 972);
             return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, LeadHigh, e =>
             {
-                (e.Form, e.Art, e.Text, e.Text3) = ("place", Leads[to], desk.Words.Text(word), desk.Words.Text(word + ".about"));
+                (e.Form, e.Art, e.Text, e.Text3) = ("place", Leads[to].Art, desk.Words.Text(word), desk.Words.Text(word + ".about"));
                 desk.Sign(e, place);
             });
         }

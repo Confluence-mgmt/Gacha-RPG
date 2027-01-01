@@ -57,6 +57,7 @@ namespace Game.Menu
         /// For which page the code speaks that runs now: its LoadAsync, with all that follows an answer there, or a tap on a window over it. Nobody but the page that is
         /// about to come may lead somewhere else while the one before still leaves. It goes along with every await by itself (ExecutionContext).
         /// </summary>
+        private (MenuPage? Page, Func<bool>? To) _wants;
         private readonly AsyncLocal<MenuPage?> _speaks = new AsyncLocal<MenuPage?>();
 
         /// <param name="config">The shipped one, for what never changes about a unit or a thing. What counts, the server says.</param>
@@ -267,7 +268,9 @@ namespace Game.Menu
                 return false;
             }
             if (!anew && _page.Leaving && !ComingSpeaks) return false;
-            if (it.Go == null && Held()) return false;
+            // Before the page is asked: who taps the tab he is on does not want to go.
+            if (it.Go == null && anew && Way.Tab == place && Way.Place == place && Way.Depth == (place == MenuFrame.Home ? 1 : 2)) return false;
+            if (it.Go == null && Held(() => Go(place, with, anew))) return false;
             if (it.Go != null)
             {
                 it.Go(this);
@@ -275,7 +278,6 @@ namespace Game.Menu
             }
             if (anew)
             {
-                if (Way.Tab == place && Way.Place == place && Way.Depth == (place == MenuFrame.Home ? 1 : 2)) return false; // we are there
                 Uncover();
                 Way.Start(place, MakePage(it, with));
             }
@@ -292,7 +294,7 @@ namespace Game.Menu
         /// <summary>To another page of the same feature, such as one unit out of a list.</summary>
         public bool Go(MenuPage page)
         {
-            if (_page.Leaving && !ComingSpeaks || _over || Held()) return false;
+            if (_page.Leaving && !ComingSpeaks || _over || Held(() => Go(page))) return false;
             Uncover();
             Way.Push(Way.Place, page);
             Cues.Say(Cue.Page);
@@ -301,12 +303,26 @@ namespace Game.Menu
         }
 
         /// <summary>The page that stands there does not let the player go yet (MenuPage.MayLeave).</summary>
-        private bool Held() => _shown != null && !_page.Leaving && !_shown.MayLeave();
+        /// <param name="wants">Where he wanted to go. The last one counts: GoOn.</param>
+        private bool Held(Func<bool> wants)
+        {
+            if (_shown == null || _page.Leaving || _shown.MayLeave()) return false;
+            _wants = (_shown, wants);
+            return true;
+        }
+
+        /// <summary>For a page that held the player back and is through now: to where he wanted to go, by a tab, a button or a step back. False: that place is not there any more.</summary>
+        public bool GoOn()
+        {
+            var (page, wants) = _wants;
+            _wants = default;
+            return page != null && page == _shown ? wants!() : Back();
+        }
 
         /// <summary>One step back. False: this is Home, or the page holds back.</summary>
         public bool Back()
         {
-            if (_over || _page.Leaving && !ComingSpeaks || Held()) return false;
+            if (_over || _page.Leaving && !ComingSpeaks || Held(Back)) return false;
             return StepBack();
         }
 
@@ -330,7 +346,7 @@ namespace Game.Menu
         public bool BackPressed()
         {
             if (_corner?.GoesBack() == true) return true;
-            if (PopUp == null && Held()) return true; // it is told also while Busy
+            if (PopUp == null && Held(Back)) return true; // it is told also while Busy
             if (Busy) return true;
             if (PopUp is { } front)
             {

@@ -123,8 +123,8 @@ namespace Game.Menu
         public virtual void Tick(float milliseconds) { }
 
         /// <summary>
-        /// Somebody wants to go from here, by whatever way. False: not yet, because something runs that must not end half done. Then the page calls Desk.Back
-        /// itself as soon as it is through. Another scene does not ask.
+        /// Somebody wants to go from here, by whatever way. False: not yet, because something runs that must not end half done. Then the page calls Desk.GoOn
+        /// itself as soon as it is through: he comes to where he wanted to go. Another scene does not ask.
         /// </summary>
         public virtual bool MayLeave() => true;
 

@@ -651,6 +651,35 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>He taps Home, another tab or Finish at any moment of the work: he comes there, and not to the page before (review of 55118eaa). The last tap counts.</summary>
+        [Test]
+        public void HeComesToWhereHeTapped([Values("Auto", "Reset")] string work, [Values("Tabs/Home", "Tabs/Equip", "Finish")] string tap)
+        {
+            var held = 0;
+            for (var at = 0; at < 12; at++)
+            {
+                using var menu = work == "Reset" ? OpenToReset() : Open();
+                menu.Hold = true;
+                menu.Tap(work == "Reset" ? "Yes" : "Auto");
+                menu.Pass(300);
+                for (var i = 0; i < at; i++) menu.LetOneCome();
+                Assert.AreEqual(State.Loading, menu.Part(work).State, "call " + at);
+                menu.Tap(tap);
+                if (menu.Part("Finish").State == State.Loading)
+                {
+                    held++;
+                    if (tap != "Finish") foreach (var last in new[] { "Tabs/Home", tap }) menu.Tap(last); // Finish itself shows that it waits, and hears nothing
+                }
+                else Assert.AreEqual("Auto", work, "nothing of Reset runs behind another page");
+                menu.Hold = false;
+                menu.Pass(3000);
+                if (tap == "Finish") Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page, "call " + at);
+                else Assert.AreEqual(tap.Substring(5), menu.Desk.Way.Place, "call " + at);
+                if (work == "Reset") Assert.AreEqual(Before, Worn(menu), "call " + at);
+            }
+            Assert.That(held, Is.GreaterThan(2));
+        }
+
         /// <summary>A step got no answer, he goes back, and a day later nobody can say any more what became of it: it is told, and the page leaves.</summary>
         [TestCase(25)]
         [TestCase(-2)]

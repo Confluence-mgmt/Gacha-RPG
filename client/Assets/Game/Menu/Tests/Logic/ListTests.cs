@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Contracts;
 using Game.UiKit;
 using NUnit.Framework;
 
@@ -102,12 +103,27 @@ namespace Game.Menu.Tests
             }
         }
 
+        /// <summary>No banner leads to a place that is still closed or switched off, whichever it is: it is not there, and comes when the place opens.</summary>
+        [Test]
+        public void NoBannerLeadsToAClosedPlace([Values("Raid", "Missions", "Alchemist", "Join")] string to, [Values("", "locked", "off")] string why)
+        {
+            CollectionAssert.AreEquivalent(new[] { "Raid", "Missions", "Alchemist", "Join" }, MenuFrame.Leads.Keys);
+            using var menu = new PaperMenu(new MenuPlace("Units", () => new Short(2, to)), new MenuPlace(to, () => new Short(1)) { Feature = "Somewhere" }); // without a Needs, as the raid has it
+            menu.Player.Progress.Unlocks.Single(u => u.What == MenuFrame.Leads[to].Needs).Open = why != "locked";
+            if (why == "off") menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Somewhere", Text = "Later." });
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            Assert.AreEqual(why == "", menu.Has("Lead"));
+            Assert.AreEqual(why == "", menu.Has("Lead/Go"));
+        }
+
         private sealed class Short : MenuPage
         {
-            public Short(int rows) => Rows = rows;
+            public Short(int rows, string to = "Missions") => (Rows, LeadsTo) = (rows, to);
             public int Rows { get; }
             public override string Title => "Short";
-            public override string LeadsTo => "Missions";
+            public override string LeadsTo { get; }
             public override IEnumerable<Element> Parts() => Enumerable.Range(0, Rows).Select(i => Make.Part("Row " + i, "list-row", "list", 60, 512 + 200 * i, 960, 180, e => e.Text = "row"));
         }
 

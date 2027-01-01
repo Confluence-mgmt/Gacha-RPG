@@ -261,8 +261,7 @@ namespace Game.Equip
             // A question that got no answer or a refusal: the load below asks again, and says why if there is still none.
             if (fault != null && !(fault is RpcException)) Desk.Trouble(fault);
             if (work.Told) return;
-            if (work.Leaves) Desk.Back();
-            else Desk.Load(this);
+            if (!work.Leaves || !Desk.GoOn()) Desk.Load(this);
         }
 
         /// <summary>Asked after each answer: nothing of it runs behind another page, and after another scene it is over.</summary>
