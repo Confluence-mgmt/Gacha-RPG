@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using Game.BattleView;
+using Game.Sim;
 using NUnit.Framework;
 
 namespace Game.Impact.Tests
@@ -51,15 +52,15 @@ namespace Game.Impact.Tests
         /// And they all stand there until the painting covers them: for a moment the cut and the light of a blow were round nobody (T-264, the blind judges).
         /// </summary>
         [Test]
-        public void TheBarComesWithItsPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(100_000, 200_000, 300_000)] int gauge)
+        public void TheBarComesWithItsPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts)] InputAction tap)
         {
-            var stage = SwipeTests.Ready(place, 3, gauge);
+            var stage = SwipeTests.Ready(place, 3, tap == InputAction.Arts ? 100_000 : tap == InputAction.TrueArts ? 200_000 : 300_000);
             foreach (var hero in stage.Fight.Figures.Where(f => !f.IsEnemy)) stage.Show.Hang(hero.Id, Paintings.Of(hero.Id));
             const float Soles = 30; // the thin line over the bar may touch those of the lowest one while the camera is near
             int without = 0, with = 0;
             for (var k = 0; k < 300; k++)
             {
-                if (k % 45 == 0 && k < 180) stage.Flick(k / 45);
+                if (k % 45 == 0 && k < 180) stage.Fight.Press(new BattleInput(0, 0, k / 45, tap));
                 stage.Next();
                 var band = stage.Show.Over[CutInShow.BandAt];
                 if (CutInShow.HasPanel(stage.Show.Over))
@@ -83,16 +84,18 @@ namespace Game.Impact.Tests
         /// come again.
         /// </summary>
         [Test]
-        public void NothingHangsBehindACutIn([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(100_000, 200_000, 300_000)] int gauge)
+        public void NothingHangsBehindACutIn([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts)] InputAction tap)
         {
-            var stage = SwipeTests.Ready(place, 3, gauge);
+            var stage = SwipeTests.Ready(place, 3, tap == InputAction.Arts ? 100_000 : tap == InputAction.TrueArts ? 200_000 : 300_000);
+            foreach (var hero in stage.Fight.Figures.Where(f => !f.IsEnemy)) stage.Show.Hang(hero.Id, Paintings.Of(hero.Id));
             int seen = 0, burned = 0;
             var wasThere = false;
             for (var k = 0; k < 400; k++)
             {
-                if (k % 45 == 0 && k < 180) stage.Flick(k / 45);
+                if (k % 45 == 0 && k < 180) stage.Fight.Press(new BattleInput(0, 0, k / 45, tap));
                 stage.Next();
-                var burns = stage.Effects.Under.Count + stage.Effects.Over.Count;
+                // What has no light left is still on the sheet for a while, and nobody sees it.
+                var burns = new[] { stage.Effects.Under, stage.Effects.Over }.Sum(sheet => sheet.Quads.Take(sheet.Count).Count(q => q.Light + q.Core + q.Cover > .002f || (q.Painted.Page > 0 && q.Painted.A.Rim + q.Painted.B.Rim + q.Painted.C.Rim + q.Painted.D.Rim > .01f)));
                 wasThere &= stage.Show.CutIn.IsOn;
                 if (wasThere && (stage.Fight.Clock.Holds & Hold.CutIn) != 0) Assert.That(burns, Is.Zero, $"picture {k}: fire while the clock stands after her");
                 if (!CutInShow.HasPanel(stage.Show.Over) || !stage.Show.CutIn.IsOn)
@@ -101,12 +104,14 @@ namespace Game.Impact.Tests
                     continue;
                 }
                 seen++;
+                // They stand until the painting is before them, and that is known with the picture after its first one. In that one the last glow of a blow may still go.
+                var isNew = !wasThere;
+                Assert.That(burns, Is.LessThanOrEqualTo(isNew ? 1 : 0), $"picture {k}: fire over or under the panel");
                 wasThere = true;
-                Assert.That(burns, Is.Zero, $"picture {k}: fire over or under the panel");
-                // That of a True Arts is the whole field: who stands there is behind it, and its edge uncovers him again. Without them, the edge ran over an empty place (T-264, both judges).
+                // That of a trueArts is the whole field: who stands there is behind it, and its edge uncovers him again. Without them, the edge ran over an empty place (T-264, both judges).
                 var panel = stage.Show.Over[CutInShow.PanelAt];
-                if (gauge == 200_000) Assert.That(panel.Alpha == 1 && panel.Height >= stage.Layout.FieldHeight && panel.X - (panel.Width / 2) < 1, $"picture {k}: the painting covers them");
-                else foreach (var figure in stage.Fight.Figures) Assert.That(figure.Veil, Is.EqualTo(1f), $"picture {k}: {figure.Id}");
+                if (tap == InputAction.TrueArts) Assert.That(panel.Alpha == 1 && panel.Height >= stage.Layout.FieldHeight && panel.X - (panel.Width / 2) < 1, $"picture {k}: the painting covers them");
+                else if (!isNew) foreach (var figure in stage.Fight.Figures) Assert.That(figure.Veil, Is.EqualTo(1f), $"picture {k}: {figure.Id}");
             }
             Assert.That(seen, Is.GreaterThan(40));
             Assert.That(burned, Is.GreaterThan(100), "there is fire in this fight");

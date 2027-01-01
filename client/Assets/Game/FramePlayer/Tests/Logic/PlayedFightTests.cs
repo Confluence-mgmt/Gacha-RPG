@@ -111,7 +111,7 @@ namespace Game.FramePlayer.Tests
                         seen.Waits++;
                         // The blow that ended the battle is seen. Then he goes home.
                         if (fight.Clock.Time - fight.Moment.Since > 6) Is(show.Frames.Play == null, "the fight waits, and his play goes on");
-                        if (fight.Clock.Time - fight.Moment.Since > 12) 
+                        if (fight.Clock.Time - fight.Moment.Since > 12)
                         {
                             // At home, or so far before it as what he holds would be cut by the edge of the glass behind him, and not a pixel farther (T-264).
                             var behind = hero.Set.Actions[body.Action!].Pictures.Max(p => (1 - p.PivotX) * p.Width) + ((place.X - glass) / place.Scale);

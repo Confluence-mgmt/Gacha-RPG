@@ -343,7 +343,7 @@ namespace Game.Impact
             _wasClear = isClear;
             _hits.Hush = gone;
             if (_effects != null) _effects.Hush = gone;
-            // They stay until the picture is before them: a cut and a light round nobody is a fault. That of a True Arts covers the whole field by itself, and its edge uncovers them again.
+            // They stay until the picture is before them: a cut and a light round nobody is a fault. That of a trueArts covers the whole field by itself, and its edge uncovers them again.
             _veil = isClear && _now.Level != ActionSlot.TrueArts && (CutInShow.HasPanel(_over) || _from > 0) ? 1 : Math.Max(0, _veil - (seconds / ComesIn));
             for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = _veil;
         }
