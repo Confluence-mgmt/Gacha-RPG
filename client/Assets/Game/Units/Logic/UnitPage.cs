@@ -85,7 +85,8 @@ namespace Game.Units
             yield return Make.Part("Stars", "star-row", "top", 112, 290, 170, 30, e => (e.Count, e.Max) = (Math.Min(5, unit.Tier + 3), 5));
             yield return Make.Part("Star", "art", "top", 528, 247, 68, 68, e => (e.Art, e.Tint) = ("icon_star", "star"));
             yield return Make.Text("Star/Now", "top", 528, 255, 68, 54, unit.Breaks.ToString(), "onStar", "center");
-            yield return Make.Text("Tier", "top", 46, 344, 420, 54, UnitCards.TierName(Desk, unit.Tier), "label");
+            yield return Make.Part("Tier", "name-plate", "top", 30, 344, 200, 54, e => (e.Text, e.Role, e.Tint) = (UnitCards.TierName(Desk, unit.Tier), "small", unit.Tier >= (int)Tier.Ascended ? "danger" : "title"));
+            if (row != null) yield return Make.Part("Role", "name-plate", "top", 236, 344, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(UnitCards.RoleOf + KitWords.Key(row.Role)), "small", "title"));
             yield return Make.Text("Level", "top", 46, 416, 220, 62, words.Text(TextIds.Level, ("level", unit.Level)), "section");
             yield return Make.Part("Luck", "name-plate", "top", 236, 420, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.LuckOf, ("luck", unit.Luck)), "small", "title"));
             var values = new (string Name, int? Value, int Boost, int Worn)[]
@@ -205,6 +206,8 @@ namespace Game.Units
             yield return Make.Part(id, "panel", "bottom", 40, y + 14, 1012, 178);
             yield return Make.Part(id + "/Kind", "name-plate", "bottom", 18, y, 250, 56, e => (e.Text, e.Role, e.Tint) = (kind, "label", id == "Arts" ? "physical" : "title"));
             if (skill == null) yield break;
+            // Its own name, as the fight calls it out.
+            if (Desk.Words.HasName("skill." + skill)) yield return Make.Text(id + "/Name", "bottom", 284, y + 12, 400, 52, Desk.Words.Name("skill." + skill), "button");
             yield return Make.Text(id + "/Head", "bottom", 560, y + 18, 440, 44, KitWords.Head(Desk.Words, Desk.Config, skill), "label", "right");
             var lines = KitWords.Sentences(Desk.Words, KitWords.Lines(Desk.Words, Desk.Config, skill));
             yield return Make.Text(id + "/Words", "bottom", 64, y + 62, 884, 124, closed == null ? lines : closed + " " + lines, closed == null ? "small" : "quiet", "left", true);

@@ -1040,7 +1040,7 @@ namespace Game.Units.Tests
             for (var i = 1; i < seen.Count; i++) StringAssert.StartsWith(seen[i - 1], seen[i]);
         }
 
-        /// <summary>T-218: before the tap the arrows to what it would bring beat. Not while nothing is chosen, not for a player who wants less movement, and never the numbers.</summary>
+        /// <summary>T-218, T-245: before the tap the arrows to what it would bring beat, for as long as the material lies there. Not while nothing is chosen, not for a player who wants less movement, and never the numbers.</summary>
         [Test]
         public void TheNewValuesBeat()
         {
@@ -1061,11 +1061,15 @@ namespace Game.Units.Tests
                         arrow.Add(menu.Place("Value/0/Arrow").Width);
                         Assert.AreEqual(number.ToString(), menu.Place("Value/0/Then").ToString());
                     }
-                    menu.Pass(3000);
-                    var rests = menu.Place("Value/0/Arrow").Width;
-                    menu.Pass(500);
-                    Assert.AreEqual(32, menu.Place("Value/0/Arrow").Width, .01f, "three times, and then the page rests");
-                    Assert.AreEqual(32, rests, .01f);
+                    // T-245 (round-2-feel, find 14): for as long as it lies there, and no longer.
+                    menu.Pass(10_000);
+                    var later = new System.Collections.Generic.List<float>();
+                    for (var i = 0; i < 80; i++)
+                    {
+                        menu.Pass(PaperMenu.Picture);
+                        later.Add(menu.Place("Value/0/Arrow").Width);
+                    }
+                    Assert.AreEqual(!less, later.Max() - later.Min() > 8);
                     if (less) Assert.AreEqual(1, arrow.Distinct().Count());
                     else Assert.IsTrue(arrow.Max() - arrow.Min() > 8 && arrow.Max() <= 42.1f, arrow.Min() + " to " + arrow.Max());
                 }
