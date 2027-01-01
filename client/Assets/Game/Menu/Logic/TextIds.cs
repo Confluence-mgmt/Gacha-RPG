@@ -48,6 +48,9 @@ namespace Game.Menu
         /// <summary>The same for a place in the bar of the quests.</summary>
         public const string Place = "menu.place.";
 
+        /// <summary>The banner under a short list: this and the id of the place it leads to in small letters, and the line below the name.</summary>
+        public const string Lead = "menu.lead.";
+
         /// <summary>What the player reads after a refusal: this and the code. A feature brings the words for its own codes. Without any, trouble.body.</summary>
         public const string Refused = "refused.";
 

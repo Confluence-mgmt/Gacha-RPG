@@ -19,6 +19,7 @@ namespace Game.UiKit
         private readonly Dictionary<string, Box> _at = new Dictionary<string, Box>(StringComparer.Ordinal);
         private readonly Dictionary<string, Pose> _shown = new Dictionary<string, Pose>(StringComparer.Ordinal);
         private readonly Dictionary<string, (long From, long To, float Since)> _rolling = new Dictionary<string, (long, long, float)>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Box> _touched = new Dictionary<string, Box>(StringComparer.Ordinal);
         private readonly string[] _order;
         private readonly string? _jewel;
         private IKitSurface? _surface;
@@ -126,6 +127,7 @@ namespace Game.UiKit
             _look = look.ForPage(_layout.Name);
             _drawn.Clear();
             _shown.Clear();
+            _touched.Clear();
             _placing = new Placing(glass, _layout, look.LetterScale);
             _motion = new Motion(look);
             _stage = new Stage(_motion, _layout.Elements.Select(e => _elements[e.Id]).ToArray(), _now, _way, glass.Width);
@@ -141,12 +143,23 @@ namespace Game.UiKit
                     surface.List(_placing.Window, _placing.Window.Height + _placing.ListWay);
                 }
                 Put(e);
-                // It is not always the first piece that has the tap area: a platform lies behind the plate of a hero.
-                if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id].FirstOrDefault(p => p.Hit != null)?.Hit ?? _placing.Rect(e), HandFor(e));
             }
+            // It is not always the first piece that has the tap area: a platform lies behind the plate of a hero. What is pressed with all of the glass, as the dark behind a box, has none and does not grow.
+            var touched = _order.Select(id => _elements[id]).Where(e => Parts.CanBeTouched(e) || e.Swipe != null).ToArray();
+            var with = touched.Where(e => Touched(e.Id) != null).ToArray();
+            var places = Touches.Spread(with.Select(e => (Touched(e.Id)!.Hit!.Value, e.At == Placing.List)).ToArray(), with.Any(e => e.At == Placing.List) ? _placing.Window : (Box?)null, _placing.Safe);
+            for (var i = 0; i < with.Length; i++)
+            {
+                // From the corner of the part: a row takes it along.
+                _touched[with[i].Id] = places[i].Moved(-_at[with[i].Id].X, -_at[with[i].Id].Y);
+                Touched(with[i].Id)!.Hit = places[i];
+            }
+            foreach (var e in touched) surface.Touch(e.Id, Touched(e.Id)?.Hit ?? _placing.Rect(e), HandFor(e));
             if (list) surface.ListAt = Math.Min(_listAt * _placing.ListTaller, _placing.ListWay);
             Show();
         }
+
+        private Piece? Touched(string id) => _drawn[id].FirstOrDefault(p => p.Hit != null);
 
         public bool Press(string id) => _stage.Press(id, _now);
 
@@ -175,7 +188,7 @@ namespace Game.UiKit
             {
                 var e = _elements[id];
                 if (!Parts.Answers(e)) continue;
-                var at = _drawn[id].FirstOrDefault(p => p.Hit != null)?.Hit ?? _placing.Rect(e);
+                var at = Touched(id)?.Hit ?? _placing.Rect(e);
                 if (e.At == Placing.List)
                 {
                     var window = _placing.Window;
@@ -244,6 +257,7 @@ namespace Game.UiKit
             for (var i = 0; known && i < pieces.Length; i++) known = pieces[i].SameBuild(old![i], x, y);
             _drawn[e.Id] = pieces;
             _at[e.Id] = box;
+            if (_touched.TryGetValue(e.Id, out var touch) && Touched(e.Id) is { } pressed) pressed.Hit = touch.Moved(box.X, box.Y);
             if (!known)
             {
                 _surface!.Put(e.Id, box, pieces, e.At == Placing.List);
@@ -257,6 +271,18 @@ namespace Game.UiKit
                 _surface!.Alter(e.Id, pieces[i]);
                 if (!paint) _shown.Remove(e.Id); // how dark it is under a finger belongs to the new color too
             }
+        }
+
+        /// <summary>At the foot of a list: the dark and its line only while they close a row that is cut, and the arrow only while more follows.</summary>
+        private bool IsNeeded(Element sill)
+        {
+            var at = _surface!.ListAt;
+            var end = _placing.Window.Bottom + at;
+            // The air under the last row is nothing that follows.
+            if (sill.Art != "edge_out" && sill.Art != "line") return _placing.ListWay - at > 4 && _layout.Elements.Any(e => e.At == Placing.List && _at.TryGetValue(e.Id, out var row) && row.Width > 1 && row.Bottom > end + 3);
+            foreach (var e in _layout.Elements)
+                if (e.At == Placing.List && _at.TryGetValue(e.Id, out var row) && row.Width > 1 && row.Y < end - 3 && row.Bottom > end + 3) return true;
+            return false;
         }
 
         /// <summary>What lies under a part, the nearest first. Asked only for words that have no ground of their own.</summary>
@@ -283,6 +309,7 @@ namespace Game.UiKit
             foreach (var id in _elements.Keys)
             {
                 var pose = _stage.PoseOf(id, _now);
+                if (_elements[id].At == Placing.Sill && !IsNeeded(_elements[id])) pose = new Pose(pose.Scale, pose.Side, pose.Move, 0, pose.Dark, 0, 0);
                 if (_shown.TryGetValue(id, out var before) && before.Equals(pose)) continue;
                 _shown[id] = pose;
                 _surface.Pose(id, pose);

@@ -160,7 +160,7 @@ namespace Game.RoomScreens
             {
                 var name = PlayerNames.Plain(seat.Name);
                 var role = PlayerNames.Role(Desk.Look, name, Wide, "number", "label", "small");
-                yield return Make.Text("Name/" + number, "top", x, 778, Wide, 72, PlayerNames.Broken(Desk.Look, name, Wide, role), role, "center", true);
+                yield return Make.Text("Name/" + number, "top", x, 775, Wide, 78, PlayerNames.Broken(Desk.Look, name, Wide, role), role, "center", true);
             }
             // What somebody says stands below his name: never over a figure.
             if (_session.Phrases.LastOrDefault(p => p.Seat == number && p.Age < Said.ShownMs) is { } said)

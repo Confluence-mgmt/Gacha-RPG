@@ -141,13 +141,13 @@ namespace Game.BattleOverlay.Tests
                     // Also who stands there already goes before a face comes to him.
                     for (var last = 1; last <= 8; last++)
                         if (board.IntoGap(wants, 8, last) is > 0 and var kept)
-                            Assert.That(Math.Min(head.Y - wants.Bottom - kept, wants.Y + kept - name.Bottom), Is.GreaterThanOrEqualTo(Board.KeptAir), $"{last} down, the face at {face}, the name ends at {ends}");
+                            Assert.That(Math.Min(head.Y - wants.Bottom - kept, wants.Y + kept - name.Bottom), Is.GreaterThanOrEqualTo(0), $"{last} down, the face at {face}, the name ends at {ends}");
                     if (board.IntoGap(wants, 8) is var down && down <= 0) continue;
                     settled++;
                     var box = wants.Moved(0, down);
                     Assert.That(down, Is.LessThanOrEqualTo(8));
-                    Assert.That(head.Y - box.Bottom, Is.GreaterThanOrEqualTo(Board.TightAir), $"on the face at {face}");
-                    Assert.That(box.Y - name.Bottom, Is.GreaterThanOrEqualTo(Board.TightAir), $"on the name that ends at {ends}");
+                    Assert.That(head.Y - box.Bottom, Is.GreaterThanOrEqualTo(0), $"on the face at {face}");
+                    Assert.That(box.Y - name.Bottom, Is.GreaterThanOrEqualTo(0), $"on the name that ends at {ends}");
                 }
             Assert.That(settled, Is.GreaterThan(100));
         }

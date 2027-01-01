@@ -127,7 +127,7 @@ namespace Game.Equip
             yield return Make.Part("Values/Line", "art", "bottom", 64, 1390, 952, 4, e => (e.Art, e.Tint) = ("line", "edge"));
             for (var i = 0; i < Names.Length; i++)
             {
-                yield return Make.Text("Value/" + i + "/Name", "bottom", 72 + 322 * i, 1420, 90, 52, words.Text(Names[i]), "label");
+                yield return Make.Text("Value/" + i + "/Name", "bottom", 72 + 322 * i, 1420, 90, 52, words.Text(Names[i]), UnitPage.ValueRoles[i]);
                 yield return Make.Text("Value/" + i, "bottom", 166 + 322 * i, 1408, 190, 70, look == null ? null : Written.Number(Of(look.Numbers)[i]), look != null && Of(look.Numbers)[i] == 0 ? "quiet" : "numberBig"); // what it does not give is no news
             }
         }
@@ -171,7 +171,7 @@ namespace Game.Equip
             for (var i = 0; i < Names.Length; i++)
             {
                 if (now[i] == then[i]) continue;
-                yield return Make.Text("Next/" + i + "/Name", "bottom", x, 1964, 84, 56, words.Text(Names[i]), "label");
+                yield return Make.Text("Next/" + i + "/Name", "bottom", x, 1964, 84, 56, words.Text(Names[i]), UnitPage.ValueRoles[i]);
                 yield return Make.Text("Next/" + i + "/Now", "bottom", x + 88, 1964, 90, 56, Written.Number(now[i]), "number", "right");
                 yield return Make.Part("Next/" + i + "/Arrow", "art", "bottom", x + 190, 1974, 32, 32, e => (e.Art, e.Tint) = ("icon_next", "gain"));
                 yield return Make.Text("Next/" + i + "/Then", "bottom", x + 232, 1964, 90, 56, Written.Number(then[i]), "gain");
