@@ -164,7 +164,8 @@ namespace Game.FramePlayer.Tests
                         Is(left <= foe.X + half + 12 && right >= foe.X - half - 12, $"hit {struck[i]}: he is at {left:0} to {right:0}, and whom he strikes at {foe.X - half:0} to {foe.X + half:0}");
                         Is(body.Wide < 0 ? feet <= foe.X + 30 : feet >= foe.X - 30, $"hit {struck[i]}: he stands at {feet:0}, has passed the middle of whom he strikes at {foe.X:0}, and strikes the air behind him");
                     }
-                    if (Throwers.Contains(party[i]) && flew[i] is { } bolt && fight.State.Tick + fight.Clock.Blend - bolt.Ticks < 1) Is(Math.Abs(bolt.X - foe.X) < half + 140, $"hit {struck[i]}: what he threw is at {bolt.X:0}, and whom he strikes at {foe.X:0}");
+                    // Seen up to half a tick before. Who works on an Arts stands further back (T-258), and his bolt does half of its way in that time.
+                    if (Throwers.Contains(party[i]) && flew[i] is { } bolt && fight.State.Tick + fight.Clock.Blend - bolt.Ticks < 1) Is(Math.Abs(bolt.X - foe.X) < half + Math.Max(140, .6f * Math.Abs(place.X - foe.X)), $"hit {struck[i]}: what he threw is at {bolt.X:0}, and whom he strikes at {foe.X:0}");
                     flew[i] = null;
                 }
             }

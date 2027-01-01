@@ -40,11 +40,11 @@ namespace Game.Impact
         /// <summary>So long he stays at least where he is before he steps aside, in seconds.</summary>
         private const float Rests = .25f;
 
-        /// <summary>A stroke carries the drawing so far towards the enemy, and back: that much of the lane is his as well.</summary>
-        private const float Lunges = 75;
+        /// <summary>Found with CastingTests, with the ways of T-259. A stroke carries the drawing so far towards the enemy, and back: that much of the lane is his as well.</summary>
+        private const float Lunges = 90;
 
         /// <summary>And so far over his place he may be: some float, and some hop.</summary>
-        private const float Rises = 30;
+        private const float Rises = 60;
 
         /// <summary>So much of two bodies may lie over each other and costs nothing.</summary>
         private const float Spare = .03f;

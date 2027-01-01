@@ -182,7 +182,7 @@ namespace Game.Impact.Tests
             Assert.AreEqual(17, heavy, "the fight is the same to the last hit");
             // The light is worked out in fractions, and Unity rounds them in its own way: one light more or less may have room.
             Assert.AreEqual(12, lit, 1);
-            Assert.AreEqual(22.66f, core, 1);
+            Assert.AreEqual(21.58f, core, 1); // 22.66 before the places of T-259
         }
 
         /// <summary>25 seconds: how many heaviest blows came, how many had the light over the field, and how much white core was just after them.</summary>

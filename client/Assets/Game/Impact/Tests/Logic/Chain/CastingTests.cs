@@ -14,12 +14,17 @@ namespace Game.Impact.Tests
     public sealed class CastingTests
     {
         private const float Most = .15f, NearlyAll = .97f;
-        private const double ToPass = .35;
+        private const double ToPass = .5; // .35 until T-259: a leap to the enemy and back before somebody takes up to .45
+
+        // Until T-259 three of the four stood on their places while they worked, and .97 of the pictures had nobody hidden by more than Most. Now each of them leaps to the enemy and back through the same few steps of ground.
+        // So two of them touch more often, and pass before each other: what stays forbidden is that one is hidden by half, except while he passes.
+        private const float InPassing = .4f, WithWays = .95f;
+        private const float Mostly = .8f;
 
         [Test]
         public void NobodyIsHidden([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(0, 1, 2, 3, 4)] int swipes)
         {
-            int casts = 0, seen = 0, all = 0, free = 0, pairs = 0, apart = 0;
+            int casts = 0, clear = 0, seen = 0, all = 0, free = 0, pairs = 0, apart = 0;
             var longest = (Seconds: 0.0, Who: "");
             for (ulong seed = 1; seed <= 4; seed++)
                 Play(place, swipes, seed, stage =>
@@ -35,7 +40,9 @@ namespace Game.Impact.Tests
                     foreach (var i in working)
                     {
                         casts++;
-                        var isSeen = stage.HiddenShare(i) <= Most;
+                        var hidden = stage.HiddenShare(i);
+                        if (hidden <= Most) clear++;
+                        var isSeen = hidden <= InPassing;
                         if (isSeen) seen++;
                         _since[i] = isSeen ? 0 : _since[i] + ArtsStage.Picture;
                         if (_since[i] > longest.Seconds) longest = (_since[i], $"{stage.Fight.Figures[i].Id} at {stage.Now:0.0}, seed {seed}");
@@ -48,7 +55,8 @@ namespace Game.Impact.Tests
                         }
                 });
             Assert.That(casts, Is.GreaterThan(100));
-            Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(NearlyAll), "who works on an Arts");
+            Assert.That(clear / (float)casts, Is.GreaterThanOrEqualTo(Mostly), "who works on an Arts, free but for an edge");
+            Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(WithWays), "who works on an Arts");
             Assert.That(free / (float)all, Is.GreaterThanOrEqualTo(NearlyAll), "behind a boss");
             Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(NearlyAll), "on one spot");
             Assert.That(longest.Seconds, Is.LessThanOrEqualTo(ToPass), longest.Who);
@@ -108,11 +116,18 @@ namespace Game.Impact.Tests
 
         internal static bool IsCovered(ArtsStage stage) => stage.Show.CutIn.IsOn || CutInShow.Covering(stage.Show.Over) > 0;
 
+        /// <summary>From place to place. Whoever leaps (T-259) is somewhere else for a moment, and comes back to his.</summary>
         private static float Between(ArtsStage stage, int a, int b)
         {
-            var (one, other) = (stage.Seen(a).Box, stage.Seen(b).Box);
-            float x = (one.Left + one.Right - other.Left - other.Right) / 2, y = one.Bottom - other.Bottom;
+            var (one, other) = (Spot(a), Spot(b));
+            float x = one.X - other.X, y = one.Y - other.Y;
             return (float)Math.Sqrt((x * x) + (y * y));
+
+            (float X, float Y) Spot(int i)
+            {
+                var place = stage.Fight.Place(stage.Layout, stage.Fight.Figures[i]);
+                return stage.Bodies.Of(i) is { } shot ? (shot.X, shot.Y) : (place.X, place.FeetY);
+            }
         }
     }
 }

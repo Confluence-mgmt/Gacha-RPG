@@ -26,7 +26,7 @@ namespace Game.Impact.Tests
         private static readonly Lazy<MotionSheets> Sheets = new Lazy<MotionSheets>(() => MotionSheets.Read(File.ReadAllText(InRepo("client/Assets/Art/Units/u01/Resources/Motion/u01/motion.json")), "u01"));
         private static readonly Lazy<PaintedBook> Book = new Lazy<PaintedBook>(() => PaintedBook.Read(File.ReadAllText(InRepo("client/Assets/Art/Effects/Resources/PaintedEffects/fire/painted.json"))));
 
-        private readonly FighterFrames?[] _frames;
+        private readonly FighterShow?[] _heroes;
 
         /// <param name="stage">Of the config. The heroes never fall, and an enemy only when <paramref name="enemiesFall"/>.</param>
         public ArtsStage(string stage, ulong seed, bool isAuto = false, CutInMode mode = CutInMode.Full, string[]? party = null, bool enemiesFall = false, bool isCalm = false)
@@ -62,7 +62,8 @@ namespace Game.Impact.Tests
             Hands.Called += (column, level, isSoon) => Show.Swipe(Hands.UnitOf(column), level, isSoon);
             Hands.Dropped += column => Show.Drop(Hands.UnitOf(column));
             Gestures = new Gestures((x, y) => y < CardY - 130 ? default : new TouchPlace(PlaceKind.Card, Column(x)), (x, y) => Column(x), Hands);
-            _frames = Fight.Figures.Select(f => Art(f.Id) is { } art ? new FighterFrames(art, f) : null).ToArray();
+            var light = new GhostLight();
+            _heroes = Fight.Figures.Select(f => Art(f.Id) is { } art ? new FighterShow(art, f, light) : null).ToArray();
 
             static int Column(float x) => Math.Min(3, Math.Max(0, (int)(x / 270)));
             static MotionSheets? Sheet(string id) => id == "u01" ? Sheets.Value : null;
@@ -86,7 +87,7 @@ namespace Game.Impact.Tests
         /// <summary>In seconds on a real clock, since the beginning.</summary>
         public double Now { get; private set; }
 
-        public FighterFrames? FramesOf(int figure) => _frames[figure];
+        public FighterShow? HeroOf(int figure) => _heroes[figure];
 
         public void Fill(int hero, long milli) => Fight.State.Units[hero].Gauge.Milli = (int)milli;
 
@@ -103,13 +104,13 @@ namespace Game.Impact.Tests
         public void Next(float seconds = Picture)
         {
             Fight.Pass(seconds);
-            for (var i = 0; i < _frames.Length; i++)
+            for (var i = 0; i < _heroes.Length; i++)
             {
                 var figure = Fight.Figures[i];
-                if (Bodies.Of(i) != null || _frames[i] is not { } frames) continue;
+                if (Bodies.Of(i) != null || _heroes[i] is not { } hero) continue;
                 var (pose, ticks) = figure.ShownAt(Fight.Clock.Time - figure.Late);
-                frames.Show(pose, ticks, figure.IsHelpless);
-                figure.Drawn = (float)frames.Feet.X * FieldLayout.ArtPixel;
+                hero.Show(Fight, Layout, pose, ticks, figure.IsHelpless, figure.OpacityAt(Fight.Clock.Time), false, Show.ReducedFlashes);
+                figure.Drawn = (float)hero.Frames.Feet.X * FieldLayout.ArtPixel;
             }
             Show.Draw(seconds);
             while (Show.TakeSound(out _)) { }
@@ -128,7 +129,7 @@ namespace Game.Impact.Tests
                 float half = PaintedGiant.Wide / 2 * .9f, high = PaintedGiant.Wide * PaintedGiant.PictureHigh / PaintedGiant.PictureWide * .95f;
                 return (new LightBox(place.X - half, place.FeetY - high, place.X + half, place.FeetY), place.Order);
             }
-            var up = _frames[i] is { } frames && Bodies.Of(i) == null ? (float)frames.Feet.Y * FieldLayout.ArtPixel : 0;
+            var up = _heroes[i] is { } hero && Bodies.Of(i) == null ? (float)hero.Frames.Feet.Y * FieldLayout.ArtPixel : 0;
             if (Bodies.Of(i) is { } shot) return (new LightBox(shot.X - (place.Width / 2), shot.Y - place.Height, shot.X + (place.Width / 2), shot.Y), place.Order + shot.Order);
             return (new LightBox(place.X - (place.Width / 2), place.HeadY - up, place.X + (place.Width / 2), place.FeetY - up), place.Order);
         }
