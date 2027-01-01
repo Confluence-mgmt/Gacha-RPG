@@ -421,7 +421,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     /// <summary>How long the last picture stood, at the pace of the rooms. Never more than a second: a machine that was busy for a moment is no line that has gone silent.</summary>
     private static float Live(ref long last)
     {
-        var passed = Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
+        var passed = Stopwatch.GetElapsedTime(last).TotalSeconds * global::Robot.WorldClockFeature.RoomSpeed;
         last = Stopwatch.GetTimestamp();
         return (float)Math.Min(1, passed);
     }
