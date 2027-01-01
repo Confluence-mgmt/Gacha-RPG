@@ -91,7 +91,19 @@
     "where": "THE DRAWING, faces left",
     "shows": "She opens all her light at once, head thrown back, mouth open in a song, hair and cape spread wide on both sides like wings.",
     "weapon": "Both closed hands lift the staff level above her head, the crystal is at the upper left.",
-    "stands": "She floats, back arched, both feet together under the long dress, the toes point down."
+    "stands": "She floats, back arched, both feet together under the long dress, the toes point down.",
+    "x": 4,
+    "shorter": [
+     [
+      164,
+      204,
+      13
+     ]
+    ],
+    "tip": [
+     -59,
+     142
+    ]
    }
   ]
  },

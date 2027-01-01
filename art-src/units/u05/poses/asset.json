@@ -82,16 +82,17 @@
   "final": {
    "from": "art-src/units/u05/still/motion_final/level-0-1/generated.png",
    "sha256": "a3a6e52a56c93a342f0f99fa60094649e42629b414082a9586295d3df01177e5",
-   "file_sha256": "db583484d46e75deaafb4ebe3b3a6ae8606633603ce5e7f92d98d6a7ed5cd2c6",
+   "file_sha256": "1f181af25f7cad16cb2adc28b770849f40ebd636db5a3aa87b36138a284a04ab",
    "cell": [
     8.001,
     7.996
    ],
    "crumbs": 0,
-   "aside": "by the colors of his boots",
+   "aside": "said in the brief",
    "grid": [
     "the feet were 14 px above the ground line and were moved onto it. For a leap: --lift"
-   ]
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 13 between row 164 and 204"
   }
  }
 }
