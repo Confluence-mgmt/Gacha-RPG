@@ -39,7 +39,7 @@ namespace Game.Audio.Tests
         {
             var game = Path.Combine(PaperMenu.Repo, "client", "Assets", "Game");
             var makes = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/Tests/") && File.ReadAllText(f).Contains("AudioClip.Create")).Select(Path.GetFileName);
-            CollectionAssert.IsEmpty(makes);
+            CollectionAssert.AreEqual(new[] { "RobotRunner.cs" }, makes); // the robot's own beep, which is in no phone (T-254)
         }
 
         /// <summary>Ruling R74: no bells and no chimes, in no version of any cue. What was in the game at first rang, and a file that rings would be red here whoever puts it there.</summary>
@@ -178,7 +178,10 @@ namespace Game.Audio.Tests
             var game = Path.Combine(PaperMenu.Repo, "client", "Assets", "Game");
             var speakers = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/Tests/") && File.ReadAllText(f).Contains("AddComponent<AudioSource>"))
                 .Select(f => Path.GetFileName(f)).OrderBy(f => f, StringComparer.Ordinal).ToArray();
-            CollectionAssert.AreEqual(new[] { "PortalSound.cs", "SoundKeeper.cs", "Speaker.cs" }, speakers, "a new one: use Cues, or let it ask Levels and write it here");
+            CollectionAssert.AreEqual(new[] { "PortalSound.cs", "RobotRunner.cs", "SoundKeeper.cs", "Speaker.cs" }, speakers, "a new one: use Cues, or let it ask Levels and write it here");
+            // Not for players: the beep that proves the films of tools/robot, which has to sound when the game is mute. No phone holds any of that file.
+            var robot = File.ReadAllText(Path.Combine(game, "Robot", "RobotRunner.cs")).Replace("\r", "");
+            Assert.IsTrue(robot.StartsWith("#if GAME_ROBOT\n", StringComparison.Ordinal) && robot.EndsWith("\n#endif\n", StringComparison.Ordinal) && robot.Split(new[] { "#if", "#el", "#endif" }, StringSplitOptions.None).Length == 3);
             StringAssert.Contains("Settings.EffectsVolume", File.ReadAllText(Path.Combine(game, "SummonScreens", "PortalSound.cs")));
             StringAssert.Contains("_speaker!.Play(show, GameComfort.Settings.EffectsVolume", File.ReadAllText(Path.Combine(game, "Impact", "ImpactScreen.cs")));
             var keeper = File.ReadAllText(Path.Combine(game, "Sound", "SoundKeeper.cs"));
@@ -192,7 +195,7 @@ namespace Game.Audio.Tests
             StringAssert.DoesNotContain("MusicPlace(gameObject", keeper);
             // What BlowDesk says is what the voices do (BlowTests): the slider, left and right, the stop before a Break.
             var speaker = File.ReadAllText(Path.Combine(game, "Impact", "Speaker.cs"));
-            foreach (var line in new[] { "_desk.Begin(show, Time.unscaledDeltaTime, volume);", "_desk.StopsAll; i++) _voices[i].Stop();", "(voice.pitch, voice.panStereo, voice.volume) = (ask.Pitch, ask.Side, _desk.Loud(at));", "_voices[i].volume = _desk.Loud(i);", "Swell(show.Rise, _desk.LoudOfTheRise(show));" })
+            foreach (var line in new[] { "_desk.Begin(show, GameTime.Delta, volume);", "_desk.StopsAll; i++) _voices[i].Stop();", "(voice.pitch, voice.panStereo, voice.volume) = (ask.Pitch, ask.Side, _desk.Loud(at));", "_voices[i].volume = _desk.Loud(i);", "Swell(show.Rise, _desk.LoudOfTheRise(show));" })
                 StringAssert.Contains(line, speaker);
             // SoundInUnityTests hears the same in Unity.
             StringAssert.Contains("_board.IsMute = _isAway || Phone.Hushes;", keeper);

@@ -73,7 +73,7 @@ namespace Game.Audio
         {
             Hush();
             Look();
-            var passed = Time.unscaledDeltaTime * 1000;
+            var passed = GameTime.Delta * 1000;
             _now += passed;
             if (_board.Take(passed, out var sound)) Play(sound);
             _music.Tick(passed);

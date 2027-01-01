@@ -29,7 +29,7 @@ namespace Game.Impact
         /// <param name="volume">What the player has set, 0 to 1.</param>
         public void Play(ImpactShow show, float volume)
         {
-            _desk.Begin(show, Time.unscaledDeltaTime, volume);
+            _desk.Begin(show, GameTime.Delta, volume);
             for (var i = 0; i < _voices.Length && _desk.StopsAll; i++) _voices[i].Stop();
             while (_desk.Take(show, out var ask, out var at))
             {
