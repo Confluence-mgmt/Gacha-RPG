@@ -46,7 +46,7 @@ namespace Game.ShopScreens.Tests
             Assert.AreEqual("and 2 more", menu.Part(Pack + "/More").Text, "nothing is kept quiet");
             Assert.AreEqual("5 of 5 left", menu.Part(Pack + "/Stock").Text);
             Assert.AreEqual("40", menu.Part(Pack + "/Price/0").Text);
-            Assert.AreEqual("You have 130", menu.Part(Pack + "/Held").Text, "nobody has to tap to learn whether he can pay it");
+            Assert.AreEqual("You have 130 War Coin", menu.Part(Pack + "/Held").Text, "nobody has to tap to learn whether he can pay it");
             Assert.AreEqual("button", menu.Part(Pack + "/Price").Tint);
             Assert.AreEqual("Ends in 2 d", menu.Part(Pack).Text2);
             Assert.IsNull(menu.Part(Stone).Text2, "no end, so none is said");
@@ -209,6 +209,7 @@ namespace Game.ShopScreens.Tests
             menu.Tap("After/sh_tokens");
             menu.Pass(400);
             Assert.AreEqual("off", menu.Part("Offer/sh_tokens/tokens_unit/Price").Tint, "he has 5 of 900");
+            Assert.AreEqual("You have 5", menu.Part("Offer/sh_tokens/tokens_unit/Held").Text, "a dull price is explained, also where the name has no room");
             menu.Tap("Offer/sh_tokens/tokens_unit");
             menu.Pass(300);
             StringAssert.Contains("Still missing: Echo Token x895", menu.Part("Notes").Text);
