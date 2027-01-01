@@ -228,6 +228,25 @@ namespace Game.Menu.Tests
             Assert.That(menu.Pose("Team/1").Side, Is.GreaterThan(0));
         }
 
+        /// <summary>The server says while the old team still leaves that it is that one after all: it is seen once, and not on its way out as well.</summary>
+        [Test]
+        public void WhatLeavesComesBack()
+        {
+            var page = new Tabs { Rows = 4 };
+            using var menu = Open(page, 1000);
+            menu.Swipe("Team/0", 1);
+            menu.Pass(50);
+            page.Team = 0;
+            page.Again();
+            for (var i = 0; i < 20; i++)
+            {
+                menu.Pass(One);
+                menu.Shown("Team/0"); // which looks for exactly one
+            }
+            Stands(menu, "Team/0", "Tab/a", "Row/a/1");
+            Assert.IsFalse(menu.Has("Team/1"));
+        }
+
         /// <summary>A player who wants less movement: the new part is simply there.</summary>
         [Test]
         public void StillForWhoWantsItStill()
