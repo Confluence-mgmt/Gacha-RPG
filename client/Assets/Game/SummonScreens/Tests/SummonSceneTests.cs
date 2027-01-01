@@ -113,7 +113,13 @@ namespace Game.SummonScreens.Tests
             var menu = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single().Menu;
             VisualElement? Picture() => menu.Q("Stage/Ground")?.Q("The fight on the stage");
             yield return Go("Next", () => Finger.Part("Stage/Move")?.Text != null);
-            yield return Until(() => Picture()?.style.backgroundImage.value.renderTexture != null, At("the stage is drawn"));
+            // Where Unity draws and has no window it never lays the menus out by itself, and a stage without a size is not drawn (run 53198181740). Whoever asks what lies at a point makes it do so:
+            // Panel.Pick calls ValidateLayout, in Unity's C# reference of 6000.3.
+            yield return Until(() =>
+            {
+                menu.panel.Pick(Vector2.zero);
+                return Picture()?.style.backgroundImage.value.renderTexture != null;
+            }, () => At("the stage is drawn")() + $"; the stage is {menu.Q("Stage/Ground")?.layout}, his camera is {(GameObject.Find("Eye of the stage") == null ? "not there" : "there")}");
             var glass = Picture()!.style.backgroundImage.value.renderTexture;
             Assert.That(glass.width, Is.GreaterThanOrEqualTo(1080));
             var eye = GameObject.Find("Eye of the stage").GetComponent<Camera>();
