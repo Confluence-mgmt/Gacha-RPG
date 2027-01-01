@@ -8,7 +8,7 @@
 
 **Borrows:** The measuring (`tools/ui`), the preview and the kit's own script for plates (`Paint~/calm.py`) are ours. Nothing is bought or fetched
 
-**Owns:** `tools/ui/uicheck/`, `tools/ui/tests/test_ui.py`, `client/Assets/Game/UiKit/Logic/Parts.cs`, `client/Assets/Game/UiKit/Tests/Logic/PlateLight.cs`, `client/Assets/Game/UiKit/Tests/Logic/PreviewFile.cs`, `client/Assets/Art/UiKit/`, `client/Assets/Game/Menu/Logic/Things.cs`, `client/Assets/Game/Menu/Logic/MenuDesk.cs`, `client/Assets/Game/RoomScreens/Logic/ResultPopUp.cs`, one line each in the pages of the Arena, the raid, energy, Equip, Units and drops, `grow_glow.png`, `client/Dotnet/Tests/SignsAndGlassTests.cs`, `docs/pictures/T-272/`
+**Owns:** `tools/ui/uicheck/`, `tools/ui/tests/test_ui.py`, `client/Assets/Game/UiKit/Logic/Parts.cs`, `client/Assets/Game/UiKit/Tests/Logic/PlateLight.cs`, `client/Assets/Game/UiKit/Tests/Logic/PreviewFile.cs`, `client/Assets/Game/UiKit/Preview~/`, `client/Assets/Art/UiKit/`, `client/Assets/Game/Menu/Logic/Things.cs`, `client/Assets/Game/Menu/Logic/MenuDesk.cs`, `client/Assets/Game/RoomScreens/Logic/ResultPopUp.cs`, one line each in the pages of the Arena, the raid, energy, Equip, Units and drops, `grow_glow.png`, `client/Dotnet/Tests/SignsAndGlassTests.cs`, `docs/pictures/T-272/`
 
 **Stays out of:** portal, what came, bag and town (T-271), the pages of a fight (T-264, T-270)
 
@@ -25,6 +25,7 @@
 
 **Notes:**
 - Why nobody saw the drawer: our pictures without Unity showed it just as black, and `tools/ui` is red on them too. But it ran on Unity's pictures alone, after an hour on main, and the run that had it was cut off before. The kit's panel is painted dark since T-250, and two colors, `well` and `off`, were still multiplied onto it.
+- Do our fast pictures draw the same as Unity? The places, the words and what is opaque: yes. The light: no, until now. Unity mixes colors as light, our preview mixed the numbers of the file, so each half transparent dark was up to 30 of 255 too dark with us, and a soft light weaker than in the app. `paint.js` mixes as Unity does now: of 1,884 boxes on the pages that are the same on both sides 233 were more than 6 of 255 apart, now 18 of 1,444, six of them because this ticket repaired them. `Preview~/same.py` compares again after any run of Unity.
 
 **The list: all 128 screens of run 53198181740 (be8f5286), the 100 pages on the small phone, then the menu pages on the tablet, the 28 pages of parts**
 
