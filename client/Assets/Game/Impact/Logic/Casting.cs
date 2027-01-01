@@ -47,6 +47,7 @@ namespace Game.Impact
         /// them, because her film begins and ends there (R98), and while she leads all have their usual places, which were measured with her film. Who strikes from afar comes out of it to the middle.
         /// </summary>
         private static readonly (float X, float Up)[] Wing = { (110, 80), (165, 300), (140, 525) };
+        private static readonly (float X, float Up)[] HerWing = { (110, 80), (110, 500), (300, 560), (300, 300) };
         private static readonly (float X, float Up) Alone = (355, 20);
 
         /// <summary>Nobody has struck with an Arts for so long: then all of them come back to their places.</summary>
@@ -314,16 +315,18 @@ namespace Game.Impact
         {
             var isHers = Lead >= 0 && Bodies?.Of(Lead) != null;
             _quiet = Lead >= 0 && _seats[Lead].Casts ? 0 : _quiet + seconds;
-            _isCleared = !isHers && (_quiet <= 0 || (_isCleared && _quiet <= ComeBack));
+            _isCleared = _quiet <= 0 || (_isCleared && _quiet <= ComeBack);
             _hurries = _isCleared ? ComeBack : Math.Max(0, _hurries - seconds);
-            var isNew = false;
+            var wing = Lead < 0 || !_seats[Lead].Casts ? _wing : isHers ? HerWing : Wing;
+            var isNew = wing != _wing;
+            _wing = wing;
             for (var i = 0; i < _seats.Length; i++)
             {
                 if (_fight.Figures[i].IsEnemy) continue;
-                if (!_isCleared || (i == Lead && _seats[i].Casts)) _seats[i].Wing = 0;
+                if (!_isCleared || IsOut(i)) _seats[i].Wing = 0;
                 else isNew |= _seats[i].Wing == 0;
             }
-            if (!isNew) return;
+            if (!isNew || !_isCleared) return;
             _shortest = float.PositiveInfinity;
             Try(0, 0, 0);
         }
@@ -332,7 +335,7 @@ namespace Game.Impact
         private void Try(int figure, int taken, float way)
         {
             if (way >= _shortest) return;
-            while (figure < _seats.Length && (_fight.Figures[figure].IsEnemy || (figure == Lead && _seats[figure].Casts))) figure++;
+            while (figure < _seats.Length && (_fight.Figures[figure].IsEnemy || IsOut(figure))) figure++;
             if (figure >= _seats.Length)
             {
                 _shortest = way;
@@ -340,16 +343,20 @@ namespace Game.Impact
                 return;
             }
             var isHers = Bodies?.Of(figure) != null;
-            for (var place = 0; place < (isHers ? 1 : Wing.Length); place++)
+            for (var place = 0; place < (isHers ? 1 : _wing.Length); place++)
             {
                 if ((taken >> place & 1) != 0) continue;
-                float aside = _right - Wing[place].X - _seats[figure].X, up = _low - Wing[place].Up - _seats[figure].Y;
+                float aside = _right - _wing[place].X - _seats[figure].X, up = _low - _wing[place].Up - _seats[figure].Y;
                 _seats[figure].Tries = place + 1;
                 Try(figure + 1, taken | 1 << place, isHers ? way : way + (aside * aside) + (up * up));
             }
             _seats[figure].Tries = 0;
         }
 
+        /// <summary>Her film begins and ends on her place in the wing, so it stays hers also while she leads.</summary>
+        private bool IsOut(int figure) => figure == Lead && _seats[figure].Casts && Bodies?.Of(figure) == null;
+
+        private (float X, float Up)[] _wing = Wing;
         private float _shortest, _hurries;
         private float _quiet = float.PositiveInfinity;
         private bool _isCleared;
@@ -358,7 +365,7 @@ namespace Game.Impact
         {
             if (_isCleared)
             {
-                var place = seat.Wing > 0 ? Wing[seat.Wing - 1] : Alone;
+                var place = seat.Wing > 0 ? _wing[seat.Wing - 1] : Alone;
                 return (Math.Min(layout.Width, _right) - FromTheRight - ((place.X - FromTheRight) * Together(layout)), Math.Min(layout.BandBottom - _higher, _low) - place.Up);
             }
             var (x, up) = (seat.IsBack ? Back : Front)[Math.Min(1, seat.Row)];
