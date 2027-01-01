@@ -1,0 +1,31 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u10",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "draw": {
+   "from": "art-src/units/u10/still/motion_draw/level-0-1/generated.png",
+   "sha256": "478954fe40743ea69bb060fff47f6e99929754e69d89dd773e6238f1f0a1b0e9",
+   "file_sha256": "0da12a75f099ac71c37f9dabe011abfc1f5b0685050a3dc540c11879ae0d2d2a",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "grid": [
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  }
+ }
+}
