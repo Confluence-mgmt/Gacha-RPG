@@ -23,7 +23,7 @@ HEROES = dict(
     u05=dict(key="key_u05b", square=(45, 800, 880), face=(487, 206), head=165, sign=(225, 130)),
     u07=dict(key="key_b4b", square=(60, 640, 890), face=(597, 180), head=160, sign=(895, 320)),
     u08=dict(key="key_u08c", square=(110, 750, 740), face=(456, 234), head=170, sign=(755, 150)),
-    u10=dict(key="key_u10", square=(50, 870, 930), face=(312, 540), head=190, sign=(690, 120)),
+    u10=dict(key="key_u10", square=(50, 870, 930), face=(312, 540), head=190, sign=(690, 120), super=1.15),  # he crouches: nearer, or his chin comes down to the band
     u14=dict(key="key_u14", square=(115, 820, 880), face=(469, 250), head=140, sign=(700, 150)),
     u15=dict(key="key_u15c", square=(90, 800, 865), face=(472, 269), head=150, sign=(735, 225)))
 # How large a head is, as a share of the painting when that just fills its place. The step decides how near one is.
@@ -80,7 +80,7 @@ def make(unit):
     Image.fromarray(done, "RGBA").save(home / "showcase_figure.png", optimize=True)
     glow = aura(done); Image.fromarray(glow, "RGBA").save(home / "showcase_aura.png", optimize=True)
     line = {"file": "showcase_figure", "from": f"art-src/units/u01/still/{one['key']}/level-0-1/generated.png", "light": light(done.astype(float))}
-    book = {s: {"face": place(one["face"]), "near": round(max(.8 if s == "arts" else 1, HEAD[s] * side / one["head"]), 2), "sign": place(one["sign"]), "aura": {"file": "showcase_aura", "from": line["from"], "light": light(glow.astype(float))}, "layers": [line]} for s in ("arts", "true", "super")}
+    book = {s: {"face": place(one["face"]), "near": one.get(s) or round(max(.8 if s == "arts" else 1, HEAD[s] * side / one["head"]), 2), "sign": place(one["sign"]), "aura": {"file": "showcase_aura", "from": line["from"], "light": light(glow.astype(float))}, "layers": [line]} for s in ("arts", "true", "super")}
     write(home / "showcase.json", unit, book)
     for file in (home.parent.parent, home.parent, home, home / "showcase_figure.png", home / "showcase_aura.png", home / "showcase.json"):
         meta = file.parent / (file.name + ".meta")

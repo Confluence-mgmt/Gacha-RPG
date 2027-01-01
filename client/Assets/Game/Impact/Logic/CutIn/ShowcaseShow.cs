@@ -71,6 +71,7 @@ namespace Game.Impact
                 // One that had no room to come step by step has none to go like that.
                 Leaves = isFollowed || isStill ? 0 : Part((ms - length + steps.ExitMs) / Math.Max(1, steps.ExitMs)),
                 IsStill = isStill,
+                IsShort = share < 1,
                 IsOpen = isStill || isFollowing,
             };
             at.Stays = Drift((at.Ms - at.Colored) / Math.Max(1, length - steps.ExitMs - steps.StrikeMs - at.Colored));
@@ -160,7 +161,8 @@ namespace Game.Impact
             // Darker behind her, so that she and her aura stand out.
             var hue = HueOf(tint);
             if (panel != null && panel != tint) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, within.Right / 2, foot / 2, within.Right, foot, 0, .4f, Dark);
-            if (panel != null && panel == tint) over[PanelAt].Shade = ShadeOf(hue.Ground);
+            // First a dark field and then a light in it is a change more: a short one has its light in the field from the start.
+            if (panel != null && panel == tint) over[PanelAt].Shade = ShadeOf(at.IsShort ? Between(hue.Ground, hue.Shine, .5f) : hue.Ground);
             if (edge > 0 && edge < 1) HitShow.Put(ref over[FrameAt], ImpactPicture.Glow, within.Right, foot / 2, 170, foot * 1.5f, 0, .95f, tint);
             if (!hasFigure) return;
             // It comes far too large and in one color, and snaps to its place. Then it goes on growing: nothing in it stands.
@@ -168,10 +170,10 @@ namespace Game.Impact
             var near = 1 + (.6f * (1 - comes)) + (.06f * at.Stays) + (.25f * Ease(at.Leaves));
             var spot = Whole(painting, 0, wide, foot).Nearer(near);
             // The lines behind are slower than the hero and the sparks before are faster: so there is depth. They come when the edge has uncovered the field.
-            if (panel == tint) Field(over, spot, hue, at, foot, edge < 1 ? 0 : Smooth((at.Ms - OpensIn) / 120), .85f, .6f);
+            if (panel == tint) Field(over, spot, hue, at, foot, edge < 1 ? 0 : Smooth((at.Ms - OpensIn) / 120), at.IsShort ? 0 : .85f, at.IsShort ? .35f : .6f);
             if (edge >= 1) Front(over, layout, at, spot.FaceY + (foot * .24f), foot - 30, .6f, 4.2f, tint);
             Rim(over, spot, painting, hue.Aura, .85f * comes, within);
-            Painting(over, spot, painting, at.Stays, at.IsStill ? White : Burning(hue, comes), 1, within);
+            Painting(over, spot, painting, at.Stays, at.IsStill || at.IsShort ? White : Burning(hue, comes), 1, within);
             if (!(painting.Figure is { } figure)) return;
             // The aura: her own shape in the color of her element, again and again a little larger.
             Aura(over, spot, painting.Aura ?? figure, hue.Aura, 1200, .12f, .5f * comes, within, at.Ms);
@@ -197,19 +199,19 @@ namespace Game.Impact
             var open = at.Ms < 0 ? 0 : at.IsOpen ? 1 : Settle(at.Ms / 80);
             var half = (middle - SuperEdge) * Mix(.6f, 1, open);
             var gone = 1 - Part((at.Leaves - .62f) / .38f);
-            var isWide = at.IsStill || at.Ms >= at.Colored;
+            var isWide = at.IsStill || at.IsShort || at.Ms >= at.Colored;
             if (at.Ms < 0) return;
             var hue = HueOf(tint);
             var within = new LightBox(middle - half, 0, middle + half, foot);
             if (panel != null) HitShow.Put(ref over[PanelAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, 1, panel);
             // When she stands there whole, all else is night, and only she and the frame burn.
-            if (panel != null) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, isWide ? .72f : .85f, Dark);
+            if (panel != null) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, isWide ? .8f : .85f, Dark);
             // A fire behind her breast lights the night, as wide as the pane.
             if (panel != null && isWide)
             {
-                HitShow.Put(ref over[BackAt], ImpactPicture.Glow, middle, foot * .45f, half * 2, foot * 1.15f, 0, .6f * gone, "gold");
+                HitShow.Put(ref over[BackAt], ImpactPicture.Glow, middle, foot * .45f, half * 1.7f, foot * 1.05f, 0, .5f * gone, "gold");
                 // As wide as the pane and no wider, for nothing cuts them off.
-                HitShow.Put(ref over[BackAt + 1], ImpactPicture.Rays, middle, foot * .42f, half * 2, foot * (1.5f + (.12f * at.Stays)), 0, .5f * gone, "gold");
+                HitShow.Put(ref over[BackAt + 1], ImpactPicture.Rays, middle, foot * .42f, half * 2, foot * (1.5f + (.12f * at.Stays)), 0, .42f * gone, "gold");
                 (over[BackAt].Shade, over[BackAt + 1].Shade) = (ShadeOf(panel == tint ? hue.Shine : hue.Ground), ShadeOf(panel == tint ? hue.Aura : hue.Ground));
                 if (panel == tint) over[PanelAt].Shade = ShadeOf(hue.Ground);
             }
@@ -233,16 +235,15 @@ namespace Game.Impact
             var seen = at.Colored * .26f; // who it is, at once: the whole painting stands still
             if (isWide)
             {
-                var since = at.IsStill ? 1 : Part((at.Ms - at.Colored) / 100);
+                var since = at.IsStill ? 1 : Part((at.Ms - (at.IsShort ? 0 : at.Colored)) / 100);
                 var near = (1 + (.07f * at.Stays)) * (1 + (.35f * (1 - Settle(since)))) * (1 + (.4f * Ease(at.Leaves)));
                 var spot = whole.Nearer(near);
-                Painting(over, spot, painting, at.Stays, Between(hue.Warm, White, since), gone, within);
+                Painting(over, spot, painting, at.Stays, at.IsShort ? White : Between(hue.Warm, White, since), gone, within);
                 Rim(over, spot, painting, hue.Warm, .95f * gone, within);
                 if (painting.Figure is { } figure) Aura(over, spot, painting.Aura ?? figure, hue.Aura, 1800, .16f, .5f * gone, within, at.Ms);
                 return;
             }
-            // A short one has no time for it, and the eyes would have to bear it all within a second.
-            if (at.Ms < seen || share < 1)
+            if (at.Ms < seen)
             {
                 Painting(over, whole.Nearer(1.1f - (.05f * at.Ms / at.Colored)), painting, 0, hue.Deep, 1, within);
                 return;
@@ -304,6 +305,9 @@ namespace Game.Impact
             public float Ms;
             public float Entry, Colored, Stays, Leaves;
             public bool IsStill;
+
+            /// <summary>It comes in the own colors at once: first one color, then these, and then gone would be one change of light too many within a second.</summary>
+            public bool IsShort;
 
             /// <summary>Its panel is all there from the first picture on: it takes the place of the one before, and the field must not blink between them.</summary>
             public bool IsOpen;
@@ -383,8 +387,9 @@ namespace Game.Impact
         {
             for (var i = 0; i < FrontCount; i++)
             {
-                float run = Fraction((i * .43f) + (at.Ms / 1000 * speed * (.8f + (.1f * i)))), long_ = 420 + (130 * i), share = Fraction((i * .618f) + .1f);
-                HitShow.Put(ref over[FrontAt + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, to, share), long_, 14 + (5 * i), 180, alpha * (1 - at.Leaves), i % 2 == 0 ? Bright : tint);
+                float run = Fraction((i * .43f) + (at.Ms / 1000 * speed * (.8f + (.1f * i)))), long_ = 520 + (130 * i), share = Fraction((i * .618f) + .1f);
+                HitShow.Put(ref over[FrontAt + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, to, share), long_, 7 + (2 * i), 180, alpha * (1 - at.Leaves), Bright);
+                over[FrontAt + i].Shade = ShadeOf(HueOf(tint).Warm);
             }
         }
 

@@ -11,8 +11,8 @@ namespace Game.Impact
     /// </summary>
     public sealed class CutInReel
     {
-        /// <summary>So long nothing large may change after the end.</summary>
-        public const float RestMs = 700;
+        /// <summary>So long nothing large may change after the end: flashes are counted within one second (WCAG 2.3.1).</summary>
+        public const float RestMs = 1000;
 
         private readonly Piece[] _over = new Piece[CutInShow.Pieces];
         private readonly Showcase? _painting;
