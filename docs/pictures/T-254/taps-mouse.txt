@@ -1,0 +1,53 @@
+    0.10 s  clap                                                              ->  Boot / Connecting
+    1.53 s  tap 538 950                        "May"                        Boot / AgeQuestion / test-build / start  ->  Boot / AgeQuestion / start
+    1.97 s  tap 540 1475                       "Next"                       Boot / AgeQuestion / start
+    2.40 s  tap 246 895                        "1"                          Boot / AgeQuestion / start
+    2.83 s  tap 830 1179                       "9"                          Boot / AgeQuestion / start
+    3.27 s  tap 830 1179                       "9"                          Boot / AgeQuestion / start
+    3.70 s  tap 538 1321                       "0"                          Boot / AgeQuestion / start
+    4.13 s  tap 765 1475                       "Next"                       Boot / AgeQuestion / start
+    4.57 s  tap 315 1475                       "Send"                       Boot / AgeQuestion / start  ->  Boot / Connecting / test-build / start
+   14.60 s  tap 132 1284                       the card                     Battle / lesson
+   22.13 s  drag 132 1284 132 1084 600 900     the card, up                 Battle / lesson
+   25.67 s  drag 132 1284 132 1084 600 900     the card, up                 Battle / lesson
+   29.93 s  tap 672 1284                       the card                     Battle / lesson
+   34.57 s  tap 996 1008                       Auto                         Battle
+   94.57 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   95.00 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   95.43 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   95.87 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   96.30 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   96.73 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   97.17 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   97.60 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   98.03 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+   98.47 s  tap 540 1104                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame  ->  Home / SessionPage / BreathPopUp / corner / ScenePopUp / build-info / frame
+   99.43 s  tap 540 1365                       "Pell"                       Home / SessionPage / corner / build-info / frame
+   99.87 s  tap 540 1644                       "Choose Pell"                Home / SessionPage / corner / build-info / frame  ->  Home / SessionPage / ForEverPopUp / corner / build-info / frame
+  100.30 s  tap 765 1211                       "For ever"                   Home / SessionPage / ForEverPopUp / corner / build-info / frame  ->  Home / SessionPage / corner / ForEverPopUp / build-info / frame
+  102.87 s  tap 870 1402                       "Chances"                    Home / SessionPage / corner / build-info / frame  ->  Home / SessionPage / ChancesPopUp / corner / build-info / frame
+  103.30 s  tap 540 1272                       "Close"                      Home / SessionPage / ChancesPopUp / corner / build-info / frame  ->  Home / SessionPage / corner / ChancesPopUp / build-info / frame
+  103.73 s  tap 540 1644                       "Summon 11"                  Home / SessionPage / corner / build-info / frame
+  104.17 s  tap 540 1636                       "Open the portal"            Home / SessionPage / RevealPopUp / corner / build-info / frame
+  104.60 s  tap 935 97                         "Skip"                       Home / SessionPage / RevealPopUp / corner / build-info / frame
+  105.03 s  tap 935 97                         "Skip"                       Home / SessionPage / RevealPopUp / corner / build-info / frame
+  105.47 s  tap 935 97                         "Skip"                       Home / SessionPage / RevealPopUp / corner / build-info / frame
+  105.90 s  tap 935 97                         "Skip"                       Home / SessionPage / RevealPopUp / corner / build-info / frame
+  106.33 s  tap 935 97                         "Skip"                       Home / SessionPage / RevealPopUp / corner / build-info / frame
+  106.77 s  tap 935 97                         "Skip"                       Home / SessionPage / RevealPopUp / corner / build-info / frame  ->  Home / SessionPage / corner / RevealPopUp / build-info / frame
+  107.20 s  tap 540 1644                       "Keep them"                  Home / SessionPage / corner / build-info / frame  ->  Home / SessionPage / MessagePopUp / corner / build-info / frame
+  107.63 s  tap 765 1105                       "Keep them"                  Home / SessionPage / MessagePopUp / corner / build-info / frame  ->  Home / SessionPage / corner / MessagePopUp / build-info / frame
+  108.07 s  tap 540 1644                       "Battle"                     Home / SessionPage / corner / build-info / frame
+  136.77 s  tap 540 960                        "Anywhere"                   Home / ResultPage / build-info / frame
+  137.20 s  tap 540 960                        "Anywhere"                   Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  137.63 s  tap 543 1835                       "OK"                         Home / DropsPage / build-info / frame  ->  Home / SessionPage / corner / build-info / frame / DropsPage
+  138.07 s  tap 540 1644                       "Level up"                   Home / SessionPage / corner / build-info / frame
+  141.07 s  tap 540 1644                       "Take it"                    Home / SessionPage / corner / build-info / frame
+  143.80 s  tap 540 1644                       "Battle"                     Home / SessionPage / corner / build-info / frame
+  176.97 s  tap 540 960                        "Anywhere"                   Home / ResultPage / build-info / frame
+  177.40 s  tap 540 960                        "Anywhere"                   Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  177.83 s  tap 543 1835                       "OK"                         Home / DropsPage / build-info / frame  ->  Home / SessionPage / corner / build-info / frame / DropsPage
+  178.27 s  tap 540 1644                       "Battle"                     Home / SessionPage / corner / build-info / frame
+  221.97 s  tap 540 960                        "Anywhere"                   Home / ResultPage / build-info / frame
+  222.40 s  tap 540 960                        "Anywhere"                   Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  222.83 s  tap 543 1835                       "OK"                         Home / DropsPage / build-info / frame  ->  Home / SessionPage / corner / build-info / frame / DropsPage
