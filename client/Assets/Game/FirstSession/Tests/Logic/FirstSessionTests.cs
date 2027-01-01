@@ -87,6 +87,9 @@ namespace Game.FirstSession.Tests
             }
             CollectionAssert.AreEqual(new[] { SessionStep.OpeningFight, SessionStep.StoryScene, SessionStep.Starter, SessionStep.FreeSummon, SessionStep.FirstStages, SessionStep.Grow, SessionStep.LaterStages, SessionStep.LaterStages }, steps);
             all.Menu.Pass(1500);
+            // The battles are over, and now he reads once what Auto does (T-266). Then he is at home.
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.AutoTitle), all.Menu.Part("Head").Text);
+            all.Tap("Go", 1500);
             Assert.IsInstanceOf<HomePage>(all.Menu.Desk.Page);
             Assert.IsTrue(all.Menu.Has("Continue"));
             Assert.IsTrue(all.Menu.Has("Tabs/Home"));
