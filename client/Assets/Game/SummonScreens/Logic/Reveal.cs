@@ -30,10 +30,10 @@ namespace Game.SummonScreens
         public bool IsBig => Tier >= SummonTier.Star5;
 
         /// <summary>
-        /// Skip stops here all the same: the highest there is. For heroes that is Ascended, since every one of them has 5 stars (R83) and a Skip that stopped
-        /// at each new one was none. An item cannot be more than 5 stars, so a new one of those is as rare.
+        /// Skip stops here all the same: the rarest there is. For heroes that is an Ascended one, and the one of the banner when he is new: every other has 5 stars as well (R83), and a Skip that
+        /// stopped at each new one was none. An item cannot be more than 5 stars, so a new one of those is as rare.
         /// </summary>
-        public bool StopsSkip => Tier >= SummonTier.Ascended || IsBig && IsNew && !Things.IsUnit(Id);
+        public bool StopsSkip => Tier >= SummonTier.Ascended || IsNew && (Featured || IsBig && !Things.IsUnit(Id));
 
         /// <summary>
         /// In the order in which they are shown, the best last. Works before and after the player has taken the answer: an answer that was
@@ -186,7 +186,9 @@ namespace Game.SummonScreens
         /// <summary>To the next one that nobody may miss, or to the end.</summary>
         public void Skip()
         {
-            var to = _steps.FindIndex(_at + 1 < _steps.Count ? _at + 1 : _at, s => s.Beat == Beat.Open && Cards[s.Card].StopsSkip);
+            // To the first moment of his own, whether the portal opens for him alone or the run stops for him. From him it goes on to the next, and not to his second moment.
+            var here = Beat == Beat.Wait ? -1 : Card;
+            var to = _steps.FindIndex(s => s.Beat != Beat.Wait && s.Beat != Beat.All && s.Card > here && Cards[s.Card].StopsSkip);
             Go(to >= 0 ? to : _steps.Count - 1);
         }
 

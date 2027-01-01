@@ -36,6 +36,17 @@ namespace Game.Home
             ["dupe"] = "Shop",
         };
 
+        /// <summary>What is paid in one shop only: its button leads to that one, which then stands first.</summary>
+        private static readonly IReadOnlyDictionary<string, string> Shops = new Dictionary<string, string>(StringComparer.Ordinal) { ["arena"] = "sh_arena", ["guild"] = "sh_guild", ["dupe"] = "sh_tokens" };
+
+        /// <summary>Where this thing is used, and for a coin in which shop. Null: nowhere yet.</summary>
+        public static (string Place, string? Shop)? UseOf(Game.Config.GameConfig config, string id)
+        {
+            if (Things.EventOf(config, id) is { } coin) return ("Shop", coin.Shop);
+            var kind = id.Split('_')[0];
+            return UsedAt.TryGetValue(kind, out var place) ? (place, Shops.TryGetValue(kind, out var shop) ? shop : null) : ((string, string?)?)null;
+        }
+
         private string _tab = Tabs[0].Tab;
 
         public override string? Title => Desk.Words.Text(TextIds.Items);
@@ -72,8 +83,8 @@ namespace Game.Home
             }
             foreach (var (id, count) in Desk.Player.Goods.Where(g => TabOf(g.Key) == _tab).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Value)))
             {
-                var place = UsedAt.TryGetValue(id.Split('_')[0], out var at) ? MenuPlaces.FindThere(at) : null;
-                foreach (var e in Thing(id, y, Things.Icon(id), Things.Name(words, id), Things.Words(words, TextIds.About + ".", id) ?? words.Text(TextIds.About), words.Text(TextIds.Held, ("count", Written.Number(count))), place == null ? 690 : 480)) yield return e;
+                var place = UseOf(Desk.Config, id) is { } use ? MenuPlaces.FindThere(use.Place) : null;
+                foreach (var e in Thing(id, y, Things.Icon(id), Things.Name(words, id), Things.About(words, Desk.Config, id) ?? words.Text(TextIds.About), words.Text(TextIds.Held, ("count", Written.Number(count))), place == null ? 690 : 480)) yield return e;
                 if (place != null)
                     yield return Make.Part(Use + id, "second-button", "list", 780, y + 96, 210, 124, e =>
                     {
@@ -96,7 +107,7 @@ namespace Game.Home
                 Show();
             }
             else if (id == Use + Refill) AskForEnergy();
-            else if (id.StartsWith(Use, StringComparison.Ordinal) && UsedAt.TryGetValue(id.Substring(Use.Length).Split('_')[0], out var place)) Desk.Go(place);
+            else if (id.StartsWith(Use, StringComparison.Ordinal) && UseOf(Desk.Config, id.Substring(Use.Length)) is { } use) Desk.Go(use.Place, use.Shop);
         }
 
         /// <summary>Name and count in one line, below them what it is for, in as many lines as it needs.</summary>

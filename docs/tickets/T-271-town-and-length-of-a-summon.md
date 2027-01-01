@@ -17,10 +17,11 @@
 **Done when:**
 1. In the town nobody stands over the edge of an island, nobody is smaller than a person one can read, and no light ends in an edge -> `TownPictureTests`, `CutOutTests`
 2. Eleven heroes take at most 14 s, also when all of them have 5 stars and are new; only a second Ascended one adds his own time -> `RevealTests`
-3. One tap goes on at once. Skip leads to all of them, and stops only for an Ascended one, or for an item of 5 stars that is new -> `RevealTests`
+3. One tap goes on at once. Skip leads to all of them, and stops only for an Ascended one, for the one of the banner when he is new, or for an item of 5 stars that is new -> `RevealTests`
 4. "New" can be read on the hero and in "What came" -> `RevealTests`
 5. Each thing in the bag that has a use says it and has a button that leads there; a place that is not open yet says why -> `HomeTests`
-6. Before and after at 1080x1920, on a tall glass and on a tablet: `docs/pictures/T-271/`
+6. Nobody without a drawing can come to a player: pools, gifts, packs, starters, stages, arena, openings, shops -> `NobodyUndrawnTests`
+7. Before and after at 1080x1920, on a tall glass and on a tablet: `docs/pictures/T-271/`
 
 **Must-hold:** 2, 3
 

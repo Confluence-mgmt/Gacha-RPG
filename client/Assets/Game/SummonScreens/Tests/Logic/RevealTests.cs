@@ -191,6 +191,23 @@ namespace Game.SummonScreens.Tests
             var heroes = new Reveal(Enumerable.Repeat(Card(SummonTier.Star5, isNew: true), 11).ToArray());
             heroes.Skip();
             Assert.AreEqual(Beat.All, heroes.Beat, "one tap, and he sees all eleven");
+            // The one of the banner, 1 % and new, is no one to run past, wherever he stands. Whoever has him already may.
+            foreach (var at in new[] { 0, 4, 10 })
+                foreach (var isNew in new[] { true, false })
+                {
+                    var limited = new Reveal(Enumerable.Range(0, 11).Select(i => Card(SummonTier.Star5, isNew: i != at || isNew, featured: i == at)).ToArray());
+                    limited.Skip();
+                    Assert.AreEqual(isNew ? at : 10, limited.Card, "the one of the banner at " + at);
+                    Assert.AreEqual(!isNew, limited.Beat == Beat.All);
+                    limited.Skip();
+                    Assert.AreEqual(Beat.All, limited.Beat, "and once more leads to all of them");
+                }
+            // Also one for whom the run only stops a moment is not run past.
+            var two = new Reveal(new[] { SummonTier.Star3, SummonTier.Star5, SummonTier.Star5 }.Select(t => new RevealCard("eq_storm_glass", t, false, true, ReceivedAs.Item)).ToArray());
+            two.Skip();
+            Assert.AreEqual((Beat.Meet, 1), (two.Beat, two.Card));
+            two.Skip();
+            Assert.AreEqual((Beat.Open, 2), (two.Beat, two.Card));
             var items = new Reveal(new[] { SummonTier.Star3, SummonTier.Star5 }.Select(t => new RevealCard("eq_storm_glass", t, false, true, ReceivedAs.Item)).ToArray());
             items.Skip();
             Assert.AreEqual((Beat.Open, 1), (items.Beat, items.Card));
@@ -261,7 +278,7 @@ namespace Game.SummonScreens.Tests
         {
             using var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass);
             menu.Start();
-            var cards = Enumerable.Range(0, count).Select(i => Card(SummonTier.Star5, isNew: i % 2 == 0)).ToArray();
+            var cards = Enumerable.Range(0, count).Select(i => Card(SummonTier.Star5, isNew: i % 2 == 0 || i > count - 4)).ToArray(); // all three under the headline are new
             var popUp = new RevealPopUp(cards, null, null, null);
             menu.Desk.Open(popUp);
             menu.Pass(500);
@@ -278,7 +295,7 @@ namespace Game.SummonScreens.Tests
             if (count > 1)
             {
                 // The sign of the first row does not run into the headline, and eleven fill the page down to what stands under them.
-                Assert.That(menu.Pieces.Single(p => p.Id == "Card/1/Flag").Box.Y, Is.GreaterThan(menu.Place("Head").Bottom));
+                foreach (var flag in menu.Pieces.Where(p => p.Id.EndsWith("/Flag", StringComparison.Ordinal))) Assert.That(flag.Box.Y, Is.GreaterThan(menu.Place("Head").Bottom), flag.Id);
                 Assert.That(menu.Place("Left").Y - menu.Place("Name/11").Bottom, Is.InRange(0, 90));
                 Assert.That(menu.Desk.GlassHigh - menu.Place("Close").Bottom, Is.LessThan(180));
             }
@@ -292,6 +309,27 @@ namespace Game.SummonScreens.Tests
                 Assert.IsTrue(Letters.Fit(label, menu.Desk.Look));
                 if (count > 1) Assert.That(label.Box.Bottom, Is.LessThan(menu.Place(card).Y + 30), "on the edge, and not on the face");
             }
+        }
+
+        /// <summary>The order in which they come, whatever order the server drew them in: by stars, then those of the banner, and of two alike the new one later. So the hero of the banner is the last one, and has the whole show.</summary>
+        [Test]
+        public void TheOneOfTheBannerComesLast()
+        {
+            PulledOne Pull(string id, SummonTier tier, bool featured = false) => new PulledOne { Id = id, Tier = tier, Featured = featured };
+            var drawn = new[] { Pull("u01", SummonTier.Star5, true), Pull("u02", SummonTier.Star5), Pull("u04", SummonTier.Star4), Pull("u02", SummonTier.Star5), Pull("u05", SummonTier.Star5) };
+            foreach (var turn in Enumerable.Range(0, drawn.Length))
+            {
+                var pulls = drawn.Skip(turn).Concat(drawn.Take(turn)).ToArray();
+                var cards = RevealCard.Of(new PullReply { Pulls = pulls, Received = new Received { Lines = Array.Empty<ReceivedLine>() } }, new PlayerStore(null!));
+                Assert.AreEqual(("u01", true), (cards[^1].Id, cards[^1].Featured), "turn " + turn);
+                Assert.AreEqual("u04", cards[0].Id);
+                Assert.AreEqual(("u02", false), (cards[1].Id, cards[1].IsNew), "the second one of her is not new, and runs by before the new ones");
+                Assert.IsTrue(cards.Skip(2).All(c => c.IsNew));
+                CollectionAssert.Contains(Beats(new Reveal(cards)), (Beat.Arrive, 4));
+            }
+            // An Ascended one is rarer still.
+            var best = RevealCard.Of(new PullReply { Pulls = drawn.Append(Pull("u07", SummonTier.Ascended)).ToArray(), Received = new Received { Lines = Array.Empty<ReceivedLine>() } }, new PlayerStore(null!));
+            Assert.AreEqual("u07", best[^1].Id);
         }
 
         /// <summary>One tap is enough for each: to the one who comes, and from him to the next. Eleven are through with one for each and three more for the best.</summary>

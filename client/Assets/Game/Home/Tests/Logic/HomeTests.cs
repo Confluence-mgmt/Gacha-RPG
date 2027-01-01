@@ -314,7 +314,9 @@ namespace Game.Home.Tests
             })
             { Needs = id == "Equip_enhance" ? Unlock.EquipmentUpgrade : (Unlock?)null };
             using var menu = new PaperMenu(HomePlaces.All().Concat(places.Select(Place)).ToArray());
-            foreach (var id in PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id)) menu.Player.Wallet[id] = 3;
+            var coins = PaperMenu.Config.Tables.GameEventTable.All.Where(e => e.Currency != null).ToDictionary(e => e.Currency!, e => e.Shop);
+            var counted = PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id).Concat(PaperMenu.Config.Tables.CurrencyTable.All.Select(c => c.Id)).Except(new[] { "gold", "crystals" }).ToArray();
+            foreach (var id in counted) menu.Player.Wallet[id] = 3;
             menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.EquipmentUpgrade).Open = false;
             menu.Start();
             menu.Tap("Items");
@@ -332,11 +334,14 @@ namespace Game.Home.Tests
                     Assert.AreNotEqual(PaperMenu.Words.Text(TextIds.About), about, id + " says what it is for");
                     Assert.AreEqual(!hasNone, menu.Has("Use/" + id), id + ": " + about);
                     if (hasNone) continue;
-                    var place = ItemsPage.UsedAt[id.Split('_')[0]];
+                    var (place, shop) = ItemsPage.UseOf(PaperMenu.Config, id)!.Value;
+                    if (coins.TryGetValue(id, out var its)) Assert.AreEqual(("Shop", its), (place, shop), id + " is paid in the shop of its event");
+                    if (shop != null) Assert.IsTrue(PaperMenu.Config.Tables.ShopRowTable.All.Single(s => s.Id == shop).Lines.Any(l => l.Price.Any(p => p.Id == id)), shop + " takes " + id);
                     Assert.AreEqual(place == "Equip_enhance" ? "off" : null, menu.Part("Use/" + id).Tint);
                 }
             }
-            Assert.That(seen, Is.GreaterThan(30));
+            Assert.AreEqual(counted.Length, seen, "every thing that is counted, the eight coins of events too");
+            Assert.AreEqual(8, coins.Count);
             menu.Tap("Kinds/smith");
             menu.Pass(400);
             menu.Tap("Use/enhance_small");
@@ -349,6 +354,14 @@ namespace Game.Home.Tests
             StringAssert.Contains("level", menu.Part("About/xp_small").Text);
             menu.Tap("Use/xp_small");
             CollectionAssert.AreEqual(new[] { "Units_enhance" }, made);
+            menu.Pass(1000);
+            menu.Desk.Back();
+            menu.Pass(1000);
+            menu.Tap("Kinds/special");
+            menu.Pass(400);
+            menu.Tap("Use/choir_sheet");
+            menu.Pass(1000);
+            Assert.AreEqual(("Shop", "sh_choir"), (menu.Desk.Way.Place, (string)menu.Desk.Page!.With!), "that shop stands first there");
         }
 
         [Test]
