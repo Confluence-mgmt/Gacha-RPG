@@ -55,6 +55,7 @@ namespace Game.Client.Tests
             ["Wrap"] = "UnityEngine.UIElements",
             ["Pen"] = "UnityEngine.InputSystem",
             ["Recorder"] = "UnityEngine.Profiling",
+            ["Scene"] = "UnityEngine.SceneManagement",
             // Not ours yet. A new type of ours with such a name is easily written, and only Unity would notice the clash.
             ["Background"] = "UnityEngine.UIElements",
             ["Button"] = "UnityEngine.UIElements",
@@ -77,6 +78,12 @@ namespace Game.Client.Tests
             ["Time"] = "UnityEngine",
         };
 
+        /// <summary>
+        /// What the compiler also says of right code, only because it does not know Unity's types. Everything else is a fault, also beside Logic:
+        /// StagePainter.cs stopped Unity on main with a CS0104 that was found here and kept quiet (run 53107869518).
+        /// </summary>
+        private static readonly HashSet<string> LacksUnity = new HashSet<string> { "CS0019", "CS0021", "CS0118", "CS0311", "CS0535", "CS1503", "CS8130" };
+
         /// <summary>Two assemblies, the second one uses the first.</summary>
         [TestCase("Logic/User.cs", Uses, "Game.One", "", "Two/Logic/User.cs(2): CS0122: 'Thing.Hidden'", "InternalsVisibleTo(\"Game.Two\")")]
         [TestCase("Logic/User.cs", Uses, "Game.One", "Game.Two", null, null)]
@@ -94,6 +101,8 @@ namespace Game.Client.Tests
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { Pose _of; } }", "Game.One", "", null, null)]
         // Both are reached: Unity does not choose. ChestCanvas.cs stopped Unity on main for that (run 53102848518).
         [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Pose Pose; } }", "Game.One", "", "Two/User.cs(3): CS0104: 'Pose'", "using Pose = Game.One.Pose;")]
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nusing Own;\nnamespace Own { public sealed class Room { } }\nnamespace Game.Two { public sealed class User : MonoBehaviour { Room _of; } }", "Game.One", "", "Two/User.cs(5): CS0104: 'Room'", "both are ours")]
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { int Is() { } } }", "Game.One", "", "Two/User.cs(2): CS0161: ", "Unity has the same compiler")]
         [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nusing Pose = Game.One.Pose;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Pose Pose; object Is => Pose.GetType(); } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Game.One.Pose Pose; object Is => Pose; } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.One.Deep { public sealed class User : MonoBehaviour { Pose _of; } }", "Game.One", "", null, null)]
@@ -342,7 +351,7 @@ namespace Game.Client.Tests
                         return Asked(wall.Built!.GetSemanticModel(fault.Location.SourceTree!), fault.Location.SourceTree!.GetRoot().FindNode(fault.Location.SourceSpan, getInnermostNodeForTie: true)) is INamedTypeSymbol whose
                             && whose.ContainingAssembly is { } at && walls.ContainsKey(at.Name) && IsKnownWhole(whose) ? $"{whose.Name} is ours, in {at.Name}, and has no such member" : null;
                     default:
-                        return null;
+                        return LacksUnity.Contains(fault.Id) ? null : fault.Id == "CS0104" ? $"both are ours: add \"using {name} = <the one you mean>;\"" : "Unity has the same compiler and says the same. If it is red only because Unity is not here, tell LacksUnity in AssemblyWallsTests.cs";
                 }
 
                 // The type before the dot, or the one that is just being made.
