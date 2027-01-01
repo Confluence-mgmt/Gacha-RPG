@@ -5,6 +5,9 @@
  "smash": {
   "x": 30
  },
+ "struck": {
+  "x": 30
+ },
  "throw": {
   "serves": [
    "fly"
