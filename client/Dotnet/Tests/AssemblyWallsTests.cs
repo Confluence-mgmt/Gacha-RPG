@@ -94,6 +94,8 @@ namespace Game.Client.Tests
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { Pose _of; } }", "Game.One", "", null, null)]
         // Both are reached: Unity does not choose. ChestCanvas.cs stopped Unity on main for that (run 53102848518).
         [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Pose Pose; } }", "Game.One", "", "Two/User.cs(3): CS0104: 'Pose'", "using Pose = Game.One.Pose;")]
+        // And where both are ours: StagePainter.cs stopped Unity on main for a Piece of Impact and one of UiKit (run 53107869518).
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nusing Game.Own;\nnamespace Game.Own { public sealed class Room { } }\nnamespace Game.Two { public sealed class User : MonoBehaviour { void Do(Room[] rooms) { } } }", "Game.One", "", "Two/User.cs(5): CS0104: 'Room'", "using Room = ")]
         [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nusing Pose = Game.One.Pose;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Pose Pose; object Is => Pose.GetType(); } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public Game.One.Pose Pose; object Is => Pose; } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.One.Deep { public sealed class User : MonoBehaviour { Pose _of; } }", "Game.One", "", null, null)]
@@ -313,6 +315,8 @@ namespace Game.Client.Tests
                         return way == Accessibility.Internal || way == Accessibility.ProtectedOrInternal
                             ? $"it is internal in {home}: make it public there, or write [assembly: InternalsVisibleTo(\"{wall.Is.name}\")] into its AssemblyInfo.cs"
                             : $"it is {(way == Accessibility.Protected ? "protected" : "private")} in {home}: InternalsVisibleTo does not help, use what is public there or make it public";
+                    case "CS0104": // the compiler knows nothing of Unity here, so both are ours or of .NET
+                        return $"say which one, as in \"using {name} = {Regex.Match(text, "between '([^']*)'").Groups[1].Value};\"";
                     case "CS0012":
                         var assembly = Regex.Match(text, "assembly '([^',]+)").Groups[1].Value;
                         return walls.ContainsKey(assembly) ? Name(assembly) : null;
