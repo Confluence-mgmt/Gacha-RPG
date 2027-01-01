@@ -73,7 +73,7 @@ namespace Game.Impact
             var place = _fight.PlaceSeen(layout, figure);
             var middle = place.FeetY - (place.Height / 2);
             (FocusX, FocusY) = (place.X, middle);
-            if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time + (row.FreezeMs / TickMs));
+            if (row.PushSize > 0) (_push[target], _pushedAt[target]) = ((figure.IsEnemy ? -row.PushSize : row.PushSize) * (figure.IsGiant ? GiantPush : 1), time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
             if (floor && row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
             if (sparks) Throw(row, target, element, layout);
@@ -108,6 +108,9 @@ namespace Game.Impact
 
         /// <summary>Whose film was made with his pauses: he is as quickly back in it as it was planned, or he would be behind his own fire (ruling R98).</summary>
         public Func<int, bool>? Hurries { get; set; }
+
+        /// <summary>A giant is three times as tall as the others: the same step back would not be seen on him.</summary>
+        private const float GiantPush = 2;
 
         private const float AnswerSeconds = .3f;
         private const int AnswerLines = 7;
