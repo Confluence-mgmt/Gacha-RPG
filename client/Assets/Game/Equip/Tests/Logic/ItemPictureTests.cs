@@ -39,7 +39,12 @@ namespace Game.Equip.Tests
         /// <summary>The sign of each kind, by the color of its card. "": the card is dull and has no color.</summary>
         private static readonly Dictionary<string, string> KindOf = new Dictionary<string, string>
         {
-            [""] = "", ["physical"] = "icon_blade", ["magic"] = "icon_staff", ["heal"] = "icon_heal", ["defense"] = "icon_shield", ["support"] = "icon_horn",
+            [""] = "",
+            ["physical"] = "icon_blade",
+            ["magic"] = "icon_staff",
+            ["heal"] = "icon_heal",
+            ["defense"] = "icon_shield",
+            ["support"] = "icon_horn",
         };
 
         private static PaperMenu Open(Glass glass, Action<FakePlayer>? with = null)
