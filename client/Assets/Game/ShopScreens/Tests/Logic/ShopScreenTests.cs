@@ -16,10 +16,11 @@ namespace Game.ShopScreens.Tests
     {
         private const string Pack = "Offer/sh_market/market_pack", Gold = "Offer/sh_market/market_gold", Daily = "Offer/sh_market/market_daily", Stone = "Offer/sh_tokens/tokens_break";
 
-        private static PaperMenu Open(out ShopCalls shops, Action<ShopCalls>? before = null)
+        private static PaperMenu Open(out ShopCalls shops, Action<ShopCalls>? before = null, long bells = 130)
         {
             var menu = new PaperMenu(ShopPlaces.Shop());
             shops = menu.Player.WithShops();
+            menu.Player.Wallet["market_bell"] = bells;
             before?.Invoke(shops);
             menu.Start();
             Assert.IsTrue(menu.Tap("Tabs/Shop"));
@@ -280,6 +281,49 @@ namespace Game.ShopScreens.Tests
             menu.Pass(300);
             StringAssert.Contains("Still missing: War Coin x20", menu.Part("Notes").Text);
             Assert.AreEqual(5, shops.Line("market_pack").Left);
+        }
+
+        /// <summary>
+        /// The buttons stay under the finger whatever comes: another number, something missing, a refusal by the server, the last one sold, the end of the shop.
+        /// </summary>
+        [TestCase(130)]
+        [TestCase(100_000)]
+        public void TheButtonsStayWhateverComes(int bells)
+        {
+            foreach (var (code, change) in new (string, Action<ShopLineInfo>)[]
+            {
+                (ShopsErrorCodes.SoldOut, l => (l.Left, l.Refused) = (0, ShopsErrorCodes.SoldOut)),
+                (ShopsErrorCodes.NoRoom, l => l.Refused = ShopsErrorCodes.NoRoom),
+                (ShopsErrorCodes.Changed, l => l.Left = 1),
+                (ShopsErrorCodes.Changed, l => l.Price[0].Count = 60),
+            })
+            {
+                using var menu = Open(out var shops, bells: bells);
+                menu.Tap(Pack);
+                menu.Pass(300);
+                var ids = new[] { "Buy", "Close", "Price", "Box", "Fewer", "MorePieces", "Most" };
+                var places = ids.Select(menu.Place).ToArray();
+                void Stand(string when)
+                {
+                    for (var i = 0; i < ids.Length; i++) Assert.AreEqual(places[i].Y, menu.Place(ids[i]).Y, .01f, code + ", " + when + ": " + ids[i]);
+                }
+                for (var i = 0; i < 4; i++)
+                {
+                    menu.Tap("MorePieces");
+                    menu.Pass(50);
+                    Stand("more");
+                }
+                for (var i = 0; i < 4; i++) menu.Tap("Fewer");
+                menu.Pass(50);
+                Stand("fewer");
+                shops.Change("market_pack", change);
+                menu.Tap("Buy");
+                menu.Pass(1000);
+                menu.Tap("Close"); // the message
+                menu.Pass(300);
+                Assert.IsTrue(menu.Has("Buy"), code);
+                Stand("after the refusal");
+            }
         }
 
         /// <summary>Never more than there are, however much the player has.</summary>

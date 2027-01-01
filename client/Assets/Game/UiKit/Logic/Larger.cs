@@ -126,7 +126,7 @@ namespace Game.UiKit
                     var place = !(room is { } r) ? p.Box : p == pieces[0] ? r : p.Box.Within(r) ?? new Box(p.Box.X, p.Box.Y, 0, 0);
                     var was = InkOf(p, look);
                     p.Scale = scale;
-                    var edge = look.Role(p).OutlineWidth;
+                    var edge = look.Role(p.Role).Sized(p.Scale).OutlineWidth; // its room stays, drawn or not (Piece.Bare): digits beside each other keep one size
                     var ink = InkOf(p, look);
                     if (Fits(p, look.Role(p), look.Measure!) && Fits(p, look.Role(p), look.Measure!, place)
                         && (p == pieces[0] ? High(ink.Grown(edge / 2), place) : High(ink.Grown(edge), whole) || High(ink, p.Box))

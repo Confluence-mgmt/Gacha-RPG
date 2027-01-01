@@ -56,6 +56,8 @@ namespace Game.FirstSession.Tests
             var config = PaperMenu.Config;
             var show = new ImpactShow(desk.Fight, config.Impact!, config.Combat.CutIn, new SeenCutIns(null, _ => { }), 0);
             show.Fit(desk.Field);
+            desk.Overlay.Hands.Called += (column, level, isSoon) => show.Swipe(desk.Overlay.Hands.UnitOf(column), level, isSoon); // as ImpactScreen does it
+            desk.Overlay.Hands.Dropped += column => show.Drop(desk.Overlay.Hands.UnitOf(column));
             for (var i = 0; i < _blows.Length; i++) _blows[i] = new Voice();
             for (var i = 0; i < _cues.Length; i++) _cues[i] = new Voice();
             for (var i = 0; i < _music.Length; i++) _music[i] = new Voice();
