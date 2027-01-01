@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.App;
 using Game.BattleView;
 using Game.Config;
 using Game.Effects;
@@ -7,6 +8,7 @@ using Game.Motion;
 using Game.Sim;
 using static Game.Impact.ImpactRows;
 using ActionSlot = Game.Sim.ActionSlot;
+using DamageType = Game.Sim.DamageType;
 using Element = Game.Sim.Element;
 
 namespace Game.Impact
@@ -75,7 +77,10 @@ namespace Game.Impact
         private readonly (StrikeRules Row, int Target, Element Element)[] _bare = new (StrikeRules, int, Element)[MostSounds]; // hits of this picture without plain sparks
         private int _without;
         private readonly LightStrength _strength = new LightStrength();
+        private readonly Versions _versions = new Versions();
         private Dice _dice = new Dice(0x6C8E9CF5);
+        private string? _rises;
+        private float _risen;
         private FieldLayout? _layout;
         private WordPlace _name, _levelWord;
         private Called _now;
@@ -193,7 +198,7 @@ namespace Game.Impact
         }
 
         /// <summary>One hit. Fights do it by themselves; this is for looking at one.</summary>
-        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, AskFor(kind, 0), default, true);
+        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, AskFor(kind, 0), default, true, Touch.Steel, 1, 0);
 
         /// <summary>One Arts begins. Fights do it by themselves; this is for looking at one.</summary>
         public void Call(int unit, ActionSlot level)
@@ -273,6 +278,7 @@ namespace Game.Impact
                 _effects.Seen(_behind, _with, _before);
             }
             CountCutIn();
+            Swell(seconds);
         }
 
         // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
@@ -378,7 +384,8 @@ namespace Game.Impact
                     _shapes!.Strike(what.Target, SlotOf(what).IsHeaviest, _effects is { Painted: { } }, UntilTheNext(play, what.HitIndex));
                     if (SlotOf(what).IsHeaviest) _camera!.Strike(what.Source, what.Target);
                 }
-                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
+                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest,
+                    TouchOf(what), what.Type == BattleEventType.Hit ? SlotOf(what).Weight : 1, what.Type == BattleEventType.Hit ? what.HitIndex : 0);
                 if ((int)kind == strongest) strongest = -1;
                 if (isWhole && brings.Screen) _shoneAt = _time;
             }
@@ -441,16 +448,19 @@ namespace Game.Impact
             var figures = _fight.Figures;
             for (var i = 0; i < figures.Count && !figures[i].IsEnemy; i++)
             {
-                var action = figures[i].Unit.Action;
-                if (i == but || action.Phase != ActionPhase.Performing || !IsArts(action.Slot)) continue;
-                foreach (var config in figures[i].Unit.Config.Actions)
-                {
-                    if (config.Slot != action.Slot || config.Hits.Length == 0) continue;
-                    var left = config.Hits[HeaviestOf(config)].AtTick - (_fight.State.Tick - action.StartTick);
-                    if (left > 0 && left <= within * SimInfo.TicksPerSecond * _fight.Clock.Speed) return true;
-                }
+                if (i != but && TicksToTheHeaviest(figures[i].Unit) is { } left && left > 0 && left <= within * SimInfo.TicksPerSecond * _fight.Clock.Speed) return true;
             }
             return false;
+        }
+
+        /// <summary>Until the heaviest blow of the Arts that it performs. Null: it performs none. Not above zero: it has struck.</summary>
+        private int? TicksToTheHeaviest(UnitState unit)
+        {
+            var action = unit.Action;
+            if (action.Phase != ActionPhase.Performing || !IsArts(action.Slot)) return null;
+            foreach (var config in unit.Config.Actions)
+                if (config.Slot == action.Slot && config.Hits.Length > 0) return config.Hits[HeaviestOf(config)].AtTick - (_fight.State.Tick - action.StartTick);
+            return null;
         }
 
         /// <summary>In seconds: when the same one strikes him again. Never: none.</summary>
@@ -475,7 +485,7 @@ namespace Game.Impact
         // It comes and goes, and a cut-in after it still has room, as for each light over the field.
         private const int RoomForTheHeaviest = ComesAndGoes + 1;
 
-        private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, (bool OnTarget, bool Floor, bool Sparks) has, bool sounds)
+        private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, (bool OnTarget, bool Floor, bool Sparks) has, bool sounds, Touch touch, float weight, int inARow)
         {
             var row = _rules.Strikes.Of(kind);
             Struck?.Invoke(kind, source, target);
@@ -494,24 +504,82 @@ namespace Game.Impact
             if (!sounds) return;
             if (IsQuiet && kind < StrikeKind.Break) return; // the Break has the ear for itself
             if (row.QuietMs > 0) DropOut(row.QuietMs / Ms);
+            // The light blows of a series are softer and climb, so that the ear hears where they lead. The heavy one is alone and stays as it was made.
+            var isLight = kind < StrikeKind.Arts;
             Ask(kind switch { StrikeKind.Basic => Sound.Basic, StrikeKind.Skill => Sound.Skill, StrikeKind.Critical => Sound.Critical, StrikeKind.Arts => Sound.Arts, StrikeKind.Break => Sound.Break, _ => Sound.Victory },
-                row.QuietMs / Ms, 1);
+                row.QuietMs / Ms, isLight ? LightestBlow + ((1 - LightestBlow) * Math.Min(1, weight)) : 1, element, touch, isLight ? 1 + Math.Min(MostClimb, Climb * inARow) : 1, SideOf(target));
             if (row.QuietMs > 0) QuietUntil = _time + (row.QuietMs / Ms);
         }
 
-        private void Ask(Sound sound, float after, float loud)
+        private const float LightestBlow = .6f, Climb = .012f, MostClimb = .1f, Softer = .16f, ToTheSide = .35f;
+
+        private void Ask(Sound sound, float after, float loud, Element element = Element.Neutral, Touch touch = Touch.Steel, float pitch = 1, float side = 0)
         {
             if (_asked == MostSounds) return;
             var away = _rules.Sound.PitchBp / 10_000f;
-            _sounds[_asked++] = (new SoundAsk(sound, _dice.Between(1 - away, 1 + away), loud * _rules.Sound.LoudBp / 10_000f), _time + after);
+            var family = BlowSounds.FamilyOf(sound, element, touch);
+            var version = _versions.Next(BlowSounds.NumberOf(family), BlowSounds.CountOf(family), _dice.Next());
+            _sounds[_asked++] = (new SoundAsk(sound, family, version, pitch * _dice.Between(1 - away, 1 + away), loud * (1 - (Softer * _dice.Next() * (sound is Sound.Arts or Sound.Break ? 0 : 1))) * _rules.Sound.LoudBp / 10_000f, side), _time + after);
         }
 
-        /// <summary>For a moment there is no sound at all. The bell of a cut-in is only late: it says who comes.</summary>
+        /// <summary>A little to where it happens.</summary>
+        private float SideOf(int target) => target < 0 || _layout == null ? 0 : ToTheSide * Math.Max(-1, Math.Min(1, (2 * _fight.PlaceSeen(_layout, _fight.Figures[target]).X / _layout.Width) - 1));
+
+        private Touch TouchOf(in BattleEvent what)
+        {
+            if (what.Type != BattleEventType.Hit || what.Source < 0) return Touch.Steel;
+            if (_fight.Figures[what.Source].IsEnemy) return Touch.Body;
+            foreach (var action in _fight.Figures[what.Source].Unit.Config.Actions)
+                if (action.Id == what.ActionId) return action.DamageType == DamageType.Magic ? Touch.Magic : Touch.Steel;
+            return Touch.Steel;
+        }
+
+        /// <summary>What swells before a heavy blow, as it is in this picture.</summary>
+        public Rise Rise { get; private set; }
+
+        // So many seconds it needs to come when it begins late, and to go when the fight is held.
+        private const float SwellsIn = .15f;
+
+        /// <summary>By how near the blow is, so a pause, a cut-in of somebody else or another speed moves it along.</summary>
+        private void Swell(float seconds)
+        {
+            var (left, element) = UntilTheHeavyBlow();
+            if (left <= BlowSounds.HushSeconds)
+            {
+                // Held here it is only silent, and nobody else has to be.
+                (_risen, _rises) = (0, null);
+                Rise = new Rise(BlowSounds.RiseOf(element), 0, 1, !_fight.Clock.IsHeld);
+                return;
+            }
+            var near = Math.Max(0, 1 - (left / BlowSounds.RiseSeconds));
+            // Another hero is nearer now: what swelled for the first one goes down, and only then his begins.
+            var its = near > 0 ? BlowSounds.RiseOf(element) : null;
+            if (_risen <= 0) _rises = its;
+            var wanted = _rises == its && !_fight.Clock.IsHeld ? near * near : 0;
+            _risen = wanted > _risen ? Math.Min(wanted, _risen + (seconds / SwellsIn)) : Math.Max(wanted, _risen - (seconds / SwellsIn));
+            Rise = new Rise(_rises!, _risen * _rules.Sound.LoudBp / 10_000f, .8f + (.5f * near), false);
+        }
+
+        /// <summary>Of our party, whoever strikes his first. In seconds on a real clock, as long as nothing holds the fight.</summary>
+        private (float Seconds, Element Element) UntilTheHeavyBlow()
+        {
+            var (least, element) = (float.PositiveInfinity, Element.Neutral);
+            var figures = _fight.Figures;
+            for (var i = 0; i < figures.Count && !figures[i].IsEnemy; i++)
+            {
+                if (TicksToTheHeaviest(figures[i].Unit) is not { } ticks || ticks <= 0) continue;
+                var seconds = (ticks - _fight.Clock.Blend) / (SimInfo.TicksPerSecond * _fight.Clock.Speed);
+                if (seconds < least) (least, element) = (seconds, figures[i].Unit.Config.Element);
+            }
+            return (least, element);
+        }
+
+        /// <summary>For a moment there is no sound at all. What begins a cut-in is only late: it says who comes.</summary>
         private void DropOut(float seconds)
         {
             var stays = 0;
             for (var i = 0; i < _asked; i++)
-                if (_sounds[i].Ask.Sound == Sound.Bell) _sounds[stays++] = (_sounds[i].Ask, Math.Max(_sounds[i].At, _time + seconds));
+                if (_sounds[i].Ask.Sound == Sound.CutIn) _sounds[stays++] = (_sounds[i].Ask, Math.Max(_sounds[i].At, _time + seconds));
             _asked = stays;
         }
 
@@ -544,7 +612,7 @@ namespace Game.Impact
             if (!follows) (_hasPanel, _hasFigure) = (false, false);
             if (!follows) (_hasBand, _isBandAsked) = (false, false);
             (_isLit, _isStill, _isAsked, _hasRushed, _hasTorn) = (false, false, !_now.IsWhole, !_now.IsWhole, !_now.IsWhole);
-            Ask(Sound.Bell, 0, _now.IsWhole ? 1 : .5f);
+            Ask(Sound.CutIn, 0, !_now.IsWhole ? .4f : follows ? .6f : 1); // one after the other: the first one has said it
             if (follows) Arrive(steps);
         }
 

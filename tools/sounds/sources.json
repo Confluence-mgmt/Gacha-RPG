@@ -1,0 +1,386 @@
+{
+ "80-cc0-rpg-sfx": {
+  "title": "80 CC0 RPG SFX",
+  "maker": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+    "sha256": "1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd"
+   }
+  ]
+ },
+ "100-cc0-sfx-2": {
+  "title": "100 CC0 SFX #2",
+  "maker": "rubberduck",
+  "page": "https://opengameart.org/content/100-cc0-sfx-2",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+    "sha256": "0fc61b4494e2e893c0c015ced4877b3f689c7d84a48cb61daecd7ddb52db797b"
+   }
+  ]
+ },
+ "75-cc0-breaking-falling-hit-sfx": {
+  "title": "75 CC0 breaking / falling / hit sfx",
+  "maker": "rubberduck",
+  "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+    "sha256": "e6ee04d91c5f4d30cfda1260d2c9d1faf96fda36319287215fbd07bcb1a80451"
+   }
+  ]
+ },
+ "25-cc0-bang-firework-sfx": {
+  "title": "25 CC0 bang / firework SFX",
+  "maker": "rubberduck",
+  "page": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/25-CC0-bang-sfx.zip",
+    "sha256": "c0c9ecc11e2dc0d190f0cced755569858234b8528286bc83becb6314c663407f"
+   }
+  ]
+ },
+ "40-cc0-water-splash-slime-sfx": {
+  "title": "40 CC0 water / splash / slime SFX",
+  "maker": "rubberduck",
+  "page": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip",
+    "sha256": "7cd39abb49d4362a37ba18dc0e454c7dc1d08029d4e5b683149046bc237b2eba"
+   }
+  ]
+ },
+ "80-cc0-creature-sfx": {
+  "title": "80 CC0 creature SFX",
+  "maker": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
+    "sha256": "5d4002eea42f278e76543bb36e8ddd2cb978588a13271984191d8228f5d26768"
+   }
+  ]
+ },
+ "80-cc0-creture-sfx-2": {
+  "title": "80 CC0 creture SFX #2",
+  "maker": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+    "sha256": "6d251aeaaaa9c2fffed8fc2f64bab3104725ceabf9259a8441994e7a20cfe22f"
+   }
+  ]
+ },
+ "sci-fi-sounds": {
+  "title": "Sci-Fi Sounds",
+  "maker": "Kenney",
+  "page": "https://opengameart.org/content/sci-fi-sounds",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
+    "sha256": "119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04"
+   }
+  ]
+ },
+ "interface-sounds": {
+  "title": "Interface Sounds",
+  "maker": "Kenney",
+  "page": "https://opengameart.org/content/interface-sounds",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+    "sha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232"
+   }
+  ]
+ },
+ "rpg-sound-pack": {
+  "title": "RPG Sound Pack",
+  "maker": "artisticdude",
+  "page": "https://opengameart.org/content/rpg-sound-pack",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip",
+    "sha256": "f80754a9c04854e30c9da89d0186540ad097309d98b41387b6e83029e2601421"
+   }
+  ]
+ },
+ "50-rpg-sound-effects": {
+  "title": "50 RPG sound effects",
+  "maker": "Kenney",
+  "page": "https://opengameart.org/content/50-rpg-sound-effects",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+    "sha256": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231"
+   }
+  ]
+ },
+ "fantasy-sound-effects-tinysized-sfx": {
+  "title": "Fantasy Sound Effects (Tinysized SFX)",
+  "maker": "Vehicle",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/tinysized.zip",
+    "sha256": "7f00e2b1dae15e68db0e1d6096767f03755e9e7c247128afc3e935e63774d7db"
+   }
+  ]
+ },
+ "85-short-music-jingles": {
+  "title": "85 Short music jingles",
+  "maker": "Kenney",
+  "page": "https://opengameart.org/content/85-short-music-jingles",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip",
+    "sha256": "be324b6cf26e35c95c2a344569a2470512819d0246cc81328bef3499de3682e5"
+   }
+  ]
+ },
+ "ice-spells": {
+  "title": "Ice spells",
+  "maker": "bart",
+  "page": "https://opengameart.org/content/ice-spells",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/icespells.zip",
+    "sha256": "45f02a204fc7cc896a17487080376c521ac2e564fe3da4d24cffa0086f8d6a54"
+   }
+  ]
+ },
+ "earth-element-magic-spell": {
+  "title": "Earth Element Magic Spell",
+  "maker": "qubodup",
+  "page": "https://opengameart.org/content/earth-element-magic-spell",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/Earth%20Element%20Magic%20Spell_0.flac",
+    "sha256": "1248f39e7850dc3645e3e2185a38e7a499177649bcec9c793f58aba838281e1e"
+   }
+  ]
+ },
+ "magic-spell-sfx": {
+  "title": "Magic Spell SFX",
+  "maker": "JaggedStone",
+  "page": "https://opengameart.org/content/magic-spell-sfx",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/magical_1_0.ogg",
+    "sha256": "119f9061a566c72c1c58444b03f8685b833079ef268dda02fe742eb34d3bc68f"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/magical_2.ogg",
+    "sha256": "84a70f63f3f21e5ba4a48285b760a663d422ad3feddba2f3cbadd94b76cdc52e"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/magical_3.ogg",
+    "sha256": "9fac648a1de869cf9ca2f4b3f1cd47f1766a3ee9d2fdec45831234401d7b2392"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/magical_4.ogg",
+    "sha256": "b7862d109b4013dfb2a389a10f8917203beb0efc458444bc5a1b8ada605cc118"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/magical_5.ogg",
+    "sha256": "69aaaaed729cacb518005a5d24074196db3c5fffc0ed2cd01ad864fbed4a62be"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/magical_6_0.ogg",
+    "sha256": "0a18ee3460cf3fd79c3771bbf94c20c26d34b65ab60d0b0e15694ffcad815955"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/magical_7_0.ogg",
+    "sha256": "2817da4f5df69ff993baffd6594a2f2a069f85ee2a02019f97db2246e350a76b"
+   }
+  ]
+ },
+ "metal-impact-sounds": {
+  "title": "Metal Impact Sounds",
+  "maker": "BMacZero",
+  "page": "https://opengameart.org/content/metal-impact-sounds",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/bing1.wav",
+    "sha256": "d14941ce27e6b409e0cd941eaad7201d613070a4c3eb9c3627fec4cf3ae686e4"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/bong1.wav",
+    "sha256": "a6558d186f2843aefa212d567963b0ad79a6f78614bcf650f519620fc1549a6d"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/clink1_0.wav",
+    "sha256": "0d439cd2b1f36f501b94c39661e39f91d160affe25c79f77dff7a2cd0ed7eadd"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/clink2.wav",
+    "sha256": "ecbf5a221f2aff32376b8584eea875d0b7d9963d22f6c16e237f5e7b63f51dc2"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/clink3.wav",
+    "sha256": "dd07516e51e9092efc36d13668de7d29d096955a437894cedeb5064933e2650f"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/thud2.wav",
+    "sha256": "5fb5c1b37a95cb6716d0bb529a0b9fe1ae9f3e2228b8f30c5c3dcbb1b570a3af"
+   },
+   {
+    "url": "https://opengameart.org/sites/default/files/thud3.wav",
+    "sha256": "3aa636679ffdc9602d27655ca59a7c7342ae137b68e54c61aad0fb3c414506ca"
+   }
+  ]
+ },
+ "the-field-of-dreams": {
+  "title": "The Field Of Dreams",
+  "maker": "pauliuw",
+  "page": "https://opengameart.org/content/the-field-of-dreams",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/the_field_of_dreams.mp3",
+    "sha256": "103a7032a49be7e8399c5cb771f7759eac9ac1a0d2bf227f41fff42ad8d78194"
+   }
+  ]
+ },
+ "town-theme-rpg": {
+  "title": "Town Theme RPG",
+  "maker": "cynicmusic",
+  "page": "https://opengameart.org/content/town-theme-rpg",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/TownTheme.mp3",
+    "sha256": "2657861d5107d4a3c01ef81cb6a4d61ddd5e7a054b6da57e658373d79d0c3466"
+   }
+  ]
+ },
+ "fantasy-orchestral-theme": {
+  "title": "Fantasy Orchestral Theme",
+  "maker": "Joth",
+  "page": "https://opengameart.org/content/fantasy-orchestral-theme",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/FantasyOrchestralTheme_1.mp3",
+    "sha256": "add1de5eae0771c4ce5b3782a6eae9c01f321d32446421691426587000e50cdc"
+   }
+  ]
+ },
+ "battle-theme-a": {
+  "title": "Battle Theme A",
+  "maker": "cynicmusic",
+  "page": "https://opengameart.org/content/battle-theme-a",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/battleThemeA.mp3",
+    "sha256": "6042399782e581d753d616bc703e66483d5eccb5fb687a20c9a552d68c49e620"
+   }
+  ]
+ },
+ "determined-pursuit-epic-orchestra-loop": {
+  "title": "Determined Pursuit (epic orchestra loop)",
+  "maker": "Emma_MA",
+  "page": "https://opengameart.org/content/determined-pursuit-epic-orchestra-loop",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/determined_pursuit_loop.wav",
+    "sha256": "e4f3be098b50213b56a60aefe60fffae79cd9f7c9008088f93c187ef1bbc856b"
+   }
+  ]
+ },
+ "battle-theme-0": {
+  "title": "Battle Theme",
+  "maker": "Wolfgang_",
+  "page": "https://opengameart.org/content/battle-theme-0",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/Battle.mp3",
+    "sha256": "dde7bd4f10bde031800ba8e22151fad591b7c13e1c9ae51920341b4e4ae37be5"
+   }
+  ]
+ },
+ "boss-battle-music": {
+  "title": "Boss Battle Music",
+  "maker": "SubspaceAudio",
+  "page": "https://opengameart.org/content/boss-battle-music",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav",
+    "sha256": "35f75b4381dfbb053992876f7dfc567d9fd959d61b73954d5b1cd519753e7df1"
+   }
+  ]
+ },
+ "boss-battle-theme": {
+  "title": "Boss Battle Theme",
+  "maker": "CleytonKauffman",
+  "page": "https://opengameart.org/content/boss-battle-theme",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/CleytonRX%20-%20Battle%20RPG%20Theme_1.mp3",
+    "sha256": "207453cb5b4926c6b3e94a1627002b747e1001792e751c6eff473e210cc6cae4"
+   }
+  ]
+ },
+ "medieval-victory-theme": {
+  "title": "Medieval: Victory Theme",
+  "maker": "RandomMind",
+  "page": "https://opengameart.org/content/medieval-victory-theme",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/victory.wav",
+    "sha256": "91f35879d31091cdeb38721fb4d985a0e7363c0caa97d738ec879bf96e8538f4"
+   }
+  ]
+ },
+ "medieval-defeat-theme": {
+  "title": "Medieval: Defeat Theme",
+  "maker": "RandomMind",
+  "page": "https://opengameart.org/content/medieval-defeat-theme",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/defeat.wav",
+    "sha256": "832a9062921000cde7044f18838d11682c578067db0c60a124d95473bb122fc8"
+   }
+  ]
+ },
+ "fantasy-choir-3-orchestral-pieces": {
+  "title": "Fantasy Choir - 3 Orchestral Pieces",
+  "maker": "cesisco",
+  "page": "https://opengameart.org/content/fantasy-choir-3-orchestral-pieces",
+  "licence": "CC0",
+  "files": [
+   {
+    "url": "https://opengameart.org/sites/default/files/FantasyChoir24bit.zip",
+    "sha256": "d2312b968a0b2dca4be7f0414a358b1da3d7fad979514625ba745caf698f520e"
+   }
+  ]
+ }
+}
