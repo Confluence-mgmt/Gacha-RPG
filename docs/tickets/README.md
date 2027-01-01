@@ -37,7 +37,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | merged |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028, T-212 | todo |
-| T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
+| T-032 | Second unit: Maren | parallel | T-031, T-041, T-253 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
 | T-035 | Take out Agent Sprite Forge | serial | none | merged |
@@ -245,7 +245,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-237 | The way on after the first wall | serial | T-216, T-235 | merged |
 | T-238 | The robot checks the balances, a lost line and the way out | serial | T-213, T-235 | merged |
 | T-239 | Painted fire: the flash guard counts it right, and a room of four stays light | serial | T-179 | merged |
-| T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
+| T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | in flight |
 | T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
 | T-243 | The game answers at once and never stutters the first time | parallel | none | in flight |
@@ -257,4 +257,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-249 | The town and the shop are places | serial | none | in flight |
 | T-250 | A calmer kit: what matters stands out | serial | T-244, T-245, T-246, T-247, T-248, T-249, T-251 | todo |
 | T-251 | Menus answer sooner and move in one piece | serial | none | in flight |
-| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223 | todo |
+| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253 | todo |
+| T-253 | Maren fights with her own moves in the app | serial | T-240, T-241 | todo |
