@@ -56,11 +56,13 @@ namespace Game.Equip
         /// </summary>
         private IEnumerable<Element> Stage(ItemInfo item)
         {
-            yield return Make.Part("Smithy", "art", "top", -1188, 478, 2700, 900, e => (e.Art, e.Tint, e.Form) = ("banner_forge", "off", "cover"));
-            yield return Make.Part("Smithy/Foot", "art", "top", 0, 1000, 1080, 378, e => (e.Art, e.Form, e.Wide) = ("ground_fade", "cover", true));
-            yield return Make.Part("Glow", "art", "field", 190, 560, 700, 700, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
-            yield return Make.Part("Platform", "art", "field", 540 - 250, 1130 - Game.UiKit.Parts.PlatformFeet * 5 / 3, 500, 667, e => e.Art = "platform_plain");
-            yield return Make.Part("Picture", "art", "field", 540 - 230, 680, 460, 460, e => (e.Art, e.Tint) = ItemCards.Picture(Desk, item.Item));
+            // The fire stands behind the thing. Its upper end lies in the dark behind the title, and its foot goes out behind the values: no edge is seen.
+            yield return Make.Part("Smithy", "art", "tall", -1444, 345, 3100, 1079, e => (e.Art, e.Tint, e.Form) = ("banner_forge", "off", "cover"));
+            yield return Make.Part("Smithy/Top", "art", "tall", 0, 345, 1080, 560, e => (e.Art, e.Tint, e.Wide) = ("edge_top", "shade", true));
+            yield return Make.Part("Smithy/Foot", "art", "tall", 0, 920, 1080, 506, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "shade", true));
+            yield return Make.Part("Glow", "art", "field", 180, 580, 720, 720, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
+            yield return Make.Part("Platform", "art", "field", 540 - 250, 1170 - Game.UiKit.Parts.PlatformFeet * 5 / 3, 500, 667, e => e.Art = "platform_plain");
+            yield return Make.Part("Picture", "art", "field", 540 - 235, 708, 470, 470, e => (e.Art, e.Tint) = ItemCards.Picture(Desk, item.Item));
         }
 
         public override IEnumerable<Element> Parts()
@@ -98,40 +100,40 @@ namespace Game.Equip
         private IEnumerable<Element> Values(ItemInfo item, ItemLook? look)
         {
             var words = Desk.Words;
-            yield return Make.Part("Values", "panel", "bottom", 40, 1250, 1000, 206);
-            yield return Make.Text("Level/Name", "bottom", 72, 1274, 96, 52, words.Text(Units.TextIds.LevelName), "label");
-            yield return Make.Text("Level", "bottom", 174, 1266, 160, 64, item.Level + (_look == null ? "" : "/" + _look.MaxLevel), "section");
-            yield return Make.Part("Star", "art", "bottom", 344, 1264, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "star"));
-            yield return Make.Text("Star/Now", "bottom", 344, 1270, 64, 52, item.Breaks.ToString(), "onStar", "center");
+            yield return Make.Part("Values", "panel", "bottom", 40, 1296, 1000, 206);
+            yield return Make.Text("Level/Name", "bottom", 72, 1320, 96, 52, words.Text(Units.TextIds.LevelName), "label");
+            yield return Make.Text("Level", "bottom", 174, 1312, 160, 64, item.Level + (_look == null ? "" : "/" + _look.MaxLevel), "section");
+            yield return Make.Part("Star", "art", "bottom", 344, 1310, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "star"));
+            yield return Make.Text("Star/Now", "bottom", 344, 1316, 64, 52, item.Breaks.ToString(), "onStar", "center");
             if (item.WornBy != 0 && Desk.Player.Unit(item.WornBy) is { } unit)
             {
-                yield return Make.Text("Worn", "bottom", 420, 1274, 500, 48, words.Text(TextIds.WornBy, ("name", UnitCards.Name(Desk, unit))), "label", "right");
-                yield return Make.Part("Worn/Head", "art", "bottom", 936, 1262, 72, 72, e => e.Art = Things.Head(unit.Unit));
+                yield return Make.Text("Worn", "bottom", 420, 1320, 500, 48, words.Text(TextIds.WornBy, ("name", UnitCards.Name(Desk, unit))), "label", "right");
+                yield return Make.Part("Worn/Head", "art", "bottom", 936, 1308, 72, 72, e => e.Art = Things.Head(unit.Unit));
             }
-            yield return Make.Part("Values/Line", "art", "bottom", 64, 1344, 952, 4, e => (e.Art, e.Tint) = ("line", "edge"));
+            yield return Make.Part("Values/Line", "art", "bottom", 64, 1390, 952, 4, e => (e.Art, e.Tint) = ("line", "edge"));
             for (var i = 0; i < Names.Length; i++)
             {
-                yield return Make.Text("Value/" + i + "/Name", "bottom", 72 + 322 * i, 1374, 90, 52, words.Text(Names[i]), "label");
-                yield return Make.Text("Value/" + i, "bottom", 166 + 322 * i, 1362, 190, 70, look == null ? null : Written.Number(Of(look.Numbers)[i]), "numberBig");
+                yield return Make.Text("Value/" + i + "/Name", "bottom", 72 + 322 * i, 1420, 90, 52, words.Text(Names[i]), "label");
+                yield return Make.Text("Value/" + i, "bottom", 166 + 322 * i, 1408, 190, 70, look == null ? null : Written.Number(Of(look.Numbers)[i]), "numberBig");
             }
         }
 
         private IEnumerable<Element> Skill(ItemInfo item, ItemLook? look)
         {
             var words = Desk.Words;
-            yield return Make.Part("Skill", "panel", "bottom", 40, 1514, 1000, 286);
-            yield return Make.Part("Skill/Kind", "name-plate", "bottom", 46, 1484, 220, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(Units.TextIds.Skill), "label", "title"));
+            yield return Make.Part("Skill", "panel", "bottom", 40, 1560, 1000, 240);
+            yield return Make.Part("Skill/Kind", "name-plate", "bottom", 46, 1530, 220, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(Units.TextIds.Skill), "label", "title"));
             if (look == null || !(ItemCards.Row(Desk, item.Item) is { } row))
             {
-                yield return Make.Part("Skill/Coming", "panel", "bottom", 64, 1620, 950, 160, e => e.State = _look == null ? State.Loading : State.Normal);
+                yield return Make.Part("Skill/Coming", "panel", "bottom", 64, 1640, 950, 140, e => e.State = _look == null ? State.Loading : State.Normal);
                 yield break;
             }
             // When it is ready again, and what it takes off the bar of a boss: side by side, each only when it has one.
             var blow = Desk.Config.Tables.SkillTable.TryFindById(row.Skill, out var skill) ? skill.BreakValue : 0;
-            yield return Make.Part("Skill/Clock", "art", "bottom", 72, 1560, 48, 48, e => (e.Art, e.Tint) = ("icon_clock", "sign"));
-            yield return Make.Text("Skill/Time", "bottom", 130, 1556, 200, 56, words.Text(Units.TextIds.Cooldown, ("seconds", KitWords.Tenths(look.Numbers.CooldownMs))), "number");
-            if (blow > 0) yield return Make.Text("Skill/Break", "bottom", 350, 1556, 400, 56, words.Text(Units.TextIds.BreakOf, ("value", blow)), "number");
-            yield return Make.Text("Skill/Words", "bottom", 72, 1626, 936, 160, ItemCards.Ability(Desk, look), "body", "left", true);
+            yield return Make.Part("Skill/Clock", "art", "bottom", 72, 1606, 48, 48, e => (e.Art, e.Tint) = ("icon_clock", "sign"));
+            yield return Make.Text("Skill/Time", "bottom", 130, 1602, 200, 56, words.Text(Units.TextIds.Cooldown, ("seconds", KitWords.Tenths(look.Numbers.CooldownMs))), "number");
+            if (blow > 0) yield return Make.Text("Skill/Break", "bottom", 350, 1602, 400, 56, words.Text(Units.TextIds.BreakOf, ("value", blow)), "number");
+            yield return Make.Text("Skill/Words", "bottom", 72, 1672, 936, 116, ItemCards.Ability(Desk, look), "body", "left", true);
         }
 
         private IEnumerable<Element> Next(ItemInfo item, ItemLook? look)
@@ -141,10 +143,12 @@ namespace Game.Equip
             yield return Make.Part("Next", "panel", "bottom", 40, 1836, 1000, 220);
             if (Top || _next == null)
             {
-                yield return Make.Text("Next/None", "bottom", 72, 1896, 936, 100, Top ? words.Text(Units.TextIds.Max) : Desk.WhyNot(Enhance) is { } shut ? shut.Text : null, "body", "center", true);
+                yield return Make.Text("Next/None", "bottom", 72, 1892, 936, 108, Top ? Refusals.Long(Desk, EquipmentErrorCodes.MaxLevel) : Desk.WhyNot(Enhance) is { } shut ? shut.Text : null, "body", "center", true);
                 yield break;
             }
-            yield return Make.Text("Next/Level", "bottom", 72, 1852, 300, 64, words.Text(Units.TextIds.Level, ("level", item.Level + 1)), "section");
+            yield return Make.Text("Next/From", "bottom", 72, 1852, 130, 64, words.Text(Units.TextIds.Level, ("level", item.Level)), "section");
+            yield return Make.Part("Next/Arrow", "art", "bottom", 212, 1864, 40, 40, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+            yield return Make.Text("Next/Level", "bottom", 262, 1852, 200, 64, words.Text(Units.TextIds.Level, ("level", item.Level + 1)), "section");
             yield return Make.Text("Next/ToGo", "bottom", 560, 1860, 448, 48, words.Text(Units.TextIds.LevelsToGo, ("count", _look!.MaxLevel - item.Level)), "label", "right");
             yield return Make.Part("Next/Line", "art", "bottom", 64, 1930, 952, 4, e => (e.Art, e.Tint) = ("line", "edge"));
             var (now, then) = (Of(look.Numbers), Of(_next.Numbers));

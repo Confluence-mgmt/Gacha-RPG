@@ -116,8 +116,8 @@ namespace Game.Equip.Tests
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
-                using var menu = Open(glass);
-                foreach (var item in menu.Player.Items.GroupBy(i => i.Item).Select(g => g.First()).ToArray())
+                using var menu = Open(glass, p => p.Items.AddRange(PaperMenu.Config.Tables.EquipmentTable.All.Select((e, i) => new Game.Contracts.ItemInfo { Id = 900 + i, Item = e.Id, Level = i % 2 == 0 ? 9 : 10, Breaks = 10 })));
+                foreach (var item in menu.Player.Items.Where(i => i.Id >= 900).ToArray())
                 {
                     Go(menu, new ItemPage(item.Id));
                     CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Kind == PieceKind.Word && !Letters.Fit(p, menu.Look)).Select(p => $"{p.Id} \"{p.Text}\""), name + " " + item.Item);
