@@ -199,6 +199,7 @@ namespace Game.Impact
                 Put(ref piece, ImpactPicture.Spark, spark.X + ((float)Math.Cos(spark.Way) * gone), spark.Y - ((float)Math.Sin(spark.Way) * gone),
                     spark.Long * (1 - (.6f * age)), 14 * (1 - (.5f * age)), spark.Way * 180 / (float)Math.PI, 1 - (age * age), spark.Tint);
             }
+            Quiet(field);
             var left = calmFlash < 1 ? 0 : 1 - Age(now, _screenAt, Math.Max(1, _screen.FlashMs) / 1000f);
             // Light belongs to the blow, in its color: a white sheet over the whole field took the colors out of everything (T-264).
             Put(ref field[ScreenAt], ImpactPicture.Glow, _shines.X, _shines.Y, layout.Width * Shines, layout.Width * Shines, 0, _screen.ScreenBp / 10_000f * left, _shines.Tint);
@@ -235,6 +236,19 @@ namespace Game.Impact
         {
             field[ScreenAt].Alpha = field[EdgeAt].Alpha = 0;
             _screenAt = double.NegativeInfinity;
+        }
+
+        /// <summary>So much of what flies and shines after a hit is away, 0 to 1: a large picture comes before it. At 1 it is over for good.</summary>
+        public float Hush { private get; set; }
+
+        private void Quiet(Piece[] field)
+        {
+            if (!(Hush > 0)) return;
+            for (var i = FirstTarget; i < ScreenAt; i++) field[i].Alpha *= 1 - Hush;
+            if (Hush < 1) return;
+            NoStars();
+            Array.Clear(_floors, 0, _floors.Length);
+            Array.Clear(_sparks, 0, _sparks.Length);
         }
 
         /// <summary>The light on whoever was hit goes at once.</summary>

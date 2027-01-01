@@ -103,6 +103,9 @@ namespace Game.Effects
 
         internal void IsLetThrough(LightMap on, LightMap? behind) => _limit.IsLetThrough(on, behind);
 
+        /// <summary>So much of the fire is away while a large picture stands before it (EffectShow.Hush).</summary>
+        internal float Hush { private get; set; }
+
         internal void Forget()
         {
             _limit.Forget();
@@ -396,7 +399,7 @@ namespace Game.Effects
             var place = _fight.PlaceSeen(_layout, him);
             var shot = _bodies.Of(him.Unit.Index);
             float x = place.X, ground = place.FeetY, y = ground;
-            (_scale, _strength, _isBetween) = (1, Math.Max(0, 1 - ((1 - play.Strength) * GoesOut)), line.Layer >= Layer.Mid);
+            (_scale, _strength, _isBetween) = (1, Math.Max(0, 1 - ((1 - play.Strength) * GoesOut)) * (1 - Hush), line.Layer >= Layer.Mid);
             switch (line.From)
             {
                 case Origin.Enemy:

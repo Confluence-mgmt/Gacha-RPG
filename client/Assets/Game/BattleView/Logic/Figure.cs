@@ -200,6 +200,9 @@ namespace Game.BattleView
 
         private static float Between(float value, float least, float most) => Math.Min(most, Math.Max(least, value));
 
+        /// <summary>So much of him is away while a large picture stands before the field, 0 to 1 (Impact, a cut-in): else legs show under it. Who he is and where he stands does not change.</summary>
+        public float Veil { get; set; }
+
         /// <summary>0: not to be seen.</summary>
         public float OpacityAt(double time)
         {

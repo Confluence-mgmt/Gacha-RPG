@@ -118,7 +118,7 @@ namespace Game.Impact
         /// And so much longer the next one waits for his room, before his turn is over without him. With the shortest turn it is a little more than a second: by then all light of before is too old for the
         /// gate to count, and nothing new comes, for the fight stands still. 400 until T-264: of four who were called at any moment one in five was a name and nobody saw him.
         /// </summary>
-        private const float LongestWaitMs = 750;
+        private const float LongestWaitMs = 400;
         private WordPlace _nameBefore, _levelBefore;
         private (int Unit, ActionSlot Level) _onTheGlass;
         private bool _came, _stands, _goes, _isGone; // the painting has been seen, and whole, it is on its way out, and it has left before its time
@@ -149,7 +149,7 @@ namespace Game.Impact
 
         /// <summary>The score sheets of the fight, as soon as they are there: heroes who have one get their camera, their dark and dark enemies. Without: all as ever.</summary>
         public void Follow(MotionShow motion, BodyShow bodies) =>
-            (_motion, _bodies, _casting.Bodies, _camera, _shapes, _hits.Hurries) = (motion, bodies, bodies, new SheetCamera(_fight, motion, bodies, _player), new StruckShow(_fight, motion), i => motion.Of(i) is { Sheet: { Ability: { } } });
+            (_motion, _bodies, _casting.Bodies, _camera, _shapes, _hits.Hurries) = (motion, bodies, bodies, new SheetCamera(_fight, motion, bodies, _player), new StruckShow(_fight, motion) { ShadeOf = _casting.ShadeOf }, i => motion.Of(i) is { Sheet: { Ability: { } } });
 
         /// <summary>The paintings of this hero. A step without one, and a hero who has none, keeps the cut-in that everybody has.</summary>
         public void Hang(string unit, ShowcaseBook book)
@@ -272,6 +272,7 @@ namespace Game.Impact
             if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
             // Whoever wants no flashes sees the cut-in and nothing that shines beside it. The fight stands still, so the star of the blow before it would stay in sight.
             if (ReducedFlashes && _isOn && (_fight.Clock.Holds & Hold.CutIn) != 0) _hits.NoStars();
+            ClearTheStage(seconds);
             if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
             _camera?.Follow(seconds, ReducedShake, _layout);
@@ -306,6 +307,23 @@ namespace Game.Impact
             CountCutIn();
             Swell(seconds);
         }
+
+        /// <summary>
+        /// Alone, the fight stands still behind a cut-in. The fire of the blow before it would hang over the panel, and legs would stand under its bar: so the fire goes before the panel is there, and
+        /// the figures with it (T-264). In a fight together nothing waits, and nothing goes.
+        /// </summary>
+        private void ClearTheStage(float seconds)
+        {
+            var isClear = _holds && _isOn && _now.IsWhole;
+            _hush = isClear ? Math.Min(1, _hush + (seconds / GoesIn)) : Math.Max(0, _hush - (seconds / ComesIn));
+            _hits.Hush = _hush;
+            if (_effects != null) _effects.Hush = _hush;
+            for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = _hush;
+        }
+
+        // In seconds on a real clock.
+        private const float GoesIn = .07f, ComesIn = .1f;
+        private float _hush;
 
         // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
         /// <summary>What lies on the glass behind the painted fire and before it, as the last gate has it.</summary>
@@ -417,7 +435,8 @@ namespace Game.Impact
                 }
                 // Whoever else of us strikes him is answered too, a plain blow more softly.
                 else if (what.Type == BattleEventType.Hit && what.Source >= 0 && !_fight.Figures[what.Source].IsEnemy)
-                    _shapes?.Strike(what.Target, SlotOf(what) is { IsHeaviest: true, Slot: var slot } && IsArts(slot), strength: IsArts(SlotOf(what).Slot) ? 1 : SlotOf(what).Slot == ActionSlot.Basic ? StruckShow.ByABasic : StruckShow.ByASkill);
+                    _shapes?.Strike(what.Target, SlotOf(what) is { IsHeaviest: true, Slot: var slot } && IsArts(slot), strength: IsArts(SlotOf(what).Slot) ? 1 : SlotOf(what).Slot == ActionSlot.Basic ? StruckShow.ByABasic : StruckShow.ByASkill,
+                        rim: ShowcaseShow.LightOf(TintOf(_fight.Figures[what.Source].Unit.Config.Element)));
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest,
                     TouchOf(what), what.Type == BattleEventType.Hit ? SlotOf(what).Weight : 1, what.Type == BattleEventType.Hit ? what.HitIndex : 0);
                 if ((int)kind == strongest) strongest = -1;
@@ -1335,6 +1354,8 @@ namespace Game.Impact
             Array.Clear(_isAhead, 0, _isAhead.Length);
             _effects?.Clear();
             _shapes?.Clear();
+            _hush = 0;
+            foreach (var figure in _fight.Figures) figure.Veil = 0;
             _camera?.Forget();
             See(default);
             if (_isOn || _waits > 0) LetGo();

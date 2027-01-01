@@ -101,6 +101,24 @@ namespace Game.Effects
         /// </summary>
         public int Big { get; set; } = -1;
 
+        /// <summary>
+        /// A large picture comes before the field, and the fight stands still behind it: what burns there goes, 1 is all of it. What goes does not come again, for light that came back later
+        /// would be one more flash. Only the painted fire of a sheet that plays on is there again with it.
+        /// </summary>
+        public float Hush
+        {
+            get => _hush;
+            set
+            {
+                _hush = value;
+                if (Painted != null) Painted.Hush = value;
+                if (_hush < 1) return;
+                for (var i = 0; i < _runs.Length; i++) if (_runs[i].At <= _fight.Clock.Time) _runs[i].Lasts = 0;
+            }
+        }
+
+        private float _hush;
+
         public const float StepsBack = 6;
         private const float BesideTheBig = .55f;
         private float _bigness;
@@ -314,6 +332,7 @@ namespace Game.Effects
                 var comes = isLit || !run.Id.ComesWithTheHit ? 1 : Math.Min(1, (float)(time - run.At) / GrowsIn);
                 var beside = run.Source == _bigWas ? 0 : _bigness;
                 if (run.Wide > 0) share *= 1 - beside;
+                share *= 1 - _hush;
                 if (share <= 0) continue;
                 _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .4f) * comes * share, isLit ? 1 : .1f);
                 if (run.Wide > 0) EffectMoves.Great(_pen, (float)(time - run.At) * 1000 / SimInfo.TicksPerSecond, run.Wide * layout.Width, PlaceOf(run, layout));

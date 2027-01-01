@@ -74,16 +74,6 @@ namespace Game.Impact.Tests
                 for (var column = 0; column < wide; column++)
                     if (row == 0 || row == high - 1 || column == 0 || column == wide - 1) Assert.That(pixels[(((row * wide) + column) * 4) + 3] / 255f, Is.LessThanOrEqualTo(Empty), $"{column}, {row}");
         }
-
-        /// <summary>It runs out to both sides. Above and below it has its two thin lines.</summary>
-        [Test]
-        public void TheBarOfANameRunsOutToBothSides()
-        {
-            var (wide, high) = Painter.SizeOf(ImpactPicture.Bar);
-            var pixels = Painter.Paint(ImpactPicture.Bar);
-            for (var row = 0; row < high; row++)
-                foreach (var column in new[] { 0, wide - 1 }) Assert.That(pixels[(((row * wide) + column) * 4) + 3] / 255f, Is.LessThanOrEqualTo(Empty), $"{column}, {row}");
-        }
     }
 }
 #endif

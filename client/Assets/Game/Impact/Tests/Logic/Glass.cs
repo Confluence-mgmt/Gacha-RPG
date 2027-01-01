@@ -97,7 +97,7 @@ namespace Game.Impact.Tests
             Painted?.PutPlace(this, _layout);
             for (var i = 0; i < ImpactShow.BehindTheFigures && !isBare; i++) Put(show.Field[i]);
             var time = _fight.Clock.Time;
-            var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) > 0).OrderBy(f => _fight.Place(_layout, f).Order + (HasOrderOfBlows ? bodies?.Of(f.Unit.Index)?.Order ?? 0 : 0)).ToArray();
+            var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) * (1 - f.Veil) > .5f * f.OpacityAt(time - f.Late)).OrderBy(f => _fight.Place(_layout, f).Order + (HasOrderOfBlows ? bodies?.Of(f.Unit.Index)?.Order ?? 0 : 0)).ToArray();
             foreach (var figure in figures)
             {
                 var place = _fight.Place(_layout, figure);
@@ -127,7 +127,7 @@ namespace Game.Impact.Tests
                 }
                 var look = isBare ? default : show.LookOf(_who);
                 if (look.Halo > 0) PutHalo(figure, look.Halo);
-                for (var i = 0; i < StruckShow.RimCopies && look.Rim > 0; i++) Put(figure, time, (StruckShow.RimAt(i), StruckShow.RimShade, StruckShow.RimOf(look.Rim)));
+                for (var i = 0; i < StruckShow.RimCopies && look.Rim > 0; i++) Put(figure, time, (StruckShow.RimAt(i), look.RimShade, StruckShow.RimOf(look.Rim)));
                 Put(figure, time);
                 if (look.Dark > 0) Put(figure, time, ((0, 0), StruckShow.DarkShade, look.Dark));
             }

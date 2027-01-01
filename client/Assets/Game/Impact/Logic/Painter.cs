@@ -76,7 +76,7 @@ namespace Game.Impact
                 case ImpactPicture.Rush: return (Lines(x, y), 1);
                 case ImpactPicture.PanelLines: return (1, LinesOfPanel(x, y));
                 case ImpactPicture.Rays: return (1, Ray(x, y, far));
-                case ImpactPicture.Bar: return (1, Bar(x, y));
+                case ImpactPicture.Bar: return Bar(x, y);
                 case ImpactPicture.FigureBody: return Body(x, y);
                 default: return Front(x, y);
             }
@@ -123,13 +123,12 @@ namespace Game.Impact
             return rows;
         }
 
-        private static float Bar(float x, float y)
+        private static (float Light, float There) Bar(float x, float y)
         {
             const int strokes = 16;
             var line = Math.Min(strokes - 1, (int)((y + 1) / 2 * strokes));
-            // Each stroke of the brush ends somewhere else, and toward the ends the field comes through between them.
-            float far = Math.Abs(x), ends = .7f + (.3f * Chance(line, x < 0 ? 5 : 6)), runs = 1 - (Smooth((far - ends + .35f) / .35f) * .75f);
-            return runs * (1 - (.12f * Chance(line, 7))) * Part((1 - far) / .12f) * Part((.97f - Math.Abs(y)) / .05f);
+            // Lighter above than below, and each stroke of the brush a little other than the one beside it. It is solid: whoever stands behind it is not seen.
+            return (1 - (.3f * (1 - y) / 2) - (.1f * Chance(line, 7)) - (.04f * (1 + (float)Math.Sin((x * 5) + (line * 1.7f)))), 1);
         }
 
         private static float Lines(float x, float y)

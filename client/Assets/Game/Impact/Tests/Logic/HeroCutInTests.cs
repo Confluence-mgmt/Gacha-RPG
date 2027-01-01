@@ -104,7 +104,7 @@ namespace Game.Impact.Tests
                     reel.At(ms);
                     var hero = reel.Over[CutInShow.PaintAt];
                     float x = hero.X + ((sign.X - .5f) * hero.Width), y = hero.Y + ((sign.Y - .5f) * hero.Height), half = hero.Width * .06f, above = hero.Width * .09f, below = hero.Width * .03f;
-                    var foot = level == ActionSlot.Arts ? layout.FieldHeight - CutInShow.PanelFoot : reel.Over[CutInShow.PlateAt].Y - (reel.Over[CutInShow.PlateAt].Height * .8f / 3); // the dark behind the small word is soft since T-264 and three times as high: here stood the edge of its plate
+                    var foot = level == ActionSlot.Arts ? layout.FieldHeight - CutInShow.PanelFoot : reel.Over[CutInShow.PlateAt].Y - (reel.Over[CutInShow.PlateAt].Height / 2);
                     if (x - half >= 0 && x + half <= layout.Width && y - above >= 0 && y + below <= foot) continue;
                     wrong.Add($"{level} at {ms:0}: {x:0} {y:0} of {layout.Width:0} {foot:0}");
                     break;
