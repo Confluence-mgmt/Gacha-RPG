@@ -1,0 +1,106 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u02",
+  "name": "motion_d",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "c5571b457541fe83f8b64fe9f12c54b9c287d08973dda6c8b7db0d7deb0d0f99",
+    "bytes": 3746398
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "f9acf51cd8bc8e2331bfb471ff6cf378abcc2c49b9d79ac02ab30140a82adbb2"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "press",
+      "shows": "She presses the tide down, head bowed, eyes on the ground, the cape is blown up high behind her.",
+      "weapon": "The staff stands upright at the left, its lower end struck on the ground in front of her, both hands closed round the shaft one above the other, the lantern hangs at the left.",
+      "stands": "Feet wide apart and flat, knees deeply bent, hips low between them."
+    },
+    {
+      "name": "command",
+      "shows": "She commands with the open hand, which is stretched out to the left at the height of the shoulder, a stern look, the cape streams to the right.",
+      "weapon": "The other hand holds the staff upright behind her at the right, its lower end on the ground, the lantern hangs between the staff and her hood.",
+      "stands": "She stands upright, front foot pointing left, hips straight above the feet."
+    },
+    {
+      "name": "recoil",
+      "shows": "The end after a strong push, her body leans back to the right, chin up, calm eyes, the cape settles behind her.",
+      "weapon": "Both closed hands hold the shaft level at the waist, its lower end shows behind her at the right, the lantern hangs at the left.",
+      "stands": "The back knee is bent and carries her, the front leg is straight with the heel down, hips to the right."
+    },
+    {
+      "name": "sink",
+      "shows": "She sinks slowly through the air, head bowed, eyes closed, the cape streams straight up behind her at the right.",
+      "weapon": "Both closed hands hold the staff close in front of her body, it leans a little, the lantern hangs beside her head at the left.",
+      "stands": "Both knees are drawn up in front, the feet under the hips point down and touch nothing."
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw FOUR drawings of this one figure on one picture, two above and two below, each alone in its own quarter with empty background between them, nothing touches or crosses the middle lines.\nPicture 2 is a rough plan of colored blocks for these poses. Copy from it only the pose, the outline of the limbs, the size and the place on the picture. The figure itself, her face, hair, clothes, staff, lantern and finish are those of picture 1. The blocks are no style: arms and legs taper and bend softly under cloth, no tubes, no joints, no flat areas.\nThey are key drawings of one attack animation, so all of them show exactly the same person at exactly the same size: the same slim young sorceress, same face, same long light violet hair, deep violet hood and cape with thin gold edges and a pale blue lining, violet tunic with a dark belt, dark tights and dark boots.\nThe weapon in every drawing is the same one: the staff of dark driftwood, a straight shaft with one gold ring below its bent top, from which hangs one great gold lantern with pale blue water inside, as large as her head. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.\nUPPER LEFT, faces left: She presses the tide down, head bowed, eyes on the ground, the cape is blown up high behind her. The staff stands upright at the left, its lower end struck on the ground in front of her, both hands closed round the shaft one above the other, the lantern hangs at the left. Feet wide apart and flat, knees deeply bent, hips low between them.\nUPPER RIGHT, faces left: She commands with the open hand, which is stretched out to the left at the height of the shoulder, a stern look, the cape streams to the right. The other hand holds the staff upright behind her at the right, its lower end on the ground, the lantern hangs between the staff and her hood. She stands upright, front foot pointing left, hips straight above the feet.\nLOWER LEFT, faces left: The end after a strong push, her body leans back to the right, chin up, calm eyes, the cape settles behind her. Both closed hands hold the shaft level at the waist, its lower end shows behind her at the right, the lantern hangs at the left. The back knee is bent and carries her, the front leg is straight with the heel down, hips to the right.\nLOWER RIGHT, faces left: She sinks slowly through the air, head bowed, eyes closed, the cape streams straight up behind her at the right. Both closed hands hold the staff close in front of her body, it leans a little, the lantern hangs beside her head at the left. Both knees are drawn up in front, the feet under the hips point down and touch nothing.\nEach drawing is seen from the side, strong clear silhouette, big readable pose, calm, light and proud, the force comes from the staff and from the cloth and never from muscle.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain color as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2026-12-29T07:55:41Z",
+  "terms": {
+    "read_on": "2026-12-29",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-29/provider-d8cde71dc895.txt",
+        "sha256": "d8cde71dc89557e441eaf9572a7cf69e4a71b98c7f057d55d6abf88f03abf6ae"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-29/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-29/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u02/still/battle/level-0-1/generated.png",
+      "sha256": "ee8eb5a9221448cb444b4d7590725235c132b8d8fdc9ca10c2c3c44f7b48768f"
+    },
+    {
+      "path": "art-src/units/u02/still/guide_motion_d/guide_motion_d.png",
+      "sha256": "fe49a736613d82c49edd2b8ba7e38ae642c7389c3264df174836c3a90a9ff6fb"
+    }
+  ],
+  "request_id": "01a2c0cc-471f-7e80-a55d-42375ebc4c9f",
+  "reservation": "d9a7d55f56f14a18adb0bb95c029a54c",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.075229992,
+    "state": "reported",
+    "estimate_usd": 0.6474,
+    "basis": "at most 3295 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

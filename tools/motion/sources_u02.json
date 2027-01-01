@@ -1,0 +1,46 @@
+{
+ "about": "What Maren's film and pack are made of (T-240), places from the root of the project. MOTION_HOME=<folder> tools/motion/run.sh prep.py tools/motion/sources_u02.json, then MOTION_UNIT=u02 for play.py, check.py and film.sh. idle0 to idle3 are her still; staff.py lets the lantern swing in them. Who made each picture stands in the asset.json beside it. painted: the try named as chosen in shapes_water.json, a test holds both together.",
+ "from_project": true,
+ "element": "water",
+ "field": {
+  "far": "art-src/units/menu/still/field_a_far2/level-0-1/generated.png",
+  "middle": "art-src/units/menu/still/field_a_mid2/level-0-1/generated.png",
+  "ground": "art-src/units/menu/still/field_a_ground/level-0-1/generated.png"
+ },
+ "enemy": "art-src/units/menu/still/boss_giant2/level-0-1/generated.png",
+ "enemy_hurt": "art-src/units/menu/still/giant_hurt/level-0-1/generated.png",
+ "enemy_fight": "art-src/units/menu/still/giant_fight/level-0-1/generated.png",
+ "poses": {
+  "idle0": "art-src/units/u02/still/pixels/pixels.png",
+  "idle1": "art-src/units/u02/still/pixels/pixels.png",
+  "idle2": "art-src/units/u02/still/pixels/pixels.png",
+  "idle3": "art-src/units/u02/still/pixels/pixels.png",
+  "raise": "art-src/units/u02/motion/raise.png",
+  "hip": "art-src/units/u02/motion/hip.png",
+  "thrust": "art-src/units/u02/motion/thrust.png",
+  "float": "art-src/units/u02/motion/float.png",
+  "run": "art-src/units/u02/motion/run.png",
+  "run_b": "art-src/units/u02/motion/run_b.png",
+  "sweep": "art-src/units/u02/motion/sweep.png",
+  "hurt": "art-src/units/u02/motion/hurt.png",
+  "kneel": "art-src/units/u02/motion/kneel.png",
+  "lying": "art-src/units/u02/motion/lying.png",
+  "calm": "art-src/units/u02/motion/calm.png",
+  "win": "art-src/units/u02/motion/win.png",
+  "press": "art-src/units/u02/motion/press.png",
+  "command": "art-src/units/u02/motion/command.png",
+  "recoil": "art-src/units/u02/motion/recoil.png",
+  "sink": "art-src/units/u02/motion/sink.png",
+  "high": "art-src/units/u02/motion/high.png",
+  "bring": "art-src/units/u02/motion/bring.png"
+ },
+ "staff": "tools/motion/weapon_u02.json",
+ "painted": {
+  "pillar": "art-src/units/effects/still/water_pillar/level-0-2/generated.png",
+  "burst": "art-src/units/effects/still/water_burst/level-0-2/generated.png",
+  "slash_b": "art-src/units/effects/still/water_wave/level-0-1/generated.png",
+  "slash_a": "art-src/units/effects/still/water_slash_a/level-0-1/generated.png",
+  "crack": "art-src/units/effects/still/water_pool/level-0-1/generated.png"
+ },
+ "effects": "art-src/units/effects/still"
+}
