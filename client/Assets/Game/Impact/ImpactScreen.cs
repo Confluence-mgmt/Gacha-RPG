@@ -141,8 +141,8 @@ namespace Game.Impact
                 }
                 _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _paintings!.Of, _art!, _colors, _names.SelectMany(n => n), _words.Arts, show.Over);
             }
-            var cutIn = show.CutIn;
-            _cutIn.Paint(show.Over, show.CutInBottom, show.Name, show.LevelWord, cutIn.IsOn ? (_names[cutIn.Unit][cutIn.Level - ActionSlot.Arts], _words.Arts[cutIn.Level - ActionSlot.Arts]) : ((string, string)?)null);
+            var (unit, level) = show.OnTheGlass;
+            _cutIn.Paint(show.Over, show.CutInBottom, show.Name, show.LevelWord, show.CutIn.IsOn ? (_names[unit][level - ActionSlot.Arts], _words.Arts[level - ActionSlot.Arts]) : ((string, string)?)null);
         }
 
         /// <summary>A finger on a card, in the moment when it counts. The units of this player are the first ones of the fight, or those with his number.</summary>

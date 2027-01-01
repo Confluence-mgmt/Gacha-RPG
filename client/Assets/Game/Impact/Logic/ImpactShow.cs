@@ -595,7 +595,8 @@ namespace Game.Impact
             for (var i = 0; i < figures.Count && !figures[i].IsEnemy; i++)
             {
                 if (TicksToTheHeaviest(figures[i].Unit) is not { } ticks || ticks <= 0) continue;
-                var seconds = (ticks - _fight.Clock.Blend) / (SimInfo.TicksPerSecond * _fight.Clock.Speed);
+                // Between the blows of several Arts the fight runs slower (Casting.PaceNow): the next one is as far away as the player waits for it, not as few ticks.
+                var seconds = (ticks - _fight.Clock.Blend) / (SimInfo.TicksPerSecond * _fight.Clock.Speed * Math.Max(.01f, _fight.Pace));
                 if (seconds < least) (least, element) = (seconds, figures[i].Unit.Config.Element);
             }
             return (least, element);
@@ -851,7 +852,7 @@ namespace Game.Impact
         {
             // His cut-in is on its way: the dark comes together with its panel, for one change is enough.
             var waits = _isOn && _now.Unit == _camera!.Leader && !_hasRushed;
-            var most = _rules.Dark.ArtsBp / 10_000f;
+            var most = (float)(_rules.Dark.ArtsBp / 10_000f); // the cast is needed: below it is compared with a field, and Unity keeps the quotient more exact than a field
             var (stays, red, green, blue) = _camera!.Veil(true);
             var planned = FilmColor.Over(stays, red, green, blue).Alpha;
             if (ReducedFlashes) planned = Math.Min(planned, most);
