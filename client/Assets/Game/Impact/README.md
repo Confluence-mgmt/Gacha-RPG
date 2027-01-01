@@ -61,7 +61,7 @@ The nine others have all three from the key picture that the menus show too, cut
 
 **A judge without words** (28 December 2026) got the three as strips of moments, without name, level or order, with the same drawing in all: band, whole picture, close then wide, as it should be (90, 75 and 75% sure). They found the gold line across her hair, a dull night in the last one and a close look that began at the belt; all three were changed afterwards. Not seen by them: speed.
 
-**Judges of T-217** (1 January 2027), two fresh ones each time, 7 rows of add-on 12.1 (a cut-in has no controls): see the pull request.
+**Judges of T-217** (1 January 2027), two fresh ones each time, 7 rows of add-on 12.1 (a cut-in has no controls): 9 and 10 of 14, after the first repair 10 and 10, after the second 10 and 10. The goal was 12. What holds it back, in the words of all six: one drawing for three steps, so the Super Arts shows no new action, and a look around it that could be of any game. The first ends only with the bought showcases (R95). Full marks each time for order and character.
 
 To look at all ten: `HERO_CUTINS=all HERO_SCALE=1 dotnet test client/Dotnet/Tests --filter Name~OfEachHero` (also `HERO_MS`, `HERO_PHONE`), then `art-src/u01/showcase/words.py client/Build/effects/heroes` lays the words over them.
 
