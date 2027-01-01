@@ -74,7 +74,7 @@ namespace Game.Client.Tests
             Assert.AreEqual(Allowed, users);
         }
 
-        private static readonly string[] Allowed = 
+        private static readonly string[] Allowed =
         {
             "GameTime.cs: Time.unscaledDeltaTime",
             "PurchasesFeature.cs: Time.realtimeSinceStartupAsDouble", // how long a store has to answer: that is real time
