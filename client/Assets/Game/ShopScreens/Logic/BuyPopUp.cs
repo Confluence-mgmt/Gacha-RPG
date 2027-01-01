@@ -45,11 +45,7 @@ namespace Game.ShopScreens
             for (var i = 0; i < gives.Length; i++)
             {
                 var (row, thing) = (i, gives[i]);
-                yield return Make.Part("Gives/" + row, "art", "middle", 130, 704 + step * row, step - 12, step - 12, e =>
-                {
-                    if (Things.IsUnit(thing.Item)) e.Art = Things.Face(thing.Item);
-                    else (e.Art, e.Tint) = ("icon_" + ShopWords.Icon(thing.Item), Things.Tint(thing.Item));
-                });
+                foreach (var e in ShopArt.Parts("Gives/" + row, "middle", 130, 704 + step * row, step - 12, thing.Item)) yield return e;
                 yield return Make.Text("Gives/" + row + "/Name", "middle", 130 + step + 12, 704 + step * row + (step - 12) / 2 - 30, 740, 60, ShopWords.Amount(words, thing, _count));
             }
             var notes = new List<string>();
