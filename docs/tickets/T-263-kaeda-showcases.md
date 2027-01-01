@@ -19,8 +19,8 @@
 2. True Arts: like a knight, both hands on the grip, sword pointing down, close cut. Super Arts: sword drawn back over her head. Both by R95, the same woman as `showcase_arts_2`
 3. Both are cut out without leftover ground and lie where the app looks for them, each with its aura; what R120 asks has a test
 4. The three side by side, and each in a picture of a fight at 1080 x 2400
-5. Somebody who did not make the painting looks enlarged at both eyes, each hand and each joint, and at True Arts small: if the sword is not seen at once, it is refused. A fresh judge finds the anatomy right, the same person three times, and Super Arts the strongest
-6. The person has seen them
+5. Somebody who did not make the painting looks enlarged at both eyes, each hand and each joint, and at True Arts small: if the sword is not seen at once, it is refused. A fresh judge finds the anatomy right, the same person three times, and Super Arts the strongest. A judge's "fine" releases nothing (R121)
+6. The person has seen them and was asked about eyes and hands one by one. They go into the game before that word, and the person can refuse them afterwards (R121)
 
 **Must-hold:** 2
 
