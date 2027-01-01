@@ -7,6 +7,7 @@ PATIENCE = 10_000  # milliseconds of the game: the DeadEnd alarm in the app has 
 FIRST = 240  # the same before its first word: it starts, and makes its first picture
 FROZEN = 90  # real seconds without a sign of life. The app gives one every 5 s (SignOfLife in RobotRunner.cs). One picture, drawn by the processor, takes less than a second, the first of a page a few
 LONGEST = 240_000  # a page that changes for ever leads nowhere either
+LOADS = 5000  # milliseconds in which a fight is put up, and nobody looks. In the app of 1 January 2027 (aea7e432) a look in the one moment before its cards had a place killed the robot's own thread, and that looked like a frozen game
 LOOK = ROOT / "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json"
 
 
@@ -49,6 +50,7 @@ class Player:
         if not order.startswith("wait"):
             print(f"{self.ms / 1000:8.2f} s  {order:<34} {words:<28} {before}" + (f"  ->  {self.page}" if self.page != before else ""), file=self.taps, flush=True)
         if answer["deadEnd"]: self.dead(answer["deadEnd"])
+        if self.page.startswith("Battle") and not before.startswith("Battle"): return self.do(f"wait {LOADS}")
         return answer
 
     def close(self):

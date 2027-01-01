@@ -164,6 +164,16 @@ class Play(unittest.TestCase):
         self.assertEqual(1, handed.call_count)
         self.assertNotIn("Skipped", taps)
 
+    def test_nobody_looks_while_a_fight_is_put_up(self):
+        """A look in that moment ended the robot in the app of 1 January 2027."""
+        told, ask = [], play.Player.ask
+        def asks(player, order): told.append(order); return ask(player, order)
+        def steps(p): p.until("In"); p.do("tap 50 22"); p.look()
+        pages = {"first": "Home", "Home": {"ways": {"In": "Battle"}}, "Battle": {"ways": {"Menu": None}}}
+        with unittest.mock.patch.object(play.Player, "ask", asks): green, report, *_ = self.play(pages, self.script(steps))
+        self.assertTrue(green, report)
+        at = told.index("tap 50 22"); self.assertEqual(["wait 5000", "look"], told[at + 1:at + 3])
+
     def test_whoever_reads_needs_time_for_each_word(self):
         page = lambda text: {"layouts": [{"screen": "s", "layout": {"elements": [{"text": text}]}}, {"screen": "other", "layout": {"text": "not in front"}}]}
         way = {"screen": "s", "id": "Go"}
