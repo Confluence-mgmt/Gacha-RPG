@@ -89,16 +89,19 @@ namespace Game.UiKit
         /// <param name="window">Where it can be seen, when it is a part of a list that moves.</param>
         /// <param name="taller">How many times as high as drawn the box is, for larger words: Placing.Taller.</param>
         /// <param name="room">Where its words may grow, if not in all of their place: Placing.RoomFor.</param>
-        public static IReadOnlyList<Piece> Build(Element element, Box box, Look look, Box? window = null, float taller = 1, Box? room = null)
+        /// <param name="below">What the page has drawn before, the nearest part first: words without a plate of their own lie on it.</param>
+        /// <param name="jewel">It is the one main call of its page: Jewel.</param>
+        public static IReadOnlyList<Piece> Build(Element element, Box box, Look look, Box? window = null, float taller = 1, Box? room = null, IEnumerable<IReadOnlyList<Piece>>? below = null, bool jewel = false)
         {
             if (!Known.TryGetValue(element.Part, out var build)) throw new FormatException(element.Id + ": there is no part '" + element.Part + "'");
-            var pen = new Pen(element, new Box(box.X, box.Y, box.Width, box.Height / taller), look);
+            var pen = new Pen(element, new Box(box.X, box.Y, box.Width, box.Height / taller), look) { Calls = jewel };
             build(pen);
             pen.Finish();
             if (element.Part == "art" && pen.Pieces.Count > 0) pen.Pieces[0].Turn = element.Turn;
             if (taller != 1) Larger.Stretch(pen.Pieces, box.Y, taller, look);
-            if (look.LetterScale > 1) Larger.Fit(pen.Pieces, look, room);
             foreach (var p in pen.Pieces) p.Window = window;
+            Under.Mark(pen.Pieces, look, below);
+            if (look.LetterScale > 1) Larger.Fit(pen.Pieces, look, room);
             return pen.Pieces;
         }
 
@@ -111,7 +114,8 @@ namespace Game.UiKit
             {
                 if (!p.Plate("disc", tint)) p.Icon("/Icon", b.Part(b.Width * .27f, b.Height * .12f, b.Width * .46f, b.Height * .46f), e.Icon ?? "map", role + "Icon");
                 p.Word("/Label", b.Part(b.Width * .08f, b.Height * .565f, b.Width * .84f, b.Height * .22f), e.Text, role == "main" ? "mainBig" : "section");
-                if (e.Text2 != null) p.Word("/Cost", b.Part(b.Width * .3f, b.Height * .81f, b.Width * .4f, b.Height * .13f), e.Text2, "mainSmall");
+                if (e.Text2 != null) p.Word("/Cost", b.Part(b.Width * .3f, b.Height * .81f, b.Width * .4f, b.Height * .13f), e.Text2, "small");
+                if (p.Calls) p.Ornament("/Wing", b, Jewel.Round, 1);
                 return;
             }
             if (e.Form == "arch")
@@ -123,7 +127,15 @@ namespace Game.UiKit
                 return;
             }
             var back = e.Form == "back";
+            if (p.Calls)
+            {
+                // Behind the plate, as if they grew out of it.
+                float high = b.Height * 1.06f, wide = high * .62f;
+                p.Ornament("/Wing left", b.Part(-wide * .42f, -b.Height * .15f, wide, high), Jewel.Left, 0);
+                p.Ornament("/Wing right", b.Part(b.Width - wide * .58f, -b.Height * .15f, wide, high), Jewel.Right, 0);
+            }
             var painted = p.Plate(back ? "back" : plate, tint);
+            var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
             float left = back ? 44 : 14, right = p.E.Text2 != null ? 28 : 14;
             if (e.Icon != null && !painted)
@@ -133,8 +145,8 @@ namespace Game.UiKit
                 left += size + 12;
             }
             var two = e.Text2 != null;
-            p.Word("/Label", b.Part(left, (two ? 12 : 8) + sink, b.Width - left - right, two ? b.Height * .52f - 10 : b.Height - 16), e.Text, e.Role ?? (painted ? "title" : role));
-            if (two) p.Word("/Line", b.Part(left, b.Height * .54f + sink, b.Width - left - right, b.Height * .46f - 14), e.Text2, role + "Small");
+            p.Word("/Label", b.Part(left, (two ? 12 : 8) + sink, b.Width - left - right, two ? b.Height * .52f - 10 : b.Height - 16), e.Text, e.Role ?? (painted ? "title" : role), color: ink);
+            if (two) p.Word("/Line", b.Part(left, b.Height * .54f + sink, b.Width - left - right, b.Height * .46f - 14), e.Text2, role + "Small", color: ink);
         }
 
         private static void IconButton(Pen p)
@@ -183,7 +195,7 @@ namespace Game.UiKit
 
         private static void Panel(Pen p)
         {
-            p.Plate("panel", p.E.Tint ?? "panel");
+            p.Plate("panel", p.Hue);
             var top = 20f;
             if (p.E.Text != null)
             {
@@ -503,7 +515,7 @@ namespace Game.UiKit
         {
             var e = p.E;
             var b = p.Box;
-            p.Plate("row", e.Tint ?? "panel");
+            p.Plate("row", p.Hue);
             var left = 24f;
             if (e.Art != null || e.Icon != null)
             {
@@ -543,7 +555,7 @@ namespace Game.UiKit
         {
             var e = p.E;
             var b = p.Box;
-            p.Plate("row", e.Tint ?? "panel");
+            p.Plate("row", p.Hue);
             p.Free = 150;
             p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
             // form no-goals: a stage that never has any, such as a daily one. Three empty ones would say that it does.
@@ -655,6 +667,12 @@ namespace Game.UiKit
 
             /// <summary>How much of the right end takes no tap, because another part lies there.</summary>
             public float Free { get; set; }
+
+            /// <summary>It is the one main call of its page.</summary>
+            public bool Calls { get; set; }
+
+            /// <summary>The color of a row or a box: that of its page, if it says none of its own.</summary>
+            public string Hue => E.Tint is null or "panel" ? _look.Hue : E.Tint;
             public Element E { get; }
             public Box Box { get; }
             public State State => E.State;
@@ -706,6 +724,13 @@ namespace Game.UiKit
                 else _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts, Cover = cover });
             }
 
+            /// <summary>Gold round the plate. Only on a part that can be used: what is dull or still loads calls nobody.</summary>
+            public void Ornament(string name, Box box, string picture, int layer)
+            {
+                if (State == State.Disabled || State == State.Loading || Dull) return;
+                _pieces.Insert(layer == 0 ? 0 : _pieces.Count, new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture });
+            }
+
             public void Icon(string name, Box box, string icon, string tint, string counts = "box")
             {
                 if (State == State.Loading) Bone(name, box.Grown(-box.Width * .12f));
@@ -742,7 +767,7 @@ namespace Game.UiKit
                 if (full > 0) _pieces.Add(new Piece(E.Id + name + "/Fill", PieceKind.Picture, inside.Part(0, 0, inside.Width * full, inside.Height)) { Picture = "bar_fill", Tint = State == State.Disabled ? "off" : tint });
             }
 
-            public void Word(string name, Box box, string? text, string role, string align = "center", bool lines = false, bool keep = false)
+            public void Word(string name, Box box, string? text, string role, string align = "center", bool lines = false, bool keep = false, string color = "")
             {
                 if (string.IsNullOrEmpty(text) && !keep) return;
                 if (State == State.Loading)
@@ -761,7 +786,7 @@ namespace Game.UiKit
                     Align = align,
                     Lines = lines,
                     Counts = "text",
-                    WordColor = (State == State.Disabled || Dull) && role != "onStar" ? "offText" : "",
+                    WordColor = (State == State.Disabled || Dull) && role != "onStar" ? "offText" : color,
                 });
             }
 
@@ -788,7 +813,7 @@ namespace Game.UiKit
                 {
                     case State.Pressed when E.Form != "stand" && !first.Picture.EndsWith("_down", StringComparison.Ordinal):
                         // Right on the plate, under the words: they stay as clear as before.
-                        _pieces.Insert(1, new Piece(E.Id + "/Pressed", PieceKind.Picture, Box) { Picture = "edge_down", Tint = "shade" });
+                        _pieces.Insert(_pieces.IndexOf(first) + 1, new Piece(E.Id + "/Pressed", PieceKind.Picture, Box) { Picture = "edge_down", Tint = "shade" });
                         break;
                     case State.Loading when _pieces.All(p => p.Picture != "bone"):
                         Bone("/Soon", Box.Part(Box.Width * .3f, Box.Height * .4f, Box.Width * .4f, Box.Height * .2f));

@@ -208,7 +208,7 @@ namespace Game.UiKit
                 // Off while it is set up: a TextMeshPro that wakes up without a font looks for a default one, and there is none.
                 holder.SetActive(false);
                 var text = holder.AddComponent<TextMeshProUGUI>();
-                _art.Dress(text, p.Role, p.WordColor);
+                _art.Dress(text, p.Role, p.WordColor, p.Bare);
                 text.fontSize = _art.Look.Role(p).Size;
                 text.alignment = p.Align == "left" ? TextAlignmentOptions.CaplineLeft : p.Align == "right" ? TextAlignmentOptions.CaplineRight : TextAlignmentOptions.Capline;
                 text.text = line;

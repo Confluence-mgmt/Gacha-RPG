@@ -124,11 +124,13 @@ namespace Game.UiKit
             return _menuFonts[role.FontFile] = font;
         }
 
-        public Material LettersMaterial(string roleName)
+        /// <param name="bare">Without the outline of the role: Piece.Bare.</param>
+        public Material LettersMaterial(string roleName, bool bare = false)
         {
-            if (_materials.TryGetValue(roleName, out var material)) return material;
-            var role = Look.Role(roleName);
-            material = new Material(Letters(role).material) { name = roleName };
+            var name = bare ? roleName + " bare" : roleName;
+            if (_materials.TryGetValue(name, out var material)) return material;
+            var role = bare ? Look.Role(roleName).Plain() : Look.Role(roleName);
+            material = new Material(Letters(role).material) { name = name };
             if (role.Outline != "")
             {
                 var look = Lettering.For(role);
@@ -141,18 +143,18 @@ namespace Game.UiKit
                 material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, look.ShadowDown);
                 material.SetFloat(ShaderUtilities.ID_UnderlayDilate, look.OutlineWidth);
             }
-            return _materials[roleName] = material;
+            return _materials[name] = material;
         }
 
         /// <summary>
         /// Everything about a word in uGUI but its place and its letters. Its object has to be off meanwhile: a TextMeshPro that wakes up
         /// without a font looks for a default one, and there is none.
         /// </summary>
-        public void Dress(TextMeshProUGUI text, string roleName, string wordColor = "")
+        public void Dress(TextMeshProUGUI text, string roleName, string wordColor = "", bool bare = false)
         {
             var role = Look.Role(roleName);
             text.font = Letters(role);
-            text.fontSharedMaterial = LettersMaterial(roleName);
+            text.fontSharedMaterial = LettersMaterial(roleName, bare);
             text.fontSize = role.Size;
             if (role.Slant) text.fontStyle = FontStyles.Italic;
             text.color = Color(wordColor == "" ? role.Color : wordColor);

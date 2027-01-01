@@ -61,11 +61,12 @@ namespace Game.UiKit.Tests
             var light = 1f;
             foreach (var p in below.Where(p => p.Kind == PieceKind.Picture))
             {
-                var token = p.Tint != "" ? p.Tint : p.Picture.Contains('-') ? p.Picture.Substring(p.Picture.LastIndexOf('-') + 1) : ""; // panel-panel is painted in that color
-                var plate = p.Counts == "box" || p.Picture == "ground";
+                var token = p.Tint != "" ? p.Tint : p.Picture.Contains('-') ? p.Picture.Substring(p.Picture.LastIndexOf('-') + 1).Replace("_down", "") : ""; // panel-panel is painted in that color
+                if (p.Picture.Split('-')[0] == "card") token = "card"; // dark inside, whatever its edge says. PaintedTests holds these colors against the pictures
+                var plate = p.Counts == "box" || p.Picture == "ground" || look.PlateOf(p) != null;
                 if (!plate && p.Tint != "") continue; // a line, a sign or a fade is not all of the ground
-                if (!plate || !look.HasColor(token)) light = 1;
-                else light += (Light(look.Color(token)) - light) * look.Color(token).A;
+                if (!plate || !look.HasColor(token) && !look.HasColor("plate_" + token)) light = 1;
+                else light += (Light(p.Tint == "" || token == "card" ? look.Plate(token) : look.Color(token)) - light) * look.Plate(token).A;
             }
             return light;
         }

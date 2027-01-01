@@ -83,8 +83,8 @@ namespace Game.Menu
         /// <summary>False: a place without the top bar, as a town.</summary>
         public virtual bool HasTopBar => Foot != MenuFoot.Quests;
 
-        /// <summary>The bright place: only for Home, the portal and rooms. Behind anything to read it is the dark and soft one, made out of the same picture (Preview~/quiet_ground.py).</summary>
-        public const string BrightGround = "place", QuietGround = "place_quiet";
+        /// <summary>The bright place: only for Home, the portal and rooms. Behind anything to read it is the dark one without color, made out of the same picture (Art/UiKit/Paint~/calm.py).</summary>
+        public const string BrightGround = "place", QuietGround = "place_calm";
 
         /// <summary>The picture behind it. Null: the page brings one itself, as its first part.</summary>
         public virtual string? Ground => QuietGround;

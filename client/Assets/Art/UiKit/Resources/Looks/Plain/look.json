@@ -6,78 +6,78 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0471,
-     0.0157,
-     0.1255
+     0.0275,
+     0.0314,
+     0.051
     ],
-    "hex": "#0C0420",
-    "alpha": 0.72
+    "hex": "#07080D",
+    "alpha": 0.78
    }
   },
   "night": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.102,
-     0.051,
-     0.2275
+     0.0588,
+     0.0667,
+     0.0941
     ],
-    "hex": "#1A0D3A"
+    "hex": "#0F1118"
    }
   },
   "panel": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2275,
-     0.1647,
-     0.4706
+     0.1725,
+     0.1961,
+     0.251
     ],
-    "hex": "#3A2A78"
+    "hex": "#2C3240"
    }
   },
   "raised": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2902,
-     0.2196,
-     0.5804
+     0.1686,
+     0.1882,
+     0.2392
     ],
-    "hex": "#4A3894"
+    "hex": "#2B303D"
    }
   },
   "well": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.102,
-     0.0627,
-     0.2118
+     0.0706,
+     0.0784,
+     0.1098
     ],
-    "hex": "#1A1036"
+    "hex": "#12141C"
    }
   },
   "edge": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.8471,
-     0.8078,
-     0.9647
+     0.5451,
+     0.5647,
+     0.6353
     ],
-    "hex": "#D8CEF6"
+    "hex": "#8B90A2"
    }
   },
   "title": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.3529,
      0.2275,
-     0.6588
+     0.2549,
+     0.3294
     ],
-    "hex": "#5A3AA8"
+    "hex": "#3A4154"
    }
   },
   "bar": {
@@ -95,11 +95,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2627,
-     0.1961,
-     0.5412
+     0.2275,
+     0.2588,
+     0.3373
     ],
-    "hex": "#43328A"
+    "hex": "#3A4256"
    }
   },
   "text": {
@@ -117,33 +117,33 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.8392,
-     0.8,
-     0.9608
+     0.8039,
+     0.8196,
+     0.8627
     ],
-    "hex": "#D6CCF5"
+    "hex": "#CDD1DC"
    }
   },
   "outline": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0706,
-     0.0235,
-     0.1216
+     0.0431,
+     0.0392,
+     0.0706
     ],
-    "hex": "#12061F"
+    "hex": "#0B0A12"
    }
   },
   "shade": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0706,
-     0.0235,
-     0.1216
+     0.0431,
+     0.0392,
+     0.0706
     ],
-    "hex": "#12061F"
+    "hex": "#0B0A12"
    }
   },
   "paper": {
@@ -172,22 +172,22 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     1.0,
-     1.0,
-     1.0
+     0.1647,
+     0.0784,
+     0.0196
     ],
-    "hex": "#FFFFFF"
+    "hex": "#2A1405"
    }
   },
   "button": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2431,
-     0.3333,
-     0.7843
+     0.2667,
+     0.4078,
+     0.8235
     ],
-    "hex": "#3E55C8"
+    "hex": "#4468D2"
    }
   },
   "danger": {
@@ -227,11 +227,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.0392,
-     0.0667,
-     0.0941
+     0.0431,
+     0.051,
+     0.0706
     ],
-    "hex": "#0A1118"
+    "hex": "#0B0D12"
    }
   },
   "progress": {
@@ -326,55 +326,55 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.549,
-     1.0,
-     0.7686
+     0.4902,
+     0.9412,
+     0.6588
     ],
-    "hex": "#8CFFC4"
+    "hex": "#7DF0A8"
    }
   },
   "off": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.4706,
-     0.4471,
-     0.5647
+     0.4314,
+     0.4431,
+     0.4902
     ],
-    "hex": "#787290"
+    "hex": "#6E717D"
    }
   },
   "offText": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.8471,
-     0.8235,
-     0.9176
+     0.851,
+     0.8588,
+     0.8902
     ],
-    "hex": "#D8D2EA"
+    "hex": "#D9DBE3"
    }
   },
   "faded": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.7843,
-     0.7529,
-     0.8784
+     0.7059,
+     0.7216,
+     0.7765
     ],
-    "hex": "#C8C0E0"
+    "hex": "#B4B8C6"
    }
   },
   "bone": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.4157,
-     0.3529,
-     0.6824
+     0.3373,
+     0.3569,
+     0.4235
     ],
-    "hex": "#6A5AAE"
+    "hex": "#565B6C"
    }
   },
   "knob": {
@@ -712,6 +712,237 @@
   },
   "low": {
    "$value": "{color.alarm}"
+  },
+  "hue_units": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1216,
+     0.2549,
+     0.3137
+    ],
+    "hex": "#1F4150"
+   }
+  },
+  "hue_equip": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.2863,
+     0.2078,
+     0.1412
+    ],
+    "hex": "#493524"
+   }
+  },
+  "hue_shop": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1373,
+     0.2745,
+     0.2196
+    ],
+    "hex": "#234638"
+   }
+  },
+  "hue_summon": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.2549,
+     0.1882,
+     0.3725
+    ],
+    "hex": "#41305F"
+   }
+  },
+  "hue_quests": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1686,
+     0.2275,
+     0.4078
+    ],
+    "hex": "#2B3A68"
+   }
+  },
+  "hue_fight": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.3529,
+     0.1529,
+     0.1882
+    ],
+    "hex": "#5A2730"
+   }
+  },
+  "hue_people": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.2275,
+     0.2275,
+     0.3451
+    ],
+    "hex": "#3A3A58"
+   }
+  },
+  "bar_ground": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0745,
+     0.0863,
+     0.1176
+    ],
+    "hex": "#13161E"
+   }
+  },
+  "hp": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.5451,
+     0.9059,
+     0.6039
+    ],
+    "hex": "#8BE79A"
+   }
+  },
+  "atk": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.6039,
+     0.5255
+    ],
+    "hex": "#FF9A86"
+   }
+  },
+  "def": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.549,
+     0.7765,
+     1.0
+    ],
+    "hex": "#8CC6FF"
+   }
+  },
+  "plate_card": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.149,
+     0.1647,
+     0.2118
+    ],
+    "hex": "#262A36"
+   }
+  },
+  "plate_button": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.2667,
+     0.4039,
+     0.8196
+    ],
+    "hex": "#4467D1"
+   }
+  },
+  "plate_danger": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8039,
+     0.2039,
+     0.1686
+    ],
+    "hex": "#CD342B"
+   }
+  },
+  "plate_physical": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7529,
+     0.2706,
+     0.1373
+    ],
+    "hex": "#C04523"
+   }
+  },
+  "plate_heal": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.098,
+     0.4902,
+     0.3412
+    ],
+    "hex": "#197D57"
+   }
+  },
+  "plate_support": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.6078,
+     0.3804,
+     0.0863
+    ],
+    "hex": "#9B6116"
+   }
+  },
+  "plate_main": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8706,
+     0.549,
+     0.1137
+    ],
+    "hex": "#DE8C1D"
+   }
+  },
+  "plate_chosen": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.4784,
+     0.3529,
+     0.1333
+    ],
+    "hex": "#7A5A22"
+   }
+  },
+  "plate_magic": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.5373,
+     0.2902,
+     0.8745
+    ],
+    "hex": "#894ADF"
+   }
+  },
+  "plate_defense": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1608,
+     0.4353,
+     0.7373
+    ],
+    "hex": "#296FBC"
+   }
   }
  },
  "size": {
@@ -724,13 +955,13 @@
   },
   "label": {
    "$value": {
-    "value": 34,
+    "value": 32,
     "unit": "px"
    }
   },
   "body": {
    "$value": {
-    "value": 40,
+    "value": 38,
     "unit": "px"
    }
   },
@@ -748,7 +979,7 @@
   },
   "number": {
    "$value": {
-    "value": 40,
+    "value": 38,
     "unit": "px"
    }
   },
@@ -790,7 +1021,7 @@
   },
   "tab": {
    "$value": {
-    "value": 42,
+    "value": 44,
     "unit": "px"
    }
   }
@@ -832,19 +1063,19 @@
   "$type": "dimension",
   "text": {
    "$value": {
-    "value": 4,
+    "value": 3,
     "unit": "px"
    }
   },
   "word": {
    "$value": {
-    "value": 7,
+    "value": 5,
     "unit": "px"
    }
   },
   "shadow": {
    "$value": {
-    "value": 4,
+    "value": 3,
     "unit": "px"
    }
   }
@@ -938,25 +1169,25 @@
   },
   "panel": {
    "$value": {
-    "value": 30,
+    "value": 20,
     "unit": "px"
    }
   },
   "popup": {
    "$value": {
-    "value": 40,
+    "value": 28,
     "unit": "px"
    }
   },
   "row": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
   "card": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -974,7 +1205,7 @@
   },
   "item": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1016,13 +1247,13 @@
   },
   "tab": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "tab_on": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1136,37 +1367,37 @@
   },
   "button-button": {
    "$value": {
-    "value": 34,
+    "value": 20,
     "unit": "px"
    }
   },
   "button-danger": {
    "$value": {
-    "value": 34,
+    "value": 20,
     "unit": "px"
    }
   },
   "button-physical": {
    "$value": {
-    "value": 34,
+    "value": 20,
     "unit": "px"
    }
   },
   "button-heal": {
    "$value": {
-    "value": 34,
+    "value": 20,
     "unit": "px"
    }
   },
   "button-support": {
    "$value": {
-    "value": 34,
+    "value": 20,
     "unit": "px"
    }
   },
   "button-chosen": {
    "$value": {
-    "value": 34,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1208,73 +1439,73 @@
   },
   "main-main": {
    "$value": {
-    "value": 36,
+    "value": 20,
     "unit": "px"
    }
   },
   "card-element_fire": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "card-element_water": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "card-element_earth": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "card-element_light": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "card-element_dark": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "card-waiting": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "item-physical": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
   "item-magic": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
   "item-defense": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
   "item-heal": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
   "item-support": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1526,13 +1757,13 @@
   },
   "panel-bar": {
    "$value": {
-    "value": 30,
+    "value": 20,
     "unit": "px"
    }
   },
   "row-bar": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1556,25 +1787,25 @@
   },
   "tab-tab": {
    "$value": {
-    "value": 26,
+    "value": 20,
     "unit": "px"
    }
   },
   "panel-panel": {
    "$value": {
-    "value": 30,
+    "value": 20,
     "unit": "px"
    }
   },
   "row-panel": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
   "popup-raised": {
    "$value": {
-    "value": 40,
+    "value": 28,
     "unit": "px"
    }
   },
@@ -1592,7 +1823,7 @@
   },
   "tab_on-chosen": {
    "$value": {
-    "value": 28,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1625,6 +1856,222 @@
     "value": 0,
     "unit": "px"
    }
+  },
+  "button-button_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "button-danger_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "button-physical_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "button-heal_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "button-support_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "main-main_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "button-chosen_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "row-hue_units": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "panel-hue_units": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "row-hue_equip": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "panel-hue_equip": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "row-hue_shop": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "panel-hue_shop": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "row-hue_summon": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "panel-hue_summon": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "row-hue_quests": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "panel-hue_quests": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "row-hue_fight": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "panel-hue_fight": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "row-hue_people": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "panel-hue_people": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "tab-tab_down": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "jewel_round": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "wing_left": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "wing_right": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "button-check_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "button-arena_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "button-boots_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "button-home_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "button-friend_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab-home_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab-units_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab-equip_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab-shop_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab-summon_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab-book_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
   }
  },
  "sliceDown": {
@@ -1653,7 +2100,7 @@
     "unit": "px"
    }
   },
-  "band_points": {
+  "band": {
    "$value": {
     "value": 0,
     "unit": "px"
@@ -1677,30 +2124,6 @@
     "unit": "px"
    }
   },
-  "title": {
-   "$value": {
-    "value": 0,
-    "unit": "px"
-   }
-  },
-  "title_down": {
-   "$value": {
-    "value": 0,
-    "unit": "px"
-   }
-  },
-  "bar": {
-   "$value": {
-    "value": 0,
-    "unit": "px"
-   }
-  },
-  "band": {
-   "$value": {
-    "value": 0,
-    "unit": "px"
-   }
-  },
   "back-button": {
    "$value": {
     "value": 0,
@@ -1719,6 +2142,18 @@
     "unit": "px"
    }
   },
+  "title": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "title_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
   "title-title": {
    "$value": {
     "value": 0,
@@ -1726,6 +2161,18 @@
    }
   },
   "title-title_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "band_points": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "bar": {
    "$value": {
     "value": 0,
     "unit": "px"
@@ -1903,7 +2350,7 @@
    "$value": {
     "fontFamily": "{font.text}",
     "fontSize": "{size.label}",
-    "fontWeight": 700,
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -1912,7 +2359,7 @@
    },
    "$extensions": {
     "game.uikit": {
-     "color": "text",
+     "color": "quiet",
      "outline": "outline"
     }
    }
@@ -1938,7 +2385,7 @@
    "$value": {
     "fontFamily": "{font.text}",
     "fontSize": "{size.smallest}",
-    "fontWeight": 700,
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -1956,7 +2403,7 @@
    "$value": {
     "fontFamily": "{font.text}",
     "fontSize": "{size.smallest}",
-    "fontWeight": 700,
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -1983,8 +2430,7 @@
    },
    "$extensions": {
     "game.uikit": {
-     "color": "text",
-     "outline": "outline"
+     "color": "onMain"
     }
    }
   },
@@ -1992,7 +2438,7 @@
    "$value": {
     "fontFamily": "{font.text}",
     "fontSize": "{size.label}",
-    "fontWeight": 700,
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -2001,8 +2447,7 @@
    },
    "$extensions": {
     "game.uikit": {
-     "color": "text",
-     "outline": "outline"
+     "color": "onMain"
     }
    }
   },
@@ -2047,7 +2492,7 @@
    "$value": {
     "fontFamily": "{font.text}",
     "fontSize": "{size.smallest}",
-    "fontWeight": 700,
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -2092,7 +2537,7 @@
    },
    "$extensions": {
     "game.uikit": {
-     "color": "text",
+     "color": "chosen",
      "outline": "outline"
     }
    }
@@ -2229,7 +2674,7 @@
    "$value": {
     "fontFamily": "{font.text}",
     "fontSize": "{size.smallest}",
-    "fontWeight": 700,
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -2247,7 +2692,7 @@
    "$value": {
     "fontFamily": "{font.text}",
     "fontSize": "{size.label}",
-    "fontWeight": 700,
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -2334,6 +2779,60 @@
      "color": "ready",
      "outline": "outline",
      "width": "word"
+    }
+   }
+  },
+  "hp": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.number}",
+    "fontWeight": 700,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "hp",
+     "outline": "outline"
+    }
+   }
+  },
+  "atk": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.number}",
+    "fontWeight": 700,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "atk",
+     "outline": "outline"
+    }
+   }
+  },
+  "def": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.number}",
+    "fontWeight": 700,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "px"
+    },
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "def",
+     "outline": "outline"
     }
    }
   }
@@ -2454,6 +2953,264 @@
     0.9,
     0.6
    ]
+  }
+ },
+ "page": {
+  "$description": "The color of the rows and boxes of each page, by the name of its class: one for each kind of page. KitTests.EachKindOfPageHasAColor",
+  "UnitsPage": {
+   "$value": "{color.hue_units}"
+  },
+  "UnitListPage": {
+   "$value": "{color.hue_units}"
+  },
+  "GridPage": {
+   "$value": "{color.hue_units}"
+  },
+  "GrowPage": {
+   "$value": "{color.hue_units}"
+  },
+  "UnitGrowPage": {
+   "$value": "{color.hue_units}"
+  },
+  "UnitPage": {
+   "$value": "{color.hue_units}"
+  },
+  "EnhancePage": {
+   "$value": "{color.hue_units}"
+  },
+  "EvolvePage": {
+   "$value": "{color.hue_units}"
+  },
+  "BreakPage": {
+   "$value": "{color.hue_units}"
+  },
+  "MaterialPage": {
+   "$value": "{color.hue_units}"
+  },
+  "AutoSettingsPage": {
+   "$value": "{color.hue_units}"
+  },
+  "ColumnPage": {
+   "$value": "{color.hue_units}"
+  },
+  "AutoSellPage": {
+   "$value": "{color.hue_units}"
+  },
+  "EquipPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ColumnsPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ItemPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ItemGridPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ItemListPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ItemGrowPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ItemEnhancePage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ItemBreakPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "SellPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "WearPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ForgePage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ExchangePage": {
+   "$value": "{color.hue_equip}"
+  },
+  "TownPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ItemsPage": {
+   "$value": "{color.hue_equip}"
+  },
+  "ShopPage": {
+   "$value": "{color.hue_shop}"
+  },
+  "MoneyShopPage": {
+   "$value": "{color.hue_shop}"
+  },
+  "MyPurchasesPage": {
+   "$value": "{color.hue_shop}"
+  },
+  "OnePurchasePage": {
+   "$value": "{color.hue_shop}"
+  },
+  "SpendingLimitPage": {
+   "$value": "{color.hue_shop}"
+  },
+  "SummonPage": {
+   "$value": "{color.hue_summon}"
+  },
+  "BannerView": {
+   "$value": "{color.hue_summon}"
+  },
+  "StagePage": {
+   "$value": "{color.hue_summon}"
+  },
+  "PosterPage": {
+   "$value": "{color.hue_summon}"
+  },
+  "MovesPage": {
+   "$value": "{color.hue_summon}"
+  },
+  "ValuesPage": {
+   "$value": "{color.hue_summon}"
+  },
+  "HomePage": {
+   "$value": "{color.hue_quests}"
+  },
+  "MapPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "ChapterPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "ExploringPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "StageListPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "StoryListPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "DailyListPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "EventListPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "GiantListPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "ModePage": {
+   "$value": "{color.hue_quests}"
+  },
+  "PreparePage": {
+   "$value": "{color.hue_quests}"
+  },
+  "MissionsPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "LoginRewardsPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "AfterPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "EndPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "ResultPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "DropsPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "SumPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "SessionPage": {
+   "$value": "{color.hue_quests}"
+  },
+  "RaidPage": {
+   "$value": "{color.hue_fight}"
+  },
+  "LevelsPage": {
+   "$value": "{color.hue_fight}"
+  },
+  "ArenaPage": {
+   "$value": "{color.hue_fight}"
+  },
+  "ArenaEndPage": {
+   "$value": "{color.hue_fight}"
+  },
+  "ArenaRankingPage": {
+   "$value": "{color.hue_fight}"
+  },
+  "ArenaTeamPage": {
+   "$value": "{color.hue_fight}"
+  },
+  "SocialPage": {
+   "$value": "{color.hue_people}"
+  },
+  "FriendsPage": {
+   "$value": "{color.hue_people}"
+  },
+  "GuildPlacePage": {
+   "$value": "{color.hue_people}"
+  },
+  "RoomPage": {
+   "$value": "{color.hue_people}"
+  },
+  "DoorPage": {
+   "$value": "{color.hue_people}"
+  },
+  "JoinPage": {
+   "$value": "{color.hue_people}"
+  },
+  "OpenPage": {
+   "$value": "{color.hue_people}"
+  },
+  "StrangerPage": {
+   "$value": "{color.hue_people}"
+  },
+  "NewsPage": {
+   "$value": "{color.hue_people}"
+  },
+  "StoryPage": {
+   "$value": "{color.hue_people}"
+  },
+  "OptionsPage": {
+   "$value": "{color.panel}"
+  },
+  "HelpPage": {
+   "$value": "{color.panel}"
+  },
+  "SupportPage": {
+   "$value": "{color.panel}"
+  },
+  "LicencesPage": {
+   "$value": "{color.panel}"
+  },
+  "LicencePage": {
+   "$value": "{color.panel}"
+  },
+  "PersonalDataPage": {
+   "$value": "{color.panel}"
+  },
+  "DeletionPage": {
+   "$value": "{color.panel}"
+  },
+  "PlayerPage": {
+   "$value": "{color.panel}"
+  },
+  "LoginPage": {
+   "$value": "{color.panel}"
+  },
+  "MoveAccountPage": {
+   "$value": "{color.panel}"
+  },
+  "TwoAccountsPage": {
+   "$value": "{color.panel}"
+  },
+  "EndLinksPage": {
+   "$value": "{color.panel}"
   }
  }
 }

@@ -19,6 +19,10 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **Layers**: `KitScreen.Open(..., layer: 20)` lies over every lower one, whenever it was opened. `ListAt` is how far a list was pushed
   up. `Held` on an element: it stood there already, on the screen before, so it does not come in again.
 - **Tests of scenes**: `Tests/Finger.cs` taps and reads parts, `Tests/TestGlass.cs` puts a scene on the glass of another phone.
+- **Three tiers of frames** (T-250, `KitTests`): cells, rows and tabs have one thin edge. Buttons have a thin gold edge, a hard band of light and a `_down` picture. The one main call of a page has wings, or a ring with gems when it is round:
+  `Jewel` finds it, the largest `main-button` outside a list. No page asks for it.
+- **Letters**: title, button, text, small. Words in a box of the kit are bare, words on a picture keep the outline of their role (`Under`, `Piece.Bare`). `hp`, `atk`, `def` are the roles for those three values.
+- **The color of a page** stands under `page` in `look.json`, by the name of its class. A new page needs a line there. Rows and panels without a tint take it. Plates and colors are painted by `Art/UiKit/Paint~/calm.py`: change them there, not by hand.
 - **States**: Normal, Pressed, Disabled, Loading, Selected, New. Every part has all six. Disabled and Loading take no taps.
 - **Frame of the menus**: mark top bar, bottom bar and tabs with `"still": true`, then they stand while pages change.
 - **Swipe**: `"swipe": "Team"` on every part that a finger may go over to turn the page. They still take taps, also in a list that

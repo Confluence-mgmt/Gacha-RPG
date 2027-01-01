@@ -24,7 +24,11 @@ namespace Game.UiKit
         public static IEnumerable<Piece> Pieces(ScreenLayout layout, Placing drawn, Look look)
         {
             var placing = drawn.With(look.LetterScale);
-            return Order(layout.Elements).SelectMany(e => Parts.Build(e, placing.Rect(e), look, e.At == Placing.List ? placing.Window : (Box?)null, placing.Taller(e), placing.RoomFor(e)));
+            var (own, jewel) = (look.ForPage(layout.Name), Jewel.Of(layout.Elements));
+            var below = new List<IReadOnlyList<Piece>>(); // the nearest first
+            foreach (var e in Order(layout.Elements))
+                below.Insert(0, Parts.Build(e, placing.Rect(e), own, e.At == Placing.List ? placing.Window : (Box?)null, placing.Taller(e), placing.RoomFor(e), below, e.Id == jewel));
+            return Enumerable.Reverse(below).SelectMany(p => p);
         }
     }
 }

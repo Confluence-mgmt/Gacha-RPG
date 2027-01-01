@@ -15,7 +15,20 @@ namespace Game.UiKit.Tests
         [TestCase("Join a room", "section", 248.3f)] // these three, in the font of headings, from run 52081618219
         [TestCase("Room code", "section", 231.6f)]
         [TestCase("Join a room", "title", 293.8f)]
-        public void AsWideAsInUnity(string words, string role, float wide) => Assert.AreEqual(wide, Letters.Width(words, KitFiles.Plain().Role(role)), wide * .035f);
+        public void AsWideAsInUnity(string words, string role, float wide)
+        {
+            // The letters as they were on that day, whatever size a role has by now: what is held here is the measure and the font files.
+            var (size, family, weight) = role switch
+            {
+                "number" => (40f, "text", 700),
+                "body" => (40f, "text", 600),
+                "quiet" => (34f, "text", 600),
+                "numberBig" => (54f, "text", 700),
+                "section" => (54f, "heading", 800),
+                _ => (64f, "heading", 800),
+            };
+            Assert.AreEqual(wide, Letters.Width(words, new Role("", size, KitFiles.Plain().Font(family), weight, "", "", 0, 0)), wide * .035f);
+        }
 
         /// <summary>The cards of a team stand close beside each other. A long name gets smaller there, a very long one is only its first word, and all of them stay on their card.</summary>
         [TestCase("Level 120", "Level 120", "number")]

@@ -19,6 +19,8 @@ namespace Game.UiKit
         private readonly Dictionary<string, Box> _at = new Dictionary<string, Box>(StringComparer.Ordinal);
         private readonly Dictionary<string, Pose> _shown = new Dictionary<string, Pose>(StringComparer.Ordinal);
         private readonly Dictionary<string, (long From, long To, float Since)> _rolling = new Dictionary<string, (long, long, float)>(StringComparer.Ordinal);
+        private readonly string[] _order;
+        private readonly string? _jewel;
         private IKitSurface? _surface;
         private Look _look = null!;
         private Placing _placing = null!;
@@ -34,6 +36,8 @@ namespace Game.UiKit
             _layout = layout;
             _way = way;
             foreach (var e in layout.Elements) _elements.Add(e.Id, e.Copy());
+            _order = Composer.Order(layout.Elements).Select(e => e.Id).ToArray();
+            _jewel = Jewel.Of(layout.Elements);
         }
 
         public event Action<string>? Tapped;
@@ -66,7 +70,7 @@ namespace Game.UiKit
         }
 
         /// <summary>Everything that is drawn now.</summary>
-        public IEnumerable<Piece> Pieces => Composer.Order(_layout.Elements).SelectMany(e => _drawn[e.Id]);
+        public IEnumerable<Piece> Pieces => _order.SelectMany(id => _drawn[id]);
 
         /// <summary>Every part as it is now.</summary>
         public IEnumerable<Element> Elements => _layout.Elements.Select(e => Part(e.Id));
@@ -119,7 +123,7 @@ namespace Game.UiKit
             _listAt = ListAt;
             _surface?.Dispose();
             _surface = surface;
-            _look = look;
+            _look = look.ForPage(_layout.Name);
             _drawn.Clear();
             _shown.Clear();
             _placing = new Placing(glass, _layout, look.LetterScale);
@@ -229,7 +233,7 @@ namespace Game.UiKit
         private void Put(Element e)
         {
             var box = _placing.Rect(e);
-            var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null, _placing.Taller(e), _placing.RoomFor(e)).ToArray();
+            var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null, _placing.Taller(e), _placing.RoomFor(e), Below(e.Id), e.Id == _jewel).ToArray();
             float x = 0, y = 0;
             if (_drawn.TryGetValue(e.Id, out var old) && e.At == Placing.List && !_at[e.Id].Equals(box))
             {
@@ -253,6 +257,13 @@ namespace Game.UiKit
                 _surface!.Alter(e.Id, pieces[i]);
                 if (!paint) _shown.Remove(e.Id); // how dark it is under a finger belongs to the new color too
             }
+        }
+
+        /// <summary>What lies under a part, the nearest first. Asked only for words that have no ground of their own.</summary>
+        private IEnumerable<IReadOnlyList<Piece>> Below(string id)
+        {
+            for (var i = Array.IndexOf(_order, id) - 1; i >= 0; i--)
+                if (_drawn.TryGetValue(_order[i], out var pieces)) yield return pieces;
         }
 
         private void Show()

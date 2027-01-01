@@ -46,6 +46,9 @@ namespace Game.UiKit
         public string WordColor { get; set; } = "";
         public string Align { get; set; } = "center";
 
+        /// <summary>These words lie in a box and need no outline: Under.</summary>
+        public bool Bare { get; set; }
+
         /// <summary>More than one line: the words break at the end of the box.</summary>
         public bool Lines { get; set; }
 
@@ -64,7 +67,7 @@ namespace Game.UiKit
         /// be new. x and y: how far all of the part has moved since.
         /// </summary>
         public bool SameBuild(Piece other, float x = 0, float y = 0) =>
-            Id == other.Id && Kind == other.Kind && Cover == other.Cover && Role == other.Role && WordColor == other.WordColor && Align == other.Align
+            Id == other.Id && Kind == other.Kind && Cover == other.Cover && Role == other.Role && WordColor == other.WordColor && Bare == other.Bare && Align == other.Align
             && Lines == other.Lines && (Kind == PieceKind.Picture && !Cover || SamePaint(other)) && (!Cover && !Lines || SameContent(other, x, y));
 
         public bool SamePaint(Piece other) => Picture == other.Picture && Tint == other.Tint;
