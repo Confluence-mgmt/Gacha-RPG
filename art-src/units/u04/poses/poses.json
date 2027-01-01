@@ -1,7 +1,8 @@
 {
  "air": {
   "serves": [
-   "dive"
+   "dive",
+   "up"
   ]
  },
  "coil": {

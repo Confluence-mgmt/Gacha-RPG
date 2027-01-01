@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Halden. tip of throw, down and high: the open palm, there the light leaves him.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Halden. tip of throw, down and high: the open palm, there the light leaves him.",
  "unit": "u14",
  "person": "slim proud commander, a grown man, same narrow face, same long pale hair, long white coat with gold edges and gold shoulder pieces, dark blue uniform with gold cords, white gloves, dark blue boots",
  "manner": "calm, strict and upright, he commands the light and never hurries",
@@ -14,8 +14,7 @@
     "where": "THE DRAWING, faces left",
     "shows": "He throws his arm forward in command, shoulders turned into it, chin up, stern eyes to the left, coat and hair stream to the right. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
     "weapon": "One arm is stretched level to the left with an open palm, the other closed hand holds the spear upright behind him at the right.",
-    "stands": "He hovers, one leg stretched back to the right and one knee a little bent, the toes point down.",
-    "lift": 2
+    "stands": "He hovers, one leg stretched back to the right and one knee a little bent, the toes point down."
    }
   ],
   "motion_high": [
@@ -24,8 +23,7 @@
     "where": "THE DRAWING, faces left",
     "shows": "He calls the light from the sky, body stretched tall, head lifted, the coat spreads wide on both sides. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
     "weapon": "One arm is stretched straight up with an open palm, the other closed hand lifts the spear upright beside him at the right.",
-    "stands": "He hovers upright, legs long and close together, the toes point down.",
-    "lift": 2
+    "stands": "He hovers upright, legs long and close together, the toes point down."
    }
   ],
   "motion_aim": [
@@ -37,8 +35,7 @@
     "stands": "He hovers, both knees softly bent, the toes point down.",
     "serves": [
      "draw"
-    ],
-    "lift": 2
+    ]
    }
   ],
   "motion_struck": [
@@ -56,8 +53,7 @@
     "where": "THE DRAWING, faces left",
     "shows": "He brings his arm down like a judge, body bent forward to the left, eyes on the ground before him, coat and hair stand up behind him. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
     "weapon": "One arm is stretched down to the lower left with an open palm, the other closed hand holds the spear upright behind him at the right.",
-    "stands": "He hovers, both knees bent, the toes point down.",
-    "lift": 2
+    "stands": "He hovers, both knees bent, the toes point down."
    }
   ],
   "motion_raised": [

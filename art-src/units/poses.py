@@ -1,7 +1,7 @@
 """Is a drawing of his own fit for the fight? art-src/units/<unit>/poses/<pose>.png (T-260). by_code.py asks this before it writes a file.
     python3 -I art-src/units/poses.py [u04 ...]     says for each hero which drawings he has
 Measured is what numbers can tell: size, ground, colors, a clean edge. Who he is, his hands and his weapon the eye decides (docs/MOTION.md)."""
-import sys
+import json, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -10,8 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 HOME = Path(__file__).resolve().parent     # <unit>/poses/<pose>.png and poses.json. Here alone, because by_code.py is there twice when it is the one that was started
 STRUCK = "struck"           # the one drawing that is no pose of his plays: he shows it when he is hit
 MOST_COLORS, CRUMB = 48, 12 # as the stills (art-src/style.md); so many pixels alone in the air are dirt
-LIFTS, SINKS = 2, 2         # rows his lowest pixel may lie over and under that of the still, when he stands
-IN_THE_AIR = 40             # over the ground line, when no line of his plays shows the drawing on the ground
+LIFTS, SINKS = 1, 2         # rows his lowest pixel may lie over and under the ground line, as HeroesInTheFightTests asks of every picture. In a leap too: the height comes from the play
 LEAP = 20                   # a way with so high an arc is a leap, a lower one the little hop of whoever takes a step
 AREA = .42, 1.6             # of the pixels of the still, only for what is quite wrong. It was .7 to 1.45 until 18 approved drawings of Maren were measured: .47 to .96, because a shorter staff and a smaller cape count too. So it says little about his size: that is the cell of 8.0 (take.py) and his head
 HEAD = .85, 1.15            # the hair, as the side of a square, against the still. Maren's approved drawings have .87 to 1.02. Outside of it take.py warns and the eye decides: a head thrown back is no fault
@@ -28,12 +27,6 @@ def hair(a, still, box):
         for c in own: k |= (b[..., :3] == c).all(-1) & (b[..., 3] > 127)
         big = by_code.clear(); big[:b.shape[0], :b.shape[1]][k] = (1, 1, 1, 255); return int((by_code.without_crumbs(big, 30)[..., 3] > 0).sum())
     return round((much(a) / was) ** .5, 2) if len(own) >= 5 and (was := much(still)) >= 400 else None
-
-
-def stands(h, pose):
-    """Does some line of his plays show it on the ground?"""
-    import by_code, plays
-    return pose == STRUCK or any(k["pose"] == pose and not k["up"] and k["arc"] < LEAP for p in plays.plays(h.unit, by_code.SKILLS).values() for k in p.keys)
 
 
 def edge(a):
@@ -55,8 +48,8 @@ def fault(h, pose, a, still):
     share = solid.sum() / was.sum()
     if not AREA[0] <= share <= AREA[1]: return f"he has another size: {share:.2f} of the pixels of the still"
     if solid[:, [0, -1]].any() or solid[0].any(): return "it touches the edge of the canvas, so something is cut off"
-    over = int(np.nonzero(was)[0].max() - np.nonzero(solid)[0].max()); most = LIFTS if stands(h, pose) else IN_THE_AIR
-    if over > most: return f"his feet are {over} rows over the ground"
+    figure = json.loads((by_code.ROOT / f"art-src/units/{h.unit}/figure.json").read_text()); over = figure["feet"][1] - 1 - int(np.nonzero(solid)[0].max())
+    if over > LIFTS: return f"his feet are {over} rows over the ground"
     if over < -SINKS: return f"he reaches {-over} rows below the ground"
     n = len(np.unique(a[solid], axis=0))
     if n > MOST_COLORS: return f"it has {n} colors, not {MOST_COLORS} at most"

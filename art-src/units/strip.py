@@ -1,5 +1,6 @@
 """Eight moments of a hero out of the very files of the app, before and after, for judges who know nothing (T-260).
     python3 -I art-src/units/strip.py u04 <folder from before> <new folder> [folder from after]      a folder holds <unit>/animation.json and atlas_0.png; after: client/Assets/Art/Units
+    python3 -I art-src/units/strip.py --film u04 <folder from before> <new folder>     all seven moves and the blow he takes, before at the left, after at the right: ffmpeg -framerate 30 -i %04d.png film.mp4
 Writes 1.png and 2.png, which is which stands in key.json (never shown to a judge). Both show the same moments, places and turns: only the drawings differ. The enemy is a plain shape."""
 import hashlib, json, sys
 from pathlib import Path
@@ -9,6 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import by_code, film, plays
 WIDE, HIGH, K = 760, 790, 2     # of one moment
 FAR = ("u05", "u08", "u14", "u15", "u02")        # they strike from where they stand
+
+
+ART = {}
 
 
 def moments(unit):
@@ -24,7 +28,7 @@ def moments(unit):
 
 def shown(unit, home, play, tick):
     """One moment."""
-    film.UNITS = Path(home); film.ART.clear(); say, atlas = film.art(unit); near, deep = (300 if unit in FAR else 40), 60
+    film.UNITS = Path(home); file = (Path(home) / unit / "atlas_0.png").stat(); film.ART = ART.setdefault((str(home), file.st_mtime_ns, file.st_size), {}); say, atlas = film.art(unit); near, deep = (300 if unit in FAR else 40), 60
     x, y = (WIDE - 200, HIGH - 40) if unit in FAR else (WIDE - 300, HIGH - 40); im = Image.new("RGBA", (WIDE, HIGH), (74, 79, 87, 255)); d = ImageDraw.Draw(im); d.rectangle((0, 0, WIDE, y - 70), fill=(59, 69, 92))
     near = min(near, (x - 130) // K - deep); left = x - (near + deep) * K; d.rounded_rectangle((left, y - 220, left + deep * K, y), 24, fill=(150, 90, 84))
     if play is None: s, path = say["actions"]["hit"]["sprites"][tick], say["actions"]["hit"]["path"][tick]; at = dict(x=0, up=0, rot=0, flip=0, wide=1, high=1)      # its way lies in the offset already
@@ -41,6 +45,19 @@ def strip(unit, home):
     return im
 
 
+def whole(unit, before, out, after=by_code.ROOT / "client/Assets/Art/Units"):
+    """Each tick of the fight one picture."""
+    out = Path(out); out.mkdir(parents=True, exist_ok=True); n = 0
+    for name, p in plays.plays(unit, by_code.SKILLS).items():
+        for tick in range(p.lasts + 8): both(unit, before, after, name, min(tick, p.lasts)).save(out / f"{n:04d}.png", compress_level=1); n += 1
+    for tick in range(20): both(unit, before, after, None, min(5, tick * 24 // 30)).save(out / f"{n:04d}.png", compress_level=1); n += 1
+    print(n, "pictures")
+
+
+def both(unit, before, after, play, tick):
+    im = Image.new("RGB", (WIDE * 2 + 4, HIGH), (255, 255, 255)); im.paste(shown(unit, before, play, tick), (0, 0)); im.paste(shown(unit, after, play, tick), (WIDE + 4, 0)); return im
+
+
 def main(unit, before, out, after=by_code.ROOT / "client/Assets/Art/Units"):
     out = Path(out); out.mkdir(parents=True, exist_ok=True); turned = hashlib.sha256((Path(after) / unit / "atlas_0.png").read_bytes()).digest()[0] % 2      # by the picture itself: nobody chooses, and it comes out the same again
     homes = dict(before=before, after=after); order = ["after", "before"] if turned else ["before", "after"]
@@ -48,4 +65,4 @@ def main(unit, before, out, after=by_code.ROOT / "client/Assets/Art/Units"):
     (out / "key.json").write_text(json.dumps({**{str(n): w for n, w in enumerate(order, 1)}, "moments": [m[0] for m in moments(unit)]}) + "\n")
 
 
-if __name__ == "__main__": main(*sys.argv[1:])
+if __name__ == "__main__": whole(*sys.argv[2:]) if sys.argv[1] == "--film" else main(*sys.argv[1:])

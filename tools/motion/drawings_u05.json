@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Oriel. tip of point, high: the crystal, there the light leaves her.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Oriel. tip of point, high: the crystal, there the light leaves her.",
  "unit": "u05",
  "person": "gentle healer, a grown woman of thirty four with a calm grown face, same long blond hair with a braid, deep blue cape with gold edges, long white dress closed to the neck with a gold belt, blue sleeves, brown boots",
  "manner": "soft, light and sure, she never strikes, the light obeys her staff",
@@ -17,8 +17,7 @@
     "stands": "She floats, one leg stretched back to the right under the long dress, the toes point down.",
     "serves": [
      "far"
-    ],
-    "lift": 2
+    ]
    }
   ],
   "motion_high": [
@@ -30,8 +29,7 @@
     "stands": "She floats upright, legs close together under the long dress, the toes point down.",
     "serves": [
      "raised"
-    ],
-    "lift": 2
+    ]
    }
   ],
   "motion_back": [
@@ -45,8 +43,7 @@
      "half",
      "over",
      "lean"
-    ],
-    "lift": 2
+    ]
    }
   ],
   "motion_struck": [

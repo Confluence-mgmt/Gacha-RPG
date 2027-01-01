@@ -52,8 +52,8 @@ class Poses(unittest.TestCase):
         ring[solid & (ring[..., :3] == ring[ys[0], xs[0], :3]).all(-1)] = ring[ys[-1], xs[-1]]      # one color makes room for the white
         ring[near & ~solid & (np.indices(solid.shape)[0] < 232)] = (255, 255, 255, 255); self.refused("white", "u04", "jab", ring)
 
-    def test_in_the_air_his_feet_may_be_drawn_up(self):
-        self.put("u04", "air", moved(still("u04"), 9)); self.assertEqual(poses.check(by_code.HEROES["u04"]("u04")), ["air"])
+    def test_a_leap_lies_on_the_ground_line_too(self):
+        self.refused("feet are 9 rows over", "u04", "air", moved(still("u04"), 9))
 
     def test_struck_is_shown_when_he_is_struck(self):
         """The picture of the blow he takes is his drawing, pushed back as before; he gets up again in the usual way."""
@@ -84,13 +84,13 @@ class Poses(unittest.TestCase):
     def test_the_strip_shows_what_lies_in_the_files(self):
         """Two folders with the same files give the same pictures, another drawing another one."""
         import strip
-        home = self.home / "one"; h = by_code.HEROES["u04"]("u04"); by_code.pack(h, by_code.frames(h), home / "u04"); usual = by_code.ROOT / "client/Assets/Art/Units"
+        home = self.home / "one"; h = by_code.HEROES["u04"]("u04"); poses.HOME = UNITS; by_code.pack(h, by_code.frames(h), home / "u04"); poses.HOME = self.home; usual = by_code.ROOT / "client/Assets/Art/Units"
         self.assertEqual(strip.strip("u04", home).tobytes(), strip.strip("u04", usual).tobytes())
         a = still("u04"); a[a[..., 3] > 0, 2] = 77; self.put("u04", "jab", a); by_code.pack(h, by_code.frames(h), home / "u04"); self.assertNotEqual(strip.strip("u04", home).tobytes(), strip.strip("u04", usual).tobytes())
 
     def test_the_record_keeps_what_others_wrote_and_names_the_drawings(self):
         out = self.home / "out/u04"; out.mkdir(parents=True); papers = out / "asset.json"; usual = (by_code.ROOT / "client/Assets/Art/Units/u04/asset.json").read_text(); papers.write_text(usual)
-        h = by_code.HEROES["u04"]("u04"); by_code.pack(h, by_code.frames(h), out); self.assertEqual(papers.read_text(), usual); self.assertIn("showcases", usual)
+        h = by_code.HEROES["u04"]("u04"); poses.HOME = UNITS; by_code.pack(h, by_code.frames(h), out); poses.HOME = self.home; self.assertEqual(papers.read_text(), usual); self.assertIn("showcases", usual)
         self.put("u04", "jab"); by_code.pack(h, by_code.frames(h), out); said = json.loads(papers.read_text()); self.assertEqual((list(said["drawings"]), said["showcases"]), (["jab"], json.loads(usual)["showcases"])); self.assertIn("bought", said["sources"])
 
     def test_legs_lose_whole_rows_and_nothing_else(self):

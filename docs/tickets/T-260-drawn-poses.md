@@ -25,7 +25,10 @@
 
 **Notes:** At most .55 dollars a hero, 4 in all, two tries for a drawing. Rusk alone first, to the end, then the others in this order: u10, u07, u14, u05, u15, u08.
 
-- **Nothing is bought yet.** The picture tool knows only the units in the purses of `tools/art/jobs/north_star.json`, and only as `main` has them. R116: another unit is opened by a change of its own that somebody else reviews, before anything is bought. That change waits on the branch `claude/T-260-purse`.
+- **Rusk is in the fight**, five drawings for .4439 dollars, each right at the first try. Proof: `docs/pictures/T-260/`. Two blind judges, one strip each way round: 7 and 6.5 of 10, before 2.5 and 2.5. Both want one thing first: a rising blow of its own, so that the biggest attack does not end as the Skill does. That is the sixth drawing (`later` in `drawings_u04.json`).
+- **The sixth does not fit by .0039 dollars:** `each` .55 less `sheet` .11 lets a hero begin a picture only below .44. None of ours has cost more than .101, so `sheet` .105 would let it through and still hold .55. That number is changed in `north_star.json` by a reviewed change, not here.
+- **He came out too long in three of five**, head and hands right. `shorter` takes whole rows out of legs or trunk, free, and no pixel is changed. From the second picture on the brief says "short stocky legs as in picture 1".
+- **The purse** is on main since pull request 370.
 - **One drawing on a picture, not four.** None of the seven fits a quarter of a sheet at cells of 8.0, even standing. A picture costs .082 on average (17 of ours, .070 to .101), so six drawings are about .49 and hardly leave room for a second try. Five drawings leave room for one.
 - **40 jobs are ready**, `tools/motion/drawings_<unit>.json`, in the order in which they are to be bought: u04, u10, u07, u14, u08 six each, u05 and u15 five. They passed every check of the picture tool but the one that it is the tool on main.
 - **One drawing serves several poses.** T-259 changes between 8 and 18 poses for a hero. `serves` in the briefs says which of them show the same drawing, so that a drawing does not flicker against a moved still. Two blows in a row never show the same one: `poses.py` refuses it, because the test of the app compares only the names.

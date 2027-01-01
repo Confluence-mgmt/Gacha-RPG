@@ -39,12 +39,12 @@
    "grid": [
     "the figure is 165 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?"
    ],
-   "mended": "18 whole rows taken out of the legs between row 174 and 222 (shorter in take.py): they had come out too long"
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 18 between row 174 and 222"
   },
   "air": {
    "from": "art-src/units/u04/still/motion_air/level-0-1/generated.png",
    "sha256": "a27ec40ca9dad46611d6147d1b64b5261de8e1a55d48150439d5ac07f5a7e8da",
-   "file_sha256": "49ac6b7b42c632ef5fa6cae126d1d09a692e40eb6069a70b376d1d2a4e5065ed",
+   "file_sha256": "5dbb7160ec4c4dc0ca82c956bb51e6fc79ed30764ac3cbe0d35d2ac3abc57cb8",
    "cell": [
     8.0,
     8.0
@@ -52,13 +52,14 @@
    "crumbs": 0,
    "grid": [
     "the figure is 171 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?",
-    "the feet were 12 px above the ground line and were moved onto it. For a leap: --lift"
-   ]
+    "the feet were 22 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 11 between row 134 and 162, 8 between row 172 and 202"
   },
   "struck": {
    "from": "art-src/units/u04/still/motion_struck/level-0-1/generated.png",
    "sha256": "d07c6b9fce0d30ae4282f64e94addb6852aa55af263feaa4cbf0c69b939c3592",
-   "file_sha256": "9f6a0ec55580b29f2874015b57ae90d0d9fad2a9b59692da84bc70477a4c1620",
+   "file_sha256": "52fe4a43dfa9d80f21b9e3af98a538d4196309189c92199e4cf4180fbb0669aa",
    "cell": [
     8.0,
     8.0
@@ -66,7 +67,8 @@
    "crumbs": 0,
    "grid": [
     "the figure is 156 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?"
-   ]
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 8 between row 184 and 222"
   },
   "deep": {
    "from": "art-src/units/u04/still/motion_deep/level-0-1/generated.png",

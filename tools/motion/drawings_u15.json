@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Sable.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Sable.",
  "unit": "u15",
  "person": "slender witch, a grown woman of thirty four with a proud grown face, same long dark hair, same large pointed dark violet hat with a violet band, dark dress closed to the neck with long sleeves, violet sash, dark tights, dark boots",
  "manner": "slow, proud and dangerous, every blow is one long round curve",
@@ -18,8 +18,7 @@
     "serves": [
      "up",
      "reap"
-    ],
-    "lift": 2
+    ]
    }
   ],
   "motion_wide": [
@@ -28,8 +27,7 @@
     "where": "THE DRAWING, faces left, her body in the right half of the picture so that the whole scythe has room at the left",
     "shows": "The end of a wide level cut from the right to the left, the body turned with it, a cold smile, hair and skirt swing behind her to the right.",
     "weapon": "Both closed hands hold the pole level before her, the blade is far out at the left with its point towards the ground.",
-    "stands": "She floats, one leg stretched back to the right, the toes point down.",
-    "lift": 2
+    "stands": "She floats, one leg stretched back to the right, the toes point down."
    }
   ],
   "motion_deep": [
@@ -38,8 +36,7 @@
     "where": "THE DRAWING, faces left, her body in the right half of the picture so that the whole scythe has room at the left",
     "shows": "She pulls the scythe down through the enemy, body bent forward to the left, eyes wide open, hair and skirt stand up behind her.",
     "weapon": "Both closed hands press the pole down before her, the blade is at the lower left just above the height of her boots.",
-    "stands": "She floats, both knees drawn up behind her, the soles point to the right.",
-    "lift": 6
+    "stands": "She floats, both knees drawn up behind her, the soles point to the right."
    }
   ],
   "motion_high": [
@@ -48,8 +45,7 @@
     "where": "THE DRAWING, faces left",
     "shows": "She rises out of a cut from below, body stretched in a proud curve, chin lifted, hair and skirt pulled down below her.",
     "weapon": "Both closed hands lift the pole up, the blade is high above her hat and its point looks to the left.",
-    "stands": "She floats upright, legs long and close together, the toes point down.",
-    "lift": 2
+    "stands": "She floats upright, legs long and close together, the toes point down."
    }
   ],
   "motion_struck": [

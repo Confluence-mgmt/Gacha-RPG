@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Rusk.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Rusk. later: not bought, five pictures filled his share of the purse (.4439 of .55). Until then air shows the uppercut too.",
  "unit": "u04",
  "person": "huge grown man with a lion's mane, same broad face, same wild red mane with two small golden lion ears, tan skin, bronze breastplate and one bronze shoulder plate at the left, red coat tails with a gold edge, broad gold belt, short stocky legs as in picture 1 in dark trousers, low bronze boots, one tail with a red tuft",
  "manner": "wild, heavy and joyful, the force comes from hips and shoulders",
@@ -31,9 +31,11 @@
     "weapon": "One arm is stretched out level to the left with a closed fist at the height of his chest, the other fist is closed at his ribs.",
     "stands": "One long step to the left, front knee bent over a flat foot, back leg straight with the toes on the ground.",
     "shorter": [
-     174,
-     222,
-     18
+     [
+      174,
+      222,
+      18
+     ]
     ]
    }
   ],
@@ -45,9 +47,21 @@
     "weapon": "Both arms are lifted above his head, the two closed fists side by side, ready to come down.",
     "stands": "Both knees are drawn up under him, the soles point down to the right and touch nothing.",
     "serves": [
-     "dive"
+     "dive",
+     "up"
     ],
-    "lift": 10
+    "shorter": [
+     [
+      134,
+      162,
+      11
+     ],
+     [
+      172,
+      202,
+      8
+     ]
+    ]
    }
   ],
   "motion_struck": [
@@ -56,16 +70,14 @@
     "where": "THE DRAWING, faces left",
     "shows": "He is struck hard from the left, head thrown back to the right, eyes squeezed shut, teeth clenched in pain, chest caved in, mane flies to the left.",
     "weapon": "Both arms are flung loosely forward to the left, the hands in the gauntlets half open with five fingers each.",
-    "stands": "The heel at the left digs into the ground, the other foot has slipped back to the right, hips pushed back."
-   }
-  ],
-  "motion_up": [
-   {
-    "name": "up",
-    "where": "THE DRAWING, faces left",
-    "shows": "He rises with an uppercut, body stretched long from the toes to the fist, chin lifted, a wide fierce grin, mane and coat tails pulled down behind him.",
-    "weapon": "The arm at the left is driven straight up with a closed fist above his mane, the other fist is closed beside his hip.",
-    "stands": "He has just left the ground, both legs long with the toes pointing down, one knee a little bent."
+    "stands": "The heel at the left digs into the ground, the other foot has slipped back to the right, hips pushed back.",
+    "shorter": [
+     [
+      184,
+      222,
+      8
+     ]
+    ]
    }
   ],
   "motion_deep": [
@@ -78,6 +90,17 @@
     "serves": [
      "low"
     ]
+   }
+  ]
+ },
+ "later": {
+  "motion_up": [
+   {
+    "name": "up",
+    "where": "THE DRAWING, faces left",
+    "shows": "He rises with an uppercut, body stretched long from the toes to the fist, chin lifted, a wide fierce grin, mane and coat tails pulled down behind him.",
+    "weapon": "The arm at the left is driven straight up with a closed fist above his mane, the other fist is closed beside his hip.",
+    "stands": "He has just left the ground, both legs long with the toes pointing down, one knee a little bent."
    }
   ]
  }

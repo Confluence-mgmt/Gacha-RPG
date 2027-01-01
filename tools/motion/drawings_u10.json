@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Garrick.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Garrick.",
  "unit": "u10",
  "person": "wild wiry fighter, a grown man, same face with a wide grin, same spiky teal hair, tan bare strong arms, pale fur collar, sleeveless dark blue coat with a pale fur edge, dark trousers, fur topped brown boots",
  "manner": "fast, low and reckless, he throws his whole weight behind the blade",
@@ -35,8 +35,7 @@
     "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
     "shows": "He plunges out of the air and cuts down to the left, back bent forward, eyes on the blade, coat and hair stand up behind him.",
     "weapon": "Both closed fists swing the shaft down before him, it slants from the upper right to the lower left, the blade is lowest at the left.",
-    "stands": "Both knees are bent in the air, the soles point back to the right and touch nothing.",
-    "lift": 8
+    "stands": "Both knees are bent in the air, the soles point back to the right and touch nothing."
    }
   ],
   "motion_struck": [
@@ -57,8 +56,7 @@
     "stands": "Both knees are drawn up under him, the feet touch nothing.",
     "serves": [
      "tuck"
-    ],
-    "lift": 12
+    ]
    }
   ],
   "motion_lunge": [
