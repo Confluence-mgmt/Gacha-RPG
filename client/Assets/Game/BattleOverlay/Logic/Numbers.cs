@@ -284,16 +284,27 @@ namespace Game.BattleOverlay
         {
             if (own.Kind == NumberKind.Total) return 0;
             float row = 0, high = own.Ink.Height + RowAir;
-            for (var again = true; again && row <= most;)
+            // Each step passes one of the others for good, so there are never more steps than numbers. Without this count Unity never came back from here (run 53111251341): in the
+            // middle of a sum its floats are more exact than in a field, so a number was still in the way of the very row it had just given.
+            for (var left = Most; left > 0 && row <= most; left--)
             {
-                again = false;
-                foreach (var n in _all)
-                {
-                    if (n == own || !n.IsOn || n.GaveWay || n.Target != own.Target || n.Kind == NumberKind.Total || !n.HasRow || n.Row >= row + high || n.Row + n.Ink.Height + RowAir <= row) continue;
-                    (row, again) = (n.Row + n.Ink.Height + RowAir, true);
-                }
+                var ends = EndOver(own, row, high);
+                if (ends <= row) break;
+                row = ends;
             }
             return row <= most ? row : 0;
+        }
+
+        /// <summary>Where the first number ends that is in the way at this row, or the row itself when nothing is.</summary>
+        private float EndOver(Number own, float row, float high)
+        {
+            foreach (var n in _all)
+            {
+                if (n == own || !n.IsOn || n.GaveWay || n.Target != own.Target || n.Kind == NumberKind.Total || !n.HasRow) continue;
+                var ends = n.Row + n.Ink.Height + RowAir;
+                if (n.Row < row + high && ends > row) return ends;
+            }
+            return row;
         }
 
         /// <summary>

@@ -395,6 +395,8 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         "ColumnsPage@Columns: nothing happens on [Tabs/", // the page has its own "Finish"
         "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [MorePieces", // minus and plus at their end
         "ItemEnhancePage@Equip_enhance: nothing happens on [Less ", "ItemEnhancePage@Equip_enhance: nothing happens on [More ", // the same
+        "ItemEnhancePage@Equip_list: nothing happens on [Less ", "ItemEnhancePage@Equip_list: nothing happens on [More ", // and from the page of an item, which the lists lead to
+        "ItemEnhancePage@Equip_break: nothing happens on [Less ", "ItemEnhancePage@Equip_break: nothing happens on [More ",
         "BuyPopUp: nothing happens on [Most", // it is never dull itself: IsDull says when there is nothing left for it to do
     ];
 

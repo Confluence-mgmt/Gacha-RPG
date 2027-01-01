@@ -84,6 +84,15 @@ or he gets score sheets (`Motion`): then delete his folder's `animation.json` an
 - **`"path"`** of an action, one `[x, up]` for each frame: how far his feet are from his place. The pictures have it in them already; the shadow, the bars and the effects follow it.
 - **Laws, refused by the tool**: the face of the still is in every picture, pixel by pixel. Nobody who stands slides: he hops or he stays.
 - `python3 -I art-src/units/by_code.py u02 --look <folder>` draws a sheet of all poses. A film of a fight: `HERO_FILM=<file> HERO_LOOKS=u03,u07,u08,u14 dotnet test client/Dotnet/Tests --filter Name=Film`, then `art-src/units/film.py`.
+- **Plays** (T-259): each ability of each of the nine has a way and a rhythm of its own, written in `art-src/units/plays.py` and put in animation.json as `plays`, the pictures as the action `play` (one frame is one pose). A line says: from tick
+  `at` show `pose` and go to `way`, `x`, `up` in `go` ticks. `way` 0 is his place in the fight, 1 the near edge of whom he strikes, 2 the far one; `x` below 0 is to the enemy, `rot` above 0 leans forward; `ghosts`, `flip`, `arc`, `wide`, `high`,
+  `out` (off the glass: `up`, `left`, `right`), `ease`. `PlaySheet` lays that on the room he has (`FighterFrames.RoomOf`), so nobody is cut off, and stretches it when a tick of the config moves. Another **number** of hits: run `by_code.py` again,
+  until then he moves by `BlowClock` as before. Less shaking in the settings: short ways, no turning over, no after-images. Less flashing: no after-images. Only the picture goes: numbers and rules do not know of it.
+  `FighterShow` says what lies where in a picture, `FrameLook` only copies it. It counts the ticks of the **sim**: a stop of the hits holds him in the picture of his blow, never before it, and between two battles he waits at home and then goes on.
+  `shapes`: the outermost points of each pose, so that nobody leans into the ground. After-images and bolts pass the last gate of light (`GhostLight`, sheets `Afterimages` and `Bolts`, ruling R85). `PlayedFightTests` plays whole fights with all of it.
+  `bolts`: what Oriel and Halden throw, the action `bolt` with one picture of their own pixels. It leaves `from` at `at` and is at the enemy (or over all of them: `up`) after `go` ticks, in the tick of the hit. In a blow the weapon has a rim in the colour of his element.
+  **A real drawing for one pose**: put it at `art-src/units/<unit>/poses/<pose>.png` (true pixels, size and feet as the still) and run `by_code.py`. The names of the poses are in his class in `plays.py`. Nothing else changes.
+  To take a hero out (his own drawings are in): his class in `plays.py` and his folder's two files.
 - **On a page of the menus**: `PageFigure.Of("u04")` (`Pages/`), for all ten. Kaeda breathes there in her own drawings (`StandingDrawings`), the others can do every action. Null for whoever has no figure, never that of somebody else.
 - **What code cannot do**: a new face, a raised arm, a bent back. Four blind judges named all ten heroes and found nothing broken in the fights, and gave the struck and the cheering pose 2 of 10. Those need drawings.
 
