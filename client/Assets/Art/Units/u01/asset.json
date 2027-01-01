@@ -14,11 +14,22 @@
     "licence": "ours"
   },
   "showcases": {
-    "where": "Resources/Showcase/u01/showcase_arts_figure.png, its line in showcase.json. trueArts and superArts have no painting yet: the pictures that were made are refused (R95)",
-    "tool": "art-src/u01/showcase/app.py u01 arts figure art-src/units/u01/still/showcase_arts_cut/showcase_arts_cut.png .485 .19",
-    "sources": "art-src/units/u01/still/showcase_arts_cut, asset.json there: model, prompt, date, terms, cost. The picture the founder approved (R96)",
+    "where": "Resources/Showcase/u01/: showcase_arts_figure, showcase_true_figure, showcase_true_light, showcase_true_aura, their lines in showcase.json. superArts has no painting yet: the pictures that were made are refused (R95, T-263)",
+    "tool": "art-src/u01/showcase/app.py u01 arts figure art-src/units/u01/still/showcase_arts_cut/showcase_arts_cut.png .485 .19, and art-src/u01/showcase/bought.py true",
+    "sources": "art-src/units/u01/still/showcase_arts_cut, asset.json there: model, prompt, date, terms, cost. The picture the founder approved (R96). For trueArts art-src/units/u01/still/showcase_true_4/level-0-1/generated.png",
     "licence": "ours",
     "changed_by_a_person": "nothing",
-    "sha256": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3"
+    "sha256": {
+      "showcase_arts_figure": "6ce9539b66427275a146f576b7d308c4a4aa217f3eca9ae088a3f877c6472de3",
+      "showcase_true_figure": "1a86b993e807d861f1723c4a4f31d200b637dde711de39a80c8e99a3368132fa",
+      "showcase_true_light": "5dc7d0a91d587675feaafd930ec42f2388b2eadf775b9a5929152e66330ef56e",
+      "showcase_true_aura": "9bf6a0d80f633a9908cb96992d47ee287bbb77085d3f6d95b025268f898595db"
+    },
+    "true": {
+      "where": "showcase_true_figure, showcase_true_light, showcase_true_aura",
+      "tool": "art-src/u01/showcase/bought.py true",
+      "source": "art-src/units/u01/still/showcase_true_4/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost (R121)",
+      "ground_left": 0.0
+    }
   }
 }
