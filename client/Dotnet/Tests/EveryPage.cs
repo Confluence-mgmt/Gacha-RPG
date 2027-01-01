@@ -35,6 +35,9 @@ namespace Game.Client.Tests
         public static async Task<Dictionary<string, Page>> Of(MethodInfo test, bool comfort) =>
             Walked.TryGetValue((test, comfort), out var pages) ? pages : Walked[(test, comfort)] = await Walk(test, comfort);
 
+        /// <summary>Walked anew and kept for nobody: for a test that first changes something of the app.</summary>
+        public static Task<Dictionary<string, Page>> Fresh(MethodInfo test) => Walk(test, false);
+
         private static async Task<Dictionary<string, Page>> Walk(MethodInfo test, bool comfort)
         {
             var pages = new Dictionary<string, Page>();

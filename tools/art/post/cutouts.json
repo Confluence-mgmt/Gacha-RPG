@@ -1,0 +1,1037 @@
+{
+ "about": "What tools/art/post/cutouts.py found in every picture that lies over others (ruling R120, T-265). Limits, exceptions and grounds are written by hand; pictures are written by the program.",
+ "limits": {
+  "edge": 0.05,
+  "rings": 0.1,
+  "halo": 0.16,
+  "seams": 0.07
+ },
+ "not_here": [
+  {
+   "pictures": "Art/UiKit/*",
+   "why": "the frames and signs of the kit: nine pieces that are stretched, and T-250 makes them anew"
+  },
+  {
+   "pictures": "Art/Effects/*",
+   "why": "the sheets of the painted effects: T-264 repairs and measures their cut edges"
+  },
+  {
+   "pictures": "Art/Enemies/*",
+   "why": "pixel figures without any light: tools/motion and EnemyFigureTests measure them"
+  },
+  {
+   "pictures": "Art/Units/*",
+   "why": "pixel figures without any light: tools/motion measures them"
+  },
+  {
+   "pictures": "Game/Units/*",
+   "why": "pieces of the team page that are joined to each other, and pixel figures"
+  },
+  {
+   "pictures": "Game/Menu/*",
+   "why": "edges that are stretched, and pixel figures"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/chain_*",
+   "why": "pieces of the fight panel that are joined to each other"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/gauge_*",
+   "why": "the frame round a card, in pieces"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/item_*",
+   "why": "items on buttons, T-244"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/victory_*",
+   "why": "rays that turn behind a word"
+  }
+ ],
+ "heroes_in": {
+  "Art/Heroes/*_nobody.png": false,
+  "Art/Heroes/*": true,
+  "Art/Banners/*/banner_u*": true,
+  "Game/Story/*/story_u*": true,
+  "Game/BattleOverlay/*/card_nobody.png": false,
+  "Game/BattleOverlay/*/card_u*": true
+ },
+ "grounds": {
+  "u01": [
+   205,
+   196,
+   192
+  ],
+  "u02": [
+   203,
+   197,
+   192
+  ],
+  "u03": [
+   218,
+   216,
+   215
+  ],
+  "u04": [
+   195,
+   185,
+   182
+  ],
+  "u05": [
+   231,
+   231,
+   230
+  ],
+  "u07": [
+   195,
+   189,
+   183
+  ],
+  "u08": [
+   226,
+   217,
+   210
+  ],
+  "u10": [
+   247,
+   247,
+   248
+  ],
+  "u14": [
+   186,
+   179,
+   176
+  ],
+  "u15": [
+   224,
+   223,
+   223
+  ]
+ },
+ "excepted": [
+  {
+   "picture": "Art/Places/*",
+   "fault": "edge",
+   "why": "layers of a field, wider than the glass"
+  },
+  {
+   "picture": "Art/Banners/*/ground_fade.png",
+   "fault": "edge",
+   "why": "a strip that runs from nothing to the color of the page, over its whole width"
+  },
+  {
+   "picture": "Art/Banners/*/home_*",
+   "fault": "edge",
+   "why": "the floor and the console of Home run to both sides of the glass"
+  },
+  {
+   "picture": "Art/Banners/*/home_*",
+   "fault": "rings",
+   "why": "a floor of stone, no light"
+  },
+  {
+   "picture": "Art/Banners/*/banner_u*",
+   "fault": "edge",
+   "why": "head to waist: the foot stands on the edge of the banner"
+  },
+  {
+   "picture": "Art/Banners/*/banner_u*",
+   "fault": "halo",
+   "why": "cut out of figure_<unit>, which is measured, and made soft at both sides"
+  },
+  {
+   "picture": "Art/Heroes/*/head_*",
+   "fault": "edge",
+   "why": "a portrait with cut corners that fills its frame"
+  },
+  {
+   "picture": "Game/Story/*/story_u07.png",
+   "fault": "edge",
+   "why": "his shield and the rocks run into the box of words"
+  },
+  {
+   "picture": "Game/RaidScreens/*/raid_boss_*",
+   "fault": "edge",
+   "why": "a painting as wide as the glass; above and below it ends softly"
+  },
+  {
+   "picture": "Game/RaidScreens/*/raid_boss_*",
+   "fault": "halo",
+   "why": "the sky of the painting, no light round a body"
+  },
+  {
+   "picture": "Game/SummonScreens/*/arrow_*",
+   "fault": "edge",
+   "why": "an arrow drawn to the edge of its picture"
+  },
+  {
+   "picture": "Game/SummonScreens/*/portal_*",
+   "fault": "edge",
+   "why": "a round disc: its rim lies under the ring of stone"
+  },
+  {
+   "picture": "Game/SummonScreens/*/portal_light.png",
+   "fault": "halo",
+   "why": "the disc of the portal is itself the light"
+  },
+  {
+   "picture": "Game/SummonScreens/*/tear.png",
+   "fault": "edge",
+   "why": "the tear runs across the whole glass"
+  },
+  {
+   "picture": "Game/SummonScreens/*/tear.png",
+   "fault": "halo",
+   "why": "it is itself the light"
+  },
+  {
+   "picture": "Game/SummonScreens/*/burst.png",
+   "fault": "rings",
+   "why": "rays that flash and turn for a moment"
+  },
+  {
+   "picture": "Game/SummonScreens/*/burst.png",
+   "fault": "halo",
+   "why": "it is itself the light"
+  },
+  {
+   "picture": "Game/SummonScreens/*/light_ring.png",
+   "fault": "edge",
+   "why": "a ring of light that grows over the glass"
+  },
+  {
+   "picture": "Game/SummonScreens/*/light_ring.png",
+   "fault": "rings",
+   "why": "a ring of light that grows over the glass"
+  },
+  {
+   "picture": "Game/SummonScreens/*/light_ring.png",
+   "fault": "halo",
+   "why": "it is itself the light"
+  }
+ ],
+ "pictures": {
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_1.png": {
+   "sha256": "c667b5cc47c037e5562f602bf427382acbd89b7dc79ca527c81958ab5aef3b4a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_2.png": {
+   "sha256": "aa1d40229f9cb737023429388bfd3201ce851bfb0932f175dd56c8e3de1bc0aa"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_3.png": {
+   "sha256": "f3c6b0b11f7e3bfd0359eceaf7780d309aa53d42a13573f782114ed9438992b3"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_4.png": {
+   "sha256": "e367598f36099ce3e58ae922474f936c514a8c108c6ece905dc04564da674605"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_5.png": {
+   "sha256": "6f36726c77d778a547653d89485a5dd0ee9fcac8e616ef24948dd5b8b58ca159"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_1.png": {
+   "sha256": "2258da0086cb0f5e0eae34dd8c15afb8959ad75d1f127d8cc79c4aae2b6abe3e"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_2.png": {
+   "sha256": "b5b9c22b7a7617e13aac713bbf12f0b2d232469cfd515a2e06560cc72bdfb172"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_3.png": {
+   "sha256": "02c95341e6f2d978cb6c0e289d756082ddb0801436dcafc768a08a7a2d6f67bb"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_4.png": {
+   "sha256": "cff1eb67a29e05339cc479906ba9911fb029cb3875ce26f9b6e193ef7ea4983b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_5.png": {
+   "sha256": "834afbd21d4182fda050946cb8efcc038b8799aa387adb2120f465e456d028dd"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_1.png": {
+   "sha256": "9d4866a7999ad8feeadbf7e28bf84e299e8ceb6abfed9ae86fd32abfb74fa8b8"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_2.png": {
+   "sha256": "7bf04a244f0fb4aea5d149bf8121a50944477a6aafe6e2bf4d0a88c2c6061291"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_3.png": {
+   "sha256": "11e343a978860822f237dd2ee568c01a1a71357685cf7cd02de17e86497c121b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_4.png": {
+   "sha256": "08d541bd1abe8eee063833a04121de905f3854ac0ad5b941dfb2c8ac08900f75"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_5.png": {
+   "sha256": "a54cf60ee4c22b6d2440f05c488e98b5ad19c8dcdff321ed008bb78deb1ab94d"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_choir.png": {
+   "sha256": "0b11b9a69236a2e473d87c935926efbd7f53a06b6822e8a4f5c0d7ed49323915"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_engines.png": {
+   "sha256": "807fdbc744fee759a05fefa2ea9256079173b15308ae04fb5a1934bb6fa4ce72"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_event.png": {
+   "sha256": "d0c5c17cccc0a103be38c4e9f40bba1e5e730980eae8eb7929c6619acc9ee6b0"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_ferry.png": {
+   "sha256": "2f0fa9bad46126b8ff448050f2635cad41434d5a812e585df539f956d32e61a5"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_flags.png": {
+   "sha256": "cf3f35b815ae35e10f8984f6651bfd254b6b055d3f0390392e03c2d044d743bf"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_forge.png": {
+   "sha256": "580b1788daa8703227b5460c1fc955494168de57e750f90561e01425c25ddff8"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_giant.png": {
+   "sha256": "6b1da64daec55ac8041b9f3dbfd279e7287851421d36fcec66bf35b702bb3a85"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_giant_fire.png": {
+   "sha256": "1fc69dce0b55a81e24c01ebbc8fc4a3ec2db2a61e756ba745b13bb33f17c714f"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_giant_iron.png": {
+   "sha256": "9e68abe2efc78c5d1e676e53a7fba89bf64fd9a6b7b1c0675e372ac6283540b2"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_gold.png": {
+   "sha256": "b24cd5b16fdbe4739fb2a0d7f754e2ba6c491654535ba38090255b6c70d7b82a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_join.png": {
+   "sha256": "1b64a13812cb00bee375686777b0af00cd018745f49fb88c6f05fff3a629f242"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_market.png": {
+   "sha256": "b8e651aa24cd235bcf7cef02aa4ce093c4653d30fe4cde1de36192736f6dbd60"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_missions.png": {
+   "sha256": "c41df645b112c55a93130ff52e8ca7f1019959c00ff3da0cfa71f8a9a73a928b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_roots.png": {
+   "sha256": "1e3a05d3360bbf6a7b630914eb94023c7fbcf47a33b35c88ffbf12279d4a774f"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_dark.png": {
+   "sha256": "2e08b97b2d23d432ece203904e17d3cbae798f48763153689b55b134ec851013"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_earth.png": {
+   "sha256": "04a868e19dda50290e64884ad340be2db92b3bca65ba4594bfa937b893a67dbd"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_fire.png": {
+   "sha256": "b600472e4e52e4d93b2f01721edf94aea9d23a66dc723d4390704396079bed64"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_light.png": {
+   "sha256": "f5a2c525b9bd8c846166f64d348879490ca295627ad0f055e605e425a3baa94b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_water.png": {
+   "sha256": "22127cc2d509ef736057a64234449586f9229ee466969dcbdf787d15c265e00e"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_siege.png": {
+   "sha256": "b3b0a673e58cb1d24604b8b13ccb5b1218db071e5f9a5df247220c01206da905"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_sky.png": {
+   "sha256": "1d3048081d656234dacdb55ed4edd33e83b6f1c8907ff7e6b82cead536fccf5a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_tools.png": {
+   "sha256": "4a3a979c7aa722635da10d142e379f9cda83cdad91ae6e230f2427a1c22ac67f"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_town.png": {
+   "sha256": "aad75da989a57d227dc223341ccdac633a19b4048dd2da2a56a59dd3a4e178dc"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u01.png": {
+   "sha256": "d7623d913732867fcabd9718f4bfbe1227a75d3bbcacbbfd0e2d1f084432bae4",
+   "edge": 0.454,
+   "rings": 0.003,
+   "halo": 0.282,
+   "pale": [
+    "6,9", "7,8", "7,9", "7,11", "7,12", "7,13", "8,7", "8,8", "8,9", "8,12", "8,13", "9,8", "9,9", "9,10"
+   ]
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u02.png": {
+   "sha256": "3b323f94e3ebb07de231a5e0e32fa06e3dd2f7b5adb771f057e257e9242f687d",
+   "edge": 0.398,
+   "rings": 0.021,
+   "halo": 0.086,
+   "pale": []
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u03.png": {
+   "sha256": "42f44996b7b49b5b0113f07b0b644e31d0556256e0790cf372a164fafee6c93a",
+   "edge": 0.26,
+   "rings": 0.022,
+   "halo": 0.208,
+   "pale": []
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u04.png": {
+   "sha256": "077aa3a3fbdf94e5ca1029e3bff95a9db833ef6a70384e7d3aed36fd209b2204",
+   "edge": 0.27,
+   "rings": 0.008,
+   "halo": 0.149,
+   "pale": []
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u05.png": {
+   "sha256": "52e7d9e9425945f50e87a653e3bc461d09b7159bb502c3616d537644fc51c40d",
+   "edge": 0.345,
+   "rings": 0.013,
+   "halo": 0.055,
+   "pale": []
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u07.png": {
+   "sha256": "2f0e1762fadeac4395f5d0cbd71f3a9a69e34471f4754d7ce9302c4db1069d29",
+   "edge": 0.526,
+   "rings": 0.016,
+   "halo": 0.157,
+   "pale": [
+    "2,5"
+   ]
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u08.png": {
+   "sha256": "9b40c614da3e6d95d5714e6612ffdd43a21d84c5a09ec528b8cd8e6cd51888c8",
+   "edge": 0.262,
+   "rings": 0.013,
+   "halo": 0.102,
+   "pale": []
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u10.png": {
+   "sha256": "ebc01171f848b035ba840a41642c66e107c7ee9cbbab44d311b90d3c27f0cc10",
+   "edge": 0.36,
+   "rings": 0.012,
+   "halo": 0.133,
+   "pale": [
+    "11,0", "12,0", "12,1"
+   ]
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u15.png": {
+   "sha256": "cb459bc95dd3ebd1e4dc3913b7c5ab7de92d90ad86bb98d859e5e1e63af0dc90",
+   "edge": 0.244,
+   "rings": 0.013,
+   "halo": 0.027,
+   "pale": []
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_yard.png": {
+   "sha256": "a6c38f98812a66f2d6523d1a60e944b07e008c24695eda04d9d4da9e9c76baa3"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_choir.png": {
+   "sha256": "dc57a398ae9491cc07232e3cde0e1a103ae11a7af353087bba29bfe28fba1e01"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_engines.png": {
+   "sha256": "a0b06757c261f3d455c69521e189db86ca9ff0d01ab0720b56f4fcaee87edfad"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_event.png": {
+   "sha256": "036f05510526ab35195f3c8270067550eed056416768a77db957d8ae37119eb4"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_ferry.png": {
+   "sha256": "1b84279fca23717718dfb9c372cea6bfd665470158f4ad1c0b520693340a81d9"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_flags.png": {
+   "sha256": "8c8053c74b7ff059c01a429f4f6eb1397f88e21f272b168114d4fad9b9c64e94"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_forge.png": {
+   "sha256": "96dcda4222d508aa7a57673187a86750ecbdc0e77a3c35f90773cfd5caa5708c"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_market.png": {
+   "sha256": "101bc54baafbe27e1b131376379e3695dc9ce9ba020a2f20dc6fd634babbb020"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_roots.png": {
+   "sha256": "8c5dfc763a04e63fb990fb93cb8b5ef705effd85e2ebafd7154c4cd5c2207d09"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_siege.png": {
+   "sha256": "b8028f3352d8709f8abe6a454dc76bc2bc0beb283ffac0d33448358609d64558"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_fade.png": {
+   "sha256": "24cead05a6bc9378f361b5cff81599a3fdffe2f1d0a7e3f6c131bdc75548620d",
+   "edge": 0.885,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_quiet.png": {
+   "sha256": "5c6ab3914cf448ae30abb3f5c40736af6d5123fd830381f1632d773e33f7197a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/home_console.png": {
+   "sha256": "d33114bf16648dc36f17a22a06d81608707790e9a0d5dea484e2d8079f6774cb",
+   "edge": 0.683,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/home_ground.png": {
+   "sha256": "87d9de7bc1bff967871fd7344124e8d8b6815d698c3db27702b3fd2ac1b30f8b",
+   "edge": 0.139,
+   "rings": 0.216,
+   "halo": -0.086
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_alchemist.png": {
+   "sha256": "385089e5b65f1f626545ff762655e67063d398347971557ebbcba1e1d13c01ba",
+   "edge": 0.005,
+   "rings": 0.006,
+   "halo": 0.004
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_arena.png": {
+   "sha256": "04035288524e6572eed7db54ba69ea5b15c81590ba81cce38091288716cca0e0",
+   "edge": 0.005,
+   "rings": 0.01,
+   "halo": 0.008
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_forge.png": {
+   "sha256": "0a1023c840e3bbb6c334804b68cd4a9526c9b63afb8cc8b50d701ea018bc9b33",
+   "edge": 0.005,
+   "rings": 0.006,
+   "halo": 0.012
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_ground1.png": {
+   "sha256": "d5ed73fef1615d37d2018524165ac32f7fd4da7f4aaeb0251b3ea300369131f6"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_ground2.png": {
+   "sha256": "acfa4e9fa1d9a7d7d161cf14c443a5bd463150b87a089c052f18a36ea37e2dc0"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_guild.png": {
+   "sha256": "1102f70b7e88dc9728e2dba15af6c52bb44be90826f8ceab24c42c8e6a80ef58",
+   "edge": 0.005,
+   "rings": 0.007,
+   "halo": 0.012
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_shrine.png": {
+   "sha256": "867333fc7ac34091f1e5e5c9195a8d892daed2a25af62505ca600303ccf0b2c4",
+   "edge": 0.005,
+   "rings": 0.008,
+   "halo": 0.0
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_nobody.png": {
+   "sha256": "007b788a0de9cc06ae0e6d82a3dbfa68438f09663b2542325044178ab25f5b9a"
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u01.png": {
+   "sha256": "5f096c37128aca6c6e6ce04dd1e726878272c2c153214282fa8ae7c193d62e1d",
+   "pale": [
+    "7,7", "8,13", "9,13", "10,13"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u02.png": {
+   "sha256": "4a2d8d6000daf853b68ed0506a76765f9b6edac18807bc7bfddfd4cd4823ed05",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u03.png": {
+   "sha256": "4e8d614bb73ace71e62e8a6f4b670a97d41f0c522d5507474ac1bab5fb22e403",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u04.png": {
+   "sha256": "26525e1bf1416cbf0277c2c89454075aab21e68ad6e22146548a603d8b866067",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u05.png": {
+   "sha256": "296d8efefef2ff6faaa70794f35350bf0c5fdf9eabf176b66a1be6bfa3012828",
+   "pale": [
+    "7,13"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u07.png": {
+   "sha256": "6abf7fc483b57a79ddb2d4ed11e76083d55fd063e6418a52f88cbf95ae0640a8",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u08.png": {
+   "sha256": "0e458c54f9ac44673178dff8e2ef4a536550559f4a5bf76de36352e5d6d66889",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u10.png": {
+   "sha256": "38e06bac254183f3a1a6135b7f71ea3204c397f94cbcfe962ccb0167981c1083",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u14.png": {
+   "sha256": "b7d65d99e0822e7ebe9b88718f9e958d13613469850399dbcd8d21bde467cdcf",
+   "pale": [
+    "5,12", "5,13", "10,10", "10,11", "11,10", "11,11", "11,13", "12,10", "12,11", "13,9", "13,10"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u15.png": {
+   "sha256": "bb7d92d62992270b62644587792bf7b528acc6fd1c354b65842d879284a7cdf2",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_nobody.png": {
+   "sha256": "b04d79676aa15cb71d1e49ece27230b33bcfcf6a0f531b88cfd0ca03751aae85"
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u01.png": {
+   "sha256": "c4215b02753c2e3c5907e58aa1184f3c5f722b3517096023879ee6525d8740b6",
+   "pale": [
+    "7,8", "8,8", "8,14", "8,15", "9,14", "9,15", "10,14", "10,15", "11,14", "11,15", "12,15"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u02.png": {
+   "sha256": "832c5c5e5035e02d0d42d7a2873d9e740f5807742dac215f6038ba2c2e90a6f0",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u03.png": {
+   "sha256": "0dffa3e18e0b3df12008a34c2376a629a3fc75bee47640ddfeeeb0ca2a5a4005",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u04.png": {
+   "sha256": "29bdda142b523a0002822436740e2a56748de8297bd06b29684e64c005df5e1f",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u05.png": {
+   "sha256": "2190132ac51a4baa63662505bcf881a967ae02dc5eb0aa5828f7da8c71f14228",
+   "pale": [
+    "8,13"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u07.png": {
+   "sha256": "5b3ee3f275e4332f5a40a6353e22eb2e333a6fc847341c810caccd1be32b64a0",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u08.png": {
+   "sha256": "406d7f3e42a11cbba881f771862692a5227ff285467d61d946f85d59abeb6382",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u10.png": {
+   "sha256": "3c1f17bd1142197dbe8c5d912a2f94f8a023d9ad57653fa77e51c33c5e83d581",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u14.png": {
+   "sha256": "aa8a49d9eafaa6677a310c565f382ad91bdf47c25b299e7c33bf5665ff5576af",
+   "pale": [
+    "7,13", "7,14", "8,12", "8,13", "12,14", "12,15", "13,11", "13,12", "13,13", "13,14", "13,15", "14,11", "14,12", "14,13", "15,10", "15,11"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u15.png": {
+   "sha256": "86ce0eefcd5519d50302cdb39492370b223bf01b4e73029d3a65b1e03d9d8b5f",
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_nobody.png": {
+   "sha256": "2d9a0c80f9824376962bd1ebda46e5880d12ed658f5f35e29e02d256242a571b",
+   "edge": 0.0,
+   "rings": 0.019,
+   "halo": 0.059
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u01.png": {
+   "sha256": "c0e245888cf00b0dabf89ccb838576f37ec684a844d61ec8d3286fc14dc6b62e",
+   "edge": 0.0,
+   "rings": 0.015,
+   "halo": 0.071,
+   "pale": [
+    "1,8", "2,8", "2,10", "2,11", "2,13", "3,13", "3,37", "3,38", "3,39", "3,40", "4,34", "4,35", "4,36", "4,37", "4,38", "4,39", "5,33", "5,34", "5,35", "5,36", "5,37", "6,14", "6,33", "6,34", "6,35", "6,36", "7,32", "7,33", "7,34", "8,32", "8,33", "9,32", "16,17", "16,19", "16,20", "17,11", "17,17", "17,19", "17,20", "17,22", "17,23", "17,24", "18,17", "18,18", "18,19", "18,22", "18,23", "18,24", "18,25", "19,17", "19,18", "19,19", "19,24", "19,25", "19,26", "20,17", "20,18", "20,19", "20,21", "20,25", "20,26", "20,27", "20,28", "21,18", "21,19", "21,21", "21,27", "21,28", "22,28", "22,29", "25,30", "26,32", "27,31", "27,32", "27,33", "27,34", "28,30", "28,33", "28,34", "28,35", "29,33", "29,34", "29,35", "29,36", "29,37", "29,38", "29,39", "30,34", "30,35", "30,36", "30,37", "30,38", "30,39", "30,40"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u02.png": {
+   "sha256": "8b01d9652738016ca27996419b9ee4d99b4b57f914eda3caad88e79a0f5c871b",
+   "edge": 0.002,
+   "rings": 0.024,
+   "halo": 0.082,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u03.png": {
+   "sha256": "1339034a66bdc1f0126c54d2c125de862b7124465b2af4065477e24f93eec3b9",
+   "edge": 0.001,
+   "rings": 0.021,
+   "halo": 0.082,
+   "pale": [
+    "30,7", "31,6", "31,7"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u04.png": {
+   "sha256": "60a98fb1abd51c136a0ee13e02cae806e2c807ff9cdc9427fe2c2375677939ef",
+   "edge": 0.0,
+   "rings": 0.019,
+   "halo": 0.067,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u05.png": {
+   "sha256": "3b4148a8c438930ad7822b5b2076730ee335d76b900214ea5848457043beaac5",
+   "edge": 0.0,
+   "rings": 0.018,
+   "halo": 0.043,
+   "pale": [
+    "15,18", "16,17", "16,18"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u07.png": {
+   "sha256": "8fab9a65a2c60b9f6bd0fd9ae56c7a98d12f04bc9b6ba280ee426e058f1c2882",
+   "edge": 0.034,
+   "rings": 0.021,
+   "halo": 0.055,
+   "pale": [
+    "9,19", "9,20", "10,19", "11,28", "12,45", "13,18", "13,19", "13,25"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u08.png": {
+   "sha256": "7f5979a1cb4710db2b4a03c32a8d922c280f42800274ad0277b218b0a5c6df81",
+   "edge": 0.0,
+   "rings": 0.02,
+   "halo": 0.078,
+   "pale": [
+    "4,35", "5,35"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u10.png": {
+   "sha256": "a684fbdce9181f4ad69bc6288130f50750835da600bbde86d2376c0a2fee6dc9",
+   "edge": 0.003,
+   "rings": 0.022,
+   "halo": 0.098,
+   "pale": [
+    "1,37", "2,37", "2,42", "2,43", "3,43", "4,44", "21,7", "21,8", "22,7", "22,8", "22,9", "23,8", "24,10", "24,11", "25,10", "25,11", "25,12", "25,13", "25,22", "26,12", "26,13", "31,35"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u14.png": {
+   "sha256": "64928468017304e772b4c353fa0e3dd3595833d55af610c8721c221978b891f1",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": [
+    "7,38", "7,39", "8,36", "8,37", "8,38", "8,39", "9,36", "9,37", "9,38", "9,39", "9,40", "10,37", "10,38", "11,32", "11,33", "12,30", "12,31", "12,33", "13,24", "13,25", "13,31", "14,22", "14,23", "14,24", "14,29", "14,30", "14,31", "15,22", "21,20", "21,27", "21,28", "22,20", "22,26", "22,27", "22,28", "22,29", "22,30", "22,32", "22,33", "23,19", "23,20", "23,21", "23,24", "23,25", "23,26", "23,27", "23,28", "23,29", "23,30", "23,31", "23,32", "23,33", "23,34", "24,20", "24,21", "24,22", "24,24", "24,25", "24,26", "24,28", "24,29", "24,30", "24,31", "24,32", "24,33", "24,34", "24,35", "24,36", "24,37", "25,20", "25,21", "25,33", "25,34", "25,35", "25,36", "25,37", "25,38", "26,19", "26,20", "26,36", "26,37", "26,38", "26,39", "27,18", "27,19", "27,20", "27,37", "27,38", "27,39", "27,40", "27,41", "27,42"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u15.png": {
+   "sha256": "8325563a8b2ef63ed952b4b7baa8e2071a7ab2a4766ddbc6db49ddfce260e5db",
+   "edge": 0.0,
+   "rings": 0.017,
+   "halo": 0.047,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_nobody.png": {
+   "sha256": "0a2750a6d2d74595d5326e82ae0b12e186af4ef56f99c9ecb06113f8dedee34a",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u01.png": {
+   "sha256": "5a700783dae5a8f7f4b6b2644b5d212bb484dbfa2dae511667f17213ff50cdd3",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": [
+    "3,5", "4,5", "5,4", "5,5"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u02.png": {
+   "sha256": "e27855b2f331f188f49a2134b633ccdbb7a1054c103e043495cfac159720b629",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u03.png": {
+   "sha256": "9d840a0d0a484a050d6d767d54bc1435567bc167d3f043cad4c26480c0341f1d",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u04.png": {
+   "sha256": "0bf3f204602e3949f32a19c282cba0493ebd37c52b0fc449007a990bfd3c9db3",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u05.png": {
+   "sha256": "05dd596790da663e55af3a892e5bedf1876c23e9f6fd1f22618800e40c6d5806",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u07.png": {
+   "sha256": "d352720c93d3515d02b658d478328fac02044145a5073d4529130985cdf75a0a",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u08.png": {
+   "sha256": "1c1d4b35fe09e8809ad50c5d5c97fae44a1f33442380242ae9d73ef81fc95d1a",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u10.png": {
+   "sha256": "5403292f097b33d13d3defd081a7ba6a75b90bd6aebfb7d6f1469ff756014640",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u14.png": {
+   "sha256": "18705cf2d27cb0c18ee681cdc52e41ef18df1714db035f208b0c84a623ef7cf6",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": [
+    "6,8", "7,8"
+   ]
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u15.png": {
+   "sha256": "11f51a3349e878c3fddbe9ee127f32b15e35996558963933a76b687e265703d3",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": []
+  },
+  "Art/Places/Resources/Places/day_far.png": {
+   "sha256": "bcd0b64c2497b63670f4831c2ee1d470faf404045020814428aebe5db1aa4fea"
+  },
+  "Art/Places/Resources/Places/day_ground.png": {
+   "sha256": "23bede2269ec0fe6009915a83c78e50ab37a5334aac178c77db18dcedd9ca030",
+   "edge": 0.695,
+   "rings": 0.0,
+   "halo": 0.0,
+   "seams": 0.021
+  },
+  "Art/Places/Resources/Places/day_middle.png": {
+   "sha256": "d5ae954f2a2cdb37fff05447727e608b15150b7ff3612f67d456b5e2d047d51d",
+   "edge": 0.571,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Places/Resources/Places/dusk_far.png": {
+   "sha256": "c035f40c0fb502af10ae4a13eca1de201caa93d51249327b29843d84fc2870b0"
+  },
+  "Art/Places/Resources/Places/dusk_ground.png": {
+   "sha256": "024c690c86a58c2e5224d0d00f3bd983e5471ce6d9e6c237a08fb5dfaafc86a7",
+   "edge": 1.0,
+   "rings": 0.0,
+   "halo": 0.0,
+   "seams": 0.057
+  },
+  "Art/Places/Resources/Places/dusk_middle.png": {
+   "sha256": "8bf1e420bc1a7c8b2ed1ae81990bcad94c30950c22462411bed3a59772a9eba8",
+   "edge": 0.593,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Places/Resources/Places/giant.png": {
+   "sha256": "6dd110e2f5d637e969f389739499e0e34b280de99f78285f67f60f7d5db1a9bb",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/ball_gold.png": {
+   "sha256": "10e8928a9e77490133eb9dfa0556744d1fe982433a7d8c817eee6e9b5226c2d2",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/ball_red.png": {
+   "sha256": "674af04e40c04deb7c945fd7d4ee60293cb71bd5312b254df6aae49c5e007a10",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_nobody.png": {
+   "sha256": "c138699c71e0d5be980f4461cbd82e9434755e1c313ff753069fcbfa87292be6"
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u01.png": {
+   "sha256": "43d3f7de68cd5a79899834b89fbdae3ac48ca952a0e89f7426dfe168768aecc1",
+   "pale": [
+    "6,5", "7,4", "8,4", "9,7", "10,7"
+   ]
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u02.png": {
+   "sha256": "bd29c8b1af23a854d1fdd6f98df71a6e53202a717e6e8c222d62f8b414a9e817",
+   "pale": []
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u03.png": {
+   "sha256": "4d4919c6fa164d69a65c3a5c1decd9eba33625bddb3b5716b8c8a1408585a94b",
+   "pale": []
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u04.png": {
+   "sha256": "6c8ee67a743862eb573f35ebf0e915f6c999ed3eb7ae3c384108572daca67e1d",
+   "pale": []
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u05.png": {
+   "sha256": "eebe0ad55fc133c5f3aeb0e35d08400fa73db3a2f09c79954c8a488e8c9ab24d",
+   "pale": [
+    "5,4", "5,5", "5,8", "5,9"
+   ]
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u07.png": {
+   "sha256": "b7aa6bf734d9cbd237d605263f206c0e1e2c7d2952d66ed966e0bfac265fcdc7",
+   "pale": []
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u08.png": {
+   "sha256": "c3b41bc498cba8df7fcf9306d611605354cf5fc0f3f668e6e7e742452166deb4",
+   "pale": []
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u10.png": {
+   "sha256": "160408c361e515fe2f14acd51fd8a10c7aa10325f82eeeef85b553489b04aca5",
+   "pale": []
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u14.png": {
+   "sha256": "cd9f2732e0d5acaf26e0ca896bada991fde60d86271d0c24d9dce526e6b95ea6",
+   "pale": [
+    "3,10", "9,8", "10,7", "10,8", "11,7", "11,8", "11,9", "12,8", "12,9", "13,7", "13,8", "13,9", "14,7", "14,8"
+   ]
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u15.png": {
+   "sha256": "064160487398e4ade184717211378c2c92bf1cb8ab9cfcdafc1b64c3ce691cf0",
+   "pale": [
+    "9,0", "10,0"
+   ]
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/glow.png": {
+   "sha256": "f0c474110adae18e80932316cc48ef748fa940e6458b183192df7cf7dae1402a",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/home_light.png": {
+   "sha256": "759b8f2b8951a5232b6f8b0a58fb5ffff20dee90d93835267ab054ff9871db5c",
+   "edge": 0.0,
+   "rings": 0.009,
+   "halo": 0.0
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/home_sparks_far.png": {
+   "sha256": "36052564ad817d131097f3f03669b419a685cd931cdf1b44a46d4544aff0d0d3",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/home_sparks_near.png": {
+   "sha256": "36b2514819585d774c27711bafcf3d164331ff0648de11298b9bfecc730afe3b",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_boss_face.png": {
+   "sha256": "18acec16644fb7f036642c6198148a92a6529ebcb1b6d4082c2effdf471838c6",
+   "edge": 0.996,
+   "rings": 0.0,
+   "halo": 0.384
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_boss_fire.png": {
+   "sha256": "7323bb253dd5188bce44b67b3dbf2b27953d1839d48288a6aba217448104eedf",
+   "edge": 0.996,
+   "rings": 0.0,
+   "halo": 0.384
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_boss_iron.png": {
+   "sha256": "23b945fc332cad942741d409ad3650e0dcffc64ecbcb2a2b2ca64ebf890867b7",
+   "edge": 0.996,
+   "rings": 0.0,
+   "halo": 0.384
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_crown_1.png": {
+   "sha256": "6213e05cd86fd8632b2421cd2bcd72ec3f4ed9e20e59af0356c7a4fcc6e6e662",
+   "edge": 0.022,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_crown_2.png": {
+   "sha256": "648b8fbcb9af04ddeb73b31d05b1e1a64b2b9df97cc0865988f6057f10198be1",
+   "edge": 0.022,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_crown_3.png": {
+   "sha256": "c397730f1a64eef86b50172243e7fc3974adbba25850a7a4bc33f23570032f6b",
+   "edge": 0.022,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_open.png": {
+   "sha256": "178067c4bf1ec0ca59d941c6681abaa2db8acf2d788163dad22d3407c78b6a52",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_closed.png": {
+   "sha256": "5c6656b914e1f830d40e31906dba4a39e6c21ad0ecd67ef072216006891f88bc",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_glow.png": {
+   "sha256": "9ef94b66570a038fecaa8c37739160508a1f2924d24ba88f33cb5550e82c82d6",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_rare.png": {
+   "sha256": "0f64b97aa888841b4e0a0c2a6f8f1a8b1871300785ae22ed646c2be45d2a2c73",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_rare_open.png": {
+   "sha256": "f76dd566762f917c29c770548bd00222f1e50ba2b6b6e4502aaa4bcf78502f2f",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_u01.png": {
+   "sha256": "abaed365ca59ea8cbadbc494c29fa8d71032e0e477872e1e481a7bd4ff0b7a0d",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0,
+   "pale": [
+    "1,28", "1,29", "1,30", "2,25", "2,27", "2,28", "2,29", "3,24", "3,25", "3,26", "3,27", "3,28", "4,23", "4,24", "4,25", "4,26", "5,22", "5,23", "5,24", "6,22", "6,23", "14,3", "14,9", "14,10", "14,11", "14,13", "15,9", "15,10", "15,11", "15,13", "15,14", "15,15", "16,9", "16,10", "16,15", "16,16", "16,17", "17,9", "17,10", "17,11", "17,12", "17,16", "17,17", "17,18", "18,10", "18,12", "18,17", "18,18", "18,19", "19,18", "19,19", "22,20", "22,21", "23,22", "23,23", "24,23", "24,24", "24,25", "25,23", "25,24", "25,25", "25,26", "25,27", "25,28", "26,24", "26,25", "26,26", "26,27", "26,28", "26,29"
+   ]
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_u07.png": {
+   "sha256": "54bffec77cc20e42c5fa7eeac8d3aa59018be7095f1eaf77bc64ea70649e5e1c",
+   "edge": 0.179,
+   "rings": 0.009,
+   "halo": 0.0,
+   "pale": [
+    "1,5", "3,6", "7,3", "8,3", "11,3", "11,4", "12,3", "12,4", "13,2", "13,12", "13,13", "14,32", "15,32", "16,1", "16,2", "16,9", "16,24", "16,25"
+   ]
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/arrow_before.png": {
+   "sha256": "79ff5e2ae0f50ab92e808b50d8ba7ec4d3e86657f31550ba3ebd7cde5faa0839",
+   "edge": 0.104,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/arrow_next.png": {
+   "sha256": "29dbc4a810e88d3100d4a583dd75ed3eb24d32432dfb346186d5e9b6b7b5281e",
+   "edge": 0.104,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/burst.png": {
+   "sha256": "05fc1cdfc8438efe5e3ef29a2d31012974c6936869eb53ba9c19c0aa54c252bb",
+   "edge": 0.035,
+   "rings": 0.16,
+   "halo": 0.384
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/light_ring.png": {
+   "sha256": "075eee5761269cdc94234fb89c67727c1219cdd92b0913f62754ed7afed87dec",
+   "edge": 0.082,
+   "rings": 0.173,
+   "halo": 0.2
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_floor.png": {
+   "sha256": "6cbdab0c12e4680989519978f8afc10a526172dfdb4cd845bda6487c06af911f",
+   "edge": 0.06,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_key.png": {
+   "sha256": "8526711dc92112f458dda143e7cb42e819d3fdacfba8be1c6c8d3a96d220ca6b",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_light.png": {
+   "sha256": "7aef37ad83e59038df446013b1f8123056eaa2577191ec6d15c92cfc0264aeee",
+   "edge": 0.265,
+   "rings": 0.0,
+   "halo": 0.431
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_ring.png": {
+   "sha256": "32c7b17416e186dfd96d7fb8e781b8863adc21645b34c654efeaf8eda0a13b9f",
+   "edge": 0.02,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_shine.png": {
+   "sha256": "0094cc36cfecef4f85c4964b234822968a0d8719f81a4a63b57be361b279fe76",
+   "edge": 0.191,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/rune.png": {
+   "sha256": "33e213d8c3830dc20e9c7001246866fcff4de6da33d4ac15bc74eccebb166360",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_floor.png": {
+   "sha256": "86c0a4638150ab2a32c9d07ae235b361c495f1b365f29bcfe3f915f061646e78"
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_gate.png": {
+   "sha256": "3e1e574cd58762af87206d85be85fd2aefc808c48cbd56b8f89f735f88afc08b"
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_poster.png": {
+   "sha256": "06b4874c285ade425cafd113746bc30cdb6d704df045716befbc226c60d5c68b"
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/tear.png": {
+   "sha256": "449888bd46740cf818bbcd1786124e15718cf59cf7e5128f60e5876233ce8e91",
+   "edge": 0.077,
+   "rings": 0.063,
+   "halo": 0.306
+  }
+ }
+}

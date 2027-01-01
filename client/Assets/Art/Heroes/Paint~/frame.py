@@ -1,5 +1,5 @@
 # Puts the heroes of cut.py into their frames: figure (whole), face, bust and head for each of the ten, all by one rule.
-#   HERO_WORK=<folder> python3 frame.py [u02 ...]     cut_<unit>.png of cut.py lie there; that of u01 is hero_2b.png of ../../UiKit/Paint~/cut2b.py under this name
+#   HERO_WORK=<folder> python3 frame.py [u02 ...]     cut_<unit>.png lie there: mend.py --cut writes them out of alpha/ (T-265). First they came from cut.py, and for u01 from ../../UiKit/Paint~/cut2b.py
 # In face, bust and head the eyes stand at the same height, and the way from eyes to chin is the same, so all heads are as large as each other.
 # Whole figures stand on one line, so that nobody hangs above the others; the pose decides how large each can be, and the weapon stays inside. Light behind them is by code; only the fire of u01 is our painted aura_fire.
 import os, sys
@@ -75,12 +75,22 @@ def portrait(u):
     save('face', u, o, (512, 512)); save('bust', u, cut(min(mid, S * .6), .4, .084, .884), (448, 448))
     n, c = 288, 288 * 4 * .11; m = Image.new('L', (n * 4, n * 4)); e = n * 4; ImageDraw.Draw(m).polygon([(c, 0), (e - c, 0), (e, c), (e, e - c), (e - c, e), (c, e), (0, e - c), (0, c)], fill=255)
     q = cut(mid, .25, .24, .74).resize((n, n), Image.LANCZOS); q.putalpha(m.resize((n, n), Image.LANCZOS)); q.save(OUT + f'head_{u}.png', optimize=True)
+# u14: between his hair and his collar stood a piece of the old ground, white (T-265). In pixels of the key picture, and a place beside it that is open ground in every picture of him.
+WEDGE, BESIDE = [(810, 534), (811, 550), (811, 566), (823, 563), (817, 553), (813, 540)], (782, 564)
+def mended():
+    """Once: the pictures of u14 as they ship, with the color of their own ground in that place."""
+    ex, ey, chin, k, *_ = AT['u14']; p = HEAD * S / (chin - ey); mid = S - (LAST - ex) * p; n = 2368 / 1400
+    for kind, scale, x, y in (('figure', k, (W + 760) / 2 - 14 - (LAST - ex) * k, FOOT - 1440 + 330), ('face', p / 2.5, mid / 2.5, S * LINE / 2.5), ('bust', p * .4375, (mid - min(mid, S * .6) + .4 * S) * .4375, (S * LINE - round(.084 * S)) * .4375), ('head', p * .45, .25 * S * .45, (S * LINE - round(.24 * S)) * .45)):
+        at = lambda q: (x + (q[0] / n - ex) * scale, y + (q[1] / n - ey) * scale); f = OUT + f'{kind}_u14.png'; im = Image.open(f); a = np.asarray(im).astype('f4').copy(); h, w = a.shape[:2]
+        m = np.asarray(mask(w, h, [at(q) for q in WEDGE], 8, .45)).astype('f4')[..., None] / 255; m = np.clip(m * 1.5, 0, 1); bx, by = (round(v) for v in at(BESIDE)); color = np.median(a[by - 2:by + 3, bx - 2:bx + 3, :3].reshape(-1, 3), 0)
+        a[..., :3] = a[..., :3] * (1 - m) + color * m; Image.fromarray(a.round().astype('u1')).save(f, optimize=True)
 def record():
     """Writes into asset.json what each picture is, so that none can take the place of another one unseen. One run at a time."""
     import glob, hashlib, json
     f = HERE + '/../asset.json'; r = json.load(open(f)); r['made'] = {os.path.basename(p)[:-4]: hashlib.sha256(open(p, 'rb').read()).hexdigest() for p in sorted(glob.glob(OUT + '*.png'))}
     open(f, 'w').write(json.dumps(r, indent=2) + '\n')
 if __name__ == '__main__':
+    if sys.argv[1:] == ['mended']: mended(); record(); sys.exit()
     for u in sys.argv[1:] or AT:
         figure(u)
         if u != 'u14': portrait(u)

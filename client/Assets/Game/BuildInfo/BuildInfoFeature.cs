@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.BuildInfo
 {
-    /// <summary>One small line over the top bar of the menus, only in a test build: which build this is, and which config the server runs with.</summary>
+    /// <summary>One small line at the end of the options, only in a test build: which build this is, and which config the server runs with.</summary>
     public sealed class BuildInfoFeature : IFeature
     {
         public string Id => "BuildInfo";
@@ -11,7 +11,7 @@ namespace Game.BuildInfo
 
         public void OnScene(SceneFrame frame)
         {
-            if (frame.SceneName == SceneNames.Home) frame.gameObject.AddComponent<BuildInfoPanel>().Begin(frame);
+            if (frame.SceneName == SceneNames.Home) frame.gameObject.AddComponent<BuildInfoPanel>().Begin();
         }
 
 #if UNITY_EDITOR || GAME_TEST_BUILD

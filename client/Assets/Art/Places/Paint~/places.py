@@ -54,7 +54,7 @@ def graded(a, light=1., flat=0., around=.2, gray=0., tint=(1, 1, 1)):
     return a
 
 
-SEAMS, DARKS, WIDE = .3, .62, 22  # so much is left of what is lighter and of what is darker than the stone round it, and how far "round it" reaches, in pixels
+SEAMS, DARKS, WIDE = .33, .85, 14  # so much is left of what is lighter and of what is darker than the stone round it, and how far "round it" reaches, in pixels
 
 
 def quiet(a):

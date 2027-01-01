@@ -74,7 +74,7 @@ def tint(im, c, k):
 NIGHT, LAMP = (.60, .66, .92), '#FFA848'
 def behind(w, h, color, strength, seed=265):
     """One quiet light behind an island: nothing of it is left where the picture ends, and grain breaks its steps (T-265)."""
-    y, x = np.mgrid[0:h, 0:w]; a = np.clip(1 - ((x - w / 2) / (w * .485)) ** 2 - ((y - h * .46) / (h * .445)) ** 2, 0, 1) ** 3 * 255 * strength; g = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w]; a = np.clip(1 - ((x - w / 2) / (w * .39)) ** 2 - ((y - h * .42) / (h * .405)) ** 2, 0, 1) ** 3 * 255 * strength; g = np.random.default_rng(seed)
     a = np.where(a > .5, a + g.random(a.shape) - g.random(a.shape), 0); return Image.fromarray(np.dstack([np.broadcast_to(hexc(color), (h, w, 3)), np.clip(a + .5, 0, 255)]).astype('u1'))
 def evening(i, up=1.0):
     """The rocks were painted by day, the houses by night. Here both stand in the night of the houses: its light comes from the upper left, so what looks to the right and down is darker."""
@@ -122,7 +122,7 @@ def houses():
 
 def save(n, i):
     # the light fades out by itself at three sides; below, the picture ends with the rock
-    box = i.getchannel('A').point(lambda v: 255 * (v > 3)).getbbox(); i = i.crop(box[:3] + (i.getchannel('A').point(lambda v: 255 * (v > 160)).getbbox()[3],)); i.save(OUT + n + '.png'); print(n, i.size)
+    box = i.getchannel('A').point(lambda v: 255 * (v > 0)).getbbox(); i = i.crop(box[:3] + (i.getchannel('A').point(lambda v: 255 * (v > 160)).getbbox()[3],)); i.save(OUT + n + '.png'); print(n, i.size)
 
 SIDE, WIDE, HIGH = 1300, 1620, 2240     # a part of the town is SIDE wide (SideWay), a tablet sees more of it
 def ground():
