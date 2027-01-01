@@ -182,13 +182,13 @@ public class GoodsConfigTests
     public void ClosedGivesNothing()
     {
         string[] Unearned(ConfigFiles files) => [.. Check(files).Where(p => p.Reason.StartsWith("nobody can earn it", StringComparison.Ordinal)).Select(p => p.Id)];
-        Assert.Contains("eq_storm_glass", Unearned(Sample.Change(Sample.Shipped, "banners", r => Of(r["banners"]!, "ba_equipment_01")["closed"] = "a test")));
+        Assert.Contains("eq_polished_storm_glass", Unearned(Sample.Change(Sample.Shipped, "banners", r => Of(r["banners"]!, "ba_equipment_01")["closed"] = "a test")));
         var waits = Sample.Change(Sample.Shipped, "events", r => Of(r["events"]!, "ev_market_01")["closed"] = "a test");
         Assert.Contains("market_bell", Unearned(waits));
         // Its shop is closed with it, so nobody can spend them either.
         Assert.Contains(Check(waits), p => p.Id == "market_bell" && p.Reason.StartsWith("nobody can use it", StringComparison.Ordinal));
         // When nobody has medals, what costs medals does not count.
-        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => r["shops"]!.SelectMany(shop => shop["lines"]!).Where(line => ((string)line["id"]!).EndsWith("_boost_hp_king", StringComparison.Ordinal) && (string?)line["id"] != "arena_boost_hp_king").ToList().ForEach(line => line.Remove()))
+        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => r["shops"]!.SelectMany(shop => shop["lines"]!).Where(line => line["gives"]!.Any(gain => (string?)gain["id"] == "boost_hp_king") && (string?)line["id"] != "arena_boost_hp_king").ToList().ForEach(line => line.Remove()))
             .With("arena", Sample.Shipped.Text("arena")!.Replace("arena_medal", "gold", StringComparison.Ordinal));
         Assert.Contains("boost_hp_king", Unearned(onlyThere));
         Assert.DoesNotContain("boost_hp_king", Unearned(onlyThere

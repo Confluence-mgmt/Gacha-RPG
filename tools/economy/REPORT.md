@@ -8,7 +8,7 @@ This page is written by a program, `tools/economy`. It lets 1,000 invented playe
 - **Yes.** He wins a Weekly Raid within three weeks. 100% do by day 21, the middle one on day 15.
 - **Yes.** He gets about 600 free crystals in the first month, and 200 to 240 in each one after it. He gets 601 in month 1, 224 in month 2, 224 in month 3, on average over 7 start dates.
 - **Yes.** Everything that comes in is also good for something, still in the last month.
-- **Yes.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 82% won by hand and 84% on auto, fire giant first 100% won by hand and 100% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
+- **Yes.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 80% won by hand and 76% on auto, fire giant first 100% won by hand and 100% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
 
 ## What a player has
 
@@ -21,16 +21,16 @@ Plays on 55 of 100 days, 20 minutes. Pays nothing.
 |  | Day 1 | Day 7 | Day 30 | Day 90 |
 |---|---:|---:|---:|---:|
 | Player rank | 1 | 7 | 12 | 18 |
-| Story stages won | 1 | 37 | 60 | 60 |
-| Level of the team | 10 | 61 | 70 | 72 |
+| Story stages won | 1 | 38 | 60 | 60 |
+| Level of the team | 10 | 63 | 70 | 72 |
 | Awakened units | 0 | 0 | 0 | 2 |
 | Ascended units | 0 | 0 | 0 | 0 |
-| Units pulled | 0 | 11 | 55 | 110 |
+| Units pulled | 0 | 0 | 55 | 110 |
 | Equipment pulled | 0 | 0 | 0 | 11 |
-| Free crystals so far | 4 | 73 | 284 | 558 |
-| Crystals in hand | 4 | 48 | 36 | 27 |
-| Gold in hand | 27,400 | 203,250 | 748,350 | 1,469,750 |
-| Souls in hand | 0 | 0 | 20 | 132 |
+| Free crystals so far | 4 | 73 | 284 | 555 |
+| Crystals in hand | 4 | 49 | 37 | 26 |
+| Gold in hand | 27,400 | 219,800 | 903,850 | 1,450,400 |
+| Souls in hand | 0 | 0 | 21 | 132 |
 
 ### Free, every day
 
@@ -39,16 +39,16 @@ Plays every day, 75 minutes. Pays nothing.
 |  | Day 1 | Day 7 | Day 30 | Day 90 |
 |---|---:|---:|---:|---:|
 | Player rank | 6 | 15 | 25 | 37 |
-| Story stages won | 30 | 60 | 60 | 60 |
-| Level of the team | 56 | 72 | 75 | 75 |
+| Story stages won | 32 | 60 | 60 | 60 |
+| Level of the team | 57 | 72 | 75 | 75 |
 | Awakened units | 0 | 2 | 5 | 9 |
 | Ascended units | 0 | 0 | 0 | 0 |
 | Units pulled | 11 | 77 | 121 | 209 |
 | Equipment pulled | 0 | 0 | 0 | 11 |
-| Free crystals so far | 93 | 366 | 558 | 1,020 |
-| Crystals in hand | 49 | 16 | 8 | 20 |
-| Gold in hand | 214,900 | 1,907,550 | 2,981,400 | 7,396,400 |
-| Souls in hand | 0 | 77 | 51 | 448 |
+| Free crystals so far | 96 | 356 | 558 | 1,020 |
+| Crystals in hand | 52 | 6 | 8 | 20 |
+| Gold in hand | 240,400 | 2,438,650 | 4,625,600 | 12,103,450 |
+| Souls in hand | 0 | 66 | 53 | 437 |
 
 ### Buys the Monthly Card
 
@@ -57,16 +57,16 @@ Plays every day, 75 minutes. Pays for: Starter Pack, Monthly Card, at once, Mont
 |  | Day 1 | Day 7 | Day 30 | Day 90 |
 |---|---:|---:|---:|---:|
 | Player rank | 6 | 16 | 26 | 40 |
-| Story stages won | 31 | 60 | 60 | 60 |
-| Level of the team | 55 | 72 | 75 | 75 |
+| Story stages won | 33 | 60 | 60 | 60 |
+| Level of the team | 57 | 72 | 75 | 75 |
 | Awakened units | 0 | 2 | 6 | 9 |
 | Ascended units | 0 | 0 | 0 | 0 |
 | Units pulled | 11 | 88 | 121 | 198 |
 | Equipment pulled | 0 | 0 | 0 | 11 |
-| Free crystals so far | 95 | 366 | 558 | 1,020 |
-| Crystals in hand | 79 | 2 | 21 | 46 |
-| Gold in hand | 216,050 | 1,927,350 | 3,425,600 | 9,839,300 |
-| Souls in hand | 0 | 83 | 14 | 788 |
+| Free crystals so far | 97 | 366 | 558 | 1,020 |
+| Crystals in hand | 80 | 2 | 21 | 46 |
+| Gold in hand | 240,700 | 2,308,550 | 5,340,100 | 15,590,250 |
+| Souls in hand | 0 | 82 | 15 | 789 |
 
 ### Big spender
 
@@ -83,15 +83,15 @@ Plays every day, 200 minutes. Pays for: Starter Pack, Monthly Card, at once, Mon
 | Equipment pulled | 0 | 0 | 0 | 66 |
 | Free crystals so far | 285 | 383 | 575 | 1,051 |
 | Crystals in hand | 68 | 24 | 23 | 32 |
-| Gold in hand | 559,700 | 4,331,350 | 9,449,750 | 27,749,350 |
-| Souls in hand | 8 | 155 | 170 | 2,766 |
+| Gold in hand | 731,100 | 6,943,950 | 15,516,850 | 43,190,650 |
+| Souls in hand | 8 | 154 | 169 | 2,766 |
 
 ## When something happens for the first time
 
 | Day of the middle player | Free, now and then | Free, every day | Buys the Monthly Card | Big spender |
 |---|---:|---:|---:|---:|
-| Awakens a unit | 32 | 3 | 3 | 1 |
-| Can join a guild | 50 | 6 | 6 | 3 |
+| Awakens a unit | 31 | 3 | 3 | 1 |
+| Can join a guild | 50 | 7 | 6 | 3 |
 | Wins a Weekly Raid | never | 15 | 13 | 6 |
 | Ascends a unit | never | never | never | never |
 
