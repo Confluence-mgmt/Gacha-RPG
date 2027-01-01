@@ -3,5 +3,6 @@
   "serves": [
    "sweep"
   ]
- }
+ },
+ "stab": {}
 }

@@ -26,6 +26,20 @@
    "grid": [
     "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
    ]
+  },
+  "stab": {
+   "from": "art-src/units/u10/still/motion_stab/level-0-1/generated.png",
+   "sha256": "a4b172966da3d30426748d17374c4f82f243202fcc6dada7511a2ae3508dd365",
+   "file_sha256": "e3d72d2ef62d1ad708b07e9986e8f1079c9a46ab918465a2aa1967e89889cde9",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "grid": [
+    "the figure is 131 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
   }
  }
 }
