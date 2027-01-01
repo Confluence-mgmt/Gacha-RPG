@@ -9,6 +9,7 @@ set -euo pipefail
 # shellcheck disable=SC2015
 [ $# = 1 ] && [ -n "$1" ] || die 2 "usage: scripts/save-notes.sh \"<what is going on now>\""
 need git python3
+no_skip_words "$1"
 top=$(git rev-parse --show-toplevel 2>/dev/null) || die 2 "there is no git repository here yet. First: git init -b $MAIN, then commit everything once."
 cd "$top"
 [ "$(git branch --show-current)" = "$MAIN" ] || die 2 "run this in the folder that is on $MAIN."
@@ -39,7 +40,7 @@ git diff --cached --quiet || git commit -q -m "Notes: $1"
 [ -n "$remote" ] || { say "committed. There is no remote, so it is only on this machine."; exit 0; }
 for _ in 1 2 3; do
   if ! git merge -q --no-edit "origin/$MAIN"; then git merge --abort || true; die 2 "your notes clash with $MAIN. They are committed here. Join by hand."; fi
-  rules
+  rules; no_skip_words "$(git log -1 --format=%B)"
   if git push -q origin "HEAD:refs/heads/$MAIN"; then say "on $MAIN: $(git rev-parse --short HEAD)"; exit 0; fi
   fetch_all
 done

@@ -34,13 +34,16 @@ for _ in 1 2 3 4; do
     head=$new; say "#$n joined with $MAIN: ${head:0:9}"
   fi
   say "#$n waiting for the check of ${head:0:9}"
+  ask_check "$head" "$PR_BRANCH"
   code=0; wait_check "$head" || code=$?
   if [ $code = 1 ]; then show_log "$STATE"; die 1 "#$n is red at ${head:0:9}. Not merged."; fi
   [ $code = 0 ] || no_answer "$head"
   fetch_all
   if [ -n "$(lacks "$head")" ]; then say "$MAIN moved during the check. Joining and checking again."; continue; fi
 
-  merged=$(gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=merge -f "sha=$head" --jq .sha) || die 3 "GitHub refused the merge of #$n. Read its message above."
+  # The title of the pull request stays out of the message: words in it could make GitHub leave out the check of main.
+  merged=$(gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=merge -f "sha=$head" \
+    -f "commit_title=Merge pull request #$n from $PR_BRANCH" -f "commit_message=Approved ${approved:0:9}, checked ${head:0:9}." --jq .sha) || die 3 "GitHub refused the merge of #$n. Read its message above."
   fetch_all
   git merge-base --is-ancestor "$merged" "origin/$MAIN" 2>/dev/null || die 3 "GitHub says merged, but ${merged:0:9} is not on $MAIN. Look before you go on."
   if [ -n "$(git diff --name-only "$head" "$merged" | grep -vE "$NOTES" || true)" ]; then

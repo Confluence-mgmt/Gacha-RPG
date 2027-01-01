@@ -111,6 +111,22 @@ check_state() {
       elif ($all | map(select(.name == "'"$CHECK"'" and .conclusion == "success")) | length) > 0 then "green"
       else "none" end'
 }
+# ask_check <commit> <branch>: starts the full check of the newest commit of a branch, once (T-256). A push starts it only on main.
+ask_check() {
+  local flow runs tip
+  flow=$(git show "$1:.github/workflows/check.yml" 2>/dev/null) || return 0
+  grep '^  workflow_dispatch:' <<< "$flow" >/dev/null || return 0 # a branch from before T-256: its push has started it
+  runs=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?head_sha=$1&per_page=1" --jq .total_count) || die 3 "GitHub does not say whether ${1:0:9} has a check."
+  [ "$runs" = 0 ] || return 0
+  tip=$(git ls-remote origin "refs/heads/$2" | cut -f1)
+  [ "$tip" = "$1" ] || die 2 "$2 is not at ${1:0:9} any more. Somebody pushed just now."
+  gh api -X POST "repos/$REPO/actions/workflows/check.yml/dispatches" -f "ref=$2" >/dev/null || die 3 "GitHub did not start the check of ${1:0:9}."
+}
+# GitHub starts no check for a push whose newest commit says one of these. Main must never have one.
+# https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs
+no_skip_words() {
+  ! grep -iE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks' <<< "$1" >/dev/null || die 2 "with these words GitHub would leave out the check of $MAIN: $1"
+}
 # wait_check <commit>: 0 green, 1 red, 3 no answer. STATE holds the last word.
 wait_check() {
   local i

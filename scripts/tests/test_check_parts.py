@@ -161,6 +161,13 @@ class CheckParts(unittest.TestCase):
         self.assertNotIn("secrets", workflow)
         self.assertIn("          persist-credentials: false\n", part)
 
+    def test_main_is_checked_after_every_push_and_a_branch_when_asked(self):
+        """T-256. Nothing else may stand here: a list of paths, a kind of push or a smaller check that is asked for would let something onto main unchecked."""
+        workflow = (ROOT / ".github/workflows/check.yml").read_text()
+        self.assertEqual("  push:\n    branches: [main]\n  workflow_dispatch:\n", re.search(r"\non:\n(.*?)(?=^\S)", workflow, re.S | re.M).group(1))
+        for word in ("inputs", "commits", "event", "skip"):
+            self.assertNotIn(word, re.sub(r"#.*", "", workflow))
+
     def test_a_fetch_that_stands_still_is_tried_again(self):
         """On 28 December GitHub sent the code at 50 to 90 kB a second to two parts, for 518 and 286 seconds in place of 3 (jobs 162001873508 and
         162003665052). With these two git itself gives up on such a line, and the action asks again. The limit is the speed, never the time that is left."""
