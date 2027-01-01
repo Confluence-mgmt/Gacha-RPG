@@ -19,15 +19,15 @@ WORK = Path(os.environ["HERO_WORK"]) if __name__ == "__main__" else None
 HEROES = dict(
     u02=dict(key="key_u02", square=(25, 790, 930), face=(440, 310), head=180, sign=(850, 245)),
     u03=dict(key="key_u03", square=(125, 800, 850), face=(400, 335), head=170, sign=(740, 360)),
-    u04=dict(key="key_u04d", square=(120, 755, 830), face=(367, 367), head=225, sign=(215, 565)),
-    u05=dict(key="key_u05b", square=(45, 800, 880), face=(487, 206), head=165, sign=(225, 130)),
+    u04=dict(key="key_u04d", square=(120, 755, 830), face=(367, 367), head=225, sign=(215, 565), true=1.3, super=1.08),
+    u05=dict(key="key_u05b", square=(45, 800, 880), face=(487, 206), head=165, sign=(225, 130), true=1.79),
     u07=dict(key="key_b4b", square=(60, 640, 890), face=(597, 180), head=160, sign=(895, 320)),
     u08=dict(key="key_u08c", square=(110, 750, 740), face=(456, 234), head=170, sign=(755, 150)),
-    u10=dict(key="key_u10", square=(50, 870, 930), face=(312, 540), head=190, sign=(690, 120), super=1.22),  # he crouches: nearer, or his chin comes down to the band
-    u14=dict(key="key_u14", square=(115, 820, 880), face=(469, 250), head=140, sign=(700, 150)),
+    u10=dict(key="key_u10", square=(50, 870, 930), face=(312, 540), head=190, sign=(690, 120), super=1.26),  # he crouches: nearer, or his chin comes down to the band
+    u14=dict(key="key_u14", square=(115, 820, 880), face=(469, 250), head=140, sign=(545, 430), super=1.16),
     u15=dict(key="key_u15c", square=(90, 800, 865), face=(472, 269), head=150, sign=(735, 225)))
 # How large a head is, as a share of the painting when that just fills its place. The step decides how near one is.
-HEAD = {"arts": .253, "true": .335, "super": .2}
+HEAD = {"arts": .253, "true": .31, "super": .25}
 
 
 def star(pic, k):
@@ -37,7 +37,7 @@ def star(pic, k):
     hand = (x > 645) & (x < 760) & (y > 90)  # the ring goes on behind it; below, the light runs over the cuff
     a[..., 3] *= 1 - np.clip((100 - far) / 30, 0, 1) * hand
     beams = sum(w * np.clip(1 - np.abs(np.sin(turn - at)) * far / thick, 0, 1) * np.clip(1 - far / reach, 0, 1) ** 1.4 for at, thick, reach, w in ((0, 9, 145, 1), (np.pi / 2, 9, 145, 1), (.8, 6, 120, .8), (2.36, 6, 120, .8)))
-    there = np.clip(np.clip((128 - far) / 62, 0, 1) ** .9 + beams + .4 * np.clip(1 - far / 140, 0, 1) ** 2, 0, 1)
+    there = np.clip(np.clip((118 - far) / 56, 0, 1) ** .9 + beams + .4 * np.clip(1 - far / 140, 0, 1) ** 2, 0, 1)
     hot = np.clip((96 - far) / 74, 0, 1)[..., None] + np.clip(beams, 0, 1)[..., None] * .6; hot = np.clip(hot, 0, 1)
     color = np.array([255, 190, 60], "f4") * (1 - hot) + np.array([255, 248, 214], "f4") * hot
     under = a[..., 3] / 255; all_ = there + under * (1 - there)
@@ -56,8 +56,8 @@ def square(unit):
 
 def aura(done):
     """The hero as a soft shape of light, white: the code lays it behind in the color of the element. A copy of the painting would be as dark there as the coat is."""
-    a = Image.fromarray(done[..., 3]).resize((500, 500), Image.LANCZOS); wide = a.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(5)); far = a.filter(ImageFilter.GaussianBlur(16))
-    v = np.clip(np.asarray(wide) * .85 + np.asarray(far) * .45, 0, 255); edge = np.arange(500); v *= np.clip(np.minimum(edge, 499 - edge) / 30, 0, 1)[None] * np.clip(edge / 30, 0, 1)[:, None]
+    a = Image.fromarray(done[..., 3]).resize((500, 500), Image.LANCZOS); wide = a.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(3)); far = a.filter(ImageFilter.GaussianBlur(14))
+    v = np.clip(np.asarray(wide) * .85 + np.asarray(far) * .3, 0, 255); edge = np.arange(500); v *= np.clip(np.minimum(edge, 499 - edge) / 30, 0, 1)[None] * np.clip(edge / 30, 0, 1)[:, None]
     return np.dstack([np.full((500, 500, 3), 255, "u1"), v.round().astype("u1")])
 
 
@@ -80,7 +80,7 @@ def make(unit):
     Image.fromarray(done, "RGBA").save(home / "showcase_figure.png", optimize=True)
     glow = aura(done); Image.fromarray(glow, "RGBA").save(home / "showcase_aura.png", optimize=True)
     line = {"file": "showcase_figure", "from": f"art-src/units/u01/still/{one['key']}/level-0-1/generated.png", "light": light(done.astype(float))}
-    book = {s: {"face": place(one["face"]), "near": one.get(s) or round(min(max({"arts": .8, "true": 1, "super": 1}[s], HEAD[s] * side / one["head"]), {"arts": 2, "true": 2.2, "super": 1.12}[s]), 2), "sign": place(one["sign"]), "aura": {"file": "showcase_aura", "from": line["from"], "light": light(glow.astype(float))}, "layers": [line]} for s in ("arts", "true", "super")}
+    book = {s: {"face": place(one["face"]), "near": one.get(s) or round(min(max({"arts": .8, "true": 1, "super": 1.15}[s], HEAD[s] * side / one["head"]), {"arts": 2, "true": 2.2, "super": 1.28}[s]), 2), "sign": place(one["sign"]), "aura": {"file": "showcase_aura", "from": line["from"], "light": light(glow.astype(float))}, "layers": [line]} for s in ("arts", "true", "super")}
     write(home / "showcase.json", unit, book)
     for file in (home.parent.parent, home.parent, home, home / "showcase_figure.png", home / "showcase_aura.png", home / "showcase.json"):
         meta = file.parent / (file.name + ".meta")

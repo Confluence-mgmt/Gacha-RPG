@@ -34,7 +34,7 @@ namespace Game.Impact.Tests
             var stage = new SheetStage("u01", phone, hasSheets: false);
             stage.Rest(.3f);
             var hero = Fights.Config.Tables.UnitTable.All.First(u => u.Id == unit);
-            var reel = new CutInReel(book, Enum.Parse<Game.Sim.Element>(hero.Element.ToString()), level, Fights.Config.Impact!, Fights.Config.Combat.CutIn, stage.Layout);
+            var reel = new CutInReel(book, ElementOf(unit), level, Fights.Config.Impact!, Fights.Config.Combat.CutIn, stage.Layout);
             var pictures = book.Files.ToDictionary(f => f, f => CameraPictures.Read(Path.Combine(Paintings.FolderOf(unit), f + ".png")));
             var skill = level == ActionSlot.Arts ? hero.Arts : level == ActionSlot.TrueArts ? hero.TrueArts : hero.SuperArts;
             var ground = new PaintedGlass(Game.BattleView.Place.Of(Fights.Config, "s1_1"), true);
@@ -43,13 +43,18 @@ namespace Game.Impact.Tests
                 var glass = new Glass(stage.Fight, stage.Layout, scale) { IsSmooth = true, Painted = ground };
                 glass.Draw(stage.Show, null);
                 reel.At(ms);
+                var (word, small) = (reel.Name, reel.LevelWord);
+                // HERO_BAND: in a fight together, so high over all heads.
+                if (Environment.GetEnvironmentVariable("HERO_BAND") is { } band)
+                    ShowcaseShow.Draw(reel.Over, ref word, ref small, ms, reel.LengthMs, level, Fights.Config.Impact!.CutIns.Of(level), book.Of(level)!, ImpactRows.TintOf(ElementOf(unit)), ImpactRows.TintOf(ElementOf(unit)), true, true, false, false, false, 1, float.Parse(band, CultureInfo.InvariantCulture), stage.Layout);
                 glass.DrawCutIn(reel.Over, layer => pictures[layer.File]);
                 var file = Attacks.Picture($"heroes/{unit}-{level}-{SheetStage.Phones[phone].Name}-{ms:0000}.ppm");
                 glass.Save(file, false);
-                var (word, small) = (reel.Name, reel.LevelWord);
                 File.WriteAllText(file + ".txt", string.Join(" ", new[] { scale, word.X, word.Y, word.Scale, word.Alpha, small.X, small.Y, small.Scale, small.Alpha }.Select(n => n.ToString("0.###", CultureInfo.InvariantCulture))) + $"\n{skill}\n{level}\n");
             }
         }
+
+        private static Game.Sim.Element ElementOf(string unit) => Enum.Parse<Game.Sim.Element>(Fights.Config.Tables.UnitTable.All.First(u => u.Id == unit).Element.ToString());
     }
 }
 #endif

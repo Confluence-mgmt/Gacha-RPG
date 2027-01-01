@@ -108,7 +108,7 @@ namespace Game.Impact.Tests
             Assert.AreEqual(1, at[ActionSlot.TrueArts].Count(p => p.Alpha > 0 && p.Picture == ImpactPicture.Rays && p.Layer == null));
             Assert.Greater(at[ActionSlot.SuperArts][CutInShow.BorderAt].Alpha, .7f, "all else is night");
             Assert.AreEqual(0, at[ActionSlot.TrueArts][CutInShow.BorderAt].Alpha);
-            Assert.AreEqual(2, Enumerable.Range(CutInShow.FrameAt, CutInShow.FrameCount).Count(i => at[ActionSlot.SuperArts][i].Alpha > 0 && at[ActionSlot.SuperArts][i].Picture == ImpactPicture.Glow), "a frame that burns");
+            Assert.AreEqual(2, Enumerable.Range(CutInShow.BackAt + 3, 6).Count(i => at[ActionSlot.SuperArts][i].Alpha > 0 && at[ActionSlot.SuperArts][i].Picture == ImpactPicture.Glow), "a frame that burns, behind the hero who breaks out of it");
         }
 
         /// <summary>Two elements never have the same field, and behind each hero it is darker than the element itself.</summary>
@@ -145,7 +145,7 @@ namespace Game.Impact.Tests
                 var rest = At(steps.NameMs + 1);
                 Assert.AreEqual(rest, At(steps.NameMs + 150), .001f, "it lies still");
                 var all = Enumerable.Range(steps.StrikeMs, steps.NameMs - steps.StrikeMs).Select(ms => At(ms)).ToArray();
-                Assert.Greater(all[0] / rest, 1.5f);
+                Assert.Greater(all[0] / rest, 1.38f);
                 Assert.That(all.Min() / rest, Is.InRange(.9f, .96f));
                 rests.Add(rest);
             }
@@ -166,8 +166,8 @@ namespace Game.Impact.Tests
                     Assert.AreNotEqual(table.Name("unit." + unit.Id), name);
                     // In the band of the narrowest glass, in the frame of the Super Arts, and over the heads in a fight together.
                     var wide = Game.BattleOverlay.Tests.Desk.Width(name, "title");
-                    Assert.Less(wide * 1.28f, 1080 - 100 - 40, name);
-                    Assert.Less(wide * 1.28f * 1.6f, 1080 * 1.02f, name + " when it falls");
+                    Assert.Less(wide * 1.45f, 1080 - 100 - 40, name);
+                    Assert.Less(wide * 1.45f * 1.42f, 1080 * 1.02f, name + " when it falls");
                     Assert.Less(wide * .85f, 1080 * .64f, name);
                 }
             Assert.AreEqual(table.Name("arts"), CutInNames.Of("u06_arts", ActionSlot.Arts, table), "she has no names yet");

@@ -37,7 +37,8 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 ## Paintings: three steps, each above the last
 
 A hero with a `showcase.json` has a painted cut-in for each step that has a line in it (rulings R88, R95). **A step without a line, a picture that is missing and a hero without the file keep the cut-in of everybody.** A file that is wrong says so in words and counts as none.
-Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painted later; the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+All ten painted heroes have one (T-217, `HeroCutInTests`). Kaeda has hers for her Arts, bought and approved; those for her `trueArts` and `superArts` come with the plan that the person approves, and nothing stands in for them: the refused ones must not be used, and `app.py` and `ShowcaseTests.OnlyApprovedPaintingsAreShipped` refuse them.
+The nine others have all three from the key picture that the menus show too, cut out by code: `art-src/u01/showcase/heroes.py` has the crops, found by eye, and writes picture, shape of light, lines and record. Halden's raised hand has no thumb (T-215), so a star of his light burns there.
 
 | Step | What one sees | Alone |
 |---|---|---|
@@ -46,17 +47,25 @@ Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painte
 | `superArts`, "my final form" | A pane between two burning lines. All of her for a moment, dark red; close, from the grip along the weapon up to the face; then the jump to all of her in her own colors, all else night, sparks rise. Grows and is gone | 2.0 s |
 
 - **A new painting**: `python3 -I art-src/u01/showcase/app.py u01 true figure <picture> <face x> <face y>` writes the picture and its line. Up to four layers, from the back to the front; one figure on a clear ground is enough, the field, the lines and the aura are code. Then a line in `asset.json` of the unit, and the test that counts which steps have one.
+- **The band says the ability, not the hero** (`CutInNames`), and the small word on the plate the step. The name falls, goes 7% too far and lies still; it rests at 1.12, 1.28 and 1.45 of its size.
+- **Lines of a step**: `near` (how large), `sign` (what the close look of the Super Arts begins at, and what must be in sight when the hero stands there), `aura` (the shape of light; without it copies of the figure shine, as for Kaeda). Colors of the five elements: `Hue` in `ShowcaseShow`.
+- **What moves how fast**: the lines of the field slowly toward the head, the hero a little faster, lines and splinters the fastest. In the Super Arts the hero breaks out of the frame, which burns behind. Nothing lies over a face (`TheFaceIsNeverCovered`).
+- **On a page without a fight** (T-220): `await CutInStage.MakeAsync(over, unit, config, texts, art, layout)`, `Play(level)`, `Step(seconds)` once for each picture, `Dispose()`. In plain C#, for previews and tests: `CutInReel.At(ms)`. Nothing else may flash beside it, and `CutInReel.RestMs` lies between two of them, for no gate of light is there.
 - `ShowcaseShow` says where all is, `Showcase` reads the file, `ShowcasePictures` loads it (only for the player's own heroes), `CutInPainter` draws. Ways from the film (`tools/motion/play.py`), lengths from `combat.cutIn`: the film shows the Arts 1.6 s long, the config .8.
 - Layers go farther than the one behind them only by `moves` of their line, and the painting is 8% larger than its place, so no edge shows.
-- **Shortened**: half as long, all in the same order. The `superArts` then has no close look: eyes would have to bear all of it within a second.
+- **Shortened**: half as long, all in the same order. The hero then comes in the own colors at once, and the `superArts` has no close look: eyes would have to bear all of it within a second.
 - **A tap** where nothing can be pressed ends it on its usual way out (`ImpactShow.EndCutIn`, `Overlay.FieldTapped`). When so much light changed just before that one more change would be too many, the gate keeps the picture up to .4 s.
 - **In a fight together** only a band, over all heads and the first row of numbers. It gets smaller when somebody goes farther back, and below 130 units nothing comes. A step without a painting has the cut-in of everybody there too, over the whole field.
 - **Light**: the file has the light of each layer in 16 x 16 places, for the gate. One dark red over all of the close look, an aura of two copies that are together always as strong, a frame that hardly flickers: so the gate has nothing to hold back (`ShowcaseTests.TheGateLetsThemThroughInAFight`). When another cut-in ran just before and there is no room yet, only her name is there, and she comes a little later, whole and at once, and goes at once too. She never stands in the bare field, and nothing half open stays (`RightAfterAnotherOne`, gaps from 0 to 1 s). Whoever is called in the same moment before a painting has no white disc, or the painting would have to wait for its light
-- Memory: 1 MB for a layer of 1500 x 1500 in ASTC 6x6.
+- Memory: 1 MB for a layer of 1500 x 1500 in ASTC 6x6, .1 MB for a shape of light. Only the heroes of the fight are loaded. In the app all ten are about 10 MB.
 
 **A judge without words** (28 December 2026) got the three as strips of moments, without name, level or order, with the same drawing in all: band, whole picture, close then wide, as it should be (90, 75 and 75% sure). They found the gold line across her hair, a dull night in the last one and a close look that began at the belt; all three were changed afterwards. Not seen by them: speed.
 
-To look at: `SHOWCASE_FILM=1 SHOWCASE_PHONE=0 dotnet test client/Dotnet/Tests --filter Name~OfEachStep` (0 small phone, 1 tall, 2 tablet), pictures in `client/Build/effects/showcase`. There her Arts picture stands in for the two that are missing.
+**Judges of T-217** (1 January 2027), two fresh ones each time, 7 rows of add-on 12.1 (a cut-in has no controls): see the pull request.
+
+To look at all ten: `HERO_CUTINS=all HERO_SCALE=1 dotnet test client/Dotnet/Tests --filter Name~OfEachHero` (also `HERO_MS`, `HERO_PHONE`), then `art-src/u01/showcase/words.py client/Build/effects/heroes` lays the words over them.
+
+To look at Kaeda in a fight: `SHOWCASE_FILM=1 SHOWCASE_PHONE=0 dotnet test client/Dotnet/Tests --filter Name~OfEachStep` (0 small phone, 1 tall, 2 tablet), pictures in `client/Build/effects/showcase`. There her Arts picture stands in for the two that are missing.
 
 ## What a score sheet brings
 

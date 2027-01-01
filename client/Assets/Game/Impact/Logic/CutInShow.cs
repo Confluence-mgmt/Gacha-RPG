@@ -12,15 +12,15 @@ namespace Game.Impact
         public const int Pieces = FirstShard + HitShow.Shards, FirstShard = PlateAt + 1;
 
         // Between the panel and whoever stands before it: the light of the field and its standing lines.
-        public const int PanelAt = 0, BorderAt = 1, BackAt = 3, BackCount = 3, StreakAt = BackAt + BackCount, StreakCount = 14;
+        public const int PanelAt = 0, BorderAt = 1, BackAt = 3, BackCount = 9, StreakAt = BackAt + BackCount, StreakCount = 14;
         private const int FirstGhost = StreakAt + StreakCount, Ghosts = 3, FirstLayer = FirstGhost + Ghosts, Layers = 3;
         /// <summary>Of a painting: the light right round its shape.</summary>
         public const int RimAt = FirstLayer + Layers;
         // Of a painting (ShowcaseShow): what shines behind it, its layers, and the light round it.
         public const int EchoAt = RimAt + 1, PaintAt = EchoAt + Showcase.MostLayers, FrameAt = PaintAt + Showcase.MostLayers, FrameCount = 6;
-        /// <summary>Few and large: they fly before whoever stands there, faster than all that is behind.</summary>
-        public const int FrontAt = FrameAt + FrameCount, FrontCount = 5;
-        public const int WhiteAt = FrontAt + FrontCount;
+        /// <summary>The blade of light on the line where the picture of a True Arts ends.</summary>
+        public const int BladeAt = FrameAt + FrameCount;
+        public const int WhiteAt = BladeAt + 1;
         /// <summary>In the band, behind the name.</summary>
         internal const int BandAt = WhiteAt + 1, ShineAt = BandAt + 1, LineAt = ShineAt + 1, PlateAt = LineAt + 2;
         // From the foot of the field, as the recording has them at 1085.
@@ -183,22 +183,22 @@ namespace Game.Impact
             var comes = Settle((ms - steps.StrikeMs) / Math.Max(1, steps.NameMs - steps.StrikeMs));
             var alpha = Part((ms - (steps.StrikeMs / 2f)) / 60) * solid;
             if (alpha <= 0) return;
-            if (hasBand) HitShow.Put(ref over[BandAt], ImpactPicture.Square, middle, y, layout.Width, BandHeight, 0, .85f * alpha, Dark);
+            if (hasBand) HitShow.Put(ref over[BandAt], ImpactPicture.Square, middle, y, layout.Width, BandHeight, 0, .94f * alpha, Dark);
             var lands = (ms - steps.StrikeMs) / Math.Max(1, steps.NameMs - steps.StrikeMs);
             var blow = (float)Math.Sin(Part((lands - LandsAt) / (1 - LandsAt)) * Math.PI);
             if (hasBand) HitShow.Put(ref over[ShineAt], ImpactPicture.Glow, middle, y, layout.Width * .9f * comes, BandHeight, 0, .42f * alpha, tint);
             for (var i = 0; i < 2; i++) HitShow.Put(ref over[LineAt + i], ImpactPicture.Square, middle, y + ((i - .5f) * BandHeight), layout.Width * comes, 4 + (8 * blow), 0, alpha, tint);
             // So large that it weighs, and the longest one still begins on the glass.
-            const float large = .6f;
+            const float large = .42f;
             // Each step says its name louder than the last.
-            var rests = level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.14f : 1.28f;
+            var rests = level == ActionSlot.Arts ? 1.12f : level == ActionSlot.TrueArts ? 1.28f : 1.45f;
             // It gets faster until it lands, and the bar gives way under it.
             var falls = Part(lands / LandsAt);
             var slides = level == ActionSlot.Arts ? 420 : 0;
             (name.X, name.Y, name.Scale, name.Alpha) = (middle - (slides * (1 - comes)), y, rests * (1 + (large * (1 - (falls * falls))) - (Gives * blow)), alpha);
-            (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - (Plate / 2) + 1, level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.15f : 1.3f, alpha * comes);
+            (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - (Plate / 2) + 1, level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.2f : 1.4f, alpha * Part((comes - .8f) / .2f));
             // The small word stands on a plate that sits on the bar: on belts and buttons nobody reads it.
-            if (hasBand) HitShow.Put(ref over[PlateAt], ImpactPicture.Square, middle, levelWord.Y, (level == ActionSlot.Arts ? 130 : level == ActionSlot.TrueArts ? 220 : 270) * comes, Plate, 0, .92f * alpha, Dark);
+            if (hasBand) HitShow.Put(ref over[PlateAt], ImpactPicture.Square, middle, levelWord.Y, level == ActionSlot.Arts ? 130 : level == ActionSlot.TrueArts ? 230 : 300, Plate, 0, .94f * levelWord.Alpha, Dark);
         }
 
         internal static float Fraction(float value) => value - (float)Math.Floor(value);

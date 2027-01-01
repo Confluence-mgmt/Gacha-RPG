@@ -205,7 +205,7 @@ namespace Game.Impact.Tests
             Assert.AreEqual(0, stage.Count(ImpactPicture.FigureBody), "the strike comes first");
 
             // Each step says its name louder than the last (docs/REFERENCE_TOUR.md: "the name grows").
-            var rest = level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.14f : 1.28f;
+            var rest = level == ActionSlot.Arts ? 1.12f : level == ActionSlot.TrueArts ? 1.28f : 1.45f;
             float seen = 0, back = 0, body = 0, front = 0, largest = 0, wasLarge = 0;
             for (var ms = 2 * Stage.Picture * 1000; stage.Fight.State.Tick == tick; ms += Stage.Picture * 1000)
             {

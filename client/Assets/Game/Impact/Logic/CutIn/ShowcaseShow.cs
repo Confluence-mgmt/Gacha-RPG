@@ -84,8 +84,10 @@ namespace Game.Impact
                 return;
             }
             NameOf(over, ref name, ref levelWord, ms, steps, level, tint, 1 - at.Leaves, hasBand, layout);
-            if (over[PlateAt].Alpha > 0) over[PlateAt].Shade = ShadeOf(Between(HueOf(tint).Ground, 0, level == ActionSlot.Arts ? .55f : .25f));
-            if (level == ActionSlot.Arts) Arts(over, ref name, at, painting, tint, panel, hasFigure, layout);
+            // Bar and plate are of the element too: its night, and for the plate more of its light with each step.
+            over[BandAt].Shade = ShadeOf(Between(HueOf(tint).Ground, 0, .72f));
+            over[PlateAt].Shade = ShadeOf(level == ActionSlot.Arts ? Between(HueOf(tint).Ground, 0, .3f) : level == ActionSlot.TrueArts ? HueOf(tint).Ground : Between(HueOf(tint).Ground, HueOf(tint).First, .6f));
+            if (level == ActionSlot.Arts) Arts(over, ref name, ref levelWord, at, painting, tint, panel, hasFigure, layout);
             else if (level == ActionSlot.TrueArts) TrueArts(over, at, painting, tint, panel, hasFigure, layout);
             else SuperArts(over, ref name, at, painting, tint, panel, hasFigure, share, layout);
         }
@@ -102,7 +104,7 @@ namespace Game.Impact
 
         // ---- Arts: this is me
 
-        private static void Arts(Piece[] over, ref WordPlace name, in Moment at, Showcase painting, string tint, string? panel, bool hasFigure, FieldLayout layout)
+        private static void Arts(Piece[] over, ref WordPlace name, ref WordPlace levelWord, in Moment at, Showcase painting, string tint, string? panel, bool hasFigure, FieldLayout layout)
         {
             float foot = layout.FieldHeight, middle = layout.Width / 2, bottom = foot - PanelFoot, top = foot - PanelTop;
             // The band opens from its middle like an eye. She fades on it while she goes on toward the enemy, and then it closes: its edge never cuts her head.
@@ -134,6 +136,7 @@ namespace Game.Impact
             if (!hasFigure) return;
             var comes = at.IsStill ? 1 : Settle(at.Ms / at.Entry);
             var within = new LightBox(0, 0, layout.Width, at.Leaves > 0 ? center + half : bottom);
+            // She tears away toward the enemy, drawn out behind, and is gone before the band closes. Farther in so short a time, and too many places would change their light.
             var there = 1 - Part(at.Leaves / ArtsGoes);
             // The heads of all of them are at one height. Whoever holds something large far to one side stands a little to the other, so that the two together are in the middle.
             var x = (layout.Width * .5f) - (.02f * layout.Width * at.Stays) + (painting.Sign == null ? 0 : (painting.FaceX - .5f) * ArtsSize * .5f);
@@ -147,6 +150,7 @@ namespace Game.Impact
             // The bar of the name begins where the band ends: one piece, and no field between them.
             const float gap = PanelFoot - BandMiddle - (BandHeight / 2);
             (over[BandAt].Y, over[BandAt].Height, over[LineAt].Y) = (over[BandAt].Y - (gap / 2), over[BandAt].Height + gap, over[LineAt].Y - gap);
+            (levelWord.Y, over[PlateAt].Y) = (levelWord.Y - gap, over[PlateAt].Y - gap);
             Rim(over, from, painting, HueOf(tint).Aura, .6f * there * comes, within);
             if (at.Leaves > 0) name.X += 1100 * out_;
         }
@@ -174,8 +178,8 @@ namespace Game.Impact
             {
                 // A thin blade of light on the very line where the picture ends, and its glow round it. The glow is no brighter than the field: it runs over all of it.
                 HitShow.Put(ref over[FrameAt], ImpactPicture.Glow, within.Right, foot / 2, 170, foot * 1.5f, 0, .95f, tint);
-                HitShow.Put(ref over[FrontAt + FrontCount - 1], ImpactPicture.Spark, within.Right, foot * .46f, foot * 1.35f, 64, 90, 1, Bright);
-                over[FrontAt + FrontCount - 1].Shade = ShadeOf(hue.Warm);
+                HitShow.Put(ref over[BladeAt], ImpactPicture.Spark, within.Right, foot * .46f, foot * 1.35f, 64, 90, 1, Bright);
+                over[BladeAt].Shade = ShadeOf(hue.Warm);
             }
             if (!hasFigure) return;
             // It comes far too large and in one color, and snaps to its place. Then it goes on growing: nothing in it stands.
@@ -184,7 +188,6 @@ namespace Game.Impact
             var spot = Whole(painting, 0, wide, foot).Nearer(near);
             // The lines behind are slower than the hero and the sparks before are faster: so there is depth. They come when the edge has uncovered the field.
             if (panel == tint) Field(over, spot, hue, at, foot, edge < 1 ? 0 : Smooth((at.Ms - OpensIn) / 120), at.IsShort ? 0 : .7f, at.IsShort ? .35f : .6f);
-            if (edge >= 1) Front(over, layout, at, foot - BandMiddle + (BandHeight / 2) + 12, foot - 12, .6f, 4.2f, tint);
             Rim(over, spot, painting, hue.Aura, .7f * comes, within);
             Painting(over, spot, painting, at.Stays, at.IsStill || at.IsShort ? White : Burning(hue, comes), 1, within);
             if (!(painting.Figure is { } figure)) return;
@@ -215,7 +218,9 @@ namespace Game.Impact
             var isWide = at.IsStill || at.IsShort || at.Ms >= at.Colored;
             if (at.Ms < 0) return;
             var hue = HueOf(tint);
-            var within = new LightBox(middle - half, 0, middle + half, foot);
+            // One who has a shape of light breaks out of the frame: it burns behind him, and what he holds lies over it.
+            var breaksOut = painting.Sign != null;
+            var within = breaksOut && isWide ? new LightBox(0, 0, layout.Width, foot) : new LightBox(middle - half, 0, middle + half, foot);
             if (panel != null) HitShow.Put(ref over[PanelAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, 1, panel);
             if (panel != null && panel == tint) over[PanelAt].Shade = ShadeOf(hue.Ground);
             // When she stands there whole, all else is night, beside the pane too, and only she and the frame burn.
@@ -242,12 +247,13 @@ namespace Game.Impact
             var burns = .92f + (.03f * (float)Math.Sin(at.Ms * .013f));
             for (var i = 0; i < 2 && panel != null; i++)
             {
-                HitShow.Put(ref over[FrameAt + i], ImpactPicture.Glow, middle + (((i * 2) - 1) * half), foot / 2, 80 + (60 * at.Leaves), foot * 1.5f, 0, burns * gone, "gold");
-                HitShow.Put(ref over[FrameAt + 2 + i], ImpactPicture.Square, middle, i == 0 ? 5 : foot - 5, half * 2, 10, 0, burns * gone, "gold");
+                var frame = (breaksOut && isWide ? BackAt + 3 : FrameAt) + i;
+                HitShow.Put(ref over[frame], ImpactPicture.Glow, middle + (((i * 2) - 1) * half), foot / 2, 80 + (60 * at.Leaves), foot * 1.5f, 0, burns * gone, "gold");
+                HitShow.Put(ref over[frame + 2], ImpactPicture.Square, middle, i == 0 ? 5 : foot - 5, half * 2, 10, 0, burns * gone, "gold");
                 // Between the two lights a hard edge, as above and below.
-                HitShow.Put(ref over[FrameAt + 4 + i], ImpactPicture.Square, middle + (((i * 2) - 1) * (half - 3)), foot / 2, 8, foot, 0, burns * gone, "gold");
-                over[FrameAt + i].Shade = ShadeOf(hue.Shine);
-                over[FrameAt + 2 + i].Shade = over[FrameAt + 4 + i].Shade = ShadeOf(hue.Aura);
+                HitShow.Put(ref over[frame + 4], ImpactPicture.Square, middle + (((i * 2) - 1) * (half - 3)), foot / 2, 8, foot, 0, burns * gone, "gold");
+                over[frame].Shade = ShadeOf(hue.Shine);
+                over[frame + 2].Shade = over[frame + 4].Shade = ShadeOf(hue.Aura);
             }
             // The bar of the name stays inside the frame.
             over[BandAt].Width = half * 2;
@@ -261,11 +267,11 @@ namespace Game.Impact
             if (isWide)
             {
                 var since = at.IsStill ? 1 : Part((at.Ms - (at.IsShort ? 0 : at.Colored)) / 100);
-                var near = (1 + (.07f * at.Stays)) * (1 + (.35f * (1 - Settle(since)))) * (1 + (.4f * Ease(at.Leaves)));
+                var near = (1 + ((breaksOut ? .03f : .07f) * at.Stays)) * (1 + ((breaksOut ? .2f : .35f) * (1 - Settle(since)))) * (1 + (.4f * Ease(at.Leaves)));
                 var spot = whole.Nearer(near);
                 Painting(over, spot, painting, at.Stays, at.IsShort ? White : Between(hue.Warm, White, since), gone, within);
                 Rim(over, spot, painting, hue.Warm, .8f * gone, within);
-                if (painting.Figure is { } figure) Aura(over, spot, painting.Aura ?? figure, hue.Aura, 1800, .16f, (painting.Aura == null ? .5f : .3f) * gone, within, at.Ms);
+                if (painting.Figure is { } figure) Aura(over, spot, painting.Aura ?? figure, hue.Aura, 1800, painting.Aura == null ? .16f : .08f, (painting.Aura == null ? .5f : .2f) * gone, within, at.Ms);
                 return;
             }
             if (at.Ms < seen)
@@ -284,7 +290,7 @@ namespace Game.Impact
             for (var i = 0; i < Trail && painting.Figure is { } drawn; i++)
             {
                 var before = Smooth(((at.Ms - seen) / (at.Colored - seen) * 1.15f) - ((Trail - i) * .035f));
-                Copy(over, i, Close(before), drawn, hue.Deep, .5f, within);
+                Copy(over, i, Close(before), drawn, hue.Deep, painting.Sign == null ? .5f : .28f, within);
             }
 
             Spot Close(float along)
@@ -311,7 +317,13 @@ namespace Game.Impact
             if (panel != null)
             {
                 HitShow.Put(ref over[PanelAt], ImpactPicture.Square, wide / 2, bottom / 2, wide, bottom, 0, 1, panel);
+                var hue = HueOf(tint);
+                if (panel == tint) over[PanelAt].Shade = ShadeOf(Between(hue.Ground, hue.Shine, .25f));
+                // Behind the words it is night, over whatever the hero holds there.
+                HitShow.Put(ref over[ShineAt], ImpactPicture.Glow, wide * .7f, bottom * .46f, wide * .95f, bottom * 1.5f, 0, .85f * Part((open - .7f) * 5), Dark);
+                over[ShineAt].Shade = ShadeOf(Between(hue.Ground, 0, .72f));
                 HitShow.Put(ref over[FrameAt], ImpactPicture.Square, wide / 2, Math.Max(3, bottom - 3), wide, 6, 0, .9f * Part(open * 4), level == ActionSlot.Arts ? tint : "gold");
+                over[FrameAt].Shade = ShadeOf(hue.Aura);
             }
             var size = foot * (level == ActionSlot.Arts ? 2.3f : level == ActionSlot.TrueArts ? 2.7f : 3.1f);
             // So near that all heads are as large as each other, whatever the step makes of it when the whole field is there.
@@ -364,7 +376,7 @@ namespace Game.Impact
         {
             var size = Over * Math.Max(right - left, foot) * painting.Near;
             // What the hero holds far to one side draws the look a little there.
-            var x = Between(((left + right) / 2) + (painting.Sign == null ? 0 : (painting.FaceX - .5f) * size * .25f), right - ((1 - painting.FaceX) * size), left + (painting.FaceX * size));
+            var x = Between(((left + right) / 2) + (painting.Sign == null ? 0 : (painting.FaceX - .5f) * size * .3f), right - ((1 - painting.FaceX) * size), left + (painting.FaceX * size));
             var y = Between(foot * .27f, foot - ((1 - painting.FaceY) * size), painting.FaceY * size);
             return new Spot(x, y, size, painting);
 
@@ -375,6 +387,7 @@ namespace Game.Impact
         private static Spot WithSign(Showcase painting, float middle, float half, float foot)
         {
             var size = Over * Math.Max(half * 2, foot * .8f) * painting.Near;
+            size = Math.Min(size, foot * 1.35f); // a tablet is wide and low: there he would be all face
             return new Spot(middle + ((painting.FaceX - .5f) * size), Math.Max(foot * .3f, foot - ((1 - painting.FaceY) * size)), size, painting);
         }
 
@@ -416,28 +429,18 @@ namespace Game.Impact
         private static void Rim(Piece[] over, in Spot spot, Showcase painting, int shade, float alpha, in LightBox within)
         {
             if (painting.Aura == null) return;
-            Put(ref over[RimAt], spot, painting.Aura, shade, alpha, within);
+            // The light comes from above and behind, so its rim is wider there: an even one looks like a sticker.
+            Put(ref over[RimAt], spot.Aside(spot.Size * .004f, spot.Size * -.007f), painting.Aura, shade, alpha, within);
             over[RimAt].IsGhost = true;
         }
 
-        /// <summary>A few large ones before the hero, all below the chin: nothing ever flies over a face.</summary>
-        private static void Front(Piece[] over, FieldLayout layout, in Moment at, float from, float to, float alpha, float speed, string tint)
-        {
-            for (var i = 0; i < FrontCount; i++)
-            {
-                float run = Fraction((i * .43f) + (at.Ms / 1000 * speed * (.8f + (.1f * i)))), long_ = 520 + (130 * i), share = Fraction((i * .618f) + .1f);
-                HitShow.Put(ref over[FrontAt + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, to, share), long_, 7 + (2 * i), 180, alpha * (1 - at.Leaves), Bright);
-                over[FrontAt + i].Shade = ShadeOf(HueOf(tint).Warm);
-            }
-        }
-
-        /// <summary>Lines that rush by toward the enemy, or rise like sparks over a fire.</summary>
+        /// <summary>Lines that rush by toward the enemy, or splinters that rise and turn like embers over a fire.</summary>
         private static void Streaks(Piece[] over, FieldLayout layout, in Moment at, float from, float to, float alpha, float speed, float solid, bool isRising, int shade)
         {
             for (var i = 0; i < StreakCount; i++)
             {
                 float share = Fraction(i * .618f), run = Fraction((i * .37f) + ((at.Ms + 1000) / 1000 * speed * (.7f + (.6f * share)))), longer = 260 + (420 * Fraction(i * .29f)), at_ = Mix(from, to, share);
-                if (isRising) HitShow.Put(ref over[StreakAt + i], ImpactPicture.Spark, at_, layout.FieldHeight + 200 - (run * (layout.FieldHeight + 400)), 90 + (longer * .2f), 7 + (8 * share), 90, alpha * solid, "gold");
+                if (isRising) HitShow.Put(ref over[StreakAt + i], ImpactPicture.Shard, at_ + (22 * (float)Math.Sin((run * 9) + i)), layout.FieldHeight + 60 - (run * (layout.FieldHeight + 120)), 12 + (longer * .035f), 12 + (longer * .035f), run * 500, alpha * solid, "gold");
                 else HitShow.Put(ref over[StreakAt + i], ImpactPicture.Spark, layout.Width + longer - (run * (layout.Width + (2 * longer))), at_, longer, 8 + (10 * share), 180, alpha * solid, Bright);
                 // White while they rush in, then in the color of the element.
                 if (isRising || at.Ms >= at.Entry) over[StreakAt + i].Shade = ShadeOf(shade);
