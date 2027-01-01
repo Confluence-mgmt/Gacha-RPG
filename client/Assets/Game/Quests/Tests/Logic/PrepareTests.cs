@@ -68,6 +68,19 @@ namespace Game.Quests.Tests
             Assert.AreEqual(text, _menu.Part("Box").Text2);
         }
 
+        /// <summary>T-245: whoever goes into the fight stands there as in the fight.</summary>
+        [Test]
+        public void NobodyStandsStill() => Game.Units.Tests.TeamStripTests.Breathes(glass =>
+        {
+            var menu = new PaperMenu(glass, QuestPlaces.All().ToArray());
+            _ = new QuestCalls(menu.Player, PaperMenu.Config);
+            menu.Player.Energy.Points = 100;
+            menu.Start();
+            menu.Desk.Go(new PreparePage("s2_4"));
+            menu.Pass(1000);
+            return menu;
+        }, "Member/1/", "prepare");
+
         /// <summary>The server was updated and this app was not. It says so before anything is taken, and the player can go on with everything else.</summary>
         [Test]
         public void AnOldAppIsToldToUpdate()

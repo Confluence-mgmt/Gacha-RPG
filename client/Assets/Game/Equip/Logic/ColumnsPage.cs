@@ -32,6 +32,7 @@ namespace Game.Equip
         private bool? _better;
         private int _asked;
         private readonly TeamPower _power = new TeamPower();
+        private readonly TeamLife _life = new TeamLife();
 
         /// <summary>It ends where the columns begin, as measured in the recording.</summary>
         private static readonly TeamStrip Strip = TeamStrip.At(480, 770, 351);
@@ -89,13 +90,13 @@ namespace Game.Equip
         {
             var words = Desk.Words;
             var team = Team;
-            foreach (var e in Strip.Ground(Desk, team)) yield return e;
+            foreach (var e in Strip.Ground(Desk, team, _life)) yield return e;
             // One dark ground for all four columns, down to the tabs and from where they begin: no landscape and no foot of the stage looks out between them.
             yield return Make.Part("Under", "art", "tall", 0, 862, 1080, 1187, e => e.Art = "columns_ground");
             for (var i = 0; i < team.Length; i++)
             {
                 var x = 11 + 267 * i;
-                if (Desk.Player.Loaded) yield return Strip.Member(Desk, "Member/" + i, team, null);
+                if (Desk.Player.Loaded) yield return Strip.Member(Desk, "Member/" + i, team, null, _life);
                 if (!(team[i] is { } unit))
                 {
                     if (Desk.Player.Loaded) yield return Make.Part("Free/" + i, "panel", "top", x, 870, 257, 672);
@@ -158,6 +159,12 @@ namespace Game.Equip
                 (e.Text, e.State) = (words.Text(TextIds.Reset), _work?.Resets == true ? State.Loading : State.Normal);
                 if (!Changed().Any()) e.Tint = "off";
             });
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (!_life.Tick(milliseconds)) return;
+            foreach (var e in Strip.Living(Desk, _life, "Member/", Team, null)) Change(e);
         }
 
         public override void Tapped(string id)

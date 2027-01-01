@@ -38,7 +38,7 @@ namespace Game.Units
         public float Foot => _feet + 142;
 
         /// <summary>What lies behind the figures. It stays while the teams change, and only its color becomes another one.</summary>
-        public IEnumerable<Element> Ground(MenuDesk desk, IReadOnlyList<UnitInfo?> team)
+        public IEnumerable<Element> Ground(MenuDesk desk, IReadOnlyList<UnitInfo?> team, TeamLife life)
         {
             var leader = team.FirstOrDefault(u => u != null);
             var element = leader == null ? "neutral" : Things.ElementOf(desk.Config, leader.Unit);
@@ -49,7 +49,26 @@ namespace Game.Units
             var sign = line - _top - 30;
             if (element != "neutral") yield return Make.Part("StripSign", "art", grows ? "between" : "top", (1080 - sign) / 2, _top + 22, sign, sign, e => e.Art = "strip_sign_" + element);
             yield return Make.Part("StripFloor", "art", _hangs, x, line, Whole, Floor, e => e.Art = "strip_floor_" + kind);
+            yield return Light(life);
             yield return Make.Part("StripEdge", "art", "top", x, _top, Whole, 40, e => e.Art = "strip_edge_" + kind);
+        }
+
+        /// <summary>A soft light, which goes from side to side over the wall, the sign and the floor, behind the figures.</summary>
+        private Element Light(TeamLife life)
+        {
+            var high = _feet + OnFloor - _top;
+            return Make.Part("StripLight", "art", _hangs == "bottom" ? "between" : "top", 540 - LightWide / 2 + LightWay * life.Side, _top, LightWide, high, e => e.Art = "strip_light");
+        }
+
+        private const float LightWide = 1400, LightWay = 420, OnFloor = 150;
+
+        /// <summary>One step of all that lives: the parts that are another now. The page that has them calls Change for each, and nothing is built anew.</summary>
+        /// <param name="member">The id of a member without his place.</param>
+        public IEnumerable<Element> Living(MenuDesk desk, TeamLife life, string member, IReadOnlyList<UnitInfo?> team, string? swipe)
+        {
+            yield return Light(life);
+            for (var i = 0; i < team.Count; i++)
+                if (life.Turned(i) && team[i] != null) yield return Member(desk, member + i, team, swipe, life);
         }
 
         /// <summary>
@@ -79,7 +98,7 @@ namespace Game.Units
         private const float GrowFloor = 953;
 
         /// <summary>One of the four, or the free place. The last part of its id is the place, from 0.</summary>
-        public Element Member(MenuDesk desk, string id, IReadOnlyList<UnitInfo?> team, string? swipe)
+        public Element Member(MenuDesk desk, string id, IReadOnlyList<UnitInfo?> team, string? swipe, TeamLife life)
         {
             var at = int.Parse(id.Substring(id.LastIndexOf('/') + 1));
             var unit = team[at];
@@ -92,7 +111,7 @@ namespace Game.Units
                     (e.Icon, e.Text) = ("plus", desk.Words.Text(TextIds.Free));
                     return;
                 }
-                (e.Art, e.Icon, e.Value) = (Figure(unit.Unit), Things.ElementOf(desk.Config, unit.Unit) is var element && element != "neutral" ? element : null, Aside(team, at));
+                (e.Art, e.Icon, e.Value) = (Figure(unit.Unit) + (life.IsOut(at) ? BreathedOut : null), Things.ElementOf(desk.Config, unit.Unit) is var element && element != "neutral" ? element : null, Aside(team, at));
                 (e.Text, e.Text2) = (desk.Words.Text(TextIds.Level, ("level", unit.Level)), desk.Words.Text(TextIds.LuckOf, ("luck", unit.Luck)));
                 if (at == 0) (e.Flag, e.FlagTint) = (desk.Words.Text(TextIds.Leader), "support");
             });
@@ -100,6 +119,9 @@ namespace Game.Units
 
         /// <summary>As he stands in a fight, pixel for pixel. Tamsin has a shadow of her own, and who has no figure yet is nobody's.</summary>
         public static string Figure(string unit) => "stand_" + (unit == "u06" || HeroArt.Painted.Contains(unit) ? unit : HeroArt.Nobody);
+
+        /// <summary>The same figure a little lower, as the second half of a breath in the fight has it. Preview~/idle.py cuts it out.</summary>
+        public const string BreathedOut = "_1";
 
         /// <summary>How far a figure goes to the left and to the right of its middle. It is data of the pictures and lies beside them: a new figure needs no change here. One that is not in it stands in the middle.</summary>
         public static IReadOnlyDictionary<string, (int Left, int Right)> Reach { get; private set; } = new Dictionary<string, (int, int)>();
