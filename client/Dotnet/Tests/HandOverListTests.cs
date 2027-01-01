@@ -131,7 +131,7 @@ namespace Game.Client.Tests
         {
             var names = new[] { "pictures.csv", "sounds.csv", "voices.csv" }.SelectMany(l => Lines(l)).Select(l => l["give it back as"]).ToArray();
             CollectionAssert.AllItemsAreUnique(names.Select(n => n.ToLowerInvariant())); // a computer with Windows knows no large and small letters
-            CollectionAssert.IsSubsetOf(new[] { "Cues/defeat.wav", "Music/defeat.wav", "Music/victory.wav", "Fight/victory.wav", "UiKit/main.png", "new/app_icon.png" }, names);
+            CollectionAssert.IsSubsetOf(new[] { "Cues/defeat.wav", "Music/defeat.wav", "Music/victory.wav", "Blows/last_1.wav", "UiKit/main.png", "new/app_icon.png" }, names);
         }
 
         /// <summary>A folder with holes in it would go out to a stranger, and nobody would see it here.</summary>
@@ -156,15 +156,21 @@ namespace Game.Client.Tests
         public void EverySoundHasALine()
         {
             var lines = Lines("sounds.csv");
-            var ids = Enum.GetNames(typeof(Cue)).Select(c => "Cue." + c).Concat(Enum.GetNames(typeof(Sound)).Where(s => s != "None").Select(s => "Sound." + s)).Concat(Enum.GetNames(typeof(Track)).Select(t => "Track." + t)).Append("Track.GiantBoss upper");
-            CollectionAssert.AreEquivalent(ids, lines.Select(l => l["id"]));
+            var ids = lines.Select(l => l["id"]).ToArray();
+            CollectionAssert.AllItemsAreUnique(ids);
+            // Each kind in the code, and "Sound.Rise", which swells before an Arts. A second version is "Cue.Tap 2".
+            var kinds = Enum.GetNames(typeof(Cue)).Select(c => "Cue." + c).Concat(Enum.GetNames(typeof(Sound)).Where(s => s != "None").Select(s => "Sound." + s)).Append("Sound.Rise").Concat(Enum.GetNames(typeof(Track)).Select(t => "Track." + t));
+            CollectionAssert.AreEquivalent(kinds, ids.Select(i => i.Split(' ')[0]).Distinct());
+            CollectionAssert.Contains(ids, "Track.GiantBoss upper");
+            // And each file that lies in the game.
+            var there = new[] { "client/Assets/Game/Sound/Resources/Cues", "client/Assets/Game/Impact/Resources/Blows" }.SelectMany(f => Directory.GetFiles(Path.Combine(HandOverFacts.Repo, f), "*.wav")).Select(Path.GetFileName);
+            CollectionAssert.IsSubsetOf(there, lines.Select(l => Path.GetFileName(l["give it back as"])));
             foreach (var line in lines)
             {
                 foreach (var column in new[] { "name", "moment", "length", "loudness", "how often it is heard", "a file takes its place" }) Assert.IsNotEmpty(line[column], line["id"] + ": " + column);
                 StringAssert.Contains(" s", line["length"], line["id"]);
                 StringAssert.Contains("LUFS", line["loudness"], line["id"]);
-                // Honest: what code alone makes cannot be replaced by a file yet.
-                StringAssert.StartsWith(line["id"].StartsWith("Sound.", StringComparison.Ordinal) ? "not yet" : "yes", line["a file takes its place"], line["id"]);
+                StringAssert.StartsWith("yes", line["a file takes its place"], line["id"]);
             }
         }
 

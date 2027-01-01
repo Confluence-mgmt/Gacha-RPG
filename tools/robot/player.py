@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PATIENCE = 10_000  # milliseconds of the game: the DeadEnd alarm in the app has the same (client/Assets/Game/Robot/Logic/DeadEnd.cs)
+FROZEN = 90  # real seconds without a sign of life. The app gives one every 5 s (SignOfLife in RobotRunner.cs). One picture, drawn by the processor, takes less than a second, the first of a page a few
 LONGEST = 240_000  # a page that changes for ever leads nowhere either
 LOOK = ROOT / "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json"
 
@@ -12,8 +13,13 @@ class Red(Exception):
     """The run is red, and this is why."""
 
 
+class Frozen(Red):
+    """The app stands still and answers nobody any more."""
+
+
 class Player:
     def __init__(self, line, folder, hello, hand="thumb"):
+        line.settimeout(FROZEN)
         self.stream, self.folder, self.hello, self.hand = line.makefile("rw", encoding="utf-8", newline="\n"), Path(folder), hello, hand
         (self.folder / "pictures").mkdir(exist_ok=True)
         self.taps = open(self.folder / "taps.txt", "a", encoding="utf-8")
@@ -22,10 +28,15 @@ class Player:
     # ---- orders
 
     def ask(self, order):
-        self.stream.write(order + "\n"); self.stream.flush()
-        line = self.stream.readline()
-        if not line: raise Red("the app is gone: app.log says why")
-        answer = json.loads(line)
+        answer = {"alive": 0}
+        try:
+            self.stream.write(order + "\n"); self.stream.flush()
+            while "alive" in answer:
+                line = self.stream.readline()
+                if not line: raise Red(f"the app is gone, on the page \"{self.page}\" at second {self.ms / 1000:.1f} of the game: app.log says why")
+                answer = json.loads(line)
+        except TimeoutError:
+            raise Frozen(f"FROZEN: the app stands still and answers nothing for {FROZEN} s. Last known: page \"{self.page}\", second {self.ms / 1000:.1f} of the game. It was told: {order}. Where it is stuck: the end of app.log and app-output.log")
         if "refused" in answer: raise ValueError(answer["refused"])
         self.ms, self.page = answer["ms"], answer["page"]
         return answer

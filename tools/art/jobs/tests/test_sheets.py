@@ -52,7 +52,7 @@ class Sheets(World):
         with open(JOBS / "north_star.json") as f: north = json.load(f)
         self.assertEqual(north["own_way"], ["still"])
         self.assertEqual([(p["usd"], p["bodies"], p["shapes"]) for p in north["sheets"]["purses"]], [(4, ["en_hound", "en_shield", "en_mage", "en_knight"], []), (1, ["u02"], ["effects"]), (4, ["u04", "u10", "u07", "u14", "u05", "u15", "u08"], [])])
-        self.assertEqual([(p.get("each"), p.get("sheet")) for p in north["sheets"]["purses"]], [(None, None), (None, None), (.55, .11)])
+        self.assertEqual([(p.get("each"), p.get("sheet")) for p in north["sheets"]["purses"]], [(None, None), (None, None), (.65, .11)])
         self.assertEqual((north["sheets"]["ruling"], north["sheets"]["tries"]), ("R116", 2))
 
     def test_each_listed_way_goes_through(self):
@@ -192,15 +192,15 @@ class Sheets(World):
     # ---- the sums
 
     def test_one_hero_cannot_take_the_sum_of_the_seven(self):
-        """T-260: 4 dollars for all, .55 for each. The others go on when one is at his end."""
+        """T-260: 4 dollars for all, .65 for each. The others go on when one is at his end."""
         for unit in ("u04", "u10"): self.still(unit)
         self.publish()
-        self.paid("u04", .44)
-        self.run_job(self.sheet("u04", "motion_a"))  # .44 and one more sheet are .55
-        self.no_sheet("u04 used .* of its 0.55 USD", self.sheet("u04", "motion_b", [drawing("leap")]))
+        self.paid("u04", .54)
+        self.run_job(self.sheet("u04", "motion_a"))  # .54 and one more sheet are .65
+        self.no_sheet("u04 used .* of its 0.65 USD", self.sheet("u04", "motion_b", [drawing("leap")]))
         self.run_job(self.sheet("u10", "motion_a"))
-        self.paid("u10", .45)
-        self.no_sheet("u10 used .* of its 0.55 USD", self.sheet("u10", "motion_b", [drawing("leap")]))
+        self.paid("u10", .55)
+        self.no_sheet("u10 used .* of its 0.65 USD", self.sheet("u10", "motion_b", [drawing("leap")]))
 
     def test_the_seven_share_four_dollars(self):
         """What a sheet holds before its bill has to fit into what is left."""

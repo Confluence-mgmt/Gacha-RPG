@@ -375,7 +375,18 @@ namespace Game.UiKit
             var kind = e.Tint ?? "physical";
             p.Plate(waiting ? "card" : "item", waiting ? "waiting" : kind);
             var size = waiting ? 54 : Math.Min(b.Height - 58, b.Width * .56f);
-            p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
+            // art: the thing itself, larger, and the sign of its kind small: beside the level, or over a name, which needs the whole width. In the fight art is who it is for.
+            var itself = e.Form != "battle" && e.Art != null;
+            if (itself)
+            {
+                size = Math.Min(b.Height - (e.Icons.Length > 0 ? 60 : 44), b.Width * .74f);
+                p.Picture("/Icon", b.Part((b.Width - size) / 2, 6, size, size), e.Art!, p.Dull ? "off" : "", "art");
+            }
+            else p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
+            if (itself || p.Walks) p.Icon("/Kind", itself ? b.Part(12, b.Height - (b.Width > b.Height * 1.3f ? 90 : 46), 34, 34) : p.NoRoom, e.Icon ?? "blade", "buttonIcon", "mark");
+            // icons: small signs in a row over the last line, such as how many stars it has.
+            for (var i = 0; i < Math.Max(e.Icons.Length, p.Walks ? 5 : 0); i++)
+                p.Icon("/Sign " + (i + 1), i < e.Icons.Length ? b.Part(b.Width / 2 - 11 * e.Icons.Length + 22 * i, b.Height - 68, 24, 24) : p.NoRoom, i < e.Icons.Length ? e.Icons[i] : "star", "star", "mark");
             p.Word("/Name", b.Part(8, b.Height - 50, b.Width - 16, 42), e.Text, waiting ? "smallQuiet" : "small");
             if (e.Form == "battle")
             {

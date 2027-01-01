@@ -5,6 +5,7 @@
         "Game.UiKit.ArtLab",
         "Game.Sim.FromConfig",
         "Game.Sim",
+        "Game.BattleOverlay",
         "Game.BattleView",
         "Game.App",
         "Game.Boot.Tests",

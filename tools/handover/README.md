@@ -30,4 +30,6 @@ The person hires (ruling R112); this gives them one folder to hand over, and tak
 
 Loudness is measured after ITU-R BS.1770 by `files.py`, held against ffmpeg's `ebur128`: within 0.1 LUFS, true peak within 0.1 dB.
 
-**Not there yet:** blows, break and portal are played by code (`Impact/Speaker.cs`, `SummonScreens/PortalSound.cs`) and look for no file. Nothing plays a voice. `drop.py` says so and takes none.
+**Not there yet:** nothing plays a voice. `drop.py` says so and takes none.
+
+**Ours lie elsewhere**: `Game/Sound/Resources` and `Game/Impact/Resources/Blows`, out of free recordings (`tools/sounds`). When `drop.py` has taken a file it names ours of the same name: take that one out, and its line in `tools/sounds/make.py`.

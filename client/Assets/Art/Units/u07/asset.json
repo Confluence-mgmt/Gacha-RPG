@@ -5,8 +5,8 @@
   "still": "8aa7c564b1c45c8270dfe09ecbe17cd11b691fe0b39e3d1f05dafb8b4c2dc465",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "01618930da4095eeb2b1739d5659bee7ee10adeb4b0aa8bedcc181805b303be8",
-  "atlas": "497f73e4fc4b8773d3b5cde5120320b1deeb9c0fb48906a0019f122ec38a0089",
+  "animation": "5d31a427e4c931fa7c215e45a36c539b3017050a2bc99294d3f76db680ba96ae",
+  "atlas": "c4d1f276f9af485bf6d7dd2a146759b9a3974b7d3a160e78f71ac9a8cc01f6de",
   "showcases": {
     "where": "Resources/Showcase/u07/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
     "tool": "client/Assets/Art/Heroes/Paint~/cut.py u07, then art-src/u01/showcase/heroes.py u07. No model paints here and nothing was bought",

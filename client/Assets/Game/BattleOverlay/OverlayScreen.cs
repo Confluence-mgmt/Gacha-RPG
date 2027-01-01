@@ -61,7 +61,7 @@ namespace Game.BattleOverlay
                     var stage = words.NameOfStage(_order?.Stage ?? FightOrder.TestStage);
                     var overlay = new Overlay(_screen.Fight!, words, Read("fight", words), _art.Look, (text, role) => _art.Width(text, _art.Look.Role(role)), stage, _order?.Player ?? 0, BattleOverlayFeature.TallyOf?.Invoke(_screen.Fight!));
                     (_paused, _offer, _results) = (Read("paused", words), Read("offer", words), Read("results", words));
-                    new FightCues(overlay.Fight, words, _order).Begin(overlay.Hands);
+                    new FightCues(overlay.Fight, words, _order).Begin(overlay.Hands, overlay.Balls);
                     overlay.Keep(new SavedSpeed(Path.Combine(PhoneFolder.Path, SpeedFile), text => Debug.LogWarning("BattleOverlay: " + text)));
                     var isTest = _order == null;
                     _pages = new Pages(overlay, stage, isTest ? (int?)null : config.Combat.Battle.ContinueCostCrystals);

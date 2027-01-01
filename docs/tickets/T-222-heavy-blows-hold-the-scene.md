@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the rules of the fight, the server
 
-**Blocked by:** T-179, T-217, T-239
+**Blocked by:** T-179, T-217, T-239, T-257
 
 **Done when:**
 1. `HeavyBlowHoldsTheField`: the last heavy blow of Arts holds the whole field about .25 s (film .23 to .33), in the drawing only; the calculation of the fight does not change by one step

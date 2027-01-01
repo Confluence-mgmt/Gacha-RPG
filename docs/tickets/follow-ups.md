@@ -18,3 +18,6 @@ None of them stopped a merge. Whoever next works in the file takes them along an
 | T-217 | `u10`, `u15`, `u03` showcase | In Super Arts on a tall phone part of the weapon is off the glass; `sign` of u10 back on the blade |
 | T-243 | HDR switched off | Compare in Unity |
 | 368 | `AssemblyWallsTests.Unclear` | `using global::Game.One;` is missed, a using inside the namespace is a wrong alarm; neither is in our code |
+| 371 | `AssemblyWallsTests.LacksUnity` | Report CS1061 and CS0117 on .NET types when the whole type is known, and CS0019, CS0021, CS0311, CS0535, CS1503 when only our types are in it. Never add CS0029 |
+| T-254 | `tools/robot` | The default run plays with the quick thumb only; a dead end that ends by itself inside one long `wait` goes unseen; a film with under 5 seconds between two beeps is not checked for silence |
+| T-257 | `OverlayScreen.cs`, limiter, `heal_2` | No test notices when the balls are not passed on (silent gold ball), when the ceiling goes back to .84, or a quiet bell inside `heal_2` |

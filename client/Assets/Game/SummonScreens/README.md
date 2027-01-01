@@ -38,7 +38,7 @@ A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; wi
 - **Eyes**: one burst of 0.16 s in the middle of the ring, the rings are thin lines, and the shine leaves the dark arms of the light dark
   (rulings R85, R87). With "Less shaking" (`RevealPopUp.Still`) nothing turns.
   With "Fewer flashes" (`RevealPopUp.Calm`) nothing bursts: a soft light comes and goes in 0.4 s.
-- **Sound**: `Sounds.Make(Sound.Portal)`, a deep rush, then a clear high note as the rings begin. No louder
+- **Sound**: `Blows/portal`, .42 s of deep grinding, then air and light as the rings begin; no note and no bell. No louder
   than a Break. Later portals of the same pull, and one he skips to, have `PortalShort`, the later ones at about half.
   `PortalSound` plays both, as loud as effects are set. `SummonFeature` tells `RevealPopUp` once, at the start of the app: a test that
   puts something else there puts back what it found, or the scene tests after it have a silent portal (`WhatUnityToldThePortalStays`).
@@ -84,7 +84,7 @@ run the tests (`--filter FullyQualifiedName~SummonScreens`), copy the pictures o
 | `Portal`, `-pulled`, `-opens`, `-3-rings`, `-runs`, `-Ascended`, `-steps-out`, `-lands`, `-art`, `-all` | not shown there | - | add-on 8: ours alone |
 
 Measured there: the poster turns after 4.4 s, the arrows change every 0.6 s, Skill 2.7 s, then the three others 2.0, 2.3 and 4.9 s.
-The portal has the only sound of these pages (above); there is no music yet.
+The portal has the only sound of these pages (above). The music is `summon`.
 
 `ScreenshotTests.Places` holds the places on three kinds of glass without Unity. The pictures `summon`, `banner`, `chances`,
 `summon-price` and `portal` come from Unity after each merge.
