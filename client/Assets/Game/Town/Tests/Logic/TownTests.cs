@@ -80,7 +80,7 @@ namespace Game.Town.Tests
             Assert.IsTrue(menu.Tap("After"));
             menu.Pass(60);
             Assert.That(menu.Place("House/Forge").X, Is.LessThan(forgeAt), "it goes out at the left");
-            Assert.That(menu.Place("House/Shrine").X, Is.GreaterThan(815), "and the next one comes from the right");
+            Assert.That(menu.Place("House/Shrine").X, Is.GreaterThan(250), "its place is 140, and the next one comes from the right");
             menu.Pass(1000);
             Assert.IsFalse(menu.Has("House/Forge"));
             Assert.IsFalse(menu.Has("After"));
@@ -336,6 +336,105 @@ namespace Game.Town.Tests
                 menu.Pass(1000);
                 Tap(menu, "Recipe/0");
                 Touch.Apart(menu, name + " craft");
+            }
+        }
+
+        /// <summary>T-249: an "!" on the plate of a house in which something can be made or taken. It goes with the visit, and comes again only for something else.</summary>
+        [Test]
+        public void ASignWhenSomethingWaits()
+        {
+            using var menu = Open(out var forge, out var shops);
+            string? Sign(string house) => menu.Part("Name/" + house).Mark;
+            Assert.AreEqual(("!", "!"), (Sign("Forge"), Sign("Alchemist")), "a spear can be made, a Bond Stone can be taken");
+            Assert.IsNull(menu.Part("House/Forge").Mark, "one sign for a house, not two");
+            Tap(menu, "House/Forge", "Back");
+            Assert.AreEqual(((string?)null, "!"), (Sign("Forge"), Sign("Alchemist")), "he has seen it");
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.IsNull(Sign("Forge"), "the same is no news");
+
+            (forge.Recipes[1].Open, menu.Player.Wallet["enhance_small"]) = (true, 200);
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.AreEqual("!", Sign("Forge"), "another thing can be made now");
+            Tap(menu, "House/Forge", "Back", "House/Alchemist", "Back");
+            Assert.AreEqual(((string?)null, (string?)null), (Sign("Forge"), Sign("Alchemist")));
+
+            // What was gone for a while is news again.
+            shops.Change("tokens_break", l => l.Price[0].Count = 1_000);
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            shops.Change("tokens_break", l => l.Price[0].Count = 1);
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.AreEqual("!", Sign("Alchemist"));
+        }
+
+        /// <summary>Nothing to make and nothing to take: no sign. What costs crystals never calls.</summary>
+        [Test]
+        public void NoSignWhenNothingWaits()
+        {
+            using var menu = new PaperMenu(TownPlaces.All().ToArray());
+            menu.Player.WithForge();
+            var shops = menu.Player.WithShops();
+            menu.Player.Wallet["enhance_small"] = 1;
+            shops.Change("tokens_break", l => l.Price[0].Count = 1_000);
+            menu.Start();
+            menu.Desk.Go("Town");
+            menu.Pass(1000);
+            Assert.AreEqual(((string?)null, (string?)null), (menu.Part("Name/Forge").Mark, menu.Part("Name/Alchemist").Mark));
+        }
+
+        /// <summary>The sign is a favor: when the server does not say what waits, there is none, and no message stands in the way.</summary>
+        [Test]
+        public void WithoutAnAnswerThereIsNoSignAndNoMessage()
+        {
+            using var menu = new PaperMenu(TownPlaces.All().ToArray());
+            menu.Player.WithForge();
+            menu.Player.WithShops();
+            menu.Start();
+            for (var i = 0; i < 40; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.BadRequest);
+            menu.Desk.Go("Town");
+            menu.Pass(1000);
+            menu.Server.Accidents.Clear();
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.IsNull(menu.Part("Name/Forge").Mark);
+            Tap(menu, "House/Forge");
+            Assert.AreEqual("Forge", menu.Part("Title").Text);
+        }
+
+        /// <summary>A house that is not open asks nothing and calls nobody.</summary>
+        [Test]
+        public void AClosedHouseHasNoSign()
+        {
+            using var menu = new PaperMenu(TownPlaces.All().ToArray());
+            menu.Player.WithForge();
+            menu.Player.WithShops();
+            menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.Shop).Open = false;
+            menu.Start();
+            menu.Desk.Go("Town");
+            menu.Pass(1000);
+            Assert.AreEqual(("off", (string?)null), (menu.Part("House/Alchemist").Tint, menu.Part("Name/Alchemist").Mark));
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "GetShops");
+        }
+
+        /// <summary>The name belongs to the house: a finger on it goes in as well.</summary>
+        [Test]
+        public void TheNameIsPartOfTheButton()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, TownPlaces.All().ToArray());
+                menu.Player.WithForge();
+                menu.Player.WithShops();
+                menu.Start();
+                menu.Desk.Go("Town");
+                menu.Pass(1000);
+                foreach (var house in new[] { "Forge", "Alchemist" })
+                {
+                    var (plate, hit) = (menu.Place("Name/" + house), menu.Pieces.First(p => p.Id == "House/" + house).Hit!.Value);
+                    Assert.IsTrue(hit.X <= plate.X && hit.Right >= plate.Right && hit.Y <= plate.Y && hit.Bottom >= plate.Bottom - 1, name + " " + house + " " + hit + " " + plate);
+                }
             }
         }
 

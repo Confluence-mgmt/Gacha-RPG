@@ -48,12 +48,21 @@ def capped(a, lightest):
 def color(c): return np.float32([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 
 
-def tones(lightest):
+def element(unit): return links.ELEMENT.get(unit, "fire")
+
+
+def lightest(rules, size, unit):
+    """The lightest color of a large or a thin effect, in the colors of the element of the unit (rules.json)."""
+    return rules[f"{size}_effect_lightest" + ("" if element(unit) == "fire" else "_" + element(unit))]
+
+
+def tones(lightest, of="fire"):
     """The other lights of an effect, by how light the packed picture is: the limit took the top away, so the steps move with it."""
     at = np.linspace(0, 1, 1001)
-    fire = np.stack([np.interp(at, [s for s, _ in links.FIRE], [c[k] for _, c in links.FIRE]) for k in range(3)], -1)
+    plain, others = (links.FIRE, links.TONES) if of == "fire" else (links.WATER, links.TONES_WATER)
+    fire = np.stack([np.interp(at, [s for s, _ in plain], [c[k] for _, c in plain]) for k in range(3)], -1)
     was, now = fire @ LIGHT, np.minimum(fire, color(lightest)) @ LIGHT
-    return {name: [[round(float(np.interp(s, was, now)), 3), c] for s, c in steps] for name, steps in links.TONES.items()}
+    return {name: [[round(float(np.interp(s, was, now)), 3), c] for s, c in steps] for name, steps in others.items()}
 
 
 def smaller(a, k):
@@ -123,7 +132,7 @@ def collect(doc, home):
     if lost: raise InputError(f"the sheets name effects nobody draws: {', '.join(lost)}")
     effects = {}
     rules = json.loads((motion.TOOLS / "rules.json").read_text(encoding="utf-8"))
-    most = lambda name: rules["large_effect_lightest" if name in LARGE else "thin_effect_lightest"]
+    most = lambda name: lightest(rules, "large" if name in LARGE else "thin", doc["unit"])
     for name, many in sorted({SERIES[n] for n in names & set(SERIES)}):
         a = parts.picture(name, 4)
         if len(a) < many: raise InputError(f"the effect {name} has {len(a)} pictures, not {many}")
@@ -132,8 +141,9 @@ def collect(doc, home):
         effects["stones"] = [straight(at_least(f"the stone {k}", s, BUDGET["stone_px"])) for k, s in parts.archive("stones").items()]
         if not effects["stones"]: raise InputError(f"the sheets throw stones ({', '.join(sorted(names & set(STONES)))}), but there is none in {parts.pic / 'stones.npz'}")
     if TOWERS in names:
-        from towers import towers_drawing
-        effects[TOWERS] = [straight(smaller(towers_drawing(), BUDGET["towers_px"] / 1500))]
+        from towers import towers_drawing  # the burning cities; another element brings its own horizon
+        horizon = towers_drawing() if element(doc["unit"]) == "fire" else parts.picture(TOWERS)
+        effects[TOWERS] = [straight(smaller(horizon, BUDGET["towers_px"] / 1500))]
 
     enemy = {}
     named = {e["pose"] for a in doc["actions"].values() for e in a.get("enemy", [])}
@@ -182,7 +192,7 @@ def write(unit, out, home, scores=None, points=None):
     files |= {f"motion_showcase_{n}.png": p for n, p in layers.items()}
     rules = json.loads((motion.TOOLS / "rules.json").read_text(encoding="utf-8"))
     doc = {"unit": unit, "atlases": {n: [p.shape[1], p.shape[0]] for n, p in files.items()}, "mb": places.pop("mb"),
-           "tones": {"large": tones(rules["large_effect_lightest"]), "thin": tones(rules["thin_effect_lightest"])},
+           "tones": {size: tones(lightest(rules, size, unit), element(unit)) for size in ("large", "thin")},
            "same_as": {n: SERIES[n][0] for n in SERIES if SERIES[n][0] != n} | {n: "stones" for n in STONES}, "by_code": list(BY_CODE), **places}
     him = {"atlases": {n: [p.shape[1], p.shape[0]] for n, p in foe.items()}, "mb": fits("enemy", foe.values()), "soles": links.ENEMY_SOLES, "field": links.W, "drawings": where}
     line = lambda d: "{\n" + ",\n".join(f" {json.dumps(k)}: " + ("{\n" + ",\n".join(f"  {json.dumps(n)}: {json.dumps(v)}" for n, v in x.items()) + "\n }" if k in ("drawings", "effects") else json.dumps(x)) for k, x in d.items()) + "\n}\n"
