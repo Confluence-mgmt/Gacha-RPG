@@ -88,6 +88,9 @@ namespace Game.Impact.Tests
         /// <summary>In seconds on a real clock, since the beginning.</summary>
         public double Now { get; private set; }
 
+        /// <summary>So many bytes the fight and its show have made: the places are chosen while the time of the fight passes.</summary>
+        public long Made { get; private set; }
+
         public FighterShow? HeroOf(int figure) => _heroes[figure];
 
         public void Fill(int hero, long milli) => Fight.State.Units[hero].Gauge.Milli = (int)milli;
@@ -104,7 +107,9 @@ namespace Game.Impact.Tests
         /// <summary>One picture, in the order of the scene: the fight, the figures, the hits, and last the overlay with its hands.</summary>
         public void Next(float seconds = Picture)
         {
+            var before = GC.GetAllocatedBytesForCurrentThread();
             Fight.Pass(seconds);
+            Made += GC.GetAllocatedBytesForCurrentThread() - before;
             for (var i = 0; i < _heroes.Length; i++)
             {
                 var figure = Fight.Figures[i];
@@ -113,7 +118,9 @@ namespace Game.Impact.Tests
                 hero.Show(Fight, Layout, pose, ticks, figure.IsHelpless, figure.OpacityAt(Fight.Clock.Time), false, Show.ReducedFlashes);
                 figure.Drawn = (float)hero.Frames.Feet.X * FieldLayout.ArtPixel;
             }
+            before = GC.GetAllocatedBytesForCurrentThread();
             Show.Draw(seconds);
+            Made += GC.GetAllocatedBytesForCurrentThread() - before;
             while (Show.TakeSound(out _)) { }
             Gestures.Pass(seconds);
             Hands.Pass(seconds, column => Gestures.PullOf(column) > 0);

@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using Game.BattleView;
+using Game.Effects;
 using Game.Sim;
 using NUnit.Framework;
 
@@ -174,6 +175,48 @@ namespace Game.Impact.Tests
                     Assert.That(piece.Width >= stage.Layout.Width && piece.Height > stage.Layout.Width / 4, $"picture {k}: {piece.Width:0} x {piece.Height:0}");
             }
             Assert.That(seen, Is.GreaterThan(20));
+        }
+
+        /// <summary>
+        /// The white of a cut lies in its own fire, and not in that of another blow: where the last gate held the fire back, a pale blade hung alone over the shoulder of the giant (T-264).
+        /// Here the blade goes with it. Each picture of a fight in which all four strike at once, which is when there is no light left.
+        /// </summary>
+        [Test]
+        public void NoCutWithoutItsOwnFire()
+        {
+            const float near = 60, burns = .1f;
+            int cuts = 0, alone = 0;
+            var when = "";
+            for (ulong seed = 1; seed <= 4; seed++)
+                CastingTests.Play(ArtsStage.Giant, 4, seed, stage =>
+                {
+                    foreach (var all in new[] { stage.Effects.Under, stage.Effects.Over })
+                        for (var i = 0; i < all.Count; i++)
+                        {
+                            var cut = all.Quads[i];
+                            if (cut.Cell != EffectCell.Leaf || cut.Painted.Page > 0) continue;
+                            cuts++;
+                            if (Burns(stage.Effects.Under, cut) || Burns(stage.Effects.Over, cut)) continue;
+                            alone++;
+                            when = $"{seed} {stage.Now:0.00}";
+                        }
+                });
+            TestContext.Out.WriteLine($"{cuts} cuts, {alone} without fire round them, the last one at {when}");
+            Assert.That(cuts, Is.GreaterThan(50));
+            Assert.That(alone, Is.Zero, when);
+
+            static bool Burns(EffectSheet all, in EffectQuad cut)
+            {
+                for (var i = 0; i < all.Count; i++)
+                {
+                    var piece = all.Quads[i].Painted;
+                    if (piece.Page == 0 || Math.Max(Math.Max(piece.A.Rim, piece.B.Rim), Math.Max(piece.C.Rim, piece.D.Rim)) < burns) continue;
+                    float left = Math.Min(Math.Min(piece.A.X, piece.B.X), Math.Min(piece.C.X, piece.D.X)), right = Math.Max(Math.Max(piece.A.X, piece.B.X), Math.Max(piece.C.X, piece.D.X));
+                    float top = Math.Min(Math.Min(piece.A.Y, piece.B.Y), Math.Min(piece.C.Y, piece.D.Y)), low = Math.Max(Math.Max(piece.A.Y, piece.B.Y), Math.Max(piece.C.Y, piece.D.Y));
+                    if (cut.X > left - near && cut.X < right + near && cut.Y > top - near && cut.Y < low + near) return true;
+                }
+                return false;
+            }
         }
     }
 }
