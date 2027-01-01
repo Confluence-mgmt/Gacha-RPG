@@ -54,6 +54,19 @@
     "the figure is 171 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?",
     "the feet were 12 px above the ground line and were moved onto it. For a leap: --lift"
    ]
+  },
+  "struck": {
+   "from": "art-src/units/u04/still/motion_struck/level-0-1/generated.png",
+   "sha256": "d07c6b9fce0d30ae4282f64e94addb6852aa55af263feaa4cbf0c69b939c3592",
+   "file_sha256": "9f6a0ec55580b29f2874015b57ae90d0d9fad2a9b59692da84bc70477a4c1620",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "grid": [
+    "the figure is 156 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?"
+   ]
   }
  }
 }
