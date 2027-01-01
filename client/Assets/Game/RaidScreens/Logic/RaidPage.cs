@@ -16,6 +16,9 @@ namespace Game.RaidScreens
     /// </summary>
     public sealed class RaidPage : MenuPage
     {
+        /// <summary>The color of the own row, which no other row has.</summary>
+        public const string Own = "heal";
+
         private const string By = "By/", Who = "Who/";
         private static readonly Box First = new Box(47, 867, 986, 124);
 
@@ -65,10 +68,11 @@ namespace Game.RaidScreens
             var boss = _info is { Boss: { Length: > 0 } } info ? info.Boss : Now?.Boss ?? "";
             if (boss != "")
             {
-                yield return Make.Part("Boss/Picture", "art", "top", 47, 484, 165, 165, e => e.Art = "boss"); // one for all, until the bosses are drawn
-                yield return Make.Part("Boss", "name-plate", "top", 226, 494, 794, 84, e => (e.Text, e.Role) = (words.Name("raid." + boss), "title"));
+                // Wider than a phone, so that a tablet has no edge either. The left half is dark: there his name stands. The foot of it goes over into the page.
+                if (_info is { Levels: { Length: > 0 } levels }) yield return Make.Part("Boss/Picture", "art", "top", -180, 336, 1440, 600, e => (e.Art, e.Form) = (RaidPlaces.Picture(Desk, levels[0].Raid), "cover")); // cover: it is a ground, and the list begins where it wants
+                yield return Make.Text("Boss", "top", 47, 496, 700, 84, words.Name("raid." + boss), "title");
                 var ends = _info?.EndsAtMs ?? 0;
-                if (ends > 0) yield return Make.Text("Ends", "top", 226, 588, 794, 52, words.Text(TextIds.Ends, ("left", _info?.FullWinsLeft ?? 0), ("time", Desk.Left(ends))), "label", "center");
+                if (ends > 0) yield return Make.Text("Ends", "top", 47, 582, 700, 52, words.Text(TextIds.Ends, ("left", _info?.FullWinsLeft ?? 0), ("time", Desk.Left(ends))), "label");
             }
             yield return Tab("wins", TextIds.Wins, _by == WeeklyRaidRankingBy.Wins, 47, 478);
             yield return Tab("damage", TextIds.Damage, _by == WeeklyRaidRankingBy.Damage, 557, 476);
@@ -85,19 +89,29 @@ namespace Game.RaidScreens
             else if (Count(ranking) == 0)
                 yield return Make.Part("None", "empty-state", "list", 160, First.Y + 10, 760, 420, e => (e.Icon, e.Text, e.Text2) = ("raid", words.Text(TextIds.None), words.Text(TextIds.NoneAbout)));
             else
+            {
                 foreach (var e in _list.Parts(Count(ranking), Row, Pushed)) yield return e;
+                for (var i = 0; i < 3; i++)
+                    if (At(i) is { Place: <= 3 } first)
+                        foreach (var e in Crowned(i, first.Place)) yield return e;
+            }
 
             yield return Make.Part("Mine", "list-row", "bottom", First.X, 1577, First.Width, 114, e =>
             {
-                (e.Form, e.Tint) = ("still", "title");
+                (e.Form, e.Tint) = ("still", Own);
                 if (ranking == null) (e.Text, e.State) = ("", State.Loading);
                 else Fill(e, ranking.Me);
             });
-            yield return Make.Part("Start", "second-button", "bottom", 43, 1704, 482, 183, e =>
+            yield return Make.Part("Mine/Edge", "art", "bottom", First.X, 1577, First.Width, 114, e => (e.Art, e.Form, e.Tint) = ("edge_metal", "plate", "ready"));
+            if (_info?.Refused != null) // a tap says why
+                yield return Make.Part("Start", "second-button", "bottom", 43, 1704, 482, 183, e => (e.Icon, e.Text, e.Text2, e.Tint) = ("raid", words.Text(TextIds.Start), words.Text(TextIds.StartAbout), "off"));
+            else
             {
-                (e.Icon, e.Text, e.Text2) = ("raid", words.Text(TextIds.Start), words.Text(TextIds.StartAbout));
-                if (_info?.Refused != null) e.Tint = "off"; // a tap says why
-            });
+                yield return Make.Part("Start", "art", "bottom", 43, 1704, 482, 183, e => (e.Art, e.HitNumbers) = ("raid_open", new[] { 43f, 1704, 482, 183 }));
+                // At the places of the words on the button beside it.
+                yield return Make.Text("Start/Word", "bottom", 57, 1716, 440, 85, words.Text(TextIds.Start), "title", "center");
+                yield return Make.Text("Start/About", "bottom", 57, 1803, 440, 70, words.Text(TextIds.StartAbout), "small", "center");
+            }
             yield return Make.Part("Join", "second-button", "bottom", 553, 1704, 482, 183, e =>
             {
                 (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.Join), words.Text(TextIds.JoinAbout));
@@ -143,6 +157,15 @@ namespace Game.RaidScreens
             return e;
         }
 
+        /// <summary>One of the first three: a crown with the place below it, and a rim, all in gold, silver or bronze. These rows never walk, so these parts just lie on them.</summary>
+        private static IEnumerable<Element> Crowned(int row, int place)
+        {
+            var (id, y) = ("First/" + row, First.Y + 134 * row);
+            yield return Make.Part(id + "/Edge", "art", "list", First.X, y, First.Width, First.Height, e => (e.Art, e.Form, e.Tint) = ("edge_metal", "plate", place == 1 ? "ready" : place == 2 ? "silver" : "bronze"));
+            yield return Make.Part(id + "/Crown", "art", "list", First.X + 15, y + 12, 96, 66, e => e.Art = "raid_crown_" + place);
+            yield return Make.Text(id + "/Place", "list", First.X + 15, y + 70, 96, 46, Written.Number(place), "number", "center");
+        }
+
         /// <summary>Who stands in this row. Null: nobody, or it is the own week.</summary>
         private WeeklyRaidPlace? At(int index)
         {
@@ -171,8 +194,9 @@ namespace Game.RaidScreens
             var at = words.Text(TextIds.Place, ("place", Written.Number(place.Place)));
             e.Text2 = place.IsMe || place.Tag == 0 ? at : PlayerNames.Line(words, at, place.Name, place.Tag);
             e.Text3 = Written.Number(place.Value);
-            e.Icon = place.Place <= 3 ? "star" : place.IsFriend ? "friend" : "units";
-            if (place.IsMe) e.Tint = "title";
+            if (place.Place <= 3 && e.Id != "Mine" && _who != "me") e.Art = "clear"; // the crown lies there
+            else e.Icon = place.IsFriend ? "friend" : "units";
+            if (place.IsMe) e.Tint = Own;
         }
 
         public override void Tick(float milliseconds)

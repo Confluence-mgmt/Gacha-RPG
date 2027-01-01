@@ -41,8 +41,12 @@ namespace Game.RaidScreens
         {
             var words = Desk.Words;
             var y = 500f;
-            if (_info.Boss != "") yield return Make.Part("Boss", "name-plate", "list", 140, y, 800, 84, e => (e.Text, e.Role) = (words.Name("raid." + _info.Boss), "title"));
-            y += 100;
+            if (_info.Boss != "")
+            {
+                if (_info.Levels.Length > 0) yield return Make.Part("Boss/Picture", "art", "top", -180, 336, 1440, 600, e => (e.Art, e.Form) = (RaidPlaces.Picture(Desk, _info.Levels[0].Raid), "cover")); // cover: it is a ground, and the list begins where it wants
+                yield return Make.Text("Boss", "list", 47, y, 800, 84, words.Name("raid." + _info.Boss), "title");
+            }
+            y += 190; // below his eyes
             yield return Make.Part("Rules", "panel", "list", 20, y, 1040, 104 + 62 * _info.Rules.Length, e => e.Text = words.Text(TextIds.Rules));
             y += 92;
             foreach (var rule in _info.Rules)

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game.SummonScreens
 {
-    /// <summary>Makes the tab Summon known, and lends the stage the pictures of the units.</summary>
+    /// <summary>Makes the tab Summon known, and lets the heroes with score sheets play on the stage.</summary>
     internal static class SummonFeature
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -16,8 +16,9 @@ namespace Game.SummonScreens
             RevealPopUp.Still = () => GameComfort.Settings.ReducedShake;
             RevealPopUp.Calm = () => GameComfort.Settings.ReducedFlashes;
             RevealPopUp.Opened = PortalSound.Play;
-            StageFigures.Of = FigureOnStage.Of;
-            StageFigures.Free = Game.FramePlayer.UnitLibrary.Clear;
+            StageFigures.Has = StageGlass.Has;
+            StageFigures.Of = StageGlass.Of;
+            StageFigures.Free = StageGlass.Free;
         }
     }
 }

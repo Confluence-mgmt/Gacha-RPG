@@ -336,12 +336,12 @@ namespace Game.SummonScreens
                 if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, Bottom - Top });
             });
 
-            // Poster and values: the whole figure. Moves: the small one of a fight.
+            // Poster and values: the whole figure, as high as the stage. On the poster the words lie over his boots.
             var large = moves == null && about != null;
             var known = about != null && Things.IsUnit(about);
-            float wide = known ? 520 : 420, high = known ? 780 : 420, left = values != null ? 540 : known ? 280 : 330;
-            yield return Make.Part(slot + "Whole", "art", "between", (large ? left : 3000) + aside, known ? 560 : 700, wide, high, e => e.Art = about == null ? "icon_summon" : known ? Things.Figure(about) : "icon_" + Things.Icon(about));
-            foreach (var e in _moves.Parts(slot, moves, aside, slot == New && _walks == null, about)) yield return e;
+            var (left, top, wide, high) = known ? HeroArt.Stand(about!, values != null ? 490 : 228, 520, 624, 1006) : (values != null ? 540 : 330, 700, 420, 420);
+            yield return Make.Part(slot + "Whole", "art", "between", (large ? left : 3000) + aside, top, wide, high, e => e.Art = about == null ? "icon_summon" : known ? Things.Figure(about) : "icon_" + Things.Icon(about));
+            foreach (var e in _moves.Parts(slot, moves, aside, slot == New && _walks == null)) yield return e;
 
             var head = moves != null || values != null;
             yield return Make.Part(slot + "Element", "art", "top", (unit != null ? 30 : 3000) + aside, 540, 64, 64, e =>
@@ -351,9 +351,22 @@ namespace Game.SummonScreens
             });
             yield return Make.Text(slot + "Name", "top", (moves != null ? 108 : 40) + aside, moves != null ? 538 : 626, 900, 68, head && there ? Things.Name(words, about!) : null, "section");
             yield return Make.Part(slot + "Move/Plate", "art", "top", (move != null ? 0 : 3000) + aside, 612, 640, 64, e => (e.Art, e.Tint) = ("title", "title"));
-            var kind = move == null ? null : move.Words == TextIds.Skill ? words.Text(move.Words) : words.Name(move.Words);
-            var called = move != null && words.HasName("skill." + move.Skill) ? words.Name("skill." + move.Skill) : null;
-            yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 540, 60, !there || called == null ? there ? kind : null : kind + "  " + called, "body");
+            yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 560, 60, move != null && there ? Called(move) : null, "body");
+            // All four at the foot, with the one that is on now lit: what he can do is there at a glance, also before it was played.
+            for (var i = 0; i < 4; i++)
+            {
+                var one = moves != null && i < moves.Moves.Length ? moves.Moves[i] : null;
+                var isNow = one != null && _moves.IsNow(moves!, i);
+                float x = 30 + 515 * (i % 2), y = 1382 + 60 * (i / 2);
+                yield return Make.Part(slot + "All/" + i + "/Plate", "art", "bottom", (one != null ? x : 3000) + aside, y, 505, 54, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", isNow ? "title" : "well"));
+                yield return Make.Text(slot + "All/" + i, "bottom", x + 26 + aside, y, 453, 54, one != null && there ? Called(one) : null, "small");
+            }
+
+            string Called(StageMove what)
+            {
+                var kind = what.Words == TextIds.Skill ? words.Text(what.Words) : words.Name(what.Words);
+                return words.HasName("skill." + what.Skill) ? kind + "  " + words.Name("skill." + what.Skill) : kind;
+            }
 
             var stats = values?.Unit?.Stats90 ?? values?.Item?.Stats;
             var stars = values?.Unit?.Stars ?? values?.Item?.Stars ?? 0;
@@ -379,7 +392,8 @@ namespace Game.SummonScreens
             yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) + "  " + Say.Kind(Desk, _info.Kind) : null, "title", "center");
             for (var i = 0; i < 4; i++)
                 yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");
-            yield return Make.Text(slot + "Note", "bottom", 40 + aside, 1456, 1000, 44, moves != null && there ? words.Text(TextIds.Note) : null, "small");
+            // Who plays is as in the fight, so nothing has to be said. A painting says what it is.
+            yield return Make.Text(slot + "Note", "top", 40 + aside, 680, 620, 44, moves != null && there && !StageFigures.Has(moves.Unit.Id) ? words.Text(TextIds.Note) : null, "small");
         }
     }
 }

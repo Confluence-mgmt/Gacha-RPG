@@ -94,12 +94,52 @@ namespace Game.RaidScreens.Tests
             Go();
             StringAssert.Contains("200001", _menu.Part("Row/0").Text);
             Assert.AreEqual("34", _menu.Part("Row/0").Text3);
-            Assert.AreEqual("star", _menu.Part("Row/2").Icon);
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.AreEqual("raid_crown_" + (i + 1), _menu.Part("First/" + i + "/Crown").Art, "gold, silver, bronze");
+                Assert.AreEqual((i + 1).ToString(), _menu.Part("First/" + i + "/Place").Text, "and never by the color alone");
+                var (row, crown) = (_menu.Place("Row/" + i), _menu.Place("First/" + i + "/Crown"));
+                Assert.That(crown.X >= row.X && crown.Right <= row.Right && crown.Y >= row.Y && crown.Bottom <= row.Bottom, "in its own row");
+            }
+            Assert.AreEqual(3, new[] { 0, 1, 2 }.Select(i => _menu.Part("First/" + i + "/Edge").Tint).Distinct().Count());
+            Assert.IsFalse(_menu.Has("First/3/Crown"));
             Assert.AreEqual("units", _menu.Part("Row/3").Icon);
             StringAssert.DoesNotContain("0", _menu.Part("Row/3").Text, "one who is not shown has no number");
             Assert.AreEqual("friend", _menu.Part("Row/4").Icon);
             StringAssert.Contains("1,204", _menu.Part("Mine").Text2);
-            Assert.AreEqual("title", _menu.Part("Mine").Tint);
+            Assert.AreEqual(RaidPage.Own, _menu.Part("Mine").Tint);
+            Assert.AreNotEqual(RaidPage.Own, _menu.Part("Row/3").Tint, "nobody else has this color");
+        }
+
+        /// <summary>The boss fills the head of the page from side to side and lies behind the title, and every boss of the config has the picture of his element.</summary>
+        [Test]
+        public void TheBossIsLargeBehindTheTitle()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                Close();
+                Open(glass);
+                Go();
+                var boss = _menu.Place("Boss/Picture");
+                Assert.That(boss.X <= 0 && boss.Right >= glass.Width, name);
+                Assert.That(boss.Height, Is.GreaterThan(500), name);
+                var title = _menu.Place("Title");
+                Assert.That(boss.Y < title.Y + 10 && boss.Bottom > title.Bottom + 200, name);
+                var ids = _menu.Pieces.Select(p => p.Id).ToList();
+                Assert.Less(ids.IndexOf("Boss/Picture"), ids.FindIndex(i => i.StartsWith("Title", StringComparison.Ordinal)), "behind");
+            }
+            var pictures = PaperMenu.Config.WeeklyRaid!.Bosses.ToDictionary(b => b.Id, b => RaidPlaces.Picture(_menu.Desk, b.Levels[0]));
+            Assert.AreEqual(pictures.Count, pictures.Values.Distinct().Count(), "no two bosses look the same: " + string.Join(" ", pictures));
+        }
+
+        /// <summary>Both large buttons are painted, and dull without their picture when they cannot be used.</summary>
+        [Test]
+        public void BothButtonsArePainted()
+        {
+            Go();
+            var pictures = new[] { "Start", "Join" }.Select(id => _menu.Pieces.First(p => p.Id == id).Picture).ToArray();
+            CollectionAssert.AreEqual(new[] { "raid_open", "button-friend" }, pictures);
+            Assert.AreEqual(PaperMenu.Words.Text("raid.start"), _menu.Part("Start/Word").Text);
         }
 
         /// <summary>What was asked once is not asked again until the page comes up anew.</summary>
@@ -110,7 +150,7 @@ namespace Game.RaidScreens.Tests
             Tap("By/damage");
             Assert.AreEqual("10,400,000", _menu.Part("Row/0").Text3);
             Tap("Who/friends");
-            Assert.AreEqual("title", _menu.Part("Row/1").Tint);
+            Assert.AreEqual(RaidPage.Own, _menu.Part("Row/1").Tint, "also in the list of friends");
             Tap("Who/me");
             StringAssert.Contains("12", _menu.Part("Row/1").Text2);
             Assert.AreEqual("7", _menu.Part("Row/1").Text3);

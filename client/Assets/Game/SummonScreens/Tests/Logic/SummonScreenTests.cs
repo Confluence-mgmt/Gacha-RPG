@@ -129,9 +129,9 @@ namespace Game.SummonScreens.Tests
             for (var i = 0; i < 25; i++)
             {
                 menu.Pass(40);
-                places.Add(menu.Place("Stage/Figure").X + " " + menu.Place("Stage/Light").Width);
+                places.Add(menu.Place("Stage/Figure").Y + " " + menu.Place("Stage/Light").Width);
             }
-            Assert.That(places.Count, Is.GreaterThan(8), "it moves");
+            Assert.That(places.Count, Is.GreaterThan(8), "the painting breathes");
             var kinds = new List<string>();
             for (var i = 0; i < 113; i++)
             {
@@ -159,6 +159,141 @@ namespace Game.SummonScreens.Tests
             menu.Tap("Previous");
             menu.Pass(400);
             Assert.AreEqual("At level 90", menu.Part("Stage/Level").Text, "round again");
+        }
+
+        /// <summary>
+        /// The pages of a banner: the hero painted as high as the stage, then Skill, Arts, True Arts and Super Arts played one after the other with their names, each after its cut-in when somebody
+        /// brings one (T-217). Who plays has no painting in front of it, and the note that it is one is not there either.
+        /// </summary>
+        [Test]
+        public void TheBannerPlaysTheHero()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            var cutIn = new Before();
+            var he = new Player(cutIn);
+            using var _2 = new Lent(he, cutIn);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            Assert.AreEqual("figure_u01", menu.Part("Stage/Whole").Art);
+            Assert.That(menu.Place("Stage/Whole").Height, Is.GreaterThan(menu.Place("Stage/Ground").Height * .98f));
+            menu.Tap("Next");
+            menu.Pass(500);
+            var ids = new[] { "u01_skill", "u01_arts", "u01_true", "u01_super" };
+            string Called(int i) => (i == 0 ? "Skill" : PaperMenu.Words.Name(new[] { "", "arts", "true_arts", "super_arts" }[i])) + "  " + PaperMenu.Words.Name("skill." + ids[i]);
+            for (var i = 0; i < 4; i++) Assert.AreEqual(Called(i), menu.Part("Stage/All/" + i).Text, "all four are named from the beginning");
+            Assert.IsEmpty(he.Played, "his pictures are still on their way");
+            Assert.AreEqual("clear", menu.Part("Stage/Figure").Art, "and no painting jumps away when they come");
+            Assert.IsNull(menu.Part("Stage/Note").Text);
+
+            he.IsReady = true;
+            var said = new List<string>();
+            while (he.Played.Count < 5)
+            {
+                menu.Pass(50);
+                if (said.LastOrDefault() != menu.Part("Stage/Move").Text) said.Add(menu.Part("Stage/Move").Text!);
+                Assert.AreEqual(said.Count, he.Played.Count, "the name changes with the move");
+                Assert.AreEqual("title", menu.Part("Stage/All/" + (said.Count - 1) % 4 + "/Plate").Tint, "and lights up below");
+            }
+            CollectionAssert.AreEqual(new[] { "skill", "arts", "true_arts", "super_arts", "skill" }, he.Played);
+            CollectionAssert.AreEqual(Enumerable.Range(0, 5).Select(i => Called(i % 4)), said);
+            CollectionAssert.AreEqual(new[] { "arts", "true_arts", "super_arts" }, cutIn.Shown, "a Skill has none");
+            menu.Tap("Next");
+            menu.Pass(400);
+            Assert.IsTrue(he.IsHidden);
+
+            // His files turn out to be broken: the painting stands there, and says that it is one.
+            he.IsReady = false;
+            menu.Tap("Previous");
+            menu.Pass(400);
+            StageFigures.Has = _ => false;
+            menu.Pass(100);
+            Assert.AreEqual("figure_u01", menu.Part("Stage/Figure").Art);
+            CollectionAssert.IsEmpty(menu.Faults);
+        }
+
+        internal sealed class Lent : IDisposable
+        {
+            public Lent(IStageFigure he, IStageCutIn? cutIn) => (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = (u => u == "u01", _ => he, cutIn);
+
+            public void Dispose() => (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = (_ => false, _ => null, null);
+        }
+
+        /// <summary>Each of his moves takes a second.</summary>
+        internal sealed class Player : IStageFigure
+        {
+            private readonly Before? _cutIn;
+            private double _since;
+
+            public Player(Before? cutIn) => _cutIn = cutIn;
+
+            public bool IsReady { get; set; }
+            public bool IsHidden { get; private set; }
+            public List<string> Played { get; } = new List<string>();
+
+
+            public bool Play(string action)
+            {
+                _since = 0;
+                Played.Add(action);
+                return true;
+            }
+
+            public bool Advance(double seconds)
+            {
+                Assert.IsFalse(_cutIn?.IsOn == true, "the fight waits for it");
+                return (_since += seconds) >= 1;
+            }
+
+            public void Draw(string ground)
+            {
+                Assert.AreEqual("Stage/Ground", ground);
+                IsHidden = false;
+            }
+
+            public void Hide() => IsHidden = true;
+        }
+
+        internal sealed class Before : IStageCutIn
+        {
+            private double _since;
+
+            public List<string> Shown { get; } = new List<string>();
+            public bool IsOn { get; private set; }
+
+            public bool Begin(string unit, string action)
+            {
+                Assert.AreEqual("u01", unit);
+                if (action == "skill") return false;
+                Shown.Add(action);
+                (_since, IsOn) = (0, true);
+                return true;
+            }
+
+            public bool Advance(double seconds) => (_since += seconds) >= .8;
+            public void Draw(string ground) => Assert.AreEqual("Stage/Ground", ground);
+            public void Hide() => IsOn = false;
+        }
+
+        /// <summary>He stands there twice as large as before (a whole figure 405 high, his head 54), and no two banners have the same picture, however many there are and whoever they are about.</summary>
+        [Test]
+        public void TheHeroIsLargeAndNoPictureComesTwice()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            menu.Tap("Tabs/Summon");
+            menu.Pass(1000);
+            var hero = menu.Pieces.Single(p => p.Id == "Banner/ba_lim/Hero");
+            Assert.AreEqual("banner_u01", hero.Picture);
+            Assert.That(hero.Box.Height, Is.GreaterThanOrEqualTo(440), "from the hip up, as high as the card");
+
+            BannerInfo Of(string id, SummonKind kind, string? about) => new BannerInfo { Id = id, Kind = kind, Featured = about };
+            var many = PaperMenu.Config.Tables.BannerTable.All.Select(b => Of(b.Id, (SummonKind)Enum.Parse(typeof(SummonKind), b.Kind.ToString()), b.Featured))
+                .Concat(HeroArt.Painted.Select(u => Of("x_" + u, SummonKind.Limited, u))).Append(Of("y", SummonKind.Standard, null)).ToArray();
+            var pictures = SummonPage.Pictures(menu.Desk, many);
+            Assert.AreEqual(many.Length, pictures.Distinct().Count(), string.Join(" ", pictures));
+            foreach (var picture in pictures.Where(p => p != "stage_gate")) CollectionAssert.Contains(BannerArt.All, picture);
         }
 
         /// <summary>Equipment has no moves. A banner about nobody shows the best it has, and counts to its free choice.</summary>
