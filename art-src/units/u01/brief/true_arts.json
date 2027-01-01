@@ -1,0 +1,38 @@
+{
+ "schema": "brief.v1",
+ "unit": "u01",
+ "who": "A grown woman of 27, tall and slim, with a fine grown face, freckles, strong brows and long copper red curls",
+ "gaze": "us",
+ "eye_colour": "clear green eyes",
+ "eye_hue": 94,
+ "hands_look": "young, slim, smooth hands, each with four tapered fingers and a thumb",
+ "legs": "thigh",
+ "light": "left",
+ "background": "bright blue #0047FF",
+ "one_side": {
+  "plate": {
+   "name": "the shoulder plate",
+   "side": "right"
+  }
+ },
+ "step": "true_arts",
+ "announces": "her second ability",
+ "action": "Wind blows hair and coat to the right. The greatsword is set point down before her: one straight unbroken blade that runs out at the lower edge, clearly brighter than her dark trousers, orange light in the cracks of its pale clay shell. She stands upright like a knight",
+ "feeling": "stern",
+ "hands": {
+  "left": "grips the black handle right below the gold pommel",
+  "right": "grips the same black handle right above the gold guard"
+ },
+ "camera": {
+  "height": "a little below",
+  "tilt": 0
+ },
+ "diagonal": "cloth",
+ "transformed": {},
+ "told_apart": {
+  "pose": "upright, sword point down, both hands on the grip",
+  "face": "closed mouth, lowered brows",
+  "aura": "orange light only in the cracks of the blade",
+  "field": "deep red"
+ }
+}
