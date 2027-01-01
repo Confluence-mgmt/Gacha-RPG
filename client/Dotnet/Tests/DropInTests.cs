@@ -82,6 +82,8 @@ namespace Game.Client.Tests
             File.WriteAllBytes(Given + "/mian.png", Png.Of(96, 96, box: (0, 0, 9, 9, 1, 2, 3)));
             File.WriteAllBytes(Given + "/atlas_0.png", Png.Of(96, 96, box: (0, 0, 9, 9, 1, 2, 3)));
             File.WriteAllText(Given + "/notes.psd", "layers");
+            Directory.CreateDirectory(Given + "/u03"); // right, and it waits all the same
+            File.WriteAllBytes(Given + "/u03/atlas_0.png", Png.Of(1020, 924));
             var broken = Png.Of(96, 96, box: (0, 0, 9, 9, 1, 2, 3));
             Directory.CreateDirectory(Given + "/second");
             File.WriteAllBytes(Given + "/second/main.png", broken.Take(broken.Length / 2).ToArray());
@@ -99,6 +101,7 @@ namespace Game.Client.Tests
             StringAssert.Contains("break.wav: the game cannot play a file here yet", text);
             StringAssert.Contains("voice_u01_summon.wav: the game cannot play a voice yet", text);
             StringAssert.Contains("notes.psd: left where it is", text);
+            StringAssert.Contains("right: u03/atlas_0.png", text);
             StringAssert.Contains("Nothing was taken", text);
             Assert.AreEqual("", Changed());
         }
