@@ -13,11 +13,18 @@
   "first_session.age.line": "Tell us your month and year of birth, then the fight begins.",
   "first_session.age.go": "Answer",
 
+  "first_session.out.title": "Does something not work?",
+  "first_session.out.line": "Nothing you have is lost.",
+  "first_session.out.again": "Try again",
+  "first_session.out.start": "To the start page",
+  "first_session.out.skip": "On to the first hero",
+
   "first_session.opening.title": "The giant is awake",
   "first_session.opening.line": "Four heroes stand in its way. Lead them.",
   "first_session.opening.go": "Fight",
   "first_session.opening.skip": "Skip the fight",
   "first_session.lesson.tap": "Tap",
+  "first_session.lesson.help": "Just tap {hero} once more, that works too.",
   "first_session.lesson.skill": "Skill",
   "first_session.lesson.skill.line": "Tap {hero} to strike the giant.",
   "first_session.lesson.arts": "{name:arts}",

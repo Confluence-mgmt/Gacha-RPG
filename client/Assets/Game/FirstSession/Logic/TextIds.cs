@@ -6,10 +6,13 @@ namespace Game.FirstSession
         private const string F = "first_session.";
         public const string NextStory = F + "next.story", NextGoals = F + "next.goals", NextGrow = F + "next.grow", NextYard = F + "next.yard", NextGear = F + "next.gear", NextDaily = F + "next.daily", NextGoal = F + "next.goal", NextGiant = F + "next.giant", NextWake = F + "next.wake", GoOn = F + "go_on";
         public const string AgeTitle = F + "age.title", AgeLine = F + "age.line", AgeGo = F + "age.go";
+
+        /// <summary>The way out in the corner.</summary>
+        public const string OutTitle = F + "out.title", OutLine = F + "out.line", OutAgain = F + "out.again", OutStart = F + "out.start", OutSkip = F + "out.skip";
         public const string OpeningTitle = F + "opening.title", OpeningLine = F + "opening.line", OpeningGo = F + "opening.go", OpeningSkip = F + "opening.skip";
 
         /// <summary>Plus skill, arts or break, and then .line.</summary>
-        public const string Lesson = F + "lesson.", LessonLine = ".line", LessonTap = F + "lesson.tap";
+        public const string Lesson = F + "lesson.", LessonLine = ".line", LessonHelp = F + "lesson.help", LessonTap = F + "lesson.tap";
         public const string StarterTitle = F + "starter.title", StarterLine = F + "starter.line", StarterGo = F + "starter.go", StarterAsk = F + "starter.ask", StarterAskLine = F + "starter.ask.line",
             StarterNo = F + "starter.no", StarterYes = F + "starter.yes", StarterJoins = F + "starter.joins";
 

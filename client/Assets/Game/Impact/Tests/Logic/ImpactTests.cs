@@ -204,6 +204,8 @@ namespace Game.Impact.Tests
             Assert.AreEqual(1, stage.Heard.Count(h => h.Sound == Sound.Bell), "one bell note");
             Assert.AreEqual(0, stage.Count(ImpactPicture.FigureBody), "the strike comes first");
 
+            // Each step says its name louder than the last (docs/REFERENCE_TOUR.md: "the name grows").
+            var rest = level == ActionSlot.Arts ? 1.12f : level == ActionSlot.TrueArts ? 1.28f : 1.45f;
             float seen = 0, back = 0, body = 0, front = 0, largest = 0, wasLarge = 0;
             for (var ms = 2 * Stage.Picture * 1000; stage.Fight.State.Tick == tick; ms += Stage.Picture * 1000)
             {
@@ -227,10 +229,11 @@ namespace Game.Impact.Tests
                     Assert.That(a > 0 && b > a && c > b, $"{a} {b} {c}");
                 }
                 largest = Math.Max(largest, show.Name.Scale);
-                if (show.Name.Scale > 1.01f) wasLarge = ms;
+                if (show.Name.Scale > rest * 1.01f) wasLarge = ms;
+                if (ms > steps.NameMs + 20 && show.Name.Alpha > 0) Assert.AreEqual(rest, show.Name.Scale, .001f, "and then it lies still");
                 Assert.IsTrue(ms > length || show.Name.Alpha > 0);
             }
-            Assert.Greater(largest, 1.05f, "the name comes large");
+            Assert.Greater(largest, rest * 1.05f, "the name comes large");
             Assert.That(wasLarge, Is.LessThanOrEqualTo(steps.NameMs + 20));
             Assert.AreEqual((length + still) / 1000f, stage.Held, .05f, name);
 
@@ -1018,7 +1021,7 @@ namespace Game.Impact.Tests
                 var bytes = Painter.Paint(picture);
                 Assert.AreEqual(width * height * 4, bytes.Length, picture.ToString());
                 Assert.Greater(bytes.Where((_, i) => i % 4 == 3).Max(), 200, picture.ToString());
-                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush) continue; // these reach over the whole field, or to its edge
+                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush or ImpactPicture.Rays) continue; // these reach over the whole field, or to its edge
                 for (var x = 0; x < width; x++) Assert.AreEqual((0, 0), ((int)bytes[(x * 4) + 3], (int)bytes[((height - 1) * width + x) * 4 + 3]), picture + " is cut off");
             }
         }

@@ -22,6 +22,10 @@ namespace Game.Impact
         FigureBack, FigureBody, FigureFront,
         /// <summary>Lines that rush across the whole field, behind a row of blows. On the whole they are as bright in one place as in every other one: <see cref="Painter.RushMean"/>.</summary>
         Rush,
+        /// <summary>Lines of speed in the shape of <see cref="Panel"/>, to lie over it: clear between them.</summary>
+        PanelLines,
+        /// <summary>Lines that run from all sides toward the middle and end before it.</summary>
+        Rays,
     }
 
     /// <summary>One picture on the screen. The middle, in units of the canvas, y from the top. A turn is in degrees, against the clock.</summary>
