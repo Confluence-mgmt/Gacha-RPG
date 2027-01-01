@@ -112,14 +112,14 @@ def heroes(where):
 # Its light lies in a narrow band: never near black, and never so bright that white words need more than it gives (4.5 to 1). GroundTests measures both.
 #   picture, the part of it (left, top, right, bottom), color, where it is cut, how much of the color, how bright
 GROUNDS = dict(
-    quests=('field_b_far', (0, 0, 1, 1), '#4A78E0', (.5, .5), .55, 86),
-    units=('home_heroes', (0, 0, 1, 1), '#1F93A3', (.5, .5), .55, 84),
-    equip=('scene_quests', (.20, .10, .80, .68), '#5A8C5A', (.45, .5), .55, 80),
-    shop=('field_a_far2', (0, 0, 1, 1), '#B0588C', (.2, .5), .55, 82),
-    summon=('scene_exploring', (0, 0, 1, 1), '#8B5CE6', (.78, .5), .5, 80),
-    fight=('scene_arena', (0, 0, 1, 1), '#8E5C58', (.02, .5), .74, 74),
-    people=('scene_town', (0, 0, 1, 1), '#35AC94', (.5, .5), .5, 80),
-    calm=('field_a_ground', (0, .42, 1, 1), '#7888B0', (.5, .5), .6, 78))
+    quests=('field_b_far', (0, 0, 1, 1), '#3A6CE8', (.5, .5), .45, 89),
+    units=('home_heroes', (0, 0, 1, 1), '#1688A8', (.5, .5), .42, 79),
+    equip=('scene_quests', (.20, .10, .80, .68), '#4A8C48', (.45, .5), .22, 80),
+    shop=('field_a_far2', (0, 0, 1, 1), '#A84890', (.2, .5), .36, 83),
+    summon=('scene_exploring', (0, 0, 1, 1), '#8B5CE6', (.78, .5), .34, 78),
+    fight=('scene_arena', (0, 0, 1, 1), '#94705E', (.02, .5), .80, 72),
+    people=('scene_town', (0, 0, 1, 1), '#2CA08C', (.5, .5), .34, 78),
+    calm=('field_a_ground', (0, .42, 1, 1), '#6078B0', (.5, .5), .45, 78))
 
 def eye(p):
     """The light of a color as the eye reckons it (WCAG 2.2)."""
@@ -128,17 +128,21 @@ def eye(p):
 def ground(n, top=.150):
     src, box, hue, at, much, mean = GROUNDS[n]; i = raw(src); w, h = i.size; grey = np.array([.3, .59, .11])
     i = cover(i.crop(tuple(round(v * k) for v, k in zip(box, (w, h, w, h)))), 720, 1560, *at).filter(ImageFilter.GaussianBlur(2.2)); a = np.asarray(i).astype('f8'); l = a @ grey
-    f = l - cv2.GaussianBlur(l, (0, 0), 220); v = mean + 29 * np.tanh(f / max(f.std(), 1) / 1.7) # its light and shade, without its bright and its dark half
+    f = l - cv2.GaussianBlur(l, (0, 0), 220); v = mean + 40 * np.tanh(f / max(f.std(), 1) / 1.5) # its light and shade, without its bright and its dark half
     v = v * (1.08 - .16 * np.linspace(0, 1, 1560)[:, None]); c = np.array([int(hue[j:j + 2], 16) for j in (1, 3, 5)], 'f8'); c /= c @ grey
     m = much * c + (1 - much) * np.clip(a / np.maximum(l, 12)[..., None], .3, 2.2); p = v[..., None] * m / (m @ grey)[..., None]
     for _ in range(6): p = p * np.minimum(1, (top / np.maximum(eye(p), 1e-4)) ** .45)[..., None]
     Image.fromarray(np.clip(p, 0, 255).round().astype('u1')).save(OUT + f'ground_{n}.png'); print('ground_' + n)
+    # the inside of a large window: the painted stone that it always had, lit, with a breath of that color. No painting shows through it, or the window looks hollow, and no flat color, or it looks unpainted (four blind judges)
+    w = np.asarray(cover(raw('field_a_ground').crop((500, 1380, 780, 1824)), 480, 760).convert('L').filter(ImageFilter.GaussianBlur(1.5))).astype('f8'); w = w - cv2.GaussianBlur(w, (0, 0), 40)
+    t = (62 + 11 * np.tanh(w / max(w.std(), 1) / 1.6)) * (1.10 - .2 * np.linspace(0, 1, 760)[:, None]); warm = np.array([1.05, .99, .93]); m = .78 * warm / (warm @ grey) + .22 * c
+    Image.fromarray(np.clip(t[..., None] * m / (m @ grey), 0, 255).round().astype('u1')).save(OUT + f'window_{n}.png')
 
 def cloud():
     """A cloud of the sky behind the quests, which goes over it: soft, and a little lighter than what lies under it."""
     i = trim(key(raw('cloud_bank'))); i = premul(i, (864, round(864 * i.height / i.width))); a = np.asarray(i).astype('f8'); there = a[..., 3] / 255; soft = lambda v: cv2.GaussianBlur(v, (0, 0), 2)
     l = soft(a[..., :3] @ np.array([.3, .59, .11]) * there) / np.maximum(soft(there), 1e-3) # only what is there counts, so its edge is not darker
-    o = np.zeros(a.shape); o[..., :3] = np.array([104, 128, 184]) * (.74 + .30 * l / max(l.max(), 1))[..., None]; o[..., 3] = a[..., 3]
+    light_ = np.clip(l / max(l.max(), 1), 0, 1); o = np.zeros(a.shape); o[..., :3] = np.array([112, 140, 204]); o[..., 3] = 255 * cv2.GaussianBlur(there, (0, 0), 9) * there * (.25 + .55 * light_)
     Image.fromarray(np.clip(o, 0, 255).round().astype('u1')).save(OUT + 'ground_cloud.png')
 
 def fade():

@@ -26,10 +26,10 @@ namespace Game.Client.Tests
         /// <summary>At most so much of a page is darker than 40 of 255, and its mean is at least so bright.</summary>
         private const float MostDark = .45f, LeastLight = 58;
 
-        /// <summary>By the feature whose tests build them. A page with other numbers has a reason: the boss of the raid looks out of the night, and a chapter is filled by five paintings of it that are dark at the left, where their names lie.</summary>
+        /// <summary>By the feature whose tests build them. A page with other numbers has a reason: Gifts is a window over Home, which lies round it under a dark sheet, most of all on a tablet (a bright sheet round it was tried, and two blind judges refused it as broken), the boss of the raid looks out of the night, and a chapter is filled by five paintings of it that are dark at the left, where their names lie.</summary>
         private static readonly (string Feature, string Page, float Mean, float Dark)[] Pages =
         {
-            ("Home", "Items", LeastLight, MostDark), ("Home", "Missions", LeastLight, MostDark), ("Home", "Gifts", LeastLight, MostDark),
+            ("Home", "Items", LeastLight, MostDark), ("Home", "Missions", LeastLight, MostDark), ("Home", "Gifts", 38, .63f),
             ("Quests", "Quests-exploring", LeastLight, MostDark), ("Quests", "Quests-giants", LeastLight, MostDark), ("Quests", "Quests-list", LeastLight, MostDark), ("Quests", "Quests-list-hard", LeastLight, MostDark),
             ("Quests", "Quests-event", LeastLight, MostDark), ("Quests", "Quests-energy", LeastLight, MostDark), ("Quests", "Quests-chapter", LeastLight, .47f), ("Quests", "Quests-map", LeastLight, MostDark),
             ("ShopScreens", "Shop", LeastLight, MostDark), ("MenuPages", "Menu-Menu", LeastLight, MostDark), ("MenuPages", "Menu-Friends", LeastLight, MostDark),
@@ -59,7 +59,7 @@ namespace Game.Client.Tests
             CollectionAssert.IsEmpty(dark);
         }
 
-        /// <summary>The ground of each part of the app, by itself: light enough, in no corner near black, and never so bright that white words on it need more than it gives (4.5 to 1, WCAG 2.2, 1.4.3).</summary>
+        /// <summary>The ground of each part of the app, by itself: light enough, hardly anywhere near black (some is what gives it depth: without any, two blind judges called it milky), and never so bright that white words on it need more than it gives (4.5 to 1, WCAG 2.2, 1.4.3).</summary>
         [Test]
         public void EachGroundIsLightAndWordsCanBeRead()
         {
@@ -69,8 +69,8 @@ namespace Game.Client.Tests
                 var (pixels, wide) = Picture(name);
                 Assert.AreEqual(720, wide, name);
                 var lights = Enumerable.Range(0, pixels.Length / 4).Select(i => (Grey: Grey(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]), Eye: Eye(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]))).ToArray();
-                Assert.That(lights.Average(l => l.Grey), Is.InRange(66f, 95f), name);
-                Assert.That(lights.Count(l => l.Grey < Dark) / (float)lights.Length, Is.LessThan(.02f), name + " has a dark corner");
+                Assert.That(lights.Average(l => l.Grey), Is.InRange(60f, 95f), name);
+                Assert.That(lights.Count(l => l.Grey < Dark) / (float)lights.Length, Is.LessThan(.12f), name + " has dark corners");
                 Assert.That(1.05 / (lights.Max(l => l.Eye) + .05), Is.GreaterThanOrEqualTo(4.5), name + ": white words on its brightest place");
             }
         }
