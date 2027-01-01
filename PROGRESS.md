@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T20:07Z | T-269 is not merged yet: red in the join
+Heartbeat: 2027-01-01T21:06Z | R121: two showcases of Kaeda are painted
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,12 +20,12 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | tools merged (389) | builder ghTfmweVCHNvvoqCY plays run 53183689940 (b51a2fd7): first swipe, then fifteen minutes; crash hunt at the summon |
+| T-254 a robot plays the real app, film and sound | tools merged (389), 403 reads the last page of the session (reviewer gtCLLaJRw9UJzQdqH) | builder ghTfmweVCHNvvoqCY plays run 53183689940 (b51a2fd7): first swipe, then fifteen minutes; crash hunt at the summon |
 | T-264 an Arts looks finished, and the line uses the stage | 385 at 22aebb89. Two blind judges: better in all six pairs, 6.5 and 6.0, goal 7. Step A (places with weapons, leftovers) goes in, step B (the actor has the stage, one ability after the other, closer camera) is a second pull request | local worker, then a reviewer |
 | T-271 the town and the length of a summon | being built, writes its own ticket | builder jaGeXuWLAphtVBx7a |
-| T-270 the first swipe of a fight | merged (399); a second part is being built: no second tap buys or pulls, no item by a double tap, the box in the lesson, half numbers | builder gh2ckLd7XJti15bCB, reviewer j99ZV9HCYV4Kf8Jgb |
-| T-269 Unity's run is whole again and quick | 396 approved at f08eb953, red in the join with 4936d813, not merged | builder khxY5ohN8unKfU4EU, reviewer hCMyyQzHkkaJ1DWni |
-| T-263 Kaeda's paintings for True Arts and Super Arts | 400 opens the tool for 2 dollars; nothing bought before the reviewer's yes | builder gVR7Z6FKAjMAi2uBk, reviewer hCMyyQzHkkaJ1DWni |
+| T-270 the first swipe of a fight | merged (399, second part 402); a third, small part is being built | builder gh2ckLd7XJti15bCB, reviewer j99ZV9HCYV4Kf8Jgb |
+| T-269 Unity's run is whole again and quick | merged (396, b0ff3a15). To prove in the next Unity run on main: summon suite without 139, Impact under 120 s, PlayMode-Together green, no suite "NOT to its end", under 60 minutes | nobody; the orchestrator reads the run |
+| T-263 Kaeda's paintings for True Arts and Super Arts | 400 opens the tool for 2 dollars (R121), round two: pin the briefs; nothing bought before the reviewer's yes | builder gVR7Z6FKAjMAi2uBk, reviewer hCMyyQzHkkaJ1DWni |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 

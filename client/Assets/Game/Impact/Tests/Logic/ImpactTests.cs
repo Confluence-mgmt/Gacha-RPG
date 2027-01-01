@@ -76,6 +76,7 @@ namespace Game.Impact.Tests
             Assert.AreEqual(0, them.Late, 1e-3, "it has caught up");
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         [Test]
         public void EveryStrikeIsTheRightOne()
         {
@@ -114,6 +115,7 @@ namespace Game.Impact.Tests
             CollectionAssert.AreEquivalent(Kinds, seen, "each kind was there");
             Assert.Greater(bigAttacks, 0, "the big attack of a boss counts as one of the strongest");
         }
+#endif
 
         /// <summary>The last gate and the limits count with these. If a color of the look changes, its number in ImpactRows.LightOf changes with it.</summary>
         [Test]
@@ -506,6 +508,7 @@ namespace Game.Impact.Tests
             CollectionAssert.IsSubsetOf(new[] { Sound.Break, Sound.CutIn }, stage.Heard.Select(h => h.Sound));
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         [Test]
         public void FlashAndLayerLimit()
         {
@@ -533,6 +536,7 @@ namespace Game.Impact.Tests
                     });
                 }
         }
+#endif
 
 #if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
@@ -818,6 +822,7 @@ namespace Game.Impact.Tests
 
         // ---- Law 3
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         [Test]
         public void NoEffectOnResult()
         {
@@ -845,6 +850,7 @@ namespace Game.Impact.Tests
             while (alone.State.Tick < played.Fight.State.Tick) alone.Step(played.Fight.Inputs.Where(t => t.Tick == alone.State.Tick + 1).ToArray());
             Assert.AreEqual(alone.StateHash(), played.Fight.Hash);
         }
+#endif
 
         [Test]
         public void WhereNobodyLooksNothingWaits()

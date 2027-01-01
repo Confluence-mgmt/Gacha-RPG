@@ -31,6 +31,7 @@ namespace Game.SummonScreens.Tests
         [Test]
         public void SomebodyHasSheets() => CollectionAssert.Contains(WithSheets, "u01");
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>Each of the four is played from its own sheet, with drawings and light, and then the next one can come, round and round.</summary>
         [TestCaseSource(nameof(WithSheets))]
         public void EachMoveIsPlayedAsInTheFight(string unit)
@@ -59,6 +60,7 @@ namespace Game.SummonScreens.Tests
             Assert.IsFalse(stage.Play("dance"));
             stage.Stop();
         }
+#endif
 
         /// <summary>Both stand on the stage whole, he at the right and the giant at the left.</summary>
         [TestCaseSource(nameof(WithSheets))]

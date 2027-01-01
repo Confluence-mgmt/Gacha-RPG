@@ -6,6 +6,7 @@
 Exit: 0 all is well, 1 something is missing or tools/ui found a fault. What lies there: client/Assets/Game/UiKit/Tests/CaptureFolder.cs.
 """
 import html, os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -48,16 +49,25 @@ def page(screens, faults):
 
 
 def measure(root, screens, faults, say):
-    """tools/ui says one line for each screen, and under it one for each fault, two spaces further in."""
-    run = subprocess.run(["bash", str(HERE.parent.parent / "tools/ui/run.sh"), "check", *map(str, screens)], capture_output=True, text=True)
-    text = redact.redact(run.stdout + run.stderr, os.environ).replace(f"{root}/", "")
+    """tools/ui says one line for each screen, and under it one for each fault, two spaces further in. One call for each processor, as soon as it has eight screens to measure."""
+    calls = max(1, min(4, os.cpu_count() or 1, len(screens) // 8))
+    parts = [screens[len(screens) * i // calls:len(screens) * (i + 1) // calls] for i in range(calls)]
+    check = lambda part: subprocess.run(["bash", str(HERE.parent.parent / "tools/ui/run.sh"), "check", *map(str, part)], capture_output=True, text=True)
+    with ThreadPoolExecutor(calls) as beside: runs = list(beside.map(check, parts))
+    text = redact.redact("".join(run.stdout + run.stderr for run in runs), os.environ).replace(f"{root}/", "")
     say(text.rstrip("\n"))
-    if run.returncode not in (0, 1): say("pictures: tools/ui could not start, so nothing was measured")
+    if any(run.returncode not in (0, 1) for run in runs): say("pictures: tools/ui could not start, so nothing was measured")
     at = ""
     for line in text.splitlines():
         if not line.startswith("  "): at = line.partition(": ")[0]
         elif at in faults: faults[at].append(line.strip())
-    return run.returncode == 0
+    return all(run.returncode == 0 for run in runs)
+
+
+def suites():
+    """What ci/unity-tests.sh found out: which suites did not run to their end, and how many tests passed. This is the last step that says something."""
+    said = HERE.parent / "Library/suites.txt"
+    if said.is_file(): print(said.read_text(encoding="utf-8"), end="", flush=True)
 
 
 def main(root):
@@ -65,7 +75,9 @@ def main(root):
     def say(text): print(text, flush=True); lines.append(text)
     if not any(root.glob("*/*/picture.png")): sys.exit("pictures: NONE were made. The step before says why: no screen, no OpenGL, a red test, or Unity did not start")
     screens = sorted(p for p in root.iterdir() if p.is_dir())
-    faults = {screen.name: list(look(screen)) for screen in screens}
+    # Nearly all of it is unpacking, which does not hold up the other threads.
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as beside: looked = list(beside.map(lambda screen: list(look(screen)), screens))
+    faults = {screen.name: found for screen, found in zip(screens, looked)}
     for name, found in faults.items():
         for fault in found: say(f"pictures: {name}  {fault}")
     good = not any(faults.values())
@@ -90,4 +102,6 @@ def main(root):
 if __name__ == "__main__":
     if len(sys.argv) != 1: sys.exit(__doc__)
     sys.stdout.reconfigure(encoding="utf-8")
-    sys.exit(main(HERE.parent / "Build/captures"))
+    try: code = main(HERE.parent / "Build/captures")
+    finally: suites()
+    sys.exit(code)
