@@ -37,12 +37,27 @@ namespace Game.Impact
     {
         public const int MostLayers = 4;
 
-        internal Showcase(float faceX, float faceY, ShowcaseLayer[] layers) => (FaceX, FaceY, Layers) = (faceX, faceY, layers);
+        internal Showcase(float faceX, float faceY, ShowcaseLayer[] layers, float near = 1, (float X, float Y)? sign = null, ShowcaseLayer? aura = null, (float X, float Y)? look = null) =>
+            (FaceX, FaceY, Layers, Near, Sign, Aura, Look) = (faceX, faceY, layers, near, sign, aura, look);
 
         /// <summary>The middle of the face, from the top left of the painting, 0 to 1. The look goes there.</summary>
         public float FaceX { get; }
         public float FaceY { get; }
         public IReadOnlyList<ShowcaseLayer> Layers { get; }
+
+        /// <summary>So many times as large as it would be by itself in this step. 1 when the file says nothing.</summary>
+        public float Near { get; }
+
+        /// <summary>What the hero fights with, as a place of the painting: the lantern, the blade, the fist. It is on the glass with the face in every step. Null: framed by the face alone, as for Kaeda.</summary>
+        public (float X, float Y)? Sign { get; }
+
+        /// <summary>Where the close look of the superArts begins. Null: at the sign, and without one beside the breast, where Kaeda has her grip.</summary>
+        public (float X, float Y)? Look { get; }
+
+        /// <summary>The hero as a soft white shape, to shine behind in the color of the element. Null: copies of the figure do it, as for Kaeda, whose coat is light enough.</summary>
+        public ShowcaseLayer? Aura { get; }
+
+        internal IEnumerable<ShowcaseLayer> All => Aura == null ? Layers : Layers.Append(Aura);
 
         /// <summary>The first layer with something clear round it: only behind such a one an aura can be seen. Null: none.</summary>
         internal ShowcaseLayer? Figure => Layers.FirstOrDefault(l => l.Covers < .9f);
@@ -56,6 +71,7 @@ namespace Game.Impact
     {
         public const string FileName = "showcase.json";
 
+        private const float LeastNear = .5f, MostNear = 2.5f;
         private const float MostMoves = 60f / 2048, UsualMoves = 10f / 2048;
 
         private static readonly (string Word, ActionSlot Level)[] Steps = { ("arts", ActionSlot.Arts), ("true", ActionSlot.TrueArts), ("super", ActionSlot.SuperArts) };
@@ -68,18 +84,18 @@ namespace Game.Impact
         public Showcase? Of(ActionSlot level) => _paintings.TryGetValue(level, out var painting) ? painting : null;
 
         /// <summary>Its files, without those that two steps share.</summary>
-        public IEnumerable<string> Files => _paintings.Values.SelectMany(p => p.Layers).Select(l => l.File).Distinct();
+        public IEnumerable<string> Files => _paintings.Values.SelectMany(p => p.All).Select(l => l.File).Distinct();
 
         /// <summary>Says each layer that shows this file.</summary>
         public void Hold(string file, Action<ShowcaseLayer> with)
         {
-            foreach (var layer in _paintings.Values.SelectMany(p => p.Layers).Where(l => l.File == file)) with(layer);
+            foreach (var layer in _paintings.Values.SelectMany(p => p.All).Where(l => l.File == file)) with(layer);
         }
 
         /// <summary>This picture is not there: every step that needs it goes without a painting.</summary>
         public void Without(string file)
         {
-            foreach (var step in _paintings.Where(p => p.Value.Layers.Any(l => l.File == file)).Select(p => p.Key).ToArray()) _paintings.Remove(step);
+            foreach (var step in _paintings.Where(p => p.Value.All.Any(l => l.File == file)).Select(p => p.Key).ToArray()) _paintings.Remove(step);
         }
 
         /// <summary>Throws FormatException with the place and the reason.</summary>
@@ -96,10 +112,12 @@ namespace Game.Impact
             {
                 if (!(all[word] is { } step)) continue;
                 var where = $"{file}, {word}";
-                Knows(step, where, "face", "layers");
+                Knows(step, where, "face", "near", "sign", "look", "aura", "layers");
                 if (!(step["face"] is JArray { Count: 2 } face)) throw new FormatException($"{where}: 'face' must be two numbers");
                 if (!(step["layers"] is JArray { Count: > 0 } layers) || layers.Count > Showcase.MostLayers) throw new FormatException($"{where}: 'layers' must be 1 to {Showcase.MostLayers}");
-                paintings.Add(level, new Showcase(Number(face[0], 0, 1, where + ", face"), Number(face[1], 0, 1, where + ", face"), layers.Select((l, i) => ReadLayer(l, $"{where}, layer {i + 1}")).ToArray()));
+                (float, float)? Place(string key) => !(step[key] is { } at) ? ((float, float)?)null : at is JArray { Count: 2 } two ? (Number(two[0], 0, 1, where + ", " + key), Number(two[1], 0, 1, where + ", " + key)) : throw new FormatException($"{where}: '{key}' must be two numbers");
+                var near = step["near"] is { } times ? Number(times, LeastNear, MostNear, where + ", near") : 1;
+                paintings.Add(level, new Showcase(Number(face[0], 0, 1, where + ", face"), Number(face[1], 0, 1, where + ", face"), layers.Select((l, i) => ReadLayer(l, $"{where}, layer {i + 1}")).ToArray(), near, Place("sign"), step["aura"] is { } aura ? ReadLayer(aura, where + ", aura") : null, Place("look")));
             }
             return new ShowcaseBook(paintings);
         }
