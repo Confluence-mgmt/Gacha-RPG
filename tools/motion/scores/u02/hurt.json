@@ -1,0 +1,130 @@
+{
+ "ability": "Hurt",
+ "length": 1.5,
+ "start": 0.54,
+ "body": [
+  {
+   "at": 0,
+   "pose": "idle"
+  },
+  {
+   "at": 0.55,
+   "pose": "hurt",
+   "x": 0.785,
+   "go": 0.1,
+   "look": "plain",
+   "flash": 1
+  },
+  {
+   "at": 0.92,
+   "pose": "recoil",
+   "x": 0.79,
+   "look": "plain"
+  },
+  {
+   "at": 1.17,
+   "pose": "idle",
+   "x": 0.8,
+   "go": 0.08,
+   "look": "plain"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.54,
+   "what": "burst",
+   "x": 0.881,
+   "y": 0.161,
+   "w": 0.5,
+   "hot": 0.03,
+   "layer": "mid",
+   "for": 0.34,
+   "from": "hero"
+  },
+  {
+   "at": 0.54,
+   "what": "ring",
+   "x": 0.865,
+   "y": 0.145,
+   "w": 0.484,
+   "thick": 14,
+   "layer": "mid",
+   "for": 0.25,
+   "from": "hero"
+  },
+  {
+   "at": 0.58,
+   "what": "dust",
+   "x": 0.845,
+   "w": 0.323,
+   "for": 0.4,
+   "from": "hero"
+  },
+  {
+   "at": 0.55,
+   "what": "embers",
+   "x": 0.797,
+   "y": 0.161,
+   "n": 30,
+   "reach": 0.4,
+   "seed": 7,
+   "for": 0.5,
+   "from": "hero"
+  }
+ ],
+ "hits": [
+  {
+   "at": 0.55,
+   "on": 1,
+   "x": 0.74,
+   "y": 0.2,
+   "ny": 0.47,
+   "numbers": [
+    1320
+   ],
+   "push": 0
+  }
+ ],
+ "freeze": [
+  {
+   "at": 0.57,
+   "for": 0.06
+  }
+ ],
+ "shake": [
+  {
+   "at": 0.55,
+   "much": 0.014,
+   "for": 0.1
+  }
+ ],
+ "giant": [
+  {
+   "at": 0.08,
+   "pose": "windup"
+  },
+  {
+   "at": 0.5,
+   "pose": "punch"
+  },
+  {
+   "at": 0.98,
+   "pose": "stand"
+  }
+ ],
+ "stagger": [
+  {
+   "at": 0.1,
+   "rot": -4,
+   "x": -0.05,
+   "for": 0.26
+  },
+  {
+   "at": 0.42,
+   "rot": 3,
+   "x": 0.13,
+   "for": 0.42
+  }
+ ],
+ "rules": "see rules.json"
+}
