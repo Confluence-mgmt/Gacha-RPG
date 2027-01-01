@@ -27,6 +27,9 @@ public sealed partial class Player
     /// <summary>What was missing when the player last wanted to grow, the most urgent first. Filled by <see cref="Grow"/>.</summary>
     public List<string> Wants { get; } = [];
 
+    /// <summary>What a shop takes for stones that the best items still can use. Played for when nothing is wanted, and may be paid with. Filled by <see cref="Grow"/>.</summary>
+    public List<string> Wishes { get; } = [];
+
     public IReadOnlyList<BoxUnit> Units => _units;
 
     /// <summary>The units that fight: the most grown ones, one of each kind.</summary>
@@ -103,8 +106,11 @@ public sealed partial class Player
         LevelUp([.. Team]);
         Equip();
         Enhance(saved);
+        _savedGold = saved;
         LevelUp([.. Mains.Except(Team)]);
         foreach (var unit in Mains.ToArray()) Boost(unit);
+        NoteMilestones();
+        Wish();
     }
 
     /// <summary>The best copy of each kind.</summary>

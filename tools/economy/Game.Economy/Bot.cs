@@ -142,7 +142,7 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
     private Place? LookForFarm(Func<Place, int> cost)
     {
         _open ??= [.. rules.Places.Values.Where(place => place.Kind != PlaceKind.WeeklyRaid && Open(place, HowOf(place)))];
-        foreach (var want in player.Wants)
+        foreach (var want in player.Wants.Concat(player.Wishes))
             if (Best(place => rules.Worth(place, want) / cost(place)) is { } best) return best;
         // Needs nothing that a stage gives: then what is hardest.
         return Best(place => place.Level);

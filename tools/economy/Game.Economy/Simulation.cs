@@ -33,11 +33,13 @@ public static class Simulation
     public static IReadOnlyList<int> ShownDays { get; } = [1, 7, 30, 90];
 
     /// <param name="folder">A whole config. The server's own loader reads it, with its full check.</param>
-    public static Outcome Run(string folder, Assumptions assumptions)
+    /// <param name="more">Incomes of a test, beside those that are found by themselves.</param>
+    public static Outcome Run(string folder, Assumptions assumptions, params Func<Rules, IIncome>[] more)
     {
         if (assumptions.Problems().ToList() is { Count: > 0 } problems) throw new InvalidOperationException(string.Join("\n", problems));
         var server = ServerConfig.Load(folder);
-        var rules = new Rules(server, Midnight(assumptions));
+        var rules = RulesFrom(assumptions);
+        Rules RulesFrom(Assumptions from) => new(server, Midnight(from)) { Incomes = [.. Incomes.Found, .. more] };
         var plans = assumptions.Types.SelectMany(type => Enumerable.Repeat((Rules: rules, Assumptions: assumptions, Habits: type), type.Players)).ToList();
         var others = plans.Count;
         var (each, daily) = (assumptions.PlayersOfEachStart, assumptions.Types.FirstOrDefault(type => type.Id == Checks.FreeDaily));
@@ -46,7 +48,7 @@ public static class Simulation
             for (var start = 0; start < assumptions.Starts; start++)
             {
                 var later = assumptions with { Start = assumptions.Start.AddDays(start * assumptions.DaysBetweenStarts) };
-                plans.AddRange(Enumerable.Repeat((start == 0 ? rules : new Rules(server, Midnight(later)), later, daily), each));
+                plans.AddRange(Enumerable.Repeat((start == 0 ? rules : RulesFrom(later), later, daily), each));
             }
             foreach (var visits in assumptions.OtherVisits)
                 plans.AddRange(Enumerable.Repeat((rules, assumptions, daily with { SessionHours = visits.SessionHours, SessionMinutes = visits.SessionMinutes }), each));

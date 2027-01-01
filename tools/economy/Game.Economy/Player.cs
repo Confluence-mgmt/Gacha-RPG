@@ -49,6 +49,7 @@ public sealed partial class Player
     private RaidState? _raid;
     private RaidWeek? _week;
     private IReadOnlyList<Place> _levels = [];
+    private readonly IReadOnlyList<IIncome> _incomes;
     private ArenaState? _arena;
     private Guild? _guild;
 
@@ -57,6 +58,7 @@ public sealed partial class Player
         (_rules, _dice, _madeAt, Now, _me) = (rules, dice, madeAt, madeAt, dice.Id());
         Purse = new(months);
         _held = Purse.Held;
+        _incomes = [.. rules.Incomes.Select(make => make(rules))];
         _energy = rules.Daily.Energy.Start(_rank.Rank, madeAt);
     }
 
@@ -147,6 +149,8 @@ public sealed partial class Player
             foreach (var gain in claimed.Gets) Purse.Get(gain.Item, gain.Count, "login");
             Count(MissionKinds.Login, 1);
         }
+        foreach (var income in _incomes)
+            foreach (var (item, count) in income.Visit(this)) Purse.Get(item, count, income.Name);
         foreach (var left in _rules.Shops.Shops.TurnLeftovers(_held, Now))
         {
             Purse.Pay(left.Takes.Item, left.Takes.Count, "event over");
@@ -157,7 +161,9 @@ public sealed partial class Player
     /// <summary>Kept until <see cref="ClaimMissions"/>, at the latest at the end of the visit: a sum counts like one by one.</summary>
     private void Count(string kind, int count)
     {
-        if (count > 0) _counted[kind] = _counted.GetValueOrDefault(kind) + count;
+        if (count <= 0) return;
+        _counted[kind] = _counted.GetValueOrDefault(kind) + count;
+        foreach (var income in _incomes) income.Counted(kind, count);
     }
 
     public void ClaimMissions()
@@ -374,10 +380,10 @@ public sealed partial class Player
         {
             var earning = events.Any(page => page.Earning && page.Event.Shop == shop.Id);
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
-            long Free(string item) => _held(item) - kept.GetValueOrDefault(item);
+            long Free(string item) => Spare(item) - kept.GetValueOrDefault(item);
             // Showing a page takes long. Places in the box are not bought: nobody here fills one.
             bool Wants(IReadOnlyList<Server.Shops.ItemAmount> price, IReadOnlyList<Server.Shops.ItemAmount> gives) =>
-                price.All(cost => cost.Item != Crystals && Free(cost.Item) >= cost.Count) && gives.All(gain => _rules.IsGood(gain.Item));
+                price.All(cost => cost.Item != Crystals && Free(cost.Item) >= cost.Count) && gives.All(gain => _rules.IsThing(gain.Item) && Use(gain.Item) > 0);
             if (!shop.Lines.Any(line => Wants(line.Price, line.Gives))) continue;
             foreach (var line in _rules.Shops.Shops.Show(shop.Id, _bought, _held, time)!.Lines.OrderBy(line => line.Stock == null).ThenByDescending(line => line.Gives.Any(gain => gain.Item == Crystals)))
             {
@@ -391,10 +397,15 @@ public sealed partial class Player
             void Buy(ShownLine line)
             {
                 if (!Wants(line.Price, line.Gives)) return;
-                var count = line.Price.Min(cost => Free(cost.Item) / cost.Count);
+                // The last one may be a little more than fits.
+                var count = Math.Min(line.Price.Min(cost => Free(cost.Item) / cost.Count), line.Gives.Min(gain => ((Use(gain.Item) - 1) / gain.Count) + 1));
                 if (_rules.Shops.Shops.Buy(new(shop.Id, line.Id, (int)Math.Min(Math.Min(count, line.Left ?? count), _rules.MostAtOnce), line.Mark), _bought, _held, time).Change is not { } done) return;
                 foreach (var cost in done.Costs) Purse.Pay(cost.Item, cost.Count, "shops");
-                foreach (var gain in done.Gives) Purse.Get(gain.Item, gain.Count, "shops");
+                foreach (var gain in done.Gives)
+                {
+                    if (_rules.IsGood(gain.Item)) Purse.Get(gain.Item, gain.Count, "shops");
+                    else for (var i = 0; i < gain.Count; i++) AddItem(gain.Item);
+                }
                 _bought.Add(done.Bought);
             }
         }
