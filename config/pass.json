@@ -1,0 +1,42 @@
+{
+  "$schema": "schemas/pass.schema.json",
+  "rules": { "pointsPerMission": { "daily": 10, "weekly": 40, "once": 20 }, "pointsPerStep": 25 },
+  "seasons": [
+    { "id": "pass_01", "startsAt": "2027-01-04T04:00:00Z", "endsAt": "2027-02-01T04:00:00Z" },
+    { "id": "pass_02", "startsAt": "2027-02-01T04:00:00Z", "endsAt": "2027-03-01T04:00:00Z" },
+    { "id": "pass_03", "startsAt": "2027-03-01T04:00:00Z", "endsAt": "2027-03-29T04:00:00Z" },
+    { "id": "pass_04", "startsAt": "2027-03-29T04:00:00Z", "endsAt": "2027-04-26T04:00:00Z" }
+  ],
+  "steps": [
+    { "free": { "kind": "currency", "id": "gold", "count": 5000 }, "paid": { "kind": "currency", "id": "soul", "count": 5 } },
+    { "free": { "kind": "material", "id": "xp_big", "count": 5 }, "paid": { "kind": "currency", "id": "gold", "count": 20000 } },
+    { "free": { "kind": "material", "id": "enhance_small", "count": 10 }, "paid": { "kind": "material", "id": "boost_hp", "count": 3 } },
+    { "free": { "kind": "currency", "id": "soul", "count": 2 }, "paid": { "kind": "material", "id": "xp_big", "count": 15 } },
+    { "free": { "kind": "material", "id": "boost_hp", "count": 2 }, "paid": { "kind": "material", "id": "stone_defense", "count": 1 } },
+    { "free": { "kind": "currency", "id": "gold", "count": 10000 }, "paid": { "kind": "material", "id": "enhance_large", "count": 5 } },
+    { "free": { "kind": "material", "id": "xp_big", "count": 5 }, "paid": { "kind": "currency", "id": "gold", "count": 20000 } },
+    { "free": { "kind": "material", "id": "enhance_large", "count": 2 }, "paid": { "kind": "material", "id": "boost_atk", "count": 3 } },
+    { "free": { "kind": "material", "id": "boost_atk", "count": 2 }, "paid": { "kind": "material", "id": "xp_big", "count": 15 } },
+    { "free": { "kind": "currency", "id": "crystals", "count": 2 }, "paid": { "kind": "material", "id": "break_stone", "count": 1 } },
+    { "free": { "kind": "currency", "id": "gold", "count": 10000 }, "paid": { "kind": "currency", "id": "soul", "count": 5 } },
+    { "free": { "kind": "material", "id": "xp_big", "count": 10 }, "paid": { "kind": "currency", "id": "gold", "count": 30000 } },
+    { "free": { "kind": "material", "id": "enhance_small", "count": 15 }, "paid": { "kind": "material", "id": "boost_def", "count": 3 } },
+    { "free": { "kind": "currency", "id": "soul", "count": 3 }, "paid": { "kind": "material", "id": "enhance_large", "count": 5 } },
+    { "free": { "kind": "material", "id": "boost_def", "count": 2 }, "paid": { "kind": "material", "id": "stone_heal", "count": 1 } },
+    { "free": { "kind": "currency", "id": "gold", "count": 15000 }, "paid": { "kind": "material", "id": "xp_big", "count": 20 } },
+    { "free": { "kind": "material", "id": "xp_big", "count": 10 }, "paid": { "kind": "currency", "id": "gold", "count": 30000 } },
+    { "free": { "kind": "material", "id": "enhance_large", "count": 3 }, "paid": { "kind": "material", "id": "boost_hp_king", "count": 1 } },
+    { "free": { "kind": "material", "id": "stone_magic", "count": 1 }, "paid": { "kind": "currency", "id": "soul", "count": 5 } },
+    { "free": { "kind": "currency", "id": "crystals", "count": 3 }, "paid": { "kind": "material", "id": "break_stone", "count": 1 } },
+    { "free": { "kind": "currency", "id": "gold", "count": 15000 }, "paid": { "kind": "material", "id": "enhance_large", "count": 10 } },
+    { "free": { "kind": "material", "id": "xp_big", "count": 10 }, "paid": { "kind": "currency", "id": "gold", "count": 40000 } },
+    { "free": { "kind": "material", "id": "enhance_small", "count": 20 }, "paid": { "kind": "material", "id": "boost_atk_king", "count": 1 } },
+    { "free": { "kind": "currency", "id": "soul", "count": 5 }, "paid": { "kind": "material", "id": "xp_big", "count": 25 } },
+    { "free": { "kind": "material", "id": "stone_physical", "count": 1 }, "paid": { "kind": "material", "id": "stone_support", "count": 1 } },
+    { "free": { "kind": "currency", "id": "gold", "count": 20000 }, "paid": { "kind": "currency", "id": "soul", "count": 10 } },
+    { "free": { "kind": "material", "id": "xp_big", "count": 15 }, "paid": { "kind": "currency", "id": "gold", "count": 50000 } },
+    { "free": { "kind": "material", "id": "enhance_large", "count": 5 }, "paid": { "kind": "material", "id": "boost_def_king", "count": 1 } },
+    { "free": { "kind": "material", "id": "break_stone", "count": 1 }, "paid": { "kind": "material", "id": "enhance_large", "count": 10 } },
+    { "free": { "kind": "currency", "id": "crystals", "count": 5 }, "paid": { "kind": "material", "id": "break_stone", "count": 2 } }
+  ]
+}

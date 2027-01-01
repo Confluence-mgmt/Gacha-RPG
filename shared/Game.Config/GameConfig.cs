@@ -31,6 +31,7 @@ namespace Game.Config
             Privacy = tables.PrivacyNumbersTable.TryFindById(PrivacyNumbers.OnlyId, out var privacy) ? privacy : null;
             Money = tables.MoneyNumbersTable.TryFindById(MoneyNumbers.OnlyId, out var money) ? money : null;
             Power = tables.BudgetRulesTable.TryFindById(BudgetRules.OnlyId, out var power) ? power : null;
+            Pass = tables.PassContentTable.TryFindById(PassContent.OnlyId, out var pass) ? pass : null;
             Ages = tables.AgeRulesTable.TryFindById(AgeRules.OnlyId, out var ages) ? ages : null;
         }
 
@@ -69,6 +70,9 @@ namespace Game.Config
         /// <summary>For the validator and the tools. No fight reads it.</summary>
         public BudgetRules? Power { get; }
         public DropRules? Drops { get; }
+
+        /// <summary>Null only in versions from before pass.json: then there is no pass. The validator wants it.</summary>
+        public PassContent? Pass { get; }
         public ShopNumbers? Shops { get; }
 
         /// <summary>Null in versions from before it. The validator wants it as soon as a limited banner of units is open.</summary>
