@@ -195,7 +195,8 @@ namespace Game.BattleOverlay
             for (var i = 0; i < _mine.Length; i++) Balls.Goal(sheet, _mine[i].Unit.Index, At("Card " + (i + 1)).Box, false);
             foreach (var boss in bosses) Balls.Goal(sheet, boss.Unit.Index, At("Boss/Element").Box, true);
             Balls.FitStrip(sheet, new Box(0, At("Boss/Name").Box.Y, glass.Width, glass.Height - At("Boss/Name").Box.Y));
-            _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i, Fight.State.Units, _width)).ToArray();
+            var were = _bosses;
+            _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i, Fight.State.Units, _width, were?[i])).ToArray();
             _auto = Put(sheet, "Auto");
             _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
             sheet.NextLayer();
@@ -706,13 +707,13 @@ namespace Game.BattleOverlay
             if (High() > room) between = "\n";
             while (shown > 1 && High() > room) shown--;
             e.Text2 = Text();
-            var high = Math.Max(box.Height, High());
+            var high = Math.Max(ReadingLeast, High());
             var top = Math.Max(Sheet.Glass.Above, Math.Min(box.MiddleY - high / 2, _field.FieldHeight - high));
             _reading = Sheet.Add(e, new Box(box.X, top, box.Width, high));
         }
 
         // Of the pop-up of the kit: how its words are written, and what is beside them, and over and under them. ScreenshotTests.EveryTextOfAnItemHasRoom looks whether that is so.
         private const string ReadingRole = "body";
-        private const float ReadingSides = 96, ReadingRest = 180;
+        private const float ReadingSides = 96, ReadingRest = 180, ReadingLeast = 300;
     }
 }

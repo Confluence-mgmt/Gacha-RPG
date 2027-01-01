@@ -386,5 +386,61 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(0, desk.Fight.Gate.Held - held, "alone it is never held back");
             for (var i = 1; i < turns.Count; i++) Assert.Less(Math.Abs(turns[i] - turns[i - 1]) / Fights.Picture, 25, "slowly");
         }
+
+        /// <summary>Round 2, find 2: the glass gets another size while the fight stands still, as when a tablet is turned in the pause. The strip of the boss and his ring are there at once.</summary>
+        [Test]
+        public void TheStripOutlivesATurnedGlass([Values(Hold.Player, Hold.CutIn)] Hold why)
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
+            desk.Until(() => desk.Overlay.Bosses[0].IsShown);
+            desk.Rest(2);
+            Assert.AreEqual(1, desk.Group("Boss").Alpha, "it stands there");
+            var (lines, filled) = (desk.Overlay.Bosses[0].AreRulesShown, desk.Group("Boss").Marks.Count(m => m.Picture == "orb_on"));
+            desk.Fight.Clock.Set(why, true);
+            desk.Fit();
+            for (var i = 0; i < 3; i++) desk.Picture();
+            Assert.IsTrue(desk.Group("Boss").On && desk.Group("Boss").Alpha == 1, "the strip");
+            Assert.IsTrue(desk.Group("Next blow").On && desk.Group("Next blow").Alpha == 1, "the ring");
+            Assert.AreEqual((lines, filled), (desk.Overlay.Bosses[0].AreRulesShown, desk.Group("Boss").Marks.Count(m => m.Picture == "orb_on")));
+        }
+
+        /// <summary>Find 22: the box of an item is as high as its words, and no higher.</summary>
+        [Test]
+        public void TheTextOfAnItemHasNoEmptyBox([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto), glass);
+            OverlayPictures.Read(desk.Overlay);
+            var page = desk.Group("Reading");
+            var words = page["/Words"];
+            var lines = words.Text.Split('\n').Sum(l => Math.Max(1, Wrap.Lines(l, words.Box.Width, t => Desk.Width(t, words.Role)).Count));
+            var high = lines * Desk.Look.Role(words.Role).Size * Wrap.Lead;
+            Assert.LessOrEqual(high, words.Box.Height + .5f);
+            Assert.LessOrEqual(page.Box.Height, Math.Max(360, high + 181), lines + " lines");
+        }
+
+        /// <summary>Find 24: before the first battle the name of the stage and the count of the battles stand over nobody.</summary>
+        [Test]
+        public void TheNameOfTheStageCoversNobody([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(FightOrder.Test(Fights.Config, 1).Start(Fights.Config), glass);
+            var seen = 0;
+            for (; desk.Fight.Moment.Kind == MomentKind.Opening; desk.Picture())
+            {
+                var opening = desk.Group("Opening");
+                if (!opening.On) continue;
+                foreach (var figure in desk.Fight.Figures.Where(f => f.Unit.Present))
+                {
+                    var at = desk.Fight.PlaceOnGlass(desk.Field, figure);
+                    foreach (var word in opening.Marks)
+                    {
+                        var wide = Desk.Width(word.Text, word.Role);
+                        seen++;
+                        Assert.IsNull(new Box(word.Box.MiddleX - wide / 2, word.Box.Y, wide, word.Box.Height).Within(new Box(at.X - at.Width / 2, at.HeadY, at.Width, at.Height)), $"{word.Id} over {figure.Id}");
+                    }
+                }
+                foreach (var button in new[] { "Menu", "Speed" }) Assert.Greater(opening["/Stage"].Box.Y, desk.BoxOf(button).Bottom);
+            }
+            Assert.Greater(seen, 100);
+        }
     }
 }

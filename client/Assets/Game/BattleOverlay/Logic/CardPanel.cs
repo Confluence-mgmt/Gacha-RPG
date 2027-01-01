@@ -59,9 +59,9 @@ namespace Game.BattleOverlay
             _core = Group.Picture("/Core", new Box(box.X + 24, band.Y + 12, 130, band.Height - 24), "band", "main");
             _coreToo = Group.Picture("/Core 2", new Box(box.Right - 154, band.Y + 12, 130, band.Height - 24), "band", "main");
             _word = Group.Word("/Word/Text", band.Grown(-2), "button");
-            // Two and two at the left, the fifth and after it "+n" at the right: between them the collar stays free.
-            float low = face.Bottom - SignRow.High - 1, high = low - SignRow.High - 1, second = face.X + SignRow.Wide + .5f, fifth = face.Right - 2 * SignRow.Wide - .5f;
-            _signs = new SignRow(Group, new[] { (face.X, high), (second, high), (face.X, low), (second, low), (fifth, low) }, new Box(face.Right - 38, low, 38, SignRow.Wide), 9, figure.Unit, all, rules);
+            // One row at the foot of the picture, and "+n" behind it: the chin may be covered, the eyes never.
+            float low = face.Bottom - SignRow.High - 1, high = low - SignRow.High - 1;
+            _signs = new SignRow(Group, Enumerable.Range(0, Signs.Most).Select(i => (face.X + i * SignRow.Wide, low)).ToArray(), new Box(face.Right - 38, low, 38, SignRow.Wide), 9, figure.Unit, all, rules);
             _alarm = Group.Picture("/Alarm", new Box(face.Right - 46, high, 44, 44), "icon_heart", "low", "box");
             // Under the face: the element, the health in italics over its bar, and the skill with its word.
             float left = face.X + 8, right = face.Right - 8, wide = right - left;

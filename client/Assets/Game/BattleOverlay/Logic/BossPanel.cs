@@ -31,8 +31,11 @@ namespace Game.BattleOverlay
         private float _trail = 1, _trailWaits, _shown = 1;
         private int _wereFull;
 
-        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number, IReadOnlyList<UnitState> all, Func<string, string, float> width)
+        /// <param name="before">The one of the same boss on the glass before.</param>
+        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number, IReadOnlyList<UnitState> all, Func<string, string, float> width, BossPanel? before)
         {
+            // On a glass of another size: he is here since then, and not only now. The clock of the fight may stand still, and then a strip that comes anew would never be seen.
+            if (before != null) (_here, _trail, _trailWaits, _shown, _wereFull) = (before._here, before._trail, before._trailWaits, before._shown, before._wereFull);
             _figure = figure;
             _rules = rules;
             Facts = BossFacts.Of(figure.Unit.Setup, rules, words);
