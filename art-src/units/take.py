@@ -36,6 +36,11 @@ def boots(a, still):
     was, now = middle(still), middle(a); return None if was is None or now is None else round(was - now)
 
 
+def soles(a):
+    """The middle of what lies in the lowest rows."""
+    ys, xs = np.nonzero(a[..., 3]); low = xs[ys > ys.max() - 5]; return round((int(low.min()) + int(low.max())) / 2)
+
+
 def without_crumbs(a):
     big = by_code.clear(); big[:a.shape[0], :a.shape[1]] = a; return by_code.without_crumbs(big, poses.CRUMB)[:a.shape[0], :a.shape[1]]
 
@@ -51,8 +56,10 @@ def take(unit, pose, picture, lift=0, x=None):
     said = re.search(r"cells of ([\d.]+) x ([\d.]+) px", ran.stdout); cell, want = [float(v) for v in said.groups()], 2048 / still.shape[0]
     if max(abs(c - want) for c in cell) > CELL_OFF: raise SystemExit(f"{unit} {pose}: cells of {cell[0]} x {cell[1]}, not {want}. He was drawn in another size: throw it away")
     clean = without_crumbs(a); gone = int((a[..., 3] > 0).sum() - (clean[..., 3] > 0).sum())
-    if x is None: x = boots(clean, still) or 0
-    return clean, x, dict(cell=cell, crumbs=gone, grid=[l.partition("look here: ")[2] for l in ran.stdout.splitlines() if "look here: " in l])
+    how = "said in the brief"
+    if x is None: x, how = boots(clean, still), "by the colors of his boots"
+    if x is None: x, how = soles(still) - soles(clean), "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief"
+    return clean, x, dict(cell=cell, crumbs=gone, aside=how, grid=[l.partition("look here: ")[2] for l in ran.stdout.splitlines() if "look here: " in l])
 
 
 def shorter(a, first, last, rows):
@@ -98,7 +105,7 @@ def main(words):
     p = argparse.ArgumentParser(usage=__doc__); p.add_argument("unit"); p.add_argument("pose"); p.add_argument("--picture"); p.add_argument("--x", type=int); p.add_argument("--tip"); p.add_argument("--home"); p.add_argument("--look"); o = p.parse_args(words)
     if o.home: poses.HOME = Path(o.home)
     picture = Path(o.picture).resolve() if o.picture else last_try(o.unit, o.pose); tip = [int(v) for v in o.tip.split(",")] if o.tip else None
-    a, x, about = take(o.unit, o.pose, picture, 0, o.x)
+    a, x, about = take(o.unit, o.pose, picture, 0, brief(o.unit, o.pose).get("x") if o.x is None else o.x)
     steps = brief(o.unit, o.pose).get("shorter", [])
     for step in steps: a = shorter(a, *step)
     if steps: about["mended"] = "he came out too long, so whole rows were taken out (shorter in take.py): " + ", ".join(f"{n} between row {y0} and {y1}" for y0, y1, n in steps)
@@ -109,7 +116,7 @@ def main(words):
     box = h.head or HEADS.get(o.unit); size = poses.hair(a, np.where(still[..., 3:] > 127, still, 0), box) if box else None
     if size is None: print("his head has too few colors of its own: hold its size against the still by eye, and by tools/motion/face.py")
     elif not poses.HEAD[0] <= size <= poses.HEAD[1]: print(f"LOOK: his hair is {size} of that in the still, usual is {poses.HEAD[0]} to {poses.HEAD[1]}. Is he drawn in another size?")
-    solid = a[..., 3] > 0; print(f"{o.unit} {o.pose}: cells {about['cell'][0]}, {solid.sum() / (still[..., 3] > 127).sum():.2f} of the pixels of the still, {x} aside, {about['crumbs']} crumbs gone", *about["grid"], sep="\n  ")
+    solid = a[..., 3] > 0; print(f"{o.unit} {o.pose}: cells {about['cell'][0]}, {solid.sum() / (still[..., 3] > 127).sum():.2f} of the pixels of the still, {x} aside {about['aside']}, {about['crumbs']} crumbs gone", *about["grid"], sep="\n  ")
 
 
 if __name__ == "__main__": main(sys.argv[1:])
