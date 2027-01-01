@@ -86,7 +86,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
   closes, the id is lost, and nobody asks again for that defeat. So the server must know by itself, from the fight, that this one was paid.
   An exception means that nobody knows. After 10 seconds without an answer the player may try again, and a yes that comes later still counts.
   Until somebody sets it only the test fight offers to go on, for nothing.
-- **For the painting of a True or Super Arts** the three buttons, names, bars and numbers step back (`FeedTests.NamesAndNumbersStepBack`). A tap in their place still finds them.
+- **For the painting of a `trueArts` or `superArts`** the three buttons, names, bars and numbers step back (`FeedTests.NamesAndNumbersStepBack`). A tap in their place still finds them.
 - **Cut-ins** (`Impact`): `fight.Clock.Set(Hold.CutIn, true)`. The overlay stands still with the clock. What covers the field goes under `OverlayScreen.OverTheField`.
 - **A fight of the server** (a source, BattleView/README.md): the cards are those of `FightOrder.Player`, there is no speed and no pause, and Auto shows what was tapped until the server has said it, for 3 seconds at most.
 - **Rewards**: a fight of the server ends in `Results/` (`BattleOverlayFeature.Ended`). The results page here is for the test fight.
