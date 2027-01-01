@@ -8,7 +8,7 @@
 
 **Borrows:** GitHub's own `workflow_dispatch`. Claude Code's own setting `subagentPromptCacheTtl` (https://code.claude.com/docs/en/settings-reference)
 
-**Owns:** `.claude/settings.json`, `.claude/agents/scout.md`, `.claude/agents/worker.md`, `.claude/agents/reviewer.md`, `AGENTS.md`, `.github/workflows/check.yml`, `optional/github/check.yml`, `scripts/save-work.sh`, `scripts/save-notes.sh`, `scripts/ci.sh`, `scripts/lib.sh`, `scripts/merge-pr.sh`, `scripts/usage.py`, `scripts/check.d/lib.sh`, `scripts/check.d/15-scripts.sh`, `scripts/tests/`, `docs/addons/GITHUB.md`, `docs/tickets/cloud-machines.md`
+**Owns:** `.claude/settings.json`, `.claude/agents/scout.md`, `.claude/agents/worker.md`, `.claude/agents/reviewer.md`, `AGENTS.md`, `.github/workflows/check.yml`, `optional/github/check.yml`, `scripts/save-work.sh`, `scripts/save-notes.sh`, `scripts/ci.sh`, `scripts/lib.sh`, `scripts/merge-pr.sh`, `scripts/usage.py`, `scripts/remote.sh`, `scripts/short.sh`, `scripts/check.d/lib.sh`, `scripts/check.d/15-scripts.sh`, `scripts/tests/`, `docs/addons/GITHUB.md`, `docs/tickets/cloud-machines.md`
 
 **Stays out of:** the tests of the game, every time limit, permissions, the choice of model for code, tests, review and judging
 

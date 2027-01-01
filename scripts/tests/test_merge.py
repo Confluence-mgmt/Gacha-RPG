@@ -1,5 +1,5 @@
 """Saving starts no check, and nobody can merge unchecked (T-256). The real scripts on a made-up origin, with a pretend GitHub."""
-import json, os, subprocess, sys, tempfile, unittest
+import json, os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +48,9 @@ def answer():
         sha = git("rev-parse", fields["ref"])
         mem["asked"].append(sha); mem["runs"].setdefault(sha, []).extend(run(**one) for one in mem["next"])
         return None
-    if path.startswith("actions/jobs/"): print("the log of the job"); sys.exit()
+    if path.startswith("actions/jobs/"): 
+        for i in range(500): print(f"2027-01-01T00:00:00.0000000Z   built file {i}")
+        print("  Failed Some.Tests.Three [3 ms]\n   Expected: 4"); [print("more", i) for i in range(200)]; print("the log of the job"); sys.exit()
     sys.exit("the pretend GitHub does not know " + way + " " + path)
 said = answer()
 json.dump(mem, open(home + "/github.json", "w"))
@@ -167,6 +169,10 @@ class MergeTests(unittest.TestCase):
         code, said = self.run_it("ci")
         self.assertEqual(1, code)
         self.assertIn("the log of the job", said)
+        self.assertIn("Failed Some.Tests.Three", said)
+        self.assertLess(len(said.splitlines()), 80)
+        whole = Path(re.search(r"all of it: (\S+)", said).group(1)).read_text()
+        self.assertEqual(500, whole.count("built file"))
 
     # Merging
 

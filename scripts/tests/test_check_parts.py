@@ -53,7 +53,7 @@ case "$* " in "{command or 'no such one'} "*) {ends} ;; *) {FINE} ;; esac
             (root / name).write_text(text)
             (root / name).chmod(0o755)
         env = {key: value for key, value in os.environ.items() if key != "GITHUB_ACTIONS"}  # there it would install Postgres
-        run = subprocess.run(["bash", "scripts/check.sh", part], cwd=root, env={**env, **more, "DOTNET_ROOT": f"{root}/dotnet"},
+        run = subprocess.run(["bash", "scripts/check.sh", part], cwd=root, env={**env, "TMPDIR": temp, **more, "DOTNET_ROOT": f"{root}/dotnet"},
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         said = (root / "asked").read_text().split("END\n")[:-1] if (root / "asked").exists() else []
         return run.returncode, run.stdout, [one.splitlines() for one in said]
@@ -330,6 +330,54 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                 self.assertEqual(code, end, said)
                 self.assertRegex(said, r"(?s)check: .* 2 tests so far, the last: Passed Some\.Tests\.Two \[3 ms\]\n.*Failed Some\.Tests\.Three")
                 self.assertNotIn("Some.Tests.One", said, "one line for each test would hide the rest")
+
+    # A long run as dotnet and Python write it, with one fault in the middle.
+    noise = "for i in $(seq 400); do echo \"  built file $i\"; done; "
+    fault = "echo '  Failed Some.Tests.Three [3 ms]'; echo '  Error Message:'; echo '   Expected: 4'; echo '   But was:  5'; "
+
+    def log_of(self, said):
+        """The file with everything, which a short answer names."""
+        files = re.findall(r"all of it: (\S+)", said)
+        self.assertTrue(files, said)
+        return "".join(pathlib.Path(file).read_text() for file in files)
+
+    def test_a_green_step_is_short_and_a_red_one_says_why(self):
+        """T-256: what an agent reads stays in its conversation and is paid for again at every step. The whole log is in a file."""
+        with tempfile.TemporaryDirectory() as logs:
+            for part, command in (("rules", "dotnet test shared/Game.Strings.Tests"), ("server-6", "dotnet test server/Game.Server.Tests"), ("art", "bash tools/motion/run.sh")):
+                with self.subTest(part=part):
+                    code, said, _ = pretend(part, command, self.noise + FINE, TMPDIR=logs)
+                    self.assertEqual(0, code, said)
+                    self.assertLess(len(said.splitlines()), 30, said)
+                    self.assertNotIn("built file", said)
+                    self.assertRegex(said, r"(?m)^ok: .*([Pp]assed: +3|Ran 3 tests)", "the number of tests is always said")
+                    code, said, _ = pretend(part, command, self.noise + self.fault + self.noise + RED["fails"], TMPDIR=logs)
+                    self.assertEqual(1, code, said)
+                    self.assertLess(len(said.splitlines()), 100, said)
+                    for line in ("Failed Some.Tests.Three", "Expected: 4", "But was:  5"):
+                        self.assertIn(line, said)
+                    whole = self.log_of(said)
+                    self.assertEqual(800, whole.count("built file"))
+                    self.assertIn("But was:  5", whole)
+            # The pretend project is in a new folder each time. In one folder a run writes over its last one.
+            names = [file.name for file in pathlib.Path(logs).glob("check-logs-*/*/*") if "Server-Tests" in file.name]
+            self.assertEqual((2, 1), (len(names), len(set(names))), names)
+
+    def test_what_was_left_out_is_said_when_green_too(self):
+        for ends in ("echo 'OK (skipped=2)'; ", "echo '     Skipped: 2'; ", "echo 'LEFT OUT: needs Blender'; "):
+            code, said, _ = pretend("rules", "dotnet test shared/Game.Strings.Tests", self.noise + ends + PASSED)
+            self.assertEqual(0, code, said)
+            self.assertIn(ends.split("'")[1].strip(), said)
+
+    def test_a_fault_of_an_unknown_kind_is_shown_by_the_end_of_the_log(self):
+        code, said, _ = pretend("rules", "dotnet test shared/Game.Strings.Tests", self.noise + "echo 'the disk is gone'; exit 9")
+        self.assertEqual(1, code)
+        self.assertIn("the disk is gone", said)
+
+    def test_github_keeps_the_whole_log(self):
+        """Its machine is gone afterwards, and a file on it too."""
+        code, said, _ = pretend("rules", "dotnet test shared/Game.Strings.Tests", self.noise + FINE, GITHUB_ACTIONS="true")
+        self.assertEqual((0, 400), (code, said.count("built file")))
 
     def test_a_red_part_shows_where_the_database_stood(self):
         """StuckWatch.cs writes it down (T-236). A green part does not show it."""

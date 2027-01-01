@@ -4,6 +4,8 @@
 #   KIT_REPO=owner/name   if it cannot be read from the address of "origin"
 #   KIT_MAIN=main         the name of the main branch
 #   KIT_CHECK=check       the name of the GitHub job that must be green
+# shellcheck source=scripts/short.sh
+. "$(dirname "${BASH_SOURCE[0]}")/short.sh"
 ME=$(basename "$0" .sh)
 MAIN=${KIT_MAIN:-main}
 CHECK=${KIT_CHECK:-check}
@@ -140,12 +142,13 @@ wait_check() {
 }
 # no_answer <commit>: says why there may be none.
 no_answer() { die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?"; }
-# show_log <red ...>: the telling lines of each red job.
+# show_log <red ...>: the telling lines of each red job, and where its whole log is.
 show_log() {
-  local job
+  local job log
   for job in ${1#red }; do
-    echo "--- ${job%:*}"
+    echo "--- ${job%:*}"; log=$(log_file "job-${job##*:}")
     { gh api "repos/$REPO/actions/jobs/${job##*:}/logs" 2>/dev/null || echo "(no log)"; } |
-      LC_ALL=C sed -E 's/^[0-9TZ:.-]+ //' | grep -v '^##\[' | tail -n "${KIT_LOG_LINES:-60}"
+      LC_ALL=C sed -E 's/^[0-9TZ:.-]+ //' | grep -v '^##\[' > "$log" || true
+    short_red "$log"
   done
 }
