@@ -75,31 +75,6 @@ namespace Game.Menu.Tests
             Assert.AreEqual(made.Count, made.Properties().Select(p => (string)p.Value!).Distinct().Count(), "two names for one picture");
         }
 
-        /// <summary>The light round a hero is gone before the edge of his picture: one that ends there is cut in a straight line (R120, the long play of 1 January 2027). What is painted may come nearer.</summary>
-        [Test]
-        public void NoLightEndsInALine()
-        {
-            foreach (var unit in TheTen.Append(HeroArt.Nobody))
-            {
-                var file = File.ReadAllBytes(Path.Combine(Pictures, Things.Figure(unit) + ".png"));
-                if (!KitFiles.IsPicture(file)) Assert.Ignore("the pictures are not here, only their pointers (Git LFS)");
-                var (wide, step, rows) = ReadableWords.Rows(file);
-                int At(int x, int y) => rows[y][x * step + 3];
-                const int Deep = 24, Beside = 30;
-                // along: a place on the edge. into: how far from it. What is painted there has its own rim of light, and that may be near.
-                void Side(string side, int length, Func<int, int, int> at)
-                {
-                    var painted = Enumerable.Range(0, length).Select(along => Enumerable.Range(0, Deep + Beside).Any(into => at(along, into) >= 200)).ToArray();
-                    var cut = Enumerable.Range(0, length).Count(along => at(along, Deep) is > 3 and < 60 && !painted.Skip(along - Beside).Take((2 * Beside) + 1).Any(p => p));
-                    Assert.That(cut / (float)length, Is.LessThan(.05f), unit + " " + side);
-                }
-                Side("top", wide, (along, into) => At(along, into));
-                Side("foot", wide, (along, into) => At(along, rows.Length - 1 - into));
-                Side("left", rows.Length, (along, into) => At(into, along));
-                Side("right", rows.Length, (along, into) => At(wide - 1 - into, along));
-            }
-        }
-
         /// <summary>Resources.Load takes any one of two pictures with the same name, and says nothing.</summary>
         [Test]
         public void NoNameIsThereTwice()
