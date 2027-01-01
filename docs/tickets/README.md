@@ -255,7 +255,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-247 | Home and the first sight invite me in | serial | none | merged |
 | T-248 | Other players have a face | serial | T-265 | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
-| T-250 | A calmer kit: what matters stands out | serial | none | in flight |
+| T-250 | A calmer kit: what matters stands out | serial | none | merged |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
 | T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253, T-258 | todo |
 | T-253 | Maren fights with her own moves in the app | serial | T-240, T-241, T-258 | todo |
