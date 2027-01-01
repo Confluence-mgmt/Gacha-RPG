@@ -49,3 +49,4 @@ When the same mistake has happened twice, add a row and add the check. The check
 
 - 28 December 2026: NUnit's adapter runs the whole project when more than 2,000 tests are chosen, and leaves the others out of the report. When a part suddenly doubles, look for time that no test accounts for.
 - 28 December 2026: words after `--` in `dotnet test` swallow every logger behind them. A settings file in the project does the same without that.
+- 1 January 2027: Unity on main did not compile twice in one morning, for a name that exists twice (`Box`, `Piece`). Our test had seen the second one and kept quiet, because it kept quiet about everything it could not explain. A guard names what it lets pass; all else is red (`AssemblyWallsTests`, PR 368 and 371).
