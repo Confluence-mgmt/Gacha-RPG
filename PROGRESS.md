@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T13:37Z | Notes: T-258, T-260 and the Unity repairs are merged; what is open
+Heartbeat: 2027-01-01T14:02Z | Notes: T-265 is merged, T-267 begins, what the long play found
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the state, the order of work, the reasons and the traps (29 December).
-- 224 of 260 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
+- 225 of 261 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests. What is approved goes into main first. Art: R115, R116; the frame is R89.
 - Cap for one run: 60 merged tickets or 300 turns
 
@@ -20,11 +20,11 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | tools merged | builder ghTfmweVCHNvvoqCY plays on: 1080x2400 without Skip, a slow thumb, the tablet (films only on `claude/T-254-first-play`, never into main); then the new build of 86996cad, robot run 53146040000 |
+| T-254 a robot plays the real app, film and sound | tools merged | builder ghTfmweVCHNvvoqCY plays on: 1080x2400 without Skip, a slow thumb, the tablet (films only on `claude/T-254-first-play`, never into main); then the new build of 6f1bc7b2, robot run 53148757875 |
 | T-266 what that first play found: frozen slash, half numbers, gem for Maren, three styles, black, empty thirds | branch claude/T-266-first-play-faults | builder gh2ckLd7XJti15bCB. After it and T-258: the next build for the person |
-| T-264 an Arts looks finished | 385 | same builder; first judges 5.5 to 6 of 10 (before 4 to 6.5), goal 7. All three: heroes stand in one knot. Now: one lead hero, the others back in places of their own, clean cut-ins, a solid name band. Two rounds of judges left |
-| T-250 a calmer kit, first half now: the founder calls the UI the worst part | 375 | approved at 93acaff6, but with T-258 the names of used items stand aside (85 of 177, without the kit 112 of 146): builder jaGeXuWLAphtVBx7a repairs the plate; reviewer konH5nsuMPmCFn9zS. Pages after it |
-| T-265 clean cut-outs: holes in the hair, halos, town, build number | 379 | approved at b1fd55a7; builder jmSriz3JUt7MyQdeM joins main with T-260, then a short look and merge |
+| T-264 an Arts looks finished | 385 | same builder; first judges 5.5 to 6 of 10 (before 4 to 6.5), goal 7. All three: heroes stand in one knot. Now: one lead hero, the others back in places of their own, clean cut-ins, a solid name band. Also from the long play: grey box at the last blow, flat violet place, the heap at the edge. Two rounds of judges left |
+| T-250 a calmer kit, first half now: the founder calls the UI the worst part | 375 | plate repaired at f8c0616d, second look by konH5nsuMPmCFn9zS, then merge. Then its pages, with What came, the black bar on Enhance, two heroes on Home, Menu from the long play; builder jaGeXuWLAphtVBx7a |
+| T-267 what a new player can do with what opens (shop, powder, first missions, Exploring, story, rank up) | claude/T-267-new-player-finds-something | builder kQihoUxCe3rutLL3w, from the robot's long play (`docs/pictures/T-254/long/README.md` on claude/T-254-first-play) |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 
