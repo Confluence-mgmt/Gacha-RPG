@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, fights together, guild rules
 
-**Blocked by:** none
+**Blocked by:** T-265
 
 **Done when:**
 1. Each row of a player begins with the face of the leading hero, with level and element; the contract gets its field at the end, an old app still works -> `FriendTests.AnOldAppStillReads` (find 6)

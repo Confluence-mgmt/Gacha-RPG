@@ -1,10 +1,10 @@
 """Draws the film of a fight out of the very atlases of the app: what stands where comes from HeroesInTheFightTests.Film (HERO_FILM=<file> dotnet test ...).
     python3 -I art-src/units/film.py <that file> <new folder> [first picture] [pictures]     numbered PNG files, 1080 x 1474, 60 a second: ffmpeg -framerate 60 -i %04d.png film.mp4
 Needs Pillow. The enemies are plain shapes, as in the app while they have no art, and there is no effect in it."""
-import json, sys
+import json, os, sys
 from pathlib import Path
 from PIL import Image, ImageDraw
-UNITS = Path(__file__).resolve().parents[2] / "client/Assets/Art/Units"
+UNITS = Path(os.environ.get("HERO_ART") or Path(__file__).resolve().parents[2] / "client/Assets/Art/Units")     # HERO_ART: another folder with the same files, for a film from before
 ART = {}
 
 

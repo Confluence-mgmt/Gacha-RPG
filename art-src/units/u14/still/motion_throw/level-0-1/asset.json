@@ -1,0 +1,83 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u14",
+  "name": "motion_throw",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "f45e7221b5ad173b377b81327e5e662841c64e980017a3a01965ba4e3382fddc",
+    "bytes": 3267460
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "738059626e293de834aac18e86a4f171e4c4dec05a69e636eb939e220ed8f224"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "throw",
+      "shows": "He throws his arm forward in command, shoulders turned into it, chin up, stern eyes to the left, coat and hair stream to the right. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+      "weapon": "One arm is stretched level to the left with an open palm, the other closed hand holds the spear upright behind him at the right.",
+      "stands": "He hovers, one leg stretched back to the right and one knee a little bent, the toes point down."
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw ONE drawing of this one figure alone on the picture, exactly as large as in picture 1, the soles at the same height as there. The build is that of picture 1: a large head, a compact trunk and short legs, the head as large against the body as there, trunk and legs never longer than there. Only the pose is quite another one than in picture 1, big and wild, the line of the whole body, arms, legs and cloth drawn anew for it. The squares of the pixel grid are exactly as small as in picture 1, never larger, so the head has just as many squares across as there. With empty background all around it.\nIt is one key drawing of an attack animation and shows exactly the same person at exactly the same size: the same slim proud commander, a grown man, same narrow face, same long pale hair, long white coat with gold edges and gold shoulder pieces, dark blue uniform with gold cords, white gloves, dark blue boots.\nThe weapon here is the same one: the long gold spear, one straight thin gold shaft far longer than he is tall, one large leaf shaped gold head. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.\nTHE DRAWING, faces left: He throws his arm forward in command, shoulders turned into it, chin up, stern eyes to the left, coat and hair stream to the right. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks. One arm is stretched level to the left with an open palm, the other closed hand holds the spear upright behind him at the right. He hovers, one leg stretched back to the right and one knee a little bent, the toes point down.\nThe figure is seen from the side, strong clear silhouette, big readable pose, calm, strict and upright, he commands the light and never hurries.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain color as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2027-01-01T09:29:35Z",
+  "terms": {
+    "read_on": "2027-01-01",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-01/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-01/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2027-01-01/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u14/still/battle/level-0-1/generated.png",
+      "sha256": "9cc1b56812424f82ccbd640b37b61aafa7d1d820e5a7020c03756679ec270e2e"
+    }
+  ],
+  "request_id": "01a2d095-508a-72f1-8548-c42b5c8d94b3",
+  "reservation": "76e626e32c724379a0f91b67ace91d32",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.092262723,
+    "state": "reported",
+    "estimate_usd": 0.6436,
+    "basis": "at most 2252 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

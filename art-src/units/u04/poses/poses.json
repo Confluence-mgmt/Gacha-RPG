@@ -1,0 +1,29 @@
+{
+ "air": {
+  "serves": [
+   "dive",
+   "up"
+  ],
+  "x": 12
+ },
+ "coil": {
+  "serves": [
+   "wind",
+   "rush",
+   "roar"
+  ],
+  "x": 2
+ },
+ "deep": {
+  "serves": [
+   "low"
+  ],
+  "x": 5
+ },
+ "jab": {
+  "x": -14
+ },
+ "struck": {
+  "x": 6
+ }
+}

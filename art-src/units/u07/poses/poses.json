@@ -1,0 +1,20 @@
+{
+ "bash": {
+  "serves": [
+   "push"
+  ]
+ },
+ "brace": {
+  "serves": [
+   "wall"
+  ],
+  "x": 1
+ },
+ "final": {},
+ "slam": {
+  "serves": [
+   "rest"
+  ]
+ },
+ "struck": {}
+}

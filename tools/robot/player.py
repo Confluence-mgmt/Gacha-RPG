@@ -21,8 +21,7 @@ class Frozen(Red):
 
 class Player:
     def __init__(self, line, folder, hello, hand="thumb"):
-        line.settimeout(FROZEN)
-        self.stream, self.folder, self.hello, self.hand = line.makefile("rw", encoding="utf-8", newline="\n"), Path(folder), hello, hand
+        self.line, self.stream, self.folder, self.hello, self.hand = line, line.makefile("rw", encoding="utf-8", newline="\n"), Path(folder), hello, hand
         (self.folder / "pictures").mkdir(exist_ok=True)
         self.taps = open(self.folder / "taps.txt", "a", encoding="utf-8")
         self.number, self.ms, self.page, self.finds, self.measured = 0, 0, "", [], set()
@@ -31,6 +30,7 @@ class Player:
 
     def ask(self, order):
         answer = {"alive": 0}
+        self.line.settimeout(FROZEN)
         try:
             self.stream.write(order + "\n"); self.stream.flush()
             while "alive" in answer:

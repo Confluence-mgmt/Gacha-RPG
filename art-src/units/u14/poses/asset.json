@@ -1,0 +1,92 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u14",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "throw": {
+   "from": "art-src/units/u14/still/motion_throw/level-0-1/generated.png",
+   "sha256": "f45e7221b5ad173b377b81327e5e662841c64e980017a3a01965ba4e3382fddc",
+   "file_sha256": "dc0b5ef5e4ebdf0ce3b0c861b5dd63c93b6d12942095cb1ebc06b1886cde0125",
+   "cell": [
+    8.001,
+    7.997
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "turned": "his weapon by 16 degrees about his hand: no pixel drawn, by_code.turned"
+  },
+  "high": {
+   "from": "art-src/units/u14/still/motion_high/level-0-1/generated.png",
+   "sha256": "4749ad4e9dbe630e33594421f357e4d65dae31082b2e7f4056aab04fd0559783",
+   "file_sha256": "a881648f91f824732f66fd5499e53d7f880ebb337d4ef4b05ac0b42957474bb5",
+   "cell": [
+    8.0,
+    8.001
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "turned": "his weapon by -9 degrees about his hand: no pixel drawn, by_code.turned"
+  },
+  "aim": {
+   "from": "art-src/units/u14/still/motion_aim/level-0-1/generated.png",
+   "sha256": "c7725eb79bff0a155db2d1cd831c3c0bf319aee0a58c62049c024322e72729fa",
+   "file_sha256": "182b43bbd5e965ad7028b39feac113d65d0a01ac658867405ffc79e55e5b95b7",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "turned": "his weapon by -16 degrees about his hand: no pixel drawn, by_code.turned"
+  },
+  "struck": {
+   "from": "art-src/units/u14/still/motion_struck/level-0-1/generated.png",
+   "sha256": "eb19473b0aef338bb478acc937d384538087a1d9a5e4aeed986d008e844429f1",
+   "file_sha256": "3f46f80ba8339e7341610fe52680c52f99c3d6b5ae32be21ba58a1dacb1c9e7b",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "final": {
+   "from": "art-src/units/u14/still/motion_final/level-0-1/generated.png",
+   "sha256": "c4ad3e48d798cdb3d487cf723d287d0604b1d7bbd66902bd65b793015ca68384",
+   "file_sha256": "0e5ef1cdc16c8c5fcf7b2d03aefb0a4906b9bf4a8603bcbfbf427519af57a047",
+   "cell": [
+    8.0,
+    7.987
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 136 px high from sole to the top of the head, the still 192. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  }
+ }
+}

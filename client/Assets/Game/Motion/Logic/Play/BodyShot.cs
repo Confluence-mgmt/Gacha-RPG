@@ -17,7 +17,7 @@ namespace Game.Motion
         public const float ShadowWide = 170, ShadowHigh = 38, ShadowStrong = .6f;
 
         internal BodyShot(string? picture, float x, float y, float ground, bool looksRight, float rot, int rows, int columns, int sway, bool isFire, int ghosts, float fromX, float fromY,
-            float shadowWidth, float shadowAlpha, int order, float homeX, float ghostShare = 1)
+            float shadowWidth, float shadowAlpha, int order, (float X, float Y) home, float ghostShare = 1)
         {
             Picture = picture;
             X = x;
@@ -35,7 +35,7 @@ namespace Game.Motion
             ShadowWidth = shadowWidth;
             ShadowAlpha = shadowAlpha;
             Order = order;
-            HomeX = homeX;
+            Home = home;
             GhostShare = ghostShare;
         }
 
@@ -78,8 +78,13 @@ namespace Game.Motion
         /// <summary>So many places further to the front than his row says (FigurePlace.Order), or below 0 to the back: he strikes in front of whom he strikes.</summary>
         public int Order { get; }
 
-        /// <summary>Where BattleStage puts him: Fight.Place on whole pixels.</summary>
-        public float HomeX { get; }
+        /// <summary>
+        /// Where BattleStage puts his holder: Fight.Place on whole pixels. That is his own row, also while he stands on the line of whom he strikes: <see cref="Ground"/> is another one then.
+        /// </summary>
+        public (float X, float Y) Home { get; }
+
+        /// <summary>From the holder to a place on the canvas, as Unity counts: up is more. Whatever hangs on the holder is laid with this, body, after-images and shadow.</summary>
+        public (float Right, float Up) FromHolder(float x, float y) => (x - Home.X, Home.Y - y);
 
         /// <summary>The after-image number 1 is next to him.</summary>
         public (float X, float Y, float Alpha) Ghost(int number, float perUnit)

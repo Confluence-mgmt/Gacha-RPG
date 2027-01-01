@@ -1,0 +1,93 @@
+{
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Sable. final: the last blow of the Super, seen nowhere else. final was bought once and thrown away (a fifth too small, bare knees): until it is right the Super ends in deep.",
+ "unit": "u15",
+ "person": "slender witch, a grown woman of thirty four with a proud grown face, same long dark hair, same large pointed dark violet hat with a violet band, dark dress closed to the neck with long sleeves, violet sash, dark tights, dark boots",
+ "manner": "slow, proud and dangerous, every blow is one long round curve",
+ "weapon": "the great scythe, one straight brown wooden pole taller than she is, a dark steel socket, one long curved blade of pale violet steel, and one small lantern with magenta light that hangs from the socket",
+ "references": [
+  "art-src/units/u15/still/battle_2/level-0-1/generated.png"
+ ],
+ "sheets": {
+  "motion_back": [
+   {
+    "name": "back",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
+    "shows": "She winds up far for a wide cut, shoulders turned away to the right, a sly look over her shoulder to the left, skirt and hair swing to the left.",
+    "weapon": "Both closed hands hold the pole low behind her at the right, the blade is far behind her at the upper right.",
+    "stands": "She floats, both knees bent, the toes point down.",
+    "serves": [
+     "up",
+     "reap"
+    ],
+    "x": 13,
+    "shorter": [
+     [
+      174,
+      212,
+      10
+     ]
+    ]
+   }
+  ],
+  "motion_wide": [
+   {
+    "name": "wide",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
+    "shows": "The end of a wide level cut from the right to the left, the body turned with it, a cold smile, hair and skirt swing behind her to the right.",
+    "weapon": "Both closed hands hold the pole level before her, the blade is far out at the left with its point towards the ground.",
+    "stands": "She floats, one leg stretched back to the right, the toes point down.",
+    "x": 8
+   }
+  ],
+  "motion_deep": [
+   {
+    "name": "deep",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
+    "shows": "She pulls the scythe down through the enemy, body bent forward to the left, eyes wide open, hair and skirt stand up behind her.",
+    "weapon": "Both closed hands press the pole down before her, the blade is at the lower left just above the height of her boots.",
+    "stands": "She floats, both knees drawn up behind her, the soles point to the right.",
+    "x": 0,
+    "erase": [
+     [
+      116,
+      70,
+      131,
+      86
+     ]
+    ],
+    "erase_why": "the stump of the pole that stuck out above her hat"
+   }
+  ],
+  "motion_struck": [
+   {
+    "name": "struck",
+    "where": "THE DRAWING, faces left",
+    "shows": "She is struck hard from the left, head thrown back to the right, eyes squeezed shut, teeth clenched, the hat stays on, hair flies to the left.",
+    "weapon": "One closed hand still holds the scythe, which leans back to the right behind her, the other arm is flung forward to the left with an open hand.",
+    "stands": "One heel digs into the ground at the left, the other foot has slipped back to the right.",
+    "x": 4,
+    "seen": "Six in a hundred smaller than the still, held side by side: the lantern is 14.5 squares wide and not 15.5. It is seen for four pictures of a blow she takes, and a smaller fault than the 12 in a hundred that docs/MOTION.md took for a fall."
+   }
+  ]
+ },
+ "later": {
+  "motion_high": [
+   {
+    "name": "high",
+    "where": "THE DRAWING, faces left",
+    "shows": "She rises out of a cut from below, body stretched in a proud curve, chin lifted, hair and skirt pulled down below her.",
+    "weapon": "Both closed hands lift the pole up, the blade is high above her hat and its point looks to the left.",
+    "stands": "She floats upright, legs long and close together, the toes point down."
+   }
+  ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
+    "shows": "She has spun once round and ends with her back half turned to us, a cold look over her shoulder to the left, skirt and hair stand out in a wide round circle.",
+    "weapon": "Both closed hands swing the pole low round her, the blade is far out at the lower left with its edge forward.",
+    "stands": "She floats, legs crossed at the ankles, the toes point down."
+   }
+  ]
+ }
+}

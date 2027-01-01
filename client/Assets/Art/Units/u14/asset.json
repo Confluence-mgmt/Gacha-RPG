@@ -1,12 +1,19 @@
 {
-  "about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).",
+  "about": "One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).",
   "tool": "art-src/units/by_code.py u14",
-  "sources": "art-src/units/u14/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here",
+  "sources": "art-src/units/u14/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. The drawings: art-src/units/u14/poses, bought, with their papers in asset.json there",
   "still": "cae3f349968a451bb8f33f43bd9c61cc1ba2e40947f8991dc777b663bcc3d7d9",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "a376d23b8c581dd822c6daba96ba7ee500b8e05ec3ca5e3d09364a743df46003",
-  "atlas": "932e59d319e2d8945dda6373f0d64910bf6917fceb12b538b0b711d017a08a46",
+  "animation": "bb1607588b2b84c5c828404d988c96643fefd11a24e3a94d47600d9b6c131893",
+  "atlas": "5d3d6906f56056114485eeafa4fe7e065484b6e1ca4aaf35aba24e6d87cabe22",
+  "drawings": {
+    "aim": "182b43bbd5e965ad7028b39feac113d65d0a01ac658867405ffc79e55e5b95b7",
+    "final": "0e5ef1cdc16c8c5fcf7b2d03aefb0a4906b9bf4a8603bcbfbf427519af57a047",
+    "high": "a881648f91f824732f66fd5499e53d7f880ebb337d4ef4b05ac0b42957474bb5",
+    "struck": "3f46f80ba8339e7341610fe52680c52f99c3d6b5ae32be21ba58a1dacb1c9e7b",
+    "throw": "dc0b5ef5e4ebdf0ce3b0c861b5dd63c93b6d12942095cb1ebc06b1886cde0125"
+  },
   "showcases": {
     "where": "Resources/Showcase/u14/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
     "tool": "client/Assets/Art/Heroes/Paint~/cut.py u14, then art-src/u01/showcase/heroes.py u14. No model paints here and nothing was bought",
