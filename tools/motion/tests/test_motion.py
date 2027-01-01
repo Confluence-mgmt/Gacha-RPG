@@ -322,7 +322,7 @@ class Motion(unittest.TestCase):
     def test_a_job_for_drawings(self):
         for h, name, poses in [(h, *one) for h in (json.loads(p.read_text()) for p in sorted(HERE.glob('drawings_u*.json'))) for one in h['sheets'].items()]:
             job = drawings.job(h, name, 'size.png')
-            self.assertIn('FOUR' if len(poses) == 4 else 'TWO', job['prompt'])
+            self.assertIn({4: 'FOUR', 2: 'TWO', 1: 'ONE'}[len(poses)], job['prompt'])
             self.assertEqual('size.png', job['references'][-1])  # a plan of the poses may stand before it
             self.assertEqual(('2K', '1:1', 'still'), (job['resolution'], job['shape'], job['kind']))
             for words in ('No light and no effects', 'no smear', 'Size is the most important thing', 'hard edges'): self.assertIn(words, job['prompt'])
