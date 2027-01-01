@@ -32,9 +32,9 @@ namespace Game.Quests
             var tint = together.Tint == "off" ? "off" : null;
             yield return Make.Part(Together + "/Boss", "art", "top", 590, Top + 30, Wide - 20, Wide - 20, e => (e.Art, e.Tint) = ("boss", tint));
             // Three who stand before him, the middle one in front.
-            var heroes = new[] { "u05", "u03", "u02" };
+            var heroes = new[] { "u05", "u04", "u02" };
             foreach (var i in new[] { 0, 2, 1 })
-                yield return Make.Part(Together + "/Hero/" + i, "art", "top", 563 + 112 * i, Top + 455, 254, 231, e => (e.Art, e.Tint) = (BannerArt.Hero(heroes[i]), tint));
+                yield return Make.Part(Together + "/Hero/" + i, "art", "top", 578 + 122 * i, Top + 376, 200, 322, e => (e.Art, e.Tint) = (Things.Figure(heroes[i]), tint));
             yield return Make.Text(Together + "/Cost", "top", 580, Top + High + 10, Wide, 56, cost, "number", "center");
             yield return Make.Part(Rooms, "banner-card", "top", 57, Top + High + 90, 966, 220, e =>
                 (e.Form, e.Art, e.Text, e.Text3) = ("place", BannerArt.Join, words.Text(TextIds.RoomsHow), words.Text(TextIds.RoomsLine, ("units", Desk.Config.Combat.Battle.UnitsPerParty))));
