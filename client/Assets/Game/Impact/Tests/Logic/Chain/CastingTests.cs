@@ -48,13 +48,10 @@ namespace Game.Impact.Tests
                         }
                 });
             Assert.That(casts, Is.GreaterThan(100));
-            Assert.Multiple(() =>
-            {
-                Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(NearlyAll), "who works on an Arts");
-                Assert.That(free / (float)all, Is.GreaterThanOrEqualTo(NearlyAll), "behind a boss");
-                Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(NearlyAll), "on one spot");
-                Assert.That(longest.Seconds, Is.LessThanOrEqualTo(ToPass), longest.Who);
-            });
+            Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(NearlyAll), "who works on an Arts");
+            Assert.That(free / (float)all, Is.GreaterThanOrEqualTo(NearlyAll), "behind a boss");
+            Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(NearlyAll), "on one spot");
+            Assert.That(longest.Seconds, Is.LessThanOrEqualTo(ToPass), longest.Who);
         }
 
         /// <summary>It is a picture and no more: the same fight with the same flicks is the same one in the sim.</summary>

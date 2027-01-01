@@ -18,6 +18,7 @@
         "Game.UiKit",
         "Game.UiKit.Tests",
         "UnityEngine.UI",
+        "Unity.InputSystem",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
