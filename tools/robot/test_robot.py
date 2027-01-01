@@ -141,6 +141,25 @@ class Play(unittest.TestCase):
         green, report, *_ = self.play(pages)
         self.assertFalse(green); self.assertIn('DEAD END: on the page "Portal" nothing leads on or back', report)
 
+    def test_only_what_a_finger_reaches_is_tapped(self):
+        """Under another thing, or only there to say why not: a player gets nowhere with it, so the robot does not either."""
+        for why in ("covered", "dull"):
+            with self.subTest(why):
+                pages = first_days(); pages["Chosen"][why] = ["Go"]
+                green, report, taps, _ = self.play(pages)
+                self.assertFalse(green); self.assertIn('DEAD END: on the page "Chosen" nothing leads on or back', report)
+                self.assertIn("there is nothing to tap", report); self.assertNotIn('"Go"', taps)
+
+    def test_the_alarm_of_the_app_ends_the_run(self):
+        """Also in the middle of something that looks at nothing itself, such as a long wait."""
+        calls = []
+        def waits(p):
+            for second in range(30): p.wait(1000); calls.append(second)
+        green, report, _, out = self.play({"first": "Nothing", "Nothing": {}}, self.script(waits))
+        self.assertFalse(green); self.assertIn('DEAD END: on the page "Nothing" nothing leads on or back', report)
+        self.assertLess(len(calls), 11); self.assertGreater(len(calls), 7)
+        self.assertTrue(list((out / "pictures").glob("*DEAD-END.png")))
+
     def test_a_page_that_changed_is_red_in_other_words(self):
         pages = first_days(); pages["Starter"]["ways"] = {"Another": "Chosen"}
         green, report, *_ = self.play(pages)
@@ -158,7 +177,7 @@ class Play(unittest.TestCase):
         self.assertLess(max(map(abs, offs)), 20)
         size = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate", "-of", "csv=p=0", out / "film.mp4"], capture_output=True, text=True).stdout.split()
         self.assertEqual(["h264,108,192,30/1", "aac,0/0"], size)
-        for fault, words in (({"late": 6}, r"comes \+(19|20)\d ms after"), ({"lost": 10}, "s of pictures have"), ({"late": 900}, "no beep")):
+        for fault, words in (({"late": 6}, r"comes \+(19|20)\d ms after"), ({"lost": 10}, "s of pictures have"), ({"late": 900}, "no beep"), ({"silent": True}, "the game is silent")):
             with self.subTest(fault):
                 green, report, *_ = self.play(first_days() | fault, script, with_film=True)
                 self.assertFalse(green); self.assertRegex(report, words)

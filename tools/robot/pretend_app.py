@@ -1,4 +1,4 @@
-"""For test_robot.py: speaks as the real app does (client/Assets/Game/Robot/RobotRunner.cs), draws a small grey picture and hums. pages: {name: {"ways": {id: next page or None}, "wait": next page by itself after a second}}.
+"""For test_robot.py: speaks as the real app does (client/Assets/Game/Robot/RobotRunner.cs), draws a small grey picture and hums. pages: {name: {"covered": [ids under something], "dull": [ids that only say why not], "ways": {id: next page or None}, "wait": next page by itself after a second}}.
   python3 pretend_app.py <pages.json> -screen-width 108 ... -robot <port> -robot-pictures 30 [-robot-film]
 """
 import array, json, math, socket, sys
@@ -29,6 +29,8 @@ def one(white=False):
     if film:
         film[0].sendall(bytes([255 if white else 60]) * (width * height * 3))
         sound = array.array("f", [0]) * (round(rate * step) * 2)
+        if not pages.get("silent"):
+            for i in range(0, len(sound), 2): sound[i] = sound[i + 1] = 0.02 * math.sin(2 * math.pi * 200 * (picture * step + i / 2 / rate))
         for begin in beeps:
             for i in range(0, len(sound), 2):
                 at = picture * step + i / 2 / rate - begin
@@ -50,7 +52,7 @@ for order in talk:
     if kind == "look":
         if rest: open(rest[0], "wb").write(b"\x89PNG")
         fight = pages[page].get("fight")
-        say(now({"ways": [{"screen": page, "id": id, "at": spot(i), "text": id, "dull": False, "reached": True} for i, id in enumerate(ways())], "layouts": [], **({"fight": {"tick": picture, **fight}} if fight else {})}))
+        say(now({"ways": [{"screen": page, "id": id, "at": spot(i), "text": id, "dull": id in pages[page].get("dull", []), "reached": id not in pages[page].get("covered", [])} for i, id in enumerate(ways())], "layouts": [], **({"fight": {"tick": picture, **fight}} if fight else {})}))
         continue
     numbers = list(map(float, rest))
     if kind in ("tap", "swipe", "drag") and not (0 <= numbers[0] < width and 0 <= numbers[1] < height): say({"refused": "beside the glass"}); continue

@@ -90,6 +90,18 @@ def beep(film, near, reach=0.4):
     return begin + (next(i for i, v in enumerate(heard) if v >= most / 2) * hop + window / 2) / LISTEN
 
 
+QUIET = 0.003  # of full loudness, about -50 dB: nobody hears that
+ENOUGH = 5  # seconds between the claps, or the film is too short to say anything about the game
+
+
+def heard(film, begin, end):
+    """(half seconds in which one hears something, all half seconds) of the game itself, between the two claps."""
+    data = run("ffmpeg", "-loglevel", "error", "-ss", f"{begin:.3f}", "-t", f"{end - begin:.3f}", "-i", film, "-vn", "-ac", "1", "-ar", str(LISTEN), "-f", "f32le", "-").stdout
+    sound, half = array.array("f", data[:len(data) // 4 * 4]), LISTEN // 2
+    parts = [sound[at:at + half] for at in range(0, len(sound) - half + 1, half)]
+    return sum(math.sqrt(sum(v * v for v in part) / half) >= QUIET for part in parts), len(parts)
+
+
 def proof(film, lengths, claps=2):
     """(faults, what was measured) of a finished film."""
     faults, said = [], []
@@ -99,8 +111,13 @@ def proof(film, lengths, claps=2):
     seen = whites(film)
     if len(seen) < claps: faults.append(f"{len(seen)} white pictures of the clap are in the film, and not {claps}")
     for at in ([seen[0], seen[-1]] if len(seen) > 1 else seen):
-        heard = beep(film, at)
-        if heard is None: faults.append(f"no beep at the white picture of second {at:.2f}: the film has no sound there"); continue
-        said.append(f"clap at {at:.2f} s: the sound comes {(heard - at) * 1000:+.0f} ms after the picture")
-        if not -EARLY <= heard - at <= LATE: faults.append(said[-1])
+        beeps = beep(film, at)
+        if beeps is None: faults.append(f"no beep at the white picture of second {at:.2f}: the film has no sound there"); continue
+        said.append(f"clap at {at:.2f} s: the sound comes {(beeps - at) * 1000:+.0f} ms after the picture")
+        if not -EARLY <= beeps - at <= LATE: faults.append(said[-1])
+    # The beep is ours. What counts is whether the game makes a sound.
+    if len(seen) > 1 and seen[-1] - seen[0] >= ENOUGH:
+        loud, all_parts = heard(film, seen[0] + 0.3, seen[-1] - 0.1)
+        said.append(f"the game itself is heard in {loud / 2:g} of {all_parts / 2:g} s")
+        if not loud: faults.append("the game is silent: nothing is heard but our own beep")
     return faults, said
