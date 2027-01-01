@@ -21,7 +21,8 @@
 4. Growing pages and teams use their room (finds 20 and 21)
 5. The person's list of 28 December for the team page holds: red for Ascended, level, light of the element, Material list, Crests, Sell -> report with pictures
 6. Fresh blind judges (pictures only, before and after in changed order): after is better on every changed page, at least 12 of 14 or only an artist's skin missing
+7. The team strip lives on all three pages that show it: each hero plays the idle it has in the fight, started a little apart; a hero without one rises and sinks by 2 pixels; off with the calm setting -> `TeamStripTests.NobodyStandsStill` (`docs/tickets/round-2-feel.md`, find 1); values that may still grow pulse (find 14)
 
-**Must-hold:** 1, 3, 5
+**Must-hold:** 1, 3, 5, 7
 
 **Notes:** Round 2 of the test team, 1 January 2027, on commit a5891a12. The sizes in the finds are starting values: the picture decides.
