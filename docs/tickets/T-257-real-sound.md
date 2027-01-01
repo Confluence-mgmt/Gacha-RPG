@@ -8,7 +8,7 @@
 
 **Borrows:** Recordings and music whose maker put them under CC0 on their own page; the usual way to build a blow (contact, body, weight, tail) and to make room for it (buses, ducking, priority); loudness after ITU-R BS.1770
 
-**Owns:** `client/Assets/Game/Sound/`, `client/Assets/Game/App/Logic/Cues.cs`, `client/Assets/Game/App/Logic/Mix.cs` (new), `client/Assets/Game/Impact/Speaker.cs`, `client/Assets/Game/Impact/Logic/Sounds.cs`, `client/Assets/Game/Impact/Logic/BlowSounds.cs` (new), the sounds in `client/Assets/Game/Impact/Logic/ImpactShow.cs`, `client/Assets/Game/SummonScreens/PortalSound.cs`, `client/Assets/Game/BattleOverlay/Logic/FightCues.cs`, `config/impact.json` (`sound`), `tools/sounds/`
+**Owns:** `client/Assets/Game/Sound/`, `client/Assets/Game/App/Logic/Cues.cs`, `client/Assets/Game/App/Logic/Mix.cs` (new), `client/Assets/Game/Impact/Speaker.cs`, `client/Assets/Game/Impact/Logic/Sounds.cs`, `client/Assets/Game/Impact/Logic/BlowSounds.cs` (new), the sounds in `client/Assets/Game/Impact/Logic/ImpactShow.cs`, `client/Assets/Game/SummonScreens/PortalSound.cs`, `client/Assets/Game/BattleOverlay/Logic/FightCues.cs`, the event `Swiped` in `client/Assets/Game/BattleOverlay/Logic/Hands.cs`, one line in `client/Assets/Game/Impact/ImpactScreen.cs`, `client/Assets/Game/Impact/Resources/Blows/` (new), the sounds in `client/Assets/Art/Placeholder/asset.json`, `FightMixTests` and `HeardFight` in FirstSession, `config/impact.json` (`sound`), `tools/sounds/`
 
 **Stays out of:** voices, anything bought or made by a paid model, pictures, lengths of a cut-in, the sound buffer (T-243), `Overlay.cs` (T-221), `CutInShow.cs` (T-217)
 
@@ -20,7 +20,7 @@
 3. Four versions of what comes often, never the same file twice in a row -> `BlowTests.NeverTheSameTwice`
 4. In loudness: basic, skill, critical, Arts, Break, each at least 2 dB over the one before; each has an edge and a weight, and none is a bell -> `BlowFileTests`
 5. The first fight as a whole: loud enough for a phone and nothing clips -> `FightMixTests`
-6. A blow is heard in the picture in which it lands, and what builds up before the heavy blow of an Arts ends exactly there, also after a pause -> `BlowTests.TheRiseEndsAtTheBlow`
+6. A blow is heard in the picture in which it lands, and what builds up before the heavy blow of an Arts ends exactly there, also after a pause -> `FightMixTests.TheRiseEndsAtTheBlow`, `FightMixTests.EachHeavyBlowComesWithItsPicture`
 7. Every file can be made again by one script from the named sources -> `tools/sounds/README.md`
 
 **Must-hold:** 1, 2, 3, 5

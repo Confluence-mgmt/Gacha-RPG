@@ -101,12 +101,41 @@ namespace Game.BattleOverlay.Tests
             var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
             using var ear = new Ear();
             new FightCues(desk.Fight, Words, null).Begin(desk.Overlay.Hands);
-            desk.Rest(.1f);
+            Assert.AreEqual(Cue.Roar, ear.Hear(_ => desk.Rest(Fights.Picture), 100).First(), "the giant says that he is there");
             desk.Overlay.Hands.Pressed(new TouchPlace(PlaceKind.Card, 0), 10, 10);
             Assert.AreEqual(Cue.Tap, ear.Strongest);
             Assert.AreEqual(0, Readiness.ArtsLevel(desk.Overlay.Mine[0].Unit), "nothing for an Arts yet");
             desk.Overlay.Hands.Flicked(0);
             Assert.AreEqual(Cue.Refused, ear.Strongest);
+        }
+
+        /// <summary>A giant roars once, as his fight begins. Heroes say that they go and that they are ready, and who falls is heard.</summary>
+        [Test]
+        public void WhoComesWhoGoesAndWhoFalls()
+        {
+            var fight = Fights.Start(1);
+            using var ear = new Ear();
+            var said = new List<Cue>();
+            new FightCues(fight, Words, null).Begin();
+            var strongest = Cues.Listener!;
+            Cues.Listener = cue => { said.Add(cue); strongest(cue); };
+            var (skills, falls) = (0, 0);
+            fight.Ticked += () =>
+            {
+                for (var i = 0; i < fight.Events.Count; i++)
+                {
+                    var e = fight.Events[i];
+                    if (e.Type == BattleEventType.ActionStarted && e.Source >= 0 && !fight.Figures[e.Source].IsEnemy && (ActionSlot)e.Kind == ActionSlot.Skill) skills++;
+                    if (e.Type == BattleEventType.UnitDied && e.Target >= 0) falls++;
+                }
+            };
+            ear.Hear(ms => fight.Pass(ms / 1000), 120_000);
+            Assert.AreEqual(1, said.Count(c => c == Cue.Roar));
+            Assert.AreEqual(Cue.Roar, said[0]);
+            Assert.Greater(skills, 0);
+            Assert.AreEqual(skills, said.Count(c => c == Cue.SkillCalled));
+            Assert.AreEqual(falls, said.Count(c => c is Cue.EnemyFalls or Cue.HeroFalls));
+            Assert.Greater(said.Count(c => c == Cue.ArtsReady), 0);
         }
 
         private sealed class Far : IFightSource
