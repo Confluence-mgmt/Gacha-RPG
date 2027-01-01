@@ -63,17 +63,27 @@ namespace Game.BattleOverlay
         /// <param name="spares">Nothing that is spared either.</param>
         public bool IsFree(Box box, float air = Air / 2, bool spares = false) => FreeOf(box, air, spares ? _sparedCount : 0);
 
-        /// <summary>So much air is enough over and under what stands in a gap.</summary>
-        internal const float TightAir = 4;
+        /// <summary>So much air is enough over and under what settles into a gap, and with so much it stays there.</summary>
+        internal const float TightAir = 4, KeptAir = 1;
 
-        /// <summary>Something hangs a little into this place from above, and under it is a gap that is hardly higher than what goes in there. Then that is its place, with less air. Else it stays as it was.</summary>
+        /// <summary>
+        /// Something hangs a little into this place from above, and under it is a gap that is hardly higher than what goes in there. Then that is its place, with less air. So far down it is, 0: it stays as it was.
+        /// </summary>
         /// <param name="most">So far down it may go.</param>
-        public (Box Wants, float Air) IntoGap(Box wants, float most)
+        /// <param name="last">So far down it was in the picture before. It stays there as long as that is free, or it would tremble at the edge of the gap.</param>
+        public float IntoGap(Box wants, float most, float last = 0)
         {
-            if (!IsFree(Inside(wants), spares: true))
-                for (var down = 1; down <= most; down++)
-                    if (IsFree(Inside(wants.Moved(0, down)), TightAir, true)) return (wants.Moved(0, down), TightAir);
-            return (wants, Air / 2);
+            if (last > 0 && Fits(last, KeptAir)) return last;
+            if (IsFree(Inside(wants), spares: true)) return 0;
+            float first = 0, end = 0;
+            for (var down = 1; down <= most; down++)
+            {
+                if (Fits(down, TightAir)) (first, end) = (first > 0 ? first : down, down);
+                else if (first > 0) break;
+            }
+            return (first + end) / 2; // in the middle of the gap: both of its edges move
+
+            bool Fits(float down, float air) => IsFree(Inside(wants.Moved(0, down)), air, true);
         }
 
         /// <summary>The nearest free place, for whoever cannot stay where he wants to be. False: there is none.</summary>
@@ -145,7 +155,7 @@ namespace Game.BattleOverlay
 
         private readonly float _aside, _up, _down;
         private readonly bool _goesBack, _leavesFaces;
-        private float _x, _y;
+        private float _x, _y, _nearer;
         private double _freeSince;
 
         /// <param name="aside">So far it may be from where it wants to be, or nobody knows any more whose it is.</param>
@@ -155,7 +165,7 @@ namespace Game.BattleOverlay
 
         public bool IsPlaced { get; private set; }
 
-        public void Leave() => (_x, _y, IsPlaced) = (0, 0, false);
+        public void Leave() => (_x, _y, _nearer, IsPlaced) = (0, 0, 0, false);
 
         /// <summary>It has a place, and nobody took it.</summary>
         public bool Stands(Board board, Box wants) => IsPlaced && board.IsFree(board.Inside(wants.Moved(_x, _y)));
@@ -163,22 +173,26 @@ namespace Game.BattleOverlay
         /// <summary>It is where it wants to be, or keeps its distance from there, or finds another place. Null: there is none, and it gives way.</summary>
         /// <param name="longer">So much further aside it may be, because he to whom it belongs is longer than usual.</param>
         /// <param name="lower">So much further down it may go to leave a face.</param>
-        /// <param name="air">So much is enough round its own place. Less than usual where it stands in a gap that is only a little higher than it is.</param>
-        public Box? Put(Board board, Box wants, double now, float longer = 0, float lower = 0, float air = Board.Air / 2)
+        /// <param name="gap">So far down its own place may move into a gap (Board.IntoGap). Only its own place: who stands aside keeps his distance from where he wanted to be, whatever opens or closes there.</param>
+        public Box? Put(Board board, Box wants, double now, float longer = 0, float lower = 0, float gap = 0)
         {
-            var own = board.Inside(wants);
             var isAway = _x != 0 || _y != 0;
+            // Into the gap as he comes, not later: a name that is being read makes no step.
+            _nearer = gap > 0 && (!IsPlaced || isAway || _nearer > 0) ? board.IntoGap(wants, gap, isAway ? 0 : _nearer) : 0;
+            var air = _nearer > 0 ? Board.KeptAir : Board.Air / 2;
+            var own = board.Inside(wants.Moved(0, _nearer));
             if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, air, _goesBack)) return Take(board, own);
             if (isAway && _goesBack)
             {
-                if (!board.IsFree(own, Math.Min(2 * air, Board.Air), true)) _freeSince = now;
+                if (!board.IsFree(own, _nearer > 0 ? Board.TightAir : Board.Air, true)) _freeSince = now;
                 else if (now - _freeSince > WaitsTicks)
                 {
                     (_x, _y) = (0, 0);
                     return Take(board, own);
                 }
             }
-            var near = new Box(own.MiddleX - _aside - longer, own.MiddleY - _up, 2 * (_aside + longer), _up + _down);
+            var from = board.Inside(wants);
+            var near = new Box(from.MiddleX - _aside - longer, from.MiddleY - _up, 2 * (_aside + longer), _up + _down);
             var at = board.Inside(wants.Moved(_x, _y));
             if (IsPlaced && new Box(near.X, near.Y, near.Width, near.Height + lower).Holds(at.MiddleX, at.MiddleY) && board.IsFree(at, spares: _leavesFaces)) return Take(board, at);
             float x, y;
