@@ -142,6 +142,9 @@ namespace Game.Results.Tests
             Assert.IsNull(((DropsPage)_menu.Desk.Page!).Now);
             Assert.AreEqual("x39", _menu.Part("Total/xp_big").Text);
             _menu.Pass(300);
+            Tap("Drop/1");
+            StringAssert.Contains(PaperMenu.Words.Text("home.about.xp"), _menu.Part("Box").Text2, "what it is for");
+            Tap("Close");
             Tap("Drop/2");
             Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), _menu.Part("Box").Text);
             Tap("Close");

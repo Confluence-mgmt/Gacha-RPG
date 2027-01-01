@@ -31,6 +31,7 @@ namespace Game.SummonScreens.Tests
             public override IEnumerable<Element> Parts() => Array.Empty<Element>();
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// One answer after the way back comes late, each in its turn: after the portal was opened and closed. "early": he is back before the
         /// answer to the pull itself. "front": the app was away and comes to the front, so all is asked twice. "scene": another scene lay between.
@@ -81,6 +82,7 @@ namespace Game.SummonScreens.Tests
             }
             Assert.Greater(lag, 5, "each call was late once");
         }
+#endif
 
         /// <summary>He goes on while the page looks back, at each of its calls. The portal does not open over the next page, and opens when he is back. Nothing is
         /// asked for it meanwhile either.</summary>

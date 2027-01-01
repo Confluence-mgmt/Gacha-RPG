@@ -20,7 +20,8 @@ namespace Game.UiKit.Tests
             var rows = layout.Elements.Where(e => e.At == Placing.List).ToArray();
             Assert.AreEqual(150 * 1.3f, large.Rect(rows[3]).Height, .01f);
             Assert.AreEqual(166 * 1.3f, large.Rect(rows[4]).Y - large.Rect(rows[3]).Y, .01f);
-            Assert.AreEqual(drawn.Window, large.Window, "only what is in the window is taller");
+            Assert.AreEqual(drawn.Window.Y, large.Window.Y, "only what is in the window is taller");
+            foreach (var placing in new[] { drawn, large }) Assert.IsTrue(rows.Select(placing.Rect).All(r => r.Y >= placing.Window.Bottom - 3 || r.Bottom <= placing.Window.Bottom + 3), "both end with a whole row");
             Assert.AreEqual(large.Window.Bottom, large.Rect(rows[11]).Bottom + 10 - large.ListWay, .1f, "its end can still be reached");
 
             // How far it is pushed is said as drawn, so that LongList finds its rows, and stays when the size of the words changes.
@@ -176,6 +177,7 @@ namespace Game.UiKit.Tests
             public void Alter(string part, Piece piece) => Altered.Add(piece);
             public void Touch(string part, Box place, Hand hand) { }
             public void Pose(string part, Pose pose) { }
+            public void LetThrough() { }
             public void Light(string part, Box place) { }
             public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
             public void ShowWords(bool on) { }

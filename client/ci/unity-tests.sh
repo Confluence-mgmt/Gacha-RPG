@@ -13,7 +13,52 @@ case $what in tests | pictures) ;; phone | linux) : "${NUMBER:?unity: which buil
 cd "$(dirname "$0")/.."
 . ci/versions.sh
 log=$(mktemp -d)
-mkdir -p Build/tests
+mkdir -p Build/tests Library
+# What the last lines of a run say: each suite of tests with its end, and how many tests passed of how many there are. In Library, which Git and
+# ci/handover.py leave alone: the step for the pictures and ci/pictures.py say it once more.
+said=Library/suites.txt
+[ "$what" != tests ] || rm -f "$said"
+plan=() told=
+declare -A end_of=() words_of=() out_of=() last_log=()
+# ended <suite> <kind> [words] [tests that were left out]. whole: it ran to its end, also when tests are red. without: all but some. short: its report does not hold all. open: what began is counted. cut, none: no more is known.
+ended() { end_of[$1]=$2 words_of[$1]=${3:-} out_of[$1]=${4:-0}; }
+tell() {
+  [ -z "$told" ] && [ "${#plan[@]}" -gt 0 ] || return 0
+  told=yes
+  local name
+  for name in "${plan[@]}"; do printf '%s\t%s\t%s\t%s\t%s\n' "$name" "${end_of[$name]:-none}" "${words_of[$name]:-had no turn}" "${out_of[$name]:-0}" "$log/${last_log[$name]:-none}"; done > "$log/suites"
+  if [ "$what" = pictures ]; then
+    [ -f "$said" ] || echo "unity: NOTHING is known of the tests before the pictures" > "$said"
+    cat "$said"
+  fi
+  python3 -I - "$log/suites" "$([ "$what" = pictures ] && echo pictures || echo unity)" <<'P' 2>&1 | python3 -I ci/redact.py > "$log/told" || red=1
+import re, sys, xml.etree.ElementTree as ET
+whole = passed = there = 0
+more, missing = False, []
+rows = [line.rstrip("\n").split("\t") for line in open(sys.argv[1], encoding="utf-8")]
+for name, kind, words, out, log in rows:
+    if kind in ("whole", "without", "short"):
+        try:
+            root = ET.parse(log + ".xml").getroot()
+            good, every = int(root.get("passed", 0)), int(root.get("total") or sum(int(root.get(k, 0)) for k in ("passed", "failed", "skipped", "inconclusive")))
+        except (OSError, ValueError, ET.ParseError): kind, words = "open", "its report cannot be read."
+        else:
+            asked = re.findall(r"^tests there are: (\d+)$", open(log, encoding="utf-8", errors="replace").read(), re.M)
+            passed, there, more = passed + good, there + max(every, int(asked[-1]) if asked else 0) + int(out), more or not asked
+            if kind == "whole": whole += 1; continue
+    if kind not in ("without", "short"):
+        try: text = open(log, encoding="utf-8", errors="replace").read()
+        except OSError: text = ""
+        began, known = len(re.findall(r"^test begins: ", text, re.M)), re.findall(r"^tests there are: (\d+)$", text, re.M)
+        there += int(known[-1]) if known else began
+        more = more or not known
+        if kind == "open": words += f" {began} of its {known[-1] if known else 'unknown number of'} tests began"
+    missing.append(f"{sys.argv[2]}: NOT to its end: {name}, {words}")
+print(f"{sys.argv[2]}: {whole} of {len(rows)} suites ran to their end, {passed} of {'more than ' if more else ''}{there} tests passed", *missing, sep="\n")
+P
+  cat "$log/told"
+  cat "$log/told" >> "$said"
+}
 # Every run prints these, and they mean nothing: no sound card, and packages with "Exceptions" in a file name. Whole lines only, so
 # a real error that Unity writes behind one of them is still shown.
 noise="ALSA lib [a-z]+\.c:[0-9]+:\([a-z_]+\) (function [a-z_]+ returned error|Evaluate error|error evaluating [a-z]+)(: No such file or directory)?|Start importing Packages/[A-Za-z0-9./_-]+Exceptions\.json using Guid\([0-9a-f]+\) \(TextScriptImporter\) -> \(artifact id: '[0-9a-f]+'\) in [0-9.e-]+ seconds"
@@ -38,6 +83,7 @@ ending() {
   fi
   [ -z "$stacks" ] || kill -- "-$stacks" 2> /dev/null || true
   [ -z "$screen" ] || { kill "$screen" 2> /dev/null && wait "$screen" 2> /dev/null || true; }
+  tell || true
 }
 trap ending EXIT
 trap 'exit 130' INT
@@ -46,15 +92,24 @@ trap 'exit 143' TERM
 # Unity itself can hang on its way to the first test, which comes after about 15 s (run 52031110486: its main thread opens the empty scene of the
 # test runner and never comes back). That is seen after two minutes and not only at the limit. Then $early is yes.
 early=
+# A call that still begins tests when its time is up is slow and does not hang. Then $at_work is yes. No test takes $quiet seconds: the longest took 63.
+at_work= quiet=${UNITY_QUIET:-100}
+begun() { grep -c '^test begins: ' "$log/$1" 2> /dev/null || true; }
 run() {
   local name=$1 limit=${UNITY_LIMIT:-$2} code=0 hung= pid; shift 2
   "$UNITY_ROOT/Editor/Unity" -batchmode "${draw[@]}" -projectPath "$PWD" -logFile "$log/$name" "$@" > "$log/$name.out" 2>&1 & pid=$!
   running=$pid
-  local began=$SECONDS end=$((SECONDS + limit)) first=
-  early=
+  local began=$SECONDS end=$((SECONDS + limit)) first= before=
+  early= at_work=
   [[ " $* " != *" -runTests "* ]] || first=$((SECONDS + ${UNITY_FIRST:-120}))
   while kill -0 "$pid" 2> /dev/null; do
-    if [ "$SECONDS" -ge "$end" ]; then hung=yes; break; fi
+    if [ -z "$before" ] && [ "$SECONDS" -ge $((end - quiet)) ]; then before=$(begun "$name"); before=${before:-0}; fi
+    if [ "$SECONDS" -ge "$end" ]; then
+      hung=yes
+      local now; now=$(begun "$name")
+      [ "${now:-0}" -le "${before:-0}" ] || at_work=yes
+      break
+    fi
     if [ "$first" ] && [ "$SECONDS" -ge "$first" ]; then
       first=
       grep -q '^test begins: ' "$log/$name" 2> /dev/null || { hung=yes early=yes; break; }
@@ -88,6 +143,12 @@ run() {
     last=$(sed -n 's/^test begins: \([A-Za-z0-9_.]*\)$/\1/p' "$log/$name.shown" | tail -n 1)
     echo "unity: the last test that began in $name: ${last:-none}"
     tail -n 150 "$log/$name.shown"
+  elif [ "$code" != 0 ] && [ ! -f "$log/$name.xml" ] && { [ "$code" -gt 128 ] || grep -qE 'Obtained [0-9]+ stack frames' "$log/$name.shown"; }; then
+    last=$(sed -n 's/^test begins: \([A-Za-z0-9_.]*\)$/\1/p' "$log/$name.shown" | tail -n 1)
+    crashed=yes
+    echo "unity: $name CRASHED ($code). The last test that began: ${last:-none}"
+    # The first stack is the one that broke. Only its beginning: the rest is the test runner.
+    { grep -m 1 -A 20 -E 'Obtained [0-9]+ stack frames' "$log/$name.shown" || tail -n 60 "$log/$name.shown"; } | cut -c 1-300
   fi
   echo "unity: $name ended with $code"
   return $code
@@ -119,9 +180,11 @@ around() {
 red=0
 late() { [ "$latest" ] && [ "$SECONDS" -ge "$latest" ]; }
 tests() {
-  local name=$1 again=0 without= code last anew= number=0; shift
+  local name=$1 suite=$1 again=0 without= code last anew= number=0 crashed minus= slow=0; shift
   while :; do
-    code=0 last=
+    code=0 last= crashed=
+    ended "$suite" cut "cut off with the whole run"
+    last_log[$suite]=$name
     run "$name" "$longest" -runTests -testResults "$log/$name.xml" "$@" ${without:+-testFilter "$without"} || code=$?
     if [ "$early" ] && [ -z "$anew" ] && ! late; then
       # GitHub shows this line on the page of the run, also of a green one.
@@ -139,15 +202,60 @@ tests() {
     fi
     [ "$code" = 0 ] || red=1
     [ ! -f "$log/$name.xml" ] || cp "$log/$name.xml" "Build/tests/$name.xml"
-    [ "$code" = 124 ] || read_report "$log/$name.xml" || red=1
-    if [ "$code" != 124 ] || [ -z "$last" ]; then return 0; fi
-    if late; then echo "unity: $name: it is late. What comes after $last did not run"; return 0; fi
-    if [ "$again" = "$most" ]; then echo "unity: $name: too many hang. What comes after $last did not run"; return 0; fi
+    if [ "$code" != 124 ]; then
+      if [ "$crashed" ]; then ended "$suite" open "crashed at ${last:-its start}."
+      elif [ ! -f "$log/$name.xml" ]; then
+        red=1
+        echo "unity: $name left no report"
+        ended "$suite" open "ended with $code and left no report."
+      else
+        read_report "$log/$name.xml" || red=1
+        local short; short=$(missed "$log/$name")
+        if [ "$short" ]; then
+          red=1
+          echo "unity: $name $short"
+          ended "$suite" short "${minus:+$minus. It }$short" "$again"
+          return 0
+        fi
+        if [ "$minus" ]; then ended "$suite" without "$minus" "$again"; else ended "$suite" whole; fi
+      fi
+      return 0
+    fi
+    if [ -z "$last" ]; then ended "$suite" open "began no test before its time was up."; return 0; fi
+    if late; then
+      echo "unity: $name: it is late. What comes after $last did not run"
+      ended "$suite" open "cut off at $last, too late to start once more."
+      return 0
+    fi
+    # Once more would only cost the time of the others (runs 53144817603 and 53160447976: four times 240 s).
+    [ -z "$at_work" ] || slow=$((slow + 1))
+    if [ "$slow" = 2 ]; then
+      echo "unity: $name: cut off at work twice. It is slow and does not hang. What comes after $last did not run"
+      ended "$suite" open "cut off twice at work, the last time at $last."
+      return 0
+    fi
+    if [ "$again" = "$most" ]; then
+      echo "unity: $name: too many hang. What comes after $last did not run"
+      ended "$suite" open "cut off $((again + 1)) times, the last time at $last."
+      return 0
+    fi
+    minus="${minus:+$minus, and }without $last, $([ "$at_work" ] && echo "at which its time was up" || echo "which hung")"
     # Regular expressions, and ! means without: the test framework's reference-command-line.md.
     without="${without:+$without;}!^${last//./\\.}(\\(|\$)"
     again=$((again + 1)) number=$((number + 1)); name="${name%-again*}-again$number"
     echo "unity: once more without $last"
   done
+}
+# missed <log>: says so when the report beside it does not hold as many tests as the call was asked to run (Editor/Tests/SaysWhichTest.cs counts them in
+# Unity). A test that fell out on the way is red for nobody, and the rest looks whole. Without that line nobody can tell, so that is a fault too.
+missed() {
+  local asked got
+  asked=$(sed -n 's/^tests there are: \([0-9][0-9]*\)$/\1/p' "$1" | tail -n 1)
+  [ "$asked" ] || { echo "does not say how many tests it was asked to run"; return 0; }
+  got=$(python3 -I -c 'import sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+print(r.get("total") or sum(int(r.get(k, 0)) for k in ("passed", "failed", "skipped", "inconclusive")))' "$1.xml" 2> /dev/null) || return 0 # broken: read_report said so
+  [ "$got" = "$asked" ] || echo "reported $got of the $asked tests that it was asked to run"
 }
 # A run without tests also ends well, so the report must name some.
 read_report() {
@@ -189,7 +297,6 @@ screen() {
 grep -rlF UNITY_INCLUDE_TESTS --include='*.asmdef' Assets | xargs -r grep -LE '"includePlatforms": *\[ *"Editor" *\]' | sort > "$log/assemblies"
 [ -s "$log/assemblies" ] || { echo "unity: no test assemblies found"; exit 1; }
 if [ "$what" = pictures ]; then
-  screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
   draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-1620} unmade=()
   export GAME_PICTURES=1
@@ -202,6 +309,8 @@ if [ "$what" = pictures ]; then
     assembly=$(basename "$file" .asmdef)
     if [ "${#calls[@]}" = 0 ] || [ $((full + draws)) -gt 20 ]; then calls+=("$assembly") full=$draws; else calls[-1]+=";$assembly" full=$((full + draws)); fi
   done 3< "$log/assemblies"
+  for call in "${calls[@]}"; do plan+=("PlayMode-Pictures-$((${#plan[@]} + 1))"); done
+  screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   for call in "${calls[@]}"; do
     if late; then unmade+=(${call//;/ }); continue; fi
     number=$((number + 1))
@@ -239,8 +348,22 @@ print(f"pictures: measured, a start {sum(starts) / len(starts):.1f} s, the longe
 print(f"pictures: room for {max(0, int((latest - now) / cost))} screens more: nothing new starts after {latest} s")
 P
   echo "pictures: $(find Build/captures -name picture.png 2> /dev/null | wc -l) made in $SECONDS s"
+  tell
   [ "$red" = 0 ] || { echo "pictures: RED. The other tests ended before, in their own step"; exit 1; }
   exit 0
+fi
+# Made before anything can go wrong: whatever ends this step early, the last lines name what had no turn.
+if [ "$what" = tests ]; then
+  # Each start of Unity costs about 18 s beside its tests. These need no scene and nothing of Unity's own, and share one: without Unity all of them run in
+  # one process too. Whoever gets a test that needs a scene leaves this list: UnityTestsScriptTests.OnlySuitesWithoutAnySceneShareACall.
+  together="Game.Menu.Tests Game.Net.Tests Game.PlayerNameScreen.Tests Game.Robot.Tests Game.SignIn.Tests" shared=
+  calls=()
+  while read -r file <&3; do
+    assembly=$(basename "$file" .asmdef)
+    if [[ " $together " = *" $assembly "* ]]; then shared+="${shared:+;}$assembly"; else calls+=("$assembly"); fi
+  done 3< "$log/assemblies"
+  plan=(EditMode "${calls[@]/#/PlayMode-}")
+  [ -z "$shared" ] || { calls+=("$shared"); plan+=(PlayMode-Together); }
 fi
 # Unity takes in a pointer of Git LFS without a loud word, and then no screen has a picture.
 pointers=$(grep -rlaE --include='*.png' '^version https://git-lfs' Assets || true)
@@ -271,9 +394,11 @@ if [ "$what" = linux ]; then
 fi
 run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
 tests EditMode -testPlatform EditMode
-while read -r file <&3; do
-  assembly=$(basename "$file" .asmdef)
+for call in "${calls[@]}"; do
+  name=PlayMode-$call
+  [ "$call" != "$shared" ] || { name=PlayMode-Together; echo "unity: $name is ${call//;/ }"; }
   # Those that make pictures run where Unity draws. Until run 52004880640 they ran here too, 318 s, only to put up the same screens.
-  tests "PlayMode-$assembly" -testPlatform PlayMode -assemblyNames "$assembly" -testCategory '!Pictures'
-done 3< "$log/assemblies"
+  tests "$name" -testPlatform PlayMode -assemblyNames "$call" -testCategory '!Pictures'
+done
+tell
 [ "$red" = 0 ] || { echo "unity: RED"; exit 1; }

@@ -81,7 +81,7 @@ namespace Game.Equip
             for (var i = 0; i < values.Length; i++)
             {
                 var ((name, now, then), x) = (values[i], 44 + 336 * i);
-                yield return Make.Text("Change/" + i + "/Name", "bottom", x, 1790, 80, 50, Desk.Words.Text(name), "label");
+                yield return Make.Text("Change/" + i + "/Name", "bottom", x, 1790, 80, 50, Desk.Words.Text(name), UnitPage.ValueRoles[i]);
                 yield return Make.Text("Change/" + i, "bottom", x + 80, 1790, 90, 50, "+" + Written.Number(now), "number", "right");
                 yield return Make.Text("Change/" + i + "/Then", "bottom", x + 190, 1790, 120, 50, after == null || then == now ? null : "+" + Written.Number(then), then > now ? "gain" : "low");
             }

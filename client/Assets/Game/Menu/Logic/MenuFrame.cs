@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Contracts;
 using Game.UiKit;
 
 namespace Game.Menu
@@ -11,7 +12,7 @@ namespace Game.Menu
     /// </summary>
     public static class MenuFrame
     {
-        public const string Home = "Home", TabPrefix = "Tabs/", PlacePrefix = "Places/", Back = "Back", Main = "Main", Title = "Title", Close = "Close";
+        public const string Home = "Home", TabPrefix = "Tabs/", PlacePrefix = "Places/", Back = "Back", Main = "Main", Title = "Title", Close = "Close", Lead = "Lead";
 
         /// <summary>From the left. Their place in the row stays free as long as nobody brings the place.</summary>
         public static readonly string[] Tabs = { Home, "Units", "Equip", "Shop", "Summon", "Menu" };
@@ -29,7 +30,7 @@ namespace Game.Menu
         public const float AboveBack = 1880;
 
         /// <summary>
-        /// So much of a list is under the dark at an end where it goes on, and a line closes it, so that a row cut in two looks like one that goes on behind a frame.
+        /// So much of a list is under the dark at an end where it goes on, and a line closes it, so that a row cut in two looks like one that goes on behind a frame. At rest no row is cut: the window ends with a whole one, and an arrow says that more follows (Placing.Window).
         /// The dark (edge_in, edge_out) covers .38 at most: words under it can still be read, as tools/ui measures it in the pictures of Unity. A darker one is red there.
         /// </summary>
         internal const float SoftHigh = 96;
@@ -59,13 +60,21 @@ namespace Game.Menu
             if (page.Ground != null) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (page.Ground, "cover")));
             if (page.Title != null && page.Foot == MenuFoot.Quests) parts.Add(Make.Part(Title, "name-plate", "top", 225, 190, 630, 90, e => (e.Text, e.Role) = (page.Title, "title")));
             else if (HasStillPlate(page)) parts.Add(Make.Room("Title/Room", "top", 395, 84)); // the plate itself stands still
-            else if (page.Title != null) parts.Add(TitlePlate(page));
             var own = page.Parts().ToArray();
             parts.AddRange(own);
+            // Over what the page brings, as the plate that stands still is: a weapon may be higher than the strip it is on.
+            if (page.Title != null && page.Foot != MenuFoot.Quests && !HasStillPlate(page)) parts.Add(TitlePlate(page));
             // A pop-up ends where it says. The list of a page ends over Back and the main button, and without them over the tabs.
             if (own.Any(e => e.At == Placing.List))
             {
                 parts.Add(Make.Room("Foot", "bottom", page.HasBack || page.Main != null ? AboveBack : page.Foot != MenuFoot.Nothing ? Foot : Placing.DrawnHeight - Placing.DrawnBelow));
+            }
+            if (LeadOf(desk, page, parts) is { } lead)
+            {
+                parts.Add(lead);
+                if (Leads[page.LeadsTo!].Before is { } house) parts.Add(Make.Part(Lead + "/Before", "art", Placing.List, lead.Rect.Right - 324, lead.Rect.Y + 2, 217, 226, e => e.Art = house));
+                // A banner could be only a picture. The arrow of a row says that it leads somewhere.
+                parts.Add(Make.Part(Lead + "/Go", "art", Placing.List, lead.Rect.Right - 82, lead.Rect.MiddleY - 28, 56, 56, e => (e.Art, e.Tint) = ("icon_next", lead.Tint == "off" ? "off" : "ready")));
             }
             Soften(desk, page, parts);
             if (page.HasBack) parts.Add(Make.Part(Back, "second-button", "over", 16, 1909, 212, 112, e => (e.Text, e.Form) = (desk.Words.Text(TextIds.Back), "back")));
@@ -78,7 +87,42 @@ namespace Game.Menu
         }
 
         /// <summary>
-        /// Both ends of the list, as wide as its rows. The lower one always lies there: under the last row there is room for it. The upper one would lie on the
+        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the quiet ground.
+        /// And what must be open for it: a place may let everybody look (the ranking of the raid), and a banner still leads nobody to what he cannot do yet.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, (string Art, string? Before, Unlock Needs)> Leads = new Dictionary<string, (string, string?, Unlock)>
+        {
+            ["Raid"] = (BannerArt.Raid, null, Unlock.WeeklyRaid),
+            ["Missions"] = (BannerArt.Missions, null, Unlock.DailyMissions),
+            ["Alchemist"] = (BannerArt.Quiet, "town_alchemist", Unlock.Shop),
+            ["Join"] = (BannerArt.Join, null, Unlock.Coop),
+        };
+
+        private const float LeadHigh = 234, LeadAir = 40;
+
+        /// <summary>The banner under a short list. Null: the list is long enough, still on its way, or nothing is open there.</summary>
+        private static Element? LeadOf(MenuDesk desk, MenuPage page, List<Element> parts)
+        {
+            if (page.LeadsTo is not { } to || !desk.Player.Loaded || MenuPlaces.FindThere(to) is not { } place || desk.WhyNot(place) != null) return null;
+            if (desk.Player.Progress.Unlocks.Any(u => u.What == Leads[to].Needs && !u.Open)) return null;
+            var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).ToArray();
+            if (rows.Length == 0 || rows.Any(e => e.State == State.Loading)) return null;
+            var end = parts.Where(e => e.At == "bottom").Select(e => e.Rect.Y).Min();
+            float first = rows.Min(e => e.Rect.Y), last = rows.Max(e => e.Rect.Bottom);
+            if (last - first >= (end - first) / 2 || last + LeadAir + LeadHigh > end) return null;
+            var word = TextIds.Lead + to.ToLowerInvariant();
+            // As wide as the rows, and under cards as wide as a row would be.
+            var wide = rows.OrderByDescending(e => e.Rect.Width).First().Rect;
+            var (left, width) = wide.Width > 900 ? (wide.X, wide.Width) : (54, 972);
+            return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, LeadHigh, e =>
+            {
+                (e.Form, e.Art, e.Text, e.Text3) = ("place", Leads[to].Art, desk.Words.Text(word), desk.Words.Text(word + ".about"));
+                desk.Sign(e, place);
+            });
+        }
+
+        /// <summary>
+        /// Both ends of the list, as wide as its rows. The lower one and the arrow show themselves when they are needed (LiveScreen). The upper one would lie on the
         /// first row, so it comes only when the finger has pushed the list up (Tick).
         /// </summary>
         private static void Soften(MenuDesk desk, MenuPage page, List<Element> parts)
@@ -88,14 +132,13 @@ namespace Game.Menu
             if (rows.Length == 0) return;
             float left = rows.Min(r => r.X) - 4, right = rows.Max(r => r.Right) + 4;
             var top = parts.Where(e => (e.At == "top" || e.At == "roof") && !(e.Part == "art" && e.Form == "cover")).Select(e => e.Rect.Bottom).DefaultIfEmpty(Placing.DrawnAbove).Max() + Placing.Air;
-            var foot = parts.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(Placing.DrawnHeight - Placing.DrawnBelow).Min() - Placing.Air;
             page.Lid = Make.Part(Named(page, TopEdge), "art", "lid", left, top - 1, right - left, SoftHigh, e => (e.Art, e.Tint) = ("edge_in", page.SoftTint));
-            page.Sill = Make.Part(Named(page, FootEdge), "art", "over", left, foot - SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
+            page.Sill = Make.Part(Named(page, FootEdge), "art", Placing.Sill, left, -SoftHigh, right - left, SoftHigh + 1, e => (e.Art, e.Tint) = ("edge_out", page.SoftTint));
             page.LidShown = desk.Pushed(page) > 1;
             parts.Add(Make.Room(Named(page, "List/End"), Placing.List, rows.Max(r => r.Bottom), 24));
             // Over the rows, and under what the page itself has laid over them: the dark covers no button (the map).
             var over = parts.FindIndex(parts.FindIndex(e => e.At == Placing.List), e => e.At == "over");
-            parts.InsertRange(over < 0 ? parts.Count : over, new[] { SillNow(page), Make.Part(Named(page, FootEdge + "/Line"), "art", "over", left, foot - 2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")) });
+            parts.InsertRange(over < 0 ? parts.Count : over, new[] { SillNow(page), Make.Part(Named(page, FootEdge + "/Line"), "art", Placing.Sill, left, -2, right - left, 4, e => (e.Art, e.Tint) = ("line", "edge")), Make.Part(Named(page, "List/More"), "art", Placing.Sill, 520, 4, 40, 40, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "chosen", 90)) });
             parts.Add(LidNow(page));
             parts.Add(LineNow(page));
         }

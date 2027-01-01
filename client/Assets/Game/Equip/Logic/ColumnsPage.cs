@@ -37,7 +37,6 @@ namespace Game.Equip
         private static readonly TeamStrip Strip = TeamStrip.At(480, 770, 351);
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
-        public override MenuFoot Foot => MenuFoot.Dark;
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
 
@@ -93,8 +92,6 @@ namespace Game.Equip
             // One dark ground for all four columns, down to the tabs: no landscape between them.
             yield return Make.Part("Under", "art", "tall", 0, 1020, 1080, 1029, e => e.Art = "columns_ground");
             foreach (var e in Strip.Ground(Desk, team)) yield return e;
-            yield return TeamPower.Name(Desk, Number);
-            foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
             {
                 var x = 11 + 267 * i;
@@ -115,7 +112,7 @@ namespace Game.Equip
                 {
                     var ((name, value, more), y) = (rows[row], 910 + 52 * row);
                     var id = "Value/" + i + "/" + row;
-                    yield return Make.Text(id + "/Name", "top", x + 18, y, 60, 46, words.Text(name), "small");
+                    yield return Make.Text(id + "/Name", "top", x + 18, y, 60, 46, words.Text(name), UnitPage.ValueRoles[row]);
                     yield return Make.Text(id, "top", x + 70, y, 100, 46, value is { } v ? Written.Number(v) : null, "number", "right");
                     yield return Make.Text(id + "/Worn", "top", x + 174, y, 74, 46, more > 0 ? "+" + Written.Number(more) : null, "gain");
                 }
@@ -147,6 +144,9 @@ namespace Game.Equip
                     yield return at;
                 }
             }
+            // Over the weapons of the four.
+            yield return TeamPower.Name(Desk, Number);
+            foreach (var e in _power.Parts(Desk, team)) yield return e;
             yield return Make.Part("Auto", Leads ? "main-button" : "second-button", "bottom", 16, 1826, 300, 118, e =>
             {
                 (e.Text, e.State) = (words.Text(TextIds.Auto), _work != null ? State.Loading : State.Normal);
@@ -261,8 +261,7 @@ namespace Game.Equip
             // A question that got no answer or a refusal: the load below asks again, and says why if there is still none.
             if (fault != null && !(fault is RpcException)) Desk.Trouble(fault);
             if (work.Told) return;
-            if (work.Leaves) Desk.Back();
-            else Desk.Load(this);
+            if (!work.Leaves || !Desk.GoOn()) Desk.Load(this);
         }
 
         /// <summary>Asked after each answer: nothing of it runs behind another page, and after another scene it is over.</summary>
@@ -359,10 +358,17 @@ namespace Game.Equip
                 {
                     no = ServerFaults.CodeOf(e); // it is not there any more
                 }
-                if (no == Stopped) return;
+                if (no == Stopped)
+                {
+                    // Something of it is not back, and he was told why: he stays and sees it. Only when nobody can say any more what became of a step it lets him go.
+                    if (GoesOn(work) && !work.Lost) work.Leaves = false;
+                    return;
+                }
                 if (no != EquipmentErrorCodes.AlreadyThere && no != EquipmentErrorCodes.SlotEmpty) why ??= no; // done already: a step that was on its way when the scene ended may have come through
             }
-            if (why != null && GoesOn(work)) Desk.Say(why);
+            if (why == null || !GoesOn(work)) return;
+            work.Leaves = false;
+            Desk.Say(why);
         }
 
         /// <summary>One tap on Auto equip or Reset, until its last step.</summary>
@@ -377,6 +383,9 @@ namespace Game.Equip
 
             /// <summary>It ended, and the player knows why already: nothing is asked behind that message.</summary>
             public bool Told { get; set; }
+
+            /// <summary>Nobody can say any more what became of a step.</summary>
+            public bool Lost { get; set; }
 
             /// <summary>Without the net: its message stands there, and Retry goes on.</summary>
             public bool Waits { get; set; }
@@ -397,7 +406,7 @@ namespace Game.Equip
                 Know(step.Unit);
                 if (step.TakenFrom != null) Know(step.TakenFrom);
                 Show();
-            });
+            }, () => work.Lost = true);
             return done ? null : Stopped;
         }
     }

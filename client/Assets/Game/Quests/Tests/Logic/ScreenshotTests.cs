@@ -141,6 +141,6 @@ namespace Game.Quests.Tests
 
         /// <summary>As it will be when the others have brought their places.</summary>
         public static MenuPlace[] Everything() => QuestPlaces.All()
-            .Concat(MenuFrame.Tabs.Concat(MenuFrame.QuestPlaces).Append(QuestPlaces.Columns).Append(QuestPlaces.Room).Distinct().Where(id => id != MenuFrame.Home && QuestPlaces.All().All(p => p.Id != id)).Select(id => new MenuPlace(id, _ => { }))).ToArray();
+            .Concat(MenuFrame.Tabs.Concat(MenuFrame.QuestPlaces).Append(QuestPlaces.Columns).Append(QuestPlaces.Room).Append("Missions").Append("Raid").Distinct().Where(id => id != MenuFrame.Home && QuestPlaces.All().All(p => p.Id != id)).Select(id => new MenuPlace(id, _ => { }))).ToArray();
     }
 }

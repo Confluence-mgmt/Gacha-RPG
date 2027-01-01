@@ -212,6 +212,25 @@ namespace Game.SummonScreens.Tests
             CollectionAssert.IsEmpty(menu.Faults);
         }
 
+        /// <summary>A phone without room for the picture of the stage: he is dropped in the middle of a move, at its last picture too, and his painting stands there.</summary>
+        [Test]
+        public void WhoBreaksWhileHeIsDrawnIsHisPainting([Values(1, 20)] int pictures)
+        {
+            var (menu, _) = Open(_folder);
+            using var _1 = menu;
+            var he = new Player(null) { IsReady = true, BreaksAt = pictures };
+            using var _2 = new Lent(he, null);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Next");
+            menu.Pass(500);
+            for (var i = 0; i < 30; i++) menu.Pass(50);
+            Assert.IsFalse(StageFigures.Has("u01"), "he broke");
+            Assert.IsTrue(he.IsHidden);
+            Assert.AreEqual("figure_u01", menu.Part("Stage/Figure").Art);
+            CollectionAssert.IsEmpty(menu.Faults);
+        }
+
         /// <summary>
         /// What Unity tells the stage once, at the start of the app, is still there after these tests: the scene tests come after them in the same app, and without it nobody plays there (run 53124614302).
         /// </summary>
@@ -259,9 +278,13 @@ namespace Game.SummonScreens.Tests
             public bool IsHidden { get; private set; }
             public List<string> Played { get; } = new List<string>();
 
+            /// <summary>The picture at which it goes wrong. 0: never.</summary>
+            public int BreaksAt { get; set; }
+            private int _drawn;
 
             public bool Play(string action)
             {
+                if (_drawn > 0 && _drawn == BreaksAt) return false;
                 _since = 0;
                 Played.Add(action);
                 return true;
@@ -277,6 +300,7 @@ namespace Game.SummonScreens.Tests
             {
                 Assert.AreEqual("Stage/Ground", ground);
                 IsHidden = false;
+                if (++_drawn == BreaksAt) StageFigures.Has = _ => false;
             }
 
             public void Hide() => IsHidden = true;
@@ -338,20 +362,24 @@ namespace Game.SummonScreens.Tests
             {
                 menu.Desk.Load(menu.Desk.Page!);
                 menu.Pass(100);
+                Fits();
             }
+            // Beside the hero there is half a card for it. tools/ui found it too long there in Unity.
+            void Fits() => CollectionAssert.IsEmpty(menu.Moved().Where(p => p.Id.StartsWith("Banner/", StringComparison.Ordinal) && p.Id.EndsWith("/Line", StringComparison.Ordinal) && !Game.UiKit.Tests.Letters.Fit(p, menu.Look)).Select(p => p.Text + ": " + Game.UiKit.Tests.Letters.Width(p.Text, menu.Look.Role(p.Role)) + " of " + p.Box.Width));
+            Fits();
             Assert.AreEqual(3, summon.Banners.Count);
             foreach (var info in summon.Banners.Select(b => b.Info))
             {
                 var best = info.Next.Tiers[0];
                 Assert.IsFalse(best.OfBanner);
-                Assert.AreEqual($"Your next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
+                Assert.AreEqual($"Next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
             }
-            Assert.AreEqual("Your next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
+            Assert.AreEqual("Next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
 
             var limited = summon.Banners[0].Info;
             limited.Next.Tiers[0].Percent = "17.05";
             Again();
-            Assert.AreEqual("Your next summon: Ascended 17.05 %", Card("ba_lim"));
+            Assert.AreEqual("Next summon: Ascended 17.05 %", Card("ba_lim"));
             // With a line of his own it is his chance, wherever the line stands, and never that of his tier.
             limited.Next.Tiers = new[]
             {
@@ -400,6 +428,26 @@ namespace Game.SummonScreens.Tests
             Assert.IsEmpty(found);
 
             static bool Lies(Box a, Box b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
+        }
+
+        /// <summary>The portal keeps its shape: on a tablet it was half as wide again as high, and the words lay over its rim (the play on the tablet, 1 January 2027).</summary>
+        [Test]
+        public void ThePortalIsRoundOnEveryGlass()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var banner in new[] { "ba_lim", "ba_std", "ba_gear" })
+                {
+                    using var menu = Open(Path.Combine(_folder, name + banner + "round"), glass).Menu;
+                    menu.Start();
+                    ToBanner(menu, banner);
+                    var (ring, ground) = (menu.Place("Stage/Portal"), menu.Place("Stage/Ground"));
+                    Assert.AreEqual(ring.Width, ring.Height, .1f, name + banner);
+                    Assert.AreEqual(glass.Width / 2, ring.MiddleX, 1, name + banner);
+                    Assert.That(ring.Y, Is.GreaterThan(ground.Y), name + banner);
+                    Assert.That(ring.Bottom, Is.LessThanOrEqualTo(menu.Place("Stage/Band/Words").Y), name + banner + ": no words on its rim");
+                    Assert.That(ring.Height, Is.GreaterThan(.9f * (menu.Place("Stage/Band/Words").Y - ground.Y)), name + banner + ": all the room over the words");
+                    Assert.That(menu.Place("Stage/Band/Words").Bottom, Is.LessThanOrEqualTo(ground.Bottom).And.GreaterThan(ground.Bottom - 20));
+                }
         }
 
         /// <summary>Where the letters themselves stand in their room.</summary>

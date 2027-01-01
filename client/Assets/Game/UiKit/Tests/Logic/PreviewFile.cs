@@ -11,6 +11,12 @@ namespace Game.UiKit.Tests
     /// <summary>What Preview~/preview.mjs draws, on a machine without Unity: client/Build/pieces/(look)/(screen)/(glass).json, which is not in the repo. With the largest words the look is called Largest: LargeTextTests writes it.</summary>
     public static class PreviewFile
     {
+        /// <summary>SLACK of tools/ui/uicheck/layout.py: so much may a word reach over at each side.</summary>
+        private const float Slack = 2;
+
+        /// <summary>So exactly does Letters know what Unity draws: LettersTests.AsWideAsInUnity.</summary>
+        private const float Unsure = .035f;
+
         /// <summary>Whoever wants to look at every page of the game, as LargeTextTests does.</summary>
         public static Action<string, string, IReadOnlyList<Piece>, Look, Glass>? Reader { get; set; }
 
@@ -23,6 +29,12 @@ namespace Game.UiKit.Tests
                 .Where(p => !File.Exists(Path.Combine(signs, p.Picture + ".png"))).Select(p => p.Id + ": " + p.Picture).ToArray();
             CollectionAssert.IsEmpty(gone, screen + " asks for a sign that is not there");
             Reader?.Invoke(screen, glassName, pieces, look, glass);
+            // The checker of pictures (tools/ui) is red on both, but it only ever sees what Unity has drawn on main.
+            var top = pieces.Skip(pieces.ToList().FindLastIndex(p => p.Counts == "scrim") + 1).Where(p => p.Box.Width > 0).ToList(); // what lies under a window is a page of its own
+            if (top.Count > 0) top = top.Skip(top.FindLastIndex(p => p.Id == top[0].Id)).ToList(); // a page that fades into its next state is there twice
+            CollectionAssert.IsEmpty(top.GroupBy(p => p.Id).Where(g => g.Count() > 1).Select(g => g.Key), screen + " " + glassName + ": two pieces have this id");
+            CollectionAssert.IsEmpty(top.Where(p => p.Kind == PieceKind.Word && p.Text != "" && !p.Text.Contains('\n') && !Letters.Fit(new Piece(p.Id, p.Kind, p.Box.Grown(Slack + Unsure / 2 * p.Box.Width)) { Text = p.Text, Role = p.Role, Lines = p.Lines }, look)).Select(p => p.Id + ": " + p.Text), screen + " " + glassName + ": larger than its own box");
+            foreach (var p in pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "")) Assert.That(look.Role(p).Size, Is.GreaterThanOrEqualTo(KitTests.Smallest), screen + " " + p.Id);
             // A page is for one thing. Every page of every feature comes by here.
             Assert.That(KitTests.Jewels(pieces.Skip(pieces.ToList().FindLastIndex(p => p.Counts == "scrim") + 1)).Length, Is.LessThanOrEqualTo(1), screen + " " + glassName + " calls twice");
             var file = Path.Combine(build, "pieces", look.LetterScale > 1 ? "Largest" : look.Name, screen, glassName + ".json");
@@ -50,6 +62,7 @@ namespace Game.UiKit.Tests
                 })),
                 ["layout"] = JObject.Parse(CaptureFile.Write(pieces, look, glass, _ => new Box[0], null, null)),
             }.ToString(Formatting.None));
+            CollectionAssert.IsEmpty(TouchesTests.TooSmall(pieces, glass), screen + " " + glassName + ": smaller than a finger");
             // Words without an outline can be read, on every page. What still waits beside the glass is not seen.
             var bare = pieces.Where(p => p.Bare && p.Box.X < glass.Width && p.Box.Right > 0).Select(p => p.Id).ToHashSet();
             CollectionAssert.IsEmpty(ReadableWords.Of(pieces, look, withOver: false).Where(w => w.Contrast < 4.5f && bare.Contains(w.Id)).Select(w => w.Id + " " + w.Contrast), screen + " " + glassName + " has words that cannot be read");

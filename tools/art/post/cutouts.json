@@ -5068,6 +5068,12 @@
    "rings": 0.0,
    "halo": 0.431
   },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_lit.png": {
+   "sha256": "f229cf14a2de9c26d9b2312bfdb676b941ac5cbdd26eab1dbe67126707701b6a",
+   "edge": 0.02,
+   "rings": 0.0,
+   "halo": 0.0
+  },
   "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_ring.png": {
    "sha256": "32c7b17416e186dfd96d7fb8e781b8863adc21645b34c654efeaf8eda0a13b9f",
    "edge": 0.02,
@@ -5093,7 +5099,7 @@
    "sha256": "3e1e574cd58762af87206d85be85fd2aefc808c48cbd56b8f89f735f88afc08b"
   },
   "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_poster.png": {
-   "sha256": "06b4874c285ade425cafd113746bc30cdb6d704df045716befbc226c60d5c68b"
+   "sha256": "7ae04b514cda0662cb1ded9148c941eb24aacbe42a0b7db9ab8d08b7eb7f081e"
   },
   "Game/SummonScreens/Resources/Looks/Plain/Pictures/tear.png": {
    "sha256": "449888bd46740cf818bbcd1786124e15718cf59cf7e5128f60e5876233ce8e91",

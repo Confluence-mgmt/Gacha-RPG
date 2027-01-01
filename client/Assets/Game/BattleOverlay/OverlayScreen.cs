@@ -72,6 +72,9 @@ namespace Game.BattleOverlay
                     _screen.HidePlainControls();
                     GameComfort.Settings.Changed += Comfort;
                     Comfort();
+                    overlay.Hands.IsSecondTap = () => _screen.IsSecondTap;
+                    // Now and not with the next picture: the card in front goes right after this, and the first finger finds somebody who listens (T-270).
+                    if (_screen.Layout is { } field) Fit(field);
                 });
             }
             catch (Exception e) { Debug.LogException(e, this); } // the plain controls stay, so nobody is locked in

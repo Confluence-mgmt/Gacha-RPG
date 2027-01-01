@@ -212,7 +212,7 @@ namespace Game.Menu.Tests
             PreviewFile.Write(Path.Combine(Repo, "client/Build"), page, glass, Moved().ToArray(), Look, _glass);
 
         /// <summary>The pieces where they are now, in a list that was pushed up and while they come in.</summary>
-        internal IEnumerable<Piece> Moved()
+        public IEnumerable<Piece> Moved()
         {
             foreach (var screen in _screens.OrderBy(s => s.Layer))
             {
@@ -382,6 +382,7 @@ namespace Game.Menu.Tests
             public void Alter(string part, Piece piece) { }
             public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
             public void Pose(string part, Pose pose) => Poses[part] = pose;
+            public void LetThrough() => Assert.Fail("a page of the menus lets a finger through: what lies behind it may buy, pull or spend (T-270)");
             public void Light(string part, Box place) { }
             public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
             public void ShowWords(bool on) { }

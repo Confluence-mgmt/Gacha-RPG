@@ -52,7 +52,7 @@ namespace Game.ArenaScreens
             var role = PlayerNames.Role(desk.Look, name, b.Width - 36, "numberBig", "number", "label");
             var two = PlayerNames.Wide(name) * desk.Look.Role(role).Size > b.Width - 36;
             if (two) role = "small";
-            yield return Make.Text(id + "/Name", "list", b.X + 18, b.Bottom - (two ? 137 : 118), b.Width - 36, two ? 73 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 36, role) : name, role, "center", two);
+            yield return Make.Text(id + "/Name", "list", b.X + 18, b.Bottom - (two ? 142 : 118), b.Width - 36, two ? 78 : 54, two ? PlayerNames.Broken(desk.Look, name, b.Width - 36, role) : name, role, "center", two);
             yield return Make.Text(id + "/Rating", "list", b.X + 18, b.Bottom - 64, b.Width - 36, 46, desk.Words.Text(TextIds.Rating, ("rating", Written.Number(p.Rating))), "label", "center");
         }
 

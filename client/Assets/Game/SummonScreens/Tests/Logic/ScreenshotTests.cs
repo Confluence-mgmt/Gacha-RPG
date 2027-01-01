@@ -81,6 +81,7 @@ namespace Game.SummonScreens.Tests
             public override IEnumerable<Element> Parts() => Array.Empty<Element>();
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()
@@ -161,9 +162,25 @@ namespace Game.SummonScreens.Tests
                 menu.Tap("Counter");
                 menu.Pass(500);
                 menu.WritePieces("Choice", name);
+                foreach (var (page, id) in new[] { ("Alone", "u08"), ("Alone-item", "eq_storm_glass") })
+                {
+                    var one = new RevealPopUp(new[] { new RevealCard(id, SummonTier.Star5, false, true, ReceivedAs.Unit) }, (12, 90), null, () => { });
+                    menu.Desk.Open(one);
+                    while (!one.AllStand)
+                    {
+                        if (menu.Has("Open")) menu.Tap("Open");
+                        else if (!menu.Has("Card/1")) menu.Tap("Close");
+                        menu.Pass(50);
+                    }
+                    menu.Pass(1500);
+                    menu.WritePieces("Portal-" + page, name);
+                    menu.Desk.Close(one);
+                    menu.Pass(300);
+                }
             }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Summon")));
         }
+#endif
 
         /// <summary>What the menus show over a hero who plays. He himself is the picture of a camera: StagePictures draws him.</summary>
         [Test]

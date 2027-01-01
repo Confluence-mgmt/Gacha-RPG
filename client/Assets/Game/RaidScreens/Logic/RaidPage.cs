@@ -106,7 +106,7 @@ namespace Game.RaidScreens
                 if (ranking == null) (e.Text, e.State) = ("", State.Loading);
                 else Fill(e, ranking.Me);
             });
-            if (ranking?.Me is { } me) yield return Make.Part("Mine/Face", "art", "bottom", First.X + 5, 1582, 104, 104, e => e.Art = FaceOf(me));
+            if (ranking?.Me is { } me) yield return Make.Part("Mine/Head", "art", "bottom", First.X + 5, 1582, 104, 104, e => e.Art = FaceOf(me));
             yield return Make.Part("Mine/Edge", "art", "bottom", First.X, 1577, First.Width, 114, e => (e.Art, e.Form, e.Tint) = ("edge_metal", "plate", "ready"));
             if (_info?.Refused != null) // a tap says why
                 yield return Make.Part("Start", "second-button", "bottom", 43, 1704, 482, 183, e => (e.Icon, e.Text, e.Text2, e.Tint) = ("raid", words.Text(TextIds.Start), words.Text(TextIds.StartAbout), "off"));
