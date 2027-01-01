@@ -35,6 +35,22 @@ namespace Game.Client.Tests
             Assert.IsNull(sound.Wanted(false));
         }
 
+        /// <summary>The setting reaches Unity: at the start, after each change, and when headphones come. What Unity makes of it: ComfortInUnityTests.TheLargeBufferReachesUnity.</summary>
+        [Test]
+        public void SomebodyAppliesIt()
+        {
+            var code = ClientFolder.Read("Assets/Game/Comfort/GameComfort.cs");
+            string Of(string method) => Regex.Match(code, @"\n        (?:public|internal|private) static void " + method + @"\(.*?\n        }\n", RegexOptions.Singleline).Value;
+            StringAssert.Contains("Settings.Changed += Apply;", Of("Use"));
+            StringAssert.Contains("\n            Apply();", Of("Use"));
+            StringAssert.Contains("SetSoundBuffer();", Of("Apply"));
+            StringAssert.Contains("_sound.Wanted(Settings.LargeSoundBuffer)", Of("SetSoundBuffer"));
+            StringAssert.Contains("now.dspBufferSize = samples;", Of("SetSoundBuffer"));
+            StringAssert.Contains("AudioSettings.Reset(now)", Of("SetSoundBuffer"));
+            StringAssert.Contains("SetSoundBuffer();", Of("AnotherDevice"));
+            StringAssert.Contains("OnAudioConfigurationChanged += AnotherDevice;", Of("Begin"));
+        }
+
         /// <summary>Headphones: Unity takes the size of the project again.</summary>
         [Test]
         public void AnotherDevice()

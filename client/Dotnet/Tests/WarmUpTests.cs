@@ -91,6 +91,30 @@ namespace Game.Client.Tests
             Assert.That(WarmUpList.Pictures, Has.All.StartsWith(PaintedBook.Folder + PaintedBook.FileName));
         }
 
+        /// <summary>
+        /// Nothing of it may be seen, also in a raid, where the card goes early: clear, and far under a pixel. And it has to be drawn all the same: uGUI leaves out what is clear
+        /// unless it is told not to. In Unity: ComfortInUnityTests.TheWarmUpIsDrawnAndNotSeen.
+        /// </summary>
+        [Test]
+        public void ItIsDrawnAndNotSeen()
+        {
+            var code = ClientFolder.Read("Assets/Game/Comfort/InFight/WarmUp.cs");
+            var tiny = float.Parse(Regex.Match(code, @"const float Tiny = ([.\d]+)f;").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            Assert.That(tiny, Is.GreaterThan(0).And.LessThanOrEqualTo(.001f), "a unit of the camera is 100 of the canvas");
+            string Of(string method) => Regex.Match(code, @"\n        private (?:static )?\w+ " + method + @"\(.*?\n        }\n", RegexOptions.Singleline).Value;
+            StringAssert.Contains("child.transform.localScale = Vector3.one * Tiny;", Of("Child"));
+            StringAssert.Contains("Child(\"Sprite\")", Of("PutSprite"));
+            StringAssert.Contains("drawn.color = Color.clear;", Of("PutSprite"));
+            StringAssert.Contains("Child(\"Effect\")", Of("PutEffect"));
+            Assert.IsEmpty(Regex.Matches(Of("PutEffect"), @"\.(Tint|Where|Painted)\b"), "no light, no cover");
+            StringAssert.Contains("image.rectTransform.sizeDelta = Vector2.one * Tiny;", Of("PutImage"));
+            StringAssert.Contains("image.color = Color.clear;", Of("PutImage"));
+            StringAssert.Contains("image.canvasRenderer.cullTransparentMesh = false;", Of("PutImage"));
+            Assert.AreEqual(1, Regex.Matches(code, "cullTransparentMesh").Count);
+            Assert.AreEqual(2, Regex.Matches(code, @"\.color = ").Count);
+            Assert.AreEqual(1, Regex.Matches(code, "localScale").Count);
+        }
+
         private static string[] Shaders(string code) =>
             Regex.Matches(code, @"(?:Shader\.Find|Resources\.Load<Shader>)\(""([^""]+)""\)").Select(m => m.Groups[1].Value).ToArray();
 

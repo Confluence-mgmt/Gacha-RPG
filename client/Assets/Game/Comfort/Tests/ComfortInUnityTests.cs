@@ -71,6 +71,58 @@ namespace Game.Comfort.Tests
             }
         }
 
+        /// <summary>A computer without a loudspeaker may refuse, and then it says so. Asking is ours, the size is the phone's.</summary>
+        [Test]
+        public void TheLargeBufferReachesUnity()
+        {
+            var calls = 0;
+            void Count(bool deviceWasChanged) => calls++;
+            var before = AudioSettings.GetConfiguration().dspBufferSize;
+            AudioSettings.OnAudioConfigurationChanged += Count;
+            try
+            {
+                GameComfort.Settings.LargeSoundBuffer = true;
+                var now = AudioSettings.GetConfiguration().dspBufferSize;
+                Assert.IsTrue(before == SoundDelay.Large || calls > 0 || now == SoundDelay.Large, "nobody asked Unity for it");
+                GameComfort.Settings.LargeSoundBuffer = false;
+            }
+            finally { AudioSettings.OnAudioConfigurationChanged -= Count; }
+        }
+
+        [UnityTest]
+        public IEnumerator TheWarmUpIsDrawnAndNotSeen()
+        {
+            var frame = new GameObject("Frame").AddComponent<SceneFrame>();
+            try
+            {
+                yield return null;
+                var warm = frame.gameObject.AddComponent<WarmUp>();
+                warm.Begin(frame, new[] { "nobody" });
+                int field = 0, canvas = 0;
+                for (var i = 0; i < WarmUpList.All.Count + 5 && !warm.IsDone; i++)
+                {
+                    foreach (var drawn in frame.GetComponentsInChildren<Renderer>())
+                    {
+                        field++;
+                        Assert.IsTrue(drawn.enabled);
+                        Assert.Less(drawn.bounds.size.magnitude, .01f, "a pixel is as large");
+                        if (drawn is SpriteRenderer sprite) Assert.AreEqual(0, sprite.color.a);
+                    }
+                    foreach (var image in frame.GetComponentsInChildren<UnityEngine.UI.Image>())
+                    {
+                        canvas++;
+                        Assert.AreEqual(0, image.color.a);
+                        Assert.IsFalse(image.canvasRenderer.cullTransparentMesh, "a clear one would not be drawn");
+                        Assert.Less(image.rectTransform.rect.width, .01f);
+                    }
+                    yield return null;
+                }
+                Assert.Greater(field, 0);
+                Assert.Greater(canvas, 0);
+            }
+            finally { UnityEngine.Object.Destroy(frame.gameObject); }
+        }
+
         /// <summary>All of it is drawn, one in each picture, and nothing of it stays behind.</summary>
         [UnityTest]
         public IEnumerator WarmsUpAndClearsAway()
