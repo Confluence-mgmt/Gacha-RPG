@@ -27,7 +27,7 @@ namespace Game.Client.Tests
         {
             _root = Directory.CreateTempSubdirectory("client-drop-").FullName;
             Directory.CreateDirectory(Given);
-            foreach (var file in new[] { Main + ".meta", Figure + ".meta", Heroes + "/asset.json", "client/Assets/Art/UiKit/asset.json" }) Put(file, File.ReadAllBytes(Path.Combine(HandOverFacts.Repo, file)));
+            foreach (var file in new[] { Main + ".meta", Figure + ".meta", Heroes + "/asset.json", Heroes + "/asset.json.meta", "client/Assets/Art/UiKit/asset.json", "client/Assets/Art/UiKit/asset.json.meta" }) Put(file, File.ReadAllBytes(Path.Combine(HandOverFacts.Repo, file)));
             Put(Main, Png.Clear(96, 96, 90));
             Put(Figure, Png.Clear(1050, 1694, 90));
             Put(Card, Png.Of(476, 322, box: (9, 9, 90, 90, 1, 2, 3)));
@@ -189,6 +189,8 @@ namespace Game.Client.Tests
         public void APictureIsLookedAt()
         {
             Give("main.png", Png.Clear(96, 96, box: false));
+            Wrong("main.png is empty");
+            Give("main.png", Png.Clear(96, 96, solid: 0)); // colors under it, and every pixel clear: the layers were off
             Wrong("main.png is empty");
             Give("main.png", Png.Of(96, 96));
             Wrong("main.png is empty"); // one plain color all over

@@ -25,14 +25,14 @@ namespace Game.Client.Tests
         }
 
         /// <summary>With transparency: clear all around, and a box of one color in the middle half. Without the box nothing can be seen.</summary>
-        public static byte[] Clear(int width, int height, byte red = 200, bool box = true)
+        public static byte[] Clear(int width, int height, byte red = 200, bool box = true, byte solid = 255)
         {
             var rows = new byte[height * (1 + width * 4)];
             for (var y = height / 4; box && y < height * 3 / 4; y++)
                 for (var x = width / 4; x < width * 3 / 4; x++)
                 {
                     var at = y * (1 + width * 4) + 1 + x * 4;
-                    (rows[at], rows[at + 1], rows[at + 2], rows[at + 3]) = (red, 20, 20, 255);
+                    (rows[at], rows[at + 1], rows[at + 2], rows[at + 3]) = (red, 20, 20, solid);
                 }
             using var packed = new MemoryStream();
             using (var zip = new ZLibStream(packed, CompressionLevel.Fastest, true)) zip.Write(rows);
