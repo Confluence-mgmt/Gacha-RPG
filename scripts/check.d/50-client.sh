@@ -28,7 +28,7 @@ for class in NoDeadEndTests; do # the whole first session at each of its taps (T
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
 # Whoever looks at a picture of Git LFS runs in "config", the one part that has them (T-268): elsewhere such a test is skipped or sees nothing. scripts/tests/test_check_parts.py names who is missing.
-for class in Client.Tests.HeroRoomTests Client.Tests.StagePictures Impact.Tests.CameraPictures Impact.Tests.ShowcaseFilm Menu.Tests.BannerArtTests Menu.Tests.HeroArtTests UiKit.Tests.GalleryTests UiKit.Tests.KitTests UiKit.Tests.PaintedTests Units.Tests.TeamStripTests; do
+for class in Client.Tests.HeroRoomTests Client.Tests.SceneFitsTests Client.Tests.SpeakerTests Client.Tests.StagePictures Client.Tests.TeamStageTests Impact.Tests.CameraPictures Impact.Tests.ShowcaseFilm Menu.Tests.BannerArtTests Menu.Tests.HeroArtTests UiKit.Tests.GalleryTests UiKit.Tests.KitTests UiKit.Tests.PaintedTests Units.Tests.TeamStripTests; do
   pictures+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
 done
 case ${CHECK_PART:-all} in config) only=(--filter "${pictures:1}") ;; client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${third:1}") ;; client-6) only=(--filter "${sixth:1}") ;; client-7) only=(--filter "${seventh:1}") ;; client-4) only=(--filter "${rest:1}") ;; *) only=() ;; esac

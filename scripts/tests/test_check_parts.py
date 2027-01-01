@@ -459,19 +459,20 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         self.assertLess(theirs.index("cache/restore"), theirs.index("scripts/check.sh"))
 
     # Tests that speak of pictures that are not here, or of GitHub, and still need no picture where they run.
-    fine = {"PhoneStorageTests": "asks for Java, which GitHub's machine has", "PlaceTests": "red without them, and only when somebody asks for a film",
+    fine = {"PhoneStorageTests": "asks for Java, which GitHub's machine has", "PlaceTests": "red without them, and only when somebody asks for a film", "CleanLessonTests": "only its film leaves, and that is drawn when somebody asks for it",
             "HandOverListTests": "its tool has an answer of its own for a picture that is not here, and that is what it looks at", "DropInTests": "the same tool, with the pictures that are not in Git LFS"}
 
     def test_who_looks_at_pictures_runs_where_they_are(self):
         """A test that leaves by itself when Git LFS brought nothing is green and has seen nothing. So each of them runs in the part that fetches the pictures."""
-        only, found = self.filters("50-client", "config"), set()
+        only, found, away = self.filters("50-client", "config"), set(), []
         for file in (*ROOT.glob("client/Dotnet/Tests/**/*.cs"), *ROOT.glob("client/Assets/Game/*/Tests/Logic/**/*.cs")):
             text = file.read_text(encoding="utf-8-sig")
             if not re.search(r'GITHUB_ACTIONS"|Assert\.(Ignore|Inconclusive|Pass)\(|\bIs(Fetched|Pointer|Picture)\b', text): continue
             tests = [name for name in tests_in(str(file.relative_to(ROOT))) if name.split(".")[-2] == file.stem]
             if not tests or file.stem in self.fine: continue  # a helper has no tests
             found.add(file.stem)
-            self.assertTrue(picks(only, tests[0]), f"{tests[0]} leaves by itself when there are no pictures: name it in 50-client.sh among those that run in config")
+            if not picks(only, tests[0]): away.append(tests[0])
+        self.assertEqual([], away, "they leave by themselves when there are no pictures: name them in 50-client.sh among those that run in config")
         self.assertTrue({"KitTests", "ShowcaseFilm", "HeroArtTests", "StagePictures"} <= found, found)
 
     def pictures(self, brings):
