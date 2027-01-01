@@ -102,9 +102,18 @@ namespace Game.BattleOverlay
             var skill = _config.Tables.SkillTable.All[action.Id - 1].Id;
             var item = _config.Tables.EquipmentTable.All.First(e => e.Skill == skill);
             var kind = item.Type.ToString().ToLowerInvariant();
-            var icon = item.Type switch { SlotType.Physical => "blade", SlotType.Magic => "staff", SlotType.Heal => "potion", SlotType.Defense => "shield", _ => "horn" };
+            var icon = IconOf(item.Type);
             return new ItemFacts(Table.Name("item." + item.Id), kind, icon, Reach(action), PictureOf(item.Id));
         }
+
+        /// <summary>What a hero can wear at this place, from 0. Null: nobody knows this hero, or he has no such place.</summary>
+        public (string Name, string Icon)? PlaceOf(string unit, int place)
+        {
+            if (!_config.Tables.UnitTable.TryFindById(unit, out var row) || place >= row.Slots.Count) return null;
+            return (Table.Text(TextIds.PlaceOf + row.Slots[place].Type.ToString().ToLowerInvariant()), IconOf(row.Slots[place].Type));
+        }
+
+        private static string IconOf(SlotType type) => type switch { SlotType.Physical => "blade", SlotType.Magic => "staff", SlotType.Heal => "potion", SlotType.Defense => "shield", _ => "horn" };
 
         /// <summary>A worn or a polished one is the same thing: eq_worn_storm_glass has item_storm_glass.</summary>
         public static string PictureOf(string item) => "item_" + item.Replace("eq_", "").Replace("worn_", "").Replace("polished_", "");

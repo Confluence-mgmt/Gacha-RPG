@@ -228,7 +228,7 @@ namespace Game.FirstSession
             foreach (var e in Lights()) yield return e;
             var word = TextIds.Lesson + Now.ToString().ToLowerInvariant();
             // The card may say Arts by itself. When it is the tap that counts, it says that.
-            if (Now != Lesson.Arts || Helps) yield return Make.Part("Tap", "name-plate", "bottom", x - 4, CardY - 24, CardWidth + 8, 84, e => (e.Text, e.Role, e.Tint) = (_words.Text(TextIds.LessonTap), "section", "title"));
+            if (Now != Lesson.Arts || Helps) yield return TapPlate(Column, _words.Text(TextIds.LessonTap));
             // As high as the second row of items: it covers whole ones and cuts none.
             yield return Make.Part("Say", "panel", "bottom", 10, 1890, 1060, 160);
             yield return Make.Text("Say/Word", "bottom", 46, 1902, 980, 60, _words.Text(word), "section");
@@ -236,26 +236,32 @@ namespace Game.FirstSession
         }
 
         /// <summary>What moves while it waits: the frame of the card breathes, and a sign shows what the finger does. CoachScreen paints these anew for each picture.</summary>
-        public IEnumerable<Element> Lights()
+        public IEnumerable<Element> Lights() => LightsOn(Column, Now == Lesson.Arts && !Helps, Still, _since);
+
+        /// <summary>The word over the card that is to be tapped.</summary>
+        internal static Element TapPlate(int column, string word) => Make.Part("Tap", "name-plate", "bottom", CardX + CardStep * column - 4, CardY - 24, CardWidth + 8, 84, e => (e.Text, e.Role, e.Tint) = (word, "section", "title"));
+
+        /// <param name="isSwipe">The finger goes up. Else it taps.</param>
+        internal static IEnumerable<Element> LightsOn(int column, bool isSwipe, bool isStill, float since)
         {
-            var x = CardX + CardStep * Column;
-            var grow = Still ? 6 : 6 + 7 * (float)Math.Sin(_since * Math.PI * 2 / 1.1);
+            var x = CardX + CardStep * column;
+            var grow = isStill ? 6 : 6 + 7 * (float)Math.Sin(since * Math.PI * 2 / 1.1);
             yield return Make.Part("Frame", "art", "bottom", x - grow, CardY - 34 - grow, CardWidth + 2 * grow, CardHigh + 34 + 2 * grow, e => (e.Art, e.Tint) = ("edge_chosen", "ready"));
             var middle = x + CardWidth / 2;
-            if (Now == Lesson.Arts && !Helps)
+            if (isSwipe)
             {
                 // Three arrows one after the other go up along the right side of the card and out over it, as the finger does. Its face and its word stay free.
                 for (var i = 0; i < 3; i++)
                 {
-                    var age = Still ? .3f + .3f * i : (_since + .22f * i) % 1.1f / 1.1f;
+                    var age = isStill ? .3f + .3f * i : (since + .22f * i) % 1.1f / 1.1f;
                     var size = 40 + 44 * (float)Math.Sin(Math.PI * Math.Min(1, age));
                     yield return Make.Part("Finger/" + (i + 1), "art", "bottom", x + CardWidth - 34 - size / 2, CardY + 250 - 330 * age - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
                 }
             }
             else
             {
-                var way = Still ? .7f : Math.Min(1, _since % 1.1f / .7f);
-                var size = Still || _since % 1.1f < .7f ? 50 + 90 * way : 2;
+                var way = isStill ? .7f : Math.Min(1, since % 1.1f / .7f);
+                var size = isStill || since % 1.1f < .7f ? 50 + 90 * way : 2;
                 yield return Make.Part("Finger", "art", "bottom", middle - size / 2, CardY + 130 - size / 2, size, size, e => (e.Art, e.Tint) = ("tap_ring", "ready"));
             }
         }

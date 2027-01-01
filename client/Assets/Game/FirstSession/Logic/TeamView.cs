@@ -156,7 +156,9 @@ namespace Game.FirstSession
                 Page.Next(); // the answer is still on its way, the question failed, or the config is another one by now
                 return;
             }
-            QuestFight.Start(Desk, Stage, Team, QuestPlaces.ChoiceOf(Desk).Auto, _config, () => _config = null);
+            // By hand: else there is nothing to do for him in his first three battles. Auto is explained after them (AutoView), and "Again" on the result is by hand too.
+            QuestPlaces.ChoiceOf(Desk).Auto = false;
+            QuestFight.Start(Desk, Stage, Team, false, _config, () => _config = null);
         }
     }
 }
