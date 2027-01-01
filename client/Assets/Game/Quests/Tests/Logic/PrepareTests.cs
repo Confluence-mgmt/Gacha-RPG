@@ -147,9 +147,9 @@ namespace Game.Quests.Tests
             int Asked() => _menu.Server.Calls.Count(c => c == "GetGrowth");
             Tap("Stage/s2_4");
             Assert.AreEqual(("Drowned Crusader", "earth"), (_menu.Part("Foe").Text, _menu.Part("Weak/0").Icon));
-            Assert.AreEqual("Made for level 25", _menu.Part("MadeFor").Text);
+            Assert.AreEqual("Made for level 25, your team is level 74", _menu.Part("MadeFor").Text, "88, 74 and 61");
             var strong = _menu.Part("Strength").Text;
-            StringAssert.StartsWith("Your team ", strong);
+            StringAssert.StartsWith("Strength ", strong);
             var before = Asked();
             Assert.AreEqual(3, before, "one for each of them");
             for (var i = 0; i < 2; i++)

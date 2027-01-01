@@ -85,30 +85,33 @@ namespace Game.Quests
                 var others = Foes.Of(Desk, stage, i).Where(f => chief == null || f.NameId != chief.NameId).ToArray();
                 var weak = isLast ? Foes.WeakTo(Desk, stage) : Array.Empty<Config.Element>();
                 var id = "Wave/" + i;
-                var line = y + 62;
+                var line = y + 54;
                 var (across, step) = others.Length < 3 ? (2, 462) : (3, 308); // two have room for a long name
                 var lines = (others.Length + across - 1) / across;
-                var high = (chief != null ? 250 : 66 + (weak.Length > 0 ? 84 : 0)) + 116 * lines;
+                var high = (chief != null ? 250 : 60 + (weak.Length > 0 ? 84 : 0)) + 92 * lines;
                 all.Add(Make.Part(id, "panel", "list", Side, y, Width, high));
-                all.Add(Make.Text(id + "/Battle", "list", Side + 28, y + 12, 400, 46, Desk.Words.Text(TextIds.BattleNumber, ("number", i + 1)), "label"));
                 if (chief != null)
                 {
-                    all.Add(Face(id + "/Face", chief, Side + 24, y + 56, 176));
-                    all.Add(Make.Text(id + "/Chief", "list", Side + 226, y + 62, 700, 70, Desk.Words.Name(chief.NameId), "section"));
+                    // He stands where the stage is: its picture fills the box, dark where the words are.
+                    all.Add(Make.Part(id + "/Place", "art", "list", Side + 12, y + 12, Width - 24, 226, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover")));
+                    var words = Side + (Stages.IsGiant(Desk, stage) ? 28 : 226);
+                    if (!Stages.IsGiant(Desk, stage)) all.Add(Face(id + "/Face", chief, Side + 24, y + 56, 176)); // a giant is on his own picture already
+                    all.Add(Make.Text(id + "/Chief", "list", words, y + 62, 700, 70, Desk.Words.Name(chief.NameId), "section"));
                     if (chief.IsBoss)
                     {
                         all.Add(Make.Part(id + "/Boss/Plate", "art", "list", Side + 756, y + 14, 180, 50, e => (e.Art, e.Tint, e.Form) = ("band_points", "danger", "plate")));
                         all.Add(Make.Text(id + "/Boss", "list", Side + 766, y + 14, 160, 50, Desk.Words.Text(TextIds.Boss), "label", "center"));
                     }
-                    if (weak.Length > 0) all.AddRange(WeakTo(Desk, weak, "list", Side + 226, y + 150));
+                    if (weak.Length > 0) all.AddRange(WeakTo(Desk, weak, "list", words, y + 150));
                     line = y + 246;
                 }
+                all.Add(Make.Text(id + "/Battle", "list", Side + 28, y + 12, 400, 46, Desk.Words.Text(TextIds.BattleNumber, ("number", i + 1)), "label"));
                 for (var n = 0; n < others.Length; n++)
                 {
-                    var (foe, x, at) = (others[n], Side + 20 + step * (n % across), line + 116 * (n / across));
-                    all.Add(Face(id + "/" + n + "/Face", foe, x, at, 88));
-                    all.Add(Make.Text(id + "/" + n + "/Name", "list", x + 90, at + 2, step - 92, 46, Desk.Words.Name(foe.NameId), "label"));
-                    all.Add(Make.Text(id + "/" + n + "/Count", "list", x + 90, at + 48, step - 92, 46, Desk.Words.Text(TextIds.FoeCount, ("count", foe.Count)), "quiet"));
+                    var (foe, x, at) = (others[n], Side + 20 + step * (n % across), line + 92 * (n / across));
+                    all.Add(Face(id + "/" + n + "/Face", foe, x, at, 84));
+                    all.Add(Make.Text(id + "/" + n + "/Name", "list", x + 90, at + (foe.Count > 1 ? 0 : 18), step - 92, 46, Desk.Words.Name(foe.NameId), "label"));
+                    if (foe.Count > 1) all.Add(Make.Text(id + "/" + n + "/Count", "list", x + 90, at + 42, step - 92, 44, Desk.Words.Text(TextIds.FoeCount, ("count", foe.Count)), "quiet"));
                 }
                 if (chief == null && weak.Length > 0) all.AddRange(WeakTo(Desk, weak, "list", Side + 28, y + high - 84));
                 y += high + 12;

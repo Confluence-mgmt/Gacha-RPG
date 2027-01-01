@@ -105,18 +105,19 @@ namespace Game.Quests
             var (chief, last) = (Foes.ChiefOf(Desk, stage), Foes.Last(Desk, stage));
             yield return Make.Room("Foot", "bottom", 1829); // the field ends with the band
             yield return Make.Part("Band/Place", "art", "tall", 20, 1296, 1040, 524, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover"));
-            yield return Make.Part("Band", "art", "tall", 10, 1286, 1060, 544, e => (e.Art, e.Tint, e.Form) = ("edge_metal", "edge", "plate"));
+            yield return Make.Part("Band", "art", "tall", 10, 1286, 1060, 544, e => (e.Art, e.Tint, e.Form) = ("edge_metal", "gold", "plate"));
             if (chief != null && Foes.Face(chief) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
                  yield return Make.Part("Foe/Face", "art", "field", 600, 1300, 440, 440, e => e.Art = face);
             if (chief != null) yield return Make.Text("Foe", "field", 48, 1345, 660, 66, words.Name(chief.NameId), "section");
             else yield return Make.Text("Foe", "field", 48, 1353, 700, 50, string.Join(", ", last.Select(f => words.Name(f.NameId))), "label");
             foreach (var e in StagePopUp.WeakTo(Desk, Foes.WeakTo(Desk, stage), "field", 48, 1468)) yield return e;
-            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1599, 420, 50, words.Text(TextIds.Level, ("level", level)), "label");
+            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1599, 660, 50, team.Any(u => u != null)
+                ? words.Text(TextIds.LevelTeam, ("level", level), ("team", (int)Math.Round(team.Where(u => u != null).Average(u => u!.Level)))) : words.Text(TextIds.Level, ("level", level)), "label");
             var strong = _power.Parts(Desk, team).FirstOrDefault()?.Text;
-            if (strong != null) yield return Make.Text("Strength", "field", 48, 1711, 420, 50, words.Text(TextIds.YourTeam, ("power", strong)), "full");
+            if (strong != null) yield return Make.Text("Strength", "field", 48, 1711, 420, 50, words.Text(TextIds.Strength, ("power", strong)), "full");
             var cost = Stages.Cost(Desk, stage);
             yield return Make.Text("Cost", "field", 560, 1706, 470, 62, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
-            if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "field", 560, 1590, 470, 56, words.Text(TextIds.EnergyShort), "low", "right");
+            if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "field", 720, 1590, 310, 56, words.Text(TextIds.EnergyShort), "low", "right");
         }
 
         /// <summary>The free week can end, and the story can come, while the page stands there.</summary>

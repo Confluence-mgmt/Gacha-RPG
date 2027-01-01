@@ -30,14 +30,17 @@ namespace Game.Quests
             var together = Card(Together, 580, TextIds.Together, room);
             yield return together;
             var tint = together.Tint == "off" ? "off" : null;
-            yield return Make.Part(Together + "/Boss", "art", "top", 590, Top + 30, Wide - 20, Wide - 20, e => (e.Art, e.Tint) = ("boss", tint));
-            // Three who stand before him, the middle one in front.
-            var heroes = new[] { "u05", "u04", "u02" };
-            foreach (var i in new[] { 0, 2, 1 })
-                yield return Make.Part(Together + "/Hero/" + i, "art", "top", 578 + 122 * i, Top + 376, 200, 322, e => (e.Art, e.Tint) = (Things.Figure(heroes[i]), tint));
+            yield return Make.Part(Together + "/Boss", "art", "top", 597, Top + 14, Wide - 34, Wide - 34, e => (e.Art, e.Tint) = ("boss", tint));
+            // As many as a room has places, and the own leader is one of them. The outer ones stand behind the inner ones.
+            var own = Desk.Player.Team.Count > 0 ? Desk.Player.Team[0].Unit : null;
+            var heroes = new[] { "u05", "u04", "u02", "u07", "u03" }.Where(u => u != own).Take(own == null ? 4 : 3).ToList();
+            if (own != null) heroes.Insert(1, own);
+            foreach (var i in new[] { 0, 3, 2, 1 })
+                yield return Make.Part(Together + "/Hero/" + i, "art", "top", 590 + 82 * i, Top + 404, 174, 281, e => (e.Art, e.Tint) = (Things.Figure(heroes[i]), tint));
             yield return Make.Text(Together + "/Cost", "top", 580, Top + High + 10, Wide, 56, cost, "number", "center");
-            yield return Make.Part(Rooms, "banner-card", "top", 57, Top + High + 90, 966, 220, e =>
+            yield return Make.Part(Rooms, "banner-card", "top", 57, Top + High + 90, 966, 190, e =>
                 (e.Form, e.Art, e.Text, e.Text3) = ("place", BannerArt.Join, words.Text(TextIds.RoomsHow), words.Text(TextIds.RoomsLine, ("units", Desk.Config.Combat.Battle.UnitsPerParty))));
+            yield return Make.Part(Rooms + "/Sign", "art", "top", 928, Top + High + 105, 72, 72, e => e.Art = "icon_info"); // it tells, and leads to no fight
         }
 
         /// <summary>A tall picture with one word at its foot. Who stands on it is laid over it.</summary>

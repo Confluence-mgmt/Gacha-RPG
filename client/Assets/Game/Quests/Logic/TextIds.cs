@@ -75,7 +75,8 @@ namespace Game.Quests
         public const string Boss = "quests.boss";
         public const string FoeCount = "quests.foe_count";
         public const string WeakTo = "quests.weak_to";
-        public const string YourTeam = "quests.your_team";
+        public const string LevelTeam = "quests.level_team";
+        public const string Strength = "quests.strength";
         public const string Drops = "quests.drops";
         public const string DropsLuck = "quests.drops_luck";
         public const string DropsNone = "quests.drops_none";

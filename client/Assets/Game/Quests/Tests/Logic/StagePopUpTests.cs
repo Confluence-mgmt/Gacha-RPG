@@ -36,7 +36,8 @@ namespace Game.Quests.Tests
         {
             Look("s2_4");
             CollectionAssert.AreEqual(new[] { "Drowned Hound", "Reef Shield", "Veiled Ghost" }, Enumerable.Range(0, 3).Select(i => _menu.Part("Wave/0/" + i + "/Name").Text));
-            Assert.AreEqual("x1", _menu.Part("Wave/0/0/Count").Text);
+            Assert.IsFalse(_menu.Has("Wave/0/0/Count"), "one is one: only several are counted");
+            Assert.AreEqual("banner_c2_2", _menu.Part("Wave/2/Place").Art, "the last one stands where the stage is");
             Assert.AreEqual("water", _menu.Part("Wave/0/0/Face").Icon, "no face yet: the sign of his element");
             Assert.AreEqual("Drowned Crusader", _menu.Part("Wave/2/Chief").Text);
             Assert.IsFalse(_menu.Has("Wave/2/Boss"), "strong, and no boss");
@@ -57,6 +58,12 @@ namespace Game.Quests.Tests
             Assert.IsTrue(_menu.Has("Wave/2/Boss"));
             Assert.AreEqual("boss", _menu.Part("Wave/2/Face").Art, "as he stands in the fight");
             Assert.AreEqual("water", _menu.Part("Weak/0").Icon);
+            _menu.Tap("Close");
+            _menu.Pass(900);
+
+            Look(QuestCalls.Giant);
+            Assert.AreEqual("banner_giant_fire", _menu.Part("Wave/2/Place").Art);
+            Assert.IsFalse(_menu.Has("Wave/2/Face"), "he is on that picture, and not there twice");
         }
 
         /// <summary>Nobody reads an id, everybody is counted, and the weakness is the one that the fight pays for.</summary>

@@ -21,6 +21,9 @@ namespace Game.Quests.Tests
             Assert.IsFalse(menu.Has("Alone/Name") || menu.Has("Together/Name"), "the word stands there once");
             Assert.AreEqual("figure_u01", menu.Part("Alone/Hero").Art, "the own leader");
             Assert.AreEqual("boss", menu.Part("Together/Boss").Art);
+            var together = menu.Ids.Where(i => i.StartsWith("Together/Hero/", System.StringComparison.Ordinal)).Select(i => menu.Part(i).Art).ToArray();
+            Assert.AreEqual(PaperMenu.Config.Combat.Battle.UnitsPerParty, together.Distinct().Count(), "as many as the words say, and nobody twice");
+            CollectionAssert.Contains(together, "figure_u01", "and the own leader is one of them");
             foreach (var id in new[] { "Alone", "Together" }) Assert.GreaterOrEqual(menu.Place(id).Height, 700, id);
 
             // What a room is, in the words of the help and with the numbers of the config.
