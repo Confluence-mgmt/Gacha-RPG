@@ -882,7 +882,7 @@ namespace Game.Impact
         }
 
         /// <summary>And so much of the place a score sheet may hide: its black was a hole in the glass.</summary>
-        private const float SheetCovers = .88f;
+        private const float SheetCovers = .8f, MostDark = .8f;
 
         /// <summary>So much of the color of his element is in the black of a score sheet.</summary>
         private const float OfItsColor = .45f;
@@ -1267,6 +1267,7 @@ namespace Game.Impact
         {
             if (sheet == LightSheet.Struck && _layout != null) _shapes?.Lay(map, _layout);
             var (pieces, from, to) = Of(sheet);
+            if (sheet == LightSheet.Dark) LightPainter.LayDark(map, pieces[from++], MostDark);
             for (var i = from; i <= to; i++) LightPainter.Lay(map, pieces[i]);
             if (_effects == null || (sheet != LightSheet.Element && sheet != LightSheet.Target)) return;
             LightPainter.Lay(map, _effects.Under, sheet == LightSheet.Element);
