@@ -1,5 +1,5 @@
-Mode: away
-Heartbeat: 2026-12-29T10:49Z | T-242 and group away-34 are merged; the handoff is up to date
+Mode: here
+Heartbeat: 2027-01-01T03:55Z | Orchestrator back: builders and reviewers at work
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -16,9 +16,23 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-None is meant to run after the weekly limit. Branches, commits and next steps: `docs/HANDOFF.md`, parts 3 and 4.
+Cloud sessions of 1 January; each reports to the orchestrator. Results also stand in their pull requests.
 
-T-031: its first part is on main (PR 155). The rest is written anew after T-158.
+| Work | Branch | State |
+|---|---|---|
+| Review of 340, 339 and `claude/T-206-follow-ups` | | reviewing |
+| Review of 327 (T-240) | `claude/T-240-maren` | reviewing |
+| Review of 322 (T-241) | `claude/T-241-enemies` | reviewing |
+| T-145 growth | `claude/T-145-growth` | building, then T-226, T-141, T-196 |
+| T-217 cut-ins | `claude/T-217-cut-ins` | building, then T-222 |
+| T-220 summoning, raid | `claude/T-220-summon-raid` | building beside T-217 |
+| T-221 gold balls | `claude/T-221-gold-balls` | building, then T-193, T-153 |
+| T-223 chests | `claude/T-223-chests` | building |
+| T-231 pass | `claude/T-231-pass` | building, migration 0051 |
+| T-232 expedition | `claude/T-232-expedition` | building, migration 0052 |
+| T-233 folder for artists | `claude/T-233-handover` | building |
+
+The third test files for the person come from `a5891a12` (phone run 53084123992, server run 53084125933).
 
 ## Order into main
 
@@ -32,7 +46,7 @@ Only the orchestrator hands these out.
 |---|---|
 | Ticket | T-243 |
 | Ruling | R117 |
-| Migration | 0051 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Migration | 0053 (0051 T-231, 0052 T-232, 0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -45,8 +59,8 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 197 | The first three, all in Unity: `docs/archive/handoff-2026-12-27.md`, part 4 |
+| 205 | The first three, all in Unity: `docs/archive/handoff-2026-12-27.md`, part 4 |
 
 ## For the person's report
 
-Away since 29 December, 06:03 UTC, for about 5 hours. The points are collected in `docs/archive/report-2026-12-28.md`.
+The key for fal.ai is refused since 1 January (401), so nothing can be drawn until the person saves it again under Network secrets.
