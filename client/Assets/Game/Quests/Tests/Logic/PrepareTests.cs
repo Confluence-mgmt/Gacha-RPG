@@ -163,6 +163,25 @@ namespace Game.Quests.Tests
             Assert.AreNotEqual(strong, _menu.Part("Strength").Text);
         }
 
+        /// <summary>The longest names there are: no title runs out of its plate, and a Hard stage still says so.</summary>
+        [Test]
+        public void EveryTitleFits()
+        {
+            foreach (var stage in PaperMenu.Config.Tables.StageTable.All.Where(s => s.Story != null))
+            {
+                Assert.IsTrue(_menu.Desk.Go(new PreparePage(stage.Id)));
+                _menu.Pass(900);
+                // The plate goes on for 62 units behind the place of its words (UiKit, TitlePlate), to its slanted end. A third of that may be used: "Gorvane the Gatebreaker" needs 8.
+                foreach (var (id, more) in new[] { ("Title/Title", 20f), ("Level", 0f), ("MadeFor", 0f), ("Foe", 0f) })
+                {
+                    var word = _menu.Pieces.Single(p => p.Kind == PieceKind.Word && p.Id == id);
+                    Assert.LessOrEqual(Game.UiKit.Tests.Letters.Width(word.Text, _menu.Look.Role(word.Role)), word.Box.Width + more, stage.Id + " " + id + " " + word.Text);
+                }
+                Assert.AreEqual(stage.Story!.HardOf != null, _menu.Part("Level").Text!.Contains("Hard"), stage.Id);
+                Tap("Back");
+            }
+        }
+
         /// <summary>The number is a help and no gate: without it the fight begins all the same.</summary>
         [Test]
         public void WithoutTheStrengthTheFightBegins()

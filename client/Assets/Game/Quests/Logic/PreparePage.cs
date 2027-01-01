@@ -28,7 +28,10 @@ namespace Game.Quests
 
         public PreparePage(string stage) => _stage = stage;
 
-        public override string? Title => Stages.Name(Desk, _stage);
+        /// <summary>A Hard one has the name of its Normal one here: both words together are longer than the plate. "Hard" stands beside the level.</summary>
+        public override string? Title => Stages.Name(Desk, HardOf ?? _stage);
+
+        private string? HardOf => Stages.Row(Desk, _stage)?.Story?.HardOf;
         public override string? Main => Desk.Words.Text(TextIds.Battle);
         public override bool MainReady => _config != null && Team().Length > 0 && Stages.Row(Desk, _stage) is { } stage && Stages.WhyNot(Desk, stage) == null;
 
@@ -61,7 +64,7 @@ namespace Game.Quests
             var stage = Stages.Row(Desk, _stage);
             var number = Number;
             if (stage != null) yield return Make.Part("Stars", "star-row", "top", 26, 482, 30 * Stages.Stars(stage), 30, e => e.Count = e.Max = Stages.Stars(stage));
-            if (stage?.Level is { } level) yield return Make.Text("Level", "top", 38 + 30 * Stages.Stars(stage), 474, 200, 46, words.Text(TextIds.StageLevel, ("level", level)), "label");
+            if (stage?.Level is { } level) yield return Make.Text("Level", "top", 38 + 30 * Stages.Stars(stage), 474, 300, 46, HardOf == null ? LevelWords(level) : words.Text(TextIds.Hard, ("stage", LevelWords(level))), "label");
             yield return Make.Part("Look", "icon-button", "top", 700, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "search"));
             if (_story) yield return Make.Part("Story", "icon-button", "top", 850, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "book"));
             var places = Places(number);
@@ -119,6 +122,8 @@ namespace Game.Quests
             yield return Make.Text("Cost", "field", 560, 1706, 470, 62, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
             if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "field", 720, 1590, 310, 56, words.Text(TextIds.EnergyShort), "low", "right");
         }
+
+        private string LevelWords(int level) => Desk.Words.Text(TextIds.StageLevel, ("level", level));
 
         /// <summary>The free week can end, and the story can come, while the page stands there.</summary>
         public override void Tick(float milliseconds)
