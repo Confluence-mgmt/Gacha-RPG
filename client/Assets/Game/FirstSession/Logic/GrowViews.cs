@@ -258,7 +258,8 @@ namespace Game.FirstSession
         {
             var item = _item!;
             yield return Make.Part("Panel", "panel", "bottom", 60, 1420, 960, 414);
-            yield return Make.Part("Item", "item-card", "bottom", 92, 1462, 230, 192, e => (e.Icon, e.Tint, e.Text) = (UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level))));
+            // A name of its own: the card has a part Name too, and the meter of the pictures takes no name twice.
+            yield return Make.Part("Card", "item-card", "bottom", 92, 1462, 230, 192, e => (e.Icon, e.Tint, e.Text) = (UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level))));
             yield return Make.Text("Item/Name", "bottom", 350, 1450, 644, 64, Things.Name(Desk.Words, item.Item.Item), "section");
             yield return Make.Part("Item/Stars", "star-row", "bottom", 350, 1520, 38 * item.Stars, 38, e => e.Count = e.Max = item.Stars);
             yield return Make.Text("Item/Does", "bottom", 350, 1568, 644, 120, ItemCards.Ability(Desk, item), "label", "left", true);
