@@ -82,6 +82,8 @@ namespace Game.Comfort.Tests
             var before = AudioSettings.GetConfiguration().dspBufferSize;
             AudioSettings.OnAudioConfigurationChanged += Count;
             Application.logMessageReceived += Hear;
+            // Without a loudspeaker Unity's own sound writes an error too, and that alone would make the test red.
+            LogAssert.ignoreFailingMessages = true;
             try
             {
                 GameComfort.Settings.LargeSoundBuffer = true;
@@ -91,6 +93,7 @@ namespace Game.Comfort.Tests
             }
             finally
             {
+                LogAssert.ignoreFailingMessages = false;
                 Application.logMessageReceived -= Hear;
                 AudioSettings.OnAudioConfigurationChanged -= Count;
             }
