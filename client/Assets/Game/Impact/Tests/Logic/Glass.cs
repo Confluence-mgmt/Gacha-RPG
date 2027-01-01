@@ -11,6 +11,12 @@ using Desk = Game.BattleOverlay.Tests.Desk;
 
 namespace Game.Impact.Tests
 {
+    /// <summary>The atlases of the painted effects. Whoever reads them needs picture files, which only dotnet does here (PaintedPages): this much Unity knows of it.</summary>
+    internal interface IPaintedPages
+    {
+        (float Red, float Green, float Blue, float Alpha) Read(in EffectCorner corner, float u, float v, float ofRim, float ofBody);
+    }
+
     /// <summary>
     /// The field as Unity draws it, without Unity: the same pieces, corners and shapes, added up in linear light, in the order of the layers of
     /// BattleStage, FieldPainter and EffectPainter. The figures are the stand-ins of BattleView.
@@ -58,7 +64,7 @@ namespace Game.Impact.Tests
         public IPaintedGlass? Painted { get; set; }
 
         /// <summary>The painted effects and the lights for them, as the shader reads them. Null: none is drawn.</summary>
-        internal PaintedPages? Pages { get; set; }
+        internal IPaintedPages? Pages { get; set; }
 
         /// <summary>Whoever strikes stands before whom he strikes, as in the app (BodyShot.Order). For pictures to look at: what is measured keeps the rows alone.</summary>
         public bool HasOrderOfBlows { get; set; }

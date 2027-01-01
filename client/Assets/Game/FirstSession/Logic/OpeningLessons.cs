@@ -47,7 +47,7 @@ namespace Game.FirstSession
         private readonly Figure _giant;
         private float _since;
         private int _freeFrom = -1, _lastTap, _heard, _inVain, _between;
-        private bool _touches;
+        private bool _touches, _isArtsToCome; // the lesson of the Arts has ended with a swipe, and the hero has not begun yet
 
         public OpeningLessons(Overlay overlay, OpeningFile file, StringTable words)
         {
@@ -55,6 +55,18 @@ namespace Game.FirstSession
             _columns = new[] { file.Skill, file.Arts, file.Break }.Select(id => file.Heroes.TakeWhile(h => h != id).Count()).ToArray();
             _giant = overlay.Fight.Figures.First(f => f.IsGiant);
             overlay.Hands.Touched += (place, _, __) => _touches |= Waits && place.Equals(Card);
+            overlay.Hands.Dropped += TeachAgain;
+        }
+
+        /// <summary>
+        /// A second finger on the card is a tap, and a tap takes the Arts back. Nobody has seen an Arts then, so its lesson comes once more, as soon as it can be done.
+        /// </summary>
+        private void TeachAgain(int column)
+        {
+            if (!_isArtsToCome || column != _columns[(int)Lesson.Arts] || Fight.IsOver) return;
+            _isArtsToCome = false;
+            if (Now != Lesson.Break || Waits || _freeFrom >= 0) return; // he is past it, and breaks the giant
+            (Now, _since, _between) = (Lesson.Arts, 0, Fight.State.Tick);
         }
 
         /// <summary>For a player who wants less movement: the light stands still.</summary>
@@ -88,6 +100,7 @@ namespace Game.FirstSession
         {
             _since += seconds;
             if (Fight.IsOver) Go(Lesson.Free);
+            if (_isArtsToCome && _overlay.Mine[_columns[(int)Lesson.Arts]].Unit.Action is { Phase: not ActionPhase.None, Slot: >= ActionSlot.Arts and <= ActionSlot.SuperArts }) _isArtsToCome = false;
             if (Now == Lesson.Free)
             {
                 Help();
@@ -98,6 +111,7 @@ namespace Game.FirstSession
                 // The card itself refuses what cannot be done now. Its Arts instead of its skill is his good right: it hits harder.
                 // A swipe counts in the moment it is made: its cut-in holds the time from then on and the order waits for its end, so a lesson that waited for the order would hold both for ever.
                 if (_overlay.Hands.LevelOf(Column) > 0 || Fight.Waiting.Any(i => i.UnitSlot == Hero.Setup.UnitSlot && (i.Action == InputAction.Skill || i.Action == InputAction.Arts))) Go(Now + 1);
+                else if ((Fight.Clock.Holds & Hold.CutIn) != 0) Waits = false; // his swipe was taken back before this looked: its cut-in goes on, and the lesson comes again after it
                 else if (!CanBeDone()) Waits = false; // it comes again as soon as it can be: a fight that stands still for something that no touch can do would stand for ever
                 else
                 {
@@ -158,6 +172,7 @@ namespace Game.FirstSession
                 if (!Fight.IsOver) return; // he sees it first
             }
             if (Now == next) return;
+            _isArtsToCome = Now == Lesson.Arts && next == Lesson.Break;
             (Now, _since, _between) = (next, 0, Fight.State.Tick);
             if (next == Lesson.Free) (_lastTap, _heard) = (Fight.State.Tick, Fight.Inputs.Count);
         }

@@ -15,14 +15,17 @@ namespace Game.Impact.Tests
         private static readonly string[] Party = { "u14", "u15", "u05", "u10" };
         private const float Spare = 12;
 
+        /// <summary>A tall phone, one a little shorter, a small one (900 x 1600 in units of the canvas) and a tablet.</summary>
+        private static readonly (int Wide, int High)[] Glasses = { (1080, 2400), (1080, 2340), (1080, 1920), (1440, 1920) };
+
         [Test]
-        public void TheStageIsUsed([Values("s1_4", "s1_5")] string place, [Values(1, 2)] int seed)
+        public void TheStageIsUsed([Values("s1_4", "s1_5")] string place, [Values(1, 2)] int seed, [Values(1, 2, 3, 4)] int glass)
         {
             int all = 0, whole = 0, near = 0, free = 0, pairs = 0, apart = 0, pictures = 0, gone = 0;
             float darkest = 0, widest = 0;
             var spread = 0.0;
             var counted = 0;
-            Play(place, seed, stage =>
+            Play(place, seed, glass, stage =>
             {
                 pictures++;
                 var covers = 1f;
@@ -54,7 +57,7 @@ namespace Game.Impact.Tests
                 float left = foes.Min(i => stage.Seen(i).Box.Left), right = heroes.Max(i => stage.Seen(i).Box.Right);
                 (spread, counted, widest) = (spread + ((right - left) / stage.Layout.Width), counted + 1, Math.Max(widest, (right - left) / stage.Layout.Width));
             });
-            TestContext.Out.WriteLine($"{place} {seed}: {whole / (float)all:0.000} whole, {free / (float)near:0.000} free of an enemy, {apart / (float)Math.Max(1, pairs):0.000} apart, {spread / counted:0.00} of the width used, the place hidden by {darkest:0.00} at most, gone in {gone / (float)pictures:0.000} of {pictures / 60} s");
+            TestContext.Out.WriteLine($"{place} {seed} on {Glasses[glass - 1]}: {whole / (float)all:0.000} whole, {free / (float)near:0.000} free of an enemy, {apart / (float)Math.Max(1, pairs):0.000} apart, {spread / counted:0.00} of the width used, the place hidden by {darkest:0.00} at most, gone in {gone / (float)pictures:0.000} of {pictures / 60} s");
             Assert.That(whole / (float)all, Is.GreaterThanOrEqualTo(.99f), "nobody is cut by the edge at rest");
             Assert.That(free / (float)near, Is.GreaterThanOrEqualTo(.95f), "no heap with the enemies");
             Assert.That(apart / (float)Math.Max(1, pairs), Is.GreaterThanOrEqualTo(.95f), "and none of the heroes");
@@ -68,7 +71,7 @@ namespace Game.Impact.Tests
         {
             var seen = 0;
             var view = 0f;
-            Play(place, 1, stage =>
+            Play(place, 1, 1, stage =>
             {
                 var rim = stage.Show.Field[HitShow.LastFlash];
                 if (!(rim.Alpha > 0)) return;
@@ -91,9 +94,9 @@ namespace Game.Impact.Tests
             for (var x = 1; x < wide; x++) Assert.That(Math.Abs(At(x, high / 2) - At(x - 1, high / 2)), Is.LessThan(.05f), "soft");
         }
 
-        private static void Play(string place, int seed, Action<ArtsStage> look)
+        private static void Play(string place, int seed, int glass, Action<ArtsStage> look)
         {
-            var stage = new ArtsStage(place, (ulong)seed, true, party: Party, enemiesFall: true, height: 2400);
+            var stage = new ArtsStage(place, (ulong)seed, true, party: Party, enemiesFall: true, height: Glasses[glass - 1].High, width: Glasses[glass - 1].Wide);
             for (var k = 0; k < 60 * 70 && !stage.Fight.IsOver; k++)
             {
                 stage.Next();

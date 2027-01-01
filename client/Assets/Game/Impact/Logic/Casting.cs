@@ -54,7 +54,7 @@ namespace Game.Impact
         private const float Little = .12f;
 
         /// <summary>He strikes from so far before the edge of the one he strikes, in parts of his own width, and so far before his feet.</summary>
-        private const float Stands = .5f, ABlow = 60, BeforeHisFeet = 6, RoomForOne = .8f, Beyond = .7f, FromTheEdge = 50, HeroWide = 130;
+        private const float Stands = .5f, ABlow = 60, BeforeHisFeet = 6, RoomForOne = .8f, Beyond = .7f, FromTheEdge = 50, HeroWide = 130, BurnsOn = .5f;
 
         /// <summary>He whose climax comes within so many seconds may send another one home, and who has struck stays so long: one sees that it was he.</summary>
         private const float Comes = .3f, Stays = .1f;
@@ -191,8 +191,10 @@ namespace Game.Impact
                 var figure = figures[i];
                 var hasWays = Bodies?.Of(i) != null;
                 var isClose = IsClose(figure);
-                // Her film holds her at the enemy to its last blow, also when the heaviest one was before it (R98), unless another one comes.
-                var isHeld = hasWays && Lead < 0 && seat.Goes >= 1 && figure.Unit.Action.Phase == ActionPhase.Performing && figure.Unit.RunningAction is { } runs && figure.Unit.Action.NextHit < runs.Hits.Length;
+                // Her film holds her at the enemy to its last blow, also when the heaviest one was before it (R98), and while it burns there. Unless another one comes.
+                if (hasWays && (Lead < 0 || Lead == i) && seat.Goes >= 1 && figure.Unit.Action.Phase == ActionPhase.Performing && figure.Unit.RunningAction is { } runs && figure.Unit.Action.NextHit < runs.Hits.Length) seat.Held = BurnsOn;
+                else seat.Held = Lead < 0 || Lead == i ? Math.Max(0, seat.Held - seconds) : 0;
+                var isHeld = seat.Held > 0;
                 seat.Goes = Part(seat.Goes + (isHeld || (i == Lead && (isClose || hasWays)) ? seconds / Dash : -seconds / Home));
                 seat.Shade = Part(seat.Shade + ((isShaded && i != Lead ? seconds : -seconds) / Shades));
                 // Her film begins with her first step, and nobody was there before her: nothing of it is cut short (R98).
@@ -501,7 +503,7 @@ namespace Game.Impact
             public bool IsCalled, Casts, HasPlace, IsBack, LeadsAlone;
             public ActionSlot Level;
             public int Number, Order, Row, Rows;
-            public float Since, X, Y, Up, FrontX, FrontY, Goes, Hops, Shade, Stood, AsideX, AsideY;
+            public float Since, X, Y, Up, FrontX, FrontY, Goes, Hops, Shade, Stood, AsideX, AsideY, Held;
         }
     }
 }

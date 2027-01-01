@@ -1021,7 +1021,7 @@ namespace Game.Effects
                         for (var x1 = firstX; x1 <= lastX; x1++) Lay(Cut(x1, y1), x1, y1);
                 }
 
-            int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide / (_plays >= Crowd ? 1.25f : 1))));
+            int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide / (_plays > Crowd ? 2 : _plays == Crowd ? 1.25f : 1))));
 
             Point At(float across, float down)
             {

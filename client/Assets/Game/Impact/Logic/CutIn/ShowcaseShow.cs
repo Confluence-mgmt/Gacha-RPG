@@ -125,6 +125,10 @@ namespace Game.Impact
             var out_ = Ease(at.Leaves);
             Streaks(over, layout, at, top + 130, bottom - 20, panel == null ? 0 : at.Ms < 0 ? .5f * Part((at.Ms + 80) / 60) : at.Ms < at.Entry ? .8f : .35f, 1.2f, open, false, HueOf(tint).Warm);
             if (at.Ms < 0) return;
+            // The bar of the name begins where the band ends: one piece, and no field between them. Also while she is not there yet or has gone before it: else the bar would jump.
+            const float gap = PanelFoot - BandMiddle - (BandHeight / 2);
+            (over[BandAt].Y, over[BandAt].Height) = (over[BandAt].Y - (gap / 2), over[BandAt].Height + gap);
+            (levelWord.Y, over[PlateAt].Y, over[LineAt].Y) = (levelWord.Y - gap, over[PlateAt].Y - gap, over[LineAt].Y - gap);
             if (panel != null)
             {
                 var hue = HueOf(tint);
@@ -161,10 +165,6 @@ namespace Game.Impact
             Painting(over, from, painting, at.Stays, White, there, within);
             for (var i = 0; i < Trail && fast > .03f && painting.Figure is { } figure; i++)
                 Copy(over, i, from.Aside((Trail - i) * 60 * fast, 0), figure, White, .3f * there * (1 + i) / (Trail + 1), within);
-            // The bar of the name begins where the band ends: one piece, and no field between them.
-            const float gap = PanelFoot - BandMiddle - (BandHeight / 2);
-            (over[BandAt].Y, over[BandAt].Height) = (over[BandAt].Y - (gap / 2), over[BandAt].Height + gap);
-            (levelWord.Y, over[PlateAt].Y, over[LineAt].Y) = (levelWord.Y - gap, over[PlateAt].Y - gap, over[LineAt].Y - gap);
             Rim(over, from, painting, HueOf(tint).Aura, .6f * there * comes, within);
         }
 

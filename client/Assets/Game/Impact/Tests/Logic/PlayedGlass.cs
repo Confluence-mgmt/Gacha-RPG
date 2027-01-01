@@ -13,7 +13,7 @@ using Figure = Game.BattleView.Figure;
 namespace Game.Impact.Tests
 {
     /// <summary>The atlases of the painted effects, read and lit as Effects.shader does it.</summary>
-    internal sealed class PaintedPages
+    internal sealed class PaintedPages : IPaintedPages
     {
         private static readonly string Folder = ArtsStage.InRepo("client/Assets/Art/Effects/Resources/PaintedEffects/fire/");
         private readonly PaintedGlass.Image[] _pages;

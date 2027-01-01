@@ -870,7 +870,7 @@ namespace Game.Impact
                 _guard.Change();
                 _dark = _aim = 0;
             }
-            var drawn = ReducedFlashes ? _dark == 0 || wanted > 0 || isSheet ? 1 : _drawn : isSheet ? SheetCovers : IsFlooded || _isFlood ? 1 : _dark == 0 || wanted > 0 ? PlainCovers : _drawn; // the flood has less than all from the start: FloodCovers
+            var drawn = ReducedFlashes ? _dark == 0 || wanted > 0 || isSheet ? 1 : _drawn : isSheet ? SheetCovers : IsFlooded || _isFlood ? FloodCovers / Math.Max(_dark, FloodCovers) : _dark == 0 || wanted > 0 ? PlainCovers : _drawn; // also where the dark was deeper before, and has no room to get lighter yet
             _drawn = _dark == 0 ? drawn : drawn > _drawn ? Math.Min(drawn, _drawn + (seconds / SheetDarkIn)) : Math.Max(drawn, _drawn - (seconds / SheetDarkIn));
             var layout = _layout!;
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight + FieldLayout.GoesOnBelow - FieldLayout.GoesOnAbove) / 2, layout.Width + (2 * FieldLayout.GoesOnBeside),
@@ -1313,12 +1313,15 @@ namespace Game.Impact
             (_name, _levelWord) = (_nameBefore, _levelBefore);
         }
 
+        /// <summary>It closes over several pictures. One change more must be free, or it would begin to close and stay half closed.</summary>
+        private const int WayOut = 1;
+
         /// <summary>The same before it closes: when all of it may not go now, it stays whole and goes at once, as soon as that may be.</summary>
         private void AskToGo()
         {
             _goes = true;
             _fight.Gate.Paint(LightSheet.CutIn);
-            if (_fight.Gate.Shows(true)) return;
+            if (_fight.Gate.Shows(true, WayOut)) return;
             HeldBack[(int)LightSheet.CutIn]++;
             _isStill = true;
             DrawPainting(true);
