@@ -29,6 +29,8 @@ namespace Game.UiKit.Tests
                 .Where(p => !File.Exists(Path.Combine(signs, p.Picture + ".png"))).Select(p => p.Id + ": " + p.Picture).ToArray();
             CollectionAssert.IsEmpty(gone, screen + " asks for a sign that is not there");
             Reader?.Invoke(screen, glassName, pieces, look, glass);
+            // A sample shows what a player can see. Tamsin has no drawing and comes nowhere (NobodyUndrawnTests), so her shadow is only on the two pages that are about it.
+            if (!screen.EndsWith("-u06", System.StringComparison.Ordinal)) CollectionAssert.IsEmpty(pieces.Where(p => p.Picture.EndsWith("_u06", System.StringComparison.Ordinal)).Select(p => p.Id), screen + " shows somebody who has no drawing");
             // The checker of pictures (tools/ui) is red on both, but it only ever sees what Unity has drawn on main.
             var top = pieces.Skip(pieces.ToList().FindLastIndex(p => p.Counts == "scrim") + 1).Where(p => p.Box.Width > 0).ToList(); // what lies under a window is a page of its own
             if (top.Count > 0) top = top.Skip(top.FindLastIndex(p => p.Id == top[0].Id)).ToList(); // a page that fades into its next state is there twice

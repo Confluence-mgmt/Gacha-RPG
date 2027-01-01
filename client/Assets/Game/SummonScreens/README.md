@@ -26,8 +26,10 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 ## The portal
 
 `Reveal` is the whole order without a picture: it waits, opens 0.4 s, rings and color 1.2 s, landing 1 s, whole picture of a new one 1.5 s.
-Of many, each runs by in 0.35 s, one of 5 stars or more stops the run and the portal opens for it alone, the best comes last. A tap goes on,
-Skip stops only at a new 5-star and at every Ascended. `RevealPopUp` moves the same parts all the time, so nothing is built while it is open.
+Of many, each runs by in 0.35 s. One of 5 stars who is new, or rarer than the others, stops the run for 0.8 s, long enough to read name and "New". The best comes last, and the portal
+opens for it alone with the whole show, as it does for every Ascended one. So eleven take 9.2 s with one rare one among ten, which is what the table of the add-on adds up to, and never more than 14 s (`Reveal.Longest`); only
+a second Ascended one adds his own time. The add-on gave the whole show to each of 5 stars, but since R83 every hero has 5, and eleven took 37 s (T-271). One tap goes on at once: to the one who comes, and from him to the next.
+Skip leads to all of them and stops only for the rarest there is: every Ascended one, the one of the banner when he is new, and a new item of 5 stars. `RevealPopUp` moves the same parts all the time, so nothing is built while it is open.
 A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; without one there is none.
 
 - **All of them at the end** come .06 s apart, each from 115% to 100% in .12 s, the best one last with a thin ring (`RevealPopUp.Apart`). Until it stands a tap only shows all, so a
