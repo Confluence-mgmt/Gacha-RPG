@@ -48,13 +48,13 @@ The old list: [the first play](../README.md), [the long play](../long/README.md)
 | 511 | The team is chosen after the story has said "Move". The enemy has no picture there | |
 | 597 | Rank up is one small line | |
 | 467 | Menu: a hole between two groups of buttons | |
+| 399 to 401 | On Home Halden stands in a frame with an arch and now slides in like a card, while the others stand free. His feet are still cut off | [14](14-home.jpg) |
 
 ## New
 
 | Time | | Picture |
 |---|---|---|
 | 667 | **"Last battle" lies over the cut-in**: both at once, in the same red | [07](07-last-battle-over-the-cut-in.jpg) |
-| 399 to 401 | On Home Halden stands in a frame with an arch and slides in like a card, while the others stand free | [14](14-home.jpg) |
 | 267 | Pell and his weapon ball float above the portal without touching it | |
 
 ## The first touch of a fight (PR 399), the picture of before
