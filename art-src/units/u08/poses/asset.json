@@ -1,0 +1,33 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u08",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "gather": {
+   "from": "art-src/units/u08/still/motion_gather/level-0-1/generated.png",
+   "sha256": "9244848ff2d9db2a1b02bcb6bc8ceff4b3a79332b6d6e9204d921d5b0978ce06",
+   "file_sha256": "5f9d19c9a81ba589da7591ed837fa9b061701d32287b7ca3d3298e1ab809d126",
+   "cell": [
+    8.004,
+    8.001
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 112 px high from sole to the top of the head, the still 103. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
+  }
+ }
+}
