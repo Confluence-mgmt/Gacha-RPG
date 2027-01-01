@@ -248,3 +248,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | todo |
 | T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | in flight |
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
+| T-243 | The game answers at once and never stutters the first time | parallel | none | in flight |
