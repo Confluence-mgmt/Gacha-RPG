@@ -66,6 +66,8 @@
   "home.refill_ask": "Pay {price} and get {points} energy?",
   "home.about": "You will find out what this is for.",
   "home.about.xp": "Gives a hero XP. One of the same element learns more from it.",
+  "home.about.xp_small": "Read by a hero, it gives XP and raises the level. Each hero can use it.",
+  "home.about.xp_big": "Read by a hero, it gives much XP and raises the level. Each hero can use it.",
   "home.about.gold": "Pays for levels, for equipment and in the shop.",
   "home.about.crystals": "For summons and for new energy.",
   "home.about.boost_hp": "Gives a hero more HP for good.",

@@ -26,11 +26,14 @@ namespace Game.SummonScreens
         public bool IsNew { get; }
         public ReceivedAs As { get; }
 
-        /// <summary>The portal opens for it alone, also in a pull of ten.</summary>
+        /// <summary>The run stops for it, also in a pull of eleven.</summary>
         public bool IsBig => Tier >= SummonTier.Star5;
 
-        /// <summary>Skip stops here all the same: a new unit of 5 stars, and every Ascended one.</summary>
-        public bool StopsSkip => Tier >= SummonTier.Ascended || IsBig && IsNew;
+        /// <summary>
+        /// Skip stops here all the same: the highest there is. For heroes that is Ascended, since every one of them has 5 stars (R83) and a Skip that stopped
+        /// at each new one was none. An item cannot be more than 5 stars, so a new one of those is as rare.
+        /// </summary>
+        public bool StopsSkip => Tier >= SummonTier.Ascended || IsBig && IsNew && !Things.IsUnit(Id);
 
         /// <summary>
         /// In the order in which they are shown, the best last. Works before and after the player has taken the answer: an answer that was
@@ -49,7 +52,7 @@ namespace Game.SummonScreens
                 cards.Add(new RevealCard(pull.Id, pull.Tier, pull.Featured, had.Add(pull.Id) && how != ReceivedAs.UnitAsTokens, how));
             }
             // OrderBy keeps the order of those that are equal.
-            return cards.OrderBy(c => c.Tier).ThenBy(c => c.Featured).ToArray();
+            return cards.OrderBy(c => c.Tier).ThenBy(c => c.Featured).ThenBy(c => c.IsNew).ToArray();
         }
     }
 
@@ -66,6 +69,9 @@ namespace Game.SummonScreens
 
         /// <summary>One of the many of a pull of ten, quickly.</summary>
         Run,
+
+        /// <summary>One of the many for whom the run stops a moment: he is new, or rarer than the others. Long enough to read his name and "New".</summary>
+        Meet,
 
         /// <summary>Somebody steps out of it and stands before the player.</summary>
         Arrive,
@@ -86,6 +92,12 @@ namespace Game.SummonScreens
         // Milliseconds, from the table of the add-on.
         public const float OpenTime = 400, RingsTime = 1200, ArriveTime = 1000, ArtTime = 1500, RunTime = 350;
 
+        /// <summary>
+        /// For whom the run stops. The add-on gives the whole show to the 5 stars among eleven, one or two; with R83 that was everybody, and eleven took 37 s. So the whole show is for the best one,
+        /// who comes last, and for each Ascended one. At the most that is 1.6 s of opening, ten of these and 4.1 s for the last: Longest.
+        /// </summary>
+        public const float MeetTime = 800, Longest = 14_000;
+
         private readonly List<(Beat Beat, int Card)> _steps = new List<(Beat, int)>();
         private int _at;
 
@@ -96,13 +108,13 @@ namespace Game.SummonScreens
             _steps.Add((Beat.Wait, 0));
             for (var i = 0; i < cards.Count; i++)
             {
-                var alone = cards.Count == 1 || cards[i].IsBig;
+                var alone = i == cards.Count - 1 && (cards.Count == 1 || cards[i].IsBig) || cards[i].Tier >= SummonTier.Ascended;
                 if (alone || i == 0)
                 {
                     _steps.Add((Beat.Open, i));
                     _steps.Add((Beat.Rings, i));
                 }
-                _steps.Add((alone ? Beat.Arrive : Beat.Run, i));
+                _steps.Add((alone ? Beat.Arrive : cards[i].IsBig && (cards[i].IsNew || cards[i].Tier > cards[0].Tier) ? Beat.Meet : Beat.Run, i));
                 if (alone && cards[i].IsNew) _steps.Add((Beat.Art, i));
             }
             _steps.Add((Beat.All, Math.Max(0, cards.Count - 1)));
@@ -137,6 +149,7 @@ namespace Game.SummonScreens
             Beat.Open => OpenTime,
             Beat.Rings => RingsTime,
             Beat.Run => RunTime,
+            Beat.Meet => MeetTime,
             Beat.Arrive => ArriveTime,
             Beat.Art => ArtTime,
             _ => float.PositiveInfinity,
@@ -159,11 +172,16 @@ namespace Game.SummonScreens
             if (Beat == Beat.Wait) Go(_at + 1);
         }
 
-        /// <summary>A tap: on to the next step.</summary>
+        /// <summary>A tap goes on at once: while the portal still opens to the one who comes, and from him to the next.</summary>
         public void Hurry()
         {
-            if (Beat != Beat.Wait && Beat != Beat.All) Go(_at + 1);
+            if (Beat == Beat.Wait || Beat == Beat.All) return;
+            var opens = Beat == Beat.Open || Beat == Beat.Rings;
+            Go(opens ? _steps.FindIndex(_at, s => s.Beat != Beat.Open && s.Beat != Beat.Rings) : _at + 1);
         }
+
+        /// <summary>How long it takes when nobody taps, from the moment it opens.</summary>
+        public float Lasts => _steps.Where(s => s.Beat != Beat.Wait && s.Beat != Beat.All).Sum(s => TimeOf(s.Beat));
 
         /// <summary>To the next one that nobody may miss, or to the end.</summary>
         public void Skip()

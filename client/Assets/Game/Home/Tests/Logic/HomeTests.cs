@@ -301,6 +301,56 @@ namespace Game.Home.Tests
             StringAssert.Contains("80 Crystals", menu.Part("About/refill").Text);
         }
 
+        /// <summary>A thing says what it is for, and its button leads there (T-271: nobody knew what Training Notes are for). One without a use says so and has no button.</summary>
+        [Test]
+        public void AThingLeadsToItsUse()
+        {
+            var places = new[] { "Units_enhance", "Units_break", "Units_evolve", "Equip_enhance", "Equip_break", "Shop" };
+            var made = new List<string>();
+            MenuPlace Place(string id) => new MenuPlace(id, () =>
+            {
+                made.Add(id);
+                return new MissionsPage();
+            })
+            { Needs = id == "Equip_enhance" ? Unlock.EquipmentUpgrade : (Unlock?)null };
+            using var menu = new PaperMenu(HomePlaces.All().Concat(places.Select(Place)).ToArray());
+            foreach (var id in PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id)) menu.Player.Wallet[id] = 3;
+            menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.EquipmentUpgrade).Open = false;
+            menu.Start();
+            menu.Tap("Items");
+            menu.Pass(600);
+            var seen = 0;
+            foreach (var tab in new[] { "growth", "waking", "smith", "special" })
+            {
+                menu.Tap("Kinds/" + tab);
+                menu.Pass(400);
+                foreach (var id in menu.Ids.Where(i => i.StartsWith("Item/", StringComparison.Ordinal) && i != "Item/refill").Select(i => i.Substring(5)).ToArray())
+                {
+                    seen++;
+                    var about = menu.Part("About/" + id).Text!;
+                    var hasNone = about.Contains("no use yet", StringComparison.Ordinal);
+                    Assert.AreNotEqual(PaperMenu.Words.Text(TextIds.About), about, id + " says what it is for");
+                    Assert.AreEqual(!hasNone, menu.Has("Use/" + id), id + ": " + about);
+                    if (hasNone) continue;
+                    var place = ItemsPage.UsedAt[id.Split('_')[0]];
+                    Assert.AreEqual(place == "Equip_enhance" ? "off" : null, menu.Part("Use/" + id).Tint);
+                }
+            }
+            Assert.That(seen, Is.GreaterThan(30));
+            menu.Tap("Kinds/smith");
+            menu.Pass(400);
+            menu.Tap("Use/enhance_small");
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp, "not open yet, and it says why");
+            Assert.IsEmpty(made);
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Kinds/growth");
+            menu.Pass(400);
+            StringAssert.Contains("level", menu.Part("About/xp_small").Text);
+            menu.Tap("Use/xp_small");
+            CollectionAssert.AreEqual(new[] { "Units_enhance" }, made);
+        }
+
         [Test]
         public void NoRefillIsLeft()
         {

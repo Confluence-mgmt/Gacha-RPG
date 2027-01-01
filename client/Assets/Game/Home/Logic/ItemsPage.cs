@@ -21,6 +21,21 @@ namespace Game.Home
             ("special", Array.Empty<string>()),
         };
 
+        /// <summary>Where a thing is used, by the first part of its id: its row has a button that leads there. What is in no line has no use yet, and its words say so.</summary>
+        public static readonly IReadOnlyDictionary<string, string> UsedAt = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["xp"] = "Units_enhance",
+            ["boost"] = "Units_enhance",
+            ["break"] = "Units_break",
+            ["soul"] = "Units_evolve",
+            ["giant"] = "Units_evolve",
+            ["enhance"] = "Equip_enhance",
+            ["stone"] = "Equip_break",
+            ["arena"] = "Shop",
+            ["guild"] = "Shop",
+            ["dupe"] = "Shop",
+        };
+
         private string _tab = Tabs[0].Tab;
 
         public override string? Title => Desk.Words.Text(TextIds.Items);
@@ -57,7 +72,15 @@ namespace Game.Home
             }
             foreach (var (id, count) in Desk.Player.Goods.Where(g => TabOf(g.Key) == _tab).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Value)))
             {
-                foreach (var e in Thing(id, y, Things.Icon(id), Things.Name(words, id), Things.Words(words, TextIds.About + ".", id) ?? words.Text(TextIds.About), words.Text(TextIds.Held, ("count", Written.Number(count))), 690)) yield return e;
+                var place = UsedAt.TryGetValue(id.Split('_')[0], out var at) ? MenuPlaces.FindThere(at) : null;
+                foreach (var e in Thing(id, y, Things.Icon(id), Things.Name(words, id), Things.Words(words, TextIds.About + ".", id) ?? words.Text(TextIds.About), words.Text(TextIds.Held, ("count", Written.Number(count))), place == null ? 690 : 480)) yield return e;
+                if (place != null)
+                    yield return Make.Part(Use + id, "second-button", "list", 780, y + 96, 210, 124, e =>
+                    {
+                        e.Text = words.Text(TextIds.Use);
+                        Desk.Sign(e, place); // not open yet: it is dull, and a tap says why
+                        (e.Mark, e.Flag) = (null, null);
+                    });
                 y += 256;
             }
             if (y == 754f) yield return Make.Text("None", "list", 80, 860, 920, 60, words.Text(TextIds.ItemsNone), "body", "center");
@@ -73,6 +96,7 @@ namespace Game.Home
                 Show();
             }
             else if (id == Use + Refill) AskForEnergy();
+            else if (id.StartsWith(Use, StringComparison.Ordinal) && UsedAt.TryGetValue(id.Substring(Use.Length).Split('_')[0], out var place)) Desk.Go(place);
         }
 
         /// <summary>Name and count in one line, below them what it is for, in as many lines as it needs.</summary>
