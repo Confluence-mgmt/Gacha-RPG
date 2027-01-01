@@ -60,6 +60,9 @@ namespace Game.Impact.Tests
         /// <summary>2: only every second pixel of every second row, for whoever looks at no other ones.</summary>
         public int Every { get; set; } = 1;
 
+        /// <summary>Between the pixels of a small picture, as the graphics card does it: for pictures that people look at. The limits were measured without.</summary>
+        public bool IsSmooth { get; set; }
+
         public int Width { get; }
         public int Height { get; }
 
@@ -113,8 +116,13 @@ namespace Game.Impact.Tests
         /// <param name="read">The picture of a painting: red, green, blue and alpha from the top left, and how wide it is.</param>
         public void DrawCutIn(ImpactShow show, Func<ShowcaseLayer, (byte[] Pixels, int Wide)> read)
         {
+            DrawCutIn(show.Over, read);
+        }
+
+        public void DrawCutIn(Piece[] over, Func<ShowcaseLayer, (byte[] Pixels, int Wide)> read)
+        {
             _view = default;
-            foreach (var piece in show.Over)
+            foreach (var piece in over)
             {
                 if (!(piece.Alpha > 0)) continue;
                 if (piece.Layer == null) Put(piece);
@@ -263,8 +271,10 @@ namespace Game.Impact.Tests
                     if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
                     if (isMirrored) u = 1 - u;
                     var from = (((int)(v * height) * width) + Math.Min(width - 1, (int)(u * width))) * 4;
-                    if (picture[from + 3] == 0) continue; // most of a figure's picture is empty
-                    var there = picture[from + 3] / 255f * alpha;
+                    float solid = picture[from + 3];
+                    if (IsSmooth && !_isFlat) solid = Between(picture, width, height, u, v);
+                    if (solid == 0) continue; // most of a figure's picture is empty
+                    var there = solid / 255f * alpha;
                     if (there <= 0) continue;
                     var gray = _isFlat ? 1 : Linears[picture[from]];
                     if (_who >= 0 && !_isFlat && there > .5f) Who[(row * Width) + column] = _who;
@@ -274,6 +284,16 @@ namespace Game.Impact.Tests
                     light[at + 2] += ((gray * blue) - light[at + 2]) * there;
                 }
             }
+        }
+
+        private static float Between(byte[] picture, int width, int height, float u, float v)
+        {
+            float x = Math.Max(0, (u * width) - .5f), y = Math.Max(0, (v * height) - .5f);
+            int left = (int)x, low = (int)y, right = Math.Min(width - 1, left + 1), high = Math.Min(height - 1, low + 1);
+            x -= left;
+            y -= low;
+            float At(int column, int row) => picture[(((row * width) + column) * 4) + 3];
+            return (((At(left, low) * (1 - x)) + (At(right, low) * x)) * (1 - y)) + (((At(left, high) * (1 - x)) + (At(right, high) * x)) * y);
         }
 
         /// <summary>A drawing with its own colors, turned about its soles, in places of the field.</summary>
