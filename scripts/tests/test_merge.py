@@ -309,7 +309,7 @@ class MergeTests(unittest.TestCase):
             self.memory(next=jobs, runs={})
             code, said = self.run_it("ci")
             self.assertEqual(3, code)
-            self.assertIn(f"still in the queue: {19 if jobs['jobs'] else 0} of 20 parts are green", said)
+            self.assertIn(f"still in the queue: {len(PARTS) - 1 if jobs['jobs'] else 0} of {len(PARTS)} parts are green", said)
             self.assertNotIn("Is .github/workflows/check.yml", said)
 
     def test_only_the_newest_commit_of_a_branch_is_checked(self):

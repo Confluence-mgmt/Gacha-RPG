@@ -1,4 +1,4 @@
-# Runs scripts/check.sh in twenty parts side by side (T-072, T-151, T-167, T-205, T-209, T-229): on main after every push, on a branch when
+# Runs scripts/check.sh in twenty-two parts side by side (T-072, T-151, T-167, T-205, T-209, T-229): on main after every push, on a branch when
 # scripts/ci.sh or scripts/merge-pr.sh asks for it. A save alone starts nothing (T-256).
 # On main it repeats nothing that is proved already for the very same files: scripts/proof.py. Once a day it runs everything, whatever was proved.
 # scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false # so that one run shows everything that is red
       matrix:
-        part: [rules, config, tools, balance, art, client-1, client-2, client-3, client-4, client-5, client-6, client-7, server-1, server-2, server-3, server-4, server-5, server-6, server-7, server-8]
+        part: [rules, config, tools, balance, art, client-1, client-2, client-3, client-4, client-5, client-6, client-7, client-8, client-9, server-1, server-2, server-3, server-4, server-5, server-6, server-7, server-8]
     name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

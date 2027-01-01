@@ -90,7 +90,7 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(len(set(once)), len(once), "a step runs in two parts")
 
     # The last of each takes what the others leave.
-    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-7", "config", "client-4"]}
+    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-7", "client-8", "client-9", "config", "client-4"]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -472,7 +472,8 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             if not tests or file.stem in self.fine: continue  # a helper has no tests
             found.add(file.stem)
             if not picks(only, tests[0]): away.append(tests[0])
-        self.assertEqual([], away, "they leave by themselves when there are no pictures: name them in 50-client.sh among those that run in config")
+        self.assertEqual([], away, "they leave by themselves when there are no pictures. What to do: name them in scripts/check.d/50-client.sh, in the list that runs in config, "
+                         "and their pictures in scripts/check.d/pictures.sh if they are not there")
         self.assertTrue({"KitTests", "ShowcaseFilm", "HeroArtTests", "StagePictures"} <= found, found)
 
     def pictures(self, brings):
