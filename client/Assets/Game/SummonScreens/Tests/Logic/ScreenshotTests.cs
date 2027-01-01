@@ -81,6 +81,7 @@ namespace Game.SummonScreens.Tests
             public override IEnumerable<Element> Parts() => Array.Empty<Element>();
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()
@@ -164,6 +165,7 @@ namespace Game.SummonScreens.Tests
             }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Summon")));
         }
+#endif
 
         /// <summary>What the menus show over a hero who plays. He himself is the picture of a camera: StagePictures draws him.</summary>
         [Test]

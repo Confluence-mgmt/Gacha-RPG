@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using NUnit.Framework.Interfaces;
 using UnityEngine;
 using UnityEngine.TestRunner;
@@ -19,6 +21,19 @@ namespace Game.Editor.Tests
         {
             _before = Application.GetStackTraceLogType(LogType.Log);
             Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            // For the last lines of the run: a call that is cut off or crashes leaves no report that says how many there were.
+            var told = Environment.GetCommandLineArgs();
+            var at = Array.IndexOf(told, "-assemblyNames");
+            var assemblies = at >= 0 && at + 1 < told.Length ? told[at + 1].Split(';') : null;
+            Debug.LogFormat(LogType.Log, LogOption.NoStacktrace, null, "tests there are: {0}", Count(testsToRun, assemblies, Environment.GetEnvironmentVariable("GAME_PICTURES") == "1", false));
+        }
+
+        /// <summary>Those of this call: Unity may hand over the tests of all assemblies, with pictures and without.</summary>
+        private static int Count(ITest test, string[] assemblies, bool pictures, bool isPicture)
+        {
+            isPicture |= test.Properties.ContainsKey("Category") && test.Properties["Category"].Contains("Pictures");
+            if (test.IsSuite) return test.Tests.Sum(t => Count(t, assemblies, pictures, isPicture));
+            return isPicture == pictures && (assemblies == null || assemblies.Contains(test.TypeInfo?.Assembly.GetName().Name)) ? 1 : 0;
         }
 
         public void RunFinished(ITestResult testResults) => Application.SetStackTraceLogType(LogType.Log, _before);

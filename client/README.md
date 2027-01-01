@@ -130,11 +130,14 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 complete. Server, notes, tickets, `config/` start none. Each run tests all of main. It also starts by hand on main. Never for a pull
 request, another branch or a copy of the repo. One at a time, none is cut off, and of those that wait only the newest stays.
 A red run is repaired before the next change to the app is merged. Edit mode is
-one call of Unity, play mode one for each test assembly, so that one red assembly hides no other. A call has 4 minutes, a normal one takes less than one.
+one call of Unity, play mode one for each test assembly, so that one red assembly hides no other. Only the five that need no scene share a call (`together` in `ci/unity-tests.sh`). A call has 4 minutes, a normal one takes less than one.
 A call that needed more than three quarters of its time
 says so on the page of the run, also when it is green: a group that grows is cut off on the first slow machine, and that looks like a hang. `Game.Impact.Tests` had 232 of its 240 s in run 52288265456.
 When a test hangs, the log has the stacks of all threads and the C# methods of the main one (`ci/stacks.sh`, with gdb), the name of the test
 (`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
+A call that still begins tests when its time is up is slow and does not hang: it starts only once more, and then the next suite has its turn (T-269: Impact cost 17 minutes that way in each of two runs).
+A crash names the last test that began and shows the first frames of its stack. **The last lines of the step for the tests, of the pictures and of the measuring say how many suites ran to their end, how many
+tests passed of how many, and name each suite that did not finish.** One red suite in the list of results is not one fault: read those lines.
 Unity itself can hang before the first test (run 52031110486): the main thread waited for ever on its way into the empty scene of the test runner.
 Mono had stopped the other threads to clean up its memory, and Unity's own cleaning up was just then asking Mono for something. `unity-tests.sh` sees that after 2 minutes, writes the stacks and starts
 it once more, with a yellow warning on the page of the run. Only a second time is red.
@@ -173,7 +176,7 @@ and the list of steps says whether it is only the pictures.
   There is no game view, so the camera and the panels are told to draw. Shaders are made before the picture, not beside it. The camera's
   picture has one sample for each pixel like the pipeline, because Mesa refuses a mix. Reading back is `ReadPixels`, which waits, and not `AsyncGPUReadback`.
 - **Without a graphics device** (every other call) no `RenderTexture` may be made: Unity reports `RenderTexture.Create failed`, and any error in the log
-  turns a test red. So `TestGlass` gives the canvas its size without one, and a menu of the kit keeps no picture atlas there
+  turns a test red. A camera that draws into one all the same ends Unity with a segmentation fault (runs 53144817603 and 53160447976). So `StageGlass` lets nobody play there, `TestGlass` gives the canvas its size without one, and a menu of the kit keeps no picture atlas there
   (`ToolkitSurface.WithoutGraphics`). Only a test that makes pictures has the category `Pictures`. What a screen does is
   tested without it, in the step before, so a broken virtual screen hides only the pictures.
 - **Every picture must load by its name**: a check in edit mode (`Assets/Editor/PicturesThere.cs`). For one that does not, it says what Unity made of the
