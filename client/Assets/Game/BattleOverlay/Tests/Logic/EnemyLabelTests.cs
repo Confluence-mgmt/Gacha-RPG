@@ -36,8 +36,8 @@ namespace Game.BattleOverlay.Tests
             var (desk, enemy) = Alone(stage, body, glass);
             var tag = desk.Overlay.Tags.Single();
             float Over() => desk.Fight.PlaceOnGlass(desk.Field, enemy).HeadY - tag.Seen.Bottom;
-            desk.Overlay.Draw(0);
-            var usual = Over();
+            // He may be in the middle of a blow of his own.
+            desk.Until(() => EnemyMoves.Now(desk.Fight, enemy).Pose is EnemyPose.Stand or EnemyPose.Breath && Over() < 20);
             enemy.Unit.Break.Orbs = desk.Fight.Rules.Break.OrbsToCast;
             desk.Overlay.Draw(0);
             Assert.AreEqual(EnemyPose.Windup, EnemyMoves.Now(desk.Fight, enemy).Pose);
@@ -49,18 +49,21 @@ namespace Game.BattleOverlay.Tests
             Assert.IsNull(tag.Seen.Within(weapon), $"{tag.Seen} lies on {weapon}");
             Assert.GreaterOrEqual(tag.Seen.Y, 0, "on the glass");
             enemy.Unit.Break.Orbs = 0;
-            desk.Rest(1);
-            if (EnemyMoves.Now(desk.Fight, enemy).Pose != EnemyPose.Windup) Assert.AreEqual(usual, Over(), 8, "it is back");
+            var pictures = 0;
+            desk.Until(() => pictures++ > 60 && EnemyMoves.Now(desk.Fight, enemy).Pose is EnemyPose.Stand or EnemyPose.Breath && Over() < 20);
+            Assert.Less(pictures, 600, "it is back");
         }
 
         /// <summary>Wherever she stands beside him: his name is not over her head, where what she loses is said (Overlay.SpareOverHeads), nor over her face.</summary>
-        [Test]
-        public void HisNameLeavesThePlaceOverHerHead()
+        [TestCase("s1_1", EnemyBody.Hound)]
+        [TestCase("s1_1", EnemyBody.Shield)]
+        [TestCase("s1_4", EnemyBody.Knight)]
+        public void HisNameLeavesThePlaceOverHerHead(string stage, EnemyBody body)
         {
             var (aside, over) = (0, new List<string>());
             for (var away = -160; away <= 160; away += 20)
             {
-                var (desk, enemy) = Alone("s1_4", EnemyBody.Knight);
+                var (desk, enemy) = Alone(stage, body);
                 var she = desk.Fight.Figures[0];
                 she.Drawn = desk.Fight.Place(desk.Field, enemy).X + away - desk.Fight.Place(desk.Field, she).X;
                 desk.Overlay.Draw(0);

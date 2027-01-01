@@ -1,7 +1,7 @@
 {
   "about": "One record for the drawn enemies of the worlds (law 8). Put together by our own code from pictures that were bought; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
   "where": "Resources/Enemies, one picture for each body and element",
-  "tool": "art-src/worlds: cut.py, tools/art/post/run.sh grid, pack.py. pack.py puts each drawing over its feet, turns the crimson and the orange into the colors of each element, moves the stand by one pixel for the breath, takes five rows out of the thigh of the beaten knight and draws the comb of the captain",
+  "tool": "art-src/worlds: cut.py, tools/art/post/run.sh grid, pack.py. pack.py puts each drawing over its feet, turns the crimson and the orange into the colors of each element, moves the stand by one pixel for the breath, takes five rows out of the thigh of the beaten knight takes the short black crest off the captain and draws his comb on the helmet",
   "sources": {
     "hound": {
       "stand": {

@@ -86,9 +86,11 @@ image, for the camera of an ability (`Above`, `Beside`: the numbers of `FieldLay
 `Logic/Enemies/EnemyFigures` says from the id in the config which body an enemy has (hound, shield bearer, mage, knight) and which picture: `Assets/Art/Enemies/Resources/Enemies/<body>_<element>.png`, six drawings, true pixels. `EnemyMoves` chooses
 the drawing from the state of the fight, never from a time of its own: up as long as the last orb is full and before each hit, down with the hit, struck, fallen. `EnemyLook` shows it. Nobody with a body of ours is without a picture (`EnemyFigureTests`); a boss has the giant.
 
-- **The captain** is the knight of the fifth stage of every chapter (`EnemyFigures.HasCaptain`): the config has no row for him. He is the same picture with a crest.
+- **The captain** is the knight of the fifth stage of every chapter (`EnemyFigures.HasCaptain`): the config has no row for him. He is the same picture with an ivory comb on his helmet. `Figure.Kind` says who somebody is.
 - **They look to the right** in their pictures, unlike heroes. The holder turns enemies, and `EnemyLook` turns them back, so their light comes from the side from which that of the heroes comes.
-- **Another element, or a drawing changed**: `art-src/worlds/pack.py`. It paints the crimson cloth and the orange light in the lights of each element and writes `Tests/Logic/enemies.json`. Another body: `EnemyBody`, `BodyOf`, `RowsOf`, and its drawings (`art-src/worlds/README.md`).
+- **Nothing of them is cut off.** `EnemyFigures.WholeOf` is all that is drawn in a pose, with staff, blade and mace, and `Body.Needs` the most of it with his steps: that much glass `FieldLayout.Place` keeps on both sides of him, all the time and not only when he lifts his weapon, so nothing jumps. Everybody who asks for his place gets this one; the sim does not know it. `TheWholeWeaponStaysOnTheGlass` plays fights on every size of glass, `NobodyIsCutOff` has all poses at the start.
+- **What is loaded and drawn**: at most four pictures a stage and four draw calls at once (`PicturesAndDrawCallsOfThreeWaves`), 1.05 MB a picture.
+- **Another element, or a drawing changed**: `art-src/worlds/pack.py`. It paints the crimson cloth and the orange light in the lights of each element and writes `Tests/Logic/enemies.json` and `enemy_silhouettes.json`. Another body: `EnemyBody`, `BodyOf`, `RowsOf`, `EdgesOf`, `WholeOf`, and its drawings (`art-src/worlds/README.md`).
 
 ## For the art (T-034)
 

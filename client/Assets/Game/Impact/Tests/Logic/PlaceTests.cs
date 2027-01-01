@@ -158,12 +158,17 @@ namespace Game.Impact.Tests
         /// <summary>
         /// One real fight of u01 against each body, moment by moment, to look at, in client/Build/places (not in git): he stands, winds up, strikes, she strikes him, he is struck, he lies. FIGHT_PICTURES=1 writes them.
         /// </summary>
-        [TestCase("s1_1", EnemyBody.Hound)]
-        [TestCase("s1_1", EnemyBody.Shield)]
-        [TestCase("s1_1", EnemyBody.Mage)]
-        [TestCase("s1_3", EnemyBody.Knight)]
-        [TestCase("s1_5", EnemyBody.Captain)]
-        public void StripOfAnEnemy(string stage, EnemyBody body)
+        [TestCase("s1_1", EnemyBody.Hound, 1)]
+        [TestCase("s1_1", EnemyBody.Hound, 0)]
+        [TestCase("s1_1", EnemyBody.Shield, 1)]
+        [TestCase("s1_1", EnemyBody.Shield, 0)]
+        [TestCase("s1_1", EnemyBody.Mage, 1)]
+        [TestCase("s1_1", EnemyBody.Mage, 0)]
+        [TestCase("s1_3", EnemyBody.Knight, 1)]
+        [TestCase("s1_3", EnemyBody.Knight, 0)]
+        [TestCase("s1_5", EnemyBody.Captain, 1)]
+        [TestCase("s1_5", EnemyBody.Captain, 0)]
+        public void StripOfAnEnemy(string stage, EnemyBody body, int glass)
         {
             // The captain is a knight of the config: the stage makes him one.
             var kind = body == EnemyBody.Captain ? EnemyBody.Knight : body;
@@ -173,7 +178,7 @@ namespace Game.Impact.Tests
             var alone = new Game.Sim.WaveSetup { Enemies = new[] { whole.Setup.Waves.SelectMany(w => w.Enemies).ElementAt(at - 1) } };
             var fight = new Fight(whole.Rules, whole.Setup with { Waves = new[] { alone } }, 3, new[] { "u01", whole.Figures[at].Id }, new[] { 1, 2 });
             if (body == EnemyBody.Captain) fight.Figures[1].WearComb();
-            var desk = new Desk(fight, 1);
+            var desk = new Desk(fight, glass);
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Attacks.Of(fight));
             show.Fit(desk.Field);
             var motion = new Game.Motion.MotionShow(fight, Fights.Config, SheetStage.SheetsOf, text => throw new InvalidOperationException(text));
@@ -190,7 +195,7 @@ namespace Game.Impact.Tests
                 ("4-her-blow", () => Hers(0, 2)), ("5-a-little-later", () => Hers(3, 5)), ("6-struck", () => Hers(0, 40) && Now() == EnemyPose.Struck), ("7-lies", () => !enemy.Unit.Alive && Now() == EnemyPose.Down),
             };
             var seen = new System.Collections.Generic.HashSet<string>();
-            var (pictures, onHerFace, jumps, gone, tagWas) = (0, 0, 0, 0, (Game.UiKit.Box?)null);
+            var (pictures, onHerFace, onHisBlade, jumps, gone, tagWas) = (0, 0, 0, 0, 0, (Game.UiKit.Box?)null);
             for (var i = 0; i < 60 * 100 && seen.Count < moments.Length; i++)
             {
                 desk.Picture(Stage.Picture);
@@ -201,6 +206,9 @@ namespace Game.Impact.Tests
                     var box = tag.Seen;
                     pictures++;
                     if (new Game.UiKit.Box(her.X - (her.Height * .23f), her.HeadY, her.Height * .46f, her.Height * .42f).Grown(-2).Within(box) != null) onHerFace++;
+                    // What of him is over his head while he winds up: blade and hands.
+                    var (stands, reach) = (fight.PlaceOnGlass(desk.Field, enemy), EnemyFigures.WholeOf(body, EnemyPose.Windup));
+                    if (Now() == EnemyPose.Windup && reach.High > enemy.Body.Head && new Game.UiKit.Box(stands.X - (reach.Back * stands.Scale), stands.FeetY - (reach.High * stands.Scale), (reach.Back + reach.Front) * stands.Scale, (reach.High - enemy.Body.Head) * stands.Scale).Within(box) != null) onHisBlade++;
                     if (tagWas is { } was && Math.Abs(was.X - box.X) + Math.Abs(was.Y - box.Y) > 40) jumps++;
                     tagWas = box;
                 }
@@ -218,12 +226,13 @@ namespace Game.Impact.Tests
                     seen.Add(name);
                     var his = fight.PlaceSeen(desk.Field, enemy);
                     TestContext.Out.WriteLine($"{name}: tick {fight.State.Tick}, he at {his.X:0}, {his.FeetY:0}");
-                    if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") == "1") Save($"{body}-{name}".ToLowerInvariant(), desk, stage, show, bodies);
+                    if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") == "1") Save($"{body}-{Desk.Glasses[glass].Name}-{name}".ToLowerInvariant(), desk, stage, show, bodies);
                 }
             }
             CollectionAssert.AreEquivalent(moments.Select(m => m.Name), seen);
-            TestContext.Out.WriteLine($"{body}: {pictures} pictures with his name, {onHerFace} of them over her face, it jumps {jumps} times and is away in {gone}");
+            TestContext.Out.WriteLine($"{body}: {pictures} pictures with his name, {onHerFace} of them over her face, {onHisBlade} over his raised weapon, it jumps {jumps} times and is away in {gone}");
             Assert.LessOrEqual(onHerFace, pictures / 50, "his name lies over her face");
+            Assert.LessOrEqual(onHisBlade, pictures / 50, "his name lies over the raised weapon");
         }
 
         /// <summary>The field and what lies over it, for Paint~/fights.mjs.</summary>
