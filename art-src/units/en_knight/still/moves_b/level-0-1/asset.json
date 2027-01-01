@@ -1,0 +1,100 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "en_knight",
+  "name": "moves_b",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "6a63920197b4ae3b30b94512107dd665c714bcb16a51acd96181bcc7bcb00a0c",
+    "bytes": 3160419
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "3e50436256baffca8b7ece040b8c361fd5a48493ace6b5d2aab878a9cc6abd4b"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "strike",
+      "shows": "the knight has brought the blow down with his whole body, bent forward to the right, both arms stretched and seen up to the fists",
+      "weapon": "both fists hold the grip before his chest, the long blade points down to the right and its tip nearly touches the ground",
+      "stands": "a deep lunge to the right, front knee bent, back leg stretched, both boots on the ground"
+    },
+    {
+      "name": "struck",
+      "shows": "the knight is struck hard from the right, helmet and chest thrown back to the left, the free arm flung up at the right",
+      "weapon": "one fist still holds the grip at the left, the long blade is dragged behind him and points down to the left",
+      "stands": "he staggers back to the left on one leg, the other boot off the ground"
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw TWO drawings of this one figure on one picture, one in the upper half and one in the lower half, each as wide as it needs, with empty background between them, nothing crosses the middle line.\nPicture 2 is a rough plan of colored blocks for both poses. Copy from it only the pose, the outline of the limbs and the place on the picture. The figure itself, its head, its armor or fur, its hands or paws, its materials and its finish are those of picture 1.\nThey are key drawings of one fight animation, so all of them show exactly the same figure at exactly the same size as in picture 1, about 122 squares high. It is the same one each time: an imperial knight in full crimson plate, tall and broad, closed helmet with one orange slit and a low narrow black crest swept back, the dark neck seen between helmet and shoulders, round heavy shoulder plates with a thin orange trim, a smooth chest plate, a dark belt, a dark crimson short cloak with a ragged hem, armored boots, one great sword with a broad plain steel blade, a gold guard, a black grip and a round gold pommel. Both hands are closed fists in dark grey gauntlets, lighter than the grip: where a hand holds the sword its thumb and four fingers wrap all around the black grip, no hand is open and none is hidden. One strong man in armor made to his body, no machine, no doll, no ball joints, no stacked tubes: the upper arm is thick, the forearm tapers to a narrow wrist with a short flared cuff, the thigh is thick, the calf is curved, the ankle narrow, the boot has a heel and a toe.\nUPPER HALF: the knight has brought the blow down with his whole body, bent forward to the right, both arms stretched and seen up to the fists. both fists hold the grip before his chest, the long blade points down to the right and its tip nearly touches the ground. a deep lunge to the right, front knee bent, back leg stretched, both boots on the ground.\nLOWER HALF: the knight is struck hard from the right, helmet and chest thrown back to the left, the free arm flung up at the right. one fist still holds the grip at the left, the long blade is dragged behind him and points down to the left. he staggers back to the left on one leg, the other boot off the ground.\nEach drawing is seen from the side and faces RIGHT, strong clear silhouette, big readable pose, heavy and proud, exactly two arms and two legs, one sword. Do not make the figure smaller to make room; the blade is exactly as long and as broad as in picture 1 in every drawing, never shortened, and lies wholly inside the picture.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat green as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no flame that leaves the body, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2026-12-29T09:19:07Z",
+  "terms": {
+    "read_on": "2026-12-29",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-29/provider-d8cde71dc895.txt",
+        "sha256": "d8cde71dc89557e441eaf9572a7cf69e4a71b98c7f057d55d6abf88f03abf6ae"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-29/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-29/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/en_knight/still/stand_joined_2/stand_joined_2.png",
+      "sha256": "7dbeb2d95256cfdaf8c860387f90ab341967254d69e2811e952d2f1d9d1d4255"
+    },
+    {
+      "path": "art-src/units/en_knight/still/guide_moves_b_2/guide_moves_b_2.png",
+      "sha256": "e8909b0150d639874913d1cfe1acb31fc26327e478c7f549be20335f0287c9bd"
+    }
+  ],
+  "request_id": "01a2c118-a9bb-7263-b21f-aae693006e73",
+  "reservation": "f3f73dd9ca01495bb8992ea29c1b483c",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.071963751,
+    "state": "reported",
+    "estimate_usd": 0.6469,
+    "basis": "at most 3006 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator: strike and struck, blade as long as in the still, hands closed. The gloves are evened out by code",
+    "date": "2026-12-29T09:24:40Z",
+    "sha256": "6a63920197b4ae3b30b94512107dd665c714bcb16a51acd96181bcc7bcb00a0c"
+  },
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}
