@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.Menu;
 using Game.Menu.Tests;
 using Game.Quests;
 using Game.Quests.Tests;
@@ -33,6 +34,8 @@ namespace Game.Story.Tests
                         menu.Start();
                         menu.Desk.Go(new PreparePage("s1_4"));
                         menu.Pass(1500);
+                        Assert.IsTrue(menu.Tap(MenuFrame.Main)); // first the team, then the story
+                        menu.Pass(900);
                         menu.WritePieces(plain ? "Story-plain" : "Story-scene", name);
 
                         // Skip and the tick stay on the glass, and the finger that wants the next line does not meet them.
@@ -49,7 +52,9 @@ namespace Game.Story.Tests
                         Assert.IsTrue(line.X >= words.X + 28 && line.Right <= words.Right - 28 && line.Y >= words.Y + 28 && line.Bottom <= words.Bottom - 28, "the words stay in the box on " + name);
                         Assert.LessOrEqual(words.Bottom, glass.Height - glass.Below, name);
                         if (plain) continue;
-                        foreach (var id in new[] { "Left", "Right" }) Assert.GreaterOrEqual(menu.Place(id).Height, 1300, id + " is large on " + name);
+                        // Since T-267 everybody lies whole on the glass: Dorrin is as wide as it with his shield, and Kaeda stands behind that (SceneFitsTests). Before, both were 1,300 high and cut.
+                        Assert.GreaterOrEqual(menu.Place("Right").Width, 1040, "he fills the glass on " + name);
+                        Assert.GreaterOrEqual(menu.Place("Left").Height, 900, "she is large on " + name);
                         menu.Tap("Anywhere");
                         menu.Pass(900);
                         menu.WritePieces("Story-answer", name);

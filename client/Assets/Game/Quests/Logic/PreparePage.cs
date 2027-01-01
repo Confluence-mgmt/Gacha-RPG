@@ -26,6 +26,9 @@ namespace Game.Quests
         private const float Rests = 300;
         private float? _since;
 
+        /// <summary>What waits behind the scene before the fight: the fight itself. First the team, then the story, and its last word leads into the battle (T-267).</summary>
+        private Action? _behind;
+
         public PreparePage(string stage) => _stage = stage;
 
         /// <summary>A Hard one has the name of its Normal one here: both words together are longer than the plate. "Hard" stands beside the level.</summary>
@@ -51,6 +54,7 @@ namespace Game.Quests
         /// <summary>The server plays the fight with this one, and the app has to have the same.</summary>
         public override async Task LoadAsync()
         {
+            if (Desk.PopUp == null) _behind = null; // he came back from elsewhere: no fight begins that he does not ask for now
             _config = await QuestFight.BeforeAsync(Desk);
             Show();
             if (!Desk.Player.Loaded) return;
@@ -142,7 +146,14 @@ namespace Game.Quests
         public override void Tick(float milliseconds)
         {
             QuestFight.TellOfTheOld(Desk, this);
-            QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            if (_behind != null && Desk.PopUp == null && !Desk.Busy)
+            {
+                var begin = _behind;
+                _behind = null;
+                begin();
+            }
+            // A scene after another fight may wait for him. The one before this fight comes with Battle.
+            QuestPlaces.Scenes?.Invoke(Desk, this, null);
             if (_since != null && (_since += milliseconds) >= Rests)
             {
                 _since = null;
@@ -175,12 +186,21 @@ namespace Game.Quests
 
         private void Begin()
         {
-            if (Ready() is { } team) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config!, () => _config = null);
+            if (Ready() is { } team && !Tells(Begin)) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config!, () => _config = null);
         }
 
         private void KeepGoing(string first, bool next, int most)
         {
-            if (Ready() is { } team) ByItself.Begin(Desk, first, team, next, most, _config!, () => _config = null);
+            if (Ready() is { } team && !Tells(() => KeepGoing(first, next, most))) ByItself.Begin(Desk, first, team, next, most, _config!, () => _config = null);
+        }
+
+        /// <summary>True: there is a scene that he has not seen, and it is open now. Behind it everything is asked once more, and it does not come a second time.</summary>
+        private bool Tells(Action then)
+        {
+            QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            if (Desk.PopUp == null) return false;
+            _behind = then;
+            return true;
         }
 
         /// <summary>Null: no fight can begin now, and the player was told why.</summary>
