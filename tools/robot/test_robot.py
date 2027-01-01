@@ -4,7 +4,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "phone")]
-import check_game, first_session, machine, play, test_phone  # test_phone: a made-up login and key, put together there so that no text in the repo looks like one
+import check_game, first_session, long_session, machine, play, test_phone  # test_phone: a made-up login and key, put together there so that no text in the repo looks like one
 
 PROGRAM = b"\x7fELF\2\1\1" + bytes(9) + b"\3\0" + (62).to_bytes(2, "little") + bytes(40)
 MAIL, KEY = test_phone.LOGIN["UNITY_EMAIL"], test_phone.KEY
@@ -154,6 +154,22 @@ class Play(unittest.TestCase):
         self.assertRegex(taps, r'swipe 40 150 40 130 150 +the card, up +Lesson 2  ->  Between 2')
         names = [file.name for file in sorted((out / "pictures").iterdir())]
         for wanted in ("lesson-Arts", "1-3-is-over", "home"): self.assertTrue(any(wanted in name for name in names), wanted)
+
+    def test_the_long_script_skips_no_hero_and_then_hands_over(self):
+        pages = first_days()
+        pages["Opens"] = {"ways": {"Close": "Skipped"}, "wait": "All eleven"}  # "Close" at the top is Skip
+        pages["All eleven"] = {"ways": {"Hero 1": None, "Hero 2": None, "Hero 3": None, "Close": "Keep"}}  # at the bottom it is Done
+        with unittest.mock.patch.object(play, "by_hand") as handed: green, report, taps, _ = self.play(pages, script="long_session")
+        self.assertTrue(green, report)
+        self.assertEqual(1, handed.call_count)
+        self.assertNotIn("Skipped", taps)
+
+    def test_whoever_reads_needs_time_for_each_word(self):
+        page = lambda text: {"layouts": [{"screen": "s", "layout": {"elements": [{"text": text}]}}, {"screen": "other", "layout": {"text": "not in front"}}]}
+        way = {"screen": "s", "id": "Go"}
+        self.assertEqual(long_session.LOOKS + 3 * long_session.WORD, long_session.reading(page("one two three"), way))
+        self.assertEqual(long_session.MOST, long_session.reading(page("word " * 200), way))
+        self.assertEqual(long_session.DIGIT, long_session.reading(page("one"), {"screen": "s", "id": "year-1"}))
 
     def test_each_step_that_leads_nowhere_is_a_dead_end(self):
         for page, gone in (("Lesson 2", "swipe"), ("Starter", "ways"), ("Home / EndPage 1-2", "ways")):
