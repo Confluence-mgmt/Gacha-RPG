@@ -190,6 +190,25 @@ class Play(unittest.TestCase):
         self.assertEqual(long_session.MOST, long_session.reading(page("word " * 200), way))
         self.assertEqual(long_session.DIGIT, long_session.reading(page("one"), {"screen": "s", "id": "year-1"}))
 
+    def test_both_scripts_end_at_home_and_nowhere_before(self):
+        """The last page says what Auto does. Its "Go on" is tapped once, and then Home has to come."""
+        watched = {"Closed portal": {"ways": {"Open": "Opens / RevealPopUp"}}, "Opens / RevealPopUp": {"ways": {"Close": None}, "wait": "Keep"}}
+        ends = {
+            "": {},
+            "it does nothing": {"Home / AutoView": {"ways": {"Go": None}}},
+            "it works only at the second tap": {"Home / AutoView": {"ways": {"Go": "Home / AutoView 2"}}, "Home / AutoView 2": {"ways": {"Go": "Home / HomePage"}}},
+            "an empty page": {"Home / AutoView": {"ways": {"Go": "Home / Nothing"}}, "Home / Nothing": {}},
+            "a window about trouble": {"Home / AutoView": {"ways": {"Go": "Trouble"}}, "Trouble": {"ways": {"Again": None}}},
+            "a Home without a way on": {"Home / HomePage": {"ways": {"Gifts": None}}},
+        }
+        for script, more in (("first_session", {}), ("long_session", watched)):
+            for name, end in ends.items():
+                with self.subTest(script=script, end=name), unittest.mock.patch.object(play, "by_hand") as handed:
+                    green, report, taps, _ = self.play(first_days() | more | end, script=script)
+                    self.assertEqual(name == "", green, report)
+                    if name: handed.assert_not_called()
+                    else: self.assertRegex(taps, r'"Go" +Home / AutoView  ->  Home / HomePage')
+
     def test_each_step_that_leads_nowhere_is_a_dead_end(self):
         for page, gone in (("Lesson 2", "swipe"), ("Starter", "ways"), ("Home / EndPage 1-2", "ways")):
             with self.subTest(page):

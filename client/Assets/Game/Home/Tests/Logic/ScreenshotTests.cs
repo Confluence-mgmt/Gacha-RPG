@@ -106,6 +106,11 @@ namespace Game.Home.Tests
                 menu.Tap("Items");
                 menu.Pass(1000);
                 menu.WritePieces("Items", name);
+                menu.Scroll(600);
+                menu.Pass(300);
+                menu.WritePieces("Items-books", name);
+                menu.Scroll(0);
+                menu.Pass(300);
                 menu.Tap("Use/refill");
                 menu.Pass(500);
                 menu.WritePieces("Items-ask", name);
@@ -162,7 +167,7 @@ namespace Game.Home.Tests
         /// <summary>Home as it will be when every feature has brought its place.</summary>
         /// <param name="next">What Continue says: the name of the next stage.</param>
         internal static MenuPlace[] Everything(string? next = null) => HomePlaces.All()
-            .Concat(HomePage.Places.Concat(MenuFrame.Tabs).Distinct().Except(HomePlaces.All().Select(p => p.Id)).Select(id => new MenuPlace(id, _ => { })
+            .Concat(HomePage.Places.Concat(MenuFrame.Tabs).Concat(ItemsPage.UsedAt.Values).Distinct().Except(HomePlaces.All().Select(p => p.Id)).Select(id => new MenuPlace(id, _ => { })
             {
                 Line = id == "Continue" ? _ => next ?? PaperMenu.Words.Name("stage." + HomeDay.Stage) : id == "Raid" ? desk => desk.Words.Text(TextIds.RaidEnds, ("time", desk.Left(desk.Now.ToUnixTimeMilliseconds() + 3 * HomeDay.Day + 60_000))) : id == "Event" ? desk => desk.Left(desk.Now.ToUnixTimeMilliseconds() + 41 * 86_400_000L) : (Func<MenuDesk, string?>?)null,
                 Missions = id == "Summon" ? new[] { "summoned" } : Array.Empty<string>(),
