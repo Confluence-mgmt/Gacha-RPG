@@ -1,0 +1,44 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u04",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "coil": {
+   "from": "art-src/units/u04/still/motion_coil/level-0-1/generated.png",
+   "sha256": "d29c85a873479f6ed2d696fb9388da918dcb04101a308b7b5425db1e5840a1f0",
+   "file_sha256": "5f5b22f924050c8ee8c3f6ddf79e816fb81cfc0b1313ac9717d18b2d537f3efb",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "grid": [
+    "the figure is 132 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?"
+   ]
+  },
+  "jab": {
+   "from": "art-src/units/u04/still/motion_jab/level-0-1/generated.png",
+   "sha256": "00f91a98a9e25098cfd8dc198d9c5578f9e153dd22297ad56d3f14c84ea0e174",
+   "file_sha256": "06d677488cb6470b026261fef17c0c5180bf1224a150c77fc01484c9f0151f22",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "grid": [
+    "the figure is 165 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?"
+   ]
+  }
+ }
+}

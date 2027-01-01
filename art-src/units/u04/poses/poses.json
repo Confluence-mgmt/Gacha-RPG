@@ -1,0 +1,10 @@
+{
+ "coil": {
+  "serves": [
+   "wind",
+   "rush",
+   "roar"
+  ]
+ },
+ "jab": {}
+}
