@@ -255,7 +255,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-247 | Home and the first sight invite me in | serial | none | merged |
 | T-248 | Other players have a face | serial | T-265 | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
-| T-250 | A calmer kit: what matters stands out | serial | none | in flight |
+| T-250 | A calmer kit: what matters stands out | serial | none | merged |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
 | T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253, T-258 | todo |
 | T-253 | Maren fights with her own moves in the app | serial | T-240, T-241, T-258 | todo |
@@ -268,7 +268,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |
 | T-266 | The first ten minutes without what a player trips over | serial | T-254, T-265 | merged |
-| T-267 | Everything that is open early gives a new player something | serial | T-250, T-266 | in flight |
+| T-267 | Everything that is open early gives a new player something | serial | T-250, T-266 | merged |
 | T-268 | No gap in the fast check | serial | none | merged |
 | T-269 | Unity's run is whole again and quick | serial | none | in flight |
+| T-270 | The first swipe after the card counts | serial | T-266 | merged |
 | T-271 | The town, and the length of a summon | serial | T-250, T-267 | in flight |

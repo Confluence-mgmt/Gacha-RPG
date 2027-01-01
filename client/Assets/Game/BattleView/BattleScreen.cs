@@ -161,7 +161,8 @@ namespace Game.BattleView
 
         private void TakeTheCard()
         {
-            if (_card != null) _card.Close(); // softly, over the field that stands behind it now; it takes itself away
+            // Softly, over the field that stands behind it now, and the first finger belongs to that field already (T-270). It takes itself away.
+            if (_card != null) _card.Close(letsThrough: true);
             _card = null;
             Apply();
         }
