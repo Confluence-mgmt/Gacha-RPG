@@ -91,8 +91,8 @@ namespace Game.Client.Tests
             OptionsPage.CutIns = new CutInChoice(() => cutIns);
             LicencesPage.Read = LicenceFiles.Read;
             Units.TeamStrip.Read(ClientFolder.Read("Assets/Game/Units/Resources/" + Units.TeamStrip.Figures + ".txt"));
-            RevealPopUp.Still = MenuDesk.Still = SessionPage.Still = HomePage.Still = Units.GrowPage.Still = Town.TownPage.Still = () => comfort.ReducedShake;
-            RevealPopUp.Calm = () => comfort.ReducedFlashes;
+            RevealPopUp.Still = MenuDesk.Still = SessionPage.Still = HomePage.Still = Units.GrowPage.Still = Town.TownPage.Still = DropsPage.Still = () => comfort.ReducedShake;
+            RevealPopUp.Calm = DropsPage.Calm = () => comfort.ReducedFlashes;
         }
 
         /// <summary>A question that no stand-in knows, and a fault that Unity writes into its log, which makes a test red there.</summary>
@@ -144,6 +144,7 @@ namespace Game.Client.Tests
             ["RevealPopUp.Opened"] = "a sound",
             ["LoginPopUp.Notes"] = "the folder of the phone; a test of what is remembered brings its own",
             ["StageFigures.Of"] = "a figure of Unity's; the page has a picture without one",
+            ["DropsPage.Canvas"] = "the elements that paint the chests; the show runs without them",
             ["StageFigures.Free"] = "the memory of those figures",
         };
 

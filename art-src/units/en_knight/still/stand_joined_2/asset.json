@@ -1,0 +1,47 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "en_knight",
+  "tool": {
+    "name": "own script, art-src/worlds/join.py"
+  },
+  "model": "none, joined by code from two pictures of google/nano-banana-3/edit",
+  "prompt": "Joined by code, art-src/worlds/join.py: helmet with visor plate, cheek and slit from the first stand (en_knight stand), everything else with the swept crest from the second (en_knight stand_2). Both were refused as a whole, each for other parts: the first for hands, forearm and crest, the second for the helmet. Only the outline where they meet is new.",
+  "date": "2026-12-29T09:07:39Z",
+  "terms": {
+    "page": "https://github.com/Confluence-mgmt/Gacha-RPG",
+    "read_on": "2026-12-29"
+  },
+  "references": [
+    {
+      "path": "art-src/units/en_knight/still/stand/level-0-1/generated.png",
+      "sha256": "f247571fe3ae10d5746e690b9b9bc66ddafcb1ed503819b8c65939af63779db1"
+    },
+    {
+      "path": "art-src/units/en_knight/still/stand_2/level-0-1/generated.png",
+      "sha256": "183800500181401239ad7e535f2e642f4f839c96969df9fffd80397c07efb8d6"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": {
+    "verdict": "approved",
+    "by": "reviewer",
+    "why": "Accepted by the orchestrator. stand/level-0-1: right hand stood open, forearm a tube, crest a block: hands, arms and crest now come from the second try; stand_2/level-0-1: helmet was a plain ball with the slit like a mouth: helmet, visor plate, cheek and slit now come from the first try",
+    "date": "2026-12-29T09:07:39Z",
+    "sha256": "7dbeb2d95256cfdaf8c860387f90ab341967254d69e2811e952d2f1d9d1d4255"
+  },
+  "changes": [],
+  "pretend": false,
+  "script": {
+    "path": "art-src/worlds/join.py",
+    "sha256": "d96b3a919ad4444b06b46940058ad47607042e46fc6ee50a8343441c17d83c6e"
+  },
+  "file": {
+    "name": "stand_joined_2.png",
+    "sha256": "7dbeb2d95256cfdaf8c860387f90ab341967254d69e2811e952d2f1d9d1d4255",
+    "bytes": 562201
+  }
+}
