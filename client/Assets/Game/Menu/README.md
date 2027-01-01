@@ -36,6 +36,11 @@ public sealed class ShopPage : MenuPage
 ```
 
 - **Show** as often as you like: what is new comes in as rows do, what was there only changes, the list stays where it is.
+- **LoadAsync runs while the page before still slides out** (T-251): with the first picture after the tap, after `Parts` was called once, so the answer is often there when the page comes.
+  `Desk.Go`, `Desk.Back` and `Desk.Open` work in it as ever. Who turns back meanwhile drops the answer: `Stands` is false, `Covered` and `Left` are called though the page never showed.
+- **Rows that wait for an answer** are called `Coming ...` and have `State.Loading`. They show only after .3 s, and then the real rows take their place without a slide.
+- **Tabs and swipes** need no call: show other parts when a part `tab` outside the list was tapped and is `Selected` now, or in `Swiped`, or after a tap on `Before` or `Next`. What is gone leaves, what is new comes
+  from the side of the finger (for a swipe both have the same `Swipe`), and parts with the same id stand. What a page moves itself is `Still`. `MenuDesk.Still`: a player who wants less movement.
 - **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back. With a main button it ends above that one: `SocialPage.EndOfList`.
 - **Long lists**, five units a row and more than a screen: `LongList`, with an example in its file. Its cards walk while a finger moves
   the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
