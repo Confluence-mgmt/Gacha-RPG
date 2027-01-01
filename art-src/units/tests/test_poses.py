@@ -93,6 +93,12 @@ class Poses(unittest.TestCase):
         h = by_code.HEROES["u04"]("u04"); by_code.pack(h, by_code.frames(h), out); self.assertEqual(papers.read_text(), usual); self.assertIn("showcases", usual)
         self.put("u04", "jab"); by_code.pack(h, by_code.frames(h), out); said = json.loads(papers.read_text()); self.assertEqual((list(said["drawings"]), said["showcases"]), (["jab"], json.loads(usual)["showcases"])); self.assertIn("bought", said["sources"])
 
+    def test_legs_lose_whole_rows_and_nothing_else(self):
+        import take
+        a = still("u04"); b = take.shorter(a, 190, 222, 8); self.assertTrue((b[:8] == 0).all()); self.assertTrue((b[222:] == a[222:]).all()); self.assertTrue((b[8:190] == a[:182]).all())
+        rows = [r.tobytes() for r in a]; self.assertTrue(all(r.tobytes() in rows for r in b))
+        with self.assertRaises(SystemExit): take.shorter(a, 190, 222, 17)
+
     def test_wrong_words_about_drawings_are_refused(self):
         for words, unit, said in (("no drawing up.png", "u04", dict(up={})), ("nobody knows the word y", "u04", dict(jab=dict(y=3))), ("serves dance", "u04", dict(jab=dict(serves=["dance"]))), ("two drawings want", "u04", dict(jab=dict(serves=["coil"]), coil=dict(serves=[]))),
                                   ("two drawings want", "u04", dict(jab=dict(serves=["wind"]), coil=dict(serves=["wind"]))), ("two blows in a row", "u08", dict(throw=dict(serves=["smash"]))), ("has no tip", "u05", dict(point={}))):

@@ -55,6 +55,14 @@ def take(unit, pose, picture, lift=0, x=None):
     return clean, x, dict(cell=cell, crumbs=gone, grid=[l.partition("look here: ")[2] for l in ran.stdout.splitlines() if "look here: " in l])
 
 
+def shorter(a, first, last, rows):
+    """Legs that came out too long: so many whole rows go between first and last, spread evenly, each where it differs least from its neighbours. No pixel is changed or made; all above comes down."""
+    if not 0 < rows * 2 <= last - first: raise SystemExit(f"{rows} rows out of {last - first} are too many")
+    b = a.astype(int); cost = {y: int(np.abs(b[y] - b[y - 1]).sum() + np.abs(b[y] - b[y + 1]).sum()) for y in range(first, last)}; gone = set(); at = np.linspace(first, last, rows + 1).astype(int)
+    for p, q in zip(at, at[1:]): gone.add(min((y for y in range(p, q) if y - 1 not in gone), key=cost.get))
+    out = np.zeros_like(a); out[rows:] = a[[y for y in range(len(a)) if y not in gone]]; return out
+
+
 def last_try(unit, pose):
     tries = sorted((ROOT / f"art-src/units/{unit}/still/motion_{pose}").glob("level-*/generated.png"))
     if not tries: raise SystemExit(f"{unit} {pose}: no picture yet")
@@ -91,6 +99,7 @@ def main(words):
     if o.home: poses.HOME = Path(o.home)
     picture = Path(o.picture).resolve() if o.picture else last_try(o.unit, o.pose); tip = [int(v) for v in o.tip.split(",")] if o.tip else None
     a, x, about = take(o.unit, o.pose, picture, brief(o.unit, o.pose).get("lift", 0) if o.lift is None else o.lift, o.x)
+    if legs := brief(o.unit, o.pose).get("shorter"): a = shorter(a, *legs); about["mended"] = f"{legs[2]} whole rows taken out of the legs between row {legs[0]} and {legs[1]} (shorter in take.py): they had come out too long"
     if o.look: side_by_side(o.unit, a, o.look)          # also of one that is refused below
     h = by_code.HEROES[o.unit](o.unit); still = np.asarray(Image.open(ROOT / f"art-src/units/{o.unit}/still/pixels/pixels.png").convert("RGBA"))
     if why := poses.fault(h, o.pose, a, still): raise SystemExit(f"{o.unit} {o.pose}: {why}")

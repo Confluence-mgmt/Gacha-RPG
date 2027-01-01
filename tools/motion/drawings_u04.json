@@ -1,7 +1,7 @@
 {
  "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Rusk.",
  "unit": "u04",
- "person": "huge grown man with a lion's mane, same broad face, same wild red mane with two small golden lion ears, tan skin, bronze breastplate and one bronze shoulder plate at the left, red coat tails with a gold edge, broad gold belt, dark trousers, bronze boots, one tail with a red tuft",
+ "person": "huge grown man with a lion's mane, same broad face, same wild red mane with two small golden lion ears, tan skin, bronze breastplate and one bronze shoulder plate at the left, red coat tails with a gold edge, broad gold belt, short stocky legs as in picture 1 in dark trousers, low bronze boots, one tail with a red tuft",
  "manner": "wild, heavy and joyful, the force comes from hips and shoulders",
  "weapon": "his own two fists",
  "references": [
@@ -29,7 +29,12 @@
     "where": "THE DRAWING, faces left",
     "shows": "He drives one straight punch home to the left with his whole body behind it, shoulders turned into the blow, mouth open in a roar, mane, coat tails and tail stream to the right.",
     "weapon": "One arm is stretched out level to the left with a closed fist at the height of his chest, the other fist is closed at his ribs.",
-    "stands": "One long step to the left, front knee bent over a flat foot, back leg straight with the toes on the ground."
+    "stands": "One long step to the left, front knee bent over a flat foot, back leg straight with the toes on the ground.",
+    "shorter": [
+     174,
+     222,
+     18
+    ]
    }
   ],
   "motion_air": [

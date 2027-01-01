@@ -1,4 +1,9 @@
 {
+ "air": {
+  "serves": [
+   "dive"
+  ]
+ },
  "coil": {
   "serves": [
    "wind",
