@@ -29,6 +29,8 @@ namespace Game.FramePlayer
         private Pose _pose;
         private float _ticks;
         private ArtPoint _off; // so far from where he belongs was he when something else began
+        private float _offAt, _offFor = Home;
+        private bool _goesElsewhere, _isThere;
 
         public FighterFrames(Figure art, Fighter fighter)
         {
@@ -83,8 +85,23 @@ namespace Game.FramePlayer
         /// <summary>So far from his place his picture is to be laid. That of Feet has the way in it that Action has in its pictures already.</summary>
         public ArtPoint Way { get; private set; }
 
+        /// <summary>He is on his way from somewhere else into this, so he was not where his play was before.</summary>
+        public bool IsFlying { get; private set; }
+
         /// <summary>Where he was so many ticks ago in the same play, for an after-image.</summary>
         public PlayShot PlayBefore(float ticks, in PlayRoom room, bool isCalm) => _plays[(int)_pose]!.At(_ticks - ticks, _hits, _timed!.DurationTicks, room, isCalm);
+
+        /// <summary>So much higher his picture has to lie, or he would lean into the ground.</summary>
+        public float LiftOf(in PlayShot shot, float up) => _plays[(int)_pose]!.LiftOf(shot, up);
+
+        /// <summary>He strikes another one from here on: with the next picture he flies there, he is not there at once.</summary>
+        public void GoElsewhere() => _goesElsewhere = true;
+
+        /// <summary>A blow of his lands with the next picture: then there is no time to fly, wherever he comes from.</summary>
+        public void BeThere() => _isThere = true;
+
+        /// <summary>Is it the pose of this ability?</summary>
+        public static bool Does(Pose pose, ActionSlot slot) => Poses.Of(slot, 0) is var first && (first == Pose.Basic1 ? pose >= Pose.Basic1 && pose <= Pose.Basic1 + 2 : pose == first);
 
         /// <summary>What flies from him in this moment, so many ticks ago. Null: nothing.</summary>
         public BoltShot? BoltBefore(float ticks, in PlayRoom room, bool isCalm)
@@ -101,7 +118,8 @@ namespace Game.FramePlayer
         /// <param name="isCalm">The player wants less movement.</param>
         public void Show(Pose pose, float ticks, bool isHelpless, in PlayRoom room, bool isCalm)
         {
-            var isNew = pose != _pose || (ticks < _ticks && ticks < Begins);
+            var isNew = pose != _pose || (ticks < _ticks && ticks < Begins) || _goesElsewhere;
+            _goesElsewhere = false;
             (_pose, _ticks, Play) = (pose, ticks, null);
             var at = (int)pose;
             Action = _actions[at];
@@ -114,7 +132,7 @@ namespace Game.FramePlayer
             {
                 var does = _fighter.Unit.Action;
                 // The screen may let him gather before the sim begins (T-258): that is the beginning of the same play.
-                var config = Action.Hits.Count == 0 ? null : does.Phase == ActionPhase.Performing ? _fighter.Unit.Config.ActionIn(does.Slot, does.InStance) : _plays[at] != null ? Gathers(pose) : null;
+                var config = Action.Hits.Count == 0 ? null : does.Phase == ActionPhase.Performing && Does(pose, does.Slot) ? _fighter.Unit.Config.ActionIn(does.Slot, does.InStance) : _plays[at] != null ? Gathers(pose) : null;
                 if (config != null && config != _timed) (_timed, _hits) = (config, Array.ConvertAll(config.Hits, h => h.AtTick));
                 if (config != null && _plays[at] is { } play && play.Fits(_hits.Length)) Play = play.At(ticks, _hits, config.DurationTicks, room, isCalm);
                 if (config != null && _hits.Length == 0) (Action, at) = (_cast, _actions.Length + 1);
@@ -125,10 +143,20 @@ namespace Game.FramePlayer
             var drawn = path.Count == 0 ? default : path[Frame - 1];
             var goes = Play is { } shot ? new ArtPoint(shot.X, shot.Up) : drawn;
             // Cut off in the middle of a leap: he flies home, he is not there at once.
-            if (isNew) _off = Math.Abs(Feet.X - goes.X) + Math.Abs(Feet.Y - goes.Y) < Far ? default : new ArtPoint(Feet.X - goes.X, Feet.Y - goes.Y);
-            var left = Math.Max(0, 1 - (ticks / Home));
+            if (isNew)
+            {
+                _off = _isThere || Math.Abs(Feet.X - goes.X) + Math.Abs(Feet.Y - goes.Y) < Far ? default : new ArtPoint(Feet.X - goes.X, Feet.Y - goes.Y);
+                (_offAt, _offFor) = (ticks, Home);
+                for (var i = _hits.Length - 1; i >= 0 && Play != null; i--)
+                    if (_hits[i] > ticks) _offFor = Math.Min(Home, _hits[i] - ticks); // in the tick of a blow he is there
+            }
+            _isThere = false;
+            var left = Math.Max(0, 1 - ((ticks - _offAt) / _offFor));
             left *= left;
-            Feet = new ArtPoint(goes.X + (_off.X * left), Math.Max(0, goes.Y + (_off.Y * left)));
+            IsFlying = left > 0 && (_off.X != 0 || _off.Y != 0);
+            var x = goes.X + (_off.X * left);
+            if (left > 0 && _off.X != 0 && Play is { } there) x = _plays[(int)pose]!.Inside(there, (float)x, room);
+            Feet = new ArtPoint(x, Math.Max(0, goes.Y + (_off.Y * left)));
             Way = Play != null ? Feet : new ArtPoint(Feet.X - drawn.X, Feet.Y - drawn.Y);
             var shade = _sets[at].Shade;
             Shade = Play is { } seen ? _poses!.Shade[seen.Pose - 1] * (seen.LooksBack ? -1 : 1) : shade.Count == 0 ? 0 : shade[Frame - 1];

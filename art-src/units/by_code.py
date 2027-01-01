@@ -532,11 +532,27 @@ def pack(h, all_of_it, out):
                                 "effects": lent["actions"].get(name, {}).get("effects", []), "path": [[x, up] for _, x, up in rows], "shade": [h.under_him(name, i) for i in range(len(rows))],
                                 "sprites": [dict(atlas=0, rect=[*place[i], cuts[i].shape[1], cuts[i].shape[0]], offset=[x, y]) for i, x, y in sprites[name]]}
     number = {n: i + 1 for i, n in enumerate(used(h))}; doc["plays"] = {name: plays.words(p, number, lambda pose: h.tip(plays.HEROES[h.unit].all_poses()[pose])) for name, p in plays.plays(h.unit, SKILLS).items()}
+    doc["shapes"] = [{"outline": outline(a)} for a, _, _ in all_of_it[PLAY]]
     text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"").replace('"plays":{', '"plays":{\n') + "\n")
     (out / "asset.json").write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
         "sources": f"art-src/units/{h.unit}/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here", "still": summed(ROOT / f"art-src/units/{h.unit}/still/pixels/pixels.png"),
         "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}, indent=2) + "\n")
     return len(cuts), sheet.shape
+
+
+def outline(a):
+    """The points of a pose that lie outermost, x and y from his soles, y up: how low he reaches when he leans (PlaySheet.LiftOf)."""
+    points = set()
+    for y in np.nonzero(a[..., 3].any(1))[0]:
+        xs = np.nonzero(a[y, :, 3])[0]
+        for x in (int(xs[0]), int(xs[-1]) + 1): points |= {(x - FOOT[0], FOOT[1] - int(y)), (x - FOOT[0], FOOT[1] - int(y) - 1)}
+    def half(row):
+        kept = []
+        for p in row:
+            while len(kept) > 1 and (kept[-1][0] - kept[-2][0]) * (p[1] - kept[-2][1]) - (kept[-1][1] - kept[-2][1]) * (p[0] - kept[-2][0]) <= 0: kept.pop()
+            kept.append(p)
+        return kept[:-1]
+    row = sorted(points); return [list(p) for p in half(row) + half(row[::-1])]
 
 
 def summed(file): return hashlib.sha256(file.read_bytes()).hexdigest()

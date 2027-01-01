@@ -1,7 +1,6 @@
 using System;
 using Game.BattleView;
 using Game.Comfort;
-using Game.Sim;
 using Game.UiKit;
 using UnityEngine;
 using Fighter = Game.BattleView.Figure;
@@ -14,11 +13,13 @@ namespace Game.FramePlayer.InFight
         private BattleScreen? _screen;
 
         /// <summary>The fight of this scene, or null: it goes.</summary>
-        public void Follow(BattleScreen? screen) => _screen = screen;
+        public void Follow(BattleScreen? screen) => (_screen, Light) = (screen, new GhostLight());
 
-        /// <summary>How far he is from whom he strikes and from the edges of the glass. target: Fight.Figures, below 0 nobody.</summary>
-        public PlayRoom RoomOf(Fighter figure, int target) =>
-            _screen != null && _screen.Fight is { } fight && _screen.Layout is { } layout ? FighterFrames.RoomOf(fight, layout, figure, target) : PlayRoom.Usual;
+        /// <summary>Of all in this fight.</summary>
+        public GhostLight Light { get; private set; } = new GhostLight();
+
+        public Fight? Fight => _screen != null ? _screen.Fight : null;
+        public FieldLayout? Layout => _screen != null ? _screen.Layout : null;
 
         public IFigureLook? Make(Fighter figure, Transform holder)
         {
@@ -31,7 +32,7 @@ namespace Game.FramePlayer.InFight
         }
     }
 
-    /// <summary>One hero: his picture and a shadow, under the holder that BattleStage puts at his place. What he shows when is said by <see cref="FighterFrames"/>.</summary>
+    /// <summary>One hero: his picture and a shadow, under the holder that BattleStage puts at his place. What lies where is said by <see cref="FighterShow"/>.</summary>
     internal sealed class FrameLook : IFigureLook, IOwnShadow
     {
         private const int DotSize = 64, UnderAll = 0;
@@ -46,125 +47,122 @@ namespace Game.FramePlayer.InFight
         private static Sprite? _dot;
         private static Material? _plain;
 
-        // After-images in the color of his element: so much of it, so much of them, and so many ticks from one to the next.
-        private const float GhostMix = .65f, GhostLight = .4f, GhostEach = .8f, GhostNear = 5, BoltEach = .5f, BoltFades = .3f;
-        private const int MostGhosts = 4, BoltParts = 3; // what flies, and two behind it
-        private static readonly int Glow = Shader.PropertyToID("_Glow");
+        private static readonly int Glow = Shader.PropertyToID("_Glow"), Shape = Shader.PropertyToID("_Shape");
         private static Material? _tinted;
+        private static bool _isMissing;
 
         private readonly FrameLooks _looks;
-        private readonly SpriteRenderer[] _ghosts = new SpriteRenderer[MostGhosts];
-        private readonly SpriteRenderer[] _bolt = new SpriteRenderer[BoltParts];
+        private readonly SpriteRenderer[] _ghosts = new SpriteRenderer[FighterShow.MostGhosts];
+        private readonly SpriteRenderer[] _bolt = new SpriteRenderer[FighterShow.BoltParts];
         private readonly UnitPictures _pictures;
-        private readonly FighterFrames _frames;
+        private readonly FighterShow _show;
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly Fighter _figure;
         private readonly Transform _holder;
         private readonly SpriteRenderer _body, _shadow;
         private readonly float _wide;
-        private int _target = -1;
+        private Material? _figures; // what BattleStage gave him
 
         public FrameLook(FrameLooks looks, UnitPictures pictures, Fighter figure, Transform holder)
         {
-            (_looks, _pictures, _frames, _figure, _holder) = (looks, pictures, new FighterFrames(pictures.Figure, figure), figure, holder);
+            (_looks, _pictures, _show, _figure, _holder) = (looks, pictures, new FighterShow(pictures.Figure, figure, looks.Light), figure, holder);
             _wide = figure.Body.Rows * .62f;
             _shadow = Put("Shadow");
             _shadow.sprite = Dot();
             _shadow.sortingOrder = UnderAll;
             var tint = PlainLooks.Of(figure.Unit.Config.Element);
-            var glow = new MaterialPropertyBlock();
-            for (var i = MostGhosts - 1; i >= 0; i--)
-            {
-                _ghosts[i] = Put("After-image " + (i + 1));
-                _ghosts[i].enabled = false;
-                _ghosts[i].GetPropertyBlock(glow);
-                glow.SetVector(Glow, new Vector4(tint.R, tint.G, tint.B, GhostMix));
-                _ghosts[i].SetPropertyBlock(glow);
-            }
-            for (var i = BoltParts - 1; i >= 0; i--)
-            {
-                _bolt[i] = Put("Bolt " + (i + 1));
-                _bolt[i].enabled = false;
-                _bolt[i].SetPropertyBlock(glow);
-            }
+            _block.SetVector(Glow, new Vector4(tint.R, tint.G, tint.B, FighterShow.GhostMix));
+            for (var i = _ghosts.Length - 1; i >= 0; i--) _ghosts[i] = Colored("After-image " + (i + 1));
+            for (var i = _bolt.Length - 1; i >= 0; i--) _bolt[i] = Colored("Bolt " + (i + 1));
+            _block.Clear();
             _body = Put("Body"); // the last one: StruckPainter takes it for him
+            _show.Darkened += Darken;
+
+            SpriteRenderer Colored(string name)
+            {
+                var made = Put(name);
+                made.enabled = false;
+                made.SetPropertyBlock(_block);
+                return made;
+            }
         }
 
         public void Show(in FigureShot shot)
         {
             if (_shadow.sharedMaterial != Plain) _shadow.sharedMaterial = Plain; // BattleStage gives all under the holder the material of the figures
-            var action = _figure.Unit.Action;
-            if (action.Phase != ActionPhase.Performing) _target = -1;
-            else if (_target < 0) _target = action.Target; // he goes on to where the first one stood
-            var room = _looks.RoomOf(_figure, _target);
-            var isCalm = GameComfort.Settings.ReducedShake;
-            _frames.Show(shot.Pose, shot.Ticks, shot.IsHelpless, room, isCalm);
-            var play = _frames.Play;
-            var part = _pictures.Figure.Parts[0];
-            _body.sprite = play is { } now ? _pictures.SpriteOf(part, FrameSet.PlayAction, now.Pose) : _pictures.SpriteOf(part, _frames.Action.Name, _frames.Frame);
-            _body.sortingOrder = shot.Order;
-            var color = _frames.IsDown ? Down : Usual;
-            color.a = shot.Opacity;
+            if (_figures == null) _figures = _body.sharedMaterial;
+            var comfort = GameComfort.Settings;
+            _show.Show(_looks.Fight, _looks.Layout, shot.Pose, shot.Ticks, shot.IsHelpless, shot.Opacity, comfort.ReducedShake, comfort.ReducedFlashes);
+            var frames = _show.Frames;
+            Lay(_body, _show.Body, shot.Order, 0);
+            var color = frames.IsDown ? Down : Usual;
+            color.a = _show.Body.Alpha;
             _body.color = color;
-            Lay(_body.transform, _frames.Way, play, 0);
-            var ghosts = play is { } seen && !GameComfort.Settings.ReducedFlashes ? seen.Ghosts : 0;
-            for (var i = 0; i < MostGhosts; i++)
-            {
-                var ghost = _ghosts[i];
-                var before = i < ghosts ? _frames.PlayBefore((i + 1) * GhostEach, room, isCalm) : default;
-                ghost.enabled = i < ghosts && Math.Abs(before.X - play!.Value.X) + Math.Abs(before.Up - play.Value.Up) > GhostNear;
-                if (!ghost.enabled) continue;
-                if (ghost.sharedMaterial != Tinted) ghost.sharedMaterial = Tinted;
-                ghost.sprite = _body.sprite;
-                ghost.sortingOrder = shot.Order;
-                var light = Usual;
-                light.a = GhostLight * (1 - ((i + 1f) / (ghosts + 1))) * shot.Opacity;
-                ghost.color = light;
-                Lay(ghost.transform, new ArtPoint(before.X, before.Up), play, i + 1);
-            }
+            for (var i = 0; i < _ghosts.Length; i++) LayColored(_ghosts[i], Tinted != null ? _show.Ghosts[i] : default, shot.Order, i + 1);
+            for (var i = 0; i < _bolt.Length; i++) LayColored(_bolt[i], _show.Bolts[i], shot.Order, i);
 
-            for (var i = 0; i < BoltParts; i++)
-            {
-                var flies = i > 0 && GameComfort.Settings.ReducedFlashes ? null : _frames.BoltBefore(i * BoltEach, room, isCalm);
-                var one = _bolt[i];
-                one.enabled = flies != null;
-                if (flies is not { } bolt) continue;
-                if (one.sharedMaterial != Tinted) one.sharedMaterial = Tinted;
-                one.sprite = _pictures.SpriteOf(part, FrameSet.BoltAction, 1);
-                one.sortingOrder = shot.Order;
-                var light = Usual;
-                light.a = shot.Opacity * (1 - (i * BoltFades));
-                one.color = light;
-                one.transform.localPosition = new Vector3(bolt.X / UnitPictures.PixelsPerUnit, bolt.Up / UnitPictures.PixelsPerUnit, i * .001f);
-                one.transform.localRotation = Quaternion.Euler(0, 0, bolt.Turn);
-            }
-
-            float x = (float)_frames.Feet.X, up = (float)_frames.Feet.Y;
+            float x = (float)frames.Feet.X, up = (float)frames.Feet.Y;
             // Numbers, bars and effects go with him.
             _figure.Drawn = x * _holder.localScale.x;
-            _shadow.transform.localPosition = new Vector3(x + (float)_frames.Shade, 0, 0) / UnitPictures.PixelsPerUnit;
+            _shadow.transform.localPosition = new Vector3(x + (float)frames.Shade, 0, 0) / UnitPictures.PixelsPerUnit;
             var size = _wide * ShadowWide * (1 - Math.Min(.5f, up / HighUp)) / UnitPictures.PixelsPerUnit;
             _shadow.transform.localScale = new Vector3(size, size * ShadowFlat, 1);
             _shadow.color = KitArt.OfASheet(0, ShadowDark * shot.Opacity);
         }
 
-        /// <summary>Half pixels of the art are whole ones of the glass. He leans about his soles while he stands and about his middle in the air.</summary>
-        private void Lay(Transform part, ArtPoint way, in PlayShot? play, int behind)
+        /// <summary>The last gate of all light said no.</summary>
+        private void Darken()
         {
-            float x = Mathf.Round((float)way.X * 2) / 2, up = Mathf.Round((float)way.Y * 2) / 2, turn = 0, wide = 1, high = 1;
-            if (play is { } shot)
-            {
-                (turn, wide, high) = (shot.LooksBack ? -shot.Turn : shot.Turn, shot.LooksBack ? -shot.Wide : shot.Wide, shot.High);
-                float middle = PlayShot.MiddleAt(shot.Up), radians = turn * Mathf.Deg2Rad;
-                x += middle * Mathf.Sin(radians);
-                up += middle * (1 - Mathf.Cos(radians));
-            }
-            part.localPosition = new Vector3(x / UnitPictures.PixelsPerUnit, up / UnitPictures.PixelsPerUnit, behind * .001f);
-            part.localRotation = Quaternion.Euler(0, 0, turn);
-            part.localScale = new Vector3(wide, high, 1);
+            foreach (var ghost in _ghosts) ghost.enabled = false;
+            foreach (var bolt in _bolt) bolt.enabled = false;
         }
 
-        /// <summary>The shader of Motion, which can give a picture a color. Without it there are no after-images, and nothing else changes.</summary>
-        private static Material Tinted => _tinted != null ? _tinted : _tinted = new Material(Resources.Load<Shader>("MotionBody"));
+        private void LayColored(SpriteRenderer part, in LaidPicture laid, int order, int behind)
+        {
+            part.enabled = laid.Action != null;
+            if (!part.enabled) return;
+            if (Tinted != null && part.sharedMaterial != Tinted) part.sharedMaterial = Tinted;
+            Lay(part, laid, order, behind);
+            var light = Usual;
+            light.a = laid.Alpha;
+            part.color = light;
+        }
+
+        private void Lay(SpriteRenderer part, in LaidPicture laid, int order, int behind)
+        {
+            var sprite = _pictures.SpriteOf(_pictures.Figure.Parts[0], laid.Action!, laid.Frame);
+            part.sprite = sprite;
+            part.sortingOrder = order;
+            part.transform.localPosition = new Vector3(laid.X / UnitPictures.PixelsPerUnit, laid.Up / UnitPictures.PixelsPerUnit, behind * .001f);
+            part.transform.localRotation = Quaternion.Euler(0, 0, laid.Turn);
+            float wide = Mathf.Abs(laid.Wide), high = laid.High;
+            var isPressed = (wide != 1 || high != 1) && Tinted != null && sprite != null;
+            if (isPressed)
+            {
+                // Whole pixels are doubled or left out (R75): only this shader can do that.
+                _block.SetVector(Shape, new Vector4(wide, high, sprite!.rect.x + sprite.pivot.x, sprite.rect.y + sprite.pivot.y));
+                part.SetPropertyBlock(_block);
+            }
+            else (wide, high) = (1, 1);
+            if (ReferenceEquals(part, _body))
+            {
+                var wanted = isPressed ? Tinted : _figures;
+                if (part.sharedMaterial != wanted) part.sharedMaterial = wanted;
+            }
+            part.transform.localScale = new Vector3(laid.Wide < 0 ? -wide : wide, high, 1);
+        }
+
+        /// <summary>Of the shader of Motion, which can give a picture a color and press it in whole pixels. Null when it is not in the app: then he has no after-images, his bolts are as drawn, and nothing presses him.</summary>
+        private static Material? Tinted
+        {
+            get
+            {
+                if (_tinted != null || _isMissing) return _tinted;
+                var shader = Resources.Load<Shader>("MotionBody");
+                _isMissing = shader == null;
+                return _isMissing ? null : _tinted = new Material(shader);
+            }
+        }
 
         private static Material Plain => _plain != null ? _plain : _plain = new Material(Shader.Find("Sprites/Default"));
 

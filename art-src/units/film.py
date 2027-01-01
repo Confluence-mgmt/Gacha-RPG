@@ -13,13 +13,13 @@ def art(unit):
     return ART[unit]
 
 
-def lay(im, cut, offset, pivot, x, y, scale, flip, turn, back, wide, high, up, color=None, alpha=1):
-    """One picture of a play, leaning about his soles or his middle as in FrameLooks.Lay. color: an after-image."""
+def lay(im, cut, offset, pivot, x, y, scale, flip, turn, back, wide, high, color=None, alpha=1):
+    """One picture of a play as FighterShow lays it: pressed, leaned about his soles, moved. color: an after-image."""
     k = round(scale); side = 520 * k; layer = Image.new("RGBA", (side, side)); cx, cy = side // 2, side * 2 // 3; cut = cut.resize((cut.width * k, cut.height * k), Image.NEAREST)
     layer.paste(cut, (cx + (offset[0] - pivot[0]) * k, cy + (offset[1] - pivot[1]) * k))
     if back: layer = layer.transpose(Image.FLIP_LEFT_RIGHT)
     if (wide, high) != (1, 1): layer = layer.transform(layer.size, Image.AFFINE, (1 / wide, 0, cx - cx / wide, 0, 1 / high, cy - cy / high), Image.NEAREST)
-    if turn: layer = layer.rotate(-turn if back else turn, Image.NEAREST, center=(cx, cy - min(55, up) * k))
+    if turn: layer = layer.rotate(turn, Image.NEAREST, center=(cx, cy))
     if color: r, g, b, a = layer.split(); layer = Image.merge("RGBA", [c.point(lambda v, t=t: int(v * .35 + t * .65)) for c, t in zip((r, g, b), color)] + [a.point(lambda v: int(v * alpha))])
     if flip: layer = layer.transpose(Image.FLIP_LEFT_RIGHT)
     left, top = round(x - cx), round(y - cy); whole = Image.new("RGBA", im.size); whole.paste(layer, (left, top)); im.alpha_composite(whole)
@@ -41,8 +41,8 @@ def picture(line, size=(1080, 1474)):
             say, atlas = art(unit); s = say["actions"][action]["sprites"][int(frame) - 1]; rx, ry, w, h = s["rect"]; cut = atlas.crop((rx, ry, rx + w, ry + h)); wx, up, turn, back, across, tall = (float(v) for v in play[:6]); way = -1 if flip else 1; ghosts = play[6:]
             for i in range(len(ghosts), 0, -1):
                 gx, gy = (float(v) for v in ghosts[i - 1].split(","))
-                if abs(gx - wx) + abs(gy - up) > 5: lay(im, cut, s["offset"], say["pivot"], x + gx * scale * way, y - gy * scale, scale, flip, turn, back, across, tall, up, TINT[ELEMENT[unit]], .4 * (1 - i / (len(ghosts) + 1)))
-            lay(im, cut, s["offset"], say["pivot"], x + wx * scale * way, y - up * scale, scale, flip, turn, back, across, tall, up); x += wx * scale * way
+                if abs(gx - wx) + abs(gy - up) > 5: lay(im, cut, s["offset"], say["pivot"], x + gx * scale * way, y - gy * scale, scale, flip, turn, back, across, tall, TINT[ELEMENT[unit]], .4 * (1 - i / (len(ghosts) + 1)))
+            lay(im, cut, s["offset"], say["pivot"], x + wx * scale * way, y - up * scale, scale, flip, turn, back, across, tall); x += wx * scale * way
         else:
             say, atlas = art(unit); s = say["actions"][action]["sprites"][int(frame) - 1]; rx, ry, w, h = s["rect"]; ox, oy = s["offset"]; cut = atlas.crop((rx, ry, rx + w, ry + h)); k = round(scale)
             if down == "1": r, g, b, a = cut.split(); cut = Image.merge("RGBA", (r.point(lambda v: v * .62), g.point(lambda v: v * .6), b.point(lambda v: v * .7), a))

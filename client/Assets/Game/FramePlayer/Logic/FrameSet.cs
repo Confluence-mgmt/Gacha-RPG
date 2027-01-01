@@ -218,9 +218,11 @@ namespace Game.FramePlayer
             if (file.Has("plays"))
             {
                 if (!actions.TryGetValue(PlayAction, out var poses)) throw file.Fault($"there are plays, but no action '{PlayAction}' with their pictures");
+                var shapes = Array.ConvertAll(file.List("shapes"), r => r.List("outline").SelectMany(p => p.Numbers(2)).Select(n => (float)n).ToArray());
+                if (shapes.Length != poses.Pictures.Count) throw file.Fault($"{poses.Pictures.Count} pictures of plays, but {shapes.Length} 'shapes'");
                 foreach (var (play, row) in file.Entries("plays"))
                 {
-                    plays[play] = PlaySheet.Read(row, poses.Pictures);
+                    plays[play] = PlaySheet.Read(row, poses.Pictures, shapes);
                     if (plays[play].Bolts > 0 && !actions.ContainsKey(BoltAction)) throw row.Fault($"something flies, but there is no action '{BoltAction}' with its picture");
                 }
             }
