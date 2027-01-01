@@ -12,7 +12,7 @@
 
 **Stays out of:** any purchase, the server's rules, the Unity picture list and its limits
 
-**Blocked by:** T-215, T-216, T-217
+**Blocked by:** T-215, T-216, T-217, T-257
 
 **Done when:**
 1. `TheBannerPlaysTheHero`: the banner's pages show the hero painted, then Skill, Arts, True Arts and Super Arts played live on a small stage, with their names

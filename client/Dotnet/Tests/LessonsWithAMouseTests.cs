@@ -65,6 +65,8 @@ namespace Game.Client.Tests
             {
                 var player = new Player(NewPlayerWalk.Glasses[0].Glass, 1f / pictures);
                 if (twice) player.Desk.Fight.Clock.NextSpeed();
+                var calls = 0;
+                player.Desk.Overlay.Hands.Swiped += _ => calls++;
                 var tries = 0;
                 for (var t = 0f; player.Desk.Lessons.Now != Lesson.Free; t += .25f)
                 {
@@ -79,6 +81,7 @@ namespace Game.Client.Tests
                     }
                     if (player.Desk.Lessons.Now != lesson) tries = 0;
                 }
+                Assert.Greater(calls, 0, way + ": his Arts is answered by its sound, however he touched the card");
             }
         }
 

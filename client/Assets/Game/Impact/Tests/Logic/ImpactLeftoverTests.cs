@@ -180,14 +180,14 @@ namespace Game.Impact.Tests
         {
             var stage = Stage.Quiet();
             var enemy = stage.Enemy.Unit.Index;
-            // A cut-in in the same moment, before the Break: other sounds drop out, its bell only waits.
+            // A cut-in in the same moment, before the Break: other sounds drop out, its own sound only waits.
             stage.Show.Strike(StrikeKind.Skill, 0, enemy, Element.Fire);
             stage.Show.Call(0, ActionSlot.Arts);
             stage.Show.Strike(StrikeKind.Break, 0, enemy, Element.Fire);
             stage.Rest(.1f);
             Assert.IsEmpty(stage.Heard);
             stage.Rest(.1f);
-            CollectionAssert.AreEquivalent(new[] { Sound.Bell, Sound.Break }, stage.Heard.Where(h => h.Sound != Sound.Rush).Select(h => h.Sound));
+            CollectionAssert.AreEquivalent(new[] { Sound.CutIn, Sound.Break }, stage.Heard.Where(h => h.Sound != Sound.Rush).Select(h => h.Sound));
             Assert.IsTrue(stage.Heard.All(h => h.At > .115f), "none of them in the silence");
         }
 
