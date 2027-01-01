@@ -38,6 +38,9 @@ namespace Game.BattleOverlay
         /// <summary>So far from its target a number still is his.</summary>
         private const float ReachAside = 210, ReachUp = 230, ReachDown = 210;
 
+        /// <summary>The column of an enemy ends here: further down a number stands on the bare ground.</summary>
+        private const float ColumnDown = 150;
+
         /// <summary>The middle of a number is at least so far from the sides of the glass, or the last digit would land against the edge.</summary>
         private const float FromEdge = Wide / 2 - 90;
 
@@ -173,7 +176,7 @@ namespace Game.BattleOverlay
                     : !figure.IsEnemy ? place.HeadY - high - OverHead
                     : place.HeadY + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh);
                 y += n.Kind == NumberKind.Healed ? -Math.Min(Moves, Rises * life) : n.Kind == NumberKind.Total ? 0 : Math.Min(Moves, Falls * life);
-                if (!n.HasRow) (n.HasRow, n.Row) = (true, RowFor(n, figure.IsEnemy ? ReachDown : ReachUp));
+                if (!n.HasRow) (n.HasRow, n.Row) = (true, RowFor(n, figure.IsEnemy ? ColumnDown : ReachUp));
                 y += figure.IsEnemy ? n.Row : -n.Row; // down his body, and up from our heads
                 n.Wants = new Box(place.X - wide / 2, y, wide, high);
             }
@@ -227,7 +230,7 @@ namespace Game.BattleOverlay
             var first = _fight.Figures[own.Target].IsEnemy ? 1 : -1;
             for (var way = first; ; way = -first)
             {
-                var most = way > 0 ? ReachDown : ReachUp;
+                var most = way < 0 ? ReachUp : first > 0 ? ColumnDown : ReachDown;
                 for (float far = 0; (way == first ? own.Row : 0) + far <= most; far += Step)
                 {
                     var box = own.Wants.Moved(0, way * far);
@@ -266,6 +269,7 @@ namespace Game.BattleOverlay
             var count = mark?.Count ?? 1;
             float step = ComesTicks / count, last = step * (count - 1);
             var there = Math.Min(count, 1 + (int)Math.Floor(life / step + .001f));
+            if (mark != null && there < count && mark.Letters[there - 1] == ',') there++; // a comma at the end would look like a broken number: it comes with the next digit
             if (mark != null && n.There != there)
             {
                 // Those that are there stand where they stay: the box ends behind the last of them.

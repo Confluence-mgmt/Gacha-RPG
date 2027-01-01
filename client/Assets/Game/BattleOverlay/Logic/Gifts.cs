@@ -99,7 +99,7 @@ namespace Game.BattleOverlay
             }
         }
 
-        /// <param name="isDark">The way to the next battle: nobody can be seen there.</param>
+        /// <param name="isDark">The way to the next battle, or the large word over the field: they wait until it is gone.</param>
         internal void Draw(float seconds, FieldLayout layout, double now, Board board, bool isDark)
         {
             foreach (var one in _all)
@@ -108,7 +108,7 @@ namespace Game.BattleOverlay
                 {
                     one.Group.On = false;
                     one.Berth.Leave();
-                    if (one.Since < Seconds) one.Since += seconds;
+                    if (one.Since < Seconds && !isDark) one.Since += seconds;
                     continue;
                 }
                 var rows = one.Second == Nothing ? 1 : 2;

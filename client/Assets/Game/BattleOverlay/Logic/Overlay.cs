@@ -290,7 +290,7 @@ namespace Game.BattleOverlay
             Numbers.Put(_board, time, true);
             DrawPlates(seconds, time);
             Numbers.Put(_board, time, false);
-            Gifts.Draw(Fight.Clock.IsHeld ? 0 : seconds, _field, time, _board, _dark.On);
+            Gifts.Draw(Fight.Clock.IsHeld ? 0 : seconds, _field, time, _board, _dark.On || _last.IsOn); // and not under the large word
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
             Balls.Draw(burns, Calm);

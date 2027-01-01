@@ -16,6 +16,7 @@ namespace Game.BattleOverlay
         private const float Grows = .34f, Goes = .4f, Turns = 11, Wide = 190, Strongest = .8f, RingSeconds = .62f, RingApart = .2f, RingLarge = 1060;
 
         private readonly Group[] _rays = new Group[Count], _rings = new Group[RingCount];
+        private readonly Group _heart;
 
         public VictoryLight(Sheet sheet, Box word)
         {
@@ -28,6 +29,10 @@ namespace Game.BattleOverlay
                 _rays[i].Picture("", new Box(word.MiddleX - Wide / 2, word.MiddleY - high, Wide, high), "victory_ray", i % 2 == 0 ? "main" : "skill");
                 _rays[i].On = false;
             }
+            // Where they come from: a soft gold light behind the word.
+            _heart = sheet.Add("Victory/Heart", new Box(word.MiddleX - 430, word.MiddleY - 210, 860, 420));
+            _heart.Picture("", _heart.Box, "gauge_light", "skill");
+            _heart.On = false;
             for (var i = 0; i < RingCount; i++)
             {
                 _rings[i] = sheet.Add("Victory/Ring " + (i + 1), new Box(word.MiddleX - RingLarge / 2, word.MiddleY - RingLarge / 2, RingLarge, RingLarge));
@@ -37,7 +42,7 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>What goes through the gate.</summary>
-        public Group[] Rays => _rays;
+        public Group[] Rays => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Append(_rays, _heart));
 
         /// <param name="since">Seconds since the word began, under 0 when it is not its time.</param>
         public void Draw(float since, float calm)
@@ -45,6 +50,8 @@ namespace Game.BattleOverlay
             var age = since - Begins;
             var isOn = since >= 0 && age >= 0 && age < Seconds;
             var strong = Math.Min(Soft(age / Grows), Soft((Seconds - age) / Goes));
+            _heart.On = isOn;
+            _heart.Alpha = .6f * (calm < 1 ? .6f : 1) * strong;
             for (var i = 0; i < Count; i++)
             {
                 _rays[i].On = isOn;

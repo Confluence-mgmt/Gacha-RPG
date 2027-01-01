@@ -74,7 +74,7 @@ namespace Game.BattleOverlay
         /// <summary>So many of them over the strip at once: they are there for a tenth of a second.</summary>
         private const int MostLow = 10;
 
-        private const float Apart = .034f, LastLeaves = .32f, PopSeconds = .3f, Size = 46, Halo = 92, Wide = 40, Longest = 210, Chest = .55f;
+        private const float Apart = .034f, LastLeaves = .32f, PopSeconds = .3f, Size = 46, Halo = 92, Wide = 40, Longest = 250, Chest = .55f;
 
         /// <summary>That fly up where a ball arrives.</summary>
         private const int Sparks = 5;
@@ -135,10 +135,10 @@ namespace Game.BattleOverlay
         internal void Goal(Sheet sheet, int unit, Box box, bool isRed)
         {
             (_goalX[unit], _goalY[unit]) = (box.MiddleX, isRed ? box.MiddleY : box.Y + 6);
-            var splash = _splashes[unit] = sheet.Add("Ball splash " + (unit + 1), new Box(-90, -90, 180, 180));
+            var splash = _splashes[unit] = sheet.Add("Ball splash " + (unit + 1), new Box(-120, -105, 240, 210));
             (splash.X, splash.Y, splash.On) = (_goalX[unit], isRed ? box.MiddleY : box.Y - 4, false);
             splash.Picture("/Light", splash.Box, "gauge_light", isRed ? "danger" : "main");
-            splash.Picture("/Hot", splash.Box.Grown(-52), "gauge_light", isRed ? "alarm" : "chosen");
+            splash.Picture("/Hot", splash.Box.Grown(-62), "gauge_light", isRed ? "alarm" : "chosen");
             var sparks = _sparks[unit] = new Mark[Sparks];
             for (var i = 0; i < Sparks; i++) sparks[i] = splash.Picture("/Spark " + (i + 1), new Box(-11, -11, 22, 22), "gauge_star", isRed ? "alarm" : "chosen");
         }
@@ -281,8 +281,8 @@ namespace Game.BattleOverlay
             // Sparks spring up from the edge and grow small.
             for (var i = 0; i < Sparks; i++)
             {
-                float aside = (i - (Sparks - 1) / 2f) / ((Sparks - 1) / 2f), size = 13 * (1 - .6f * part);
-                _sparks[unit]![i].Box = new Box(aside * 88 * gone - size, (-34 - 42 * (1 - aside * aside)) * gone + 30 * part * part - size, 2 * size, 2 * size);
+                float aside = (i - (Sparks - 1) / 2f) / ((Sparks - 1) / 2f), size = 17 * (1 - .6f * part);
+                _sparks[unit]![i].Box = new Box(aside * 112 * gone - size, (-40 - 52 * (1 - aside * aside)) * gone + 30 * part * part - size, 2 * size, 2 * size);
             }
         }
 

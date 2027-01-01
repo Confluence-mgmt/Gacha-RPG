@@ -253,7 +253,7 @@ namespace Game.BattleOverlay.Tests
                 seen.Add((now, piece.Text, first, n.Group.Scale));
                 Assert.AreEqual(seen[0].X, first, .01f, "what is there does not move when the next one comes");
             }
-            CollectionAssert.AreEqual(new[] { "1", "12", "12,", "12,3", "12,34", "12,345" }, seen.Select(s => s.Text).Distinct());
+            CollectionAssert.AreEqual(new[] { "1", "12", "12,3", "12,34", "12,345" }, seen.Select(s => s.Text).Distinct());
             var all = seen.First(s => s.Text == "12,345").At / SimInfo.TicksPerSecond;
             Assert.AreEqual(.3, all, .07);
             Assert.AreEqual(1, seen[^1].At / SimInfo.TicksPerSecond, .1, "and about a second in all");
