@@ -17,3 +17,5 @@ With names behind it, such as `skill_fire arts`, only those. Nothing in it is ch
 
 **A better one from a person**: put it in the place of the file, 48,000 Hz, 16 bits, one channel (two for an Arts, a Break and the portal). It has to start with its contact, because the game starts it with the picture. Take its line out of `make.py`, or the next run
 writes over it. `BlowFileTests`, `SoundTests` and `FightMixTests` measure it. Licences: `docs/BORROWED.md`, and only what its maker himself gives away as CC0.
+
+**A new source** needs four places: `sources.json`, a row in `docs/BORROWED.md`, its lines in `client/Assets/Game/MenuPages/Resources/Licences/sounds.txt` (the page Licences of the app), and the fingerprint of that text in `LicencePageTests`. The test names what is missing.
