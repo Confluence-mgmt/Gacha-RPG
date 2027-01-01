@@ -466,6 +466,12 @@ namespace Game.Boot.Tests
                 Assert.AreEqual("Fragments of Infinity", parts["title"].Text);
                 Assert.AreEqual(page.Title == null, parts.ContainsKey("status"), step.ToString());
                 Assert.AreEqual(page.Title != null, parts.ContainsKey("box"), step.ToString());
+                // Kaeda and the name are large, and no box hides her face: in her painting it lies between .09 and .28 of the height.
+                var (hero, title) = (parts["hero"].Rect, parts["title"].Rect);
+                Assert.AreEqual(("figure_u01", "mainBig"), (parts["hero"].Art, parts["title"].Role));
+                Assert.GreaterOrEqual(hero.Height, 1400);
+                Assert.LessOrEqual(title.Bottom, hero.Y + .1f * hero.Height, step + ": the name stands over her");
+                if (page.Title != null) Assert.GreaterOrEqual(parts["box"].Rect.Y, hero.Y + .28f * hero.Height, step + ": her face is free");
                 if (step == StartStep.AgeQuestion) continue; // its pages: StartFlowTests.EveryPageOfTheQuestionStandsOnThreeGlasses
                 var buttons = new[] { ("start", page.Start), ("new-game", page.NewGame), ("have-account", page.HaveAccount), ("keep", page.Keep), ("go-on", page.GoOn), ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
                 foreach (var (id, words) in buttons) Assert.AreEqual(words, parts.TryGetValue(id, out var b) ? b.Text : null, step + " " + id);

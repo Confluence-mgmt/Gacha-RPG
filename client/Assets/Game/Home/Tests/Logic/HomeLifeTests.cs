@@ -83,35 +83,25 @@ namespace Game.Home.Tests
             }
         }
 
-        /// <summary>
-        /// What life costs: the same Home once alive and once for a player who wants less movement. Nothing is ever built, and in two of three pictures not one byte more is made than for the one that stands still.
-        /// </summary>
+        /// <summary>What life costs. Nothing is ever built anew, and in two of three pictures the page makes not one byte.</summary>
         [Test]
         public void ItCostsNoNewObjectInEachPicture()
         {
             const int pictures = 150; // before the first banner changes
-            long[] Bytes(bool still)
+            using var menu = Home(PaperMenu.Glasses[0].Glass);
+            menu.Pass(200);
+            menu.Built();
+            var page = menu.Desk.Page!;
+            var bytes = new long[pictures];
+            for (var i = 0; i < pictures; i++)
             {
-                HomePage.Still = () => still;
-                using var menu = Home(PaperMenu.Glasses[0].Glass);
-                menu.Pass(200);
-                menu.Built();
-                var bytes = new long[pictures];
-                for (var i = 0; i < pictures; i++)
-                {
-                    var before = GC.GetAllocatedBytesForCurrentThread();
-                    menu.Pass(PaperMenu.Picture);
-                    bytes[i] = GC.GetAllocatedBytesForCurrentThread() - before;
-                }
-                Assert.AreEqual(0, menu.Built(), "parts that were built anew");
-                return bytes;
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                page.Tick(PaperMenu.Picture);
+                bytes[i] = GC.GetAllocatedBytesForCurrentThread() - before;
             }
-            Bytes(false); // the first time also makes what stays
-            var (still, alive) = (Bytes(true), Bytes(false));
-            var usual = still.OrderBy(b => b).ElementAt(pictures / 2);
-            var free = alive.Count(b => b <= usual);
-            TestContext.Out.WriteLine($"still {usual} bytes a picture; alive {alive.Average():0}; free of cost {free} of {pictures}");
-            Assert.GreaterOrEqual(free, pictures * 6 / 10);
+            TestContext.Out.WriteLine($"{bytes.Average():0} bytes a picture on average, nothing in {bytes.Count(b => b == 0)} of {pictures}");
+            Assert.AreEqual(0, menu.Built(), "parts that were built anew");
+            Assert.GreaterOrEqual(bytes.Count(b => b == 0), pictures * 6 / 10);
         }
 
         [Test]
@@ -132,18 +122,21 @@ namespace Game.Home.Tests
             using var menu = new PaperMenu(HomePlaces.All().Append(new MenuPlace("Continue", _ => { }) { Line = _ => line }).ToArray());
             menu.Player.WithADay();
             menu.Start();
-            Assert.AreEqual((line, "2-4"), (menu.Part("Continue").Text2, menu.Part("Continue").Flag));
+            Assert.AreEqual((line, "2-4"), (menu.Part("Continue").Text2, Number(menu)));
             line = "Make your team stronger";
             menu.Desk.Redraw();
-            Assert.AreEqual((line, (string?)null), (menu.Part("Continue").Text2, menu.Part("Continue").Flag));
+            menu.Pass(100);
+            Assert.AreEqual((line, (string?)null), (menu.Part("Continue").Text2, Number(menu)));
             line = PaperMenu.Words.Name("stage." + HomeDay.Stage);
             menu.Player.Progress.Next = new NextInfo { Kind = NextKind.DailyStage, Stage = "d_xp_1" };
             menu.Desk.Refresh();
             menu.Pass(500);
-            Assert.IsNull(menu.Part("Continue").Flag);
+            Assert.IsNull(Number(menu));
             var (glow, button) = (menu.Place("Continue/Glow"), menu.Place("Continue"));
-            Assert.IsTrue(glow.Width <= 540 && glow.Height <= 220, "a rim and no cloud");
+            Assert.IsTrue(glow.Width <= 590 && glow.Height <= 266, "a rim and no cloud");
             Assert.AreEqual(button.MiddleX, glow.MiddleX, .5f);
+
+            static string? Number(PaperMenu menu) => menu.Has("Continue/Stage") ? menu.Part("Continue/Stage").Text : null;
         }
 
         [Test]

@@ -51,7 +51,7 @@ namespace Game.Home
         public static Func<bool>? Still { get; set; }
 
         /// <summary>The one button that glows: what the server says is next. A breath of its light in milliseconds.</summary>
-        private const string Next = "Continue", Glow = Next + "/Glow";
+        private const string Next = "Continue", Glow = Next + "/Glow", NextStage = Next + "/Stage";
         private const float Breath = 2200;
 
         /// <summary>
@@ -150,6 +150,9 @@ namespace Game.Home
                 {
                     if (spot.Id == Next) yield return Light();
                     yield return Button(spot, place);
+                    // On the corner of its frame, beside the word.
+                    if (spot.Id == Next && StageOf(place.Line?.Invoke(Desk)) is { } number)
+                        yield return Make.Part(NextStage, "name-plate", spot.At, spot.X - 8, spot.Y - 14, 118, 56, e => (e.Text, e.Role, e.Tint) = (number, "label", "title"));
                 }
             if (_band == null || Team.Count == 0) yield break;
             foreach (var e in Band(Chosen)) yield return e;
@@ -239,7 +242,7 @@ namespace Game.Home
         {
             var spot = Spots.First(s => s.Id == Next);
             var more = IsCalm ? 0 : 6 * (1 - (float)Math.Cos(_breath * Math.PI * 2 / Breath));
-            float wide = 520 + more, high = 200 + more;
+            float wide = 576 + more, high = 252 + more;
             return Make.Part(Glow, "art", spot.At, spot.X + spot.Width / 2 - wide / 2, spot.Y + spot.Height / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "skill"));
         }
 
@@ -250,7 +253,6 @@ namespace Game.Home
             if (spot.Part != "icon-button" || spot.Form == "round") e.Text = place.Name?.Invoke(Desk) ?? Desk.Words.Text(TextIds.Button + spot.Id.ToLowerInvariant());
             if (spot.Part == "banner-card") (e.Art, e.Role) = (place.Picture?.Invoke(Desk) ?? place.Art, "small"); // "The War Banners" has to fit
             e.Text2 = place.Line?.Invoke(Desk) ?? (spot.Id == RaidPlace ? RaidState() : null);
-            if (spot.Id == Next && StageOf(e.Text2) is { } number) (e.Flag, e.FlagTint) = (number, "title");
             Desk.Sign(e, place);
         });
 
