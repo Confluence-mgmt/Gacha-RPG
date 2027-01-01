@@ -11,7 +11,7 @@ A season with steps, and two rewards at each: free at the left, paid at the righ
 **Borrowed** from good passes of other games in portrait: the current step large at the top with the points to the next one, the next prize in large, two rows with the numbers between them, "Claim all".
 **Left out on purpose:** a button to buy, a price, a countdown in hours, red, "last chance", steps that money skips. How long the season lasts stands there in the quiet blue, in days.
 
-**The paid row** can be seen and is locked. A tap on its head says that it is not for sale. Who sells it one day (T-127) has to change that text, `pass.paid_about`.
+**The paid row** can be seen and is locked. A tap on its head says that it is closed. Who sells it one day (T-127) has to change that text, `pass.paid_about`.
 
 **Pictures**: each thing has the sign that `Things.Icon` gives it. Better ones with the same names need no change here.
 

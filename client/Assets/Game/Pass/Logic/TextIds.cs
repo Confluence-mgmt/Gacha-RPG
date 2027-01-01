@@ -20,6 +20,7 @@ namespace Game.Pass
         public const string Count = "pass.count";
         public const string Claim = "pass.claim";
         public const string ClaimAll = "pass.claim_all";
+        public const string Locked = "pass.locked";
         public const string Taken = "pass.taken";
         public const string Earlier = "pass.earlier";
         public const string Thing = "pass.thing";

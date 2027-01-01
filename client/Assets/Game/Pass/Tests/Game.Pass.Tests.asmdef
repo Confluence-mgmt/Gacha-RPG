@@ -16,7 +16,12 @@
         "Game.Contracts",
         "Game.Strings",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Game.BattleView",
+        "Game.Comfort",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.UiKit.ArtLab"
     ],
     "overrideReferences": true,
     "autoReferenced": false,

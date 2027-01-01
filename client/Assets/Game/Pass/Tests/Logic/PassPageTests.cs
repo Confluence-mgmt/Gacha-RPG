@@ -71,8 +71,8 @@ namespace Game.Pass.Tests
             stand.Start();
             stand.Tap("Pass");
             Assert.AreEqual("11 12 13 14 15", stand.Steps());
-            Assert.AreEqual(("12", "10/25 to step 13", "19 d left"), (stand.Menu.Part("Now/Number").Text, stand.Menu.Part("Now/Points").Text, stand.Menu.Part("Left").Text));
-            Assert.AreEqual(("Crystals x3", "Step 20"), (stand.Menu.Part("Prize/Count").Text, stand.Menu.Part("Prize/Step").Text), "the next crystals");
+            Assert.AreEqual(("12", "10/25 points", "19 d left"), (stand.Menu.Part("Now/Number").Text, stand.Menu.Part("Now/Points").Text, stand.Menu.Part("Left").Text));
+            Assert.AreEqual(("Crystals x3", "At step 20"), (stand.Menu.Part("Prize/Count").Text, stand.Menu.Part("Prize/Step").Text), "the next crystals");
             Assert.IsFalse(stand.Menu.Has("Main"), "nothing waits");
             stand.Tap("Next");
             Assert.AreEqual("16 17 18 19 20", stand.Steps());
@@ -93,7 +93,7 @@ namespace Game.Pass.Tests
             stand.Tap("Pass");
             Assert.AreEqual("1 2 3 4 5", stand.Steps());
             Assert.IsTrue(stand.Menu.Has("Claim/Free/4"));
-            Assert.AreEqual("Claimed", stand.Menu.Part("Free/3/Taken").Text);
+            Assert.AreEqual("Claimed", stand.Menu.Part("Free/3/State").Text);
         }
 
         /// <summary>One tap is one request, also when a finger is faster than the answer, and the page stays where it is.</summary>
@@ -145,7 +145,7 @@ namespace Game.Pass.Tests
                 Assert.IsFalse(stand.Menu.Has("Claim/Paid/" + step));
             }
             stand.Tap("PaidInfo");
-            StringAssert.Contains("not for sale", ((MessagePopUp)stand.Menu.Desk.PopUp!).Says);
+            StringAssert.Contains("closed for now", ((MessagePopUp)stand.Menu.Desk.PopUp!).Says);
             stand.Tap("Close");
             stand.Tap("Main");
             Assert.AreEqual("icon_lock", stand.Menu.Part("Paid/1/Sign").Art);
@@ -178,7 +178,7 @@ namespace Game.Pass.Tests
             Assert.AreEqual("!", stand.Menu.Part("Pass").Mark);
             stand.Tap("Pass");
             Assert.AreEqual(("Left from the last season", "Gold x5,000", "The next one begins in 3 d."), (stand.Menu.Part("Waits").Text, stand.Menu.Part("Waits").Text2, stand.Menu.Part("Season/About").Text));
-            stand.Tap("Main");
+            stand.Tap("Waits/Claim");
             Assert.IsFalse(stand.Menu.Has("Waits"));
         }
 
