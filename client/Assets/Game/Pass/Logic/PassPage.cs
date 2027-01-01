@@ -18,11 +18,15 @@ namespace Game.Pass
 
         private const string FreeCell = "Free/", PaidCell = "Paid/", ClaimOne = "Claim/", Before = "Before", Next = "Next", Turn = "Steps", How = "How", ToMissions = "ToMissions", PaidHead = "PaidHead", PaidInfo = "PaidInfo", Waits = "Waits";
 
-        /// <summary>A row, and the left edges of its two cells.</summary>
-        private const float RowHigh = 166, RowStep = 176, CellWide = 424, FreeX = 24, PaidX = 632, Middle = 540;
+        /// <summary>The left edges of the two cells of a row, and the way between them.</summary>
+        private const float CellWide = 424, FreeX = 24, PaidX = 632, Middle = 540;
 
-        /// <summary>The picture of the season, the plate with the step one is on, and the heads of the columns. A low phone has no room for the picture.</summary>
-        private const float HeadStarts = 496, PictureHigh = 176, NowHigh = 182, HeadsHigh = 84, Gap = 8;
+        private const float HeadStarts = 496, HeadsHigh = 84, Gap = 8, HeroWide = 462, HeroHigh = 420;
+
+        /// <summary>So that all five steps of a page are seen at once, also on a low phone.</summary>
+        private float RowStep => Desk.IsLow ? 159 : 176;
+        private float RowHigh => RowStep - Gap;
+        private float PictureHigh => Desk.IsLow ? 220 : 366;
 
         private readonly PassWatch _watch;
         private int? _page;
@@ -31,7 +35,7 @@ namespace Game.Pass
 
         private PassSeasonInfo? Season => _watch.Info?.Season;
         private int Reached => Season is { } s ? Math.Min(s.Steps.Length, s.Points / Math.Max(1, s.PointsPerStep)) : 0;
-        private float HeadEnds => HeadStarts + (Desk.IsLow ? 0 : PictureHigh + Gap) + NowHigh + Gap + HeadsHigh + Gap;
+        private float HeadEnds => HeadStarts + PictureHigh + Gap + HeadsHigh + Gap;
         private int Pages => Season is { } s ? (s.Steps.Length + OnAPage - 1) / OnAPage : 0;
 
         /// <summary>The page with the first reward that waits, else the one with the step that comes next.</summary>
@@ -47,6 +51,9 @@ namespace Game.Pass
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override string? Ground => BannerArt.Quiet;
+
+        /// <summary>The five steps of a page end with a whole row, and that one is to be read.</summary>
+        public override float SoftAtRest => 8;
         public override string? Main => _watch.Ready > 0 ? Desk.Words.Text(TextIds.ClaimAll) : null;
 
         public override IEnumerable<Element> Parts()
@@ -56,29 +63,39 @@ namespace Game.Pass
             var info = _watch.Info;
             if (info == null)
             {
-                for (var i = 0; i < OnAPage; i++) yield return Make.Part("Coming " + i, "list-row", "list", 24, 930 + RowStep * i, 1032, RowHigh, e => (e.Text, e.State) = ("", State.Loading));
+                for (var i = 0; i < OnAPage; i++) yield return Make.Part("Coming " + i, "list-row", "list", 24, 560 + RowStep * i, 1032, RowHigh, e => (e.Text, e.State) = ("", State.Loading));
                 yield break;
             }
-            var y = 560f;
             if (info.Season is { } season)
             {
                 yield return Make.Part(How, "icon-button", "top", 962, 375, 104, 104, e => e.Icon = "info");
                 foreach (var e in Head(season)) yield return e;
-                y = HeadEnds;
             }
+            else
+                foreach (var e in Scene(words.Text(TextIds.None), info.NextStartsAtMs == 0 ? words.Text(TextIds.NoneAbout) : words.Text(TextIds.NextBegins, ("time", Desk.Left(info.NextStartsAtMs)))))
+                    yield return e;
+            var y = info.Season == null ? HeadStarts + PictureHigh + 2 * Gap : HeadEnds;
             if (info.Earlier.Length > 0)
             {
                 yield return Make.Part(Waits, "list-row", "list", 24, y, 1032, RowHigh, e =>
-                    (e.Form, e.Tint, e.Icon, e.Text, e.Text2) = ("still", "heal", Things.Icon(info.Earlier[0].Item), words.Text(TextIds.Earlier), words.Text(TextIds.EarlierAbout)));
+                    (e.Form, e.Tint, e.Icon, e.Text, e.Text2) = ("still", "heal", Things.Icon(info.Earlier[0].Item), words.Text(TextIds.Earlier), Named(info.Earlier)));
                 y += RowStep;
             }
-            if (info.Season == null)
-                yield return Make.Part("None", "empty-state", "list", 60, y + 40, 960, 460, e => (e.Icon, e.Text, e.Text2) =
-                    ("clock", words.Text(TextIds.None), info.NextStartsAtMs == 0 ? words.Text(TextIds.NoneAbout) : words.Text(TextIds.NextBegins, ("time", Desk.Left(info.NextStartsAtMs)))));
-            else
+            if (info.Season != null)
                 for (var i = Page * OnAPage; i < Math.Min(info.Season.Steps.Length, (Page + 1) * OnAPage); i++, y += RowStep)
                     foreach (var e in Row(info.Season, i, y)) yield return e;
             yield return Make.Room("Above", "bottom", 1892 - 8); // no row lies under Back and Claim all
+        }
+
+        /// <summary>The picture of the season with who waits there, and one line of words or what the page puts on it.</summary>
+        private IEnumerable<Element> Scene(string name, string? about = null)
+        {
+            var (y, high) = (HeadStarts, PictureHigh);
+            yield return Make.Part("Season", "banner-card", "top", 8, y, 1064, high, e => (e.Form, e.Art, e.Held) = ("place", "stage_gate", true));
+            var tall = high - 12;
+            yield return Make.Part("Season/Hero", "art", "top", 826 - tall * HeroWide / HeroHigh, y + 6, tall * HeroWide / HeroHigh, tall, e => (e.Art, e.Held) = (BannerArt.Hero("u05"), true));
+            yield return Make.Text("Season/Name", "top", 32, y + 10, 470, 62, name, "section");
+            if (about != null) yield return Make.Text("Season/About", "top", 32, y + 84, 440, 100, about, "label", "left", true);
         }
 
         /// <summary>The season with its time, the step one is on, the next prize, and the heads of the two columns.</summary>
@@ -86,50 +103,58 @@ namespace Game.Pass
         {
             var words = Desk.Words;
             var name = words.HasText(TextIds.Season + "." + season.Id) ? words.Text(TextIds.Season + "." + season.Id) : words.Text(TextIds.Season);
-            var left = words.Text(TextIds.Left, ("time", Desk.Left(season.EndsAtMs)));
+            foreach (var e in Scene(name)) yield return e;
             var y = HeadStarts;
-            if (!Desk.IsLow)
-            {
-                yield return Make.Part("Season", "banner-card", "top", 8, y, 1064, PictureHigh, e => (e.Form, e.Role, e.Text, e.Art, e.Held) = ("place", "title", name, BannerArt.Sky, true));
-                yield return Make.Part("Season/Hero", "art", "top", 700, y + 8, 114, 162, e => (e.Art, e.Held) = (BannerArt.Hero("u05"), true));
-                y += PictureHigh + Gap;
-            }
             var (reached, steps) = (Reached, season.Steps.Length);
             var (done, all) = (season.Points - reached * season.PointsPerStep, reached >= steps);
-            yield return Make.Part("Now", "list-row", "top", 8, y, 1064, NowHigh, e => e.Form = "still");
-            // How long it lasts, in the quiet color: it is there to plan with, not to push.
-            yield return Make.Part("Left", "timer-flag", "top", Desk.IsLow ? 214 : 836, Desk.IsLow ? y + 16 : HeadStarts + 18, 216, 54, e => (e.Text, e.Tint) = (left, "button"));
-            yield return Make.Part("Now/Plate", "name-plate", "top", 28, y + 16, 166, NowHigh - 32, e => e.Tint = "chosen");
-            yield return Make.Text("Now/Step", "top", 36, y + 28, 150, 44, words.Text(TextIds.YourStep), "label", "center");
-            yield return Make.Text("Now/Number", "top", 36, y + 68, 150, 84, Written.Number(reached), "title", "center");
-            yield return Make.Text("Now/Points", "top", 214, y + (Desk.IsLow ? 72 : 36), 420, 50, all ? words.Text(TextIds.AllReached) : words.Text(TextIds.ToNext, ("done", done), ("goal", season.PointsPerStep), ("step", reached + 1)), "label");
-            yield return Make.Part("Now/Bar", "progress-bar", "top", 214, y + (Desk.IsLow ? 126 : 96), 420, 32, e => e.Value = all ? 1 : (float)done / season.PointsPerStep);
-            if (Prize(season) is { } prize)
-            {
-                var gift = season.Steps[prize].Free;
-                yield return Make.Part("Prize", "art", "top", 672, y + 11, 160, 160, e => e.Art = "icon_" + Things.Icon(gift.Item));
-                yield return Make.Text("Prize/Next", "top", 838, y + 20, 218, 44, words.Text(TextIds.NextPrize), "label");
-                yield return Make.Text("Prize/Count", "top", 838, y + 60, 218, 66, words.Text(TextIds.Count, ("count", Written.Number(gift.Count))), "section");
-                yield return Make.Text("Prize/Step", "top", 838, y + 124, 218, 44, words.Text(TextIds.Step, ("step", prize + 1)), "quiet");
-            }
-            y += NowHigh + Gap;
-            yield return Make.Part(Before, "icon-button", "top", 8, y, 84, 84, e => (e.Icon, e.Tint) = ("before", Page > 0 ? null : "off"));
-            yield return Make.Part(Next, "icon-button", "top", 988, y, 84, 84, e => (e.Icon, e.Tint) = ("next", Page < Pages - 1 ? null : "off"));
-            yield return Make.Part("FreeHead", "name-plate", "top", 104, y + 6, 344, 72, e => (e.Text, e.Role) = (words.Text(TextIds.Free), "section"));
-            yield return Make.Part(PaidHead, "name-plate", "top", 632, y + 6, 344, 72, e => (e.Text, e.Role) = (words.Text(TextIds.Paid), "section"));
-            if (!season.HasPaidRow)
-            {
-                yield return Make.Part(PaidHead + "/Lock", "art", "top", 650, y + 16, 52, 52, e => e.Art = "icon_lock");
-                yield return Make.Part(PaidInfo, "art", "top", 906, y + 16, 52, 52, e => (e.Art, e.HitNumbers) = ("icon_info", new[] { 632, y + 1, 344, 82 }));
-            }
-            yield return Make.Text("Pages", "top", 452, y + 16, 176, 52, words.Text(TextIds.Pages, ("from", Page * OnAPage + 1), ("to", Math.Min(steps, (Page + 1) * OnAPage))), "label", "center");
+            // A low phone has the same things, closer together.
+            var (flag, plate, points) = Desk.IsLow ? (new Box(196, y + 74, 216, 50), new Box(24, y + 74, 156, 134), y + 130) : (new Box(32, y + 84, 216, 54), new Box(28, y + 166, 172, 176), y + 190);
+            // How long it lasts, in the quiet blue: it is there to plan with, not to push.
+            yield return Make.Part("Left", "timer-flag", "top", flag.X, flag.Y, flag.Width, flag.Height, e => (e.Text, e.Tint) = (words.Text(TextIds.Left, ("time", Desk.Left(season.EndsAtMs))), "button"));
+            yield return Make.Part("Now/Plate", "name-plate", "top", plate.X, plate.Y, plate.Width, plate.Height, e => e.Tint = "chosen");
+            yield return Make.Text("Now/Step", "top", plate.X + 8, plate.Y + plate.Height / 2 - 58, plate.Width - 16, 42, words.Text(TextIds.YourStep), "label", "center");
+            yield return Make.Text("Now/Number", "top", plate.X + 8, plate.Y + plate.Height / 2 - 20, plate.Width - 16, 78, Written.Number(reached), "title", "center");
+            yield return Make.Text("Now/Points", "top", plate.Right + 16, points, 300, 46, all ? words.Text(TextIds.AllReached) : words.Text(TextIds.ToNext, ("done", done), ("goal", season.PointsPerStep), ("step", reached + 1)), "label");
+            yield return Make.Part("Now/Bar", "progress-bar", "top", plate.Right + 16, points + 52, 280, 28, e => e.Value = all ? 1 : (float)done / season.PointsPerStep);
+
+            var prize = Prize(season);
+            var gift = season.Steps[prize].Free;
+            var (top, tall) = (y + 14, PictureHigh - 28);
+            var picture = Math.Min(200, tall - 126);
+            yield return Make.Part("Prize", "panel", "top", 826, top, 230, tall);
+            yield return Make.Text("Prize/Next", "top", 834, top + 8, 214, 42, words.Text(all ? TextIds.LastPrize : TextIds.NextPrize), "label", "center");
+            yield return Make.Part("Prize/Thing", "art", "top", 941 - picture / 2, top + 50 + (tall - 126 - picture) / 2, picture, picture, e => e.Art = "icon_" + Things.Icon(gift.Item));
+            yield return Make.Text("Prize/Count", "top", 834, top + tall - 78, 214, 40, Named(gift), "small", "center");
+            yield return Make.Text("Prize/Step", "top", 834, top + tall - 42, 214, 36, words.Text(TextIds.Step, ("step", prize + 1)), "smallQuiet", "center");
+
+            y += PictureHigh + Gap;
+            yield return Make.Part("FreeHead", "name-plate", "top", FreeX, y + 4, 310, 76, e => (e.Text, e.Role) = (words.Text(TextIds.Free), "section"));
+            // The arrows stand beside what they turn.
+            yield return Make.Part(Before, "icon-button", "top", 348, y, 84, 84, e => (e.Icon, e.Tint) = ("before", Page > 0 ? null : "off"));
+            yield return Make.Text("Pages", "top", 440, y + 16, 200, 52, words.Text(TextIds.Pages, ("from", Page * OnAPage + 1), ("to", Math.Min(steps, (Page + 1) * OnAPage))), "label", "center");
+            yield return Make.Part(Next, "icon-button", "top", 648, y, 84, 84, e => (e.Icon, e.Tint) = ("next", Page < Pages - 1 ? null : "off"));
+            yield return Make.Part(PaidHead, "name-plate", "top", 746, y + 4, 310, 76, e => (e.Text, e.Role) = (season.HasPaidRow ? words.Text(TextIds.Paid) : null, "section"));
+            if (season.HasPaidRow) yield break;
+            yield return Make.Part(PaidHead + "/Lock", "art", "top", 766, y + 16, 52, 52, e => e.Art = "icon_lock");
+            yield return Make.Text(PaidHead + "/Name", "top", 824, y + 5, 160, 40, words.Text(TextIds.Paid), "number", "center");
+            yield return Make.Text(PaidHead + "/Why", "top", 824, y + 40, 160, 32, words.Text(TextIds.NotForSale), "small", "center");
+            yield return Make.Part(PaidInfo, "art", "top", 986, y + 18, 48, 48, e => (e.Art, e.HitNumbers) = ("icon_info", new[] { 746, y + 1, 310, 82 }));
         }
 
-        /// <summary>The next crystals of the free row, or when none are ahead the next thing there. Null: everything is reached.</summary>
-        private static int? Prize(PassSeasonInfo season)
+        private string Named(ItemCount gift) => Desk.Words.Text(TextIds.Thing, ("name", Things.Name(Desk.Words, gift.Item)), ("count", Written.Number(gift.Count)));
+
+        /// <summary>The first two by name, and how many more.</summary>
+        private string Named(ItemCount[] gifts)
+        {
+            var named = string.Join(", ", gifts.Take(2).Select(Named));
+            return gifts.Length > 2 ? Desk.Words.Text(TextIds.ThingsMore, ("things", named), ("count", gifts.Length - 2)) : named;
+        }
+
+        /// <summary>The next crystals of the free row, or when none are ahead the next thing there. When everything is reached: the last one.</summary>
+        private static int Prize(PassSeasonInfo season)
         {
             var ahead = Enumerable.Range(0, season.Steps.Length).Where(i => season.Steps[i].FreeState == PassRewardState.Ahead).ToArray();
-            return ahead.Length == 0 ? (int?)null : ahead.Cast<int?>().FirstOrDefault(i => season.Steps[i!.Value].Free.Item == "crystals") ?? ahead[0];
+            return ahead.Where(i => season.Steps[i].Free.Item == "crystals").Concat(ahead).DefaultIfEmpty(season.Steps.Length - 1).First();
         }
 
         private IEnumerable<Element> Row(PassSeasonInfo season, int index, float y)
@@ -142,25 +167,28 @@ namespace Game.Pass
             foreach (var e in Cell(PaidCell, number, PaidX, y, step.Paid, step.PaidState)) yield return e;
         }
 
-        /// <summary>The thing, how many, and either its name, its button or that it was taken.</summary>
+        /// <summary>The thing with how many at its foot, its name, and below that what is with it: its button, that it was taken, or a lock.</summary>
         private IEnumerable<Element> Cell(string row, int number, float x, float y, ItemCount gift, PassRewardState state)
         {
             var words = Desk.Words;
             var id = row + number;
+            var (size, second) = (RowHigh - 40, y + RowHigh - 100);
             yield return Make.Part(id, "list-row", "list", x, y, CellWide, RowHigh, e =>
                 (e.Form, e.Swipe, e.Tint) = ("still", Turn, state == PassRewardState.Ready ? "heal" : state == PassRewardState.Taken ? "off" : "panel"));
-            yield return Make.Part(id + "/Thing", "art", "list", x + 16, y + 18, 130, 130, e =>
+            yield return Make.Part(id + "/Thing", "art", "list", x + 76 - size / 2, y + 10, size, size, e =>
             {
                 e.Art = "icon_" + Things.Icon(gift.Item);
                 if (Things.Tint(gift.Item) is var tint && tint.StartsWith("element_", StringComparison.Ordinal)) e.Tint = tint;
             });
-            yield return Make.Text(id + "/Count", "list", x + 162, y + 14, 246, 54, words.Text(TextIds.Count, ("count", Written.Number(gift.Count))), "number");
-            if (state == PassRewardState.Ready)
-                yield return Make.Part(ClaimOne + id, "main-button", "list", x + 162, y + 66, 244, 92, e => e.Text = words.Text(TextIds.Claim));
-            else
-                yield return Make.Text(id + "/Name", "list", x + 162, y + 70, 246, 84, state == PassRewardState.Taken ? words.Text(TextIds.Taken) : Things.Name(words, gift.Item), "quiet", "left", true);
-            if (state == PassRewardState.Taken) yield return Make.Part(id + "/Sign", "art", "list", x + 92, y + 90, 64, 64, e => e.Art = "icon_tick");
-            if (state == PassRewardState.Closed) yield return Make.Part(id + "/Sign", "art", "list", x + 100, y + 94, 56, 56, e => e.Art = "icon_lock");
+            yield return Make.Text(id + "/Count", "list", x + 8, y + RowHigh - 52, 138, 46, words.Text(TextIds.Count, ("count", Written.Number(gift.Count))), "number", "center");
+            yield return Make.Text(id + "/Name", "list", x + 154, state == PassRewardState.Ahead ? y + RowHigh / 2 - 22 : y + 10, 256, 44, Things.Name(words, gift.Item), "label");
+            if (state == PassRewardState.Ready) yield return Make.Part(ClaimOne + id, "main-button", "list", x + 154, second, 254, 92, e => e.Text = words.Text(TextIds.Claim));
+            if (state == PassRewardState.Taken)
+            {
+                yield return Make.Part(id + "/Sign", "art", "list", x + 154, second + 16, 60, 60, e => e.Art = "icon_tick");
+                yield return Make.Text(id + "/Taken", "list", x + 224, second + 22, 186, 48, words.Text(TextIds.Taken), "quiet");
+            }
+            if (state == PassRewardState.Closed) yield return Make.Part(id + "/Sign", "art", "list", x + 154, second + 18, 56, 56, e => e.Art = "icon_lock");
         }
 
         public override async Task LoadAsync()

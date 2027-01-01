@@ -22,7 +22,10 @@ namespace Game.Pass
         public const string ClaimAll = "pass.claim_all";
         public const string Taken = "pass.taken";
         public const string Earlier = "pass.earlier";
-        public const string EarlierAbout = "pass.earlier_about";
+        public const string Thing = "pass.thing";
+        public const string ThingsMore = "pass.things_more";
+        public const string LastPrize = "pass.last_prize";
+        public const string NotForSale = "pass.not_for_sale";
         public const string None = "pass.none";
         public const string NoneAbout = "pass.none_about";
         public const string NextBegins = "pass.next_begins";
