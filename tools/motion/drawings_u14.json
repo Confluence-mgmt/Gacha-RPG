@@ -45,6 +45,11 @@
     "stands": "He hovers, both knees softly bent, the toes point down.",
     "serves": [
      "draw"
+    ],
+    "x": -27,
+    "tip": [
+     -60,
+     82
     ]
    }
   ],
