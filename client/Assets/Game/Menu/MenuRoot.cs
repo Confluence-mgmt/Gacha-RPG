@@ -79,7 +79,7 @@ namespace Game.Menu
         private void Update()
         {
             if (Desk == null) return;
-            Desk.Tick(Time.unscaledDeltaTime * 1000);
+            Desk.Tick(GameTime.Delta * 1000);
             // Android says its back gesture with this key.
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Desk?.BackPressed();
         }

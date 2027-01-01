@@ -115,6 +115,12 @@ namespace Game.UiKit
         /// <summary>layout.json of what stands on the screen now. Only the sums of its two pictures are missing: CaptureFile.Sums.</summary>
         internal string Describe() => CaptureFile.Write(_live.Pieces, _art.Look, Glass(), _surface.InkOf, null, null);
 
+#if GAME_ROBOT || UNITY_EDITOR
+        internal System.Collections.Generic.IEnumerable<(string Id, Box At, bool IsDull)> Ways() => _live.Ways();
+
+        internal string Name => _live.Name;
+#endif
+
         private void LateUpdate()
         {
             if (_frame == null) return;
@@ -132,7 +138,7 @@ namespace Game.UiKit
                 (_glass, _comfort) = (glass, comfort);
                 Build();
             }
-            if (!Frozen) Now += Time.unscaledDeltaTime * 1000;
+            if (!Frozen) Now += GameTime.Delta * 1000;
         }
 
         private void OnDestroy()

@@ -27,8 +27,8 @@ def faults(files):
     for name, data in files:
         if name == GAME and not (data[:5] == b"\x7fELF\2" and int.from_bytes(data[18:20], "little") == X86_64): yield f"{name} is no program for 64-bit Linux"
     code = b"\0".join(data for name, data in files if name.startswith(f"{DATA}/Managed/Game."))
-    for word in (check_app.FIGHT, check_app.HOUSE):
-        if word not in code: yield f"{word.decode()} is missing: this is no test build"
+    for word in (check_app.FIGHT, check_app.HOUSE, check_app.ROBOT):
+        if word not in code: yield f"{word.decode()} is missing: this is no app for the robot"
 
 
 def read(folder):

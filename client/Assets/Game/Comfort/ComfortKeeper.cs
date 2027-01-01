@@ -1,3 +1,4 @@
+using Game.App;
 using UnityEngine;
 
 namespace Game.Comfort
@@ -6,7 +7,7 @@ namespace Game.Comfort
     [DisallowMultipleComponent]
     internal sealed class ComfortKeeper : MonoBehaviour
     {
-        private void Update() => GameComfort.Settings.Tick(Time.unscaledDeltaTime);
+        private void Update() => GameComfort.Settings.Tick(GameTime.Delta);
 
         private void OnApplicationPause(bool away) => ComeOrGo(away);
 
