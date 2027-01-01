@@ -109,7 +109,9 @@ namespace Game.FramePlayer.InFight
                 if (ghost.sharedMaterial != Tinted) ghost.sharedMaterial = Tinted;
                 ghost.sprite = _body.sprite;
                 ghost.sortingOrder = shot.Order;
-                ghost.color = new Color(1, 1, 1, GhostLight * (1 - ((i + 1f) / (ghosts + 1))) * shot.Opacity);
+                var light = Usual;
+                light.a = GhostLight * (1 - ((i + 1f) / (ghosts + 1))) * shot.Opacity;
+                ghost.color = light;
                 Lay(ghost.transform, new ArtPoint(before.X, before.Up), play, i + 1);
             }
 
