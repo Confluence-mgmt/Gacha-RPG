@@ -14,7 +14,12 @@
     "where": "THE DRAWING, faces left",
     "shows": "He throws his arm forward in command, shoulders turned into it, chin up, stern eyes to the left, coat and hair stream to the right. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
     "weapon": "One arm is stretched level to the left with an open palm, the other closed hand holds the spear upright behind him at the right.",
-    "stands": "He hovers, one leg stretched back to the right and one knee a little bent, the toes point down."
+    "stands": "He hovers, one leg stretched back to the right and one knee a little bent, the toes point down.",
+    "x": -27,
+    "tip": [
+     -96,
+     102
+    ]
    }
   ],
   "motion_high": [

@@ -113,7 +113,7 @@ def keep(unit, pose, a, x, tip, about, picture):
 def main(words):
     p = argparse.ArgumentParser(usage=__doc__); p.add_argument("unit"); p.add_argument("pose"); p.add_argument("--picture"); p.add_argument("--x", type=int); p.add_argument("--tip"); p.add_argument("--home"); p.add_argument("--look"); o = p.parse_args(words)
     if o.home: poses.HOME = Path(o.home)
-    picture = Path(o.picture).resolve() if o.picture else last_try(o.unit, o.pose); tip = [int(v) for v in o.tip.split(",")] if o.tip else None
+    picture = Path(o.picture).resolve() if o.picture else last_try(o.unit, o.pose); tip = [int(v) for v in o.tip.split(",")] if o.tip else brief(o.unit, o.pose).get("tip")
     a, x, about = take(o.unit, o.pose, picture, 0, brief(o.unit, o.pose).get("x") if o.x is None else o.x)
     steps = brief(o.unit, o.pose).get("shorter", [])
     for step in steps: a = shorter(a, *step)
