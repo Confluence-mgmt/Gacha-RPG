@@ -239,7 +239,7 @@ namespace Game.Impact
         }
 
         /// <summary>The light round the rim reaches past the glass on every side: the camera shakes and comes near, and no strip stays free (T-264).</summary>
-        internal const float EdgeLarge = 1.16f, EdgeMost = .7f;
+        internal const float EdgeLarge = 1.16f, EdgeMost = .45f;
 
         /// <summary>So much of what flies and shines after a hit is away, 0 to 1: a large picture comes before it. At 1 it is over for good.</summary>
         public float Hush { private get; set; }

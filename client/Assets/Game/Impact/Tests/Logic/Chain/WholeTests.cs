@@ -115,9 +115,11 @@ namespace Game.Impact.Tests
                     _all++;
                     if (share <= AQuarter) _good++;
                     if (ofFace <= AFace) _faces++;
-                    if (share > Most) (Most, Who) = (share, $"{share:0.00} of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}");
-                    if (ofFace > Face) (Face, WhoseFace) = (ofFace, $"{ofFace:0.00} of the face of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(face.Contains)).Select(o => figures[o].Id))}, {string.Join(" ", there.Select(o => $"{figures[o].Id} {stage.Seen(o).Box.Left:0}-{stage.Seen(o).Box.Right:0},{stage.Seen(o).Box.Bottom:0} {figures[o].Goes:0.0}"))}");
+                    if (share > Most) (Most, Who) = (share, $"{share:0.00} of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(mine.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");
+                    if (ofFace > Face) (Face, WhoseFace) = (ofFace, $"{ofFace:0.00} of the face of {figures[i].Id} {i} in {when}, by {string.Join(" ", there.Where(o => o != i && shapes[o].Any(face.Contains)).Select(o => figures[o].Id))}, lead {stage.Show.Casting.Lead}, {Places()}");
                 }
+
+                string Places() => string.Join(" ", there.Select(o => $"{figures[o].Id} {stage.Seen(o).Box.Left:0}-{stage.Seen(o).Box.Right:0},{stage.Seen(o).Box.Bottom:0} {figures[o].Goes:0.0}"));
             }
 
             public void Say() => TestContext.Out.WriteLine($"{_all} looked at, {Good:0.000} no more than a quarter, {Faces:0.000} faces free; most: {Who}; {WhoseFace}\n {WhoIsCut}");

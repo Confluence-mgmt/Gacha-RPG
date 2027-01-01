@@ -42,6 +42,16 @@ namespace Game.Impact
         private static readonly (float X, float Up)[] Back = { (110, 80), (160, 340) }, Front = { (450, 12), (430, 290) };
         private const float FromTheRight = 110, NearTogether = .72f, HerRow = 80, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
 
+        /// <summary>
+        /// While an Arts strikes the stage is his alone (T-264): the three others step back into the wing at the right edge, one over the other. Her own place is the first of
+        /// them, because her film begins and ends there (R98), and while she leads all have their usual places, which were measured with her film. Who strikes from afar comes out of it to the middle.
+        /// </summary>
+        private static readonly (float X, float Up)[] Wing = { (110, 80), (165, 300), (140, 525) };
+        private static readonly (float X, float Up) Alone = (355, 20);
+
+        /// <summary>Nobody has struck with an Arts for so long: then all of them come back to their places.</summary>
+        private const float ComeBack = .35f, RoomToPass = 170;
+
         /// <summary>A giant needs more of the middle than anybody else.</summary>
         private const float ForAGiant = 45;
 
@@ -71,7 +81,7 @@ namespace Game.Impact
         private const float Shades = .15f;
 
         // So much of a boss's width is painted, and so fast somebody is moved a second.
-        private const float Painted = .9f, Glides = 900, GlidesOfThem = 700, Walks = 40;
+        private const float Painted = .9f, Glides = 900, StepsBack = 2600, GlidesOfThem = 700, Walks = 40;
 
         /// <summary>Two who wait stand so far apart that no more than this of the smaller one is hidden. Whoever moved for another one stays there until he is free by himself, and a little more.</summary>
         private const float OverAnother = .1f, FreeAgain = .03f;
@@ -132,7 +142,7 @@ namespace Game.Impact
         public void Clear()
         {
             Array.Clear(_seats, 0, _seats.Length);
-            (Lowest, Lead, _leadStays) = (-1, -1, 0);
+            (Lowest, Lead, _leadStays, _quiet, _isCleared, _hurries) = (-1, -1, 0, float.PositiveInfinity, false, 0);
             foreach (var figure in _fight.Figures) (figure.StageX, figure.StageY, figure.Front, figure.Poised, figure.Goes, figure.Hops, figure.KeepsOff, figure.StandsStill) = (0, 0, 0, null, 1, 1, 0, false);
         }
 
@@ -182,6 +192,7 @@ namespace Game.Impact
                 seat.Stood = stood;
             }
             Choose(seconds);
+            StepBack(seconds);
             // Her sheet has her on the line of the enemy from its first picture on. So the lower place behind is on that line, and the others stand round it.
             if (TargetOf(figures[0], layout) is { } struck)
             {
@@ -236,7 +247,8 @@ namespace Game.Impact
         {
             var bare = Bare(figure, layout);
             var (x, y) = HomeOf(seat, layout);
-            var step = seat.HasPlace ? Glides * seconds : float.PositiveInfinity; // the camera comes near, and he stays on the glass
+            if (_isCleared && seat.Wing == 0 && seat.HasPlace && !IsFree(x, y, figure.Unit.Index)) (x, y) = (seat.X, seat.Y);
+            var step = seat.HasPlace ? (_hurries > 0 ? StepsBack : Glides) * seconds : float.PositiveInfinity; // the camera comes near, and he stays on the glass
             (seat.X, seat.Y) = (seat.HasPlace ? seat.X + Within(x - seat.X, step) : x, seat.HasPlace ? seat.Y + Within(y - seat.Y, step) : y);
             seat.HasPlace = true;
             figure.StandsStill = true;
@@ -253,6 +265,14 @@ namespace Game.Impact
             }
             else if (seat.Goes == 0) (seat.FrontX, seat.FrontY) = (seat.X, seat.Y);
             (figure.StageX, figure.StageY) = (seat.X + ((seat.FrontX - seat.X) * figure.Goes) - bare.X, seat.Y + ((seat.FrontY - seat.Y) * figure.Goes) - bare.FeetY);
+        }
+
+        /// <summary>He goes out when the others have left the middle, and not through them.</summary>
+        private bool IsFree(float x, float y, int but)
+        {
+            for (var i = 0; i < _seats.Length; i++)
+                if (i != but && !_fight.Figures[i].IsEnemy && _fight.Figures[i].Unit.Present && Math.Abs(_seats[i].X - x) < RoomToPass && Math.Abs(_seats[i].Y - y) < RoomToPass) return false;
+            return true;
         }
 
         private static float Within(float way, float most) => Math.Min(most, Math.Max(-most, way));
@@ -286,8 +306,61 @@ namespace Game.Impact
                 }
         }
 
+        /// <summary>
+        /// Who steps back takes the place in the wing with which all of them together have the shortest way: then no two ways cross. As long as Arts follow each other they keep them,
+        /// until somebody comes back from the enemy.
+        /// </summary>
+        private void StepBack(float seconds)
+        {
+            var isHers = Lead >= 0 && Bodies?.Of(Lead) != null;
+            _quiet = Lead >= 0 && _seats[Lead].Casts ? 0 : _quiet + seconds;
+            _isCleared = !isHers && (_quiet <= 0 || (_isCleared && _quiet <= ComeBack));
+            _hurries = _isCleared ? ComeBack : Math.Max(0, _hurries - seconds);
+            var isNew = false;
+            for (var i = 0; i < _seats.Length; i++)
+            {
+                if (_fight.Figures[i].IsEnemy) continue;
+                if (!_isCleared || (i == Lead && _seats[i].Casts)) _seats[i].Wing = 0;
+                else isNew |= _seats[i].Wing == 0;
+            }
+            if (!isNew) return;
+            _shortest = float.PositiveInfinity;
+            Try(0, 0, 0);
+        }
+
+        /// <param name="taken">A bit for each place in the wing.</param>
+        private void Try(int figure, int taken, float way)
+        {
+            if (way >= _shortest) return;
+            while (figure < _seats.Length && (_fight.Figures[figure].IsEnemy || (figure == Lead && _seats[figure].Casts))) figure++;
+            if (figure >= _seats.Length)
+            {
+                _shortest = way;
+                for (var i = 0; i < _seats.Length; i++) _seats[i].Wing = _seats[i].Tries;
+                return;
+            }
+            var isHers = Bodies?.Of(figure) != null;
+            for (var place = 0; place < (isHers ? 1 : Wing.Length); place++)
+            {
+                if ((taken >> place & 1) != 0) continue;
+                float aside = _right - Wing[place].X - _seats[figure].X, up = _low - Wing[place].Up - _seats[figure].Y;
+                _seats[figure].Tries = place + 1;
+                Try(figure + 1, taken | 1 << place, isHers ? way : way + (aside * aside) + (up * up));
+            }
+            _seats[figure].Tries = 0;
+        }
+
+        private float _shortest, _hurries;
+        private float _quiet = float.PositiveInfinity;
+        private bool _isCleared;
+
         private (float X, float Y) HomeOf(in Seat seat, FieldLayout layout)
         {
+            if (_isCleared)
+            {
+                var place = seat.Wing > 0 ? Wing[seat.Wing - 1] : Alone;
+                return (Math.Min(layout.Width, _right) - FromTheRight - ((place.X - FromTheRight) * Together(layout)), Math.Min(layout.BandBottom - _higher, _low) - place.Up);
+            }
             var (x, up) = (seat.IsBack ? Back : Front)[Math.Min(1, seat.Row)];
             if (!seat.IsBack && seat.Row > 0 && _hasGiant) x -= ForAGiant; // the lower one stands under his hand
             var isHerLeap = Lead >= 0 && Bodies?.Of(Lead) != null;
@@ -516,6 +589,10 @@ namespace Game.Impact
             public bool IsCalled, Casts, HasPlace, IsBack, LeadsAlone;
             public ActionSlot Level;
             public int Number, Order, Row, Rows;
+
+            /// <summary>Of <see cref="Casting.Wing"/>, from 1. 0: none.</summary>
+            public int Wing, Tries;
+
             public float Since, X, Y, Up, FrontX, FrontY, Goes, Hops, Shade, Stood, AsideX, AsideY, Held;
         }
     }
