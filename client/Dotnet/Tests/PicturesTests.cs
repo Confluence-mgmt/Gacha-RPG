@@ -10,6 +10,12 @@ namespace Game.Client.Tests
     public sealed class PicturesTests
     {
         private const string Fine = "for s in \"${@:2}\"; do echo \"$s: ok\"; done; echo 'ui: ok'";
+        /// <summary>
+        /// The filter for logins takes a long path for something random when a folder in it is called like this. Until PR 405 the end that the machine gives a temp folder did that in about one run of 50, and then
+        /// "home: ok" was "(hidden): ok". With this name it always does, so every test here stands in such a folder.
+        /// </summary>
+        private const string Unlucky = "/Zq8vK2mR7tLw9bXcQ4nHdf0sJ3yPg6";
+
         private string _root = "";
 
         private string Captures => _root + "/client/Build/captures/";
@@ -17,7 +23,7 @@ namespace Game.Client.Tests
         [SetUp]
         public void NewRepo()
         {
-            _root = Directory.CreateTempSubdirectory("client-pictures-").FullName;
+            _root = Directory.CreateTempSubdirectory("client-pictures-").FullName + Unlucky;
             Directory.CreateDirectory(_root + "/client/ci");
             Directory.CreateDirectory(_root + "/tools/ui");
             foreach (var file in new[] { "pictures.py", "png.py", "redact.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", file), $"{_root}/client/ci/{file}");
@@ -27,7 +33,7 @@ namespace Game.Client.Tests
         }
 
         [TearDown]
-        public void NoRepo() => Directory.Delete(_root, true);
+        public void NoRepo() => Directory.Delete(_root[..^Unlucky.Length], true);
 
         [Test]
         public void GoodPicturesAreGreen()
@@ -108,6 +114,19 @@ namespace Game.Client.Tests
             StringAssert.Contains("<li>tall-normal  tap  Back: too small</li>", File.ReadAllText(Captures + "index.html"));
         }
 
+        /// <summary>The folder goes before the filter looks, and the filter sees all the rest: what stands right behind the folder, too.</summary>
+        [Test]
+        public void ALoginBehindTheFolderStaysHidden()
+        {
+            Screen("home", true);
+            var serial = "F4-" + string.Join("-", "ABCD", "EFGH", "IJKL", "MNOP", "QRST"); // in pieces: hygiene.py cannot know that it is made up
+            var (mail, word, random) = ("some.body" + "@" + "example.com", "kpqr" + "wxyz" + "stuv", "q7Zt2Lw9Xc4V" + "b8Nm1Kd6Rf3Hs5" + "Jg0Py7Ua2Te4Io");
+            var (code, text) = Run($"for s in '{serial}' '{mail}' '{word}' '{random}'; do echo \"${{2%/*}}/$s: 1 faults\"; echo \"  ${{2%/*}}/$s  tap  Back\"; done; echo \"$2: ok\"", new() { ["UNITY_PASSWORD"] = word });
+            Assert.AreEqual(0, code, text);
+            StringAssert.Contains("home: ok\n", text);
+            foreach (var secret in new[] { serial, "IJKL", mail, "example", word, random }) StringAssert.DoesNotContain(secret, text + File.ReadAllText(Captures + "index.html") + File.ReadAllText(Captures + "check.txt"));
+        }
+
         /// <summary>The last word about a run is said here, so what the tests before did not finish stands here too.</summary>
         [Test]
         public void TheLastLinesSayWhatTheTestsLeft()
@@ -149,10 +168,10 @@ namespace Game.Client.Tests
             StringAssert.Contains("  tall-normal  token  ", text);
         }
 
-        private (int Code, string Text) Run(string tool)
+        private (int Code, string Text) Run(string tool, System.Collections.Generic.Dictionary<string, string>? more = null)
         {
             File.WriteAllText(_root + "/tools/ui/run.sh", "#!/usr/bin/env bash\n" + tool + "\n");
-            return ClientFolder.Run("python3", "", null, "-I", _root + "/client/ci/pictures.py");
+            return ClientFolder.Run("python3", "", more, "-I", _root + "/client/ci/pictures.py");
         }
 
         /// <summary>One button on a gray ground.</summary>
