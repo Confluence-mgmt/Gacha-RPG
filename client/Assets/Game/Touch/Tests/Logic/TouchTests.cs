@@ -26,6 +26,7 @@ namespace Game.Haptics.Tests
                 if (gate.Take(1 / 60f, out _)) felt.Add(picture);
             }
             Assert.Greater(felt.Count, 15, "it is felt");
+            Assert.AreEqual(2, FeelGate.MostInASecond, "the written limit: docs/POLISH_GUIDE.md, part 6");
             for (var from = 0; from <= 540; from++) Assert.LessOrEqual(felt.Count(p => p >= from && p < from + 60), FeelGate.MostInASecond);
 
             isOn = false;
