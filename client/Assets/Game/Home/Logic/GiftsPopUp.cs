@@ -20,9 +20,13 @@ namespace Game.Home
         private readonly List<long> _pages = new List<long> { 0 };
         private GetMailReply? _mail;
 
+        public override float MostStretch => 1.15f; // the window around it is painted, and that is what makes it light
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
+            // Nothing of Home is needed here but the bar at the top, where what is claimed flies to.
+            yield return Make.Part("Sheet", "art", "tall", 0, 345, 1080, 1995, e => (e.Art, e.Form, e.Wide) = (MenuFrame.GroundOf(Desk.Page ?? this), "cover", true));
             yield return Make.Part("Panel", "panel", "tall", 28, 492, 1024, 1537);
             yield return Make.Part("Tab", "tab", "top", 50, 398, 298, 96, e => (e.Text, e.State) = (words.Text(TextIds.Gifts), State.Selected));
             var mail = _mail?.Mail;

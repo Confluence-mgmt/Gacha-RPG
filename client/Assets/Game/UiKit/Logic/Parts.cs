@@ -584,7 +584,7 @@ namespace Game.UiKit
             }
             var two = e.Text2 != null;
             p.Word("/Name", b.Part(left, two ? b.Height / 2 - 54 : b.Height / 2 - 30, b.Width - left - right, 60), e.Text, "body", "left");
-            if (two) p.Word("/Line", b.Part(left, b.Height / 2 + 6, b.Width - left - right, 44), e.Text2, "quiet", "left");
+            if (two) p.Word("/Line", b.Part(left, b.Height / 2 + 6, b.Width - left - right, e.Role == null ? 44 : 60), e.Text2, e.Role ?? "quiet", "left"); // role: it is what the row is for, such as a reward
         }
 
         /// <summary>

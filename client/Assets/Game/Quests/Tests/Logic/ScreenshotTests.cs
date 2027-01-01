@@ -36,7 +36,7 @@ namespace Game.Quests.Tests
         };
 
         /// <summary>The reference shows these pages with as many rows as fit. While there are only a few, what stands above them is larger and they are higher (T-273): never smaller, and never further up.</summary>
-        private static readonly HashSet<string> Short = new HashSet<string> { "list", "exploring", "energy", "chapter" };
+        private static readonly HashSet<string> Short = new HashSet<string> { "list", "exploring", "energy" };
 
         /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
         [Test]

@@ -134,13 +134,20 @@ def ground(n, top=.150):
     for _ in range(6): p = p * np.minimum(1, (top / np.maximum(eye(p), 1e-4)) ** .45)[..., None]
     Image.fromarray(np.clip(p, 0, 255).round().astype('u1')).save(OUT + f'ground_{n}.png'); print('ground_' + n)
 
+def cloud():
+    """A cloud of the sky behind the quests, which goes over it: soft, and a little lighter than what lies under it."""
+    i = trim(key(raw('cloud_bank'))); i = premul(i, (864, round(864 * i.height / i.width))); a = np.asarray(i).astype('f8'); there = a[..., 3] / 255; soft = lambda v: cv2.GaussianBlur(v, (0, 0), 2)
+    l = soft(a[..., :3] @ np.array([.3, .59, .11]) * there) / np.maximum(soft(there), 1e-3) # only what is there counts, so its edge is not darker
+    o = np.zeros(a.shape); o[..., :3] = np.array([104, 128, 184]) * (.74 + .30 * l / max(l.max(), 1))[..., None]; o[..., 3] = a[..., 3]
+    Image.fromarray(np.clip(o, 0, 255).round().astype('u1')).save(OUT + 'ground_cloud.png')
+
 def fade():
     """From nothing to the night of the town: over its sky, and behind what stands at the foot of a banner."""
     y = np.linspace(0, 1, 240)[:, None]; o = np.zeros((240, 48, 4), 'u1'); o[..., :3] = (41, 21, 68); o[..., 3] = 255 * y ** 1.2
     Image.fromarray(o).save(OUT + 'ground_fade.png')
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['grounds']: [ground(n) for n in GROUNDS]; sys.exit()
+    if sys.argv[1:] == ['grounds']: [ground(n) for n in GROUNDS]; cloud(); sys.exit()
     if sys.argv[1:] != ['heroes']: all_()
-    if len(sys.argv) < 2: [ground(n) for n in GROUNDS]; fade()
+    if len(sys.argv) < 2: [ground(n) for n in GROUNDS]; cloud(); fade()
     if sys.argv[1:] in ([], ['heroes']): heroes(os.environ.get('HEROES') or os.path.join(OUT, '../../../../../Heroes/Resources/Looks/Plain/Pictures'))

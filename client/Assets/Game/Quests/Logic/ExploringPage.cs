@@ -19,6 +19,14 @@ namespace Game.Quests
 
         private static readonly string[] Tabs = { Events, Giants, Material, Training };
 
+        /// <summary>Clouds of this sky, behind tabs and banners: how long one needs from one side to the other in milliseconds, where it was at the start as a part of that way, and its place as drawn.</summary>
+        private static readonly (string Id, float Lasts, float Begins, float Y, float Width)[] Clouds = { ("Cloud/1", 70_000, .35f, -110, 620), ("Cloud/2", 52_000, .8f, 560, 760), ("Cloud/3", 61_000, .2f, 1120, 700), ("Cloud/4", 47_000, .6f, 1620, 820) };
+
+        /// <summary>From beyond the left side to beyond the right one, on a tablet too.</summary>
+        private const float CloudsFrom = -1000, CloudsWay = 2300;
+
+        private double _passed;
+
         private string _tab = Events;
         private EventInfo[]? _events;
         private bool _led, _stands, _chosen;
@@ -59,6 +67,7 @@ namespace Game.Quests
                 _stands = true;
                 if (With is string led && Tabs.FirstOrDefault(t => Banners(t)?.Any(b => b.Id == DailyPrefix + led || b.Id == GiantPrefix + led) == true) is { } his) (_tab, _chosen) = (his, true);
             }
+            foreach (var c in Clouds) yield return Cloud(c);
             for (var i = 0; i < Tabs.Length; i++)
             {
                 var tab = Tabs[i];
@@ -89,6 +98,16 @@ namespace Game.Quests
                     if (b.IsShut) (e.Tint, e.Tag) = ("off", words.Text(TextIds.Closed)); // a tap says why
                 });
             }
+        }
+
+        /// <summary>It goes one way, at one pace, and comes back unseen. Nothing grows brighter or darker (R85). For a player who wants less movement it stays where it was.</summary>
+        private Element Cloud((string Id, float Lasts, float Begins, float Y, float Width) c) => Make.Part(c.Id, "art", "between", CloudsFrom + CloudsWay * (float)((c.Begins + _passed / c.Lasts) % 1), c.Y, c.Width, c.Width * 468 / 864, e => (e.Art, e.Held) = (BannerArt.Cloud, true));
+
+        public override void Tick(float milliseconds)
+        {
+            if (MenuDesk.Still?.Invoke() == true) return;
+            _passed += milliseconds;
+            foreach (var c in Clouds) Change(Cloud(c));
         }
 
         public override void Tapped(string id)

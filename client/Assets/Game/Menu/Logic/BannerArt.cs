@@ -10,7 +10,7 @@ namespace Game.Menu
     /// </summary>
     public static class BannerArt
     {
-        public const string Missions = "banner_missions", Sky = "banner_sky", Join = "banner_join", Town = "banner_town", Arena = "banner_yard", Raid = "banner_giant", Event = "banner_event";
+        public const string Missions = "banner_missions", Sky = "banner_sky", Join = "banner_join", Town = "banner_town", Arena = "banner_yard", Raid = "banner_giant", Event = "banner_event", Cloud = "ground_cloud";
 
         /// <summary>The ground behind what is to be read, one for each part of the app, by the names of the colors in look.json without "hue_". The last one is for pages without a color of their own, such as the options.</summary>
         public static readonly IReadOnlyList<string> Grounds = new[] { "units", "equip", "shop", "summon", "quests", "fight", "people", "calm" };
@@ -54,7 +54,7 @@ namespace Game.Menu
             Enumerable.Range(1, Chapters).SelectMany(c => Enumerable.Range(1, Places).Select(p => OfPlace(c, p)))
                 .Concat(Events.Values.Select(e => "banner_" + e)).Concat(Events.Values.Select(e => "card_" + e)).Append("card_event")
                 .Concat(Elements.Select(e => "banner_shrine_" + e)).Concat(CutOut.Select(u => "banner_" + u))
-                .Concat(new[] { "banner_giant_fire", "banner_giant_iron", "banner_tools", "banner_gold", Missions, Sky, Join, Town, Arena, Raid, Event }).Concat(Grounds.Select(g => "ground_" + g));
+                .Concat(new[] { "banner_giant_fire", "banner_giant_iron", "banner_tools", "banner_gold", Missions, Sky, Join, Town, Arena, Raid, Event, Cloud }).Concat(Grounds.Select(g => "ground_" + g));
 
         /// <summary>From 1, both.</summary>
         public static string OfPlace(int chapter, int place) => "banner_c" + ((Math.Max(1, chapter) - 1) % Chapters + 1) + "_" + ((Math.Max(1, place) - 1) % Places + 1);

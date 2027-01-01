@@ -1,5 +1,5 @@
 {
-  "about": "One record for the whole folder (law 8): the banners of chapters, events, giants, material, training, missions and news, the town with its houses, the console of Home and the dark ground behind lists (T-216). All of it is cut and put together out of pictures that we had already paid for; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
+  "about": "One record for the whole folder (law 8): the banners of chapters, events, giants, material, training, missions and news, the town with its houses, the console of Home and the painted grounds behind what is to be read, one for each part of the app (T-216, T-273). All of it is cut and put together out of pictures that we had already paid for; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
   "where": "Resources/Looks/Plain/Pictures",
   "sources": {
     "aura_fire": {
@@ -21,6 +21,10 @@
     "field_a_far2": {
       "from": "art-src/units/menu/still/field_a_far2/level-0-1/generated.png",
       "sha256": "6864d9a17f9307a0423acd7c4da4de559c0bf3b59aa151dc59e5340d307e8032"
+    },
+    "field_a_ground": {
+      "from": "art-src/units/menu/still/field_a_ground/level-0-1/generated.png",
+      "sha256": "3dc5f7d1ac94615d6d1d42e7f0ab3f912127cac85765a00cd2473d48e4d2e888"
     },
     "field_a_mid2": {
       "from": "art-src/units/menu/still/field_a_mid2/level-0-1/generated.png",
@@ -153,5 +157,6 @@
       "town_guild": "2b783f1ddc4afe497f1ee915b2ff51c313496c2b2228526de941a874152cd636",
       "town_shrine": "2b967cd8f223a93659e6063d6c787aa435e0c3729ecdc40bfbd038bfe5660655"
     }
-  }
+  },
+  "grounds": "T-273, 2027-01-01: ground_quests, _units, _equip, _shop, _summon, _fight, _people, _calm and ground_cloud by Paint~/banners.py grounds, each out of one painting named in GROUNDS there. They take the place of ground_quiet"
 }

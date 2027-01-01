@@ -37,6 +37,7 @@ namespace Game.UiKit.Tests
             CollectionAssert.IsEmpty(top.GroupBy(p => p.Id).Where(g => g.Count() > 1).Select(g => g.Key), screen + " " + glassName + ": two pieces have this id");
             CollectionAssert.IsEmpty(top.Where(p => p.Kind == PieceKind.Word && p.Text != "" && !p.Text.Contains('\n') && !Letters.Fit(new Piece(p.Id, p.Kind, p.Box.Grown(Slack + Unsure / 2 * p.Box.Width)) { Text = p.Text, Role = p.Role, Lines = p.Lines }, look)).Select(p => p.Id + ": " + p.Text), screen + " " + glassName + ": larger than its own box");
             foreach (var p in pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "")) Assert.That(look.Role(p).Size, Is.GreaterThanOrEqualTo(KitTests.Smallest), screen + " " + p.Id);
+            if (look.LetterScale == 1 && !EmptyEnd.May.Keys.Any(k => screen.StartsWith(k, StringComparison.Ordinal))) Assert.That(EmptyEnd.Of(pieces, glass) ?? 0, Is.LessThanOrEqualTo(EmptyEnd.Most), screen + " " + glassName + " ends in nothing");
             // A page is for one thing. Every page of every feature comes by here.
             Assert.That(KitTests.Jewels(pieces.Skip(pieces.ToList().FindLastIndex(p => p.Counts == "scrim") + 1)).Length, Is.LessThanOrEqualTo(1), screen + " " + glassName + " calls twice");
             var file = Path.Combine(build, "pieces", look.LetterScale > 1 ? "Largest" : look.Name, screen, glassName + ".json");

@@ -1206,14 +1206,41 @@
   "Art/Banners/Resources/Looks/Plain/Pictures/card_siege.png": {
    "sha256": "b8028f3352d8709f8abe6a454dc76bc2bc0beb283ffac0d33448358609d64558"
   },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_calm.png": {
+   "sha256": "d1b2d6990e12bd1941e9ce79c8251bf9c2732e1711b05a5baa988e4c41529d13"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_cloud.png": {
+   "sha256": "2f643a1de23ece9d0fa63daecc094685f74d05d6c2a6577ad8ab69d1887a0f34",
+   "edge": 0.009,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_equip.png": {
+   "sha256": "e49c54fe5db62944828d60759d309fdd23a1839c27e9cd2dd295a60d631dbcdf"
+  },
   "Art/Banners/Resources/Looks/Plain/Pictures/ground_fade.png": {
    "sha256": "24cead05a6bc9378f361b5cff81599a3fdffe2f1d0a7e3f6c131bdc75548620d",
    "edge": 0.885,
    "rings": 0.0,
    "halo": 0.0
   },
-  "Art/Banners/Resources/Looks/Plain/Pictures/ground_quiet.png": {
-   "sha256": "5c6ab3914cf448ae30abb3f5c40736af6d5123fd830381f1632d773e33f7197a"
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_fight.png": {
+   "sha256": "54fbc5a07eba9219dfa6051144986fbb16badba963b11c4d6c2b24c393bb3b0f"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_people.png": {
+   "sha256": "ee78f75dd6323113cce2102fbb362e4eb2fca4c4599ce52c9878626c9f349886"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_quests.png": {
+   "sha256": "9143e945a930fbf0759304a38e5dd86836eb15f3e3fa7fe4e7bb664f9784e9cd"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_shop.png": {
+   "sha256": "5e8df17df6b5e672e16749c68a4c5a9d9a65604848dfc8bb52819100a110d547"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_summon.png": {
+   "sha256": "891ba451354f0bb13788cbe27cc80906e57559d645f3bfb72dd901c7242e64a4"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_units.png": {
+   "sha256": "ee16024df549b46c2dfc857649882928f36fff2c9ee7bbabbe5d9b587bb34e2e"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/home_console.png": {
    "sha256": "05353ee32e006bfb0e7601e23d4ae1464edf43823f235162f97e07d4a42f3dd9",

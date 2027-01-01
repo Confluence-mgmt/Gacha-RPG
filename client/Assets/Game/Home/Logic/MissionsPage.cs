@@ -29,6 +29,13 @@ namespace Game.Home
         /// <summary>One of the first steps, and its reward still waits.</summary>
         public static bool IsStarter(MissionInfo m) => IsStep(m) && m.State != MissionProgress.Claimed;
 
+        private static (string Hue, string Word, string Flag) KindOf(MissionInfo m) => m.Repeat switch
+        {
+            MissionRepeat.Daily => ("hue_quests", TextIds.MissionDaily, "button"),
+            MissionRepeat.Weekly => ("hue_summon", TextIds.MissionWeekly, "magic"),
+            _ => ("hue_equip", TextIds.MissionOnce, "heal"),
+        };
+
         private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed && (!_starter || IsStep(m)));
 
         public override string? Title => Desk.Words.Text(_starter ? TextIds.Starter : TextIds.Missions);
@@ -47,10 +54,10 @@ namespace Game.Home
             });
             // The rows end over Back and Claim all, and never lie under them.
             yield return Make.Room("Above", "bottom", 1892 - 8);
-            var y = 857f;
+            var y = 845f;
             if (!Desk.Player.Loaded)
             {
-                for (var i = 0; i < 3; i++) yield return Make.Part("Coming " + i, "list-row", "list", 62, y + 251 * i, 956, 233, e => (e.Text, e.State) = ("", State.Loading));
+                for (var i = 0; i < 3; i++) yield return Make.Part("Coming " + i, "list-row", "list", 62, y + 254 * i, 956, 233, e => (e.Text, e.State) = ("", State.Loading));
                 yield break;
             }
             // One id can be there twice, that of an older day first. What can be claimed stands at the top, and what cannot be done yet at the end.
@@ -63,11 +70,13 @@ namespace Game.Home
                 yield return Make.Part(Row + id, "list-row", "list", 62, y, 956, 233, e =>
                 {
                     e.Form = "button";
-                    e.Tint = m.State == MissionProgress.Ready ? "heal" : "panel";
+                    // Each kind has its color and says its name. What is ready stands at the top and has the golden button.
+                    (e.Tint, e.Flag, e.FlagTint) = (KindOf(m).Hue, words.Text(KindOf(m).Word), KindOf(m).Flag);
                     e.Icon = reward == null ? "mission" : Things.Icon(reward.Item);
                     // Words of its own, or those of what it counts, or of a newer server that knows more than this app.
                     e.Text = Things.Words(words, TextIds.Mission + ".", m.Id, ("goal", m.Goal)) ?? Things.Words(words, TextIds.Mission + ".", Does(Desk.Config, m.Id), ("goal", m.Goal)) ?? words.Text(TextIds.Mission);
                     e.Text2 = Contents.Of(words, 1, m.Rewards.Select(r => (r.Item, r.Count)).ToArray());
+                    e.Role = e.Text2.Length <= 20 ? "section" : "number"; // what it brings is the largest thing in the row
                 });
                 if (m.State != MissionProgress.Claimed)
                     yield return Make.Text("Done/" + id, "list", 780, y + 170, 212, 46, words.Text(TextIds.Done, ("done", m.Done), ("goal", m.Goal)), "label", "center");
@@ -75,9 +84,9 @@ namespace Game.Home
                     yield return Make.Part(ClaimOne + id, "main-button", "list", 790, y + 24, 200, 142, e => e.Text = words.Text(TextIds.Claim));
                 else if (m.State == MissionProgress.Open && MenuPlaces.ForMission(Does(Desk.Config, m.Id)) != null)
                     yield return Make.Part(GoTo + id, "second-button", "list", 800, y + 24, 180, 142, e => (e.Text, e.Tint) = (words.Text(TextIds.Go), IsShut(m) ? "off" : "support")); // a tap says when it opens
-                y += 251;
+                y += 254;
             }
-            if (y == 857f) yield return Make.Text("None", "list", 80, 960, 920, 60, words.Text(_claimed ? TextIds.MissionsNoneClaimed : TextIds.MissionsNone), "body", "center");
+            if (y == 845f) yield return Make.Text("None", "list", 80, 960, 920, 60, words.Text(_claimed ? TextIds.MissionsNoneClaimed : TextIds.MissionsNone), "body", "center");
         }
 
         public override void Tapped(string id)

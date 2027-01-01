@@ -654,6 +654,32 @@ namespace Game.Quests.Tests
         }
 
         /// <summary>All names of the calendar and what they bring, all shrines, and all chapters with their goals.</summary>
+        /// <summary>T-273: clouds go over the sky behind it, slowly and one way. With less movement they stand.</summary>
+        [Test]
+        public void CloudsGoOverTheSkyOfExploring()
+        {
+            using var menu = new PaperMenu(ScreenshotTests.Everything());
+            _ = new QuestCalls(menu.Player, PaperMenu.Config);
+            menu.Start();
+            menu.Desk.Go("Exploring");
+            menu.Pass(1000);
+            float Left() => menu.Moved().Single(p => p.Id == "Cloud/2").Box.X;
+            var ids = menu.Pieces.Select(p => p.Id).ToList();
+            Assert.Less(ids.IndexOf("Cloud/4"), ids.FindIndex(id => id.StartsWith("Pages/", StringComparison.Ordinal)), "behind everything that one reads");
+            var at = Left();
+            menu.Pass(1000);
+            Assert.That(Left() - at, Is.InRange(20f, 70f), "units in a second");
+            MenuDesk.Still = () => true;
+            try
+            {
+                menu.Pass(100);
+                at = Left();
+                menu.Pass(2000);
+                Assert.AreEqual(at, Left(), "less movement");
+            }
+            finally { MenuDesk.Still = null; }
+        }
+
         [Test]
         public void TheWordsOfEachBannerFit()
         {

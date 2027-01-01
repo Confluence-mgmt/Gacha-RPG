@@ -56,7 +56,7 @@ namespace Game.Quests
             yield return Make.Text("How", "top", 60, 348, 960, 56, words.Text(_asked ? TextIds.NoEnergyHow : Menu.TextIds.Wait), "section", "center");
             // What the energy is for: nobody forgets where he wanted to go.
             if (Stages.Row(Desk, _stage) is { } stage)
-                yield return Make.Part("Goal", "banner-card", "list", 70, Top, 940, Goal, e =>
+                yield return Make.Part("Goal", "banner-card", "top", 70, Top, 940, Goal, e =>
                 {
                     (e.Form, e.Art, e.Text) = ("place", PictureOf(stage), Stages.Name(Desk, _stage));
                     e.Text3 = words.Text(TextIds.EnergyCost, ("energy", Written.Number(Stages.Cost(Desk, stage))));
@@ -64,17 +64,17 @@ namespace Game.Quests
             if (_asked && energy.RefillPrice.Length > 0)
             {
                 var price = energy.RefillPrice[0].Item;
-                yield return Make.Part("Row/refill", "list-row", "list", 70, Row, 940, 236, e =>
+                yield return Make.Part("Row/refill", "list-row", "top", 70, Row, 940, High, e =>
                     (e.Form, e.Icon, e.Text3) = ("button", "potion", words.Text(TextIds.Held, ("thing", Things.Name(words, price)), ("count", Written.Number(Desk.Player.Count(price))))));
-                yield return Make.Text("Name", "list", 310, Row + 12, 420, 54, words.Text(TextIds.Refill));
-                yield return Make.Text("About", "list", 310, Row + 74, 460, 150, words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), "quiet", "left", true);
-                yield return Make.Part(Use, "main-button", "list", 776, Row + 90, 210, 124, e =>
+                yield return Make.Text("Name", "top", High + 74, Row + 24, 420, 54, words.Text(TextIds.Refill));
+                yield return Make.Text("About", "top", High + 74, Row + 90, 696 - High, High - 100, words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), "quiet", "left", true);
+                yield return Make.Part(Use, "main-button", "top", 776, Row + High - 148, 210, 124, e =>
                 {
                     e.Text = words.Text(TextIds.Use);
                     if (energy.RefillsLeft == 0) (e.Tint, e.State) = ("off", State.Disabled);
                 });
             }
-            yield return Make.Part("Close", "second-button", "bottom", 405, 1979, 270, 112, e => e.Text = words.Text(TextIds.Cancel));
+            yield return Make.Part("Close", "second-button", "bottom", 405, CancelAt, 270, 112, e => e.Text = words.Text(TextIds.Cancel));
         }
 
         public override void Tapped(string id)
@@ -95,7 +95,11 @@ namespace Game.Quests
                     })));
         }
 
-        private const float Top = 430, Goal = 620, Row = Top + Goal + 30;
+        private const float Top = 430, High = 280, CancelAt = 1979;
+
+        /// <summary>The picture takes what this glass leaves between the words and Cancel.</summary>
+        private float Goal => Math.Max(240, Math.Min(860, CancelAt - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow - Desk.GlassHigh) - Top - High - 130));
+        private float Row => Top + Goal + 30;
 
         private string PictureOf(Stage stage) => stage.Story is { } story ? BannerArt.OfPlace(story.Chapter, Stages.PlaceOf(Desk, stage))
             : Stages.IsGiant(Desk, stage) ? BannerArt.OfGiant(Stages.ElementOfGiant(Desk, stage)) : stage.Daily != null ? BannerArt.OfDaily(Stages.KindOf(stage.Id)) : BannerArt.Event;

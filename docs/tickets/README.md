@@ -273,4 +273,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-268 | No gap in the fast check | serial | none | merged |
 | T-269 | Unity's run is whole again and quick | serial | none | merged |
 | T-270 | The first swipe after the card counts | serial | T-266 | merged |
-| T-271 | The town, and the length of a summon | serial | T-250, T-267 | in flight |
+| T-271 | The town, and the length of a summon | serial | T-250, T-267 | merged |
+| T-273 | The pages are light and full | serial | T-250, T-271 | in flight |
