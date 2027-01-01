@@ -18,7 +18,9 @@ namespace Game.Impact.Tests
     {
         private static readonly Dictionary<ActionSlot, int[]> Moments = new Dictionary<ActionSlot, int[]>
         {
-            [ActionSlot.Arts] = new[] { 120, 240, 500, 740 }, [ActionSlot.TrueArts] = new[] { 130, 260, 700, 1100 }, [ActionSlot.SuperArts] = new[] { 150, 400, 620, 1300 },
+            [ActionSlot.Arts] = new[] { 120, 240, 500, 740 },
+            [ActionSlot.TrueArts] = new[] { 130, 260, 700, 1100 },
+            [ActionSlot.SuperArts] = new[] { 150, 400, 620, 1300 },
         };
 
         [Test]
