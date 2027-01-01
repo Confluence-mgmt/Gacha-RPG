@@ -144,6 +144,16 @@ namespace Game.Impact.Tests
             for (var i = ImpactShow.UnderTheFigures; i < show.Field.Length; i++) Put(show.Field[i]);
         }
 
+        /// <summary>The pixels that one figure would cover if he were alone, with his weapon. He may stand beyond the edge: then some are missing.</summary>
+        public int[] ShapeOf(Figure figure, Game.Motion.BodyShow? bodies)
+        {
+            (_view, _bodies, _who) = (_fight.Gate.View, bodies, figure.Unit.Index);
+            Array.Fill(Who, -1);
+            Put(figure, _fight.Clock.Time);
+            _who = -1;
+            return Enumerable.Range(0, Who.Length).Where(k => Who[k] >= 0).ToArray();
+        }
+
         /// <summary>The cut-in, which lies over the field and moves with no camera. Without its words.</summary>
         /// <param name="read">The picture of a painting: red, green, blue and alpha from the top left, and how wide it is.</param>
         public void DrawCutIn(ImpactShow show, Func<ShowcaseLayer, (byte[] Pixels, int Wide)> read)

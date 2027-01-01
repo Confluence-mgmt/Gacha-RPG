@@ -36,19 +36,23 @@ namespace Game.Impact
         private const int LeadsOrder = FirstOrder + (Rows * 10) + 40;
 
         /// <summary>
-        /// The places of the party, from the lower edge of the band and from the right edge of what is seen: two columns, and in each of them two rows. So nobody covers another one. When the camera is near there is
-        /// less room, and the columns move together: then a quarter of somebody is hidden at most.
+        /// The places of the party, from the right edge of what is seen and up from the lower edge of the band: two rows over the right half of the glass, the front one a little lower. With the ten heroes there are, as they are
+        /// drawn with ring, scythe and glaive, nobody is hidden by more than a quarter there, in no team, and no face is (WholeTests). When the camera is near there is less room, and they move together.
         /// </summary>
-        private const float FromTheRight = 105, BetweenColumns = 165, NearColumns = 62, InAColumn = 6, InAWedge = 20, HalfARow = 105, LowestRow = 12, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
+        private static readonly (float X, float Up)[] Back = { (110, 80), (160, 340) }, Front = { (450, 12), (430, 290) };
+        private const float FromTheRight = 110, NearTogether = .72f, HerRow = 80, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
 
-        /// <summary>Three in front of her are no column but a wedge, in parts of the way between two columns: a totem pole, a judge said of them.</summary>
-        private static readonly float[] Wedge = { .44f, 1.5f, .98f };
+        /// <summary>A giant needs more of the middle than anybody else.</summary>
+        private const float ForAGiant = 45;
 
-        /// <summary>While one of them is at the enemy, his place is free, and who stands nearest to him goes a step back.</summary>
-        private const float StepsBack = 1.05f;
+        /// <summary>Whoever acts has a place alone: who waits just there goes aside, so far and no further.</summary>
+        private const float RoomOfTheLead = 170, InHisRow = 190, LeastFromTheRight = 250;
+
+        /// <summary>Her film leaps, and hangs over the place behind her: as long as she leads, he who has it stands beside.</summary>
+        private const float BesideHerLeap = 245;
 
         /// <summary>So much of the glass is the party's and the room for the one who strikes.</summary>
-        private const float OfTheParty = 535;
+        private const float OfTheParty = 600;
 
         /// <summary>So much of his leaps is left to whoever does not lead: he moves, and stays on his place.</summary>
         private const float Little = .12f;
@@ -70,7 +74,7 @@ namespace Game.Impact
         private const float Painted = .9f, Glides = 900, GlidesOfThem = 700, Walks = 40;
 
         /// <summary>Two who wait stand so far apart that no more than this of the smaller one is hidden. Whoever moved for another one stays there until he is free by himself, and a little more.</summary>
-        private const float OverAnother = .2f, FreeAgain = .05f;
+        private const float OverAnother = .1f, FreeAgain = .03f;
         private const float StepAside = 50, StepDown = 40;
 
         /// <summary>Half of a drawing with its weapon, beside half of the body, and how far the feet stay from the lower edge of what is seen.</summary>
@@ -152,6 +156,8 @@ namespace Game.Impact
             }
             (_left, _right, _low) = (_fight.Gate.View.InField(0, 0).X, _fight.Gate.View.InField(layout.Width, 0).X, _fight.Gate.View.InField(0, layout.FieldHeight).Y - AboveTheEdge);
             Assign();
+            _hasGiant = false;
+            foreach (var figure in figures) _hasGiant |= figure.IsGiant && figure.Unit.Present && figure.Unit.Alive;
             for (var i = 0; i < _seats.Length; i++)
             {
                 var figure = figures[i];
@@ -179,7 +185,7 @@ namespace Game.Impact
             // Her sheet has her on the line of the enemy from its first picture on. So the lower place behind is on that line, and the others stand round it.
             if (TargetOf(figures[0], layout) is { } struck)
             {
-                var wanted = Math.Min(HigherAtMost, Math.Max(0, layout.BandBottom - LowestRow - HalfARow - _fight.Place(layout, struck).FeetY - BeforeHisFeet));
+                var wanted = Math.Min(HigherAtMost, Math.Max(0, layout.BandBottom - HerRow - _fight.Place(layout, struck).FeetY - BeforeHisFeet));
                 _higher = figures[0].StageX == 0 ? wanted : _higher + Within(wanted - _higher, GlidesDown * seconds);
             }
             var isShaded = Lead >= 0 && _seats[Lead].Casts;
@@ -267,7 +273,7 @@ namespace Game.Impact
                 heroes++;
                 if (Bodies?.Of(i) != null) hers++;
             }
-            var behind = hers > 0 ? hers : heroes / 2;
+            var behind = Math.Max(hers, heroes / 2);
             int before = 0, back = 0;
             for (var turn = 0; turn < 3; turn++)
                 for (var i = 0; i < _seats.Length; i++)
@@ -277,31 +283,22 @@ namespace Game.Impact
                     seat.IsBack = back < behind;
                     (seat.Row, seat.Rows) = seat.IsBack ? (back++, behind) : (before++, heroes - behind);
                 }
-            // Each one stands so much higher than the next that the head of that one hides only his feet: some are larger.
-            for (var i = 0; i < _seats.Length; i++)
-            {
-                if (figures[i].IsEnemy) continue;
-                _seats[i].Up = 0;
-                for (var k = 0; k < _seats.Length; k++)
-                    if (!figures[k].IsEnemy && _seats[k].IsBack == _seats[i].IsBack && _seats[k].Row > _seats[i].Row) _seats[i].Up += (figures[k].Body.Rows + (_seats[i].Rows > 2 ? -InAWedge : InAColumn)) * FieldLayout.ArtPixel;
-            }
         }
 
         private (float X, float Y) HomeOf(in Seat seat, FieldLayout layout)
         {
-            var right = Math.Min(layout.Width, _right) - FromTheRight;
-            var y = Math.Min(layout.BandBottom - LowestRow - _higher, _low - 8) - seat.Up;
-            return seat.IsBack ? (right, y - HalfARow) : (right - (Columns(layout) * WayOf(seat)), y);
+            var (x, up) = (seat.IsBack ? Back : Front)[Math.Min(1, seat.Row)];
+            if (!seat.IsBack && seat.Row > 0 && _hasGiant) x -= ForAGiant; // the lower one stands under his hand
+            var isHerLeap = Lead >= 0 && Bodies?.Of(Lead) != null;
+            if (seat.IsBack && seat.Row > 0 && isHerLeap) x = BesideHerLeap;
+            var right = Math.Min(layout.Width, _right);
+            var (atX, atY) = (right - FromTheRight - ((x - FromTheRight) * Together(layout)), Math.Min(layout.BandBottom - _higher, _low) - up);
+            if (!seat.IsBack && Lead >= 0 && !isHerLeap && (_seats[Lead].IsBack || _seats[Lead].Row != seat.Row) && IsClose(_fight.Figures[Lead]) && Math.Abs(_seats[Lead].FrontY - atY) < InHisRow)
+                atX = Math.Max(atX, Math.Min(_seats[Lead].FrontX + RoomOfTheLead, right - LeastFromTheRight));
+            return (atX, atY);
         }
 
-        private float WayOf(in Seat seat)
-        {
-            if (seat.Rows <= 2) return 1;
-            var way = Wedge[seat.Row % Wedge.Length];
-            return way > 1 && Lead >= 0 && !_seats[Lead].IsBack && IsClose(_fight.Figures[Lead]) ? StepsBack : way;
-        }
-
-        private float Columns(FieldLayout layout) => Mix(BetweenColumns, NearColumns, Part(((layout.Width / Math.Max(1, _right - _left)) - NearFrom) / (NearTo - NearFrom)));
+        private float Together(FieldLayout layout) => Mix(1, NearTogether, Part(((layout.Width / Math.Max(1, _right - _left)) - NearFrom) / (NearTo - NearFrom)));
 
         /// <summary>The right edge of the half that the enemies have: then comes the room for one, and then the party.</summary>
         private float EndOfTheirs(FieldLayout layout)
@@ -358,7 +355,7 @@ namespace Game.Impact
             var his = _fight.Place(layout, foe);
             var edge = foe.IsGiant ? Math.Max((BodyShow.Edge * his.Width / 2) + FromTheEdge, ((his.Width * Painted) + (bare.Width * Beyond)) / 2) : Drawn(foe).Right + (bare.Width * Stands) + ABlow;
             me.KeepsOff = foe.IsGiant ? 0 : Math.Max(0, edge - 40 - (BodyShow.Edge * his.Width / 2));
-            var most = Math.Min(layout.Width, _right) - FromTheRight - (Columns(layout) * Wedge[1]) - (bare.Width * RoomForOne);
+            var most = Math.Min(layout.Width, _right) - FromTheRight - ((Front[1].X - ForAGiant - FromTheRight - 60) * Together(layout)) - (bare.Width * RoomForOne);
             return (Math.Min(Math.Max(most, _left + bare.Width), his.X + edge), Math.Min(_low, his.FeetY + BeforeHisFeet));
         }
 
@@ -449,10 +446,19 @@ namespace Game.Impact
         /// <summary>How much of the smaller one lies over the other, by what is drawn of them while they stand: a hound is long and low.</summary>
         private static float Overlap(Figure me, float x, float y, Figure other, float hisX, float hisY)
         {
-            var ((back, front, high), (hisBack, hisFront, hisHigh)) = (Drawn(me), Drawn(other));
+            var ((back, front, high), (hisBack, hisFront, hisHigh)) = (Armed(me), Armed(other));
             float across = Math.Min(x + front, hisX + hisFront) - Math.Max(x - back, hisX - hisBack), down = Math.Min(y, hisY) - Math.Max(y - high, hisY - hisHigh);
             return Part(across / Math.Min(back + front, hisBack + hisFront)) * Part(down / Math.Min(high, hisHigh));
         }
+
+        /// <summary>With his weapon and his wings, which nobody has measured: so much more than the body.</summary>
+        private static (float Left, float Right, float High) Armed(Figure figure)
+        {
+            var (left, right, high) = Drawn(figure);
+            return (left * WithWeapon, right * WithWeapon, high * WithWeapon);
+        }
+
+        private const float WithWeapon = 1.2f;
 
         /// <summary>To the left of his feet, to the right, and up.</summary>
         internal static (float Left, float Right, float High) Drawn(Figure figure)
@@ -473,6 +479,7 @@ namespace Game.Impact
         }
 
         private float _higher;
+        private bool _hasGiant;
         private float _left, _right, _low; // what of the field is seen now
 
         /// <summary>How much of the one he strikes he would stand before: who is struck is half of the picture.</summary>
