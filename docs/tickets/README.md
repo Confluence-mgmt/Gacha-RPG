@@ -271,3 +271,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-267 | Everything that is open early gives a new player something | serial | T-250, T-266 | in flight |
 | T-268 | No gap in the fast check | serial | none | merged |
 | T-269 | Unity's run is whole again and quick | serial | none | in flight |
+| T-270 | The first swipe after the card counts | serial | T-266 | in flight |
