@@ -220,7 +220,7 @@ R116 keeps `still` closed for a step of the north star, and lets a reviewed chan
 | **What goes along** | The grey pose of the step, then `showcase_arts_2`, by fingerprint. Nothing else |
 | **Model** | Sunburst or Nano Banana 3, 2K, square |
 
-**What this door does not ask, and `paint` would:** a file with the person's yes, the numbers of the mannequin, drafts, the sheets of the observers, the person's numbered answers. All of R95 stays. In their place: the poses the person chose on 27 December
+**What this door does not ask, and `paint` would:** a file with the person's yes, the numbers of the mannequin, drafts, the sheets of the observers, and the person's numbered answers. **The tool does not ask for these answers, we do:** when the person is shown a painting, they are asked about each eye and each hand, one by one (R121). All of R95 stays. In their place: the poses the person chose on 27 December
 (`docs/tickets/T-171-the-mannequin.md`), R115 for the money, somebody who did not paint it and looks enlarged at both eyes, each hand and each joint, a blind judge, and the person sees the finished pictures. Whether a picture was looked at enlarged before the next is seen in the review, not by the tool.
 
 ## Older kinds: a real action

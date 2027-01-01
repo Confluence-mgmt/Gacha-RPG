@@ -34,4 +34,9 @@
 | `showcase_super_10/level-0-1` | Refused: the rear arm has its elbow right at the cuff, its forearm is far too short |
 | `showcase_super_10/level-0-2` | Refused for the same fault, and for a patch like a bare navel under the buckle. So back to brief and pose: the third try is not spent on the same words |
 
-**Cause:** in the grey pose the rear forearm is seen at .73 of the upper arm, and the painted cuff hides most of it. With `hands.R.elbow` 40 instead of 74 in `u01_super.json` it is .88, and every check still holds.
+**Cause:** in the grey pose the rear forearm is seen at .73 of the upper arm, and the painted cuff hides most of it.
+
+**True Arts in the app (ready but for the joining):** `art-src/u01/showcase/bought.py true` cuts her off the blue, lays our own light along the blade as a layer of its own (the painted picture is not changed), makes the aura, and writes the lines and the record. `test_bought_showcases.py` holds R120: no blue on the outline, no light with an edge or steps. She stands at `near` 1.25, for since T-264 the name lies on a closed bar and would hide the blade.
+Left for after PR 385: `git apply art-src/u01/showcase/next/impact-tests.patch` (four lines of tests that count which steps have a painting) and the two sentences about Kaeda in `Impact/README.md`. Until then these tests are red on this branch, and no others.
+
+**Super Arts, the last try, as a proposal:** `art-src/u01/showcase/next/u01_super.json` is the pose with one number changed, `hands.R.elbow` 40 instead of 74: the rear forearm is then seen at .88 and every check holds. `next/super_arts.json` is the brief with words for both elbows, narrow cuffs and a closed vest. To do: draw the pose (needs Blender, which waits for the founder's word), crop it into `pose_super`, put the brief in its place, pin both fingerprints in `north_star.json`, review, buy.
