@@ -726,7 +726,8 @@ namespace Game.UiKit
             public bool Plate(string picture, string tint, Box? at = null)
             {
                 if (State == State.Disabled) tint = "off";
-                var sign = tint != "off" && E.Icon != null && _look.Has(picture + "-" + E.Icon);
+                // button-heal is a button in the color of healing and not the painted one with that sign: the slot for a healing item was a plain field (T-250).
+                var sign = tint != "off" && E.Icon != null && !_look.HasColor("plate_" + E.Icon) && _look.Has(picture + "-" + E.Icon);
                 if (sign) (picture, tint) = (picture + "-" + E.Icon, "");
                 else (picture, tint) = InColor(picture, tint);
                 // Sunk in and flat are other pictures, if the look has them: a shape, not only a color.

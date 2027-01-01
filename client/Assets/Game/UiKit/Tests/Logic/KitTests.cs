@@ -149,6 +149,19 @@ namespace Game.UiKit.Tests
                     CollectionAssert.IsEmpty(TouchesTests.TooSmall(Composer.Pieces(layout, new Placing(glass, layout), Ours).ToArray(), glass), layout.Name + " " + name);
         }
 
+        /// <summary>A button shows the sign it was given, also one that is called like a color: the slot for a healing item was a plain green field (the long play of 1 January 2027).</summary>
+        [Test]
+        public void AButtonShowsItsSign()
+        {
+            foreach (var icon in new[] { "heal", "support", "physical", "blade", "shield" })
+            {
+                var button = Page("x", Part("Slot", "icon-button", 60, 500, 239, 139, e => (e.Icon, e.Text, e.Tint) = (icon, "Up to 5 stars", "tab")));
+                Assert.AreEqual("icon_" + icon, button.Single(p => p.Id == "Slot/Icon").Picture);
+                Assert.AreNotEqual("button-" + icon, button[0].Picture);
+            }
+            Assert.IsFalse(Page("x", Part("B", "second-button", 60, 500, 353, 160, e => (e.Icon, e.Text) = ("arena", "Arena"))).Any(p => p.Id == "B/Icon"), "a painted one carries it already");
+        }
+
         /// <summary>A sign that lies under the letters is a picture too: a number on a star or on an orb, in one part or in two. Beside them it changes nothing.</summary>
         [Test]
         public void ANumberOnASignKeepsItsOutline()

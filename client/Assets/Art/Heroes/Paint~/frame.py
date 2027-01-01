@@ -5,6 +5,7 @@
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/../../UiKit/Paint~')
 from kit import *
+from rim import soft
 WORK = os.environ['HERO_WORK'].rstrip('/') + '/'; OUT = HERE + '/../Resources/Looks/Plain/Pictures/'
 # Between the eyes, the chin, how large the whole figure is, 1 = 1400 high, the lowest sole, and the element. All in a picture 1400 high.
 AT = dict(u01=(540, 159, 219, 1.02, 1360, 'fire'), u02=(456, 322, 385, 1.02, 1368, 'water'), u03=(422, 351, 410, 1.06, 1357, 'dark'), u04=(381, 372, 447, 1.1, 1346, 'earth'), u05=(515, 220, 283, 1.08, 1346, 'light'),
@@ -55,7 +56,7 @@ def arch(u):
     for n, im in ((0, Image.new('RGBA', (W, H), '#1A0F08')), (4, grad(W, H, [(0, '#FFF0B0'), (.2, '#E3A33A'), (.5, '#8E4F16'), (.75, '#E3A33A'), (1, '#FFE79A')])), (12, Image.new('RGBA', (W, H), '#1A0F08')), (15, inside)): lay(o, im, shape(n))
     return o
 def figure(u):
-    if u == 'u14': save('figure', u, arch(u), (W, H)); return
+    if u == 'u14': save('figure', u, soft(arch(u)), (W, H)); return
     ex, ey, _, k, sole, element = AT[u]; box = hero(u).getchannel('A').point(lambda v: 255 * (v > 90)).getbbox(); n = hero(u).height / 1400
     x = min(max(W / 2 - ((box[0] + box[2]) / 2 / n - ex) * k, 40), W - 40); y = FOOT - (sole - ey) * k
     h = placed(u, W, H, k, x, y); deep, bright = RIM.get(u, GLOW[element])
@@ -64,7 +65,7 @@ def figure(u):
         a = np.asarray(raw('aura_fire')).astype('f4'); m = np.clip((a.max(-1) - 26) / 200, 0, 1); fire = Image.fromarray(np.dstack([np.clip(a / np.maximum(m[..., None], .25), 0, 255), m * 255]).astype('u1')).resize((1050, 1400), Image.LANCZOS)
         put(o, fire, 0, FOOT + 40 - 1400)
     for c, r, al in ((deep, 36, .6), (bright, 7, .4)): g, p = glow(h, c, r, al); o.alpha_composite(g.crop((p, p, p + W, p + H)))
-    o.alpha_composite(h); save('figure', u, fade(o, 36, 36, 10, 40), (W, H))
+    o.alpha_composite(h); save('figure', u, soft(fade(o, 36, 36, 10, 40)), (W, H))
 def portrait(u):
     ex, ey, chin, _, _, element = AT[u]; k = HEAD * S / (chin - ey); mid = S - (LAST - ex) * k if u == 'u14' else S / 2
     o = ground(S, S, element, mid / S, .49); o.alpha_composite(light(S, S, mid / S, .5, .4, .4, '#FFFFFF', .35))

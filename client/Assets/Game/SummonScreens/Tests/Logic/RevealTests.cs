@@ -96,6 +96,52 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(0, menu.Built(), "then nothing is built any more");
         }
 
+        /// <summary>One alone stands whole in the middle and not as one small card of three, and who is sure with every pull has no way to the sure one.</summary>
+        [Test]
+        public void OneAloneHasAllOfTheGlass([Values(1, 90)] int sureAt)
+        {
+            foreach (var (_, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass);
+                menu.Start();
+                RevealPopUp.Still = () => true;
+                menu.Desk.Open(new RevealPopUp(new[] { new RevealCard("u07", SummonTier.Star5, false, true, ReceivedAs.Unit) }, (0, sureAt), null, null));
+                menu.Pass(400);
+                while (!menu.Has("Card/1"))
+                {
+                    if (menu.Has("Open")) menu.Tap("Open");
+                    if (menu.Has("Close")) menu.Tap("Close");
+                    menu.Pass(16);
+                }
+                menu.Pass(1500);
+                var hero = menu.Place("Card/1");
+                Assert.AreEqual(Things.Figure("u07"), menu.Part("Card/1").Art);
+                Assert.That(hero.Height, Is.GreaterThan(glass.Height * .33f));
+                Assert.AreEqual(glass.Width / 2, hero.MiddleX, 2);
+                Assert.That(menu.Place("Stars/1").Y, Is.GreaterThan(hero.Y + hero.Height * 1600 / 1694), "under his feet and not on him");
+                Assert.That(menu.Place("Name/1").Bottom, Is.LessThan(menu.Place(sureAt > 1 ? "Guarantee" : "Close").Y));
+                Assert.AreEqual(sureAt > 1, menu.Has("Guarantee"));
+            }
+        }
+
+        /// <summary>Two different things never have one picture (R120): the Storm Glass came out of the portal as a sword.</summary>
+        [Test]
+        public void AnItemComesAsItself([Values(1, 2)] int count)
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            RevealPopUp.Still = () => true;
+            menu.Desk.Open(new RevealPopUp(Enumerable.Repeat(new RevealCard("eq_storm_glass", SummonTier.Star4, false, true, ReceivedAs.Item), count).ToArray(), null, null, null));
+            menu.Pass(400);
+            while (!menu.Has("Card/1"))
+            {
+                if (menu.Has("Open")) menu.Tap("Open");
+                if (menu.Has("Close")) menu.Tap("Close");
+                menu.Pass(16);
+            }
+            Assert.AreEqual("item_storm_glass", menu.Part("Card/1").Art);
+        }
+
         /// <summary>One new unit: wait, open, rings, landing, the whole picture, all. In the seconds of the add-on.</summary>
         [Test]
         public void Order()

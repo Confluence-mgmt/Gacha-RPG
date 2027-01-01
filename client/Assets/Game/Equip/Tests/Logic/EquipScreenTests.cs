@@ -92,6 +92,19 @@ namespace Game.Equip.Tests
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
         }
 
+        /// <summary>A scythe is higher than the strip: title, team and power lie over it and not under it (the long play of 1 January 2027).</summary>
+        [Test]
+        public void NoWeaponLiesOverTheTitle()
+        {
+            using var menu = Open();
+            menu.Desk.Go(UnitPlaces.Columns);
+            menu.Pass(1000);
+            var ids = menu.Pieces.Select(p => p.Id).ToList();
+            var last = ids.FindLastIndex(i => i.StartsWith("Member/", StringComparison.Ordinal));
+            Assert.That(last, Is.GreaterThan(0));
+            foreach (var over in new[] { "Title", "Team", "Power" }) Assert.That(ids.IndexOf(over), Is.GreaterThan(last), over);
+        }
+
         /// <summary>T-234: each button that has nothing to do is dull, and a tap says why. None of them asks the server for anything.</summary>
         [Test]
         public void NoButtonIsSilent()

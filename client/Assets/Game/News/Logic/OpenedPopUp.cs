@@ -40,17 +40,17 @@ namespace Game.News
         public const int Most = 3;
 
         private const string Row = "Open/";
-        private const float High = 190, Step = 210, Tall = 470;
+        private const float High = 190, Step = 210;
         private readonly IReadOnlyList<Opening> _opened;
 
         public OpenedPopUp(IReadOnlyList<Opening> opened) => _opened = opened;
 
+        /// <summary>The box alone. The hero of Home stands behind it, and a second one on him was two in each other.</summary>
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
             var high = 150 + Step * _opened.Count + 170;
             var top = 1240 - high / 2;
-            yield return Make.Part("Herald", "art", "middle", 540 - Tall * 913 / 1240 / 2, top - Tall + 4, Tall * 913 / 1240, Tall, e => e.Art = "story_u01");
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = words.Text(TextIds.OpenedTitle));
             for (var i = 0; i < _opened.Count; i++)
             {

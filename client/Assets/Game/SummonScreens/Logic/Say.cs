@@ -70,7 +70,7 @@ namespace Game.SummonScreens
             var tier = Best(desk, info, best);
             var name = info.Featured == null ? "" : Things.Name(words, info.Featured);
             yield return info.Next.Sure ? words.Text(TextIds.SureNow, ("tier", tier)) : words.Text(TextIds.ChanceNow, ("tier", tier), ("percent", best.Percent));
-            if (info.SureAt > 0) yield return words.Text(TextIds.SureAt, ("tier", tier), ("count", info.SureAt));
+            if (info.SureAt > 1) yield return words.Text(TextIds.SureAt, ("tier", tier), ("count", info.SureAt));
             if (info.Featured == null || best.OfBanner) yield break; // that is the featured one already
             if (info.Next.FeaturedSure) yield return words.Text(TextIds.FeaturedNext, ("tier", tier), ("name", name));
             else if (info.FeaturedWithin > 0) yield return words.Text(TextIds.FeaturedWithin, ("name", name), ("count", info.FeaturedWithin));

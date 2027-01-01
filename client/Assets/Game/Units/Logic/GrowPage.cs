@@ -107,8 +107,9 @@ namespace Game.Units
                 yield return Word();
             }
             if (_phase != 3) yield break;
-            yield return Make.Part("Says", "panel", "top", 60, 1030, 960, 76, e => e.Tint = "shade");
-            yield return Make.Text("Says/Words", "top", 88, 1034, 904, 68, _says, "body", "center");
+            // Over his head, beside the title: it lies neither on him nor on the values. It goes by itself at SaysTo.
+            yield return Make.Part("Says", "panel", "top", 650, 384, 420, 112);
+            yield return Make.Text("Says/Words", "top", 664, 390, 392, 100, _says, "body", "center", true);
         }
 
         public sealed override void Tapped(string id)

@@ -93,8 +93,6 @@ namespace Game.Equip
             // One dark ground for all four columns, down to the tabs: no landscape between them.
             yield return Make.Part("Under", "art", "tall", 0, 1020, 1080, 1029, e => e.Art = "columns_ground");
             foreach (var e in Strip.Ground(Desk, team)) yield return e;
-            yield return TeamPower.Name(Desk, Number);
-            foreach (var e in _power.Parts(Desk, team)) yield return e;
             for (var i = 0; i < team.Length; i++)
             {
                 var x = 11 + 267 * i;
@@ -147,6 +145,9 @@ namespace Game.Equip
                     yield return at;
                 }
             }
+            // Over the weapons of the four.
+            yield return TeamPower.Name(Desk, Number);
+            foreach (var e in _power.Parts(Desk, team)) yield return e;
             yield return Make.Part("Auto", Leads ? "main-button" : "second-button", "bottom", 16, 1826, 300, 118, e =>
             {
                 (e.Text, e.State) = (words.Text(TextIds.Auto), _work != null ? State.Loading : State.Normal);

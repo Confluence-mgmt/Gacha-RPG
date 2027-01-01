@@ -262,11 +262,11 @@ namespace Game.SummonScreens
             var foot = FootY + 10 - (FootY - Middle - 70) * (1 - down) - jump;
             var unit = Things.IsUnit(card.Id);
             yield return Picture("Ground/Light", "light_ring", "middle", 540, FootY, lands && after > 0 ? 700 * To(fall, 300) : 0, lands && after > 0 ? 150 * To(fall, 300) : 0, tint);
-            yield return Picture("Figure", unit ? Things.Figure(card.Id) : "icon_" + Things.Icon(card.Id), "middle", 540, foot - high / 2, lands ? wide : 0, lands ? high : 0);
+            yield return Picture("Figure", unit ? Things.Figure(card.Id) : ItemOf(card.Id), "middle", 540, foot - high / 2, lands ? wide : 0, lands ? high : 0);
 
             // All of it from the right, and the name writes itself.
             var art = beat == Beat.Art ? To(0, 300) : 0;
-            yield return Picture("Whole", unit ? Things.Figure(card.Id) : "icon_" + Things.Icon(card.Id), "bottom", 540 + 1400 * (1 - art), 1160, beat == Beat.Art ? unit ? 790 : 600 : 0, beat == Beat.Art ? unit ? 1190 : 600 : 0);
+            yield return Picture("Whole", unit ? Things.Figure(card.Id) : ItemOf(card.Id), "bottom", 540 + 1400 * (1 - art), 1160, beat == Beat.Art ? unit ? 790 : 600 : 0, beat == Beat.Art ? unit ? 1190 : 600 : 0);
             var name = Things.Name(words, card.Id);
             var letters = beat == Beat.Art ? (int)(name.Length * Math.Min(1, Math.Max(0, t - 200) / 600)) : name.Length;
             yield return Make.Part("Name/Plate", "art", "bottom", stands ? 0 : Away, 1700, 1080, beat == Beat.Art ? 250 : 170, e => (e.Art, e.Tint) = ("band", "shade"));
@@ -299,7 +299,8 @@ namespace Game.SummonScreens
                 mail > 0 ? words.Text(TextIds.InMail, ("count", mail)) : null,
                 tokens > 0 ? words.Text(TextIds.AsTokens, ("count", tokens)) : null,
             }.Where(s => s != null)), "small", "center");
-            if (_guarantee is { } g)
+            // Who is sure with every pull needs no way to the sure one.
+            if (_guarantee is { SureAt: > 1 } g)
                 yield return Make.Part("Guarantee", "progress-bar", "bottom", 90, 1770, 900, 84, e =>
                     (e.Text, e.Text2, e.Value, e.Tint) = (words.Text(TextIds.Counter, ("count", g.SureAt)), g.Now + "/" + g.SureAt, Math.Min(1, (float)g.Now / g.SureAt), "gold"));
             if (_again != null) yield return Make.Part("Again", "second-button", "bottom", 64, 1893, 330, 124, e => e.Text = words.Text(TextIds.Again));
@@ -334,11 +335,16 @@ namespace Game.SummonScreens
             var since = _came - ComesAt(i);
             var isHere = since >= 0;
             var size = 210 * (since >= Lands ? 1 : 1 + TooLarge * (1 - Math.Max(0, since) / Lands));
+            if (_cards.Length == 1)
+            {
+                foreach (var e in Alone(card, isHere, size / 210)) yield return e;
+                yield break;
+            }
             var element = Things.IsUnit(card.Id) ? Things.ElementOf(Desk.Config, card.Id) : "neutral";
             yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", isHere ? x + (210 - size) / 2 : Away, y + (210 - size) / 2, size, size, e =>
             {
                 e.Tint = Reveal.TintOf(card.Tier);
-                if (element == "neutral") e.Icon = Things.Icon(card.Id);
+                if (element == "neutral") (e.Icon, e.Art) = (Things.Icon(card.Id), Things.OwnPicture(card.Id));
                 else (e.Icon, e.Art) = (element, Things.Face(card.Id));
                 if (card.IsNew) e.Flag = words.Text(TextIds.New);
             });
@@ -346,14 +352,30 @@ namespace Game.SummonScreens
             yield return Make.Text("Name/" + (i + 1), "field", x - 51, y + 250, 312, 44, isHere ? Things.Name(words, card.Id) : null, "small", "center");
         }
 
+        /// <summary>One that came alone has all of the glass: whole, on the lit stone, with name and stars under it. As one small card of three it looked like something that had not loaded.</summary>
+        private IEnumerable<Element> Alone(RevealCard card, bool isHere, float grown)
+        {
+            var (words, unit) = (Desk.Words, Things.IsUnit(card.Id));
+            const float Feet = 1330, Tall = 1060;
+            float high = (unit ? Tall : 460) * grown, wide = unit ? high * 1050 / 1694 : high, middle = unit ? Feet - Tall * (1600f / 1694 - .5f) : Feet - 330;
+            yield return Placed(Picture("Alone/Floor", "portal_floor", "field", 540, Feet + 14, isHere ? 860 : 0, 296));
+            yield return Placed(Picture("Card/1", unit ? Things.Figure(card.Id) : ItemOf(card.Id), "field", 540, middle, isHere ? wide : 0, high));
+            yield return Make.Part("Stars/1", "star-row", "field", isHere ? 540 - 150 : Away, Feet + 116, 300, 64, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
+            yield return Make.Text("Name/1", "field", 40, Feet + 184, 1000, 84, isHere ? Things.Name(words, card.Id) : null, "title", "center");
+            yield return Make.Part("New/1", "name-plate", "field", isHere && card.IsNew ? 440 : Away, 300, 200, 64, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.New), "label", "heal"));
+        }
+
         /// <summary>A thin ring that runs out from behind the best one as it lands, once. No burst and nothing white over a large place (R85, R87).</summary>
         private Element BestRing()
         {
-            var (x, y) = PlaceOf(0, _cards.Length);
+            var (x, y) = _cards.Length == 1 ? (540 - 105, 870 - 105) : PlaceOf(0, _cards.Length);
             var share = (_came - ComesAt(0) - Lands / 2) / BestShines;
             var size = IsComing && share > 0 && share < 1 ? 230 + 210 * Desk.Look.Ease("arrive").At(share) : 0;
             return Placed(Picture("Best/Ring", "light_ring", "field", x + 105, y + 105, size, size, Reveal.TintOf(_cards[_cards.Length - 1].Tier)));
         }
+
+        /// <summary>The thing itself, and the sign of its kind only where it has no picture.</summary>
+        private static string ItemOf(string id) => Things.OwnPicture(id) ?? "icon_" + Things.Icon(id);
 
         private static Element Picture(string id, string art, string at, float middleX, float middleY, float width, float height, string tint = "", Action<Element>? more = null) =>
             Make.Part(id, "art", at, middleX - width / 2, middleY - height / 2, width, height, e =>

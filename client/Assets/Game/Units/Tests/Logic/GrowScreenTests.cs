@@ -158,6 +158,9 @@ namespace Game.Units.Tests
                 Assert.AreEqual(("61/90", "5,550"), (menu.Part("Line/0/Now").Text, menu.Part("Value/0/Now").Text));
                 menu.Pass(400);
                 Assert.IsTrue(menu.Has("Says"));
+                var says = menu.Place("Says");
+                Assert.That(says.X, Is.GreaterThan(Math.Max(menu.Place("Quiet").Right, menu.Place("Title").Right)), "beside the values and the title");
+                Assert.That(says.Bottom, Is.LessThan(menu.Place("Info").Y), "over his head");
                 Assert.AreEqual(("64/90", "5,700"), (menu.Part("Line/0/Now").Text, menu.Part("Value/0/Now").Text), "at the end at once, only the bar runs");
                 // At each of the three levels, letter by letter, also while the sentence stands there.
                 var (words, bars) = (new List<string>(), new List<float>());

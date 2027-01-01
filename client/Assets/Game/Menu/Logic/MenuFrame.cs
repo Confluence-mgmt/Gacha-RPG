@@ -59,9 +59,10 @@ namespace Game.Menu
             if (page.Ground != null) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (page.Ground, "cover")));
             if (page.Title != null && page.Foot == MenuFoot.Quests) parts.Add(Make.Part(Title, "name-plate", "top", 225, 190, 630, 90, e => (e.Text, e.Role) = (page.Title, "title")));
             else if (HasStillPlate(page)) parts.Add(Make.Room("Title/Room", "top", 395, 84)); // the plate itself stands still
-            else if (page.Title != null) parts.Add(TitlePlate(page));
             var own = page.Parts().ToArray();
             parts.AddRange(own);
+            // Over what the page brings, as the plate that stands still is: a weapon may be higher than the strip it is on.
+            if (page.Title != null && page.Foot != MenuFoot.Quests && !HasStillPlate(page)) parts.Add(TitlePlate(page));
             // A pop-up ends where it says. The list of a page ends over Back and the main button, and without them over the tabs.
             if (own.Any(e => e.At == Placing.List))
             {

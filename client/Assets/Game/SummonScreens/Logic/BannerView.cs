@@ -97,13 +97,13 @@ namespace Game.SummonScreens
             // The counter to the sure one, at the place of the counter for the exchange. With a free choice it is that one.
             var choice = _info.Choice;
             var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
-            if (end > 0)
+            if (end > 1)
                 yield return Make.Part("Counter", "second-button", "bottom", 543, 1600, 244, 124, e =>
                 {
                     (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choice : TextIds.Counter, ("count", end)), "number");
                     if (choice.Ready) (e.Tint, e.Mark) = ("heal", "!");
                 });
-            if (end > 0 && offers.Length == 0) yield return Make.Part("Counter/Bar", "progress-bar", "bottom", 48, 1644, 472, 36, e => (e.Value, e.Tint) = (Math.Min(1, (float)now / end), choice.Ready ? "heal" : "gold"));
+            if (end > 1 && offers.Length == 0) yield return Make.Part("Counter/Bar", "progress-bar", "bottom", 48, 1644, 472, 36, e => (e.Value, e.Tint) = (Math.Min(1, (float)now / end), choice.Ready ? "heal" : "gold"));
             yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
             yield return Make.Text("Free", "bottom", 800, 1662, 250, 50, words.Text(TextIds.Free, ("count", Written.Number(player.CrystalsFree))), "label", "right");
 

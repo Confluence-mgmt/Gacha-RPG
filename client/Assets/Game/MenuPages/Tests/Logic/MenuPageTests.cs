@@ -71,6 +71,8 @@ namespace Game.MenuPages.Tests
             foreach (var none in new[] { "Linking", "GiftCode" }) Assert.IsFalse(menu.Has("Column/" + none), none);
             var first = menu.Place("Column/Player");
             Assert.AreEqual(first.Y + 570, menu.Place("Column/Options").Y, .01f, "player, friends, help, options");
+            var column = menu.Ids.Where(i => i.StartsWith("Column/", StringComparison.Ordinal)).Select(menu.Place).ToArray();
+            for (var i = 1; i < column.Length; i++) Assert.AreEqual(190, column[i].Y - column[i - 1].Y, .01f, "no hole between two of them");
             foreach (var (id, title, part) in new[]
             {
                 ("Player", "Player", "Rank"), ("Friends", "Friends", "Mine"), ("Help", "Help", "Words/elements"), ("Options", "Options", "Volume/effects"), ("Licences", "Licences", "Licence/0"), ("AutoSell", "Auto sell", "Sell/3"),
