@@ -108,13 +108,17 @@ namespace Game.Impact
         private Showcase? _painting; // of the cut-in that runs. Null: it has none
         private float _share = 1, _clear;
         private bool _staysFor, _isTheOneBefore; // the painting before is still on the glass: the next one takes its place as soon as the gate has room for it
+        private float _late; // so long the light has kept her waiting beyond her time, in ms
         private float _cameAt; // his painting, in his own time
 
         /// <summary>A painting that had to wait for the one before is seen for so long, also when the next one waits already: less, and nobody knows who it was.</summary>
         private const float LeastSeenMs = 300;
 
-        /// <summary>And so much longer the next one waits for his room, before his turn is over without him.</summary>
-        private const float LongestWaitMs = 400;
+        /// <summary>
+        /// And so much longer the next one waits for his room, before his turn is over without him. With the shortest turn it is a little more than a second: by then all light of before is too old for the
+        /// gate to count, and nothing new comes, for the fight stands still. 400 until T-264: of four who were called at any moment one in five was a name and nobody saw him.
+        /// </summary>
+        private const float LongestWaitMs = 750;
         private WordPlace _nameBefore, _levelBefore;
         private (int Unit, ActionSlot Level) _onTheGlass;
         private bool _came, _stands, _goes, _isGone; // the painting has been seen, and whole, it is on its way out, and it has left before its time
@@ -639,7 +643,7 @@ namespace Game.Impact
             var isThere = follows && _painting != null && CutInShow.HasFigure(_over);
             _painting = _now.IsWhole ? _books[_now.Unit]?.Of(_now.Level) : null;
             _staysFor = isThere && _painting != null;
-            (_came, _stands, _goes, _isGone) = (false, false, false, false);
+            (_came, _stands, _goes, _isGone, _late) = (false, false, false, false, 0);
             (_share, _clear) = (share, _painting != null && !_holds ? OverAllHeads() : 0);
             _chain = follows ? _chain + 1 : 1;
             (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, _chain > 1 ? Math.Max(ChainStill, steps.StillMs) : steps.StillMs * share);
@@ -666,6 +670,12 @@ namespace Game.Impact
             }
             var steps = _rules.CutIns.Of(_now.Level);
             _ms += ms;
+            // Nobody has seen her yet, for the light of the second before her has no room for her. She waits for it with the fight standing still, and not behind a name that goes before she came.
+            if (_painting != null && _hasRushed && !_came && !_isGone && _length - _ms < WorthMs + ms && _late < LongestWaitMs)
+            {
+                _late += ms;
+                _length += ms;
+            }
             Arrive(steps);
             ComeLate(steps);
             // The band of its name, as soon as there is room for it.
@@ -703,7 +713,7 @@ namespace Game.Impact
             else LetGo();
         }
 
-        private bool HasBeenSeen => _painting == null || (_came ? _ms - _cameAt >= LeastSeenMs : !_staysFor || _ms - _from >= _rules.CutIns.WaitingStopMs + LongestWaitMs);
+        private bool HasBeenSeen => _painting == null || (_came ? _ms - _cameAt >= LeastSeenMs : _ms - _from >= _rules.CutIns.WaitingStopMs + LongestWaitMs);
 
         private void Arrive(CutInSteps steps)
         {
@@ -1193,7 +1203,7 @@ namespace Game.Impact
             DrawPainting(true);
             Paint(LightSheet.CutIn);
             // Her way in changes places that she changes once more when she stands. Without room for that she was there for two pictures and gone for a second: then she comes at once.
-            var fits = _fight.Gate.Shows(false, WayIn);
+            var fits = _fight.Gate.Shows(false, _staysFor ? WayIn + 1 : WayIn);
             if (!fits)
             {
                 was = true;
@@ -1244,7 +1254,9 @@ namespace Game.Impact
             }
             if (_stands) return false;
             DrawPainting(false);
-            return MayShow();
+            if (!MayShow()) return false;
+            _came = false; // gone after a picture or two of her way in: nobody has seen her, and she comes again when there is room
+            return true;
 
             bool MayShow()
             {
