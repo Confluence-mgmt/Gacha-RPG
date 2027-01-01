@@ -13,7 +13,7 @@ def steps(part):
 # dotnet ends in one of two ways, by how much it is asked to say.
 PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'; echo '     Passed: 3'"
 # What the other commands of the steps say when all is well.
-FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'"
+FINE = PASSED + "; echo 'Ran 3 tests in 0.1s'; echo 'prepare: ok'; echo 'config: ok, version 1'; echo 'balance: ok, 1000 fights'; echo 'tokens_only: ok'; echo 'pictures: ok'"
 # How a pretend command ends. What the real dotnet says when no test fits the filter is green for it: it ends with 0. So is a Python file without tests.
 RED = {
     "fails": "echo 'Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3'; exit 1",
@@ -89,7 +89,7 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(len(set(once)), len(once), "a step runs in two parts")
 
     # The last of each takes what the others leave.
-    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-7", "client-4"]}
+    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": ["client-1", "client-2", "client-3", "client-6", "client-7", "config", "client-4"]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -159,10 +159,13 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(["\npermissions:\n  contents: read\n"], re.findall(r"\npermissions:.*\n(?: +.*\n)*", workflow))
         self.assertEqual({"plan": ["    permissions:\n      contents: read\n      actions: read"]},
                          {name: found for name, job in jobs.items() if (found := [re.sub(r" *#.*", "", one).rstrip() for one in re.findall(r"    permissions:.*\n(?:      .*\n)*", job)])})
-        self.assertEqual({"actions/checkout@v4"}, set(re.findall(r"uses: *(.*)", workflow)))
+        # The cache is the one of client.yml, at the same commit (T-268).
+        caches = {f"actions/cache/{what}@caa296126883cff596d87d8935842f9db880ef25" for what in ("restore", "save")}
+        self.assertEqual({"actions/checkout@v4", *caches}, set(re.findall(r"uses: *(.*)", workflow)))
+        for cache in caches: self.assertIn(cache, (ROOT / ".github/workflows/client.yml").read_text())
         self.assertNotIn("secrets", workflow)
         for name, job in jobs.items():
-            self.assertEqual(job.count("uses:"), job.count("          persist-credentials: false\n"), name)
+            self.assertEqual(job.count("uses: actions/checkout@"), job.count("          persist-credentials: false\n"), name)
 
     def jobs(self):
         """The text of each job, by its name."""
@@ -193,7 +196,8 @@ class CheckParts(unittest.TestCase):
         self.assertIn("    needs: plan\n    if: needs.plan.outputs.need == 'notes'\n", jobs["notes"])
         self.assertTrue(jobs["plan"].startswith("    if: github.event_name == 'push'\n"))
         for name, job in jobs.items():
-            self.assertEqual(1, len(re.findall(r"(?m)^ *(?:- )?if:", job)), name)
+            self.assertEqual(1, len(re.findall(r"(?m)^    if:", job)), name)
+            self.assertEqual(3 if name == "part" else 0, len(re.findall(r"(?m)^ {5,}(?:- )?if:", job)), name + ": only the pictures have steps with a condition")
         self.assertIn("        run: python3 -I scripts/proof.py need\n", jobs["plan"])
         reads = re.search(r'READ_NOTES = \((.*?)\)', (ROOT / "scripts/proof.py").read_text()).group(1).replace('"', "")
         self.assertIn(f"        reads: [{reads}]\n", jobs["notes"])
@@ -292,9 +296,9 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
 
     folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, **{part: ["client/Dotnet/Tests"] for part in cut["50-client"]},
                "client-5": ["client/Dotnet/ServerTests", "client/Dotnet/RealServer"],
-               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"]}
+               "client-6": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"], "config": ["shared/Game.Config.Tests", "client/Dotnet/Tests"]}
     # These run whole, and what is said to them besides.
-    whole = {"client/Dotnet/ServerTests": [], "client/Dotnet/RealServer": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
+    whole = {"shared/Game.Config.Tests": [], "client/Dotnet/ServerTests": [], "client/Dotnet/RealServer": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}
 
     def test_a_red_run_makes_the_part_red(self):
         for part in self.parts:
@@ -313,7 +317,7 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
 
     def test_the_workflow_hides_nothing(self):
         for part, folders in self.folders.items():
-            asked = [one[1:] for one in pretend(part)[2] if one[0] == "dotnet"]
+            asked = [one[1:] for one in pretend(part)[2] if one[:2] == ["dotnet", "test"]]
             self.assertEqual([["test", folder] for folder in folders], [one[:2] for one in asked])
             for one in asked:
                 step = next((step for step, own in self.cut.items() if part in own and one[1] not in self.whole), None)
@@ -335,8 +339,11 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
         part, last = self.jobs()["part"], self.jobs()["check"]
         self.assertEqual(["bash scripts/check.sh ${{ matrix.part }}"], re.findall(r"run: (.*check\.sh.*)", part))
         # Without this step a part could read notes that main does not check again (T-256).
-        self.assertEqual(["bash scripts/setup.sh; fi", "python3 -I scripts/proof.py hide ${{ matrix.part }}", "bash scripts/check.sh ${{ matrix.part }}"], [one.split("then ")[-1] for one in re.findall(r"run: (.*)", part)])
-        self.assertEqual(1, len(re.findall(r"(?m)^ *(- )?if:", part)), "the one that test_only_a_plan_that_ended_well_can_leave_parts_out works out")
+        self.assertEqual(["bash scripts/setup.sh; fi", "python3 -I scripts/proof.py hide ${{ matrix.part }}", "bash scripts/check.d/pictures.sh", "bash scripts/check.sh ${{ matrix.part }}"], [one.split("then ")[-1] for one in re.findall(r"run: (.*)", part)])
+        # A condition stands only at the three steps of the pictures, and what they bring is asked for again by the check itself: pictures.sh.
+        keep = "matrix.part == 'config' && steps.kept.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || steps.kept.outputs.cache-matched-key == '')"
+        self.assertEqual(["matrix.part == 'config'", "matrix.part == 'config'", keep], re.findall(r"(?m)^        if: (.*)", part))
+        self.assertTrue(part.rstrip().endswith("      - name: Run this part of the project check\n        run: bash scripts/check.sh ${{ matrix.part }}"), "no condition at the check itself")
         self.assertIn("    needs: [plan, part, notes]\n    if: always()\n", last)
         self.assertEqual(1, len(re.findall(r"run:", last)))
 
@@ -400,6 +407,73 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             code, said, _ = pretend("rules", "dotnet test shared/Game.Strings.Tests", self.noise + ends + PASSED)
             self.assertEqual(0, code, said)
             self.assertIn(ends.split("'")[1].strip(), said)
+
+    # What the runs of tests say of one that is skipped, and how they say it when they give only the number.
+    left_out = ("echo '  Skipped ThePicturesKeepTheTiers [1 ms]'; echo '     Skipped: 1'; ", """echo 'test_a (A.test_a) ... skipped "no tool"'; echo 'OK (skipped=1)'; """,
+                "echo 'OK (skipped=1)'; ", "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     2, Total:     5'; ")
+
+    def test_a_skipped_test_is_red_on_github(self):
+        """T-268: 20 tests were skipped there without a word. On somebody's own computer a tool may be missing."""
+        for part, command in (("rules", "dotnet test shared/Game.Strings.Tests"), ("client-4", "dotnet test client/Dotnet/Tests"), ("art", "bash tools/motion/run.sh")):
+            for left in self.left_out:
+                with self.subTest(part=part, left=left):
+                    code, said, _ = pretend(part, command, left + FINE, GITHUB_ACTIONS="true")
+                    self.assertEqual(1, code, said)
+                    self.assertNotIn("check: PASSED", said)
+                    self.assertRegex(said, r"check: (skipped, and not on the list|\d tests were skipped)")
+                    self.assertEqual(0, pretend(part, command, left + FINE)[0])
+
+    def test_only_what_is_on_the_list_may_be_skipped(self):
+        lines = [line for line in (ROOT / "scripts/check.d/skipped.txt").read_text().splitlines() if line[0] != "#"]
+        every = (ROOT / "tools/art/mannequin/tests/test_picture.py").read_text()
+        self.assertLessEqual(len(lines), 3, "a short list")
+        for line in lines:
+            says, reason = line.split(" # ")
+            self.assertGreater(len(reason), 20, line)
+            self.assertIn(f'"{says}', every, "no test says that any more")
+            named = f"""echo 'One picture. ... skipped "{says} More"'; """
+            for more, code in (("echo 'OK (skipped=1)'; ", 0), ("echo 'OK (skipped=2)'; ", 1), ("""echo 'B ... skipped "why"'; echo 'OK (skipped=2)'; """, 1)):
+                end, said, _ = pretend("art", "bash tools/art/mannequin/run.sh", named + more + FINE, GITHUB_ACTIONS="true")
+                self.assertEqual(code, end, said)
+
+    # Tests that speak of pictures that are not here, or of GitHub, and still need no picture where they run.
+    fine = {"PhoneStorageTests": "asks for Java, which GitHub's machine has", "PlaceTests": "red without them, and only when somebody asks for a film",
+            "HandOverListTests": "its tool has an answer of its own for a picture that is not here, and that is what it looks at", "DropInTests": "the same tool, with the pictures that are not in Git LFS"}
+
+    def test_who_looks_at_pictures_runs_where_they_are(self):
+        """A test that leaves by itself when Git LFS brought nothing is green and has seen nothing. So each of them runs in the part that fetches the pictures."""
+        only, found = self.filters("50-client", "config"), set()
+        for file in (*ROOT.glob("client/Dotnet/Tests/**/*.cs"), *ROOT.glob("client/Assets/Game/*/Tests/Logic/**/*.cs")):
+            text = file.read_text(encoding="utf-8-sig")
+            if not re.search(r'GITHUB_ACTIONS"|Assert\.(Ignore|Inconclusive|Pass)\(|\bIs(Fetched|Pointer|Picture)\b', text): continue
+            tests = [name for name in tests_in(str(file.relative_to(ROOT))) if name.split(".")[-2] == file.stem]
+            if not tests or file.stem in self.fine: continue  # a helper has no tests
+            found.add(file.stem)
+            self.assertTrue(picks(only, tests[0]), f"{tests[0]} leaves by itself when there are no pictures: name it in 50-client.sh among those that run in config")
+        self.assertTrue({"KitTests", "ShowcaseFilm", "HeroArtTests", "StagePictures"} <= found, found)
+
+    def pictures(self, brings):
+        """Runs the real pictures.sh twice in a small project where Git LFS brings so many of the 450 pictures."""
+        with tempfile.TemporaryDirectory() as temp:
+            root, folder = pathlib.Path(temp), "client/Assets/Art/UiKit/Resources"
+            env = {"PATH": f"{root}/bin:{os.environ['PATH']}", "HOME": temp, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+            (root / folder).mkdir(parents=True)
+            (root / "bin").mkdir()
+            for i in range(450): (root / folder / f"{i}.png").write_text("version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n")
+            files = {"sleep": "", "git-lfs": f'[ "$1" = pull ] || exit 0\necho x >> "{root}/pulls"\nfor i in $(seq 0 {brings - 1}); do echo PNG > "{root}/{folder}/$i.png"; done\n[ {brings} = 450 ]'}
+            for name, text in files.items():
+                (root / "bin" / name).write_text(f"#!/bin/bash\n{text}\n")
+                (root / "bin" / name).chmod(0o755)
+            for args in (["init", "-q"], ["add", "client"]): subprocess.run(["git", *args], cwd=root, env=env, check=True)
+            runs = [subprocess.run(["bash", ROOT / "scripts/check.d/pictures.sh"], cwd=root, env=env, capture_output=True, text=True) for _ in range(2)]
+            return [run.returncode for run in runs], runs[0].stdout + runs[0].stderr, len((root / "pulls").read_text().split())
+
+    def test_the_part_is_red_without_its_pictures(self):
+        codes, said, pulls = self.pictures(450)
+        self.assertEqual(([0, 0], 1), (codes, pulls), "the second time nothing is asked for: " + said)
+        codes, said, pulls = self.pictures(449)
+        self.assertEqual(([1, 1], 6), (codes, pulls), said)
+        self.assertIn("Resources/449.png", said)
 
     def test_a_fault_of_an_unknown_kind_is_shown_by_the_end_of_the_log(self):
         code, said, _ = pretend("rules", "dotnet test shared/Game.Strings.Tests", self.noise + "echo 'the disk is gone'; exit 9")

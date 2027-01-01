@@ -2,16 +2,17 @@
 # The Unity project as far as it can be proved without Unity: packages, links to the shared code, plain C#, the project's rules.
 set -euo pipefail
 . scripts/check.d/lib.sh
+if [ "${CHECK_PART:-all}" = config ] || [ "${CHECK_PART:-all}" = all ]; then ran '^pictures: ok' bash scripts/check.d/pictures.sh; fi
 ran '^prepare: ok' bash client/ci/prepare.sh
-# CHECK_PART is client-1 to client-4, client-6 or client-7, or anything else for all. client-4 is "in none of the others", so no test is left out.
-first= second= third= sixth= seventh= rest=
+# CHECK_PART is client-1 to client-4, client-6, client-7 or config, or anything else for all. client-4 is "in none of the others", so no test is left out.
+first= second= third= sixth= seventh= pictures= rest=
 # See the list of the slowest classes at the end of a run. Move a class when a part takes too long.
 # HandOverListTests, LargeTextTests, PlacesTests and ShapeTests share the pages that they walk through: keep them in one part. A class that nobody names runs in client-4.
 # Never a whole "Game.Client.Tests.": NUnit holds a filter against the name of the .dll too, so it would mean every test.
 for class in LicenceTests PublicLogTests UnityTestsScriptTests; do # they wait for programs
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
-for class in CameraPictures EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
+for class in EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
 for class in AssemblyWallsTests HandOverListTests HandoverTests LargeTextTests PicturesTests PlacesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules
@@ -26,5 +27,9 @@ for class in NoDeadEndTests; do # the whole first session at each of its taps (T
   seventh+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 seventh+="|FullyQualifiedName~Game.Effects.Tests." rest+="&FullyQualifiedName!~Game.Effects.Tests." # the light of every Arts and every Skill (T-179)
-case ${CHECK_PART:-all} in client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${third:1}") ;; client-6) only=(--filter "${sixth:1}") ;; client-7) only=(--filter "${seventh:1}") ;; client-4) only=(--filter "${rest:1}") ;; *) only=() ;; esac
+# Whoever looks at a picture of Git LFS runs in "config", the one part that has them (T-268): elsewhere such a test is skipped or sees nothing. scripts/tests/test_check_parts.py names who is missing.
+for class in Client.Tests.HeroRoomTests Client.Tests.StagePictures Impact.Tests.CameraPictures Impact.Tests.ShowcaseFilm Menu.Tests.BannerArtTests Menu.Tests.HeroArtTests UiKit.Tests.GalleryTests UiKit.Tests.KitTests UiKit.Tests.PaintedTests Units.Tests.TeamStripTests; do
+  pictures+="|FullyQualifiedName~Game.$class." rest+="&FullyQualifiedName!~Game.$class."
+done
+case ${CHECK_PART:-all} in config) only=(--filter "${pictures:1}") ;; client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${third:1}") ;; client-6) only=(--filter "${sixth:1}") ;; client-7) only=(--filter "${seventh:1}") ;; client-4) only=(--filter "${rest:1}") ;; *) only=() ;; esac
 timed dotnet test client/Dotnet/Tests "${only[@]}"

@@ -9,10 +9,24 @@ ran() {
   log=$(log_file "$name")
   "$@" > "$log" 2>&1 || code=$?
   if [ $code = 0 ] && ! grep -qE "$want" "$log"; then echo "check: it ended well, but no test ran: $*"; code=1; fi
+  if [ $code = 0 ] && [ -n "${GITHUB_ACTIONS:-}" ] && ! none_skipped "$log"; then code=1; fi
   if [ -n "${GITHUB_ACTIONS:-}" ]; then cat "$log" # its machine and the file are gone afterwards, so there the whole log is what it prints
   elif [ $code = 0 ]; then short_green "$want" "$log" "$(cut -c1-100 <<< "$name")"
   else short_red "$log"; fi
   [ $code = 0 ] || { echo "check: FAILED ($*)"; exit 1; }
+}
+# none_skipped <log>: is there no test that was skipped, but for those on the list with their reasons? On GitHub a skipped one is red (T-268): 20 of them
+# looked green for days, because nobody reads the log of a green part.
+none_skipped() {
+  local names unknown count
+  names=$(grep -E '^ +Skipped [^:]|\.\.\. skipped ' "$1" || true)
+  unknown=$(grep -vF -f <(sed -nE '/^#/d; s/ # .*//p' scripts/check.d/skipped.txt) <<< "$names" || true)
+  if [ -n "$unknown" ]; then
+    echo "check: skipped, and not on the list with a reason (scripts/check.d/skipped.txt):"; sed 's/^ */  /' <<< "$unknown"; return 1
+  fi
+  # Some ways to run tests say only how many.
+  count=$(grep -oE 'Skipped: +[0-9]+|skipped=[0-9]+' "$1" | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n + 0 }' || true)
+  if [ "$count" -gt "$(grep -c . <<< "$names" || true)" ]; then echo "check: $count tests were skipped, and the log does not name them all. Nobody can say why"; return 1; fi
 }
 # timed <command...>: "ran" for one "dotnet test", and then which test classes took longest. The parts of the check are cut by that.
 # When no test begins or ends for so long, one hangs: the run ends, is red and says "The test running when the crash occurred" with its name.

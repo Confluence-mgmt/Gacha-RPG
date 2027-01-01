@@ -25,9 +25,10 @@ for step in scripts/check.d/[0-9]*.sh; do
     scripts/check.d/[123]*) owner=rules ;;
     scripts/check.d/40-server.sh) owner=server-1:server-2:server-3:server-4:server-5:server-6:server-7:server-8 ;;
     scripts/check.d/45-client-server.sh) owner=client-5 ;; # it builds the server
-    scripts/check.d/50-client.sh) owner=client-1:client-2:client-3:client-4:client-6:client-7 ;;
+    scripts/check.d/50-client.sh) owner=client-1:client-2:client-3:client-4:client-6:client-7:config ;; # in config those that look at pictures
     scripts/check.d/60-art.sh) owner=art ;;
     scripts/check.d/65-economy.sh) owner=client-6 ;; # up to two and a half minutes
+    scripts/check.d/69-poses.sh) owner=config ;; # it needs the pictures too
     *) owner=tools ;;
   esac
   case all:$owner: in *"$part":*) ;; *) continue ;; esac
