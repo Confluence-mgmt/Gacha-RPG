@@ -37,7 +37,7 @@ namespace Game.FirstSession
         /// <summary>In ticks. From the tap of the last lesson until he is free, so that he sees the giant break.</summary>
         private const int SeesItBreak = 60;
 
-        /// <summary>In seconds. All that flies has gone before that; if something ever stayed, the lesson still comes.</summary>
+        /// <summary>In seconds. All that flies has gone before that; if something ever stayed, the lesson still comes. Counted while the display runs: as long as he reads a card or a cut-in holds the time, nothing can fly away.</summary>
         internal const float LongestClear = 3;
 
         /// <summary>In milliseconds of the fight. The longest way from one lesson to the next is about a third of it.</summary>
@@ -133,7 +133,7 @@ namespace Game.FirstSession
             // At least one picture goes by: what the last tick brought is on the glass only then.
             if (!Fight.IsOver && (isNew || (Fight.HasFlying && _clears < LongestClear)))
             {
-                if ((Fight.Clock.Holds & Hold.Player) == 0) _clears += Math.Max(.001f, seconds);
+                if (!Fight.Clock.IsHeld) _clears += Math.Max(.001f, seconds);
                 Fight.Clock.RunsOut = true;
                 return;
             }

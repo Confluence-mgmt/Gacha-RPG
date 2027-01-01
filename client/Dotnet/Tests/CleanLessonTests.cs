@@ -86,6 +86,30 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>He rests his finger on a card while the field is being cleared: the time stands, nothing can fly away, and those seconds do not count. Else the lesson would come with all the fire.</summary>
+        [Test]
+        public void ReadingACardDoesNotEndTheClearing()
+        {
+            var scene = new Scene();
+            var (fight, lessons) = (scene.Desk.Fight, scene.Desk.Lessons);
+            while (!lessons.Waits) scene.Pass();
+            scene.Desk.Tap(lessons.Column);
+            while (!(fight.Clock.RunsOut && fight.HasFlying)) scene.Pass();
+            fight.Clock.Set(Hold.Reading, true);
+            for (var t = 0f; t < 2 * OpeningLessons.LongestClear; t += 1f / 30)
+            {
+                scene.Pass();
+                Assert.IsFalse(lessons.Waits, "with the field still full");
+            }
+            fight.Clock.Set(Hold.Reading, false);
+            for (var t = 0f; !lessons.Waits; t += 1f / 30)
+            {
+                scene.Pass();
+                Assert.Less(t, OpeningLessons.LongestClear + .5f);
+            }
+            CollectionAssert.IsEmpty(scene.Flies().ToArray());
+        }
+
         /// <summary>Each kind of thing says by itself that it flies. Numbers mostly outlast the fire, so the lesson alone would not show that the fire was forgotten.</summary>
         [Test]
         public void FireAloneIsSomethingThatFlies()

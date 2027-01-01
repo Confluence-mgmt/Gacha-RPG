@@ -8,10 +8,10 @@ with all these faults: `docs/pictures/T-254/` (branch `claude/T-254-first-play`)
 |---|---|---|---|
 | [1](1-lesson.jpg) | The lesson waited with the fire of the skill frozen over the giant | First all that flies ends, then the time stands | `CleanLessonTests` |
 | [2](2-numbers.jpg) | A cut-in stopped numbers half way: "126,6" | Whole at once, and it stays so. The three blows in the picture are set up by hand, to have the same moment twice | `WholeNumberTests` |
-| [3](3-speakers.jpg) | Maren and four others were a gem | Everybody who speaks has a picture of his own | `SpeakerTests` |
+| [3](3-speakers.jpg) | Maren and four others were a gem | Everybody who speaks has a picture of his own , the three marshals three outlines of their own | `SpeakerTests` |
 | [4](4-team.jpg) | Painted, in an arch and as pixels, side by side | All painted, on one line, true to each other, whole | `TeamStageTests` |
 | [5](5-drops.jpg) | Empty, "x0" twice, a heading over nothing, small finds | Large finds with their names, nothing that is missing | `DropsPageTests` |
-| [6](6-card.jpg) | A name on black, and black after "Send" | The place, who waits there, stars and name; the gate with its portal | `NeverBlackTests` |
+| [6](6-card.jpg) | A name on black, and black after "Send" | The place, who waits there, stars and name; the gate with its portal; and a box with "Try again" when a file cannot be read | `NeverBlackTests` |
 | [7](7-first-fights.jpg) | A bare lower third, and Auto on by itself | Places say what belongs there, a light on a card for whoever does nothing, Auto is explained after 1-3 | `FirstFightsTests` |
 | [8](8-weapon.jpg) | "3,942% Neutral damage (Magic), one enemy" and a staff | One plain line, the glass ball as in the fight, the numbers on a tap | `FirstWeaponTests` |
 

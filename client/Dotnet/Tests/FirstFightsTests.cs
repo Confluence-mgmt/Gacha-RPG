@@ -7,6 +7,7 @@ using Game.Config;
 using Game.Contracts;
 using Game.FirstSession;
 using Game.FirstSession.Tests;
+using Game.Impact;
 using Game.Menu.Tests;
 using Game.Quests;
 using Game.Sim;
@@ -80,21 +81,41 @@ namespace Game.Client.Tests
 
         /// <summary>Who plays wins all three. Who does nothing sees which card to tap, and is helped before he loses.</summary>
         [Test]
-        public void ByHandNobodyIsLost([Values("plays", "does what the light says", "nothing")] string kind, [ValueSource(nameof(Stages))] string stage, [Values("u08 u05 u14 u07", "u07 u04 u10 u15", "u10 u14 u15 u05")] string team)
+        public void ByHandNobodyIsLost([Values("plays", "does what the light says", "taps once in 14 s", "taps once in 8 s", "nothing")] string kind, [ValueSource(nameof(Stages))] string stage, [Values("u08 u05 u14 u07", "u07 u04 u10 u15", "u10 u14 u15 u05")] string team)
         {
             var fight = Order(stage, team).Start(PaperMenu.Config);
             var overlay = Over(fight, PaperMenu.Glasses[1].Glass);
             var hints = new FirstFightHints(overlay, PaperMenu.Words);
+            // With the cut-ins, joined as the Battle scene joins them: each swipe holds the time at once, and its order waits for the end of that.
+            var show = new ImpactShow(fight, PaperMenu.Config.Impact!, PaperMenu.Config.Combat.CutIn, new SeenCutIns(null, _ => { }), 0);
+            var size = PaperMenu.Glasses[1].Glass;
+            show.Fit(new FieldLayout(size.Width, size.Height, size.Below, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            overlay.Hands.Called += (column, level, isSoon) => show.Swipe(overlay.Hands.UnitOf(column), level, isSoon);
+            overlay.Hands.Dropped += column => show.Drop(overlay.Hands.UnitOf(column));
+            var (stood, at, swipes, every) = (0f, -1, 0, kind == "taps once in 14 s" ? 14 : kind == "taps once in 8 s" ? 8 : 0);
             Assert.IsFalse(overlay.IsAuto, "his own hands");
             var (seconds, first, lit) = (0f, float.NaN, 0);
             for (var i = 0; !fight.IsOver; i++)
             {
                 Assert.Less(seconds, 120);
                 fight.Pass(1f / 30);
+                show.Draw(1f / 30);
                 overlay.Draw(1f / 30);
                 hints.Pass(1f / 30);
                 seconds += 1f / 30;
-                if (hints.Column >= 0)
+                (stood, at) = (fight.State.Tick == at ? stood + 1f / 30 : 0, fight.State.Tick);
+                Assert.Less(stood, 8, "the fight stands still, held by " + fight.Clock.Holds);
+                if ((fight.Clock.Holds & Hold.CutIn) != 0)
+                {
+                    swipes++;
+                    Assert.IsNull(hints.Layout(), "no light over a cut-in");
+                }
+                if (every > 0 && !overlay.IsAuto && i % (30 * every) == 30 * every - 1)
+                {
+                    var can = Enumerable.Range(0, 4).FirstOrDefault(c => overlay.Hands.RefusalOf(c, ActionSlot.Skill) == ActionRefusal.None);
+                    overlay.Hands.Tapped(new TouchPlace(PlaceKind.Card, can));
+                }
+                if (hints.Layout() != null)
                 {
                     if (float.IsNaN(first)) first = seconds;
                     lit++;
@@ -103,7 +124,8 @@ namespace Game.Client.Tests
                     Assert.AreEqual(!hints.IsArts, layout.Elements.Any(e => e.Id == "Tap"));
                     Assert.AreEqual(ActionRefusal.None, overlay.Hands.RefusalOf(hints.Column, hints.IsArts ? ActionSlot.Arts : ActionSlot.Skill), "it can be done");
                 }
-                if (kind == "plays" && i % 15 == 0)
+                // Not while a cut-in holds the time: each swipe then calls one more, and as long as he goes on the time stands. That is the swipe's own (T-258), and not what is asked here.
+                if (kind == "plays" && i % 15 == 0 && (fight.Clock.Holds & Hold.CutIn) == 0)
                 {
                     var column = i / 15 % 4;
                     if (Readiness.ArtsLevel(overlay.Mine[column].Unit) > 0) overlay.Hands.Flicked(column);
@@ -118,7 +140,8 @@ namespace Game.Client.Tests
             Assert.AreEqual(BattleOutcome.Victory, fight.State.Outcome);
             if (kind == "plays") Assert.AreEqual(0, lit, "whoever plays is not told how");
             else Assert.Less(first, 12, "the light comes soon");
-            Assert.AreEqual(kind == "nothing", overlay.IsAuto, "only whoever does nothing at all is helped");
+            Assert.AreEqual(kind != "plays" && kind != "does what the light says", overlay.IsAuto, "whoever lets most of it go by is helped, and nobody else");
+            if (kind == "plays") Assert.Greater(swipes, 0, "his Arts had their cut-ins");
         }
 
         /// <summary>A player who has been through the session, and a fight with others, get none of it.</summary>

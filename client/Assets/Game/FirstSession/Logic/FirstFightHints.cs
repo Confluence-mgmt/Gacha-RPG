@@ -19,9 +19,12 @@ namespace Game.FirstSession
         /// <summary>So long he taps nothing though something can be done, in milliseconds of the fight.</summary>
         public const int HintAfter = 4000, NextHintAfter = 1200, HelpAfter = 15_000;
 
+        /// <summary>So much of the time in which something could be done he lets go by in all, each time counted from HintAfter on. Whoever taps once every 14 seconds loses as surely as whoever never does.</summary>
+        public const int MissesMost = HelpAfter - HintAfter;
+
         private readonly Overlay _overlay;
         private readonly StringTable _words;
-        private int _lastTap, _heard, _could = -1;
+        private int _lastTap, _heard, _could = -1, _before, _missed;
         private float _since;
         private bool _follows; // he has tapped while a light was there: then the next one comes sooner
 
@@ -45,6 +48,8 @@ namespace Game.FirstSession
         {
             _since += seconds;
             var tick = Fight.State.Tick;
+            var passed = tick - _before;
+            _before = tick;
             for (; _heard < Fight.Inputs.Count; _heard++) (_lastTap, _follows) = (tick, _follows || Column >= 0);
             if (Fight.IsOver || _overlay.IsAuto || Fight.Moment.Kind != MomentKind.None)
             {
@@ -52,11 +57,18 @@ namespace Game.FirstSession
                 if (Fight.Moment.Kind != MomentKind.None) _lastTap = tick; // he watches who comes
                 return;
             }
+            // A swipe counts in the moment it is made: its cut-in holds the time, and the order comes only after it.
+            for (var i = 0; i < _overlay.Mine.Count; i++)
+            {
+                if (_overlay.Hands.LevelOf(i) == 0) continue;
+                (_lastTap, _follows, Column) = (tick, _follows || Column >= 0, -1);
+                return;
+            }
             var idle = (tick - _lastTap) * 1000 / SimInfo.TicksPerSecond;
-            if (idle >= HelpAfter && !Fight.Clock.IsHeld)
+            if ((idle >= HelpAfter || _missed * 1000 / SimInfo.TicksPerSecond >= MissesMost) && !Fight.Clock.IsHeld)
             {
                 _overlay.Hands.Tapped(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Auto)); // his own button, so he sees it go on and can turn it off
-                (_lastTap, Column) = (tick, -1);
+                (_lastTap, Column, _missed) = (tick, -1, 0);
                 return;
             }
             // The waiting counts from when something could be done: before that there is nothing he has missed.
@@ -64,7 +76,9 @@ namespace Game.FirstSession
             for (var i = 0; i < _overlay.Mine.Count; i++) can |= Can(i, ActionSlot.Skill) || Can(i, ActionSlot.Arts);
             if (!can) _could = -1;
             else if (_could < 0) _could = tick;
-            if (!can || (tick - Math.Max(_lastTap, _could)) * 1000 / SimInfo.TicksPerSecond < (_follows ? NextHintAfter : HintAfter))
+            var waits = (tick - Math.Max(_lastTap, _could)) * 1000 / SimInfo.TicksPerSecond;
+            if (can && waits >= HintAfter) _missed += passed;
+            if (!can || waits < (_follows ? NextHintAfter : HintAfter))
             {
                 Column = -1;
                 return;
@@ -79,8 +93,8 @@ namespace Game.FirstSession
 
         private bool Can(int column, ActionSlot slot) => _overlay.Hands.RefusalOf(column, slot) == ActionRefusal.None;
 
-        /// <summary>Another one: what Layout says has other parts now.</summary>
-        public (int, bool) Shown => (Fight.Clock.IsHeld && (Fight.Clock.Holds & Hold.Player) != 0 ? -1 : Column, IsArts);
+        /// <summary>Another one: what Layout says has other parts now. None over the page behind Menu and over a cut-in.</summary>
+        public (int, bool) Shown => (Fight.Clock.IsHeld && (Fight.Clock.Holds & (Hold.Player | Hold.CutIn)) != 0 ? -1 : Column, IsArts);
 
         /// <summary>Null: nothing. None of its parts takes a finger: that goes to the card below.</summary>
         public ScreenLayout? Layout()

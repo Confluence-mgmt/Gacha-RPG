@@ -19,7 +19,7 @@ No code. One more entry under `scenes` in `config/story.json`, and its words in 
 
 A new speaker is one more entry under `speakers`: his element, and his picture if there is one. The picture lies in `Resources/Looks/Plain/Pictures`; `width` and
 `height` are its size on a screen 1080 wide, `middle` says how far from its left edge the body stands. **Everybody who speaks needs one of his own** (`SpeakerTests`, T-266): only when the app
-cannot load it the sign of the element and the name stand there. The three marshals are our painted giant in three colors (`Preview~/marshals.py`) until each is painted.
+cannot load it the sign of the element and the name stand there. The three marshals are three giants that we own, each with an outline of his own and the color of his element (`Preview~/marshals.py`), until T-261 paints them; `SpeakerTests` compares the outlines, so nobody is somebody else in another color.
 
 **Names.** A unit of `config/units.json` has the name that every screen calls it. For anybody else `story.name.[id]` is a stopgap. When he becomes a unit,
 `SceneTests.NobodyHasTwoNames` is red until that line is gone. Dorrin (`u07`) is such a case today. A boss points at his

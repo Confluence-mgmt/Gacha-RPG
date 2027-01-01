@@ -6,8 +6,8 @@
     { "id": "u02", "element": "water", "picture": { "id": "figure_u02", "width": 1000, "height": 1613, "middle": 560 } },
     { "id": "u05", "element": "light", "picture": { "id": "figure_u05", "width": 980, "height": 1581, "middle": 560 } },
     { "id": "gorvane", "element": "fire", "picture": { "id": "story_gorvane", "width": 1380, "height": 1360, "middle": 560 } },
-    { "id": "maelis", "element": "water", "picture": { "id": "story_maelis", "width": 1380, "height": 1360, "middle": 560 } },
-    { "id": "harrec", "element": "earth", "picture": { "id": "story_harrec", "width": 1380, "height": 1360, "middle": 560 } }
+    { "id": "maelis", "element": "water", "picture": { "id": "story_maelis", "width": 1267, "height": 1400, "middle": 590 } },
+    { "id": "harrec", "element": "earth", "picture": { "id": "story_harrec", "width": 1320, "height": 1360, "middle": 560 } }
   ],
   "scenes": [
     { "stage": "s1_1", "when": "before", "left": "u01", "right": "u02", "lines": [

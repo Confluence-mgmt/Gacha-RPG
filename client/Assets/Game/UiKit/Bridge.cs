@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Game.App;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ namespace Game.UiKit
     [DisallowMultipleComponent]
     public sealed class Bridge : MonoBehaviour
     {
+        private SceneFrame _frame = null!;
         private KitScreen? _screen;
         private Func<bool> _isThere = () => true;
         private float _since;
@@ -16,11 +18,25 @@ namespace Game.UiKit
         public static Func<bool> Still { get; set; } = () => false;
 
         /// <param name="isThere">Asked with each picture. Once it says yes the bridge goes.</param>
-        public static void Open(SceneFrame frame, Func<bool> isThere)
+        public static Bridge Open(SceneFrame frame, Func<bool> isThere)
         {
             var bridge = frame.gameObject.AddComponent<Bridge>();
-            bridge._isThere = isThere;
+            (bridge._frame, bridge._isThere) = (frame, isThere);
             bridge._screen = KitScreen.Open(frame, BridgeLayout.Make(), KitSystem.Menu, Way.Fade, layer: BridgeLayout.Layer);
+            return bridge;
+        }
+
+        /// <summary>What the scene waits for could not be read. Done when he taps the button.</summary>
+        public Task AskAsync(string title, string body, string retry)
+        {
+            var tapped = new TaskCompletionSource<bool>();
+            var asks = KitScreen.Open(_frame, BridgeLayout.Asks(title, body, retry), KitSystem.Menu, Way.PopUp, layer: BridgeLayout.Layer + 1);
+            asks.Tapped += id =>
+            {
+                if (id != BridgeLayout.Retry || !tapped.TrySetResult(true)) return;
+                asks.Close(); // it takes itself away
+            };
+            return tapped.Task;
         }
 
         private void Update()
