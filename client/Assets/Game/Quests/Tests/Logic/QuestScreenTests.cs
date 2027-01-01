@@ -159,7 +159,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual("New", _menu.Part("Chapter/2").Flag);
             Assert.IsNull(_menu.Part("Chapter/3").Flag);
             Tap("Chapter/3");
-            Assert.AreEqual("It opens when you have won Saint Maelis.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Assert.AreEqual("Win the stage \"Saint Maelis\" to open it.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
             Tap("Close");
 
             Tap("Chapter/1");

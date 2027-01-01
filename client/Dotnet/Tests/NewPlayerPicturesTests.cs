@@ -100,5 +100,20 @@ namespace Game.Client.Tests
                     }
                 }
         }
+
+        [Test]
+        public void RankUp()
+        {
+            foreach (var (name, glass) in Glasses)
+            {
+                using var menu = new PaperMenu(glass, HomePlaces.All());
+                menu.Start();
+                menu.Tap("Close");
+                menu.Pass(1000);
+                menu.Desk.Open(new Game.Results.RankUpPopUp(new RankEarned { Before = new RankProgress { Rank = 1 }, After = new RankProgress { Rank = 2 }, Energy = new EnergyInfo { Points = 23, Cap = 23 } }));
+                menu.Pass(2000);
+                Write(menu, "rank", name);
+            }
+        }
     }
 }

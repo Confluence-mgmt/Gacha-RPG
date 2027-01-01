@@ -36,6 +36,7 @@ namespace Game.SummonScreens
         public const string CardHero = "summon.card_hero";
         public const string CardSure = "summon.card_sure";
         public const string SureAt = "summon.sure_at";
+        public const string SureEach = "summon.sure_each";
         public const string SureNow = "summon.sure_now";
         public const string FeaturedWithin = "summon.featured_within";
         public const string FeaturedNext = "summon.featured_next";

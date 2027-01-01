@@ -200,7 +200,7 @@ namespace Game.Units.Tests
             CollectionAssert.AreEqual(new[]
             {
                 "Ignites this unit for 180s",
-                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. If lit, raises the flame of this unit to stage 2. Break 2000.",
+                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. If lit, raises the flame of this unit to stage 2. Boss Break bar -2,000.",
             }, Says("x_true"));
         }
 

@@ -6,7 +6,7 @@ This page is written by a program, `tools/economy`. It lets 1,000 invented playe
 
 - **Yes.** A free player who comes every day awakens a unit in the first week. 100% do by day 7, the middle one on day 3.
 - **Yes.** He wins a Weekly Raid within three weeks. 100% do by day 21, the middle one on day 15.
-- **Yes.** He gets about 600 free crystals in the first month, and 200 to 240 in each one after it. He gets 601 in month 1, 224 in month 2, 224 in month 3, on average over 7 start dates.
+- **Yes.** He gets about 600 free crystals in the first month, and 200 to 240 in each one after it. He gets 600 in month 1, 224 in month 2, 224 in month 3, on average over 7 start dates.
 - **No.** Everything that comes in is also good for something, still in the last month. These only pile up: gold, soul, break stone, enhance large, enhance small, giant fire fragment, xp big.
 - **Yes.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 82% won by hand and 76% on auto, fire giant first 100% won by hand and 100% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
 
@@ -21,16 +21,16 @@ Plays on 55 of 100 days, 20 minutes. Pays nothing.
 |  | Day 1 | Day 7 | Day 30 | Day 90 |
 |---|---:|---:|---:|---:|
 | Player rank | 1 | 7 | 12 | 18 |
-| Story stages won | 1 | 37 | 60 | 60 |
-| Level of the team | 10 | 63 | 70 | 80 |
-| Awakened units | 0 | 0 | 1 | 2 |
+| Story stages won | 1 | 38 | 60 | 60 |
+| Level of the team | 10 | 63 | 70 | 75 |
+| Awakened units | 0 | 0 | 1 | 1 |
 | Ascended units | 0 | 0 | 0 | 0 |
 | Units pulled | 0 | 0 | 55 | 110 |
 | Equipment pulled | 0 | 0 | 0 | 11 |
-| Free crystals so far | 4 | 73 | 287 | 556 |
-| Crystals in hand | 4 | 49 | 36 | 26 |
-| Gold in hand | 27,400 | 218,550 | 868,800 | 2,310,150 |
-| Souls in hand | 0 | 0 | 21 | 122 |
+| Free crystals so far | 4 | 73 | 284 | 556 |
+| Crystals in hand | 4 | 50 | 36 | 25 |
+| Gold in hand | 27,400 | 204,050 | 854,050 | 2,181,300 |
+| Souls in hand | 0 | 0 | 21 | 127 |
 
 ### Free, every day
 
@@ -47,8 +47,8 @@ Plays every day, 75 minutes. Pays nothing.
 | Equipment pulled | 0 | 0 | 0 | 11 |
 | Free crystals so far | 96 | 366 | 558 | 1,020 |
 | Crystals in hand | 52 | 16 | 8 | 20 |
-| Gold in hand | 239,700 | 2,489,450 | 5,436,050 | 17,755,800 |
-| Souls in hand | 0 | 55 | 235 | 2,901 |
+| Gold in hand | 239,700 | 2,471,450 | 5,294,650 | 17,229,750 |
+| Souls in hand | 0 | 56 | 235 | 2,900 |
 
 ### Buys the Monthly Card
 
@@ -65,8 +65,8 @@ Plays every day, 75 minutes. Pays for: Starter Pack, Monthly Card, at once, Mont
 | Equipment pulled | 0 | 0 | 0 | 11 |
 | Free crystals so far | 97 | 366 | 558 | 1,020 |
 | Crystals in hand | 79 | 2 | 21 | 46 |
-| Gold in hand | 240,600 | 2,272,100 | 6,148,300 | 21,055,000 |
-| Souls in hand | 0 | 81 | 513 | 3,887 |
+| Gold in hand | 240,600 | 2,254,100 | 5,995,050 | 20,534,750 |
+| Souls in hand | 0 | 81 | 515 | 3,892 |
 
 ### Big spender
 
@@ -83,7 +83,7 @@ Plays every day, 200 minutes. Pays for: Starter Pack, Monthly Card, at once, Mon
 | Equipment pulled | 0 | 0 | 0 | 66 |
 | Free crystals so far | 284 | 383 | 575 | 1,051 |
 | Crystals in hand | 64 | 24 | 23 | 32 |
-| Gold in hand | 662,300 | 6,580,050 | 17,083,950 | 47,899,100 |
+| Gold in hand | 662,300 | 6,562,050 | 16,927,950 | 47,383,100 |
 | Souls in hand | 44 | 121 | 2,379 | 9,708 |
 
 ## When something happens for the first time
@@ -106,7 +106,7 @@ Of the free player who comes every day, on average over 7 start dates, 4 days ap
 | first battle together | 100 | 0 | 0 |
 | login | 84 | 54 | 54 |
 | missions | 113 | 51 | 52 |
-| shops | 83 | 65 | 64 |
+| shops | 83 | 64 | 64 |
 | story goals | 180 | 0 | 0 |
 
 ## What the visits decide
@@ -121,19 +121,19 @@ The same free player who comes every day, with nothing changed but his visits. M
 
 ## What stands out
 
-- gold can only grow. In the last month free_daily got 6,626,063 each and used 271,140, card_buyer got 7,897,067 each and used 263,975, big_spender got 16,084,942 each and used 452,350.
+- gold can only grow. In the last month free_daily got 6,628,223 each and used 449,720, card_buyer got 7,894,759 each and used 438,175, big_spender got 16,084,942 each and used 632,350.
   - What would repair it: No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 200,000 gold. One a month would use about 3 of 100 that a free daily player gets, so growing has to cost more as well (T-145).
-- soul can only grow. In the last month free_daily got 1,468 each and used 105, card_buyer got 1,807 each and used 93, big_spender got 3,753 each and used 25.
+- soul can only grow. In the last month free_daily got 1,468 each and used 104, card_buyer got 1,808 each and used 90, big_spender got 3,753 each and used 25.
   - What would repair it: No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened at once uses 30 souls. Even one a month would use only 2 of 100 that a free daily player gets, so the Giant Boss then has to give fewer, or growing has to cost more (T-145).
 - break stone can only grow. In the last month big_spender got 56 each and used 0.
   - What would repair it: A unit takes 5 breaks since it ends at Awakened (R79), and not 7, so the units of a player are full in the second month. A free daily player gets 15 stones in a month. Three new units a month would use them, or a shop line that takes them, or the raids have to give fewer.
-- enhance large can only grow. In the last month free_daily got 791 each and used 68, card_buyer got 959 each and used 71, big_spender got 1,898 each and used 188.
+- enhance large can only grow. In the last month free_daily got 791 each and used 68, card_buyer got 958 each and used 70, big_spender got 1,898 each and used 188.
   - What would repair it: The same as enhance small. The guild shop also sells them, to players who have too many already.
-- enhance small can only grow. In the last month free_daily got 3,261 each and used 307, card_buyer got 4,013 each and used 319.
+- enhance small can only grow. In the last month free_daily got 3,533 each and used 307, card_buyer got 4,288 each and used 316.
   - What would repair it: As with the gold: all equipment that the units wear is at its highest level. New units bring new places for equipment. Recipes for more than the three-star copies would help too.
 - giant fire fragment can only grow. In the last month free_daily got 283 each and used 0, card_buyer got 352 each and used 0, big_spender got 735 each and used 0.
   - What would repair it: Awakening costs 5, a daily player gets about 280 a month, and only two of the ten units use them at all. It needs a second use, for example a shop line or a recipe that takes them.
-- xp big can only grow. In the last month free_casual got 7,029 each and used 387, free_daily got 21,011 each and used 1,074, card_buyer got 21,277 each and used 950, big_spender got 21,363 each and used 252.
+- xp big can only grow. In the last month free_casual got 7,078 each and used 380, free_daily got 21,002 each and used 992, card_buyer got 21,282 each and used 853, big_spender got 21,363 each and used 238.
   - What would repair it: No single number does it. The game has ten heroes, and after about two months everything that a player needs for those he has is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that goes to level 90 uses about 1,830 of these. One a month would use a little less than a tenth of what a free daily player gets, so that alone does not turn it green: the stages also have to give fewer, or a second use is needed.
 - Nobody ever got any of these: kite ribbon, giant dark fragment, giant water fragment, large dark, large light, medium dark, medium light, small dark, small earth, small fire, small light, small water, xp dark, xp light.
 - The config itself says that these have no use yet, so they are not counted as a fault: raid core.

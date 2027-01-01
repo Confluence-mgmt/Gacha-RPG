@@ -227,7 +227,7 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | `contentBp` | one for each level, found with the balance tool: the kits are strong for low levels, and those of T-134 the more so at 50 and above. It weakens both sides, and the tool makes up for it in the power of the enemies |
 | Health shares, breaks and bodies of the new enemies | those of the first fight, the story bosses with 24,000 break and a big attack of 35% (spec 6.10) |
 | `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
-| 1-1 | surely XP, a Worn Breach Spear and a Worn Storm Glass, so that each starter can grow and wear something: Garrick in his first place, Dorrin and Pell in their second |
+| 1-1 | surely XP, a Old Breach Spear and a Old Storm Glass, so that each starter can grow and wear something: Garrick in his first place, Dorrin and Pell in their second |
 | Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
 | Starters | `u07`, `u08`, `u10` (`docs/tickets/first-ten.md`): a tank, a debuffer and a fighter, and one of each damage type at least |
 | `freeSummon` | the seven units of the standard banner with the same chance. An Awakened one is pulled as 5 stars |
