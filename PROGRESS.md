@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T17:02Z | T-269: two suites of Unity's run do not finish since 5a811b34; the lesson repair is proved
+Heartbeat: 2027-01-01T18:40Z | T-268 is merged: no gap in the fast check, tests dealt out anew
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,13 +20,11 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | 389 (script for the first fight, round two) | builder ghTfmweVCHNvvoqCY. Three glasses played on aea7e432: no dead end, findings handed out. Next: robot run 53162479442 on c7291bd9, the Arts lesson three ways first; films only on `claude/T-254-first-play` |
-| T-266 what the first play found | 383, two faults left | builder gh2ckLd7XJti15bCB repairs, third look only at those points |
-| T-264 an Arts looks finished, and the line uses the stage | 385 | local worker. Everybody in the right third, flat violet ground, grey box, half dark field after a dropped Arts, 22 s standstill when somebody keeps swiping; goal 7 of 10, two rounds of judges left |
-| T-250 the pages after the kit | 393 at 505667c6 | review by konH5nsuMPmCFn9zS |
-| T-267 what a new player can do with what opens | 394 at fc7f78ea, holds 383 | review by kiRaBj12y7YwH5G3V; merges after T-266 |
-| T-268 no gap in the fast check | builder kGe2WyiKJLk9634Y1 | 20 picture tests are skipped there without a word; layout and list checks before a train |
-| T-269 Unity's run is whole again and quick | new | the summon tests crash Unity and the Impact tests are cut off since 5a811b34: read how a run ENDED for each suite, not only its red tests |
+| T-254 a robot plays the real app, film and sound | merged tools (PR 389) | builder ghTfmweVCHNvvoqCY: the Arts lesson works three ways on c7291bd9; hunts a crash at the summon (none in 25 summons), then fifteen minutes. Next build: robot run on 074f2c57 |
+| T-264 an Arts looks finished, and the line uses the stage | 385 at 70709ce2 | local worker: films and two judges, then join main (clash in OpeningLessons.cs), review. Merges after T-269 |
+| T-250 the pages after the kit | 393 at defc2e85, check green | reviewer konH5nsuMPmCFn9zS on round two, builder jaGeXuWLAphtVBx7a |
+| T-267 what a new player can do with what opens | 394 at 6f84bda0, check green | reviewer kiRaBj12y7YwH5G3V on round two, builder kQihoUxCe3rutLL3w |
+| T-269 Unity's run is whole again and quick | 396 at cbf978e6 | reviewer hCMyyQzHkkaJ1DWni: the last lines still call a cut report whole. Since 5a811b34 summon tests crashed Unity (only without a graphics device, says the builder) and Impact was cut off |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 
