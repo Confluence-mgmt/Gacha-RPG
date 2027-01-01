@@ -58,6 +58,13 @@ namespace Game.Impact
         /// </summary>
         private const float GoesAlong = 420;
 
+        /// <summary>Two who wait stand so far apart that no more than this of the smaller one is hidden. Whoever moved for another one stays there until he is free by himself, and a little more.</summary>
+        private const float OverAnother = .2f, FreeAgain = .05f;
+        private const float StepAside = 50, StepDown = 40;
+
+        /// <summary>Half of a drawing with its weapon, beside half of the body, and how far the feet stay from the lower edge of what is seen.</summary>
+        private const float WithHisWeapon = 1f, AboveTheEdge = 24;
+
         private readonly Fight _fight;
         private readonly Seat[] _seats;
         private int _newest;
@@ -125,6 +132,7 @@ namespace Game.Impact
                 else if (!casts && seat.Casts) (seat.Casts, seat.Since, seat.FromX, seat.FromY, seat.HasPlace) = (false, 0, figures[i].StageX, figures[i].StageY, false);
                 seat.Since += seconds;
             }
+            (_left, _right, _low) = (_fight.Gate.View.InField(0, 0).X, _fight.Gate.View.InField(layout.Width, 0).X, _fight.Gate.View.InField(0, layout.FieldHeight).Y - AboveTheEdge);
             for (var i = 0; i < _seats.Length; i++)
             {
                 var figure = figures[i];
@@ -140,6 +148,8 @@ namespace Game.Impact
                 var hasWays = Bodies?.Of(i) != null;
                 if (seat.Casts && seat.HasPlace && !hasWays && seat.Since > Rests && IsInTheWay(seat, i, layout))
                     (seat.HasPlace, seat.IsOnHisWay, seat.Since, seat.FromX, seat.FromY) = (false, true, 0, figure.StageX, figure.StageY);
+                if (seat.Casts && seat.HasPlace && !hasWays && seat.Since > Settles && !seat.HasMoved && FindsRoom(seat, i, layout))
+                    (seat.HasPlace, seat.HasMoved, seat.IsOnHisWay, seat.Since, seat.FromX, seat.FromY) = (false, true, true, 0, figure.StageX, figure.StageY);
                 if (seat.Casts && !seat.HasPlace && !hasWays) Choose(ref seat, i, layout);
                 // Among themselves whoever stands lower is nearer, as everywhere on the field.
                 if (seat.Casts) seat.Order = FirstOrder + ((int)(Part(((hasWays ? Bodies!.Of(i)!.Value.Ground : seat.Y) - layout.BandTop) / (layout.BandBottom - layout.BandTop)) * Rows) * 10) + i;
@@ -147,13 +157,13 @@ namespace Game.Impact
                 if (seat.Casts && (Lowest < 0 || figure.Front < Lowest)) Lowest = figure.Front;
                 if (hasWays) continue;
                 Pose(ref seat, figure);
-                var (x, y) = seat.Casts ? (seat.X, seat.Y) : Beside(i, layout);
+                var (x, y) = seat.Casts ? (seat.X, seat.Y) : ApartFromAll(i, Beside(i, layout), layout);
                 if (!seat.IsOnHisWay)
                 {
                     // He waits. What a boss needs for himself he leaves him, step by step.
                     var step = Glides * seconds;
                     figure.StageX += Math.Min(step, Math.Max(-step, x - figure.StageX));
-                    figure.StageY = y;
+                    figure.StageY += Math.Min(step, Math.Max(-step, y - figure.StageY));
                     continue;
                 }
                 var place = Bare(figure, layout);
@@ -162,6 +172,10 @@ namespace Game.Impact
                 var share = Ease(Part(seat.Since / goes));
                 var over = seat.Since > goes && lands < 1 ? (float)Math.Sin(lands * Math.PI) * TooFar * Math.Sign(x - seat.FromX) * Part(Math.Abs(x - seat.FromX) / 60) : 0;
                 (figure.StageX, figure.StageY) = (seat.FromX + ((x - seat.FromX) * share) + over, seat.FromY + ((y - seat.FromY) * share));
+                // Wherever the camera goes meanwhile, he stays on the glass with it.
+                var half = place.Width / 2; // his weapon may go over the edge for a moment: pushed further in he would stand before another one
+                figure.StageX = Math.Max(_left + half - place.X, Math.Min(_right - half - place.X, figure.StageX));
+                figure.StageY = Math.Min(_low - place.FeetY, figure.StageY);
                 if (!seat.Casts && lands >= 1) seat.IsOnHisWay = false;
             }
 
@@ -180,7 +194,7 @@ namespace Game.Impact
         private void Begin(int at)
         {
             ref var seat = ref _seats[at];
-            (seat.Casts, seat.Since, seat.HasPlace, seat.IsOnHisWay, seat.Number) = (true, 0, false, true, ++_newest);
+            (seat.Casts, seat.Since, seat.HasPlace, seat.HasMoved, seat.IsOnHisWay, seat.Number) = (true, 0, false, false, true, ++_newest);
             (seat.FromX, seat.FromY) = (_fight.Figures[at].StageX, _fight.Figures[at].StageY);
         }
 
@@ -215,6 +229,102 @@ namespace Game.Impact
             return (most == 0 ? 0 : Math.Max((place.Width / 2) - place.X, Math.Min(edge - place.X, most)), 0);
         }
 
+        /// <summary>
+        /// Two who wait never stand before each other, and nobody stands half beyond the edge while the camera is near (T-264). He goes up or down the field, or aside, no further than he must.
+        /// </summary>
+        /// <param name="from">So far from his place in the sim he stands already, beside a boss.</param>
+        private (float X, float Y) ApartFromAll(int at, (float X, float Y) from, FieldLayout layout)
+        {
+            ref var seat = ref _seats[at];
+            var figure = _fight.Figures[at];
+            if (!figure.Unit.Alive || !figure.Unit.Present) return from;
+            var me = Bare(figure, layout);
+            float x = me.X + from.X, y = me.FeetY + from.Y;
+            if (Costs(0, 0, at, x, y, me, layout) <= ((seat.AsideX, seat.AsideY) == (0, 0) ? OverAnother : FreeAgain)) (seat.AsideX, seat.AsideY) = (0, 0);
+            else if ((seat.AsideX, seat.AsideY) == (0, 0) || Costs(seat.AsideX, seat.AsideY, at, x, y, me, layout) > OverAnother)
+            {
+                var best = float.PositiveInfinity;
+                for (var column = -4; column <= 6; column++)
+                    for (var row = -6; row <= 8; row++)
+                    {
+                        float aside = column * StepAside, down = row * StepDown;
+                        if (y + down < layout.BandTop || y + down > Math.Max(y, layout.BandBottom + Before)) continue;
+                        var costs = (Costs(aside, down, at, x, y, me, layout) * 5_000) + Math.Abs(aside) + (Math.Abs(down) * .8f);
+                        if (costs < best) (best, seat.AsideX, seat.AsideY) = (costs, aside, down);
+                    }
+            }
+            var half = me.Width / 2 * WithHisWeapon;
+            return (Math.Max(_left + half, Math.Min(_right - half, x + seat.AsideX)) - me.X, Math.Min(_low, y + seat.AsideY) - me.FeetY);
+        }
+
+        /// <summary>How much of the smaller one is hidden when he stands so far aside: behind a friend who waits or works, or before a boss.</summary>
+        private float Costs(float aside, float down, int at, float fromX, float fromY, in FigurePlace me, FieldLayout layout)
+        {
+            var half = me.Width / 2 * WithHisWeapon;
+            float x = Math.Max(_left + half, Math.Min(_right - half, fromX + aside)), y = Math.Min(_low, fromY + down);
+            var most = 0f;
+            for (var i = 0; i < _seats.Length; i++)
+            {
+                var other = _fight.Figures[i];
+                if (i == at || !other.Unit.Alive || !other.Unit.Present) continue;
+                if (other.IsEnemy)
+                {
+                    if (other.IsGiant) most = Math.Max(most, Covers(x, y, me, _fight.Place(layout, other)));
+                    continue;
+                }
+                // Of two who wait the later one makes room, or both would go. Who works is there already.
+                if (!_seats[i].Casts && i > at && Bodies?.Of(i) == null) continue;
+                var place = _seats[i].Casts && _seats[i].HasPlace ? (_seats[i].X, _seats[i].Y) : Bodies?.Of(i) is { } shot ? (shot.HomeX, shot.Ground) : HeStands(other, layout);
+                most = Math.Max(most, Shares(me, x, y, other, place.Item1, place.Item2, 0));
+            }
+            return most;
+        }
+
+        private (float X, float Y) HeStands(Figure other, FieldLayout layout)
+        {
+            var place = _fight.Place(layout, other);
+            return (place.X, place.FeetY);
+        }
+
+        private float _left, _right, _low; // what of the field is seen now
+
+        /// <summary>The camera came near, or a friend came home, and now another one stands before him or he before that one. Then he goes, but only to where it is clearly better.</summary>
+        private bool FindsRoom(Seat seat, int at, FieldLayout layout)
+        {
+            var (x, y) = Seen(at, seat.X, seat.Y, layout);
+            var now = Stacks(at, x, y, layout);
+            if (now <= OverAnother) return false;
+            var had = Stacks(at, x, y, layout, true);
+            Choose(ref seat, at, layout);
+            return Stacks(at, seat.X, seat.Y, layout, true) < had - Better;
+        }
+
+        /// <summary>How much of the smaller one is hidden between him and another one who works on an Arts beside him, without the ways that any of them goes.</summary>
+        /// <param name="withHer">She who has a score sheet counts too, where she is now.</param>
+        private float Stacks(int at, float x, float y, FieldLayout layout, bool withHer = false)
+        {
+            var me = Bare(_fight.Figures[at], layout);
+            var most = 0f;
+            for (var i = 0; i < _seats.Length; i++)
+            {
+                if (i == at || !_seats[i].Casts || (!_seats[i].HasPlace && Bodies?.Of(i) == null) || !_fight.Figures[i].Unit.Alive) continue;
+                var shot = Bodies?.Of(i);
+                if (shot != null && !withHer) continue;
+                var (hisX, hisY) = shot is { } her ? (her.X, her.Ground) : Seen(i, _seats[i].X, _seats[i].Y, layout);
+                most = Math.Max(most, Shares(me, x, y, _fight.Figures[i], hisX, hisY, 0));
+            }
+            return most;
+        }
+
+        /// <summary>A place on the field, as far as the camera lets him have it.</summary>
+        private (float X, float Y) Seen(int at, float x, float y, FieldLayout layout)
+        {
+            var half = Bare(_fight.Figures[at], layout).Width / 2 * WithHisWeapon;
+            return (Math.Max(_left + half, Math.Min(_right - half, x)), Math.Min(_low, y));
+        }
+
+        private const float Settles = .6f, Better = .15f;
+
         /// <summary>The free place nearest to where he stands: one of two columns before the enemy he strikes. Whoever strikes from afar keeps his distance.</summary>
         private void Choose(ref Seat seat, int at, FieldLayout layout)
         {
@@ -232,10 +342,10 @@ namespace Game.Impact
             var side = foe.IsGiant || bare.X >= his.X ? 1 : -1;
             var edge = his.X + (side * Math.Max((BodyShow.Edge * his.Width / 2) + FromTheEdge, ((his.Width * Painted) + (bare.Width * Beyond)) / 2));
             var isClose = me.Unit.Config.Movement.Style is MovementStyle.Melee or MovementStyle.Dash;
-            float best = float.PositiveInfinity, low = bare.Width / 2, high = layout.Width - (bare.Width / 2);
+            float best = float.PositiveInfinity, half = bare.Width / 2 * WithHisWeapon, low = _left + half, high = _right - half;
             // At the edge of the glass there is no room behind the first column: then sooner before the one he strikes than before a friend.
             for (var column = foe.IsGiant ? 0 : -Nearer; column < 7; column++)
-                for (var y = layout.BandTop; y <= layout.BandBottom + Before; y += Row)
+                for (var y = layout.BandTop; y <= Math.Min(_low, layout.BandBottom + Before); y += Row)
                 {
                     var x = Math.Min(high, Math.Max(low, edge + (side * column * Column / 2)));
                     var wanted = isClose ? edge : Math.Max(edge, bare.X);
@@ -260,7 +370,11 @@ namespace Game.Impact
                     Takes(i, home.X + _fight.Figures[i].RunUp, home.FeetY, me);
                     Takes(i, Math.Min(Math.Max(home.X, edge), Math.Max(Math.Min(home.X, edge), x)), isGiant ? foe.FeetY + BodyShow.BeforeItsFeet : home.FeetY, me);
                 }
-                else if (_seats[i].Casts && _seats[i].HasPlace) Takes(i, _seats[i].X, _seats[i].Y, me);
+                else if (_seats[i].Casts && _seats[i].HasPlace)
+                {
+                    var (hisX, hisY) = Seen(i, _seats[i].X, _seats[i].Y, layout);
+                    Takes(i, hisX, hisY, me);
+                }
             }
             return most;
 
@@ -316,10 +430,10 @@ namespace Game.Impact
 
         private struct Seat
         {
-            public bool IsCalled, Casts, HasPlace, IsOnHisWay;
+            public bool IsCalled, Casts, HasPlace, HasMoved, IsOnHisWay;
             public ActionSlot Level;
             public int Number, Order;
-            public float Since, X, Y, FromX, FromY;
+            public float Since, X, Y, FromX, FromY, AsideX, AsideY;
         }
     }
 }

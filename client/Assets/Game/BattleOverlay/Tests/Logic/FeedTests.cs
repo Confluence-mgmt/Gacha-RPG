@@ -365,6 +365,32 @@ namespace Game.BattleOverlay.Tests
             Assert.LessOrEqual(100 * covered / heroes, new[] { 7.2, 8.5, 6.1 }[glass]);
         }
 
+        /// <summary>While a painting stands the glass is his: no name, no bar and no number lies beside it. They come again when it goes. The narrow band of a friend moves nobody.</summary>
+        [Test]
+        public void NamesAndNumbersStepBackForAPainting()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var enemy = desk.Overlay.Tags[0].Figure.Unit.Index;
+            void Cover(float share)
+            {
+                desk.Fight.Gate.Paint(LightSheet.CutIn).Lay(LightBox.Everywhere, 0, share);
+                Assert.IsTrue(desk.Fight.Gate.Shows());
+                desk.Overlay.Numbers.Show(NumberKind.Dealt, enemy, 1000, HitFlags.None, desk.Fight.Clock.Time);
+                desk.Rest(.2f);
+            }
+            float Number() => desk.Overlay.Numbers.Shown.First(n => n.Target == enemy).Group.Alpha;
+            desk.Until(() => desk.Overlay.Tags[0].Group.On);
+            Cover(.1f);
+            Assert.IsTrue(desk.Overlay.Tags[0].Group.On);
+            Assert.Greater(Number(), .7f);
+            Cover(.9f);
+            Assert.IsFalse(desk.Overlay.Tags.Any(t => t.Group.On), "a name beside the painting");
+            Assert.AreEqual(0, Number());
+            Cover(0);
+            Assert.AreEqual(1, desk.Overlay.Tags[0].Group.Alpha);
+            Assert.Greater(Number(), .7f);
+        }
+
         /// <summary>A hit whose number finds no place at all goes into one that can be read at the same target: no damage gets lost.</summary>
         [Test]
         public void WhatFindsNoPlaceIsNotLost()

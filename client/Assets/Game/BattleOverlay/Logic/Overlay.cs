@@ -279,6 +279,8 @@ namespace Game.BattleOverlay
             _dark.Alpha = dark * .94f;
             DrawMoment(time);
             var clear = 1 - Math.Max(Math.Max(dark, _way.On ? _way.Alpha : 0), _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
+            StepBack(seconds);
+            clear *= _ahead;
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // Who gives way to whom: README.md. What stands still, the names of the enemies, the Arts Chain, great numbers, names of items, all other numbers.
             StandStill();
@@ -290,7 +292,7 @@ namespace Game.BattleOverlay
             foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
             if (Chain.Taken is { } chain) _board.Take(chain);
             _loot.Draw(seconds, Calm, Fight.Flashes);
-            Numbers.Pass(_field, time);
+            Numbers.Pass(_field, time, _ahead);
             Numbers.Put(_board, time, true);
             DrawPlates(seconds, time);
             Numbers.Put(_board, time, false);
@@ -307,6 +309,19 @@ namespace Game.BattleOverlay
             DrawFingers(seconds);
             Reading();
         }
+
+        /// <summary>
+        /// While the painting of an ability stands the glass is his: the names and bars of the enemies and the numbers step back, and come again when it goes. The fight is held under it, so no
+        /// number loses its time. The band of a friend covers little, and they stay.
+        /// </summary>
+        private void StepBack(float seconds)
+        {
+            var isCovered = Fight.Gate.Hides(LightSheet.CutIn, new LightBox(0, 0, _field.Width, _field.FieldHeight)) > OfAPainting;
+            _ahead = Math.Min(1, Math.Max(0, _ahead + ((isCovered ? -1 : 1) * seconds / StepsBackSeconds)));
+        }
+
+        private const float OfAPainting = .3f, StepsBackSeconds = .1f;
+        private float _ahead = 1;
 
         private Func<int, bool>? _isPulled;
 

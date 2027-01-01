@@ -159,7 +159,7 @@ namespace Game.Impact
 
         /// <summary>In the field, the first one lowest. The first lies behind the figures, those of the floor under them, the others over them.</summary>
         public Piece[] Field => _field;
-        public const int BehindTheFigures = 1, UnderTheFigures = 5;
+        public const int BehindTheFigures = 2, UnderTheFigures = 6;
 
         /// <summary>Over the field and under every control.</summary>
         public Piece[] Over => _over;
@@ -271,6 +271,7 @@ namespace Game.Impact
             See(Wanted());
             // Whoever plans his light from here on finds it where the glass is going to show it.
             if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
+            if (_effects != null) _effects.Big = WhoBurns();
             _effects?.Draw(_time, ReducedFlashes, _layout);
             KeepApart();
             if (_isOn && _painting != null)
@@ -839,12 +840,14 @@ namespace Game.Impact
                 if (_camera is { IsRushing: true } && !ReducedFlashes) (_field[0].Picture, _field[0].Shade) = (ImpactPicture.Rush, FilmColor.ShadeOf(Lines(_red), Lines(_green), Lines(_blue)));
             }
 
+            GlowOfTheCaster(layout);
+
             // The same light on the whole: the lines are darker than a plain field, so their color is brighter.
             static float Lines(float film) => BodyLight.Film(Part(BodyLight.Light(film) / Painter.RushMean));
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
             var room = _rules.Flashes.ScreenLayers - (IsOnTheWay ? DarkOfTheWay : 0) - CutInShow.Covering(_over);
-            if (_dark > 0 && room-- <= 0) _field[0].Alpha = 0;
+            if (_dark > 0 && room-- <= 0) _field[0].Alpha = _field[HitShow.CasterAt].Alpha = 0;
             if (room > 0) return;
             if (HitShow.HasLight(_field)) _hits.NoLight(_field);
             if (_effects is { HasScreen: true }) _effects.NoScreen();
@@ -859,7 +862,7 @@ namespace Game.Impact
             var waits = _isOn && _now.Unit == _camera!.Leader && !_hasRushed;
             var most = (float)(_rules.Dark.ArtsBp / 10_000f); // the cast is needed: below it is compared with a field, and Unity keeps the quotient more exact than a field
             var (stays, red, green, blue) = _camera!.Veil(true);
-            var planned = FilmColor.Over(stays, red, green, blue).Alpha;
+            var planned = Math.Min(FloodCovers, FilmColor.Over(stays, red, green, blue).Alpha);
             if (ReducedFlashes) planned = Math.Min(planned, most);
             if (!waits && Math.Abs(planned - _aim) < SameDark && planned > 0 && _aim > 0) _aim = planned;
             else if (!waits) Aim(planned);
@@ -867,13 +870,48 @@ namespace Game.Impact
             (stays, red, green, blue) = _camera.Veil(false);
             if (ReducedFlashes) (red, green, blue) = (0, 0, 0); // no flood, and no color that comes and goes
             var veil = FilmColor.Over(stays, red, green, blue);
-            var goal = ReducedFlashes ? Math.Min(veil.Alpha, most) : veil.Alpha;
+            // The film has all of it here, and then there was no place any more, one color or black (T-264). Its color stays, and the place shows through. Where it has none, the element has one.
+            var goal = Math.Min(FloodCovers, ReducedFlashes ? Math.Min(veil.Alpha, most) : veil.Alpha);
+            var own = ReducedFlashes || _camera.Leader < 0 ? default : Grounds[(int)_fight.Figures[_camera.Leader].Unit.Config.Element];
+            var (wantedRed, wantedGreen, wantedBlue) = (Math.Max(veil.Red, own.Red * OfItsColor), Math.Max(veil.Green, own.Green * OfItsColor), Math.Max(veil.Blue, own.Blue * OfItsColor));
             var step = seconds / SheetDarkIn;
             _dark = goal > _dark ? Math.Min(goal, _dark + step) : Math.Max(goal, _dark - step);
             var share = _red < 0 ? 1 : Math.Min(1, step);
             if (veil.Alpha > 0) _isFlood = false;
-            if (veil.Alpha > 0) (_red, _green, _blue) = (Mix(Math.Max(0, _red), veil.Red, share), Mix(_green, veil.Green, share), Mix(_blue, veil.Blue, share));
+            if (veil.Alpha > 0) (_red, _green, _blue) = (Mix(Math.Max(0, _red), wantedRed, share), Mix(_green, wantedGreen, share), Mix(_blue, wantedBlue, share));
         }
+
+        /// <summary>So much of the color of his element is in the black of a score sheet.</summary>
+        private const float OfItsColor = .45f;
+
+        /// <summary>
+        /// Who works on an Arts is where the light comes from: a glow round him on the dark, in the color of his element. So faint that it is no turn of the light, for that begins at a tenth of white
+        /// (<see cref="FlashGuard"/>), wherever it goes with him.
+        /// </summary>
+        private void GlowOfTheCaster(FieldLayout layout)
+        {
+            ref var glow = ref _field[HitShow.CasterAt];
+            glow.Alpha = 0;
+            if (_dark <= 0 || ReducedFlashes) return;
+            var who = _camera is { Leader: >= 0 and var leads } && _motion!.Of(leads) is { IsFinished: false } ? leads : -1;
+            for (var i = 0; who < 0 && i < _fight.Figures.Count; i++)
+                if (!_fight.Figures[i].IsEnemy && _casting.AgeOf(i) == 0) who = i;
+            if (who < 0) return;
+            var figure = _fight.Figures[who];
+            var place = _fight.PlaceSeen(layout, figure);
+            var tint = TintOf(figure.Unit.Config.Element);
+            HitShow.Put(ref glow, ImpactPicture.Glow, place.X, place.FeetY - (place.Height / 2), layout.Width * GlowWide, layout.Width * GlowWide * .8f, 0, _dark * Math.Min(GlowMost, GlowLight / LightOf(tint)), tint);
+        }
+
+        /// <summary>The large painted fire of an Arts is on the glass, from just before its first blow to the end of it. Below 0: nobody's.</summary>
+        private int WhoBurns()
+        {
+            if (_effects!.Painted == null || _camera is not { Leader: >= 0 and var leads } || _motion!.Of(leads) is not { IsFinished: false, Action: >= MotionAction.Arts and <= MotionAction.SuperArts } play) return -1;
+            return play.Sheet.Effects.Length > 0 && play.Sheet.Hits.Length > 0 && play.Seconds > play.Sheet.Hits[0] - BeforeItBurns ? leads : -1;
+        }
+
+        private const float BeforeItBurns = .2f;
+        private const float GlowWide = 1.1f, GlowMost = .4f, GlowLight = .07f;
 
         /// <summary>From no dark to all of it in so many seconds at least, also when it had to wait. And two that differ by less than that are one and the same for the eye.</summary>
         private const float SheetDarkIn = .05f, SameDark = .1f;
@@ -1257,7 +1295,7 @@ namespace Game.Impact
         private (Piece[] Pieces, int From, int To) Of(LightSheet sheet) => sheet switch
         {
             LightSheet.CutIn => (_over, 0, CutInShow.FirstShard - 1),
-            LightSheet.Dark => (_field, 0, 0),
+            LightSheet.Dark => (_field, 0, HitShow.CasterAt),
             LightSheet.Flash => (_field, HitShow.FirstFlash, HitShow.LastFlash),
             LightSheet.Target => (_field, HitShow.FirstTarget, HitShow.LastTarget),
             _ => (_field, 0, -1),

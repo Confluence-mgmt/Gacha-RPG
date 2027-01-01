@@ -146,7 +146,8 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>How large each one is now, and where it wants to be. Who has been read goes.</summary>
-        internal void Pass(FieldLayout layout, double now)
+        /// <param name="ahead">1, and 0 while a painting covers the field.</param>
+        internal void Pass(FieldLayout layout, double now, float ahead = 1)
         {
             _bodyCount = 0;
             for (var i = 0; i < _fight.Figures.Count; i++)
@@ -180,7 +181,7 @@ namespace Game.BattleOverlay
                 n.Group.Scale = (n.Kind == NumberKind.Total ? 1.3f : 1) * (1 + pop) * (.55f + .45f * there);
                 // Its sign goes first, and then the digits grow small: so nothing of it ever lies on another part.
                 if (n.IsShort && there < 1) n.Signs[0].On = false;
-                n.Group.Alpha = n.GaveWay ? 0 : .75f + .25f * there;
+                n.Group.Alpha = n.GaveWay ? 0 : (.75f + .25f * there) * ahead;
                 // What an enemy loses stands on his body, under his face. Over our own it stands over the head. Healing rises, damage falls.
                 var ink = n.Ink;
                 float wide = ink.Width * n.Group.Scale, high = ink.Height * n.Group.Scale;

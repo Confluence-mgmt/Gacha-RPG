@@ -54,6 +54,7 @@ namespace Game.Impact.Tests
                             if (Between(stage, working[a], working[b]) >= Casting.Apart) apart++;
                         }
                 });
+            TestContext.Out.WriteLine($"{casts} who work, free {clear / (float)casts:0.000}, seen {seen / (float)casts:0.000}, apart {apart / (float)Math.Max(1, pairs):0.000}, longest {longest.Seconds:0.00}");
             Assert.That(casts, Is.GreaterThan(100));
             Assert.That(clear / (float)casts, Is.GreaterThanOrEqualTo(Mostly), "who works on an Arts, free but for an edge");
             Assert.That(seen / (float)casts, Is.GreaterThanOrEqualTo(WithWays), "who works on an Arts");
@@ -61,6 +62,36 @@ namespace Game.Impact.Tests
             Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(NearlyAll), "on one spot");
             Assert.That(longest.Seconds, Is.LessThanOrEqualTo(ToPass), longest.Who);
         }
+
+        /// <summary>Who waits stands apart from the others who wait, and wholly on the glass with his weapon, also while the camera is near (T-264).</summary>
+        [Test]
+        public void WhoWaitsStandsApart([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(1, 4)] int swipes)
+        {
+            int all = 0, pairs = 0, apart = 0, whole = 0;
+            for (ulong seed = 1; seed <= 3; seed++)
+                Play(place, swipes, seed, stage =>
+                {
+                    if (IsCovered(stage)) return;
+                    var waiting = Enumerable.Range(0, 4).Where(i => stage.IsThere(i) && !stage.Show.Casting.Casts(i) && stage.Bodies.Of(i) == null).ToArray();
+                    foreach (var i in waiting)
+                    {
+                        all++;
+                        var on = stage.Fight.PlaceOnGlass(stage.Layout, stage.Fight.Figures[i]);
+                        if (on.X - (on.Width / 2) > -Spare && on.X + (on.Width / 2) < stage.Layout.Width + Spare && on.FeetY < stage.Layout.FieldHeight + Spare) whole++;
+                        foreach (var other in waiting.Where(o => o > i))
+                        {
+                            pairs++;
+                            if (Math.Max(stage.HiddenShare(i, o => o == other), stage.HiddenShare(other, o => o == i)) <= InPassing) apart++;
+                        }
+                    }
+                });
+            TestContext.Out.WriteLine($"{all} who wait, {whole / (float)all:0.000} whole, {apart / (float)Math.Max(1, pairs):0.000} of {pairs} pairs apart");
+            Assert.That(all, Is.GreaterThan(100));
+            Assert.That(whole / (float)all, Is.GreaterThanOrEqualTo(WithWays), "on the glass");
+            Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(WithWays), "before each other");
+        }
+
+        private const float Spare = 12;
 
         /// <summary>It is a picture and no more: the same fight with the same flicks is the same one in the sim.</summary>
         [Test]

@@ -16,7 +16,10 @@ namespace Game.Impact
         public const int Pieces = FirstSpark + MostSparks + 2;
         internal const int Shards = 12;
 
-        private const int FirstFloor = 1, MostFloors = 4, FirstBurst = FirstFloor + MostFloors, MostBursts = 6, FirstSpark = FirstBurst + MostBursts, MostSparks = 96;
+        /// <summary>The dark is the first one, and the light of whoever works on an Arts lies on it.</summary>
+        internal const int CasterAt = 1;
+
+        private const int FirstFloor = 2, MostFloors = 4, FirstBurst = FirstFloor + MostFloors, MostBursts = 6, FirstSpark = FirstBurst + MostBursts, MostSparks = 96;
         private const int ScreenAt = FirstSpark + MostSparks, EdgeAt = ScreenAt + 1;
         private const float TickMs = 1000f / SimInfo.TicksPerSecond, PushTicks = 7, ShardSeconds = .5f;
         private const string Light = "sign";
@@ -32,6 +35,7 @@ namespace Game.Impact
         private double _time, _shakeAt = double.NegativeInfinity, _screenAt = double.NegativeInfinity, _shardsAt = double.NegativeInfinity;
         private StrikeRules _shake = new StrikeRules(), _screen = new StrikeRules();
         private Dice _dice = new Dice(0x2545F491);
+        private (float X, float Y, string Tint) _shines = (0, 0, Light);
         private float _turnX = 1, _turnY = -.6f;
         private int _shakeStep;
 
@@ -73,6 +77,7 @@ namespace Game.Impact
             var place = _fight.PlaceSeen(layout, figure);
             var middle = place.FeetY - (place.Height / 2);
             (FocusX, FocusY) = (place.X, middle);
+            if (shines) _shines = (place.X, middle, TintOf(element));
             if (row.PushSize > 0) (_push[target], _pushedAt[target]) = ((figure.IsEnemy ? -row.PushSize : row.PushSize) * (figure.IsGiant ? GiantPush : 1), time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
             if (floor && row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
@@ -111,6 +116,9 @@ namespace Game.Impact
 
         /// <summary>A giant is three times as tall as the others: the same step back would not be seen on him.</summary>
         private const float GiantPush = 2;
+
+        /// <summary>So far the light of a heavy blow reaches, in widths of the glass.</summary>
+        private const float Shines = 1.5f;
 
         private const float AnswerSeconds = .3f;
         private const int AnswerLines = 7;
@@ -191,8 +199,8 @@ namespace Game.Impact
                     spark.Long * (1 - (.6f * age)), 14 * (1 - (.5f * age)), spark.Way * 180 / (float)Math.PI, 1 - (age * age), spark.Tint);
             }
             var left = calmFlash < 1 ? 0 : 1 - Age(now, _screenAt, Math.Max(1, _screen.FlashMs) / 1000f);
-            float wide = layout.Width + (2 * FieldLayout.GoesOnBeside), high = layout.FieldHeight + FieldLayout.GoesOnAbove;
-            Put(ref field[ScreenAt], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight - FieldLayout.GoesOnAbove) / 2, wide, high, 0, _screen.ScreenBp / 10_000f * left, Light);
+            // Light belongs to the blow, in its color: a white sheet over the whole field took the colors out of everything (T-264).
+            Put(ref field[ScreenAt], ImpactPicture.Glow, _shines.X, _shines.Y, layout.Width * Shines, layout.Width * Shines, 0, _screen.ScreenBp / 10_000f * left, _shines.Tint);
             Put(ref field[EdgeAt], ImpactPicture.Edge, layout.Width / 2, layout.FieldHeight / 2, layout.Width, layout.FieldHeight, 0, _screen.EdgeBp / 10_000f * left, Light);
             for (var i = 0; i < Shards; i++)
             {
@@ -213,6 +221,7 @@ namespace Game.Impact
             for (var i = 0; i < MostSparks; i++) (_sparks[i].X, _sparks[i].Y) = to.From(from, _sparks[i].X, _sparks[i].Y);
             for (var i = 0; i < Shards; i++) (_shards[i].X, _shards[i].Y) = to.From(from, _shards[i].X, _shards[i].Y);
             (FocusX, FocusY) = to.From(from, FocusX, FocusY);
+            (_shines.X, _shines.Y) = to.From(from, _shines.X, _shines.Y);
         }
 
         internal const int FirstTarget = FirstFloor, LastTarget = FirstSpark - 1, FirstFlash = ScreenAt, LastFlash = EdgeAt;

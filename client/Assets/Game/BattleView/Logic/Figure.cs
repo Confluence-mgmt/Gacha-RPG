@@ -93,6 +93,9 @@ namespace Game.BattleView
         /// <summary>Above 0: this is his order in the picture, whatever his row (FigurePlace.Order).</summary>
         public int Front { get; set; }
 
+        /// <summary>So much of the light of his after-images is left. Less while the painted blow of another one needs the turns of the light (Motion.BodyShow).</summary>
+        public float GhostShare { get; set; } = 1;
+
         /// <summary>He gathers his strength for this, as far as so many ticks of it, and holds it until the sim begins. Null: he does what the sim says.</summary>
         public (Pose Pose, float Ticks)? Poised { get; set; }
 

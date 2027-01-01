@@ -129,7 +129,7 @@ namespace Game.Impact
             var line = Math.Min(strokes - 1, (int)((y + 1) / 2 * strokes));
             // Each stroke of the brush ends somewhere else, and toward the ends the field comes through between them.
             float far = Math.Abs(x), ends = .7f + (.3f * Chance(line, x < 0 ? 5 : 6)), runs = 1 - (Smooth((far - ends + .35f) / .35f) * .75f);
-            return runs * (1 - (.12f * Chance(line, 7)));
+            return runs * (1 - (.12f * Chance(line, 7))) * Part((1 - far) / .12f);
         }
 
         private static float Lines(float x, float y)

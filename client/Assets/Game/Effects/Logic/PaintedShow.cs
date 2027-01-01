@@ -1119,8 +1119,8 @@ namespace Game.Effects
                 if (form == Form.Cone)
                 {
                     float up = Part((.95f - shareY) / .93f), aside = Math.Max(-1, Math.Min(1, (shareX - .5f) / .42f));
-                    // The column is wider than the cone: it goes out at the two sides and is not cut off there.
-                    strong *= Part((up - .02f) / .08f) * Part((1 - Math.Abs(aside)) / .25f);
+                    // The column is wider than the cone: it goes out at the two sides and is not cut off there, and not over so short a way that one sees a straight line (T-264).
+                    strong *= Part((up - .02f) / .08f) * Part((1 - Math.Abs(aside)) / .5f);
                     (pixelX, pixelY) = (720 * (1 - up), 310 + (aside * (26 + (284 * (float)Math.Pow(up, .8)))));
                 }
                 float moveX = (pixelX - (pointX * frameWide)) * one * mirror, moveY = (pixelY - (pointY * frameHigh)) * one * tall;

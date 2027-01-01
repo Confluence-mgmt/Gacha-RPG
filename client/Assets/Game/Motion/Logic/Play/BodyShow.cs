@@ -123,6 +123,7 @@ namespace Game.Motion
             _fight.Passed -= Pass;
             foreach (var seat in _seats)
                 if (seat != null) (seat.Figure.RunUp, seat.Figure.Drawn) = (0, 0);
+            foreach (var figure in _fight.Figures) figure.GhostShare = 1;
             _fight.Gate.Drop(LightSheet.Bodies);
         }
 
@@ -133,6 +134,10 @@ namespace Game.Motion
             if (_layout == null) return;
             foreach (var seat in _seats)
                 if (seat != null) Wait(seat);
+            // Those of the others take the same turns from the same places: as faint as hers, for so long (T-264).
+            var isNeeded = false;
+            foreach (var seat in _seats) isNeeded |= seat is { Figure: { Unit: { Alive: true } } } && BlowNeedsTheLight(seat);
+            foreach (var figure in _fight.Figures) figure.GhostShare = isNeeded ? Faint : 1;
         }
 
         /// <summary>

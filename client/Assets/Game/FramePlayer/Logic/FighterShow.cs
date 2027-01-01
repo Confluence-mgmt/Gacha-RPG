@@ -91,7 +91,7 @@ namespace Game.FramePlayer
                 if (i >= ghosts) continue;
                 var before = Frames.PlayBefore((i + 1) * GhostEach, room, isCalm);
                 if (Math.Abs(before.X - play!.Value.X) + Math.Abs(before.Up - play.Value.Up) > GhostNear)
-                    Ghosts[i] = Lay(play.Value, before.X, before.Up, GhostAlpha * (1 - ((i + 1f) / (ghosts + 1))) * opacity, 1, 1);
+                    Ghosts[i] = Lay(play.Value, before.X, before.Up, GhostAlpha * Figure.GhostShare * (1 - ((i + 1f) / (ghosts + 1))) * opacity, 1, 1);
             }
             for (var i = 0; i < BoltParts; i++)
             {

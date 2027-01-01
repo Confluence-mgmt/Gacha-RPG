@@ -368,15 +368,23 @@ namespace Game.Impact.Tests
             // A painted one is no even box: its two triangles, as the card draws them.
             void Triangle(in EffectCorner a, in EffectCorner b, in EffectCorner c)
             {
-                float ax = X(a), ay = Y(a), bx = X(b) - ax, by = Y(b) - ay, cx = X(c) - ax, cy = Y(c) - ay, size = (bx * cy) - (by * cx);
+                float ax = Snap(X(a)), ay = Snap(Y(a)), bX = Snap(X(b)), bY = Snap(Y(b)), cX = Snap(X(c)), cY = Snap(Y(c)), bx = bX - ax, by = bY - ay, cx = cX - ax, cy = cY - ay, size = (bx * cy) - (by * cx);
                 if (Math.Abs(size) < 1e-6f) return;
                 float bottom = Math.Min(Height, ay + Math.Max(0, Math.Max(by, cy))), right = Math.Min(Width, ax + Math.Max(0, Math.Max(bx, cx)));
                 for (var row = From(ay + Math.Min(0, Math.Min(by, cy))); row < bottom; row += Every)
                     for (var column = From(ax + Math.Min(0, Math.Min(bx, cx))); column < right; column += Every)
                     {
                         float x = column + .5f - ax, y = row + .5f - ay, ofB = ((x * cy) - (y * cx)) / size, ofC = ((bx * y) - (by * x)) / size, ofA = 1 - ofB - ofC;
-                        // A pixel on the line between two belongs to one of them.
-                        if (ofB < 0 || ofC < 0 || ofA <= 0) continue;
+
+                        // Asked from the same end of a line for both of its sides: so a pixel on it belongs to one of them, never to none and never to both.
+                        bool IsIn(float fromX, float fromY, float toX, float toY, float thirdX, float thirdY)
+                        {
+                            if (fromX > toX || (fromX == toX && fromY > toY)) (fromX, fromY, toX, toY) = (toX, toY, fromX, fromY);
+                            double Side(double atX, double atY) => ((toX - (double)fromX) * (atY - fromY)) - ((toY - (double)fromY) * (atX - fromX));
+                            return Side(column + .5, row + .5) >= 0 == Side(thirdX, thirdY) >= 0;
+                        }
+
+                        if (!IsIn(ax, ay, bX, bY, cX, cY) || !IsIn(bX, bY, cX, cY, ax, ay) || !IsIn(cX, cY, ax, ay, bX, bY)) continue;
                         var one = Pages!.Read(a, (a.U * ofA) + (b.U * ofB) + (c.U * ofC), (a.V * ofA) + (b.V * ofB) + (c.V * ofC), (a.Core * ofA) + (b.Core * ofB) + (c.Core * ofC), (a.Cover * ofA) + (b.Cover * ofB) + (c.Cover * ofC));
                         var at = ((row * Width) + column) * 3;
                         Light[at] = (Light[at] * (1 - one.Alpha)) + one.Red;
@@ -384,6 +392,9 @@ namespace Game.Impact.Tests
                         Light[at + 2] = (Light[at + 2] * (1 - one.Alpha)) + one.Blue;
                     }
             }
+
+            // A graphics card knows places in 256ths of a pixel: so two pieces that meet really meet.
+            static float Snap(float at) => (float)Math.Round(at * 256) / 256;
 
             float X(in EffectCorner corner) => _view.OnGlass((corner.X * EffectSheet.UnitsForOne) + (_layout.Width / 2), 0).X * _scale;
             float Y(in EffectCorner corner) => _view.OnGlass(0, (_layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne)).Y * _scale;
