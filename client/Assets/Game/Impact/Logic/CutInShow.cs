@@ -9,7 +9,7 @@ namespace Game.Impact
     /// <summary>How a cut-in looks at each moment of it. What was measured, and what is ours: README.md.</summary>
     public static class CutInShow
     {
-        public const int Pieces = FirstShard + HitShow.Shards, FirstShard = LineAt + 2;
+        public const int Pieces = FirstShard + HitShow.Shards, FirstShard = PlateAt + 1;
 
         // Between the panel and whoever stands before it: the light of the field and its standing lines.
         public const int PanelAt = 0, BorderAt = 1, BackAt = 3, BackCount = 3, StreakAt = BackAt + BackCount, StreakCount = 14;
@@ -17,17 +17,18 @@ namespace Game.Impact
         /// <summary>Of a painting: the light right round its shape.</summary>
         public const int RimAt = FirstLayer + Layers;
         // Of a painting (ShowcaseShow): what shines behind it, its layers, and the light round it.
-        public const int EchoAt = RimAt + 1, PaintAt = EchoAt + Showcase.MostLayers, FrameAt = PaintAt + Showcase.MostLayers, FrameCount = 4;
+        public const int EchoAt = RimAt + 1, PaintAt = EchoAt + Showcase.MostLayers, FrameAt = PaintAt + Showcase.MostLayers, FrameCount = 6;
         /// <summary>Few and large: they fly before whoever stands there, faster than all that is behind.</summary>
         public const int FrontAt = FrameAt + FrameCount, FrontCount = 5;
         public const int WhiteAt = FrontAt + FrontCount;
         /// <summary>In the band, behind the name.</summary>
-        internal const int BandAt = WhiteAt + 1, ShineAt = BandAt + 1, LineAt = ShineAt + 1;
+        internal const int BandAt = WhiteAt + 1, ShineAt = BandAt + 1, LineAt = ShineAt + 1, PlateAt = LineAt + 2;
         // From the foot of the field, as the recording has them at 1085.
         public const float PanelTop = 789, PanelFoot = 302;
-        private const float BandMiddle = 227, BandHeight = 116, ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
+        internal const float BandMiddle = 227, BandHeight = 116;
+        private const float ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
         internal const float Solid = .9f;
-        private const float LandsAt = .6f, Gives = .07f;
+        private const float LandsAt = .6f, Gives = .07f, Plate = 48;
 
         // How much of its picture the figure fills.
         private const float FigureWide = .5f;
@@ -102,7 +103,7 @@ namespace Game.Impact
             for (var i = 0; i < BackCount; i++) over[BackAt + i].Alpha = 0;
             if (step == 1) return;
             for (var i = FirstGhost; i < FrameAt; i++) over[i].Alpha = 0;
-            over[BandAt].Alpha = over[ShineAt].Alpha = 0;
+            over[BandAt].Alpha = over[ShineAt].Alpha = over[PlateAt].Alpha = 0;
         }
 
         /// <summary>No white over the whole field here either (see LightLimits).</summary>
@@ -195,7 +196,9 @@ namespace Game.Impact
             var falls = Part(lands / LandsAt);
             var slides = level == ActionSlot.Arts ? 420 : 0;
             (name.X, name.Y, name.Scale, name.Alpha) = (middle - (slides * (1 - comes)), y, rests * (1 + (large * (1 - (falls * falls))) - (Gives * blow)), alpha);
-            (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - 42, 1, alpha * comes);
+            (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - (Plate / 2) + 1, level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.15f : 1.3f, alpha * comes);
+            // The small word stands on a plate that sits on the bar: on belts and buttons nobody reads it.
+            if (hasBand) HitShow.Put(ref over[PlateAt], ImpactPicture.Square, middle, levelWord.Y, (level == ActionSlot.Arts ? 130 : level == ActionSlot.TrueArts ? 220 : 270) * comes, Plate, 0, .92f * alpha, Dark);
         }
 
         internal static float Fraction(float value) => value - (float)Math.Floor(value);

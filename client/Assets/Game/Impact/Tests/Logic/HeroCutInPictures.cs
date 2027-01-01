@@ -37,9 +37,10 @@ namespace Game.Impact.Tests
             var reel = new CutInReel(book, Enum.Parse<Game.Sim.Element>(hero.Element.ToString()), level, Fights.Config.Impact!, Fights.Config.Combat.CutIn, stage.Layout);
             var pictures = book.Files.ToDictionary(f => f, f => CameraPictures.Read(Path.Combine(Paintings.FolderOf(unit), f + ".png")));
             var skill = level == ActionSlot.Arts ? hero.Arts : level == ActionSlot.TrueArts ? hero.TrueArts : hero.SuperArts;
+            var ground = new PaintedGlass(Game.BattleView.Place.Of(Fights.Config, "s1_1"), true);
             foreach (var ms in moments)
             {
-                var glass = new Glass(stage.Fight, stage.Layout, scale) { IsSmooth = true };
+                var glass = new Glass(stage.Fight, stage.Layout, scale) { IsSmooth = true, Painted = ground };
                 glass.Draw(stage.Show, null);
                 reel.At(ms);
                 glass.DrawCutIn(reel.Over, layer => pictures[layer.File]);
