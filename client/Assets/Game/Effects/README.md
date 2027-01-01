@@ -22,6 +22,9 @@ Six layers for each Arts, in the shapes of five elements (spec 15.5). A shape sa
 
 ## Many blows, one hit in the pictures
 
+**Several at once** (T-258): the newest has all of its size and light, the one before 60%, then 30% and 10%, the fifth none (`EffectShow.ByAge`). All blows of one moment share. The heaviest blow of an Arts also has a shape as large as half
+the glass beside and behind the struck one (`EffectLayer.Great`), and if the guard has no room for it, it comes without light. A hero with a film of his own brings his own instead.
+
 An Arts has up to twelve blows with shares of their own (ruling R92). The list of a stand-in knows one hit, and it stands for all of them. So each blow comes
 as large as it is heavy: the lightest .55 of what is written, the heaviest all of it (`EffectShow.Hit`, `weight`). Each has its `impact`. `floor` and `glow` are lit anew
 by a light blow only when those of the same attacker on the same target are half over: before that, ten floors lay on each other, filled the sheet and hid the

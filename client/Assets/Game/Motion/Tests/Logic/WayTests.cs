@@ -225,6 +225,54 @@ namespace Game.Motion.Tests
         }
 
         /// <summary>
+        /// Whoever strikes stands on the line of whom she strikes, but BattleStage leaves her holder in her own row (Fight.Place). What hangs on it, body, after-images and shadow, must come out where BodyShow says. Once
+        /// the height was counted from the line she stood on: her body struck up to a row away from her own fire, and only a test in Unity saw it.
+        /// </summary>
+        [TestCase("s1_5")]
+        [TestCase("fire_giant_advanced")]
+        public void HerBodyHangsWhereSheStands(string stage)
+        {
+            var u01 = Shipped.Value.Tables.UnitTable.All.Single(u => u.Id == "u01");
+            var (onAnotherLine, ghosts) = (0, 0);
+            for (var slot = 0; slot < 4; slot++)
+            {
+                var she = new PlayerUnit { UnitId = u01.Id, MaxHealth = u01.Stats90.Hp * 3, Attack = u01.Stats90.Atk / 3, Defense = u01.Stats90.Def, UnitSlot = slot };
+                var fight = new FightOrder(stage, new[] { she }, 3).Start(Shipped.Value);
+                var bodies = new BodyShow(fight, new MotionShow(fight, Shipped.Value, Sheets, text => Assert.Fail(text)), Sheets);
+                var (layout, perUnit) = BodyTests.Glass(0, fight);
+                bodies.Fit(layout, perUnit);
+                for (var picture = 0; picture < 40 * 60 && !fight.IsOver; picture++)
+                {
+                    if (picture % 100 == 10) fight.Press(new BattleInput(0, 0, fight.Figures[0].Unit.Slot, Scene.Tapped[picture / 100 % 4].Tap));
+                    fight.Pass(1f / 60);
+                    var shot = bodies.Of(0)!.Value;
+                    if (shot.Picture == null) continue;
+                    var row = fight.Place(layout, fight.Figures[0]);
+                    var holder = FieldLayout.OnPixels(row.X, row.FeetY, perUnit); // as BattleStage puts it
+                    var what = $"{stage}, slot {slot}, picture {picture}";
+                    Hangs(shot.X, shot.Y, what + ": her feet");
+                    Hangs(shot.X, shot.Ground, what + ": her shadow");
+                    for (var i = 1; i <= shot.Ghosts; i++, ghosts++)
+                    {
+                        var (x, y, _) = shot.Ghost(i, perUnit);
+                        Hangs(x, y, what + ": after-image " + i);
+                    }
+                    if (Math.Abs(shot.Ground - holder.Y) > 80) onAnotherLine++;
+
+                    void Hangs(float x, float y, string who)
+                    {
+                        var (right, up) = shot.FromHolder(x, y);
+                        Assert.AreEqual(x, holder.X + right, .01f, who + ", across");
+                        Assert.AreEqual(y, holder.Y - up, .01f, who + ", in height");
+                    }
+                }
+            }
+            TestContext.Out.WriteLine($"{stage}: {onAnotherLine} pictures on another line than her row, {ghosts} after-images");
+            Assert.Greater(onAnotherLine, 100, "else this shows nothing");
+            Assert.Greater(ghosts, 10);
+        }
+
+        /// <summary>
         /// Before a long enemy she stands at the edge of what is drawn of him and not in his middle (T-241): when her blow lands she hides at most .3 of him, and the tip of the blade lies on him. A knight is
         /// 134 pixels long with his sword and 45 reach before his feet: she, who counts as 64 wide and steps 3 further in, hides .26 of him there.
         /// Pressed to the end of the glass, with less room behind his jaws than her least run-up needs, she strikes deeper into him, as into everybody: a bite then reaches over her.
