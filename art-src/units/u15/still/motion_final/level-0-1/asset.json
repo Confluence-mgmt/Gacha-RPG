@@ -1,0 +1,83 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u15",
+  "name": "motion_final",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "76c5d4abe9c45908fb5b1cc4393299b6b5a4220569695e8195da96c6e9e49f34",
+    "bytes": 3016512
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "738059626e293de834aac18e86a4f171e4c4dec05a69e636eb939e220ed8f224"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "final",
+      "shows": "She has spun once round and ends with her back half turned to us, a cold look over her shoulder to the left, skirt and hair stand out in a wide round circle.",
+      "weapon": "Both closed hands swing the pole low round her, the blade is far out at the lower left with its edge forward.",
+      "stands": "She floats, legs crossed at the ankles, the toes point down."
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw ONE drawing of this one figure alone on the picture, exactly as large as in picture 1, the soles at the same height as there. The build is that of picture 1: a large head, a compact trunk and short legs, the head as large against the body as there, trunk and legs never longer than there. Only the pose is quite another one than in picture 1, big and wild, the line of the whole body, arms, legs and cloth drawn anew for it. The squares of the pixel grid are exactly as small as in picture 1, never larger, so the head has just as many squares across as there. With empty background all around it.\nIt is one key drawing of an attack animation and shows exactly the same person at exactly the same size: the same slender witch, a grown woman of thirty four with a proud grown face, same long dark hair, same large pointed dark violet hat with a violet band, dark dress closed to the neck with long sleeves, violet sash, dark tights, dark boots.\nThe weapon here is the same one: the great scythe, one straight brown wooden pole taller than she is, a dark steel socket, one long curved blade of pale violet steel, and one small lantern with magenta light that hangs from the socket. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.\nTHE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead: She has spun once round and ends with her back half turned to us, a cold look over her shoulder to the left, skirt and hair stand out in a wide round circle. Both closed hands swing the pole low round her, the blade is far out at the lower left with its edge forward. She floats, legs crossed at the ankles, the toes point down.\nThe figure is seen from the side, strong clear silhouette, big readable pose, slow, proud and dangerous, every blow is one long round curve.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain color as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2027-01-01T10:02:36Z",
+  "terms": {
+    "read_on": "2027-01-01",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-01/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-01/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2027-01-01/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u15/still/battle_2/level-0-1/generated.png",
+      "sha256": "6127c7e5109ae3c11db7c49626d2fa0659f1b60c8c8e5047080bbaf8fed7d54f"
+    }
+  ],
+  "request_id": "01a2d0b3-8a47-7012-812a-ae6c8723220d",
+  "reservation": "61dc6a95009a400581c5f398a35bdca4",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.100939248,
+    "state": "reported",
+    "estimate_usd": 0.6438,
+    "basis": "at most 2358 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}
