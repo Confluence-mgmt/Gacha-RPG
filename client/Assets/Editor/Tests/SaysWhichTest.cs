@@ -29,7 +29,7 @@ namespace Game.Editor.Tests
         }
 
         /// <summary>Those of this call: Unity may hand over the tests of all assemblies, with pictures and without.</summary>
-        private static int Count(ITest test, string[] assemblies, bool pictures, bool isPicture)
+        private static int Count(ITest test, string[]? assemblies, bool pictures, bool isPicture)
         {
             isPicture |= test.Properties.ContainsKey("Category") && test.Properties["Category"].Contains("Pictures");
             if (test.IsSuite) return test.Tests.Sum(t => Count(t, assemblies, pictures, isPicture));

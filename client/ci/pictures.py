@@ -75,7 +75,9 @@ def main(root):
     def say(text): print(text, flush=True); lines.append(text)
     if not any(root.glob("*/*/picture.png")): sys.exit("pictures: NONE were made. The step before says why: no screen, no OpenGL, a red test, or Unity did not start")
     screens = sorted(p for p in root.iterdir() if p.is_dir())
-    faults = {screen.name: list(look(screen)) for screen in screens}
+    # Nearly all of it is unpacking, which does not hold up the other threads.
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as beside: looked = list(beside.map(lambda screen: list(look(screen)), screens))
+    faults = {screen.name: found for screen, found in zip(screens, looked)}
     for name, found in faults.items():
         for fault in found: say(f"pictures: {name}  {fault}")
     good = not any(faults.values())
