@@ -225,9 +225,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215, T-239 | todo |
 | T-218 | Figures on lit platforms | serial | T-212, T-215, T-235 | merged |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
-| T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
-| T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
-| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239 | todo |
+| T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217, T-257 | todo |
+| T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236, T-257 | todo |
+| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239, T-257 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | todo |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
