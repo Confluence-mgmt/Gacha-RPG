@@ -72,6 +72,7 @@ class Play:
 
 
 class Hero:
+    final_as = None     # which drawing the last blow of the Super shows as long as "final" is not drawn
     throws = False      # a thing of light flies to whom he strikes, and is there with the hit
     """poses: what by_code.py draws. arts(), ...: fill a Play."""
     poses = {}
@@ -83,6 +84,7 @@ class Hero:
 
 class Rusk(Hero):
     """A brawler: two gauntlets and a mane. Rushes, uppercuts, throws himself over the enemy and comes down with all his weight."""
+    final_as = "deep"
     poses = dict(wind=dict(fist=20, lean=4, dip=3), coil=dict(fist=24, lean=8, dip=6, feet=STEP), air=dict(fist=16, lean=3, feet=OFF), rush=dict(fist=8, lean=-6, feet=OFF), jab=dict(fist=-9, lean=-5, dip=3, feet=STEP),
                  deep=dict(fist=-9, lean=-8, dip=6, feet=WIDE), up=dict(fist=-7, lean=-1, feet=OFF), dive=dict(fist=-9, lean=-6, feet=OFF), roar=dict(fist=12, lean=-3, dip=2), low=dict(fist=-4, lean=-6, dip=5, feet=WIDE), final=dict(fist=-9, lean=-8, dip=6, feet=WIDE))
 
@@ -119,6 +121,7 @@ class Rusk(Hero):
 
 class Oriel(Hero):
     """A healer with a staff of light. She never strikes with her hands: she floats, sways, and the light obeys the staff. Under her robe only the tips of her shoes are seen in the air."""
+    final_as = "raised"
     throws = True
     poses = dict(raised={"raise": 18, "turn": 0, "feet": OFF, "dip": 5}, back=dict(turn=-22, feet=OFF, dip=5, lean=2), lean=dict(turn=-10, feet=OFF, dip=5, lean=-2), over=dict(turn=32, feet=OFF, dip=5, **{"raise": 10}), point=dict(turn=38, feet=OFF, dip=5, **{"raise": 12}), far=dict(turn=46, lean=-4, feet=OFF, dip=5, **{"raise": 6}),
                  half=dict(turn=18, feet=OFF, dip=5), high={"raise": 30, "turn": 14, "feet": OFF, "dip": 5, "lean": -1}, bow=dict(turn=-14, dip=5, lean=3), float=dict(feet=OFF, dip=5, head=(0, 1)), final={"raise": 18, "turn": 0, "feet": OFF, "dip": 5})
@@ -232,6 +235,7 @@ class Veska(Hero):
 
 class Dorrin(Hero):
     """Huge and heavy, behind a wall of stone. He never hops: he stamps, gathers, and runs through them. The ground gives way, not he."""
+    final_as = "slam"
     poses = dict(brace=dict(shield=(12, -8), lean=5, dip=4), wall=dict(shield=(4, -4), lean=-3, dip=5, feet=WIDE), bash=dict(shield=(0, -6), lean=-7, dip=5, feet=WIDE), lift=dict(shield=(4, -24), lean=4, dip=2), high=dict(shield=(4, -26), lean=-2), slam=dict(shield=(1, 2), lean=-7, dip=7, feet=WIDE), push=dict(shield=(0, -14), lean=-5, dip=3, feet=STEP), final=dict(shield=(1, 2), lean=-7, dip=7, feet=WIDE),
                  rest=dict(shield=(2, 0), lean=-2, dip=4, feet=STEP), land=dict(shield=(4, 0), lean=1, dip=4, feet=STEP), **{f"step_{i}": dict(shield=(0, -6 - i % 2 * 2), lean=-5, dip=2 - i % 2, feet=f) for i, f in enumerate(A_STEP)}, **{f"away_{i}": dict(shield=(4, -5), lean=2, dip=2 - i % 2, feet=f) for i, f in enumerate(A_STEP)})
 
@@ -272,6 +276,7 @@ class Dorrin(Hero):
 
 class Pell(Hero):
     """A spiked ball on a chain. He whirls it round himself, lets it fly, is pulled after it, and falls with it."""
+    final_as = "smash"
     poses = dict(w0=dict(ball=(-20, -60), feet=OFF), w1=dict(ball=(40, -108), feet=OFF, lean=1), w2=dict(ball=(108, -26), feet=OFF, lean=2), w3=dict(ball=(84, 4), feet=OFF, lean=1), w4=dict(ball=(4, 2), feet=OFF, lean=-1), gather=dict(ball=(56, -6), lean=5, dip=5, feet=STEP), over=dict(ball=(10, -112), feet=OFF, lean=2), fly=dict(ball=(-60, -58), feet=OFF, lean=-3),
                  throw=dict(ball=(-112, -24), lean=-6, dip=3, feet=WIDE), smash=dict(ball=(-64, 0), lean=-7, dip=5, feet=WIDE), hook=dict(ball=(-50, -84), lean=-2, feet=OFF), air=dict(ball=(-96, -2), lean=-4, feet=OFF), drag=dict(ball=(-88, 0), lean=-3, dip=3, feet=STEP), final=dict(ball=(-64, 0), lean=-7, dip=5, feet=WIDE))
 
@@ -321,6 +326,7 @@ class Pell(Hero):
 
 class Garrick(Hero):
     """A harpooner. He is in the air more than on the ground: turns over, throws himself from above, and the glaive points where he goes."""
+    final_as = "lunge"
     poses = dict(draw=dict(slide=16, lean=5, dip=4, feet=STEP), air=dict(slide=14, feet=OFF, lean=2), stab=dict(slide=-8, lean=-6, dip=4, feet=WIDE), tuck=dict(slide=4, feet=OFF, dip=2, lean=3), dive=dict(slide=-6, feet=OFF, lean=-4), lunge=dict(slide=-10, lean=-7, dip=6, feet=WIDE), sweep=dict(slide=2, lean=-4, dip=2, feet=OFF), held=dict(slide=6, lean=-4, dip=5, feet=WIDE), final=dict(slide=-10, lean=-7, dip=6, feet=WIDE))
 
     def turn(p, at, go, n=6, back=0, **to):
@@ -370,6 +376,7 @@ class Garrick(Hero):
 
 class Halden(Hero):
     """A commander in white. He does not fight, he gives orders: bolt upright in the air, he is here, then there, and each throw is a spear of light. He points, his own spear stays upright in the other hand: it has only one hand on it, so it never lies level."""
+    final_as = "throw"
     throws = True
     poses = dict(raised={"raise": 18, "turn": -6, "lean": 1, "feet": OFF}, draw=dict(turn=-12, lean=2, dip=1), aim=dict(turn=12, feet=OFF, lean=-2), throw=dict(turn=26, lean=-5, dip=3, feet=STEP, **{"raise": 8}), down=dict(turn=34, feet=OFF, lean=-4), high={"raise": 24, "turn": 6, "feet": OFF}, bow=dict(turn=-12, dip=2), final=dict(turn=26, lean=-5, dip=3, feet=STEP, **{"raise": 8}))
 
@@ -405,6 +412,7 @@ class Halden(Hero):
 
 class Sable(Hero):
     """A witch with a scythe. She drifts sideways like smoke, turns her back in the air, and reaps in wide, slow rounds that end fast."""
+    final_as = "deep"
     poses = dict(back=dict(turn=-30, feet=OFF, lean=3), up=dict(turn=-12, feet=OFF, **{"raise": 14}), reap=dict(turn=40, feet=OFF, lean=-3), wide=dict(turn=66, feet=OFF, lean=-4), deep=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}), high={"raise": 22, "turn": 10, "feet": OFF}, drift=dict(feet=OFF, lean=-2), sink=dict(feet=OFF, lean=3), bow=dict(turn=-14, dip=5, lean=4), final=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}))
 
     def basic_1(p): p.blow(0, "back", "reap", "wide", dict(x=8, up=5, rot=-4), dict(x=-20, up=10, rot=6), ghosts=3).home("drift", arc=3)

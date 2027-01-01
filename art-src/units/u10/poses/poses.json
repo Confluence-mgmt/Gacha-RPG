@@ -7,6 +7,12 @@
    "sweep"
   ]
  },
+ "lunge": {
+  "serves": [
+   "held"
+  ],
+  "x": 11
+ },
  "stab": {
   "x": -43
  },

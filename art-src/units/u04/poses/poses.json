@@ -16,8 +16,7 @@
  },
  "deep": {
   "serves": [
-   "low",
-   "final"
+   "low"
   ],
   "x": 5
  },

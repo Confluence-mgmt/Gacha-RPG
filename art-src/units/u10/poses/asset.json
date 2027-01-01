@@ -73,6 +73,21 @@
     "the figure is 116 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
     "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
    ]
+  },
+  "lunge": {
+   "from": "art-src/units/u10/still/motion_lunge/level-0-1/generated.png",
+   "sha256": "8f6dd57b4b0c6fa22b7605abebd500b071dccf34d8ba128887c0bc277dbc1e3a",
+   "file_sha256": "63751cf1abda4c021541ce05e66a1abb00875b7b10de7f30238a06c05fb40967",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 120 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
   }
  }
 }

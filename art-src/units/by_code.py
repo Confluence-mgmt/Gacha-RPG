@@ -144,7 +144,8 @@ class Hero:
     def drawn_as(self, pose):
         """The name of the drawing that a pose shows. None: he is moved by code there."""
         if (poses.HOME / f"{self.unit}/poses/{pose}.png").exists(): return pose
-        return next((name for name, about in self.said().items() if pose in about.get("serves", ())), None)
+        found = next((name for name, about in self.said().items() if pose in about.get("serves", ())), None); other = plays.HEROES[self.unit].final_as
+        return self.drawn_as(other) if not found and pose == "final" and other else found
 
     def plays(self):
         """His plays. A drawing leans by itself: where he stands it is not turned as well, or one foot would hang in the air."""
