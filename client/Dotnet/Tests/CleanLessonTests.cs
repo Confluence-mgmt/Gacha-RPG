@@ -85,5 +85,56 @@ namespace Game.Client.Tests
                 scene.Pass();
             }
         }
+
+        /// <summary>
+        /// The lesson of the Arts half a second after the time stood still, and a later moment in which a cut-in holds the numbers: to look at, in client/Build/places (not in git), for
+        /// Art/Places/Paint~/fights.mjs. FIGHT_PICTURES=1 writes them.
+        /// </summary>
+        [Test]
+        public void Pictures([Values(0, 1, 2)] int glass)
+        {
+            if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") != "1") Assert.Pass("nobody wants to look at them");
+            var scene = new Scene(glass);
+            var desk = scene.Desk;
+            var name = PaperMenu.Glasses[glass].Name;
+            foreach (var lesson in new[] { Lesson.Skill, Lesson.Arts, Lesson.Break })
+            {
+                while (!desk.Lessons.Waits) scene.Pass();
+                for (var i = 0; i < 15; i++) scene.Pass();
+                if (lesson == Lesson.Arts) Save("lesson-" + name);
+                if (lesson == Lesson.Arts) desk.Overlay.Hands.Flicked(desk.Lessons.Column);
+                else desk.Tap(desk.Lessons.Column);
+                scene.Pass();
+            }
+            desk.Overlay.Hands.Tapped(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Auto));
+            // The first cut-in that stops a large number while it is being built up.
+            for (var i = 0; i < 30 * 60 && !desk.Fight.IsOver; i++)
+            {
+                scene.Pass();
+                if ((desk.Fight.Clock.Holds & Hold.CutIn) == 0 || !desk.Overlay.Numbers.Shown.Any(n => n.Sum > 999 && desk.Fight.Clock.Time - Born(n.Group) < 6)) continue;
+                scene.Pass();
+                Save("numbers-" + name);
+                break;
+            }
+
+            // Its letters say how old it is: as long as the digits come, its box is still being laid.
+            double Born(Group group) => _seen.TryGetValue((group.Id, Text(group)), out var at) ? at : _seen[(group.Id, Text(group))] = desk.Fight.Clock.Time;
+            static string Text(Group group) => string.Concat(group.Marks.Where(m => m.On).Select(m => m.Text));
+
+            void Save(string file)
+            {
+                var place = new PaintedGlass(Place.Dusk, true) { Fight = desk.Fight };
+                var fire = new StagePictures.WithFire(place, scene.Show, scene.Effects, scene.Bodies, desk.Fight.Figures[0], new Drawings(CameraPictures.Read));
+                var seen = new Glass(desk.Fight, desk.Field, 1) { Painted = fire };
+                fire.Draw(seen);
+                file = System.IO.Path.Combine(PaperMenu.Repo, "client/Build/places", file);
+                seen.Save(file + ".ppm", false);
+                var pieces = desk.Overlay.Sheet.Painted().Select(p => PlaceTests.Json(p.Item1, p.Item2, p.Item3, p.Item4));
+                if (desk.Lessons.Layout() is { } layout) pieces = pieces.Concat(UiKit.Composer.Pieces(layout, new UiKit.Placing(desk.Glass, layout), OpeningDesk.Look).Select(p => PlaceTests.Json(p, 1, 0, 1)));
+                PlaceTests.Write(file, desk.Glass, new Newtonsoft.Json.Linq.JArray(pieces));
+            }
+        }
+
+        private readonly Dictionary<(string, string), double> _seen = new Dictionary<(string, string), double>();
     }
 }
