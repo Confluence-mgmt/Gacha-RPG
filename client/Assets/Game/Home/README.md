@@ -43,7 +43,7 @@ Breath 3.8 s, button 2.2, light 7.1, sparks 8.9 and 11.3: none fits into another
 `MenuPage.Change` takes a new one; that part belongs to Menu and UiKit. Less movement: all of it stands.
 
 `Continue` has the line that FirstSession gives it, and the number of the stage before its word when that line names the next stage of the story. `Raid` says when the next boss comes, or the
-rank that is missing. It asks the server once each time Home comes up; without an answer it says only its name. A `Line` that the place itself brings wins.
+rank that is missing. It asks the server once each time Home comes up, and again when the boss goes while Home stands open (at most once a minute); without an answer it says only its name. A `Line` that the place itself brings wins.
 
 `HomeDay` (tests) is an ordinary day: news, an event that runs, a raid. The pictures are made with it: `Preview~/home-*.jpg`, with Pass and Expedition in their places, which other tickets bring.
 

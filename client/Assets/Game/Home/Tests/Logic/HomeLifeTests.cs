@@ -132,6 +132,12 @@ namespace Game.Home.Tests
             menu.Desk.Refresh();
             menu.Pass(500);
             Assert.IsNull(Number(menu));
+            // A hard one has the name of its normal one and no number of its own, whoever writes the line.
+            line = PaperMenu.Words.Name("stage.s1_1");
+            menu.Player.Progress.Next = new NextInfo { Kind = NextKind.Story, Stage = "h1_1" };
+            menu.Desk.Refresh();
+            menu.Pass(500);
+            Assert.AreEqual((line, (string?)null), (menu.Part("Continue").Text2, Number(menu)));
             var (glow, button) = (menu.Place("Continue/Glow"), menu.Place("Continue"));
             Assert.IsTrue(glow.Width <= 590 && glow.Height <= 266, "a rim and no cloud");
             Assert.AreEqual(button.MiddleX, glow.MiddleX, .5f);
@@ -161,7 +167,7 @@ namespace Game.Home.Tests
             Away(menu);
             Assert.IsNull(menu.Desk.PopUp);
             Assert.AreEqual("New boss in 3 d", menu.Part("Raid").Text2);
-            raid = new WeeklyRaidInfo { Refused = WeeklyRaidErrorCodes.Closed };
+            raid = new WeeklyRaidInfo { Refused = WeeklyRaidErrorCodes.Closed, EndsAtMs = menu.Server.TimeMs + 3 * HomeDay.Day };
             Away(menu);
             Assert.IsNull(menu.Part("Raid").Text2);
 
@@ -181,6 +187,49 @@ namespace Game.Home.Tests
                 menu.Tap("Back");
                 menu.Pass(1500);
             }
+        }
+
+        /// <summary>Home stands open while the boss goes: no word about the old one, and the next one comes by itself. While the server still says the old one it is asked once a minute, no more.</summary>
+        [Test]
+        public void TheNextBossComesWhileHomeIsOpen()
+        {
+            var (asked, next) = (0, false);
+            long end = 0;
+            using var menu = new PaperMenu(HomePlaces.All().Append(new MenuPlace("Raid", _ => { }) { Feature = "WeeklyRaid" }).ToArray());
+            menu.Player.WithARaid(() =>
+            {
+                asked++;
+                return new WeeklyRaidInfo { Boss = "rb_1", EndsAtMs = next ? end + 7 * HomeDay.Day + 3_600_000 : end };
+            });
+            end = menu.Server.TimeMs + 90_000;
+            menu.Start();
+            StringAssert.StartsWith("New boss in", menu.Part("Raid").Text2);
+            menu.Pass(80_000);
+            Assert.AreEqual(1, asked);
+            menu.Pass(12_000);
+            Assert.AreEqual((2, (string?)null), (asked, menu.Part("Raid").Text2), "it is over, and the server has no other one yet");
+            menu.Pass(50_000);
+            Assert.AreEqual(2, asked);
+            next = true;
+            menu.Pass(15_000);
+            Assert.AreEqual((3, "New boss in 7 d"), (asked, menu.Part("Raid").Text2));
+        }
+
+        /// <summary>It is switched off: the button says so, and nobody asks.</summary>
+        [Test]
+        public void ARaidThatIsOffIsNotAsked()
+        {
+            var asked = 0;
+            using var menu = new PaperMenu(HomePlaces.All().Append(new MenuPlace("Raid", _ => { }) { Feature = "WeeklyRaid" }).ToArray());
+            menu.Player.WithARaid(() =>
+            {
+                asked++;
+                return new WeeklyRaidInfo();
+            });
+            menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "WeeklyRaid", Text = "Broken" });
+            menu.Start();
+            menu.Pass(2000);
+            Assert.AreEqual((0, (string?)null, "off"), (asked, menu.Part("Raid").Text2, menu.Part("Raid").Tint));
         }
 
         /// <summary>A player with a long name, and as much as the game can hold.</summary>

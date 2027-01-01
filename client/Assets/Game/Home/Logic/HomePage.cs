@@ -103,6 +103,10 @@ namespace Game.Home
         private WeeklyRaidInfo? _raid;
         private bool _asksRaid;
 
+        /// <summary>How long ago it was asked. Home can stand open when a boss goes: then it asks for the next one, and not more often than this while the server still says the old one.</summary>
+        private float _raidSince;
+        private const float RaidAgain = 60_000;
+
         /// <summary>It was drawn at rest already, for who wants less movement.</summary>
         private bool _calm;
 
@@ -191,9 +195,10 @@ namespace Game.Home
             _beat += milliseconds;
             var beats = _beat >= Beat;
             if (beats) _beat %= Beat;
-            if (_asksRaid && Desk.Player.Loaded)
+            _raidSince += milliseconds;
+            if (Desk.Player.Loaded && (_asksRaid || beats && _raidSince >= RaidAgain && _raid is { Refused: null } raid && raid.EndsAtMs <= Desk.Now.ToUnixTimeMilliseconds()))
             {
-                _asksRaid = false;
+                (_asksRaid, _raidSince) = (false, 0);
                 _ = LoadRaidAsync();
             }
             _bannerStands += milliseconds;
@@ -263,7 +268,7 @@ namespace Game.Home
             if (!Desk.Player.Loaded || line == null) return null;
             var next = Desk.Player.Progress.Next;
             if (next.Kind != NextKind.Story || next.Stage == null || !Desk.Words.HasName("stage." + next.Stage) || line != Desk.Words.Name("stage." + next.Stage)) return null;
-            if (!Desk.Config.Tables.StageTable.TryFindById(next.Stage, out var row) || row.Story is not { HardOf: null } story) return null;
+            if (!Desk.Config.Tables.StageTable.TryFindById(next.Stage, out var row) || !(row.Story is { } story)) return null;
             return story.Chapter + "-" + story.Number;
         }
 
