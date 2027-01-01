@@ -305,6 +305,20 @@ class Faults(Base):
     def test_label_runs_into_icon(self):
         s = Shot(); s.box("P", 100, 400, 500, 130); s.box("P/Icon", 300, 420, 80, 80, "mist"); s.text("P/T", 120, 440, "A long label", "body", "chalk", alpha=1); self.only("overlap", s, ids=["P/Icon"])
     def test_mark_on_a_text(self): s = Shot(); s.box("P", 100, 400, 500, 130); s.text("P/T", 120, 440, "Label"); s.box("P/New", 180, 420, 60, 60, "alarm", kind="mark"); self.only("overlap", s, ids=["P/T"])
+    def test_a_row_at_the_end_of_its_list(self):
+        """Its last bit says nothing about the whole: my-purchases and options were red for it (T-272). Half of it does, and so does a list that nobody can push"""
+        def shot(seen, **more):
+            s = Shot(); s.box("B", 100, 900, 200, 200); s.add("L/R", "box", (100, 600 - seen, 800, 140), painted=True, clip=[0, 400, 1080, 200], **more); s.paint(100, 600 - seen, 800, seen, "#FF80C0"); return s
+        self.good(shot(40, scroll="y")); self.good(shot(68, scroll="y"))
+        for s in (shot(72, scroll="y"), shot(140, scroll="y"), shot(40)): self.only("token", s, "one flat color", ["L/R"])
+
+    def test_badge_beside_a_word(self):
+        """A light word in a badge has an outline as dark as the letters of the word beside it (home, "2-4" and "Continue"). It is not theirs, and what lies on them is still seen"""
+        def shot(moved=0):
+            s = Shot(ground="molten"); s.box("B", 100, 900, 200, 200, "mist"); s.box("C/Stage", 96, 396, 100, 66, "mist"); s.text("C/Stage/T", 120, 410, "2-4", "body", "chalk", outline=(8, "#101B26"))
+            s.text("C/Label", 202, 404, "Continue", "section", "night"); e = s.elements[-1]; e["lines"][0][0] += moved; e["rect"][2] += moved; return s
+        self.good(shot()); self.only("picture", shot(30), "the letters fill", ["C/Label"])
+
     def test_mark_on_a_neighbor(self): s = Shot(); s.box("P", 100, 400, 200, 130); s.box("P/New", 270, 380, 60, 60, "alarm", kind="mark"); s.box("Q", 310, 400, 200, 130); self.only("overlap", s, ids=["P/New"])
 
     # cut off

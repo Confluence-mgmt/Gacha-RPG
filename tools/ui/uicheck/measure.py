@@ -139,7 +139,8 @@ def leave_gaps(row, words):
 
 def ink(pic, bare, line, others, size, color, slack):
     """Where the letters of a line really are, (left, top, right, bottom), and how much more an outline may add. None: nothing to see.
-    line, others: (left, top, right, bottom), all in pixels. What lies in another line is not ours."""
+    line: (left, top, right, bottom). others: the same of every other line, and its size. All in pixels. What lies in another line is not ours, and its outline is not either:
+    a badge with a light word has an outline as dark as the letters beside it."""
     far = size * .6 + 8
     x0, y0 = max(0, int(line[0] - far)), max(0, int(line[1] - far))
     c = Line(pic, bare, (x0, y0, line[2] + far - x0, line[3] + far - y0), color)
@@ -149,13 +150,13 @@ def ink(pic, bare, line, others, size, color, slack):
         a = [int(np.floor(r[0] - d)) - x0, int(np.floor(r[1] - d)) - y0, int(np.ceil(r[2] + d)) - x0, int(np.ceil(r[3] + d)) - y0]
         return slice(max(0, a[1]), max(0, a[3])), slice(max(0, a[0]), max(0, a[2]))
     ours = np.ones((h, w), dtype=bool)
-    for o in others: ours[part(o, slack)] = False
+    for o, its in others: ours[part(o, slack + .2 * its)] = False
     ours[part(line, slack)] = True
     fits, near = c.fits & ours, part(line, 0)
     strong = fits & (c.a >= .5 * (strength(c.a[fits]) if fits.sum() >= 5 else 1))       # weaker is a glow, or the edge of a letter
     outlined = (c.other & ours).sum() > .08 * max(1, (c.changed & ours).sum())
     if outlined:        # that of the next line is not ours
-        for o in others: ours[part(o, slack + .2 * size)] = False
+        for o, its in others: ours[part(o, slack + .2 * max(size, its))] = False
         ours[part(line, slack)] = True
         if (~c.known[near]).mean() > .02: strong |= c.other      # on its own color only the outline shows
         strong &= ours
