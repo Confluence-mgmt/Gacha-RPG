@@ -250,10 +250,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
 | T-243 | The game answers at once and never stutters the first time | parallel | none | merged |
 | T-244 | Items look like themselves | serial | none | merged |
-| T-245 | The page of a hero tells who the hero is | serial | T-244 | todo |
+| T-245 | The page of a hero tells who the hero is | serial | T-244, T-265 | todo |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
 | T-247 | Home and the first sight invite me in | serial | none | merged |
-| T-248 | Other players have a face | serial | none | todo |
+| T-248 | Other players have a face | serial | T-265 | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | T-244, T-245, T-246, T-247, T-248, T-249, T-251 | todo |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
@@ -267,3 +267,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-259 | Every hero really moves | serial | T-258 | merged |
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
 | T-264 | An Arts looks finished | serial | T-258, T-259 | in flight |
+| T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | in flight |

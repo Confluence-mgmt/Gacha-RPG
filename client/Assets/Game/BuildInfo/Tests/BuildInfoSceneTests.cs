@@ -42,53 +42,18 @@ namespace Game.BuildInfo.Tests
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
 
+        /// <summary>The options get the line, and nothing of it lies over Home (T-265). That no other page carries it: BuildLineTests.</summary>
         [UnityTest]
-        public IEnumerator HomeShowsVersions()
+        public IEnumerator TheOptionsKnowTheBuild()
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
-            yield return Until(() => Line() is { } l && l.text.EndsWith("#12", StringComparison.Ordinal));
+            yield return Until(() => ShownBuild.Line?.Invoke()?.EndsWith("#12", StringComparison.Ordinal) == true);
             Assert.AreEqual(SceneNames.Home, SceneManager.GetActiveScene().name);
             var commit = GitCommit.Short(GitCommit.Read(Application.dataPath, Assert.Fail));
-            Assert.AreEqual($"v{Application.version} · {commit} · #12", Line()!.text);
-        }
-
-        /// <summary>One line over the top bar, and a finger goes through it.</summary>
-        [UnityTest]
-        public IEnumerator SmallAndNotInTheWay()
-        {
-            yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Line() is { } l && l.text.EndsWith("#12", StringComparison.Ordinal) && IsLaidOut(l));
-            var label = Line()!;
-            var all = label.panel.visualTree.worldBound;
-            var place = label.worldBound;
-            Assert.Less(place.width, all.width);
-            Assert.Greater(place.xMin, all.xMin);
-            // The test window has no notch, so the strip begins at the very top. On a small one a pixel is several units.
-            var menu = Menu()!.worldBound;
-            Assert.AreEqual(-3, place.yMin - menu.yMin, 8);
-            Assert.AreEqual(35, place.yMax - menu.yMin, 8, "over the top bar, which begins at 33");
-            Assert.AreNotSame(label, label.panel.Pick(place.center));
-            Assert.AreNotSame(label.parent, label.panel.Pick(place.center));
-        }
-
-        /// <summary>Pick brings the layout up to date first, also when the run has no screen that would do it.</summary>
-        private static bool IsLaidOut(VisualElement element)
-        {
-            element.panel.Pick(Vector2.zero);
-            return element.worldBound.width > 0;
-        }
-
-        private static VisualElement? Menu()
-        {
-            // During a change of scene there can be none for a moment.
-            var frame = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).FirstOrDefault();
-            return frame != null ? frame.Menu : null;
-        }
-
-        private static Label? Line()
-        {
-            var label = Menu()?.Q<Label>("build-info");
-            return label != null && label.parent.style.display != DisplayStyle.None ? label : null;
+            var line = $"v{Application.version} · {commit} · #12";
+            Assert.AreEqual(line, ShownBuild.Line!());
+            var frame = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).First();
+            CollectionAssert.IsEmpty(frame.Menu.Query<Label>().ToList().Where(l => l.text.Contains(commit)).Select(l => l.name));
         }
 
         private static IEnumerator Until(Func<bool> done)
@@ -96,7 +61,7 @@ namespace Game.BuildInfo.Tests
             var end = Time.realtimeSinceStartup + 20;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + (Line()?.text ?? "no line"));
+                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + (ShownBuild.Line?.Invoke() ?? "no line"));
                 yield return null;
             }
         }
