@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Game.BattleOverlay;
 using Game.BattleView;
 using Game.UiKit;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using ActionSlot = Game.Sim.ActionSlot;
 
 namespace Game.Impact
 {
@@ -19,21 +17,20 @@ namespace Game.Impact
         private readonly RectTransform _field;
         private readonly Image?[] _drawn;
         private readonly RawImage?[] _painted; // in their places of the list, for only these can show a part of a picture
-        private readonly ShowcasePictures _paintings;
+        private readonly Func<ShowcaseLayer, Texture2D?> _paintings;
         private readonly string[] _tints;
         private readonly Dictionary<string, Color> _colors;
         private readonly TextMeshProUGUI _name, _level;
         private readonly ImpactPictures _pictures;
         private readonly KitArt _art;
-        private readonly FightWords _words;
-        private readonly string[] _names;
-        private (int Unit, ActionSlot Level) _says = (-1, ActionSlot.Basic);
 
-        public CutInPainter(RectTransform over, ImpactPictures pictures, ShowcasePictures paintings, KitArt art, Dictionary<string, Color> colors, FightWords words, Fight fight, Piece[] pieces)
+        /// <param name="paintings">The picture of a layer. Null: it is not there.</param>
+        /// <param name="names">All that the band will ever say: these letters are made now.</param>
+        /// <param name="levels">The same for the small word.</param>
+        /// <param name="pieces">A list of CutInShow, as it is drawn later.</param>
+        public CutInPainter(RectTransform over, ImpactPictures pictures, Func<ShowcaseLayer, Texture2D?> paintings, KitArt art, Dictionary<string, Color> colors, IEnumerable<string> names, IEnumerable<string> levels, Piece[] pieces)
         {
-            (_pictures, _paintings, _art, _colors, _words) = (pictures, paintings, art, colors, words);
-            _names = new string[fight.Figures.Count];
-            for (var i = 0; i < _names.Length; i++) _names[i] = fight.Figures[i].IsEnemy ? "" : words.NameOf(fight.Figures[i].Id);
+            (_pictures, _paintings, _art, _colors) = (pictures, paintings, art, colors);
             var holder = Rect("Impact", over);
             _holder = holder.gameObject;
             (holder.anchorMin, holder.anchorMax, holder.offsetMin, holder.offsetMax) = (Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -64,14 +61,15 @@ namespace Game.Impact
             _name = Word("Impact name", NameRole);
             _level = Word("Impact level", LevelRole);
             // Letters are drawn into the font when somebody asks for them the first time. Now, and not in the middle of the fight.
-            foreach (var name in _names) art.Width(name, art.Look.Role(NameRole));
-            foreach (var level in words.Arts) art.Width(level, art.Look.Role(LevelRole));
+            foreach (var name in names) art.Width(name, art.Look.Role(NameRole));
+            foreach (var level in levels) art.Width(level, art.Look.Role(LevelRole));
         }
 
-        public void Paint(ImpactShow show)
+        /// <param name="bottom">Nothing may be seen below this.</param>
+        /// <param name="says">What the words are. Null: as before.</param>
+        public void Paint(Piece[] pieces, float bottom, WordPlace name, WordPlace levelWord, (string Name, string Level)? says)
         {
-            if (_field.sizeDelta.y != show.CutInBottom) _field.sizeDelta = new Vector2(0, show.CutInBottom);
-            var pieces = show.Over;
+            if (_field.sizeDelta.y != bottom) _field.sizeDelta = new Vector2(0, bottom);
             for (var i = 0; i < pieces.Length; i++)
             {
                 ref var piece = ref pieces[i];
@@ -86,22 +84,25 @@ namespace Game.Impact
                 if (!isThere) continue;
                 var sprite = _pictures.Of(piece.Picture);
                 if (!ReferenceEquals(drawn.sprite, sprite)) drawn.sprite = sprite;
-                if (_tints[i] != piece.Tint) drawn.color = _colors[_tints[i] = piece.Tint];
+                if (piece.Shade != 0)
+                {
+                    drawn.color = KitArt.OfASheet(piece.Shade, 1);
+                    _tints[i] = "";
+                }
+                else if (_tints[i] != piece.Tint) drawn.color = _colors[_tints[i] = piece.Tint];
                 drawn.canvasRenderer.SetAlpha(piece.Alpha);
                 var its = drawn.rectTransform;
                 its.anchoredPosition = new Vector2(piece.X, -piece.Y);
                 its.sizeDelta = new Vector2(piece.Width, piece.Height);
                 its.localEulerAngles = new Vector3(0, 0, piece.Turn);
             }
-            var cutIn = show.CutIn;
-            if (cutIn.IsOn && _says != (cutIn.Unit, cutIn.Level))
+            if (says is { } words)
             {
-                _says = (cutIn.Unit, cutIn.Level);
-                _name.text = _names[cutIn.Unit];
-                _level.text = _words.Arts[cutIn.Level - ActionSlot.Arts];
+                if (_name.text != words.Name) _name.text = words.Name;
+                if (_level.text != words.Level) _level.text = words.Level;
             }
-            Lay(_name, show.Name);
-            Lay(_level, show.LevelWord);
+            Lay(_name, name);
+            Lay(_level, levelWord);
         }
 
         public void Dispose()
@@ -113,7 +114,7 @@ namespace Game.Impact
         {
             var part = default((float U, float V, float Wide, float High));
             var box = default(LightBox);
-            var texture = piece.Alpha > 0 && piece.Layer != null && piece.Shows(out box, out part) ? _paintings.Of(piece.Layer) : null;
+            var texture = piece.Alpha > 0 && piece.Layer != null && piece.Shows(out box, out part) ? _paintings(piece.Layer) : null;
             var isThere = texture != null;
             if (painted.enabled != isThere) painted.enabled = isThere;
             if (!isThere) return;

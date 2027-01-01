@@ -9,18 +9,27 @@ namespace Game.Impact
     /// <summary>How a cut-in looks at each moment of it. What was measured, and what is ours: README.md.</summary>
     public static class CutInShow
     {
-        public const int Pieces = FirstShard + HitShow.Shards, FirstShard = LineAt + 2;
+        public const int Pieces = FirstShard + HitShow.Shards, FirstShard = PlateAt + 1;
 
-        public const int PanelAt = 0, BorderAt = 1, StreakAt = 3, StreakCount = 14;
+        // Between the panel and whoever stands before it: the light of the field and its standing lines.
+        public const int PanelAt = 0, BorderAt = 1, BackAt = 3, BackCount = 9, StreakAt = BackAt + BackCount, StreakCount = 14;
         private const int FirstGhost = StreakAt + StreakCount, Ghosts = 3, FirstLayer = FirstGhost + Ghosts, Layers = 3;
+        /// <summary>Of a painting: the light right round its shape.</summary>
+        public const int RimAt = FirstLayer + Layers;
         // Of a painting (ShowcaseShow): what shines behind it, its layers, and the light round it.
-        public const int EchoAt = FirstLayer + Layers, PaintAt = EchoAt + Showcase.MostLayers, FrameAt = PaintAt + Showcase.MostLayers, FrameCount = 4;
-        public const int WhiteAt = FrameAt + FrameCount;
-        internal const int BandAt = WhiteAt + 1, LineAt = BandAt + 1;
+        public const int EchoAt = RimAt + 1, PaintAt = EchoAt + Showcase.MostLayers, FrameAt = PaintAt + Showcase.MostLayers, FrameCount = 6;
+        /// <summary>The blade of light on the line where the picture of a trueArts ends.</summary>
+        public const int BladeAt = FrameAt + FrameCount;
+        public const int WhiteAt = BladeAt + 1;
+        /// <summary>In the band, behind the name.</summary>
+        internal const int BandAt = WhiteAt + 1, ShineAt = BandAt + 1, LineAt = ShineAt + 1, PlateAt = LineAt + 2;
         // From the foot of the field, as the recording has them at 1085.
         public const float PanelTop = 789, PanelFoot = 302;
-        private const float BandMiddle = 227, BandHeight = 116, ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
+        internal const float BandMiddle = 227, BandHeight = 116;
+        private const float ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
         internal const float Solid = .9f;
+        private const float LandsAt = .6f, Gives = .07f;
+        internal const float Plate = 48;
 
         // How much of its picture the figure fills.
         private const float FigureWide = .5f;
@@ -92,9 +101,10 @@ namespace Game.Impact
             if (step == 0) return;
             over[PanelAt].Alpha = over[BorderAt].Alpha = over[BorderAt + 1].Alpha = 0;
             for (var i = 0; i < FrameCount; i++) over[FrameAt + i].Alpha = 0;
+            for (var i = 0; i < BackCount; i++) over[BackAt + i].Alpha = 0;
             if (step == 1) return;
             for (var i = FirstGhost; i < FrameAt; i++) over[i].Alpha = 0;
-            over[BandAt].Alpha = 0;
+            over[BandAt].Alpha = over[ShineAt].Alpha = over[PlateAt].Alpha = 0;
         }
 
         /// <summary>No white over the whole field here either (see LightLimits).</summary>
@@ -119,7 +129,7 @@ namespace Game.Impact
         public static bool HasFigure(Piece[] over) => over[FirstLayer + 1].Alpha > 0 || over[PaintAt].Alpha > 0;
 
         /// <summary>Whether this place of the list is for a layer of a painting, and only for one.</summary>
-        internal static bool IsPainting(int piece) => piece >= EchoAt && piece < FrameAt;
+        internal static bool IsPainting(int piece) => piece >= RimAt && piece < FrameAt;
 
         /// <summary>Where the band of the name is.</summary>
         public static LightBox BandOf(FieldLayout layout) => LightBox.Around(layout.Width / 2, layout.FieldHeight - BandMiddle, layout.Width, BandHeight);
@@ -163,7 +173,10 @@ namespace Game.Impact
             }
         }
 
-        /// <summary>Large at first, and in its place when nameMs is over. In an Arts it slides in from the left.</summary>
+        /// <summary>
+        /// The name falls into its bar: large at first, then a little too small, for it lands with weight, and in its place when nameMs is over. In that moment the two lines of the bar
+        /// are thick. In an Arts it slides in from the left.
+        /// </summary>
         internal static void NameOf(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, CutInSteps steps, ActionSlot level, string tint, float solid, bool hasBand, FieldLayout layout)
         {
             var y = layout.FieldHeight - BandMiddle;
@@ -171,12 +184,22 @@ namespace Game.Impact
             var comes = Settle((ms - steps.StrikeMs) / Math.Max(1, steps.NameMs - steps.StrikeMs));
             var alpha = Part((ms - (steps.StrikeMs / 2f)) / 60) * solid;
             if (alpha <= 0) return;
-            if (hasBand) HitShow.Put(ref over[BandAt], ImpactPicture.Square, middle, y, layout.Width, BandHeight, 0, .85f * alpha, Dark);
-            for (var i = 0; i < 2; i++) HitShow.Put(ref over[LineAt + i], ImpactPicture.Square, middle, y + ((i - .5f) * BandHeight), layout.Width * comes, 4, 0, alpha, tint);
-            var large = level == ActionSlot.Arts ? .4f : 1.2f;
+            if (hasBand) HitShow.Put(ref over[BandAt], ImpactPicture.Square, middle, y, layout.Width, BandHeight, 0, .94f * alpha, Dark);
+            var lands = (ms - steps.StrikeMs) / Math.Max(1, steps.NameMs - steps.StrikeMs);
+            var blow = (float)Math.Sin(Part((lands - LandsAt) / (1 - LandsAt)) * Math.PI);
+            if (hasBand) HitShow.Put(ref over[ShineAt], ImpactPicture.Glow, middle, y, layout.Width * .9f * comes, BandHeight, 0, .42f * alpha, tint);
+            for (var i = 0; i < 2; i++) HitShow.Put(ref over[LineAt + i], ImpactPicture.Square, middle, y + ((i - .5f) * BandHeight), layout.Width * comes, 4 + (8 * blow), 0, alpha, tint);
+            // So large that it weighs, and the longest one still begins on the glass.
+            const float large = .42f;
+            // Each step says its name louder than the last.
+            var rests = level == ActionSlot.Arts ? 1.12f : level == ActionSlot.TrueArts ? 1.28f : 1.45f;
+            // It gets faster until it lands, and the bar gives way under it.
+            var falls = Part(lands / LandsAt);
             var slides = level == ActionSlot.Arts ? 420 : 0;
-            (name.X, name.Y, name.Scale, name.Alpha) = (middle - (slides * (1 - comes)), y, 1 + (large * (1 - comes)), alpha);
-            (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - 24, 1, alpha * comes);
+            (name.X, name.Y, name.Scale, name.Alpha) = (middle - (slides * (1 - comes)), y, rests * (1 + (large * (1 - (falls * falls))) - (Gives * blow)), alpha);
+            (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - (Plate / 2) + 1, level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.2f : 1.4f, alpha * Part((comes - .8f) / .2f));
+            // The small word stands on a plate that sits on the bar: on belts and buttons nobody reads it.
+            if (hasBand) HitShow.Put(ref over[PlateAt], ImpactPicture.Square, middle, levelWord.Y, level == ActionSlot.Arts ? 130 : level == ActionSlot.TrueArts ? 230 : 300, Plate, 0, .94f * levelWord.Alpha, Dark);
         }
 
         internal static float Fraction(float value) => value - (float)Math.Floor(value);
