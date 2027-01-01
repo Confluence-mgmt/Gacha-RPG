@@ -3,6 +3,7 @@ using Game.App;
 using Game.BattleView;
 using Game.Net;
 using Game.Strings;
+using Game.UiKit;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using GameConfig = Game.Config.GameConfig;
@@ -39,8 +40,10 @@ namespace Game.Menu
             _frame = frame;
             try
             {
-                var words = Words.LoadAsync();
-                _config = await GameConfigText.LoadAsync();
+                var (words, config) = (Words.LoadAsync(), GameConfigText.LoadAsync());
+                // With the first scene of the menus the config is still being read. Afterwards it is there, and no bridge is needed.
+                if (!words.IsCompleted || !config.IsCompleted) Bridge.Open(frame, () => Desk?.IsDrawn == true);
+                _config = await config;
                 _words = await words;
                 if (this == null) return; // the scene is gone already
                 SignIn.Changed += Follow;

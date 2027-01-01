@@ -40,6 +40,8 @@ namespace Game.UiKit.Editor
             if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/Units/Resources/Looks/[^/]+/Pictures/(strip_|platform_|console|columns_ground|grow_)")) Pack(importer);
             // The large people of the story, and Halden whole.
             if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/(Story|FirstSession)/Resources/Looks/[^/]+/Pictures/(story_|whole_)")) Pack(importer);
+            // The place and the dark shapes of the card before a fight.
+            if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleView/Resources/Looks/[^/]+/Pictures/card_")) Pack(importer);
             importer.isReadable = System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleOverlay/Resources/Looks/[^/]+/Pictures/gauge_(.+_(up|across|stud)|light|star|tip)\\.");
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
