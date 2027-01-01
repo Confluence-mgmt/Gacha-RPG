@@ -62,7 +62,7 @@ namespace Game.FramePlayer
                 deep = Edge * foe.Width / pixel;
                 tall = foe.Height / pixel;
             }
-            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops);
+            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall, figure.Goes, figure.Hops, figure.KeepsOff / pixel);
         }
 
         public FigureAction Action { get; private set; } = null!;

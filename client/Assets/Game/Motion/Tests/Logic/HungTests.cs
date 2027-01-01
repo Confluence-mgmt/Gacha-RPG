@@ -106,7 +106,7 @@ namespace Game.Motion.Tests
                         // The blow falls in the tick, before the picture is drawn: it lies where she is now, where she was a picture ago, or between.
                         var (from, to) = (Math.Min(was, shot.X) - OnePicture, Math.Max(was, shot.X) + OnePicture);
                         lights++;
-                        if (impact.FocusX is var focus && !(focus > from && focus < to)) wrong.Add($"the light of a blow {focus - shot.X:0} beside her, {where}");
+                        if (impact.StruckX is var focus && !(focus > from && focus < to)) wrong.Add($"the light of a blow {focus - shot.X:0} beside her, {where}");
                     }
                     foreach (var (source, target, fromX, toX) in effects.Places(desk.Field))
                     {

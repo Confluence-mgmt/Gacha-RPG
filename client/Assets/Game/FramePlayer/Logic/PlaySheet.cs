@@ -18,9 +18,9 @@ namespace Game.FramePlayer
         /// <param name="deep">How wide that one is from there.</param>
         /// <param name="goes">So much of the way there he goes, 0 to 1: Figure.Goes.</param>
         /// <param name="hops">And so much of his leaps and steps beside it: Figure.Hops.</param>
-        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110, float goes = 1, float hops = 1)
+        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110, float goes = 1, float hops = 1, float keepsOff = 0)
         {
-            (Goes, Hops) = (goes, hops);
+            (Goes, Hops, _keepsOff) = (goes, hops, keepsOff);
             (Ahead, Behind, Over, Tall) = (ahead, behind, over, tall);
             deep = Math.Max(0, deep);
             Middle = near + (deep / 2);
@@ -31,6 +31,13 @@ namespace Game.FramePlayer
 
         public float Goes { get; }
         public float Hops { get; }
+
+        private readonly float _keepsOff;
+
+        /// <summary>He has gone past the middle of whom he strikes, or nearly. Else he looks at him: who turned round before him would strike the air.</summary>
+        internal bool IsPast(float x) => x <= Nearly - Middle - _keepsOff;
+
+        private const float Nearly = 14;
 
         /// <summary>To where he lands before him, and from there to the other edge.</summary>
         public float Near { get; }
@@ -159,12 +166,13 @@ namespace Game.FramePlayer
             var turn = isCalm && (Math.Abs(line.Turn) > Somersault || Math.Abs(fromTurn) > Somersault) ? 0 : (fromTurn + ((line.Turn - fromTurn) * goes)) * much;
             float wide = 1 + ((line.Wide - 1) * springs * much), high = 1 + ((line.High - 1) * springs * much);
             (x, up) = (fromX + ((x - fromX) * goes), fromUp + ((up - fromUp) * goes) + (4 * share * (1 - share) * line.Arc * much * room.Hops));
+            var looksBack = line.LooksBack && room.IsPast(x);
             if (line.Exit == PlayExit.None && (i == 0 || _lines[i - 1].Exit == PlayExit.None || share >= 1))
             {
-                var size = _sizes[line.Pose - 1].Pressed(wide, high).Turned(turn, up, line.LooksBack); // on his way he leans otherwise than at its end
+                var size = _sizes[line.Pose - 1].Pressed(wide, high).Turned(turn, up, looksBack); // on his way he leans otherwise than at its end
                 (x, up) = (Inside(x, size, room), Math.Min(up, Math.Max(0, room.Over - size.Top)));
             }
-            return new PlayShot(line.Pose, x, up, turn, line.LooksBack, wide, high, isCalm || share >= 1 ? 0 : line.Ghosts);
+            return new PlayShot(line.Pose, x, up, turn, looksBack, wide, high, isCalm || share >= 1 ? 0 : line.Ghosts);
         }
 
         /// <summary>How many things of light leave him.</summary>

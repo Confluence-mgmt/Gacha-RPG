@@ -186,6 +186,8 @@ namespace Game.Impact
         /// <summary>1, or more: seen from the focus.</summary>
         public float Zoom => _view.Zoom;
         public float FocusX => _view.More == 0 ? _hits.FocusX : (_view - Frame).FocusX;
+        /// <summary>Where the light of the last blow lies, also when the camera could not go along yet: the gate kept the view of the blow before.</summary>
+        public float StruckX => _hits.FocusX;
         public float FocusY => _view.More == 0 ? _hits.FocusY : (_view - Frame).FocusY;
 
         /// <summary>Where the upper left corner of the field is on the glass, without the shake.</summary>
