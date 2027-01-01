@@ -363,7 +363,7 @@ namespace Game.Impact.Tests
             foreach (var level in Levels)
             {
                 var hasOne = Paintings.Shipped().Of(level) != null;
-                Assert.AreEqual(level == ActionSlot.Arts, hasOne, "the other two are painted later (R95). When one comes, say so here");
+                Assert.AreEqual(level != ActionSlot.SuperArts, hasOne, "the superArts is painted later (R95, T-263). When it comes, say so here");
                 var (with, without) = (new SheetStage("u01", 0, mode: CutInMode.Full), new SheetStage("u01", 0, mode: CutInMode.Full));
                 with.Show.Hang("u01", Paintings.Shipped());
                 without.Show.Hang("u02", Paintings.AllThree());

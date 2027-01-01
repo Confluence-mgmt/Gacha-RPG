@@ -16,12 +16,12 @@ namespace Game.Impact.Tests
     {
         private static readonly ActionSlot[] Levels = { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts };
 
-        /// <summary>Kaeda has her Arts. Her other two are painted when the person has approved the plan, and nothing stands in for them.</summary>
+        /// <summary>Kaeda has her Arts and her trueArts, two paintings of her own. Her superArts is painted later, and nothing stands in for it (T-263).</summary>
         [Test]
         public void EveryHeroHasACutIn([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
         {
             var book = Paintings.Of(unit);
-            foreach (var level in Levels) Assert.AreEqual(unit != "u01" || level == ActionSlot.Arts, book.Of(level) != null, $"{unit} {level}");
+            foreach (var level in Levels) Assert.AreEqual(unit != "u01" || level != ActionSlot.SuperArts, book.Of(level) != null, $"{unit} {level}");
             var record = JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, $"client/Assets/Art/Units/{unit}/asset.json")));
             Assert.IsNotNull(record["showcases"], "law 8: where it comes from");
             foreach (var file in book.Files) StringAssert.Contains(file, record["showcases"]!["where"]!.ToString());
@@ -229,7 +229,7 @@ namespace Game.Impact.Tests
             var hers = Paintings.Of("u01").Of(ActionSlot.Arts)!;
             Assert.AreEqual((1f, .485f, .19f), (hers.Near, hers.FaceX, hers.FaceY));
             Assert.IsTrue(hers.Sign == null && hers.Aura == null);
-            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, Paintings.Of("u01").Files);
+            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, hers.All.Select(l => l.File));
         }
 
         [TestCase("\"near\":9", "from 0.5 to 2.5")]
