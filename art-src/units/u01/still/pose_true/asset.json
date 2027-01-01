@@ -1,0 +1,32 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "tools/art/mannequin and art-src/u01/showcase/pose.py"
+  },
+  "model": "none",
+  "prompt": "Cut out of tools/art/mannequin/pictures/kaeda.png by art-src/u01/showcase/pose.py: the grey pose of her step, as the person chose it on 27 December 2026 (T-171)",
+  "date": "2027-01-01T19:44:24Z",
+  "terms": {
+    "page": "none needed, our own rendering. The body under it is CC0: docs/BORROWED.md",
+    "read_on": "2027-01-01"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "script": {
+    "path": "art-src/u01/showcase/pose.py",
+    "sha256": "684ee8a6f45086360a1c43e36f2980af36d728052b94743ae1d437d219a884ef"
+  },
+  "file": {
+    "name": "pose_true.png",
+    "sha256": "0537aa803219f0a694503abbedf9faf53c4faac9e04b0ba63fc2c1fa68a92d0b",
+    "bytes": 214793
+  }
+}

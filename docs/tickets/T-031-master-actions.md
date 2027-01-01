@@ -16,7 +16,7 @@
 
 **Stays out of:** `client/Assets/Game/`
 
-**Blocked by:** T-030, T-028, T-212
+**Blocked by:** T-030, T-028, T-212, T-263
 
 **Done when:**
 1. All 252 frames, filled from about 40 to 60 poses that are held as in 9.2, every script check green → `post_timing_table`
