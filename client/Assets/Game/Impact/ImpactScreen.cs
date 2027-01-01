@@ -135,13 +135,19 @@ namespace Game.Impact
                 if (_overlay.Overlay is { } overlay)
                 {
                     overlay.FieldTapped += EndCutIn;
+                    overlay.Hands.Called += Swiped;
+                    overlay.Hands.Dropped += Dropped;
                     _tapped = overlay;
                 }
                 _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _paintings!.Of, _art!, _colors, _names.SelectMany(n => n), _words.Arts, show.Over);
             }
-            var cutIn = show.CutIn;
-            _cutIn.Paint(show.Over, show.CutInBottom, show.Name, show.LevelWord, cutIn.IsOn ? (_names[cutIn.Unit][cutIn.Level - ActionSlot.Arts], _words.Arts[cutIn.Level - ActionSlot.Arts]) : ((string, string)?)null);
+            var (unit, level) = show.OnTheGlass;
+            _cutIn.Paint(show.Over, show.CutInBottom, show.Name, show.LevelWord, show.CutIn.IsOn ? (_names[unit][level - ActionSlot.Arts], _words.Arts[level - ActionSlot.Arts]) : ((string, string)?)null);
         }
+
+        /// <summary>A finger on a card, in the moment when it counts. The units of this player are the first ones of the fight, or those with his number.</summary>
+        private void Swiped(int column, Game.Sim.ActionSlot level, bool isSoon) => Show?.Swipe(_tapped!.Hands.UnitOf(column), level, isSoon);
+        private void Dropped(int column) => Show?.Drop(_tapped!.Hands.UnitOf(column));
 
         /// <summary>A finger on the field.</summary>
         private void EndCutIn() => Show?.EndCutIn();
@@ -179,7 +185,12 @@ namespace Game.Impact
             _field?.Dispose();
             _effects?.Dispose();
             _struck?.Dispose();
-            if (_tapped != null) _tapped.FieldTapped -= EndCutIn;
+            if (_tapped != null)
+            {
+                _tapped.FieldTapped -= EndCutIn;
+                _tapped.Hands.Called -= Swiped;
+                _tapped.Hands.Dropped -= Dropped;
+            }
             _tapped = null;
             _cutIn?.Dispose();
             _speaker?.Dispose();
