@@ -19,7 +19,8 @@ namespace Game.UiKit.Tests
         /// <summary>Each word that can be seen, and its contrast in the weakest row of its letters.</summary>
         /// <param name="pieces">From the back to the front.</param>
         /// <param name="up">How far the list is pushed up, in units of the glass.</param>
-        public static IEnumerable<(string Id, float Contrast)> Of(IReadOnlyList<Piece> pieces, Look look, float up = 0)
+        /// <param name="withOver">Also what lies over them. Not for a page whose lights and lids come and go: the pieces do not say how much of them is there.</param>
+        public static IEnumerable<(string Id, float Contrast)> Of(IReadOnlyList<Piece> pieces, Look look, float up = 0, bool withOver = true)
         {
             Box Place(Piece p) => p.Window == null ? p.Box : p.Box.Moved(0, -up);
             Box? Seen(Piece p) => p.Window is { } w ? Place(p).Within(w) : Place(p);
@@ -33,10 +34,10 @@ namespace Game.UiKit.Tests
                 var high = role.Size * .75f; // the capitals
                 var ink = word.Lines ? box : new Box(box.X, box.MiddleY - high / 2, box.Width, high);
                 if (!((word.Window is { } window ? ink.Within(window) : ink) is { } letters)) continue;
-                var ground = role.Outline != "" ? Light(look.Color(role.Outline)) : Ground(pieces.Take(i).Where(p => Seen(p) is { } b && Holds(b, letters)), look);
+                var ground = role.Outline != "" ? Light(look.Color(role.Outline)) : Ground(pieces.Take(i).Where(p => Seen(p) is { } b && (Holds(b, letters) || IsSign(p) && b.Within(Written(word, letters, role)) != null)), look);
                 var fill = Light(look.Color(word.WordColor == "" ? role.Color : word.WordColor));
                 // What is sliced is a frame around something, hollow in its middle.
-                var over = pieces.Skip(i + 1).Where(p => p.Kind == PieceKind.Picture && p.Counts == "art" && look.Slice(p.Picture) == 0 && p.Box.Width >= letters.Width && Seen(p)?.Within(letters) != null).ToArray();
+                var over = pieces.Skip(i + 1).Where(p => withOver && p.Kind == PieceKind.Picture && p.Counts == "art" && look.Slice(p.Picture) == 0 && p.Box.Width >= letters.Width && Seen(p)?.Within(letters) != null).ToArray();
                 var worst = float.MaxValue;
                 for (var y = letters.Y + .5f; y < letters.Bottom; y++)
                 {
@@ -53,16 +54,26 @@ namespace Game.UiKit.Tests
             }
         }
 
+        private static bool IsSign(Piece p) => p.Kind == PieceKind.Picture && (p.Picture.StartsWith("icon_", StringComparison.Ordinal) || p.Picture.StartsWith("orb", StringComparison.Ordinal) || p.Picture.StartsWith("element_", StringComparison.Ordinal));
+
+        /// <summary>Where the letters surely are, in a box that can be much wider: no letter of ours is narrower than a quarter of its size but i and l.</summary>
+        private static Box Written(Piece word, Box box, Role role)
+        {
+            var wide = word.Lines ? box.Width : Math.Min(box.Width, word.Text.Length * role.Size * .25f);
+            return new Box(word.Align == "left" ? box.X : word.Align == "right" ? box.Right - wide : box.MiddleX - wide / 2, box.Y, wide, box.Height);
+        }
+
         private static bool Holds(Box a, Box b) => a.X <= b.X && a.Right >= b.Right && a.Y <= b.Y && a.Bottom >= b.Bottom;
 
         /// <summary>The light of the last thing painted there whose color is known. A painting can be white anywhere.</summary>
         private static float Ground(IEnumerable<Piece> below, Look look)
         {
             var light = 1f;
-            foreach (var p in below.Where(p => p.Kind == PieceKind.Picture))
+            foreach (var p in below.Where(p => p.Kind == PieceKind.Picture && p.Picture != "clear")) // an empty place
             {
                 // What a plate is called after and how bright it is: KitTests.NoPlateIsBrighterThanItsColorSays holds that against the pictures.
-                if (look.PlateOf(p) is { } plate) light += (Light(plate) - light) * plate.A;
+                if (IsSign(p)) light = 1; // a star is as bright as gold, an orb as what it says
+                else if (look.PlateOf(p) is { } plate) light += (Light(plate) - light) * plate.A;
                 else if (p.Picture == "ground" && p.Tint != "") light += (Light(look.Color(p.Tint)) - light) * look.Color(p.Tint).A; // a veil
                 else if (p.Counts == "box" || p.Tint == "") light = 1; // a line, a sign or a fade is not all of the ground
             }

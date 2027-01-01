@@ -882,11 +882,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1373,
-     0.5216,
-     0.3765
+     0.1216,
+     0.4824,
+     0.349
     ],
-    "hex": "#238560"
+    "hex": "#1F7B59"
    }
   },
   "plate_support": {
@@ -1129,6 +1129,17 @@
      0.3686
     ],
     "hex": "#53555E"
+   }
+  },
+  "plate_main_down": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.702,
+     0.4706,
+     0.1059
+    ],
+    "hex": "#B3781B"
    }
   }
  },

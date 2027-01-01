@@ -191,6 +191,11 @@ namespace Game.Home.Tests
             Assert.AreEqual(("Page 1", "Pages: 1"), (menu.Part("Page").Text, menu.Part("Pages").Text));
             Assert.IsFalse(menu.Has("Older"));
 
+            // Gold is for what one comes here for, and Close is beside it.
+            Assert.AreEqual(("main-button", (string?)null), (menu.Part("All").Part, menu.Part("All").Tint));
+            Assert.AreEqual("second-button", menu.Part("Close").Part);
+            CollectionAssert.AreEqual(new[] { "All" }, UiKit.Tests.KitTests.Jewels(menu.Pieces));
+
             // Claim one.
             Assert.IsTrue(menu.Tap("Claim/9"));
             Assert.IsFalse(menu.Tap("Tabs/Home"));

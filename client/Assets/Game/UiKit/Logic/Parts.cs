@@ -129,10 +129,11 @@ namespace Game.UiKit
             }
             var back = e.Form == "back";
             // The one main call has end pieces of the same metal. They are in its plate, so it never reaches over its place.
-            var painted = p.Plate(back ? "back" : p.Calls && p.Ready ? Jewel.Call : plate, tint);
+            var calls = p.Calls && p.Ready;
+            var painted = p.Plate(back ? "back" : calls ? Jewel.Call : plate, tint);
             var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
-            float left = back ? 44 : 14, right = p.E.Text2 != null ? 28 : 14;
+            float left = back ? 44 : calls ? p.Ends : 14, right = calls ? p.Ends : e.Text2 != null ? 28 : 14;
             if (e.Icon != null && !painted)
             {
                 var size = Math.Min(84, Math.Min(b.Height - 32, b.Width * .27f));
@@ -719,6 +720,9 @@ namespace Game.UiKit
             public string ColorOf(string icon) => _look.HasColor(icon) ? icon : "sign";
 
             /// <summary>True: the look has painted this plate for the very sign that the part shows, such as button-arena, and the sign with it.</summary>
+            /// <summary>So wide is each of the end pieces of the main call, and a little air. Nothing lies on them.</summary>
+            public float Ends => _look.Slice(Jewel.Call + "-main") + 4;
+
             public bool Plate(string picture, string tint, Box? at = null)
             {
                 if (State == State.Disabled) tint = "off";
