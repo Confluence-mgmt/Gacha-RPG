@@ -50,6 +50,7 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         player.EventRuns = rules.Shops.Events.Pages(player.Now).Any(page => page.Earning);
         if (player.Progress.Session.Next == FirstStep.AgeQuestion) player.Begin(habits.RedrawsForAllUnits);
         player.ComeIn();
+        player.VisitExpedition();
         player.VisitGuild(habits.GuildWinsOfOthers);
         if (shops) player.Shop();
         player.Pull();
@@ -73,6 +74,8 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         // The shop of an event closes, so its currency is looked at after every visit.
         if (rules.Shops.Events.Pages(player.Now).Count > 0) player.Shop();
         player.ClaimMissions();
+        // Somebody who just won the way to a new place sends heroes there before the phone goes away.
+        player.VisitExpedition();
         // Otherwise the next visit begins with it.
         if (isLast) Grow();
     }
