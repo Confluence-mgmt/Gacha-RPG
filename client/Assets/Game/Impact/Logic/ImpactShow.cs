@@ -115,8 +115,7 @@ namespace Game.Impact
         private const float LeastSeenMs = 300;
 
         /// <summary>
-        /// And so much longer the next one waits for his room, before his turn is over without him. With the shortest turn it is a little more than a second: by then all light of before is too old for the
-        /// gate to count, and nothing new comes, for the fight stands still. 400 until T-264: of four who were called at any moment one in five was a name and nobody saw him.
+        /// And so much longer the next one waits for his room, before his turn is over without him. It is seldom asked for: without room for all of his light he comes calmer (<see cref="ComesCalmer"/>).
         /// </summary>
         private const float LongestWaitMs = 400;
         private WordPlace _nameBefore, _levelBefore;
@@ -412,9 +411,11 @@ namespace Game.Impact
             var isLarge = light.Everywhere;
             if (isWhole) light.Everywhere = false;
             var fallen = -1;
+            var lastBlow = Element.Neutral;
             for (var i = 0; i < events.Count; i++)
             {
                 var what = events[i];
+                if (what.Type == BattleEventType.Hit && what.Source >= 0 && !_fight.Figures[what.Source].IsEnemy) lastBlow = (Element)what.Kind;
                 if (what.Type == BattleEventType.UnitDied) fallen = what.Target;
                 if (what.Type == BattleEventType.ActionStarted && what.Source >= 0 && IsArts((ActionSlot)what.Kind) && !_fight.Figures[what.Source].IsEnemy && !WasCalled(what.Source)) Call(what.Source, (ActionSlot)what.Kind);
                 if (what.Type == BattleEventType.Hit) Climaxes(what);
@@ -437,7 +438,7 @@ namespace Game.Impact
                 else if (what.Type == BattleEventType.Hit && what.Source >= 0 && !_fight.Figures[what.Source].IsEnemy)
                     _shapes?.Strike(what.Target, SlotOf(what) is { IsHeaviest: true, Slot: var slot } && IsArts(slot), strength: IsArts(SlotOf(what).Slot) ? 1 : SlotOf(what).Slot == ActionSlot.Basic ? StruckShow.ByABasic : StruckShow.ByASkill,
                         rim: ShowcaseShow.LightOf(TintOf(_fight.Figures[what.Source].Unit.Config.Element)));
-                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest,
+                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : isAll ? lastBlow : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest,
                     TouchOf(what), what.Type == BattleEventType.Hit ? SlotOf(what).Weight : 1, what.Type == BattleEventType.Hit ? what.HitIndex : 0);
                 if ((int)kind == strongest) strongest = -1;
                 if (isWhole && brings.Screen) _shoneAt = _time;
@@ -863,11 +864,12 @@ namespace Game.Impact
                 _guard.Change();
                 _dark = _aim = 0;
             }
-            var drawn = isSheet && !ReducedFlashes ? SheetCovers : _dark == 0 || wanted > 0 ? 1 : _drawn;
+            var drawn = ReducedFlashes ? _dark == 0 || wanted > 0 || isSheet ? 1 : _drawn : isSheet ? SheetCovers : IsFlooded || _isFlood ? 1 : _dark == 0 || wanted > 0 ? PlainCovers : _drawn; // the flood has less than all from the start: FloodCovers
             _drawn = _dark == 0 ? drawn : drawn > _drawn ? Math.Min(drawn, _drawn + (seconds / SheetDarkIn)) : Math.Max(drawn, _drawn - (seconds / SheetDarkIn));
             var layout = _layout!;
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight + FieldLayout.GoesOnBelow - FieldLayout.GoesOnAbove) / 2, layout.Width + (2 * FieldLayout.GoesOnBeside),
                 layout.FieldHeight + FieldLayout.GoesOnBelow + FieldLayout.GoesOnAbove, 0, _dark * _drawn, Night);
+            TintThePlain(seconds);
             if (_red >= 0)
             {
                 _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
@@ -920,6 +922,25 @@ namespace Game.Impact
         /// (<see cref="LightPainter.LayDark"/>), so nothing beside it changes.
         /// </summary>
         internal const float SheetCovers = .9f;
+
+        /// <summary>
+        /// The same for everybody without a sheet: until T-264 the place was one flat violet for a third of a fight on Auto. Darker, and in the color of who leads, and the place is always there.
+        /// </summary>
+        internal const float PlainCovers = .75f;
+
+        private void TintThePlain(float seconds)
+        {
+            var who = _casting.Lead;
+            if (who < 0 && _dark > 0) who = _tinted;
+            _tinted = who;
+            var own = ReducedFlashes || who < 0 ? default : Grounds[(int)_fight.Figures[who].Unit.Config.Element];
+            var share = _dark == 0 ? 1 : Math.Min(1, seconds / SheetDarkIn / 2);
+            _plain = (Mix(_plain.Red, own.Red * OfItsColor, share), Mix(_plain.Green, own.Green * OfItsColor, share), Mix(_plain.Blue, own.Blue * OfItsColor, share));
+            if (_red < 0 && _dark > 0 && !ReducedFlashes) _field[0].Shade = FilmColor.ShadeOf(_plain.Red, _plain.Green, _plain.Blue);
+        }
+
+        private (float Red, float Green, float Blue) _plain;
+        private int _tinted = -1;
 
         /// <summary>So much of the color of his element is in the black of a score sheet.</summary>
         private const float OfItsColor = .2f;

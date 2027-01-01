@@ -161,11 +161,12 @@ namespace Game.Impact.Tests
             var steps = new List<float>();
             var was = 0f;
             var casts = false;
-            CastingTests.Play(ArtsStage.Giant, 2, 1, stage =>
+            CastingTests.Play(ArtsStage.Giant, 3, 1, stage =>
             {
-                var figure = stage.Fight.Figures[1];
-                if (casts && !stage.Show.Casting.Casts(1)) steps.Clear();
-                casts = stage.Show.Casting.Casts(1);
+                // Who strikes from afar stays on his place since T-264, so it is asked of the one who goes to the enemy.
+                var figure = stage.Fight.Figures[2];
+                if (casts && !stage.Show.Casting.Casts(2)) steps.Clear();
+                casts = stage.Show.Casting.Casts(2);
                 if (!casts && Math.Abs(figure.StageX - was) > .5f) steps.Add(figure.StageX - was);
                 was = figure.StageX;
             });

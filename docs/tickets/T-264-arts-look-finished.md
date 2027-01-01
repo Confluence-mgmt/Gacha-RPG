@@ -8,7 +8,7 @@
 
 **Borrows:** What is there: painted fire and its tool (`tools/art`), the layers of `EffectShow`, the places of `Casting`, the flood of T-258. A rule of thumb of the trade: one clear main effect and the rest quieter (the public effect guide of Riot Games)
 
-**Owns:** `client/Assets/Game/Impact/`, `client/Assets/Game/Effects/`, `client/Assets/Art/Effects/` with the tool that packs it; single places in `BattleOverlay` (sparks for balls, buttons and names step back), `BattleView` (`Place`, `FigurePlace`, `Figure.DrawnLower`) and `Motion/Logic/Play/BodyShow.cs`
+**Owns:** `client/Assets/Game/Impact/`, `client/Assets/Game/Effects/`, `client/Assets/Art/Effects/` with the tool that packs it; single places in `BattleOverlay` (sparks for balls, buttons and names step back), `BattleView` (`Place`, `FigurePlace`, `Figure.DrawnLower`, `Goes`, `Hops`, `KeepsOff`, `StandsStill`, `Veil`), `Motion/Logic/Play/BodyShow.cs`, `FramePlayer` (`PlaySheet.PlayRoom`, `FighterFrames.RoomOf`) and the rim in `SummonScreens/StagePainter.cs`
 
 **Stays out of:** the calculation of the fight, the painted heroes of the cut-ins (T-217), the ways of the heroes inside an ability (T-259), balls and numbers (T-221), drawings of enemies (T-241), the look of Kaeda's fire apart from its border (R98, R114)
 
@@ -21,8 +21,9 @@
 4. While an Arts runs the place stays visible, dimmed and in the color of the element, with a glow that comes from the caster. Nowhere one flat color and nowhere a black hole -> `TheGroundHasTheColorOfTheElement`
 5. While a big effect is on, those of others stay small or wait -> `NewestFirstTests`
 6. Who waits stands apart from the next one and wholly on the glass with his weapon, and whoever strikes at close quarters goes home when he does nothing -> `CastingTests`
-7. The band of a cut-in has a shaped edge and a texture, and nothing dark and square lies at the foot of the portrait -> `CutInTests`, pictures of it at full size
+7. The band of a cut-in is solid over the whole glass in the color of the attack with a texture (the judges took back the shaped edge), and nothing dark and square lies at the foot of the portrait -> `CutInTests`, pictures of it at full size
 8. No limit of light is loosened. Three blind judges with the same three sheets as T-258 give 7 of 10 at least
+9. At every moment one leads, and he, the enemy and the others are seen; nothing of before hangs behind a cut-in -> `StagingTests`, `CutInTests`
 
 **Must-hold:** 3, 5
 

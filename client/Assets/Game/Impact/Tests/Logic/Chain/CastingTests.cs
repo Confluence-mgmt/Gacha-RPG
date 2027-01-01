@@ -45,11 +45,13 @@ namespace Game.Impact.Tests
                         var isSeen = hidden <= InPassing;
                         if (isSeen) seen++;
                         _since[i] = isSeen ? 0 : _since[i] + ArtsStage.Picture;
-                        if (_since[i] > longest.Seconds) longest = (_since[i], $"{stage.Fight.Figures[i].Id} at {stage.Now:0.0}, seed {seed}");
+                        if (_since[i] > longest.Seconds) longest = (_since[i], $"{stage.Fight.Figures[i].Id} at {stage.Now:0.0}, seed {seed}, lead {stage.Show.Casting.Lead}, behind {string.Join(" ", Enumerable.Range(0, 4).Where(o => o != i && stage.IsThere(o) && stage.HiddenShare(i, k => k == o) > .2f).Select(o => $"{o} {stage.Fight.Figures[o].Pose}"))}");
                     }
                     for (var a = 0; a < working.Length; a++)
                         for (var b = a + 1; b < working.Length; b++)
                         {
+                            // On his way to the enemy or home he passes the places of the others (T-264): that is asked above, and here it is about where they stand. Her film carries Kaeda over the field all the time (R98).
+                            if (working.Any(w => (w == working[a] || w == working[b]) && (stage.Fight.Figures[w].Goes is > .01f and < .99f || (stage.Bodies.Of(w) != null && stage.Motion.Of(w) != null)))) continue;
                             pairs++;
                             if (Between(stage, working[a], working[b]) >= Casting.Apart) apart++;
                         }

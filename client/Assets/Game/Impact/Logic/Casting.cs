@@ -39,13 +39,13 @@ namespace Game.Impact
         /// The places of the party, from the lower edge of the band and from the right edge of what is seen: two columns, and in each of them two rows. So nobody covers another one. When the camera is near there is
         /// less room, and the columns move together: then a quarter of somebody is hidden at most.
         /// </summary>
-        private const float FromTheRight = 105, BetweenColumns = 165, NearColumns = 62, InAColumn = 6, InAWedge = 42, HalfARow = 105, LowestRow = 12, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
+        private const float FromTheRight = 105, BetweenColumns = 165, NearColumns = 62, InAColumn = 6, InAWedge = 20, HalfARow = 105, LowestRow = 12, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
 
         /// <summary>Three in front of her are no column but a wedge, in parts of the way between two columns: a totem pole, a judge said of them.</summary>
-        private static readonly float[] Wedge = { .48f, 1.42f, .98f };
+        private static readonly float[] Wedge = { .44f, 1.5f, .98f };
 
         /// <summary>While one of them is at the enemy, his place is free, and who stands nearest to him goes a step back.</summary>
-        private const float StepsBack = 1.12f;
+        private const float StepsBack = 1.05f;
 
         /// <summary>So much of the glass is the party's and the room for the one who strikes.</summary>
         private const float OfTheParty = 535;
