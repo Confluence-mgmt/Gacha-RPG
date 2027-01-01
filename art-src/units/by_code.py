@@ -11,6 +11,9 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plays
+SKILLS = {s["id"]: s for s in json.loads((ROOT / "config/skills.json").read_text())["skills"]}
 WIDE, HIGH, FOOT = 512, 352, (256, 312)   # the canvas of all frames and the ground between the feet in it
 EDGE = 1                                  # clear pixels round each picture in the atlas
 clear = lambda: np.zeros((HIGH, WIDE, 4), "u1")
@@ -69,7 +72,7 @@ class Hero:
         self.unit = unit
         still = np.asarray(Image.open(ROOT / f"art-src/units/{unit}/still/pixels/pixels.png").convert("RGBA")).copy()
         feet = json.loads((ROOT / f"art-src/units/{unit}/figure.json").read_text())["feet"]
-        self.by = (FOOT[0] - feet[0], FOOT[1] - feet[1]); self.still = clear(); put(self.still, still, *self.by)
+        self.feet_at = feet; self.by = (FOOT[0] - feet[0], FOOT[1] - feet[1]); self.still = clear(); put(self.still, still, *self.by)
         self.still[self.still[..., 3] < 128] = 0
         self.body = self.still.copy(); self.cut()
         self.body = without_crumbs(self.body); self.feet = [self.take(*boxes) for boxes in self.boots]
@@ -127,6 +130,27 @@ class Hero:
             last = o[ground - 1]; line = (o[ground:, :, 3] > 0).any(0) & (last[:, 3] > 0); last[line] = (34, 28, 34, 255); o[ground:] = 0
         return o
 
+
+    def drawing(self, pose):
+        """His own drawing for a pose, when it is there: art-src/units/<unit>/poses/<pose>.png, true pixels, as large as the still and with its feet where the still has them. Nothing else has to change."""
+        file = ROOT / f"art-src/units/{self.unit}/poses/{pose}.png"
+        if not file.exists(): return None
+        o = clear(); put(o, np.asarray(Image.open(file).convert("RGBA")), *self.by); o[o[..., 3] < 128] = 0; return o
+
+    def struck(self): return set().union(*(p.struck for p in plays.plays(self.unit, SKILLS).values()))
+
+    def rimmed(self, p, drawn):
+        """In a blow what he strikes with has a line of light round it, in the colour of his element: a dark blade is seen before a dark enemy."""
+        o, mine = drawn.copy(), clear()
+        for front in (False, True): self.weapon(mine, p, p.get("lean", 0), p.get("dip", 0), front)
+        m = mine[..., 3] > 0; near = np.zeros_like(m); m[FOOT[1] - 1:] = False; near[1:] |= m[:-1]; near[:-1] |= m[1:]; near[:, 1:] |= m[:, :-1]; near[:, :-1] |= m[:, 1:]; o[near & (o[..., 3] == 0)] = (*RIM[self.element], 255); return o
+
+    def tip(self, pose): return 0, 60
+    def bolt(self): raise SystemExit(f"{self.unit} throws nothing")
+
+    def lay_down(self, piece):
+        """For a bolt: its middle over the place where he stands, its lowest row on the line."""
+        o = clear(); ys, xs = np.nonzero(piece[..., 3]); put(o, piece[ys.min():ys.max() + 1, xs.min():xs.max() + 1], FOOT[0] - (xs.max() - xs.min()) // 2, FOOT[1] - 1 - (ys.max() - ys.min())); return o
 
     # ---- on his back: all of him a quarter turned, so every pixel is his own.
 
@@ -207,6 +231,13 @@ class Maren(Shaft):
 
 
 class Oriel(Shaft):
+    def tip(self, pose):
+        r = math.radians(pose.get("turn", 0)); up = 82 + pose.get("raise", 0); return round(157 - math.sin(r) * up) - self.feet_at[0], round(self.feet_at[1] - 177 + math.cos(r) * up)
+
+    def bolt(self):
+        """The crystal of her staff."""
+        ys, xs = np.nonzero(self.crystal[..., 3]); o = clear(); put(o, np.rot90(self.crystal[ys.min():ys.max() + 1, xs.min():xs.max() + 1]), 9, 9); return self.lay_down(o)
+
     element, behind = "light", True
     boots = (((96, 221, 117, 233),), ((123, 221, 143, 233),))
     head, waist, hem = (100, 126, 141, 164), 190, 219
@@ -214,6 +245,7 @@ class Oriel(Shaft):
     keep, flat, lies = ((106, 140, 125, 164), (74, 177, 88, 188), (152, 172, 163, 182)), 80, -20
 
     def fill(self):
+        self.crystal = clear(); s = self.box(149, 70, 165, 102); y, x = np.mgrid[70:102, 149:165]; self.crystal[s] = np.where(((y < 97) | (abs(x - 156.5) < (102.5 - y) * 1.3))[..., None], self.long[s], 0)
         self.long[self.long[..., 2] > self.long[..., 0].astype(int) + 8] = 0
         for y in range(183, 226):                      # the cape that the staff hides: as its neighbour to the left, up to its own edge
             x = 153 if y < 187 else min(161, 153 + round((y - 187) * 8 / 19)); row = self.at(0, y)[1]
@@ -222,6 +254,9 @@ class Oriel(Shaft):
 
 
 class Halden(Shaft):
+    def tip(self, pose): return 38 - self.feet_at[0] + pose.get("lean", 0), self.feet_at[1] - 160 - pose.get("dip", 0)
+    def bolt(self): return self.lay_down(turned(self.long, 90, self.at(*self.hand)))
+
     element, behind = "light", True
     boots = (((79, 217, 101, 233),), ((110, 217, 125, 233),))
     head, waist, hem = (78, 121, 131, 159), 190, 217
@@ -425,6 +460,11 @@ LOOPS, HITS = dict(idle=1, move=1, victory=13, dazed=1), dict(basic_1=5, basic_2
 STANDINS = ROOT / "client/Assets/Art/Effects/Resources/StandInEffects"
 
 
+BOLT = "bolt"       # what flies from him to whom he strikes, of his own pixels. It points to the enemy, and its lowest row lies on the ground line
+RIM = dict(light=(255, 240, 176), dark=(206, 160, 255), water=(160, 222, 255), fire=(255, 196, 120), earth=(206, 240, 160))
+PLAY = "play"       # an action that nobody plays from its first picture to its last: the poses that the lines of "plays" name by their number
+
+
 def frames(h):
     """For each action its pictures: the drawing, and the way of the feet."""
     drawn = {}
@@ -432,7 +472,12 @@ def frames(h):
         pose = {k: v for k, v in pose.items() if k != "still"}; key = json.dumps(pose, sort_keys=True)
         if key not in drawn: drawn[key] = h.draw(pose)
         return drawn[key]
-    return {name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}
+    return {**{name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}, PLAY: [(h.drawing(name) if h.drawing(name) is not None else h.rimmed(pose, one(pose)) if name in h.struck() else one(pose), 0, 0) for name, pose in used(h).items()], **({BOLT: [(h.bolt(), 0, 0)]} if plays.HEROES[h.unit].throws else {})}
+
+
+def used(h):
+    """The poses of his plays that some line shows, in their order."""
+    shown = {k["pose"] for p in plays.plays(h.unit, SKILLS).values() for k in p.keys}; return {n: p for n, p in plays.HEROES[h.unit].all_poses().items() if n in shown}
 
 
 def check(h, all_of_it):
@@ -442,10 +487,11 @@ def check(h, all_of_it):
         want = {"basic": 12, "skill": 20, "arts": 30, "true": 36, "super": 36, "hit": 6, "ko": 16, "idle": 48, "move": 16, "victory": 24}.get(name if name == "arts" else name.split("_")[0])
         if want and len(rows) != want: raise SystemExit(f"{h.unit} {name}: {len(rows)} pictures, not {want}")
         for i, (a, x, up) in enumerate(rows):
+            if name == BOLT or name == PLAY and h.drawing(list(used(h))[i]) is not None: continue
             lies = name == "ko" and i > 1
             if not (find_lying(a, h, *marks[0]) if lies else find(a, *marks[0])): raise SystemExit(f"{h.unit} {name} {i + 1}: the face is another one")
             before = rows[i - 1] if i else None
-            if before and before[2] == up == 0 and before[1] != x: raise SystemExit(f"{h.unit} {name} {i + 1}: he slides from {before[1]} to {x}")
+            if name != PLAY and before and before[2] == up == 0 and before[1] != x: raise SystemExit(f"{h.unit} {name} {i + 1}: he slides from {before[1]} to {x}")
 
 
 def find_lying(a, h, face, box):
@@ -468,12 +514,14 @@ def pack(h, all_of_it, out):
             ys, xs = np.nonzero(a[..., 3]); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; cut = a[y0:y1, x0:x1]; key = (cut.shape, cut.tobytes())
             if key not in seen: seen[key] = len(cuts); cuts.append(cut)
             sprites[name].append((seen[key], int(x0 + x), int(y0 - up)))
-    place, x, y, high, width = {}, 0, 0, 0, 1020
+    place, rows, width = {}, [], 1020                    # each goes into the first row that has room for it, the tall ones first
     for i in sorted(range(len(cuts)), key=lambda i: (-cuts[i].shape[0], -cuts[i].shape[1], i)):
         hh, ww = cuts[i].shape[0] + 2 * EDGE, cuts[i].shape[1] + 2 * EDGE
-        if x + ww > width: x, y, high = 0, y + high, 0
-        place[i] = (x + EDGE, y + EDGE); x += ww; high = max(high, hh)
-    sheet = np.zeros((-(-(y + high) // 12) * 12, width, 4), "u1")
+        row = next((r for r in rows if r[0] + ww <= width), None)
+        if row is None: row = [0, sum(r[2] for r in rows), hh]; rows.append(row)
+        place[i] = (row[0] + EDGE, row[1] + EDGE); row[0] += ww
+    high = sum(r[2] for r in rows)
+    sheet = np.zeros((-(-high // 12) * 12, width, 4), "u1")
     for i, (px, py) in place.items(): sheet[py:py + cuts[i].shape[0], px:px + cuts[i].shape[1]] = cuts[i]
     if sheet.shape[0] > 2040: raise SystemExit(f"{h.unit}: the atlas is {sheet.shape[0]} high")
     out.mkdir(parents=True, exist_ok=True); Image.fromarray(sheet).save(out / "atlas_0.png", optimize=True)
@@ -483,11 +531,29 @@ def pack(h, all_of_it, out):
         doc["actions"][name] = {"frames": len(rows), "loop": name in LOOPS, **({"loop_from": LOOPS[name]} if LOOPS.get(name, 1) > 1 else {}), "hits": [HITS[name]] if name in HITS else [],
                                 "effects": lent["actions"].get(name, {}).get("effects", []), "path": [[x, up] for _, x, up in rows], "shade": [h.under_him(name, i) for i in range(len(rows))],
                                 "sprites": [dict(atlas=0, rect=[*place[i], cuts[i].shape[1], cuts[i].shape[0]], offset=[x, y]) for i, x, y in sprites[name]]}
-    text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"") + "\n")
-    (out / "asset.json").write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
+    number = {n: i + 1 for i, n in enumerate(used(h))}; doc["plays"] = {name: plays.words(p, number, lambda pose: h.tip(plays.HEROES[h.unit].all_poses()[pose])) for name, p in plays.plays(h.unit, SKILLS).items()}
+    doc["shapes"] = [{"outline": outline(a)} for a, _, _ in all_of_it[PLAY]]
+    text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"").replace('"plays":{', '"plays":{\n') + "\n")
+    record = out / "asset.json"; paintings = {k: v for k, v in json.loads(record.read_text()).items() if k == "showcases"} if record.exists() else {} # of art-src/u01/showcase/heroes.py: they stay
+    record.write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
         "sources": f"art-src/units/{h.unit}/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here", "still": summed(ROOT / f"art-src/units/{h.unit}/still/pixels/pixels.png"),
-        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}, indent=2) + "\n")
+        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png"), **paintings}, indent=2) + "\n")
     return len(cuts), sheet.shape
+
+
+def outline(a):
+    """The points of a pose that lie outermost, x and y from his soles, y up: how low he reaches when he leans (PlaySheet.LiftOf)."""
+    points = set()
+    for y in np.nonzero(a[..., 3].any(1))[0]:
+        xs = np.nonzero(a[y, :, 3])[0]
+        for x in (int(xs[0]), int(xs[-1]) + 1): points |= {(x - FOOT[0], FOOT[1] - int(y)), (x - FOOT[0], FOOT[1] - int(y) - 1)}
+    def half(row):
+        kept = []
+        for p in row:
+            while len(kept) > 1 and (kept[-1][0] - kept[-2][0]) * (p[1] - kept[-2][1]) - (kept[-1][1] - kept[-2][1]) * (p[0] - kept[-2][0]) <= 0: kept.pop()
+            kept.append(p)
+        return kept[:-1]
+    row = sorted(points); return [list(p) for p in half(row) + half(row[::-1])]
 
 
 def summed(file): return hashlib.sha256(file.read_bytes()).hexdigest()

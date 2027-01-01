@@ -26,3 +26,8 @@
 **Must-hold:** 1, 3, 5, 7
 
 **Notes:** Round 2 of the test team, 1 January 2027, on commit a5891a12. The sizes in the finds are starting values: the picture decides.
+
+## Left over from T-244
+
+- The old sword sign still stands for copies on the page of a limit break, in the reveal of a summon, in drops, gifts and the tutorial. Use the pictures of T-244 (`Things`) in all of them.
+- The banner of the forge has torn flames and a black left half.

@@ -1,12 +1,13 @@
 using System;
+using System.Collections.Generic;
 using Game.Config;
 using Game.Strings;
 
 namespace Game.Menu
 {
     /// <summary>
-    /// How a thing of the config is drawn and called, for every screen that lists some. The pictures are those of the plain look:
-    /// a better one for a single thing comes with the look (T-076), and nothing here changes. Those of the heroes: HeroArt.
+    /// How a thing of the config is drawn and called, for every screen that lists some. Picture is the one to ask: what is worn
+    /// has a picture of its own, the rest the sign of its kind. Those of the heroes: HeroArt.
     /// </summary>
     public static class Things
     {
@@ -35,9 +36,35 @@ namespace Game.Menu
             return "sign";
         }
 
-        /// <summary>The name of an item, a unit or a piece of equipment. One that the words do not know yet shows its id.</summary>
+        /// <summary>
+        /// The things to wear that are painted: item_[name].png, which the fight and the menus share (BattleOverlay/Resources). A closed list, as that of HeroArt: a new thing that this app does
+        /// not know yet is drawn as the sign of its kind, and not as a fault. A look keeps what it has shown, so at most these are held at once, however long a list is.
+        /// </summary>
+        public static IReadOnlyCollection<string> Painted => Known;
+
+        private static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal) { "clapper_spear", "yoke_hammer", "storm_glass", "mending_chime", "warding_bell", "tuning_fork", "cracked_mirror" };
+
+        /// <summary>
+        /// The picture of this thing: its own where it is painted, else the sign of its kind in its color. For a part that takes a picture and a tint ("art"). Null as tint: as it is painted.
+        /// A worn or a polished one is the same thing.
+        /// </summary>
+        public static (string Art, string? Tint) Picture(string id) => OwnPicture(id) is { } own ? (own, (string?)null) : ("icon_" + Icon(id), Tint(id));
+
+        /// <summary>Only its own. Null: it has none, and a part that can also draw a sign (Element.Icon) takes that.</summary>
+        public static string? OwnPicture(string id)
+        {
+            if (!Begins(id, "eq_")) return null;
+            var name = id.Substring(3);
+            foreach (var state in new[] { "worn_", "polished_" })
+                if (Begins(name, state)) name = name.Substring(state.Length);
+            return Known.Contains(name) ? "item_" + name : null;
+        }
+
+        /// <summary>The name of an item, a unit or a piece of equipment. One that the words do not know yet, as the goods of an event that is newer than this app, has words for all of these: nobody reads an id.</summary>
         public static string Name(StringTable words, string id) =>
-            words.HasName("item." + id) ? words.Name("item." + id) : words.HasName("unit." + id) ? words.Name("unit." + id) : id;
+            words.HasName("item." + id) ? words.Name("item." + id) : words.HasName("unit." + id) ? words.Name("unit." + id) : words.Text(Nameless);
+
+        private const string Nameless = "menu.nameless_thing";
 
         /// <summary>
         /// The words for an id out of the config, or for the kind it is of: "about.xp_fire", else "about.xp". So new things need no new

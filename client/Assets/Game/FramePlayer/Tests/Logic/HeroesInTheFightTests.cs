@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Game.BattleView;
 using Game.Config;
+using Game.Impact;
 using Game.Sim;
 using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
@@ -154,7 +155,7 @@ namespace Game.FramePlayer.Tests
             var fight = Start(7, "u02", "u04", "u05", "u10");
             var shown = fight.Figures.Take(4).Select(f => new FighterFrames(Read(f.Id), f)).ToArray();
             var seen = new HashSet<string>();
-            var struck = 0;
+            int struck = 0, played = 0;
             fight.Ticked += () =>
             {
                 for (var i = 0; i < 4; i++)
@@ -168,6 +169,7 @@ namespace Game.FramePlayer.Tests
                     var what = fight.Events[i];
                     if (what.Type != BattleEventType.Hit || what.Source < 0 || what.Source > 3 || fight.Figures[what.Source].Unit.Action.Phase != ActionPhase.Performing || shown[what.Source].Action.Hits.Count == 0) continue;
                     if (fight.Figures[what.Source].Unit.Action.StartTick + fight.Figures[what.Source].Unit.Config.ActionIn(fight.Figures[what.Source].Unit.Action.Slot)!.Hits[0].AtTick > fight.State.Tick) continue; // a burn, or an older blow
+                    if (shown[what.Source].Play is { }) played++;
                     Assert.GreaterOrEqual(shown[what.Source].Frame, shown[what.Source].Action.Hits[0] - 2, $"{fight.Figures[what.Source].Id} {shown[what.Source].Action.Name} in tick {fight.State.Tick}");
                     if (shown[what.Source].Frame == shown[what.Source].Action.Hits[0]) struck++;
                 }
@@ -178,6 +180,7 @@ namespace Game.FramePlayer.Tests
                 fight.Pass(1f / 30);
             }
             Assert.Greater(struck, 40, "the strike was seen with a hit");
+            Assert.Greater(played, 40, "and it was one of his own plays (T-259)");
             foreach (var name in new[] { "idle", "move", "basic_1", "basic_2", "basic_3", "skill", FighterFrames.Cast }) CollectionAssert.Contains(seen, name);
         }
 
@@ -234,7 +237,7 @@ namespace Game.FramePlayer.Tests
         }
 
         /// <summary>
-        /// For a film: HERO_FILM=[file] writes what stands where in each picture of a fight, 30 a second. art-src/units/film.py draws it. HERO_LOOKS=u03,u07,u08,u14: who fights.
+        /// For a film: HERO_FILM=[file] writes what stands where in each picture of a fight, 60 a second. art-src/units/film.py draws it. HERO_LOOKS=u03,u07,u08,u14: who fights.
         /// </summary>
         [Test]
         public void Film()
@@ -242,14 +245,19 @@ namespace Game.FramePlayer.Tests
             var file = Environment.GetEnvironmentVariable("HERO_FILM");
             if (string.IsNullOrEmpty(file)) return;
             var looks = (Environment.GetEnvironmentVariable("HERO_LOOKS") ?? "u02,u04,u05,u10").Split(',');
-            var fight = Start(7, looks);
+            var fight = PlayedFightTests.Start(looks, 7, 1, false, 1);
             var layout = new FieldLayout(1080, 1920, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
-            var shown = looks.Select((id, i) => new FighterFrames(Read(id), fight.Figures[i])).ToArray();
+            var light = new GhostLight();
+            var shown = looks.Select((id, i) => new FighterShow(Read(id), fight.Figures[i], light)).ToArray();
+            fight.Gate.Fit(layout);
+            var impact = new ImpactShow(fight, Config.Value.Impact!, Config.Value.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }); // its stops hold them back
+            impact.Fit(layout);
             var lines = new List<string>();
-            for (var i = 0; i < 30 * 24 && !fight.IsOver; i++)
+            const int second = 60;
+            for (var i = 0; i < second * 24 && !fight.IsOver; i++)
             {
-                if (i % 45 == 0) foreach (var tap in new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts }) fight.Press(new BattleInput(0, 0, i / 45 % 4, tap));
-                fight.Pass(1f / 30);
+                if (i % (second * 3 / 2) == 0) foreach (var tap in new[] { InputAction.Skill, InputAction.Arts, InputAction.TrueArts }) fight.Press(new BattleInput(0, 0, i / (second * 3 / 2) % 4, tap));
+                fight.Pass(1f / second);
                 var row = new List<string>();
                 foreach (var figure in fight.Figures)
                 {
@@ -259,14 +267,24 @@ namespace Game.FramePlayer.Tests
                     var what = "- 0 0 0";
                     if (at < shown.Length)
                     {
-                        shown[at].Show(figure.Pose, (float)(fight.Clock.Time - figure.PoseSince), figure.IsHelpless);
-                        what = FormattableString.Invariant($"{shown[at].Action.Name} {shown[at].Frame} {(shown[at].IsDown ? 1 : 0)} {shown[at].Feet.X + shown[at].Shade}~{shown[at].Feet.X}");
+                        var show = shown[at];
+                        show.Show(fight, layout, figure.Pose, (float)Math.Max(0, fight.Clock.Time - figure.Late - figure.PoseSince), figure.IsHelpless, 1, false, false);
+                        var (frames, body) = (show.Frames, show.Body);
+                        if (frames.Play != null)
+                        {
+                            what = FormattableString.Invariant($"{body.Action} {body.Frame} 0 {frames.Feet.X + frames.Shade:0.#}~0 {body.X:0.#} {body.Up:0.#} {body.Turn:0.#} {(body.Wide < 0 ? 1 : 0)} {Math.Abs(body.Wide):0.###} {body.High:0.###}");
+                            foreach (var ghost in show.Ghosts.Where(g => g.Action != null)) what += FormattableString.Invariant($" {ghost.X:0.#},{ghost.Up:0.#}");
+                        }
+                        else what = FormattableString.Invariant($"{body.Action} {body.Frame} {(frames.IsDown ? 1 : 0)} {frames.Feet.X + frames.Shade}~{frames.Feet.X}");
                     }
                     row.Add(FormattableString.Invariant($"{figure.Id} {place.X:0.#} {place.FeetY:0.#} {place.Scale:0.##} {(place.Flipped ? 1 : 0)} {place.Order} {place.Width:0} {place.Height:0} {figure.HealthShare:0.00} {what}"));
                 }
                 foreach (var strike in fight.Strikes)
                     if (fight.Clock.Time - strike.Since < 4) row.Add(FormattableString.Invariant($"* {strike.Target} {fight.Clock.Time - strike.Since:0.#}"));
+                row.Add(FormattableString.Invariant($"* -1 {fight.State.Tick} {fight.Moment.Kind}"));
                 lines.Add(string.Join("|", row));
+                impact.Draw(1f / second);
+                while (impact.TakeSound(out _)) { }
             }
             File.WriteAllLines(file, lines);
         }
