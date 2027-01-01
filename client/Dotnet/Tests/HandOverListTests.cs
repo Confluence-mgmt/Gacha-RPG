@@ -71,11 +71,14 @@ namespace Game.Client.Tests
             }
             StringAssert.Contains("20", lines.Single(l => l["name"] == "main")["corners that stretch"]);
             Assert.AreEqual("none, it is never stretched", lines.Single(l => l["name"] == "tab-home")["corners that stretch"]);
+            // No page shows a button under a finger, and it is wanted all the same.
+            StringAssert.StartsWith("pressed", lines.Single(l => l["name"] == "main_down")["state"]);
+            Assert.AreEqual(lines.Single(l => l["name"] == "main")["draw it in round"], lines.Single(l => l["name"] == "main_down")["draw it in round"]);
             StringAssert.StartsWith("a person", lines.Single(l => l["name"] == "main")["who makes it"]);
             StringAssert.StartsWith("us", lines.First(l => l["file"].Contains("/Motion/", StringComparison.Ordinal))["who makes it"]);
         }
 
-        /// <summary>The three screens of the test task, and a new page of a feature that did not exist when this was written.</summary>
+        /// <summary>A page of a feature that did not exist when this was written, with a picture and a sound of its own.</summary>
         [Test]
         public void ANewPageAndItsPictureComeInByThemselves()
         {
@@ -83,6 +86,7 @@ namespace Game.Client.Tests
             var facts = Directory.CreateDirectory(root + "/facts").FullName;
             var seen = JObject.Parse(File.ReadAllText(Path.Combine(HandOverFacts.Folder, "facts.json")));
             seen["pictures"]!["pass_ribbon"] = JObject.Parse("{pages:['Pass/Pass-rewards'],tints:[],plain:true,words:true,turned:false,least:[90,30],most:[90,30],seen:[0,0,1,1]}");
+            foreach (var sound in seen["sounds"]!.OfType<JObject>()) sound.Remove("standIn"); // their files are not copied along
             ((JArray)seen["sounds"]!).Add(JObject.Parse("{kind:'cue',id:'Cue.PassStep',file:'Cues/pass_step',seconds:0.5}"));
             File.WriteAllText(facts + "/facts.json", seen.ToString());
             var file = root + "/repo/client/Assets/Game/Pass/Resources/Looks/Plain/Pictures/pass_ribbon.png";
@@ -150,7 +154,7 @@ namespace Game.Client.Tests
             var look = JObject.Parse(File.ReadAllText(Path.Combine(HandOverFacts.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
             foreach (var color in ((JObject)look["color"]!).Properties().Where(p => !p.Name.StartsWith('$') && p.Value["$value"] is JObject)) StringAssert.Contains((string)color.Value["$value"]!["hex"]!, page, color.Name);
             foreach (Match picture in Regex.Matches(page, "(?:src|href)=\"([^\"#:]+)\"")) FileAssert.Exists(Path.Combine(_out, "folder", picture.Groups[1].Value));
-            foreach (var screen in new[] { "home", "units", "battle-fight" }) StringAssert.Contains(screen, page);
+            foreach (var screen in new[] { "screens/home.jpg", "screens/team.jpg", "screens/fight.jpg" }) StringAssert.Contains(screen, page);
             foreach (var file in new[] { "README.md", "brief-pictures.md", "brief-sounds.md", "brief-voices.md", "test-task.md", "rights.md", "sources.md" }) FileAssert.Exists(_out + "/folder/" + file);
         }
 

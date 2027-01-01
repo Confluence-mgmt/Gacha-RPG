@@ -81,19 +81,21 @@ def picture_lines(repo):
             "name": name,
             "what it is": what,
             "draw it in round": "never" if rule["who"] == "us" else "1, the test task" if first & set(pages) else "2" if pages or "where" in rule or said else "ask first",
+            "state": next((words for end, words in STATES if re.search(end, name)), "normal"),
             "who makes it": repo.rules["who"][rule["who"]],
             "size in pixels": say(width, height),
             "how large on the glass (1080 wide)": drawn(use),
             "safe area": safe(said.get("safe"), use.get("seen"), width, height),
             "corners that stretch": corners(repo, name) if in_look else "none, it is never stretched",
             "color": color(repo, use),
-            "words stand on it": "yes, keep it calm there" if use.get("words") else "no",
+            "words stand on it": "yes, keep it calm there" if use.get("words") and use["most"][0] >= 200 and not name.startswith(("icon_", "element_", "edge_")) else "no",
             "pages": str(len(pages)),
             "where it is seen": where(repo, name, path, pages, rule, said),
             "belongs to": ", ".join(sorted(n for n in names if n != name and stem(n) == stem(name))[:12]),
             "give it back as": files.short(path),
             "file": path,
         })
+    relatives(lines)
     for more in repo.rules["wanted"]:
         if more["name"] in names: continue
         lines.append({**dict.fromkeys(lines[0], ""), "name": more["name"], "what it is": more["what"], "draw it in round": "3, nothing is there yet", "who makes it": repo.rules["who"]["skin"], "size in pixels": more["size"],
@@ -102,9 +104,31 @@ def picture_lines(repo):
     return lines
 
 
+# At the end of a name, or before the sign that is painted in: tab_on-home.
+STATES = ((r"_down$", "pressed: a finger is on it"), (r"_flat$", "cannot be used now"), (r"_on(-|$)", "chosen, or lit"), (r"_off$", "not lit"))
+
+
 def stem(name):
     """main, main_down and main_flat are one thing in three states."""
-    return re.sub(r"(_(down|flat|on|off))+$", "", name)
+    return re.sub(r"_(down|flat|on|off)(?=-|$)", "", name)
+
+
+def family(name):
+    """bust_u01 and bust_u02 are the same picture of two heroes, banner_c1_1 and banner_c3_2 of two places."""
+    return re.sub(r"(?<![a-z])(fire|water|earth|light|dark|nobody)(?![a-z])|(?<=_)[uc]?\d+", "*", name)
+
+
+def relatives(lines):
+    """A page that is measured shows no button under a finger and not every hero. Such a picture is wanted as much as its relative that is seen."""
+    seen = [l for l in lines if l["draw it in round"][0] in "12"]
+    for line in lines:
+        if line["draw it in round"] != "ask first": continue
+        for same, words in ((stem, "the same thing as"), (family, "one of a family with")):
+            near = [l for l in seen if same(l["name"]) == same(line["name"]) and Path(l["file"]).parent == Path(line["file"]).parent]
+            if near:
+                line["draw it in round"] = near[0]["draw it in round"] if same is stem else "2"
+                line["where it is seen"] = f"{words} {near[0]['name']}: " + near[0]["where it is seen"]
+                break
 
 
 def drawn(use):
@@ -180,14 +204,14 @@ def sound_lines(repo):
         plain = re.sub(r"_", " ", name).capitalize()
         if s["kind"] == "music":
             moment, often, length = repo.sounds["music"].get(s["id"], [plain, "not known yet: ask", "60 to 120 s"])
-            lines.append({"name": name, "id": s["id"], "kind": "music", "moment": moment, "length": length, "loudness": f"{loud['music']} LUFS over all of it, {loud['music_near']} more or less. Highest peak {loud['peak']} dBTP",
+            lines.append({"name": name, "id": s["id"], "kind": "music", "moment": moment, "length": length, "loudness": f"about {loud['music']} LUFS over all of it, {loud['music_near']} more or less. Highest peak {loud['peak']} dBTP",
                           "how often it is heard": often, "goes round": "yes, without a gap" if s["loops"] else "no", "a file takes its place": "yes", "give it back as": name + ".wav", "our stand-in": "none"})
             continue
         places = repo.features(s["id"])
         moment, often = repo.sounds["sounds"].get(s["id"], [told.get(s["id"], plain), "not counted yet. Said by: " + (", ".join(places) or "nobody yet")])
         level = measured.get(s["id"], middle)
         lines.append({"name": name, "id": s["id"], "kind": "menus and moments" if s["kind"] == "cue" else "the fight and the portal", "moment": moment, "length": f"{s['seconds']:.2f} s, at most {s['seconds'] * loud['longer']:.2f} s",
-                      "loudness": f"{level:.0f} LUFS in its loudest 0.4 s, {loud['near']} more or less. Highest peak {loud['peak']} dBTP", "how often it is heard": often, "goes round": "no",
+                      "loudness": f"about {level:.0f} LUFS in its loudest 0.4 s, {loud['near']} more or less. Highest peak {loud['peak']} dBTP", "how often it is heard": often, "goes round": "no",
                       "a file takes its place": "yes" if s["file"] else "not yet: our code makes this sound. Deliver it all the same, we build the place for it", "give it back as": name + ".wav",
                       "our stand-in": "stand-ins/" + Path(s["standIn"]).name if s.get("standIn") else "none"})
     return lines
@@ -230,7 +254,7 @@ def style(repo, lines, screens):
         size = repo.pixels(*value["fontSize"].strip("{}").split(".", 1))
         line = repo.pixels("outline", own.get("width", "text")) if own.get("outline") else 0
         edge = f"-webkit-text-stroke:{2 * line}px {resolved[own['outline']]['hex']};paint-order:stroke fill;" if line else ""
-        letters.append(f'<tr><td style="font:{value["fontWeight"]} {min(size, 72)}px \'{esc(family)}\';color:{resolved[own["color"]]["hex"]};{edge}">Hold the gate 12,480</td><td>{esc(name)}</td><td>{esc(family)} {value["fontWeight"]}</td><td>{size} px</td><td>{f"{line} px" if line else "none"}</td></tr>')
+        letters.append(f'<tr><td style="font:{value["fontWeight"]} {min(size, 72)}px \'{esc(family)}\';color:{resolved[own["color"]]["hex"]};{edge}">Hold the gate 12,480</td><td>{esc(name)}</td><td>{esc(family)} {value["fontWeight"]}</td><td>{size} px{", shown smaller" if size > 72 else ""}</td><td>{f"{line} px" if line else "none"}</td></tr>')
     have = {l["name"]: l for l in lines if "/Looks/Plain/" in l["file"]}
     shown = lambda names: "".join(f'<figure><img src="ours/{esc(have[n]["give it back as"])}" alt=""><figcaption>{esc(n)}<br>{esc(have[n]["size in pixels"])}</figcaption></figure>' for n in names if n in have and (repo.root / have[n]["file"]).is_file())
     fonts = "".join(f"@font-face{{font-family:'{f}';font-weight:{w};src:url(letters/{file})}}" for f, w, file in (("Grenze", 800, "Grenze-800.ttf"), ("Barlow Semi Condensed", 600, "BarlowSemiCondensed-600.ttf"), ("Barlow Semi Condensed", 700, "BarlowSemiCondensed-700.ttf")))
@@ -241,7 +265,7 @@ def style(repo, lines, screens):
         "LETTERS": "".join(letters),
         "FRAMES": shown(("main-main", "button-button", "button-danger", "panel-panel", "popup-raised", "row-panel", "title-title", "pill-title", "card-element_fire", "gauge_metal", "gauge_1", "gauge_2", "gauge_3")),
         "TABS": shown(("tab-home", "tab-units", "tab-equip", "tab-shop", "tab-summon", "tab-book")),
-        "SIGNS": shown(("icon_gold", "icon_crystal", "icon_energy", "icon_gift", "icon_shield", "icon_heal", "icon_lock", "icon_target_foe", "element_fire", "element_water", "element_earth", "element_light", "element_dark")),
+        "SIGNS": shown(("icon_gold", "icon_crystal", "icon_energy", "icon_gift", "icon_shield", "icon_heal", "icon_lock", "icon_target_foe", "element_fire-element_fire", "element_water-element_water", "element_earth-element_earth", "element_light-element_light", "element_dark-element_dark")),
         "SCREENS": esc(f"Drawn by the game itself on {screens['date']}, commit {screens['commit'][:9]}."),
         "FIRST": str(sum(l["draw it in round"].startswith("1") for l in person)), "ALL": str(len(person)), "ASK": str(sum(l["draw it in round"] == "ask first" for l in person)),
         "STEPS": ", ".join(str(repo.pixels("space", n)) for n in repo.look["space"] if not n.startswith("$")), "TAP": str(repo.pixels("size", "tap")), "SMALLEST": str(repo.pixels("size", "smallest")),
