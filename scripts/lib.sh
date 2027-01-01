@@ -5,8 +5,6 @@
 #   KIT_MAIN=main         the name of the main branch
 #   KIT_CHECK=check       the name of the GitHub job that must be green
 LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# shellcheck source=scripts/short.sh
-. "$LIB/short.sh"
 ME=$(basename "$0" .sh)
 MAIN=${KIT_MAIN:-main}
 CHECK=${KIT_CHECK:-check}
@@ -149,6 +147,8 @@ no_answer() {
 # show_log <red ...>: the telling lines of each red job, and where its whole log is.
 show_log() {
   local job log
+  # shellcheck source=scripts/short.sh
+  . "$LIB/short.sh" # only here: unity-state.sh is tested with this file alone beside it
   for job in ${1#red }; do
     echo "--- ${job%:*}"; log=$(log_file "job-${job##*:}")
     { gh api "repos/$REPO/actions/jobs/${job##*:}/logs" 2>/dev/null || echo "(no log)"; } |
