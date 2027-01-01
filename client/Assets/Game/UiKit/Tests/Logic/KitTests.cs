@@ -140,6 +140,15 @@ namespace Game.UiKit.Tests
                     Assert.IsTrue(Page("x", Part("B", part, 60, 500, 420, 112, e => (e.Text, e.State) = ("Go", state))).Where(p => p.Kind == PieceKind.Word).All(p => p.Bare), part + " " + state);
         }
 
+        /// <summary>48 dp on a phone 360 dp wide, on the pages of the kit. PreviewFile asks the same of every page of every feature.</summary>
+        [Test]
+        public void EveryTouchIsLargeEnough()
+        {
+            foreach (var layout in KitFiles.Screens.Select(KitFiles.Layout).Concat(KitFiles.GalleryPages()))
+                foreach (var (name, glass) in KitFiles.Glasses)
+                    CollectionAssert.IsEmpty(TouchesTests.TooSmall(Composer.Pieces(layout, new Placing(glass, layout), Ours).ToArray(), glass), layout.Name + " " + name);
+        }
+
         /// <summary>A sign that lies under the letters is a picture too: a number on a star or on an orb, in one part or in two. Beside them it changes nothing.</summary>
         [Test]
         public void ANumberOnASignKeepsItsOutline()

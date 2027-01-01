@@ -51,6 +51,7 @@ namespace Game.UiKit.Tests
                 })),
                 ["layout"] = JObject.Parse(CaptureFile.Write(pieces, look, glass, _ => new Box[0], null, null)),
             }.ToString(Formatting.None));
+            CollectionAssert.IsEmpty(TouchesTests.TooSmall(pieces, glass), screen + " " + glassName + ": smaller than a finger");
             // Words without an outline can be read, on every page. What still waits beside the glass is not seen.
             var bare = pieces.Where(p => p.Bare && p.Box.X < glass.Width && p.Box.Right > 0).Select(p => p.Id).ToHashSet();
             CollectionAssert.IsEmpty(ReadableWords.Of(pieces, look, withOver: false).Where(w => w.Contrast < 4.5f && bare.Contains(w.Id)).Select(w => w.Id + " " + w.Contrast), screen + " " + glassName + " has words that cannot be read");

@@ -26,8 +26,14 @@ namespace Game.UiKit
             var placing = drawn.With(look.LetterScale);
             var (own, jewel) = (look.ForPage(layout.Name), Jewel.Of(layout.Elements));
             var below = new List<IReadOnlyList<Piece>>(); // the nearest first
+            var touched = new List<(Piece Piece, bool InList)>();
             foreach (var e in Order(layout.Elements))
+            {
                 below.Insert(0, Parts.Build(e, placing.Rect(e), own, e.At == Placing.List ? placing.Window : (Box?)null, placing.Taller(e), placing.RoomFor(e), below, e.Id == jewel));
+                if (below[0].FirstOrDefault(p => p.Hit != null) is { } piece) touched.Add((piece, e.At == Placing.List));
+            }
+            var places = Touches.Spread(touched.Select(t => (t.Piece.Hit!.Value, t.InList)).ToArray(), touched.Any(t => t.InList) ? placing.Window : (Box?)null, placing.Safe);
+            for (var i = 0; i < places.Length; i++) touched[i].Piece.Hit = places[i];
             return Enumerable.Reverse(below).SelectMany(p => p);
         }
     }

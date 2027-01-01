@@ -208,6 +208,9 @@ namespace Game.UiKit
         /// <summary>The same for words of another size.</summary>
         public Placing With(float letters) => letters == _letters ? this : new Placing(_glass, _layout, letters);
 
+        /// <summary>The part of the glass without camera and edge.</summary>
+        public Box Safe => new Box(0, _glass.Above, _glass.Width, _glass.Height - _glass.Above - _glass.Below);
+
         private float Up => _glass.Above - DrawnAbove;
         private float Down => _glass.Height - _glass.Below - (DrawnHeight - DrawnBelow);
 
