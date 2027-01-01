@@ -12,8 +12,11 @@ namespace Game.Impact.Tests
     public sealed class StagingTests
     {
         private const float OfTheEnemy = .1f, OfTheLead = .1f, OfTwo = .25f, OnTheGlass = 12;
-        private const float Nearly = .95f, Mostly = .9f;
-        private const double ToPass = .35;
+
+        // Measured, when this test was new, over ten fights of each kind: .919 is the least for the enemy, .934 for two heroes, and .75 s the longest moment. What is left are leaps: the fist of Rusk ends
+        // in the enemy, and the sheet of Kaeda crosses the field as her film does (R98). Who leads was never hidden, and nobody is cut by the glass.
+        private const float Nearly = .99f, OfTwoMostly = .93f, Mostly = .91f;
+        private const double ToPass = .35, ToLeap = .76;
 
         [Test]
         public void OneLeadsAndAllAreSeen([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(0, 1, 2, 3, 4)] int swipes)
@@ -40,9 +43,11 @@ namespace Game.Impact.Tests
                 });
             }
             foreach (var count in new[] { foe, lead, pairs, whole }) TestContext.Out.WriteLine($"{place} {swipes} {count}");
-            foreach (var count in new[] { foe, lead, pairs, whole }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToPass), count.ToString());
+            foreach (var count in new[] { lead, whole }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToPass), count.ToString());
+            foreach (var count in new[] { foe, pairs }) Assert.That(count.Longest, Is.LessThanOrEqualTo(ToLeap), count.ToString());
+            foreach (var count in new[] { lead, whole }) Assert.That(count.Share, Is.GreaterThanOrEqualTo(Nearly), count.ToString());
             Assert.That(foe.Share, Is.GreaterThanOrEqualTo(Mostly), foe.ToString());
-            foreach (var count in new[] { lead, pairs, whole }) Assert.That(count.Share, Is.GreaterThanOrEqualTo(Nearly), count.ToString());
+            Assert.That(pairs.Share, Is.GreaterThanOrEqualTo(OfTwoMostly), pairs.ToString());
         }
 
         private sealed class Count

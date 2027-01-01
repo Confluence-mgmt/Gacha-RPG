@@ -662,7 +662,7 @@ namespace Game.Impact
             var isThere = follows && _painting != null && CutInShow.HasFigure(_over);
             _painting = _now.IsWhole ? _books[_now.Unit]?.Of(_now.Level) : null;
             _staysFor = isThere && _painting != null;
-            (_came, _stands, _goes, _isGone, _late) = (false, false, false, false, 0);
+            (_came, _stands, _goes, _isGone, _late, _calm) = (false, false, false, false, 0, 1);
             (_share, _clear) = (share, _painting != null && !_holds ? OverAllHeads() : 0);
             _chain = follows ? _chain + 1 : 1;
             (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, _chain > 1 ? Math.Max(ChainStill, steps.StillMs) : steps.StillMs * share);
@@ -1098,6 +1098,7 @@ namespace Game.Impact
             if (_isOn && _painting != null && !_came && CutInShow.HasFigure(_over)) AskForAllOfHer();
             else if (_isOn && _staysFor && !_came && _isFollowed) LeaveTheOneBefore(); // too late for this one, and the next one comes at once
             else if (_isOn && _painting != null && _stands && !_goes && !_isGone && IsLeaving) AskToGo();
+            else if (_isOn && _painting != null && _came && !_isGone && _calm < 1 && !IsLeaving) GetsHerLight();
             Array.Copy(Kept, _keptBefore, Kept.Length);
             Array.Copy(HeldBack, _heldBefore, HeldBack.Length);
             if (!AllShow(ref isLate) && !_view.Is(_viewBefore))
@@ -1206,14 +1207,56 @@ namespace Game.Impact
             return false;
         }
 
-        private void DrawPainting(bool isSeen) =>
+        private void DrawPainting(bool isSeen)
+        {
+            Show(isSeen);
+            if (_calm < 1) ShowcaseShow.Calm(_over, _calm);
+        }
+
+        // So much of her light she has, and with each picture so many times as much, as soon as there is room for it.
+        private static readonly float[] Calmer = { .4f, .2f, .1f, .05f };
+        private const float GrowsBy = 1.25f;
+        private float _calm = 1;
+
+        /// <summary>
+        /// There is no room for her whole light: then she comes in less of it. She is there, and nobody waits before an empty field (the judges of T-264). Dark on a dark field is no turn of the
+        /// light, and her own light grows when the gate has room for it: that is one turn, and not two.
+        /// </summary>
+        private bool ComesCalmer()
+        {
+            foreach (var calm in Calmer)
+            {
+                _calm = calm;
+                DrawPainting(true);
+                Paint(LightSheet.CutIn);
+                if (_fight.Gate.Shows()) return true;
+            }
+            _calm = 1;
+            return false;
+        }
+
+        private void GetsHerLight()
+        {
+            var was = _calm;
+            _calm = Math.Min(1, _calm * GrowsBy);
+            DrawPainting(true);
+            Paint(LightSheet.CutIn);
+            if (_fight.Gate.Shows()) return;
+            _calm = was;
+            DrawPainting(true);
+        }
+
+        private void Show(bool isSeen) =>
             ShowcaseShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _painting!, _now.Tint, _hasPanel && isSeen ? _panel : null, _hasFigure && isSeen, _hasBand, _isFollowed, _isStill, _from > 0, _share, _holds ? (float?)null : _clear, _layout!);
 
         /// <summary>
         /// She begins as a slit, and that may fit where the whole of her does not: then she would stay a slit. So the gate is asked for all of her first. It counts only what it is asked last
         /// in a picture, so the question costs no flash. No: only her name, and the same question in the next picture.
         /// </summary>
-        private const int WayIn = 1;
+        private const int WayIn = 2;
+
+        /// <summary>The one before stays so long for the next one, before that one comes with less light.</summary>
+        private const float StaysForMs = 120;
 
         private void AskForAllOfHer()
         {
@@ -1227,7 +1270,7 @@ namespace Game.Impact
             {
                 was = true;
                 Paint(LightSheet.CutIn);
-                fits = _fight.Gate.Shows();
+                fits = _fight.Gate.Shows() || ((!_staysFor || _ms > _rules.CutIns.Of(_now.Level).StrikeMs + StaysForMs) && ComesCalmer());
             }
             _isStill = was;
             if (!fits) HeldBack[(int)LightSheet.CutIn]++;

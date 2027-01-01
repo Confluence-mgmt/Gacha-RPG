@@ -20,7 +20,7 @@ namespace Game.Impact
         public const float Apart = 120;
 
         // In seconds on a real clock, for the clock of the fight stands while a cut-in runs: out in a dash, and home a little slower.
-        private const float Dash = .13f, Home = .24f;
+        private const float Dash = .13f, Home = .24f, TooFar = .1f, Lands = .35f;
 
         /// <summary>He gathers his strength as far as this picture of his Arts, and holds it until he may begin. In ticks, and how long he takes.</summary>
         private const float Gathers = 5, GathersFor = .2f;
@@ -195,7 +195,8 @@ namespace Game.Impact
                 seat.Shade = Part(seat.Shade + ((isShaded && i != Lead ? seconds : -seconds) / Shades));
                 // Her film begins with her first step, and nobody was there before her: nothing of it is cut short (R98).
                 if (hasWays && i == Lead && seat.LeadsAlone) seat.Goes = 1;
-                figure.Goes = Smooth(seat.Goes);
+                // Home he runs a little too far, and back: so he lands.
+                figure.Goes = Smooth(seat.Goes) - (i == Lead || hasWays ? 0 : TooFar * (float)Math.Sin(Math.PI * Math.Min(1, seat.Goes / Lands)));
                 seat.Hops = Math.Min(1, Math.Max(Little, seat.Hops + ((i == Lead ? seconds : -seconds) / Dash)));
                 figure.Hops = seat.Hops;
                 if (figure.Unit.Present) Stand(ref seat, figure, hasWays, seconds, layout);

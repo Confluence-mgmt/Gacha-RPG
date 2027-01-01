@@ -92,6 +92,15 @@ namespace Game.Impact
             else SuperArts(over, ref name, at, painting, tint, panel, hasFigure, share, layout);
         }
 
+        /// <summary>The same picture with so much of its light. The bar of the name is dark as it is.</summary>
+        internal static void Calm(Piece[] over, float light)
+        {
+            var share = (float)Math.Pow(light, 1 / 2.2);
+            for (var i = 0; i < CutInShow.BandAt; i++)
+                if (over[i].Alpha > 0 && over[i].Shade != 0) over[i].Shade = ShadeOf(Between(0, over[i].Shade & White, share));
+                else if (over[i].Tint == Bright) over[i].Alpha *= light;
+        }
+
         /// <summary>Where it covers the field, for the guard.</summary>
         public static LightBox PlaceOf(ActionSlot level, float? clear, FieldLayout layout)
         {
