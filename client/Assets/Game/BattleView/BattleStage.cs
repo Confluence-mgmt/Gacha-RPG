@@ -126,7 +126,8 @@ namespace Game.BattleView
             var feet = At(feetX, feetY);
             one.Holder.localPosition = feet;
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
-            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, place.Sorting));
+            var (pose, ticks) = figure.ShownAt(late);
+            one.Look.Show(new FigureShot(withLight ? Pose.Move : pose, ticks, figure.IsHelpless, opacity, place.Sorting));
 
             var (shadowWide, shadowHigh, dark) = PlaceView.ShadowOf(place, opacity, one.Look is IOwnShadow);
             one.Shadow.enabled = dark > 0;

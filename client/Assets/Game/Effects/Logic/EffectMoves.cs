@@ -30,6 +30,54 @@ namespace Game.Effects
                 }
         }
 
+        // ---- The large shape of an Arts
+
+        /// <summary>In ms: as large as it gets within two pictures, then it stays so, then it goes. See T-258.</summary>
+        public const float GreatGrows = 66, GreatStays = 170, GreatGoes = 300;
+
+        private const float GreatLight = .62f;
+
+        /// <summary>What an Arts throws over the field when it strikes: one shape that is as wide as it is meant to be, behind whoever strikes. Two or three pieces, for it is large.</summary>
+        /// <param name="ms">How long it has been there.</param>
+        /// <param name="wide">In units of the canvas.</param>
+        public static void Great(EffectPen pen, float ms, float wide, in EffectPlace at)
+        {
+            var grown = .55f + (.45f * Settle(ms / GreatGrows));
+            var goes = Part((ms - GreatGrows - GreatStays) / GreatGoes);
+            var light = GreatLight * (1 - (goes * goes));
+            var full = wide * (grown + (.06f * goes));
+            pen.IsBetween = true;
+            switch (pen.Element)
+            {
+                case Element.Fire:
+                    // Two curls of flame round him, each the tail of the other.
+                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Arc, at.ToX, at.ToY, full, full * .8f, (i * 180) + (at.Way * (18 + (26 * goes))), light, .5f, 0, i > 0);
+                    pen.Put(EffectCell.Swirl, at.ToX, at.ToY, full * .74f, full * .6f, ms * -.2f * at.Way, light * .7f, .7f);
+                    break;
+                case Element.Water:
+                    // One tall bow that goes through him, and rings that run away from it.
+                    pen.Put(EffectCell.Rings, at.ToX, at.ToY, full, full * .74f, 20 + (ms * .1f), light, .55f);
+                    pen.Put(EffectCell.Arc, at.ToX, at.ToY, full * .9f, full * .9f, at.Way > 0 ? 12 : 168, light * (1 - goes), .8f);
+                    break;
+                case Element.Earth:
+                    // The ground is torn open on both sides of him.
+                    pen.Flat = .42f;
+                    for (var i = 0; i < 2; i++) pen.Along(EffectCell.Crack1 + i, at.ToX, at.ToFeet, (i * 180) + (at.Way * 8), full * .5f, full * .6f, light, .8f, .5f, i > 0);
+                    pen.Flat = 1;
+                    pen.Put(EffectCell.Halo, at.ToX, at.ToY + (at.ToHigh * .2f), full * .96f, full * .5f, 0, light * .7f, .3f);
+                    break;
+                case Element.Light:
+                    pen.Put(EffectCell.Halo, at.ToX, at.ToY, full, full, ms * .05f, light, .7f);
+                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Ray, at.ToX, at.ToY, full * 1.05f, full * .2f * (1 - (.6f * goes)), (i * 90) + 42, light, .8f);
+                    break;
+                case Element.Dark:
+                    pen.Put(EffectCell.Halo, at.ToX, at.ToY, full, full * .86f, ms * -.12f, light, .1f);
+                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Smear1 + i, at.ToX, at.ToY, full * .94f, full * .34f, (i * 180) + (at.Way * (30 + (22 * goes))), light * .8f, .5f, .6f, i > 0);
+                    break;
+            }
+            pen.IsBetween = false;
+        }
+
         // ---- Fire curls
 
         private static void Fire(EffectPen pen, EffectLayer layer, float t, in EffectPlace at, FieldLayout layout)

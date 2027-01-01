@@ -84,6 +84,9 @@ namespace Game.Effects
         /// </summary>
         public int Between { get; private set; } = FigurePlace.FirstSorting;
 
+        /// <summary>There is such a piece, so its order counts.</summary>
+        internal bool HasBetween => _count > 0;
+
         /// <summary>How many pieces the last picture had. More than <see cref="MostPieces"/> are never drawn.</summary>
         public int Pieces => _count;
 

@@ -87,6 +87,24 @@ namespace Game.Effects
         /// <summary>So many changes of the whole glass stay free, whatever begins now: for something greater that comes within a second.</summary>
         public int Keeps { get; set; }
 
+        /// <summary>
+        /// The order of what lies over whoever is struck and behind whoever works on an Arts (T-258). Impact says whom that is; the painted fire may have to lie lower still.
+        /// </summary>
+        public int Front { get; set; } = int.MaxValue;
+
+        /// <summary>The same for the one who draws: FigurePlace.Sorting.</summary>
+        public int Between => Math.Min(Front, Painted is { HasBetween: true } painted ? painted.Between : int.MaxValue);
+
+        /// <summary>So wide is the large shape of an Arts, a True Arts and a Super Arts, as parts of the glass.</summary>
+        public static float WidthOf(ActionSlot slot) => slot switch { ActionSlot.Arts => .72f, ActionSlot.TrueArts => .87f, ActionSlot.SuperArts => 1.04f, _ => 0 };
+
+        // Each lighter blow of an Arts has the same shape, smaller. And it comes at most so often, in ticks.
+        private const float LightGreat = .6f, GreatAgain = 9;
+
+        /// <summary>How strong the newest one is, the one before it, and all that are older: the eye follows one at a time. And how long that takes, in ticks.</summary>
+        private static readonly float[] ByAge = { 1, .6f, .3f };
+        private const float Yields = 3;
+
         /// <summary>What a hit brings along, so that the plain sparks and lights of a hit can stay away.</summary>
         public (bool OnTarget, bool Floor, bool Screen) Of(int source, ActionSlot slot, int hit)
         {
@@ -141,7 +159,23 @@ namespace Game.Effects
                 if (size < 1 && layer != EffectLayer.Impact && Burns(layer, source, target, at)) continue;
                 Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size * (isOutshone ? Small : 1));
             }
+            if (comes && isLarge && WidthOf(slot) is var wide && wide > 0) Spread(cues, HitOf(cues, hit), source, target, slot, weight >= 1 ? wide : wide * LightGreat, isLit);
             return comes;
+        }
+
+        /// <summary>The large shape of an Arts, if there is room for it: a large part of the glass changes with it.</summary>
+        private void Spread(EffectCue[] cues, int hit, int source, int target, ActionSlot slot, float wide, bool isLit)
+        {
+            var time = _fight.Clock.Time;
+            foreach (ref readonly var run in _runs.AsSpan())
+                if (run.Wide >= wide && run.Lasts > 0 && run.Source == source && time < run.At + GreatAgain && time >= run.At) return;
+            foreach (var cue in cues)
+            {
+                if (cue.Hit != hit || cue.Id.Layer != EffectLayer.Impact) continue;
+                Start(cue, source, target, time, (EffectMoves.GreatGrows + EffectMoves.GreatStays + EffectMoves.GreatGoes) * SimInfo.TicksPerSecond / 1000, isLit, 1);
+                _runs[(_nextRun + _runs.Length - 1) % _runs.Length].Wide = wide;
+                return;
+            }
         }
 
         /// <summary>He has lit it there already, and less than half of it is over.</summary>
@@ -255,13 +289,13 @@ namespace Game.Effects
                 var part = (float)(time - run.At) / run.Lasts;
                 if (run.Lasts <= 0 || part >= 1 || part < 0) continue;
                 var isLit = run.IsLit && !isCalm;
-                // Many on one target are not brighter than one: else he would be gone in white. The same for all who gather their strength at once.
-                var share = 1 / (float)Math.Sqrt(Together(run, time));
-                if (run.Id.Layer == EffectLayer.Impact || !run.Id.ComesWithTheHit) share *= share;
+                // Many on one target are not brighter than one: else he would be gone in white. The newest is there as it is meant to be, and what was there before it steps back (T-258).
+                var share = ShareOf(i, time);
                 // Without the light it grows for an eighth of a second, and that is no flash.
                 var comes = isLit || !run.Id.ComesWithTheHit ? 1 : Math.Min(1, (float)(time - run.At) / GrowsIn);
                 _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .4f) * comes * share, isLit ? 1 : .1f);
-                EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
+                if (run.Wide > 0) EffectMoves.Great(_pen, (float)(time - run.At) * 1000 / SimInfo.TicksPerSecond, run.Wide * layout.Width, PlaceOf(run, layout));
+                else EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
             }
         }
 
@@ -336,16 +370,28 @@ namespace Game.Effects
             }
         }
 
-        /// <summary>How many of this layer burn now: on the same target, or anywhere before the hit.</summary>
-        private float Together(in Run run, double time)
+        /// <summary>How strong it is beside all of this layer that are newer: on the same target, or anywhere before the hit.</summary>
+        private float ShareOf(int at, double time)
         {
-            var count = 0f;
+            ref var run = ref _runs[at];
+            var newer = 0f;
             for (var i = 0; i < _runs.Length; i++)
             {
                 ref var other = ref _runs[i];
-                if (other.Lasts > 0 && (other.Target == run.Target || !run.Id.ComesWithTheHit) && other.Id.Layer == run.Id.Layer && other.At <= time) count += 1 - Math.Min(1, (float)(time - other.At) / other.Lasts);
+                if (other.Lasts <= 0 || other.Seed <= run.Seed || other.At > time || (other.At == run.At && other.Source == run.Source)) continue;
+                if ((other.Target == run.Target || !run.Id.ComesWithTheHit) && other.Id.Layer == run.Id.Layer && other.Wide > 0 == run.Wide > 0) newer += Math.Min(1, (float)(time - other.At) / Yields);
             }
-            return Math.Max(1, count);
+            if (newer >= ByAge.Length - 1) return ByAge[^1];
+            var whole = (int)newer;
+            return ByAge[whole] + ((ByAge[whole + 1] - ByAge[whole]) * (newer - whole));
+        }
+
+        /// <summary>For tests: how strong each one of this layer is beside the others.</summary>
+        public IEnumerable<float> Shares(EffectLayer layer)
+        {
+            var time = _fight.Clock.Time;
+            for (var i = 0; i < _runs.Length; i++)
+                if (_runs[i].Lasts > 0 && _runs[i].Id.Layer == layer && time >= _runs[i].At && time < _runs[i].At + _runs[i].Lasts) yield return ShareOf(i, time);
         }
 
         private void Start(EffectCue cue, int source, int target, double at, float lasts, bool isLit, float scale)
@@ -376,7 +422,7 @@ namespace Game.Effects
             public EffectId Id;
             public int Source, Target;
             public double At;
-            public float Lasts, Right, Up, Scale;
+            public float Lasts, Right, Up, Scale, Wide;
             public uint Seed;
             public bool IsLit;
         }

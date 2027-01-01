@@ -76,7 +76,7 @@ namespace Game.Effects
         {
             if (!_hasLooked) LookForPainted();
             _under.Paint(_colors, layout);
-            if (_show.Painted is { } painted) _between.Order = Mathf.Clamp(painted.Between, Floor, Air);
+            _between.Order = Mathf.Clamp(_show.Between, Floor, Air - 1);
             _between.Paint(_colors, layout);
             _over.Paint(_colors, layout);
         }

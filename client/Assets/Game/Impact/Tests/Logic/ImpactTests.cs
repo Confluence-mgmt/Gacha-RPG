@@ -266,7 +266,7 @@ namespace Game.Impact.Tests
             two.Until(() => two.Show.CutIn.Unit == 1, () => Assert.IsTrue(two.Fight.Clock.IsHeld && two.Show.Over.Any(p => p.Alpha > 0)));
             Assert.AreEqual(.45f, two.Held, .04f);
             two.Until(() => !two.Fight.Clock.IsHeld);
-            Assert.AreEqual(.45f + 1.2f + .3f, two.Held, .07f);
+            Assert.AreEqual(.45f + 1.2f + .4f, two.Held, .07f); // after a chain the field stands for .4 s, and not for the .3 s of one True Arts: a breath with all of them poised (T-258)
 
             // The eleventh time it is half as long, and the player can have it otherwise.
             float Length(SeenCutIns seen)

@@ -1,0 +1,42 @@
+using System;
+using Game.BattleOverlay;
+using Game.BattleView;
+using Game.Sim;
+using static Game.Impact.ImpactRows;
+using ActionSlot = Game.Sim.ActionSlot;
+
+namespace Game.Impact
+{
+    // The heaviest blows of two heroes never fall into one another (T-258). By hand their orders keep them apart (Hands). On Auto the sim has them fall as it likes, so here the time between them goes slower.
+    public sealed partial class ImpactShow
+    {
+        /// <summary>In seconds on a real clock, with a picture to spare.</summary>
+        private const float ClimaxApart = .3f, APicture = 1 / 30f;
+
+        /// <summary>It never stands quite still: that would look as if the app hangs.</summary>
+        private const float Slowest = .06f;
+
+        private double _climaxAt = double.NegativeInfinity;
+        private int _climaxOf = -1;
+
+        private void Climaxes(in BattleEvent hit)
+        {
+            if (hit.Source < 0 || _fight.Figures[hit.Source].IsEnemy) return;
+            foreach (var action in _fight.Figures[hit.Source].Unit.Config.Actions)
+                if (action.Id == hit.ActionId && IsArts(action.Slot) && Climax.HitOf(action) == hit.HitIndex) (_climaxAt, _climaxOf) = (_time, hit.Source);
+        }
+
+        private void KeepApart()
+        {
+            _fight.Pace = 1;
+            var needs = ClimaxApart + APicture - (_time - _climaxAt);
+            if (_fight.Source != null || needs <= 0 || _fight.IsOver) return;
+            for (var i = 0; i < _fight.Figures.Count && !_fight.Figures[i].IsEnemy; i++)
+            {
+                if (i == _climaxOf || !_fight.Figures[i].Unit.Alive || Climax.Left(_fight, _fight.Figures[i].Unit) is not { } left) continue;
+                var has = (left - _fight.Clock.Blend) / SimInfo.TicksPerSecond / _fight.Clock.Speed;
+                if (has < needs) _fight.Pace = Math.Min(_fight.Pace, Math.Max(Slowest, (float)(has / needs)));
+            }
+        }
+    }
+}

@@ -36,7 +36,7 @@ namespace Game.Impact
     /// Everything that makes a fight hit hard, without Unity: it reads what happened in each tick and says what to draw and to play. It never
     /// presses anything and changes nothing in the fight; the only thing it does to it is to hold the clock while a cut-in runs (law 3, ruling R6).
     /// </summary>
-    public sealed class ImpactShow
+    public sealed partial class ImpactShow
     {
         private const int MostWaiting = 8, MostSounds = 16;
         private const float Ms = 1000;
@@ -116,6 +116,7 @@ namespace Game.Impact
             _guard = fight.Flashes;
             _guard.Allow(rules.Flashes.PerSecond, rules.Flashes.WholePerSecond);
             _struck = new bool[fight.Figures.Count];
+            (_isAhead, _casting) = (new bool[fight.Figures.Count], new Casting(fight));
             _books = new ShowcaseBook?[fight.Figures.Count];
             var isSolo = true;
             foreach (var figure in fight.Figures) isSolo &= figure.IsEnemy || figure.Unit.Setup.PlayerSlot == player;
@@ -126,7 +127,7 @@ namespace Game.Impact
 
         /// <summary>The score sheets of the fight, as soon as they are there: heroes who have one get their camera, their dark and dark enemies. Without: all as ever.</summary>
         public void Follow(MotionShow motion, BodyShow bodies) =>
-            (_motion, _bodies, _camera, _shapes) = (motion, bodies, new SheetCamera(_fight, motion, bodies, _player), new StruckShow(_fight, motion));
+            (_motion, _bodies, _casting.Bodies, _camera, _shapes) = (motion, bodies, bodies, new SheetCamera(_fight, motion, bodies, _player), new StruckShow(_fight, motion));
 
         /// <summary>The paintings of this hero. A step without one, and a hero who has none, keeps the cut-in that everybody has.</summary>
         public void Hang(string unit, ShowcaseBook book)
@@ -235,6 +236,7 @@ namespace Game.Impact
             }
             if (!(seconds > 0)) seconds = 0;
             _time += seconds;
+            _seconds += Math.Min(seconds, FightClock.LongestFrame);
             // Together a cut-in can still run when the way to the next battle begins. That one covers the field already.
             if (_isOn && IsOnTheWay)
             {
@@ -245,11 +247,14 @@ namespace Game.Impact
             if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
             // Whoever wants no flashes sees the cut-in and nothing that shines beside it. The fight stands still, so the star of the blow before it would stay in sight.
             if (ReducedFlashes && _isOn && (_fight.Clock.Holds & Hold.CutIn) != 0) _hits.NoStars();
+            if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
             _camera?.Follow(seconds, ReducedShake, _layout);
             See(Wanted());
             // Whoever plans his light from here on finds it where the glass is going to show it.
+            if (_effects != null) _effects.Front = FigurePlace.FirstSorting + _casting.Behind;
             _effects?.Draw(_time, ReducedFlashes, _layout);
+            KeepApart();
             if (_isOn && _painting != null)
             {
                 if (!_holds) _clear = Math.Min(_clear, OverAllHeads());
@@ -334,6 +339,9 @@ namespace Game.Impact
         {
             _passes++;
             _hits.Pass();
+            // The pause and an open text stop whoever is on his way too.
+            if (_layout != null && (_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) _casting.Pass(_seconds, _layout);
+            _seconds = 0;
         }
 
         private void Read()
@@ -363,7 +371,8 @@ namespace Game.Impact
             {
                 var what = events[i];
                 if (what.Type == BattleEventType.UnitDied) fallen = what.Target;
-                if (what.Type == BattleEventType.ActionStarted && what.Source >= 0 && IsArts((ActionSlot)what.Kind) && !_fight.Figures[what.Source].IsEnemy) Call(what.Source, (ActionSlot)what.Kind);
+                if (what.Type == BattleEventType.ActionStarted && what.Source >= 0 && IsArts((ActionSlot)what.Kind) && !_fight.Figures[what.Source].IsEnemy && !WasCalled(what.Source)) Call(what.Source, (ActionSlot)what.Kind);
+                if (what.Type == BattleEventType.Hit) Climaxes(what);
                 if (!(KindOf(what) is { } kind)) continue;
                 var isAll = kind == StrikeKind.Last;
                 var brings = Brings(what);
@@ -488,7 +497,11 @@ namespace Game.Impact
                 _strength.Struck();
             }
             if (has.Sparks && target >= 0 && _without < _bare.Length) _bare[_without++] = (row, target, element);
-            if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
+            if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot))
+            {
+                _struck[source] = true;
+                if (!HasOwnDark(source) && target >= 0) Color(element);
+            }
             if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
             if (row.DarkMs > 0 && !HasOwnDark(source)) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
             if (!sounds) return;
@@ -536,7 +549,8 @@ namespace Game.Impact
             _painting = _now.IsWhole ? _books[_now.Unit]?.Of(_now.Level) : null;
             (_came, _stands, _goes, _isGone) = (false, false, false, false);
             (_share, _clear) = (share, _painting != null && !_holds ? OverAllHeads() : 0);
-            (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, steps.StillMs * share);
+            _chain = follows ? _chain + 1 : 1;
+            (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, _chain > 1 ? Math.Max(ChainStill, steps.StillMs) : steps.StillMs * share);
             // One that follows another begins with its figure, else the field would blink between the two.
             if (follows) (_ms, _from, _length) = (steps.StrikeMs, steps.StrikeMs, _length + steps.StrikeMs);
             else _from = 0;
@@ -705,7 +719,7 @@ namespace Game.Impact
             }
             // His cut-in runs, so his Arts comes next: the field gets dark together with the panel, and not in a second step after it.
             if (!isSheet && _isOn && _now.IsWhole && _hasPanel && !_fight.IsOver) wanted = Math.Max(wanted, rules.ArtsBp);
-            if (!isSheet && _fight.Clock.Time < _blackUntil) wanted = Math.Max(wanted, rules.StrikeBp);
+            if (!isSheet && (_fight.Clock.Time < _blackUntil || IsFlooded)) wanted = Math.Max(wanted, rules.StrikeBp);
             // The way to the next battle gets dark by itself in a moment. A dark of ours that came now would only blink before it.
             if (_fight.Moment.Kind == MomentKind.Between) wanted = 0;
             if (ReducedFlashes) wanted = Math.Min(wanted, rules.ArtsBp); // no jump to black and back
@@ -716,6 +730,7 @@ namespace Game.Impact
                 var isFaster = _aim > _dark || _isOn;
                 var step = seconds * Ms / Math.Max(1, isFaster ? rules.InMs : rules.OutMs);
                 _dark = _aim > _dark ? Math.Min(_aim, _dark + step) : Math.Max(_aim, _dark - step);
+                Flood(seconds);
                 if (_dark == 0) (_red, _green, _blue) = (-1, 0, 0);
             }
             if (_dark > 0 && IsOnTheWay)
@@ -1138,13 +1153,16 @@ namespace Game.Impact
         private void Clear()
         {
             _hits.Clear();
+            _casting.Clear();
+            _fight.Pace = 1;
+            Array.Clear(_isAhead, 0, _isAhead.Length);
             _effects?.Clear();
             _shapes?.Clear();
             _camera?.Forget();
             See(default);
             if (_isOn || _waits > 0) LetGo();
             (_isOn, _waits, _goodbye, _asked, _dark, _aim, _red) = (false, 0, 0, 0, 0, 0, -1);
-            _blackUntil = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
+            _blackUntil = _coloredAt = _climaxAt = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;
             GoThroughTheGate();

@@ -19,13 +19,16 @@ namespace Game.Effects
         /// <summary>What follows lies on the floor and behind the figures.</summary>
         public bool IsUnder { get; set; }
 
+        /// <summary>What follows lies over the one who is struck and behind whoever works on an Arts (EffectShow.Between).</summary>
+        public bool IsBetween { get; set; }
+
         /// <summary>How high it looks after its turn: less than 1 for what lies on the floor.</summary>
         public float Flat { get; set; } = 1;
 
         /// <param name="power">How strong all of it is.</param>
         /// <param name="hot">How much of the white there is.</param>
         public void Begin(in EffectId id, uint seed, float power, float hot) =>
-            (_element, _layer, _seed, _power, _hot, IsUnder, Flat) = (id.Element, id.Layer, seed, power, hot, false, 1);
+            (_element, _layer, _seed, _power, _hot, IsUnder, IsBetween, Flat) = (id.Element, id.Layer, seed, power, hot, false, false, 1);
 
         /// <summary>0 to 1, the same for this effect in each picture.</summary>
         public float Dice(int at) => EffectShapes.Noise(_seed, (uint)at);
@@ -52,6 +55,7 @@ namespace Game.Effects
                 Cover = Math.Min(1, light) * cover * _power,
                 IsMirrored = isMirrored,
                 Layer = _layer,
+                IsBetween = IsBetween && !IsUnder,
             });
         }
 

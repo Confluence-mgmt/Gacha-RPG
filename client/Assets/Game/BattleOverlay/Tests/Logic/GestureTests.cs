@@ -77,10 +77,10 @@ namespace Game.BattleOverlay.Tests
             t.Flick(0);
             t.Rest(Hands.AgainSeconds * .7f);
             t.Gestures.Down(1, t.X(0), CardY);
-            t.Gestures.Move(1, t.X(0), CardY - 100);
+            t.Gestures.Move(1, t.X(0), CardY - Gestures.FlickFrom + 1);
             t.Rest(1);
             Assert.IsEmpty(t.Inputs);
-            t.Gestures.Up(1, t.X(0), CardY - 100);
+            t.Gestures.Move(1, t.X(0), CardY - 100); // since T-258 it counts here, and not when the finger lifts
             t.Rest(1);
             Assert.AreEqual(InputAction.TrueArts, t.Inputs.Single());
         }
@@ -99,16 +99,17 @@ namespace Game.BattleOverlay.Tests
                 t.Rest(1);
                 Assert.IsEmpty(t.Inputs, "pulled {0}: neither the Arts nor the skill", pull);
             }
-            // Pulled far, then thought better of it.
+            // Pulled, then thought better of it. Until T-258 this could be done from any height, for a flick only counted when the finger lifted. The founder felt that as a swipe that waits: now it counts as soon as it is
+            // far enough, so only what is not yet that far can be taken back.
             t.Gestures.Down(1, t.X(0), CardY);
-            t.Gestures.Move(1, t.X(0), CardY - 200);
+            t.Gestures.Move(1, t.X(0), CardY - Gestures.FlickFrom + 1);
             t.Gestures.Move(1, t.X(0), CardY - 10);
             t.Gestures.Up(1, t.X(0), CardY - 10);
             // Down and to the side mean nothing, and neither does a finger that the phone took away.
             t.Drag(0, CardY, 0, CardY + 120);
             t.Drag(0, CardY, 1, CardY);
             t.Gestures.Down(1, t.X(0), CardY);
-            t.Gestures.Move(1, t.X(0), CardY - 200);
+            t.Gestures.Move(1, t.X(0), CardY - Gestures.FlickFrom + 1);
             t.Gestures.CancelAll();
             t.Rest(1);
             Assert.IsEmpty(t.Inputs);

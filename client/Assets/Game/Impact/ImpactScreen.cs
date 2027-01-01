@@ -127,12 +127,18 @@ namespace Game.Impact
                 if (_overlay.Overlay is { } overlay)
                 {
                     overlay.FieldTapped += EndCutIn;
+                    overlay.Hands.Called += Swiped;
+                    overlay.Hands.Dropped += Dropped;
                     _tapped = overlay;
                 }
                 _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _paintings!, _art!, _colors, _words, _screen.Fight!, show.Over);
             }
             _cutIn.Paint(show);
         }
+
+        /// <summary>A finger on a card, in the moment when it counts. The units of this player are the first ones of the fight, or those with his number.</summary>
+        private void Swiped(int column, Game.Sim.ActionSlot level, bool isSoon) => Show?.Swipe(_tapped!.Hands.UnitOf(column), level, isSoon);
+        private void Dropped(int column) => Show?.Drop(_tapped!.Hands.UnitOf(column));
 
         /// <summary>A finger on the field.</summary>
         private void EndCutIn() => Show?.EndCutIn();
@@ -170,7 +176,12 @@ namespace Game.Impact
             _field?.Dispose();
             _effects?.Dispose();
             _struck?.Dispose();
-            if (_tapped != null) _tapped.FieldTapped -= EndCutIn;
+            if (_tapped != null)
+            {
+                _tapped.FieldTapped -= EndCutIn;
+                _tapped.Hands.Called -= Swiped;
+                _tapped.Hands.Dropped -= Dropped;
+            }
             _tapped = null;
             _cutIn?.Dispose();
             _speaker?.Dispose();
