@@ -158,7 +158,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
-| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230, T-236, T-241, T-248, T-252 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198, T-207, T-214, T-221, T-224, T-230, T-236, T-241, T-248, T-252, T-258 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
@@ -198,7 +198,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
 | T-192 | Auto plays the way I like | parallel | none | merged |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236, T-246, T-252 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236, T-246, T-252, T-258 | todo |
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
@@ -227,7 +227,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217, T-257 | merged |
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236, T-257 | merged |
-| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239, T-257 | todo |
+| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239, T-257, T-258 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
@@ -257,11 +257,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | T-244, T-245, T-246, T-247, T-248, T-249, T-251 | todo |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
-| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253 | todo |
-| T-253 | Maren fights with her own moves in the app | serial | T-240, T-241 | todo |
+| T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253, T-258 | todo |
+| T-253 | Maren fights with her own moves in the app | serial | T-240, T-241, T-258 | todo |
 | T-254 | The real app is played from the first tap, filmed and heard | serial | none | in flight |
 | T-255 | No dead end in the first session | serial | none | merged |
 | T-256 | The same work, without the waste | parallel | none | merged |
 | T-257 | Real sound for the first ten minutes | serial | none | merged |
+| T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | in flight |
 | T-259 | Every hero really moves | serial | T-258 | merged |
+| T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | in flight |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | in flight |

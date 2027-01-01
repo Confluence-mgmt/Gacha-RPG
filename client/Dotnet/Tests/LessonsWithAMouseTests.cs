@@ -85,9 +85,26 @@ namespace Game.Client.Tests
             }
         }
 
-        /// <summary>The first touch that is no swipe is refused, as in every fight, and the second one counts.</summary>
+        /// <summary>
+        /// The founder's first Arts, on 1 January 2027: pressed, rested, pulled. It counts with the first touch. Until then only the second one did, and a text lay over the fight in between.
+        /// </summary>
         [Test]
-        public void TheSecondTouchCounts([Values("a short pull", "a slow pull", "a click that slips", "a long click")] string way)
+        public void ARestBeforeThePullIsASwipe([Values(.45f, .6f, 1f)] float still, [Values(200, 400)] float up, [Values(.2f, 1.2f)] float seconds)
+        {
+            var player = new Player(NewPlayerWalk.Glasses[0].Glass, 1f / 30);
+            while (player.Desk.Lessons.Now != Lesson.Arts || !player.Desk.Lessons.Waits)
+            {
+                if (player.Desk.Lessons.Waits) player.Pull(.05f, 0, 0);
+                player.Pass(.05f);
+            }
+            player.Pull(still, up, seconds);
+            Assert.IsFalse(player.Desk.Lessons.Waits && player.Desk.Lessons.Now == Lesson.Arts);
+            Assert.AreEqual(PlaceKind.None, player.Desk.Overlay.Hands.Reading.Kind);
+        }
+
+        /// <summary>The first touch that is no swipe is refused, as in every fight, and the second one counts. A slow pull is a swipe since T-258: see above.</summary>
+        [Test]
+        public void TheSecondTouchCounts([Values("a short pull", "a click that slips", "a long click")] string way)
         {
             var player = new Player(NewPlayerWalk.Glasses[0].Glass, 1f / 30);
             foreach (var lesson in new[] { Lesson.Skill, Lesson.Arts, Lesson.Break })

@@ -82,9 +82,36 @@ namespace Game.SummonScreens.Tests
 
         /// <summary>A hero with score sheets plays his own moves on the stage, drawn by a camera of its own, and leaves nothing behind.</summary>
         [UnityTest]
-        public IEnumerator AHeroWithSheetsPlaysHisOwnMoves()
+        public IEnumerator AHeroWithSheetsPlaysHisOwnMoves() => WhereNothingDraws(HePlaysHisOwnMoves());
+
+        /// <summary>
+        /// Without a graphics device the camera of the stage has no glass to draw on, and Unity says so as an error with each picture, which would fail the test. That one sentence may come there, and no other error.
+        /// </summary>
+        private static IEnumerator WhereNothingDraws(IEnumerator all)
         {
-            Assert.IsTrue(StageFigures.Has("u01"), "SummonFeature says who has sheets, once at the start of the app");
+            if (TestGlass.CanDraw)
+            {
+                yield return all;
+                yield break;
+            }
+            var others = new List<string>();
+            void Hear(string text, string stack, LogType type)
+            {
+                if (type is LogType.Error or LogType.Exception or LogType.Assert && !text.StartsWith("RenderTexture.Create failed", StringComparison.Ordinal)) others.Add(text);
+            }
+            Application.logMessageReceived += Hear;
+            LogAssert.ignoreFailingMessages = true;
+            yield return Steps.WithEnd(all, () =>
+            {
+                LogAssert.ignoreFailingMessages = false;
+                Application.logMessageReceived -= Hear;
+                CollectionAssert.IsEmpty(others, "errors that have nothing to do with the missing device");
+            });
+        }
+
+        private static IEnumerator HePlaysHisOwnMoves()
+        {
+            Assert.IsTrue(StageFigures.Has("u01"), "SummonFeature says who has sheets, once at the start of the app: an earlier test took it away");
             Assert.IsFalse(StageFigures.Has("u06"));
             yield return OpenBanner();
             var menu = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single().Menu;

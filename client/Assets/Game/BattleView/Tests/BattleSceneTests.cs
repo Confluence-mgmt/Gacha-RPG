@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.App;
 using Game.Boot;
@@ -16,14 +17,17 @@ namespace Game.BattleView.Tests
     /// <summary>Needs Unity: play mode. The real Battle scene with the shipped config.</summary>
     public sealed class BattleSceneTests
     {
-        private static IFigureLooks? _ofTheApp;
+        private static (IFigureLooks? Art, IFigureLooks? Second) _ofTheApp;
 
         [OneTimeSetUp]
-        public void KeepTheArt() => _ofTheApp ??= BattleLooks.Art;
+        public void KeepTheArt() => _ofTheApp = (BattleLooks.Art, BattleLooks.Second);
 
-        /// <summary>Before as well: when the app starts, Motion brings its own art.</summary>
+        [OneTimeTearDown]
+        public void GiveTheArtBack() => (BattleLooks.Art, BattleLooks.Second) = _ofTheApp;
+
+        /// <summary>Before as well: when the app starts, Motion brings its own art, and FramePlayer that of the heroes who move by code.</summary>
         [SetUp, TearDown]
-        public void NoArt() => BattleLooks.Art = null;
+        public void NoArt() => (BattleLooks.Art, BattleLooks.Second) = (null, null);
 
         [UnityTest]
         public IEnumerator SameFightOnTheScreen()
@@ -123,14 +127,15 @@ namespace Game.BattleView.Tests
             Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("battle").style.display.value);
         }
 
+        /// <summary>Art comes first, Second is asked for whoever has none there, and who has none at all stays a plain shape.</summary>
         [UnityTest]
         public IEnumerator ArtTakesThePlaceOfTheShapes()
         {
-            var art = new ArtForTheFirst();
-            BattleLooks.Art = art;
+            var (art, code) = (new ArtForOne(0), new ArtForOne(1));
+            (BattleLooks.Art, BattleLooks.Second) = (art, code);
             var screen = new Found();
             yield return Ready(screen);
-            yield return Until(() => art.Shots > 2);
+            yield return Until(() => art.Shots > 2 && code.Shots > 2);
             var first = screen.It.Fight!.Figures[0];
             var holder = Frame().GetComponentsInChildren<Transform>().Single(t => t.name == first.Id);
             Assert.IsNull(holder.Find("Plain"));
@@ -144,7 +149,15 @@ namespace Game.BattleView.Tests
             }
             Assert.Greater(holder.localScale.x, 0, "the art looks to the left, as our party does");
             foreach (var enemy in screen.It.Fight.Figures.Where(f => f.IsEnemy && !f.IsGiant)) AssertIsDrawn(enemy);
-            foreach (var hero in screen.It.Fight.Figures.Where(f => !f.IsEnemy && f.Id != first.Id)) AssertIsDrawn(hero);
+            foreach (var hero in screen.It.Fight.Figures.Where(f => !f.IsEnemy && f.Unit.Index > 1)) AssertIsDrawn(hero);
+
+            var second = screen.It.Fight.Figures[1];
+            Assert.IsFalse(second.IsEnemy);
+            var drawn = Frame().GetComponentsInChildren<Transform>().Single(t => t.name == second.Id);
+            Assert.IsNull(drawn.Find("Plain"), "his pictures come from the second place");
+            Assert.AreEqual("Game/Figures", drawn.Find("Art").GetComponent<SpriteRenderer>().sharedMaterial.shader.name);
+            CollectionAssert.DoesNotContain(code.AskedFor, 0, "whom Art draws nobody else is asked for");
+            CollectionAssert.Contains(code.AskedFor, 2);
         }
 
         [UnityTest, Category(Captures.Category)]
@@ -156,7 +169,7 @@ namespace Game.BattleView.Tests
         /// <summary>Opens the test fight and holds it at one moment.</summary>
         private static IEnumerator At(Func<Fight, bool> there)
         {
-            BattleLooks.Art = _ofTheApp; // the pictures show what the player sees
+            (BattleLooks.Art, BattleLooks.Second) = _ofTheApp; // the pictures show what the player sees
             var config = GameConfigText.LoadAsync();
             yield return Until(() => config.IsCompleted);
             var before = InBattle();
@@ -219,13 +232,19 @@ namespace Game.BattleView.Tests
             public BattleScreen It = null!;
         }
 
-        private sealed class ArtForTheFirst : IFigureLooks, IFigureLook
+        private sealed class ArtForOne : IFigureLooks, IFigureLook
         {
+            private readonly int _index;
+
+            public ArtForOne(int index) => _index = index;
+
+            public List<int> AskedFor { get; } = new List<int>();
             public int Shots { get; private set; }
 
             public IFigureLook? Make(Figure figure, Transform holder)
             {
-                if (figure.Unit.Index != 0) return null;
+                AskedFor.Add(figure.Unit.Index);
+                if (figure.Unit.Index != _index) return null;
                 new GameObject("Art").AddComponent<SpriteRenderer>().transform.SetParent(holder, false);
                 return this;
             }

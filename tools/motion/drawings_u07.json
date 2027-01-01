@@ -1,0 +1,94 @@
+{
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Dorrin. His still has cells of 6.4, all others of 8. final: the last blow of the Super, seen nowhere else.",
+ "unit": "u07",
+ "person": "huge broad tank, a grown man, same broad face, same long blond hair, full blond beard with two braids, bare strong chest with one brown strap, black fur on the shoulder at the right, dark steel plate on the shoulder at the left, green torn cloth under a broad brown belt, dark trousers, heavy brown boots",
+ "manner": "slow, heavy and unmoved, a wall that walks",
+ "weapon": "the great shield of dark stone",
+ "references": [
+  "art-src/units/u07/still/battle/level-0-1/generated.png"
+ ],
+ "holds": "He carries one shield only and no other weapon: the same great wall shield of dark stone in an iron frame, four battlements on top, one point below, two gold bands, moss and bright green cracks, as high as his shoulders, the same form and size as in picture 1. His hand at the left is behind the shield, his hand at the right wears a dark steel gauntlet. Exactly two arms, two hands and two legs.",
+ "sheets": {
+  "motion_brace": [
+   {
+    "name": "brace",
+    "where": "THE DRAWING, faces left",
+    "shows": "He turns his whole body behind the shield before he rams, shoulder set against its back, head low, eyes over its upper edge to the left.",
+    "weapon": "The arm at the left presses the upright shield close before his chest, the closed steel fist at the right is drawn far back behind his hip.",
+    "stands": "Feet wide apart and flat on the ground, knees bent, the weight on the back foot at the right.",
+    "serves": [
+     "wall"
+    ]
+   }
+  ],
+  "motion_slam": [
+   {
+    "name": "slam",
+    "where": "THE DRAWING, faces left",
+    "shows": "He has driven the shield into the ground, back bent over it, mouth open in a roar, hair and braids thrown forward.",
+    "weapon": "The arm at the left holds the upright shield far in front of him, its point stands on the ground at the left, the closed steel fist is pressed against its back.",
+    "stands": "Feet very wide apart and flat on the ground, knees deeply bent, hips low.",
+    "serves": [
+     "rest"
+    ]
+   }
+  ],
+  "motion_bash": [
+   {
+    "name": "bash",
+    "where": "THE DRAWING, faces left",
+    "shows": "He throws himself forward like a falling tree, his whole body one long slanting line to the left, head low behind the shield, teeth bared, hair and braids stream straight back to the right.",
+    "weapon": "The arm at the left is stretched far out, the shield is tipped forward to the left like a plough with its upper edge furthest at the left, the closed steel fist is flung far back at the right.",
+    "stands": "One very long low step to the left, front knee bent deeply over a flat boot, back leg stretched long behind him at the right.",
+    "serves": [
+     "push"
+    ]
+   }
+  ],
+  "motion_struck": [
+   {
+    "name": "struck",
+    "where": "THE DRAWING, faces left",
+    "shows": "He is struck hard from the left and hardly gives way, head turned aside to the right, eyes squeezed shut, teeth clenched, braids fly to the right.",
+    "weapon": "The arm at the left holds the shield, which is knocked aside and leans to the left with its point on the ground, the steel fist is open and held out at the right with five fingers.",
+    "stands": "One boot slides back to the right, both soles on the ground, knees bent."
+   }
+  ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left",
+    "shows": "He hammers his steel fist down with the weight of his whole body, mouth open in a great roar, hair and braids stand up behind him.",
+    "weapon": "The closed steel fist is driven down to the ground in front of him at the left, the arm with the shield is pulled back and holds the upright shield behind him at the right.",
+    "stands": "On one knee with the other boot flat on the ground in front, back bent over the fist.",
+    "seen": "Face and shield are as wide as in the still, held side by side at four times its size. The hair measures 1.15 because it flies up."
+   }
+  ]
+ },
+ "later": {
+  "motion_step_0": [
+   {
+    "name": "step_0",
+    "where": "THE DRAWING, faces left",
+    "shows": "A heavy charge to the left behind the shield, body leaning forward, hair and braids stream to the right.",
+    "weapon": "The arm at the left holds the upright shield close before him, its point just above the ground, the closed steel fist swings back at the right.",
+    "stands": "One long stride, the front foot lands with its heel at the left, the back foot pushes off with its toes at the right.",
+    "serves": [
+     "step_2"
+    ]
+   }
+  ],
+  "motion_lift": [
+   {
+    "name": "lift",
+    "where": "THE DRAWING, faces left",
+    "shows": "He lifts the great shield over his head to slam it down, body stretched long, chin up, teeth clenched.",
+    "weapon": "The arm at the left holds the shield upright and high, its lower point as high as his chest, the closed steel fist supports it from below.",
+    "stands": "Both soles flat on the ground, one foot before the other, knees almost straight.",
+    "serves": [
+     "high"
+    ]
+   }
+  ]
+ }
+}
