@@ -149,7 +149,8 @@ namespace Game.Menu.Tests
             menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);
-            menu.Desk.Fly(menu.Player.Got(Net.Tests.FakePlayer.Goods(("gold", 5000), ("crystals", 20), ("xp_big", 2))), "Row 2");
+            var got = menu.Player.Got(Net.Tests.FakePlayer.Goods(("gold", 5000), ("crystals", 20), ("xp_big", 2)));
+            menu.Desk.Fly(got, "Row 2");
             Box Way(int i) => menu.Place("Reward " + i);
             var from = Way(1);
             float FarFromTheWay(Box now, Box to)
@@ -157,6 +158,13 @@ namespace Game.Menu.Tests
                 float x = to.MiddleX - from.MiddleX, y = to.MiddleY - from.MiddleY;
                 return Math.Abs(x * (from.MiddleY - now.MiddleY) - (from.MiddleX - now.MiddleX) * y) / (float)Math.Sqrt(x * x + y * y);
             }
+            string Later()
+            {
+                menu.Pass(One);
+                Assert.IsTrue(menu.Has("Reward 3"));
+                return menu.Part("Top/Gold").Text!;
+            }
+            menu.Desk.Player.Take(got);
             var (bow, apart) = (0f, 0f);
             for (var i = 0; i < 34; i++)
             {
@@ -171,6 +179,7 @@ namespace Game.Menu.Tests
             var gold = menu.Place("Top/Gold");
             Assert.AreEqual(gold.MiddleX, menu.Place("Light 1").MiddleX, 1);
             Assert.Greater(menu.Place("Light 2").X, 1080, "the crystals are still on their way");
+            Assert.AreNotEqual("184,250", Later(), "the gold counts while the others still fly");
             menu.Pass(60);
             Assert.Less(menu.Place("Light 2").X, 1080);
             menu.Pass(500);

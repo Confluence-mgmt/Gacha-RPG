@@ -50,7 +50,7 @@ is made while it runs. Only a number or a word that is new goes through the page
 | .95 s after the last common one, when all that is collected | the rare ones (`Drops.IsRare`: a hero, crystals, equipment with the most stars): the rest goes dark, the chest trembles, glows and opens with rays. A single rare thing stands large in the middle with its name for .9 s, and then goes back and knocks into its place |
 
 - No chest opens later than before (`NothingWaitsLonger`), and OK, Again and Details work all the time. One tap above the foot, or a window, and everything is there at once.
-- Every light goes through the `LightGate` of the fight (R85). `TheLightHolds` looks at it with an eye that does not know the gate. Fewer flashes: no flash and no rays. Less shaking: nothing trembles, hops or swells.
+- Every light goes through the `LightGate` of the fight (R85, `ChestLight`). `TheLightHolds` looks at the show with an eye that does not know the gate, `TheGateHoldsLightAtItsWorst` at light made up to get past it. Fewer flashes: no flash and no rays. Less shaking: nothing trembles, hops or swells.
 - The goods of an event come from no list of drops. `Drops.OfEvents` finds them in what was received, for both pages and the one between two fights.
 - The closed and the rare chest are made out of our own painted one: `Preview~/chests.py`. To look at the film: `CHEST_FILM=1 dotnet test client/Dotnet/Tests --filter Name~ChestFilm`, then `Preview~/film.mjs`.
 

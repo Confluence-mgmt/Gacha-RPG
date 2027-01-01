@@ -300,21 +300,23 @@ namespace Game.Results
             var share = Math.Min(1, _ran / Long);
             // The page fills its glass (find 18 of the second round): on a tall one there is more air between the rows, on a small one all of it stands closer.
             var low = Desk.IsLow;
-            foreach (var e in Goals(low ? 142 : 168)) yield return e;
-            var (y, step) = low ? (1300f, 104f) : (1410f, 138f);
-            if (Hero is { } hero) yield return Standing(hero, 40, y - 10, low ? 300 : 430);
+            // With many notes the numbers move up, so that the last line does not reach Next. Counted from the first picture on, also what is said only when the numbers stand: nothing jumps.
+            var lines = Notes(reply, true).Sum(n => 1 + n.Length / LetterOfALine);
+            var full = lines > LinesBelow;
+            foreach (var e in Goals(low || full ? 142 : 168)) yield return e;
+            var (y, step, bar) = low ? full ? (1290f, 92f, 1556f) : (1300f, 104f, 1606f) : full ? (1306f, 128f, 1716f) : (1410f, 138f, 1850f);
+            if (Hero is { } hero) yield return Standing(hero, 40, y - 10, low ? full ? 266 : 300 : full ? 410 : 430);
             var gold = QuickAnswer.Of(reply).Gold; // the very number that the fight has counted, with what sold copies brought
             foreach (var e in Sum("Gold", y, words.Text(TextIds.Gold), gold, share)) yield return e;
             if (reply.Rank is { } rank)
             {
                 foreach (var e in Sum("Xp", y += step, words.Text(TextIds.Xp), rank.Gained, share)) yield return e;
-                yield return Rank(rank, share, low ? 1606 : 1850);
+                yield return Rank(rank, share, bar);
             }
             // The goods of an event have no row in the recording. They stand with what else came in.
             foreach (var goods in Drops.OfEvents(reply, Desk.Config).Take(1))
                 foreach (var e in Sum("Event/" + goods.Id, y += step, Things.Name(words, goods.Id), goods.Count, share)) yield return e;
-            var notes = Notes(reply).ToArray();
-            if (notes.Length > 0) yield return Make.Text("Notes", "top", 90, low ? 1692 : 1936, 900, 190, string.Join("\n", notes), "label", "center", true);
+            if (lines > 0) yield return Make.Text("Notes", "top", 90, bar + 86, 900, (low ? 1878 : 2130) - bar - 86, string.Join("\n", Notes(reply)), low && full ? "small" : "label", "center", true);
             yield return Make.Text("Next", "bottom", 700, 2130, 250, 72, words.Text(TextIds.Next), "title", "right");
             yield return Make.Part("Next/Sign", "art", "bottom", 960, 2136, 60, 60, e => (e.Art, e.Tint) = ("icon_next", "ready"));
         }
@@ -380,10 +382,14 @@ namespace Game.Results
 
         private static float Part(RankProgress rank) => rank.Need > 0 ? Math.Min(1, (float)((double)rank.Xp / rank.Need)) : 1;
 
-        private IEnumerable<string> Notes(FinishBattleReply reply)
+        /// <summary>So many lines of notes have room below the rank, and so many letters at least a line.</summary>
+        private const int LinesBelow = 4, LetterOfALine = 62;
+
+        /// <param name="all">Also what is said only when the numbers have run up.</param>
+        private IEnumerable<string> Notes(FinishBattleReply reply, bool all = false)
         {
             var words = Desk.Words;
-            if (reply.Rank is { } rank && rank.After.Rank > rank.Before.Rank && !Runs) yield return words.Text(rank.Energy != null ? TextIds.RankUpEnergy : TextIds.RankUp);
+            if (reply.Rank is { } rank && rank.After.Rank > rank.Before.Rank && (all || !Runs)) yield return words.Text(rank.Energy != null ? TextIds.RankUpEnergy : TextIds.RankUp);
             if (reply.FreeAgain) yield return words.Text(TextIds.FreeAgain);
             if (reply.Loot?.Halved == true) yield return words.Text(TextIds.Halved);
             if (reply.Sold != null) yield return words.Text(TextIds.Sold, ("count", reply.Sold.Items.Sum(i => i.Count)), ("gold", Written.Number(reply.Sold.Gold)));

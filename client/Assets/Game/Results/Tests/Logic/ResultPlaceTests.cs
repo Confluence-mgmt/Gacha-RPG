@@ -140,6 +140,42 @@ namespace Game.Results.Tests
             }
         }
 
+        /// <summary>Everything that can be said below the rank at once: it ends above Next, with a free stage and with the goods of an event, which are never there together.</summary>
+        [Test]
+        public void ManyNotesEndAboveNext()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var isFree in new[] { true, false }) ManyNotes(name, glass, isFree);
+        }
+
+        private static void ManyNotes(string name, Glass size, bool isFree)
+        {
+            using var menu = new PaperMenu(size, Game.Quests.Tests.ScreenshotTests.Everything());
+            menu.Start();
+            var reply = new Contracts.FinishBattleReply
+            {
+                Result = Contracts.BattleResult.Won,
+                FreeAgain = isFree,
+                Loot = new Contracts.StageLoot { Halved = true },
+                Sold = new Contracts.AutoSold { Items = new[] { new Contracts.AutoSoldLine { Count = 12 } }, Gold = 123_456 },
+                Rank = new Contracts.RankEarned { Gained = 1000, Before = new Contracts.RankProgress { Rank = 41, Xp = 5, Need = 10 }, After = new Contracts.RankProgress { Rank = 42, Xp = 5, Need = 10 }, Energy = new Contracts.EnergyInfo() },
+            };
+            reply.Received.Lines = new[] { new Contracts.ReceivedLine { As = Contracts.ReceivedAs.GoodsInMail, Id = "gold", Count = 5, MailId = 7 } }
+                .Concat(isFree ? Array.Empty<Contracts.ReceivedLine>() : new[] { new Contracts.ReceivedLine { As = Contracts.ReceivedAs.Goods, Id = "rope_strand", Count = 12 } }).ToArray();
+            var fight = new FightResult(Guid.NewGuid(), QuestCalls.Next, Array.Empty<long>(), new Contracts.FinishBattleRequest { RequestId = Guid.NewGuid(), Token = Guid.NewGuid() }, new[] { new UnitSums("u01", new long[] { 1, 0, 0, 0 }) });
+            menu.Player.Server.Change<Contracts.FinishBattleRequest, Contracts.FinishBattleReply>("IBattleService/FinishBattle", _ => reply);
+            menu.Desk.Go(new ResultPage(fight));
+            menu.Pass(4000);
+            menu.WritePieces("Results-notes" + (isFree ? "-free" : ""), name);
+            var notes = menu.Part("Notes");
+            Assert.AreEqual(isFree ? 5 : 4, notes.Text!.Split('\n').Length);
+            var role = menu.Look.Role(notes.Role!);
+            var lines = Wrap.Lines(notes.Text, 900, line => Letters.Width(line, role)).Count();
+            Assert.LessOrEqual(menu.Place("Notes").Y + lines * role.Size * Wrap.Lead, menu.Place("Next").Y, lines + " lines on " + name);
+            Assert.LessOrEqual(menu.Place("Rank").Bottom, menu.Place("Notes").Y + 8);
+            if (!isFree) Assert.Less(menu.Place("Event/rope_strand").Bottom, menu.Place("Rank").Y + 20);
+        }
+
         /// <summary>
         /// Find 18 of the second round (the orchestrator, 1 January): gold, XP and rank stood where the recording has them on its low glass, and a tall phone was empty below. So they follow the glass now: large numbers
         /// beside the hero who did the most, the rank below both, and nothing touches what comes after it.

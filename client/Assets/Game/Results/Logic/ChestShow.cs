@@ -29,8 +29,20 @@ namespace Game.Results
 
         /// <summary>It is light, and no thing: then the gate of light says whether it may be as it wants to be.</summary>
         public bool IsLight { get; internal set; }
-        internal Box Wants { get; set; }
-        internal float WantsAlpha { get; set; }
+
+        /// <summary>It takes light away, in all of its box.</summary>
+        public bool IsDark { get; internal set; }
+        internal Box Wants { get; private set; }
+        internal float WantsAlpha { get; private set; }
+
+        /// <summary>How a light would like to be in the next picture.</summary>
+        public void Want(Box box, float alpha) => (Wants, WantsAlpha) = (box, alpha);
+
+        public (Box Box, float Alpha) Wanted => (Wants, WantsAlpha);
+
+        /// <summary>A light for whoever wants to try the gate.</summary>
+        public static ChestSpot LightOf(string id) => new ChestSpot(id, "chest_glow", "chosen") { IsLight = true };
+        internal void Take() => (Box, Alpha) = (Wants, WantsAlpha);
     }
 
     /// <summary>Who paints the show: in Unity ChestCanvas.</summary>
@@ -59,9 +71,8 @@ namespace Game.Results
         private const float RestMs = 180, WaveMs = 55, WaveMost = 330; // from the last landing to the first lid, from lid to lid
         private const float DuckMs = 170, TrembleMs = 520, RareMs = 950, RareEachMs = 120; // a rare one waits until what was common has been collected
         private const float ShownMs = 190, RollMs = 200, LightMs = 340, RareLightMs = 1300, ReadMs = 650;
-        private const float HoldMs = 900, BackMs = 240, KnockMs = 260; // so long a rare thing stands large before all, goes to its place, and knocks there
+        private const float RisesMs = 130, HoldMs = 900, BackMs = 240, KnockMs = 260; // so long a rare thing stands large before all, goes to its place, and knocks there
         private const int MostFlights = 12;
-        private const float Tall = 2340;
 
         /// <summary>The middle of a thing that stands large, and where its name begins under it.</summary>
         public const float StageY = 900, NameY = StageY + 84 * Foremost + 28;
@@ -73,12 +84,11 @@ namespace Game.Results
         private readonly Chest[] _chests;
         private readonly Flight[] _flights;
         private readonly Counter[] _counters;
-        private readonly LightGate _gate = new LightGate();
-        private readonly ChestSpot[] _lights;
+        private readonly ChestLight _light;
         private readonly Curve _way;
         private readonly bool _calm, _still;
         private readonly float _foot, _end, _dimFrom = float.PositiveInfinity, _dimTo = float.PositiveInfinity;
-        private readonly ChestSpot _dim = new ChestSpot("Dim", "ground", "shade") { IsLight = true };
+        private readonly ChestSpot _dim = new ChestSpot("Dim", "ground", "shade") { IsLight = true, IsDark = true };
 
         /// <param name="own">The upper row, and where the card of each stands.</param>
         /// <param name="counters">The things that are counted at the foot, with the places of their pictures.</param>
@@ -107,7 +117,6 @@ namespace Game.Results
             if (rare.Length > 0) (_dimFrom, _dimTo) = (Math.Min(first - 120, Math.Max(first - TrembleMs, common + ShownMs + FlyMs + (_flights.Count(f => f.At < first) - 1) * FlyEachMs)), rare[rare.Length - 1].OpensAt + HoldMs);
             foreach (var f in _flights) f.To.Expect(f.At + FlyMs);
             _end = all.Select(c => c.OpensAt + (c.IsRare ? HoldMs + BackMs + KnockMs : LightMs)).Concat(_flights.Select(f => f.At + FlyMs + Math.Max(RollMs, ReadMs))).DefaultIfEmpty(0).Max();
-            _gate.Fit(new FieldLayout(1080, Tall + FieldLayout.ControlsHeight, 0, 1, 1)); // the whole page is its field
             IEnumerable<ChestSpot> Of(IEnumerable<Chest> chests)
             {
                 var some = chests.ToArray();
@@ -116,7 +125,7 @@ namespace Game.Results
             }
             // What is rare stands before the dark, and everything else behind it.
             Spots = Of(wave).Append(_dim).Concat(Of(rare)).Concat(_counters.SelectMany(c => new[] { c.Light, c.Picture })).Concat(_flights.SelectMany(f => f.Spots)).ToArray();
-            _lights = Spots.Where(s => s.IsLight).ToArray();
+            _light = new ChestLight(Spots);
         }
 
         /// <summary>All of it, the first one at the back.</summary>
@@ -159,7 +168,7 @@ namespace Game.Results
             get
             {
                 for (var i = 0; i < _chests.Length; i++)
-                    if (_chests[i].Large > 1.5f && IsShown(i) && !IsInPlace(i)) return true;
+                    if (_chests[i].Large > 1.5f && Now >= _chests[i].OpensAt + RisesMs - 20 && !IsInPlace(i)) return true; // from the picture before the card rises
                 return false;
             }
         }
@@ -175,45 +184,13 @@ namespace Game.Results
         {
             if (!(milliseconds > 0)) return;
             Now += milliseconds;
-            _gate.Pass(milliseconds / 1000);
+            _light.Pass(milliseconds);
             foreach (var c in _chests) Move(c);
             foreach (var f in _flights) Move(f);
             foreach (var c in _counters) Move(c);
-            if (Now > _dimFrom) (_dim.Wants, _dim.WantsAlpha) = (new Box(-400, -200, 1880, _foot + 200), .62f * Share(Now - _dimFrom, 300) * (1 - Share(Now - _dimTo, BackMs)));
-            Light();
+            if (Now > _dimFrom) _dim.Want(new Box(-400, -200, 1880, _foot + 200), .62f * Share(Now - _dimFrom, 300) * (1 - Share(Now - _dimTo, BackMs)));
+            _light.Show();
         }
-
-        /// <summary>
-        /// Every light goes through the last gate (ruling R85), the same one as in a fight: it knows the last second as it was really shown, and a fourth flash does not get by. If it says no, all lights
-        /// stay as they are in this picture.
-        /// </summary>
-        private void Light()
-        {
-            var map = _gate.Paint(LightSheet.Flash);
-            foreach (var s in _lights)
-            {
-                if (s.WantsAlpha <= 0) continue;
-                if (s == _dim)
-                {
-                    map.Lay(new LightBox(s.Wants.X, s.Wants.Y, s.Wants.Right, s.Wants.Bottom), 0, s.WantsAlpha);
-                    continue;
-                }
-                float x = s.Wants.MiddleX, y = s.Wants.MiddleY, half = s.Wants.Width / 2;
-                var ((left, right), (top, bottom)) = (map.Across(x - half, x + half), map.Down(y - half, y + half));
-                for (var row = top; row <= bottom; row++)
-                    for (var column = left; column <= right; column++)
-                    {
-                        var (atX, atY) = map.MiddleOf(column, row);
-                        var far = (float)Math.Sqrt((atX - x) * (atX - x) + (atY - y) * (atY - y)) / half;
-                        if (far < 1) map.Lay(column, row, s.WantsAlpha * (1 - far), s.WantsAlpha * (1 - far) * Bright);
-                    }
-            }
-            if (!_gate.Shows()) return;
-            foreach (var s in _lights) (s.Box, s.Alpha) = (s.Wants, s.WantsAlpha);
-        }
-
-        /// <summary>How bright the lights are, of 1: a pale gold.</summary>
-        private const float Bright = .85f;
 
         /// <summary>In the order of the rows, one after the other. What is common goes when the common chests are open, what is rare after its own moment. More than there is time for fly together.</summary>
         private IEnumerable<Flight> Flights(float common, float by)
@@ -266,7 +243,7 @@ namespace Game.Results
                 if (!_still) Land(since - FallMs, ref wide, ref tall, ref up);
                 // Dust to both sides where it came down.
                 var dust = Share(since - FallMs, 260);
-                if (!_still) (c.Dust.Wants, c.Dust.WantsAlpha) = (new Box(c.Stands.MiddleX - 60 - 55 * Soft(dust), c.Stands.Bottom - 34, 120 + 110 * Soft(dust), 40), _calm ? 0 : .42f * (1 - dust));
+                if (!_still) c.Dust.Want(new Box(c.Stands.MiddleX - 60 - 55 * Soft(dust), c.Stands.Bottom - 34, 120 + 110 * Soft(dust), 40), _calm ? 0 : .42f * (1 - dust));
             }
             var tremble = c.IsRare ? TrembleMs : DuckMs;
             if (open < 0 && open > -tremble && !_still)
@@ -299,7 +276,7 @@ namespace Game.Results
             var near = 1 - .75f * up / c.Fall;
             c.Shadow.Box = new Box(c.Stands.MiddleX - 66 * near * wide, foot - 22, 132 * near * wide, 30);
             c.Shadow.Alpha = .75f * near * near * (1 - goes);
-            Show(c, open - (c.IsRare ? 130 : 30));
+            Show(c, open - (c.IsRare ? RisesMs : 30));
             Shine(c, open);
         }
 
@@ -366,7 +343,7 @@ namespace Game.Results
         private static void Lay(ChestSpot spot, Box around, float size, float alpha)
         {
             var box = new Box(around.MiddleX - size / 2, around.MiddleY - size / 2, size, size);
-            if (spot.IsLight) (spot.Wants, spot.WantsAlpha) = (box, alpha);
+            if (spot.IsLight) spot.Want(box, alpha);
             else (spot.Box, spot.Alpha) = (box, alpha);
         }
 

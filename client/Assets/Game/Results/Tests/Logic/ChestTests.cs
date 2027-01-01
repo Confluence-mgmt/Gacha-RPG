@@ -213,6 +213,39 @@ namespace Game.Results.Tests
             }
         }
 
+        /// <summary>
+        /// The show is planned so well that the gate never has to say no, and then no film of it can tell whether it is there. So here is light that somebody made up to get past it: large, in and against each other's beat.
+        /// Without the gate most of the page flashes more often than ruling R85 allows; through it none of it does.
+        /// </summary>
+        [Test]
+        public void TheGateHoldsLightAtItsWorst([Values(70, 110, 150)] int beat)
+        {
+            var lights = Enumerable.Range(0, 4).Select(i => ChestSpot.LightOf("Strobe " + i)).ToArray();
+            var gate = new ChestLight(lights);
+            Eye came = new Eye(), wanted = new Eye();
+            var bare = Enumerable.Range(0, 4).Select(i => ChestSpot.LightOf("Strobe " + i)).ToArray();
+            var changes = 0;
+            for (var now = 0f; now < 4000; now += One)
+            {
+                gate.Pass(One);
+                for (var i = 0; i < 4; i++)
+                {
+                    var alpha = (int)((now + i * beat / 2) / beat) % 2 == 0 ? .95f : 0;
+                    var box = new Box(-60 + 300 * (i % 2), 300 + 700 * (i / 2), 900, 900);
+                    lights[i].Want(box, alpha);
+                    bare[i].Want(box, alpha);
+                }
+                var before = lights[0].Alpha;
+                gate.Show();
+                if (lights[0].Alpha != before) changes++;
+                came.Look(now, lights);
+                wanted.Look(now, bare, true);
+            }
+            Assert.Greater(wanted.AreaWithMoreThan(3), 130_000, "so this asks for something");
+            Assert.Less(came.AreaWithMoreThan(3), 130_000, "the large area of WCAG");
+            Assert.Greater(changes, 2, "and it is no wall");
+        }
+
         [Test]
         public void WhoeverWantsItCalmGetsNoFlash()
         {
@@ -283,7 +316,9 @@ namespace Game.Results.Tests
             while (page.Now != null)
             {
                 at.Menu.Pass(One);
-                if (page.Now == null || page.Now.Large < 0) continue;
+                if (page.Now == null) break;
+                if (SpotOf(page.Now, "Drop/2").Alpha > 0 && !page.Now.IsInPlace(2)) Assert.AreEqual("", at.Menu.Part("Count/Drop/1").Text, "no count of another card lies over it, from its first picture to its last");
+                if (page.Now.Large < 0) continue;
                 said++;
                 Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), at.Menu.Part("Rare/2").Text);
                 Assert.AreEqual("", at.Menu.Part("Count/Drop/0").Text);
@@ -311,6 +346,44 @@ namespace Game.Results.Tests
             Assert.IsTrue(at.Menu.Has("Drop/2") && at.Menu.Has("Luck/0"));
             at.Menu.Pass(200);
             Assert.IsTrue(at.Menu.Tap("Drop/0"), "and then each of them says its name");
+        }
+
+        /// <summary>A hero and crystals are as rare as the best equipment. What lies in many chests is not.</summary>
+        [Test]
+        public void WhatCountsAsRare()
+        {
+            using var at = new Stand();
+            at.Calls.Own = new[] { Thing("gold", 800, DropKind.Currency), Thing("crystals", 5, DropKind.Currency), Thing("u02", 1, DropKind.Unit), Thing("eq_yoke_hammer", 1, DropKind.Equipment), Thing("eq_polished_storm_glass", 1, DropKind.Equipment), Thing("xp_big") };
+            at.ToTheDrops();
+            var show = ((DropsPage)at.Menu.Desk.Page!).Now!;
+            CollectionAssert.AreEqual(new[] { false, true, true, true, false, false }, Enumerable.Range(0, 6).Select(show.IsRare));
+        }
+
+        /// <summary>The counters hang at the foot of the glass and the chests at its top: on each phone the way ends at the counter.</summary>
+        [Test]
+        public void TheyArriveAtTheirCounter([Values(1920, 2340, 2640)] int high)
+        {
+            var glass = new Glass(1080, high, high < 2000 ? 48 : 140, high < 2000 ? 24 : 100);
+            using var at = new Stand(glass);
+            at.ToTheDrops();
+            var show = ((DropsPage)at.Menu.Desk.Page!).Now!;
+            while (show.Arrived(0) == 0) at.Menu.Pass(One);
+            var counter = at.Menu.Place("Total/gold/Icon");
+            var light = SpotOf(show, "Total/gold/Light").Box;
+            Assert.AreEqual(counter.MiddleX, light.MiddleX, 1);
+            Assert.AreEqual(counter.MiddleY, light.MiddleY + glass.Above - 140, 1);
+            Assert.AreEqual(counter.MiddleY, show.FlightAt(0).MiddleY + glass.Above - 140, 260, "where it was seen last, one picture before: it is fast");
+        }
+
+        /// <summary>The first one that arrives makes its counter run, while others still fly.</summary>
+        [Test]
+        public void ACounterDoesNotWaitForTheLast()
+        {
+            var show = Show(5);
+            var last = Enumerable.Range(0, 5).Max(show.FliesAt) + ChestShow.FlyMs;
+            while (show.Now < last - 100) show.Advance(5);
+            Assert.Greater(show.Arrived(0), 0);
+            Assert.AreEqual(0, show.Arrived(4));
         }
 
         /// <summary>A window comes over the page: nothing goes on behind it.</summary>
@@ -343,6 +416,51 @@ namespace Game.Results.Tests
             at.Menu.Tap("Drop/0");
             at.Menu.Pass(300);
             Assert.AreEqual("Rope Strand", at.Menu.Part("Box").Text);
+        }
+
+        /// <summary>Should the same goods lie in a chest too, they are there once: the event brings only the rest.</summary>
+        [Test]
+        public void TheGoodsOfAnEventAreCountedOnce()
+        {
+            using var at = new Stand();
+            at.Calls.Own = new[] { Thing("gold", 800, DropKind.Currency), Thing("rope_strand", 5, DropKind.Currency) };
+            at.Calls.Also = reply => reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "rope_strand", Count = 12 }).ToArray(); // and the 5 stand there already
+            at.ToTheDrops();
+            at.Menu.Pass(6000);
+            CollectionAssert.AreEqual(new[] { "x12", "x800", "x5" }, Enumerable.Range(0, 3).Select(i => at.Menu.Part("Drop/" + i).Text));
+        }
+
+        /// <summary>After a win stands who did the most damage, wherever he stands in the team; after a defeat with books the one they are for.</summary>
+        [Test]
+        public void TheRightHeroStandsThere([Values(true, false)] bool wins)
+        {
+            using var at = new Stand();
+            if (!wins) at.Calls.Says = BattleResult.Lost;
+            at.Books = !wins;
+            at.Sums = units => units.Select((u, i) => new UnitSums(u.Unit, new long[] { i == 1 ? 9000 : 100 * i, i == 0 ? 99_000 : 0, 0, 0 })).ToArray();
+            at.Fight();
+            var team = at.Kept.Team.Select(id => at.Menu.Desk.Player.Unit(id)!).ToArray();
+            var weakest = team.OrderBy(u => u.Level).First();
+            Assert.AreNotEqual(at.Kept.Units[1].Unit, weakest.Unit, "else this would not tell one from the other");
+            Assert.AreNotEqual(at.Kept.Units[0].Unit, at.Kept.Units[1].Unit);
+            Assert.AreEqual(wins, !at.Menu.Has("Grow"));
+            Assert.AreEqual(Things.Figure(wins ? at.Kept.Units[1].Unit : weakest.Unit), at.Menu.Part("Hero").Art);
+        }
+
+        /// <summary>A tab that is switched off says so, and the player still has his result in front of him.</summary>
+        [Test]
+        public void ALockedTabKeepsTheResult([Values("Units", "Equip")] string place)
+        {
+            using var at = new Stand();
+            at.Calls.Says = BattleResult.Lost;
+            at.Menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Test" });
+            at.Fight();
+            Assert.AreEqual("off", at.Menu.Part(place).Tint);
+            Assert.IsTrue(at.Menu.Tap(place));
+            at.Menu.Pass(500);
+            Assert.IsTrue(at.Menu.Desk.PopUp is MessagePopUp);
+            Assert.IsTrue(at.Menu.Desk.Page is ResultPage);
+            Assert.IsNotNull(AfterTheFight.Keeper.Of(SignIn.Player), "it is not forgotten");
         }
 
         /// <summary>The reason of a defeat names levels and items: beside it stand the ways to both, and Back leads to the list and not to the defeat.</summary>
@@ -450,16 +568,17 @@ namespace Game.Results.Tests
             public float Most { get; private set; }
             public float AreaWithMoreThan(int flashes) => _worst.Count(turns => turns > 2 * flashes) * Cell * Cell;
 
-            public void Look(float now, ChestSpot[] spots)
+            /// <param name="asWanted">As it would be without the gate.</param>
+            public void Look(float now, ChestSpot[] spots, bool asWanted = false)
             {
-                var lights = spots.Where(s => s.IsLight && s.Alpha > 0).ToArray();
+                var lights = spots.Where(s => s.IsLight).Select(s => (s.Id, s.IsDark, Box: asWanted ? s.Wanted.Box : s.Box, Alpha: asWanted ? s.Wanted.Alpha : s.Alpha)).Where(s => s.Alpha > 0).ToArray();
                 var bright = 0;
                 for (var i = 0; i < _places.Length; i++)
                 {
                     float x = (i / 3 % Columns + .5f) * Cell, y = (i / 3 / Columns + .5f) * Cell, light = Grounds[i % 3];
                     foreach (var s in lights)
                     {
-                        if (s.Id == "Dim")
+                        if (s.IsDark)
                         {
                             if (y < s.Box.Bottom) light *= 1 - s.Alpha;
                             continue;
@@ -500,7 +619,7 @@ namespace Game.Results.Tests
 
             public Stand(Glass? glass = null)
             {
-                Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, ScreenshotTests.Everything().Where(p => p.Id != "Units" && p.Id != "Equip").Append(new MenuPlace("Units", () => new Empty())).Append(new MenuPlace("Equip", () => new Empty())).ToArray());
+                Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, ScreenshotTests.Everything().Where(p => p.Id != "Units" && p.Id != "Equip").Append(new MenuPlace("Units", () => new Empty()) { Feature = "Test" }).Append(new MenuPlace("Equip", () => new Empty()) { Feature = "Test" }).ToArray());
                 var quests = new QuestCalls(Menu.Player, PaperMenu.Config);
                 Calls = new ResultCalls(Menu.Player, quests, PaperMenu.Config);
                 Menu.Player.Energy.Points = 100;
@@ -518,10 +637,21 @@ namespace Game.Results.Tests
             public PaperMenu Menu { get; }
             public ResultCalls Calls { get; }
 
+            /// <summary>There are books that help after a defeat, and the third of the team is the weakest.</summary>
+            public bool Books { get; set; }
+
+            /// <summary>Other sums for the units than those of the fight.</summary>
+            public Func<UnitSums[], UnitSums[]>? Sums { get; set; }
+            public FightResult Kept { get; private set; } = null!;
+
             public void Fight()
             {
-                if (Calls.Says == BattleResult.Lost) foreach (var unit in Menu.Player.Units) unit.Level = 60; // the team is far above the stage: no yard helps
-                foreach (var book in PaperMenu.Config.Growth!.Xp.Items) if (Calls.Says == BattleResult.Lost) Menu.Player.Wallet[book.Id] = 0;
+                if (Calls.Says == BattleResult.Lost)
+                {
+                    var level = Books ? 12 : 60; // far above the stage no yard helps
+                    foreach (var unit in Menu.Player.Units) unit.Level = level;
+                    foreach (var book in PaperMenu.Config.Growth!.Xp.Items) Menu.Player.Wallet[book.Id] = Books ? 40 : 0;
+                }
                 Menu.Start();
                 Menu.Desk.Go("Quests");
                 Menu.Pass(1000);
@@ -530,6 +660,9 @@ namespace Game.Results.Tests
                 Menu.Tap(MenuFrame.Main);
                 Menu.Desk.End();
                 ResultCalls.Play(PaperMenu.Config, _order!, AfterTheFight.Ended);
+                Kept = AfterTheFight.Keeper.Of(SignIn.Player)!;
+                if (Books) Menu.Player.Units.Single(u => u.Id == Kept.Team[2]).Level = 5;
+                if (Sums != null) AfterTheFight.Keeper.Keep(Kept = new FightResult(Kept.Player, Kept.Stage, Kept.Team, Kept.End, Sums(Kept.Units), Kept.UntilMs, Kept.WithinMs));
                 Menu.ComeBack();
             }
 
