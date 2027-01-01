@@ -126,7 +126,7 @@ namespace Game.BattleOverlay
         private bool Counts(in BattleEvent e) => _fight.Figures[e.Target].IsEnemy ? e.Type != BattleEventType.Healed || e.Amount * Least >= _fight.State.Units[e.Target].MaxHealth : e.Amount * Least >= _fight.State.Units[e.Target].MaxHealth;
 
         /// <summary>A fiftieth of the health.</summary>
-        private const long Least = 50;
+        internal const long Least = 50;
 
         /// <summary>For tests that look at numbers alone. The overlay does the two steps itself, because something else comes between.</summary>
         internal void Draw(FieldLayout layout, double now, Board? board = null)

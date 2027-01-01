@@ -258,5 +258,131 @@ namespace Game.BattleOverlay.Tests
             Assert.Greater(seen.First(s => s.Text == "12,345").Scale, 1.2f, "the last one lands with weight");
             Assert.AreEqual(1, seen.Single(s => s.At == 20).Scale, .001f);
         }
+
+        /// <summary>Each strengthening, barrier and healing of one of us is said in green over his head, with the words of the game, for about a second. Never more than two lines, and nothing bad is among them.</summary>
+        [Test]
+        public void GreenWordsSayWhatAnItemDid()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
+            int given = 0, said = 0, seen = 0, pictures = 0;
+            var words = new HashSet<string>();
+            desk.Fight.Ticked += () =>
+            {
+                if (desk.Fight.State.Tick <= 1) return;
+                foreach (var e in Events(desk.Fight).Where(e => e.Type == BattleEventType.BuffStarted || e.Type == BattleEventType.BarrierStarted))
+                {
+                    if (desk.Fight.Figures[e.Target].IsEnemy) continue;
+                    var word = e.Type == BattleEventType.BarrierStarted ? "Barrier" : desk.Words[TextIds.StatOf + (StatKind)e.Kind];
+                    given++;
+                    if (desk.Overlay.Gifts.Shown.Any(g => g.Figure.Unit.Index == e.Target && (g.First == word || g.Second == word))) said++;
+                }
+            };
+            for (var i = 0; i < 60 * 50 && !desk.Fight.IsOver; i++)
+            {
+                desk.Picture();
+                foreach (var gift in desk.Overlay.Gifts.Shown)
+                {
+                    pictures++;
+                    if (!gift.Group.On) continue;
+                    seen++;
+                    var lines = gift.Group.Marks.Where(m => m.On).ToArray();
+                    Assert.LessOrEqual(lines.Length, Gifts.Lines);
+                    Assert.IsTrue(lines.All(m => m.WordColor == "gain"));
+                    foreach (var line in lines) words.Add(line.Text);
+                    Assert.IsFalse(lines.Any(m => Desk.Width(m.Text, m.Role) > m.Box.Width), "cut off");
+                }
+            }
+            TestContext.Out.WriteLine($"{given} given, {said} said, in {seen} of {pictures} pictures there was room: {string.Join(", ", words)}");
+            Assert.Greater(given, 50);
+            Assert.GreaterOrEqual(said, given * 9 / 10, "only a third kind in the same second sends the oldest away");
+            Assert.GreaterOrEqual(seen, pictures * 3 / 4, "most of them find a place");
+            foreach (StatKind stat in Enum.GetValues(typeof(StatKind)))
+                if (stat.ToString().EndsWith("Down", StringComparison.Ordinal) && stat != StatKind.DamageTakenDown || stat == StatKind.DamageTakenUp || stat == StatKind.BreakDamageTakenUp) Assert.IsFalse(Signs.Helps(stat), stat.ToString());
+                else Assert.IsTrue(Signs.Helps(stat), stat.ToString());
+        }
+
+        /// <summary>Alone over the head it stands a second and is gone. The same again keeps it, and a third kind sends the oldest away.</summary>
+        [Test]
+        public void TwoLinesForASecond()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var unit = desk.Fight.State.Units[0];
+            float Lasts()
+            {
+                var t = 0f;
+                for (; desk.Overlay.Gifts.Shown.Any() && t < 5; t += Fights.Picture) desk.Overlay.Draw(Fights.Picture);
+                return t;
+            }
+            desk.Overlay.Gifts.Say(unit.Index, (int)StatKind.AttackUp);
+            Assert.AreEqual(1, Lasts(), .05f);
+            foreach (var stat in new[] { StatKind.AttackUp, StatKind.DefenseUp, StatKind.DefenseUp, StatKind.CriticalRate }) desk.Overlay.Gifts.Say(unit.Index, (int)stat);
+            var (_, _, first, second) = desk.Overlay.Gifts.Shown.Single();
+            Assert.AreEqual(("Defense up", "Critical chance up"), (first, second));
+        }
+
+        /// <summary>Something for everybody: all four cards shine together, and no star and no edge comes near a number on a card. When the fight has flashed enough it comes, but too weak to be a flash.</summary>
+        [Test]
+        public void AllFourCardsBurst([Values(true, false)] bool isFree)
+        {
+            var desk = new Desk(Fights.Start(1));
+            float strongest = 0, longest = 0, shines = 0;
+            var most = 0;
+            if (!isFree) desk.Fight.Flashes.Allow(0, 0); // every question is answered with no
+            for (var i = 0; i < 60 * 40 && !desk.Fight.IsOver; i++)
+            {
+                desk.Picture();
+                var glow = desk.Group("Glow");
+                shines = glow.On ? shines + Fights.Picture : 0;
+                longest = Math.Max(longest, shines);
+                if (!glow.On) continue;
+                strongest = Math.Max(strongest, glow.Alpha);
+                Assert.AreEqual(4, glow.Marks.Count(m => m.Id.Contains("/Edge ")));
+                var stars = glow.Marks.Where(m => m.On && m.Id.Contains("/Star ")).ToArray();
+                most = Math.Max(most, stars.Length);
+                foreach (var card in desk.Overlay.Cards)
+                    foreach (var star in stars) Assert.IsNull(star.Box.Within(card.Group["/Health"].Box.Grown(-28)), "on the health");
+            }
+            Assert.Greater(longest, .5f);
+            Assert.Greater(most, 12);
+            if (isFree) Assert.AreEqual(1, strongest);
+            else Assert.LessOrEqual(strongest, .25f);
+        }
+
+        /// <summary>A victory: eight slow gold rays and two rings for 1.2 seconds, behind the letters and before the band. Nothing white, the field is seen through it, and the gate of light lets it pass.</summary>
+        [Test]
+        public void GoldRaysAndNoWhite([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(Fights.Start(1), glass);
+            desk.Until(() => desk.Overlay.End.Phase == EndPhase.Word);
+            var groups = desk.Overlay.Sheet.Groups.ToList();
+            var rays = groups.Where(g => g.Id.StartsWith("Victory/Ray ", StringComparison.Ordinal)).ToArray();
+            var rings = groups.Where(g => g.Id.StartsWith("Victory/Ring ", StringComparison.Ordinal)).ToArray();
+            Assert.AreEqual((8, 2), (rays.Length, rings.Length));
+            Assert.IsTrue(rays.Concat(rings).All(g => groups.IndexOf(g) > groups.FindIndex(o => o.Id == "Victory/Band") && groups.IndexOf(g) < groups.FindIndex(o => o.Id == "Victory/1")));
+            float shone = 0, ringed = 0, strongest = 0;
+            var turns = new List<float>();
+            var held = desk.Fight.Gate.Held;
+            for (; desk.Overlay.End.Phase == EndPhase.Word;)
+            {
+                desk.Picture();
+                Assert.IsFalse(desk.Group("Victory/Light").On, "no white");
+                if (rings.Any(r => r.On)) ringed += Fights.Picture;
+                if (!rays[0].On) continue;
+                shone += Fights.Picture;
+                strongest = Math.Max(strongest, rays.Max(r => r.Alpha));
+                turns.Add(rays[0].Turn);
+                foreach (var g in rays.Concat(rings).Where(g => g.On))
+                {
+                    var color = Desk.Look.Color(g.Marks[0].Tint);
+                    Assert.Less(color.B, .7f, "gold");
+                    Assert.LessOrEqual(g.Alpha, .9f);
+                }
+            }
+            Assert.AreEqual(1.2f, shone, .1f);
+            Assert.Greater(ringed, .6f);
+            Assert.Greater(strongest, .6f);
+            Assert.AreEqual(0, desk.Fight.Gate.Held - held, "alone it is never held back");
+            for (var i = 1; i < turns.Count; i++) Assert.Less(Math.Abs(turns[i] - turns[i - 1]) / Fights.Picture, 25, "slowly");
+        }
     }
 }

@@ -76,6 +76,9 @@ namespace Game.BattleOverlay
 
         private const float Apart = .034f, LastLeaves = .32f, PopSeconds = .3f, Size = 46, Halo = 92, Wide = 40, Longest = 210, Chest = .55f;
 
+        /// <summary>That fly up where a ball arrives.</summary>
+        private const int Sparks = 5;
+
         /// <summary>A card shines no more often than three times in a second, however many arrive (R85).</summary>
         private const float ShinesAgain = .35f;
 
@@ -86,6 +89,7 @@ namespace Game.BattleOverlay
         private readonly float[] _shone;
         private readonly float[] _goalX, _goalY;
         private readonly Group?[] _edges, _splashes;
+        private readonly Mark[]?[] _sparks;
         private FieldLayout _field = null!;
         private Box _strip;
         private int _born, _inThisTick;
@@ -95,7 +99,7 @@ namespace Game.BattleOverlay
         {
             _fight = fight;
             var units = fight.Figures.Count;
-            (_cardOf, _shone, _goalX, _goalY, _edges, _splashes) = (new int[units], new float[units], new float[units], new float[units], new Group?[units], new Group?[units]);
+            (_cardOf, _shone, _goalX, _goalY, _edges, _splashes, _sparks) = (new int[units], new float[units], new float[units], new float[units], new Group?[units], new Group?[units], new Mark[units][]);
             for (var i = 0; i < units; i++) (_cardOf[i], _shone[i]) = (-1, float.PositiveInfinity);
             for (var i = 0; i < mine.Count; i++) _cardOf[mine[i].Unit.Index] = i;
         }
@@ -134,7 +138,9 @@ namespace Game.BattleOverlay
             var splash = _splashes[unit] = sheet.Add("Ball splash " + (unit + 1), new Box(-90, -90, 180, 180));
             (splash.X, splash.Y, splash.On) = (_goalX[unit], isRed ? box.MiddleY : box.Y - 4, false);
             splash.Picture("/Light", splash.Box, "gauge_light", isRed ? "danger" : "main");
-            splash.Picture("/Star", splash.Box.Grown(-14), "gauge_star", isRed ? "alarm" : "chosen");
+            splash.Picture("/Hot", splash.Box.Grown(-52), "gauge_light", isRed ? "alarm" : "chosen");
+            var sparks = _sparks[unit] = new Mark[Sparks];
+            for (var i = 0; i < Sparks; i++) sparks[i] = splash.Picture("/Spark " + (i + 1), new Box(-11, -11, 22, 22), "gauge_star", isRed ? "alarm" : "chosen");
         }
 
         /// <summary>What shines round the card, over it: only its edge, so nothing on it is covered.</summary>
@@ -270,8 +276,14 @@ namespace Game.BattleOverlay
             }
             if (part >= 1) return;
             splash.Alpha = calm * (1 - part * part);
-            splash.Scale = .55f + .6f * (1 - (1 - part) * (1 - part));
-            splash.Turn = 40 * part;
+            var gone = 1 - (1 - part) * (1 - part);
+            splash.Scale = .6f + .55f * gone;
+            // Sparks spring up from the edge and grow small.
+            for (var i = 0; i < Sparks; i++)
+            {
+                float aside = (i - (Sparks - 1) / 2f) / ((Sparks - 1) / 2f), size = 13 * (1 - .6f * part);
+                _sparks[unit]![i].Box = new Box(aside * 88 * gone - size, (-34 - 42 * (1 - aside * aside)) * gone + 30 * part * part - size, 2 * size, 2 * size);
+            }
         }
 
         private struct One
