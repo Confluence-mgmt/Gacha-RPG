@@ -8,7 +8,7 @@
 
 **Borrows:** Unity's own Linux player, `Time.captureFramerate` and `AudioRenderer`, the Input System's own touch screen, Xvfb and Mesa as in `client/ci/unity-tests.sh`, ffmpeg, PulseAudio; the licence scripts, the guard and the search for keys of `phone.yml`
 
-**Owns:** `.github/workflows/robot.yml` `tools/robot/` `client/Assets/Game/Robot/` `client/Assets/Editor/ClientBuild.cs` `client/Assets/Game/BuildInfo/Logic/BuildOrder.cs` `client/Assets/Game/Net/Phone/` `client/ci/unity-tests.sh` `client/ci/sign_in.py` `client/Dotnet/Tests/RobotJobTests.cs`
+**Owns:** `.github/workflows/robot.yml` `tools/robot/` `client/Assets/Game/Robot/` `client/Assets/Editor/ClientBuild.cs` `client/Assets/Game/BuildInfo/Logic/BuildOrder.cs` `client/Assets/Game/Net/Phone/` `client/ci/sign_in.py` `client/Dotnet/Tests/RobotJobTests.cs`
 
 **Stays out of:** the game's rules, pages and sounds (what the robot finds becomes tickets), `client.yml`, `phone.yml`, any new licence terms, any purchase
 
