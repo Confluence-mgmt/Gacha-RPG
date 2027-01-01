@@ -24,7 +24,8 @@ namespace Game.Impact
         private readonly KitArt _art;
 
         /// <param name="paintings">The picture of a layer. Null: it is not there.</param>
-        /// <param name="words">All that it will ever have to say, large and small: their letters are made now.</param>
+        /// <param name="names">All that the band will ever say: these letters are made now.</param>
+        /// <param name="levels">The same for the small word.</param>
         /// <param name="pieces">A list of CutInShow, as it is drawn later.</param>
         public CutInPainter(RectTransform over, ImpactPictures pictures, Func<ShowcaseLayer, Texture2D?> paintings, KitArt art, Dictionary<string, Color> colors, IEnumerable<string> names, IEnumerable<string> levels, Piece[] pieces)
         {
