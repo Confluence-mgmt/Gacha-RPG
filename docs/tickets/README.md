@@ -263,7 +263,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-255 | No dead end in the first session | serial | none | merged |
 | T-256 | The same work, without the waste | parallel | none | merged |
 | T-257 | Real sound for the first ten minutes | serial | none | merged |
-| T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | in flight |
+| T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | merged |
 | T-259 | Every hero really moves | serial | T-258 | merged |
-| T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | in flight |
+| T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | in flight |
