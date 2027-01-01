@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T22:38Z | The first full comparison with the recording, and the tickets from it
+Heartbeat: 2027-01-01T22:41Z | Blender: what it is for and how we work with it (R122)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
