@@ -109,6 +109,9 @@ namespace Game.Impact
 
         /// <summary>A painting that had to wait for the one before is seen for so long, also when the next one waits already: less, and nobody knows who it was.</summary>
         private const float LeastSeenMs = 300;
+
+        /// <summary>And so much longer the next one waits for his room, before his turn is over without him.</summary>
+        private const float LongestWaitMs = 400;
         private WordPlace _nameBefore, _levelBefore;
         private (int Unit, ActionSlot Level) _onTheGlass;
         private bool _came, _stands, _goes, _isGone; // the painting has been seen, and whole, it is on its way out, and it has left before its time
@@ -671,7 +674,7 @@ namespace Game.Impact
             }
             // Nobody else cuts my own one short.
             var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();
-            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs && (_painting == null || !_came || _ms - _cameAt >= LeastSeenMs))
+            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs && HasBeenSeen)
             {
                 if (_waits > 0)
                 {
@@ -695,6 +698,8 @@ namespace Game.Impact
             if (_waits > 0) Begin();
             else LetGo();
         }
+
+        private bool HasBeenSeen => _painting == null || (_came ? _ms - _cameAt >= LeastSeenMs : !_staysFor || _ms - _from >= _rules.CutIns.WaitingStopMs + LongestWaitMs);
 
         private void Arrive(CutInSteps steps)
         {
@@ -1130,13 +1135,22 @@ namespace Game.Impact
         /// She begins as a slit, and that may fit where the whole of her does not: then she would stay a slit. So the gate is asked for all of her first. It counts only what it is asked last
         /// in a picture, so the question costs no flash. No: only her name, and the same question in the next picture.
         /// </summary>
+        private const int WayIn = 1;
+
         private void AskForAllOfHer()
         {
             var was = _isStill;
             _isStill = true;
             DrawPainting(true);
             Paint(LightSheet.CutIn);
-            var fits = _fight.Gate.Shows();
+            // Her way in changes places that she changes once more when she stands. Without room for that she was there for two pictures and gone for a second: then she comes at once.
+            var fits = _fight.Gate.Shows(false, WayIn);
+            if (!fits)
+            {
+                was = true;
+                Paint(LightSheet.CutIn);
+                fits = _fight.Gate.Shows();
+            }
             _isStill = was;
             if (!fits) HeldBack[(int)LightSheet.CutIn]++;
             if (fits || !_staysFor) DrawPainting(fits);

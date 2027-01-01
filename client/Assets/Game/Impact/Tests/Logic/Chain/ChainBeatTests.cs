@@ -66,7 +66,7 @@ namespace Game.Impact.Tests
         /// Once the second and the third one were only a name over lines that stood still: the painting before went, and for the next one the last gate of light had no room any more.
         /// </summary>
         [Test]
-        public void EachOfFourInARowIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(1, 2, 3)] int seed)
+        public void EachOfFourInARowIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(1, 2, 3, 4)] int seed)
         {
             var stage = new ArtsStage(place, (ulong)seed);
             foreach (var id in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id)) stage.Show.Hang(id, Paintings.Of(id));
