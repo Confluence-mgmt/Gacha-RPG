@@ -76,9 +76,7 @@ public sealed class DailyService(
                 var other => new InvalidOperationException($"A claim refused with {other}"),
             };
         await store.SaveAsync(change, state.Missions, done.After, state.Now, request);
-        var before = state.Missions.Rows.Where(row => row.Claimed).Select(row => (row.Mission, row.Period, row.From)).ToHashSet();
-        MissionPeriod[] claimed = [.. done.After.Rows.Where(row => row.Claimed && !before.Contains((row.Mission, row.Period, row.From))).Select(row => row.Period)];
-        foreach (var listener in listeners) await listener.ClaimedAsync(change, claimed, state.Now);
+        foreach (var listener in listeners) await listener.ClaimedAsync(change, MissionClaims.Between(state.Missions, done.After), state.Now);
         return Reply(await box.GiveAsync(change, request, call, book.Gifts(done.Gets)), state with { Missions = done.After });
     });
 

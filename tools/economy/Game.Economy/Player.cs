@@ -167,8 +167,10 @@ public sealed partial class Player
         _counted.Clear();
         _stagesLeft = null;
         if (!CanUse(Feature.DailyMissions) || _rules.Daily.Missions.ClaimAll(_missions, Now).Change is not { } claimed) return;
+        var before = _missions;
         _missions = claimed.After;
         foreach (var gain in claimed.Gets) Purse.Get(gain.Item, gain.Count, "missions");
+        CountForThePass(before); // Player.Pass.cs
     }
 
     /// <summary>Whether a mission waits for won stages and gives crystals.</summary>

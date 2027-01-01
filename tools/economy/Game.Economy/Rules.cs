@@ -9,6 +9,7 @@ using Game.Server.Daily;
 using Game.Server.Drops;
 using Game.Server.Equipment;
 using Game.Server.Growth;
+using Game.Server.Pass;
 using Game.Server.Progress;
 using Game.Server.Ranks;
 using Game.Server.Rooms;
@@ -46,6 +47,7 @@ public sealed class Rules
         Config = server.Live;
         DailyRules daily = DailyRules.From(Config);
         Daily = new(daily, Config);
+        Pass = new(Config);
         Calendar = new(daily.DayStartsAtUtcHour, daily.WeekStartsOn);
         Progress = new(Config, ProgressTerms.From(Config));
         Story = Progress.Book ?? throw new InvalidOperationException($"The story is closed: {string.Join(", ", Progress.Missing)}");
@@ -82,6 +84,7 @@ public sealed class Rules
 
     public GameConfig Config { get; }
     public DailyBook Daily { get; }
+    public PassBook Pass { get; }
     public GameCalendar Calendar { get; }
     public ProgressContent Progress { get; }
     public ProgressBook Story { get; }

@@ -39,6 +39,7 @@ await missions.ReportAsync(change, MissionKinds.StageWon, at: battle.EndedAt); /
 - `at` is a time of the server, never one that the phone sent.
 - A new kind is a line in `MissionKinds`. Then missions of the config may use it.
 - A mission can be there every day, every week, or once for each account. `Mission.ForList` rewards a whole list of the last sort and names its members. Its goal is how many of them are not retired; every claimed one counts, also when it was retired afterwards. It is worked out from what is claimed, so a list that is added later counts what was done before. Without a good list the server does not start.
+- Another feature that wants to know of every claimed reward registers an `IMissionClaims`: the pass gets its points that way.
 - **Never delete a mission from the config:** say that it is retired. Taken out by mistake it answers `not_found`, and its progress is still there when it comes back.
 
 ## What could go wrong

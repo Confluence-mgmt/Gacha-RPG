@@ -32,6 +32,7 @@ server's own rules, but the order after a win is written down here once more.
 160 crystals in their first three months (players.json with that start, average over 7 start dates). So add the next events before that day. No test turns red by itself, because the simulator always starts at
 the dates in `players.json`.
 
+- `Game.Economy/Player.Pass.cs`: the pass (T-231). Every type takes the free row as soon as a step is reached. Nobody has the paid row, because nothing sells it.
 - `players.json`: how people play. All guesses, each with its reason.
 - `open-findings.json`: what is known to be wrong, and what would repair it. The check is red when something new is wrong, and also when one of
   these is repaired: then take its line out.
