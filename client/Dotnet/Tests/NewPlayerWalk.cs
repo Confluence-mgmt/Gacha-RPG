@@ -127,6 +127,13 @@ namespace Game.Client.Tests
             return on.Id == id || on.Id.StartsWith(id + "/", StringComparison.Ordinal);
         }
 
+        /// <summary>The same for the way out, which lies over every pop-up.</summary>
+        public bool CanReachCorner(string id)
+        {
+            var box = All.Menu.Place(id);
+            return box.X >= 0 && box.Right <= _glass.Width && box.Y >= _glass.Above && box.Bottom <= _glass.Height - _glass.Below && All.Menu.Pieces.Last(p => p.Hit?.Holds(box.MiddleX, box.MiddleY) == true).Id.StartsWith(id, StringComparison.Ordinal);
+        }
+
         public string Where() => All.Step + ", " + All.Menu.Desk.Page?.GetType().Name + ", " + All.Menu.Desk.PopUp?.GetType().Name + ": " + string.Join(" ", All.Menu.Ids.Distinct().Select(i => i + (All.Menu.Part(i).State is State.Normal ? "" : "(" + All.Menu.Part(i).State + ")")));
 
         public void Dispose() => All.Dispose();

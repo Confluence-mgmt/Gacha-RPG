@@ -79,6 +79,7 @@ namespace Game.Client.Tests
             BannerView.Beside = new DirectDoor();
             SessionPlaces.Memory = new SessionMemory(In("first-session"), () => SignIn.Player, Ignore);
             HomePage.Session = SessionPlaces.Runs;
+            MenuPlaces.Corner = () => new WayOut();
             Opening.Read = () => File.ReadAllTextAsync(Path.Combine(PaperMenu.Repo, OpeningFile.Path));
             Opening.Report = Reports.Add;
             RoomPlaces.ShowFight = RoomFights.Show;
@@ -128,6 +129,8 @@ namespace Game.Client.Tests
         {
             ["QuestFight.Open"] = "loads the Battle scene; a test that begins a fight brings its own",
             ["Opening.Open"] = "loads the Battle scene; a test that begins the first fight brings its own",
+            ["WayOut.Anew"] = "loads the Home scene",
+            ["WayOut.ToStart"] = "loads the Boot scene with a new connection",
             ["QuickAnswer.Server"] = "the connection of the phone (GameNet); a test that tells a victory early brings that of its server",
             ["RoomFights.Leave"] = "leaves the Battle scene, and does nothing without one",
             ["ByItself.Awake"] = "keeps the glass of the phone lit",

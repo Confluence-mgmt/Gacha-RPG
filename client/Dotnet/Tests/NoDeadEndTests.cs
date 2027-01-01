@@ -275,7 +275,10 @@ namespace Game.Client.Tests
             var walk = At(SessionStep.OpeningFight);
             Opening.Read = () => new TaskCompletionSource<string>().Task;
             walk.All.Menu.Start();
-            Free(walk, "the file of the fight");
+            Assert.IsNull(walk.Stuck());
+            Assert.IsInstanceOf<TimeoutException>(walk.All.Menu.Faults.Single(), "and the log knows it");
+            walk.All.Menu.Faults.Clear();
+            walk.Dispose();
         }
 
         /// <summary>Energy comes with the time, the button wakes up by itself, and meanwhile the page says how long.</summary>
@@ -325,20 +328,19 @@ namespace Game.Client.Tests
         public void TheTeamIsNotSaved()
         {
             using var walk = At(SessionStep.FirstStages);
-            for (var i = 0; i < 400; i++) walk.All.Menu.Server.Accidents.Enqueue(i < 20 ? Accident.None : Accident.BadRequest);
-            walk.All.Menu.Server.Accidents.Clear();
             var slow = walk.All.Menu.Server.Slow!;
             walk.All.Menu.Server.Slow = async () =>
             {
                 await slow();
-                if (walk.All.Menu.Server.Calls.Last() == "SaveTeam") throw FakeServer.Refused(ErrorCodes.BadRequest);
+                if (walk.All.Menu.Server.Calls.Last() != "SaveTeam") return;
+                walk.All.Menu.Player.Teams.Clear();
+                throw FakeServer.Refused(ErrorCodes.BadRequest);
             };
             walk.All.Menu.Start();
             walk.All.Menu.Tap("Close");
             walk.All.Menu.Pass(1000);
             Assert.AreNotEqual("off", walk.All.Menu.Part("Go").Tint, "it looks dead");
             walk.All.Menu.Server.Slow = slow;
-            walk.All.Menu.Player.Teams.Clear();
             Assert.IsNull(walk.Stuck());
             walk.All.Menu.Faults.Clear();
         }

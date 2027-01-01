@@ -23,7 +23,7 @@ namespace Game.FirstSession
         private float? _done;
 
         /// <summary>The server has said what there is.</summary>
-        protected bool Knows { get; set; }
+        protected bool HasThing { get; set; }
         protected bool HasNone { get; set; }
         protected UnitInfo? Unit { get; set; }
 
@@ -34,7 +34,7 @@ namespace Game.FirstSession
         protected override (string, string) Says() => (Text(TextIds.NoneTitle), Text(TextIds.NoneLine, ("hero", Name(Session.Starter ?? ""))));
 
         public override bool Holds => _done != null;
-        protected override bool HasGo => HasNone || _done == null && (Knows || HasToAsk);
+        protected override bool HasGo => HasNone || _done == null && (HasThing || HasToAsk);
 
         protected string First => Unit == null ? "" : Name(Unit.Unit);
 
@@ -60,7 +60,7 @@ namespace Game.FirstSession
                 foreach (var e in base.Parts()) yield return e;
                 yield break;
             }
-            if (!Knows || Unit == null)
+            if (!HasThing || Unit == null)
             {
                 foreach (var e in AskAgain()) yield return e;
                 yield break;
@@ -77,7 +77,7 @@ namespace Game.FirstSession
 
         public sealed override IEnumerable<Element> Moving(float since)
         {
-            if (HasNone || !Knows || Unit == null) return HasNone ? base.Moving(since) : HasToAsk ? new[] { Glow(since) } : Array.Empty<Element>();
+            if (HasNone || !HasThing || Unit == null) return HasNone ? base.Moving(since) : HasToAsk ? new[] { Glow(since) } : Array.Empty<Element>();
             var moving = new List<Element> { Ring(), Figure(Unit.Unit, 540, 1100, .94f, Hop(since)) };
             if (_done != null && _done < Runs + 100) moving.AddRange(Numbers());
             if (_done == null) moving.AddRange(base.Moving(since));
@@ -105,19 +105,19 @@ namespace Game.FirstSession
         public sealed override void Tapped(string id)
         {
             if (HasNone) base.Tapped(id);
-            else if (!Knows) Asks(id);
+            else if (!HasThing) Asks(id);
             else if (id == "Go" && _done == null) Do();
         }
 
         public sealed override void Tick(float milliseconds)
         {
             if (HasNone) base.Tick(milliseconds);
-            else if (!Knows) Waits(milliseconds);
+            else if (!HasThing) Waits(milliseconds);
             if (_done == null) return;
             _done += milliseconds;
             if (_done < Rejoices) return;
             _done = null;
-            Knows = false; // the server says whether that was the step
+            HasThing = false; // the server says whether that was the step
             Page.Next();
         }
 
@@ -132,7 +132,7 @@ namespace Game.FirstSession
         /// <summary>Something is another thing by now: the desk says it, and the page asks anew.</summary>
         protected void Again()
         {
-            Knows = false;
+            HasThing = false;
             Page.Next();
         }
 
@@ -181,7 +181,7 @@ namespace Game.FirstSession
                 if (items.Count == 0) continue;
                 var preview = await Desk.Server.Service<IGrowthService>().GetLevelUpPreview(Request(hero.Id, items.ToArray(), ""));
                 if (preview.After == null) continue; // refused
-                (Unit, _items, _preview, _have, Knows) = (hero, items.ToArray(), preview, now.XpItems.Where(x => items.Any(i => i.Item == x.Item)).Sum(x => x.Have), true);
+                (Unit, _items, _preview, _have, HasThing) = (hero, items.ToArray(), preview, now.XpItems.Where(x => items.Any(i => i.Item == x.Item)).Sum(x => x.Have), true);
                 return true;
             }
             return false;
@@ -248,7 +248,7 @@ namespace Game.FirstSession
                 var preview = await server.GetEquipPreview(Wearing.Request(hero.Id, found.Slot, found.Item.Item.Id, false));
                 if (preview.Refused != null || preview.Step == null) continue;
                 _own = (await Desk.Server.Service<IGrowthService>().GetGrowth(new GetGrowthRequest { UnitId = hero.Id })).Stats;
-                (Unit, _item, _slot, _preview, _before, Knows) = (hero, found.Item, found.Slot, preview, now.Unit, true);
+                (Unit, _item, _slot, _preview, _before, HasThing) = (hero, found.Item, found.Slot, preview, now.Unit, true);
                 return true;
             }
             return false;
