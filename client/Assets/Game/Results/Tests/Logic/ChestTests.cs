@@ -313,6 +313,7 @@ namespace Game.Results.Tests
             at.ToTheDrops();
             var page = (DropsPage)at.Menu.Desk.Page!;
             var said = 0;
+            var card = SpotOf(page.Now!, "Drop/2");
             while (page.Now != null)
             {
                 at.Menu.Pass(One);
@@ -320,6 +321,7 @@ namespace Game.Results.Tests
                 if (SpotOf(page.Now, "Drop/2").Alpha > 0 && !page.Now.IsInPlace(2)) Assert.AreEqual("", at.Menu.Part("Count/Drop/1").Text, "no count of another card lies over it, from its first picture to its last");
                 if (page.Now.Large < 0) continue;
                 said++;
+                Assert.Less(card.Box.Bottom, at.Menu.Place("Rare/2").Y + 40, "the name stands under it, and not on it");
                 Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), at.Menu.Part("Rare/2").Text);
                 Assert.AreEqual("", at.Menu.Part("Count/Drop/0").Text);
             }

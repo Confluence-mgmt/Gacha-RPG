@@ -205,10 +205,10 @@ namespace Game.Results.Tests
                 DropsPage.Still = () => isStill;
                 using var at = new ChestTests.Stand();
                 at.Fight();
-                foreach (var what in new[] { "Hero", "Light" })
+                foreach (var what in new[] { "Hero", "Drop/2/Edge" })
                 {
                     at.Menu.Pass(6000);
-                    if (what == "Light") Assert.IsNull(((DropsPage)at.Menu.Desk.Page!).Now);
+                    if (what != "Hero") Assert.IsNull(((DropsPage)at.Menu.Desk.Page!).Now);
                     var built = at.Menu.Opened.Count;
                     Box from = at.Menu.Place(what), spark = at.Menu.Place("Air/0");
                     at.Menu.Pass(1900);

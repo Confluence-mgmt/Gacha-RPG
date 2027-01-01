@@ -83,15 +83,15 @@ namespace Game.Results
         private void FitIn(float foot)
         {
             if (_own.Length + _luck.Length == 0) return;
-            int Rows(int many, int row) => (many + row - 1) / row;
+            int RowsOf(int many, int row) => (many + row - 1) / row;
             float High((int Row, float Size, float Apart, bool Names) s) => s.Size + (s.Names ? 104 : Math.Max(16, s.Apart - s.Size));
-            float All((int Row, float Size, float Apart, bool Names) s) => (Rows(_own.Length, s.Row) + Rows(_luck.Length, s.Row)) * High(s) + (_luck.Length > 0 ? LuckHead : 0);
+            float All((int Row, float Size, float Apart, bool Names) s) => (RowsOf(_own.Length, s.Row) + RowsOf(_luck.Length, s.Row)) * High(s) + (_luck.Length > 0 ? LuckHead : 0);
             // Not wider than there are things: two stand as two, and not at the left of three.
             _fit = Sizes.Where(s => All(s) <= foot - CardsAt).DefaultIfEmpty(Sizes[Sizes.Length - 1]).First();
             _isLarge = _fit.Names;
             // What is left over goes above and below, a little more below: the eye takes that for the middle.
             _ownAt = CardsAt + Math.Max(0, (foot - CardsAt - All(_fit)) * .4f);
-            _luckAt = _ownAt + Rows(_own.Length, _fit.Row) * High(_fit) + LuckHead;
+            _luckAt = _ownAt + RowsOf(_own.Length, _fit.Row) * High(_fit) + LuckHead;
         }
 
         public override IEnumerable<Element> Parts()
@@ -102,7 +102,6 @@ namespace Game.Results
             Scenery.Lay(ground);
             yield return ground;
             foreach (var e in Scenery.Air()) yield return e;
-            if (_own.Length + _luck.Length > 0) yield return Shine();
             // The name makes room for the button that goes on with this stage or the next.
             var keeps = Desk.Player.Loaded && Quests.ByItself.IsOffered(Desk);
             foreach (var e in Strip("Stage", 392, 60, Quests.Stages.Name(Desk, Fight.Stage), x: keeps ? 10 : 150)) yield return e;
@@ -128,19 +127,23 @@ namespace Game.Results
         private WonGround? _ground;
         private WonGround Scenery => _ground ??= new WonGround(Desk.Config, Fight.Stage);
 
-        /// <summary>A slow light behind what he brought.</summary>
-        private Element Shine()
+        /// <summary>What is rare goes on shining: its edge breathes.</summary>
+        private Element EdgeOf(int i)
         {
-            var size = 1000 + 40 * (float)Math.Sin(Scenery.Here * Math.PI * 2 / 5300);
-            return Make.Part("Light", "art", "top", 540 - size / 2, 1060 - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("burst", "title", Scenery.Here * .004f));
+            var edge = CardOf(i).Grown(8 + 5 * (1 - (float)Math.Cos(Scenery.Here * Math.PI * 2 / 1900)) / 2);
+            var (row, at) = i < _own.Length ? ("Drop", i) : ("Luck", i - _own.Length);
+            return Make.Part(row + "/" + at + "/Edge", "art", "top", edge.X, edge.Y, edge.Width, edge.Height, e => (e.Art, e.Tint) = (RareEdge, RareTint));
         }
+
+        private bool IsRareAt(int i) => Drops.IsRare(i < _own.Length ? _own[i] : _luck[i - _own.Length], Desk.Config);
 
         public override void Tick(float milliseconds)
         {
             if (Scenery.Passes(milliseconds))
             {
                 for (var i = 0; i < WonGround.Count; i++) Change(Scenery.Spark(i));
-                if (_own.Length + _luck.Length > 0) Change(Shine());
+                for (var i = 0; _open && i < _counts.Length; i++)
+                    if (IsRareAt(i)) Change(EdgeOf(i));
             }
             if (_open || _show == null) return;
             // Nothing goes on behind a window, and on another glass everything stands elsewhere.
@@ -251,10 +254,12 @@ namespace Game.Results
         /// <param name="y">Where the first row begins.</param>
         private Box CardAt(float y, int i, int count)
         {
-            var row = Math.Min(_fit.Row, count);
+            var row = (count + Rows(count) - 1) / Rows(count); // as many in each row as in the others: four are two and two
             var here = Math.Min(row, count - i / row * row); // the last row stands in the middle
             return new Box(540 + _fit.Apart * (i % row - (here - 1) / 2f) - _fit.Size / 2, y + (_fit.Size + (_fit.Names ? 104 : Math.Max(16, _fit.Apart - _fit.Size))) * (i / row), _fit.Size, _fit.Size);
         }
+
+        private int Rows(int many) => Math.Max(1, (many + _fit.Row - 1) / _fit.Row);
 
         private Box CardOf(int i) => i < _own.Length ? CardAt(_ownAt, i, _own.Length) : CardAt(_luckAt, i - _own.Length, _luck.Length);
 
@@ -328,9 +333,7 @@ namespace Game.Results
                 for (var i = 0; i < things.Length; i++)
                 {
                     foreach (var e in Card(id + "/" + i, things[i], CardAt(y, i, things.Length))) yield return e;
-                    if (!Drops.IsRare(things[i], Desk.Config)) continue;
-                    var edge = CardAt(y, i, things.Length).Grown(8);
-                    yield return Make.Part(id + "/" + i + "/Edge", "art", "top", edge.X, edge.Y, edge.Width, edge.Height, e => (e.Art, e.Tint) = (RareEdge, RareTint));
+                    if (Drops.IsRare(things[i], Desk.Config)) yield return EdgeOf(id == "Drop" ? i : i + _own.Length);
                 }
         }
 
