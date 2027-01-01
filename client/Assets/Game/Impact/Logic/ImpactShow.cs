@@ -890,10 +890,10 @@ namespace Game.Impact
         /// So much of the dark of a score sheet is drawn, in every step of it alike. In the film it was a hole in the glass. The gate goes on counting the dark of the film
         /// (<see cref="LightPainter.LayDark"/>), so nothing beside it changes.
         /// </summary>
-        private const float SheetCovers = .8f;
+        private const float SheetCovers = .9f;
 
         /// <summary>So much of the color of his element is in the black of a score sheet.</summary>
-        private const float OfItsColor = .45f;
+        private const float OfItsColor = .2f;
 
         /// <summary>
         /// Who works on an Arts is where the light comes from: a glow round him on the dark, in the color of his element. So faint that it is no turn of the light, for that begins at a tenth of white
@@ -903,7 +903,7 @@ namespace Game.Impact
         {
             ref var glow = ref _field[HitShow.CasterAt];
             glow.Alpha = 0;
-            if (_dark <= 0 || ReducedFlashes) return;
+            if (_dark <= 0 || ReducedFlashes || _camera is { Leader: >= 0 }) return;
             var who = _camera is { Leader: >= 0 and var leads } && _motion!.Of(leads) is { IsFinished: false } ? leads : -1;
             for (var i = 0; who < 0 && i < _fight.Figures.Count; i++)
                 if (!_fight.Figures[i].IsEnemy && _casting.AgeOf(i) == 0) who = i;
@@ -922,7 +922,7 @@ namespace Game.Impact
         }
 
         private const float BeforeItBurns = .2f;
-        private const float GlowWide = 1.1f, GlowMost = .4f, GlowLight = .07f;
+        private const float GlowWide = 1.1f, GlowMost = .4f, GlowLight = .045f;
 
         /// <summary>From no dark to all of it in so many seconds at least, also when it had to wait. And two that differ by less than that are one and the same for the eye.</summary>
         private const float SheetDarkIn = .05f, SameDark = .1f;
