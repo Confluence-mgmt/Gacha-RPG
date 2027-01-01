@@ -15,20 +15,22 @@ namespace Game.Expedition
     public sealed class ChestPopUp : MenuPopUp
     {
         public const float FallMs = 320, TrembleMs = 620, LightMs = 420, EachMs = 130, GrowMs = 200;
-        private const float Middle = 540, Floor = 1060, Size = 420;
+        private const float Middle = 700, Floor = 1060, Size = 350;
 
         /// <summary>Unity says it: this player wants less movement. Then the chest is open at once.</summary>
         public static Func<bool>? Still { get; set; }
 
         private readonly string _place;
+        private readonly string _unit;
         private readonly Received _got;
         private readonly ReceivedLine[] _lines;
         private float _time;
         private bool _landed, _taken;
 
-        public ChestPopUp(string place, Received got)
+        /// <param name="units">Who brought it.</param>
+        public ChestPopUp(string place, string[] units, Received got)
         {
-            (_place, _got) = (place, got);
+            (_place, _unit, _got) = (place, units.FirstOrDefault() ?? HeroArt.Nobody, got);
             _lines = got.Lines.Take(3).ToArray();
             if (Still?.Invoke() == true) _time = End;
         }
@@ -58,7 +60,7 @@ namespace Game.Expedition
             yield return Make.Part(MenuFrame.Close, "main-button", "middle", 290, 1550, 500, 140, e => e.Text = Desk.Words.Text(TextIds.Take));
         }
 
-        private float ItemX(int i) => Middle - 120 + 310 * (i - (_lines.Length - 1) / 2f);
+        private float ItemX(int i) => 540 - 120 + 310 * (i - (_lines.Length - 1) / 2f);
 
         private IEnumerable<Element> Moving()
         {
@@ -73,13 +75,19 @@ namespace Game.Expedition
             var squash = fall >= 1 && !IsOpen ? .10f * Math.Max(0, 1 - (_time - FallMs) / 140) : IsOpen ? -.14f * (float)Math.Sin(Math.Min(1, (_time - OpensAt) / 260) * Math.PI) : 0;
             float w = Size * (1 + squash), h = Size * (1 - squash);
             yield return Make.Part("Chest", "art", "middle", Middle - w / 2, Floor - h - drop, w, h, e => (e.Art, e.Tint, e.Turn) = ("icon_chest", "support", shake));
+            // As on Home: the painting and the ground under it have one frame.
+            const float tall = 590, slim = tall * 1050 / 1694, top = Floor + 24 - tall * HeroArt.FootLine;
+            yield return Make.Part("Hero/Ground", "art", "middle", 270 - slim / 2, top, slim, tall, e => e.Art = "home_ground");
+            var (x0, y0, w0, h0) = HeroArt.Stand(_unit, 270 - slim / 2, top, slim, tall);
+            yield return Make.Part("Hero", "art", "middle", x0, y0, w0, h0, e => e.Art = Things.Figure(_unit));
             for (var i = 0; i < _lines.Length; i++)
             {
                 var grown = Math.Max(0, Math.Min(1, (_time - OpensAt - EachMs * i) / GrowMs));
                 var line = _lines[i];
                 // Out of the chest, in a bow, to its place. Before that it lies there, too small to see.
                 float x = Middle + (ItemX(i) + 120 - Middle) * grown, y = Floor - 200 + 420 * grown - 260 * (float)Math.Sin(grown * Math.PI), size = Math.Max(1, 200 * grown);
-                yield return Make.Part("Got/" + i, "item-card", "middle", x - size / 2, y - size / 2, size, size, e => (e.Icon, e.Tint) = (Things.Icon(line.Id), Things.Tint(line.Id)));
+                yield return Make.Part("Got/" + i + "/Plate", "panel", "middle", x - size / 2, y - size / 2, size, size);
+                yield return Make.Part("Got/" + i, "art", "middle", x - size * .4f, y - size * .4f, size * .8f, size * .8f, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(line.Id), Things.Tint(line.Id)));
             }
         }
 

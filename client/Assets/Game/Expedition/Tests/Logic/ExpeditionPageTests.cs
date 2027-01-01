@@ -8,7 +8,6 @@ using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.UiKit;
 using Game.UiKit.Tests;
-using Game.Units;
 using NUnit.Framework;
 
 namespace Game.Expedition.Tests
@@ -71,11 +70,11 @@ namespace Game.Expedition.Tests
                 _server.Away("harbor", .8, 102, 104);
                 _server["tree"].Open = false;
             });
-            Assert.AreEqual("They are back!", _menu.Part("Time/0").Text);
+            Assert.AreEqual("Back with a chest!", _menu.Part("Time/0").Text);
             Assert.IsTrue(_menu.Has("Chest/0") && _menu.Has("Open/0"));
             Assert.AreEqual("5 h 12 min", _menu.Part("Time/1").Text);
             Assert.AreEqual(.8f / 6, _menu.Part("Bar/1").Value, .001f);
-            Assert.AreEqual(new[] { "stand_u02", "stand_u04" }, new[] { _menu.Part("Hero/1/0").Art, _menu.Part("Hero/1/1").Art });
+            Assert.AreEqual(new[] { "figure_u02", "figure_u04", "head_u02", "head_u04" }, new[] { _menu.Part("Hero/1/0").Art, _menu.Part("Hero/1/1").Art, _menu.Part("Head/1/0").Art, _menu.Part("Head/1/1").Art });
             Assert.IsFalse(_menu.Has("Chest/1") || _menu.Has("Open/1") || _menu.Has("Send/1"));
             Assert.AreEqual("Win stage 2-10 first", _menu.Part("Time/2").Text);
             Assert.IsFalse(_menu.Has("Send/2"));
@@ -246,8 +245,6 @@ namespace Game.Expedition.Tests
         private void Open(bool home = false, Action? before = null, Glass? glass = null)
         {
             _watch = new ExpeditionWatch();
-            // As UnitsFeature does at the start of the app.
-            TeamStrip.Read(System.IO.File.ReadAllText(System.IO.Path.Combine(KitFiles.Assets, "Game/Units/Resources/" + TeamStrip.Figures + ".txt")));
             var places = MenuFrame.Tabs.Skip(1).Select(id => new MenuPlace(id, _ => { })).Append(ExpeditionPlaces.Map(_watch));
             if (home) places = places.Append(new MenuPlace(MenuFrame.Home, () => new HomePage())).Concat(new[] { "Quests", "Arena", "Exploring", "Town", "Join", "Raid", "Missions", "Gifts", "Items" }.Select(id => new MenuPlace(id, _ => { })));
             _menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, places.ToArray());

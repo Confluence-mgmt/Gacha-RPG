@@ -10,7 +10,7 @@ namespace Game.Expedition
         public const string Hours = "expedition.hours";
         public const string HoursMinutes = "expedition.hours_minutes";
         public const string Minutes = "expedition.minutes";
-        public const string Left = "expedition.left";
+        public const string Seconds = "expedition.seconds";
         public const string Here = "expedition.here";
         public const string CanFight = "expedition.can_fight";
         public const string Locked = "expedition.locked";

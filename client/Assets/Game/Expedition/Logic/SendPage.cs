@@ -33,6 +33,9 @@ namespace Game.Expedition
         public override string? Main => Desk.Words.Text(TextIds.Go);
         public override bool MainReady => _chosen.Count == _place.Heroes;
 
+        /// <summary>The sky of the map goes on here.</summary>
+        public override string? Ground => "sea";
+
         protected override bool HasFilter => false;
         protected override (string Name, string[] Choices)[] Rows => Array.Empty<(string, string[])>();
         protected override string[] Orders => Array.Empty<string>();
@@ -89,22 +92,24 @@ namespace Game.Expedition
         protected override IEnumerable<Element> Over()
         {
             var words = Desk.Words;
-            const float y = 1570;
-            yield return Make.Part("Group", "panel", "bottom", 16, y, 1048, 300);
+            const float y = 1440;
+            var index = Array.FindIndex(_all.Places, p => p.Id == _place.Id);
+            yield return Make.Part("Group", "panel", "bottom", 16, y, 1048, 430);
+            yield return Make.Part("Group/Land", "art", "bottom", 30, y + 70, 430, 309, e => e.Art = ExpeditionPlaces.Land(_place.Id, index));
             yield return Make.Text("Group/Place", "bottom", 44, y + 16, 600, 54, ExpeditionPlaces.Name(Desk, _place.Id), "section");
             yield return Make.Text("Group/Time", "bottom", 560, y + 18, 476, 52, words.Text(TextIds.AwayFor, ("time", ExpeditionPlaces.Time(Desk, _place.AwayMs))), "label", "right");
             for (var i = 0; i < _place.Heroes; i++)
             {
                 var unit = i < _chosen.Count ? Desk.Player.Unit(_chosen[i]) : null;
-                yield return Make.Part("Group/" + i, "art", "bottom", 44 + 146 * i, y + 84, 136, 136, e => e.Art = unit == null ? "head_nobody" : Things.Head(unit.Unit));
+                yield return Make.Part("Group/" + i, "art", "bottom", 540 + 168 * i, y + 84, 156, 156, e => e.Art = unit == null ? "head_nobody" : Things.Head(unit.Unit));
             }
-            yield return Make.Text("Group/Note", "bottom", 44, y + 234, 1000, 48, words.Text(TextIds.CanFight), "quiet");
-            yield return Make.Text("Group/Brings", "bottom", 540, y + 84, 496, 46, words.Text(TextIds.Brings), "label");
+            yield return Make.Text("Group/Note", "bottom", 44, y + 374, 1000, 46, words.Text(TextIds.CanFight), "quiet");
+            yield return Make.Text("Group/Brings", "bottom", 540, y + 254, 496, 46, words.Text(TextIds.Brings), "label");
             for (var k = 0; k < Math.Min(3, _place.Chest.Length); k++)
             {
                 var thing = _place.Chest[k];
-                yield return Make.Part("Brings/" + k, "art", "bottom", 540 + ExpeditionPage.Columns[k], y + 144, 54, 54, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(thing.Item), Things.Tint(thing.Item)));
-                yield return Make.Text("Brings/" + k + "/Count", "bottom", 600 + ExpeditionPage.Columns[k], y + 148, k == 0 ? 104 : 72, 48, Written.Number(thing.Count, 10_000), "number");
+                yield return Make.Part("Brings/" + k, "art", "bottom", 540 + ExpeditionPage.Columns[k], y + 306, 54, 54, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(thing.Item), Things.Tint(thing.Item)));
+                yield return Make.Text("Brings/" + k + "/Count", "bottom", 600 + ExpeditionPage.Columns[k], y + 310, k == 0 ? 104 : 72, 48, Written.Number(thing.Count, 10_000), "number");
             }
         }
 

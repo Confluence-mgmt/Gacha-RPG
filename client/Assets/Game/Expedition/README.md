@@ -11,8 +11,9 @@ The round button on Home (`Expedition`, its place is in `HomePage`), the map beh
 
 - **Time** is always `Desk.Now`, the clock of the server. Nothing here may ask the phone: a test reads the files for it.
 - **Measures.** The map is not in the recording, so the places are ours: three rows between the title and Back, an island 560 wide on one side and a plate of 500 x 372 on the other, in turns. On a low glass
-  the rows come closer and the islands get smaller. Heroes never do: they stand pixel for pixel (ruling R75), and `TeamStrip.Reach` keeps them off the edge.
-- **Pictures** are all borrowed: the islands and clouds of the world map, the figures of the team page, the chest and the light of the summoning. Another one with the same name takes its place without a change here.
+  the rows come closer and the islands get smaller. The heroes are the paintings of Home, small. The pixel figures of the fights may
+  never be smaller than there (ruling R75), and two rounds of judges saw them as pasted on the painted islands, which they hid.
+- **Pictures** are all borrowed: the islands and clouds of the world map, the paintings and the ground of Home, the chest and the light of the summoning. Another one with the same name takes its place without a change here.
 - **Less movement** (`Still`): nobody walks, nothing glows or turns, and the chest is open at once.
 - **The light of the chest** comes up once and stays, so it is no flash (ruling R85).
 - T-223 builds chests for the results. When it is on main, its falling chest can take the place of the one in `ChestPopUp.Moving`.

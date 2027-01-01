@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
-using Game.Units;
 
 namespace Game.Expedition
 {
@@ -17,10 +16,10 @@ namespace Game.Expedition
     {
         private const float Top = 500, Lowest = 1886, PanelWide = 500, PanelHigh = 372, LandWide = 560, LandHigh = LandWide * 736 / 1024;
 
-        /// <summary>A hero as he stands in a fight, pixel for pixel: TeamStrip.Figure.</summary>
-        private const float FigureWide = 480, FigureHigh = 416;
+        /// <summary>The height of a painting of a hero.</summary>
+        private const float HeroHigh = 268;
 
-        /// <summary>One step of a walking hero in milliseconds, and how high he goes with it: whole pixels of his, which are two of the glass.</summary>
+        /// <summary>One step of a walking hero in milliseconds, and how high he goes with it.</summary>
         private const float StepMs = 420, Hop = 8;
 
         /// <summary>Gold stands first and has the long number.</summary>
@@ -82,7 +81,7 @@ namespace Game.Expedition
         private IEnumerable<Element> Lights()
         {
             for (var i = 0; i < 2; i++)
-                for (var k = 1; k < 12; k++)
+                for (var k = 4; k < 8; k++) // the islands themselves stay free
                 {
                     var t = k / 12f;
                     // A bow: first down, then over.
@@ -110,39 +109,39 @@ namespace Game.Expedition
                 var wide = 300 * Share;
                 foreach (var (name, x, y, size) in new[] { ("1", -150f, 40f, 1f), ("2", 140f, 70f, 1.1f), ("3", 10f, 20f, 1.2f) })
                     yield return Make.Part("Cloud/" + i + "/" + name, "art", "top", LandX(i) + x * Share - wide * size / 2, LandY(i) + y * Share - wide * size * .27f, wide * size, wide * size * 468 / 864, e => e.Art = "cloud");
-                yield return Make.Part("Lock/" + i, "art", "top", LandX(i) - 48, LandY(i) - 48, 96, 96, e => (e.Art, e.Tint) = ("icon_lock", "buttonIcon"));
             }
         }
 
-        /// <summary>The way over the island: from its right end to its left one, because they look to the left. Those who are back stand beside the chest.</summary>
+        /// <summary>
+        /// All who went, on the way over the island from its right end to its left one. Who is back stands beside the chest. They are the paintings of Home, small: painted as the island is, and a figure of a
+        /// fight may never be smaller than there (ruling R75), so three of those would hide the whole place.
+        /// </summary>
         private IEnumerable<Element> Heroes(JourneyInfo journey, int i)
         {
             var back = ExpeditionPlaces.IsBack(journey, Now);
             var gone = Math.Max(0, Math.Min(1, (Now - journey.LeftAtMs) / (float)Math.Max(1, journey.BackAtMs - journey.LeftAtMs)));
-            var many = journey.Units.Length;
-            // Two beside each other, a third one behind them. The ones in front are drawn last.
-            // The widest one stands behind, so that he covers nobody.
-            var order = Enumerable.Range(0, many).OrderByDescending(k => Wide(journey.Units[k])).ToArray();
-            for (var n = 0; n < many; n++)
+            var many = Math.Min(3, journey.Units.Length);
+            float high = HeroHigh * Share, wide = high * 1050 / 1694;
+            for (var k = 0; k < many; k++)
             {
-                var (k, place) = (order[n], many == 3 ? new[] { 1, 0, 2 }[n] : many - 1 - n);
-                var behind = n == 0 && many > 1;
+                var unit = journey.Units[k];
                 var step = back || IsCalm ? 0 : Math.Abs((float)Math.Sin((_time / StepMs + k * .37f) * Math.PI));
-                var aside = many == 1 ? 0 : 150 * (place - (many - 1) / 2f) * (many == 2 ? 1.1f : 1);
-                var middle = back ? 60 + aside * .8f : (many == 1 ? 110 - 200 * gone : 40 - 60 * gone) + aside;
-                var figure = TeamStrip.Figure(journey.Units[k]);
-                float feet = (float)Math.Round((LandY(i) + (behind ? Desk.IsLow ? 60 : many == 3 ? -6 : 40 : 78 + 5 * place) * Share) / 2) * 2, hop = (float)Math.Round(step * Hop / 2) * 2;
-                yield return Make.Part("Hero/" + i + "/" + k, "art", "top", Inside(journey.Units[k], LandX(i) + middle * Share) - FigureWide / 2, feet - FigureHigh - hop, FigureWide, FigureHigh, e => e.Art = figure);
+                var middle = (back ? 74 : 60 - 120 * gone) + (back ? 96 : 118) * (k - (many - 1) / 2f);
+                var feet = LandY(i) + (k % 2 == 0 ? 76 : 50) * Share - step * Hop;
+                var (x, y, w, h) = HeroArt.Stand(unit, LandX(i) + middle * Share - wide / 2, feet - high * HeroArt.FootLine, wide, high);
+                yield return Make.Part("Hero/" + i + "/" + k, "art", "top", x, y, w, h, e => e.Art = Things.Figure(unit));
             }
         }
 
-        private static int Wide(string unit) => TeamStrip.Reach.TryGetValue(unit, out var reach) ? reach.Left + reach.Right : 0;
-
-        /// <summary>The middle of a figure, so that neither the edge of the phone nor the plate beside the island cuts him. By whole pixels of his.</summary>
-        private static float Inside(string unit, float middle)
+        /// <summary>All who went, by their heads.</summary>
+        private static IEnumerable<Element> Heads(JourneyInfo journey, float x, float y, int i)
         {
-            var (left, right) = TeamStrip.Reach.TryGetValue(unit, out var reach) ? reach : (120, 120);
-            return (float)Math.Round(Math.Max(left + 4, Math.Min(1076 - right, middle)) / 2) * 2;
+            for (var k = 0; k < Math.Min(3, journey.Units.Length); k++)
+            {
+                var unit = journey.Units[k];
+                yield return Make.Part("Head/" + i + "/" + k + "/Frame", "panel", "top", x + 128 * k, y, 116, 116);
+                yield return Make.Part("Head/" + i + "/" + k, "art", "top", x + 128 * k + 9, y + 9, 98, 98, e => e.Art = Things.Head(unit));
+            }
         }
 
         private Element Glow(int i)
@@ -185,7 +184,8 @@ namespace Game.Expedition
                 var first = Array.FindIndex(_info!.Places, p => p.Journey != null && ExpeditionPlaces.IsBack(p.Journey, Now)) == i;
                 yield return Make.Part("Open/" + i, first ? "main-button" : "second-button", "top", x + 20, y + 240, PanelWide - 40, 116, e => e.Text = words.Text(TextIds.Open));
             }
-            else if (place.Journey != null) yield return Make.Text("Note/" + i, "top", x + 24, y + 262, PanelWide - 48, 80, words.Text(TextIds.CanFight), "quiet", "left", true);
+            else if (place.Journey != null)
+                foreach (var e in Heads(place.Journey, x + 24, y + 240, i)) yield return e;
             else if (place.Open) yield return Make.Part("Send/" + i, "second-button", "top", x + 20, y + 240, PanelWide - 40, 116, e => e.Text = words.Text(TextIds.Send));
             else yield return Make.Text("Note/" + i, "top", x + 24, y + 262, PanelWide - 48, 80, Trip(place), "quiet", "left", true);
         }
@@ -198,7 +198,7 @@ namespace Game.Expedition
             var text = place.Journey == null ? Trip(place)
                 : ExpeditionPlaces.IsBack(place.Journey, Now) ? words.Text(TextIds.Here)
                 : ExpeditionPlaces.Time(Desk, place.Journey.BackAtMs - Now);
-            return Make.Text("Time/" + i, "top", PanelX(i) + 84, Y(i) + (Pitch - PanelHigh) / 2 + 76, PanelWide - 108, 60, text, place.Journey == null ? "label" : "section");
+            return Make.Text("Time/" + i, "top", PanelX(i) + 84, Y(i) + (Pitch - PanelHigh) / 2 + 76, PanelWide - 108, 60, text, place.Journey == null || ExpeditionPlaces.IsBack(place.Journey, Now) ? "label" : "numberBig");
         }
 
         private Element Bar(JourneyInfo journey, int i) => Make.Part("Bar/" + i, "progress-bar", "top", PanelX(i) + 24, Y(i) + (Pitch - PanelHigh) / 2 + 138, PanelWide - 48, 16, e =>
@@ -254,7 +254,7 @@ namespace Game.Expedition
             {
                 Take(reply.Expedition);
                 // Whoever has gone on meanwhile has it all the same.
-                if (Stands) Desk.Open(new ChestPopUp(ExpeditionPlaces.Name(Desk, place.Id), reply.Received));
+                if (Stands) Desk.Open(new ChestPopUp(ExpeditionPlaces.Name(Desk, place.Id), place.Journey!.Units, reply.Received));
                 else Desk.Player.Take(reply.Received);
             },
             _ => AskAgain());

@@ -30,7 +30,7 @@ namespace Game.Expedition
         public static string Time(MenuDesk desk, long milliseconds)
         {
             var left = TimeSpan.FromMilliseconds(Math.Max(0, milliseconds));
-            if (left.TotalMinutes < 1) return Written.Clock(left);
+            if (left.TotalMinutes < 1) return desk.Words.Text(TextIds.Seconds, ("seconds", Written.Seconds(left)));
             // Up, as the seconds do: the last minute of an hour never says less than there is.
             var minutes = (long)Math.Ceiling(left.TotalMinutes);
             var (hours, rest) = (minutes / 60, minutes % 60);
