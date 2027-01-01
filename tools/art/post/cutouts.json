@@ -1061,11 +1061,11 @@
    "pale": {}
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/banner_u10.png": {
-   "sha256": "1adcca3f07d49fc260928dca4101af8bd3c6f6f7ad3764f62e28a0ed5a7e015a",
+   "sha256": "b7dd714b28a24ff85c590fbf37a2271a8358741d3ae1978e6a9dc1369833a931",
    "edge": 0.359,
    "rings": 0.012,
-   "halo": 0.118,
-   "rim": 0.044,
+   "halo": 0.122,
+   "rim": 0.041,
    "pale": {
     "cut out of the same cleaned painting as figure_u10, where each group has its reason": [
      "383,24,299",
@@ -3125,11 +3125,11 @@
    "line": 0.0022
   },
   "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u10.png": {
-   "sha256": "b700b5d0c05321159aea1adf8fcea0a21f80418edf3c208b73b5d64540b3e2a2",
+   "sha256": "62459e090d08049a22e6366812f9d4cdcfdfc4e0c541c331d1e69a862eeedace",
    "edge": 0.003,
    "rings": 0.022,
    "halo": 0.086,
-   "rim": 0.046,
+   "rim": 0.045,
    "pale": {
     "steel of the scythe": [
      "707,264,1896",
@@ -3147,11 +3147,9 @@
      "724,498,57",
      "846,486,14",
      "741,514,24",
-     "846,521,19",
      "733,520,22",
      "688,564,15",
      "729,565,34",
-     "836,565,13",
      "764,592,48",
      "774,593,12"
     ],
@@ -3268,7 +3266,7 @@
      "139,1445,14"
     ]
    },
-   "line": 0.025
+   "line": 0.0243
   },
   "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u14.png": {
    "sha256": "1bcccc47b60f4b313d13a26769cf8e2a3f3016cf6a28e63387fd7d29f34a53ab",

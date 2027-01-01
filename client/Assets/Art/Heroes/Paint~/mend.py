@@ -52,9 +52,9 @@ BACK=dict(u15=[[(452,573),(457,580),(450,592),(437,612),(436,632),(441,655),(428
 # holes so small, in dark cloth or a chain, that everything pale in the box is ground
 PALE=dict(u02=[(1533,42,1563,68),(440,680,478,732)],u03=[(1445,1630,1478,1660)],u05=[(664,664,688,710),(782,478,800,508),(1273,668,1302,690),(1168,540,1202,578)],u08=[(1462,366,1488,396)],u10=[(1322,628,1340,656),(1326,650,1366,682),(1546,1462,1566,1494),(1596,1494,1624,1522),(1392,690,1428,722),(1430,716,1462,752),(1408,812,1428,832),(590,1300,612,1350)],u15=[(612,404,662,432),(1055,490,1085,515)])
 # What is darker than the ground here is solid: thin chains and single locks had become half clear, and without the old line of light round them they vanished
-DARK=dict(u01=[(500,1095,780,1560)],u05=[(1100,200,1752,900)],u08=[(1180,250,1640,1100),(60,965,330,1500)],u10=[(1320,560,1490,862),(1540,1440,1640,1516)])
+DARK=dict(u01=[(500,1095,780,1560)],u05=[(1100,200,1752,900)],u08=[(1180,250,1640,1100),(60,965,330,1500)],u10=[(1320,560,1410,668),(1320,668,1490,862),(1540,1440,1640,1516)])
 # Here a pale pixel on the outline takes the color of the dark line beside it: the painter's edge had half the ground in it
-EDGE=dict(u05=[(1100,200,1752,900)],u08=[(0,0,1752,2336)],u10=[(1290,560,1776,1760)])
+EDGE=dict(u05=[(1100,200,1752,900)],u08=[(0,0,1752,2336)],u10=[(1290,560,1410,668),(1290,668,1776,1760)])
 # Red threads before the light ground: as clear as they are little red
 THREADS=dict(u03=(975,770,1040,880))
 # u01: round her burning sword the ground stood between flames and stones, mixed with orange. Inside BLADE all is solid; in the rest of FLAMES a pixel is as solid as it differs from the ground
