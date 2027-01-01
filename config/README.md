@@ -226,7 +226,7 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | `week` | Monday fire, water, earth, light, Friday dark |
 | `contentBp` | one for each level, found with the balance tool: the kits are strong for low levels, and those of T-134 the more so at 50 and above. It weakens both sides, and the tool makes up for it in the power of the enemies |
 | Health shares, breaks and bodies of the new enemies | those of the first fight, the story bosses with 24,000 break and a big attack of 35% (spec 6.10) |
-| `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
+| `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. From level 50 on 60% of both (T-145). One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
 | 1-1 | surely XP, a Worn Breach Spear and a Worn Storm Glass, so that each starter can grow and wear something: Garrick in his first place, Dorrin and Pell in their second |
 | Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
 | Starters | `u07`, `u08`, `u10` (`docs/tickets/first-ten.md`): a tank, a debuffer and a fighter, and one of each damage type at least |
@@ -244,7 +244,7 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
 - `closed` at the line `ascension` of `stages.rules.unlocks`, and at no other: why nobody can have it yet, whatever else the line says. The server
   refuses it and does not tell the app of it, and what a player had open before waits. The validator refuses `closed` at every other line, because
   the Arena and friends of the server read their own part of the line and would stay open. It is closed because at the launch every hero ends at
-  Awakened, level 90 and 5 breaks (R79). While it is closed the validator lets no unit, growth type or house team be Ascended, and what only that
+  Awakened, level 75 and 5 breaks (R79, R82). While it is closed the validator lets no unit, growth type or house team be Ascended, and what only that
   step costs needs an `unspendable`. To open it, take the line out: the tier, its step and its price are all still there.
 - `closed` at a banner or event: why nobody can have it now. It may still lack what it needs, the log of the server says the reason, and it counts
   as no source. Its shop and stages are closed too, so it names neither a shop for every day nor the shop of another event. Its stages may
@@ -288,11 +288,12 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `bosses.orbMs` | 2.3 s for the Fire Giant with a bar of 60,000, 2.0 s for the easier one (32,000), 2.5 s for the bosses of the story (2.0 s for the first one, for the new teams have weakened him before he strikes), 5.3 s for the bosses of the Weekly Raid (5.2 s at level 70, bar 40,000). Found with the balance tool for the kits of T-134, which break and stun more: with fewer orbs no boss got to his big attack, with more of them auto play lost |
 | `fire_giant_first` | the same fight at level 60, for whoever needs the fragments for his first awakening: 14 energy, less XP, no Yoke Hammer. By hand the first team wins it always, on auto 98% (T-134; 34% was what free daily players won at the strong one, T-147) |
 | `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
-| `fire_giant_advanced` | surely 2 or 4 souls (2.6 on average), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, a soul, seeds |
+| `fire_giant_advanced` | surely 1 soul (2.6 on average before T-145: see "Growth that lasts"), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, `enhance_small`, seeds |
 | `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
-| `sh_tokens` | Bond Stone 50 tokens, whetstones 20 each. No choice ticket: it needs 5-star units |
+| `sh_tokens` | Bond Stone 50 tokens, whetstones 20 each, 5 souls for 20 (twice a week). No choice ticket: it needs 5-star units |
 | `sh_arena` | 5 souls for 200 medals (10 times a month), whetstones 250 (one of each a month), large seeds 100 (5 of each a month) |
 | `sh_guild` | 5 souls for 100 marks (twice a week), whetstones 150 (one of each a week), 5 `enhance_large` for 50 (5 times a week) |
+| `sh_raid`, `sh_garden`, `sh_shrine` | below, "Growth that lasts" |
 | `sh_supplies` | 50 places for units or items for 3 crystals, at most 1,000 more of each |
 | the eight events and their shops | 14 days each, two a month without a gap, one of its currency for each point of energy. All lines with a stock cost 5,200 together, about 370 energy a day. The War Market also sells a Bond Stone, so there it is 6,000 and about 430. After the last one the crystals of a free player fall: `tools/economy/README.md` |
 | `leftoverGold`, last line | 50 gold for one left over, 100 gold for one in the shop |
@@ -307,6 +308,35 @@ on the standard banner 100%. The hero of a limited banner has the chance, the ri
 
 **Closed for now:** the Water and Dark Giants do not exist, so their fragments have no source. The 5-star choice ticket for the mission list of day 1 (spec 5.3) is not there, so the four missions of the first two days
 (`first_stages`, `first_summon`, `first_growth`, `first_return`) have no list with a prize yet.
+
+### Growth that lasts (T-145)
+
+Before T-145 a free daily player had everything at its end after a month, and gold, souls and XP came 20 to 100 times faster than he used them. Two things changed: the hardest stages give less, and
+what is left over buys something that helps. All measured with `tools/economy`. Rules we took over, with their sources:
+
+- **Each source gets a sink, and the sink is checked before it ships.** "Without enough of them, players stockpile rewards until nothing feels worth earning" and it is "far easier to loosen an economy that's too tight than
+  to tighten one": [Unity, game economy design guide](https://unity.com/resources/game-economy-design-guide). So incomes went down now, before the launch, and never after it.
+- **A currency must always be wanted, or spending it is no choice any more**: [Mobile Free to Play, Building a lasting economy](https://mobilefreetoplay.com/bible/building-lasting-free-play-economy/).
+- **Simulate the sink before choosing its price**: [Lehdonvirta, GDC 2014, Clever sink design](https://gdcvault.com/play/1020524/Economic-Balancing-and-Improved-Monetization) (only its summary can be read freely).
+- Ours: no sink takes away what a player has (no upkeep, no loss, no chance of failing), none costs crystals, and a stock by week or month is the same for all, so whoever plays less does not fall behind for it.
+  How other games stock such shops we could not read: their wikis refuse programs.
+
+| Number | Why |
+|---|---|
+| `awakened.levelCap` 75 | The table of `docs/POWER_PLAN.md`, part 1: 75 at the launch, 77, 78, 79, 80, 81, 82, 84, 86, 88 and 90 with the chapters. **Whoever brings a chapter raises it here.** The Arena house teams are at most as high, so they can follow |
+| `dr_giant_fire_soul` 1 | Spec 9.4 wants a soul for sure, so one is the least. 2.6 gave 1,470 a month, and all ten heroes together need about 1,500 once |
+| `dr_giant_fire_item`, `dr_giant_fire_luck` | 2 `enhance_large` and 6 `enhance_small` for 3 and 12, `enhance_small` in place of the soul: a daily player used one in ten |
+| `dr_l50_...` and above, `dr_d_..._3` | 60% of the gold and XP before. Below level 50 nothing changed: who plays now and then uses nearly all XP that he finds there |
+| `sh_raid`: Bond Stone 10 cores (2 a month), each best item 25 (1 a month) | Level 5 gives 39 cores a month: an item and a stone, or a choice between them. Twelve best items for four heroes are then ready on about day 200. Without the Yoke Hammer: only the Giant gives it |
+| `sh_garden`: 5 seeds for 10 souls and 30,000 gold, or 300 `xp_big` and 20,000 gold (1 a week of each kind) | All seeds for ten heroes are about 3,900. With those of the events that is enough for nine months. Lines that take two things keep gold in use without a price that hurts whoever plays little |
+| a great seed for 10 fire fragments and 20,000 gold (1 a week of each kind) | 130 of the 280 fragments that a daily player finds in a month. The rest is for a hero who comes later |
+| three great seeds for a Bond Stone (2 a week) | For whoever has every break. A Bond Stone is worth far more while one is missing |
+| 20 `enhance_small` for 3 souls, 5 `enhance_large` for 5 (2 a week each) | Three runs of the item stage for what a few giants give: only for whoever is short of them |
+| `tokens_soul`: 5 souls for 20 tokens (2 a week) | Gives back to whoever plays now and then what the Giant gives less. He has his first awakened hero on about day 38, before on day 30 |
+| `sh_shrine`: a whetstone for 5 heartstones, 10 prisms, 100 books of the element and 20,000 gold (3 a week) | About four runs of the third shrine stage. Each best item takes ten, so this lasts longest of all. Fire physical, Water heal, Earth defense, Light support, Dark magic: ours |
+| 6 `enhance_large` for 10 prisms, 12 `enhance_small` for 10 shards | A little over half of what the item stages give for the same energy, for whoever has some left. When heroes with 3 or 4 stars come, evolving is the better use |
+
+No line gives gold, so none can be a gold mine; items from `sh_raid` sell for 1,000 gold and cost 25 cores.
 
 ## Every day, friends, rooms, Arena and raids
 

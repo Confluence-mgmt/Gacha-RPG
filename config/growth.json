@@ -18,7 +18,7 @@
       { "tier": "star3", "levelCap": 40, "maxBreaks": 5, "statBonusBp": 0 },
       { "tier": "star4", "levelCap": 60, "maxBreaks": 5, "statBonusBp": 0 },
       { "tier": "star5", "levelCap": 70, "maxBreaks": 5, "statBonusBp": 0 },
-      { "tier": "awakened", "levelCap": 90, "maxBreaks": 5, "statBonusBp": 0 },
+      { "tier": "awakened", "levelCap": 75, "maxBreaks": 5, "statBonusBp": 0 },
       { "tier": "ascended", "levelCap": 120, "maxBreaks": 7, "statBonusBp": 1000 }
     ],
     "types": [
@@ -82,7 +82,7 @@
     { "id": "giant_fire_fragment", "kind": "fragment", "boss": "fire", "limit": 999999 },
     { "id": "giant_water_fragment", "kind": "fragment", "boss": "water", "limit": 999999, "unearnable": "its Giant Boss does not exist yet. Units that need it can awaken with more souls" },
     { "id": "giant_dark_fragment", "kind": "fragment", "boss": "dark", "limit": 999999, "unearnable": "its Giant Boss does not exist yet. Units that need it can awaken with more souls" },
-    { "id": "raid_core", "kind": "raid_core", "limit": 999999, "unspendable": "only the step to Ascended costs it, and that is closed at the launch. T-145 gives it another use" }
+    { "id": "raid_core", "kind": "raid_core", "limit": 999999 }
   ],
   "steps": [
     {
