@@ -88,7 +88,7 @@ save('super',ability='Super Arts',name='All the Water There Is',length=6.7,
   E(.44,'towers',x=.50,w=1.02,layer='back',**{'for':1.62}),E(1.80,'towers',x=.47,w=1.30,layer='back',**{'for':1.50}),E(3.00,'towers',x=.53,w=1.66,layer='back',**{'for':1.40}),E(.62,'aura',x=.775,w=.36,layer='mid',**{'for':.5}),E(.74,'glint',w=.8,**lamp('high',.775,.30),**{'for':.22}),E(.90,'crack',x=.36,w=1.7,layer='floor',**{'for':4.2})]+fall+
   [E(3.88,'gather',w=.34,reach=.7,n=110,seed=15,**lamp('high',.77,.36),**{'for':.30}),E(4.02,'glint',w=1.0,**lamp('high',.77,.36),**{'for':.18}),
   *last,
-  E(z,'ring',x=.36,y=.26,w=2.2,thick=9,color=PALE,**{'for':.40}),E(z+.01,'ring',x=.37,y=.02,w=3.0,flat=.22,thick=14,**{'for':.6}),spray(z,.37,.1,40,77,1.3,62),emb(z,.37,.2,120,1.1,1.9,51),emb(z+.12,.45,.9,150,.05,2.3,61,up=-.9,wide=1.3)],
+  E(z,'ring',x=.36,y=.26,w=2.2,thick=9,color=PALE,**{'for':.40}),E(z+.01,'ring',x=.37,y=.02,w=3.0,flat=.22,thick=14,**{'for':.6}),spray(z,.37,.1,40,77,1.3,62),emb(z,.37,.2,120,1.1,1.9,51),emb(z+.12,.45,1.02,150,.05,2.3,61,up=-.9,wide=1.3)],
  hits=[D(at=t,push=.012*(-1)**i,numbers=[(12060,15075,18090,24120,30150,36180,45225,54270)[i]],flash=1 if i==0 else 0,row=(0,1,2,3,1,5,2,0)[i],life=.26,punch=0,cut=(74,-70,82,-66,64,-80,-68,72)[i],y=.24+.05*(i%4)) for i,t in enumerate(H[:8])]+[D(at=z,push=.09,big=1,numbers=[266330],ny=.72,cut=-28)],
  freeze=[D(at=H[0]+.02,**{'for':.06}),D(at=z+.02,**{'for':.18})],
  dark=[D(at=.0,much=.70,color=DARK,**{'for':.50,'in':.10,'out':.2}),D(at=.40,much=.90,color=BLACK,**{'for':3.84,'in':.35,'out':.03}),D(at=z-.02,much=.84,color='#041a3c',**{'for':1.9,'in':.02,'out':.7})],

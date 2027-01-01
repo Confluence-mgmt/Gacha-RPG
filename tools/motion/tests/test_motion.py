@@ -372,7 +372,7 @@ class Motion(unittest.TestCase):
         self.assertEqual({'raise', 'hip', 'thrust', 'float'}, set(mend_u02.HEADS))
         for name, ((dx, dy), end, (x0, x1)) in mend_u02.HEADS.items():
             with self.subTest(drawing=name):
-                a = np.zeros((256, 256, 4), 'u1'); middle = (x0 + x1) // 2; a[end - 43:end + 1, middle - 22:middle + 22] = (10, 200, 10, 255); a[end + 1:232, middle - 10:middle + 12] = (60, 50, 90, 255)
+                a = np.zeros((256, 256, 4), 'u1'); middle = (x0 + x1) // 2; a[end - 43:end + 1, middle - 14:middle + 14] = (10, 200, 10, 255); a[end + 1:232, middle - 10:middle + 12] = (60, 50, 90, 255)
                 now = mend_u02.head(name, a, good); new = np.roll(there, (dy, dx), (0, 1))
                 self.assertTrue((now[new] == np.roll(taken, (dy, dx), (0, 1))[new]).all())
                 self.assertFalse((now[..., :3] == (10, 200, 10)).all(-1).any(), 'nothing is left of the other head')
