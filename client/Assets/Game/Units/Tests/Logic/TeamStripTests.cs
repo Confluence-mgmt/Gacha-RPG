@@ -133,11 +133,11 @@ namespace Game.Units.Tests
             {
                 foreach (var drawing in TeamStrip.Drawings.Skip(1))
                 {
-                if (!(Outline(figure) is { } one) || !(Outline(figure + drawing) is { } other)) continue; // only the pointer is here
-                TestContext.Out.WriteLine(figure + " " + one + " " + other);
-                Assert.AreEqual(one.Foot, other.Foot, figure + ": his feet");
-                Assert.That(other.Top - one.Top, Is.InRange(0, 8), figure + ": he sinks a little");
-                Assert.IsTrue(Math.Abs(one.Left - other.Left) <= 12 && Math.Abs(one.Right - other.Right) <= 12, figure);
+                    if (!(Outline(figure) is { } one) || !(Outline(figure + drawing) is { } other)) continue; // only the pointer is here
+                    TestContext.Out.WriteLine(figure + " " + one + " " + other);
+                    Assert.AreEqual(one.Foot, other.Foot, figure + ": his feet");
+                    Assert.That(other.Top - one.Top, Is.InRange(0, 8), figure + ": he sinks a little");
+                    Assert.IsTrue(Math.Abs(one.Left - other.Left) <= 12 && Math.Abs(one.Right - other.Right) <= 12, figure);
                 }
             }
         }

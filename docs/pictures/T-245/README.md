@@ -6,7 +6,7 @@ Drawn by `UiKit/Preview~/preview.mjs`, not by Unity. No blind judge has seen the
 - `breath-team.jpg`, `breath-columns.jpg`: the first three are before (tall, small, tablet; main `f97274ae`, with a free place). Then each glass twice, 1 s apart.
 - `breath-prepare.jpg`, `breath-equip.jpg`: after only, each glass twice, 1 s apart.
 - `three-drawings.png`: all twelve, breathed in, half and wholly out. They are the drawings of the fight; nothing was drawn. Kaeda takes the two of her four that have her standing pose: her coat and hair blow. The two
-  shadows, and Halden in the last step, sink by one of their pixels.
+  shadows, and Dorrin in the last step, sink by one of their pixels.
 
 How much of the glass is another within 2 s (nine pictures a quarter of a second apart, a color that differs by more than 8 of 255). Before it was 0:
 
