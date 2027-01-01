@@ -175,8 +175,8 @@ namespace Game.Quests.Tests
                 foreach (var (id, more) in new[] { ("Title/Title", 20f), ("Level", 0f), ("MadeFor", 0f), ("Foe", 0f) })
                 {
                     var word = _menu.Pieces.Single(p => p.Kind == PieceKind.Word && p.Id == id);
-                    // Known: its last letter touches the slanted edge, as it did before T-246. The plate is the kit's (T-250).
-                    if (id == "Title/Title" && word.Text == "The Captain of the Breach") continue;
+                    // Known: its last letter reaches the slanted edge, 30 over the place of the words, as it did before T-246. The plate is the kit's (T-250).
+                    if (id == "Title/Title" && word.Text == "The Road Through the Sea") continue;
                     Assert.LessOrEqual(Game.UiKit.Tests.Letters.Width(word.Text, _menu.Look.Role(word.Role)), word.Box.Width + more, stage.Id + " " + id + " " + word.Text);
                 }
                 Assert.AreEqual(stage.Story!.HardOf != null, _menu.Part("Level").Text!.Contains("Hard"), stage.Id);
