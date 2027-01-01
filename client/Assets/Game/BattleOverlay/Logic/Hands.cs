@@ -177,6 +177,12 @@ namespace Game.BattleOverlay
         /// <summary>The fight goes on in this picture.</summary>
         private bool Runs => !_fight.Clock.IsHeld && _fight.Moment.Kind == MomentKind.None;
 
+        /// <summary>
+        /// Only a text holds the picture, and no cut-in is there that could raise an Arts. The lessons of the first fight hold it the same way until they hear the order: it goes out now, or both would
+        /// wait for each other for ever (T-255).
+        /// </summary>
+        private bool IsReading => _fight.Clock.Holds == Hold.Reading && _fight.Moment.Kind == MomentKind.None;
+
         public void Reads(TouchPlace place)
         {
             Reading = place;
@@ -245,7 +251,7 @@ namespace Game.BattleOverlay
             var tick = _fight.State.Tick;
             // An Arts is ordered when the picture goes on: until then it can be raised, and nothing is paid for a level that nobody asked for.
             var isArts = IsArts(c.WishSlot);
-            if (isArts && _fight.Source == null && (!Runs || !IsItsTurn(c))) return;
+            if (isArts && _fight.Source == null && ((!Runs && !IsReading) || !IsItsTurn(c))) return;
             // What was pressed since the last tick is not in the state yet: a second one would be thrown away by the sim.
             var refusal = c.PressedAt == tick ? ActionRefusal.Busy : RefusalOf(column, c.WishSlot);
             if (refusal == ActionRefusal.Busy && (isArts || c.WishAge < WaitSeconds)) return; // no flick is lost, however long he is busy

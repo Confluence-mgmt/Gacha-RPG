@@ -140,20 +140,17 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>
-        /// Up from a card. A thumb begins aslant, sinks a little before it goes up, or rests until the text opens: all of that is still a swipe, and none may be lost (T-258).
+        /// Up from a card. A thumb begins aslant, or sinks a little before it goes up: all of that is still a swipe, and none may be lost (T-258).
+        /// Whoever rested until the text opened is reading, and moves as he likes: that never calls an Arts (T-255 asks for it).
         /// </summary>
         private void Swipe(ref Finger f)
         {
-            if (f.Way is not (Way.Down or Way.Wanders or Way.Pull or Way.Reading)) return;
+            if (f.Way is not (Way.Down or Way.Wanders or Way.Pull)) return;
             if (f.Y >= f.LowY) (f.LowX, f.LowY) = (f.X, f.Y); // the way up counts from the lowest place
             float aside = f.X - f.FromX, down = f.LowY - f.FromY, up = f.Pull;
             if (f.Way == Way.Down && aside * aside + (f.Y - f.FromY) * (f.Y - f.FromY) >= Slip * Slip) f.Way = Way.Wanders;
             if (f.Way == Way.Wanders && (Math.Abs(aside) > Aside || down > Aside) && up < Slip) f.Way = Way.Lost;
-            if ((f.Way is Way.Wanders or Way.Reading) && up >= Slip && up > Math.Abs(f.X - f.LowX) * Steep)
-            {
-                if (f.Way == Way.Reading) _touched.ReadIt();
-                f.Way = Way.Pull;
-            }
+            if (f.Way == Way.Wanders && up >= Slip && up > Math.Abs(f.X - f.LowX) * Steep) f.Way = Way.Pull;
             if (f.Way != Way.Pull || up < FlickFrom) return;
             f.Way = Way.Done;
             _touched.Flicked(f.Place.Column);
