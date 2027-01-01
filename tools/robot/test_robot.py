@@ -285,6 +285,16 @@ class Machine(unittest.TestCase):
             with self.assertRaises(machine.Broken): machine.commit_of(temp)
             file.write_text("a" * 40 + "\n"); self.assertEqual("a" * 40, machine.commit_of(temp))
 
+    def test_the_app_finds_the_folders_in_which_it_keeps_its_key(self):
+        app = """import os, socket, sys
+home = os.environ["HOME"]
+if all(map(os.path.isdir, (os.environ["XDG_CONFIG_HOME"], os.environ["XDG_DATA_HOME"], os.environ["XDG_CACHE_HOME"], home + "/.local/share", home + "/.config"))):
+    socket.create_connection(("127.0.0.1", int(sys.argv[sys.argv.index("-robot") + 1]))).recv(1)
+"""
+        with tempfile.TemporaryDirectory() as temp, machine.Machine(temp, 1080, 1920) as here:
+            _, lines = here.app([sys.executable, "-c", app], temp, False)
+            self.assertEqual(1, len(lines)); lines[0].close()
+
     def test_it_speaks_as_the_app_does(self):
         """The same words on both sides: a wrong one shows only when the real app runs."""
         runner = (HERE.parents[1] / "client/Assets/Game/Robot/RobotRunner.cs").read_text()
