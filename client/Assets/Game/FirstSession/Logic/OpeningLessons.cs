@@ -37,6 +37,9 @@ namespace Game.FirstSession
         /// <summary>In ticks. From the tap of the last lesson until he is free, so that he sees the giant break.</summary>
         private const int SeesItBreak = 60;
 
+        /// <summary>In seconds. All that flies has gone before that; if something ever stayed, the lesson still comes. Counted while the display runs: as long as he reads a card or a cut-in holds the time, nothing can fly away.</summary>
+        internal const float LongestClear = 3;
+
         /// <summary>In milliseconds of the fight. The longest way from one lesson to the next is about a third of it.</summary>
         private const int LongestBetween = 30_000;
 
@@ -48,6 +51,7 @@ namespace Game.FirstSession
         private float _since;
         private int _freeFrom = -1, _lastTap, _heard, _inVain, _between;
         private bool _touches, _isArtsToCome; // the lesson of the Arts has ended with a swipe, and the hero has not begun yet
+        private float _clears; // so long already the field is being cleared for the next lesson. 0: it is not
 
         public OpeningLessons(Overlay overlay, OpeningFile file, StringTable words)
         {
@@ -66,6 +70,7 @@ namespace Game.FirstSession
             if (!_isArtsToCome || column != _columns[(int)Lesson.Arts] || Fight.IsOver) return;
             _isArtsToCome = false;
             if (Now != Lesson.Break || Waits || _freeFrom >= 0) return; // he is past it, and breaks the giant
+            (_clears, Fight.Clock.RunsOut) = (0, false); // the field was being cleared for the next one
             (Now, _since, _between) = (Lesson.Arts, 0, Fight.State.Tick);
         }
 
@@ -75,7 +80,11 @@ namespace Game.FirstSession
         public Lesson Now { get; private set; }
 
         /// <summary>The fight stands still until he has done it.</summary>
-        public bool Waits { get; private set; }
+        public bool Waits
+        {
+            get => _overlay.Hands.IsTaught;
+            private set => _overlay.Hands.IsTaught = value;
+        }
 
         /// <summary>Another one: what Layout says has other parts now.</summary>
         public (Lesson, bool, bool, bool) Shown => (Now, Waits, Helps, IsPaused);
@@ -101,6 +110,11 @@ namespace Game.FirstSession
             _since += seconds;
             if (Fight.IsOver) Go(Lesson.Free);
             if (_isArtsToCome && _overlay.Mine[_columns[(int)Lesson.Arts]].Unit.Action is { Phase: not ActionPhase.None, Slot: >= ActionSlot.Arts and <= ActionSlot.SuperArts }) _isArtsToCome = false;
+            if (_clears > 0)
+            {
+                Clear(seconds);
+                return;
+            }
             if (Now == Lesson.Free)
             {
                 Help();
@@ -115,7 +129,6 @@ namespace Game.FirstSession
                 else if (!CanBeDone()) Waits = false; // it comes again as soon as it can be: a fight that stands still for something that no touch can do would stand for ever
                 else
                 {
-                    Fight.Clock.Set(Hold.Reading, true); // again: who has read the text of a card has let go of it
                     Assist();
                 }
                 if (!Waits) Fight.Clock.Set(Hold.Reading, _overlay.Hands.Reading.Kind != PlaceKind.None);
@@ -125,11 +138,27 @@ namespace Game.FirstSession
                 if (Fight.State.Tick >= _freeFrom) Go(Lesson.Free);
             }
             else if (Fight.State.Tick - _between > Ticks(LongestBetween)) Go(Lesson.Free); // its moment does not come any more, and the cards are dark as long as he waits for it
-            else if (IsTime())
+            else if (IsTime()) Clear(seconds);
+        }
+
+        /// <summary>
+        /// First no tick comes any more and all that flies ends by itself: the fire of the blow before, its numbers, the words over our heads. Only then the time stands, for he shall see whom he strikes
+        /// as long as he reads. Before, the fire of the skill stood over the giant through the whole lesson.
+        /// </summary>
+        private void Clear(float seconds)
+        {
+            var isNew = _clears == 0;
+            // At least one picture goes by: what the last tick brought is on the glass only then.
+            if (!Fight.IsOver && (isNew || (Fight.HasFlying && _clears < LongestClear)))
             {
-                (Waits, _since, _inVain, _touches) = (true, 0, 0, false);
-                Fight.Clock.Set(Hold.Reading, true);
+                if (!Fight.Clock.IsHeld) _clears += Math.Max(.001f, seconds);
+                Fight.Clock.RunsOut = true;
+                return;
             }
+            (_clears, Fight.Clock.RunsOut) = (0, false);
+            if (Fight.IsOver) return;
+            (Waits, _since, _inVain, _touches) = (true, 0, 0, false);
+            Fight.Clock.Set(Hold.Reading, true);
         }
 
         /// <summary>Its skill or its Arts: either of them ends the lesson.</summary>
@@ -152,12 +181,14 @@ namespace Game.FirstSession
         private bool IsTime()
         {
             if (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None || _overlay.Hands.RefusalOf(Column, Slot) != ActionRefusal.None) return false;
+            // An ability of somebody that still has a blow to come would stand in its middle, with all its fire.
+            if (!_overlay.Mine.All(f => f.Unit.Action.Phase == ActionPhase.None || f.Unit.Action.Slot == ActionSlot.Basic)) return false;
             return Now switch
             {
                 Lesson.Skill => Fight.State.Tick >= Ticks(_file.FirstLessonMs),
                 Lesson.Arts => true, // the gauge is full
                 // It is about to strike, and the blow before has landed: now one skill breaks it.
-                _ => _giant.Unit.Break.Orbs >= Fight.Rules.Break.OrbsToCast && _overlay.Mine.All(f => f.Unit.Action.Phase == ActionPhase.None || f.Unit.Action.Slot == ActionSlot.Basic),
+                _ => _giant.Unit.Break.Orbs >= Fight.Rules.Break.OrbsToCast,
             };
         }
 
@@ -217,7 +248,7 @@ namespace Game.FirstSession
             foreach (var e in Lights()) yield return e;
             var word = TextIds.Lesson + Now.ToString().ToLowerInvariant();
             // The card may say Arts by itself. When it is the tap that counts, it says that.
-            if (Now != Lesson.Arts || Helps) yield return Make.Part("Tap", "name-plate", "bottom", x - 4, CardY - 24, CardWidth + 8, 84, e => (e.Text, e.Role, e.Tint) = (_words.Text(TextIds.LessonTap), "section", "title"));
+            if (Now != Lesson.Arts || Helps) yield return TapPlate(Column, _words.Text(TextIds.LessonTap));
             // As high as the second row of items: it covers whole ones and cuts none.
             yield return Make.Part("Say", "panel", "bottom", 10, 1890, 1060, 160);
             yield return Make.Text("Say/Word", "bottom", 46, 1902, 980, 60, _words.Text(word), "section");
@@ -225,26 +256,32 @@ namespace Game.FirstSession
         }
 
         /// <summary>What moves while it waits: the frame of the card breathes, and a sign shows what the finger does. CoachScreen paints these anew for each picture.</summary>
-        public IEnumerable<Element> Lights()
+        public IEnumerable<Element> Lights() => LightsOn(Column, Now == Lesson.Arts && !Helps, Still, _since);
+
+        /// <summary>The word over the card that is to be tapped.</summary>
+        internal static Element TapPlate(int column, string word) => Make.Part("Tap", "name-plate", "bottom", CardX + CardStep * column - 4, CardY - 24, CardWidth + 8, 84, e => (e.Text, e.Role, e.Tint) = (word, "section", "title"));
+
+        /// <param name="isSwipe">The finger goes up. Else it taps.</param>
+        internal static IEnumerable<Element> LightsOn(int column, bool isSwipe, bool isStill, float since)
         {
-            var x = CardX + CardStep * Column;
-            var grow = Still ? 6 : 6 + 7 * (float)Math.Sin(_since * Math.PI * 2 / 1.1);
+            var x = CardX + CardStep * column;
+            var grow = isStill ? 6 : 6 + 7 * (float)Math.Sin(since * Math.PI * 2 / 1.1);
             yield return Make.Part("Frame", "art", "bottom", x - grow, CardY - 34 - grow, CardWidth + 2 * grow, CardHigh + 34 + 2 * grow, e => (e.Art, e.Tint) = ("edge_chosen", "ready"));
             var middle = x + CardWidth / 2;
-            if (Now == Lesson.Arts && !Helps)
+            if (isSwipe)
             {
                 // Three arrows one after the other go up along the right side of the card and out over it, as the finger does. Its face and its word stay free.
                 for (var i = 0; i < 3; i++)
                 {
-                    var age = Still ? .3f + .3f * i : (_since + .22f * i) % 1.1f / 1.1f;
+                    var age = isStill ? .3f + .3f * i : (since + .22f * i) % 1.1f / 1.1f;
                     var size = 40 + 44 * (float)Math.Sin(Math.PI * Math.Min(1, age));
                     yield return Make.Part("Finger/" + (i + 1), "art", "bottom", x + CardWidth - 34 - size / 2, CardY + 250 - 330 * age - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
                 }
             }
             else
             {
-                var way = Still ? .7f : Math.Min(1, _since % 1.1f / .7f);
-                var size = Still || _since % 1.1f < .7f ? 50 + 90 * way : 2;
+                var way = isStill ? .7f : Math.Min(1, since % 1.1f / .7f);
+                var size = isStill || since % 1.1f < .7f ? 50 + 90 * way : 2;
                 yield return Make.Part("Finger", "art", "bottom", middle - size / 2, CardY + 130 - size / 2, size, size, e => (e.Art, e.Tint) = ("tap_ring", "ready"));
             }
         }

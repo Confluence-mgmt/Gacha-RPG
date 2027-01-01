@@ -4,7 +4,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "phone")]
-import check_game, first_session, machine, play, test_phone  # test_phone: a made-up login and key, put together there so that no text in the repo looks like one
+import check_game, first_session, long_session, machine, play, test_phone  # test_phone: a made-up login and key, put together there so that no text in the repo looks like one
 
 PROGRAM = b"\x7fELF\2\1\1" + bytes(9) + b"\3\0" + (62).to_bytes(2, "little") + bytes(40)
 MAIL, KEY = test_phone.LOGIN["UNITY_EMAIL"], test_phone.KEY
@@ -126,7 +126,7 @@ def first_days():
         "Portal": {"ways": {"Chances": "Chances", "Go": "Closed portal"}}, "Chances": {"ways": {"Close": "Portal"}}, "Closed portal": {"ways": {"Open": "Opens"}}, "Opens": {"ways": {"Close": "All eleven"}}, "All eleven": {"ways": {"Close": "Keep"}},
         "Keep": {"ways": {"Go": "Sure to keep"}}, "Sure to keep": {"ways": {"Yes": "TeamView"}}, "TeamView": {"ways": {"Go": "Story before 1-1"}}, **battle("1-1", "Home / LevelView"),
         "Home / LevelView": {"ways": {"Go": "Home / WearView"}}, "Home / WearView": {"ways": {"Go": "Home / TeamView 2"}}, "Home / TeamView 2": {"ways": {"Go": "Story before 1-2"}}, **battle("1-2", "Home / TeamView 3"),
-        "Home / TeamView 3": {"ways": {"Go": "Story before 1-3"}}, **battle("1-3", "Home / HomePage"), "Home / HomePage": {"ways": {"Continue": None}},
+        "Home / TeamView 3": {"ways": {"Go": "Story before 1-3"}}, **battle("1-3", "Home / AutoView"), "Home / AutoView": {"ways": {"Go": "Home / HomePage"}}, "Home / HomePage": {"ways": {"Continue": None}},
     }
 
 
@@ -164,6 +164,32 @@ class Play(unittest.TestCase):
         names = [file.name for file in sorted((out / "pictures").iterdir())]
         for wanted in ("lesson-Arts", "1-3-is-over", "home"): self.assertTrue(any(wanted in name for name in names), wanted)
 
+    def test_the_long_script_skips_no_hero_and_then_hands_over(self):
+        pages = first_days()
+        pages["Opens / RevealPopUp"] = {"ways": {"Close": "Skipped"}, "wait": "Keep"}
+        pages["Closed portal"] = {"ways": {"Open": "Opens / RevealPopUp"}}
+        with unittest.mock.patch.object(play, "by_hand") as handed: green, report, taps, _ = self.play(pages, script="long_session")
+        self.assertTrue(green, report)
+        self.assertEqual(1, handed.call_count)
+        self.assertNotIn("Skipped", taps)
+
+    def test_nobody_looks_while_a_fight_is_put_up(self):
+        """A look in that moment ended the robot in the app of 1 January 2027."""
+        told, ask = [], play.Player.ask
+        def asks(player, order): told.append(order); return ask(player, order)
+        def steps(p): p.until("In"); p.do("tap 50 22"); p.look()
+        pages = {"first": "Home", "Home": {"ways": {"In": "Battle"}}, "Battle": {"ways": {"Menu": None}}}
+        with unittest.mock.patch.object(play.Player, "ask", asks): green, report, *_ = self.play(pages, self.script(steps))
+        self.assertTrue(green, report)
+        at = told.index("tap 50 22"); self.assertEqual(["wait 5000", "look"], told[at + 1:at + 3])
+
+    def test_whoever_reads_needs_time_for_each_word(self):
+        page = lambda text: {"layouts": [{"screen": "s", "layout": {"elements": [{"text": text}]}}, {"screen": "other", "layout": {"text": "not in front"}}]}
+        way = {"screen": "s", "id": "Go"}
+        self.assertEqual(long_session.LOOKS + 3 * long_session.WORD, long_session.reading(page("one two three"), way))
+        self.assertEqual(long_session.MOST, long_session.reading(page("word " * 200), way))
+        self.assertEqual(long_session.DIGIT, long_session.reading(page("one"), {"screen": "s", "id": "year-1"}))
+
     def test_each_step_that_leads_nowhere_is_a_dead_end(self):
         for page, gone in (("Lesson 2", "swipe"), ("Starter", "ways"), ("Home / EndPage 1-2", "ways")):
             with self.subTest(page):
@@ -182,6 +208,28 @@ class Play(unittest.TestCase):
         pages = first_days(); pages["Lesson 2"]["drag"] = "Lesson 2, in vain"; pages["Lesson 2, in vain"] = pages["Lesson 2"] | {"drag": "Between 2"}
         green, report, taps, _ = self.play(pages, hand="mouse")
         self.assertTrue(green, report); self.assertEqual(2, taps.count("the card, up"))
+
+    def test_the_first_fight_is_played_with_each_hand(self):
+        for hand, lesson, tried in (("thumb", {"swipe": "Between 2"}, "swipe 40 150 40 130 150"), ("mouse", {"drag": "Between 2"}, "drag 40 150 40 130 600 900"), ("tap", {"tap": "Between 2"}, "tap 40 150")):
+            with self.subTest(hand):
+                pages = first_days(); del pages["Lesson 2"]["swipe"]; pages["Lesson 2"] |= lesson
+                green, report, taps, out = self.play(pages, script="first_fight", hand=hand)
+                self.assertTrue(green, report); self.assertIn(f", with a {hand}", report)
+                self.assertRegex(taps, rf"{tried} +the card, up +Lesson 2  ->  Between 2"); self.assertNotIn("Hero/u08", taps)
+                self.assertTrue(list((out / "pictures").glob("*first-fight-is-over.png")))
+
+    def test_a_first_fight_after_which_nothing_comes_is_red(self):
+        """Four ways to be stuck once the lessons are done. The first session goes the same way."""
+        stuck = {
+            "the fight never ends": {"Auto": {"fight": first_days()["Auto"]["fight"]}},
+            "a window about trouble": {"Auto": first_days()["Auto"] | {"wait": "Trouble"}, "Trouble": {"ways": {"Again": None}}},
+            "an empty page": {"Won": {}},
+            "it is over and stays": {"Auto": first_days()["Auto"] | {"wait": "Over"}, "Over": {"fight": first_days()["Auto"]["fight"] | {"over": True}}},
+        }
+        for script, name in [*(("first_fight", name) for name in stuck), ("first_session", "an empty page")]:
+            with self.subTest(script=script, name=name):
+                green, report, *_ = self.play(first_days() | stuck[name], script=script)
+                self.assertFalse(green, report); self.assertIn("DEAD END", report)
 
     def test_a_page_with_nothing_on_it_is_one(self):
         pages = first_days(); pages["Portal"]["ways"] = {}

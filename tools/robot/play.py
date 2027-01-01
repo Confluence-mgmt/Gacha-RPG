@@ -132,7 +132,7 @@ def report(out, size, script, hand, why, began, player=None, hello=None, shown=(
 
 def main():
     words = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    words.add_argument("game", type=Path); words.add_argument("--size", default=SIZES[0]); words.add_argument("--script", default="first_session"); words.add_argument("--by-hand", action="store_true"); words.add_argument("--hand", choices=("thumb", "mouse"), default="thumb")
+    words.add_argument("game", type=Path); words.add_argument("--size", default=SIZES[0]); words.add_argument("--script", default="first_session"); words.add_argument("--by-hand", action="store_true"); words.add_argument("--hand", choices=("thumb", "mouse", "tap"), default="thumb")
     words.add_argument("--out", type=Path); words.add_argument("--pictures", type=int, default=30); words.add_argument("--no-film", action="store_true")
     asked = words.parse_args()
     sizes = SIZES if asked.size == "all" else (asked.size,)

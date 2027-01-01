@@ -15,6 +15,7 @@ that is made for more than the team's level it leads to Auto equip first, once f
 | `Grow` | one level with the books, then one item that fits | `LevelView`, `WearView` | both |
 | `LaterStages` | the same page as before 1-1, for 1-2 and 1-3 | `TeamView` | both wins |
 | `Home` | nothing, it passes by itself | `PassView` | itself |
+| `Finished` | once: what Auto does | `AutoView` | its button |
 
 - **Home** asks `HomePage.Session` whether the session runs, and shows nothing until phone or server has said it. So a new player never sees Home for a moment.
 - **Continue** on Home is the place `Continue` (`SessionPlaces`): the stage of `NextInfo`, whatever its kind. It is there for every player, for ever.
@@ -43,14 +44,23 @@ blow and the Break bar of that file, and the gauges fill faster. Only the phone 
 same tick for everybody: Skill at 2 s, Arts when the gauge is full, Break when the five orbs are full and the giant is about to strike.
 
 A lesson holds the clock (`Hold.Reading`), leaves one card bright and lets the player touch the real one. The sentence lies under the cards, never over the card, the giant or its
-bars. Afterwards the fight is his. Who taps nothing for 8 s gets Auto, and after 45 s everybody does: so it ends after 78 to 100 s, however one plays, and nobody loses it
+bars. **It waits with a clean field** (T-266): first no tick comes any more while the display runs on (`FightClock.RunsOut`) and all that flies ends (`Fight.HasFlying`), and only then the time stands
+(`CleanLessonTests`). Afterwards the fight is his. Who taps nothing for 8 s gets Auto, and after 16 s everybody does: so the giant falls about 20 s after the lessons, and nobody loses it
 (`OpeningFightTests.NobodyLosesIt`, seven kinds of players). The heroes are not awakened there: so there is one Arts, and the two higher ones are still to come.
+
+## The three battles after it (T-266)
+
+They are led by hand: `TeamView` starts them without Auto, and `AutoView` explains it after the third one. Whoever does nothing would lose them, so `FirstFightHints` lights a card that can do something
+after 4 s, and turns Auto on after 15 s, also for whoever taps now and then and lets 11 s go by in all, each wait counted from its fourth second on (`FirstFightsTests.ByHandNobodyIsLost`). An empty place for an item says what belongs there (`Overlay.EmptyPlace`).
+
+**A team stands there painted**, all on one line and true to each other: `Stand` knows the size of each head. A new hero needs a line there (`TeamStageTests`). Halden's own picture is an arch, so he has
+`whole_u14`, cut out of his key picture by `Preview~/whole.py`.
 
 ## Pictures
 
 Unity makes a picture of each page for every change: `first-*` in `client/ci/screens.txt`.
 
-`Preview~/figures.py` enlarges our own battle stills. Tamsin (`u06`) has none: she stands there as her own shadow out of `art-src/outlines`, until she is painted. See the pages without Unity: run
+`Preview~/figures.py` enlarged our own battle stills for these pages; since T-266 everybody stands here painted. Tamsin (`u06`) has none: she stands there as her own shadow out of `art-src/outlines`, until she is painted. See the pages without Unity: run
 `ScreenshotTests`, copy the pictures of `Menu/` and `Home/` and `SummonScreens/` beside those of a copy of the look, then `UiKit/Preview~/preview.mjs shots <folder>`.
 
 ## How long it takes
