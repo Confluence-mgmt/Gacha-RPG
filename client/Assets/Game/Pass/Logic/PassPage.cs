@@ -130,10 +130,10 @@ namespace Game.Pass
 
             y += PictureHigh + Gap;
             yield return Make.Part("FreeHead", "name-plate", "top", FreeX, y + 4, 310, 76, e => (e.Text, e.Role) = (words.Text(TextIds.Free), "section"));
-            // The arrows stand beside what they turn.
-            yield return Make.Part(Before, "icon-button", "top", 348, y, 84, 84, e => (e.Icon, e.Tint) = ("before", Page > 0 ? null : "off"));
+            // The arrows stand beside what they turn. At an end there is none: no button takes a tap for nothing.
+            if (Page > 0) yield return Make.Part(Before, "icon-button", "top", 348, y, 84, 84, e => e.Icon = "before");
             yield return Make.Text("Pages", "top", 440, y + 16, 200, 52, words.Text(TextIds.Pages, ("from", Page * OnAPage + 1), ("to", Math.Min(steps, (Page + 1) * OnAPage))), "label", "center");
-            yield return Make.Part(Next, "icon-button", "top", 648, y, 84, 84, e => (e.Icon, e.Tint) = ("next", Page < Pages - 1 ? null : "off"));
+            if (Page < Pages - 1) yield return Make.Part(Next, "icon-button", "top", 648, y, 84, 84, e => e.Icon = "next");
             yield return Make.Part(PaidHead, "name-plate", "top", 746, y + 4, 310, 76, e => (e.Text, e.Role) = (season.HasPaidRow ? words.Text(TextIds.Paid) : null, "section"));
             if (season.HasPaidRow) yield break;
             yield return Make.Part(PaidHead + "/Lock", "art", "top", 766, y + 16, 52, 52, e => e.Art = "icon_lock");

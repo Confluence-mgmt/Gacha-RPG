@@ -78,9 +78,9 @@ namespace Game.Pass.Tests
             Assert.AreEqual("16 17 18 19 20", stand.Steps());
             Assert.AreEqual("16 to 20", stand.Menu.Part("Pages").Text);
             for (var i = 0; i < 5; i++) stand.Tap("Before");
-            Assert.AreEqual(("1 2 3 4 5", "off"), (stand.Steps(), stand.Menu.Part("Before").Tint));
+            Assert.AreEqual(("1 2 3 4 5", false, true), (stand.Steps(), stand.Menu.Has("Before"), stand.Menu.Has("Next")));
             for (var i = 0; i < 9; i++) stand.Tap("Next");
-            Assert.AreEqual(("26 27 28 29 30", "off"), (stand.Steps(), stand.Menu.Part("Next").Tint));
+            Assert.AreEqual(("26 27 28 29 30", true, false), (stand.Steps(), stand.Menu.Has("Before"), stand.Menu.Has("Next")));
         }
 
         [Test]
