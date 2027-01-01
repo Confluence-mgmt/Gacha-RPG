@@ -9,6 +9,7 @@ using Game.UiKit;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Element = Game.Sim.Element;
+using Piece = Game.Impact.Piece;
 
 namespace Game.SummonScreens
 {
