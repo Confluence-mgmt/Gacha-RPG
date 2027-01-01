@@ -133,6 +133,35 @@ namespace Game.Client.Tests
             StringAssert.Contains("unity: NOT to its end: PlayMode-Game.A.Tests, crashed at Game.A.Two. ", run.Text);
         }
 
+        /// <summary>
+        /// The report says 2 tests and all of them passed, and the log says that 70 were asked for: somebody fell out on the way. Green and "ran to its end" until the review of PR 396.
+        /// A suite that does not say how many it was asked for cannot be believed either.
+        /// </summary>
+        [TestCase(70, "reported 2 of the 70 tests that it was asked to run")]
+        [TestCase(1, "reported 2 of the 1 tests that it was asked to run")]
+        [TestCase(-1, "does not say how many tests it was asked to run")]
+        public void AReportWithoutAllTestsIsRed(int asked, string words)
+        {
+            foreach (var mode in new[] { "PlayMode-Game.A.Tests", "EditMode", "PlayMode-Game.A.Tests-Pictures" })
+            {
+                var pictures = mode.EndsWith("Pictures", StringComparison.Ordinal);
+                var run = Run(mode, Good, 0, asked: asked, screen: pictures ? "" : null);
+                Assert.AreEqual(1, run.Code, run.Text);
+                StringAssert.Contains($"{(pictures ? "pictures" : "unity")}: NOT to its end: {(pictures ? "PlayMode-Pictures-1" : mode)}, {words}\n", run.Text);
+                StringAssert.Contains(pictures ? "pictures: 0 of 1 suites" : "unity: 2 of 3 suites", run.Text);
+            }
+            if (asked == 70) StringAssert.Contains("unity: 2 of 3 suites ran to their end, 6 of 74 tests passed\n", Run("PlayMode-Game.A.Tests", Good, 0, asked: asked).Text);
+        }
+
+        /// <summary>Two that hung were left out of the last start, and it was asked for the two others only. All four count.</summary>
+        [Test]
+        public void WhoWasLeftOutIsNotMissedTwice()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, hangs: "Two Three");
+            StringAssert.Contains("unity: 2 of 3 suites ran to their end, 6 of 8 tests passed\n", run.Text);
+            StringAssert.DoesNotContain("asked to run", run.Text);
+        }
+
         /// <summary>A red test is no crash: it has a report.</summary>
         [Test]
         public void ARedTestIsNoCrash() => StringAssert.DoesNotContain("CRASHED", Run("PlayMode-Game.A.Tests", Bad, 2).Text);
@@ -144,7 +173,7 @@ namespace Game.Client.Tests
             string[] Last(string text, int lines) => text.TrimEnd('\n').Split('\n').TakeLast(lines).ToArray();
             CollectionAssert.AreEqual(new[] { "unity: 3 of 3 suites ran to their end, 6 of 6 tests passed" }, Last(Run("none", Good, 0).Text, 1));
 
-            var crashed = Run("PlayMode-Game.A.Tests", null, 139, log: "tests there are: 70\ntest begins: Game.A.One\ntest begins: Game.A.Two");
+            var crashed = Run("PlayMode-Game.A.Tests", null, 139, log: "test begins: Game.A.One\ntest begins: Game.A.Two", asked: 70);
             CollectionAssert.AreEqual(new[]
             {
                 "unity: 2 of 3 suites ran to their end, 4 of 74 tests passed",
@@ -153,8 +182,8 @@ namespace Game.Client.Tests
             }, Last(crashed.Text, 3));
 
             // How many there are is not known when Unity did not come that far.
-            StringAssert.Contains("unity: NOT to its end: PlayMode-Game.A.Tests, ended with 1 and left no report. 0 of its unknown number of tests began\n", Run("PlayMode-Game.A.Tests", null, 1).Text);
-            StringAssert.Contains("unity: 2 of 3 suites ran to their end, 4 of more than 4 tests passed\n", Run("PlayMode-Game.A.Tests", null, 1).Text);
+            StringAssert.Contains("unity: NOT to its end: PlayMode-Game.A.Tests, ended with 1 and left no report. 0 of its unknown number of tests began\n", Run("PlayMode-Game.A.Tests", null, 1, asked: -1).Text);
+            StringAssert.Contains("unity: 2 of 3 suites ran to their end, 4 of more than 4 tests passed\n", Run("PlayMode-Game.A.Tests", null, 1, asked: -1).Text);
 
             // One that hung was left out, and then the rest ran: that is not all of it either.
             var hung = Run("PlayMode-Game.A.Tests", Good, 0, hangs: "Two");
@@ -629,7 +658,7 @@ namespace Game.Client.Tests
             const string Report = @"<test-run passed='4' failed='0'>
 <test-case result='Passed' fullname='Game.A.Tests.ASceneTests.HomePicture' duration='6.0'/><test-case result='Passed' fullname='Game.A.Tests.ASceneTests.ShopPicture' duration='14.0'/>
 <test-case result='Failed' fullname='Game.A.Tests.ASceneTests.BrokenPicture' duration='0.5'/><test-case result='Passed' fullname='Game.UiKit.Tests.ScreenshotTests.Gallery(0)' duration='90.0'/></test-run>";
-            var run = Run("PlayMode-Game.A.Tests-Pictures", Report, 0, screen: "", latest: 1000);
+            var run = Run("PlayMode-Game.A.Tests-Pictures", Report, 0, screen: "", latest: 1000, asked: 4);
             Assert.AreEqual(0, run.Code, run.Text);
             var said = System.Text.RegularExpressions.Regex.Match(run.Text, @"pictures: a screen costs 10\.0 s in all its sizes \(2 screens, the dearest 14\.0 s: ShopPicture\), the gallery 90 s, (\d+) starts? of Unity\n(?:pictures: measured, .*\n)*pictures: room for (\d+) screens more: nothing new starts after 1000 s\n");
             Assert.IsTrue(said.Success, run.Text);
@@ -711,7 +740,7 @@ namespace Game.Client.Tests
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
         /// breaks: so many starts of that call end with 1 and leave only this log: says. With "a report" in it they leave one too.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0, int first = 2, int slow = 0, string red = "", int breaks = 0, string says = "", bool busy = false, string? before = null)
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0, int first = 2, int slow = 0, string red = "", int breaks = 0, string says = "", bool busy = false, string? before = null, int asked = 2)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -772,7 +801,10 @@ echo ""$name"" >> {temp}/starts
 # It hangs before any test, the first times that this assembly starts.
 if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
 if [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {breaks} ]; then sleep {slow}; cat {temp}/says > ""$log""; ! grep -q 'a report' {temp}/says || cat {temp}/bad.xml > ""$xml""; exit 1; fi
+# As Assets/Editor/Tests/SaysWhichTest.cs. The one that the test is about says what the test wants.
+count=2; if [ $name = {mode} ] || [ $mode = {mode} ]; then count={asked}; fi
 cat {temp}/log > ""$log""
+if [ $mode != settings ] && [ $count != -1 ] && ! grep -q '^tests there are' ""$log""; then echo ""tests there are: $count"" >> ""$log""; fi
 [ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home, way 4.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: page 8.00 s, shop, way 5.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: fight 12.50 s, impact-arts, way 9.00, tall 1.50, small 1.00, tablet 1.00' >> ""$log""
 if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi

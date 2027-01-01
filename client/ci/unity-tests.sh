@@ -20,7 +20,7 @@ said=Library/suites.txt
 [ "$what" != tests ] || rm -f "$said"
 plan=() told=
 declare -A end_of=() words_of=() out_of=() last_log=()
-# ended <suite> <kind> [words] [tests that were left out]. whole: it ran to its end, also when tests are red. without: all but some. open: what began is counted. cut, none: no more is known.
+# ended <suite> <kind> [words] [tests that were left out]. whole: it ran to its end, also when tests are red. without: all but some. short: its report does not hold all. open: what began is counted. cut, none: no more is known.
 ended() { end_of[$1]=$2 words_of[$1]=${3:-} out_of[$1]=${4:-0}; }
 tell() {
   [ -z "$told" ] && [ "${#plan[@]}" -gt 0 ] || return 0
@@ -34,15 +34,16 @@ whole = passed = there = 0
 more, missing = False, []
 rows = [line.rstrip("\n").split("\t") for line in open(sys.argv[1], encoding="utf-8")]
 for name, kind, words, out, log in rows:
-    if kind in ("whole", "without"):
+    if kind in ("whole", "without", "short"):
         try:
             root = ET.parse(log + ".xml").getroot()
             good, every = int(root.get("passed", 0)), int(root.get("total") or sum(int(root.get(k, 0)) for k in ("passed", "failed", "skipped", "inconclusive")))
         except (OSError, ValueError, ET.ParseError): kind, words = "open", "its report cannot be read."
         else:
-            passed, there = passed + good, there + every + int(out)
+            asked = re.findall(r"^tests there are: (\d+)$", open(log, encoding="utf-8", errors="replace").read(), re.M)
+            passed, there, more = passed + good, there + max(every, int(asked[-1]) if asked else 0) + int(out), more or not asked
             if kind == "whole": whole += 1; continue
-    if kind != "without":
+    if kind not in ("without", "short"):
         try: text = open(log, encoding="utf-8", errors="replace").read()
         except OSError: text = ""
         began, known = len(re.findall(r"^test begins: ", text, re.M)), re.findall(r"^tests there are: (\d+)$", text, re.M)
@@ -206,6 +207,13 @@ tests() {
         ended "$suite" open "ended with $code and left no report."
       else
         read_report "$log/$name.xml" || red=1
+        local short; short=$(missed "$log/$name")
+        if [ "$short" ]; then
+          red=1
+          echo "unity: $name $short"
+          ended "$suite" short "${minus:+$minus. It }$short" "$again"
+          return 0
+        fi
         if [ "$minus" ]; then ended "$suite" without "$minus" "$again"; else ended "$suite" whole; fi
       fi
       return 0
@@ -234,6 +242,17 @@ tests() {
     again=$((again + 1)) number=$((number + 1)); name="${name%-again*}-again$number"
     echo "unity: once more without $last"
   done
+}
+# missed <log>: says so when the report beside it does not hold as many tests as the call was asked to run (Editor/Tests/SaysWhichTest.cs counts them in
+# Unity). A test that fell out on the way is red for nobody, and the rest looks whole. Without that line nobody can tell, so that is a fault too.
+missed() {
+  local asked got
+  asked=$(sed -n 's/^tests there are: \([0-9][0-9]*\)$/\1/p' "$1" | tail -n 1)
+  [ "$asked" ] || { echo "does not say how many tests it was asked to run"; return 0; }
+  got=$(python3 -I -c 'import sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+print(r.get("total") or sum(int(r.get(k, 0)) for k in ("passed", "failed", "skipped", "inconclusive")))' "$1.xml" 2> /dev/null) || return 0 # broken: read_report said so
+  [ "$got" = "$asked" ] || echo "reported $got of the $asked tests that it was asked to run"
 }
 # A run without tests also ends well, so the report must name some.
 read_report() {
