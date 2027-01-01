@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import by_code, film, plays
-WIDE, HIGH, K = 760, 790, 2     # of one moment
+WIDE, HIGH, K = 900, 790, 2     # of one moment
 FAR = ("u05", "u08", "u14", "u15", "u02")        # they strike from where they stand
 
 
@@ -21,15 +21,14 @@ def moments(unit):
     def winds(name): t = p[name].hits[0]; return max(0, [k for k in p[name].keys if k["at"] < t][-1]["at"] - .1)
     highest = max((k for k in p["arts"].keys if not k.get("out")), key=lambda k: (k["up"], k["arc"]))
     top = highest["at"] + (highest["go"] if highest["up"] else highest["go"] / 2)
-    middle = p["super_arts"].hits[len(p["super_arts"].hits) // 2]
     return [("basic, winds up", "basic_1", winds("basic_1")), ("basic, strikes", "basic_1", last("basic_1") + 1), ("second basic, strikes", "basic_2", last("basic_2") + 1), ("Skill, strikes", "skill", last("skill") + 1),
-            ("Arts, highest", "arts", top), ("Arts, last", "arts", last("arts") + 1), ("Super, in the middle", "super_arts", middle + 1), ("is struck", None, 2)]
+            ("Arts, highest", "arts", top), ("Arts, last", "arts", last("arts") + 1), ("Super, last blow", "super_arts", last("super_arts") + 1), ("is struck", None, 2)]
 
 
 def shown(unit, home, play, tick):
     """One moment."""
     film.UNITS = Path(home); file = (Path(home) / unit / "atlas_0.png").stat(); film.ART = ART.setdefault((str(home), file.st_mtime_ns, file.st_size), {}); say, atlas = film.art(unit); near, deep = (300 if unit in FAR else 40), 60
-    x, y = (WIDE - 200, HIGH - 40) if unit in FAR else (WIDE - 300, HIGH - 40); im = Image.new("RGBA", (WIDE, HIGH), (74, 79, 87, 255)); d = ImageDraw.Draw(im); d.rectangle((0, 0, WIDE, y - 70), fill=(59, 69, 92))
+    x, y = (WIDE - 330, HIGH - 40) if unit in FAR else (WIDE - 400, HIGH - 40); im = Image.new("RGBA", (WIDE, HIGH), (74, 79, 87, 255)); d = ImageDraw.Draw(im); d.rectangle((0, 0, WIDE, y - 70), fill=(59, 69, 92))
     near = min(near, (x - 130) // K - deep); left = x - (near + deep) * K; d.rounded_rectangle((left, y - 220, left + deep * K, y), 24, fill=(150, 90, 84))
     if play is None: s, path = say["actions"]["hit"]["sprites"][tick], say["actions"]["hit"]["path"][tick]; at = dict(x=0, up=0, rot=0, flip=0, wide=1, high=1)      # its way lies in the offset already
     else:

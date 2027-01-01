@@ -94,7 +94,7 @@ class Rusk(Hero):
 
     def skill(p):
         p.key(0, "wind", x=24, go=5).key(6, "coil", x=34, go=3).key(10, "roar", x=34, rot=-6, high=1.05).key(17, "coil", x=52, go=5, rot=4)
-        p.blow(0, None, "rush", "deep", {}, dict(way=1, x=12, rot=8), (-14, 0)).home()
+        p.blow(0, None, "rush", "jab", {}, dict(way=1, x=12, rot=8), (-14, 0)).home()
 
     def arts(p):
         p.key(0, "coil", x=18, go=3).key(4, "air", x=60, go=7, arc=34).key(11, "coil", x=64, wide=1.05, high=.93).key(13, "roar", rot=-6).key(18, "coil", x=72, go=5, rot=6)
@@ -386,13 +386,13 @@ class Halden(Hero):
 
     def skill(p):
         p.key(0, "bow", go=0).key(4, "raised", x=10, up=47, go=4, ghosts=4).key(9, "high", x=10, up=52, go=8, ease="even").key(18, "raised", x=10, up=49, go=2)
-        p.blow(0, "draw", "aim", "throw", dict(x=26, up=52), dict(x=-34, up=60), (-12, 0), "still").home("still", arc=0)
+        p.blow(0, "raised", "aim", "high", dict(x=26, up=52), dict(x=-34, up=60), (-12, 0), "high").home("still", arc=0)
 
     def arts(p):
         p.key(0, "bow").key(4, "raised", x=14, up=71, go=5, ghosts=4).key(10, "high", x=14, up=77, go=6, ease="even").key(17, "raised", x=14, up=74, go=2)
-        p.blow(0, "raised", "aim", "high", dict(x=34, up=74), dict(x=-30, up=68), (-11, 0), "still")
-        p.key(33, "raised", x=-120, up=89, go=3, ghosts=4).blow(1, "draw", "aim", "throw", dict(x=-124, up=96), dict(x=-136, up=83), (-7, -6), "still", wind_up=5)
-        p.key(49, "raised", x=-20, up=101, go=3, ghosts=4).blow(2, "draw", "aim", "high", dict(x=-10, up=92), dict(x=-10, up=111), (0, 12), "raised", wind_up=6).home("still", arc=0)
+        p.blow(0, "draw", "aim", "throw", dict(x=34, up=74), dict(x=-30, up=68), (-11, 0), "throw")
+        p.key(33, "raised", x=-120, up=89, go=3, ghosts=4).blow(1, "raised", "aim", "high", dict(x=-124, up=96), dict(x=-136, up=83), (-7, -6), "high", wind_up=5)
+        p.key(49, "raised", x=-20, up=101, go=3, ghosts=4).blow(2, "draw", "aim", "throw", dict(x=-10, up=92), dict(x=-10, up=111), (0, 12), "throw", wind_up=6).home("still", arc=0)
 
     def true_arts(p):
         p.key(0, "bow").key(5, "raised", x=20, up=96, go=5, ghosts=4).key(11, "high", x=20, up=104, go=9, ease="even").key(21, "raised", x=20, up=99, go=2)
@@ -416,8 +416,8 @@ class Sable(Hero):
     poses = dict(back=dict(turn=-30, feet=OFF, lean=3), up=dict(turn=-12, feet=OFF, **{"raise": 14}), reap=dict(turn=40, feet=OFF, lean=-3), wide=dict(turn=66, feet=OFF, lean=-4), deep=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}), high={"raise": 22, "turn": 10, "feet": OFF}, drift=dict(feet=OFF, lean=-2), sink=dict(feet=OFF, lean=3), bow=dict(turn=-14, dip=5, lean=4), final=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}))
 
     def basic_1(p): p.blow(0, "back", "reap", "wide", dict(x=8, up=5, rot=-4), dict(x=-20, up=10, rot=6), ghosts=3).home("drift", arc=3)
-    def basic_2(p): p.blow(0, "wide", "reap", "high", dict(x=18, up=12, rot=7), dict(x=-34, up=12, rot=-9), (-3, 7), ghosts=3).home("drift", arc=0)
-    def basic_3(p): p.blow(0, "up", "reap", "deep", dict(x=22, up=34, rot=-9), dict(x=-44, up=8, rot=9), ghosts=3).home("drift", arc=3)
+    def basic_2(p): p.blow(0, "up", "reap", "deep", dict(x=18, up=12, rot=7), dict(x=-34, up=12, rot=-9), (-3, 7), ghosts=3).home("drift", arc=0)
+    def basic_3(p): p.blow(0, "back", "reap", "wide", dict(x=22, up=34, rot=-9), dict(x=-44, up=8, rot=9), ghosts=3).home("drift", arc=3)
 
     def skill(p):
         p.key(0, "bow", x=5, go=3)
