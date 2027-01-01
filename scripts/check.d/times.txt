@@ -8,18 +8,26 @@
 # GitHub's machines differ by more than two times: the balance tests took 173 s on one and 402 on another, the economy tests 77 to 154 with the same code.
 # So one run says little, and a part has to have room on a slow one.
 # Two fetches of the code that stood still (518 s in job 162001873508, 286 s in 162003665052) are no time of a test and are left out: check.yml ends those now.
+# 1 January 2027 (T-268): config got the tests that look at pictures. Runs 53167563305 (a slow machine: the tests of the config alone took 307 s) and 53168860035.
+# The third is worked out: 175 s in 53161174720, before the change, and 147 for the new steps, as on the slow machine.
+# client-4, client-7, client-8 and client-9: worked out from the times of their classes in 53175850470 (client-4 took 829 there and client-7 673, on slow machines), 53171408217 and
+# 53168860035, when all of it still stood in client-4 and client-7. CleanLessonTests (51 s) was only in the first of them.
+# NOT YET IN THE ROWS: art took 554, 486, 631 and 686 and balance 561, 564 and 560 in runs of this day, more than test_check_parts.py allows (540), before T-268 too. Theirs are
+# from 29 December. They have to be cut.
 rules 211 241 176
-config 189 351 220
+config 500 264 322
 tools 336 427 279
 balance 424 272 421
 art 470 463 326
 client-1 381 372 355
 client-2 157 344 157
 client-3 303 423 397
-client-4 325 256 275
+client-4 435 248 320
 client-5 265 251 228
 client-6 368 277 369
-client-7 194 420 310
+client-7 397 223 212
+client-8 404 283 257
+client-9 426 227 294
 server-1 318 310 383
 server-2 282 375 405
 server-3 374 306 331

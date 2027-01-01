@@ -1,5 +1,5 @@
 """Saving starts no check, and nobody can merge unchecked (T-256). The real scripts on a made-up origin, with a pretend GitHub."""
-import json, os, re, shutil, subprocess, sys, tempfile, unittest
+import fcntl, json, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,8 +19,9 @@ def check(ends="success", parts=PARTS, last="success", run="success", **but):
 # The pretend GitHub. Its memory is a file: pulls, runs (one for each commit), asked, and how a check ends that is asked for: "red_with" names
 # files, and a commit that holds all of them is red. "late" is how many looks the last job of a run stays in the queue.
 GH = r'''#!%s -IS
-import json, os, re, subprocess, sys
+import fcntl, json, os, re, subprocess, sys, time
 home, args = os.environ["HOME_OF_TEST"], sys.argv[1:]
+alone = open(home + "/github.lock", "w"); fcntl.flock(alone, fcntl.LOCK_EX) # until it ends: a test may look or write while a train runs
 mem = json.load(open(home + "/github.json"))
 git = lambda *a: subprocess.run(["git", "-C", home + "/origin", *a], check=True, capture_output=True, text=True).stdout.strip()
 way, fields, path, jq = "GET", {}, "", ""
@@ -68,6 +69,7 @@ def answer():
         mem["pulls"][m[1]] |= fields
         return pull(m[1])
     if path == "pulls":
+        if mem.get("slow"): open(home + "/opening", "w").close(); time.sleep(1)
         n = str(90 + len(mem["pulls"])); mem["pulls"][n] = {"branch": fields["head"], "title": fields["title"]}; return pull(n)
     if m := re.match(r"commits/(\w+)/check-runs", path):
         mem["looks"] = mem.get("looks", 0) + 1
@@ -90,7 +92,8 @@ def answer():
         print("  Failed Some.Tests.Three [3 ms]\n   Expected: 4"); [print("more", i) for i in range(200)]; print("the log of the job"); sys.exit()
     sys.exit("the pretend GitHub does not know " + way + " " + path)
 said = answer()
-json.dump(mem, open(home + "/github.json", "w"))
+with open(home + "/github.new", "w") as new: json.dump(mem, new)
+os.replace(home + "/github.new", home + "/github.json") # in one step: a train that is stopped kills this too
 if said is not None: sys.stdout.write(subprocess.run(["jq", "-r", jq or "."], input=json.dumps(said), check=True, capture_output=True, text=True).stdout)
 ''' % (sys.executable, NAME)
 
@@ -122,9 +125,23 @@ class MergeTests(unittest.TestCase):
 
     def memory(self, **new):
         file = self.home / "github.json"
-        mem = json.loads(file.read_text()) if file.exists() else {}
-        file.write_text(json.dumps({**mem, **new}))
-        return {**mem, **new}
+        with open(self.home / "github.lock", "w") as alone:
+            fcntl.flock(alone, fcntl.LOCK_EX)
+            mem = {**(json.loads(file.read_text()) if file.exists() else {}), **new}
+            if new: self.put(mem)
+            return mem
+
+    def remember_run(self, sha, run):
+        """Adds to what is there now, while a train runs."""
+        with open(self.home / "github.lock", "w") as alone:
+            fcntl.flock(alone, fcntl.LOCK_EX)
+            mem = json.loads((self.home / "github.json").read_text())
+            mem["runs"][sha] = run
+            self.put(mem)
+
+    def put(self, mem):
+        (self.home / "github.new").write_text(json.dumps(mem))
+        os.replace(self.home / "github.new", self.home / "github.json")
 
     def write(self, name, text):
         (self.work / name).parent.mkdir(parents=True, exist_ok=True)
@@ -156,7 +173,7 @@ class MergeTests(unittest.TestCase):
         self.git("add", "-A"); self.git("commit", "-q", "-m", "main moves"); self.git("push", "-q", "origin", "main")
 
     def runs(self, sha, run):
-        self.memory(runs={**self.memory()["runs"], sha: run})
+        self.remember_run(sha, run)
 
     def on_main(self, *names):
         self.git("fetch", "-q")
@@ -292,7 +309,7 @@ class MergeTests(unittest.TestCase):
             self.memory(next=jobs, runs={})
             code, said = self.run_it("ci")
             self.assertEqual(3, code)
-            self.assertIn(f"still in the queue: {19 if jobs['jobs'] else 0} of 20 parts are green", said)
+            self.assertIn(f"still in the queue: {len(PARTS) - 1 if jobs['jobs'] else 0} of {len(PARTS)} parts are green", said)
             self.assertNotIn("Is .github/workflows/check.yml", said)
 
     def test_only_the_newest_commit_of_a_branch_is_checked(self):
@@ -512,6 +529,130 @@ class MergeTests(unittest.TestCase):
         before = self.main()
         code, said = self.train("one", "two")
         self.assertEqual((3, before, 1), (code, self.main(), len(self.memory()["asked"])), said)
+
+    def early(self, text):
+        """Main gets an early look that does this. It runs in the folder of the joined files."""
+        self.write("scripts/early.sh", f'cd "$(dirname "$0")/.."\necho "$PWD" >> "{self.home}/looks"\n{text}\n')
+        self.git("add", "-A"); self.git("commit", "-q", "-m", "an early look"); self.git("push", "-q", "origin", "main")
+
+    def looks(self):
+        """Where the early look ran. None of these folders may be left."""
+        places = (self.home / "looks").read_text().split()
+        self.assertEqual([], [one for one in places if Path(one).exists()])
+        self.assertEqual(1, len(self.git("worktree", "list").splitlines()))
+        return places
+
+    def test_what_is_red_when_joined_stops_the_train_before_the_long_check(self):
+        """T-268. Each alone is fine, and both together are not."""
+        self.early('if [ -f one.txt ] && [ -f two.txt ]; then echo "  Failed EachAssemblyUsesOnlyWhatItMay [9 s]"; exit 1; fi')
+        before = self.main()
+        code, said = self.train("one", "two", "three")
+        self.assertEqual((1, before, []), (code, self.main(), self.memory()["asked"]), said)
+        self.assertEqual(["1", "2", "3"], sorted(self.memory()["pulls"]), "no pull request of its own")
+        self.assertIn("Failed EachAssemblyUsesOnlyWhatItMay", said)
+        self.assertIn("the train stops before the long check", said)
+        self.assertEqual(1, len(self.looks()))
+
+    def test_the_early_look_is_once_and_replaces_nothing(self):
+        self.early("exit 0")
+        code, said = self.train("one", "two", "three", "four", red=[["three"]])
+        self.assertEqual((1, ["one", "two", "four"]), (code, self.on_main("one", "two", "three", "four")), said)
+        self.assertEqual(4, len(self.memory()["asked"]), "the long check as before: " + said)
+        self.assertEqual(1, len(self.looks()))
+
+    def test_an_early_look_that_cannot_run_makes_nobody_guilty(self):
+        self.early("exit 3")
+        code, said = self.train("one", "two")
+        self.assertEqual((3, []), (code, self.memory()["asked"]), said)
+        self.assertNotIn("red", said)
+        self.assertEqual(1, len(self.looks()))
+
+    def waiting(self, *names):
+        """A train whose check never ends, as soon as it waits for it. Gives its process and what it says."""
+        self.memory(next=check(run=None, last=None, rules=None))
+        items = [f"{i}:{self.branch(one, i)}" for i, one in enumerate(names, 1)]
+        said = open(self.home / "said", "w+")
+        self.addCleanup(said.close)
+        train = subprocess.Popen(["bash", ROOT / "scripts/merge-group.sh", "t", *items], cwd=self.work, env={**self.env, "KIT_POLL": "0.2", "KIT_FAR": "999"}, stdout=said, stderr=said)
+        self.addCleanup(train.kill)
+        self.until(lambda: self.memory()["asked"])
+        return train
+
+    def until(self, what):
+        for _ in range(300):
+            if what(): return
+            time.sleep(.1)
+        self.fail("it never came: " + (self.home / "said").read_text())
+
+    def helpers(self):
+        """The scripts of this train that still run: they have its folder in what they were started with."""
+        found = []
+        for one in subprocess.run(["pgrep", "-f", "scripts/merge-pr.sh"], capture_output=True, text=True).stdout.split():
+            try: mine = os.readlink(f"/proc/{one}/cwd") == str(self.work)
+            except OSError: mine = False
+            if mine: found.append(one)
+        return found
+
+    def test_a_train_that_is_stopped_takes_its_half_along(self):
+        """On 1 January 2027 the half of a train that was stopped went on alone, and moved main under the next one (T-268)."""
+        before = self.main()
+        train = self.waiting("one", "two")
+        self.assertNotIn("state", self.memory()["pulls"]["92"])
+        self.assertTrue(self.helpers())
+        train.send_signal(signal.SIGTERM)
+        said = (self.home / "said").read_text
+        self.assertEqual(143, train.wait(20), said())
+        self.assertIn("#92 is closed: the train is stopped", said())
+        pulls = self.memory()["pulls"]
+        self.assertEqual({"1": None, "2": None, "92": "closed"}, {n: one.get("state") for n, one in pulls.items()}, "those of the builders stay open")
+        self.assertEqual([], self.helpers(), "nobody waits for the check any more")
+        self.assertEqual(before, self.main())
+
+    def test_a_train_that_is_stopped_while_it_opens_its_pull_request(self):
+        self.memory(slow=True)
+        items = [f"{i}:{self.branch(one, i)}" for i, one in enumerate(("one", "two"), 1)]
+        with open(self.home / "said", "w") as said:
+            train = subprocess.Popen(["bash", ROOT / "scripts/merge-group.sh", "t", *items], cwd=self.work, env=self.env, stdout=said, stderr=said)
+        self.addCleanup(train.kill)
+        self.until((self.home / "opening").exists)
+        train.send_signal(signal.SIGTERM)
+        said = (self.home / "said").read_text
+        self.assertEqual(143, train.wait(20), said())
+        self.assertEqual(("closed", []), (self.memory()["pulls"]["92"].get("state"), self.memory()["asked"]), said())
+
+    def test_the_half_of_a_train_that_was_killed_merges_nothing(self):
+        """A hard kill is heard by nobody. Then the half sees it itself, before it merges."""
+        before = self.main()
+        train = self.waiting("one", "two")
+        train.kill(); train.wait()
+        sha = self.memory()["asked"][0]
+        self.runs(sha, check())
+        self.until(lambda: not self.helpers())
+        said = (self.home / "said").read_text()
+        self.assertIn("the train that wanted #92 is stopped. Not merged.", said)
+        self.assertEqual((before, "closed"), (self.main(), self.memory()["pulls"]["92"].get("state")), said)
+
+    def test_a_train_that_is_killed_in_the_last_moment_merges_nothing(self):
+        """After the check is green its half still asks for main as it is now. Who kills the train just then is heard too."""
+        before = self.main()
+        real = shutil.which("git")
+        (self.home / "bin/git").write_text(f"""#!/bin/bash
+if [ "$1" = fetch ] && [ -n "${{KIT_OWN:-}}" ] && [ -e "{self.home}/green" ]; then kill -9 "$KIT_TRAIN"; sleep .3; fi
+exec {real} "$@"
+""")
+        (self.home / "bin/git").chmod(0o755)
+        train = self.waiting("one", "two")
+        (self.home / "green").touch()
+        self.remember_run(self.memory()["asked"][0], check())
+        train.wait(20)
+        self.until(lambda: not self.helpers())
+        said = (self.home / "said").read_text()
+        self.assertEqual((before, "closed"), (self.main(), self.memory()["pulls"]["92"].get("state")), said)
+
+    def test_a_train_that_is_refused_leaves_no_pull_request(self):
+        self.memory(sneaks=[["claude/group-t", "unreviewed.txt"], ["main", "other.txt"]])
+        code, said = self.train("one", "two")
+        self.assertEqual((2, "closed"), (code, self.memory()["pulls"]["92"].get("state")), said)
 
     def test_a_risky_change_needs_its_own_check_first(self):
         for i, file in enumerate(("server/Game.Server/Wallet/A.cs", "shared/A.cs", ".github/workflows/x.yml", "scripts/check.d/1.sh")):

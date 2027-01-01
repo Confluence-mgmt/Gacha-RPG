@@ -9,6 +9,7 @@ using Game.App;
 using Game.Impact;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using NUnit.Framework.Internal;
 
 namespace Game.Client.Tests
 {
@@ -25,7 +26,11 @@ namespace Game.Client.Tests
         [OneTimeSetUp]
         public async Task MakeTheFolder()
         {
-            await HandOverFacts.Get();
+            // This runs before the first test, and only before a test is the app set up as in Unity. Alone it found a page without its way out, and was green only when another test had run (T-268).
+            var app = new AsInTheEditorAttribute();
+            app.BeforeTest(TestExecutionContext.CurrentContext.CurrentTest);
+            try { await HandOverFacts.Get(); }
+            finally { app.AfterTest(TestExecutionContext.CurrentContext.CurrentTest); }
             _out = Directory.CreateTempSubdirectory("client-handover-").FullName;
             var (code, text) = ClientFolder.Run("python3", "", null, "-I", Tool, "--without-large", "--facts", HandOverFacts.Folder, _out + "/folder");
             Assert.AreEqual(0, code, text);
