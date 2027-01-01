@@ -129,7 +129,7 @@ namespace Game.Menu.Tests
         public void ComeBack()
         {
             Desk.End();
-            Assert.IsEmpty(_screens.Where(s => !s.Gone), "a screen was left behind");
+            Assert.IsEmpty(_screens.Where(s => !s.Gone).Select(s => s.Layer + " " + s.Layout.Name), "a screen was left behind");
             Desk = MakeDesk(Desk.Way);
             Desk.Start();
             Pass(1000);

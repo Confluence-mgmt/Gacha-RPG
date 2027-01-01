@@ -80,6 +80,7 @@ namespace Game.Client.Tests
         {
             if (All.Opened.Count == _played) return false;
             _played = All.Opened.Count;
+            Settle();
             var then = around?.Invoke(Taps++, "the end of a fight");
             if (InTheFight is { } other)
             {
@@ -97,6 +98,17 @@ namespace Game.Client.Tests
             else All.PlayTheFight();
             then?.Invoke();
             return true;
+        }
+
+        /// <summary>Until nothing comes or goes. A pop-up that is just going takes 0.2 s for it: Unity takes it away with its scene, and the paper glass wants it gone before.</summary>
+        public void Settle()
+        {
+            for (int still = 0, before = -1, i = 0; still < 4 && i < 40; i++)
+            {
+                All.Menu.Pass(100);
+                still = All.Menu.Screens == before ? still + 1 : 0;
+                before = All.Menu.Screens;
+            }
         }
 
         /// <summary>He waits as long as anybody would, and then a little. Null: nothing. "": look again.</summary>

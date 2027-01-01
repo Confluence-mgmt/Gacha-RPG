@@ -48,7 +48,7 @@ namespace Game.FirstSession
             if (!_there) yield break;
             if (!_open)
             {
-                yield return Make.Part(Button, "icon-button", "bottom", 964, 2136, 104, 96, e => (e.Icon, e.Tint) = ("menu", "tab"));
+                yield return Make.Part(Button, "icon-button", "bottom", 956, 2126, 104, 104, e => (e.Icon, e.Tint) = ("menu", "tab"));
                 yield break;
             }
             var words = Desk.Words;

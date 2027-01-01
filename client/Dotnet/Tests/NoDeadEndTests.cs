@@ -138,10 +138,9 @@ namespace Game.Client.Tests
             };
         }
 
-        /// <summary>A pop-up that is just going takes 0.2 s for it. Unity takes it away with its scene, the paper glass wants it gone.</summary>
         private static void Elsewhere(NewPlayerWalk walk, Action go)
         {
-            walk.All.Menu.Pass(300);
+            walk.Settle();
             go();
         }
 
@@ -182,6 +181,7 @@ namespace Game.Client.Tests
             {
                 walk.All.Menu.Pass(1000);
                 walk.All.Menu.Server.Accidents.Clear();
+                walk.All.Menu.Pass(200); // what was on its way
                 walk.All.Menu.Faults.Clear();
             };
         }
@@ -216,6 +216,7 @@ namespace Game.Client.Tests
                         what = id + " at " + walk.All.Step;
                         return Troubles[trouble](walk);
                     });
+                    walk.All.Menu.Faults.RemoveAll(f => f is Grpc.Core.RpcException); // a no of the server without words of its own goes into the log too
                     if (stuck != null) found.Add(what + ": " + stuck);
                     else taps = Math.Max(taps, Math.Min(walk.Taps, 40));
                     if (at == 0) taps = Math.Max(taps, 30);
