@@ -195,6 +195,23 @@ public sealed class ExpeditionTests(PostgresFixture postgres) : IAsyncLifetime
         await me.SendAsync(Places[2], [me.Ids[0], me.Ids[3], me.Ids[4]]);
     }
 
+    /// <summary>Two players at the same place: each opens only the own chest, and the other one still stands there.</summary>
+    [Fact]
+    public async Task EachHasAChestOfTheirOwn()
+    {
+        using var me = await PlayerAsync(6);
+        using var other = await PlayerAsync(6);
+        var gate = Places[0];
+        await me.SendAsync(gate);
+        await other.SendAsync(gate);
+        Move(TimeSpan.FromMilliseconds(gate.AwayMs), _server);
+        foreach (var one in new[] { me, other })
+        {
+            Assert.NotNull(Of(await one.Calls.GetExpedition(), gate).Journey);
+            Assert.Equal(Chest(gate), (await one.OpenAsync(gate)).Received.Lines.Select(line => (line.Id, line.Count)));
+        }
+    }
+
     /// <summary>What was promised when they left is what comes, also when the config gives less by then, or the place is gone.</summary>
     [Fact]
     public async Task APromiseIsKept()
