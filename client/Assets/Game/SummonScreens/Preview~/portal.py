@@ -45,11 +45,14 @@ K=4; shard=still('emblem_shard'); mask=Image.new('L',(1024*K,1024*K)); ImageDraw
 shard.putalpha(mask.resize((1024,1024),Image.LANCZOS)); save(shard.crop((392,36,632,930)).rotate(180).resize((120,447),Image.LANCZOS),'portal_key')
 
 # Light: white with an edge that fades, so that it takes any color.
+def grained(im):
+    """A soft light without steps: a grain of one step of 255 breaks them (T-265)."""
+    a=np.asarray(im).astype(float).copy(); g=np.random.default_rng(265); a[...,3]=np.where(a[...,3]>0,(a[...,3]+g.random(a.shape[:2])-g.random(a.shape[:2])+.5).clip(0,255),0); return Image.fromarray(a.astype('uint8'))
 n=512; y,x=np.mgrid[:n,:n]; d=np.hypot(x-255.5,y-255.5)/256; a=np.arctan2(y-255.5,x-255.5)
-save(gray(np.clip(np.exp(-((d-.90)/.012)**2)+.55*np.exp(-((d-.90)/.035)**2)+.10*np.exp(-((.9-d).clip(0)/.10))*(d<.9),0,1)*(d<.995)),'light_ring')
+save(grained(gray(np.clip(np.exp(-((d-.90)/.012)**2)+.55*np.exp(-((d-.90)/.035)**2)+.10*np.exp(-((.9-d).clip(0)/.10))*(d<.9),0,1)*(d<.995))),'light_ring')
 m=96; yy,xx=np.mgrid[:m,:m]; dd=np.hypot(xx-47.5,yy-47.5)/48; save(gray(np.clip(np.exp(-(dd/.16)**2)+.75*np.exp(-(dd/.42)**2),0,1)*np.clip((1-dd)*4,0,1)),'rune')
 rays=(np.abs(np.cos(a*6+.4))**18*.8+np.abs(np.cos(a*7.5-.7))**40*.6)*np.clip(1-d,0,1)**.8
-save(gray(np.clip(np.exp(-(d/.20)**2)*1.2+rays+.35*np.exp(-(d/.45)**2),0,1)*np.clip((1-d)*5,0,1)),'burst')
+save(grained(gray(np.clip(np.exp(-(d/.20)**2)*1.2+rays+.35*np.exp(-(d/.45)**2),0,1)*np.clip((1-d)*5,0,1))),'burst')
 # The air tears open to both sides of the portal: only for an Ascended one, so it has a shape of its own and not only a color.
 W,H=1080,560; dice=np.random.default_rng(136); tear=Image.new('L',(W*2,H*2)); draw=ImageDraw.Draw(tear)
 N=34; xs=np.linspace(0,W*2,N); mid=H+dice.uniform(-66,66,N); wide=34*np.sin(np.linspace(0.25,np.pi-.25,N))+4

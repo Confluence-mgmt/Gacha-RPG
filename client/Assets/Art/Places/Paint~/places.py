@@ -54,6 +54,19 @@ def graded(a, light=1., flat=0., around=.2, gray=0., tint=(1, 1, 1)):
     return a
 
 
+GRAIN, SEAMS, WIDE = .03, .22, 14  # the grain of the stone stays as it is; of what is lighter than that only so much is left; and how far "the stone round it" reaches, in pixels
+
+
+def quiet(a):
+    """The stones stay sharp, the lines between them no longer glow (T-265). Figures are small and full of detail, so the field behind them is calm."""
+    rest = soft(a, WIDE)
+    rest = soft(np.minimum(a, rest), WIDE)  # once more without the glow itself, or its surroundings would keep the light of it
+    d = a - rest
+    high = d.max(-1, keepdims=True)  # the strongest color decides for all three, so that gold stays gold
+    less = np.where(high > GRAIN, (GRAIN + (high - GRAIN) * SEAMS) / np.maximum(high, 1e-4), 1)
+    return np.clip(rest + np.where(d > 0, d * less, d), 0, 1)
+
+
 def over(below, above, x, y):
     h, w = above.shape[:2]
     x0, y0, x1, y1 = max(0, x), max(0, y), min(below.shape[1], x + w), min(below.shape[0], y + h)
@@ -84,7 +97,7 @@ def dusk():
     ruin = size(ruin, MIDDLE[0], round(ruin.shape[0] * k))
     middle = np.zeros((MIDDLE[1], MIDDLE[0], 4), "f4")
     over(middle, ruin, 0, MIDDLE[1] - ruin.shape[0])
-    middle = graded(soft(middle, .9), ramp(MIDDLE[1], [(0, .8), (.45, .72), (.9, .6), (1, .45)]), ramp(MIDDLE[1], [(0, .22), (1, .3)]), .17, .2, (.92, .9, 1.1))
+    middle = graded(soft(middle, .9), ramp(MIDDLE[1], [(0, .8), (.45, .72), (.9, .6), (1, .45)]), ramp(MIDDLE[1], [(0, .36), (1, .44)]), .15, .2, (.92, .9, 1.1))
     floor = ground("field_a_ground", [(0, .7), (.25, .92), (.7, 1), (1, .6)], [(0, .45), (.3, .2), (1, .15)], .18, .15, (.95, .93, 1.08))
     return sky, middle, floor
 
@@ -110,7 +123,7 @@ def day():
         over(middle, one[:, ::-1] if flip else one, x, y)
     mist = np.zeros_like(middle); mist[..., :3] = (.8, .88, .97); mist[..., 3] = ramp(MIDDLE[1], [(0, 0), (.78, 0), (.9, .85), (1, 1)])[:, None]
     over(middle, mist, 0, 0)
-    middle = graded(soft(middle, 1.2), ramp(MIDDLE[1], [(0, .66), (.6, .64), (1, .55)]), ramp(MIDDLE[1], [(0, .25), (.6, .3), (1, .45)]), .47, 0, (.8, .97, 1.24))
+    middle = graded(soft(middle, 1.2), ramp(MIDDLE[1], [(0, .66), (.6, .64), (1, .55)]), ramp(MIDDLE[1], [(0, .38), (.6, .44), (1, .52)]), .45, 0, (.8, .97, 1.24))
     floor = ground("field_b_ground", [(0, .56), (.3, .54), (.75, .52), (1, .36)], [(0, .5), (.3, .35), (1, .3)], .36, 0, (.92, .98, 1.1), 34)
     return sky, middle, floor
 
@@ -120,7 +133,7 @@ def ground(name, light, flat, around, gray, tint, mist=3):
     solid = np.where((a[..., 3] > .98).mean(1) > .995)[0]
     a = a[solid[0] + 2:, :, :3]  # from the first whole row on: nothing of the key is left
     a = floats(image(a).resize(GROUND, Image.LANCZOS))
-    a = graded(soft(a, .8), ramp(GROUND[1], light), ramp(GROUND[1], flat), around, gray, tint)
+    a = graded(quiet(soft(a, .8)), ramp(GROUND[1], light), ramp(GROUND[1], flat), around, gray, tint)
     # Its far end is soft: a hard edge would crawl when the camera moves, and by day it looks like two pictures joined, so there it goes into the clouds, here more and there less.
     # Under it the middle layer goes on for 40 rows.
     wave = np.convolve(np.random.default_rng(7).random(a.shape[1] + 180), np.hanning(181) / np.hanning(181).sum(), "valid")
