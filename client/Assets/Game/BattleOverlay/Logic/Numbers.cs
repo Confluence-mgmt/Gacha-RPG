@@ -33,7 +33,7 @@ namespace Game.BattleOverlay
         public const float LongestTicks = 30;
 
         private const float StaysTicks = 30, TotalTicks = 42, PopTicks = 5, GoesTicks = 4, Rises = 1.6f, Falls = 0.7f, Moves = 24, Pops = .34f, Lands = .12f, LandTicks = 2.5f;
-        private const float Wide = 460, High = 150, SignSize = 44, TotalOver = 150, OverHead = 8, RowAir = 14, Step = 16;
+        private const float Wide = 460, High = 150, SignSize = 44, TotalOver = 150, OverHead = 8, RowAir = 14, Step = 16, SignAir = 5;
 
         /// <summary>So far from its target a number still is his.</summary>
         private const float ReachAside = 210, ReachUp = 230, ReachDown = 210;
@@ -49,6 +49,8 @@ namespace Game.BattleOverlay
         private const string Letters = "0123456789,-+!";
 
         private readonly Number[] _all = new Number[Most];
+        private readonly Box[] _bodies = new Box[16];
+        private int _bodyCount;
         private readonly Dictionary<int, long> _arts = new Dictionary<int, long>();
         private readonly Fight _fight;
         private readonly string _miss, _weak, _resisted, _noEffect;
@@ -146,6 +148,14 @@ namespace Game.BattleOverlay
         /// <summary>How large each one is now, and where it wants to be. Who has been read goes.</summary>
         internal void Pass(FieldLayout layout, double now)
         {
+            _bodyCount = 0;
+            for (var i = 0; i < _fight.Figures.Count; i++)
+            {
+                var figure = _fight.Figures[i];
+                if (figure.IsEnemy || !figure.Unit.Present || !figure.Unit.Alive || _bodyCount == _bodies.Length) continue;
+                var at = _fight.PlaceOnGlass(layout, figure);
+                _bodies[_bodyCount++] = new Box(at.X - at.Width / 2, at.HeadY, at.Width, at.Height);
+            }
             foreach (var n in _all)
             {
                 if (!n.IsOn) continue;
@@ -168,6 +178,8 @@ namespace Game.BattleOverlay
                 // It goes by growing small and only a little thinner: the dark rim must hold as long as there is anything to read.
                 var there = Math.Min(1, (stays - age) / GoesTicks);
                 n.Group.Scale = (n.Kind == NumberKind.Total ? 1.3f : 1) * (1 + pop) * (.55f + .45f * there);
+                // Its sign goes first, and then the digits grow small: so nothing of it ever lies on another part.
+                if (n.IsShort && there < 1) n.Signs[0].On = false;
                 n.Group.Alpha = n.GaveWay ? 0 : .75f + .25f * there;
                 // What an enemy loses stands on his body, under his face. Over our own it stands over the head. Healing rises, damage falls.
                 var ink = n.Ink;
@@ -201,6 +213,9 @@ namespace Game.BattleOverlay
                 if (!next.Berth.IsPlaced)
                     foreach (var n in _all)
                         if (n != next && n.IsOn && !n.GaveWay && n.Berth.IsPlaced) board.Spare(n.Seen);
+                // What an enemy loses leaves our own bodies free, and not only the faces.
+                if (next.Kind == NumberKind.Dealt)
+                    for (var i = 0; i < _bodyCount; i++) board.Spare(_bodies[i]);
                 var all = board.All;
                 var side = Math.Max(0, FromEdge - next.Wants.Width / 2 - all.X);
                 board.All = new Box(all.X + side, all.Y, all.Width - 2 * side, all.Height);
@@ -278,7 +293,7 @@ namespace Game.BattleOverlay
                 for (var i = there; i < count; i++) letters -= WidthOf(n, mark.Letters[i]);
                 var rim = RimOf(mark.Role);
                 mark.Seen = there;
-                mark.Box = new Box((Wide - n.Letters) / 2 - rim, mark.Box.Y, letters + 2 * rim, mark.Box.Height);
+                mark.Box = new Box(n.Start - rim, mark.Box.Y, letters + 2 * rim, mark.Box.Height);
             }
             float since = there < count ? life - step * (there - 1) : Math.Min(age, life - last), most = there < count ? LandTicks : PopTicks;
             var push = Math.Min(1, Math.Max(0, 1 - since / most));
@@ -316,8 +331,15 @@ namespace Game.BattleOverlay
         public void Show(NumberKind kind, int target, long amount, HitFlags flags, double now)
         {
             // One for each hit. Joined only at the limit of eight: then it goes into the newest at the same target, or takes the place of one there that has been read.
+            // What one of us loses or gets back is one running number, as the bar of his card: what counts there is how much, and not by how many blows. So his body stays free.
             Number? n = null;
-            if (kind != NumberKind.Total && Free() == null)
+            var isOurs = kind == NumberKind.Healed || kind == NumberKind.Taken;
+            if (isOurs)
+            {
+                foreach (var old in _all)
+                    if (old.IsOn && old.Kind == kind && old.Target == target && now - old.Born < LongestTicks && Weight(old.Kind, old.Flags) >= Weight(kind, flags) && (n == null || old.Order > n.Order)) n = old;
+            }
+            if (n == null && kind != NumberKind.Total && Free() == null)
                 foreach (var old in _all)
                     if (old.Kind == kind && old.Target == target && (n == null || IsNearer(old, n, Weight(kind, flags)))) n = old;
             if (n != null && now - n.Born >= LongestTicks)
@@ -370,6 +392,9 @@ namespace Game.BattleOverlay
             var isResisted = !isWeak && (n.Flags & HitFlags.ElementWeak) != 0;
             var word = n.Kind == NumberKind.Missed ? _miss : n.Sum == 0 ? _noEffect : isWeak ? _weak : isResisted ? _resisted : "";
             var isBig = n.Kind == NumberKind.Total || stars > 0;
+            // A small one says it with its sign alone, before the digits: with a number for each hit the same word would stand there five times.
+            var isShort = n.IsShort = !isBig && n.Sum > 0;
+            if (isShort) word = "";
             n.Group.On = true;
             n.Big.On = n.Sum > 0 && isBig;
             n.Small.On = n.Sum > 0 && !isBig && n.Kind != NumberKind.Healed;
@@ -389,16 +414,16 @@ namespace Game.BattleOverlay
             {
                 n.Signs[i].On = i < signs;
                 if (i >= signs) continue;
-                n.Signs[i].Box = new Box(x + i * SignSize, 4, SignSize, SignSize);
+                n.Signs[i].Box = new Box(x + i * SignSize, 4, SignSize, SignSize); // InkOf puts that of a small one before its digits
                 (n.Signs[i].Picture, n.Signs[i].Tint) = i < stars ? ("icon_star", "star") : isWeak ? ("icon_up", "sign_up") : ("icon_down", "sign_down");
             }
             if (n.Word.On) n.Word.Box = new Box(x + signs * SignSize + (signs > 0 ? 6 : 0), 4, _width(word, "label") + 4, SignSize);
             n.There = -1;
-            n.Ink = InkOf(n, signs > 0 || n.Word.On ? wide : 0);
+            n.Ink = isShort ? InkOf(n, 0, signs) : InkOf(n, signs > 0 || n.Word.On ? wide : 0, 0);
         }
 
         /// <summary>What of it can be seen, without the empty rest of its box: the row above and the letters with their rims.</summary>
-        private Box InkOf(Number n, float above)
+        private Box InkOf(Number n, float above, int before)
         {
             var mark = n.Big.On ? n.Big : n.Small.On ? n.Small : n.Green.On ? n.Green : null;
             float wide = above > 0 ? above + 2 * RimOf("label") : 0, top = 4, bottom = 4 + SignSize;
@@ -407,9 +432,12 @@ namespace Game.BattleOverlay
                 var letters = 0f;
                 for (var i = 0; i < mark.Count; i++) letters += WidthOf(n, mark.Letters[i]);
                 var (rim, high) = (RimOf(mark.Role), _look.Role(mark.Role).Size * Capital / 2);
-                mark.Box = new Box((Wide - letters) / 2 - rim, 4 + SignSize, letters + 2 * rim, 2 * (high + rim)); // no larger than what is seen, right under its word
+                // The sign before the digits belongs to them: both together stand in the middle.
+                n.Start = (Wide - letters + before * (SignSize + SignAir)) / 2;
+                mark.Box = new Box(n.Start - rim, 4 + SignSize, letters + 2 * rim, 2 * (high + rim)); // no larger than what is seen, right under its word
                 n.Letters = letters;
-                wide = Math.Max(wide, letters + 2 * rim);
+                if (before > 0) n.Signs[0].Box = new Box(n.Start - rim - SignSize - SignAir, mark.Box.MiddleY - SignSize / 2, SignSize, SignSize);
+                wide = Math.Max(wide, letters + 2 * rim + before * (SignSize + SignAir));
                 bottom = mark.Box.MiddleY + high + rim;
                 if (above <= 0) top = mark.Box.MiddleY - high - rim;
             }
@@ -448,12 +476,12 @@ namespace Game.BattleOverlay
             public double Born, Last;
 
             /// <summary>How wide all its letters are, and how many of them are there. Under 0: that is to be found out.</summary>
-            public float Letters;
+            public float Letters, Start;
             public int There;
 
             /// <summary>So far from where the first one at this target stands: each new one takes the next free row of the column.</summary>
             public float Row;
-            public bool HasRow;
+            public bool HasRow, IsShort;
 
             /// <summary>In its group, before that is made larger.</summary>
             public Box Ink;

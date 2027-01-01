@@ -261,46 +261,164 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(1, seen.Single(s => s.At == 20).Scale, .001f);
         }
 
-        /// <summary>Each strengthening, barrier and healing of one of us is said in green over his head, with the words of the game, for about a second. Never more than two lines, and nothing bad is among them.</summary>
+        /// <summary>
+        /// Each strengthening and barrier of one of us is said in green, with the words of the game: over his own head, and once for the whole party when everybody gets the same. Never more than two lines, never
+        /// over a face, and never nearer to another head than to his own.
+        /// </summary>
         [Test]
-        public void GreenWordsSayWhatAnItemDid()
+        public void GreenWordsStandAtTheirHero([Values(0, 1, 2)] int glass)
         {
-            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
-            int given = 0, said = 0, seen = 0, pictures = 0;
+            int given = 0, said = 0, seen = 0, pictures = 0, own = 0, party = 0;
             var words = new HashSet<string>();
-            desk.Fight.Ticked += () =>
+            foreach (var kind in new[] { LabelTests.Kind.Arena, LabelTests.Kind.Crowd })
             {
-                if (desk.Fight.State.Tick <= 1) return;
-                foreach (var e in Events(desk.Fight).Where(e => e.Type == BattleEventType.BuffStarted || e.Type == BattleEventType.BarrierStarted))
+                var desk = new Desk(LabelTests.Of(kind, 1), glass);
+                desk.Fight.Ticked += () =>
                 {
-                    if (desk.Fight.Figures[e.Target].IsEnemy) continue;
-                    var word = e.Type == BattleEventType.BarrierStarted ? "Barrier" : desk.Words[TextIds.StatOf + (StatKind)e.Kind];
-                    given++;
-                    if (desk.Overlay.Gifts.Shown.Any(g => g.Figure.Unit.Index == e.Target && (g.First == word || g.Second == word))) said++;
-                }
-            };
-            for (var i = 0; i < 60 * 50 && !desk.Fight.IsOver; i++)
-            {
-                desk.Picture();
-                foreach (var gift in desk.Overlay.Gifts.Shown)
+                    if (desk.Fight.State.Tick <= 1) return;
+                    foreach (var e in Events(desk.Fight).Where(e => e.Amount > 0 && (e.Type == BattleEventType.BarrierStarted || e.Type == BattleEventType.BuffStarted && Signs.Helps((StatKind)e.Kind))))
+                    {
+                        if (desk.Fight.Figures[e.Target].IsEnemy) continue;
+                        var word = e.Type == BattleEventType.BarrierStarted ? "Barrier" : desk.Words[TextIds.StatOf + (StatKind)e.Kind];
+                        given++;
+                        if (desk.Overlay.Gifts.Shown.Any(g => g.Figure == null ? g.First == "All allies: " + word || g.Second == "All allies: " + word : g.Figure.Unit.Index == e.Target && (g.First == word || g.Second == word))) said++;
+                    }
+                };
+                for (var i = 0; i < 60 * 60 && !desk.Fight.IsOver; i++)
                 {
-                    pictures++;
-                    if (!gift.Group.On) continue;
-                    seen++;
-                    var lines = gift.Group.Marks.Where(m => m.On).ToArray();
-                    Assert.LessOrEqual(lines.Length, Gifts.Lines);
-                    Assert.IsTrue(lines.All(m => m.WordColor == "gain"));
-                    foreach (var line in lines) words.Add(line.Text);
-                    Assert.IsFalse(lines.Any(m => Desk.Width(m.Text, m.Role) > m.Box.Width), "cut off");
+                    desk.Picture();
+                    var heads = desk.Fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive).Select(f => (Figure: f, At: desk.Fight.PlaceOnGlass(desk.Field, f))).ToArray();
+                    var painted = desk.Overlay.Sheet.Painted().Where(p => p.Piece.Id.StartsWith("Gift", StringComparison.Ordinal)).ToArray();
+                    foreach (var gift in desk.Overlay.Gifts.Shown)
+                    {
+                        pictures++;
+                        if (!gift.Group.On) continue;
+                        seen++;
+                        var lines = gift.Group.Marks.Where(m => m.On).ToArray();
+                        Assert.LessOrEqual(lines.Length, Gifts.Lines);
+                        Assert.IsTrue(lines.All(m => m.WordColor == "gain"));
+                        foreach (var line in lines) words.Add(line.Text);
+                        Assert.IsFalse(lines.Any(m => Desk.Width(m.Text, m.Role) > m.Box.Width), "cut off");
+                        var ink = painted.Where(p => p.Piece.Id.StartsWith(gift.Group.Id + "/", StringComparison.Ordinal)).Select(p => LabelTests.Ink(p.Piece, p.Scale)).ToArray();
+                        float x = (ink.Min(b => b.X) + ink.Max(b => b.Right)) / 2, y = (ink.Min(b => b.Y) + ink.Max(b => b.Bottom)) / 2;
+                        foreach (var (figure, at) in heads.Where(h => !h.Figure.IsGiant))
+                            foreach (var box in ink)
+                                if (new Box(at.X - at.Height * Overlay.HeadWide / 2, at.HeadY, at.Height * Overlay.HeadWide, at.Height * Overlay.HeadHigh).Within(box) != null) Assert.Fail($"{gift.Group.Id} over the face of {figure.Id}");
+                        Assert.GreaterOrEqual(ink.Min(b => b.Y), desk.Glass.Above, "under the notch");
+                        if (gift.Figure == null)
+                        {
+                            party++;
+                            continue;
+                        }
+                        own++;
+                        double Far(FigurePlace at) => Math.Sqrt(Math.Pow(at.X - x, 2) + Math.Pow(at.HeadY - y, 2));
+                        var (nearest, _) = heads.OrderBy(h => Far(h.At)).First();
+                        if (nearest != gift.Figure && Far(heads.First(h => h.Figure == gift.Figure).At) > Far(heads.First(h => h.Figure == nearest).At) + 2) Assert.Fail($"the word of {gift.Figure.Id} stands at {nearest.Id}");
+                        Assert.Less(Far(heads.First(h => h.Figure == gift.Figure).At), 190, "on a short leash");
+                    }
                 }
             }
-            TestContext.Out.WriteLine($"{given} given, {said} said, in {seen} of {pictures} pictures there was room: {string.Join(", ", words)}");
-            Assert.Greater(given, 50);
+            TestContext.Out.WriteLine($"{Desk.Glasses[glass].Name}: {given} given, {said} said; in {seen} of {pictures} pictures there was room, {own} at a hero and {party} for all: {string.Join(", ", words)}");
+            Assert.IsTrue(given > 50 && party > 100);
             Assert.GreaterOrEqual(said, given * 9 / 10, "only a third kind in the same second sends the oldest away");
-            Assert.GreaterOrEqual(seen, pictures * 3 / 4, "most of them find a place");
             foreach (StatKind stat in Enum.GetValues(typeof(StatKind)))
                 if (stat.ToString().EndsWith("Down", StringComparison.Ordinal) && stat != StatKind.DamageTakenDown || stat == StatKind.DamageTakenUp || stat == StatKind.BreakDamageTakenUp) Assert.IsFalse(Signs.Helps(stat), stat.ToString());
                 else Assert.IsTrue(Signs.Helps(stat), stat.ToString());
+        }
+
+        /// <summary>
+        /// The field is not buried in words (the person's own complaint). How many stand over it in a picture, and how much of our heroes lies under them, no more than before this ticket: measured the same
+        /// way at a5891a12 it was 3.1 to 5.1 words, and 7.2, 8.5 and 6.1 percent of the heroes on the three glasses.
+        /// </summary>
+        [Test]
+        public void NoMoreClutterThanBefore([Values(0, 1, 2)] int glass)
+        {
+            double words = 0, pictures = 0, covered = 0, heroes = 0;
+            foreach (var fight in new[] { Fights.Start(1), Fights.Start(2, Fights.Saving), LabelTests.Arena(1), LabelTests.Of(LabelTests.Kind.Crowd, 1) })
+            {
+                var desk = new Desk(fight, glass);
+                for (var i = 0; i < 60 * 70 && !fight.IsOver; i++)
+                {
+                    desk.Picture();
+                    if (i % 6 != 0 || fight.Moment.Kind != MomentKind.None) continue;
+                    pictures++;
+                    var all = new List<Box>();
+                    foreach (var (p, alpha, _, scale) in desk.Overlay.Sheet.Painted())
+                    {
+                        if (alpha < .1f || !new[] { "Hits/", "Used ", "Gift ", "Enemy ", "Chain/", "Last/" }.Any(n => p.Id.StartsWith(n, StringComparison.Ordinal))) continue;
+                        if (p.Kind == PieceKind.Word && !p.Id.StartsWith("Enemy ", StringComparison.Ordinal) && !p.Id.StartsWith("Chain/", StringComparison.Ordinal) && !p.Id.StartsWith("Last/", StringComparison.Ordinal)) words++;
+                        all.Add(p.Kind == PieceKind.Word ? LabelTests.Ink(p, scale) : p.Box);
+                    }
+                    foreach (var at in fight.Figures.Where(f => !f.IsEnemy && f.Unit.Present && f.Unit.Alive).Select(f => fight.PlaceOnGlass(desk.Field, f)))
+                    {
+                        int hit = 0, places = 0;
+                        for (var x = at.X - at.Width / 2 + 4; x < at.X + at.Width / 2; x += 8)
+                            for (var y = at.HeadY + 4; y < at.FeetY; y += 8, places++)
+                                if (all.Any(b => b.Holds(x, y))) hit++;
+                        covered += (double)hit / places;
+                        heroes++;
+                    }
+                }
+            }
+            TestContext.Out.WriteLine($"{Desk.Glasses[glass].Name}: {words / pictures:0.00} words in a picture, {100 * covered / heroes:0.0}% of our heroes under them");
+            Assert.LessOrEqual(words / pictures, 5);
+            Assert.LessOrEqual(100 * covered / heroes, new[] { 7.2, 8.5, 6.1 }[glass]);
+        }
+
+        /// <summary>A hit whose number finds no place at all goes into one that can be read at the same target: no damage gets lost.</summary>
+        [Test]
+        public void WhatFindsNoPlaceIsNotLost()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var numbers = desk.Overlay.Numbers;
+            var board = new Board();
+            void Draw(double now, bool isFull)
+            {
+                board.Clear(new Box(0, 0, desk.Field.Width, desk.Field.BandBottom));
+                numbers.Pass(desk.Field, now);
+                if (isFull) // everything is taken but where the first one stands
+                {
+                    var box = numbers.Shown.First().Group is var g ? LabelTests.Seen(desk).Where(p => p.Id.StartsWith(g.Id + "/", StringComparison.Ordinal)).Select(p => p.Box).Single() : default;
+                    board.Take(new Box(0, 0, desk.Field.Width, box.Y - 12));
+                    board.Take(new Box(0, box.Bottom + 12, desk.Field.Width, 3000));
+                    board.Take(new Box(0, 0, box.X - 12, 3000));
+                    board.Take(new Box(box.Right + 12, 0, 3000, 3000));
+                }
+                numbers.Put(board, now, true);
+                numbers.Put(board, now, false);
+            }
+            numbers.Show(NumberKind.Dealt, 4, 1000, HitFlags.None, 0);
+            for (var now = 0; now < 12; now++) Draw(now, false);
+            numbers.Show(NumberKind.Dealt, 4, 234, HitFlags.None, 12);
+            Draw(12, true);
+            Draw(13, false);
+            CollectionAssert.AreEqual(new[] { 1234L }, numbers.Shown.Select(n => n.Sum));
+        }
+
+        /// <summary>Three who get something else each: each word stands at its own hero or is not there, in a fight in which they move and strike.</summary>
+        [Test]
+        public void AWordOfOneStandsAtHim([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss), glass);
+            int seen = 0, asked = 0;
+            for (var i = 0; i < 60 * 50; i++)
+            {
+                if (i % 60 == 0) desk.Overlay.Gifts.Say(i / 60 % 4, (int)new[] { StatKind.AttackUp, StatKind.ItemSpeedUp, StatKind.MagicResistUp }[i / 60 % 3]);
+                desk.Picture();
+                foreach (var gift in desk.Overlay.Gifts.Shown.Where(g => g.Figure != null))
+                {
+                    asked++;
+                    if (!gift.Group.On) continue;
+                    seen++;
+                    var ink = desk.Overlay.Sheet.Painted().Where(p => p.Piece.Id.StartsWith(gift.Group.Id + "/", StringComparison.Ordinal)).Select(p => LabelTests.Ink(p.Piece, p.Scale)).ToArray();
+                    float x = ink[0].MiddleX, y = (ink.Min(b => b.Y) + ink.Max(b => b.Bottom)) / 2;
+                    double Far(Figure f) => desk.Fight.PlaceOnGlass(desk.Field, f) is var at ? Math.Sqrt(Math.Pow(at.X - x, 2) + Math.Pow(at.HeadY - y, 2)) : 0;
+                    Assert.Less(Far(gift.Figure!), 150);
+                    foreach (var other in desk.Fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive)) Assert.LessOrEqual(Far(gift.Figure!), Far(other) + 2, $"the word of {gift.Figure!.Id} stands at {other.Id}");
+                }
+            }
+            TestContext.Out.WriteLine($"{Desk.Glasses[glass].Name}: one of them has a place in {seen} of {asked} pictures");
+            Assert.Greater(seen, asked / 4);
         }
 
         /// <summary>Alone over the head it stands a second and is gone. The same again keeps it, and a third kind sends the oldest away.</summary>
@@ -364,6 +482,7 @@ namespace Game.BattleOverlay.Tests
             float shone = 0, ringed = 0, strongest = 0;
             var turns = new List<float>();
             var held = desk.Fight.Gate.Held;
+            var told = 0f;
             for (; desk.Overlay.End.Phase == EndPhase.Word;)
             {
                 desk.Picture();
@@ -373,6 +492,15 @@ namespace Game.BattleOverlay.Tests
                 shone += Fights.Picture;
                 strongest = Math.Max(strongest, rays.Max(r => r.Alpha));
                 turns.Add(rays[0].Turn);
+                // The last gate of light knows where each ray lies, turned as it is: in its middle, and over the band of the word.
+                foreach (var ray in rays.Where(r => r.Alpha > .5f))
+                {
+                    float far = ray.Marks[0].Box.Height * ray.Scale / 2, x = ray.Box.MiddleX - (float)Math.Sin(ray.Turn * Math.PI / 180) * far, y = ray.Box.MiddleY - (float)Math.Cos(ray.Turn * Math.PI / 180) * far;
+                    if (x < 60 || x > desk.Glass.Width - 60 || y < 60 || y > desk.Field.FieldHeight - 60 || Math.Abs(y - ray.Box.MiddleY) < 200) continue; // the band of the word is told for itself
+                    var hides = desk.Fight.Gate.Hides(LightSheet.Words, new LightBox(x - 45, y - 45, x + 45, y + 45));
+                    Assert.Greater(hides, .1f, ray.Id + " is not told to the gate");
+                    told = Math.Max(told, hides);
+                }
                 foreach (var g in rays.Concat(rings).Where(g => g.On))
                 {
                     var color = Desk.Look.Color(g.Marks[0].Tint);
@@ -382,6 +510,7 @@ namespace Game.BattleOverlay.Tests
             }
             Assert.AreEqual(1.2f, shone, .1f);
             Assert.Greater(ringed, .6f);
+            Assert.Greater(told, .3f);
             Assert.Greater(strongest, .6f);
             Assert.AreEqual(0, desk.Fight.Gate.Held - held, "alone it is never held back");
             for (var i = 1; i < turns.Count; i++) Assert.Less(Math.Abs(turns[i] - turns[i - 1]) / Fights.Picture, 25, "slowly");

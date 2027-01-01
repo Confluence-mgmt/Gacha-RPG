@@ -760,7 +760,7 @@ namespace Game.BattleOverlay.Tests
             CollectionAssert.AreEqual(new[] { (100L, HitFlags.None), (50L, HitFlags.Critical) }, numbers.Shown.Select(n => (n.Sum, n.Flags)));
             for (var i = 0; i < 9; i++) numbers.Show(i % 2 == 0 ? NumberKind.Dealt : NumberKind.Healed, 5, 5, HitFlags.None, 9 + i * 10);
             Assert.AreEqual(8, numbers.Shown.Count(), "six of them have room, then they are joined");
-            CollectionAssert.AreEqual(new[] { 5L, 5, 5, 5, 10, 5 }, numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum), "the seventh and the eighth go into the newest of their kind; the ninth finds that one a second old, and takes its place");
+            CollectionAssert.AreEqual(new[] { 5L, 10, 5, 5, 10, 10 }, numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum), "what we get back is one running number that begins anew after a second; of the hits only the last one found all eight taken, and went into the newest");
             numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 150, HitFlags.Critical, 9);
             numbers.Show(NumberKind.Dealt, 4, 7, HitFlags.None, 18.5);
