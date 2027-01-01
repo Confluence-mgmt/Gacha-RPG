@@ -1,0 +1,172 @@
+    0.10 s  clap                                                              ->  Boot / Connecting
+    7.53 s  tap 538 1190                       "May"                        Boot / AgeQuestion / start
+   13.97 s  tap 540 1715                       "Next"                       Boot / AgeQuestion / start
+   14.67 s  tap 246 1135                       "1"                          Boot / AgeQuestion / start
+   15.37 s  tap 830 1419                       "9"                          Boot / AgeQuestion / start
+   16.07 s  tap 830 1419                       "9"                          Boot / AgeQuestion / start
+   16.77 s  tap 538 1561                       "0"                          Boot / AgeQuestion / start
+   23.20 s  tap 765 1715                       "Next"                       Boot / AgeQuestion / start
+   28.73 s  tap 315 1715                       "Send"                       Boot / AgeQuestion / start  ->  Boot / Connecting / test-build / start
+   38.43 s  tap 132 1764                       the card                     Battle / lesson
+   45.97 s  drag 132 1764 132 1564 600 900     the card, up                 Battle / lesson
+   49.50 s  drag 132 1764 132 1564 600 900     the card, up                 Battle / lesson
+   53.77 s  tap 672 1764                       the card                     Battle / lesson
+   58.40 s  tap 996 1488                       Auto                         Battle
+  124.37 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  130.80 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  137.23 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  142.23 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  148.67 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  152.80 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  158.63 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  163.07 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  169.50 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame
+  174.50 s  tap 540 1379                       "Anywhere"                   Home / SessionPage / ScenePopUp / corner / build-info / frame  ->  Home / SessionPage / BreathPopUp / corner / ScenePopUp / build-info / frame
+  181.47 s  tap 540 1845                       "Pell"                       Home / SessionPage / corner / build-info / frame
+  187.90 s  tap 540 2124                       "Choose Pell"                Home / SessionPage / corner / build-info / frame  ->  Home / SessionPage / ForEverPopUp / corner / build-info / frame
+  194.30 s  tap 765 1451                       "For ever"                   Home / SessionPage / ForEverPopUp / corner / build-info / frame  ->  Home / SessionPage / corner / ForEverPopUp / build-info / frame
+  202.87 s  tap 870 1882                       "Chances"                    Home / SessionPage / corner / build-info / frame  ->  Home / SessionPage / ChancesPopUp / corner / build-info / frame
+  209.30 s  tap 540 1512                       "Close"                      Home / SessionPage / ChancesPopUp / corner / build-info / frame  ->  Home / SessionPage / corner / ChancesPopUp / build-info / frame
+  215.73 s  tap 540 2124                       "Summon 11"                  Home / SessionPage / corner / build-info / frame
+  218.20 s  tap 540 2116                       "Open the portal"            Home / SessionPage / RevealPopUp / corner / build-info / frame
+  259.63 s  tap 540 2124                       "Keep them"                  Home / SessionPage / corner / build-info / frame  ->  Home / SessionPage / MessagePopUp / corner / build-info / frame
+  265.47 s  tap 765 1345                       "Keep them"                  Home / SessionPage / MessagePopUp / corner / build-info / frame  ->  Home / SessionPage / corner / MessagePopUp / build-info / frame
+  271.57 s  tap 540 2124                       "Battle"                     Home / SessionPage / corner / build-info / frame
+  301.73 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  308.13 s  tap 543 2315                       "OK"                         Home / DropsPage / build-info / frame  ->  Home / SessionPage / corner / build-info / frame / DropsPage
+  314.57 s  tap 540 2124                       "Level up"                   Home / SessionPage / corner / build-info / frame
+  323.57 s  tap 540 2124                       "Take it"                    Home / SessionPage / corner / build-info / frame
+  331.70 s  tap 540 2124                       "Battle"                     Home / SessionPage / corner / build-info / frame
+  367.40 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  373.80 s  tap 543 2315                       "OK"                         Home / DropsPage / build-info / frame  ->  Home / SessionPage / corner / build-info / frame / DropsPage
+  379.63 s  tap 540 2124                       "Battle"                     Home / SessionPage / corner / build-info / frame
+  424.00 s  tap 540 1200                       "Anywhere"                   Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  430.40 s  tap 543 2315                       "OK"                         Home / DropsPage / build-info / frame  ->  Home / SessionPage / corner / build-info / frame / DropsPage
+  433.83 s  tap 548 1632                                                    Home / HomePage / LoginPopUp / build-info / frame
+  438.77 s  tap 176 1888                                                    Home / HomePage / build-info / frame  ->  Home / HomePage / MessagePopUp / build-info / frame
+  442.10 s  tap 270 2304                                                    Home / HomePage / MessagePopUp / build-info / frame
+  444.83 s  tap 540 1344                                                    Home / HomePage / MessagePopUp / build-info / frame
+  446.07 s  tap 270 2304                                                    Home / HomePage / build-info / frame  ->  Home / UnitsPage / build-info / frame / plate / HomePage
+  449.50 s  tap 180 600                                                     Home / UnitsPage / build-info / frame / plate
+  451.43 s  tap 136 1120                                                    Home / UnitsPage / build-info / frame / plate  ->  Home / UnitListPage / build-info / frame / plate / UnitsPage
+  455.37 s  tap 124 2124                                                    Home / UnitListPage / build-info / frame / plate  ->  Home / UnitsPage / build-info / frame / plate / UnitListPage
+  457.00 s  tap 280 1744                                                    Home / UnitsPage / build-info / frame / plate  ->  Home / UnitListPage / build-info / frame / plate / UnitsPage
+  460.73 s  tap 120 500                                                     Home / UnitListPage / build-info / frame / plate  ->  Home / EnhancePage / build-info / frame / plate / UnitListPage
+  464.47 s  tap 160 2002                                                    Home / EnhancePage / build-info / frame / plate
+  467.10 s  tap 540 2120                                                    Home / EnhancePage / build-info / frame / plate
+  473.23 s  tap 450 2304                                                    Home / EnhancePage / build-info / frame / plate  ->  Home / EquipPage / build-info / frame / plate / EnhancePage
+  477.67 s  tap 280 1748                                                    Home / EquipPage / build-info / frame / plate  ->  Home / EquipPage / MessagePopUp / build-info / frame / plate
+  479.90 s  tap 540 1344                                                    Home / EquipPage / MessagePopUp / build-info / frame / plate
+  481.03 s  tap 540 1480                                                    Home / EquipPage / build-info / frame / plate  ->  Home / ColumnsPage / build-info / frame / plate / EquipPage
+  485.47 s  tap 674 1030                                                    Home / ColumnsPage / build-info / frame  ->  Home / WearPage / build-info / frame / plate / ColumnsPage
+  487.90 s  tap 124 2124                                                    Home / WearPage / build-info / frame / plate  ->  Home / ColumnsPage / build-info / frame / plate / WearPage
+  489.83 s  tap 164 2044                                                    Home / ColumnsPage / build-info / frame
+  491.77 s  tap 540 2040                                                    Home / ColumnsPage / build-info / frame  ->  Home / EquipPage / build-info / frame / plate / ColumnsPage
+  493.70 s  tap 90 2304                                                     Home / EquipPage / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / EquipPage
+  495.93 s  tap 144 1690                                                    Home / HomePage / build-info / frame  ->  Home / MissionsPage / build-info / frame / plate / HomePage
+  500.87 s  tap 540 2120                                                    Home / MissionsPage / build-info / frame / plate
+  504.30 s  tap 890 810                                                     Home / MissionsPage / build-info / frame / plate  ->  Home / LoginRewardsPage / build-info / frame / plate / MissionsPage
+  506.53 s  tap 90 2304                                                     Home / LoginRewardsPage / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / LoginRewardsPage
+  508.77 s  tap 130 570                                                     Home / HomePage / build-info / frame  ->  Home / MissionsPage / build-info / frame / plate / HomePage
+  512.50 s  tap 90 2304                                                     Home / MissionsPage / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / MissionsPage
+  514.73 s  tap 730 290                                                     Home / HomePage / build-info / frame  ->  Home / HomePage / GiftsPopUp / build-info / frame
+  516.97 s  tap 90 2304                                                     Home / HomePage / GiftsPopUp / build-info / frame
+  518.90 s  tap 870 290                                                     Home / HomePage / GiftsPopUp / build-info / frame
+  521.13 s  tap 90 2304                                                     Home / HomePage / GiftsPopUp / build-info / frame
+  523.07 s  tap 1010 290                                                    Home / HomePage / GiftsPopUp / build-info / frame
+  525.30 s  tap 200 2108                                                    Home / HomePage / GiftsPopUp / build-info / frame
+  526.73 s  tap 870 290                                                     Home / HomePage / build-info / frame  ->  Home / NewsPage / build-info / frame / plate / HomePage
+  528.97 s  tap 270 2110                                                    Home / NewsPage / build-info / frame / plate
+  530.90 s  tap 540 660                                                     Home / NewsPage / build-info / frame / plate  ->  Home / StoryPage / build-info / frame / plate / NewsPage
+  533.13 s  tap 90 2304                                                     Home / StoryPage / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / StoryPage
+  535.37 s  tap 1010 290                                                    Home / HomePage / build-info / frame  ->  Home / ItemsPage / build-info / frame / plate / HomePage
+  538.60 s  tap 630 2304                                                    Home / ItemsPage / build-info / frame / plate  ->  Home / ShopPage / build-info / frame / plate / ItemsPage
+  543.63 s  drag 540 1800 540 800 100 600                                   Home / ShopPage / build-info / frame
+  545.27 s  tap 1020 684                                                    Home / ShopPage / build-info / frame
+  547.20 s  tap 860 684                                                     Home / ShopPage / build-info / frame  ->  Home / ShopPage / BuyPopUp / build-info / frame
+  548.83 s  tap 540 1344                                                    Home / ShopPage / BuyPopUp / build-info / frame
+  550.07 s  tap 810 2304                                                    Home / ShopPage / BuyPopUp / build-info / frame
+  554.50 s  tap 314 1584                                                    Home / ShopPage / BuyPopUp / build-info / frame
+  555.73 s  tap 810 2304                                                    Home / ShopPage / build-info / frame  ->  Home / SummonPage / build-info / frame / plate / ShopPage
+  560.93 s  drag 800 1000 200 1000 50 300                                   Home / SummonPage / build-info / frame / plate
+  563.37 s  tap 540 1424                                                    Home / SummonPage / build-info / frame / plate  ->  Home / BannerView / build-info / frame / plate / SummonPage
+  568.80 s  tap 272 1984                                                    Home / BannerView / build-info / frame / plate  ->  Home / BannerView / AskPopUp / build-info / frame / plate
+  571.23 s  tap 764 1456                                                    Home / BannerView / AskPopUp / build-info / frame / plate
+  574.27 s  drag 540 1360 540 1840 100 600                                  Home / BannerView / RevealPopUp / build-info / frame / plate
+  582.50 s  tap 540 2120                                                    Home / BannerView / RevealPopUp / build-info / frame / plate
+  584.43 s  tap 776 2120                                                    Home / BannerView / RevealPopUp / build-info / frame / plate
+  586.37 s  tap 90 2304                                                     Home / BannerView / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / BannerView
+  588.60 s  tap 176 2084                                                    Home / HomePage / build-info / frame  ->  Home / TownPage / build-info / frame / HomePage
+  593.03 s  tap 390 720                                                     Home / TownPage / build-info / frame  ->  Home / ForgePage / build-info / frame / plate / TownPage
+  595.67 s  tap 124 2124                                                    Home / ForgePage / build-info / frame / plate  ->  Home / TownPage / build-info / frame / plate / ForgePage
+  597.90 s  tap 290 1320                                                    Home / TownPage / build-info / frame  ->  Home / ExchangePage / build-info / frame / plate / TownPage
+  601.53 s  tap 990 2304                                                    Home / ExchangePage / build-info / frame / plate  ->  Home / ColumnPage / build-info / frame / plate / ExchangePage
+  605.57 s  drag 540 2000 540 1000 100 600                                  Home / ColumnPage / build-info / frame / plate
+  607.80 s  drag 540 1000 540 2000 100 600                                  Home / ColumnPage / build-info / frame / plate
+  609.43 s  tap 540 1076                                                    Home / ColumnPage / build-info / frame / plate  ->  Home / OptionsPage / build-info / frame / plate / ColumnPage
+  612.67 s  drag 540 1800 540 600 100 600                                   Home / OptionsPage / build-info / frame / plate
+  614.30 s  tap 90 2304                                                     Home / OptionsPage / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / OptionsPage
+  617.23 s  tap 530 2000                                                    Home / HomePage / build-info / frame  ->  Home / StoryListPage / build-info / frame / plate / HomePage
+  622.17 s  tap 90 2304                                                     Home / StoryListPage / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / StoryListPage
+  624.60 s  tap 530 1560                                                    Home / HomePage / build-info / frame  ->  Home / PreparePage / build-info / frame / plate / HomePage
+  628.53 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate
+  631.47 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate
+  634.40 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate
+  637.33 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate
+  640.27 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate
+  643.20 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate
+  646.13 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate
+  649.07 s  tap 540 2100                                                    Home / PreparePage / ScenePopUp / build-info / frame / plate  ->  Home / PreparePage / BreathPopUp / ScenePopUp / build-info / frame / plate
+  653.60 s  tap 892 2096                                                    Home / PreparePage / build-info / frame / plate
+  655.23 s  tap 540 2120                                                    Home / PreparePage / build-info / frame / plate
+  665.27 s  tap 130 1730                                                    Battle
+  666.00 s  tap 670 1730                                                    Battle
+  666.43 s  tap 940 1730                                                    Battle
+  667.17 s  tap 130 1980                                                    Battle
+  667.60 s  tap 1030 1980                                                   Battle
+  668.53 s  tap 400 1730                                                    Battle
+  671.17 s  drag 400 1730 400 1530 600 900                                  Battle
+  673.80 s  tap 130 2130                                                    Battle
+  677.13 s  drag 400 1730 400 1530 600 900                                  Battle
+  678.27 s  drag 940 1730 940 1530 0 500                                    Battle
+  679.07 s  swipe 400 1730 400 1530 150                                     Battle
+  681.37 s  swipe 130 1730 130 1530 150                                     Battle
+  681.87 s  swipe 670 1730 670 1530 150                                     Battle
+  685.30 s  tap 990 1484                                                    Battle
+  726.73 s  tap 540 1200                                                    Home / ResultPage / build-info / frame
+  728.67 s  tap 540 1200                                                    Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  733.60 s  tap 540 2314                                                    Home / DropsPage / build-info / frame  ->  Home / HomePage / build-info / frame / DropsPage
+  736.53 s  tap 90 2304                                                     Home / HomePage / build-info / frame
+  738.97 s  tap 890 1884                                                    Home / HomePage / build-info / frame  ->  Home / ExploringPage / build-info / frame / HomePage
+  741.90 s  tap 90 2304                                                     Home / ExploringPage / build-info / frame  ->  Home / HomePage / build-info / frame / ExploringPage
+  744.33 s  tap 890 2084                                                    Home / HomePage / build-info / frame  ->  Home / HomePage / MessagePopUp / build-info / frame
+  746.87 s  tap 540 1344                                                    Home / HomePage / MessagePopUp / build-info / frame
+  748.10 s  tap 890 1884                                                    Home / HomePage / build-info / frame  ->  Home / ExploringPage / build-info / frame / HomePage
+  750.53 s  tap 942 284                                                     Home / ExploringPage / build-info / frame
+  752.97 s  tap 326 2300                                                    Home / ExploringPage / build-info / frame  ->  Home / MapPage / build-info / frame / ExploringPage
+  757.40 s  tap 114 2300                                                    Home / MapPage / build-info / frame  ->  Home / HomePage / build-info / frame / MapPage
+  759.63 s  tap 270 2304                                                    Home / HomePage / build-info / frame  ->  Home / UnitsPage / build-info / frame / plate / HomePage
+  761.87 s  tap 800 1952                                                    Home / UnitsPage / build-info / frame / plate  ->  Home / UnitListPage / build-info / frame / plate / UnitsPage
+  764.30 s  tap 120 500                                                     Home / UnitListPage / build-info / frame / plate  ->  Home / UnitPage / build-info / frame / plate / UnitListPage
+  767.23 s  tap 124 2336                                                    Home / UnitPage / build-info / frame  ->  Home / UnitListPage / build-info / frame / plate / UnitPage
+  769.17 s  tap 124 2124                                                    Home / UnitListPage / build-info / frame / plate  ->  Home / UnitsPage / build-info / frame / plate / UnitListPage
+  771.40 s  tap 800 1744                                                    Home / UnitsPage / build-info / frame / plate  ->  Home / UnitListPage / build-info / frame / plate / UnitsPage
+  773.83 s  tap 120 500                                                     Home / UnitListPage / build-info / frame / plate  ->  Home / EvolvePage / build-info / frame / plate / UnitListPage
+  776.27 s  tap 990 2304                                                    Home / EvolvePage / build-info / frame / plate  ->  Home / ColumnPage / build-info / frame / plate / EvolvePage
+  778.70 s  tap 540 506                                                     Home / ColumnPage / build-info / frame / plate  ->  Home / PlayerPage / build-info / frame / plate / ColumnPage
+  781.13 s  tap 990 2304                                                    Home / PlayerPage / build-info / frame / plate  ->  Home / ColumnPage / build-info / frame / plate / PlayerPage
+  783.57 s  tap 540 886                                                     Home / ColumnPage / build-info / frame / plate  ->  Home / HelpPage / build-info / frame / plate / ColumnPage
+  786.00 s  tap 540 600                                                     Home / HelpPage / build-info / frame / plate
+  788.23 s  tap 90 2304                                                     Home / HelpPage / build-info / frame / plate  ->  Home / HomePage / build-info / frame / plate / HelpPage
+  790.67 s  tap 530 1560                                                    Home / HomePage / build-info / frame  ->  Home / PreparePage / build-info / frame / plate / HomePage
+  794.10 s  tap 540 2100                                                    Home / PreparePage / build-info / frame / plate
+  802.03 s  tap 540 2100                                                    Battle
+  804.97 s  tap 540 2100                                                    Battle
+  807.90 s  tap 990 1484                                                    Battle
+  861.33 s  tap 540 1200                                                    Home / ResultPage / build-info / frame
+  863.27 s  tap 540 1200                                                    Home / ResultPage / build-info / frame  ->  Home / DropsPage / build-info / frame / ResultPage
+  867.20 s  tap 540 2314                                                    Home / DropsPage / build-info / frame  ->  Home / HomePage / OpenedPopUp / build-info / frame / DropsPage
+  872.13 s  tap 540 1228                                                    Home / HomePage / OpenedPopUp / build-info / frame  ->  Home / ItemListPage / OpenedPopUp / build-info / frame / plate / HomePage
+  875.07 s  tap 120 500                                                     Home / ItemListPage / build-info / frame / plate  ->  Home / ItemEnhancePage / build-info / frame / plate / ItemListPage
+  878.00 s  tap 160 2002                                                    Home / ItemEnhancePage / build-info / frame / plate
+  879.93 s  tap 540 2120                                                    Home / ItemEnhancePage / build-info / frame / plate  ->  Home / ItemEnhancePage / MessagePopUp / build-info / frame / plate
