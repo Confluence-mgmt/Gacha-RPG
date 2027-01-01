@@ -332,11 +332,14 @@ namespace Game.Impact
         /// </summary>
         private void ClearTheStage(float seconds)
         {
-            var isClear = _holds && _isOn && _now.IsWhole;
+            // Only for a picture that is there, or is just coming. While she still waits for her light, and in the stillness after her, the place would be empty: then the figures stand in it.
+            var isComing = _ms < _rules.CutIns.Of(_now.Level).StrikeMs + ComesWithinMs && !_isGone;
+            var isClear = _holds && _isOn && _now.IsWhole && (isComing || CutInShow.HasPanel(_over) || CutInShow.HasFigure(_over));
             var was = _hush;
-            _hush = isClear ? Math.Min(1, _hush + (seconds / GoesIn)) : Math.Max(0, _hush - (seconds / ComesIn));
+            _hush = isClear ? CutInShow.HasPanel(_over) || _from > 0 ? 1 : Math.Min(1, _hush + (seconds / GoesIn)) : Math.Max(0, _hush - (seconds / ComesIn));
             // What was there goes for good, also behind one that was very short, and what comes after it comes whole: half of it and then all would be two lights.
-            var gone = isClear ? _hush : was > 0 && _wasClear ? 1 : 0;
+            var gone = isClear ? _hush : (was > 0 && _wasClear) || (_holds && _isOn && _isBare) ? 1 : 0;
+            _isBare = isClear || (_isBare && _isOn); // the clock still stands after her, and a cut that hangs in the air is no answer to anything
             _wasClear = isClear;
             _hits.Hush = gone;
             if (_effects != null) _effects.Hush = gone;
@@ -345,8 +348,9 @@ namespace Game.Impact
 
         // In seconds on a real clock.
         private const float GoesIn = .07f, ComesIn = .1f;
+        private const float ComesWithinMs = 50;
         private float _hush;
-        private bool _wasClear;
+        private bool _wasClear, _isBare;
 
         // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
         /// <summary>What lies on the glass behind the painted fire and before it, as the last gate has it.</summary>
@@ -688,7 +692,7 @@ namespace Game.Impact
             var share = isShort ? _rules.CutIns.ShortBp / 10_000f : 1;
             _now.Tint = TintOf(figure.Unit.Config.Element);
             var isThere = follows && _painting != null && CutInShow.HasFigure(_over);
-            _painting = _now.IsWhole ? _books[_now.Unit]?.Of(_now.Level) : null;
+            _painting = _now.IsWhole ? PaintingOf(_now) : null;
             _staysFor = isThere && _painting != null;
             (_came, _stands, _goes, _isGone, _late, _calm) = (false, false, false, false, 0, 1);
             (_share, _clear) = (share, _painting != null && !_holds ? OverAllHeads() : 0);
@@ -704,6 +708,9 @@ namespace Game.Impact
             Ask(Sound.CutIn, 0, !_now.IsWhole ? .4f : follows ? .6f : 1); // one after the other: the first one has said it
             if (follows) Arrive(steps);
         }
+
+        /// <summary>A step that is not painted yet has the picture of the Arts, on the field and with the name of its own step: never the gray stand-in (R120). Her own comes with "true" and "super" in showcase.json.</summary>
+        private Showcase? PaintingOf(Called call) => _books[call.Unit]?.Of(call.Level) ?? _books[call.Unit]?.Of(ActionSlot.Arts);
 
         private void Run(float ms)
         {
@@ -734,7 +741,7 @@ namespace Game.Impact
             {
                 _isAsked = true;
                 // Its panel is still to come, or it is there and still has to go. A painting that waits needs this light for itself, or it could not come for so long.
-                _isLit = !ReducedFlashes && _painting == null && !(_waits > 0 && _books[_waiting[0].Unit]?.Of(_waiting[0].Level) != null) && (_hasPanel || !_hasRushed) && _ms < steps.FlashAtMs + steps.FlashMs && _guard.AskWhole(steps.FlashMs / Ms, _hasPanel || _hasRushed ? 0 : ComesAndGoes);
+                _isLit = !ReducedFlashes && _painting == null && !(_waits > 0 && PaintingOf(_waiting[0]) != null) && (_hasPanel || !_hasRushed) && _ms < steps.FlashAtMs + steps.FlashMs && _guard.AskWhole(steps.FlashMs / Ms, _hasPanel || _hasRushed ? 0 : ComesAndGoes);
             }
             // Nobody else cuts my own one short.
             var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();

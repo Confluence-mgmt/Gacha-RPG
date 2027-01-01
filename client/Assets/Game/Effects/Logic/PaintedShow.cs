@@ -47,6 +47,7 @@ namespace Game.Effects
             (_fight, _motion, _bodies, _book) = (fight, motion, bodies, book);
             _heroes = fight.Figures.Count;
             _still = new (float, float)[_heroes];
+            _gone = new (SheetPlay?, MotionAction, double)[_heroes, 2];
         }
 
         // Only the heroes of one player are painted, for four of them at once are too much for a phone (T-239): one's own, or if none of those has a sheet, those of the first friend who has.
@@ -222,12 +223,31 @@ namespace Game.Effects
             map.See(_fight.Gate.View);
         }
 
+        /// <summary>
+        /// A blow without an Arts that a cut-in has covered is over: its fire there again, whole and a second later, would be one more flash that answers nothing. What is laid after it comes as always,
+        /// and the fire of an Arts plays on.
+        /// </summary>
+        /// <returns>The second of the sheet before which everything has gone. Below 0: nothing has.</returns>
+        private double GoneBefore(SheetPlay play)
+        {
+            if (play.Action is >= MotionAction.Arts and <= MotionAction.SuperArts) return -1;
+            var which = play.IsLeaving ? 1 : 0;
+            ref var gone = ref _gone[play.Figure, which];
+            if (play.IsLeaving && _gone[play.Figure, 0].Of == play) gone = _gone[play.Figure, 0];
+            if (gone.Of != play || gone.Action != play.Action || play.Seconds < gone.At) gone = (play, play.Action, -1);
+            if (Hush >= 1) gone.At = play.Seconds;
+            return gone.At;
+        }
+
+        private readonly (SheetPlay? Of, MotionAction Action, double At)[,] _gone;
+
         private void Draw(SheetPlay play, int figure)
         {
             var effects = play.Sheet.Effects;
             var him = _fight.Figures[figure];
             _figure = figure;
             _element = him.Unit.Config.Element;
+            var gone = GoneBefore(play);
             // The film shows a hero, who looks to the left.
             _way = him.IsEnemy ? -1 : 1;
             // What burns already stays before what comes: else each blow of a row would darken the one before it, and that is a flash more.
@@ -252,7 +272,7 @@ namespace Game.Effects
 
             void Lay(EffectLine line, Layer layer)
             {
-                if (line.Layer != layer) return;
+                if (line.Layer != layer || line.At <= gone) return;
                 var stays = (float)StaysFor(effects, line);
                 _isInARow = IsInARow(effects, line);
                 _isBehindHim = IsACut(line) && PassesBehindHim(effects, line);

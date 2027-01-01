@@ -1,6 +1,7 @@
 #if !UNITY_5_3_OR_NEWER // whole fights, which need nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
 using System;
 using System.Linq;
+using Game.BattleView;
 using NUnit.Framework;
 
 namespace Game.Impact.Tests
@@ -54,17 +55,21 @@ namespace Game.Impact.Tests
         {
             var stage = SwipeTests.Ready(place, 3, 200_000);
             int seen = 0, burned = 0;
+            var wasThere = false;
             for (var k = 0; k < 400; k++)
             {
                 if (k % 45 == 0 && k < 180) stage.Flick(k / 45);
                 stage.Next();
                 var burns = stage.Effects.Under.Count + stage.Effects.Over.Count;
+                wasThere &= stage.Show.CutIn.IsOn;
+                if (wasThere && (stage.Fight.Clock.Holds & Hold.CutIn) != 0) Assert.That(burns, Is.Zero, $"picture {k}: fire while the clock stands after her");
                 if (!CutInShow.HasPanel(stage.Show.Over) || !stage.Show.CutIn.IsOn)
                 {
                     burned += burns;
                     continue;
                 }
                 seen++;
+                wasThere = true;
                 Assert.That(burns, Is.Zero, $"picture {k}: fire over or under the panel");
                 foreach (var figure in stage.Fight.Figures) Assert.That(figure.Veil, Is.EqualTo(1f), $"picture {k}: {figure.Id}");
             }
@@ -74,6 +79,46 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>Nothing that is square lies over the glass while an Arts has its cut-in: the plate behind the small word was one.</summary>
+        /// <summary>Nobody meets the gray stand-in where a painting is missing (R120): a step without its own has the picture of the Arts, until its own is there.</summary>
+        [Test]
+        public void AStepWithoutAPaintingHasTheOneOfTheArts([Values(Game.Sim.ActionSlot.TrueArts, Game.Sim.ActionSlot.SuperArts)] Game.Sim.ActionSlot level)
+        {
+            var stage = SwipeTests.Ready(ArtsStage.Story, 3, 0);
+            var book = Paintings.Of("u01");
+            foreach (var file in book.Files.Where(f => !f.StartsWith("showcase_arts", StringComparison.Ordinal)).ToArray()) book.Without(file);
+            var her = stage.Fight.Figures.First(f => f.Id == "u01").Unit.Index;
+            stage.Show.Hang("u01", book);
+            stage.Show.Swipe(her, level, false);
+            var painted = 0;
+            for (var k = 0; k < 90; k++)
+            {
+                stage.Next();
+                painted += stage.Show.Over.Any(p => p.Alpha > .5f && book.Of(Game.Sim.ActionSlot.Arts)!.Layers.Contains(p.Layer)) ? 1 : 0;
+                Assert.That(stage.Show.Over.Any(p => p.Alpha > 0 && p.Layer == null && p.Picture is ImpactPicture.FigureBack or ImpactPicture.FigureBody or ImpactPicture.FigureFront), Is.False, "the gray one");
+            }
+            Assert.That(painted, Is.GreaterThan(20));
+        }
+
+        [TestCase(ArtsStage.Giant, 2ul, TestName = "ThePlaceIsNeverEmpty(giant)")]
+        [TestCase("s1_4", 2ul, TestName = "ThePlaceIsNeverEmpty(story)")]
+        public void ThePlaceIsNeverEmpty(string place, ulong seed)
+        {
+            // The figures go behind a cut-in, and there has to be one: she may wait for her light, and after her the fight stands still for a moment (T-264).
+            var stage = new ArtsStage(place, seed, isAuto: true, height: 2400);
+            foreach (var unit in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id).Distinct().Where(Paintings.Heroes.Contains)) stage.Show.Hang(unit, Paintings.Of(unit));
+            var (empty, longest, gone) = (0, 0, 0);
+            for (var k = 0; k < 30 * 60; k++)
+            {
+                stage.Next();
+                var isGone = stage.Fight.Figures.All(f => f.Veil > .5f);
+                if (isGone) gone++;
+                empty = isGone && !CutInShow.HasPanel(stage.Show.Over) && !CutInShow.HasFigure(stage.Show.Over) ? empty + 1 : 0;
+                longest = Math.Max(longest, empty);
+            }
+            Assert.That(gone, Is.GreaterThan(30), "there were cut-ins");
+            Assert.That(longest, Is.LessThanOrEqualTo(7), "pictures in a row with nobody and nothing in the place"); // about a tenth of a second, while one goes and the other comes
+        }
+
         [Test]
         public void NothingSquareLiesOnTheCutIn([Values(Game.Sim.ActionSlot.Arts, Game.Sim.ActionSlot.TrueArts)] Game.Sim.ActionSlot level)
         {
