@@ -11,6 +11,11 @@
    "roar"
   ]
  },
+ "deep": {
+  "serves": [
+   "low"
+  ]
+ },
  "jab": {},
  "struck": {}
 }

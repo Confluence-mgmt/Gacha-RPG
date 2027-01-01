@@ -1,0 +1,83 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u04",
+  "name": "motion_deep",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "076167b378a06dc44aba8630d97d01e59bfcb9e383b44e161cc23ed96aad72c2",
+    "bytes": 3002719
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "a20fbd38978f9c5a2ef454c204193ea52be551707d13bf64d0bdfee12d438e21"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "deep",
+      "shows": "He has smashed both fists down, back round, shoulders above the blow, eyes on his fists at the left, mane thrown forward, coat tails still high behind him.",
+      "weapon": "Both arms reach down in front of him to the left, the two closed fists rest side by side on the ground.",
+      "stands": "Feet very wide apart and flat on the ground, front knee bent deeply, hips low."
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw ONE drawing of this one figure alone on the picture, exactly as large as in picture 1, the soles at the same height as there, with empty background all around it.\nIt is one key drawing of an attack animation and shows exactly the same person at exactly the same size: the same huge grown man with a lion's mane, same broad face, same wild red mane with two small golden lion ears, tan skin, bronze breastplate and one bronze shoulder plate at the left, red coat tails with a gold edge, broad gold belt, short stocky legs as in picture 1 in dark trousers, low bronze boots, one tail with a red tuft.\nHe fights with his own two fists and holds nothing, no weapon anywhere. Both hands wear the same gauntlets of cracked dark stone with bronze bands and thin orange cracks, one on each hand, never larger than in picture 1, and each joins its forearm at the wrist. Exactly two arms, two hands and two legs.\nTHE DRAWING, faces left: He has smashed both fists down, back round, shoulders above the blow, eyes on his fists at the left, mane thrown forward, coat tails still high behind him. Both arms reach down in front of him to the left, the two closed fists rest side by side on the ground. Feet very wide apart and flat on the ground, front knee bent deeply, hips low.\nThe figure is seen from the side, strong clear silhouette, big readable pose, wild, heavy and joyful, the force comes from hips and shoulders.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain color as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2027-01-01T08:36:41Z",
+  "terms": {
+    "read_on": "2027-01-01",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-01/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-01/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2027-01-01/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u04/still/battle_4/level-0-1/generated.png",
+      "sha256": "432fb40d3d3cdc0be68932d1211078b301ca05c99fc8042374e596bb8cf1695c"
+    }
+  ],
+  "request_id": "01a2d064-e5a1-7f53-92f1-5e96e01aa487",
+  "reservation": "290ea380ec61402ca57268df66bc16d2",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.086963682,
+    "state": "reported",
+    "estimate_usd": 0.6429,
+    "basis": "at most 1850 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

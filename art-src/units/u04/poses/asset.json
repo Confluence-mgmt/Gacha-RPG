@@ -67,6 +67,20 @@
    "grid": [
     "the figure is 156 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?"
    ]
+  },
+  "deep": {
+   "from": "art-src/units/u04/still/motion_deep/level-0-1/generated.png",
+   "sha256": "076167b378a06dc44aba8630d97d01e59bfcb9e383b44e161cc23ed96aad72c2",
+   "file_sha256": "a375d53a433ea7d4f2f9b00478b9c78603a4c22e834021ca3b8d27cd9ab3db3b",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "grid": [
+    "the figure is 130 px high from sole to the top of the head, the still 136. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 2 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
   }
  }
 }
