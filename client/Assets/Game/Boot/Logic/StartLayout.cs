@@ -1,13 +1,24 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Strings;
 using Game.UiKit;
 
 namespace Game.Boot
 {
-    /// <summary>Where a StartPage stands: the name of the game, and below it one quiet line or a box with buttons.</summary>
+    /// <summary>Where a StartPage stands: the name of the game large over Kaeda, and before her one quiet line or a box with buttons. Until the logo comes (R112).</summary>
     public static class StartLayout
     {
         private const float ButtonHeight = 132, Step = 156;
+
+        /// <summary>Where every box ends: under it a test build has its own buttons (TestBuild/OfferLayout). So much room words have at least, and so much a line of them takes.</summary>
+        private const float Foot = 1810, LeastWords = 520, Line = 48;
+
+        /// <summary>Fewer letters than a line really has: words break early, and larger words need room too.</summary>
+        private const int Letters = 40;
+
+        /// <summary>Kaeda as Home has her (Art/Heroes), the head between the name and the box. All of it hangs at the middle, so it stays together on every glass.</summary>
+        private static readonly float[] Hero = { 106, 414, 868, 1400 };
 
         /// <summary>The question for the month and year of birth, under the name of the game.</summary>
         public static ScreenLayout For(string title, AgeQuestion question, StringTable texts)
@@ -21,7 +32,11 @@ namespace Game.Boot
             {
                 new Element { Id = "ground", Part = "art", At = "fill", Numbers = new float[] { 0, 0, 1080, 2340 }, Art = "place", Form = "cover" },
                 new Element { Id = "shade", Part = "scrim", At = "fill", Numbers = new float[] { 0, 0, 1080, 2340 } },
-                new Element { Id = "title", Part = "text", At = "middle", Numbers = new float[] { 60, 460, 960, 120 }, Text = title, Role = "title", Align = "center" },
+                new Element { Id = "stone", Part = "art", At = "middle", Numbers = Hero, Art = "home_ground" },
+                new Element { Id = "hero", Part = "art", At = "middle", Numbers = Hero, Art = "figure_u01" },
+                // As wide as its first line, so that it stands on two.
+                new Element { Id = "title", Part = "text", At = "middle", Numbers = new float[] { 270, 286, 540, 220 }, Text = title, Role = "mainBig", Align = "center", On = true },
+                new Element { Id = "line", Part = "art", At = "middle", Numbers = new float[] { 330, 514, 420, 5 }, Art = "line", Tint = "gold" },
             };
 
         public static ScreenLayout For(string title, StartPage page)
@@ -29,7 +44,7 @@ namespace Game.Boot
             var parts = Ground(title);
             if (page.Title == null)
             {
-                parts.Add(new Element { Id = "status", Part = "text", At = "middle", Numbers = new float[] { 60, 1140, 960, 80 }, Text = page.Status, Role = "body", Align = "center" });
+                parts.Add(new Element { Id = "status", Part = "text", At = "middle", Numbers = new float[] { 60, 1850, 960, 80 }, Text = page.Status, Role = "body", Align = "center" });
                 return new ScreenLayout("start", parts);
             }
             var buttons = new List<(string Id, string? Words, string Part)>
@@ -47,7 +62,9 @@ namespace Game.Boot
                 ("start-new", page.StartNew, "second-button"),
                 ("give-up", page.GiveUp, "second-button"),
             }.FindAll(b => b.Words != null);
-            const float top = 660, words = 720;
+            // The box is as high as its words need.
+            var words = Math.Max(LeastWords, 190 + Line * page.Body!.Split('\n').Sum(p => p.Length / Letters + 1));
+            var top = Foot - words - buttons.Count * Step - 40;
             parts.Add(new Element { Id = "box", Part = "pop-up", At = "middle", Numbers = new float[] { 60, top, 960, words + buttons.Count * Step + 40 }, Text = page.Title });
             parts.Add(new Element { Id = "body", Part = "text", At = "middle", Numbers = new float[] { 120, top + 150, 840, words - 180 }, Text = page.Body, Role = "body", Align = "center", On = true });
             for (var i = 0; i < buttons.Count; i++)
