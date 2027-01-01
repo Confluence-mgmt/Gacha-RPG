@@ -556,9 +556,13 @@ def pack(h, all_of_it, out):
                                 "sprites": [dict(atlas=0, rect=[*place[i], cuts[i].shape[1], cuts[i].shape[0]], offset=[x, y]) for i, x, y in sprites[name]]}
     number = {n: i + 1 for i, n in enumerate(used(h))}; doc["plays"] = {name: plays.words(p, number, h.bolt_from) for name, p in h.plays().items()}
     text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"").replace('"plays":{', '"plays":{\n') + "\n")
-    (out / "asset.json").write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
+    papers = out / "asset.json"; before = json.loads(papers.read_text()) if papers.exists() else {}; bought = [f for f in sorted((poses.HOME / h.unit / "poses").glob("*.png"))]
+    ours = {"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
         "sources": f"art-src/units/{h.unit}/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here", "still": summed(ROOT / f"art-src/units/{h.unit}/still/pixels/pixels.png"),
-        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}, indent=2) + "\n")
+        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}
+    if bought: ours.update(about="One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).", sources=ours["sources"].replace(" No model and no paid picture here", f" The drawings: art-src/units/{h.unit}/poses, bought, with their papers in asset.json there"), drawings={f.stem: summed(f) for f in bought})
+    # What others wrote down for this folder stays: the showcases of T-217.
+    papers.write_text(json.dumps({**ours, **{k: v for k, v in before.items() if k not in ours and k != "drawings"}}, indent=2) + "\n")
     return len(cuts), sheet.shape
 
 

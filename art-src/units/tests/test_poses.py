@@ -88,6 +88,11 @@ class Poses(unittest.TestCase):
         self.assertEqual(strip.strip("u04", home).tobytes(), strip.strip("u04", usual).tobytes())
         a = still("u04"); a[a[..., 3] > 0, 2] = 77; self.put("u04", "jab", a); by_code.pack(h, by_code.frames(h), home / "u04"); self.assertNotEqual(strip.strip("u04", home).tobytes(), strip.strip("u04", usual).tobytes())
 
+    def test_the_record_keeps_what_others_wrote_and_names_the_drawings(self):
+        out = self.home / "out/u04"; out.mkdir(parents=True); papers = out / "asset.json"; usual = (by_code.ROOT / "client/Assets/Art/Units/u04/asset.json").read_text(); papers.write_text(usual)
+        h = by_code.HEROES["u04"]("u04"); by_code.pack(h, by_code.frames(h), out); self.assertEqual(papers.read_text(), usual); self.assertIn("showcases", usual)
+        self.put("u04", "jab"); by_code.pack(h, by_code.frames(h), out); said = json.loads(papers.read_text()); self.assertEqual((list(said["drawings"]), said["showcases"]), (["jab"], json.loads(usual)["showcases"])); self.assertIn("bought", said["sources"])
+
     def test_wrong_words_about_drawings_are_refused(self):
         for words, unit, said in (("no drawing up.png", "u04", dict(up={})), ("nobody knows the word y", "u04", dict(jab=dict(y=3))), ("serves dance", "u04", dict(jab=dict(serves=["dance"]))), ("two drawings want", "u04", dict(jab=dict(serves=["coil"]), coil=dict(serves=[]))),
                                   ("two drawings want", "u04", dict(jab=dict(serves=["wind"]), coil=dict(serves=["wind"]))), ("two blows in a row", "u08", dict(throw=dict(serves=["smash"]))), ("has no tip", "u05", dict(point={}))):
