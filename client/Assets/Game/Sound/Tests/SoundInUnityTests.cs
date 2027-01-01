@@ -16,13 +16,12 @@ namespace Game.Audio.Tests
             var keeper = Object.FindAnyObjectByType<SoundKeeper>();
             Assert.IsNotNull(keeper, "it is there from the start of the app");
             Assert.IsNotNull(keeper.GetComponent<AudioListener>());
-            CueFiles.StandInsAreOn = true;
-            keeper.Fill();
-            bool Has() => keeper.GetComponents<AudioSource>().Any(s => s.clip != null && (s.clip.name == "Cue Claim" || s.clip.name == "claim")); // the stand-in, or the real file
+            Assert.IsEmpty(keeper.GetComponents<AudioSource>(), "a voice beside the limiter has one of its own");
+            bool Has() => keeper.GetComponentsInChildren<AudioSource>().Any(s => s.clip != null && s.clip.name.StartsWith("claim", System.StringComparison.Ordinal)); // one of its versions
             var end = Time.realtimeSinceStartup + 20;
             while (!Has() && Time.realtimeSinceStartup < end)
             {
-                Cues.Say(Cue.Claim); // the first ones are said before the sounds are made
+                Cues.Say(Cue.Claim); // the first ones are said before the files are read
                 yield return null;
             }
             Assert.IsTrue(Has());
@@ -34,35 +33,17 @@ namespace Game.Audio.Tests
             Assert.AreEqual(1, AudioListener.volume);
         }
 
-        /// <summary>As the app is: no file is there, the stand-ins are off, nothing plays and nothing is written into the log.</summary>
+        /// <summary>Story tense has no file yet: nothing plays, and nothing is written into the log, which would make this red. Home has one.</summary>
         [UnityTest]
-        public IEnumerator WithoutFilesItIsSilent()
+        public IEnumerator MusicWithAndWithoutAFile()
         {
-            var keeper = Object.FindAnyObjectByType<SoundKeeper>();
-            CueFiles.StandInsAreOn = false;
-            keeper.Fill();
-            for (var i = 0; i < 60; i++)
-            {
-                Cues.Say(Cue.Count);
-                yield return null;
-            }
-            Assert.IsFalse(keeper.GetComponents<AudioSource>().Any(s => s.clip != null && s.clip.name == "Cue Count"));
-        }
-
-        [TearDown]
-        public void AsInTheApp()
-        {
-            CueFiles.StandInsAreOn = false;
-            Object.FindAnyObjectByType<SoundKeeper>().Fill();
-        }
-
-        /// <summary>No file of the twelve is there: nothing plays, and nothing is written into the log, which would make this red.</summary>
-        [UnityTest]
-        public IEnumerator MusicWithoutAFile()
-        {
-            Cues.Play(Track.Summon);
+            Cues.Play(Track.StoryTense);
             for (var i = 0; i < 30; i++) yield return null;
             Cues.Play(Track.Home);
+            var keeper = Object.FindAnyObjectByType<SoundKeeper>();
+            var end = Time.realtimeSinceStartup + 20;
+            while (!keeper.GetComponentsInChildren<AudioSource>().Any(s => s.clip != null && s.clip.name == "home") && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsTrue(keeper.GetComponentsInChildren<AudioSource>().Any(s => s.clip != null && s.clip.name == "home"));
             for (var i = 0; i < 30; i++) yield return null;
         }
     }

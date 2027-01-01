@@ -2,6 +2,8 @@
     "name": "Game.FirstSession.Tests",
     "rootNamespace": "Game.FirstSession.Tests",
     "references": [
+        "Game.Sound.Tests",
+        "Game.Sound",
         "Game.FirstSession",
         "Game.Equip",
         "Game.HandOver",

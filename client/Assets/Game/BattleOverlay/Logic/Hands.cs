@@ -56,6 +56,9 @@ namespace Game.BattleOverlay
         /// <summary>For the ring of light under a finger.</summary>
         public event Action<TouchPlace, float, float>? Touched;
 
+        /// <summary>The same moment as <see cref="Called"/>, for its sound.</summary>
+        public event Action<int>? Swiped;
+
         public bool IsSolo { get; }
 
         /// <summary>The place in Fight.Figures of the one whose card this is.</summary>
@@ -144,6 +147,7 @@ namespace Game.BattleOverlay
             c.SinceFlick = 0;
             c.IsCalled = true;
             c.Calls++;
+            Swiped?.Invoke(column);
             Called?.Invoke(column, Readiness.Arts(c.Level), ComesSoon(c.Unit));
             if (c.Level == most) CastArts(column); // nothing higher to wait for
         }

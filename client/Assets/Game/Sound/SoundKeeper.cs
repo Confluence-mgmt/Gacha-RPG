@@ -1,5 +1,5 @@
 using System;
-using System.Threading.Tasks;
+using System.Linq;
 using Game.App;
 using Game.Comfort;
 using UnityEngine;
@@ -21,12 +21,16 @@ namespace Game.Audio
         private SoundBoard _board = null!;
         private MusicMix _music = null!;
         private static readonly int Kinds = Enum.GetValues(typeof(Cue)).Length;
-        private readonly ResourceRequest?[] _files = new ResourceRequest?[Kinds];
-        private readonly AudioClip?[] _clips = new AudioClip?[Kinds], _made = new AudioClip?[Kinds];
-        private Task<float[]?[]>? _making;
+        private readonly ResourceRequest?[] _files = new ResourceRequest?[Kinds * CueFiles.Most];
+        private readonly AudioClip[][] _clips = new AudioClip[Kinds][]; // the versions of each
+        private readonly VoicePool _pool = new VoicePool(Voices);
+        private readonly Versions _versions = new Versions();
+        private readonly Limiter _limiter = new Limiter();
+        private readonly float[] _loud = new float[Voices];
+        private double _now;
+        private int _rate;
         private bool _isAsked;
         private bool _isAway;
-        private int _next;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Begin()
@@ -37,10 +41,15 @@ namespace Game.Audio
 
         private void Awake()
         {
-            _board = new SoundBoard(() => Levels.Effects(GameComfort.Settings), cue => _clips[(int)cue] != null);
+            Forget();
+            _rate = AudioSettings.outputSampleRate;
+            _board = new SoundBoard(() => Levels.Effects(GameComfort.Settings), cue => _clips[(int)cue].Length > 0);
             _music = new MusicMix(() => Levels.Music(GameComfort.Settings));
-            for (var i = 0; i < Voices; i++) _voices[i] = NewSource(gameObject);
-            for (var i = 0; i < _places.Length; i++) _places[i] = new MusicPlace(gameObject);
+            // Not beside the ear: there Unity would run the limiter for each voice by itself and not for all of them together.
+            var voices = new GameObject("Voices");
+            voices.transform.SetParent(transform, false);
+            for (var i = 0; i < Voices; i++) _voices[i] = NewSource(voices, 80);
+            for (var i = 0; i < _places.Length; i++) _places[i] = new MusicPlace(voices);
             Cues.Listener = _board.Say;
             Cues.MusicListener = _music.Want;
             AudioSettings.OnAudioConfigurationChanged += Anew;
@@ -65,9 +74,13 @@ namespace Game.Audio
             Hush();
             Look();
             var passed = GameTime.Delta * 1000;
-            if (_board.Take(passed, out var sound) && _clips[(int)sound.Cue] is { } clip) Play(clip, sound);
+            _now += passed;
+            if (_board.Take(passed, out var sound)) Play(sound);
             _music.Tick(passed);
-            for (var i = 0; i < _places.Length; i++) _places[i].Follow(_music.At(i), _music.Loud(i), _music.UpperLoud(i));
+            Mix.Now.Tick(passed);
+            for (var i = 0; i < Voices; i++) _voices[i].volume = _loud[i] * Mix.Now.Loud(Bus.Menu);
+            var room = Mix.Now.Loud(Bus.Music);
+            for (var i = 0; i < _places.Length; i++) _places[i].Follow(_music.At(i), _music.Loud(i) * room, _music.UpperLoud(i) * room);
         }
 
         private void Hush()
@@ -76,67 +89,58 @@ namespace Game.Audio
             AudioListener.volume = _board.IsMute ? 0 : 1;
         }
 
-        private void Play(AudioClip clip, SoundNow sound)
+        /// <summary>It sits beside the ear of the game and beside no voice, so all that is heard goes through here. On the thread of the sound.</summary>
+        private void OnAudioFilterRead(float[] data, int channels) => _limiter.Run(data, channels, _rate);
+
+        private void Play(SoundNow sound)
         {
-            var voice = _voices[_next];
-            _next = (_next + 1) % Voices;
-            (voice.clip, voice.pitch, voice.volume) = (clip, sound.Pitch, sound.Loud);
+            var clips = _clips[(int)sound.Cue];
+            if (clips.Length == 0) return;
+            var clip = clips[_versions.Next((int)sound.Cue, clips.Length, UnityEngine.Random.value)];
+            var at = _pool.Take((int)sound.Cue, (int)sound.Cue, _now, clip.length / sound.Pitch * 1000);
+            if (at < 0) return;
+            if (CueFiles.NeedsRoom(sound.Cue)) Mix.Now.Make(Room.Moment);
+            _loud[at] = sound.Loud;
+            var voice = _voices[at];
+            (voice.clip, voice.pitch, voice.volume) = (clip, sound.Pitch, sound.Loud * Mix.Now.Loud(Bus.Menu));
             voice.Play();
         }
 
-        /// <summary>First the files, one by one beside the game, then the stand-ins for what has none, if they are on.</summary>
+        /// <summary>The files, one by one beside the game.</summary>
         internal void Fill()
         {
             Forget();
-            for (var i = 0; i < _files.Length; i++) _files[i] = Resources.LoadAsync<AudioClip>(CueFiles.Of((Cue)i));
+            for (var i = 0; i < _files.Length; i++) _files[i] = Resources.LoadAsync<AudioClip>(CueFiles.Of((Cue)(i / CueFiles.Most), i % CueFiles.Most));
             _isAsked = true;
         }
 
         private void Look()
         {
-            if (_isAsked && Array.TrueForAll(_files, f => f!.isDone))
-            {
-                _isAsked = false;
-                for (var i = 0; i < _files.Length; i++) _clips[i] = _files[i]!.asset as AudioClip;
-                var (hasFile, areOn) = (Array.ConvertAll(_clips, c => c != null), CueFiles.StandInsAreOn);
-                if (areOn) _making = Task.Run(() => CueFiles.StandIns(hasFile, areOn));
-            }
-            if (!(_making is { IsCompleted: true } made)) return;
-            _making = null;
-            if (made.IsFaulted)
-            {
-                Debug.LogException(made.Exception!, this); // the game goes on without them
-                return;
-            }
-            for (var i = 0; i < _clips.Length; i++)
-            {
-                if (!(made.Result[i] is { } wave)) continue;
-                var clip = _clips[i] = _made[i] = AudioClip.Create("Cue " + (Cue)i, wave.Length, 1, CueSounds.Rate, false);
-                clip.SetData(wave, 0);
-            }
+            if (!_isAsked || !Array.TrueForAll(_files, f => f!.isDone)) return;
+            _isAsked = false;
+            for (var i = 0; i < Kinds; i++)
+                _clips[i] = _files.Skip(i * CueFiles.Most).Take(CueFiles.Most).Select(f => f!.asset as AudioClip).Where(c => c != null).Select(c => c!).ToArray();
         }
 
-        /// <summary>Headphones came or went, and Unity starts its sound anew. Its manual does not promise that clips made by code live through that, so all are filled again.</summary>
+        /// <summary>Headphones came or went, and Unity starts its sound anew.</summary>
         private void Anew(bool deviceWasChanged)
         {
+            _rate = AudioSettings.outputSampleRate;
             foreach (var place in _places) place.Drop();
             Fill();
         }
 
-        /// <summary>What we made goes. A file stays Unity's.</summary>
         private void Forget()
         {
-            foreach (var clip in _made)
-                if (clip != null) Destroy(clip);
-            Array.Clear(_made, 0, _made.Length);
-            Array.Clear(_clips, 0, _clips.Length);
-            _making = null;
+            for (var i = 0; i < Kinds; i++) _clips[i] = Array.Empty<AudioClip>();
+            _pool.Empty();
         }
 
-        private static AudioSource NewSource(GameObject on)
+        /// <param name="priority">0 stays longest when Unity has too few voices.</param>
+        private static AudioSource NewSource(GameObject on, int priority)
         {
             var source = on.AddComponent<AudioSource>();
-            (source.playOnAwake, source.spatialBlend) = (false, 0);
+            (source.playOnAwake, source.spatialBlend, source.priority) = (false, 0, priority);
             return source;
         }
 
@@ -147,7 +151,7 @@ namespace Game.Audio
             private Track? _track;
             private ResourceRequest? _lowFile, _highFile;
 
-            public MusicPlace(GameObject on) => (_low, _high) = (NewSource(on), NewSource(on));
+            public MusicPlace(GameObject on) => (_low, _high) = (NewSource(on, 0), NewSource(on, 0));
 
             public void Follow(Track? track, float loud, float upperLoud)
             {
