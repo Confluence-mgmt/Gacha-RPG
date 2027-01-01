@@ -164,7 +164,7 @@ namespace Game.FramePlayer.InFight
         }
 
         /// <summary>The shader of Motion, which can give a picture a color. Without it there are no after-images, and nothing else changes.</summary>
-        private static Material Tinted => _tinted != null ? _tinted : _tinted = new Material(Shader.Find("Game/Motion"));
+        private static Material Tinted => _tinted != null ? _tinted : _tinted = new Material(Resources.Load<Shader>("MotionBody"));
 
         private static Material Plain => _plain != null ? _plain : _plain = new Material(Shader.Find("Sprites/Default"));
 
