@@ -1,7 +1,6 @@
 using System;
 using Game.BattleView;
 using Game.Effects;
-using Place = Game.BattleView.Place;
 
 namespace Game.Impact
 {
@@ -45,14 +44,14 @@ namespace Game.Impact
         }
 
         /// <summary>
-        /// The dark of the field and its color. What shows through it is the place alone, and how bright that can be is known: <see cref="Place.Brightest"/>, not the white that the gate must think of where
+        /// The dark of the field and its color. What shows through it is the place alone, and how bright that can be is known: <see cref="BattleView.Place.Brightest"/>, not the white that the gate must think of where
         /// nobody knows. So the dark counts as closed when it covers as much as it ever does, and what comes through it counts as light (T-264). The limits are the same.
         /// </summary>
         public static void LayDark(LightMap map, in Piece piece, float most)
         {
             if (!(piece.Alpha > 0)) return;
             var picture = Pieces[(int)piece.Picture];
-            float tint = ImpactRows.LightOf(piece), covers = Math.Min(1, piece.Alpha / most), shines = Math.Max(0, covers - piece.Alpha) * Place.Middle;
+            float tint = ImpactRows.LightOf(piece), covers = Math.Min(1, piece.Alpha / most), shines = Math.Max(0, covers - piece.Alpha) * BattleView.Place.Middle;
             for (var row = 0; row < LightGate.Rows; row++)
                 for (var column = 0; column < LightGate.Columns; column++)
                 {
