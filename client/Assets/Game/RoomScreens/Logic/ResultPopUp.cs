@@ -83,7 +83,7 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             var title = _outcome switch { RoomOutcome.Won => TextIds.Won, RoomOutcome.Lost => TimeWasOver ? TextIds.TimeOver : TextIds.LostGame, RoomOutcome.Cancelled => TextIds.Cancelled, _ => _again == null ? TextIds.Over : TextIds.FightOver };
-            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), _outcome == RoomOutcome.Won ? "battle" : "title"));
+            yield return Make.Part("Box", "pop-up", "middle", 40, 290, 1000, 1760, e => (e.Text, e.Role) = (words.Text(title), _outcome == RoomOutcome.Won ? "name_light" : "title")); // a win in gold, as large as its plate
             yield return Make.Text("Fought", "middle", 90, 442, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
             var notes = Notes().ToArray();
             var people = People();

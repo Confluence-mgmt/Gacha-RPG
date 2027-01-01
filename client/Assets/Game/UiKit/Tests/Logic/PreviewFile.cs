@@ -34,6 +34,8 @@ namespace Game.UiKit.Tests
             if (top.Count > 0) top = top.Skip(top.FindLastIndex(p => p.Id == top[0].Id)).ToList(); // a page that fades into its next state is there twice
             CollectionAssert.IsEmpty(top.GroupBy(p => p.Id).Where(g => g.Count() > 1).Select(g => g.Key), screen + " " + glassName + ": two pieces have this id");
             CollectionAssert.IsEmpty(top.Where(p => p.Kind == PieceKind.Word && p.Text != "" && !p.Text.Contains('\n') && !Letters.Fit(new Piece(p.Id, p.Kind, p.Box.Grown(Slack + Unsure / 2 * p.Box.Width)) { Text = p.Text, Role = p.Role, Lines = p.Lines }, look)).Select(p => p.Id + ": " + p.Text), screen + " " + glassName + ": larger than its own box");
+            // And its capitals are not higher than it: "Victory" stood out of its plate at the top and at the foot, and the jewel lay on it (T-272).
+            CollectionAssert.IsEmpty(top.Where(p => p.Kind == PieceKind.Word && p.Text != "" && look.Role(p).Size * .75f > p.Box.Height + 2 * Slack).Select(p => p.Id + ": " + p.Text), screen + " " + glassName + ": higher than its own box");
             foreach (var p in pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "")) Assert.That(look.Role(p).Size, Is.GreaterThanOrEqualTo(KitTests.Smallest), screen + " " + p.Id);
             // A page is for one thing. Every page of every feature comes by here.
             Assert.That(KitTests.Jewels(pieces.Skip(pieces.ToList().FindLastIndex(p => p.Counts == "scrim") + 1)).Length, Is.LessThanOrEqualTo(1), screen + " " + glassName + " calls twice");
