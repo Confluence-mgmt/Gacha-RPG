@@ -19,12 +19,7 @@ namespace Game.ShopScreens
             _ => Things.Name(words, id),
         };
 
-        public static string Icon(string id) => id switch
-        {
-            ShopsItems.UnitPlaces => "units",
-            ShopsItems.ItemPlaces => "equip",
-            _ => Things.Icon(id),
-        };
+        public static string Icon(string id) => ShopArt.Icon(id);
 
         public static string Amount(StringTable words, ItemCount thing, long times = 1) => words.Text(TextIds.Thing, ("name", Name(words, thing.Item)), ("count", Written.Number(thing.Count * times)));
 
