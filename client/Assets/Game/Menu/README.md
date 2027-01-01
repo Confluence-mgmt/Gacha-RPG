@@ -42,11 +42,12 @@ public sealed class ShopPage : MenuPage
 - **Tabs and swipes** need no call: show other parts when a part `tab` outside the list was tapped and is `Selected` now, or in `Swiped`, or after a tap on `Before` or `Next`. What is gone leaves, what is new comes
   from the side of the finger (for a swipe both have the same `Swipe`), and parts with the same id stand. What a page moves itself is `Still`. `MenuDesk.Still`: a player who wants less movement.
 - **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back. With a main button it ends above that one: `SocialPage.EndOfList`.
+- **Short lists**: `LeadsTo => "Missions"` puts a banner under rows that fill less than half of their room. The places it can lead to, with their pictures and what must be open for them: `MenuFrame.Leads`. A picture there belongs to nothing else, and no banner leads to a closed place.
 - **Long lists**, five units a row and more than a screen: `LongList`, with an example in its file. Its cards walk while a finger moves
   the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
 - **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.
 - **Ways**: `Desk.Go("Units", with)` to a place, `Desk.Go(page)` to a page of your own, `Desk.Open(popUp)`, `Desk.Close(popUp)`,
-  `Desk.Back()`. A second tap does nothing by itself. Something runs that must not end half done: `MayLeave` says false, and the page calls `Desk.Back()` when it is through.
+  `Desk.Back()`. A second tap does nothing by itself. Something runs that must not end half done: `MayLeave` says false, and the page calls `Desk.GoOn()` when it is through: the player comes to where he tapped last, a tab, a button or one step back.
 - **After an answer** the player may be somewhere else: `Stands` (elsewhere `Desk.Stands(page)`) says whether this page is the one shown, or
   this pop-up is open. Ask it before a window, a way or the next step. `Show` and `Desk.Load` do so by themselves. Keep no flag of your own:
   `Left` comes only when the page is gone for good or another scene comes, `Covered` each time the player goes on, for the keyboard.

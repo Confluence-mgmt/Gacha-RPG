@@ -26,6 +26,9 @@ namespace Game.Quests
         private const float Rests = 300;
         private float? _since;
 
+        /// <summary>What waits behind the scene before the fight: the fight itself. First the team, then the story, and its last word leads into the battle (T-267).</summary>
+        private Action? _behind;
+
         public PreparePage(string stage) => _stage = stage;
 
         /// <summary>A Hard one has the name of its Normal one here: both words together are longer than the plate. "Hard" stands beside the level.</summary>
@@ -51,6 +54,7 @@ namespace Game.Quests
         /// <summary>The server plays the fight with this one, and the app has to have the same.</summary>
         public override async Task LoadAsync()
         {
+            if (Desk.PopUp == null) _behind = null; // he came back from elsewhere: no fight begins that he does not ask for now
             _config = await QuestFight.BeforeAsync(Desk);
             Show();
             if (!Desk.Player.Loaded) return;
@@ -109,12 +113,13 @@ namespace Game.Quests
             yield return Make.Room("Foot", "bottom", 1829); // the field ends with the band
             yield return Make.Part("Band/Place", "art", "tall", 20, 1296, 1040, 524, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover"));
             yield return Make.Part("Band", "art", "tall", 10, 1286, 1060, 544, e => (e.Art, e.Tint, e.Form) = ("edge_metal", "gold", "plate"));
-            if (chief != null && Foes.Face(chief) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
+            // Without a chief the first of them stands there for all, and the names say who else waits.
+            if ((chief ?? last.FirstOrDefault()) is { } shown && Foes.Face(Desk, stage, shown) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
                 yield return Make.Part("Foe/Face", "art", "field", 600, 1300, 440, 440, e => e.Art = face);
             if (chief != null) yield return Make.Text("Foe", "field", 48, 1345, 660, 66, words.Name(chief.NameId), "section");
             else yield return Make.Text("Foe", "field", 48, 1353, 700, 50, string.Join(", ", last.Select(f => words.Name(f.NameId))), "label");
             foreach (var e in StagePopUp.WeakTo(Desk, Foes.WeakTo(Desk, stage), "field", 48, 1468)) yield return e;
-            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1599, 660, 50, team.Any(u => u != null)
+            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1599, 460, 50, team.Any(u => u != null)
                 ? words.Text(TextIds.LevelTeam, ("level", level), ("team", (int)Math.Round(team.Where(u => u != null).Average(u => u!.Level)))) : words.Text(TextIds.Level, ("level", level)), "label");
             var strong = _power.Parts(Desk, team).FirstOrDefault()?.Text;
             if (strong != null) yield return Make.Text("Strength", "field", 48, 1711, 420, 50, words.Text(TextIds.Strength, ("power", strong)), "full");
@@ -129,7 +134,14 @@ namespace Game.Quests
         public override void Tick(float milliseconds)
         {
             QuestFight.TellOfTheOld(Desk, this);
-            QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            if (_behind != null && Desk.PopUp == null && !Desk.Busy)
+            {
+                var begin = _behind;
+                _behind = null;
+                begin();
+            }
+            // A scene after another fight may wait for him. The one before this fight comes with Battle.
+            QuestPlaces.Scenes?.Invoke(Desk, this, null);
             if (_since != null && (_since += milliseconds) >= Rests)
             {
                 _since = null;
@@ -162,12 +174,21 @@ namespace Game.Quests
 
         private void Begin()
         {
-            if (Ready() is { } team) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config!, () => _config = null);
+            if (Ready() is { } team && !Tells(Begin)) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config!, () => _config = null);
         }
 
         private void KeepGoing(string first, bool next, int most)
         {
-            if (Ready() is { } team) ByItself.Begin(Desk, first, team, next, most, _config!, () => _config = null);
+            if (Ready() is { } team && !Tells(() => KeepGoing(first, next, most))) ByItself.Begin(Desk, first, team, next, most, _config!, () => _config = null);
+        }
+
+        /// <summary>True: there is a scene that he has not seen, and it is open now. Behind it everything is asked once more, and it does not come a second time.</summary>
+        private bool Tells(Action then)
+        {
+            QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            if (Desk.PopUp == null) return false;
+            _behind = then;
+            return true;
         }
 
         /// <summary>Null: no fight can begin now, and the player was told why.</summary>

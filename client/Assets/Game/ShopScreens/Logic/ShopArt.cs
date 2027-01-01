@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
 
 namespace Game.ShopScreens
 {
     /// <summary>
-    /// The pictures of the shop, all of them ours already: one place behind each group, one thing for each offer. What a thing looks like is said here and nowhere else in
-    /// this folder, so that the one function for all screens (T-244) has one place to go in.
+    /// The pictures of the shop, all of them ours already: one place behind each group, one thing for each offer. What a thing looks like says
+    /// Menu/Things, for all screens.
     /// </summary>
     public static class ShopArt
     {
@@ -19,33 +20,11 @@ namespace Game.ShopScreens
             ["sh_arena"] = BannerArt.Arena,
             ["sh_guild"] = BannerArt.Join,
             ["sh_supplies"] = "banner_tools",
+            ["sh_smith"] = "banner_gold",
         };
 
         /// <summary>For groups that this app does not know yet, in turn, so that neighbors differ.</summary>
         private static readonly string[] Others = { BannerArt.Event, "banner_shrine_dark", BannerArt.Town, "banner_shrine_water", "banner_gold", "banner_shrine_earth", BannerArt.Sky, "banner_shrine_fire" };
-
-        /// <summary>Icon, tint, and a small sign in the corner that says what it is for.</summary>
-        private static readonly (string Begins, string Icon, string? Tint, string? Sign)[] Known =
-        {
-            ("unit_places", "units", null, null),
-            ("item_places", "equip", null, null),
-            ("break_stone", "heart", null, null),
-            ("soul", "lantern", null, null),
-            ("stone_physical", "blade", null, "up"),
-            ("stone_magic", "staff", null, "up"),
-            ("stone_defense", "shield", null, "up"),
-            ("stone_heal", "potion", "gain", "up"),
-            ("stone_support", "guild", null, "up"),
-            ("enhance_", "equip", null, "up"),
-            ("boost_hp", "potion", null, "heal"),
-            ("boost_atk", "potion", null, "state"),
-            ("boost_def", "potion", null, "guard"),
-            ("market_bell", "gold", "bronze", null),
-            ("reed_lantern", "lantern", "crystal", null),
-            ("choir_sheet", "news", null, null),
-            ("tinker_button", "settings", "support", null),
-            ("kite_ribbon", "guild", null, null),
-        };
 
         /// <summary>One picture for each group, in their order: no two alike as long as there are enough.</summary>
         public static string[] Of(IReadOnlyList<string> shops)
@@ -66,11 +45,12 @@ namespace Game.ShopScreens
             return all;
         }
 
-        public static string Icon(string id) => Look(id)?.Icon ?? Things.Icon(id);
+        /// <summary>Places in the box are no things of the config. All others look as on every other page.</summary>
+        public static string Icon(string id) => id == ShopsItems.UnitPlaces ? "units" : id == ShopsItems.ItemPlaces ? "equip" : Things.Icon(id);
 
-        public static string Tint(string id) => Look(id) is { } it ? it.Tint ?? "sign" : Things.Tint(id);
+        public static string Tint(string id) => Things.Tint(id);
 
-        /// <summary>The thing in a square, and its sign over the lower right corner, where it has one.</summary>
+        /// <summary>The thing in a square.</summary>
         public static IEnumerable<Element> Parts(string name, string at, float x, float y, float size, string id, bool dull = false)
         {
             // A portrait fills its square to the edge, so it gets the frame of a card.
@@ -80,14 +60,6 @@ namespace Game.ShopScreens
                 if (Things.IsUnit(id)) (e.Art, e.Tint) = (Things.Face(id), dull ? "off" : null);
                 else (e.Art, e.Tint) = ("icon_" + Icon(id), dull ? "off" : Tint(id));
             });
-            if (Look(id)?.Sign is { } sign) yield return Make.Part(name + "/Sign", "art", at, x + size * .6f, y + size * .6f, size * .4f, size * .4f, e => (e.Art, e.Tint) = ("icon_" + sign, dull ? "off" : "sign"));
-        }
-
-        private static (string Begins, string Icon, string? Tint, string? Sign)? Look(string id)
-        {
-            foreach (var known in Known)
-                if (id.StartsWith(known.Begins, StringComparison.Ordinal)) return known;
-            return null;
         }
     }
 }

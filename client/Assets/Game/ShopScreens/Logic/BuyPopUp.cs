@@ -98,10 +98,12 @@ namespace Game.ShopScreens
         {
             var words = Desk.Words;
             var notes = new List<string>();
+            if (_line.Gives.Length == 1 && ShopWords.About(words, _line.Gives[0].Item) is { } about) notes.Add(about);
             if (ShopWords.Stock(words, _line) is { } stock) notes.Add(stock);
             if (_line.Stock > 0 && _line.NewStockAtMs > 0) notes.Add(words.Text(TextIds.NewIn, ("time", Desk.Left(_line.NewStockAtMs))));
             if (_closes > 0) notes.Add(words.Text(TextIds.Ends, ("time", Desk.Left(_closes))));
             notes.AddRange(_line.Becomes.Select(b => words.Text(TextIds.Becomes, ("unit", ShopWords.Name(words, b.Unit)), ("things", ShopWords.Amount(words, b.Gives)))));
+            if (ShopWords.Needs(Desk, _line) is { } needs) notes.Add(needs);
             return notes;
         }
 

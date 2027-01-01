@@ -86,6 +86,8 @@ namespace Game.Config
         /// <summary>It opens when all of these are won.</summary>
         public IReadOnlyList<string> After { get; init; } = new string[0];
         public IReadOnlyList<BonusGoal> Goals { get; init; } = new BonusGoal[0];
+        /// <summary>For the first win, whatever goals it met. Once for each player.</summary>
+        public IReadOnlyList<Reward> First { get; init; } = new Reward[0];
     }
 
     /// <summary>Paid once for each player.</summary>

@@ -188,7 +188,7 @@ namespace Game.ArenaScreens
                     if (info.Refused != null) e.Tint = "off"; // a tap says why
                 });
                 yield return Make.Part(Row + i + "/Sign", "art", "list", 66, y + 45, 100, 100, e => e.Art = his.House != null ? "icon_home" : "icon_arena");
-                yield return Make.Text(Row + i + "/Name", "list", 180, y + 14, 330, 52, ArenaPlaces.NameOf(Desk, his), ArenaPlaces.RoleOf(Desk, his, "section", 330));
+                yield return Make.Text(Row + i + "/Name", "list", 180, y + 14, 344, 52, ArenaPlaces.NameOf(Desk, his), ArenaPlaces.RoleOf(Desk, his, "section", 344));
                 yield return Make.Text(Row + i + "/Power", "list", 180, y + 68, 330, 48, words.Text(TextIds.Power, ("power", Written.Number(his.Power))), "number");
                 var gives = his.TooWeak ? words.Text(TextIds.TooWeak) : words.Text(TextIds.WinGives, ("things", ArenaPlaces.Things(Desk, ArenaPlaces.WinOver(Desk, his, info.League))));
                 yield return Make.Text(Row + i + "/Gives", "list", 180, y + 122, 330, 48, his.Rating is { } rating ? words.Text(TextIds.Rating, ("rating", Written.Number(rating))) : gives, "quiet");

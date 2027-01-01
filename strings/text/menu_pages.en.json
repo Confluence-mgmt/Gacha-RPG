@@ -199,7 +199,7 @@
   "menu_pages.help_title.grow": "How do my heroes get stronger?",
   "menu_pages.help.grow": "Go to Units. Enhance: books raise the level, and a book of the same element counts {more}% more. Evolve: a hero at the highest level gets another star, and awakens later. Limit break: for a copy of the hero or a {stone}.",
   "menu_pages.help_title.rooms": "How do I play with others?",
-  "menu_pages.help.rooms": "Up to {units} players fight a boss together, with {units} heroes in all. Only the host pays energy, and gets it back if you do not win.\nPick a boss under Exploring and open a room, or tap Join a room at home. Rooms open when you have won {stage}.",
+  "menu_pages.help.rooms": "Up to {units} players fight a boss together, with {units} heroes in all. Only the host pays energy, and gets it back if you do not win.\nPick a boss under Exploring and open a room, or tap Join a room at home. Rooms open after the stage \"{stage}\".",
   "menu_pages.help_title.energy": "What is energy for?",
   "menu_pages.help.energy": "Most stages cost energy. One point comes back every {minutes} minutes until it is full. In your first {days} days the story costs nothing.",
   "menu_pages.door.none": "This is not available for this account.",

@@ -948,11 +948,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.4,
+     0.4039,
      0.4275,
-     0.4902
+     0.4941
     ],
-    "hex": "#666D7D"
+    "hex": "#676D7E"
    }
   },
   "plate_hue_units": {
@@ -960,10 +960,10 @@
     "colorSpace": "srgb",
     "components": [
      0.1098,
-     0.4667,
-     0.5098
+     0.4706,
+     0.5176
     ],
-    "hex": "#1C7782"
+    "hex": "#1C7884"
    }
   },
   "plate_hue_equip": {
@@ -971,54 +971,54 @@
     "colorSpace": "srgb",
     "components": [
      0.2784,
-     0.4706,
-     0.2275
+     0.4745,
+     0.2314
     ],
-    "hex": "#47783A"
+    "hex": "#47793B"
    }
   },
   "plate_hue_shop": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.6745,
-     0.2863,
-     0.5059
+     0.6863,
+     0.2902,
+     0.5176
     ],
-    "hex": "#AC4981"
+    "hex": "#AF4A84"
    }
   },
   "plate_hue_summon": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.4941,
+     0.498,
      0.3373,
-     0.8
+     0.8118
     ],
-    "hex": "#7E56CC"
+    "hex": "#7F56CF"
    }
   },
   "plate_hue_quests": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2627,
-     0.4118,
-     0.749
+     0.2667,
+     0.4235,
+     0.7647
     ],
-    "hex": "#4369BF"
+    "hex": "#446CC3"
    }
   },
   "plate_hue_fight": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.7451,
-     0.2471,
-     0.2118
+     0.7569,
+     0.251,
+     0.2157
     ],
-    "hex": "#BE3F36"
+    "hex": "#C14037"
    }
   },
   "plate_hue_people": {
@@ -1026,10 +1026,10 @@
     "colorSpace": "srgb",
     "components": [
      0.1569,
-     0.4667,
-     0.4039
+     0.4784,
+     0.4118
     ],
-    "hex": "#287767"
+    "hex": "#287A69"
    }
   },
   "plate_raised": {
@@ -1047,11 +1047,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.4,
+     0.4039,
      0.4275,
-     0.4902
+     0.4941
     ],
-    "hex": "#666D7D"
+    "hex": "#676D7E"
    }
   },
   "plate_tab": {
@@ -1091,11 +1091,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.2667,
      0.2627,
-     0.2392
+     0.302,
+     0.2706
     ],
-    "hex": "#44433D"
+    "hex": "#434D45"
    }
   },
   "plate_panel_": {
@@ -1147,7 +1147,7 @@
   "$type": "dimension",
   "smallest": {
    "$value": {
-    "value": 30,
+    "value": 32,
     "unit": "px"
    }
   },
@@ -3343,8 +3343,8 @@
   "hp": {
    "$value": {
     "fontFamily": "{font.text}",
-    "fontSize": "{size.number}",
-    "fontWeight": 700,
+    "fontSize": "{size.label}",
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -3361,8 +3361,8 @@
   "atk": {
    "$value": {
     "fontFamily": "{font.text}",
-    "fontSize": "{size.number}",
-    "fontWeight": 700,
+    "fontSize": "{size.label}",
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"
@@ -3379,8 +3379,8 @@
   "def": {
    "$value": {
     "fontFamily": "{font.text}",
-    "fontSize": "{size.number}",
-    "fontWeight": 700,
+    "fontSize": "{size.label}",
+    "fontWeight": 600,
     "letterSpacing": {
      "value": 0,
      "unit": "px"

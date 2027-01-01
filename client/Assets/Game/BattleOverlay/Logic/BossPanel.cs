@@ -185,7 +185,7 @@ namespace Game.BattleOverlay
     /// <summary>Element, name and bar over the head of every enemy but a giant, which has only its strip.</summary>
     public sealed class EnemyTag
     {
-        private const float Wide = 282, High = 62, Over = 10, Sign = 44, BarWide = 140;
+        private const float Wide = 286, High = 62, Over = 10, Sign = 44, BarWide = 140;
 
         private readonly Mark _fill;
         private readonly float _wide;

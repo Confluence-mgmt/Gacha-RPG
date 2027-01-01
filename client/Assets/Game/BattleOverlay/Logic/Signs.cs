@@ -367,7 +367,7 @@ namespace Game.BattleOverlay
                 _rests[i] = group.Picture("/Rest " + (i + 1) + "/Fill", bar.Grown(-2), "ground", "sign");
             }
             _more = group.Word("/More", more, "small", "right");
-            _wide = new Box(more.X, more.Y, more.Width + beyond, more.Height);
+            _wide = new Box(more.X - .5f, more.Y, more.Width + beyond + 1.4f, more.Height); // 1.4: three signs at 11 points
         }
 
         public void Draw(float tick, bool isShown)

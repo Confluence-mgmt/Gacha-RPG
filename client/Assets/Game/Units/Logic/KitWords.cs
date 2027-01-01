@@ -36,7 +36,7 @@ namespace Game.Units
             {
                 // Its Break too: the head of the page has room for one only.
                 var all = Lines(words, config, other).ToList();
-                if (inState.BreakValue > 0) all.Add(words.Text(TextIds.BreakOf, ("value", inState.BreakValue)));
+                if (inState.BreakValue > 0) all.Add(words.Text(TextIds.BreakOf, ("value", Written.Number(inState.BreakValue))));
                 lines.Add(words.Text(TextIds.Instead, ("what", Sentences(words, all))));
             }
             return lines;
@@ -52,7 +52,7 @@ namespace Game.Units
             if (!config.Tables.SkillTable.TryFindById(id, out var skill)) return "";
             var parts = new List<string>();
             if ((cooldownMs ?? skill.CooldownMs) is var wait && wait > 0) parts.Add(words.Text(TextIds.Cooldown, ("seconds", Tenths(wait))));
-            if (skill.BreakValue > 0) parts.Add(words.Text(TextIds.BreakOf, ("value", skill.BreakValue)));
+            if (skill.BreakValue > 0) parts.Add(words.Text(TextIds.BreakOf, ("value", Written.Number(skill.BreakValue))));
             return string.Join("   ", parts);
         }
 

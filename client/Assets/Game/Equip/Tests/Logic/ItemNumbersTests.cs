@@ -91,7 +91,7 @@ namespace Game.Equip.Tests
             Assert.AreEqual(("Lv " + item.Level, "Lv " + (item.Level + 1), 9 - item.Level + " levels to go"), (Text("Next/From"), Text("Next/Level"), Text("Next/ToGo")));
             CollectionAssert.AreEqual(new[] { item.Level + 1 }, odd.Levels, "one level ahead, and asked once");
             Assert.AreEqual("12.3s", Text("Skill/Time"));
-            if (id == Hammer) Assert.AreEqual("Break 1500", Text("Skill/Break"));
+            if (id == Hammer) Assert.AreEqual("Boss Break bar -1,500", Text("Skill/Break"));
             else Assert.IsFalse(menu.Has("Skill/Break"), "this one has none");
         }
 
@@ -105,7 +105,7 @@ namespace Game.Equip.Tests
             odd.Menu.Pass(1000);
             Assert.IsInstanceOf<ItemEnhancePage>(odd.Menu.Desk.Page);
             CollectionAssert.AreEqual(new[] { Spear }, odd.Asked);
-            Assert.AreEqual("Worn Breach Spear", odd.Menu.Part("Name").Text);
+            Assert.AreEqual("Old Breach Spear", odd.Menu.Part("Name").Text);
         }
 
         /// <summary>After a step he comes back while the line is slow: the new level, and no number of before. With the answer all of them are new.</summary>

@@ -156,6 +156,8 @@ namespace Game.Menu.Tests
             CollectionAssert.IsSubsetOf(ids.Where(i => !i.EndsWith(".", StringComparison.Ordinal)), PaperMenu.Words.TextIds);
             foreach (var tab in MenuFrame.Tabs) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Tab + tab.ToLowerInvariant()), tab);
             foreach (var place in MenuFrame.QuestPlaces) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Place + place.ToLowerInvariant()), place);
+            foreach (var place in MenuFrame.Leads.Keys)
+                foreach (var line in new[] { "", ".about" }) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Lead + place.ToLowerInvariant() + line), place + line);
         }
 
         private Task<string> Read(string file) => Task.FromResult(File.ReadAllText(Path.Combine(_repo, file)));

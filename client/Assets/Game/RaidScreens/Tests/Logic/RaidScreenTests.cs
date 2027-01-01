@@ -112,7 +112,7 @@ namespace Game.RaidScreens.Tests
             Assert.IsFalse(_menu.Has("First/3/Crown"));
             Assert.AreEqual(new[] { "head_u02", "head_u03", "head_u15", "icon_hooded" }, Enumerable.Range(0, 4).Select(i => _menu.Part("Face/" + i).Art).ToArray(), "each has the face of who leads, and who is not shown has none");
             Assert.AreEqual(1, _menu.Ids.Count(id => _menu.Part(id).Art == "icon_hooded"), "the hood is for that one alone, as in the arena");
-            Assert.AreEqual("head_u01", _menu.Part("Mine/Face").Art);
+            Assert.AreEqual("head_u01", _menu.Part("Mine/Head").Art);
             StringAssert.DoesNotContain("0", _menu.Part("Row/3").Text, "one who is not shown has no number");
             StringAssert.Contains("1,204", _menu.Part("Mine").Text2);
             Assert.AreEqual(RaidPage.Own, _menu.Part("Mine").Tint);

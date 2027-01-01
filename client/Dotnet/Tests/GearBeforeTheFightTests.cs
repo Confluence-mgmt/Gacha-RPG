@@ -25,7 +25,7 @@ namespace Game.Client.Tests
     [NonParallelizable]
     public sealed class GearBeforeTheFightTests
     {
-        private const string Hard = "s2_4", Says = "Your items help first";
+        private const string Hard = "s2_4", Says = "First put on better items";
         private static readonly Guid Me = Guid.NewGuid();
 
         private string _folder = "";

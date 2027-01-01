@@ -40,7 +40,7 @@ namespace Game.MenuPages
             for (var i = 0; i < 12; i++)
             {
                 var month = i + 1;
-                yield return Make.Part(Month + month, "tab", "middle", 104 + 292 * (i % 3), 740 + 138 * (i / 3), 284, 126, e =>
+                yield return Make.Part(Month + month, "tab", "middle", 104 + 292 * (i % 3), 734 + 144 * (i / 3), 284, 126, e =>
                 {
                     e.Text = words.Text(TextIds.Months + month);
                     if (month == _month) e.State = State.Selected;

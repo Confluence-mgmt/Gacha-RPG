@@ -28,7 +28,7 @@ name as an enemy, `{name:enemy.…}`, so it also stands in one place.
 
 ## When it comes
 
-- `before`: by itself on the page with Battle, once, as long as the stage was not won. Nothing is begun or paid there yet.
+- `before`: with the tap on Battle, once, as long as the stage was not won: first the team, then the story, and its end leads into the fight (T-267). Nothing is begun or paid before its end, and then everything is asked once more.
 - `after`: by itself on the list that OK on the result leads to, once, for who saw that stage unwon on this phone.
 - **Skip**, and the back gesture of the phone, end it at once. It counts as seen then, for the player who was there when it opened. For the next 0.6 s
   the page is dark and takes no tap (`BreathPopUp`): a tap anywhere lies over Battle too, and a quick tapper taps once too often. When the app closes in the middle it does not, and it comes again.

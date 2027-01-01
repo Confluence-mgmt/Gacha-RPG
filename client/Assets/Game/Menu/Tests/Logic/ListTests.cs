@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Contracts;
 using Game.UiKit;
 using NUnit.Framework;
 
@@ -74,10 +75,133 @@ namespace Game.Menu.Tests
                 using var menu = Open(20);
                 menu.Scroll(100_000);
                 menu.Pass(50);
-                Box last = menu.Moved().First(p => p.Id == "Row/19").Box, end = menu.Moved().First(p => p.Id == "List/Foot edge").Box;
-                Assert.That(last.Bottom, Is.LessThanOrEqualTo(end.Bottom).And.GreaterThan(end.Y));
+                var row = menu.Moved().First(p => p.Id == "Row/19");
+                Assert.That(row.Box.Bottom, Is.LessThanOrEqualTo(row.Window!.Value.Bottom).And.GreaterThan(row.Window!.Value.Bottom - 96));
+                Assert.IsFalse(menu.Moved().Any(p => p.Id == "List/More" || p.Id == "List/Foot edge"), "nothing follows, and no row is cut");
             }
             finally { Game.UiKit.Tests.KitFiles.LetterScale = 1; }
+        }
+
+        /// <summary>At rest no line of letters is cut, and an arrow says that more follows. Under a finger the dark closes the row that is cut (ruling of 1 January 2027).</summary>
+        /// <summary>No page ends in a dark half: under a short list a banner leads on, and only to what is open.</summary>
+        [Test]
+        public void AShortListLeadsOn()
+        {
+            foreach (var (rows, open, there) in new[] { (2, true, true), (6, true, false), (2, false, false), (0, true, false) })
+            {
+                using var menu = new PaperMenu(new MenuPlace("Units", () => new Short(rows)), open ? new MenuPlace("Missions", () => new Short(1)) : new MenuPlace("Other", () => new Short(1)));
+                menu.Start();
+                menu.Tap("Tabs/Units");
+                menu.Pass(1000);
+                Assert.AreEqual(there, menu.Has("Lead"), rows + " rows, " + open);
+                if (!there) continue;
+                Assert.That(menu.Place("Lead").Y, Is.GreaterThan(menu.Place("Row " + (rows - 1)).Bottom + 20));
+                Assert.That(menu.Place("Lead").Bottom, Is.LessThan(menu.Place("Back").Y));
+                Assert.IsTrue(menu.Tap("Lead"));
+                menu.Pass(1000);
+                Assert.AreEqual(1, ((Short)menu.Desk.Page!).Rows);
+            }
+        }
+
+        /// <summary>No banner leads to a place that is still closed or switched off, whichever it is: it is not there, and comes when the place opens.</summary>
+        [Test]
+        public void NoBannerLeadsToAClosedPlace([Values("Raid", "Missions", "Alchemist", "Join")] string to, [Values("", "locked", "off")] string why)
+        {
+            CollectionAssert.AreEquivalent(new[] { "Raid", "Missions", "Alchemist", "Join" }, MenuFrame.Leads.Keys);
+            using var menu = new PaperMenu(new MenuPlace("Units", () => new Short(2, to)), new MenuPlace(to, () => new Short(1)) { Feature = "Somewhere" }); // without a Needs, as the raid has it
+            menu.Player.Progress.Unlocks.Single(u => u.What == MenuFrame.Leads[to].Needs).Open = why != "locked";
+            if (why == "off") menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Somewhere", Text = "Later." });
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            Assert.AreEqual(why == "", menu.Has("Lead"));
+            Assert.AreEqual(why == "", menu.Has("Lead/Go"));
+        }
+
+        private sealed class Short : MenuPage
+        {
+            public Short(int rows, string to = "Missions") => (Rows, LeadsTo) = (rows, to);
+            public int Rows { get; }
+            public override string Title => "Short";
+            public override string LeadsTo { get; }
+            public override IEnumerable<Element> Parts() => Enumerable.Range(0, Rows).Select(i => Make.Part("Row " + i, "list-row", "list", 60, 512 + 200 * i, 960, 180, e => e.Text = "row"));
+        }
+
+        [Test]
+        public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2)] int glass)
+        {
+            using var menu = Open(20, glass);
+            bool Seen(string id) => menu.Moved().Any(p => p.Id == id);
+            var end = menu.Pieces.First(p => p.Id == "Row/0").Window!.Value.Bottom;
+            Assert.IsTrue(Enumerable.Range(0, 20).Select(i => BoxOf(menu, "Row/" + i)).All(r => r.Y >= end - 3 || r.Bottom <= end + 3));
+            Assert.AreEqual((true, false, false), (Seen("List/More"), Seen("List/Foot edge"), Seen("List/Foot edge/Line")));
+            Assert.LessOrEqual(BoxOf(menu, "List/More").Bottom, BoxOf(menu, "Back").Y + 1);
+            menu.Scroll(60);
+            menu.Pass(50);
+            Assert.AreEqual((true, true, true), (Seen("List/More"), Seen("List/Foot edge"), Seen("List/Foot edge/Line")));
+        }
+
+        private sealed class Cards : MenuPage
+        {
+            private readonly LongList _list = new LongList("Card", 5, new Box(36, 552, 168, 168), 204, 184);
+            public override string Title => "Cards";
+            public override IEnumerable<Element> Parts() => _list.Parts(Count, i => new Element { Part = "item-card", Text = i + "" }, Pushed);
+            public static int Count;
+
+            public override void Tick(float milliseconds)
+            {
+                foreach (var e in _list.Walked(Pushed)) Change(e);
+            }
+
+            public void Again() => Show();
+        }
+
+        /// <summary>A long list draws only the rows in sight. Its window is as high as before when the page is drawn anew at its end, where others are in sight (review of 55118eaa: it grew by 33).</summary>
+        [Test]
+        public void TheWindowStaysWhenThePageIsDrawnAnew([Values(4, 20, 61, 100, 333)] int count, [Values(0, 1, 2)] int glass)
+        {
+            Cards.Count = count;
+            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            Box Window() => menu.Pieces.First(p => p.Id.StartsWith("Card/", System.StringComparison.Ordinal) && p.Window != null).Window!.Value;
+            var before = Window();
+            foreach (var at in new[] { 100_000f, 500, 0 })
+            {
+                menu.Scroll(at);
+                menu.Pass(50);
+                var end = menu.ListAt;
+                ((Cards)menu.Desk.Page!).Again();
+                menu.Pass(1000);
+                Assert.AreEqual(before, Window(), count + " at " + at);
+                Assert.AreEqual(end, menu.ListAt, .01f);
+            }
+        }
+
+        /// <summary>The arrow says that something follows. Empty space is nothing.</summary>
+        [Test]
+        public void NoArrowOverEmptySpace([Values(20, 61, 100)] int count, [Values(0, 1, 2)] int glass)
+        {
+            Cards.Count = count;
+            using var menu = new PaperMenu(Game.UiKit.Tests.KitFiles.Glasses[glass].Glass, new MenuPlace("Units", () => new Cards()));
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            bool Arrow() => menu.Moved().Any(p => p.Id == "List/More");
+            menu.Scroll(100_000);
+            menu.Pass(50);
+            var end = menu.ListAt;
+            Assert.IsFalse(Arrow());
+            for (var back = 2; back < 60; back += 6)
+            {
+                if (back > end) break;
+                menu.Scroll(end - back);
+                menu.Pass(50);
+                var last = menu.Pieces.Where(p => p.Id.StartsWith("Card/", System.StringComparison.Ordinal)).Max(p => p.Box.Bottom) - menu.ListAt;
+                var window = menu.Pieces.First(p => p.Id.StartsWith("Card/", System.StringComparison.Ordinal)).Window!.Value;
+                Assert.AreEqual(last > window.Bottom + 3, Arrow(), back + " before the end");
+            }
         }
 
         private sealed class Over : MenuPopUp

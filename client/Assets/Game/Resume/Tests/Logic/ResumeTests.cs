@@ -30,7 +30,16 @@ namespace Game.Resume.Tests
         [TearDown]
         public void Away() => _phone.Dispose();
 
-        private SavedFight? OnTheDisk() => SavedFight.Read(File.ReadAllBytes(_phone.TheFile));
+        private SavedFight? OnTheDisk() => SavedFight.Read(AsItIs(_phone.TheFile));
+
+        /// <summary>To the end that it has when that is reached. File.ReadAllBytes asks for the length first, and throws when the writer has taken a half block back meanwhile.</summary>
+        private static byte[] AsItIs(string path)
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var all = new MemoryStream();
+            file.CopyTo(all);
+            return all.ToArray();
+        }
 
         private static void Same(IEnumerable<BattleInput> wanted, IEnumerable<BattleInput> found, string what) =>
             CollectionAssert.AreEqual(wanted.Select(Say).ToArray(), found.Select(Say).ToArray(), what);
@@ -193,6 +202,66 @@ namespace Game.Resume.Tests
             }
             Assert.IsTrue(disk.IsFull);
             Assert.AreEqual(40, OnTheDisk()?.Marks.Last().Tick, "after Dispose");
+        }
+
+        /// <summary>
+        /// The writer takes a half block back in the very moment in which somebody reads: the file is shorter than it was when he asked how long it is. Whoever looks at the disk in these tests gets what is
+        /// there, and that is a file with a half block or a whole one, never an error. The app itself never reads beside its writer: it says that the fight is still busy.
+        /// </summary>
+        [Test]
+        public void WhoReadsWhileAHalfBlockIsTakenBackGetsWhatIsThere()
+        {
+            var path = Path.Combine(Path.GetTempPath(), "cut-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var (whole, half) = (new byte[40_000], new byte[1_000_000]);
+                File.WriteAllBytes(path, whole);
+                var ends = false;
+                var cuts = 0;
+                var writer = new Thread(() =>
+                {
+                    while (!Volatile.Read(ref ends))
+                    {
+                        using var file = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+                        file.Position = whole.Length;
+                        file.Write(half, 0, half.Length);
+                        file.Flush();
+                        file.SetLength(whole.Length);
+                        cuts++;
+                    }
+                });
+                writer.Start();
+                try
+                {
+                    for (var i = 0; i < 3000 || Volatile.Read(ref cuts) < 50; i++) Assert.GreaterOrEqual(AsItIs(path).Length, whole.Length);
+                }
+                finally
+                {
+                    Volatile.Write(ref ends, true);
+                    writer.Join();
+                }
+            }
+            finally { File.Delete(path); }
+
+            var disk = new Disk();
+            _phone.Files.OpenFile = disk.Open;
+            var name = new FightName(Guid.NewGuid(), Guid.NewGuid(), "1.0", "config", 1);
+            using (var late = _phone.Files.Writer(name, null, 7))
+            {
+                Reach(late, 1, 40);
+                late.Settle(5000);
+                disk.IsFull = true;
+                Reach(late, 41, 60);
+                _phone.WaitUntil(() => late.Fails, "the disk is full");
+                for (var i = 0; i < 100; i++)
+                {
+                    Assert.IsTrue(_phone.Files.TryRead(name, out var nothing, out var isBusy));
+                    Assert.IsTrue(isBusy && nothing == null, "its own writer still holds it");
+                }
+            }
+            Assert.IsEmpty(_phone.Reports.Where(r => r.Contains("read")), "and it never tried");
+            Assert.IsTrue(_phone.Files.TryRead(name, out var saved, out var still));
+            Assert.AreEqual((false, 40), (still, saved!.Marks.Last().Tick), "once the writer is gone it is whole");
         }
 
         /// <summary>Not even the start could be written. Then there is no file, for an empty one would be a damaged one, and the fight begins anew.</summary>

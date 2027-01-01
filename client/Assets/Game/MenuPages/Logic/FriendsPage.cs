@@ -19,6 +19,7 @@ namespace Game.MenuPages
         private protected override PrivacyDoor Door => PrivacyDoor.Friends;
 
         public override string? Title => Desk.Words.Text(TextIds.Friends);
+        public override string? LeadsTo => "Join";
         public override string? TitleCount => _friends == null || Closed ? null : Desk.Words.Text(TextIds.Of, ("done", _friends.Friends.Length), ("goal", _friends.MostFriends));
         public override string? Main => Closed ? null : Desk.Words.Text(TextIds.AskFriend);
         public override bool MainReady => _friends != null && _friends.NextSendMs <= Desk.Now.ToUnixTimeMilliseconds();

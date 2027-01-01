@@ -4454,6 +4454,108 @@
    "rings": 0.0,
    "halo": 0.0
   },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_captain_earth.png": {
+   "sha256": "d3d6d83a569d235842d43780f382e0c02bc90f5c1fc764c1723c8317d8ae39b4",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_captain_fire.png": {
+   "sha256": "8d18feca7bd1eb71eb7527d3ce91cf2e8249d4742449889f92a5ee76d0a4d99f",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_captain_water.png": {
+   "sha256": "fe6c4bebf62cf9b7b6b138252ec8e8ec35e4b2958fc225b858d7c838f4af7568",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_hound_dark.png": {
+   "sha256": "1b9037b1d85fc1cef981cdc21494cfa54a7ea192f09458ce907a03bd38ff0e55",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_hound_earth.png": {
+   "sha256": "6a9e16f65cf2eb9f9a1e3680dfdbe276e4ceee8a3bdc127c0809d2054d3195ac",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_hound_fire.png": {
+   "sha256": "be8aa197855664c7ec84efa6745b31e8bb6bbf51fa04e2cd3292f9f415e2d505",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_hound_light.png": {
+   "sha256": "5cce1ab546f5b07dffcbb87176d5592855f5dd08bb9f83c1d0fbec221571e3b0",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_hound_water.png": {
+   "sha256": "7d0061157174a4b46b2ad89ab7ac06ba8fe9f20da3da4900f612e4fca15c6123",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_knight_earth.png": {
+   "sha256": "d4ae6f46b98acc317677cb14b3c093ed6b722b6b69f260100d2334002a15299f",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_knight_fire.png": {
+   "sha256": "f7e80cd5e3fe3523b5ae08c70af4ea78886a8fec08d3beef6c03025646256368",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_knight_water.png": {
+   "sha256": "78b3bde30ed415e9ee314ba20e3353f505dfc5f44a3d4534d02775e7a4da3b21",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_mage_earth.png": {
+   "sha256": "7d7981dbf7949ca93be4e453ad7aa616efc0f151ec8371ccc2be0e120e70d6d4",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_mage_fire.png": {
+   "sha256": "aa8cadb0f97465f186dfa5b83f83ad3812159142e4e95318bcd72f485c63638d",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_mage_water.png": {
+   "sha256": "989e58e7419b41d7e94ce1b6b70dea7bb0b46967d4575a93b3d5af77a3f4c586",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_shield_earth.png": {
+   "sha256": "7e417abf55f0272e25831243b2ce70e295164314cbac79d5c6ec57248bfd2d4a",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_shield_fire.png": {
+   "sha256": "8cfa9cef8e49299f250627f0a68975ef557933ff1333101536c65123f2a3dc61",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Quests/Resources/Looks/Plain/Pictures/foe_shield_water.png": {
+   "sha256": "0447899483eab6f624bdfb90faac48b4f815a57037630f9f49d896ed2468d77f",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
   "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_boss_face.png": {
    "sha256": "18acec16644fb7f036642c6198148a92a6529ebcb1b6d4082c2effdf471838c6",
    "edge": 0.996,
@@ -4966,6 +5068,12 @@
    "rings": 0.0,
    "halo": 0.431
   },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_lit.png": {
+   "sha256": "f229cf14a2de9c26d9b2312bfdb676b941ac5cbdd26eab1dbe67126707701b6a",
+   "edge": 0.02,
+   "rings": 0.0,
+   "halo": 0.0
+  },
   "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_ring.png": {
    "sha256": "32c7b17416e186dfd96d7fb8e781b8863adc21645b34c654efeaf8eda0a13b9f",
    "edge": 0.02,
@@ -4991,7 +5099,7 @@
    "sha256": "3e1e574cd58762af87206d85be85fd2aefc808c48cbd56b8f89f735f88afc08b"
   },
   "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_poster.png": {
-   "sha256": "06b4874c285ade425cafd113746bc30cdb6d704df045716befbc226c60d5c68b"
+   "sha256": "7ae04b514cda0662cb1ded9148c941eb24aacbe42a0b7db9ab8d08b7eb7f081e"
   },
   "Game/SummonScreens/Resources/Looks/Plain/Pictures/tear.png": {
    "sha256": "449888bd46740cf818bbcd1786124e15718cf59cf7e5128f60e5876233ce8e91",

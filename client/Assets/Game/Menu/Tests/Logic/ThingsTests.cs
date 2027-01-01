@@ -53,6 +53,55 @@ namespace Game.Menu.Tests
             }
         }
 
+        /// <summary>
+        /// Ruling R120, by what is IN the files and not by their names: two names of one file are one picture. Only a family may share one, and then each has the color of its own element.
+        /// </summary>
+        [Test]
+        public void NoTwoThingsLookAlike()
+        {
+            var goods = PaperMenu.Config.Tables.CurrencyTable.All.Select(c => c.Id).Concat(PaperMenu.Config.Tables.MaterialTable.All.Select(m => m.Id)).ToArray();
+            CollectionAssert.IsSubsetOf(new[] { "arena_medal", "guild_mark", "market_bell", "enhance_small", "stone_support", "stone_defense", "boost_hp_king", "raid_core" }, goods);
+            CollectionAssert.IsEmpty(Alike(goods));
+            static string Family(string id) => id.Substring(0, Math.Max(0, id.IndexOf('_')));
+            var families = goods.GroupBy(id => Inside(Things.Picture(id).Art)).Where(g => g.Count() > 1).ToArray();
+            CollectionAssert.IsEmpty(families.Where(g => g.Select(Family).Distinct().Count() > 1).Select(g => string.Join(" = ", g)), "one picture for two kinds of things");
+        }
+
+        /// <summary>All signs of the kit, not only those of things: "Now open for you" shows the Arena and Enhance equipment one after the other.</summary>
+        [Test]
+        public void NoTwoSignsAreOneFile()
+        {
+            var signs = Directory.GetFiles(KitFiles.Assets, "icon_*.png", SearchOption.AllDirectories).Where(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/")).Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
+            CollectionAssert.IsSubsetOf(new[] { "icon_arena", "icon_equip", "icon_shop", "icon_chest", "icon_guild", "icon_raid", "icon_units" }, signs);
+            CollectionAssert.IsEmpty(signs.GroupBy(Inside).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g)));
+        }
+
+        /// <summary>What a line of the shop gives looks like nothing that it costs, and like nothing else it gives.</summary>
+        [Test]
+        public void NoOfferLooksLikeItsPrice()
+        {
+            var lines = PaperMenu.Config.Tables.ShopRowTable.All.SelectMany(s => s.Lines).ToArray();
+            Assert.Greater(lines.Length, 20);
+            foreach (var line in lines)
+                CollectionAssert.IsEmpty(Alike(line.Gives.Select(g => g.Id).Concat(line.Price.Select(p => p.Id)).OfType<string>().Distinct()), line.Id);
+        }
+
+        private static IEnumerable<string> Alike(IEnumerable<string> ids) => ids.GroupBy(id =>
+        {
+            var (art, tint) = Things.Picture(id);
+            // As it is painted: no tint, or the word for that.
+            if (tint is null or "sign") return Inside(art);
+            var color = KitFiles.Plain().Color(tint);
+            return Inside(art) + $" {color.R} {color.G} {color.B}";
+        }).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g));
+
+        private static string Inside(string art)
+        {
+            var file = Directory.GetFiles(KitFiles.Assets, art + ".png", SearchOption.AllDirectories).Single(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/"));
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(file)));
+        }
+
         [Test]
         public void AnItemThatThisAppDoesNotKnowHasTheSignOfItsKind()
         {
