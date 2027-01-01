@@ -137,7 +137,8 @@ namespace Game.Impact
                 over[FrameAt].Shade = ShadeOf(HueOf(tint).Warm);
             }
             if (!hasFigure) return;
-            var comes = at.IsStill ? 1 : Settle(at.Ms / at.Entry);
+            // In the place of another one he is there at once: on his way the gate would hold him, half beside the glass.
+            var comes = at.IsOpen ? 1 : Settle(at.Ms / at.Entry);
             var within = new LightBox(0, 0, layout.Width, at.Leaves > 0 ? center + half : bottom);
             // She tears away toward the enemy, drawn out behind, and is gone before the band closes. Farther in so short a time, and too many places would change their light.
             var there = 1 - Part(at.Leaves / ArtsGoes);

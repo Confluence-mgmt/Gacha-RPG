@@ -104,6 +104,13 @@ namespace Game.Impact
         private readonly ShowcaseBook?[] _books; // by the place in Fight.Figures
         private Showcase? _painting; // of the cut-in that runs. Null: it has none
         private float _share = 1, _clear;
+        private bool _staysFor, _isTheOneBefore; // the painting before is still on the glass: the next one takes its place as soon as the gate has room for it
+        private float _cameAt; // his painting, in his own time
+
+        /// <summary>A painting that had to wait for the one before is seen for so long, also when the next one waits already: less, and nobody knows who it was.</summary>
+        private const float LeastSeenMs = 300;
+        private WordPlace _nameBefore, _levelBefore;
+        private (int Unit, ActionSlot Level) _onTheGlass;
         private bool _came, _stands, _goes, _isGone; // the painting has been seen, and whole, it is on its way out, and it has left before its time
 
         /// <param name="player">Whose phone this is, by BattleInput.PlayerSlot.</param>
@@ -158,6 +165,9 @@ namespace Game.Impact
         public float CutInBottom => _layout?.FieldHeight ?? 0;
         public WordPlace Name => _name;
         public WordPlace LevelWord => _levelWord;
+        /// <summary>Whose picture and name are on the glass. In a chain it is the one before as long as there is no room for the next one.</summary>
+        public (int Unit, ActionSlot Level) OnTheGlass => _onTheGlass;
+
         public ShownCutIn CutIn => _isOn ? new ShownCutIn(_now.Unit, _now.Level, (_ms - _from) / Ms) : default;
 
         /// <summary>How far the whole field is from its place, y downward.</summary>
@@ -585,7 +595,8 @@ namespace Game.Impact
             for (var i = 0; i < figures.Count && !figures[i].IsEnemy; i++)
             {
                 if (TicksToTheHeaviest(figures[i].Unit) is not { } ticks || ticks <= 0) continue;
-                var seconds = (ticks - _fight.Clock.Blend) / (SimInfo.TicksPerSecond * _fight.Clock.Speed);
+                // Between the blows of several Arts the fight runs slower (Casting.PaceNow): the next one is as far away as the player waits for it, not as few ticks.
+                var seconds = (ticks - _fight.Clock.Blend) / (SimInfo.TicksPerSecond * _fight.Clock.Speed * Math.Max(.01f, _fight.Pace));
                 if (seconds < least) (least, element) = (seconds, figures[i].Unit.Config.Element);
             }
             return (least, element);
@@ -618,7 +629,9 @@ namespace Game.Impact
             if (_now.IsWhole && Seen.Count(figure.Id, _now.Level) > _rules.CutIns.HalfAfter) isShort |= Seen.HalfAfterTen;
             var share = isShort ? _rules.CutIns.ShortBp / 10_000f : 1;
             _now.Tint = TintOf(figure.Unit.Config.Element);
+            var isThere = follows && _painting != null && CutInShow.HasFigure(_over);
             _painting = _now.IsWhole ? _books[_now.Unit]?.Of(_now.Level) : null;
+            _staysFor = isThere && _painting != null;
             (_came, _stands, _goes, _isGone) = (false, false, false, false);
             (_share, _clear) = (share, _painting != null && !_holds ? OverAllHeads() : 0);
             _chain = follows ? _chain + 1 : 1;
@@ -658,7 +671,7 @@ namespace Game.Impact
             }
             // Nobody else cuts my own one short.
             var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();
-            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs)
+            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs && (_painting == null || !_came || _ms - _cameAt >= LeastSeenMs))
             {
                 if (_waits > 0)
                 {
@@ -998,7 +1011,9 @@ namespace Game.Impact
             var isLate = false;
             if (!_isOn) _stripped = -1;
             for (var i = 0; i <= _stripped; i++) CutInShow.Bare(_over, i);
+            _isTheOneBefore = false;
             if (_isOn && _painting != null && !_came && CutInShow.HasFigure(_over)) AskForAllOfHer();
+            else if (_isOn && _staysFor && !_came && _isFollowed) LeaveTheOneBefore(); // too late for this one, and the next one comes at once
             else if (_isOn && _painting != null && _stands && !_goes && !_isGone && IsLeaving) AskToGo();
             Array.Copy(Kept, _keptBefore, Kept.Length);
             Array.Copy(HeldBack, _heldBefore, HeldBack.Length);
@@ -1025,7 +1040,10 @@ namespace Game.Impact
             // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
             for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
             _without = 0;
-            _came |= _isOn && _painting != null && CutInShow.HasFigure(_over);
+            if (!_came && _isOn && _painting != null && !_isTheOneBefore && CutInShow.HasFigure(_over)) (_came, _cameAt) = (true, _ms);
+            if (_came || !_isOn || !CutInShow.HasFigure(_over)) _staysFor = false;
+            if (_isOn && !_staysFor) _onTheGlass = (_now.Unit, _now.Level);
+            (_nameBefore, _levelBefore) = (_name, _levelWord);
             _stands |= _came && (_isStill || _ms - _rules.CutIns.Of(_now.Level).StrikeMs >= ShowcaseShow.OpensIn);
             Array.Copy(_field, _fieldBefore, _field.Length);
             Array.Copy(_over, _overBefore, _over.Length);
@@ -1121,7 +1139,16 @@ namespace Game.Impact
             var fits = _fight.Gate.Shows();
             _isStill = was;
             if (!fits) HeldBack[(int)LightSheet.CutIn]++;
-            DrawPainting(fits);
+            if (fits || !_staysFor) DrawPainting(fits);
+            else LeaveTheOneBefore();
+        }
+
+        /// <summary>To go and then to come are two changes of light, and one of them would have no room: so the one before stays until the next one is there.</summary>
+        private void LeaveTheOneBefore()
+        {
+            _isTheOneBefore = true;
+            Array.Copy(_overBefore, _over, CutInShow.FirstShard);
+            (_name, _levelWord) = (_nameBefore, _levelBefore);
         }
 
         /// <summary>The same before it closes: when all of it may not go now, it stays whole and goes at once, as soon as that may be.</summary>

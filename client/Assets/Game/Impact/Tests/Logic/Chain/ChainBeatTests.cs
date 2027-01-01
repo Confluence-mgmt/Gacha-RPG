@@ -62,6 +62,32 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>Whoever stood for a hit does not jump to where he would be: a quarter faster at most, and he lands in more than one picture.</summary>
+        /// <summary>
+        /// Once the second and the third one were only a name over lines that stood still: the painting before went, and for the next one the last gate of light had no room any more.
+        /// </summary>
+        [Test]
+        public void EachOfFourInARowIsSeenInHisPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(1, 2, 3)] int seed)
+        {
+            var stage = new ArtsStage(place, (ulong)seed);
+            foreach (var id in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id)) stage.Show.Hang(id, Paintings.Of(id));
+            for (var i = 0; i < 274; i++) stage.Next();
+            for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
+            var order = new[] { 3, 1, 2, 0 };
+            var (seen, bare, mostBare) = (new float[4], 0f, 0f);
+            for (var k = 0; k < 240; k++)
+            {
+                for (var i = 0; i < 4; i++) if (k == i * 15) stage.Flick(order[i]);
+                stage.Next();
+                var isPainted = stage.Show.Over.Any(p => p.Alpha > 0 && p.Layer != null);
+                if (isPainted) seen[stage.Show.OnTheGlass.Unit] += ArtsStage.Picture * 1000;
+                bare = stage.Show.CutIn.IsOn && !isPainted && stage.Show.Name.Alpha > 0 ? bare + (ArtsStage.Picture * 1000) : 0;
+                mostBare = Math.Max(mostBare, bare);
+            }
+            TestContext.Out.WriteLine(string.Join(", ", seen.Select((ms, i) => $"{stage.Fight.Figures[i].Id} {ms:0} ms")) + $"; a name alone {mostBare:0} ms");
+            for (var i = 0; i < 4; i++) Assert.GreaterOrEqual(seen[i], 280, stage.Fight.Figures[i].Id);
+            Assert.LessOrEqual(mostBare, 150, "a name and no picture");
+        }
+
         [Test]
         public void NobodyHurriesToCatchUp()
         {
