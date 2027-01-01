@@ -16,9 +16,11 @@ namespace Game.ShopScreens
     {
         private const string Money = "Crystals", MoneyPlus = "Money/Plus", MoreRoom = "MoreRoom", Before = "Before/", After = "After/";
 
-        /// <summary>From one group to the next, and where the first one begins.</summary>
-        private const float Step = 544, First = 627;
-        private const int MostDots = 20;
+        /// <summary>What a group needs beside its card: its name above, dots and line below. And by how much a card grows at most while there are few.</summary>
+        private const float Beside = 187, Name = 83, MostTaller = 1.25f;
+
+        /// <summary>More offers than these are counted in numbers: nobody reads thirty dots.</summary>
+        private const int MostDots = 12;
 
         private readonly OpenShops _shops = new OpenShops();
         private readonly Dictionary<string, int> _stands = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -52,37 +54,48 @@ namespace Game.ShopScreens
             }
             if (!_shops.Loaded)
             {
-                for (var i = 0; i < 3; i++) yield return Make.Part("Coming " + i, "banner-card", "list", 87, First + 83 + Step * i, 906, 357, e => (e.Text, e.State) = ("", State.Loading));
+                for (var i = 0; i < 3; i++) yield return Make.Part("Coming " + i, "banner-card", "list", 87, First + Name + (Beside + Offer.Height) * i, 906, Offer.Height, e => (e.Text, e.State) = ("", State.Loading));
                 yield break;
             }
             var groups = Groups;
             if (groups.Count == 0) yield return Make.Text("None", "list", 80, 860, 920, 60, words.Text(TextIds.None), "body", "center");
+            var art = ShopArt.Of(groups.Select(s => s.Shop.Id).ToArray());
             for (var i = 0; i < groups.Count; i++)
-                foreach (var e in Group(groups[i], First + Step * i)) yield return e;
+                foreach (var e in Group(groups[i], art[i], TopOf(i, groups.Count), Taller(groups.Count))) yield return e;
         }
 
-        private IEnumerable<Element> Group(ShopPageInfo shop, float y)
+        /// <summary>Right under the head. While the shop for money is there, its banner stands first.</summary>
+        private float First => Sells ? 627 : 345;
+
+        /// <summary>A few groups use the room that is there, so that the page does not end in the dark. From one glass to the next that is not the same.</summary>
+        private float Taller(int groups) => Math.Max(1, Math.Min(MostTaller, ((Desk.GlassHigh - 56 - First) / Math.Max(1, groups) - Beside) / Offer.Height));
+
+        private float TopOf(int group, int groups) => First + (Beside + Offer.Height * Taller(groups)) * group;
+
+        private IEnumerable<Element> Group(ShopPageInfo shop, string art, float y, float taller)
         {
+            var high = Offer.Height * taller;
             var id = shop.Shop.Id;
             yield return Make.Part("Group/" + id, "name-plate", "list", 208, y, 664, 66, e => (e.Text, e.Role) = (ShopWords.Shop(Desk.Words, id), "section"));
             var at = Standing(shop);
             var turns = _side.Walks && _turned == id;
             if (turns && shop.Lines.FirstOrDefault(l => l.Id == _gone) is { } gone)
-                foreach (var e in Offer.Parts(Desk, shop, gone, y + 83, _side.Goes)) yield return e;
-            foreach (var e in Offer.Parts(Desk, shop, shop.Lines[at], y + 83, turns ? _side.Comes : (float?)null)) yield return e;
+                foreach (var e in Offer.Parts(Desk, shop, gone, art, y + Name, taller, _side.Goes)) yield return e;
+            foreach (var e in Offer.Parts(Desk, shop, shop.Lines[at], art, y + Name, taller, turns ? _side.Comes : (float?)null)) yield return e;
             var count = shop.Lines.Length;
             if (count > 1)
             {
-                yield return Arrow(Before + id, 8, 0, "icon_before", y + 199);
-                yield return Arrow(After + id, 1022, 956, "icon_next", y + 199);
-                var step = count <= MostDots ? 34 : 34f * MostDots / count;
-                for (var i = 0; i < count; i++)
-                {
-                    var on = i == at;
-                    yield return Make.Part("Dot/" + id + "/" + i, "art", "list", 540 + step * (i - (count - 1) / 2f) - 11, y + 457, 22, 22, e => (e.Art, e.Tint) = on ? ("orb_on", "ready") : ("orb", "edge"));
-                }
+                yield return Arrow(Before + id, 8, 0, "icon_before", y + Name + high / 2 - 62);
+                yield return Arrow(After + id, 1022, 956, "icon_next", y + Name + high / 2 - 62);
+                if (count > MostDots) yield return Make.Text("Dots/" + id, "list", 440, y + Name + high + 6, 200, 46, Desk.Words.Text(TextIds.Which, ("at", at + 1), ("count", count)), "label", "center");
+                else
+                    for (var i = 0; i < count; i++)
+                    {
+                        var on = i == at;
+                        yield return Make.Part("Dot/" + id + "/" + i, "art", "list", 540 + 34 * (i - (count - 1) / 2f) - 11, y + Name + high + 17, 22, 22, e => (e.Art, e.Tint) = on ? ("orb_on", "ready") : ("orb", "edge"));
+                    }
             }
-            yield return Make.Part("Line/" + id, "art", "list", 20, y + 501, 1040, 4, e => (e.Art, e.Tint) = ("line", "edge"));
+            yield return Make.Part("Line/" + id, "art", "list", 20, y + Name + high + 61, 1040, 4, e => (e.Art, e.Tint) = ("line", "edge"));
         }
 
         private static Element Arrow(string id, float x, float hit, string art, float y) =>
@@ -115,15 +128,18 @@ namespace Game.ShopScreens
             if (_shops.Due(Desk.Now)) Desk.Load(this);
             if (!_side.Walks) return;
             var there = _side.Tick(milliseconds, Desk.Look);
-            if (there || !(Groups.FirstOrDefault(s => s.Shop.Id == _turned) is { } shop))
+            var groups = Groups;
+            var index = groups.ToList().FindIndex(s => s.Shop.Id == _turned);
+            if (there || index < 0)
             {
                 Show();
                 return;
             }
-            var y = First + Step * Groups.ToList().IndexOf(shop) + 83;
+            var (shop, art) = (groups[index], ShopArt.Of(groups.Select(s => s.Shop.Id).ToArray())[index]);
+            var (y, taller) = (TopOf(index, groups.Count) + Name, Taller(groups.Count));
             if (shop.Lines.FirstOrDefault(l => l.Id == _gone) is { } gone)
-                foreach (var e in Offer.Parts(Desk, shop, gone, y, _side.Goes)) Change(e);
-            foreach (var e in Offer.Parts(Desk, shop, shop.Lines[Standing(shop)], y, _side.Comes)) Change(e);
+                foreach (var e in Offer.Parts(Desk, shop, gone, art, y, taller, _side.Goes)) Change(e);
+            foreach (var e in Offer.Parts(Desk, shop, shop.Lines[Standing(shop)], art, y, taller, _side.Comes)) Change(e);
         }
 
         private bool Sells => Desk.Player.Loaded && MenuPlaces.FindThere(Money) != null;

@@ -8,7 +8,7 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 | Exploring, list of an event, of the giants, of the day | `ExploringPage`, `StageListPage` | `GetEvents` |
 | Details of a stage | `StagePopUp` | `GetStageDrops` |
 | Alone or together | `ModePage` | nothing |
-| Prepare, not enough energy, a fight that is still open | `PreparePage`, `EnergyPopUp`, `OpenBattlePopUp` | `GetConfigVersion`, `RefillEnergy`, `GetOpenBattle`, `GiveUpBattle` |
+| Prepare, not enough energy, a fight that is still open | `PreparePage`, `EnergyPopUp`, `OpenBattlePopUp` | `GetConfigVersion`, `GetGrowth` and `GetUnitEquipment` (how strong the team is), `RefillEnergy`, `GetOpenBattle`, `GiveUpBattle` |
 | The fight | `QuestFight` | `StartBattle` |
 
 - The config has stages and chapters, no places. `Stages.cs` deals the Normal stages of a chapter to five places in their order, each with its Hard ones. The names stand in `strings/text/quests.en.json`.
@@ -20,6 +20,14 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - `QuestFight.Now` is the open fight of this player. `Results/` sends its end with the `Token`. A fight that was left stays open, and the next Battle asks: go on or give up.
 - Auto ticked: `QuestFight.Settings` says how each unit plays (`IAutoSettings`: set it once in a `Register`; `LoadAsync` runs when a page with Battle comes up, `Of(unit)` when a
   fight begins, null is "as a new unit"). Nobody sets it: no settings go along, and each unit fights as a new one does. Not ticked: all modes are Off for this fight.
+
+## Who waits (T-246)
+
+- `Foes.cs` reads from the config who is in a battle, how many, who the chief is (the boss of the last battle, or the one strong enemy there) and what hurts him: the table `elements.beats` that the fight uses.
+- `Foes.Face` is the only place that knows a picture of an enemy. A boss is the painted giant, as in the fight. Everybody else has the sign of his element until the drawn enemies (T-241) are in:
+  then a square picture in `Resources/Looks/Plain/Pictures` and one line there. The boxes of `StagePopUp` have the room, 84 for each and 176 for the chief.
+- A row: normal is blue, Hard is red and says so, what was won is dark and only its number keeps the color. The number, the name, battles and energy lie on the kit's `stage-row` and take no tap.
+- The strength on Prepare is a help and no gate. Without an answer it is not there, and Battle works. It is asked when a team has stood there for .3 s.
 
 ## Again and next, by themselves
 
@@ -52,15 +60,15 @@ run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/G
 
 | Capture | Second | The same | Not the same, and why |
 |---|---|---|---|
-| `Quests-list`, `-list-hard` | 104, 131, 277 | title plate, rows with flag, name, goals, stars, words, battles and energy on the right, magnifier, Hard in red and first, Back | no helps, hints or story: we have none. Alone stands where the number of players does |
-| `Quests-details` | none | - | the recording does not open it. Drops with their chances (law 6), goals with their rewards, elements of the enemies. Enemies have no names in `/strings` yet |
+| `Quests-list`, `-list-hard` | 104, 131, 277 | title plate with the name of the place, rows with flag, number, name, goals, stars, words, battles and energy on the right, magnifier, Hard in red and first, Back | no helps, hints or story: we have none. Alone stands where the number of players does |
+| `Quests-details` | none | - | the recording does not open it. Drops with their chances (law 6), goals with their rewards, names and number of the enemies, what the last one is weak to |
 | `Quests-chapter`, `-chapter1` | 106 | name on a pill, wide banners with flag and a dark line with the name, own bar at the foot | a cut of the painting of the chapter for each place, its name in the color of the element (T-216). Closed ones are dark and say so on a flag |
-| `Quests-map`, `-map-large` | 110 | no top bar, lands with an emblem, chapter, name and flag, clouds over what is closed, plus and minus on the left | islands and clouds are painted (T-136), one for each of the chapters 1 to 3, their empty place under the emblem. The sea of clouds stands still. The map moves up and down, and sideways in steps when it is large: the kit has no free drag. World stays on the bar |
+| `Quests-map`, `-map-large` | 110 | no top bar, lands with an emblem, chapter, name and flag, clouds over what is closed, plus and minus on the left | islands and clouds are painted (T-136), one for each of the chapters 1 to 3, their empty place under the emblem. The sea of clouds stands still. The map moves up and down, and when it is large a swipe lets it glide aside in .3 s. It does not follow the finger sideways: the kit tells of a swipe only when the finger is gone. World stays on the bar |
 | `Quests-exploring`, `-event` | 120 to 131 | tabs, banners with days left, list of an event with exchange and what was earned | tabs are ours: events, giants, material, training. No tower and no co-op list: we have none. The fifth button is Exploring, there it is the calendar |
-| `Quests-mode` | 133 to 135, 143 | two tall cards beside each other, words and energy below | two ways, not three: no room of strangers yet |
+| `Quests-mode` | 133 to 135, 143 | two tall cards beside each other, energy below, a wide banner with help | two ways, not three: who strangers are is asked in the room |
 | `Quests-energy` | 139 | dark sheet, two lines, rows with what is held and Use, Cancel, afterwards the same page | only the refill: we have no energy items. It costs crystals, so it asks first |
-| `Quests-prepare` | 146 to 150 | plate with stars, magnifier, four cards, arrows and dots, round Equipment, band with the cost, Back, Battle, Auto | no food, no items: that room in the band is free. "Teams" leads to T-079 |
-| `Quests-keep`, `Quests-keep-next` | none | - | ours: many fights by themselves. No picture from Unity: their time is used up (`NoPictureIsLeftOut`). Its button stands in the free room of the band of Prepare |
+| `Quests-prepare` | 146 to 150 | plate with stars, magnifier, four cards, arrows and dots, round Equipment, band with the cost, Back, Battle, Auto | no food, no items: in the band stand who waits, what hurts him, the level and the strength of the team. "Keep going" stands beside Equipment. "Teams" leads to T-079 |
+| `Quests-keep`, `Quests-keep-next` | none | - | ours: many fights by themselves. No picture from Unity: their time is used up (`NoPictureIsLeftOut`). Its button stands on Prepare, at the right of Equipment |
 | `Quests-open` | none | - | ours: the server keeps a fight that was not finished |
 
 `ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Eight pictures (`stages`, `stage-details`, `chapter`,

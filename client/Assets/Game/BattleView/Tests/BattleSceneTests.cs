@@ -38,11 +38,42 @@ namespace Game.BattleView.Tests
 
             fight.SkipMoment();
             yield return Until(() => fight.State.Tick > 30);
-            var drawn = Frame().GetComponentsInChildren<SpriteRenderer>().Where(s => s.enabled && s.name == "Plain").ToArray();
-            Assert.AreEqual(fight.Figures.Count(f => f.OpacityAt(fight.Clock.Time) > 0), drawn.Length);
+            var drawn = Frame().GetComponentsInChildren<SpriteRenderer>().Where(s => s.enabled && s.name is "Plain" or "Enemy").ToArray();
+            var there = fight.Figures.Where(f => f.OpacityAt(fight.Clock.Time) > 0).ToArray();
+            Assert.AreEqual(there.Count(f => f.Kind == null), drawn.Count(s => s.name == "Plain"), "heroes without their art");
+            Assert.AreEqual(there.Count(f => f.Kind != null), drawn.Count(s => s.name == "Enemy"));
+            Assert.Greater(drawn.Count(s => s.name == "Enemy"), 0);
+            foreach (var figure in fight.Figures.Where(f => f.IsEnemy && !f.IsGiant)) AssertIsDrawn(figure);
 
             screen.It.Pause();
             Assert.AreEqual(WithoutAScreen(fight), fight.Hash);
+        }
+
+        /// <summary>A body that we know has his own drawing: the right picture in its true size, the right cell of it, and he looks to the right, at the heroes. Everybody else is a plain shape.</summary>
+        private static void AssertIsDrawn(Figure figure)
+        {
+            foreach (var holder in Frame().GetComponentsInChildren<Transform>(true).Where(t => t.name == figure.Id))
+            {
+                if (figure.Kind is not { } kind)
+                {
+                    Assert.IsNotNull(holder.Find("Plain"), figure.Id + ": no art: a plain shape");
+                    Assert.IsNull(holder.Find("Enemy"), figure.Id);
+                    continue;
+                }
+                Assert.IsNull(holder.Find("Plain"), figure.Id);
+                var body = holder.Find("Enemy").GetComponent<SpriteRenderer>();
+                var (sprite, texture) = (body.sprite, body.sprite.texture);
+                Assert.AreEqual(EnemyFigures.PictureOf(kind, figure.Unit.Config.Element), "Enemies/" + texture.name);
+                Assert.AreEqual((EnemyFigures.CellWide * EnemyFigures.Across, EnemyFigures.CellHigh * EnemyFigures.Rows), (texture.width, texture.height), "not scaled to a power of two");
+                Assert.AreEqual(FilterMode.Point, texture.filterMode, "the rim of whoever is struck stays sharp");
+                var cells = ((EnemyPose[])Enum.GetValues(typeof(EnemyPose))).Select(EnemyFigures.FromBelow).ToArray();
+                CollectionAssert.Contains(cells, ((int)sprite.rect.x, (int)sprite.rect.y), figure.Id);
+                Assert.AreEqual((EnemyFigures.CellWide, EnemyFigures.CellHigh), ((int)sprite.rect.width, (int)sprite.rect.height));
+                Assert.AreEqual(new Vector2(EnemyFigures.FeetX, EnemyFigures.CellHigh - EnemyFigures.FeetY), sprite.pivot, "on his feet");
+                Assert.AreEqual("Game/Figures", body.sharedMaterial.shader.name, "its pixels stay equally large");
+                // One that has not come yet was never shown.
+                if (holder.gameObject.activeInHierarchy) Assert.Greater(body.transform.lossyScale.x, 0, figure.Id + " looks to the right, as he is drawn");
+            }
         }
 
         [UnityTest]
@@ -112,8 +143,8 @@ namespace Game.BattleView.Tests
                 Assert.AreEqual(Mathf.Round(y + (eye.pixelHeight / 2f)), y + (eye.pixelHeight / 2f), .01f, "feet stand on whole pixels of the glass");
             }
             Assert.Greater(holder.localScale.x, 0, "the art looks to the left, as our party does");
-            var enemy = screen.It.Fight.Figures.First(f => f.IsEnemy).Id;
-            Assert.IsTrue(Frame().GetComponentsInChildren<Transform>(true).Where(t => t.name == enemy).All(t => t.Find("Plain") != null), "no art: a plain shape");
+            foreach (var enemy in screen.It.Fight.Figures.Where(f => f.IsEnemy && !f.IsGiant)) AssertIsDrawn(enemy);
+            foreach (var hero in screen.It.Fight.Figures.Where(f => !f.IsEnemy && f.Id != first.Id)) AssertIsDrawn(hero);
         }
 
         [UnityTest, Category(Captures.Category)]
