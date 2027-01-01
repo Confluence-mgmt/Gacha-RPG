@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T12:04Z | First robot play from install to Home; T-266 started
+Heartbeat: 2027-01-01T14:13Z | Notes: T-265 stands as merged in the index
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the state, the order of work, the reasons and the traps (29 December).
-- 222 of 258 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
+- 225 of 261 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests. What is approved goes into main first. Art: R115, R116; the frame is R89.
 - Cap for one run: 60 merged tickets or 300 turns
 
@@ -20,17 +20,15 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | 381 | builder ghTfmweVCHNvvoqCY. First play of `aea7e432` from fresh install to Home with mouse and thumb, no dead end (films only on `claude/T-254-first-play`, never into main); next: other glasses, no Skip, Home and ten minutes more |
+| T-254 a robot plays the real app, film and sound | tools merged | builder ghTfmweVCHNvvoqCY plays on: 1080x2400 without Skip, a slow thumb, the tablet (films only on `claude/T-254-first-play`, never into main); then the new build of 6f1bc7b2, robot run 53148757875 |
 | T-266 what that first play found: frozen slash, half numbers, gem for Maren, three styles, black, empty thirds | branch claude/T-266-first-play-faults | builder gh2ckLd7XJti15bCB. After it and T-258: the next build for the person |
-| T-258 an Arts answers at once and owns the glass | 366 | round two: a hero can freeze when the server refuses; the mouse that rests before the pull loses the first Arts. Reviewer gdyomScuFvn8moM99 |
-| T-264 an Arts looks finished: dark, streaks, veil at the hit, names and bars step back, Kaeda's light among four | follows on 366 | same builder, goal 7 of 10; sheets only from the renderer proven against Unity |
-| T-260 real drawn poses for seven heroes | 367 at 9c7e738a | all seven done, 6 to 7.5 of 10 (before 2 to 3.5), 3.37 of 4 dollars spent; review jLr2BToYLhzb3Ue7B. Next money: last blows and Arts poses |
-| T-250 a calmer kit, first half now: the founder calls the UI the worst part | 375 | builder jaGeXuWLAphtVBx7a; new look won 15 to 0 and is accepted; round two: white numbers on gold, two violet panels. Reviewer konH5nsuMPmCFn9zS |
-| T-265 clean cut-outs: holes in the hair, halos, town, build number | 379 at e996d4a9 | last look, reviewer jg3RCB52x7WkkMy9w |
+| T-264 an Arts looks finished | 385 | same builder; first judges 5.5 to 6 of 10 (before 4 to 6.5), goal 7. All three: heroes stand in one knot. Now: one lead hero, the others back in places of their own, clean cut-ins, a solid name band. Also from the long play: grey box at the last blow, flat violet place, the heap at the edge. Two rounds of judges left |
+| T-250 a calmer kit, first half now: the founder calls the UI the worst part | 375 | plate repaired at f8c0616d, second look by konH5nsuMPmCFn9zS, then merge. Then its pages, with What came, the black bar on Enhance, two heroes on Home, Menu from the long play; builder jaGeXuWLAphtVBx7a |
+| T-267 what a new player can do with what opens (shop, powder, first missions, Exploring, story, rank up) | claude/T-267-new-player-finds-something | builder kQihoUxCe3rutLL3w, from the robot's long play (`docs/pictures/T-254/long/README.md` on claude/T-254-first-play) |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 
-Freeze of a fight (endless loop in Unity when numbers stacked): repaired, proved by Unity run 53124614302 (331 of 331). Three other play mode tests are red there: PR 382 (branch claude/fix-three-in-unity). Unity keeps the middle of a float sum more exact than a field: cast to `(float)` and bound each loop that compares sums. To write: a lint for it, and the layout check before a merge train starts.
+Freeze of a fight (endless loop in Unity when numbers stacked): repaired, proved by Unity run 53124614302 (331 of 331). Three other play mode tests were red there: repaired (PR 382 merged), to be proved by Unity run 53144817603. A server test stood still once (PlayerNameTests.ExportAndDeletion): hunted by jS5nE2ZjBPMYC2BYt on claude/fix-name-deletion-hang. Unity keeps the middle of a float sum more exact than a field: cast to `(float)` and bound each loop that compares sums. To write: a lint for it, and the layout check before a merge train starts.
 
 Not started before the slice passes: T-141, T-148, T-149, T-196, T-226, T-248.
 Cloud sessions cannot message the orchestrator: list ALL of them (`list_sessions`, children, limit 60) and read the last result with a limit of 60; with 1 it comes back empty. The person played `a5891a12` (phone run 53084123992, server run 53084125933).

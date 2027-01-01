@@ -1,5 +1,5 @@
 """Nine heroes move by code alone, until their own drawings are bought (T-212). Nothing is painted here: every pixel comes from the approved still.
-    python3 -I art-src/units/by_code.py [u02 ...] [--look <folder>]     writes client/Assets/Art/Units/<unit>/ (animation.json, atlas_0.png); --look: a sheet of all poses, and a film
+    python3 -I art-src/units/by_code.py [u02 ...] [--look <folder>]     writes client/Assets/Art/Units/<unit>/ (animation.json, atlas_0.png); --look: a sheet of all poses. For a trial: --home <folder with <unit>/poses/>, --into <folder for the files>
 Needs Pillow and numpy, and first: git lfs pull --include "art-src/units/*/still/pixels/pixels.png". The same files every time.
 
 How. The still is cut into pieces that move as they are, by whole pixels: two boots, the body, the head, and what the hero fights with. The boots slip behind the hem, so a crouch and
@@ -12,7 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import plays
+import plays, poses
 SKILLS = {s["id"]: s for s in json.loads((ROOT / "config/skills.json").read_text())["skills"]}
 WIDE, HIGH, FOOT = 512, 352, (256, 312)   # the canvas of all frames and the ground between the feet in it
 EDGE = 1                                  # clear pixels round each picture in the atlas
@@ -133,9 +133,30 @@ class Hero:
 
     def drawing(self, pose):
         """His own drawing for a pose, when it is there: art-src/units/<unit>/poses/<pose>.png, true pixels, as large as the still and with its feet where the still has them. Nothing else has to change."""
-        file = ROOT / f"art-src/units/{self.unit}/poses/{pose}.png"
-        if not file.exists(): return None
-        o = clear(); put(o, np.asarray(Image.open(file).convert("RGBA")), *self.by); o[o[..., 3] < 128] = 0; return o
+        name = self.drawn_as(pose); file = poses.HOME / f"{self.unit}/poses/{name}.png"
+        if not name or not file.exists(): return None
+        o = clear(); put(o, np.asarray(Image.open(file).convert("RGBA")), self.by[0] + self.said().get(name, {}).get("x", 0), self.by[1]); o[o[..., 3] < 128] = 0; return o
+
+    def said(self):
+        """poses/poses.json, for each drawing what its pixels do not say. serves: other poses of his plays that show it too; x: so far it is moved, when he was drawn beside the middle; tip: where a bolt leaves him, from his soles."""
+        file = poses.HOME / f"{self.unit}/poses/poses.json"; return json.loads(file.read_text()) if file.exists() else {}
+
+    def drawn_as(self, pose):
+        """The name of the drawing that a pose shows. None: he is moved by code there."""
+        if (poses.HOME / f"{self.unit}/poses/{pose}.png").exists(): return pose
+        found = next((name for name, about in self.said().items() if pose in about.get("serves", ())), None); other = plays.HEROES[self.unit].final_as
+        return self.drawn_as(other) if not found and pose == "final" and other else found
+
+    def plays(self):
+        """His plays. A drawing leans by itself: where he stands it is not turned as well, or one foot would hang in the air."""
+        found = plays.plays(self.unit, SKILLS, bool(list((poses.HOME / self.unit / "poses").glob("*.png"))))
+        for p in found.values():
+            for k in p.keys:
+                if not k["up"] and k["arc"] < poses.LEAP and self.drawing(k["pose"]) is not None: k["rot"] = 0
+        return found
+
+    def bolt_from(self, pose):
+        about = self.said().get(self.drawn_as(pose) or "", {}); return tuple(about["tip"]) if "tip" in about else self.tip(plays.HEROES[self.unit].all_poses()[pose])
 
     def struck(self): return set().union(*(p.struck for p in plays.plays(self.unit, SKILLS).values()))
 
@@ -462,6 +483,7 @@ STANDINS = ROOT / "client/Assets/Art/Effects/Resources/StandInEffects"
 
 BOLT = "bolt"       # what flies from him to whom he strikes, of his own pixels. It points to the enemy, and its lowest row lies on the ground line
 RIM = dict(light=(255, 240, 176), dark=(206, 160, 255), water=(160, 222, 255), fire=(255, 196, 120), earth=(206, 240, 160))
+STRUCK_FOR = 4      # so many pictures of "hit" show his own drawing "struck", then he gets up
 PLAY = "play"       # an action that nobody plays from its first picture to its last: the poses that the lines of "plays" name by their number
 
 
@@ -472,7 +494,9 @@ def frames(h):
         pose = {k: v for k, v in pose.items() if k != "still"}; key = json.dumps(pose, sort_keys=True)
         if key not in drawn: drawn[key] = h.draw(pose)
         return drawn[key]
-    return {**{name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}, PLAY: [(h.drawing(name) if h.drawing(name) is not None else h.rimmed(pose, one(pose)) if name in h.struck() else one(pose), 0, 0) for name, pose in used(h).items()], **({BOLT: [(h.bolt(), 0, 0)]} if plays.HEROES[h.unit].throws else {})}
+    by_name = {name: [(one(pose), x, up) for n, pose, x, up in rows for _ in range(n)] for name, rows in moves(h).items()}
+    if (mine := h.drawing(poses.STRUCK)) is not None: by_name["hit"] = [(mine, x, up) if i < STRUCK_FOR else (a, x, up) for i, (a, x, up) in enumerate(by_name["hit"])]
+    return {**by_name, PLAY: [(h.drawing(name) if h.drawing(name) is not None else h.rimmed(pose, one(pose)) if name in h.struck() else one(pose), 0, 0) for name, pose in used(h).items()], **({BOLT: [(h.bolt(), 0, 0)]} if plays.HEROES[h.unit].throws else {})}
 
 
 def used(h):
@@ -487,7 +511,7 @@ def check(h, all_of_it):
         want = {"basic": 12, "skill": 20, "arts": 30, "true": 36, "super": 36, "hit": 6, "ko": 16, "idle": 48, "move": 16, "victory": 24}.get(name if name == "arts" else name.split("_")[0])
         if want and len(rows) != want: raise SystemExit(f"{h.unit} {name}: {len(rows)} pictures, not {want}")
         for i, (a, x, up) in enumerate(rows):
-            if name == BOLT or name == PLAY and h.drawing(list(used(h))[i]) is not None: continue
+            if name == BOLT or name == PLAY and h.drawing(list(used(h))[i]) is not None or name == "hit" and i < STRUCK_FOR and h.drawing(poses.STRUCK) is not None: continue     # drawn anew: poses.py looks at those
             lies = name == "ko" and i > 1
             if not (find_lying(a, h, *marks[0]) if lies else find(a, *marks[0])): raise SystemExit(f"{h.unit} {name} {i + 1}: the face is another one")
             before = rows[i - 1] if i else None
@@ -531,13 +555,16 @@ def pack(h, all_of_it, out):
         doc["actions"][name] = {"frames": len(rows), "loop": name in LOOPS, **({"loop_from": LOOPS[name]} if LOOPS.get(name, 1) > 1 else {}), "hits": [HITS[name]] if name in HITS else [],
                                 "effects": lent["actions"].get(name, {}).get("effects", []), "path": [[x, up] for _, x, up in rows], "shade": [h.under_him(name, i) for i in range(len(rows))],
                                 "sprites": [dict(atlas=0, rect=[*place[i], cuts[i].shape[1], cuts[i].shape[0]], offset=[x, y]) for i, x, y in sprites[name]]}
-    number = {n: i + 1 for i, n in enumerate(used(h))}; doc["plays"] = {name: plays.words(p, number, lambda pose: h.tip(plays.HEROES[h.unit].all_poses()[pose])) for name, p in plays.plays(h.unit, SKILLS).items()}
+    number = {n: i + 1 for i, n in enumerate(used(h))}; doc["plays"] = {name: plays.words(p, number, h.bolt_from) for name, p in h.plays().items()}
     doc["shapes"] = [{"outline": outline(a)} for a, _, _ in all_of_it[PLAY]]
     text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"").replace('"plays":{', '"plays":{\n') + "\n")
-    record = out / "asset.json"; paintings = {k: v for k, v in json.loads(record.read_text()).items() if k == "showcases"} if record.exists() else {} # of art-src/u01/showcase/heroes.py: they stay
-    record.write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
+    papers = out / "asset.json"; before = json.loads(papers.read_text()) if papers.exists() else {}; bought = [f for f in sorted((poses.HOME / h.unit / "poses").glob("*.png"))]
+    ours = {"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
         "sources": f"art-src/units/{h.unit}/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here", "still": summed(ROOT / f"art-src/units/{h.unit}/still/pixels/pixels.png"),
-        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png"), **paintings}, indent=2) + "\n")
+        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}
+    if bought: ours.update(about="One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).", sources=ours["sources"].replace(" No model and no paid picture here", f" The drawings: art-src/units/{h.unit}/poses, bought, with their papers in asset.json there"), drawings={f.stem: summed(f) for f in bought})
+    # What others wrote down for this folder stays: the showcases of T-217.
+    papers.write_text(json.dumps({**ours, **{k: v for k, v in before.items() if k not in ours and k != "drawings"}}, indent=2) + "\n")
     return len(cuts), sheet.shape
 
 
@@ -570,9 +597,10 @@ def on_ground(a, x, up, wide=300, high=300, ground=(112, 122, 116, 255)):
 
 
 if __name__ == "__main__":
-    words = sys.argv[1:]; look = Path(words.pop(words.index("--look") + 1)) if "--look" in words else None; units = [w for w in words if w in HEROES] or list(HEROES)
+    words = sys.argv[1:]; look, into, home = (Path(words.pop(words.index(w) + 1)) if w in words else None for w in ("--look", "--into", "--home")); units = [w for w in words if w in HEROES] or list(HEROES)
+    if home: poses.HOME = home
     for unit in units:
-        h = HEROES[unit](unit); all_of_it = frames(h); check(h, all_of_it); n, size = pack(h, all_of_it, ROOT / "client/Assets/Art/Units" / unit)
+        h = HEROES[unit](unit); poses.check(h); all_of_it = frames(h); check(h, all_of_it); n, size = pack(h, all_of_it, (into or ROOT / "client/Assets/Art/Units") / unit)
         print(f"{unit}: {n} drawings, atlas {size[1]} x {size[0]}, {size[0] * size[1] * 4 / 1048576:.1f} MB")
         if look:
             look.mkdir(parents=True, exist_ok=True); sheet = Image.new("RGB", (300 * 8, 0 + 300 * 9)); k = 0

@@ -24,6 +24,7 @@ namespace Game.MenuPages
         {
             foreach (var place in MenuPagesPlaces.All()) MenuPlaces.Add(place);
             OptionsPage.Settings = () => GameComfort.Settings;
+            OptionsPage.Build = () => ShownBuild.Line?.Invoke();
             (KitScreen.LetterScale, KitScreen.ElementShapes) = (() => GameComfort.Settings.TextScale, () => GameComfort.Settings.ElementShapes);
             MenuDesk.Still = () => GameComfort.Settings.ReducedShake;
             LicencesPage.Read = path => (Resources.Load<TextAsset>(path) ?? throw new System.InvalidOperationException("there is no text " + path)).text;

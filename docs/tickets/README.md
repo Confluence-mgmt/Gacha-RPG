@@ -250,10 +250,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
 | T-243 | The game answers at once and never stutters the first time | parallel | none | merged |
 | T-244 | Items look like themselves | serial | none | merged |
-| T-245 | The page of a hero tells who the hero is | serial | T-244 | todo |
+| T-245 | The page of a hero tells who the hero is | serial | T-244, T-265 | todo |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
 | T-247 | Home and the first sight invite me in | serial | none | merged |
-| T-248 | Other players have a face | serial | none | todo |
+| T-248 | Other players have a face | serial | T-265 | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | none | in flight |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |
@@ -263,5 +263,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-255 | No dead end in the first session | serial | none | merged |
 | T-256 | The same work, without the waste | parallel | none | merged |
 | T-257 | Real sound for the first ten minutes | serial | none | merged |
-| T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | in flight |
+| T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | merged |
 | T-259 | Every hero really moves | serial | T-258 | merged |
+| T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
+| T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |

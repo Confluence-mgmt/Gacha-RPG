@@ -1,0 +1,94 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u07",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "brace": {
+   "from": "art-src/units/u07/still/motion_brace/level-0-1/generated.png",
+   "sha256": "292c7c8e8f81a6b2d1cf0b75672d0e0d82350370d8f3b67e9b9f648f0bdfc0a5",
+   "file_sha256": "f4957cf41177d2cb1bf83868a2eebc82d07daae6922bb3aac7fef90b84662ec9",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 137 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ]
+  },
+  "slam": {
+   "from": "art-src/units/u07/still/motion_slam/level-0-1/generated.png",
+   "sha256": "0a9b010b1ce0bb433505df6525431eb1c8582f97f97c45101017a7282c25b171",
+   "file_sha256": "01f460f251edc83191361df19b0c4f56c8dd620d8f2a4188982b912e9ef0d776",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 142 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ]
+  },
+  "bash": {
+   "from": "art-src/units/u07/still/motion_bash/level-0-1/generated.png",
+   "sha256": "35f96adebfa4da38d1c03f3e231e3c4d6d55eca0af4fb7f6734db60b30a44e3f",
+   "file_sha256": "d85cb977db3bb749fe3b55bfd88d5435d60d5ee2e245c391c8f7ba3c48176318",
+   "cell": [
+    8.0,
+    8.001
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 141 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ]
+  },
+  "struck": {
+   "from": "art-src/units/u07/still/motion_struck/level-0-1/generated.png",
+   "sha256": "8fc2b8ee7ed3e09423a98bf8b303e3e4a7e374fa6cd482840f02ef3a9528d7c3",
+   "file_sha256": "8f64cfb5735bee3e729659ef0129ddc9377ff18e306bbc7f65f8265c50f4a5a9",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 144 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ]
+  },
+  "final": {
+   "from": "art-src/units/u07/still/motion_final/level-0-1/generated.png",
+   "sha256": "408a2c5de0dc38b0a15cdc2430417a0e2ba61397e37f4458496557422488680d",
+   "file_sha256": "957229b40d15cfd2b36956b28533da6ec3f6d2278ac7ef4e76ac44d0c5ef17d6",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 150 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ],
+   "size": "Face and shield are as wide as in the still, held side by side at four times its size. The hair measures 1.15 because it flies up."
+  }
+ }
+}

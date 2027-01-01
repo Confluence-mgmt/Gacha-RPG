@@ -2,7 +2,7 @@
   "about": "One record for the places of the fights and the giant (law 8). Nothing was bought, fetched or generated for them: they are put together from pictures we own.",
   "pictures": {
     "where": "Resources/Places",
-    "tool": "Paint~/places.py: cuts out the flat green, scales, darkens and softens, so that whoever fights stands out",
+    "tool": "Paint~/places.py: cuts out the flat green, scales, darkens and softens, so that whoever fights stands out. The seams between the stones are drawn toward the stone round them (T-265)",
     "sources": {
       "dusk": "field_a_far2, field_a_mid2, field_a_ground",
       "day": "field_b_far, field_b_ground, the two arches of field_a_mid2, cloud_bank",

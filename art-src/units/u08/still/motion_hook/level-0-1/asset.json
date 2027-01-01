@@ -1,0 +1,83 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u08",
+  "name": "motion_hook",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "bc0d921365098a28dbed39692d72c543541e00419131ea31ee005603a6712068",
+    "bytes": 2971220
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "738059626e293de834aac18e86a4f171e4c4dec05a69e636eb939e220ed8f224"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "hook",
+      "shows": "He swings the ball up from below, body stretched long and leaning back, a wide grin, the coat spreads below him.",
+      "weapon": "One arm is stretched up to the left and grips the taut chain, the ball is high at the upper left, the other hand holds the handle at his hip.",
+      "stands": "He is in the air, one knee pulled up, the other leg long with the toes down."
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw ONE drawing of this one figure alone on the picture, exactly as large as in picture 1, the soles at the same height as there. The build is that of picture 1: a large head, a compact trunk and short legs, the head as large against the body as there, trunk and legs never longer than there. Only the pose is quite another one than in picture 1, big and wild, the line of the whole body, arms, legs and cloth drawn anew for it. The squares of the pixel grid are exactly as small as in picture 1, never larger, so the head has just as many squares across as there. With empty background all around it.\nIt is one key drawing of an attack animation and shows exactly the same person at exactly the same size: the same sly slim fighter, a grown man, same narrow face with a crooked smile, same messy black hair with red tips, long red coat with gold edges, orange marks on his bare chest, black trousers and boots, black gloves without fingers.\nThe weapon here is the same one: the heavy iron ball with short spikes and three short burning upright strokes on it, one single dark iron chain without a gap from the ball through both his hands, and the short black handle with gold ends at the other end of the chain. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.\nTHE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead: He swings the ball up from below, body stretched long and leaning back, a wide grin, the coat spreads below him. One arm is stretched up to the left and grips the taut chain, the ball is high at the upper left, the other hand holds the handle at his hip. He is in the air, one knee pulled up, the other leg long with the toes down.\nThe figure is seen from the side, strong clear silhouette, big readable pose, loose, quick and mocking, he lets the weight of the ball do the work.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain color as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2027-01-01T10:48:43Z",
+  "terms": {
+    "read_on": "2027-01-01",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-01/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-01/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2027-01-01/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u08/still/battle_3/level-0-1/generated.png",
+      "sha256": "5309a38cab7b1927bb95961c9f8fd9bbd9a0876579ca98f0ebba41df1ff9b369"
+    }
+  ],
+  "request_id": "01a2d0dd-c3f7-76b0-96ac-b5ad3cb1cc18",
+  "reservation": "b1d2f0e4a73b4c2d9526197346a79670",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.098285283,
+    "state": "reported",
+    "estimate_usd": 0.6438,
+    "basis": "at most 2396 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}
