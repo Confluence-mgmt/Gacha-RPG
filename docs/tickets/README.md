@@ -198,7 +198,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
 | T-192 | Auto plays the way I like | parallel | none | merged |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236, T-246, T-252, T-258 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208, T-210, T-216, T-219, T-221, T-236, T-246, T-252, T-258, T-267 | todo |
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
@@ -231,7 +231,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
-| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237 | todo |
+| T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189, T-237, T-267 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |
 | T-228 | The app is handed over when only harmless neighbours look like a key | serial | T-211 | merged |
 | T-229 | The server's check has room again | parallel | T-209 | merged |
