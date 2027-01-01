@@ -608,12 +608,33 @@ namespace Game.BattleOverlay.Tests
             "equipmentType", "breakValue", "raidAmountBp", "race", "onlyElement", "onlyRace",
         };
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// Every kind of effect with every word that the schema has for it, for every target, with every question: made as an item by the code that starts battles, used in the sim, and the sentence that
         /// what then happened deserves is compared with the one that a player reads. What does nothing has none.
         /// </summary>
         [Test]
         public void AllTheSchemaAllows()
+        {
+            var (kinds, seen, played) = Compared(null);
+            Assert.Greater(seen.Count, 1200, "so many different ones were played");
+            // Those three no item may have. A unit has them: WhatOnlyAUnitHas.
+            CollectionAssert.AreEquivalent(new[] { "break_bar_cut", "stance", "stance_up" }, kinds.Except(played.Select(p => p.Kind)));
+            CollectionAssert.AreEquivalent(played.Select(p => p.Kind).Distinct(), played.Where(p => seen[p.Key]).Select(p => p.Kind).Distinct(), "a kind that never does anything");
+        }
+#endif
+
+        /// <summary>One kind of it in Unity too, with the numbers that dotnet has for it: who takes the test above from Unity must know that both say and play the same.</summary>
+        [Test]
+        public void OneKindIsTheSameEverywhere()
+        {
+            var (_, seen, played) = Compared("gauge_gift");
+            TestContext.Out.WriteLine($"{seen.Count} different ones of {played.Count}, {seen.Values.Count(does => does)} do something");
+            Assert.AreEqual((120, 258, 120), (seen.Count, played.Count, seen.Values.Count(does => does)));
+        }
+
+        /// <summary>Plays and reads them, and is red when a sentence is not true. only: one kind of effect, null: all there are. Back come all kinds, what was played, and whether it did anything.</summary>
+        private static (string[] Kinds, Dictionary<string, bool> Seen, List<(string Kind, string Key)> Played) Compared(string? only)
         {
             var rows = Schema("effects")["properties"]!["effects"]!["items"]!["properties"]!;
             var entry = Schema("skills")["properties"]!["skills"]!["items"]!["properties"]!["effects"]!["items"]!["properties"]!;
@@ -624,7 +645,7 @@ namespace Game.BattleOverlay.Tests
 
             // Each kind with each word that a key can have, and with each other key. The second word is the name of what is special about a row.
             var effects = new List<(JObject Row, string Special)>();
-            foreach (var kind in kinds)
+            foreach (var kind in only == null ? kinds : new[] { only })
             {
                 void Add(string special, params (string Key, JToken? Value)[] values)
                 {
@@ -703,10 +724,7 @@ namespace Game.BattleOverlay.Tests
             Compare(Items(all.Where(i => i.Special == "").GroupBy(i => KeyOf("one", i.Action)).Select(g => (g.First().Row, "")).Distinct().ToArray(), ways));
 
             Assert.IsEmpty(string.Join("\n", bad.Take(12)), "{0} of {1} sentences are not true", bad.Count, seen.Count);
-            Assert.Greater(seen.Count, 1200, "so many different ones were played");
-            // Those three no item may have. A unit has them: WhatOnlyAUnitHas.
-            CollectionAssert.AreEquivalent(new[] { "break_bar_cut", "stance", "stance_up" }, kinds.Except(played.Select(p => p.Kind)));
-            CollectionAssert.AreEquivalent(played.Select(p => p.Kind).Distinct(), played.Where(p => seen[p.Key]).Select(p => p.Kind).Distinct(), "a kind that never does anything");
+            return (kinds, seen, played);
         }
 
         /// <summary>

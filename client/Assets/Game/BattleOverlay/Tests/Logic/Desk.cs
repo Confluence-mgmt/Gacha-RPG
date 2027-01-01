@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -94,8 +95,12 @@ namespace Game.BattleOverlay.Tests
 
         public static string LookFile(string name) => Fights.InRepo("client/Assets/Art/UiKit/Resources/Looks/Plain/" + name);
 
-        /// <summary>As KitArt.Width does it in Unity: how far the pen goes.</summary>
-        public static float Width(string text, string roleName)
+        private static readonly ConcurrentDictionary<(string Text, string Role), float> Widths = new ConcurrentDictionary<(string Text, string Role), float>();
+
+        /// <summary>As KitArt.Width does it in Unity: how far the pen goes. Kept, because the same words are measured with every picture.</summary>
+        public static float Width(string text, string roleName) => Widths.TryGetValue((text, roleName), out var wide) ? wide : Widths[(text, roleName)] = Measured(text, roleName);
+
+        private static float Measured(string text, string roleName)
         {
             var role = Look.Role(roleName);
             Letters font;
