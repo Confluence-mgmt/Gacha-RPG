@@ -161,11 +161,9 @@ namespace Game.Effects
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
-            var burns = 0f;
-            for (var i = 0; i < _count; i++) if (_wanted[i].Quad.Painted.Page > 0) burns = Math.Max(burns, _wanted[i].There * _limit.Share(i));
             for (var i = 0; i < _count; i++)
             {
-                if (!Has(i, out var quad) || (quad.Cell == EffectCell.Leaf && burns < BurnsWithACut)) continue;
+                if (!Has(i, out var quad) || (quad.Cell == EffectCell.Leaf && !HasItsFire(_wanted[i].Blow))) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
                 if (quad.Painted.Page == 0) continue; // sparks never stay
@@ -282,11 +280,15 @@ namespace Game.Effects
                 var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
                 if (late > 0) age = Math.Max(Math.Min(age, Math.Max(IsACut(line) ? Drawn : 0, (float)(play.Sheet.Hits[line.Hit] - line.At) + Struck)), age - late);
+                _blow = (figure * LinesAtMost) + Array.IndexOf(effects, line);
                 _glow = line.What == "comet" ? 1 - (CometCools * Part((age - (float)line.Lasts) / Fades * 2)) : 1;
                 Draw(play, him, line, AgeOf(line, age, stays));
                 _glow = 1;
             }
         }
+
+        private const int LinesAtMost = 1000;
+        private int _blow;
 
         /// <summary>A row has at most so many glows, for the order in which they are laid.</summary>
         private const int Glows = 4;
@@ -964,6 +966,7 @@ namespace Game.Effects
         {
             if (wide < 1 || high < 1 || _count == _wanted.Length) return;
             ref var wanted = ref _wanted[_count];
+            wanted.Blow = _blow;
             var isGold = _element == Element.Fire;
             if (_plays >= Crowd) (light, core, cover) = (light / _plays, core / _plays, cover / _plays); // over each other they are as bright as one
             if (_isBetween && cover == 0) (light, core) = (light * Over(x, y), core * Over(x, y));
@@ -1082,6 +1085,7 @@ namespace Game.Effects
                     ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
                     ref var p = ref quad.Painted;
                     (p.Page, p.Light, p.Glow, wanted.Picture) = (picture.Page, light, _glow, picture);
+                    wanted.Blow = _blow;
                     (p.A, p.B, p.C, p.D) = (OnTheSeam(_cut[0]), OnTheSeam(_cut[i]), OnTheSeam(_cut[i + 1]), OnTheSeam(last));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
@@ -1246,6 +1250,13 @@ namespace Game.Effects
         /// <summary>The white of the blade belongs to its fire. Where the last gate holds that back, a pale blade would hang over him alone (T-264).</summary>
         private const float BurnsWithACut = .25f;
 
+        private bool HasItsFire(int blow)
+        {
+            for (var i = 0; i < _count; i++)
+                if (_wanted[i].Blow == blow && _wanted[i].Quad.Painted.Page > 0 && _wanted[i].There * _limit.Share(i) >= BurnsWithACut) return true;
+            return false;
+        }
+
         /// <summary>As much of it as may be.</summary>
         private bool Has(int item, out EffectQuad quad)
         {
@@ -1313,6 +1324,9 @@ namespace Game.Effects
         {
             /// <summary>Of a painted piece: from which it is cut.</summary>
             public PaintedPicture Picture;
+
+            /// <summary>Of whom and of which line of his sheet it is.</summary>
+            public int Blow;
 
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;

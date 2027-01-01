@@ -47,6 +47,36 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>
+        /// The bar of a name belongs to a painting: without it, it cut the figures of the fight at their legs. While she waits for her light it may say her name under the feet of them all.
+        /// And they all stand there until the painting covers them: for a moment the cut and the light of a blow were round nobody (T-264, the blind judges).
+        /// </summary>
+        [Test]
+        public void TheBarComesWithItsPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(100_000, 200_000, 300_000)] int gauge)
+        {
+            var stage = SwipeTests.Ready(place, 3, gauge);
+            int without = 0, with = 0;
+            for (var k = 0; k < 300; k++)
+            {
+                if (k % 45 == 0 && k < 180) stage.Flick(k / 45);
+                stage.Next();
+                var band = stage.Show.Over[CutInShow.BandAt];
+                if (CutInShow.HasPanel(stage.Show.Over))
+                {
+                    with++;
+                    continue;
+                }
+                if (!stage.Show.CutIn.IsOn) continue;
+                without++;
+                if (with == 0) Assert.That(stage.Fight.Figures.Max(f => f.Veil), Is.Zero, $"picture {k}: somebody is gone, and no painting is there");
+                if (!(band.Alpha > 0)) continue;
+                var feet = stage.Fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive && !f.IsEnemy).Max(f => stage.Fight.PlaceOnGlass(stage.Layout, f).FeetY);
+                Assert.That(band.Y - (band.Height / 2), Is.GreaterThan(feet - 20), $"picture {k}: the bar cuts somebody, and no painting is there");
+            }
+            TestContext.Out.WriteLine($"{with} pictures with a painting, {without} of a cut-in without");
+            Assert.That(with, Is.GreaterThan(40));
+        }
+
+        /// <summary>
         /// Alone, the fight stands still behind a cut-in: when the panel is there, nothing of the blow before it hangs over it, and nobody stands under its bar with his legs. What has gone does not
         /// come again.
         /// </summary>
