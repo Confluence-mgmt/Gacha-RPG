@@ -524,6 +524,15 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             for case, code in zip(cases, many.map(ends, cases)):
                 self.assertEqual(0 if case in good else 1, code, case)
 
+    def test_the_early_look_names_real_tests(self):
+        """T-268: a filter that fits nothing is red by itself, but one that has lost one of its names would not be."""
+        names = re.findall(r"FullyQualifiedName~([\w.]+)", (ROOT / "scripts/early.sh").read_text())
+        self.assertEqual(4, len(names))
+        for name in names:
+            space, kind, test = re.fullmatch(r"(Game\.Client\.Tests)\.(\w+)\.(\w*)", name).groups()
+            text = (ROOT / f"client/Dotnet/Tests/{kind}.cs").read_text(encoding="utf-8-sig")
+            self.assertRegex(text, rf"(?s)namespace {re.escape(space)}\b.*class {kind}\b.*\[Test\]\s+public void {test or chr(92) + 'w+'}\(")
+
     def test_an_unknown_part_is_red(self):
         run = subprocess.run(["bash", "scripts/check.sh", "client"], cwd=ROOT, capture_output=True)
         self.assertEqual(2, run.returncode)
