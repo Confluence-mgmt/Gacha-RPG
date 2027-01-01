@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Sable.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Sable. final: the last blow of the Super, seen nowhere else.",
  "unit": "u15",
  "person": "slender witch, a grown woman of thirty four with a proud grown face, same long dark hair, same large pointed dark violet hat with a violet band, dark dress closed to the neck with long sleeves, violet sash, dark tights, dark boots",
  "manner": "slow, proud and dangerous, every blow is one long round curve",
@@ -39,6 +39,15 @@
     "stands": "She floats, both knees drawn up behind her, the soles point to the right."
    }
   ],
+  "motion_struck": [
+   {
+    "name": "struck",
+    "where": "THE DRAWING, faces left",
+    "shows": "She is struck hard from the left, head thrown back to the right, eyes squeezed shut, teeth clenched, the hat stays on, hair flies to the left.",
+    "weapon": "One closed hand still holds the scythe, which leans back to the right behind her, the other arm is flung forward to the left with an open hand.",
+    "stands": "One heel digs into the ground at the left, the other foot has slipped back to the right."
+   }
+  ],
   "motion_high": [
    {
     "name": "high",
@@ -48,13 +57,13 @@
     "stands": "She floats upright, legs long and close together, the toes point down."
    }
   ],
-  "motion_struck": [
+  "motion_final": [
    {
-    "name": "struck",
-    "where": "THE DRAWING, faces left",
-    "shows": "She is struck hard from the left, head thrown back to the right, eyes squeezed shut, teeth clenched, the hat stays on, hair flies to the left.",
-    "weapon": "One closed hand still holds the scythe, which leans back to the right behind her, the other arm is flung forward to the left with an open hand.",
-    "stands": "One heel digs into the ground at the left, the other foot has slipped back to the right."
+    "name": "final",
+    "where": "THE DRAWING, faces left, her body in the right half of the picture so that the whole weapon has room at the left",
+    "shows": "She has spun once round and ends with her back half turned to us, a cold look over her shoulder to the left, skirt and hair stand out in a wide round circle.",
+    "weapon": "Both closed hands swing the pole low round her, the blade is far out at the lower left with its edge forward.",
+    "stands": "She floats, legs crossed at the ankles, the toes point down."
    }
   ]
  }

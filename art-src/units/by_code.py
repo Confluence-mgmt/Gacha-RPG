@@ -148,7 +148,7 @@ class Hero:
 
     def plays(self):
         """His plays. A drawing leans by itself: where he stands it is not turned as well, or one foot would hang in the air."""
-        found = plays.plays(self.unit, SKILLS)
+        found = plays.plays(self.unit, SKILLS, bool(list((poses.HOME / self.unit / "poses").glob("*.png"))))
         for p in found.values():
             for k in p.keys:
                 if not k["up"] and k["arc"] < poses.LEAP and self.drawing(k["pose"]) is not None: k["rot"] = 0

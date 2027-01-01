@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Halden. tip of throw, down and high: the open palm, there the light leaves him.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Halden. tip of throw, down and high: the open palm, there the light leaves him. final: the last blow of the Super, seen nowhere else.",
  "unit": "u14",
  "person": "slim proud commander, a grown man, same narrow face, same long pale hair, long white coat with gold edges and gold shoulder pieces, dark blue uniform with gold cords, white gloves, dark blue boots",
  "manner": "calm, strict and upright, he commands the light and never hurries",
@@ -54,6 +54,15 @@
     "shows": "He brings his arm down like a judge, body bent forward to the left, eyes on the ground before him, coat and hair stand up behind him. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
     "weapon": "One arm is stretched down to the lower left with an open palm, the other closed hand holds the spear upright behind him at the right.",
     "stands": "He hovers, both knees bent, the toes point down."
+   }
+  ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left",
+    "shows": "He ends the battle with one sign, chest open, chin high, a cold hard look to the lower left, the coat spreads wide like wings. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "One arm points straight down to the lower left with the palm open, the other closed hand lifts the spear upright high above his shoulder at the right.",
+    "stands": "He hovers like a cross, one knee raised, the other leg long with the toes down."
    }
   ],
   "motion_raised": [

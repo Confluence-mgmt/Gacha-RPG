@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Garrick.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Garrick. final: the last blow of the Super, seen nowhere else.",
  "unit": "u10",
  "person": "wild wiry fighter, a grown man, same face with a wide grin, same spiky teal hair, tan bare strong arms, pale fur collar, sleeveless dark blue coat with a pale fur edge, dark trousers, fur topped brown boots",
  "manner": "fast, low and reckless, he throws his whole weight behind the blade",
@@ -47,18 +47,6 @@
     "stands": "One heel digs in at the left, the other foot has slipped back to the right."
    }
   ],
-  "motion_air": [
-   {
-    "name": "air",
-    "where": "THE DRAWING, faces left",
-    "shows": "He hangs in the air at the top of a leap like a drawn bow, chest open to the left, a fierce grin, the coat spreads behind him.",
-    "weapon": "Both closed fists hold the shaft high over his head, it lies level, the blade is behind him at the right.",
-    "stands": "Both knees are drawn up under him, the feet touch nothing.",
-    "serves": [
-     "tuck"
-    ]
-   }
-  ],
   "motion_lunge": [
    {
     "name": "lunge",
@@ -68,6 +56,27 @@
     "stands": "A very wide step, front knee deeply bent, back leg stretched to the right, both soles on the ground.",
     "serves": [
      "held"
+    ]
+   }
+  ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left",
+    "shows": "He has thrown himself down from the sky and pinned the ground, head bowed over the shaft, a wild grin, hair and coat stream straight up.",
+    "weapon": "Both closed fists, one above the other, hold the shaft upright before his chest, the blade is at its lower end and its point stands on the ground at the left.",
+    "stands": "On one knee, the other foot flat on the ground in front, hips low over the heel."
+   }
+  ],
+  "motion_air": [
+   {
+    "name": "air",
+    "where": "THE DRAWING, faces left",
+    "shows": "He hangs in the air at the top of a leap like a drawn bow, chest open to the left, a fierce grin, the coat spreads behind him.",
+    "weapon": "Both closed fists hold the shaft high over his head, it lies level, the blade is behind him at the right.",
+    "stands": "Both knees are drawn up under him, the feet touch nothing.",
+    "serves": [
+     "tuck"
     ]
    }
   ]

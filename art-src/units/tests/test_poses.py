@@ -79,6 +79,7 @@ class Poses(unittest.TestCase):
     def test_a_drawing_is_not_turned_where_he_stands(self):
         rot = lambda h: [(k["pose"], k["rot"]) for p in h.plays().values() for k in p.keys if not k["up"] and k["arc"] < poses.LEAP]
         h = by_code.HEROES["u04"]("u04"); before = rot(h); self.put("u04", "deep"); after = rot(h)
+        self.assertEqual({n: p.keys[-1]["at"] for n, p in h.plays().items()}, {n: p.keys[-1]["at"] for n, p in plays.plays("u04", by_code.SKILLS).items()}, "he is home as soon as before")
         self.assertTrue(any(r for p, r in before if p == "deep")); self.assertEqual(after, [(p, 0 if p == "deep" else r) for p, r in before])
 
     def test_the_strip_shows_what_lies_in_the_files(self):
@@ -121,7 +122,7 @@ class Poses(unittest.TestCase):
             for one in (d for sheet in doc["sheets"].values() for d in sheet):
                 self.put(unit, one["name"]); said[one["name"]] = {"serves": one.get("serves", []), **({"tip": [0, 60]} if plays.HEROES[unit].throws else {})}
             self.say(unit, **said)
-            with self.subTest(unit): self.assertIn("struck", poses.check(by_code.HEROES[unit](unit))); self.assertLessEqual(len(said), 6)
+            with self.subTest(unit): self.assertIn("struck", poses.check(by_code.HEROES[unit](unit))); self.assertLessEqual(len(said), 7)
 
     def test_without_drawings_nothing_changes(self):
         """The files in the app are those this tool writes, and with six drawings more they stay in the budget."""

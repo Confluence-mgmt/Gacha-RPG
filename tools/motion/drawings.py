@@ -14,7 +14,7 @@ No light and no effects: no glow, no slash, no trail, no smear, no sparks, no sh
 HOLDS="The weapon in every drawing is the same one: %(weapon)s. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip."   # another sentence, "holds", for who fights with his fists or a shield
 FOUR="FOUR drawings of this one figure on one picture, two above and two below, each alone in its own quarter with empty background between them, nothing touches or crosses the middle lines."
 TWO="TWO drawings of this one figure on one picture, one in the left half and one in the right half, with empty background between them, both standing at the same height low in the picture, a lot of free room above them for the weapon."
-ONE="ONE drawing of this one figure alone on the picture, exactly as large as in picture 1, the soles at the same height as there, with empty background all around it."
+ONE="ONE drawing of this one figure alone on the picture, exactly as large as in picture 1, the soles at the same height as there. The build is that of picture 1: a large head, a compact trunk and short legs, the head as large against the body as there, trunk and legs never longer than there. With empty background all around it."
 PLAN="""Picture 2 is a rough plan of colored blocks for these poses. Copy from it only the pose, the outline of the limbs, the size and the place on the picture. The figure itself, her face, hair, clothes, staff, lantern and finish are those of picture 1. The blocks are no style: arms and legs taper and bend softly under cloth, no tubes, no joints, no flat areas.
 """   # words alone give a pose that looks like the still (art-src/worlds/README.md)
 SIZE="""

@@ -16,7 +16,7 @@ GLASS = 540
 
 class Play:
     """The lines of one ability. Each: from tick `at` he shows `pose` and goes to (way, x, up) in `go` ticks."""
-    def __init__(self, hero, hits, lasts): self.hero, self.hits, self.lasts, self.keys, self.bolts, self.struck = hero, list(hits), lasts, [], [], set()
+    def __init__(self, hero, hits, lasts, holds=False): self.holds = holds; self.hero, self.hits, self.lasts, self.keys, self.bolts, self.struck = hero, list(hits), lasts, [], [], set()
 
     def key(self, at, pose, hangs=False, **to):
         while self.keys and self.keys[-1].get("hangs") and self.keys[-1]["at"] > at: self.keys.pop()        # he was to rest, but there is something to do
@@ -65,6 +65,7 @@ class Play:
 
     def home(self, pose="hop", land="land", arc=26, hold=.34, ease="both"):
         t = self.hits[-1] if self.hits else self.keys[-1]["at"]; rest = self.lasts - t; go = rest * .46
+        if self.holds and rest > 3: go = rest * .32; hold = max(hold, min(hold + .18, (rest - max(1, rest * .1) - go) / rest - .06))       # a real drawing of the blow stands longer, and he is home as soon as before
         self.key(t + rest * hold, pose, way=0, x=0, up=0, flip=0, go=go, arc=arc, ease=ease)
         self.key(t + rest * hold + go, land, way=0, x=0, up=0, wide=1.05, high=.94); self.key(self.lasts - max(1, rest * .1), "still")
         return self
@@ -83,7 +84,7 @@ class Hero:
 class Rusk(Hero):
     """A brawler: two gauntlets and a mane. Rushes, uppercuts, throws himself over the enemy and comes down with all his weight."""
     poses = dict(wind=dict(fist=20, lean=4, dip=3), coil=dict(fist=24, lean=8, dip=6, feet=STEP), air=dict(fist=16, lean=3, feet=OFF), rush=dict(fist=8, lean=-6, feet=OFF), jab=dict(fist=-9, lean=-5, dip=3, feet=STEP),
-                 deep=dict(fist=-9, lean=-8, dip=6, feet=WIDE), up=dict(fist=-7, lean=-1, feet=OFF), dive=dict(fist=-9, lean=-6, feet=OFF), roar=dict(fist=12, lean=-3, dip=2), low=dict(fist=-4, lean=-6, dip=5, feet=WIDE))
+                 deep=dict(fist=-9, lean=-8, dip=6, feet=WIDE), up=dict(fist=-7, lean=-1, feet=OFF), dive=dict(fist=-9, lean=-6, feet=OFF), roar=dict(fist=12, lean=-3, dip=2), low=dict(fist=-4, lean=-6, dip=5, feet=WIDE), final=dict(fist=-9, lean=-8, dip=6, feet=WIDE))
 
     def basic_1(p): p.blow(0, "wind", "rush", "jab", dict(x=10), dict(way=1, x=26)).home(arc=12)
     def basic_2(p): p.blow(0, "coil", "rush", "up", dict(x=6), dict(way=1, x=22, up=20, rot=-14), (-3, 8)).home(arc=6)
@@ -113,14 +114,14 @@ class Rusk(Hero):
         p.blow(3, "air", "dive", "deep", dict(way=1.5, x=0, up=140, flip=0, rot=-26), dict(way=2, x=-20, rot=14), (-10, 0), "low")
         p.blow(4, "coil", "rush", "up", dict(way=2, x=-34, flip=1), dict(way=1.5, x=0, up=96, flip=1, rot=-18), (-4, 16))
         p.key(112, "air", up=110, go=2, flip=1, rot=-6).key(114, "air", way=1.3, x=0, out="up", go=5, ghosts=4, high=1.1, wide=.95, ease="in").key(122, "air", way=1, x=6, out="up", flip=0)
-        p.blow(5, None, "dive", "deep", {}, dict(way=1, x=6, rot=12), (-10, 0), "roar", quick=5).home(arc=50)
+        p.blow(5, None, "dive", "final", {}, dict(way=1, x=6, rot=12), (-10, 0), "final", quick=5).home(arc=50)
 
 
 class Oriel(Hero):
     """A healer with a staff of light. She never strikes with her hands: she floats, sways, and the light obeys the staff. Under her robe only the tips of her shoes are seen in the air."""
     throws = True
     poses = dict(raised={"raise": 18, "turn": 0, "feet": OFF, "dip": 5}, back=dict(turn=-22, feet=OFF, dip=5, lean=2), lean=dict(turn=-10, feet=OFF, dip=5, lean=-2), over=dict(turn=32, feet=OFF, dip=5, **{"raise": 10}), point=dict(turn=38, feet=OFF, dip=5, **{"raise": 12}), far=dict(turn=46, lean=-4, feet=OFF, dip=5, **{"raise": 6}),
-                 half=dict(turn=18, feet=OFF, dip=5), high={"raise": 30, "turn": 14, "feet": OFF, "dip": 5, "lean": -1}, bow=dict(turn=-14, dip=5, lean=3), float=dict(feet=OFF, dip=5, head=(0, 1)))
+                 half=dict(turn=18, feet=OFF, dip=5), high={"raise": 30, "turn": 14, "feet": OFF, "dip": 5, "lean": -1}, bow=dict(turn=-14, dip=5, lean=3), float=dict(feet=OFF, dip=5, head=(0, 1)), final={"raise": 18, "turn": 0, "feet": OFF, "dip": 5})
 
     def basic_1(p): p.blow(0, "back", "half", "point", dict(x=4, up=14), dict(x=-16, up=27, rot=4), (-5, 0), ghosts=2).home("float", arc=0)
     def basic_2(p): p.blow(0, "bow", "raised", "high", dict(x=3), dict(x=-8, up=26, rot=-5), (0, 6), ghosts=2).home("float", arc=0)
@@ -147,7 +148,7 @@ class Oriel(Hero):
         way = (("back", "half", "point", -60, 92, 8), ("raised", "over", "high", -130, 134, -7), ("back", "half", "far", -170, 104, 9), ("lean", "over", "raised", -110, 150, 5), ("back", "half", "point", -30, 124, 7), ("raised", "over", "high", 10, 164, -8), ("lean", "half", "far", -50, 140, 9))
         for i, (w, m, s, x, up, rot) in enumerate(way): p.blow(i, w, m, s, dict(x=x + 24, up=up + 12, rot=-rot), dict(x=x, up=up, rot=rot), (-7, 0) if s != "high" else (0, 9), ghosts=3)
         p.key(112, "raised", x=-60, up=150, go=2, rot=0).key(114, "high", x=-60, out="up", go=5, ghosts=4, ease="in", high=1.1, wide=.94).key(122, "high", x=-80, out="up")
-        p.blow(7, None, "high", "raised", {}, dict(x=-80, up=70), (0, -10), "float", quick=5).home("float", arc=0)
+        p.blow(7, None, "high", "final", {}, dict(x=-80, up=70), (0, -10), "final", quick=5).home("float", arc=0)
 
 
 class Maren(Hero):
@@ -231,7 +232,7 @@ class Veska(Hero):
 
 class Dorrin(Hero):
     """Huge and heavy, behind a wall of stone. He never hops: he stamps, gathers, and runs through them. The ground gives way, not he."""
-    poses = dict(brace=dict(shield=(12, -8), lean=5, dip=4), wall=dict(shield=(4, -4), lean=-3, dip=5, feet=WIDE), bash=dict(shield=(0, -6), lean=-7, dip=5, feet=WIDE), lift=dict(shield=(4, -24), lean=4, dip=2), high=dict(shield=(4, -26), lean=-2), slam=dict(shield=(1, 2), lean=-7, dip=7, feet=WIDE), push=dict(shield=(0, -14), lean=-5, dip=3, feet=STEP),
+    poses = dict(brace=dict(shield=(12, -8), lean=5, dip=4), wall=dict(shield=(4, -4), lean=-3, dip=5, feet=WIDE), bash=dict(shield=(0, -6), lean=-7, dip=5, feet=WIDE), lift=dict(shield=(4, -24), lean=4, dip=2), high=dict(shield=(4, -26), lean=-2), slam=dict(shield=(1, 2), lean=-7, dip=7, feet=WIDE), push=dict(shield=(0, -14), lean=-5, dip=3, feet=STEP), final=dict(shield=(1, 2), lean=-7, dip=7, feet=WIDE),
                  rest=dict(shield=(2, 0), lean=-2, dip=4, feet=STEP), land=dict(shield=(4, 0), lean=1, dip=4, feet=STEP), **{f"step_{i}": dict(shield=(0, -6 - i % 2 * 2), lean=-5, dip=2 - i % 2, feet=f) for i, f in enumerate(A_STEP)}, **{f"away_{i}": dict(shield=(4, -5), lean=2, dip=2 - i % 2, feet=f) for i, f in enumerate(A_STEP)})
 
     def back(p, hold=.3, go=.5):
@@ -249,9 +250,9 @@ class Dorrin(Hero):
 
     def arts(p):
         p.key(0, "brace", rot=-3).run(3, 7, x=88, rot=-3).key(10, "lift", rot=-10, high=1.04).key(14, "slam", rot=4, wide=1.06, high=.93).key(17, "wall", rot=6)
-        p.run(19, 5, way=.6, x=40, rot=9, ghosts=3).blow(0, None, "wall", "bash", {}, dict(way=1, x=40, rot=11, run=1), (-14, 0), "rest", quick=3)
-        p.key(33, "lift", rot=-10, high=1.04).run(36, 4, way=1.5, x=20, rot=6, ghosts=2).blow(1, None, "high", "slam", {}, dict(way=2, x=-10, rot=7, run=1), (-6, 0), "rest", quick=3)
-        p.key(49, "brace", flip=1, rot=-4).key(53, "wall", flip=1, rot=7).run(54, 5, way=1.5, x=0, flip=1, rot=10, ghosts=3).blow(2, None, "wall", "push", {}, dict(way=1, x=26, flip=1, rot=12, run=1), (-12, 0), "rest", quick=3); Dorrin.back(p)
+        p.run(19, 5, way=.6, x=40, rot=9, ghosts=3).blow(0, None, "high", "slam", {}, dict(way=1, x=40, rot=11, run=1), (-14, 0), "rest", quick=3)
+        p.key(33, "brace", rot=-4).run(36, 4, way=1.5, x=20, rot=6, ghosts=2).blow(1, None, "wall", "bash", {}, dict(way=2, x=-10, rot=7, run=1), (-6, 0), "rest", quick=3)
+        p.key(49, "brace", flip=1, rot=-4).key(53, "wall", flip=1, rot=7).run(54, 5, way=1.5, x=0, flip=1, rot=10, ghosts=3).blow(2, None, "high", "slam", {}, dict(way=1, x=26, flip=1, rot=12, run=1), (-12, 0), "rest", quick=3); Dorrin.back(p)
 
     def true_arts(p):
         p.key(0, "brace", rot=-3).run(3, 8, x=112, rot=-3).key(12, "lift", rot=-12, high=1.05).key(18, "slam", rot=4, wide=1.07, high=.92).key(22, "lift", rot=-12, high=1.05).key(28, "slam", rot=4, wide=1.07, high=.92).key(31, "wall", rot=8)
@@ -266,13 +267,13 @@ class Dorrin(Hero):
         p.key(78, "lift", flip=0, rot=-10, high=1.04).run(82, 6, way=1.3, x=10, rot=6, ghosts=2).blow(3, None, "high", "slam", {}, dict(way=1.5, x=0, rot=8, run=1), (-4, 0), "rest", quick=4)
         p.key(98, "wall", rot=8).run(101, 7, way=2, x=-10, rot=12, ghosts=4).blow(4, None, "wall", "bash", {}, dict(way=2, x=-50, rot=13, run=1), (-10, 0), quick=4)
         p.key(115, "step_0", way=2, x=-60, out="left", go=3, ghosts=4, rot=12, run=1, ease="in").key(119, "wall", way=0, x=100, out="right", rot=8).run(120, 6, way=.5, x=60, rot=12, ghosts=4)
-        p.blow(5, None, "high", "slam", {}, dict(way=1, x=34, rot=9, run=1), (-14, 0), "rest", quick=3); Dorrin.back(p)
+        p.blow(5, None, "high", "final", {}, dict(way=1, x=34, rot=9, run=1), (-14, 0), "final", quick=3); Dorrin.back(p)
 
 
 class Pell(Hero):
     """A spiked ball on a chain. He whirls it round himself, lets it fly, is pulled after it, and falls with it."""
     poses = dict(w0=dict(ball=(-20, -60), feet=OFF), w1=dict(ball=(40, -108), feet=OFF, lean=1), w2=dict(ball=(108, -26), feet=OFF, lean=2), w3=dict(ball=(84, 4), feet=OFF, lean=1), w4=dict(ball=(4, 2), feet=OFF, lean=-1), gather=dict(ball=(56, -6), lean=5, dip=5, feet=STEP), over=dict(ball=(10, -112), feet=OFF, lean=2), fly=dict(ball=(-60, -58), feet=OFF, lean=-3),
-                 throw=dict(ball=(-112, -24), lean=-6, dip=3, feet=WIDE), smash=dict(ball=(-64, 0), lean=-7, dip=5, feet=WIDE), hook=dict(ball=(-50, -84), lean=-2, feet=OFF), air=dict(ball=(-96, -2), lean=-4, feet=OFF), drag=dict(ball=(-88, 0), lean=-3, dip=3, feet=STEP))
+                 throw=dict(ball=(-112, -24), lean=-6, dip=3, feet=WIDE), smash=dict(ball=(-64, 0), lean=-7, dip=5, feet=WIDE), hook=dict(ball=(-50, -84), lean=-2, feet=OFF), air=dict(ball=(-96, -2), lean=-4, feet=OFF), drag=dict(ball=(-88, 0), lean=-3, dip=3, feet=STEP), final=dict(ball=(-64, 0), lean=-7, dip=5, feet=WIDE))
 
     def whirl(p, at, turns, each=1.6, **to):
         """The ball once round him for each turn. He hangs in the middle of it."""
@@ -301,7 +302,7 @@ class Pell(Hero):
         p.blow(1, "w3", "w4", "hook", dict(x=-56, go=2), dict(x=-74, up=70, rot=-12), (-3, 9), ghosts=3)
         p.blow(2, "w1", "fly", "air", dict(x=-50, up=86, rot=-8), dict(x=-104, up=62, rot=9), ghosts=3)
         p.blow(3, "w2", "w3", "hook", dict(x=-112, up=72, rot=8), dict(x=-76, up=104, rot=-12), (-3, 9), ghosts=3)
-        p.blow(4, "over", "over", "smash", dict(x=-70, up=142, rot=-16, go=5), dict(x=-130, rot=9), (-8, 0), "drag", quick=4).home(arc=40)
+        p.blow(4, "over", "over", "throw", dict(x=-70, up=142, rot=-16, go=5), dict(x=-130, rot=9), (-8, 0), "drag", quick=4).home(arc=40)
 
     def true_arts(p):
         p.key(0, "gather", x=18, go=4); Pell.whirl(p, 5, 3, 1.3, x=30, up=136, rot=-8, ghosts=3)
@@ -315,12 +316,12 @@ class Pell(Hero):
         way = (("gather", "fly", "throw", -40, 0, 7), ("w3", "w4", "hook", -90, 80, -12), ("w1", "fly", "air", -150, 60, 10), ("over", "over", "smash", -120, 0, 9), ("w2", "w3", "hook", -60, 96, -13), ("w1", "fly", "air", 0, 76, 9), ("w3", "w4", "hook", -50, 120, -12))
         for i, (w, m, s, x, up, rot) in enumerate(way): p.blow(i, w if i else None, m, s, dict(x=x + 26, up=up + 22 if up else (60 if s == "smash" else 0), rot=-rot), dict(x=x, up=up, rot=rot), (-8, 0) if s != "hook" else (-3, 9), ghosts=3)
         p.key(115, "over", x=-80, out="up", go=4, ghosts=4, high=1.1, wide=.95, ease="in").key(122, "over", x=-150, out="up")
-        p.blow(7, None, "over", "smash", {}, dict(x=-150, rot=8), (-5, 0), "drag", quick=5).home(arc=54)
+        p.blow(7, None, "over", "final", {}, dict(x=-150, rot=8), (-5, 0), "final", quick=5).home(arc=54)
 
 
 class Garrick(Hero):
     """A harpooner. He is in the air more than on the ground: turns over, throws himself from above, and the glaive points where he goes."""
-    poses = dict(draw=dict(slide=16, lean=5, dip=4, feet=STEP), air=dict(slide=14, feet=OFF, lean=2), stab=dict(slide=-8, lean=-6, dip=4, feet=WIDE), tuck=dict(slide=4, feet=OFF, dip=2, lean=3), dive=dict(slide=-6, feet=OFF, lean=-4), lunge=dict(slide=-10, lean=-7, dip=6, feet=WIDE), sweep=dict(slide=2, lean=-4, dip=2, feet=OFF), held=dict(slide=6, lean=-4, dip=5, feet=WIDE))
+    poses = dict(draw=dict(slide=16, lean=5, dip=4, feet=STEP), air=dict(slide=14, feet=OFF, lean=2), stab=dict(slide=-8, lean=-6, dip=4, feet=WIDE), tuck=dict(slide=4, feet=OFF, dip=2, lean=3), dive=dict(slide=-6, feet=OFF, lean=-4), lunge=dict(slide=-10, lean=-7, dip=6, feet=WIDE), sweep=dict(slide=2, lean=-4, dip=2, feet=OFF), held=dict(slide=6, lean=-4, dip=5, feet=WIDE), final=dict(slide=-10, lean=-7, dip=6, feet=WIDE))
 
     def turn(p, at, go, n=6, back=0, **to):
         """Once over in the air: whole turns only, so he comes out of it as he went in."""
@@ -336,9 +337,9 @@ class Garrick(Hero):
 
     def skill(p):
         p.key(0, "draw", x=12, go=3).key(4, "air", x=20, up=72, go=5, ghosts=3, rot=-8)
-        p.blow(0, None, "dive", "stab", {}, dict(way=1, x=34, rot=-7), (-10, 0), ghosts=3, quick=3)
+        p.blow(0, None, "dive", "lunge", {}, dict(way=1, x=34, rot=-7), (-10, 0), ghosts=3, quick=3)
         p.blow(1, "draw", "sweep", "dive", dict(way=1, x=30, go=2), dict(way=1, x=10, up=70, rot=-20), (-3, 9), quick=3)
-        Garrick.turn(p, 22.5, 5.5, 5, way=1, x=36, up=108); p.blow(2, None, "dive", "lunge", {}, dict(way=1, x=24, rot=-7), (-9, 0), "held", quick=3).home(arc=26)
+        Garrick.turn(p, 22.5, 5.5, 5, way=1, x=36, up=108); p.blow(2, None, "dive", "stab", {}, dict(way=1, x=24, rot=-7), (-9, 0), "stab", quick=3).home(arc=26)
 
     def arts(p):
         p.key(0, "draw", x=14, go=3); Garrick.turn(p, 5, 9, 7, 1, x=40, up=112); p.key(14, "air", x=44, up=118, go=4, rot=20, ease="even")
@@ -364,13 +365,13 @@ class Garrick(Hero):
         way = (("stab", 2, -14, 0, 0, -7), ("dive", 1.5, 0, 92, 1, -22), ("lunge", 1, 34, 0, 1, -7), ("dive", 1.5, 0, 100, 0, -22), ("stab", 2, -20, 0, 0, -7), ("dive", 1, 20, 108, 1, -22), ("lunge", 2, -24, 0, 0, -7), ("dive", 1.5, 0, 116, 1, -22))
         for i, (s, w, x, up, flip, rot) in enumerate(way): p.blow(i, None if not i else "draw" if s == "dive" else "air", "sweep" if s == "dive" else "dive", s, dict(flip=flip, go=3) if s == "dive" else dict(up=112, flip=flip, rot=14), dict(way=w, x=x, up=up, flip=flip, rot=rot), (-4, 9) if s == "dive" else (-10, 0), quick=3)
         p.key(116, "air", way=1.3, x=0, out="up", go=4, ghosts=4, high=1.08, wide=.95, ease="in", flip=0, rot=-20).key(123, "dive", way=1, x=18, out="up", rot=26)
-        p.blow(8, None, "dive", "lunge", {}, dict(way=1, x=18, rot=-7), (-6, 0), "held", quick=5).home(arc=50)
+        p.blow(8, None, "dive", "final", {}, dict(way=1, x=18, rot=-7), (-6, 0), "final", quick=5).home(arc=50)
 
 
 class Halden(Hero):
     """A commander in white. He does not fight, he gives orders: bolt upright in the air, he is here, then there, and each throw is a spear of light. He points, his own spear stays upright in the other hand: it has only one hand on it, so it never lies level."""
     throws = True
-    poses = dict(raised={"raise": 18, "turn": -6, "lean": 1, "feet": OFF}, draw=dict(turn=-12, lean=2, dip=1), aim=dict(turn=12, feet=OFF, lean=-2), throw=dict(turn=26, lean=-5, dip=3, feet=STEP, **{"raise": 8}), down=dict(turn=34, feet=OFF, lean=-4), high={"raise": 24, "turn": 6, "feet": OFF}, bow=dict(turn=-12, dip=2))
+    poses = dict(raised={"raise": 18, "turn": -6, "lean": 1, "feet": OFF}, draw=dict(turn=-12, lean=2, dip=1), aim=dict(turn=12, feet=OFF, lean=-2), throw=dict(turn=26, lean=-5, dip=3, feet=STEP, **{"raise": 8}), down=dict(turn=34, feet=OFF, lean=-4), high={"raise": 24, "turn": 6, "feet": OFF}, bow=dict(turn=-12, dip=2), final=dict(turn=26, lean=-5, dip=3, feet=STEP, **{"raise": 8}))
 
     def basic_1(p): p.blow(0, "draw", "aim", "throw", dict(x=8, up=6), dict(x=-16, up=8), (-6, 0), ghosts=2).home("still", arc=0)
     def basic_2(p): p.blow(0, "raised", "aim", "high", dict(x=3), dict(x=-4, up=22), (0, 7), ghosts=2).home("still", arc=0)
@@ -399,12 +400,12 @@ class Halden(Hero):
             if i: p.key(p.hits[i - 1] + 5, "raised", x=x + 20, up=up + 8, go=3, ghosts=4)
             p.blow(i, "raised" if s == "high" else "draw", "aim", s, dict(x=x + 26, up=up + 6), dict(x=x, up=up), (0, 10) if s == "high" else (-10, 0), wind_up=4)
         p.key(117, "raised", x=-70, out="up", go=3, ghosts=4, ease="in", high=1.08, wide=.95).key(122, "down", x=-90, out="up")
-        p.blow(6, None, "down", "throw", {}, dict(x=-90, up=54), (-6, -8), "still", quick=5).home("still", arc=0)
+        p.blow(6, None, "down", "final", {}, dict(x=-90, up=54), (-6, -8), "final", quick=5).home("still", arc=0)
 
 
 class Sable(Hero):
     """A witch with a scythe. She drifts sideways like smoke, turns her back in the air, and reaps in wide, slow rounds that end fast."""
-    poses = dict(back=dict(turn=-30, feet=OFF, lean=3), up=dict(turn=-12, feet=OFF, **{"raise": 14}), reap=dict(turn=40, feet=OFF, lean=-3), wide=dict(turn=66, feet=OFF, lean=-4), deep=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}), high={"raise": 22, "turn": 10, "feet": OFF}, drift=dict(feet=OFF, lean=-2), sink=dict(feet=OFF, lean=3), bow=dict(turn=-14, dip=5, lean=4))
+    poses = dict(back=dict(turn=-30, feet=OFF, lean=3), up=dict(turn=-12, feet=OFF, **{"raise": 14}), reap=dict(turn=40, feet=OFF, lean=-3), wide=dict(turn=66, feet=OFF, lean=-4), deep=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}), high={"raise": 22, "turn": 10, "feet": OFF}, drift=dict(feet=OFF, lean=-2), sink=dict(feet=OFF, lean=3), bow=dict(turn=-14, dip=5, lean=4), final=dict(turn=84, feet=OFF, lean=-5, **{"raise": 10}))
 
     def basic_1(p): p.blow(0, "back", "reap", "wide", dict(x=8, up=5, rot=-4), dict(x=-20, up=10, rot=6), ghosts=3).home("drift", arc=3)
     def basic_2(p): p.blow(0, "wide", "reap", "high", dict(x=18, up=12, rot=7), dict(x=-34, up=12, rot=-9), (-3, 7), ghosts=3).home("drift", arc=0)
@@ -412,8 +413,8 @@ class Sable(Hero):
 
     def skill(p):
         p.key(0, "bow", x=5, go=3)
-        p.blow(0, "back", "reap", "wide", dict(x=16, up=54, rot=-8), dict(x=-30, up=60, rot=9), (-9, 0), "sink", ghosts=3, wind_up=6)
-        p.blow(1, "up", "reap", "deep", dict(x=-70, up=86, flip=1, rot=-8, go=5), dict(x=-20, up=56, flip=0, rot=9), (-9, 0), "drift", ghosts=4).home("drift", arc=8)
+        p.blow(0, "up", "reap", "deep", dict(x=16, up=54, rot=-8), dict(x=-30, up=60, rot=9), (-9, 0), "sink", ghosts=3, wind_up=6)
+        p.blow(1, "back", "reap", "wide", dict(x=-70, up=86, flip=1, rot=-8, go=5), dict(x=-20, up=56, flip=0, rot=9), (-9, 0), "wide", ghosts=4).home("drift", arc=8)
 
     def arts(p):
         p.key(0, "bow", x=6, go=3).key(4, "sink", x=30, up=64, go=8, ghosts=3, rot=-8, ease="both").key(12, "back", x=10, up=94, go=7, rot=-10, ease="both")
@@ -436,18 +437,18 @@ class Sable(Hero):
         way = (("wide", -60, 88, 0, 10), ("high", -120, 126, 0, -10), ("deep", -176, 90, 0, 11), ("high", -150, 140, 1, -10), ("wide", -80, 96, 1, 11), ("high", -30, 146, 1, -10), ("deep", 10, 100, 1, 10), ("high", -20, 156, 0, -10), ("wide", -90, 110, 0, 11))
         for i, (s, x, up, flip, rot) in enumerate(way): p.blow(i, None if not i else "wide" if s == "high" else "back", "reap", s, dict(x=x + 22, up=up + (-14 if s == "high" else 16), flip=flip, rot=-rot * .7), dict(x=x, up=up, flip=0, rot=rot), (-3, 9) if s == "high" else (-10, 0), ghosts=3)
         p.key(117, "high", x=-90, out="up", go=4, ghosts=4, ease="in", high=1.08, wide=.95).key(123, "up", x=-110, out="up", rot=-12)
-        p.blow(9, None, "reap", "deep", {}, dict(x=-110, up=52, rot=12), (-9, 0), "drift", quick=5).home("drift", arc=10)
+        p.blow(9, None, "reap", "final", {}, dict(x=-110, up=52, rot=12), (-9, 0), "final", quick=5).home("drift", arc=10)
 
 
 HEROES = dict(u02=Maren, u03=Veska, u04=Rusk, u05=Oriel, u07=Dorrin, u08=Pell, u10=Garrick, u14=Halden, u15=Sable)
 WHOLE = dict(way=0, x=0, up=0, rot=0, go=0, ghosts=0, arc=0, wide=1, high=1, flip=0, ease="out")
 
 
-def plays(unit, skills):
-    """For each ability its lines, by the ticks of the config. skills: id to its row in config/skills.json."""
+def plays(unit, skills, holds=False):
+    """For each ability its lines, by the ticks of the config. skills: id to its row in config/skills.json. holds: he has drawings of his own, and his blows are held longer."""
     out = {}
     for name, slot in SLOTS.items():
-        row = skills[f"{unit}_{slot}"]; p = Play(f"{unit} {name}", [h["atTick"] for h in row.get("hits", [])], row["durationTicks"])
+        row = skills[f"{unit}_{slot}"]; p = Play(f"{unit} {name}", [h["atTick"] for h in row.get("hits", [])], row["durationTicks"], holds)
         HEROES[unit].__dict__[name](p); first = min(p.keys, key=lambda k: k["at"])
         first["go"], first["at"] = first["go"] + first["at"], 0  # the wind-up begins with the action
         hero, last = HEROES[unit], first

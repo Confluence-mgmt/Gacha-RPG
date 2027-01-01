@@ -14,7 +14,8 @@
  },
  "deep": {
   "serves": [
-   "low"
+   "low",
+   "final"
   ]
  },
  "jab": {},

@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Oriel. tip of point, high: the crystal, there the light leaves her.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Oriel. tip of point, high: the crystal, there the light leaves her. final: the last blow of the Super, seen nowhere else.",
  "unit": "u05",
  "person": "gentle healer, a grown woman of thirty four with a calm grown face, same long blond hair with a braid, deep blue cape with gold edges, long white dress closed to the neck with a gold belt, blue sleeves, brown boots",
  "manner": "soft, light and sure, she never strikes, the light obeys her staff",
@@ -53,6 +53,15 @@
     "shows": "She is struck hard from the left, head thrown back to the right, eyes squeezed shut, hair and cape fly to the left.",
     "weapon": "One closed hand still holds the staff, which leans back to the right, the other arm is flung forward to the left with an open hand.",
     "stands": "One heel is on the ground at the left, the other foot has slipped back to the right, knees bent under the long dress."
+   }
+  ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left",
+    "shows": "She opens all her light at once, head thrown back, mouth open in a song, hair and cape spread wide on both sides like wings.",
+    "weapon": "Both closed hands lift the staff level above her head, the crystal is at the upper left.",
+    "stands": "She floats, back arched, both feet together under the long dress, the toes point down."
    }
   ],
   "motion_float": [

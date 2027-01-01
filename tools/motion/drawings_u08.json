@@ -1,5 +1,5 @@
 {
- "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Pell. The whirl (w0 to w4, over, drag) stays made by code: there the ball goes round him in five places.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Pell. The whirl (w0 to w4, over, drag) stays made by code: there the ball goes round him in five places. final: the last blow of the Super, seen nowhere else.",
  "unit": "u08",
  "person": "sly slim fighter, a grown man, same narrow face with a crooked smile, same messy black hair with red tips, long red coat with gold edges, orange marks on his bare chest, black trousers and boots, black gloves without fingers",
  "manner": "loose, quick and mocking, he lets the weight of the ball do the work",
@@ -54,6 +54,15 @@
     "shows": "He swings the ball up from below, body stretched long and leaning back, a wide grin, the coat spreads below him.",
     "weapon": "One arm is stretched up to the left and grips the taut chain, the ball is high at the upper left, the other hand holds the handle at his hip.",
     "stands": "He is in the air, one knee pulled up, the other leg long with the toes down."
+   }
+  ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "shows": "He has whipped the ball down out of the sky, one arm still high, mouth open in a wild laugh, the coat stands up behind him like a flame.",
+    "weapon": "One hand is stretched up behind him with the handle, the other hand grips the taut chain before his knee, the ball lies on the ground close at the left.",
+    "stands": "On one knee, the other boot flat on the ground in front, hips low."
    }
   ],
   "motion_air": [
