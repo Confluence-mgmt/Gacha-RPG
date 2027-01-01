@@ -224,6 +224,7 @@ namespace Game.Impact
         public void Call(int unit, ActionSlot level)
         {
             if (Seen.Mode == CutInMode.Off) return;
+            if (!HasTimeFor(_waits + 1)) return; // his Arts comes as it is
             var isMine = _fight.Figures[unit].Unit.Setup.PlayerSlot == _player;
             // My own ones come first. The names of others stand behind them, and the last of those gives way when there is no place left.
             var at = _waits;
@@ -663,6 +664,7 @@ namespace Game.Impact
             var steps = _rules.CutIns.Of(_now.Level);
             var isShort = Seen.Mode == CutInMode.Short;
             if (_now.IsWhole && Seen.Count(figure.Id, _now.Level) > _rules.CutIns.HalfAfter) isShort |= Seen.HalfAfterTen;
+            _stoodAtFirst = _stood;
             var share = isShort ? _rules.CutIns.ShortBp / 10_000f : 1;
             _now.Tint = TintOf(figure.Unit.Config.Element);
             var isThere = follows && _painting != null && CutInShow.HasFigure(_over);
@@ -685,6 +687,7 @@ namespace Game.Impact
 
         private void Run(float ms)
         {
+            Stands(ms);
             if (!_isOn) return;
             if (_goodbye > 0)
             {
@@ -701,6 +704,7 @@ namespace Game.Impact
                 _late += ms;
                 _length += ms;
             }
+            EndInTime(steps);
             Arrive(steps);
             ComeLate(steps);
             // The band of its name, as soon as there is room for it.
@@ -713,7 +717,7 @@ namespace Game.Impact
             }
             // Nobody else cuts my own one short.
             var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();
-            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs && HasBeenSeen)
+            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs && (HasBeenSeen || IsItsTimeOver(ms)))
             {
                 if (_waits > 0)
                 {
@@ -1435,6 +1439,7 @@ namespace Game.Impact
             _camera?.Forget();
             See(default);
             if (_isOn || _waits > 0) LetGo();
+            _stood = _ran = 0;
             (_isOn, _waits, _goodbye, _asked, _dark, _aim, _red) = (false, 0, 0, 0, 0, 0, -1);
             _blackUntil = _coloredAt = _climaxAt = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;

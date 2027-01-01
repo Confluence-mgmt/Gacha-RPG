@@ -1,4 +1,5 @@
 #if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.BattleOverlay;
@@ -156,6 +157,62 @@ namespace Game.Impact.Tests
                     Assert.Less(waited += ArtsStage.Picture, Longest, "dropped after " + after);
                 }
             }
+        }
+
+        /// <summary>
+        /// However somebody swipes, and keeps swiping while cut-ins run: the fight never stands longer than two and a half seconds in a row, and then it goes on for a moment that one can see. Each swiped Arts
+        /// begins. Each swipe called one cut-in more, and the fight stood still for 22 s (T-266).
+        /// </summary>
+        [Test]
+        public void TheFightNeverStandsForLong([Values("all at once", "one after the other", "higher and higher", "taken back", "anything")] string how, [Values(CutInMode.Full, CutInMode.Short)] CutInMode mode, [Values(ArtsStage.Story, ArtsStage.Giant)] string place)
+        {
+            var (longest, total) = (0f, 0f);
+            for (ulong seed = 1; seed <= 3; seed++)
+            {
+                var stage = new ArtsStage(place, seed, mode: mode, enemiesFall: true);
+                for (var i = 0; i < 20; i++) stage.Next();
+                var random = new System.Random((int)seed);
+                var (stands, runs, called, begun) = (0f, 10f, new HashSet<int>(), new HashSet<int>());
+                stage.Hands.Dropped += column => called.Remove(column);
+                for (var picture = 0; picture < 60 * 30 && !stage.Fight.IsOver; picture++)
+                {
+                    // Nobody has to wait for his gauge: the worst that can be.
+                    if (picture < 60 * 20)
+                        for (var i = 0; i < 4; i++) stage.Fill(i, 300_000);
+                    if (picture < 60 * 20) Swipe(picture);
+                    var held = (stage.Fight.Clock.Holds & Hold.CutIn) != 0;
+                    // Who sees the fight go on for less than half a second sees one stand.
+                    if (held) (stands, runs) = (stands + ArtsStage.Picture, 0);
+                    else if ((runs += ArtsStage.Picture) >= .5f) stands = 0;
+                    longest = Math.Max(longest, stands);
+                    if (held) total += ArtsStage.Picture;
+                    stage.Next();
+                    for (var i = 0; i < 4; i++)
+                        if (stage.Fight.Figures[i].Unit.Action is var action && action.Phase != ActionPhase.None && action.Slot >= ActionSlot.Arts) called.Remove(i);
+                }
+                Assert.IsTrue(stage.Fight.IsOver || called.Count == 0, "lost: " + string.Join(" ", called));
+
+                void Swipe(int picture)
+                {
+                    if (how == "all at once" && picture % 240 == 0) for (var i = 0; i < 4; i++) Flick(i);
+                    if (how == "one after the other" && picture % 24 == 0) Flick(picture / 24 % 4);
+                    if (how == "higher and higher" && picture % 12 == 0) Flick(picture / 12 % 4);
+                    if (how == "taken back" && picture % 10 == 0)
+                    {
+                        if (picture / 10 % 3 == 2) stage.Hands.Tapped(new TouchPlace(PlaceKind.Card, picture / 30 % 4));
+                        else Flick(picture / 30 % 4);
+                    }
+                    if (how == "anything" && random.Next(5) == 0) Flick(random.Next(4));
+                }
+
+                void Flick(int hero)
+                {
+                    stage.Flick(hero);
+                    if (stage.Fight.Figures[hero].Unit.Alive && stage.Hands.LevelOf(hero) > 0) called.Add(hero);
+                }
+            }
+            TestContext.Out.WriteLine($" stand {how}, {mode}, {place}: at most {longest:0.00} s in a row, {total / 3:0.0} of 30 s");
+            Assert.LessOrEqual(longest, 2.6f, "in a row");
         }
     }
 }
