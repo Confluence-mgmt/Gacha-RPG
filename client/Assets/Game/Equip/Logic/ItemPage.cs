@@ -61,9 +61,9 @@ namespace Game.Equip
             yield return Make.Part("Smithy/Top", "art", "tall", 0, 345, 1080, 560, e => (e.Art, e.Tint, e.Wide) = ("edge_top", "shade", true));
             yield return Make.Part("Smithy/Foot", "art", "tall", 0, 920, 1080, 506, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "shade", true));
             yield return Make.Part("Smithy/Under", "art", "bottom", 0, 1424, 1080, 320, e => (e.Art, e.Tint, e.Wide) = ("edge_top", "shade", true));
-            yield return Make.Part("Glow", "art", "field", 180, 580, 720, 720, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
+            yield return Make.Part("Glow", "art", "field", 180, 540, 720, 720, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
             yield return Make.Part("Platform", "art", "field", 540 - 250, 1170 - Game.UiKit.Parts.PlatformFeet * 5 / 3, 500, 667, e => e.Art = "platform_plain");
-            yield return Make.Part("Picture", "art", "field", 540 - 235, 708, 470, 470, e => (e.Art, e.Tint) = ItemCards.Picture(Desk, item.Item));
+            yield return Make.Part("Picture", "art", "field", 540 - 235, 664, 470, 470, e => (e.Art, e.Tint) = ItemCards.Picture(Desk, item.Item));
         }
 
         public override IEnumerable<Element> Parts()
@@ -115,7 +115,7 @@ namespace Game.Equip
             for (var i = 0; i < Names.Length; i++)
             {
                 yield return Make.Text("Value/" + i + "/Name", "bottom", 72 + 322 * i, 1420, 90, 52, words.Text(Names[i]), "label");
-                yield return Make.Text("Value/" + i, "bottom", 166 + 322 * i, 1408, 190, 70, look == null ? null : Written.Number(Of(look.Numbers)[i]), "numberBig");
+                yield return Make.Text("Value/" + i, "bottom", 166 + 322 * i, 1408, 190, 70, look == null ? null : Written.Number(Of(look.Numbers)[i]), look != null && Of(look.Numbers)[i] == 0 ? "quiet" : "numberBig"); // what it does not give is no news
             }
         }
 
