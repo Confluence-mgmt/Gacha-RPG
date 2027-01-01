@@ -57,7 +57,7 @@ namespace Game.Menu
         internal static ScreenLayout Page(MenuDesk desk, MenuPage page)
         {
             var parts = new List<Element>();
-            if (page.Ground != null) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (page.Ground, "cover")));
+            if (page.Ground is { } ground) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (ground == MenuPage.QuietGround ? BannerArt.GroundOf(page.On?.Look.HueOf(page.GetType().Name)) : ground, "cover")));
             if (page.Title != null && page.Foot == MenuFoot.Quests) parts.Add(Make.Part(Title, "name-plate", "top", 225, 190, 630, 90, e => (e.Text, e.Role) = (page.Title, "title")));
             else if (HasStillPlate(page)) parts.Add(Make.Room("Title/Room", "top", 395, 84)); // the plate itself stands still
             var own = page.Parts().ToArray();
@@ -87,14 +87,14 @@ namespace Game.Menu
         }
 
         /// <summary>
-        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the quiet ground.
+        /// What a short list can lead to, and what one sees of it: the picture, and what stands cut out before it. The house of the Alchemist is the one on the islands, before the sky of the shops.
         /// And what must be open for it: a place may let everybody look (the ranking of the raid), and a banner still leads nobody to what he cannot do yet.
         /// </summary>
         public static readonly IReadOnlyDictionary<string, (string Art, string? Before, Unlock Needs)> Leads = new Dictionary<string, (string, string?, Unlock)>
         {
             ["Raid"] = (BannerArt.Raid, null, Unlock.WeeklyRaid),
             ["Missions"] = (BannerArt.Missions, null, Unlock.DailyMissions),
-            ["Alchemist"] = (BannerArt.Quiet, "town_alchemist", Unlock.Shop),
+            ["Alchemist"] = (BannerArt.GroundOf("hue_shop"), "town_alchemist", Unlock.Shop),
             ["Join"] = (BannerArt.Join, null, Unlock.Coop),
         };
 

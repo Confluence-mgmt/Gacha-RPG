@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Game.Client.Tests
 {
-    /// <summary>The bright place says "you have arrived": Home, the portal and rooms. Behind anything to read lies a dark and soft ground (T-206).</summary>
+    /// <summary>The bright place says "you have arrived": Home, the portal and rooms. Behind anything to read lies a soft ground in the color of its part of the app (T-206, T-273).</summary>
     public sealed class QuietGroundTests
     {
         private static readonly string[] Bright = { "HomePage", "JoinPage", "OpenPage", "RoomPage", "StrangerPage", "SummonPage" };

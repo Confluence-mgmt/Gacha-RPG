@@ -1,9 +1,10 @@
 # The banners of chapters, events, giants, material, training, missions and news, each a cut of its own out of pictures we own (T-216).
-#   [HEROES=<folder>] python3 banners.py [name ... | heroes]      writes into ../Resources/Looks/Plain/Pictures. Needs numpy, scipy, opencv, pillow. No model is asked, nothing is painted anew.
+#   [HEROES=<folder>] python3 banners.py [name ... | heroes | grounds]      writes into ../Resources/Looks/Plain/Pictures. Needs numpy, scipy, opencv, pillow. No model is asked, nothing is painted anew.
 # Each is 1200 x 400. A banner shows the middle 270 of it, the news and the missions more. What it is about stands right of the middle; at the left it is dark, there the name lies.
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from town import *
+import cv2
 W, H = 1200, 400
 
 def sky(n, y, turned=False, up=1.0, x=0):
@@ -107,17 +108,39 @@ def heroes(where):
         i = premul(i, (462, 420)); x = np.linspace(0, 1, 462)[None]; y = np.linspace(0, 1, 420)[:, None]; soft = np.clip(x / .24, 0, 1) * np.clip((1 - x) / .10, 0, 1) * np.clip(y / .05, 0, 1)
         a = np.asarray(i).copy(); a[..., 3] = (a[..., 3] * (soft * soft * (3 - 2 * soft))).astype('u1'); Image.fromarray(a).save(OUT + f'banner_{u}.png')
 
-def quiet():
-    """The ground behind lists: our sky at dusk, dark and soft, so that nothing beside the rows calls."""
-    i = cover(raw('field_a_far2'), 720, 1560, .5, .5).filter(ImageFilter.GaussianBlur(3)); a = np.asarray(i).astype('f4') * (.34, .32, .50)
-    y = np.linspace(0, 1, 1560)[:, None, None]; Image.fromarray(np.clip(a * (1.1 - .5 * y), 0, 255).astype('u1')).save(OUT + 'ground_quiet.png')
+# The ground behind what is to be read, one for each part of the app (T-273): a painting of ours, a little out of focus, in the color of that part (hue_* in look.json).
+# Its light lies in a narrow band: never near black, and never so bright that white words need more than it gives (4.5 to 1). GroundTests measures both.
+#   picture, the part of it (left, top, right, bottom), color, where it is cut, how much of the color, how bright
+GROUNDS = dict(
+    quests=('field_b_far', (0, 0, 1, 1), '#4A78E0', (.5, .5), .55, 86),
+    units=('home_heroes', (0, 0, 1, 1), '#1F93A3', (.5, .5), .55, 84),
+    equip=('scene_quests', (.20, .10, .80, .68), '#5A8C5A', (.45, .5), .55, 80),
+    shop=('field_a_far2', (0, 0, 1, 1), '#B0588C', (.2, .5), .55, 82),
+    summon=('scene_exploring', (0, 0, 1, 1), '#8B5CE6', (.78, .5), .5, 80),
+    fight=('scene_arena', (0, 0, 1, 1), '#8E5C58', (.02, .5), .74, 74),
+    people=('scene_town', (0, 0, 1, 1), '#35AC94', (.5, .5), .5, 80),
+    calm=('field_a_ground', (0, .42, 1, 1), '#7888B0', (.5, .5), .6, 78))
+
+def eye(p):
+    """The light of a color as the eye reckons it (WCAG 2.2)."""
+    q = np.clip(p, 0, 255) / 255; return np.where(q <= .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4) @ np.array([.2126, .7152, .0722])
+
+def ground(n, top=.150):
+    src, box, hue, at, much, mean = GROUNDS[n]; i = raw(src); w, h = i.size; grey = np.array([.3, .59, .11])
+    i = cover(i.crop(tuple(round(v * k) for v, k in zip(box, (w, h, w, h)))), 720, 1560, *at).filter(ImageFilter.GaussianBlur(2.2)); a = np.asarray(i).astype('f8'); l = a @ grey
+    f = l - cv2.GaussianBlur(l, (0, 0), 220); v = mean + 29 * np.tanh(f / max(f.std(), 1) / 1.7) # its light and shade, without its bright and its dark half
+    v = v * (1.08 - .16 * np.linspace(0, 1, 1560)[:, None]); c = np.array([int(hue[j:j + 2], 16) for j in (1, 3, 5)], 'f8'); c /= c @ grey
+    m = much * c + (1 - much) * np.clip(a / np.maximum(l, 12)[..., None], .3, 2.2); p = v[..., None] * m / (m @ grey)[..., None]
+    for _ in range(6): p = p * np.minimum(1, (top / np.maximum(eye(p), 1e-4)) ** .45)[..., None]
+    Image.fromarray(np.clip(p, 0, 255).round().astype('u1')).save(OUT + f'ground_{n}.png'); print('ground_' + n)
 
 def fade():
-    """From nothing to the color of the quiet ground: the foot of a picture that ends in it."""
-    y = np.linspace(0, 1, 240)[:, None]; o = np.zeros((240, 48, 4), 'u1'); o[..., :3] = np.asarray(Image.open(OUT + 'ground_quiet.png').convert('RGB'))[430:500].mean((0, 1)).astype('u1'); o[..., 3] = 255 * y ** 1.2
+    """From nothing to the night of the town: over its sky, and behind what stands at the foot of a banner."""
+    y = np.linspace(0, 1, 240)[:, None]; o = np.zeros((240, 48, 4), 'u1'); o[..., :3] = (41, 21, 68); o[..., 3] = 255 * y ** 1.2
     Image.fromarray(o).save(OUT + 'ground_fade.png')
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['grounds']: [ground(n) for n in GROUNDS]; sys.exit()
     if sys.argv[1:] != ['heroes']: all_()
-    if len(sys.argv) < 2: quiet(); fade()
+    if len(sys.argv) < 2: [ground(n) for n in GROUNDS]; fade()
     if sys.argv[1:] in ([], ['heroes']): heroes(os.environ.get('HEROES') or os.path.join(OUT, '../../../../../Heroes/Resources/Looks/Plain/Pictures'))

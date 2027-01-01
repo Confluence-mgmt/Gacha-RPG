@@ -32,7 +32,6 @@ namespace Game.Home
         private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed && (!_starter || IsStep(m)));
 
         public override string? Title => Desk.Words.Text(_starter ? TextIds.Starter : TextIds.Missions);
-        public override string? Ground => BannerArt.Quiet;
 
         /// <summary>Claims everything that is ready, so it is only on the page that shows everything.</summary>
         public override string? Main => !_starter && !_claimed && Shown.Count(m => m.State == MissionProgress.Ready) > 0 ? Desk.Words.Text(TextIds.ClaimAll) : null;

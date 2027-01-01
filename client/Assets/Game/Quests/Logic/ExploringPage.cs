@@ -26,7 +26,6 @@ namespace Game.Quests
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
-        public override string? Ground => BannerArt.Quiet;
         public override string? Title => Desk.Words.Text(TextIds.Exploring);
         public override string? LeadsTo => "Raid";
 
