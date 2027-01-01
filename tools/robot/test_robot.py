@@ -1,5 +1,5 @@
 """The tools of the robot that plays the real app (T-254), without Unity and without the app. The real files are looked through in the job: .github/workflows/robot.yml."""
-import contextlib, io, json, re, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
+import base64, contextlib, io, json, re, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -63,6 +63,35 @@ class CheckGame(unittest.TestCase):
         self.assertIn("STOPPED", self.look(game(**{"UnityPlayer.so": odd}), unity={"a/UnityPlayer.so": odd + b"\0"})[0], "not the very same file")
         mail = PROGRAM + MAIL.encode()
         self.assertIn("STOPPED", self.look(game(**{"UnityPlayer.so": mail}), unity={"a/UnityPlayer.so": mail})[0], "the login never is")
+
+    def test_a_guess_among_colors_is_no_key(self):
+        """Put together here, or the search of the repo would stop for this very file. Everything that is more than a guess still counts there, and in every other file a guess counts too."""
+        raw, random = bytes(range(256)) * 8, b"Zx9Qw3Rt7Yp2Lk8Vb5Nm4"
+        guesses = {"generic-api-key": b"api" + b"_key" + b" = " + random, "password-quoted": b"pass" + b"word" + b" = '" + b"Lk~aZ" + b"'", "password-value": b"p" + b"Wd" + b"=" + b"Lk~aZ",
+                   "password-in-address": b"ab" + b":" + b"//" + b"u:" + b"Zq~4x" + b"@"}
+        self.assertEqual(sorted(check_game.GUESSES), sorted(guesses))
+        chance = raw + b"".join(b"\1\2" + guess + b"\1\2" + raw for guess in guesses.values())
+        said, out = self.look(game(**{"game_Data/resources.assets.resS": chance, "game_Data/sharedassets0.resource": chance}))
+        for name in ("game_Data/resources.assets.resS", "game_Data/sharedassets0.resource"):
+            self.assertIn(name, out)
+            for rule in guesses: self.assertRegex(said, rf"let through, a guess .*: {name}, line \d+: {rule}: .*around it raw data: 3\d% readable")
+        for value in ("Lk~aZ", "Zq~4x", random.decode()): self.assertNotIn(value, said)
+        # A real value beside them, in every form, and a guess in any file where Unity may put a text. Each alone in an app of its own.
+        real = {"a key": KEY, "the address": MAIL.encode(), "two bytes each": MAIL.encode("utf-16-le"), "base64": base64.b64encode(MAIL.encode()), "the serial": test_phone.SERIAL.encode()}
+        for name, (what, value) in zip(["game_Data/resources.assets.resS", "game_Data/sharedassets0.resource"] * 3, real.items()):
+            with self.subTest(what, name=name): self.assertIn("STOPPED", self.look(game(**{name: chance + b"\0" + value + b"\0" + raw}))[0])
+        for name, (rule, guess) in zip(("game_Data/resources.assets", "game_Data/level0", "game_Data/Managed/Game.Boot.dll", "game_Data/StreamingAssets/a.resS.json"), guesses.items()):
+            with self.subTest(rule, name=name):
+                said, out = self.look(game(**{name: raw + b"\1" + guess + b"\1" + raw}))
+                self.assertIn(rule, said); self.assertIn("STOPPED", said); self.assertEqual([], out)
+
+    def test_the_log_says_what_lies_around_a_find(self):
+        guess = b"p" + b"Wd" + b"=" + b"Lk~aZ"
+        for kind, data in {"text": b"so many words of a text " * 40 + guess + b" and more of them" * 40, "names or texts of a program": b"Name\0Other\0" * 90 + guess + b"\0More\0" * 90,
+                           "text with two bytes for a letter": ("words " * 90 + guess.decode() + " words" * 90).encode("utf-16-le"), "raw data": bytes(range(256)) * 4 + b"\1" + guess + b"\1" + bytes(range(256)) * 4}.items():
+            with self.subTest(kind):
+                said, _ = self.look(game(**{"game_Data/level0": data}))
+                self.assertRegex(said, rf"password-value: .*at \d+% of the file, around it {kind}: \d+% readable"); self.assertNotIn("Lk~aZ", said)
 
     def test_it_has_to_be_the_app(self):
         for gone in game():
@@ -161,6 +190,20 @@ class Play(unittest.TestCase):
         self.assertLess(len(calls), 11); self.assertGreater(len(calls), 7)
         self.assertTrue(list((out / "pictures").glob("*DEAD-END.png")))
 
+    def test_an_app_that_stands_still_is_told_from_a_slow_one(self):
+        """As the fight did on 1 January 2027 as soon as two numbers stacked up (#374): the thread of the game never came back, and the robot would have waited for ever."""
+        with unittest.mock.patch.object(sys.modules["player"], "FROZEN", 1):
+            pages = first_days(); pages["Opening"]["freezes"] = 5
+            self.assertTrue(self.play(pages)[0], "slow, but it lives")
+            pages = first_days(); pages["Fight 1-1"] |= {"freezes": 1, "for ever": True}
+            begin = time.monotonic()
+            green, report, _, out = self.play(pages, with_film=True)
+            self.assertLess(time.monotonic() - begin, 40)
+        self.assertFalse(green)
+        self.assertRegex(report, r'FROZEN: the app stands still and answers nothing for 1 s\. Last known: page "Fight 1-1", second \d+\.\d of the game\. It was told: wait')
+        self.assertIn("where each thread stands", (out / "app-output.log").read_text())
+        self.assertGreater((out / "film.mp4").stat().st_size, 10_000, "the way to it is in the film")
+
     def test_a_page_that_changed_is_red_in_other_words(self):
         pages = first_days(); pages["Starter"]["ways"] = {"Another": "Chosen"}
         green, report, *_ = self.play(pages)
@@ -213,7 +256,7 @@ class Machine(unittest.TestCase):
         """The same words on both sides: a wrong one shows only when the real app runs."""
         runner = (HERE.parents[1] / "client/Assets/Game/Robot/RobotRunner.cs").read_text()
         for word in ("-robot", "-robot-pictures", "-robot-film"): self.assertIn(f'"{word}"', runner); self.assertIn(f'"{word}"', (HERE / "machine.py").read_text())
-        for name in ("width", "height", "pictures", "rate", "channels", "ms", "page", "deadEnd", "refused"): self.assertIn(f'["{name}"]', runner)
+        for name in ("width", "height", "pictures", "rate", "channels", "ms", "page", "deadEnd", "refused", "alive"): self.assertIn(f'["{name}"]', runner)
         self.assertIn("HouseServer.Port", (HERE.parents[1] / "client/Assets/Game/BuildInfo/Logic/BuildOrder.cs").read_text())
         self.assertIn(f"Port = {machine.PORT};", (HERE.parents[1] / "client/Assets/Game/Net/Logic/HouseServer.cs").read_text())
         alarm = (HERE.parents[1] / "client/Assets/Game/Robot/Logic/DeadEnd.cs").read_text()

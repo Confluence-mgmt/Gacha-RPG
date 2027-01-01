@@ -96,6 +96,17 @@ namespace Game.Equip.Tests
                 menu.Pass(1000);
                 Shot("Sell", "Card/2", "Card/3");
                 Shot("Sell-ask", "Main");
+                menu.Tap("Close");
+                menu.Pass(500);
+                foreach (var item in new[] { "eq_yoke_hammer", "eq_storm_glass", "eq_mending_chime", "eq_warding_bell", "eq_tuning_fork", "eq_cracked_mirror" })
+                {
+                    var id = 900 + menu.Player.Items.Count;
+                    menu.Player.Items.Add(new Game.Contracts.ItemInfo { Id = id, Item = item, Level = 10 });
+                    menu.Desk.Player.Take(menu.Player.Items.Last());
+                    menu.Desk.Go(new ItemPage(id));
+                    menu.Pass(1000);
+                    Shot("Item-" + item);
+                }
             }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Equip")));
         }
