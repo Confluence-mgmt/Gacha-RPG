@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T18:40Z | T-268 is merged: no gap in the fast check, tests dealt out anew
+Heartbeat: 2027-01-01T19:40Z | T-250 and T-267 are merged; T-270 repairs the first swipe; T-271 begins
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,12 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 
 | Work | Pull request | State |
 |---|---|---|
-| T-254 a robot plays the real app, film and sound | merged tools (PR 389) | builder ghTfmweVCHNvvoqCY: the Arts lesson works three ways on c7291bd9; hunts a crash at the summon (none in 25 summons), then fifteen minutes. Next build: robot run on 074f2c57 |
+| T-254 a robot plays the real app, film and sound | tools merged (389) | builder ghTfmweVCHNvvoqCY plays run 53183689940 (b51a2fd7): first swipe, then fifteen minutes; crash hunt at the summon |
 | T-264 an Arts looks finished, and the line uses the stage | 385 at 70709ce2 | local worker: films and two judges, then join main (clash in OpeningLessons.cs), review. Merges after T-269 |
-| T-250 the pages after the kit | 393 at defc2e85, check green | reviewer konH5nsuMPmCFn9zS on round two, builder jaGeXuWLAphtVBx7a |
-| T-267 what a new player can do with what opens | 394 at 6f84bda0, check green | reviewer kiRaBj12y7YwH5G3V on round two, builder kQihoUxCe3rutLL3w |
-| T-269 Unity's run is whole again and quick | 396 at cbf978e6 | reviewer hCMyyQzHkkaJ1DWni: the last lines still call a cut report whole. Since 5a811b34 summon tests crashed Unity (only without a graphics device, says the builder) and Impact was cut off |
+| T-271 the town and the length of a summon | being built, writes its own ticket | builder jaGeXuWLAphtVBx7a |
+| T-270 the first swipe of a fight was lost under the fading card | 399 at 79e50184, first in the line | builder gh2ckLd7XJti15bCB, reviewer j99ZV9HCYV4Kf8Jgb. Three tests red in Unity on 074f2c57 |
+| T-267 second part: signs, rope, seeds | 398 at ca5e2d01 (394 is merged) | builder kQihoUxCe3rutLL3w, reviewer kiRaBj12y7YwH5G3V |
+| T-269 Unity's run is whole again and quick | 396 at f08eb953, check green | reviewer hCMyyQzHkkaJ1DWni on round two. Until then Impact is cut off and the summon suite crashes in every run on main |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 
