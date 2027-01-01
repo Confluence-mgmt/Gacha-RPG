@@ -52,14 +52,15 @@ namespace Game.FramePlayer
         public static PlayRoom RoomOf(Fight fight, FieldLayout layout, Fighter figure, int target)
         {
             var place = fight.Place(layout, figure);
-            float pixel = place.Scale, ahead = place.Flipped ? layout.Width - place.X : place.X, near = PlayRoom.Usual.Near, deep = PlayRoom.Usual.Deep;
+            float pixel = place.Scale, ahead = place.Flipped ? layout.Width - place.X : place.X, near = PlayRoom.Usual.Near, deep = PlayRoom.Usual.Deep, tall = PlayRoom.Usual.Tall;
             if (target >= 0 && fight.Figures[target].IsEnemy != figure.IsEnemy)
             {
                 var foe = fight.Place(layout, fight.Figures[target]);
                 near = (((place.X - foe.X) * (place.Flipped ? -1 : 1)) - (Edge * foe.Width / 2)) / pixel;
                 deep = Edge * foe.Width / pixel;
+                tall = foe.Height / pixel;
             }
-            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel);
+            return new PlayRoom(near, deep, ahead / pixel, (layout.Width - ahead) / pixel, place.FeetY / pixel, tall);
         }
 
         public FigureAction Action { get; private set; } = null!;
@@ -84,6 +85,15 @@ namespace Game.FramePlayer
 
         /// <summary>Where he was so many ticks ago in the same play, for an after-image.</summary>
         public PlayShot PlayBefore(float ticks, in PlayRoom room, bool isCalm) => _plays[(int)_pose]!.At(_ticks - ticks, _hits, _timed!.DurationTicks, room, isCalm);
+
+        /// <summary>What flies from him in this moment, so many ticks ago. Null: nothing.</summary>
+        public BoltShot? BoltBefore(float ticks, in PlayRoom room, bool isCalm)
+        {
+            if (Play == null || _plays[(int)_pose] is not { } play) return null;
+            for (var i = 0; i < play.Bolts; i++)
+                if (play.BoltAt(i, _ticks - ticks, _hits, _timed!.DurationTicks, room, isCalm) is { } bolt) return bolt;
+            return null;
+        }
 
         public void Show(Pose pose, float ticks, bool isHelpless) => Show(pose, ticks, isHelpless, PlayRoom.Usual, false);
 

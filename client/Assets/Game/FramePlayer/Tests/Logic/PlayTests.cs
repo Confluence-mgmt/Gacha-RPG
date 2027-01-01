@@ -127,6 +127,28 @@ namespace Game.FramePlayer.Tests
                 }
         }
 
+        /// <summary>Who strikes nobody with his hands throws light: it leaves him before each hit and is at the enemy in its tick.</summary>
+        [TestCase("u05")]
+        [TestCase("u14")]
+        public void WhatTheyThrowIsThereWithTheHit(string unit)
+        {
+            foreach (var blow in Blows)
+                foreach (var room in Rooms(unit))
+                {
+                    var (sheet, hits, lasts) = Of(unit, blow);
+                    if (hits.Length > 0) Assert.AreEqual(hits.Length, sheet.Bolts, blow);
+                    else Assert.Greater(sheet.Bolts, 0, blow + ": a gift goes up over all of them");
+                    for (var i = 0; i < hits.Length; i++)
+                    {
+                        Assert.IsNull(sheet.BoltAt(i, hits[i] + .1, hits, lasts, room, false), "it is gone");
+                        var there = sheet.BoltAt(i, hits[i] - .01, hits, lasts, room, false)!.Value;
+                        Assert.AreEqual(-(room.Near + (room.Deep / 2)), there.X, 6, $"{unit} {blow} {i}");
+                        Assert.AreEqual(room.Tall / 2, there.Up, 6, $"{unit} {blow} {i}");
+                        Assert.IsNotNull(sheet.BoltAt(i, hits[i] - 1.4, hits, lasts, room, false), $"{unit} {blow} {i}: and it was seen on its way");
+                    }
+                }
+        }
+
         [Test]
         public void TheTankNeverHops()
         {
@@ -153,7 +175,7 @@ namespace Game.FramePlayer.Tests
                         var stands = Edges(unit, new PlayShot(shot.Pose, 0, shot.Up, shot.Turn, shot.LooksBack, 1, 1, 0)); // the fight has put him so near to the edge: that is not his way
                         Assert.GreaterOrEqual(left, Math.Min(-room.Ahead, stands.Left) - 12, $"{unit} {blow} {step / 4.0}: cut off on the left");
                         Assert.LessOrEqual(right, Math.Max(room.Behind, stands.Right) + 12, $"{unit} {blow} {step / 4.0}: cut off on the right");
-                        Assert.LessOrEqual(top, room.Over + 12, $"{unit} {blow} {step / 4.0}: cut off above");
+                        Assert.LessOrEqual(top, room.Over + 1, $"{unit} {blow} {step / 4.0}: cut off above");
                     }
                 }
         }

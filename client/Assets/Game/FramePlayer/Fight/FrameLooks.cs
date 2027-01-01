@@ -47,13 +47,14 @@ namespace Game.FramePlayer.InFight
         private static Material? _plain;
 
         // After-images in the color of his element: so much of it, so much of them, and so many ticks from one to the next.
-        private const float GhostMix = .65f, GhostLight = .4f, GhostEach = .8f, GhostNear = 5;
-        private const int MostGhosts = 4;
+        private const float GhostMix = .65f, GhostLight = .4f, GhostEach = .8f, GhostNear = 5, BoltEach = .5f, BoltFades = .3f;
+        private const int MostGhosts = 4, BoltParts = 3; // what flies, and two behind it
         private static readonly int Glow = Shader.PropertyToID("_Glow");
         private static Material? _tinted;
 
         private readonly FrameLooks _looks;
         private readonly SpriteRenderer[] _ghosts = new SpriteRenderer[MostGhosts];
+        private readonly SpriteRenderer[] _bolt = new SpriteRenderer[BoltParts];
         private readonly UnitPictures _pictures;
         private readonly FighterFrames _frames;
         private readonly Fighter _figure;
@@ -78,6 +79,12 @@ namespace Game.FramePlayer.InFight
                 _ghosts[i].GetPropertyBlock(glow);
                 glow.SetVector(Glow, new Vector4(tint.R, tint.G, tint.B, GhostMix));
                 _ghosts[i].SetPropertyBlock(glow);
+            }
+            for (var i = BoltParts - 1; i >= 0; i--)
+            {
+                _bolt[i] = Put("Bolt " + (i + 1));
+                _bolt[i].enabled = false;
+                _bolt[i].SetPropertyBlock(glow);
             }
             _body = Put("Body"); // the last one: StruckPainter takes it for him
         }
@@ -113,6 +120,22 @@ namespace Game.FramePlayer.InFight
                 light.a = GhostLight * (1 - ((i + 1f) / (ghosts + 1))) * shot.Opacity;
                 ghost.color = light;
                 Lay(ghost.transform, new ArtPoint(before.X, before.Up), play, i + 1);
+            }
+
+            for (var i = 0; i < BoltParts; i++)
+            {
+                var flies = i > 0 && GameComfort.Settings.ReducedFlashes ? null : _frames.BoltBefore(i * BoltEach, room, isCalm);
+                var one = _bolt[i];
+                one.enabled = flies != null;
+                if (flies is not { } bolt) continue;
+                if (one.sharedMaterial != Tinted) one.sharedMaterial = Tinted;
+                one.sprite = _pictures.SpriteOf(part, FrameSet.BoltAction, 1);
+                one.sortingOrder = shot.Order;
+                var light = Usual;
+                light.a = shot.Opacity * (1 - (i * BoltFades));
+                one.color = light;
+                one.transform.localPosition = new Vector3(bolt.X / UnitPictures.PixelsPerUnit, bolt.Up / UnitPictures.PixelsPerUnit, i * .001f);
+                one.transform.localRotation = Quaternion.Euler(0, 0, bolt.Turn);
             }
 
             float x = (float)_frames.Feet.X, up = (float)_frames.Feet.Y;

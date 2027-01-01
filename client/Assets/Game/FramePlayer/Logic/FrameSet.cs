@@ -162,6 +162,9 @@ namespace Game.FramePlayer
         /// <summary>The action whose pictures the lines of Plays name. Nobody plays it by itself.</summary>
         public const string PlayAction = "play";
 
+        /// <summary>The action with the one picture of what flies from him to whom he strikes.</summary>
+        public const string BoltAction = "bolt";
+
         /// <summary>For a hero who moves by code: what he shows when and where he goes, for each of his abilities. Empty for everybody else.</summary>
         public IReadOnlyDictionary<string, PlaySheet> Plays { get; }
 
@@ -215,7 +218,10 @@ namespace Game.FramePlayer
             if (file.Has("plays"))
             {
                 if (!actions.TryGetValue(PlayAction, out var poses)) throw file.Fault($"there are plays, but no action '{PlayAction}' with their pictures");
-                foreach (var (play, row) in file.Entries("plays")) plays[play] = PlaySheet.Read(row, poses.Pictures);
+                foreach (var (play, row) in file.Entries("plays")) {
+                    plays[play] = PlaySheet.Read(row, poses.Pictures);
+                    if (plays[play].Bolts > 0 && !actions.ContainsKey(BoltAction)) throw row.Fault($"something flies, but there is no action '{BoltAction}' with its picture");
+                }
             }
             return new FrameSet(name, file.Whole("fps", 1, 120), size[0], size[1], atlases, actions, file.Has("pixels") && file.Flag("pixels"), plays);
         }

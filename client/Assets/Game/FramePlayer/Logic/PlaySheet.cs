@@ -14,8 +14,8 @@ namespace Game.FramePlayer
         /// <summary>He is never so close that a blow has no way at all.</summary>
         private const float Least = 24;
 
-        public PlayRoom(float near, float deep, float ahead, float behind, float over) =>
-            (Near, Deep, Ahead, Behind, Over) = (Math.Max(Least, near), Math.Max(0, deep), ahead, behind, over);
+        public PlayRoom(float near, float deep, float ahead, float behind, float over, float tall = 110) =>
+            (Near, Deep, Ahead, Behind, Over, Tall) = (Math.Max(Least, near), Math.Max(0, deep), ahead, behind, over, tall);
 
         /// <summary>To the edge of whom he strikes, and how wide that one is from there.</summary>
         public float Near { get; }
@@ -25,6 +25,9 @@ namespace Game.FramePlayer
         public float Ahead { get; }
         public float Behind { get; }
         public float Over { get; }
+
+        /// <summary>How tall the one is whom he strikes.</summary>
+        public float Tall { get; }
 
         /// <summary>Before anybody knows the fight, and for whoever aims at nobody.</summary>
         public static readonly PlayRoom Usual = new PlayRoom(40, 60, 300, 120, 420);
@@ -53,6 +56,16 @@ namespace Game.FramePlayer
         private const float Middle = 55;
     }
 
+    /// <summary>A thing of light on its way from him to whom he strikes: the action "bolt", which looks to the enemy. From his place, as in PlayShot.</summary>
+    public readonly struct BoltShot
+    {
+        public BoltShot(float x, float up, float turn) => (X, Up, Turn) = (x, up, turn);
+
+        public float X { get; }
+        public float Up { get; }
+        public float Turn { get; }
+    }
+
     /// <summary>
     /// One ability of a hero who moves by code, as art-src/units/plays.py writes it (T-259): from tick `at` he shows a pose and goes somewhere. The ticks are those of the fight, the ways
     /// are laid on whatever place he has there, so he lands at the edge of a hound and of a giant, and is never cut off by the glass.
@@ -66,14 +79,16 @@ namespace Game.FramePlayer
         public const float CalmShare = .3f, CalmWay = .5f;
 
         private const float Somersault = 45;
+        private const float Chest = .5f, Aside = 30; // of whom he strikes; and how far to the side goes what goes up
         private const float Beyond = 20; // pixels behind the edge, for who is out
 
         private readonly Line[] _lines;
         private readonly double[] _hits;
         private readonly double _lasts;
+        private readonly Bolt[] _bolts;
         private readonly Extent[] _sizes;
 
-        private PlaySheet(Line[] lines, double[] hits, double lasts, Extent[] sizes) => (_lines, _hits, _lasts, _sizes) = (lines, hits, lasts, sizes);
+        private PlaySheet(Line[] lines, double[] hits, double lasts, Extent[] sizes, Bolt[] bolts) => (_lines, _hits, _lasts, _sizes, _bolts) = (lines, hits, lasts, sizes, bolts);
 
         /// <summary>At which ticks he strikes, as the config was when the file was written.</summary>
         public IReadOnlyList<double> Hits => _hits;
@@ -85,7 +100,11 @@ namespace Game.FramePlayer
         /// <param name="hits">Those of the config. When a tick of it moved, the play stretches with it: the picture of a blow is always there in the tick of its hit.</param>
         public PlayShot At(double ticks, int[] hits, int lasts, in PlayRoom room, bool isCalm)
         {
-            var now = OwnTime(Math.Max(0, ticks), hits, lasts);
+            return ShotAt(OwnTime(Math.Max(0, ticks), hits, lasts), room, isCalm);
+        }
+
+        private PlayShot ShotAt(double now, in PlayRoom room, bool isCalm)
+        {
             var i = _lines.Length - 1;
             while (i > 0 && _lines[i].At > now + 1e-6) i--;
             var line = _lines[i];
@@ -108,6 +127,22 @@ namespace Game.FramePlayer
             }
             return new PlayShot(line.Pose, x, up, turn, line.LooksBack,
                 1 + ((line.Wide - 1) * springs * much), 1 + ((line.High - 1) * springs * much), isCalm || share >= 1 ? 0 : line.Ghosts);
+        }
+
+        /// <summary>How many things of light leave him.</summary>
+        public int Bolts => _bolts.Length;
+
+        /// <summary>Null: it has not left him yet, or it is there.</summary>
+        public BoltShot? BoltAt(int bolt, double ticks, int[] hits, int lasts, in PlayRoom room, bool isCalm)
+        {
+            var one = _bolts[bolt];
+            var share = (float)((OwnTime(Math.Max(0, ticks), hits, lasts) - one.At) / one.Go);
+            if (!(share >= 0) || share > 1) return null;
+            var him = ShotAt(one.At, room, isCalm);
+            float x = him.X + (him.LooksBack ? -one.X : one.X), up = him.Up + one.Up;
+            float toX = one.IsUp ? x - Aside : -(room.Near + (room.Deep / 2)), toUp = one.IsUp ? room.Over + Beyond : room.Tall * Chest;
+            var turn = (float)(Math.Atan2(up - toUp, x - toX) * 180 / Math.PI); // it points to the left, as he does
+            return new BoltShot(x + ((toX - x) * share), up + ((toUp - up) * share), turn);
         }
 
         /// <summary>Evenly between two hits.</summary>
@@ -173,7 +208,16 @@ namespace Game.FramePlayer
                 if (i > 0 && lines[i - 1].At + lines[i - 1].Go > lines[i].At + .02) throw r.Fault("begins while the line above it is still on its way");
             }
             if (lines[0].At != 0) throw rows[0].Fault("the first line has to begin at 0");
-            return new PlaySheet(lines, Array.ConvertAll(hits, h => (double)h.Whole(0, 10_000)), row.Whole("lasts", 1, 10_000), sizes);
+            var bolts = row.Has("bolts") ? Array.ConvertAll(row.List("bolts"), ReadBolt) : Array.Empty<Bolt>();
+            return new PlaySheet(lines, Array.ConvertAll(hits, h => (double)h.Whole(0, 10_000)), row.Whole("lasts", 1, 10_000), sizes, bolts);
+        }
+
+        private static Bolt ReadBolt(Reading row)
+        {
+            var from = row.Numbers("from", 2);
+            var go = row.Number("go");
+            if (!(go > 0)) throw row.Fault("it needs time for its way");
+            return new Bolt(row.Number("at"), go, (float)from[0], (float)from[1], row.Text("to") switch { "up" => true, "enemy" => false, _ => throw row.Fault($"nobody knows the way '{row.Text("to")}'") });
         }
 
         private static T Word<T>(Reading row, string name) where T : struct, Enum =>
@@ -223,6 +267,17 @@ namespace Game.FramePlayer
             public float High { get; }
             public PlayExit Exit { get; }
             public PlayEase Ease { get; }
+        }
+
+        private readonly struct Bolt
+        {
+            public Bolt(float at, float go, float x, float up, bool isUp) => (At, Go, X, Up, IsUp) = (at, go, x, up, isUp);
+
+            public float At { get; }
+            public float Go { get; }
+            public float X { get; }
+            public float Up { get; }
+            public bool IsUp { get; }
         }
     }
 }
