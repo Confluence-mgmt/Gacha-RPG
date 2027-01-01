@@ -1,7 +1,8 @@
-"""Two paintings of Kaeda, True Arts and Super Arts (T-263), and nothing wider. R116 keeps the kind "still" closed for a step of the north star and lets
-a reviewed change open it: this is that change. Unit, names, sum, tries, models and the pictures that go along stand in north_star.json, "showcases".
+"""Two paintings of Kaeda, True Arts and Super Arts (T-263), and nothing wider. R121. R116 keeps the kind "still" closed for a step of the north star
+and lets a reviewed change open it: this is that change. Unit, names, sum, tries, models and the pictures that go along stand in north_star.json, "showcases".
 
-A job has nothing to choose: its words are the ones brief.py makes from art-src/units/u01/brief/<step>.json, whose own rules (R95) hold as for every painting.
+A job has nothing to choose: its words are the ones brief.py makes from art-src/units/u01/brief/<step>.json, whose own rules (R95) hold as for every painting. The brief is
+fixed by its fingerprint, so other words of the same hero are a change of that file, and are reviewed.
 """
 from . import Refused, brief, gate, guard, reviewed
 from .brief import NORTH
@@ -38,8 +39,9 @@ def check(studio, job):
     for path, sha in one["along"].items():
         if guard.sha256(guard.inside(root, path, "reference")) != sha: raise Refused(f"reference: {path} is not the picture that was reviewed. Its fingerprint is another one")
     words = brief.read(root, RULES["unit"], one["step"])
+    if guard.sha256(root / brief.place(RULES["unit"], one["step"])) != one["brief"]: raise Refused(f"brief: {brief.place(RULES['unit'], one['step'])} is not the brief that was reviewed. New words need a new fingerprint in north_star.json, on main, after a review ({RULES['ruling']})")
     reviewed.committed(root, [brief.place(RULES["unit"], one["step"])])
-    if job["prompt"] != brief.prompt(words, "figure", 1, False): raise Refused(f"prompt: these are not the words of {brief.place(RULES['unit'], one['step'])}. Change the brief, then art-src/u01/showcase/job.py writes the job anew")
+    if job["prompt"] != brief.prompt(words, "figure", 1, False): raise Refused(f"prompt: these are not the words of {brief.place(RULES['unit'], one['step'])}. art-src/u01/showcase/job.py writes the job anew")
     before = _bought(studio)
     for line in before.values():
         if line["status"] == "reserved": raise Refused(f"{RULES['unit']}/{line['jobDir']} was sent and has not come back yet. One picture, looked at, then the next. First: run.sh resume <job file>, it costs nothing")

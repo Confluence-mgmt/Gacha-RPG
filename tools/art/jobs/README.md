@@ -1,7 +1,7 @@
 # Art jobs: one painted picture, by the north star
 
 **Bought are three things only:** a painted picture, as a job of the kind `paint`, by `docs/ART_NORTH_STAR.md`; and a sheet of pixel drawings or a shape of an element, as a job of the
-kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and two paintings of Kaeda ("Two paintings of Kaeda" below, T-263). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
+kind `still`, by `docs/MOTION.md` ("Sheets" below, ruling R116); and two paintings of Kaeda ("Two paintings of Kaeda" below, ruling R121). Every other kind (`clip`, `pose`, `repair`, `pixels`, `joints`), and `still` for anything else, runs with `--pretend`
 alone, until a ruling opens it in `north_star.json` (`own_way`).
 
 A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
@@ -211,17 +211,17 @@ enlarged before the next. All of these are seen in the review of the papers and 
 
 ## Two paintings of Kaeda (T-263)
 
-R116 keeps `still` closed for a step of the north star, and lets a reviewed change open it. This is the one opening: `showcase_true_4` and `showcase_super_10` of `u01`.
+R116 keeps `still` closed for a step of the north star, and lets a reviewed change open it. R121 is the one opening: `showcase_true_4` and `showcase_super_10` of `u01`.
 
 | Held by the tool (`artjobs/showcases.py`, numbers in `north_star.json`, "showcases") | |
 |---|---|
 | **Sum, tries** | 2 dollars for both together, three tries for each, nothing else of the two on its way |
-| **Words** | Exactly those that `brief.py` makes from `art-src/units/u01/brief/<step>.json`, committed. So the rules of a brief hold (R95). `art-src/u01/showcase/job.py` writes the job |
+| **Words** | Exactly those that `brief.py` makes from `art-src/units/u01/brief/<step>.json`, committed and fixed by its fingerprint: new words need a review. So the rules of a brief hold (R95). `art-src/u01/showcase/job.py` writes the job |
 | **What goes along** | The grey pose of the step, then `showcase_arts_2`, by fingerprint. Nothing else |
 | **Model** | Sunburst or Nano Banana 3, 2K, square |
 
-**What this door does not ask, and `paint` would:** a file with the person's yes, the numbers of the mannequin, drafts, the sheets of the observers, the person's numbered answers. In their place: the poses the person chose on 27 December
-(`docs/tickets/T-171-the-mannequin.md`), R115 for the money, a blind judge, and the person sees the finished pictures. Whether a picture was looked at enlarged before the next is seen in the review, not by the tool.
+**What this door does not ask, and `paint` would:** a file with the person's yes, the numbers of the mannequin, drafts, the sheets of the observers, the person's numbered answers. All of R95 stays. In their place: the poses the person chose on 27 December
+(`docs/tickets/T-171-the-mannequin.md`), R115 for the money, somebody who did not paint it and looks enlarged at both eyes, each hand and each joint, a blind judge, and the person sees the finished pictures. Whether a picture was looked at enlarged before the next is seen in the review, not by the tool.
 
 ## Older kinds: a real action
 
