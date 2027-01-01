@@ -26,9 +26,16 @@ namespace Game.RaidScreens.Tests
         [SetUp]
         public void Open() => Open(PaperMenu.Glasses[0].Glass);
 
-        private void Open(Glass glass)
+        private sealed class Elsewhere : MenuPage
         {
-            _menu = new PaperMenu(glass, RoomPlaces.All().Concat(QuestPlaces.All()).Append(RaidPlaces.Raid()).ToArray());
+            public override string? Title => "Elsewhere";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        }
+
+        /// <param name="tabs">All six, as in the game.</param>
+        private void Open(Glass glass, bool tabs = false)
+        {
+            _menu = new PaperMenu(glass, RoomPlaces.All().Concat(QuestPlaces.All()).Append(RaidPlaces.Raid()).Concat((tabs ? new[] { "Units", "Equip", "Shop", "Summon", "Menu" } : Array.Empty<string>()).Select(tab => new MenuPlace(tab, () => new Elsewhere()))).ToArray());
             _ = new QuestCalls(_menu.Player, PaperMenu.Config);
             _raid = new RaidCalls(_menu.Player, PaperMenu.Config);
             _rooms = new FakeRooms(_menu.Player, PaperMenu.Config);
@@ -416,7 +423,7 @@ namespace Game.RaidScreens.Tests
         private void Walk(Glass glass, Action<string> look)
         {
             Close();
-            Open(glass);
+            Open(glass, true);
             Go();
             look("page");
             Tap("By/damage");

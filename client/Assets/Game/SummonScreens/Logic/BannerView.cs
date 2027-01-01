@@ -389,7 +389,7 @@ namespace Game.SummonScreens
             var poster = page is PosterPage;
             var lines = poster && there ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
             yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1218, Wide, Bottom - 1218, e => (e.Art, e.Tint) = ("ground", "scrim"));
-            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) + "  " + Say.Kind(Desk, _info.Kind) : null, "title", "center");
+            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) : null, "title", "center");
             for (var i = 0; i < 4; i++)
                 yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");
             // Who plays is as in the fight, so nothing has to be said. A painting says what it is.
