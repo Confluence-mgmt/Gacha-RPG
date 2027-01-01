@@ -54,6 +54,14 @@ public static class Hand
         Assert.Equal(SessionStep.Finished, phone.Desk.Player.Progress.Session.Step);
     }
 
+    /// <summary>Battle, and the scene that comes with it where the stage has one: its end leads into the fight (T-267).</summary>
+    public static void TapBattle(this Phone phone)
+    {
+        phone.Tap(MenuFrame.Main);
+        phone.ReadScenes();
+        phone.Settle();
+    }
+
     public static void ReadScenes(this Phone phone)
     {
         for (var i = 0; i < 400 && phone.Desk.PopUp is { } box && IsScene(box); i++)
@@ -206,7 +214,7 @@ public static class Hand
             phone.Settle();
             phone.UpToTheFight();
             if (phone.Desk.Page is not PreparePage) return $"{next.Stage}: Continue leads to {phone.Where}";
-            phone.Tap(MenuFrame.Main);
+            phone.TapBattle();
             if (!phone.HasFight) return $"{next.Stage}: no fight. {phone.Where}";
             var began = phone.Seconds;
             var end = phone.Fight();
