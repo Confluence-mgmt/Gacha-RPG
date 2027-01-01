@@ -25,7 +25,7 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 
 - `Foes.cs` reads from the config who is in a battle, how many, who the chief is (the boss of the last battle, or the one strong enemy there) and what hurts him: the table `elements.beats` that the fight uses.
 - `Foes.Face` is the only place that knows a picture of an enemy. A boss is the painted giant, as in the fight. Everybody else has the sign of his element until the drawn enemies (T-241) are in:
-  then a square picture in `Resources/Looks/Plain/Pictures` and one line there. The boxes of `StagePopUp` have the room, 88 for each and 176 for the chief.
+  then a square picture in `Resources/Looks/Plain/Pictures` and one line there. The boxes of `StagePopUp` have the room, 84 for each and 176 for the chief.
 - A row: normal is blue, Hard is red and says so, what was won is dark and only its number keeps the color. The number, the name, battles and energy lie on the kit's `stage-row` and take no tap.
 - The strength on Prepare is a help and no gate. Without an answer it is not there, and Battle works. It is asked when a team has stood there for .3 s.
 

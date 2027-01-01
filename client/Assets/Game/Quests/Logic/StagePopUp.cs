@@ -118,7 +118,7 @@ namespace Game.Quests
             }
         }
 
-        /// <summary>His picture, and before it the sign of his element. Who has none yet is only the sign, a little smaller.</summary>
+        /// <summary>His picture. Who has none yet is the sign of his element, a little smaller.</summary>
         private static Element Face(string id, Foe foe, float x, float y, float size) => Foes.Face(foe) is { } face
             ? Make.Part(id, "art", "list", x, y, size, size, e => e.Art = face)
             : Make.Part(id, "element-badge", "list", x + size * .06f, y + size * .06f, size * .88f, size * .88f, e => e.Icon = foe.Sign);

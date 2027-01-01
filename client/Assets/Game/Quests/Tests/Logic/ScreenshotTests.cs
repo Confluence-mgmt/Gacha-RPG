@@ -125,6 +125,16 @@ namespace Game.Quests.Tests
                 Look("mode", "Stage/" + QuestCalls.Giant);
                 Look("prepare-boss", "Alone");
                 Look("details-boss", "Look");
+                menu.Tap("Close");
+                menu.Pass(1000);
+                // A boss of the story stands at his place, and this player has not enough energy for him.
+                menu.Player.Energy.Points = 1;
+                menu.Desk.Refresh();
+                Assert.IsTrue(menu.Desk.Go(new PreparePage("h3_10")));
+                Look("prepare-story");
+                Assert.IsTrue(menu.Has("Foe/Face") && menu.Has("Short"), name);
+                Assert.IsTrue(menu.Desk.Open(new StagePopUp("h3_10")));
+                Look("details-story");
             }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Quests-map")));
         }
