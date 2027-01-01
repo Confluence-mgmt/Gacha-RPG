@@ -331,7 +331,7 @@ what is left over buys something that helps. All measured with `tools/economy`. 
 | `sh_garden`: 5 seeds for 10 souls and 30,000 gold, or 300 `xp_big` and 20,000 gold (1 a week of each kind) | All seeds for ten heroes are about 3,900. With those of the events that is enough for nine months. Lines that take two things keep gold in use without a price that hurts whoever plays little |
 | a great seed for 10 fire fragments and 20,000 gold (1 a week of each kind) | 130 of the 280 fragments that a daily player finds in a month. The rest is for a hero who comes later |
 | three great seeds for a Bond Stone (2 a week) | For whoever has every break. A Bond Stone is worth far more while one is missing |
-| 20 `enhance_small` for 3 souls, 5 `enhance_large` for 5 (2 a week each) | Three runs of the item stage for what a few giants give: only for whoever is short of them |
+| 20 `enhance_small` for 3 souls, 5 `enhance_large` for 5 (2 a week each) | What one or two runs of the item stage give: only for whoever is short of them |
 | `tokens_soul`: 5 souls for 20 tokens (2 a week) | Gives back to whoever plays now and then what the Giant gives less. He has his first awakened hero on about day 38, before on day 30 |
 | `sh_shrine`: a whetstone for 5 heartstones, 10 prisms, 100 books of the element and 20,000 gold (3 a week) | About four runs of the third shrine stage. Each best item takes ten, so this lasts longest of all. Fire physical, Water heal, Earth defense, Light support, Dark magic: ours |
 | 6 `enhance_large` for 10 prisms, 12 `enhance_small` for 10 shards | A little over half of what the item stages give for the same energy, for whoever has some left. When heroes with 3 or 4 stars come, evolving is the better use |
