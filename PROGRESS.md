@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T04:06Z | Round 2, Feel: the finds, T-251 and T-252
+Heartbeat: 2027-01-01T05:16Z | The person's playtest leads: R117, R118, new test loop
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,31 +10,29 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the state, the order of work, the reasons and the traps (29 December).
-- 205 of 252 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
+- 205 of 253 tickets are merged. No phase is closed: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests. What is approved goes into main first. Art: R115, R116; the frame is R89.
 - Cap for one run: 60 merged tickets or 300 turns
 
 ## Agents at work
 
-Cloud sessions of 1 January; each reports to the orchestrator. Results also stand in their pull requests.
+The person's playtest of 1 January leads (R117). Ticket files T-254 to T-259 lie on their branches; their lines come into the index when they are merged.
 
 | Work | Branch | State |
 |---|---|---|
-| Review of 340, 339 and `claude/T-206-follow-ups` | | reviewing |
-| Review of 327 (T-240) | `claude/T-240-maren` | reviewing |
-| Review of 322 (T-241) | `claude/T-241-enemies` | reviewing |
-| T-145 growth | `claude/T-145-growth` | building, then T-226, T-141, T-196 |
-| T-217 cut-ins | `claude/T-217-cut-ins` | building, then T-222 |
-| T-220 summoning, raid | `claude/T-220-summon-raid` | building beside T-217 |
-| T-221 gold balls | `claude/T-221-gold-balls` | building, then T-193, T-153 |
-| T-223 chests | `claude/T-223-chests` | building |
-| T-231 pass | `claude/T-231-pass` | building, migration 0051 |
-| T-232 expedition | `claude/T-232-expedition` | building, migration 0052 |
-| T-233 folder for artists | `claude/T-233-handover` | building |
-| T-243 answers at once | `claude/T-243-answers` | building |
-| T-244, T-246, T-247, T-249, T-251 (finds of round 2) | `claude/T-<number>-...` | building; T-245, T-248 next, T-250 alone and last |
+| T-254 a robot plays the real app, film and sound | `claude/T-254-robot-player`, `claude/T-254-robot-plays` | building; part one (workflow) goes in alone, first |
+| T-255 nobody gets stuck in the tutorial | `claude/T-255-no-dead-end` | building |
+| T-256 less waste, merge train (R118) | `claude/T-256-less-waste` | building |
+| T-257 real sound | `claude/T-257-real-sound` | building here; free files first, then a trial for about 1 dollar |
+| T-258 an Arts answers at once and owns the glass | `claude/T-258-arts-own-the-glass` | building here |
+| T-259 every hero really moves | `claude/T-259-heroes-move` | building here |
+| T-240 Maren (327), T-241 enemies (322) | their branches | repaired, second review next |
+| T-223 (345), T-249 (348), T-247 (352), T-243 (353), T-233 (349) | their branches | in review |
+| T-217, T-220, T-221, T-244, T-246, T-251 | their branches | finishing, then review |
+| T-145, T-231, T-232 | their branches | finish the branch, do not merge before the slice passes |
 
-The third test files for the person come from `a5891a12` (phone run 53084123992, server run 53084125933).
+Not started before the slice passes: T-141, T-148, T-149, T-196, T-226, T-248. T-250 is split: frames, colors and letters early, page rules last.
+Cloud sessions cannot message the orchestrator: read their last result. The person played `a5891a12` (phone run 53084123992, server run 53084125933).
 
 ## Order into main
 
@@ -46,8 +44,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-253 |
-| Ruling | R117 |
+| Ticket | T-260 |
+| Ruling | R119 |
 | Migration | 0053 (0051 T-231, 0052 T-232, 0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
@@ -65,4 +63,4 @@ Only the orchestrator hands these out.
 
 ## For the person's report
 
-The key for fal.ai is refused since 1 January (401), so nothing can be drawn until the person saves it again under Network secrets.
+fal.ai: the person saved the key again on 1 January, and it works: 35.61 dollars of credit read. One branch buys at a time.

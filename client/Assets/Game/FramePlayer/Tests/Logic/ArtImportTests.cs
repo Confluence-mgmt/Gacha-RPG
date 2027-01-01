@@ -113,7 +113,7 @@ namespace Game.FramePlayer.Tests
 
         private static string[] WithoutARule(string[] files)
         {
-            // What the four rules of the editor themselves say.
+            // What the five rules of the editor themselves say.
             var units = Source("Assets/Editor/ArtImport/UnitTextures.cs");
             StringAssert.Contains("var isTrue = UnitFolder.IsDrawings(assetPath) || UnitFolder.IsPixels(assetPath);", units);
             StringAssert.Contains("if (!isTrue && !UnitFolder.IsAtlas(assetPath) && !UnitFolder.IsShowcase(assetPath)) return;", units);
@@ -124,7 +124,9 @@ namespace Game.FramePlayer.Tests
             StringAssert.Contains("if (!assetPath.StartsWith(Folder, System.StringComparison.Ordinal)) return;", Source("Assets/Game/Effects/Editor/PaintedTextures.cs"));
             var places = Regex.Match(Source("Assets/Game/BattleView/Editor/PlacePictures.cs"), "Folder = \"([^\"]+)\";.+?if \\(!assetPath\\.StartsWith\\(Folder, System\\.StringComparison\\.Ordinal\\)\\) return;", RegexOptions.Singleline);
             Assert.IsTrue(places.Success, "PlacePictures says in another way which pictures it takes");
-            return files.Where(f => IsInTheApp(f) && !f.StartsWith(places.Groups[1].Value, StringComparison.Ordinal) && !f.StartsWith(painted.Groups[1].Value, StringComparison.Ordinal) && !UnitFolder.IsDrawings(f) && !UnitFolder.IsAtlas(f) && !UnitFolder.IsShowcase(f) && !f.Contains(look.Groups[1].Value)).ToArray();
+            var enemies = Regex.Match(Source("Assets/Game/BattleView/Editor/EnemyPictures.cs"), "Folder = \"([^\"]+)\";.+?if \\(!assetPath\\.StartsWith\\(Folder, System\\.StringComparison\\.Ordinal\\)\\) return;", RegexOptions.Singleline);
+            Assert.IsTrue(enemies.Success, "EnemyPictures says in another way which pictures it takes");
+            return files.Where(f => IsInTheApp(f) && !f.StartsWith(places.Groups[1].Value, StringComparison.Ordinal) && !f.StartsWith(enemies.Groups[1].Value, StringComparison.Ordinal) && !f.StartsWith(painted.Groups[1].Value, StringComparison.Ordinal) && !UnitFolder.IsDrawings(f) && !UnitFolder.IsAtlas(f) && !UnitFolder.IsShowcase(f) && !f.Contains(look.Groups[1].Value)).ToArray();
 
             static string Source(string file) => File.ReadAllText(Path.Combine(DrawnUnits.Project, file));
         }

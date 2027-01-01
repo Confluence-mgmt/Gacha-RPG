@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "en_knight",
+  "tool": {
+    "name": "own script, art-src/worlds/guide.py"
+  },
+  "model": "none, drawn by code",
+  "prompt": "Drawn by art-src/worlds/guide.py: flat colored blocks that say only the size, the place, the proportions and the direction.",
+  "date": "2026-12-29T08:28:38Z",
+  "terms": {
+    "page": "https://github.com/Confluence-mgmt/Gacha-RPG",
+    "read_on": "2026-12-29"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "guide_moves_a_2.png",
+    "sha256": "499d296b1437d70115d661da094123ab5332159551afe20b2aae1fa8c36854f5",
+    "bytes": 118626
+  }
+}

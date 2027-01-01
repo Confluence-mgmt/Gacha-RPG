@@ -1,0 +1,13 @@
+// It must stay here. Without it Unity writes one from its libTemplate.gradle, which looks for the manifest beside this file and not in src/main:
+// then Gradle builds an app without our permission and says nothing. The numbers are those of ProjectSettings: PhoneFolderTests.
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.game.touch"
+    compileSdk 36
+    defaultConfig { minSdk 29 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

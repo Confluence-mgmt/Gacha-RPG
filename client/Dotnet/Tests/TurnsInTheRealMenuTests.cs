@@ -3,7 +3,9 @@ using Game.Home;
 using Game.Menu;
 using Game.Menu.Tests;
 using Game.Quests;
+using Game.ShopScreens.Tests;
 using Game.Town;
+using Game.Town.Tests;
 using Game.Units;
 using Game.Units.Tests;
 using NUnit.Framework;
@@ -84,6 +86,8 @@ namespace Game.Client.Tests
         {
             var menu = new PaperMenu(HomePlaces.All().Concat(UnitPlaces.All()).Concat(QuestPlaces.All()).Concat(TownPlaces.All()).GroupBy(p => p.Id).Select(g => g.First()).ToArray());
             menu.Player.WithUnits().WithGear();
+            menu.Player.WithForge(); // what the town asks for its houses
+            menu.Player.WithShops();
             menu.Start();
             menu.Pass(1000);
             while (menu.Desk.PopUp is { } box)
