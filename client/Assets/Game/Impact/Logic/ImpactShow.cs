@@ -90,6 +90,9 @@ namespace Game.Impact
         private double _time, _blackUntil = double.NegativeInfinity;
         private double _shoneAt = double.NegativeInfinity, _deeperAt = double.NegativeInfinity;
         private float _dark, _aim;
+
+        /// <summary>So much of its dark is drawn: a score sheet takes the place away, and here it stays (T-264).</summary>
+        private float _drawn = 1;
         private bool _isDeeper;
         private MotionShow? _motion;
         private BodyShow? _bodies;
@@ -831,9 +834,11 @@ namespace Game.Impact
                 _guard.Change();
                 _dark = _aim = 0;
             }
+            var drawn = isSheet && !ReducedFlashes ? SheetCovers : _dark == 0 || wanted > 0 ? 1 : _drawn;
+            _drawn = _dark == 0 ? drawn : drawn > _drawn ? Math.Min(drawn, _drawn + (seconds / SheetDarkIn)) : Math.Max(drawn, _drawn - (seconds / SheetDarkIn));
             var layout = _layout!;
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight + FieldLayout.GoesOnBelow - FieldLayout.GoesOnAbove) / 2, layout.Width + (2 * FieldLayout.GoesOnBeside),
-                layout.FieldHeight + FieldLayout.GoesOnBelow + FieldLayout.GoesOnAbove, 0, _dark, Night);
+                layout.FieldHeight + FieldLayout.GoesOnBelow + FieldLayout.GoesOnAbove, 0, _dark * _drawn, Night);
             if (_red >= 0)
             {
                 _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
@@ -862,7 +867,7 @@ namespace Game.Impact
             var waits = _isOn && _now.Unit == _camera!.Leader && !_hasRushed;
             var most = (float)(_rules.Dark.ArtsBp / 10_000f); // the cast is needed: below it is compared with a field, and Unity keeps the quotient more exact than a field
             var (stays, red, green, blue) = _camera!.Veil(true);
-            var planned = Math.Min(SheetCovers, FilmColor.Over(stays, red, green, blue).Alpha);
+            var planned = FilmColor.Over(stays, red, green, blue).Alpha;
             if (ReducedFlashes) planned = Math.Min(planned, most);
             if (!waits && Math.Abs(planned - _aim) < SameDark && planned > 0 && _aim > 0) _aim = planned;
             else if (!waits) Aim(planned);
@@ -871,7 +876,7 @@ namespace Game.Impact
             if (ReducedFlashes) (red, green, blue) = (0, 0, 0); // no flood, and no color that comes and goes
             var veil = FilmColor.Over(stays, red, green, blue);
             // The film has all of it here, and then there was no place any more, one color or black (T-264). Its color stays, and the place shows through. Where it has none, the element has one.
-            var goal = Math.Min(SheetCovers, ReducedFlashes ? Math.Min(veil.Alpha, most) : veil.Alpha);
+            var goal = ReducedFlashes ? Math.Min(veil.Alpha, most) : veil.Alpha;
             var own = ReducedFlashes || _camera.Leader < 0 ? default : Grounds[(int)_fight.Figures[_camera.Leader].Unit.Config.Element];
             var (wantedRed, wantedGreen, wantedBlue) = (Math.Max(veil.Red, own.Red * OfItsColor), Math.Max(veil.Green, own.Green * OfItsColor), Math.Max(veil.Blue, own.Blue * OfItsColor));
             var step = seconds / SheetDarkIn;
@@ -881,8 +886,11 @@ namespace Game.Impact
             if (veil.Alpha > 0) (_red, _green, _blue) = (Mix(Math.Max(0, _red), wantedRed, share), Mix(_green, wantedGreen, share), Mix(_blue, wantedBlue, share));
         }
 
-        /// <summary>And so much of the place a score sheet may hide: its black was a hole in the glass.</summary>
-        private const float SheetCovers = .8f, MostDark = .8f;
+        /// <summary>
+        /// So much of the dark of a score sheet is drawn, in every step of it alike. In the film it was a hole in the glass. The gate goes on counting the dark of the film
+        /// (<see cref="LightPainter.LayDark"/>), so nothing beside it changes.
+        /// </summary>
+        private const float SheetCovers = .8f;
 
         /// <summary>So much of the color of his element is in the black of a score sheet.</summary>
         private const float OfItsColor = .45f;
@@ -1267,7 +1275,7 @@ namespace Game.Impact
         {
             if (sheet == LightSheet.Struck && _layout != null) _shapes?.Lay(map, _layout);
             var (pieces, from, to) = Of(sheet);
-            if (sheet == LightSheet.Dark) LightPainter.LayDark(map, pieces[from++], MostDark);
+            if (sheet == LightSheet.Dark) LightPainter.LayDark(map, pieces[from++], _drawn);
             for (var i = from; i <= to; i++) LightPainter.Lay(map, pieces[i]);
             if (_effects == null || (sheet != LightSheet.Element && sheet != LightSheet.Target)) return;
             LightPainter.Lay(map, _effects.Under, sheet == LightSheet.Element);
