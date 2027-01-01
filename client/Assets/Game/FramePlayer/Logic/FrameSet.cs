@@ -218,7 +218,8 @@ namespace Game.FramePlayer
             if (file.Has("plays"))
             {
                 if (!actions.TryGetValue(PlayAction, out var poses)) throw file.Fault($"there are plays, but no action '{PlayAction}' with their pictures");
-                foreach (var (play, row) in file.Entries("plays")) {
+                foreach (var (play, row) in file.Entries("plays"))
+                {
                     plays[play] = PlaySheet.Read(row, poses.Pictures);
                     if (plays[play].Bolts > 0 && !actions.ContainsKey(BoltAction)) throw row.Fault($"something flies, but there is no action '{BoltAction}' with its picture");
                 }
