@@ -98,6 +98,158 @@ namespace Game.Client.Tests
             Assert.AreEqual("PlayMode Game.B.Tests", run.Calls.Last());
         }
 
+        /// <summary>
+        /// Runs 53144817603 and 53160447976: Impact was cut off four times over, each time at another test, and that cost 17 minutes. Whoever still begins tests is slow and does not hang: a second time is enough.
+        /// </summary>
+        [Test]
+        public void WhoIsSlowAndDoesNotHangIsNotStartedFourTimes()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, busy: true);
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(2, run.Calls.Count(c => c.StartsWith("PlayMode Game.A.Tests", StringComparison.Ordinal)), run.Text);
+            StringAssert.Contains("unity: PlayMode-Game.A.Tests-again1: cut off at work twice. It is slow and does not hang. What comes after Game.A.Busy did not run\n", run.Text);
+            Assert.AreEqual("PlayMode Game.B.Tests", run.Calls.Last(), "and the next has its turn");
+            StringAssert.IsMatch(@"unity: NOT to its end: PlayMode-Game\.A\.Tests, cut off twice at work, the last time at Game\.A\.Busy\. [0-9]+ of its 70 tests began\n", run.Text);
+        }
+
+        /// <summary>A crash leaves no report. Runs 53144817603 and 53160447976 had the number 139 and no word about which test it was.</summary>
+        [TestCase(139, true)]
+        [TestCase(134, true)]
+        [TestCase(1, true)]
+        [TestCase(139, false)]
+        public void ACrashNamesItsTestAndShowsTheStack(int code, bool stack)
+        {
+            var frames = string.Concat(Enumerable.Range(0, 60).Select(i => $"#{i}  0x0055f9 in Frame{i}(int, {Mail})\n"));
+            var run = Run("PlayMode-Game.A.Tests", null, code, log: "test begins: Game.A.One\ntest begins: Game.A.Two\nlast words\n" + (stack ? "Caught fatal signal - signo:11\nObtained 60 stack frames.\n" + frames : ""));
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains($"unity: PlayMode-Game.A.Tests CRASHED ({code}). The last test that began: Game.A.Two\n", run.Text);
+            StringAssert.Contains(stack ? "#0  0x0055f9 in Frame0(int, (hidden))\n" : "last words\n", run.Text);
+            if (stack) StringAssert.Contains("in Frame19(", run.Text);
+            StringAssert.DoesNotContain("in Frame50(", run.Text);
+            StringAssert.DoesNotContain(Mail, run.Text);
+            StringAssert.DoesNotContain("Traceback", run.Text);
+            Assert.AreEqual(1, run.Calls.Count(c => c == "PlayMode Game.A.Tests"), "a crash is red at once");
+            Assert.AreEqual("PlayMode Game.B.Tests", run.Calls.Last());
+            StringAssert.Contains("unity: NOT to its end: PlayMode-Game.A.Tests, crashed at Game.A.Two. ", run.Text);
+        }
+
+        /// <summary>
+        /// The report says 2 tests and all of them passed, and the log says that 70 were asked for: somebody fell out on the way. Green and "ran to its end" until the review of PR 396.
+        /// A suite that does not say how many it was asked for cannot be believed either.
+        /// </summary>
+        [TestCase(70, "reported 2 of the 70 tests that it was asked to run")]
+        [TestCase(1, "reported 2 of the 1 tests that it was asked to run")]
+        [TestCase(-1, "does not say how many tests it was asked to run")]
+        public void AReportWithoutAllTestsIsRed(int asked, string words)
+        {
+            foreach (var mode in new[] { "PlayMode-Game.A.Tests", "EditMode", "PlayMode-Game.A.Tests-Pictures" })
+            {
+                var pictures = mode.EndsWith("Pictures", StringComparison.Ordinal);
+                var run = Run(mode, Good, 0, asked: asked, screen: pictures ? "" : null);
+                Assert.AreEqual(1, run.Code, run.Text);
+                StringAssert.Contains($"{(pictures ? "pictures" : "unity")}: NOT to its end: {(pictures ? "PlayMode-Pictures-1" : mode)}, {words}\n", run.Text);
+                StringAssert.Contains(pictures ? "pictures: 0 of 1 suites" : "unity: 2 of 3 suites", run.Text);
+            }
+            if (asked == 70) StringAssert.Contains("unity: 2 of 3 suites ran to their end, 6 of 74 tests passed\n", Run("PlayMode-Game.A.Tests", Good, 0, asked: asked).Text);
+        }
+
+        /// <summary>Whatever ends the step before its first test: no suite had a turn, and that is said, by the step for the pictures too.</summary>
+        [Test]
+        public void WhoStopsEarlySaysThatNothingRan()
+        {
+            const string none = "unity: 0 of 3 suites ran to their end, 0 of more than 0 tests passed\nunity: NOT to its end: EditMode, had no turn\nunity: NOT to its end: PlayMode-Game.A.Tests, had no turn\nunity: NOT to its end: PlayMode-Game.B.Tests, had no turn\n";
+            var settings = Run("settings", Good, 2);
+            var pointers = Run("none", Good, 0, picture: Encoding.UTF8.GetBytes("version https://git-lfs.github.com/spec/v1\n"));
+            foreach (var run in new[] { settings, pointers })
+            {
+                Assert.AreEqual(1, run.Code, run.Text);
+                StringAssert.EndsWith(none, run.Text);
+            }
+            var screen = Run("none", Good, 0, screen: "no server", before: none);
+            Assert.AreEqual(1, screen.Code, screen.Text);
+            StringAssert.Contains(none + "pictures: 0 of 1 suites ran to their end, 0 of more than 0 tests passed\npictures: NOT to its end: PlayMode-Pictures-1, had no turn\n", screen.Text);
+            // The step before was killed, or never ran: silence would read as if all were well.
+            StringAssert.Contains("unity: NOTHING is known of the tests before the pictures\n", Run("none", Good, 0, screen: "").Text);
+        }
+
+        /// <summary>A test that takes longer than this would count as one that hangs, and its suite would start up to four times. The longest one so far took 63 s, on a slow machine: Gallery(0), run 53160447976.</summary>
+        [Test]
+        public void NoTestIsAsLongAsTheQuietTime() => Assert.AreEqual(100, Number(Script, @"quiet=\$\{UNITY_QUIET:-(\d+)\}"));
+
+        /// <summary>Two that hung were left out of the last start, and it was asked for the two others only. All four count.</summary>
+        [Test]
+        public void WhoWasLeftOutIsNotMissedTwice()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, hangs: "Two Three");
+            StringAssert.Contains("unity: 2 of 3 suites ran to their end, 6 of 8 tests passed\n", run.Text);
+            StringAssert.DoesNotContain("asked to run", run.Text);
+        }
+
+        /// <summary>A red test is no crash: it has a report.</summary>
+        [Test]
+        public void ARedTestIsNoCrash() => StringAssert.DoesNotContain("CRASHED", Run("PlayMode-Game.A.Tests", Bad, 2).Text);
+
+        /// <summary>On 1 January 2027 somebody read "one red" from a run in which two suites had not finished. So the last lines count all, also when all is well.</summary>
+        [Test]
+        public void TheLastLinesSayWhatDidNotRunToItsEnd()
+        {
+            string[] Last(string text, int lines) => text.TrimEnd('\n').Split('\n').TakeLast(lines).ToArray();
+            CollectionAssert.AreEqual(new[] { "unity: 3 of 3 suites ran to their end, 6 of 6 tests passed" }, Last(Run("none", Good, 0).Text, 1));
+
+            var crashed = Run("PlayMode-Game.A.Tests", null, 139, log: "test begins: Game.A.One\ntest begins: Game.A.Two", asked: 70);
+            CollectionAssert.AreEqual(new[]
+            {
+                "unity: 2 of 3 suites ran to their end, 4 of 74 tests passed",
+                "unity: NOT to its end: PlayMode-Game.A.Tests, crashed at Game.A.Two. 2 of its 70 tests began",
+                "unity: RED",
+            }, Last(crashed.Text, 3));
+
+            // How many there are is not known when Unity did not come that far.
+            StringAssert.Contains("unity: NOT to its end: PlayMode-Game.A.Tests, ended with 1 and left no report. 0 of its unknown number of tests began\n", Run("PlayMode-Game.A.Tests", null, 1, asked: -1).Text);
+            StringAssert.Contains("unity: 2 of 3 suites ran to their end, 4 of more than 4 tests passed\n", Run("PlayMode-Game.A.Tests", null, 1, asked: -1).Text);
+
+            // One that hung was left out, and then the rest ran: that is not all of it either.
+            var hung = Run("PlayMode-Game.A.Tests", Good, 0, hangs: "Two");
+            CollectionAssert.AreEqual(new[] { "unity: 2 of 3 suites ran to their end, 6 of 7 tests passed", "unity: NOT to its end: PlayMode-Game.A.Tests, without Game.A.Two, which hung", "unity: RED" }, Last(hung.Text, 3));
+
+            // Red tests, in a suite that ran to its end.
+            CollectionAssert.AreEqual(new[] { "unity: 3 of 3 suites ran to their end, 5 of 6 tests passed", "unity: RED" }, Last(Run("PlayMode-Game.A.Tests", Bad, 2).Text, 2));
+        }
+
+        /// <summary>The step for the pictures comes after all tests and says both, so nobody has to look for the lines of the step before.</summary>
+        [Test]
+        public void ThePicturesSayWhatTheStepBeforeLeftToo()
+        {
+            var run = Run("none", Good, 0, screen: "", before: "unity: 1 of 3 suites ran to their end, 2 of 9 tests passed\n");
+            Assert.AreEqual(0, run.Code, run.Text);
+            StringAssert.Contains("unity: 1 of 3 suites ran to their end, 2 of 9 tests passed\npictures: 1 of 1 suites ran to their end, 2 of 2 tests passed\n", run.Text);
+        }
+
+        /// <summary>GitHub cuts the step off after its time. What had no turn is named then too.</summary>
+        [Test]
+        public void ARunThatIsCutOffNamesWhatHadNoTurn()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, hangs: "Two", signal: "INT", limit: 60);
+            StringAssert.Contains("unity: 1 of 3 suites ran to their end, 2 of more than 3 tests passed\n", run.Text);
+            StringAssert.Contains("unity: NOT to its end: PlayMode-Game.A.Tests, cut off with the whole run\n", run.Text);
+            StringAssert.Contains("unity: NOT to its end: PlayMode-Game.B.Tests, had no turn\n", run.Text);
+        }
+
+        /// <summary>
+        /// A start of Unity costs 18 s beside its tests. These five need no scene: here they all run in one process anyway, so they can do so there. Each of the others has a call of its own.
+        /// </summary>
+        [Test]
+        public void OnlySuitesWithoutAnySceneShareACall()
+        {
+            var shared = Run("none", Good, 0, assets: true).Calls.Where(c => c.Contains(';')).ToArray();
+            Assert.AreEqual(new[] { "PlayMode Game.Menu.Tests;Game.Net.Tests;Game.PlayerNameScreen.Tests;Game.Robot.Tests;Game.SignIn.Tests" }, shared);
+            foreach (var name in shared[0]["PlayMode ".Length..].Split(';'))
+            {
+                var folder = Path.GetDirectoryName(Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), name + ".asmdef", SearchOption.AllDirectories).Single())!;
+                foreach (var file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories)) StringAssert.DoesNotMatch(@"\[UnityTest\b|\bUnityTest\]|\bSceneManager\b|\bRuntimeInitialize", File.ReadAllText(file), file);
+            }
+        }
+
         [Test]
         public void AKilledRunSaysSo()
         {
@@ -122,7 +274,7 @@ namespace Game.Client.Tests
                 .Where(f => System.Text.Json.JsonDocument.Parse(File.ReadAllText(f)).RootElement is var a && a.TryGetProperty("defineConstraints", out var needs)
                     && needs.EnumerateArray().Any(n => n.GetString() == "UNITY_INCLUDE_TESTS") && !a.TryGetProperty("includePlatforms", out _)).ToArray();
             Assert.Greater(real.Length, 5);
-            CollectionAssert.AreEquivalent(real.Select(f => "PlayMode " + Path.GetFileNameWithoutExtension(f)), Run("none", Good, 0, assets: true).Calls.Where(c => c.StartsWith("PlayMode", StringComparison.Ordinal)));
+            CollectionAssert.AreEquivalent(real.Select(f => "PlayMode " + Path.GetFileNameWithoutExtension(f)), Run("none", Good, 0, assets: true).Calls.Where(c => c.StartsWith("PlayMode", StringComparison.Ordinal)).SelectMany(c => c["PlayMode ".Length..].Split(';')).Select(a => "PlayMode " + a));
         }
 
         /// <summary>The script looks for the words that a class in Unity writes, and only an attribute makes Unity call that class.</summary>
@@ -134,6 +286,8 @@ namespace Game.Client.Tests
             StringAssert.Contains($"\n        public void TestStarted(ITest test)\n", writer);
             StringAssert.Contains($"null, \"{words}{{0}}.{{1}}\", test.ClassName, test.MethodName);", writer);
             StringAssert.Contains("\n[assembly: TestRunCallback(typeof(Game.Editor.Tests.SaysWhichTest))]\n", writer);
+            StringAssert.Contains("null, \"tests there are: {0}\", Count(testsToRun, ", writer);
+            StringAssert.Contains("r\"^tests there are: (\\d+)$\"", ClientFolder.Read("ci/unity-tests.sh"));
             StringAssert.Contains($"'s/^{words}\\([A-Za-z0-9_.]*\\)$/\\1/p'", ClientFolder.Read("ci/unity-tests.sh"));
         }
 
@@ -527,7 +681,7 @@ namespace Game.Client.Tests
             const string Report = @"<test-run passed='4' failed='0'>
 <test-case result='Passed' fullname='Game.A.Tests.ASceneTests.HomePicture' duration='6.0'/><test-case result='Passed' fullname='Game.A.Tests.ASceneTests.ShopPicture' duration='14.0'/>
 <test-case result='Failed' fullname='Game.A.Tests.ASceneTests.BrokenPicture' duration='0.5'/><test-case result='Passed' fullname='Game.UiKit.Tests.ScreenshotTests.Gallery(0)' duration='90.0'/></test-run>";
-            var run = Run("PlayMode-Game.A.Tests-Pictures", Report, 0, screen: "", latest: 1000);
+            var run = Run("PlayMode-Game.A.Tests-Pictures", Report, 0, screen: "", latest: 1000, asked: 4);
             Assert.AreEqual(0, run.Code, run.Text);
             var said = System.Text.RegularExpressions.Regex.Match(run.Text, @"pictures: a screen costs 10\.0 s in all its sizes \(2 screens, the dearest 14\.0 s: ShopPicture\), the gallery 90 s, (\d+) starts? of Unity\n(?:pictures: measured, .*\n)*pictures: room for (\d+) screens more: nothing new starts after 1000 s\n");
             Assert.IsTrue(said.Success, run.Text);
@@ -609,7 +763,7 @@ namespace Game.Client.Tests
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
         /// breaks: so many starts of that call end with 1 and leave only this log: says. With "a report" in it they leave one too.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0, int first = 2, int slow = 0, string red = "", int breaks = 0, string says = "")
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0, int first = 2, int slow = 0, string red = "", int breaks = 0, string says = "", bool busy = false, string? before = null, int asked = 2)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -649,6 +803,11 @@ namespace Game.Client.Tests
                 File.WriteAllText(temp + "/good.xml", Good);
                 File.WriteAllText(temp + "/bad.xml", Bad);
                 if (report != null) File.WriteAllText(temp + "/report.xml", report);
+                if (before != null)
+                {
+                    Directory.CreateDirectory(temp + "/client/Library");
+                    File.WriteAllText(temp + "/client/Library/suites.txt", before);
+                }
                 File.WriteAllText(temp + "/says", says + "\n");
                 File.WriteAllText(temp + "/log", "pretend log, no error\n" + log + "\n");
                 // Everything is well, except in the one run that the test is about.
@@ -665,11 +824,15 @@ echo ""$name"" >> {temp}/starts
 # It hangs before any test, the first times that this assembly starts.
 if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
 if [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {breaks} ]; then sleep {slow}; cat {temp}/says > ""$log""; ! grep -q 'a report' {temp}/says || cat {temp}/bad.xml > ""$xml""; exit 1; fi
+# As Assets/Editor/Tests/SaysWhichTest.cs. The one that the test is about says what the test wants.
+count=2; if [ $name = {mode} ] || [ $mode = {mode} ]; then count={asked}; fi
 cat {temp}/log > ""$log""
+if [ $mode != settings ] && [ $count != -1 ] && ! grep -q '^tests there are' ""$log""; then echo ""tests there are: $count"" >> ""$log""; fi
 [ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home, way 4.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: page 8.00 s, shop, way 5.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: fight 12.50 s, impact-arts, way 9.00, tall 1.50, small 1.00, tablet 1.00' >> ""$log""
 if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 [ {slow} = 0 ] || [ $mode = settings ] || {{ echo ""test begins: Game.A.Slow"" >> ""$log""; sleep {slow}; }}
+if {(busy ? "true" : "false")} && [ $mode != settings ]; then echo 'tests there are: 70' >> ""$log""; for _ in $(seq 300); do echo 'test begins: Game.A.Busy' >> ""$log""; sleep 0.1; done; fi
 for test in {hangs}; do
   case ""$without"" in *""$test(""*) ;; *) echo ""test begins: Game.A.$test"" > ""$log""; cat {temp}/log >> ""$log""; {(how == "deaf" ? "trap '' TERM;" : "")} echo $$ > {temp}/hangs; exec sleep 300;; esac
 done
@@ -686,12 +849,12 @@ exit {unity}
                         File.CreateSymbolicLink(temp + "/few/" + program, ClientFolder.Run("bash", "", null, "-c", "readlink -f $(command -v " + program + ")").Text.Trim());
                     path = temp + "/bin:" + temp + "/few";
                 }
-                var seconds = limit > 0 ? limit : (hangs.Length > 0 && early == 0) && (signal == null || how == "stacks") ? 2 : 60;
+                var seconds = limit > 0 ? limit : busy ? 5 : (hangs.Length > 0 && early == 0) && (signal == null || how == "stacks") ? 2 : 60;
                 // As a step of GitHub does it: "exec", so that the script itself gets the signal. $$ is its number, also in here.
                 // GitHub gives it 10 s after the signal, this busy machine 30. What it prints goes to a file: a leftover would hold a pipe open, and
                 // whoever reads that would wait for the leftover.
                 var cut = signal == null ? "" : $"( for _ in $(seq 600); do [ -s {temp}/hangs ] && break; sleep 0.1; done; sleep {(how == "stacks" ? 4 : 1)}; kill -{signal} $$; for _ in $(seq 300); do kill -0 $$ || exit; sleep 0.1; done; kill -9 $$ ) > {temp}/cut 2>&1 & ";
-                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = seconds.ToString(), ["UNITY_LATEST"] = latest.ToString(), ["UNITY_FIRST"] = early > 0 || slow > 0 ? first.ToString() : "120", ["PATH"] = path, ["DISPLAY"] = "" },
+                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = seconds.ToString(), ["UNITY_LATEST"] = latest.ToString(), ["UNITY_QUIET"] = busy ? "2" : "0", ["UNITY_FIRST"] = early > 0 || slow > 0 ? first.ToString() : "120", ["PATH"] = path, ["DISPLAY"] = "" },
                     "-c", $"{cut}exec bash {temp}/client/ci/unity-tests.sh{(screen == null ? "" : " pictures")}{(signal == null ? "" : $" > {temp}/shown 2>&1")}");
                 if (signal != null) text = File.ReadAllText(temp + "/shown") + ClientFolder.Run("bash", "", null, "-c", $"kill -0 $(cat {temp}/hangs) 2> /dev/null && {{ echo Unity lives on; kill -9 $(cat {temp}/hangs); }} || echo Unity is gone").Text;
                 string[] Told(string file) => File.Exists(temp + "/" + file) ? File.ReadAllLines(temp + "/" + file) : Array.Empty<string>();
