@@ -230,6 +230,9 @@ namespace Game.Expedition.Tests
                 });
                 Write("Expedition-all-away", name);
                 _menu.Dispose();
+                Open(home: true, glass: glass, before: () => _server.Away("gate", 2.5, 101));
+                Write("Expedition-home", name);
+                _menu.Dispose();
             }
         }
 
@@ -246,7 +249,7 @@ namespace Game.Expedition.Tests
             // As UnitsFeature does at the start of the app.
             TeamStrip.Read(System.IO.File.ReadAllText(System.IO.Path.Combine(KitFiles.Assets, "Game/Units/Resources/" + TeamStrip.Figures + ".txt")));
             var places = MenuFrame.Tabs.Skip(1).Select(id => new MenuPlace(id, _ => { })).Append(ExpeditionPlaces.Map(_watch));
-            if (home) places = places.Append(new MenuPlace(MenuFrame.Home, () => new HomePage()));
+            if (home) places = places.Append(new MenuPlace(MenuFrame.Home, () => new HomePage())).Concat(new[] { "Quests", "Arena", "Exploring", "Town", "Join", "Raid", "Missions", "Gifts", "Items" }.Select(id => new MenuPlace(id, _ => { })));
             _menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, places.ToArray());
             foreach (var (id, unit, level) in new[] { (103L, "u03", 35), (107L, "u07", 30), (110L, "u10", 28), (115L, "u15", 24), (108L, "u08", 20) })
                 if (glass != null) _menu.Player.Units.Add(FakePlayer.Unit(id, unit, 2, level));

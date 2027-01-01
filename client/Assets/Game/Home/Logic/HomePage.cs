@@ -66,7 +66,7 @@ namespace Game.Home
             new Spot("Items", "icon-button", "chest", "top", 946, 370, 130, 118),
             new Spot("Starter", "icon-button", "mission", "top", 21, 600, 220, 220, "round", "support"),
             new Spot("Event_missions", "icon-button", "star", "top", 852, 664, 206, 206, "round"),
-            new Spot("Expedition", "icon-button", "chest", "top", 865, 898, 191, 177, "round"),
+            new Spot("Expedition", "icon-button", "boots", "top", 865, 898, 191, 177, "round"),
             new Spot("Pass", "icon-button", "crystal", "bottom", 38, 1271, 156, 156, "round"),
             new Spot("Missions", "second-button", "check", "bottom", 0, 1465, 290, 126, "", "heal"),
             new Spot("Event", "banner-card", null, "bottom", 772, 1347, 277, 283),
