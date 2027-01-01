@@ -80,10 +80,10 @@ namespace Game.Home
         {
             new Spot("Gifts", "icon-button", "gift", "top", 666, 370, 130, 118),
             new Spot("News", "icon-button", "news", "top", 806, 370, 130, 118),
-            new Spot("Items", "icon-button", "chest", "top", 946, 370, 130, 118),
+            new Spot("Items", "icon-button", "potion", "top", 946, 370, 130, 118),
             new Spot("Starter", "icon-button", "mission", "top", 21, 600, 220, 220, "round", "support"),
             new Spot("Event_missions", "icon-button", "star", "top", 852, 664, 206, 206, "round"),
-            new Spot("Expedition", "icon-button", "chest", "top", 865, 898, 191, 177, "round"),
+            new Spot("Expedition", "icon-button", "lantern", "top", 865, 898, 191, 177, "round"),
             new Spot("Pass", "icon-button", "crystal", "bottom", 38, 1271, 156, 156, "round"),
             new Spot("Missions", "second-button", "check", "bottom", 0, 1465, 290, 126, "", "heal"),
             new Spot("Event", "banner-card", null, "bottom", 772, 1347, 277, 283),
@@ -150,9 +150,9 @@ namespace Game.Home
                 {
                     if (spot.Id == Next) yield return Light();
                     yield return Button(spot, place);
-                    // On the corner of its frame, beside the word.
+                    // Inside of its frame, before the word.
                     if (spot.Id == Next && StageOf(place.Line?.Invoke(Desk)) is { } number)
-                        yield return Make.Part(NextStage, "name-plate", spot.At, spot.X - 8, spot.Y - 14, 118, 56, e => (e.Text, e.Role, e.Tint) = (number, "label", "title"));
+                        yield return Make.Part(NextStage, "name-plate", spot.At, spot.X + 24, spot.Y + 17, 92, 50, e => (e.Text, e.Role, e.Tint) = (number, "label", "title"));
                 }
             if (_band == null || Team.Count == 0) yield break;
             foreach (var e in Band(Chosen)) yield return e;
@@ -251,6 +251,7 @@ namespace Game.Home
             (e.Form, e.Icon, e.Tint) = (spot.Form, spot.Icon, spot.Tint);
             // The three small ones at the top are only pictures.
             if (spot.Part != "icon-button" || spot.Form == "round") e.Text = place.Name?.Invoke(Desk) ?? Desk.Words.Text(TextIds.Button + spot.Id.ToLowerInvariant());
+            if (spot.Id == Next) e.Role = "section"; // what to do is larger than where it leads
             if (spot.Part == "banner-card") (e.Art, e.Role) = (place.Picture?.Invoke(Desk) ?? place.Art, "small"); // "The War Banners" has to fit
             e.Text2 = place.Line?.Invoke(Desk) ?? (spot.Id == RaidPlace ? RaidState() : null);
             Desk.Sign(e, place);

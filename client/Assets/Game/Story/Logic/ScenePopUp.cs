@@ -85,9 +85,9 @@ namespace Game.Story
             yield return Make.Text("Words", "bottom", 76, 1822, 888, 240, words.Text(line.Text), "section", "left", true);
             yield return Make.Part("More", "art", "bottom", 978, 2030, 48, 56, e => (e.Art, e.Tint) = ("icon_next", "ready"));
             // The switch of the options, and its words on one plate with it: over a bright sky they are to be read too.
-            yield return Make.Part("AllPlate", "name-plate", "top", 20, 160, 436, 124);
+            yield return Make.Part("AllPlate", "name-plate", "top", 20, 160, 490, 124);
             yield return Make.Part(Everything, "switch", "top", 44, 182, 180, 80, e => e.On = _mine.SkipsAll);
-            yield return Make.Text("AllWords", "top", 236, 186, 204, 72, words.Text(TextIds.SkipAll), "label");
+            yield return Make.Text("AllWords", "top", 236, 186, 258, 72, words.Text(TextIds.SkipAll), "label");
             yield return Make.Part(MenuFrame.Close, "second-button", "top", 800, 160, 260, 124, e => e.Text = words.Text(TextIds.Skip));
         }
 

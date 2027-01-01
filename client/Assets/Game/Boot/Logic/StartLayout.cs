@@ -55,7 +55,9 @@ namespace Game.Boot
             if (page.Title == null)
             {
                 var parts = Ground(title, null);
-                parts.Add(new Element { Id = "status", Part = "text", At = "middle", Numbers = new float[] { 60, 1900, 960, 70 }, Text = page.Status, Role = "body", Align = "center" });
+                // The painted stone ends here in a straight line, because on Home a button lies over it. So the words get a plate that does the same.
+                if (!string.IsNullOrEmpty(page.Status)) parts.Add(new Element { Id = "plate", Part = "name-plate", At = "middle", Numbers = new float[] { 250, 1868, 580, 92 } });
+                parts.Add(new Element { Id = "status", Part = "text", At = "middle", Numbers = new float[] { 270, 1874, 540, 80 }, Text = page.Status, Role = "body", Align = "center" });
                 return new ScreenLayout("start", parts);
             }
             var buttons = new List<(string Id, string? Words, string Part)>
