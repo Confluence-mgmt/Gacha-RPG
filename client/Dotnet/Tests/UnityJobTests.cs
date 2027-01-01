@@ -285,7 +285,7 @@ namespace Game.Client.Tests
         public void NoOtherWorkflowSignsIn()
         {
             var known = Regex.Matches(Regex.Match(ClientFolder.Read("ci/sign_in.py"), @"(?m)^WORKFLOWS = \((.*)\)$").Groups[1].Value, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
-            Assert.AreEqual(new[] { "client.yml", "phone.yml" }, known, "PhoneJobTests looks after the second one");
+            Assert.AreEqual(new[] { "client.yml", "phone.yml", "robot.yml" }, known, "PhoneJobTests looks after the second one, RobotJobTests after the third");
             foreach (var file in Directory.GetFiles(Path.Combine(Repo, ".github/workflows")).Where(f => !known.Contains(Path.GetFileName(f))))
                 StringAssert.DoesNotMatch("licence\\.sh|UNITY_|environment:|group: unity", File.ReadAllText(file), file);
         }
@@ -310,6 +310,9 @@ namespace Game.Client.Tests
                     using (var github = Before("success", refusedOnPhone)) Expect(true, github, "red for another reason");
                 }
                 using (var github = Before("success", true)) Expect(false, github, "no answer about the other workflow", change: () => File.Delete(github.Folder + "/answers/phone-workflow_dispatch"));
+                using (var github = Before("success", true)) Expect(false, github, "no answer about the third one", change: () => File.Delete(github.Folder + "/answers/robot-workflow_dispatch"));
+                foreach (var take in new[] { "failure", "success" })
+                    using (var github = Before("success", true).Add(4, "completed", take, "workflow_dispatch", "c", 4, (take, "success")).OfRobot(4)) Expect(take == "success", github, "the robot's build: " + take, bad: take == "success" ? "" : "job 41");
             }
         }
 
