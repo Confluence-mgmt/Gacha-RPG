@@ -52,6 +52,14 @@ namespace Game.BattleOverlay
             set => _sparedCount = Math.Min(_sparedCount, value);
         }
 
+        /// <summary>It would cover a face.</summary>
+        public bool IsSpared(Box box)
+        {
+            for (var i = 0; i < _sparedCount; i++)
+                if (Meets(box, _spared[i], 0)) return true;
+            return false;
+        }
+
         /// <param name="spares">Nothing that is spared either.</param>
         public bool IsFree(Box box, float air = Air / 2, bool spares = false) => FreeOf(box, air, spares);
 

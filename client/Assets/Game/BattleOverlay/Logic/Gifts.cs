@@ -15,7 +15,7 @@ namespace Game.BattleOverlay
         public const int Lines = 2;
         public const float Seconds = 1;
 
-        private const float Row = 38, Comes = .14f, Goes = .12f, Over = 10, Rises = 14;
+        private const float Row = 35, Comes = .14f, Goes = .12f, Over = 10, Rises = 14;
         private const int Healing = StatKinds.Count, Barrier = Healing + 1, Nothing = -1;
 
         private readonly Fight _fight;
@@ -31,7 +31,7 @@ namespace Game.BattleOverlay
             {
                 var helps = i >= Healing || Signs.Helps((StatKind)i);
                 _words[i] = i == Healing ? words[TextIds.Heal] : i == Barrier ? words[TextIds.Barrier] : helps ? words[TextIds.StatOf + (StatKind)i] : "";
-                _wide[i] = helps ? width(_words[i], "label") : 0;
+                _wide[i] = helps ? width(_words[i], "small") : 0;
             }
             var ours = new List<One>();
             foreach (var figure in fight.Figures)
@@ -51,13 +51,13 @@ namespace Game.BattleOverlay
 
         internal void Fit(Sheet sheet)
         {
-            _rim = sheet.Look.Role("label").OutlineWidth;
+            _rim = sheet.Look.Role("small").OutlineWidth;
             foreach (var one in _all)
             {
                 one.Group = sheet.Add("Gift " + (one.Figure.Unit.Index + 1), new Box(0, 0, 10, Row * Lines));
                 for (var i = 0; i < Lines; i++)
                 {
-                    one.Rows[i] = one.Group.Word("/" + (i + 1), new Box(0, i * Row, 10, Row), "label");
+                    one.Rows[i] = one.Group.Word("/" + (i + 1), new Box(0, i * Row, 10, Row), "small");
                     one.Rows[i].WordColor = "gain";
                 }
                 one.Group.On = false;
@@ -124,7 +124,7 @@ namespace Game.BattleOverlay
                 var place = _fight.PlaceOnGlass(layout, one.Figure);
                 float high = rows * Row, up = Rises * Math.Min(1, one.Since / Seconds);
                 var wants = new Box(place.X - wide / 2, place.HeadY - high - Over - up, wide, high);
-                if (one.Berth.Put(board, wants, now) is { } box)
+                if (one.Berth.Put(board, wants, now) is { } box && !board.IsSpared(box)) // rather no word than one over a face
                 {
                     float comes = Math.Min(1, one.Since / Comes), goes = Math.Min(1, (Seconds - one.Since) / Goes);
                     one.Group.On = true;
@@ -132,7 +132,11 @@ namespace Game.BattleOverlay
                     // The group is as high as two lines, and grows round its middle.
                     (one.Group.X, one.Group.Y) = (box.MiddleX - 5, box.MiddleY - Row - (high / 2 - Row) * one.Group.Scale);
                 }
-                else one.Group.On = false;
+                else
+                {
+                    one.Group.On = false;
+                    one.Berth.Leave();
+                }
                 one.Since += seconds;
             }
         }
@@ -146,7 +150,7 @@ namespace Game.BattleOverlay
             public Figure Figure { get; }
             public Group Group = null!;
             public readonly Mark[] Rows = new Mark[Lines];
-            public readonly Berth Berth = new Berth(190, 190, 120, false);
+            public readonly Berth Berth = new Berth(230, 300, 230, false);
             public int First = Nothing, Second = Nothing;
             public float Since = float.PositiveInfinity;
             public bool IsNew;
