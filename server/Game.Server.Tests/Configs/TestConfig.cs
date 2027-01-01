@@ -12,10 +12,10 @@ public static class TestConfig
     public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Folder);
 
     /// <summary>
-    /// The events and hero banners of /config begin on a real day. The tests run on the real clock and must not turn red on that day, so in what
+    /// The events, hero banners and seasons of the pass of /config begin on a real day. The tests run on the real clock and must not turn red on that day, so in what
     /// servers of tests get, all of them are far away. A test of those themselves takes Shipped and a clock of its own.
     /// </summary>
-    public static readonly ConfigFiles Quiet = new[] { "events", "banners", "units" }.Aggregate(Shipped, (files, name) => files.With(name, Shipped.Text(name)!.Replace("\"20", "\"29", StringComparison.Ordinal)));
+    public static readonly ConfigFiles Quiet = new[] { "events", "banners", "units", "pass" }.Aggregate(Shipped, (files, name) => files.With(name, Shipped.Text(name)!.Replace("\"20", "\"29", StringComparison.Ordinal)));
 
     /// <summary>For the servers that name no config.</summary>
     public static readonly string QuietFolder = Write(Quiet);
@@ -50,7 +50,16 @@ public static class TestConfig
     /// /config, and for its own goods a kind, a limit and marks. What it says itself stays, and a file in which nothing is missing
     /// stays as it is to the letter. Items without rules get one level only, so that they have the numbers that the test wrote.
     /// </summary>
-    public static ConfigFiles Complete(ConfigFiles files) => WithPower(WithArena(WithRules(WithoutOffers(files))));
+    public static ConfigFiles Complete(ConfigFiles files) => WithPower(WithArena(WithRules(WithoutOffers(WithoutPass(files)))));
+
+    /// <summary>The steps of the pass are as far apart as the missions of /config let them be. A test with its own missions has no pass, unless it brings that too.</summary>
+    private static ConfigFiles WithoutPass(ConfigFiles files)
+    {
+        if (files.Text("missions") == Shipped.Text("missions") || (files.Text("pass") != Shipped.Text("pass") && files.Text("pass") != Quiet.Text("pass"))) return files;
+        var pass = ConfigLoader.Parse(Shipped, "pass");
+        pass["seasons"] = new JArray();
+        return files.With("pass", pass.ToString());
+    }
 
     /// <summary>A test that brings heroes of its own is not about their budget (T-146): each gets a line that fits.</summary>
     public static ConfigFiles WithPower(ConfigFiles files) => PowerLines.Fitting(files, "a test wrote this kit");

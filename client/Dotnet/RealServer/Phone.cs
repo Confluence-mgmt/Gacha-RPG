@@ -23,6 +23,7 @@ using Game.MoveAccount;
 using Game.Net;
 using Game.Net.Tests;
 using Game.News;
+using Game.Pass;
 using Game.PlayerNameScreen;
 using Game.Purchases;
 using Game.Quests;
@@ -87,6 +88,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     private readonly GrpcChannel _channel;
     private readonly List<Screen> _screens = [];
     private readonly NewsWatch _news;
+    private readonly PassWatch _pass;
     private readonly LinkWatch _links;
     private readonly PurchaseFlow _purchases;
     private readonly FileHandOver _files;
@@ -162,6 +164,8 @@ public sealed class Phone : IMenuGlass, IDisposable
         _links = new(() => account, new(In("move-account"), Report));
         _news = new(new(In("news"), Report), () => .5f);
         NewsPlaces.Bring(_news);
+        _pass = new(() => .5f);
+        MenuPlaces.Add(PassPlaces.Pass(_pass));
         _fights = new(new(In("taps"), Report), "1.0", work => Task.FromResult(work()));
         QuestFight.GoOn = (desk, battle, order) => _fights.GoOnAsync(desk, battle, order);
         QuestFight.Over = _fights.Over;
@@ -386,6 +390,7 @@ public sealed class Phone : IMenuGlass, IDisposable
             _money.Tick(ms, Desk);
             _links.Tick(ms, Desk);
             _news.Tick(ms, Desk);
+            _pass.Tick(ms, Desk);
         }
         Owe(seconds);
         if (_owed >= 5) Flush();

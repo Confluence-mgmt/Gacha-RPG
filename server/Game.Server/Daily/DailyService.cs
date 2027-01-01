@@ -11,7 +11,8 @@ using Npgsql;
 namespace Game.Server.Daily;
 
 public sealed class DailyService(
-    NpgsqlDataSource database, ChangeHandler changes, DailyBook book, DailyStore store, PlayerMissions missions, PlayerBox box, IPlayerUnlocks unlocks)
+    NpgsqlDataSource database, ChangeHandler changes, DailyBook book, DailyStore store, PlayerMissions missions, PlayerBox box, IPlayerUnlocks unlocks,
+    IEnumerable<IMissionClaims> listeners)
     : PlayerServiceBase<IDailyService>(changes), IDailyService
 {
     public async UnaryResult<DailyInfo> GetDaily()
@@ -75,6 +76,7 @@ public sealed class DailyService(
                 var other => new InvalidOperationException($"A claim refused with {other}"),
             };
         await store.SaveAsync(change, state.Missions, done.After, state.Now, request);
+        foreach (var listener in listeners) await listener.ClaimedAsync(change, MissionClaims.Between(state.Missions, done.After), state.Now);
         return Reply(await box.GiveAsync(change, request, call, book.Gifts(done.Gets)), state with { Missions = done.After });
     });
 

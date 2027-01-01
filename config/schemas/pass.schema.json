@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "pass.json",
+  "description": "The pass: seasons with a beginning and an end, and a list of steps with a free and a paid reward each (T-231). Points come from every mission in missions.json whose reward is claimed, by its period, so a new mission counts without a line here. What is held against the other files: tools/validator/PassCheck.cs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules", "seasons", "steps"],
+  "definitions": {
+    "reward": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "count"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["material", "currency"], "description": "Only what is counted: a piece of equipment could go to the mail, and a unit needs Luck" },
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+      }
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pointsPerMission", "pointsPerStep"],
+      "properties": {
+        "pointsPerMission": {
+          "type": "object",
+          "description": "For each mission whose reward is claimed while the season runs, by its period. A mission for a whole list is one that is there once",
+          "additionalProperties": false,
+          "required": ["daily", "weekly", "once"],
+          "properties": {
+            "daily": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "weekly": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "once": { "type": "integer", "minimum": 0, "maximum": 1000 }
+          }
+        },
+        "pointsPerStep": { "type": "integer", "minimum": 1, "maximum": 10000 }
+      }
+    },
+    "seasons": {
+      "type": "array",
+      "minItems": 0,
+      "description": "In the order of time, one at a time. None: there is no pass. Never take one out: what somebody has reached in it can still be taken after its end",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "startsAt", "endsAt"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 40, "description": "The points of players are kept under it. Never use it again" },
+          "startsAt": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$", "description": "UTC, at the hour at which a day of the game begins" },
+          "endsAt": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$", "description": "UTC. The first moment after it" }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The same for every season. Changed rewards also hold for those that wait. What was taken stays taken: it is kept by the number of the step",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["free", "paid"],
+        "properties": {
+          "free": { "$ref": "#/definitions/reward" },
+          "paid": { "$ref": "#/definitions/reward", "description": "Nobody can buy this row before the shop opens (T-127). No crystals (tools/validator), and nothing that cannot be had without money (PassConfigTests)" }
+        }
+      }
+    }
+  }
+}

@@ -84,6 +84,7 @@ namespace Game.Config
             builder.Append(files.Text("power") == null ? new List<HeroPower>() : Rows<HeroPower>(files, "power", "heroes"));
             builder.Append(Rows<Flag>(files, "flags", "flags"));
             builder.Append(files.Text("news") == null ? new List<NewsItem>() : Rows<NewsItem>(files, "news", "news"));
+            builder.Append(files.Text("pass") == null ? new PassContent[0] : WholeIfNew<PassContent>(files, "pass", "rules"));
             return new GameConfig(files.Version, files.OfFights().Version, new MemoryDatabase(builder.Build()));
         }
 

@@ -39,6 +39,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Linking"] = "Linking an account to Apple or Google. Signing in on a new phone and locking out a lost one stay open",
         ["Matching"] = "Raids with strangers: the line for them",
         ["Packs"] = "Daily crystals of the Monthly Card and the ticket of the Starter Pack. What was paid waits until it is on again",
+        ["Pass"] = "The pass: taking its rewards. Points from missions still count",
         ["PlayerNames"] = "Names of players: choosing and changing one",
         ["Progress"] = "The first session and what it gives",
         ["Purchases"] = "Buying with money: new purchases. What was paid still arrives",
