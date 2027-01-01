@@ -218,6 +218,19 @@ class Play(unittest.TestCase):
                 self.assertRegex(taps, rf"{tried} +the card, up +Lesson 2  ->  Between 2"); self.assertNotIn("Hero/u08", taps)
                 self.assertTrue(list((out / "pictures").glob("*first-fight-is-over.png")))
 
+    def test_a_first_fight_after_which_nothing_comes_is_red(self):
+        """Four ways to be stuck once the lessons are done. The first session goes the same way."""
+        stuck = {
+            "the fight never ends": {"Auto": {"fight": first_days()["Auto"]["fight"]}},
+            "a window about trouble": {"Auto": first_days()["Auto"] | {"wait": "Trouble"}, "Trouble": {"ways": {"Again": None}}},
+            "an empty page": {"Won": {}},
+            "it is over and stays": {"Auto": first_days()["Auto"] | {"wait": "Over"}, "Over": {"fight": first_days()["Auto"]["fight"] | {"over": True}}},
+        }
+        for script, name in [*(("first_fight", name) for name in stuck), ("first_session", "an empty page")]:
+            with self.subTest(script=script, name=name):
+                green, report, *_ = self.play(first_days() | stuck[name], script=script)
+                self.assertFalse(green, report); self.assertIn("DEAD END", report)
+
     def test_a_page_with_nothing_on_it_is_one(self):
         pages = first_days(); pages["Portal"]["ways"] = {}
         green, report, *_ = self.play(pages)
