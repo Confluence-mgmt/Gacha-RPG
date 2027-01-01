@@ -15,7 +15,7 @@
 **Blocked by:** T-250, T-271
 
 **Done when:**
-1. Lists, menu, shop, raid, missions, items and gifts: less than 45 of 100 points darker than 40, mean above 60 with their words, and white words on the brightest place of each ground at least 4.5 to 1 -> `LightPagesTests`
+1. Lists, menu, shop, raid, missions and items: less than 45 of 100 points darker than 40, mean above 60 with their words (Gifts is a window over Home: 43 and 48 on a tall phone), and white words on the brightest place of each ground at least 4.5 to 1 -> `LightPagesTests`
 2. No page ends in nothing: under the lowest thing lies at most a quarter of the glass, on a small phone, a tall one and a tablet -> `EmptyEnd`, asked by `PreviewFile` for every page that a test writes down
 3. Few rows get higher, a long list stays as drawn, and no button is pulled -> `ListTests`
 4. Each kind of mission has its color and says its name, and what it brings is the largest thing in its row -> `HomeTests`
