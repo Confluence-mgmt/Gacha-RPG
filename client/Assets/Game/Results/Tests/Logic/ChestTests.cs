@@ -646,6 +646,9 @@ namespace Game.Results.Tests
             public Func<UnitSums[], UnitSums[]>? Sums { get; set; }
             public FightResult Kept { get; private set; } = null!;
 
+            /// <summary>The pages take it for a win of this stage. Null: the one that was fought.</summary>
+            public string? As { get; set; }
+
             public void Fight()
             {
                 if (Calls.Says == BattleResult.Lost)
@@ -665,6 +668,7 @@ namespace Game.Results.Tests
                 Kept = AfterTheFight.Keeper.Of(SignIn.Player)!;
                 if (Books) Menu.Player.Units.Single(u => u.Id == Kept.Team[2]).Level = 5;
                 if (Sums != null) AfterTheFight.Keeper.Keep(Kept = new FightResult(Kept.Player, Kept.Stage, Kept.Team, Kept.End, Sums(Kept.Units), Kept.UntilMs, Kept.WithinMs));
+                if (As != null) AfterTheFight.Keeper.Keep(Kept = new FightResult(Kept.Player, As, Kept.Team, Kept.End, Kept.Units, Kept.UntilMs, Kept.WithinMs));
                 Menu.ComeBack();
             }
 

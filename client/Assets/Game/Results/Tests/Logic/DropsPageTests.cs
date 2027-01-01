@@ -41,7 +41,7 @@ namespace Game.Results.Tests
         public void BothPagesSayTheSameGold([Values(0, 1, 2)] int size, [Values] bool isFirst, [Values] bool withGoals)
         {
             var (name, glass) = PaperMenu.Glasses[size];
-            using var at = new ChestTests.Stand(glass);
+            using var at = new ChestTests.Stand(glass) { As = "s1_5" };
             at.Calls.Own = new[] { Thing("gold", 1000, DropKind.Currency), Thing("xp_small", 2) };
             at.Calls.Luck = new[] { Thing("gold", 200, DropKind.Currency) };
             at.Calls.Also = reply =>
@@ -59,6 +59,7 @@ namespace Game.Results.Tests
             at.Menu.Pass(6000);
             EverythingIsOnTheGlass(at.Menu, glass, "on " + name);
             Assert.AreEqual(isFirst || withGoals, at.Menu.Has("More"));
+            if (isFirst || withGoals) Assert.AreEqual(PaperMenu.Words.Text(!isFirst ? TextIds.BesideGoals : withGoals ? TextIds.BesideBoth : TextIds.Beside), at.Menu.Part("More").Text);
             long Of(string row) => Enumerable.Range(0, 5).Where(i => at.Menu.Has(row + i)).Sum(i =>
             {
                 Assert.IsTrue(at.Menu.Tap(row + i), row + i);
@@ -77,7 +78,7 @@ namespace Game.Results.Tests
         public void TheFirstWinIsNamed(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
-            using var at = new ChestTests.Stand(glass);
+            using var at = new ChestTests.Stand(glass) { As = "s1_5" };
             at.Calls.Own = new[] { Thing("xp_small", 3), Thing("gold", 1000, DropKind.Currency), Thing("eq_worn_storm_glass", 1, DropKind.Equipment) };
             at.Calls.Luck = Array.Empty<DropThing>();
             at.Calls.Also = reply => reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "gold", Count = 1500 }).Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "enhance_small", Count = 3 }).ToArray();
@@ -85,6 +86,7 @@ namespace Game.Results.Tests
             at.Menu.Pass(6000);
             Assert.AreEqual("x1,000", at.Menu.Part("Drop/1/Count").Text);
             CollectionAssert.Contains(at.Menu.Pieces.Select(p => p.Text), "x1,500");
+            Assert.AreEqual("First win and goals", at.Menu.Part("More").Text);
             Assert.Less(at.Menu.Place("Name/2").Bottom, at.Menu.Place("More/Band").Y, "over it on " + name);
             at.Menu.WritePieces("Results-first-win", name);
         }
