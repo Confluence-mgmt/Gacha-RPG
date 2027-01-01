@@ -101,7 +101,7 @@ namespace Game.Effects
         /// </summary>
         public int Big { get; set; } = -1;
 
-        internal const float StepsBack = 6;
+        public const float StepsBack = 6;
         private const float BesideTheBig = .55f;
         private float _bigness;
         private double _bigAt;

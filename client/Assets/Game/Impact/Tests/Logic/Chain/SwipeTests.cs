@@ -240,7 +240,8 @@ namespace Game.Impact.Tests
                 if (stage.Show.CutIn.IsOn && !was) times++;
                 was = stage.Show.CutIn.IsOn;
             }
-            Assert.That((started, times), Is.EqualTo((true, 1)));
+            Assert.That(started, Is.True);
+            Assert.That(times, Is.EqualTo(1));
         }
 
         /// <summary>Who swipes again at a hero who waits already sees no second cut-in: four heroes swiped twice are four cut-ins.</summary>
