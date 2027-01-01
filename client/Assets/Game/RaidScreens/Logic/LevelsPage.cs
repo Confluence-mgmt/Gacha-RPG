@@ -77,7 +77,7 @@ namespace Game.RaidScreens
                 }
                 var row = Stages.Row(Desk, RoomPlaces.StageOf(Desk, level.Raid));
                 var dear = row != null && Stages.Cost(Desk, row) > Desk.Player.EnergyAt(Desk.Now).Points;
-                yield return Make.Part("Go/" + i, "icon-button", "list", 904, y + 22, 132, 124, e =>
+                yield return Make.Part("Go/" + i, "icon-button", "list", 912, y + 22, 126, 124, e =>
                 {
                     (e.Icon, e.Text, e.Tint) = ("raid", words.Text(TextIds.Go), row == null || dear ? "off" : number == _info.Levels.Length ? "danger" : "support");
                 });

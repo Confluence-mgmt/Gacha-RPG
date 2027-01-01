@@ -30,6 +30,8 @@ Of many, each runs by in 0.35 s, one of 5 stars or more stops the run and the po
 Skip stops only at a new 5-star and at every Ascended. `RevealPopUp` moves the same parts all the time, so nothing is built while it is open.
 A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; without one there is none.
 
+- **All of them at the end** come .06 s apart, each from 115% to 100% in .12 s, the best one last with a thin ring (`RevealPopUp.Apart`). Until it stands a tap only shows all, so a
+  hurried finger never pulls again. With "Less shaking" they simply stand there. The numbers are our own judgement.
 - **Under the finger**: the crystal is pulled down 400 units, the ring makes a third of a turn, its eight jewels light up one by one. Let go
   before, and it turns back. A tap, or the button, does the same by itself in 0.35 s.
 - **Told without color**: three, four or five rings of light. An Ascended one has five, and the portal tears the air open to both sides.

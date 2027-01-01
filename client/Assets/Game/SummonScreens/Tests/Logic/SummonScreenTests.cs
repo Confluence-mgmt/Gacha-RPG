@@ -162,7 +162,7 @@ namespace Game.SummonScreens.Tests
         }
 
         /// <summary>
-        /// The pages of a banner: the hero painted as high as the stage, then Skill, Arts, True Arts and Super Arts played one after the other with their names, each after its cut-in when somebody
+        /// The pages of a banner: the hero painted as high as the stage, then his four moves played one after the other with their names, each after its cut-in when somebody
         /// brings one (T-217). Who plays has no painting in front of it, and the note that it is one is not there either.
         /// </summary>
         [Test]
