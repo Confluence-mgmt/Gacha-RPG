@@ -12,7 +12,7 @@ namespace Game.Town
     /// <summary>What can be made, as the server lists it. A tap opens one with its price; nothing is made from the list.</summary>
     public sealed class ForgePage : MenuPage
     {
-        private const float First = 842;
+        private const float First = 858;
         private readonly LongList _list = new LongList("Recipe", 1, new Box(60, First, 960, 150), 0, 166);
         private RecipeLook[]? _recipes;
 
@@ -20,7 +20,8 @@ namespace Game.Town
 
         public override IEnumerable<Element> Parts()
         {
-            yield return Make.Part("Smithy", "art", "top", 60, 498, 960, 320, e => e.Art = "banner_tools");
+            yield return Make.Part("Smithy/Frame", "panel", "top", 50, 492, 980, 340);
+            yield return Make.Part("Smithy", "art", "top", 60, 502, 960, 320, e => e.Art = "banner_tools");
             if (_recipes == null)
             {
                 for (var i = 0; i < 4; i++) yield return Make.Part("Coming " + i, "list-row", "list", 60, First + 166 * i, 960, 150, e => (e.Text, e.State) = ("", State.Loading));

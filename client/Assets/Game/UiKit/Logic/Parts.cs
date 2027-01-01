@@ -373,7 +373,7 @@ namespace Game.UiKit
                 p.Picture("/Icon", b.Part((b.Width - size) / 2, 6, size, size), e.Art!, p.Dull ? "off" : "", "art");
             }
             else p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
-            if (itself || p.Walks) p.Icon("/Kind", itself ? b.Part(7, b.Height - (b.Width > b.Height * 1.3f ? 90 : 49), 40, 40) : p.NoRoom, e.Icon ?? "blade", "buttonIcon", "mark");
+            if (itself || p.Walks) p.Icon("/Kind", itself ? b.Part(14, b.Height - (b.Width > b.Height * 1.3f ? 90 : 52), 36, 36) : p.NoRoom, e.Icon ?? "blade", "buttonIcon", "mark");
             p.Word("/Name", b.Part(8, b.Height - 50, b.Width - 16, 42), e.Text, waiting ? "smallQuiet" : "small");
             if (e.Form == "battle")
             {
