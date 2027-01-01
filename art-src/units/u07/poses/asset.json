@@ -1,0 +1,48 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u07",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "brace": {
+   "from": "art-src/units/u07/still/motion_brace/level-0-1/generated.png",
+   "sha256": "292c7c8e8f81a6b2d1cf0b75672d0e0d82350370d8f3b67e9b9f648f0bdfc0a5",
+   "file_sha256": "f4957cf41177d2cb1bf83868a2eebc82d07daae6922bb3aac7fef90b84662ec9",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 137 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ]
+  },
+  "slam": {
+   "from": "art-src/units/u07/still/motion_slam/level-0-1/generated.png",
+   "sha256": "0a9b010b1ce0bb433505df6525431eb1c8582f97f97c45101017a7282c25b171",
+   "file_sha256": "01f460f251edc83191361df19b0c4f56c8dd620d8f2a4188982b912e9ef0d776",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 142 px high from sole to the top of the head, the still 147. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 256 x 256 cells, the still was sent with 320 x 320. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ]
+  }
+ }
+}

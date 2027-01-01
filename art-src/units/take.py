@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import by_code, poses
 ROOT = by_code.ROOT
 CELL_OFF = .06      # of a cell: another size of the cells is another size of him (docs/MOTION.md)
-FACE = 6            # pixels round the face of by_code.py, for face.py
+SURE = .08          # so near his hair has to come when the cells have another size
 
 
 HEADS = dict(u07=(150, 149, 215, 200))      # where by_code.py names no head
@@ -61,7 +61,9 @@ def take(unit, pose, picture, lift=0, x=None):
         if ran.returncode: raise SystemExit(f"{unit} {pose}: {(ran.stderr or ran.stdout).strip()[-700:]}")
         a = np.asarray(Image.open(out).convert("RGBA")).copy()
     said = re.search(r"cells of ([\d.]+) x ([\d.]+) px", ran.stdout); cell, want = [float(v) for v in said.groups()], 2048 / still.shape[0]
-    if max(abs(c - want) for c in cell) > CELL_OFF: raise SystemExit(f"{unit} {pose}: cells of {cell[0]} x {cell[1]}, not {want}. He was drawn in another size: throw it away")
+    if max(abs(c - want) for c in cell) > CELL_OFF:       # how large a square was painted says nothing by itself: so many squares he is tall, that is his size (R75)
+        size = poses.hair(a, still, by_code.HEROES[unit].head or HEADS[unit]) if by_code.HEROES[unit].head or unit in HEADS else None
+        if size is None or abs(size - 1) > SURE: raise SystemExit(f"{unit} {pose}: cells of {cell[0]} x {cell[1]}, not {want}, and his hair is {size} of that in the still. He was drawn in another size: throw it away")
     clean = without_crumbs(a); gone = int((a[..., 3] > 0).sum() - (clean[..., 3] > 0).sum())
     how = "said in the brief"
     if x is None: x, how = boots(clean, still), "by the colors of his boots"
