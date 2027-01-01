@@ -22,6 +22,10 @@ RAW = re.compile(r"\.(resS|resource)$")
 # bytes have none, but the points of our own public pictures, 588 MB, have two to three of password-value and password-in-address (banner_c1_1.png), and the first real app was stopped for one (run 53118222194).
 # So they say nothing in those files. Every other rule does, and the login is looked for in every form and every byte there too.
 GUESSES = ("password-value", "password-quoted", "password-in-address", "generic-api-key")
+# A file is not raw because of its name alone, and what lies near a find does not tell: about one place in five of our own pictures looks like text there, up to 100% readable. All of the file does.
+# Our pictures together are 46% readable (1 January 2027), a text is all of it. One picture alone, sea.png, has 97%: if it ever lay alone in a file, a guess in it would stop the hand-over, which is the safe side.
+MOST_READABLE = 0.9
+READABLE = bytes(range(32, 127)) + b"\t\n\r"
 FOUND = re.compile(r"^(\S+), line \d+: ([\w-]+): ")
 X86_64 = 62  # e_machine of ELF
 
@@ -59,6 +63,13 @@ def unitys(files, folder):
     return out
 
 
+def is_raw(name, data):
+    """Only pictures, meshes, sound or films: by its name, and by all that is in it."""
+    if not RAW.search(name): return False
+    bytes_there = data.translate(None, b"\0")  # what is clear in a picture is zero, and so is every second byte of a text with two bytes for a letter
+    return len(bytes_there.translate(None, READABLE)) > (1 - MOST_READABLE) * len(bytes_there)
+
+
 def around(data, find):
     """What kind of bytes lie around a find, so that the log tells at once whether somebody wrote it there. Never the find itself, nor anything of its surroundings but shares."""
     # The search reads the pieces of text one below the other, so a find can go over several of them: the longest one leads to its place.
@@ -85,7 +96,8 @@ def main(folder, target, env):
         inside = [one for name, data in files for one in check_app.contents(name, data)]
         # What is unknown about a find is said like in the other check. Nothing is let through here but Unity's own files.
         said = check_app.keys(inside, env, own, unitys(files, Path(env["UNITY_ROOT"]) / "Editor/Data/PlaybackEngines/LinuxStandaloneSupport"), near=lambda name, find: around(dict(inside).get(name, b""), find))
-        guessed = [one for one in said if (m := FOUND.match(one)) and RAW.search(m[1]) and m[2] in GUESSES]
+        raw = {name for name, data in inside if is_raw(name, data)}
+        guessed = [one for one in said if (m := FOUND.match(one)) and m[1] in raw and m[2] in GUESSES]
         for one in guessed: say(f"let through, a guess among raw pictures, meshes or sound: {one}")
         found = list(faults(files)) + [one for one in said if one not in guessed]
     except check_app.Fault as fault: files, found = [], [str(fault)]
