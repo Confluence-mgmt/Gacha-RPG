@@ -53,7 +53,7 @@ for order in talk:
         say(now({"ways": [{"screen": page, "id": id, "at": spot(i), "text": id, "dull": False, "reached": True} for i, id in enumerate(ways())], "layouts": [], **({"fight": {"tick": picture, **fight}} if fight else {})}))
         continue
     numbers = list(map(float, rest))
-    if kind in ("tap", "swipe") and not (0 <= numbers[0] < width and 0 <= numbers[1] < height): say({"refused": "beside the glass"}); continue
+    if kind in ("tap", "swipe", "drag") and not (0 <= numbers[0] < width and 0 <= numbers[1] < height): say({"refused": "beside the glass"}); continue
     if kind == "clap": beeps.append(picture * step + late * step)
     for i in range({"wait": lambda: math.ceil(numbers[0] / 1000 / step - .001), "clap": lambda: 3}.get(kind, lambda: 4)()): one(kind == "clap")
     if kind == "tap":
@@ -62,7 +62,7 @@ for order in talk:
             if x <= numbers[0] < x + w and y <= numbers[1] < y + h and (to := pages[page]["ways"][id]): page, since = to, 0; break
         else:
             if "fight" in pages[page] and pages[page].get("tap"): page, since = pages[page]["tap"], 0
-    if kind == "swipe" and pages[page].get("swipe"): page, since = pages[page]["swipe"], 0
+    if kind in ("swipe", "drag") and pages[page].get(kind): page, since = pages[page]["swipe"], 0
     say(now({}))
 if film:
     for one_line in film: one_line.close()

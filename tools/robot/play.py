@@ -1,6 +1,6 @@
 """Plays the real app and films it. tools/robot/play.sh calls this; tools/robot/README.md says how to use it and what it cannot show.
 
-  play.sh <folder of game-linux> [--size 1080x1920 | --size all] [--script first_session | --by-hand] [--out <folder>] [--pictures 30] [--no-film]
+  play.sh <folder of game-linux> [--size 1080x1920 | --size all] [--script first_session | --by-hand] [--hand thumb | --hand mouse] [--out <folder>] [--pictures 30] [--no-film]
 
 Exit: 0 green, 1 red: the app did not do what it should, 2 the machine was not ready, which says nothing about the app.
 """
@@ -33,7 +33,7 @@ def by_hand(player, door):
                     order, answer = line.readline().strip(), {}
                     word = order.split(" ")[0]
                     try:
-                        if word not in ("tap", "hold", "swipe", "wait", "look", "end"): raise ValueError("say tap, hold, swipe, wait, look or end")
+                        if word not in ("tap", "hold", "swipe", "drag", "wait", "look", "end"): raise ValueError("say tap, hold, swipe, drag, wait, look or end")
                         if word not in ("look", "end"):
                             player.do(order)
                             if word != "wait": player.wait(300)
@@ -46,7 +46,7 @@ def by_hand(player, door):
     if red: raise red
 
 
-def one(game, size, out, script, pictures, with_film, commit=None, command=None, server=True):
+def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None, command=None, server=True):
     """One run. Returns (green?, folder). commit, command and server are for the tests."""
     width, height = map(int, size.split("x"))
     out.mkdir(parents=True)
@@ -60,7 +60,7 @@ def one(game, size, out, script, pictures, with_film, commit=None, command=None,
         if not hello: raise machines.Broken("the app ended before its first picture: app.log")
         if (hello["width"], hello["height"]) != (width, height): raise machines.Broken(f"the window has {hello['width']}x{hello['height']}, and not {size}")
         made = films.Film(out, hello, *lines[1:]) if with_film else None
-        player = Player(lines[0], out, hello)
+        player = Player(lines[0], out, hello, hand)
         try:
             if made: player.do("clap")
             player.wait(500)
@@ -87,7 +87,7 @@ def one(game, size, out, script, pictures, with_film, commit=None, command=None,
     log = (out / "app.log").read_text(errors="replace") if (out / "app.log").exists() else ""
     faults = list(dict.fromkeys(FAULT.findall(log)))
     if faults and not why: why = f"the app reported {len(faults)} faults, the first: {faults[0][:200]}"
-    report = [f"{'RED' if why else 'GREEN'}  {size}  {script or 'by hand'}", *([why] if why else []), "",
+    report = [f"{'RED' if why else 'GREEN'}  {size}  {script or 'by hand'}, with a {hand}", *([why] if why else []), "",
               f"{player.ms / 1000:.1f} s of the game in {time.monotonic() - began:.0f} s, drawn by {hello.get('device')}", *shown, *(["Film: film.mp4"] if file else []), "Pictures: pictures/, each tap: taps.txt, the app's log: app.log", "",
               f"Faults in the log: {len(faults)}", *("  " + fault[:300] for fault in faults[:40]), "", f"What the kit tells of the pages: {len(player.finds)}", *("  " + find for find in player.finds)]
     (out / "report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
@@ -97,7 +97,7 @@ def one(game, size, out, script, pictures, with_film, commit=None, command=None,
 
 def main():
     words = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    words.add_argument("game", type=Path); words.add_argument("--size", default=SIZES[0]); words.add_argument("--script", default="first_session"); words.add_argument("--by-hand", action="store_true")
+    words.add_argument("game", type=Path); words.add_argument("--size", default=SIZES[0]); words.add_argument("--script", default="first_session"); words.add_argument("--by-hand", action="store_true"); words.add_argument("--hand", choices=("thumb", "mouse"), default="thumb")
     words.add_argument("--out", type=Path); words.add_argument("--pictures", type=int, default=30); words.add_argument("--no-film", action="store_true")
     asked = words.parse_args()
     sizes = SIZES if asked.size == "all" else (asked.size,)
@@ -108,7 +108,7 @@ def main():
         if not (game / "game.x86_64").is_file(): raise machines.Broken(f"there is no game.x86_64 in {game}")
         (game / "game.x86_64").chmod(0o755)  # GitHub's zip forgets it
         machines.install()
-        green = [one(game, size, out / size, None if asked.by_hand else asked.script, asked.pictures, not asked.no_film)[0] for size in sizes]
+        green = [one(game, size, out / size, None if asked.by_hand else asked.script, asked.pictures, not asked.no_film, asked.hand)[0] for size in sizes]
     except (machines.Broken, films.NoFilm) as error: sys.exit(print(f"robot: the machine was not ready, this says nothing about the app: {error}") or 2)
     return 0 if all(green) else 1
 

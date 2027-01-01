@@ -15,7 +15,7 @@ def lesson(p, fight):
     x, y = fight["cards"][fight["lesson"]["column"]]
     now = fight["lesson"]["now"]
     p.picture(f"lesson-{now}")
-    if now == "Arts": p.do(f"swipe {x} {y} {x} {y - SWIPE * p.hello['width'] / 1080:.0f} 150", "the card, up")
+    if now == "Arts": p.swipe(x, y, x, y - SWIPE * p.hello["width"] / 1080, "the card, up")
     else: p.do(f"tap {x} {y}", "the card")
     # If nothing comes of it the lesson waits for ever: that is what the founder met.
     p.until(lambda look: not asks(look) or look["fight"]["lesson"]["now"] != now, what=f"end of the lesson {now}")

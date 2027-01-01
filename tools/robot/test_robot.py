@@ -95,13 +95,13 @@ def first_days():
 
 class Play(unittest.TestCase):
     """play.py against pretend_app.py: everything but the machine and the app itself."""
-    def play(self, pages, script="first_session", with_film=False, door=None):
+    def play(self, pages, script="first_session", with_film=False, door=None, hand="thumb"):
         """(green?, report.txt, taps.txt, the folder)."""
         temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
         folder = Path(temp.name)
         (folder / "pages.json").write_text(json.dumps(pages))
         with contextlib.redirect_stdout(io.StringIO()), unittest.mock.patch.object(play, "DOOR", door or folder / "hand"):
-            green, out = play.one(folder, "108x192", folder / "out", script, 30, with_film, command=[sys.executable, "-I", HERE / "pretend_app.py", folder / "pages.json"], server=False)
+            green, out = play.one(folder, "108x192", folder / "out", script, 30, with_film, hand, command=[sys.executable, "-I", HERE / "pretend_app.py", folder / "pages.json"], server=False)
         return green, (out / "report.txt").read_text(), (out / "taps.txt").read_text(), out
 
     def script(self, steps):
@@ -128,6 +128,13 @@ class Play(unittest.TestCase):
                 self.assertFalse(green)
                 self.assertIn(f'DEAD END: on the page "{page}" nothing leads on or back', report)
                 self.assertTrue((out / "pictures" / re.search(r"Picture: (\S+\.png)", report)[1]).exists())
+
+    def test_a_mouse_that_rests_first_gets_stuck_where_only_a_flick_counts(self):
+        """What most likely happened to the founder in the first fight (T-255). When the game understands a slow pull the same run is green."""
+        green, report, taps, _ = self.play(first_days(), hand="mouse")
+        self.assertFalse(green); self.assertIn('DEAD END: on the page "Lesson 2"', report); self.assertRegex(taps, r"drag 40 150 40 130 600 900 +the card, up")
+        pages = first_days(); pages["Lesson 2"]["drag"] = "Between 2"
+        self.assertTrue(self.play(pages, hand="mouse")[0])
 
     def test_a_page_with_nothing_on_it_is_one(self):
         pages = first_days(); pages["Portal"]["ways"] = {}

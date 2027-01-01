@@ -12,6 +12,7 @@ bash scripts/setup.sh && export PATH=$HOME/.dotnet:$PATH DOTNET_ROOT=$HOME/.dotn
 id=$(gh api repos/Confluence-mgmt/Gacha-RPG/actions/runs/<run>/artifacts --jq '.artifacts[] | select(.name == "game-linux") | .id')
 gh api repos/Confluence-mgmt/Gacha-RPG/actions/artifacts/$id/zip > /tmp/game.zip && unzip -q /tmp/game.zip -d /tmp/game-linux
 bash tools/robot/play.sh /tmp/game-linux                  # the first session, at 1080x1920
+bash tools/robot/play.sh /tmp/game-linux --hand mouse     # presses, rests and pulls slowly, as somebody with a mouse in BlueStacks. Play both
 bash tools/robot/play.sh /tmp/game-linux --size all       # at 1080x1920, 900x1600, 1080x2400 and on a tablet, one after the other
 ```
 
@@ -34,6 +35,7 @@ bash tools/robot/play.sh /tmp/game-linux --by-hand &      # it waits for you, an
 bash tools/robot/hand.sh look                             # a picture of what is there
 bash tools/robot/hand.sh tap 540 1290                     # in points of that picture, from its top left
 bash tools/robot/hand.sh swipe 130 1600 130 1400 150      # from, to, in so many milliseconds
+bash tools/robot/hand.sh drag 130 1600 130 1400 600 900   # as with a mouse: rests for 600 ms, then goes for 900
 bash tools/robot/hand.sh hold 130 1600 800
 bash tools/robot/hand.sh wait 2000                        # of the game's time
 bash tools/robot/hand.sh end                              # now the film is made
@@ -66,7 +68,7 @@ A file beside `first_session.py` with `play(p)`, and `--script <its name>`. `p.t
 
 - **Real speed.** Whether the game stutters, loads too long or gets hot. `report.txt` says how long the machine took, and that is the machine. A real phone is needed.
 - **What lives by a real clock** runs on while the game stands still or is slow, so in the film it looks shorter than on a phone: the wait for an answer of the server, the time limit of a request, and how far a list glides on after a swipe (Unity moves it by its own clock). A list that is pushed and held is right.
-- **How a real thumb feels:** a swipe here is a straight line. Whether it is easy to do, a person has to say.
+- **How a real thumb feels:** a swipe here is a straight line, quick or slow. Whether it is easy to do, a person has to say.
 - **How it sounds on the small speaker of a phone.** What the game plays, and when, is right. So somebody can listen to the film and judge the sounds themselves.
 
 ## Where the app comes from

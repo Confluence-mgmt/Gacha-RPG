@@ -17,6 +17,9 @@ namespace Game.Robot
         /// <summary>x y x y milliseconds: from, to, how long</summary>
         Swipe,
 
+        /// <summary>x y x y milliseconds milliseconds: from, to, how long it rests first, how long the way takes. As somebody with a mouse pulls, or who is not sure yet.</summary>
+        Drag,
+
         /// <summary>milliseconds of the game</summary>
         Wait,
 
@@ -59,11 +62,12 @@ namespace Game.Robot
             if (kind == OrderKind.Look) return new Order(kind, Array.Empty<float>(), rest);
             var numbers = rest.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(w => float.TryParse(w, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && !float.IsNaN(n) && !float.IsInfinity(n) ? n : throw new FormatException("'" + w + "' is no number")).ToArray();
-            var wanted = kind switch { OrderKind.Tap => 2, OrderKind.Hold => 3, OrderKind.Swipe => 5, OrderKind.Wait => 1, _ => 0 };
+            var wanted = kind switch { OrderKind.Tap => 2, OrderKind.Hold => 3, OrderKind.Swipe => 5, OrderKind.Drag => 6, OrderKind.Wait => 1, _ => 0 };
             if (numbers.Length != wanted) throw new FormatException($"{kind} wants {wanted} numbers, and not {numbers.Length}");
             for (var i = 0; i + 1 < wanted && i < 4; i += 2)
                 if (numbers[i] < 0 || numbers[i] >= width || numbers[i + 1] < 0 || numbers[i + 1] >= height) throw new FormatException($"{numbers[i]} {numbers[i + 1]} is beside the glass, which has {width} x {height}");
-            if (wanted is 1 or 3 or 5 && !(numbers[wanted - 1] >= 0 && numbers[wanted - 1] <= LongestMs)) throw new FormatException("so many milliseconds are too many or too few");
+            var times = kind switch { OrderKind.Drag => 2, OrderKind.Hold or OrderKind.Swipe or OrderKind.Wait => 1, _ => 0 };
+            if (numbers.Skip(wanted - times).Any(ms => !(ms >= 0 && ms <= LongestMs))) throw new FormatException("so many milliseconds are too many or too few");
             return new Order(kind, numbers, "");
         }
 
@@ -72,13 +76,15 @@ namespace Game.Robot
         public IReadOnlyList<(FingerStep Step, float X, float Y)> Finger(float step)
         {
             var n = Numbers;
-            if (Kind is not (OrderKind.Tap or OrderKind.Hold or OrderKind.Swipe)) return Array.Empty<(FingerStep, float, float)>();
+            if (Kind is not (OrderKind.Tap or OrderKind.Hold or OrderKind.Swipe or OrderKind.Drag)) return Array.Empty<(FingerStep, float, float)>();
             var pictures = Math.Max(2, Pictures(Kind == OrderKind.Tap ? TapMs : n[n.Length - 1], step));
-            return Enumerable.Range(0, pictures + 1).Select(i =>
+            var goes = Kind is OrderKind.Swipe or OrderKind.Drag;
+            var rests = Kind == OrderKind.Drag ? Pictures(n[4], step) : 0;
+            return Enumerable.Range(0, rests + pictures + 1).Select(i =>
             {
-                var way = Kind == OrderKind.Swipe ? Math.Min(1, i / (float)(pictures - 1)) : 0;
-                var (x, y) = Kind == OrderKind.Swipe ? (n[0] + (n[2] - n[0]) * way, n[1] + (n[3] - n[1]) * way) : (n[0], n[1]);
-                return (i == 0 ? FingerStep.Down : i == pictures ? FingerStep.Up : Kind == OrderKind.Swipe ? FingerStep.Moves : FingerStep.Rests, x, y);
+                var way = goes ? Math.Max(0, Math.Min(1, (i - rests) / (float)(pictures - 1))) : 0;
+                var (x, y) = goes ? (n[0] + (n[2] - n[0]) * way, n[1] + (n[3] - n[1]) * way) : (n[0], n[1]);
+                return (i == 0 ? FingerStep.Down : i == rests + pictures ? FingerStep.Up : goes && i > rests ? FingerStep.Moves : FingerStep.Rests, x, y);
             }).ToArray();
         }
 

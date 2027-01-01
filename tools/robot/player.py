@@ -13,8 +13,8 @@ class Red(Exception):
 
 
 class Player:
-    def __init__(self, line, folder, hello, by_hand=False):
-        self.stream, self.folder, self.hello, self.by_hand = line.makefile("rw", encoding="utf-8", newline="\n"), Path(folder), hello, by_hand
+    def __init__(self, line, folder, hello, hand="thumb"):
+        self.stream, self.folder, self.hello, self.hand = line.makefile("rw", encoding="utf-8", newline="\n"), Path(folder), hello, hand
         (self.folder / "pictures").mkdir(exist_ok=True)
         self.taps = open(self.folder / "taps.txt", "a", encoding="utf-8")
         self.number, self.ms, self.page, self.finds, self.measured = 0, 0, "", [], set()
@@ -108,6 +108,11 @@ class Player:
         self.press(way)
         self.wait(300)
         return way
+
+    def swipe(self, x, y, to_x, to_y, words=""):
+        """A thumb flicks. A mouse, as in BlueStacks, presses, rests and then pulls slowly, and the game has to understand both."""
+        ends = f"{x:.0f} {y:.0f} {to_x:.0f} {to_y:.0f}"
+        self.do(f"swipe {ends} 150" if self.hand == "thumb" else f"drag {ends} 600 900", words)
 
     # ---- what the kit can tell
 

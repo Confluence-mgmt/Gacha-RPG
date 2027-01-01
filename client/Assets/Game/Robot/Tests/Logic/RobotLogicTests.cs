@@ -35,6 +35,18 @@ namespace Game.Robot.Tests
             Assert.AreEqual(1400, finger[finger.Count - 2].Y, "it is there before it lets go, or the game never sees the end of the way");
         }
 
+        /// <summary>Press, wait, pull: a mouse does that, and a thumb that is not sure.</summary>
+        [Test]
+        public void ADragRestsBeforeItGoes()
+        {
+            var finger = Read("drag 130 1600 130 1400 600 900").Finger(Step);
+            Assert.AreEqual(18 + 27 + 1, finger.Count);
+            Assert.AreEqual(FingerStep.Down, finger[0].Step);
+            Assert.IsTrue(finger.Skip(1).Take(18).All(f => f.Step == FingerStep.Rests && f.Y == 1600));
+            Assert.IsTrue(finger.Skip(19).Take(26).All(f => f.Step == FingerStep.Moves));
+            Assert.AreEqual((FingerStep.Up, 130f, 1400f), finger[finger.Count - 1]);
+        }
+
         [Test]
         public void AWaitLastsInTheTimeOfTheGame()
         {
@@ -56,6 +68,8 @@ namespace Game.Robot.Tests
         [TestCase("tap NaN 5")]
         [TestCase("swipe 1 1 1 1920 100")]
         [TestCase("hold 1 1 -5")]
+        [TestCase("drag 1 1 1 1 -5 5")]
+        [TestCase("drag 1 1 1 1 5")]
         [TestCase("wait 9999999")]
         public void WhatIsNoOrderIsRefused(string line) => Assert.Throws<FormatException>(() => Read(line));
     }
