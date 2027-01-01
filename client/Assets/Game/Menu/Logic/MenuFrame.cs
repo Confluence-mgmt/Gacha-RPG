@@ -57,7 +57,7 @@ namespace Game.Menu
         internal static ScreenLayout Page(MenuDesk desk, MenuPage page)
         {
             var parts = new List<Element>();
-            if (page.Ground is { } ground) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (ground == MenuPage.QuietGround ? BannerArt.GroundOf(page.On?.Look.HueOf(page.GetType().Name)) : ground, "cover")));
+            if (page.Ground is { } ground) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (ground == MenuPage.QuietGround ? GroundOf(page) : ground, "cover")));
             if (page.Title != null && page.Foot == MenuFoot.Quests) parts.Add(Make.Part(Title, "name-plate", "top", 225, 190, 630, 90, e => (e.Text, e.Role) = (page.Title, "title")));
             else if (HasStillPlate(page)) parts.Add(Make.Room("Title/Room", "top", 395, 84)); // the plate itself stands still
             var own = page.Parts().ToArray();
@@ -76,6 +76,7 @@ namespace Game.Menu
                 // A banner could be only a picture. The arrow of a row says that it leads somewhere.
                 parts.Add(Make.Part(Lead + "/Go", "art", Placing.List, lead.Rect.Right - 82, lead.Rect.MiddleY - 28, 56, 56, e => (e.Art, e.Tint) = ("icon_next", lead.Tint == "off" ? "off" : "ready")));
             }
+            foreach (var e in parts.Where(e => Parts.IsWindow(e))) e.Art ??= GroundOf(page);
             Soften(desk, page, parts);
             if (page.HasBack) parts.Add(Make.Part(Back, "second-button", "over", 16, 1909, 212, 112, e => (e.Text, e.Form) = (desk.Words.Text(TextIds.Back), "back")));
             if (page.Main != null) parts.Add(Make.Part(Main, "main-button", "over", 300, 1892, 480, 132, e =>
@@ -83,7 +84,7 @@ namespace Game.Menu
                 e.Text = page.AsksAgain ? desk.Words.Text(TextIds.Retry) : page.Main;
                 if (!page.MainReady && !page.AsksAgain) e.Tint = "off";
             }));
-            return new ScreenLayout(page.GetType().Name, parts);
+            return new ScreenLayout(page.GetType().Name, parts) { MostStretch = page.MostStretch };
         }
 
         /// <summary>
@@ -100,11 +101,14 @@ namespace Game.Menu
 
         private const float LeadHigh = 234, LeadAir = 40;
 
+        /// <summary>The place that such a banner would lead to. Null: there is none, or it is not open.</summary>
+        public static MenuPlace? LeadPlace(MenuDesk desk, string to) =>
+            desk.Player.Loaded && MenuPlaces.FindThere(to) is { } place && desk.WhyNot(place) == null && !desk.Player.Progress.Unlocks.Any(u => u.What == Leads[to].Needs && !u.Open) ? place : null;
+
         /// <summary>The banner under a short list. Null: the list is long enough, still on its way, or nothing is open there.</summary>
         private static Element? LeadOf(MenuDesk desk, MenuPage page, List<Element> parts)
         {
-            if (page.LeadsTo is not { } to || !desk.Player.Loaded || MenuPlaces.FindThere(to) is not { } place || desk.WhyNot(place) != null) return null;
-            if (desk.Player.Progress.Unlocks.Any(u => u.What == Leads[to].Needs && !u.Open)) return null;
+            if (page.LeadsTo is not { } to || LeadPlace(desk, to) is not { } place) return null;
             var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).ToArray();
             if (rows.Length == 0 || rows.Any(e => e.State == State.Loading)) return null;
             var end = parts.Where(e => e.At == "bottom").Select(e => e.Rect.Y).Min();
@@ -184,16 +188,20 @@ namespace Game.Menu
 
         private static bool HasStillPlate(MenuPage page) => page.Title != null && page.Foot != MenuFoot.Quests && page.Way == Way.Page;
 
+        /// <summary>The painted ground of the part of the app that a page belongs to.</summary>
+        public static string GroundOf(MenuPage page) => BannerArt.GroundOf(page.On?.Look.HueOf(page.GetType().Name));
+
         private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2, e.Tint) = (page.Title, page.TitleCount, page.On?.Look.HueOf(page.GetType().Name) is { Length: > 0 } hue ? hue : null));
 
         /// <summary>A pop-up lies over a dark sheet, which takes every tap beside it. Nobody is ever locked in: it always has a Close.</summary>
         internal static ScreenLayout PopUp(MenuDesk desk, MenuPopUp popUp)
         {
             var parts = popUp.Parts().Prepend(Make.Part("Shade", "scrim", "fill", 0, 0, 1080, 2340)).ToList();
+            foreach (var e in parts.Where(e => Parts.IsWindow(e))) e.Art ??= GroundOf(desk.Page ?? popUp);
             popUp.FrameCloses = popUp.HasClose && parts.All(e => e.Id != Close);
             Soften(desk, popUp, parts);
             if (popUp.FrameCloses) parts.Add(Make.Part(Close, "second-button", "bottom", 330, 1893, 420, 112, e => e.Text = desk.Words.Text(TextIds.Close)));
-            return new ScreenLayout(popUp.GetType().Name, parts);
+            return new ScreenLayout(popUp.GetType().Name, parts) { MostStretch = popUp.MostStretch };
         }
 
         private static IEnumerable<Element> QuestBar(MenuDesk desk)

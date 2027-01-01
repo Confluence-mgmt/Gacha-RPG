@@ -28,6 +28,7 @@ namespace Game.Quests
         public override bool HasBack => false;
         public override string? Title => Desk.Words.Text(TextIds.Exploring);
         public override string? LeadsTo => "Raid";
+        public override float MostStretch => 1.9f;
 
         public override async Task LoadAsync()
         {

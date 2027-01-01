@@ -26,6 +26,14 @@ namespace Game.UiKit
         /// <summary>A picture keeps its shape too, unless it covers its place or is a plate that words stand on (form "plate", with a line under slice).</summary>
         public static bool Grows(Element e) => !Fixed.Contains(e.Part) && (e.Part != "art" || e.Form == "cover" || e.Form == "plate");
 
+        /// <summary>It gets higher in a short list: rows, banners, words and plates. What a finger presses keeps its shape, and a line stays thin.</summary>
+        internal static bool Fills(Element e) => Grows(e) && !Pressed.Contains(e.Part);
+
+        /// <summary>Of those, what is pulled. The banner of a place puts its words and its hero where they belong at every height.</summary>
+        internal static bool IsPulled(Element e) => Fills(e) && !(e.Part == "banner-card" && e.Form == "place");
+
+        private static readonly HashSet<string> Pressed = new HashSet<string>(StringComparer.Ordinal) { "main-button", "second-button", "danger-button", "tab", "name-plate", "timer-flag", "currency-chip", "progress-bar", "star-row" };
+
         /// <summary>A grid of cards has nothing to win: its words lie on pictures.</summary>
         public static bool ListGrows(ScreenLayout layout) => !layout.Elements.Any(e => e.At == Placing.List && e.Part.EndsWith("-card", StringComparison.Ordinal) && e.Rect.Width < 220);
 

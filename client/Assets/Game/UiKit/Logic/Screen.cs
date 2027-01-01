@@ -134,6 +134,9 @@ namespace Game.UiKit
         public string Name { get; }
         public IReadOnlyList<Element> Elements { get; }
 
+        /// <summary>A list that ends long before its room does gets higher rows, up to so many times as high as drawn, so that no page ends in nothing (T-273). 1: as drawn. A list that goes on is never touched.</summary>
+        [JsonIgnore] public float MostStretch { get; set; } = 1;
+
         /// <summary>words: what {name:arts} and {text:boot.title} stand for. The words themselves live in strings/ only.</summary>
         public static ScreenLayout Parse(string json, Func<string, string, string> words)
         {
@@ -209,8 +212,15 @@ namespace Game.UiKit
             _fieldEnd = layout.Elements.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight - DrawnBelow).Min();
             _listEnd = layout.Elements.Where(e => e.At == List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
             _floor = layout.Elements.Where(e => e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight).Min();
+            var rows = layout.Elements.Where(e => e.At == List && e.Rect.Width > 1).ToArray();
+            _firstRow = rows.Select(e => e.Rect.Y).DefaultIfEmpty(_fieldTop).Min();
+            _rowsTaller = letters > 1 && Larger.ListGrows(layout) ? letters : 1;
+            if (layout.MostStretch > 1 && rows.Length > 0 && Larger.ListGrows(layout))
+            {
+                float first = _fieldTop + (_firstRow - _fieldTop) * _rowsTaller, room = _fieldEnd + Down - Up - Air - first;
+                _stretch = Math.Max(1, Math.Min(layout.MostStretch, room / Math.Max(1, (_listEnd - _firstRow) * _rowsTaller)));
+            }
             if (letters <= 1) return;
-            ListTaller = Larger.ListGrows(layout) ? letters : 1;
             _middleTaller = MiddleRoom(layout, letters);
             _rooms = Larger.Rooms(layout);
         }
@@ -257,8 +267,9 @@ namespace Game.UiKit
         /// <summary>How far a finger can push the list up.</summary>
         public float ListWay => Math.Max(0, Listed(_listEnd) + Up + Air - Window.Bottom);
 
-        /// <summary>How many times as high as drawn a list is, for larger words.</summary>
-        public float ListTaller { get; } = 1;
+        /// <summary>How many times as high as drawn a list is: for larger words, and while it is short.</summary>
+        public float ListTaller => _rowsTaller * _stretch;
+        private readonly float _rowsTaller = 1, _stretch = 1, _firstRow;
         private readonly float _middleTaller = 1;
         private readonly Dictionary<string, Box>? _rooms;
 
@@ -271,11 +282,11 @@ namespace Game.UiKit
             return box.Part(room.X - drawn.X, (room.Y - drawn.Y) * down, room.Width, room.Height * down);
         }
 
-        /// <summary>How many times as high as drawn this part is.</summary>
-        public float Taller(Element e) => !Larger.Grows(e) ? 1 : e.At == List ? ListTaller : e.At == "middle" ? _middleTaller : 1;
+        /// <summary>How many times as high as drawn this part is to be pulled. A banner of a place is not pulled when its list is short: it is built for its height, so that who stands on its edge still does.</summary>
+        public float Taller(Element e) => e.At == List ? (Larger.Grows(e) ? _rowsTaller : 1) * (Larger.IsPulled(e) ? _stretch : 1) : e.At == "middle" && Larger.Grows(e) ? _middleTaller : 1;
 
         /// <summary>A height of the list, as drawn, to where it is in a taller one.</summary>
-        private float Listed(float y) => _fieldTop + (y - _fieldTop) * ListTaller;
+        private float Listed(float y) => _fieldTop + (_firstRow - _fieldTop) * _rowsTaller + (y - _firstRow) * ListTaller;
 
         /// <summary>What stands in the middle grows to both sides, up to what hangs at the top and stands at the bottom.</summary>
         private float MiddleRoom(ScreenLayout layout, float letters)
@@ -303,7 +314,7 @@ namespace Game.UiKit
                 case "lid":
                 case "top": return new Box(x, r.Y + Up, width, r.Height);
                 case "amid": return new Box(x, r.Y + (Up + Down) / 2, width, r.Height);
-                case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, ListTaller);
+                case List: return Grown(e, x, Listed(r.MiddleY) + Up, width, _rowsTaller, Larger.Fills(e) ? _stretch : 1);
                 case Sill: return new Box(x, Math.Min(Window.Bottom + r.Y, _fieldEnd + Down - r.Height), width, r.Height);
                 case "over":
                 case "bottom": return new Box(x, r.Y + Down, width, r.Height);
@@ -322,9 +333,9 @@ namespace Game.UiKit
         }
 
         /// <summary>Around its middle: as high as drawn, or taller if it has words that grow.</summary>
-        private static Box Grown(Element e, float x, float middle, float width, float taller)
+        private static Box Grown(Element e, float x, float middle, float width, float taller, float stretch = 1)
         {
-            var high = e.Rect.Height * (Larger.Grows(e) ? taller : 1);
+            var high = e.Rect.Height * (Larger.Grows(e) ? taller : 1) * stretch;
             return new Box(x, middle - high / 2, width, high);
         }
     }

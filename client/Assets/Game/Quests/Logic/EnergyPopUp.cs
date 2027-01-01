@@ -5,11 +5,12 @@ using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
+using Stage = Game.Config.Stage;
 
 namespace Game.Quests
 {
     /// <summary>
-    /// Not enough energy: a dark sheet with what brings some. Afterwards the player stands where he stood and goes on. The server
+    /// Not enough energy: a sheet with the place that waits, and under it what brings some. Afterwards the player stands where he stood and goes on. The server
     /// knows one such thing, the refill; another one would be a row more. Before it offers anything it asks for a fight that is still
     /// open: giving that one up brings its energy back, and nobody shall pay for what he has already.
     /// </summary>
@@ -50,17 +51,24 @@ namespace Game.Quests
         {
             var words = Desk.Words;
             var energy = Desk.Player.Daily.Energy;
-            yield return Make.Part("Dark", "scrim", "fill", 0, 0, 1080, 2340); // darker than other pop-ups: its words stand where the top bar is
+            yield return Make.Part("Sheet", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (MenuFrame.GroundOf(Desk.Page ?? this), "cover")); // over all of the page: its words stand where the top bar is
             yield return Make.Text("Why", "top", 60, 292, 960, 56, words.Text(TextIds.NoEnergy), "section", "center");
             yield return Make.Text("How", "top", 60, 348, 960, 56, words.Text(_asked ? TextIds.NoEnergyHow : Menu.TextIds.Wait), "section", "center");
+            // What the energy is for: nobody forgets where he wanted to go.
+            if (Stages.Row(Desk, _stage) is { } stage)
+                yield return Make.Part("Goal", "banner-card", "list", 70, Top, 940, Goal, e =>
+                {
+                    (e.Form, e.Art, e.Text) = ("place", PictureOf(stage), Stages.Name(Desk, _stage));
+                    e.Text3 = words.Text(TextIds.EnergyCost, ("energy", Written.Number(Stages.Cost(Desk, stage))));
+                });
             if (_asked && energy.RefillPrice.Length > 0)
             {
                 var price = energy.RefillPrice[0].Item;
-                yield return Make.Part("Row/refill", "list-row", "top", 70, 430, 955, 236, e =>
+                yield return Make.Part("Row/refill", "list-row", "list", 70, Row, 940, 236, e =>
                     (e.Form, e.Icon, e.Text3) = ("button", "potion", words.Text(TextIds.Held, ("thing", Things.Name(words, price)), ("count", Written.Number(Desk.Player.Count(price))))));
-                yield return Make.Text("Name", "top", 310, 442, 420, 54, words.Text(TextIds.Refill));
-                yield return Make.Text("About", "top", 310, 504, 460, 150, words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), "quiet", "left", true);
-                yield return Make.Part(Use, "main-button", "top", 790, 520, 210, 124, e =>
+                yield return Make.Text("Name", "list", 310, Row + 12, 420, 54, words.Text(TextIds.Refill));
+                yield return Make.Text("About", "list", 310, Row + 74, 460, 150, words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), "quiet", "left", true);
+                yield return Make.Part(Use, "main-button", "list", 776, Row + 90, 210, 124, e =>
                 {
                     e.Text = words.Text(TextIds.Use);
                     if (energy.RefillsLeft == 0) (e.Tint, e.State) = ("off", State.Disabled);
@@ -86,6 +94,11 @@ namespace Game.Quests
                         Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Refill), Desk.Words.Text(TextIds.RefillUsed, ("points", energy.RefillPoints)), Desk.Words.Text(TextIds.Ok)));
                     })));
         }
+
+        private const float Top = 430, Goal = 620, Row = Top + Goal + 30;
+
+        private string PictureOf(Stage stage) => stage.Story is { } story ? BannerArt.OfPlace(story.Chapter, Stages.PlaceOf(Desk, stage))
+            : Stages.IsGiant(Desk, stage) ? BannerArt.OfGiant(Stages.ElementOfGiant(Desk, stage)) : stage.Daily != null ? BannerArt.OfDaily(Stages.KindOf(stage.Id)) : BannerArt.Event;
 
         private string Price(EnergyInfo energy) => string.Join(", ", energy.RefillPrice.Select(p => Written.Number(p.Count) + " " + Things.Name(Desk.Words, p.Item)));
     }

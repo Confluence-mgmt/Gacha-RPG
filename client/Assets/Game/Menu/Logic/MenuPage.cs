@@ -89,6 +89,9 @@ namespace Game.Menu
         /// <summary>The picture behind it. Null: the page brings one itself, as its first part.</summary>
         public virtual string? Ground => QuietGround;
 
+        /// <summary>So many times as high as drawn its rows may get while they are few. Rows with words on them look torn beyond a third; banners are pictures and take more.</summary>
+        public virtual float MostStretch => 1.35f;
+
         /// <summary>
         /// The place that a banner under a short list leads to, so that no page ends in a dark half: one of MenuFrame.Leads. It comes only while the rows fill less than half of their room,
         /// and only to a place that is open. Null: none.

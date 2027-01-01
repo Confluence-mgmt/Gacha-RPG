@@ -195,7 +195,11 @@ namespace Game.UiKit
         private static void Panel(Pen p)
         {
             // A large one is the frame of its page, one in it or beside it is plain.
-            if (p.E.Rect.Width >= 900 && p.E.Rect.Height >= 640 && p.E.At != Placing.List) p.Plate("window", "");
+            if (IsWindow(p.E))
+            {
+                p.Plate("window", "");
+                if (p.E.Art != null) p.Picture("/Ground", p.Box.Grown(-WindowRim), p.E.Art, "", "art", true); // what is seen in it where nothing stands
+            }
             else p.Plate("panel", p.Hue);
             var top = 20f;
             if (p.E.Text != null)
@@ -206,6 +210,12 @@ namespace Game.UiKit
             }
             if (p.E.Text2 != null) p.Word("/Words", p.Box.Part(28, top, p.Box.Width - 56, p.Box.Height - top - 20), p.E.Text2, "body", "left", lines: true);
         }
+
+        /// <summary>A large box is the frame of its page: words and rows lie in it.</summary>
+        public static bool IsWindow(Element e) => e.Part == "panel" && e.Rect.Width >= 900 && e.Rect.Height >= 640 && e.At != Placing.List;
+
+        /// <summary>So thick is the painted rim of such a box.</summary>
+        private const float WindowRim = 12;
 
         private static void PopUp(Pen p)
         {
@@ -506,8 +516,11 @@ namespace Game.UiKit
             var room = b.Width * (b.Width < 700 ? .94f : .70f);
             if (p.E.Icon != null && p.State != State.Loading)
             {
-                var high = b.Height + 8;
-                var hero = b.Part(b.Width - high * 1.1f - (p.E.Text2 == null ? 40 : 200), b.Height - 10 - high, high * 1.1f, high);
+                // In one that a short list has made higher there is room under the flag for all of him, and he leaves the name its place.
+                var flagged = p.E.Text2 != null;
+                var grown = b.Height > p.E.Rect.Height * 1.25f;
+                var high = Math.Min(b.Height + (grown && flagged ? -70 : 8), Math.Max(p.E.Rect.Height + 8, b.Width * .38f));
+                var hero = b.Part(b.Width - high * 1.1f - (flagged && !grown ? 200 : 40), b.Height - 10 - high, high * 1.1f, high);
                 p.Picture("/Hero", hero, p.E.Icon, "", "art");
                 room = hero.X - b.X + 40; // the hair and the sleeve reach less far than the picture
             }
