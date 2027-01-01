@@ -53,10 +53,18 @@ An agent works only during its own turn.
 
 ## Keeping usage down
 
-- Ask for short reports back. They stay in the main chat's history.
-- A worker reads its ticket and the files it touches, not every ticket.
+Never save on tests, on independent review, or on the strongest model for code and review. Save on waste:
+
+- One task for one session, a new session for the next. Each step pays for the whole conversation again.
+- Ask for short reports back, 25 lines at most. They stay in the main chat's history.
+- A worker reads its ticket and the files it touches, not every ticket. Parts of files, not whole ones. Big logs by grep.
+- While building, run the tests near the change. The full check once, at the end: `scripts/ci.sh`. A save starts none.
+- Do not wait in the chat for a run longer than a few minutes without need: end the turn, the result comes back as a new one.
+- Subscribe to a pull request only once it is ready. Answer a cancelled or old run with nothing.
+- Pictures go to judges small and in one sheet, full size only for what is doubtful. At most two blind rounds for each page.
+- Who used how much: `scripts/usage.py`.
 - Small things: do them yourself. Agents are for parallel work, long output and independent eyes.
-- A smaller model for collecting and notes. Code, tests and review stay on the strongest.
+- Collecting, lists and logs: the agent `scout`, on a smaller model. Code, tests, review and judging never.
 
 ## Here and away
 
