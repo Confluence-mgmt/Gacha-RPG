@@ -38,6 +38,8 @@ namespace Game.UiKit.Editor
             if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleOverlay/Resources/Looks/[^/]+/Pictures/(card_|item_|gauge_(empty|metal|glow|word_.|.)\\.)")) Pack(importer);
             // The strip of the team, its platforms and console, and the page for growing: 5 MB and not 49. The figures (stand_) are whole pixels and stay as they are.
             if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/Units/Resources/Looks/[^/]+/Pictures/(strip_|platform_|console|columns_ground|grow_)")) Pack(importer);
+            // The large people of the story, and Halden whole.
+            if (System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/(Story|FirstSession)/Resources/Looks/[^/]+/Pictures/(story_|whole_)")) Pack(importer);
             importer.isReadable = System.Text.RegularExpressions.Regex.IsMatch(assetPath, "/BattleOverlay/Resources/Looks/[^/]+/Pictures/gauge_(.+_(up|across|stud)|light|star|tip)\\.");
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
@@ -56,6 +58,6 @@ namespace Game.UiKit.Editor
             }
         }
 
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
     }
 }
