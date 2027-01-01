@@ -1,10 +1,10 @@
 """The tools of the robot that plays the real app (T-254), without Unity and without the app. The real files are looked through in the job: .github/workflows/robot.yml."""
-import contextlib, io, sys, tempfile, unittest, unittest.mock
+import contextlib, io, json, re, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "phone")]
-import check_game, test_phone  # test_phone: a made-up login and key, put together there so that no text in the repo looks like one
+import check_game, first_session, machine, play, test_phone  # test_phone: a made-up login and key, put together there so that no text in the repo looks like one
 
 PROGRAM = b"\x7fELF\2\1\1" + bytes(9) + b"\3\0" + (62).to_bytes(2, "little") + bytes(40)
 MAIL, KEY = test_phone.LOGIN["UNITY_EMAIL"], test_phone.KEY
@@ -72,6 +72,125 @@ class CheckGame(unittest.TestCase):
         self.assertIn("no program for 64-bit Linux", self.look(game(**{"game.x86_64": b"MZ"}))[0])
         self.assertIn("is a link", self.look(game(), link="game_Data/other")[0])
         self.assertIn("UNITY_PASSWORD is not set", self.look(game(), env={**test_phone.LOGIN, "UNITY_PASSWORD": ""})[0])
+
+
+def first_days():
+    """The pages of the first session, as first_session.py goes through them."""
+    fight = lambda **more: {"over": False, "auto": True, "cards": [[20, 150], [40, 150]], "autoAt": [90, 100], **more}
+    lesson = lambda now, **more: {"fight": fight(lesson={"now": now, "waits": True, "column": 1}), **more}
+    def battle(name, after):
+        return {f"Story before {name}": {"ways": {"Anywhere": f"Fight {name}"}}, f"Fight {name}": {"fight": fight(), "wait": f"Over {name}"}, f"Over {name}": {"wait": f"Home / EndPage {name}"}, f"Home / EndPage {name}": {"ways": {"Anywhere": f"Home / EndPage {name} 2"}}, f"Home / EndPage {name} 2": {"ways": {"Next": after}}}
+    return {
+        "first": "Loading", "Loading": {"wait": "Month"}, "Month": {"ways": {"month-5": "Month chosen"}}, "Month chosen": {"ways": {"month-5": None, "next": "Year"}},
+        "Year": {"ways": {"year-1": None, "year-9": None, "year-0": None, "next": "Both"}}, "Both": {"ways": {"send": "Card", "change": "Month"}}, "Card": {"wait": "Opening"},
+        "Opening": {"fight": fight(), "wait": "Lesson 1"}, "Lesson 1": lesson("Skill", tap="Between 1"), "Between 1": {"fight": fight(), "wait": "Lesson 2"}, "Lesson 2": lesson("Arts", swipe="Between 2"),
+        "Between 2": {"fight": fight(), "wait": "Lesson 3"}, "Lesson 3": lesson("Break", tap="Free"), "Free": {"fight": fight(auto=False), "tap": "Auto"}, "Auto": {"fight": fight(), "wait": "Won"}, "Won": {"wait": "Scene"},
+        "Scene": {"ways": {"Anywhere": "Scene 2"}}, "Scene 2": {"ways": {"Anywhere": "Starter"}}, "Starter": {"ways": {"Hero/u08": "Chosen", "Hero/u04": None}}, "Chosen": {"ways": {"Go": "Sure"}}, "Sure": {"ways": {"Yes": "Joy"}}, "Joy": {"wait": "Portal"},
+        "Portal": {"ways": {"Chances": "Chances", "Go": "Closed portal"}}, "Chances": {"ways": {"Close": "Portal"}}, "Closed portal": {"ways": {"Open": "Opens"}}, "Opens": {"wait": "All eleven"}, "All eleven": {"ways": {"Close": "Keep"}},
+        "Keep": {"ways": {"Go": "Sure to keep"}}, "Sure to keep": {"ways": {"Yes": "TeamView"}}, "TeamView": {"ways": {"Go": "Story before 1-1"}}, **battle("1-1", "Home / LevelView"),
+        "Home / LevelView": {"ways": {"Go": "Home / WearView"}}, "Home / WearView": {"ways": {"Go": "Home / TeamView 2"}}, "Home / TeamView 2": {"ways": {"Go": "Story before 1-2"}}, **battle("1-2", "Home / TeamView 3"),
+        "Home / TeamView 3": {"ways": {"Go": "Story before 1-3"}}, **battle("1-3", "Home / HomePage"), "Home / HomePage": {"ways": {"Continue": None}},
+    }
+
+
+class Play(unittest.TestCase):
+    """play.py against pretend_app.py: everything but the machine and the app itself."""
+    def play(self, pages, script="first_session", with_film=False, door=None):
+        """(green?, report.txt, taps.txt, the folder)."""
+        temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
+        folder = Path(temp.name)
+        (folder / "pages.json").write_text(json.dumps(pages))
+        with contextlib.redirect_stdout(io.StringIO()), unittest.mock.patch.object(play, "DOOR", door or folder / "hand"):
+            green, out = play.one(folder, "108x192", folder / "out", script, 30, with_film, command=[sys.executable, "-I", HERE / "pretend_app.py", folder / "pages.json"], server=False)
+        return green, (out / "report.txt").read_text(), (out / "taps.txt").read_text(), out
+
+    def script(self, steps):
+        """A script of our own for one test."""
+        module = type(sys)("made_up"); module.play = steps
+        self.addCleanup(sys.modules.pop, "made_up"); sys.modules["made_up"] = module
+        return "made_up"
+
+    def test_the_first_script_goes_all_the_way(self):
+        green, report, taps, out = self.play(first_days())
+        self.assertTrue(green, report)
+        self.assertRegex(taps, r"(?m)^ +\d+\.\d\d s  tap 50 22 +\"month-5\" +Month  ->  Month chosen$")
+        self.assertRegex(taps, r'swipe 40 150 40 130 150 +the card, up +Lesson 2  ->  Between 2')
+        names = [file.name for file in sorted((out / "pictures").iterdir())]
+        for wanted in ("lesson-Arts", "1-3-is-over", "home"): self.assertTrue(any(wanted in name for name in names), wanted)
+
+    def test_each_step_that_leads_nowhere_is_a_dead_end(self):
+        for page, gone in (("Lesson 2", "swipe"), ("Starter", "ways"), ("Home / EndPage 1-2", "ways")):
+            with self.subTest(page):
+                pages = first_days()
+                if gone == "swipe": del pages[page]["swipe"]
+                else: pages[page]["ways"] = {id: None for id in pages[page]["ways"]}
+                green, report, _, out = self.play(pages)
+                self.assertFalse(green)
+                self.assertIn(f'DEAD END: on the page "{page}" nothing leads on or back', report)
+                self.assertTrue((out / "pictures" / re.search(r"Picture: (\S+\.png)", report)[1]).exists())
+
+    def test_a_page_with_nothing_on_it_is_one(self):
+        pages = first_days(); pages["Portal"]["ways"] = {}
+        green, report, *_ = self.play(pages)
+        self.assertFalse(green); self.assertIn('DEAD END: on the page "Portal" nothing leads on or back', report)
+
+    def test_a_page_that_changed_is_red_in_other_words(self):
+        pages = first_days(); pages["Starter"]["ways"] = {"Another": "Chosen"}
+        green, report, *_ = self.play(pages)
+        self.assertFalse(green); self.assertIn("so it is no dead end", report); self.assertNotIn("DEAD END", report)
+
+    def test_a_fault_in_the_log_is_red(self):
+        green, report, *_ = self.play(first_days() | {"log": "x\nNullReferenceException: Object reference not set\n  at Game.Town"})
+        self.assertFalse(green); self.assertIn("1 faults, the first: NullReferenceException", report)
+
+    def test_sound_and_picture_are_proven_on_the_finished_film(self):
+        script = self.script(lambda p: p.wait(6000))
+        green, report, _, out = self.play(first_days(), script, with_film=True)
+        self.assertTrue(green, report)
+        self.assertEqual(2, len(offs := [int(ms) for ms in re.findall(r"the sound comes ([+-]\d+) ms", report)]), report)
+        self.assertLess(max(map(abs, offs)), 20)
+        size = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate", "-of", "csv=p=0", out / "film.mp4"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(["h264,108,192,30/1", "aac,0/0"], size)
+        for fault, words in (({"late": 6}, r"comes \+(19|20)\d ms after"), ({"lost": 10}, "s of pictures have"), ({"late": 900}, "no beep")):
+            with self.subTest(fault):
+                green, report, *_ = self.play(first_days() | fault, script, with_film=True)
+                self.assertFalse(green); self.assertRegex(report, words)
+        # Too early is worse than too late.
+        with unittest.mock.patch.object(play.films, "whites", lambda film: [1, 5]), unittest.mock.patch.object(play.films, "beep", lambda film, at: at - .05):
+            self.assertEqual(2, len(play.films.proof("none", (6, 6))[0]))
+
+    def test_step_by_step_it_tells_only_what_a_player_sees(self):
+        door, said = Path(tempfile.mkdtemp()) / "hand", []
+        self.addCleanup(door.parent.rmdir)
+        hand = (HERE / "hand.sh").read_text().replace("/tmp/gacha-rpg-robot/hand", str(door))
+        def player():
+            while not door.exists(): time.sleep(.05)
+            for words in (["wait", "1500"], ["tap", "50", "22"], ["press", "5"], ["tap", "500", "5"], ["end"]): said.append(subprocess.run(["bash", "-c", hand, "hand", *words], capture_output=True, text=True).stdout)
+        thread = threading.Thread(target=player); thread.start()
+        green, report, taps, _ = self.play(first_days(), None, door=door)
+        thread.join()
+        self.assertTrue(green, report)
+        self.assertRegex(said[1], r"^[\d.]+ s of the game\. Picture: \S+\.png\n$")
+        self.assertNotIn("Month", "".join(said)); self.assertIn("Month  ->  Month chosen", taps)
+        self.assertIn("REFUSED", said[2]); self.assertIn("REFUSED: beside the glass", said[3])
+
+
+class Machine(unittest.TestCase):
+    def test_the_server_is_the_one_of_the_app(self):
+        with tempfile.TemporaryDirectory() as temp:
+            file = Path(temp, "game_Data/StreamingAssets/build-info/commit.txt"); file.parent.mkdir(parents=True)
+            with self.assertRaises(machine.Broken): machine.commit_of(temp)
+            file.write_text("a" * 40 + "\n"); self.assertEqual("a" * 40, machine.commit_of(temp))
+
+    def test_it_speaks_as_the_app_does(self):
+        """The same words on both sides: a wrong one shows only when the real app runs."""
+        runner = (HERE.parents[1] / "client/Assets/Game/Robot/RobotRunner.cs").read_text()
+        for word in ("-robot", "-robot-pictures", "-robot-film"): self.assertIn(f'"{word}"', runner); self.assertIn(f'"{word}"', (HERE / "machine.py").read_text())
+        for name in ("width", "height", "pictures", "rate", "channels", "ms", "page", "deadEnd", "refused"): self.assertIn(f'["{name}"]', runner)
+        self.assertIn("HouseServer.Port", (HERE.parents[1] / "client/Assets/Game/BuildInfo/Logic/BuildOrder.cs").read_text())
+        self.assertIn(f"Port = {machine.PORT};", (HERE.parents[1] / "client/Assets/Game/Net/Logic/HouseServer.cs").read_text())
+        alarm = (HERE.parents[1] / "client/Assets/Game/Robot/Logic/DeadEnd.cs").read_text()
+        self.assertIn(f"Seconds = {sys.modules['player'].PATIENCE // 1000};", alarm)
 
 
 if __name__ == "__main__": unittest.main()
