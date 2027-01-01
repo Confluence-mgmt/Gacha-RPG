@@ -42,6 +42,17 @@ def plate(w,h,body,edge=GOLD,c=11,thick=2.4,out=1.6,round_=False,top=.5,foot=0,d
     if shade_: add('#000000',shade_,ImageChops.subtract(m,M(i,4,2.4)))
     return o.resize((w,h),Image.LANCZOS)
 TOP,LOW=.155,.072
+BRONZE=[(0,'#E9C77C'),(.35,'#A97B38'),(.7,'#6E4A1E'),(1,'#A37637')]
+def stuff(w,h,stops,sheen=.13,grain=2.2,seed=1):
+    """Painted metal and not a flat color: a little uneven, lit from the upper left, darker to its edges. Soft enough to be stretched."""
+    W,H=w*S,h*S;r=np.random.default_rng(seed);a=np.asarray(grad(W,H,stops)).astype('f4')[...,:3]
+    n=cv2.resize(cv2.GaussianBlur(r.normal(0,1,(h,w)).astype('f4'),(0,0),sigmaX=9,sigmaY=7),(W,H),interpolation=cv2.INTER_CUBIC);n/=n.std()
+    y,x=np.mgrid[0:H,0:W];u,v=x/W,y/H;lit=np.clip(1-np.hypot((u-.3)/.9,(v+.05)/.75),0,1)**1.3;edge=np.clip(np.minimum(np.minimum(u,1-u),np.minimum(v,1-v))/.16,0,1)
+    a=a*(.80+.20*edge)[...,None]+255*sheen*lit[...,None]*(a/ (a.max()+1))+n[...,None]*grain*(a.mean()/90+.25)
+    return Image.fromarray(np.clip(a,0,255).astype('u1')).convert('RGBA')
+def engraved(im,i,c,alpha,cut=10):
+    """A hairline inside the edge, as cut into the metal."""
+    w,h=im.size;q=lambda k:mask(w,h,shape(w,h,k,cut));m=ImageChops.subtract(q(i),q(i+1.1));lay(im,Image.new('RGBA',(w,h),tuple(int(v) for v in hexc(c))+(255,)),m.point(lambda v:int(v*alpha)));return im
 def glass(c,top=TOP,low=LOW):
     """A hard band of light across the upper half, a darker foot. So dark that white letters need no outline: 4.5 to 1 at the brightest row."""
     return [(0,toned(c,top)),(.495,toned(c,top*.80)),(.505,toned(c,low)),(.8,toned(c,low*.66)),(1,toned(c,low*.50))]
@@ -53,11 +64,11 @@ for n,c in GLASS.items():
 # the one color of "press here": gold, with dark letters
 MAIN=[(0,'#FFE79C'),(.495,'#FBCB58'),(.505,'#EDA52B'),(.8,'#E08F1E'),(1,'#C87414')]
 save('main-main',plate(96,96,MAIN,edge=[(0,'#FFFBE4'),(.3,'#FFE7A0'),(1,'#9A5A14')],foot=.30,top=.85),20)
-save('main-main_down',plate(96,96,[(0,'#9C6212'),(.495,'#B87A1E'),(.505,'#A76A16'),(1,'#B97B20')],edge=DIM,down=True),20);PLATE['main']='#DE8C1D'
+save('main-main_down',plate(96,96,[(0,'#9C6212'),(.495,'#B87A1E'),(.505,'#A76A16'),(1,'#B97B20')],edge=DIM,down=True),20);PLATE['main']='#D6851A'
 # what is chosen is lit from inside and not one more gold bar
-CHOSEN=[(0,'#7A5A22'),(.495,'#634718'),(.505,'#4A340F'),(1,'#3A280B')]
+CHOSEN=[(0,'#8F6118'),(.495,'#7F500E'),(.505,'#653C06'),(1,'#7A4A0A')]
 save('button-chosen',plate(96,96,CHOSEN,foot=.3),20);save('button-chosen_down',plate(96,96,CHOSEN[::-1] and [(0,'#2C1E08'),(1,'#443010')],edge=DIM,down=True),20)
-save('tab_on',plate(96,96,CHOSEN,c=9),20);save('tab_on-chosen',plate(96,96,CHOSEN,c=9),20);PLATE['chosen']='#7A5A22'
+save('tab_on',plate(96,96,CHOSEN,c=9),20);save('tab_on-chosen',plate(96,96,CHOSEN,c=9),20);PLATE['chosen']='#8F6118'
 # gray ones, for a color of another look and for what is off
 G=lambda a,b,c,d:[(0,a),(.495,b),(.505,c),(1,d)];SIL=[(0,'#F4F4F6'),(.5,'#B4B6BE'),(1,'#8A8C96')];FLAT=[(0,'#8C8E98'),(1,'#74767F')]
 for n in ('button','main'):
@@ -65,17 +76,17 @@ for n in ('button','main'):
     save(n+'_down',plate(96,96,G('#5E5E5E','#6C6C6C','#5C5C5C','#707070'),edge=FLAT,down=True),20)
     save(n+'_flat',plate(96,96,[(0,'#A6A6A6'),(1,'#969696')],edge=FLAT,top=0),20)
 # ---- rows, boxes, tabs: one thin line in their own color, no gold
-HUE=dict(panel='#2C3240',hue_units='#1F4150',hue_equip='#493524',hue_shop='#234638',hue_summon='#41305F',hue_quests='#2B3A68',hue_fight='#5A2730',hue_people='#3A3A58')
+HUE=dict(panel='#303A54',hue_units='#123F49',hue_equip='#1E4A35',hue_shop='#5A2A4C',hue_summon='#4C2C78',hue_quests='#2A3C80',hue_fight='#6A222E',hue_people='#40336F')
 def line(c): return [(0,mix(c,'#FFFFFF',.44)),(.5,mix(c,'#FFFFFF',.24)),(1,mix(c,'#FFFFFF',.16))]
 for n,c in HUE.items():
-    save('row-'+n,plate(96,96,[(0,c),(.5,mix(c,'#000000',.10)),(1,mix(c,'#000000',.26))],edge=line(c),thick=1.7,out=1.3,c=9,top=.14),20)
-    save('panel-'+n,plate(96,96,[(0,mix(c,'#07080D',.52)),(1,mix(c,'#07080D',.66))],edge=line(mix(c,'#000000',.12)),thick=1.7,out=1.3,c=10,top=.06),20)
+    save('row-'+n,plate(192,160,stuff(192,160,[(0,mix(c,'#000000',.04)),(.5,mix(c,'#000000',.20)),(1,mix(c,'#000000',.48))]),edge=BRONZE,thick=1.8,out=1.3,c=10,top=.30,foot=.25),24)
+    save('panel-'+n,engraved(plate(224,224,stuff(224,224,[(0,mix(c,'#07080D',.40)),(1,mix(c,'#07080D',.68))],grain=2,seed=2),edge=BRONZE,thick=1.9,out=1.4,c=14,top=.14),8,mix(c,'#FFFFFF',.35),.28,14),32)
 T='#2A303E'
-for a in ('row','panel'): save(a,Image.open(f'{OUT}/Pictures/{a}-panel.png'),20)
+for a in ('row','panel'): save(a,Image.open(f'{OUT}/Pictures/{a}-panel.png'),24 if a=='row' else 32)
 save('row-bar',plate(96,96,[(0,'#1B1F2A'),(1,'#141720')],edge=line('#242938'),thick=1.7,out=1.3,c=9,top=.05),20);save('panel-bar',plate(96,96,[(0,'#161922'),(1,'#101219')],edge=line('#1E222E'),thick=1.7,out=1.3,c=10,top=.05),20)
-for n in ('tab','tab-tab'): save(n,plate(96,96,[(0,'#3A4256'),(.495,'#323A4C'),(.505,'#262C3A'),(1,'#1F2430')],edge=line('#39415A'),thick=1.7,out=1.3,c=9,top=.18),20)
+for n in ('tab','tab-tab'): save(n,plate(96,96,[(0,'#39435F'),(.495,'#303850'),(.505,'#222940'),(1,'#1A2032')],edge=BRONZE,thick=1.8,out=1.3,c=9,top=.3,foot=.25),20)
 save('tab-tab_down',plate(96,96,[(0,'#14171F'),(1,'#20242F')],edge=line('#242A3A'),thick=1.7,out=1.3,c=9,down=True),20)
-for n in ('popup','popup-raised'): save(n,plate(128,128,[(0,'#2B303D'),(.25,'#222632'),(1,'#171A23')],c=16,thick=2.6,top=.2),28)
+for n in ('popup','popup-raised'): save(n,engraved(plate(256,256,stuff(256,256,[(0,'#333B55'),(.3,'#22283C'),(1,'#12151F')],seed=3),c=20,thick=3.2,out=1.8,top=.4),10,'#F2C865',.50,20),44)
 EL=dict(fire='#FF5A36',water='#3FA0FF',earth='#3CCB6C',light='#FFCF4A',dark='#AE66FF')
 CELL=[(0,'#262A36'),(1,'#12141B')]
 for n,c in EL.items(): save('card-element_'+n,plate(96,96,CELL,edge=[(0,mix(c,'#FFFFFF',.45)),(.4,c),(1,mix(c,'#000000',.35))],thick=3,c=9,top=0),20)
@@ -94,7 +105,7 @@ for n in ('back','back-button'):
     save(n,plate(156,110,glass(GLASS['button']),poly=arrow,foot=.38,top=.6),(52,0));save(n+'_down',plate(156,110,pressed(GLASS['button']),poly=arrow,edge=DIM,down=True),(52,0));save(n+'_flat',plate(156,110,[(0,'#5A5D68'),(1,'#4A4D57')],poly=arrow,edge=FLAT,top=0),(52,0))
 slant=lambda i:[(-6,i),(160-i*1.6,i),(118-i*.4,84-i),(-6,84-i)]
 for n in ('title','title-title'):
-    save(n,plate(160,84,[(0,'#3A4154'),(.495,'#2E3445'),(.505,'#222735'),(1,'#1A1E29')],poly=slant,foot=.3,top=.25),(60,0));save(n+'_down',plate(160,84,[(0,'#14171F'),(1,'#232836')],poly=slant,edge=DIM,down=True),(60,0))
+    save(n,plate(160,84,[(0,'#3B4565'),(.495,'#2F3852'),(.505,'#20273B'),(1,'#171C2C')],poly=slant,foot=.35,top=.45),(60,0));save(n+'_down',plate(160,84,[(0,'#14171F'),(1,'#232836')],poly=slant,edge=DIM,down=True),(60,0))
 points=lambda i:[(20+i*.5,i),(100-i*.5,i),(120-i*1.4,26),(100-i*.5,52-i),(20+i*.5,52-i),(i*1.4,26)]
 save('band_points',plate(120,52,[(0,'#FFFFFF'),(.49,'#E6E6E6'),(.51,'#C4C4C4'),(1,'#A8A8A8')],poly=points,edge=[(0,'#FFFFFF'),(1,'#D0D0D0')],thick=1.5,out=1.3,top=0),(34,0))
 for n,b,e_ in (('pill-well',[(0,'#090A0F'),(1,'#171A23')],line('#4A5064')),('pill-title',[(0,'#343A4C'),(1,'#20242F')],GOLD),('pill-chosen',CHOSEN,GOLD),('pill',[(0,'#C4C4C4'),(1,'#8E8E8E')],SIL),('pill_down',[(0,'#6E6E6E'),(1,'#8A8A8A')],FLAT)):
@@ -127,7 +138,12 @@ def wing():
     a=np.asarray(key(raw('emblem_hero'))).copy();h,w=a.shape[:2];y,x=np.mgrid[0:h,0:w]
     shield=Image.new('L',(w,h));ImageDraw.Draw(shield).polygon([(int(px*w),int(py*h)) for px,py in ((.262,.375),(.262,.45),(.285,.56),(.33,.68),(.30,.72),(1,.9),(1,0),(.30,0),(.275,.36))],fill=255)
     a[...,3]=np.where(np.asarray(shield)>0,0,a[...,3]);a[:, int(w*.5):,3]=0;return trim(parts(Image.fromarray(a),join=3)[0])
-W_=wing();W_=fit(W_,186,300);save('wing_left',W_,0);save('wing_right',W_.transpose(0),0)
+def stone():
+    """The red stone with its gold setting, from the top of the painted square frame."""
+    f=key(raw('frame_a_square'));w,h=f.size;c=np.asarray(f.crop((int(w*.445),0,int(w*.555),int(h*.20)))).copy();H,W=c.shape[:2];y,x=np.mgrid[0:H,0:W]
+    c[...,3]=np.where(np.abs(x-W/2)/(W*.5)+np.abs(y-H*.52)/(H*.48)>1.02,0,c[...,3]);return trim(Image.fromarray(c))
+save('jewel_stone',fit(stone(),120,160),0)
+W_=wing();W_=fit(W_,186,300);a=np.asarray(W_).copy().astype('f4');g=a[...,:3]@np.array([.3,.59,.11],'f4');cold=np.clip((a[...,2]-a[...,0]*.62)/40,0,1)[...,None];a[...,:3]=a[...,:3]*(1-cold)+g[...,None]*np.array([1.35,.85,.35],'f4')*cold;W_=Image.fromarray(np.clip(a,0,255).astype('u1')) # its shadows were violet;save('wing_left',W_,0);save('wing_right',W_.transpose(0),0)
 # ---- painted buttons: the scene stays, the frame is one line
 def scene(n,w,h,cx,cy,z,dark,up):
     i=shade(cover(no_bell(raw('scene_town')) if n=='town' else raw('scene_'+n),w,h,cx,cy,z).convert('RGBA'),up);i.alpha_composite(light(w,h,.5,.5,.62,.5,'#07080D',min(1,dark+.25)))
@@ -147,19 +163,19 @@ save('arch_flat',ar(shade(gray,.8),edge=FLAT,top=0),0)
 # ---- the six tabs: a dark cell with the painted sign, lit from behind in a whisper of its color
 S1=parts(key(raw('signs_1')));S4=parts(key(raw('signs_4')));A=dict(zip('house helmet swords chest bell book gift scroll bag'.split(),S1));A.update(dict(zip('portal house coin helmet'.split(),S4)))
 def tab(name,sign,c,on=False):
-    w,h=352,368;e=grad(w,h,[(0,'#2A2F3D'),(.5,'#20242F'),(1,'#12141B')] if not on else [(0,'#6B4E1C'),(.5,'#4A3411'),(1,'#241806')])
-    e.alpha_composite(light(w,h,.5,.42,.62,.5,c if not on else '#FFC85A',.42 if not on else .85));s=fit(A[sign],300,272);t=Image.new('RGBA',(w,h));shadow(t,s,26,20,9,.9,8);e.alpha_composite(t)
+    w,h=352,368;e=grad(w,h,[(0,mix(c,'#0B0D18',.45)),(.5,mix(c,'#0B0D18',.62)),(1,'#0E101A')] if not on else [(0,'#A8741C'),(.5,'#7A4E10'),(1,'#2E1C05')])
+    e.alpha_composite(light(w,h,.5,.42,.62,.5,c if not on else '#FFC85A',.75 if not on else 1));s=fit(A[sign],300,272);t=Image.new('RGBA',(w,h));shadow(t,s,26,20,9,.9,8);e.alpha_composite(t)
     y=np.linspace(0,1,h)[:,None];a=np.zeros((h,w,4),'u1');a[...,:3]=(7,8,13);a[...,3]=225*np.clip((y-.58)/.30,0,1);e.alpha_composite(Image.fromarray(a))
-    k=dict(c=20,thick=3.4 if not on else 6,out=2.6);save(name,plate(w,h,e,edge=line('#4A5268') if not on else GOLD,top=.15 if not on else .5,**k),0)
+    k=dict(c=20,thick=3.4 if not on else 6,out=2.6);save(name,plate(w,h,e,edge=BRONZE if not on else GOLD,top=.3 if not on else .5,**k),0)
     if not on: save(name+'_down',plate(w,h,shade(e,.55),edge=line('#2E3444'),down=True,**k),0)
 for n,s,c in (('home','house','#2F8F78'),('units','helmet','#3E7EA8'),('equip','swords','#B07A40'),('shop','chest','#4F9A5E'),('summon','portal','#8A5AD8'),('book','book','#7C86A8')):
     tab('tab-'+n,s,c);tab('tab_on-'+n,s,c,True)
 tab('tab_on-target_all','house','#2F8F78',True)
 # ---- the bars at the top and the foot: nearly black, one line of gold
 sky=raw('home_heroes')
-def still(im,k): a=np.asarray(im.convert('RGB')).astype('f4');g=a@np.array([.3,.59,.11],'f4');a=g[...,None]*.72+a*.28;return Image.fromarray(np.clip(a*k+np.array([2,3,7]),0,255).astype('u1')).convert('RGBA')
+def still(im,k): a=np.asarray(im.convert('RGB')).astype('f4');g=a@np.array([.3,.59,.11],'f4');a=g[...,None]*.45+a*.55;return Image.fromarray(np.clip(a*k+np.array([2,3,7]),0,255).astype('u1')).convert('RGBA')
 def bartop(name,E,lines):
-    W,H=2160,730;o=grad(W,H,[(0,'#0A0B10'),(.6,'#161922'),(1,'#1E222D')]);t=still(cover(sky.crop((0,0,1536,620)),W,H),.8);t.putalpha(105);o.alpha_composite(t)
+    W,H=2160,730;o=grad(W,H,[(0,'#0A0C16'),(.6,'#161C34'),(1,'#222B4C')]);t=still(cover(sky.crop((0,0,1536,620)),W,H),.8);t.putalpha(135);o.alpha_composite(t)
     a=np.zeros((H,W,4),'u1');a[...,:3]=(7,8,13);a[...,3]=np.clip(1-np.linspace(0,1,H)[:,None]*2.0,0,1)*190;o.alpha_composite(Image.fromarray(a));o.alpha_composite(light(W,H,.5,.72,.2,.42,'#C8803A',.30))
     out=Image.new('RGBA',(W,H));low=lambda i:[(-9,-9),(W+9,-9),(W+9,E-i),(1400+i*.4,E-i),(1310+i*.2,730-i),(850-i*.2,730-i),(760-i*.4,E-i),(-9,E-i)]
     for i,g in ((0,[(0,INK),(1,INK)]),(3,[(0,'#F2C865'),(.94,'#F2C865'),(1,'#A06E28')]),(8.5,[(0,INK),(1,INK)])): lay(out,grad(W,H,g),mask(W,H,low(i),2))
@@ -168,7 +184,7 @@ def bartop(name,E,lines):
         for y,c in ((485,'#07080D'),(487,'#4A4536'),(489,'#07080D')): d.line([(x0,y),(x1,y)],fill=c,width=2)
     save(name,out,0)
 bartop('bar_top',690,True);bartop('bar_top-bar',690,True);bartop('bar_top-panel',720,False)
-w,h=1080,592;o=grad(w,h,[(0,'#1C202B'),(.3,'#13161E'),(1,'#0B0C12')]);t=still(cover(sky.crop((0,0,1536,560)),w,h),.7);t.putalpha(60);o.alpha_composite(t);d=ImageDraw.Draw(o)
+w,h=1080,592;o=grad(w,h,[(0,'#202845'),(.3,'#151A2E'),(1,'#0B0D16')]);t=still(cover(sky.crop((0,0,1536,560)),w,h),.7);t.putalpha(60);o.alpha_composite(t);d=ImageDraw.Draw(o)
 for y0,cs in ((0,[INK,INK,'#FFE9A8','#E0B256','#A06E28',INK,INK]),(h-5,[INK,'#4A4536','#4A4536',INK,INK])):
     for k,c in enumerate(cs): d.line([(0,y0+k),(w,y0+k)],fill=c)
 a=np.zeros((h,w,4),'u1');a[7:30,:,3]=np.linspace(150,0,23)[:,None];o.alpha_composite(Image.fromarray(a));save('bar_bottom',o,20);save('bar_bottom-bar',o,20)
@@ -176,13 +192,18 @@ a=np.zeros((h,w,4),'u1');a[7:30,:,3]=np.linspace(150,0,23)[:,None];o.alpha_compo
 W,H=720,1283;g=still(cover(sky,W,H),1).convert('RGB').filter(ImageFilter.GaussianBlur(5));a=np.asarray(g).astype('f4');l=a@np.array([.3,.59,.11],'f4');l=(l-cv2.GaussianBlur(l,(0,0),60))/46 # only its relief, no bright sky
 y,x=np.mgrid[0:H,0:W];fall=.55+.45*np.exp(-((y/H-.22)/.30)**2)*np.exp(-((x/W-.5)/.55)**2);v=np.clip(22+10*np.clip(l,-1.4,1.8),6,46)*fall
 a=v[...,None]*np.array([.90,.97,1.20],'f4')+np.random.default_rng(250).uniform(-.5,.5,(H,W,1));save('place_calm',Image.fromarray(np.clip(a,0,255).round().astype('u1')))
+# ---- the color that words on a plate are reckoned against: the brightest one that is really painted there (KitTests.NoPlateIsBrighterThanItsColorSays)
+def brightest(name):
+    a=np.asarray(Image.open(f'{OUT}/Pictures/{name}.png').convert('RGB'));h,w=a.shape[:2];q=a[h//8:h*7//8,w//3:w*2//3].reshape(-1,3);v=q/255;v=np.where(v<=.04045,v/12.92,((v+.055)/1.055)**2.4)@np.array([.2126,.7152,.0722]);return hexs(q[v.argmax()])
+for n in HUE: PLATE[n]=max((brightest('row-'+n),brightest('panel-'+n)),key=lum)
+PLATE.update(raised=brightest('popup-raised'),title=max((brightest('title-title'),brightest('pill-title')),key=lum),tab=brightest('tab-tab'),card=brightest('card-waiting'),well=brightest('pill-well'),bar=brightest('row-bar'))
 # ---- colors and letters
 F=OUT+'/look.json';L=json.load(open(F));C=L['color']
 def col(n,h,alpha=None):
     alpha=alpha if alpha is not None else (C.get(n,{}).get('$value') or {}).get('alpha') if isinstance(C.get(n,{}).get('$value'),dict) else alpha
     C[n]={'$value':{'colorSpace':'srgb','components':[round(float(x),4) for x in hexc(h)/255],'hex':h,**({'alpha':alpha} if alpha is not None else {})}}
-for n,h in dict(HUE,night='#0F1118',well='#12141C',bar_ground='#13161E',raised='#2B303D',title='#3A4154',tab='#3A4256',button='#4468D2',edge='#8B90A2',off='#6E717D',offText='#D9DBE3',quiet='#CDD1DC',bone='#565B6C',faded='#B4B8C6',
-    outline='#0B0A12',shade='#0B0A12',onMain='#2A1405',onChosen='#FFE9A8',gain='#7DF0A8',hp='#8BE79A',atk='#FF9A86',**{'def':'#8CC6FF'},plate_card='#262A36',**{'plate_'+k:v for k,v in PLATE.items()}).items(): col(n,h)
+for n,h in dict(HUE,night='#0F1118',well='#12141C',bar_ground='#13161E',raised='#333B55',title='#3B4565',tab='#39435F',button='#4468D2',edge='#8B90A2',off='#6E717D',offText='#D9DBE3',quiet='#D5D9E4',bone='#565B6C',faded='#B4B8C6',
+    outline='#0B0A12',shade='#0B0A12',onMain='#2A1405',onChosen='#FFE9A8',gain='#7DF0A8',hp='#8BE79A',atk='#FF9A86',**{'def':'#8CC6FF'},**{'plate_'+k:v for k,v in PLATE.items()}).items(): col(n,h)
 col('scrim','#07080D',.78)
 PAGE=dict(units='UnitsPage UnitListPage GridPage GrowPage UnitGrowPage UnitPage EnhancePage EvolvePage BreakPage MaterialPage AutoSettingsPage ColumnPage AutoSellPage',
  equip='EquipPage ColumnsPage ItemPage ItemGridPage ItemListPage ItemGrowPage ItemEnhancePage ItemBreakPage SellPage WearPage ForgePage ExchangePage TownPage ItemsPage',

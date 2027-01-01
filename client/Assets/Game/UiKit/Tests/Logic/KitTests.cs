@@ -187,6 +187,26 @@ namespace Game.UiKit.Tests
             }
         }
 
+        /// <summary>The contrast of a bare word is reckoned with the color that the look gives for a plate. So no picture may be brighter under its words than that color says, or darker where the letters are dark.</summary>
+        [Test]
+        public void NoPlateIsBrighterThanItsColorSays()
+        {
+            var folder = Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures");
+            var names = Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k }).Concat(new[] { "button-button", "button-danger", "button-heal", "button-support", "button-physical", "button-chosen", "main-main", "tab-tab", "tab_on-chosen", "title-title", "popup-raised", "pill-well", "pill-title", "pill-chosen", "back-button", "card-waiting" });
+            var faults = new List<string>();
+            foreach (var name in names)
+            {
+                var file = File.ReadAllBytes(Path.Combine(folder, name + ".png"));
+                if (!KitFiles.IsPicture(file)) Assert.Ignore("the pictures are not here, only their pointers (Git LFS)");
+                var (wide, step, rows) = ReadableWords.Rows(file);
+                var lights = rows.Take(rows.Length * 7 / 8).Skip(rows.Length / 8).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
+                var c = Ours.Plate(name.StartsWith("card", StringComparison.Ordinal) ? "card" : name.Substring(name.IndexOf('-') + 1));
+                var says = Light(new[] { (byte)Math.Round(c.R * 255), (byte)Math.Round(c.G * 255), (byte)Math.Round(c.B * 255) }, 0);
+                if (name == "main-main" ? lights.Min() < says - .01f : lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);
+            }
+            CollectionAssert.IsEmpty(faults);
+        }
+
         private static IEnumerable<string> Kinds() => Ours.Names.Where(n => n.StartsWith("color.hue_", StringComparison.Ordinal)).Select(n => n.Substring(6)).Append("panel");
 
         private static float Linear(float v) => v <= .04045f ? v / 12.92f : (float)Math.Pow((v + .055) / 1.055, 2.4);

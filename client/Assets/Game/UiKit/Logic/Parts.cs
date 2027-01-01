@@ -127,14 +127,15 @@ namespace Game.UiKit
                 return;
             }
             var back = e.Form == "back";
+            var painted = p.Plate(back ? "back" : plate, tint);
             if (p.Calls)
             {
-                // Behind the plate, as if they grew out of it.
-                float high = b.Height * 1.06f, wide = high * .62f;
-                p.Ornament("/Wing left", b.Part(-wide * .42f, -b.Height * .15f, wide, high), Jewel.Left, 0);
-                p.Ornament("/Wing right", b.Part(b.Width - wide * .58f, -b.Height * .15f, wide, high), Jewel.Right, 0);
+                // Over the corners of the plate, as clasps that hold it, and a stone on its upper edge.
+                float high = b.Height * 1.1f, wide = high * .62f, stone = b.Height * .46f;
+                p.Ornament("/Wing left", b.Part(-wide * .42f, -b.Height * .1f, wide, high), Jewel.Left, 1);
+                p.Ornament("/Wing right", b.Part(b.Width - wide * .58f, -b.Height * .1f, wide, high), Jewel.Right, 1);
+                p.Ornament("/Wing stone", b.Part((b.Width - stone * .75f) / 2, -stone * .55f, stone * .75f, stone), Jewel.Stone, 1);
             }
-            var painted = p.Plate(back ? "back" : plate, tint);
             var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
             float left = back ? 44 : 14, right = p.E.Text2 != null ? 28 : 14;

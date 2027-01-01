@@ -9,9 +9,9 @@ namespace Game.UiKit
     /// </summary>
     public static class Jewel
     {
-        public const string Left = "wing_left", Right = "wing_right", Round = "jewel_round";
+        public const string Left = "wing_left", Right = "wing_right", Round = "jewel_round", Stone = "jewel_stone";
 
-        public static bool IsOne(string picture) => picture == Left || picture == Right || picture == Round;
+        public static bool IsOne(string picture) => picture == Left || picture == Right || picture == Round || picture == Stone;
 
         /// <summary>The id of the part that may wear it, or null. Parts.Build leaves it out as long as that one cannot be used. What lies under a dark sheet calls nobody.</summary>
         public static string? Of(IEnumerable<Element> elements)
