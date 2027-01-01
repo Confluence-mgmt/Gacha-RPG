@@ -217,9 +217,9 @@ namespace Game.HandOver.Tests
                 .Append(Path.Combine(client, "Assets/Game/MenuPages/Logic/PersonalDataPage.cs")).Select(f => (Path.GetFileName(f), Code(f))).Append(("java", ofAndroid)).Append(("mm", ofApple)))
                 StringAssert.DoesNotMatch(@"systemCopyBuffer|[Cc]lipboard|Pasteboard|UIActivityViewController|ACTION_SEND|FileProvider|getExternal|persistentDataPath|NSDocumentDirectory|Debug\.Log\(|\bLog\.|NSLog|System\.out", code, who);
 
-            // Nothing in the project opens the folders of the app: no manifest but the three that are known, no change of the finished iOS project, no file of settings.
+            // Nothing in the project opens the folders of the app: no manifest but the four that are known, no change of the finished iOS project, no file of settings.
             var all = Directory.GetFiles(Path.Combine(client, "Assets"), "*", SearchOption.AllDirectories).Select(f => f.Replace('\\', '/')).Where(f => !f.Contains("/Tests/") && !f.Contains("/Plugins/NuGet/")).ToArray();
-            var known = new[] { "GoogleSignIn.androidlib/build.gradle", "GoogleSignIn.androidlib/src/main/AndroidManifest.xml", "HandOver.androidlib/build.gradle", "HandOver.androidlib/src/main/AndroidManifest.xml", "PhoneFolder.androidlib/build.gradle", "PhoneFolder.androidlib/src/main/AndroidManifest.xml" }; // SignInBuildTests, here, PhoneFolderTests
+            var known = new[] { "GoogleSignIn.androidlib/build.gradle", "GoogleSignIn.androidlib/src/main/AndroidManifest.xml", "HandOver.androidlib/build.gradle", "HandOver.androidlib/src/main/AndroidManifest.xml", "PhoneFolder.androidlib/build.gradle", "PhoneFolder.androidlib/src/main/AndroidManifest.xml", "Touch.androidlib/build.gradle", "Touch.androidlib/src/main/AndroidManifest.xml" }; // SignInBuildTests, here, PhoneFolderTests, TouchRulesTests
             Assert.AreEqual(known, all.Where(f => Regex.IsMatch(f, @"(Manifest\.xml|\.plist|\.entitlements|\.gradle)$")).Select(f => Regex.Replace(f, ".*/(?=[^/]+\\.androidlib/)", "")).OrderBy(f => f, StringComparer.Ordinal).ToArray());
             foreach (var file in all.Where(f => Regex.IsMatch(f, @"\.(cs|mm|m|h|java|kt|xml)$")))
                 StringAssert.DoesNotMatch("UIFileSharingEnabled|LSSupportsOpeningDocumentsInPlace|UISupportsDocumentBrowser|FileProvider|MANAGE_EXTERNAL_STORAGE", File.ReadAllText(file), file);

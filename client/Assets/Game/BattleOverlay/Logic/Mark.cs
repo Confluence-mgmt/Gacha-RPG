@@ -77,6 +77,11 @@ namespace Game.BattleOverlay
         private bool _on = true;
         public bool On { get => _on; set { if (_on == value) return; _on = value; Version++; } }
 
+        private int _seen = int.MaxValue;
+
+        /// <summary>So many of the letters are there already, from the left: a number comes digit by digit. Whoever uses it makes the box as wide as what is there, or the digits would move.</summary>
+        public int Seen { get => _seen; set { if (_seen == value) return; _seen = value; Said++; } }
+
         public char[] Letters => _letters;
         public int Count { get; private set; }
 
@@ -258,7 +263,7 @@ namespace Game.BattleOverlay
                         Picture = m.Picture,
                         Tint = m.Tint,
                         Share = m.Share,
-                        Text = m.Text,
+                        Text = m.Seen < m.Count ? m.Text.Substring(0, m.Seen) : m.Text,
                         Role = m.Role,
                         WordColor = m.WordColor,
                         Align = m.Align,

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Game.Contracts;
+using Game.Server.Hosting;
 using Game.Server.Rooms;
 using Game.Server.Tests.Rooms;
 using Game.Server.WeeklyRaid;
@@ -262,6 +263,30 @@ public sealed class RaidRankingTests(PostgresFixture postgres)
 
         async Task<(int, int, bool)> FirstAsync(RoomPlayer player) => (await server.RankingAsync(player)).Top[0] is var row ? (row.Place, row.Tag, row.IsMe) : default;
         Task<RoomPlayer> NewAsync() => server.PlayerAsync(connected: false);
+    }
+
+    /// <summary>Each row has the hero who leads the first team, and whoever is not shown has none. An app from before the field reads the answer, and an answer from before it has an empty one.</summary>
+    [Fact]
+    public async Task TheLeaderOfEach()
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var (me, other, blocked, alone) = (await NewAsync(), await NewAsync(), await NewAsync(), await NewAsync());
+        foreach (var (player, damage) in new[] { (me, 4L), (other, 3L), (blocked, 2L), (alone, 1L) }) await WeekAsync(server, player, damage, 1);
+        await ExecuteAsync(server.Database, "INSERT INTO friend_blocks (player_id, other_id, blocked_at) VALUES (@who, @whom, now())", ("who", me.Id), ("whom", blocked.Id));
+        foreach (var player in new[] { me, other, blocked, alone }) await ExecuteAsync(server.Database, "DELETE FROM teams WHERE player_id = @me", ("me", player.Id));
+        // The third place alone is taken in the first team of the other one, and the second team says nothing.
+        await ExecuteAsync(server.Database, "INSERT INTO teams (player_id, team, place, unit_id) SELECT player_id, 1, 1, min(id) FROM units WHERE player_id = ANY(@them) GROUP BY player_id", ("them", new[] { me.Id, blocked.Id }));
+        await ExecuteAsync(server.Database, "INSERT INTO teams (player_id, team, place, unit_id) SELECT player_id, 1, 3, max(id) FROM units WHERE player_id = @me GROUP BY player_id", ("me", other.Id));
+        await ExecuteAsync(server.Database, "INSERT INTO teams (player_id, team, place, unit_id) SELECT player_id, 2, 1, min(id) FROM units WHERE player_id = @me GROUP BY player_id", ("me", alone.Id));
+        var (mine, theirs) = (await UnitAsync("min", me), await UnitAsync("max", other));
+        var page = await server.RankingAsync(me);
+        Assert.Equal([(me.Tag, mine), (other.Tag, theirs), (0, ""), (alone.Tag, "")], page.Top.Select(row => (row.Tag, row.Leader)));
+        Assert.Equal(mine, page.Me!.Leader);
+        var old = MessagePackSerializer.Deserialize<object?[]>(MessagePackSerializer.Serialize(page.Top[0], Wire.Options))![..6];
+        Assert.Equal("", MessagePackSerializer.Deserialize<WeeklyRaidPlace>(MessagePackSerializer.Serialize(old), Wire.Options).Leader);
+
+        Task<RoomPlayer> NewAsync() => server.PlayerAsync(connected: false);
+        Task<string> UnitAsync(string which, RoomPlayer player) => ScalarAsync<string>(server.Database, $"SELECT unit FROM units WHERE player_id = @me AND id = (SELECT {which}(id) FROM units WHERE player_id = @me)", ("me", player.Id));
     }
 
     /// <summary>Nothing in the answer leads to a player but the six digits.</summary>

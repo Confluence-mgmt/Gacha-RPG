@@ -27,6 +27,9 @@ namespace Game.RaidScreens
         public const string Cores = "raid.cores";
         public const string Levels = "raid.levels";
         public const string Level = "raid.level";
+        public const string Hardest = "raid.hardest";
+        public const string Go = "raid.go";
+        public const string Dear = "raid.dear";
         public const string Energy = "raid.energy";
         public const string Rules = "raid.rules";
         public const string Rule = "raid.rule.";

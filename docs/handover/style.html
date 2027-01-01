@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fragments of Infinity: the style in ten minutes</title>
+<style>
+{{FONTS}}
+*{box-sizing:border-box}body{margin:0;background:#150b2e;color:#f4f0ff;font:600 19px/1.55 'Barlow Semi Condensed',sans-serif}
+main{max-width:1120px;margin:auto;padding:40px 24px 90px}h1,h2{font-family:Grenze,serif;font-weight:800;line-height:1.1;margin:0}h1{font-size:60px}h2{font-size:40px;margin:72px 0 12px}h3{font-size:20px;margin:24px 0 8px;color:#d6ccf5}
+p{max-width:44em;margin:10px 0}img{max-width:100%;display:block}.screens{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:24px 0}.screens.four{grid-template-columns:2fr 2fr 2.66fr}figure{margin:0}figcaption{font-size:16px;color:#d6ccf5;margin-top:6px}
+.chips{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.chips li{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;font-size:16px}.chips b{grid-row:span 2;height:44px;border:1px solid #d8cef6}.chips span,.chips code{line-height:1.2}code{font:600 15px ui-monospace,monospace;color:#ffe08a}
+table{border-collapse:collapse;width:100%;margin:16px 0}td,th{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid #4a3894;vertical-align:middle}th{color:#d6ccf5;font-size:16px}td:first-child{line-height:1.1}
+.pieces{display:flex;flex-wrap:wrap;gap:22px;align-items:end;margin:18px 0}.pieces figure{max-width:200px}.pieces img{max-height:170px;object-fit:contain}.states{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;align-items:start}.scroll{overflow-x:auto}
+@media(max-width:760px){.screens,.screens.four,.states{grid-template-columns:1fr}h1{font-size:44px}}
+</style></head><body><main>
+<h1>Forge at dusk</h1>
+<p>Black iron and gold around deep glowing enamel. Behind it a violet evening over floating islands. The metal is heavy and calm; the heroes burn.</p>
+<p>This page shows the game as it is now. The frames are our stand-ins. Their job, place and size stay; their drawing is yours to beat.</p>
+
+<h2>Three screens to keep in mind</h2>
+<div class="screens"><figure><img src="screens/home.jpg" alt="Home"><figcaption><b>Home.</b> The hero is the largest thing. One orange button says what comes next. The round one below leads to the quests.</figcaption></figure>
+<figure><img src="screens/team.jpg" alt="The team page"><figcaption><b>Team.</b> Four heroes on a stage, one console with all buttons. Red cloth: the first hero is of the highest rank.</figcaption></figure>
+<figure><img src="screens/fight.jpg" alt="The fight"><figcaption><b>Fight.</b> Above the fight, below the thumbs. The frame of a card is a gauge: it turns to gold as it fills.</figcaption></figure></div>
+<p>{{SCREENS}}</p>
+
+<h2>Where it may shine</h2>
+<p><b>Rich in four places only:</b> the main button, frames that show how rare something is, the six tabs at the foot, and rewards. Everything else is flat, quiet and exact. If everything shines, nothing does.</p>
+<p><b>We break this rule ourselves today:</b> plain buttons, boxes and plates wear the same gold leaves and red stones as the main button. Please solve that: a plain edge of dark iron for them, gold leaves only for the four.</p>
+<div class="screens"><figure><img src="screens/big-move.jpg" alt="A big move"><figcaption>A big move: the painting of the hero takes the glass for a second. The panel below never leaves.</figcaption></figure>
+<figure><img src="screens/stages.jpg" alt="A list of stages"><figcaption>A list. Same row every time, so the eye can compare.</figcaption></figure>
+<figure><img src="screens/box.jpg" alt="A box over a page"><figcaption>A box over the page. Blue goes back, orange does it.</figcaption></figure></div>
+
+<h2>Buttons in all states</h2>
+<p>Six states. Each must be told apart <b>without color</b>: a lock, a tick, a mark, a darker and lower plate. Loading shows the shapes of what comes.</p>
+<div class="states"><figure><img src="screens/states-main.jpg" alt="Main button"></figure><figure><img src="screens/states-second.jpg" alt="Second button and the one that goes back"></figure><figure><img src="screens/states-round.jpg" alt="Round button"></figure><figure><img src="screens/states-arch-danger.jpg" alt="Arch and danger"></figure><figure><img src="screens/states-icon.jpg" alt="Buttons with a sign"></figure><figure><img src="screens/states-tab.jpg" alt="Tick box and tab"></figure></div>
+<p>Orange does something. Blue is calm. Green takes a reward or heals. Red warns or loses something. Gray with a lock cannot be used now. A page has <b>one</b> orange button, the main one.</p>
+
+<h2>Metal and frames</h2>
+<p>Gold is cast, not drawn with a pen: a dark rim, the body, a hard light, the body again, a dark rim, as if light fell on a round rod. Corners are cut; where a frame may be rich they bear a leaf and a red stone. Light comes from above and a little in front. Under it lies enamel: deep blue and violet, brighter in the middle. Plain metal is silver gray; gold means worth.</p>
+<div class="pieces">{{FRAMES}}</div>
+<p>Most frames are stretched: only the corners keep their shape. The list says how many pixels.</p>
+
+<h2>Tabs and signs</h2>
+<p>A tab is a small painting. Signs come in two families: <b>things</b> that one can own are painted (gold, a gift, a lock), <b>actions and states</b> are one white shape on a small plate (heal, aim). Both are read at 40 pixels, and each family is drawn in one go.</p>
+<div class="pieces">{{TABS}}</div><div class="pieces">{{SIGNS}}</div>
+
+<h2>Colors</h2>
+<p>These are the names and values with which the game colors gray pictures and words. The painted buttons are not in here: their orange, blue, green and red are in the pictures themselves. An element never lends its color to a plain button.</p>
+{{COLORS}}
+
+<h2>Letters</h2>
+<p>Two typefaces. <b>Grenze</b> has the character: titles, buttons, words of the fight. <b>Barlow Semi Condensed</b> is plain and narrow: sentences and numbers. The game writes every word itself, with a dark outline where a picture lies behind. Smallest size: {{SMALLEST}} units.</p>
+<div class="scroll"><table><tr><th>How it looks</th><th>For</th><th>Typeface</th><th>Size</th><th>Outline</th></tr>{{LETTERS}}</table></div>
+
+<h2>Three kinds of glass</h2>
+<p>Tall phone 1080 x 2340, short phone 1080 x 1920, tablet 1440 x 1920. What hangs at the top stays at the top, what stands at the foot stays at the foot, the room between grows. On a tablet the page stays in the middle and the ground goes on. Steps between things: {{STEPS}}. A finger needs {{TAP}} x {{TAP}}.</p>
+<div class="screens four"><figure><img src="screens/home.jpg" alt="Tall phone"><figcaption>Tall</figcaption></figure><figure><img src="screens/home-small.jpg" alt="Short phone"><figcaption>Short</figcaption></figure><figure><img src="screens/home-tablet.jpg" alt="Tablet"><figcaption>Tablet</figcaption></figure></div>
+
+<h2>The heroes</h2>
+<p>Clean anime drawing: a dark, flowing line, two flat steps of shadow with hard edges, one light, a bright rim in the color of the element. Grown people, seven to eight heads tall, each with one large weapon and one idea. In the fight they are pixel figures, and those are ours.</p>
+
+<h2>The numbers</h2>
+<p>{{ALL}} pictures in the list are for a person. {{FIRST}} of them belong to the three screens above and come first. {{ASK}} are in the game but on no page we measure: ask before you draw one. Everything is in <code>lists/pictures.csv</code>; how to work with it is in <code>brief-pictures.md</code>.</p>
+</main></body></html>

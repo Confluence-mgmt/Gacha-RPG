@@ -16,17 +16,27 @@ namespace Game.FirstSession
         private const float Longest = 3000;
 
         private float _since;
-        private bool _opened, _passes;
+        private bool _opened, _passes, _asks;
 
-        protected override bool HasGo => _passes;
+        protected override bool HasGo => _asks;
 
-        /// <summary>The button is only for the case that the step did not go through: it is seen for a blink at most.</summary>
-        public override IEnumerable<Element> Parts() => _passes && !Desk.Busy ? Go(Text(TextIds.GoOn)) : Array.Empty<Element>();
+        /// <summary>The button is only for the case that the step did not go through, whatever the reason was.</summary>
+        public override IEnumerable<Element> Parts() => _asks ? Go(Text(TextIds.GoOn)) : Array.Empty<Element>();
 
         public override void Tick(float milliseconds)
         {
             _since += milliseconds;
+            if (_passes && !_asks && !Desk.Busy && Desk.PopUp == null)
+            {
+                _asks = true; // the answer came and this is still the step
+                Page.Draw();
+            }
             if (_passes || !Page.IsShown) return;
+            if (Page.Mine.SkipsStory && Desk.PopUp == null && !Desk.Busy)
+            {
+                Pass();
+                return;
+            }
             if (_opened)
             {
                 if (!(Desk.PopUp is Story.ScenePopUp)) Pass(); // behind the short dark after a scene, so that nobody waits for it

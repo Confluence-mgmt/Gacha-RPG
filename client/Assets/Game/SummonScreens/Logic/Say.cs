@@ -56,6 +56,12 @@ namespace Game.SummonScreens
         /// <summary>The best tier that a pull here can bring. Null: the server sent no chances.</summary>
         public static TierChance? Best(BannerInfo info) => info.Next.Tiers.OrderByDescending(t => t.OfBanner).ThenByDescending(t => t.Tier).FirstOrDefault();
 
+        /// <summary>The first thing to know before a pull: what the next one can bring, in the number of the server. The hero of the banner is not named again:
+        /// his name stands right above. Null: it sent no chances.</summary>
+        public static string? OnTheCard(MenuDesk desk, BannerInfo info) =>
+            !(Best(info) is { } best) ? null : info.Next.Sure ? desk.Words.Text(TextIds.CardSure, ("tier", best.OfBanner ? desk.Words.Text(TextIds.TierHero) : Tier(desk, best.Tier)))
+            : best.OfBanner ? desk.Words.Text(TextIds.CardHero, ("percent", best.Percent)) : desk.Words.Text(TextIds.ChanceNow, ("tier", Tier(desk, best.Tier)), ("percent", best.Percent));
+
         /// <summary>What holds for this player now, and the worst case (docs/GACHA_RPG_SPEC.md, 9.4). For the poster and for the details.</summary>
         public static IEnumerable<string> Promises(MenuDesk desk, BannerInfo info)
         {
