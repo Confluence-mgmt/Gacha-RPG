@@ -15,6 +15,14 @@ GAME, DATA = "game.x86_64", "game_Data"
 NATIVE = "libCysharp.Net.Http.YetAnotherHttpHandler.Native.so"  # without it the app talks to nobody
 # Unity itself says so in their names: what Burst and the symbols leave beside the app is for whoever builds it.
 LEFT = re.compile(r"DoNotShip|ButDontShipItWithYourGame")
+# "Each serialized file in the build can be accompanied by a .resS file which contains texture or mesh data", and a .resource has the sound and the films. Never a text: those lie in the files beside them.
+# https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-content-output
+RAW = re.compile(r"\.(resS|resource)$")
+# These rules know no form of a key. They guess: a word, a sign, and then anything. Among the colors of pictures that comes up by itself. Measured on 1 January 2027 with the same search: 500 MB of random
+# bytes have none, but the points of our own public pictures, 588 MB, have two to three of password-value and password-in-address (banner_c1_1.png), and the first real app was stopped for one (run 53118222194).
+# So they say nothing in those files. Every other rule does, and the login is looked for in every form and every byte there too.
+GUESSES = ("password-value", "password-quoted", "password-in-address", "generic-api-key")
+FOUND = re.compile(r"^(\S+), line \d+: ([\w-]+): ")
 X86_64 = 62  # e_machine of ELF
 
 
@@ -51,6 +59,20 @@ def unitys(files, folder):
     return out
 
 
+def around(data, find):
+    """What kind of bytes lie around a find, so that the log tells at once whether somebody wrote it there. Never the find itself, nor anything of its surroundings but shares."""
+    # The search reads the pieces of text one below the other, so a find can go over several of them: the longest one leads to its place.
+    piece = max((find["Match"] or find["Secret"]).split("\n"), key=len).encode()
+    at = next((at for way in (piece, b"\0".join(bytes([b]) for b in piece)) if len(piece) > 3 and (at := data.find(way)) >= 0), -1)
+    if at < 0: return "its place in the file is not known"
+    near = data[max(0, at - 512):at] + data[at + len(piece):at + len(piece) + 512]
+    if not near: return "it is all there is in the file"
+    text = sum(32 <= b < 127 or b in (9, 10, 13) for b in near) / len(near)
+    zero = near.count(0) / len(near)
+    kind = "text" if text > 0.9 else "text with two bytes for a letter" if 0.4 < zero < 0.6 and text > 0.35 else "names or texts of a program" if text + zero > 0.9 else "raw data"
+    return f"at {at / max(1, len(data)):.0%} of the file, around it {kind}: {text:.0%} readable, {len(set(near))} different values in {len(near)} bytes"
+
+
 def main(folder, target, env):
     for name in ("UNITY_EMAIL", "UNITY_PASSWORD"):
         if not env.get(name, "").strip(): sys.exit(f"check_game: {name} is not set, so nobody could look for it")
@@ -62,7 +84,10 @@ def main(folder, target, env):
         files = read(folder)
         inside = [one for name, data in files for one in check_app.contents(name, data)]
         # What is unknown about a find is said like in the other check. Nothing is let through here but Unity's own files.
-        found = list(faults(files)) + check_app.keys(inside, env, own, unitys(files, Path(env["UNITY_ROOT"]) / "Editor/Data/PlaybackEngines/LinuxStandaloneSupport"))
+        said = check_app.keys(inside, env, own, unitys(files, Path(env["UNITY_ROOT"]) / "Editor/Data/PlaybackEngines/LinuxStandaloneSupport"), near=lambda name, find: around(dict(inside).get(name, b""), find))
+        guessed = [one for one in said if (m := FOUND.match(one)) and RAW.search(m[1]) and m[2] in GUESSES]
+        for one in guessed: say(f"let through, a guess among raw pictures, meshes or sound: {one}")
+        found = list(faults(files)) + [one for one in said if one not in guessed]
     except check_app.Fault as fault: files, found = [], [str(fault)]
     for fault in found[:40]: say(fault)
     if len(found) > 40: say(f"{len(found) - 40} more")

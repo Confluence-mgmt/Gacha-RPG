@@ -129,13 +129,14 @@ namespace Game.UiKit
             }
             var back = e.Form == "back";
             // The one main call has end pieces of the same metal. They are in its plate, so it never reaches over its place.
-            var painted = p.Plate(back ? "back" : p.Calls && p.Ready ? Jewel.Call : plate, tint);
+            var calls = p.Calls && p.Ready;
+            var painted = p.Plate(back ? "back" : calls ? Jewel.Call : plate, tint);
             var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
-            float left = back ? 44 : 14, right = p.E.Text2 != null && (e.Icon == null || p.State == State.Disabled) ? 28 : 14; // a lock sits at that corner
+            float left = back ? 44 : calls ? p.Ends : 14, right = calls ? p.Ends : e.Text2 != null && (e.Icon == null || p.State == State.Disabled) ? 28 : 14; // a lock sits at that corner
             if (e.Icon != null && !painted)
             {
-                var size = Math.Min(84, Math.Min(b.Height - 32, b.Width * .27f));
+                var size = Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * .27f)); // between the end pieces the words need the room
                 p.Icon("/Icon", b.Part(left + 4, (b.Height - size) / 2 + sink, size, size), e.Icon, role + "Icon");
                 left += size + 12;
             }
@@ -375,7 +376,18 @@ namespace Game.UiKit
             var kind = e.Tint ?? "physical";
             p.Plate(waiting ? "card" : "item", waiting ? "waiting" : kind);
             var size = waiting ? 54 : Math.Min(b.Height - 58, b.Width * .56f);
-            p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
+            // art: the thing itself, larger, and the sign of its kind small: beside the level, or over a name, which needs the whole width. In the fight art is who it is for.
+            var itself = e.Form != "battle" && e.Art != null;
+            if (itself)
+            {
+                size = Math.Min(b.Height - (e.Icons.Length > 0 ? 60 : 44), b.Width * .74f);
+                p.Picture("/Icon", b.Part((b.Width - size) / 2, 6, size, size), e.Art!, p.Dull ? "off" : "", "art");
+            }
+            else p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
+            if (itself || p.Walks) p.Icon("/Kind", itself ? b.Part(12, b.Height - (b.Width > b.Height * 1.3f ? 90 : 46), 34, 34) : p.NoRoom, e.Icon ?? "blade", "buttonIcon", "mark");
+            // icons: small signs in a row over the last line, such as how many stars it has.
+            for (var i = 0; i < Math.Max(e.Icons.Length, p.Walks ? 5 : 0); i++)
+                p.Icon("/Sign " + (i + 1), i < e.Icons.Length ? b.Part(b.Width / 2 - 11 * e.Icons.Length + 22 * i, b.Height - 68, 24, 24) : p.NoRoom, i < e.Icons.Length ? e.Icons[i] : "star", "star", "mark");
             p.Word("/Name", b.Part(8, b.Height - 50, b.Width - 16, 42), e.Text, waiting ? "smallQuiet" : "small");
             if (e.Form == "battle")
             {
@@ -708,6 +720,9 @@ namespace Game.UiKit
             public string ColorOf(string icon) => _look.HasColor(icon) ? icon : "sign";
 
             /// <summary>True: the look has painted this plate for the very sign that the part shows, such as button-arena, and the sign with it.</summary>
+            /// <summary>So wide is each of the end pieces of the main call, and a little air. Nothing lies on them.</summary>
+            public float Ends => _look.Slice(Jewel.Call + "-main") + 4;
+
             public bool Plate(string picture, string tint, Box? at = null)
             {
                 if (State == State.Disabled) tint = "off";

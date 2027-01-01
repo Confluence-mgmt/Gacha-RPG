@@ -201,7 +201,7 @@ namespace Game.Impact.Tests
             var tick = stage.Fight.State.Tick;
             var name = stage.Fight.Figures[stage.Show.CutIn.Unit].Id;
             Assert.IsTrue(stage.Fight.Clock.IsHeld);
-            Assert.AreEqual(1, stage.Heard.Count(h => h.Sound == Sound.Bell), "one bell note");
+            Assert.AreEqual(1, stage.Heard.Count(h => h.Sound == Sound.CutIn), "one sound for it");
             Assert.AreEqual(0, stage.Count(ImpactPicture.FigureBody), "the strike comes first");
 
             // Each step says its name louder than the last (docs/REFERENCE_TOUR.md: "the name grows").
@@ -490,18 +490,18 @@ namespace Game.Impact.Tests
             }
             Assert.AreEqual(.12f, quiet, 1.5f * Stage.Picture);
             stage.Next();
-            CollectionAssert.AreEqual(new[] { Sound.Break }, stage.Heard.Select(h => h.Sound), "the bell alone, and nothing that had waited");
+            CollectionAssert.AreEqual(new[] { Sound.Break }, stage.Heard.Select(h => h.Sound), "the Break alone, and nothing that had waited");
             stage.Show.Strike(StrikeKind.Skill, 0, enemy, Element.Fire);
             stage.Next();
             Assert.AreEqual(2, stage.Heard.Count, "and it goes on");
 
-            // A cut-in that begins in the silence is only late: its bell is not lost.
+            // A cut-in that begins in the silence is only late: its sound is not lost.
             stage = Stage.Quiet();
             stage.Show.Strike(StrikeKind.Break, 0, enemy, Element.Fire);
             stage.Next();
             stage.Show.Call(0, ActionSlot.Arts);
             stage.Rest(.3f);
-            CollectionAssert.IsSubsetOf(new[] { Sound.Break, Sound.Bell }, stage.Heard.Select(h => h.Sound));
+            CollectionAssert.IsSubsetOf(new[] { Sound.Break, Sound.CutIn }, stage.Heard.Select(h => h.Sound));
         }
 
         [Test]
@@ -648,9 +648,11 @@ namespace Game.Impact.Tests
                 stage.Show.Strike(StrikeKind.Skill, 0, stage.Enemy.Unit.Index, Element.Fire);
                 stage.Next();
             }
-            Assert.That(stage.Heard.Min(h => h.Pitch), Is.InRange(.92f, .94f));
-            Assert.That(stage.Heard.Max(h => h.Pitch), Is.InRange(1.06f, 1.08f));
-            Assert.IsTrue(stage.Heard.All(h => Math.Abs(h.Loud - .6f) < .001f), "loud enough, and not at the limit: many come together");
+            // Less than before (8 %, all equally loud): each is another recording now, so the height has to do less, and a voice of matter that is much higher sounds like a toy.
+            Assert.That(stage.Heard.Min(h => h.Pitch), Is.InRange(.95f, .97f));
+            Assert.That(stage.Heard.Max(h => h.Pitch), Is.InRange(1.03f, 1.05f));
+            Assert.That(stage.Heard.Min(h => h.Loud), Is.InRange(.7f, .9f));
+            Assert.That(stage.Heard.Max(h => h.Loud), Is.InRange(.9f, 1f), "how loud each kind is stands in its file");
         }
 
         [Test]
@@ -933,69 +935,7 @@ namespace Game.Impact.Tests
             Assert.Less(made / pictures, 8, "bytes for each picture");
         }
 
-        // ---- Sounds and pictures that our own code makes
-
-        [Test]
-        public void SoundsAreShortQuietAndEnd()
-        {
-            var made = new HashSet<double>();
-            foreach (var sound in (Sound[])Enum.GetValues(typeof(Sound)))
-            {
-                if (sound == Sound.None) continue;
-                var wave = Sounds.Make(sound);
-                var seconds = wave.Length / (float)Sounds.Rate;
-                Assert.That(seconds, Is.InRange(.05f, 2.5f), sound.ToString());
-                Assert.That(wave.Max(Math.Abs), Is.InRange(.2f, .51f), sound.ToString());
-                Assert.AreEqual(0, wave[wave.Length - 1], .001f, "no click at the end");
-                Assert.Less(Math.Abs(wave[0]), .06f, "nor at the start");
-                Assert.IsTrue(made.Add(wave.Sum(v => (double)Math.Abs(v))), "each is another one");
-                CollectionAssert.AreEqual(wave, Sounds.Make(sound), "always the same");
-            }
-        }
-
-        /// <summary>The portal opens: first a deep rush, then one clear high note, with nothing of what makes a bell a bell (its minor third, its hum).</summary>
-        [Test]
-        public void PortalSound()
-        {
-            var wave = Sounds.Make(Sound.Portal);
-            double Loud(double note, double from, double to)
-            {
-                double x = 0, y = 0;
-                for (var i = (int)(from * Sounds.Rate); i < (int)(to * Sounds.Rate); i++)
-                {
-                    x += wave[i] * Math.Cos(2 * Math.PI * note * i / Sounds.Rate);
-                    y += wave[i] * Math.Sin(2 * Math.PI * note * i / Sounds.Rate);
-                }
-                return Math.Sqrt(x * x + y * y) / ((to - from) * Sounds.Rate);
-            }
-            double Sum(int from, int to, double begin, double end) => Enumerable.Range(0, (to - from) / 10).Sum(i => Loud(from + 10 * i, begin, end));
-            Assert.Greater(Sum(60, 400, 0, .4), 3 * Sum(800, 4000, 0, .4), "deep first, for as long as it opens");
-            var note = Enumerable.Range(8, 392).Select(i => i * 10.0).OrderByDescending(n => Loud(n, .6, 1)).First();
-            Assert.That(note, Is.InRange(1000, 2000), "then high");
-            foreach (var part in new[] { .5, 1.2, 1.5 }) Assert.Less(Loud(note * part, .6, 1), .02 * Loud(note, .6, 1), "clear: no " + part + " of it");
-            Assert.Less(Loud(note, 0, .3), .02 * Loud(note, .6, 1), "and not before its time");
-        }
-
-        /// <summary>As loud as a Break at most, over the loudest tenth of a second. The short one for the portals after the first is no louder.</summary>
-        [Test]
-        public void ThePortalIsNoLouderThanABreak()
-        {
-            double Loudest(Sound sound)
-            {
-                var wave = Sounds.Make(sound);
-                var (window, sum, most) = (Sounds.Rate / 10, 0.0, 0.0);
-                for (var i = 0; i < wave.Length; i++)
-                {
-                    sum += wave[i] * wave[i] - (i >= window ? wave[i - window] * wave[i - window] : 0);
-                    most = Math.Max(most, sum);
-                }
-                return Math.Sqrt(most / window);
-            }
-            var limit = Loudest(Sound.Break);
-            Assert.That(Loudest(Sound.Portal), Is.InRange(.6 * limit, 1.05 * limit));
-            Assert.That(Loudest(Sound.PortalShort), Is.InRange(.4 * limit, 1.05 * limit));
-            Assert.Less(Sounds.Make(Sound.PortalShort).Length, Sounds.Make(Sound.Portal).Length / 2);
-        }
+        // ---- Pictures that our own code makes. The sounds are files now: BlowFileTests.
 
         [Test]
         public void TheRushingLinesAreNoLightMoreInAnyBand()

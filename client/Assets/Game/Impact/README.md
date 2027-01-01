@@ -138,10 +138,16 @@ Left as T-021 has them: win letters, burning cards, words at a Break. The record
 
 ## Sounds
 
-All are **stand-ins**, made by `Sounds.cs` when a fight starts: struck metal, wood, rope. No file, record in `client/Assets/Art/Placeholder/asset.json`. Each is
-played up to 8% higher or lower. A bell is hum, prime, minor third, fifth and nominal at 0.5, 1, 1.2, 1.5 and 2 of its note
-([strike tone](https://en.wikipedia.org/wiki/Strike_tone)). At a Break everything drops out for 120 ms, then the deep bell alone. Hits in that time make no sound, a cut-in that begins then rings after it. `Sound.Portal` is no bell and belongs to the summon pages. There is no music yet, so at a victory
-only the notes come; whoever brings music stops it when `ImpactShow.Struck` says `Last`.
+Files in `Resources/Blows`, built out of free recordings by `tools/sounds/make.py` (how, and how to put a better one there: `tools/sounds/README.md`). Nothing is made by code any more, and there is no bell (rulings R74, R112).
+
+- `Sounds.cs` has the kinds of blow, `BlowSounds.cs` which file each takes: by what strikes (steel, magic, a body), by the element for a Skill and an Arts. Of each there are two to six, never the same twice in a row, up to
+  4% higher or lower and up to 16% softer. The light blows of a series begin softer and climb.
+- `BlowDesk` (in the same file) decides which voice plays it: twelve of them, an Arts takes one from a small blow and never the other way round, and of the same kind two at most within 50 ms. Who makes room for whom:
+  "The mix" in `client/Assets/Game/Sound/README.md`.
+- **On time**: a sound starts in the picture of its contact, because both come from the same hit of the fight. Nothing is counted from the swipe. Before the heaviest hit of an Arts something swells, louder and higher **by how near the
+  hit is** (`ImpactShow.Rise`), so a pause, another cut-in or double speed moves it along. 70 ms before the hit all is still, then the one built sound of the Arts.
+- At a Break everything drops out for 120 ms, then the Break alone. Hits in that time make no sound, a cut-in that begins then is heard after it. `Sound.Portal` belongs to the summon pages.
+- Measured in the whole first fight: `FightMixTests` (in FirstSession). Measured in each file: `BlowFileTests` (there too). **Nobody has heard them yet but the person**: a machine measures, it has no ear.
 
 ## For others
 

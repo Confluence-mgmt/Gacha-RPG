@@ -60,14 +60,14 @@ namespace Game.Impact
         /// <summary>For the test of one that fails in the middle of a fight.</summary>
         internal Action? Stepping { get; set; }
 
-        private static Task<(byte[][] Pictures, float[][] Waves, byte[] Atlas)>? _made;
+        private static Task<(byte[][] Pictures, byte[] Atlas)>? _made;
 
         /// <summary>
-        /// The shapes and the sounds, worked out beside the main thread. They are the same in every fight and take a second of a processor, so they are made for the first one and kept, a few MB.
+        /// The shapes, worked out beside the main thread. They are the same in every fight and take a part of a second of a processor, so they are made for the first one and kept, a few MB.
         /// Nobody writes into them.
         /// </summary>
-        internal static Task<(byte[][] Pictures, float[][] Waves, byte[] Atlas)> MakeAsync() =>
-            _made == null || _made.IsFaulted ? _made = Task.Run(() => (ImpactPictures.PaintAll(), Speaker.MakeAll(), EffectAtlas.Paint())) : _made;
+        internal static Task<(byte[][] Pictures, byte[] Atlas)> MakeAsync() =>
+            _made == null || _made.IsFaulted ? _made = Task.Run(() => (ImpactPictures.PaintAll(), EffectAtlas.Paint())) : _made;
 
         internal async void Begin(SceneFrame frame)
         {
@@ -103,7 +103,7 @@ namespace Game.Impact
                     _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
                     _effects = new EffectPainter(_screen.Field!, made.Atlas, element => _art.Color(ImpactRows.TintOf(element)), effects);
                     _struck = new StruckPainter(_screen, _pictures);
-                    _speaker = new Speaker(frame, made.Waves);
+                    _speaker = new Speaker(frame);
                     Making?.Invoke();
                     _screen.HidePlainHits();
                 }

@@ -104,6 +104,9 @@ namespace Game.BattleOverlay
             for (var i = 0; i < mine.Count; i++) _cardOf[mine[i].Unit.Index] = i;
         }
 
+        /// <summary>A gold one is there. Nobody waits for it: it may be another picture than that of its hit.</summary>
+        public event Action? Arrived;
+
         /// <summary>For tests: all that are on their way, also those that have not left yet.</summary>
         public IEnumerable<Ball> Flying
         {
@@ -188,6 +191,7 @@ namespace Game.BattleOverlay
                 {
                     one.IsOn = false;
                     if (_shone[one.To] >= ShinesAgain) _shone[one.To] = 0;
+                    if (!one.IsRed && one.Age >= BallWay.Seconds) Arrived?.Invoke();
                     continue;
                 }
                 if (one.Age < 0) continue;

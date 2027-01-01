@@ -3,17 +3,17 @@ using Game.App;
 
 namespace Game.Audio
 {
-    /// <summary>
-    /// Where the sound of each cue comes from. A real file with the right name always wins, without a change in code. Without one it is silent, for the stand-ins made by
-    /// our own code are off in the app (ruling R112): they stay for tests and for whoever wants to hear that something is said at the right moment.
-    /// </summary>
+    /// <summary>Where the sound of each cue comes from: Resources/Cues. Another file under the same name takes its place, without a change in code. Without one it is silent.</summary>
     public static class CueFiles
     {
-        /// <summary>The one switch. True: every cue without a file has its stand-in. Set it here, before the app starts, and never commit it as true (SoundTests.TheStandInsAreOff).</summary>
-        public static bool StandInsAreOn { get; set; } = false;
+        /// <summary>At most so many versions of one.</summary>
+        public const int Most = 4;
 
-        /// <summary>In a folder Resources, such as Cues/chest_open.</summary>
-        public static string Of(Cue cue) => "Cues/" + Name(cue);
+        /// <summary>In a folder Resources, such as Cues/chest_open. Its other versions are Cues/chest_open_2 to _4.</summary>
+        public static string Of(Cue cue, int version = 0) => "Cues/" + Name(cue) + (version == 0 ? "" : "_" + (version + 1));
+
+        /// <summary>A great moment: the music steps back a little.</summary>
+        public static bool NeedsRoom(Cue cue) => cue is Cue.Claim or Cue.ChestOpen or Cue.Swipe or Cue.GrowWord or Cue.LevelUp or Cue.Defeat or Cue.Warning or Cue.Roar;
 
         /// <summary>In small letters, with _ between the words and before a number.</summary>
         internal static string Name(Enum it)
@@ -22,8 +22,5 @@ namespace Game.Audio
             foreach (var c in it.ToString()) name += (char.IsUpper(c) || char.IsDigit(c)) && name != "" ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString();
             return name;
         }
-
-        /// <summary>The stand-ins that are needed. Null: there is a file, or it is silent. Slow, so beside the main thread.</summary>
-        public static float[]?[] StandIns(bool[] hasFile, bool areOn) => Array.ConvertAll((Cue[])Enum.GetValues(typeof(Cue)), cue => areOn && !hasFile[(int)cue] ? CueSounds.Make(cue) : null);
     }
 }

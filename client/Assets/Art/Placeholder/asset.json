@@ -1,27 +1,5 @@
 {
-  "about": "One record for the stand-ins of hits and cut-ins (law 8). Nothing was fetched, traced, sampled or measured from another game's files, and no picture or sound file exists: our own code makes both when a fight starts.",
-  "sounds": {
-    "where": "client/Assets/Game/Impact/Logic/Sounds.cs",
-    "what": "struck metal, wood and rope: hits, the deep bell of a Break, the notes at a victory, the note, rush and tear of a cut-in, the deep rush and high note of the portal (T-136)",
-    "tool": "sums of sine waves and filtered noise, plain C#",
-    "model": "none for the sounds. The code was written by a coding agent (Claude) for ticket T-023",
-    "prompt": "none",
-    "date": "2026-12-26",
-    "licence": "ours",
-    "changed_by_a_person": "nothing",
-    "stand_ins": "all of them"
-  },
-  "menu_sounds": {
-    "where": "client/Assets/Game/Sound/Logic/CueSounds.cs",
-    "what": "wood, plucked tongues of metal, breath and rope: tap, back, open, page, refused, claim, coin, chests, counting, growing, healing, strengthening, defeat, the warning of a boss (T-197)",
-    "tool": "sums of sine waves and filtered noise, plain C# (Synth.cs)",
-    "model": "none for the sounds. The code was written by a coding agent (Claude) for ticket T-197",
-    "prompt": "none",
-    "date": "2026-12-28",
-    "licence": "ours",
-    "changed_by_a_person": "nothing",
-    "stand_ins": "all of them, and off in the app since ruling R112: CueFiles.StandInsAreOn"
-  },
+  "about": "One record for the stand-ins of hits and cut-ins (law 8). Nothing was fetched, traced or measured from another game's files, and no picture file exists: our own code makes them when a fight starts. The sounds that stood here are gone (T-257): every sound is a file now, its makers are in docs/BORROWED.md.",
   "pictures": {
     "where": "client/Assets/Game/Impact/Logic/Painter.cs",
     "what": "sparks, a burst, lights, a band, shards, and a person with a bell staff in three layers for every cut-in",

@@ -55,6 +55,34 @@ namespace Game.Menu.Tests
             Assert.AreEqual(frames, menu.Opened.Count(l => l.Name == "frame"), "it was built once for all of them");
         }
 
+        /// <summary>The ribbon behind a title has the color of its kind of page, as look.json says it, and a page that it does not know is calm.</summary>
+        [Test]
+        public void ATitleHasTheColorOfItsPage()
+        {
+            using var menu = new PaperMenu(new MenuPlace("Units", () => new UnitsPage()), new MenuPlace("Shop", () => new ShopPage()), new MenuPlace("Menu", () => new Page("Menu")));
+            menu.Start();
+            foreach (var (tab, hue) in new[] { ("Units", "hue_units"), ("Shop", "hue_shop"), ("Menu", null) })
+            {
+                menu.Tap("Tabs/" + tab);
+                menu.Pass(1000);
+                Assert.AreEqual(hue, menu.Part("Title").Tint, tab);
+                if (hue != null) Assert.AreEqual("title-" + hue, menu.Pieces.Single(p => p.Id == "Title").Picture, tab);
+            }
+        }
+
+        // Only their names count: they stand under "page" in look.json.
+        private sealed class UnitsPage : MenuPage
+        {
+            public override string Title => "Units";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        }
+
+        private sealed class ShopPage : MenuPage
+        {
+            public override string Title => "Shop";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        }
+
         [Test]
         public void PlacesOfTheTable()
         {

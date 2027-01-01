@@ -44,14 +44,14 @@ namespace Game.Home
                     if (facts.Length > 0) (things, why) = (why, things);
                     yield return Make.Text("Name/" + m.Id, "list", 246, y + 16, 540, 100, things, "body", "left", true);
                     yield return Make.Text("Reason/" + m.Id, "list", 246, y + 122, 540, 46, why, "quiet");
-                    if (known) yield return Make.Part(ClaimOne + m.Id, "second-button", "list", 802, y + 30, 210, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Claim), "heal"));
+                    if (known) yield return Make.Part(ClaimOne + m.Id, "main-button", "list", 802, y + 30, 210, 124, e => e.Text = words.Text(TextIds.Claim));
                     y += 196;
                 }
             }
             // The strip: how many pages, which one, how much waits. Beside the page the ways to the next ones, when there are any.
             var waiting = Desk.Player.Box.MailWaiting;
             yield return Make.Part("Strip", "name-plate", "bottom", 50, 1759, 980, 120);
-            yield return Make.Part("Close", "main-button", "bottom", 64, 1893, 270, 112, e => e.Text = words.Text(Menu.TextIds.Close)); // also while it loads
+            yield return Make.Part("Close", "second-button", "bottom", 64, 1893, 270, 112, e => e.Text = words.Text(Menu.TextIds.Close)); // also while it loads
             if (mail == null) yield break;
             var most = Math.Max(1, _pages.Count + (_mail!.More ? 1 : 0));
             var pages = Math.Max(most, (waiting + PageSize - 1) / PageSize);
@@ -60,10 +60,9 @@ namespace Game.Home
             yield return Make.Text("Count", "bottom", 760, 1789, 230, 60, words.Text(TextIds.GiftsCount, ("count", Written.Number(waiting))), "label", "right");
             if (_pages.Count > 1) yield return Make.Part("Newer", "icon-button", "bottom", 322, 1757, 124, 124, e => e.Icon = "before");
             if (_mail.More) yield return Make.Part("Older", "icon-button", "bottom", 634, 1757, 124, 124, e => e.Icon = "next");
-            yield return Make.Part("All", "second-button", "bottom", 746, 1893, 270, 112, e =>
+            yield return Make.Part("All", "main-button", "bottom", 656, 1893, 360, 112, e =>
             {
                 e.Text = words.Text(TextIds.ClaimAll);
-                e.Tint = "heal";
                 if (!mail.Any(m => m.Things.Length > 0)) (e.Tint, e.State) = ("off", State.Disabled);
             });
         }

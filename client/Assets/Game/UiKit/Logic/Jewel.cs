@@ -5,7 +5,7 @@ namespace Game.UiKit
 {
     /// <summary>
     /// The top tier of frames: a button whose metal goes on into two end pieces, or a ring with gems round a round one. At most one part of a page wears it, so the eye finds the one thing the page is for.
-    /// No page says who: it is the largest main button that is not one of many in a list. Everything else has one thin edge.
+    /// No page says who: it is the largest main button that is not one of many in a list, and of two alike the last one. Everything else has one thin edge.
     /// </summary>
     public static class Jewel
     {
@@ -24,7 +24,7 @@ namespace Game.UiKit
                 if (e.Part == "scrim") (found, most) = (null, 0);
                 if (e.Part != "main-button" || e.At == Placing.List) continue;
                 var size = e.Rect.Width * e.Rect.Height;
-                if (size <= most) continue;
+                if (size < most) continue;
                 (found, most) = (e.Id, size);
             }
             return found;
@@ -71,7 +71,12 @@ namespace Game.UiKit
             for (var i = from - 1; i >= 0; i--)
             {
                 var p = pieces[i];
-                if (p.Kind == PieceKind.Word || p.Box.Width <= 0 || !Meets(p.Box, ink) || IsSign(p.Picture)) continue;
+                if (p.Kind == PieceKind.Word || p.Box.Width <= 0 || !Meets(p.Box, ink) || IsNoGround(p.Picture)) continue;
+                if (IsSign(p.Picture))
+                {
+                    if (Meets(p.Box, Letters(word, ink, look))) return (true, null); // a number on a star: that is a picture too
+                    continue;
+                }
                 var plate = look.PlateOf(p);
                 // A list goes on under a finger: what stands still has to lie under all of its window.
                 var place = word.Window is { } window && p.Window == null ? new Box(ink.X, window.Y, ink.Width, window.Height) : ink;
@@ -80,9 +85,20 @@ namespace Game.UiKit
             return (false, null);
         }
 
-        // Small things that stand beside words, and lines: they are not the ground.
+        // Small things: beside words they are not the ground, under the letters they are.
         private static bool IsSign(string picture) =>
-            picture.StartsWith("icon_", StringComparison.Ordinal) || picture.StartsWith("element_", StringComparison.Ordinal) || picture.StartsWith("orb", StringComparison.Ordinal) || picture.StartsWith("edge_", StringComparison.Ordinal)
+            picture.StartsWith("icon_", StringComparison.Ordinal) || picture.StartsWith("element_", StringComparison.Ordinal) || picture.StartsWith("orb", StringComparison.Ordinal);
+
+        /// <summary>About where the letters are, in a box that can be much wider. Rather too wide than too narrow: no font of ours has letters wider than this on average.</summary>
+        private static Box Letters(Piece word, Box ink, Look look)
+        {
+            if (word.Lines) return ink;
+            var wide = Math.Min(ink.Width, word.Text.Length * look.Role(word.Role).Size * .6f);
+            return new Box(word.Align == "left" ? ink.X : word.Align == "right" ? ink.Right - wide : ink.MiddleX - wide / 2, ink.Y, wide, ink.Height);
+        }
+
+        private static bool IsNoGround(string picture) =>
+            picture.StartsWith("edge_", StringComparison.Ordinal)
             || picture == "line" || picture == "knob" || picture == "clear" || picture == "bone" || picture == Jewel.Round || picture == Jewel.Stone;
 
         private static bool Meets(Box a, Box b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;

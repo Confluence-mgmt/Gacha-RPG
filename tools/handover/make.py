@@ -222,8 +222,10 @@ def sound_lines(repo):
             lines.append({"name": name, "id": s["id"], "kind": "music", "moment": moment, "length": length, "loudness": f"about {loud['music']} LUFS over all of it, {loud['music_near']} more or less. Highest peak {loud['peak']} dBTP",
                           "how often it is heard": often, "goes round": "yes, without a gap" if s["loops"] else "no", "a file takes its place": "yes", "give it back as": back, "our stand-in": "none"})
             continue
-        places = repo.features(s["id"])
-        moment, often = repo.sounds["sounds"].get(s["id"], [told.get(s["id"], plain), "not counted yet. Said by: " + (", ".join(places) or "nobody yet")])
+        kind, *more = s["id"].split(" ") # "Cue.Tap 2", "Sound.Arts arts fire 1": several files, of which the game takes another one each time
+        places = repo.features(kind)
+        moment, often = repo.sounds["sounds"].get(kind, [told.get(kind, plain), "not counted yet. Said by: " + (", ".join(places) or "nobody yet")])
+        if more: moment += f" ({plain}: one of several, so it must differ from the others and be as loud)"
         level = measured[s["id"]]
         lines.append({"name": name, "id": s["id"], "kind": "menus and moments" if s["kind"] == "cue" else "the fight and the portal", "moment": moment, "length": f"{s['seconds']:.2f} s, at most {s['seconds'] * loud['longer']:.2f} s",
                       "loudness": f"about {level:.0f} LUFS in its loudest 0.4 s, {loud['near']} more or less. Highest peak {loud['peak']} dBTP", "how often it is heard": often, "goes round": "no",

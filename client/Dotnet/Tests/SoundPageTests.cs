@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
 using Game.App;
 using Game.Audio;
 using Game.Impact;
@@ -11,8 +9,8 @@ using NUnit.Framework;
 namespace Game.Client.Tests
 {
     /// <summary>
-    /// tools/sounds/sounds.html, the page on which a person hears what the menus play. It is written anew with SOUND_PAGE=write (tools/sounds/README.md), and red here
-    /// when a sound has changed and the page has not.
+    /// tools/sounds/sounds.html, the page on which a person hears everything the game plays. It links the very files of the game, so it is never behind them. It is written anew with
+    /// SOUND_PAGE=write (tools/sounds/README.md), and red here when a sound came or went.
     /// </summary>
     public sealed class SoundPageTests
     {
@@ -33,12 +31,19 @@ namespace Game.Client.Tests
             ("first", Cue.Warning, "Warning", "The boss raises his fist"),
             ("rest", Cue.Back, "Back", "One page back, or a box closes"),
             ("rest", Cue.Count, "Counting up", "One step of a number that runs, sixteen in a second at most"),
+            ("rest", Cue.GoldBall, "Gold ball", "It arrives at the card of a hero and feeds his Arts. Some hundred in a fight"),
             ("rest", Cue.Chest, "Chest lands", "One after the other, before they open"),
             ("rest", Cue.Grow, "Growing", "The lights run from the material to the hero"),
             ("rest", Cue.Flash, "Flash", "They arrive"),
             ("rest", Cue.Heal, "Healing", "Heroes get much health back in a fight"),
             ("rest", Cue.Strengthen, "Strengthening", "Heroes are stronger for a while"),
             ("rest", Cue.Defeat, "Defeat", "The fight is lost"),
+            ("rest", Cue.SkillCalled, "Skill called", "The hero of a card goes to his Skill"),
+            ("rest", Cue.ArtsReady, "Arts ready", "The bar of a hero is full"),
+            ("rest", Cue.EnemyFalls, "An enemy falls", ""),
+            ("rest", Cue.HeroFalls, "A hero falls", ""),
+            ("rest", Cue.Swipe, "Swipe", "An Arts is called by a swipe"),
+            ("rest", Cue.Roar, "Roar", "The giant, as his fight begins"),
         };
 
         [Test]
@@ -46,50 +51,16 @@ namespace Game.Client.Tests
         {
             CollectionAssert.AreEquivalent(Enum.GetValues(typeof(Cue)), Cues.Select(c => c.Cue));
             Assert.AreEqual(10, Cues.Count(c => c.Group == "first"));
-            var all = Cues.Select(c => (c.Group, Name: c.Cue.ToString(), c.Title, c.When, Wave: CueSounds.Make(c.Cue))).Concat(new[]
-            {
-                Old(Sound.Basic, "A plain blow", .6f), Old(Sound.Critical, "A critical blow", .6f), Old(Sound.Portal, "The portal opens", 1),
-            }).ToArray();
+            var all = Cues.Select(c => (c.Group, Name: c.Cue.ToString(), c.Title, c.When, Files: Enumerable.Range(0, CueFiles.Most).Select(v => "Sound/Resources/" + CueFiles.Of(c.Cue, v) + ".wav").Where(Exists).ToArray()))
+                .Concat(BlowSounds.Families.Select(f => (Group: "blows", Name: f, Title: f.Replace('_', ' '), When: "", Files: Enumerable.Range(0, BlowSounds.CountOf(f)).Select(v => "Impact/Resources/" + BlowSounds.FileOf(f, v) + ".wav").ToArray())))
+                .Concat(((Track[])Enum.GetValues(typeof(Track))).Select(t => (Group: "music", Name: "Music" + t, Title: t.ToString(), When: "", Files: new[] { "Sound/Resources/" + MusicMix.FileOf(t) + ".ogg" }.Where(Exists).ToArray())))
+                .Where(s => s.Files.Length > 0).Select(s => $"{{ group: '{s.Group}', name: '{s.Name}', title: '{s.Title}', when: '{s.When}', files: ['{string.Join("', '", s.Files)}'] }},").ToArray();
             var page = Path.Combine(Folder, "sounds.html");
-            if (Environment.GetEnvironmentVariable("SOUND_PAGE") == "write")
-                File.WriteAllText(page, File.ReadAllText(Path.Combine(Folder, "template.html")).Replace("/*SOUNDS*/", string.Join("\n", all.Select(s =>
-                    FormattableString.Invariant($"{{ group: '{s.Group}', name: '{s.Name}', title: '{s.Title}', when: '{s.When}', seconds: {s.Wave.Length / (float)CueSounds.Rate:0.00}, wav: '{Convert.ToBase64String(Wav(s.Wave))}' }},")))));
-
-            var there = Regex.Matches(File.ReadAllText(page), @"name: '(\w+)'.*?wav: '([^']+)'");
-            CollectionAssert.AreEqual(all.Select(s => s.Name), there.Select(m => m.Groups[1].Value));
-            foreach (var (sound, match) in all.Zip(there))
-            {
-                byte[] now = Wav(sound.Wave), before = Convert.FromBase64String(match.Groups[2].Value);
-                Assert.AreEqual(now.Length, before.Length, sound.Name + " has another length: write the page anew");
-                // Another machine may round a sine another way, but no ear hears two steps of 32,768.
-                for (var i = 44; i < now.Length; i += 2)
-                    if (Math.Abs(BitConverter.ToInt16(now, i) - BitConverter.ToInt16(before, i)) > 2) Assert.Fail(sound.Name + " sounds different now: write the page anew");
-            }
+            var wanted = File.ReadAllText(Path.Combine(Folder, "template.html")).Replace("\r", "").Replace("/*SOUNDS*/", string.Join("\n", all));
+            if (Environment.GetEnvironmentVariable("SOUND_PAGE") == "write") File.WriteAllText(page, wanted);
+            Assert.AreEqual(wanted, File.ReadAllText(page).Replace("\r", ""), "write the page anew: SOUND_PAGE=write");
         }
 
-        /// <param name="loud">As loud as the game plays it.</param>
-        private static (string Group, string Name, string Title, string When, float[] Wave) Old(Sound sound, string title, float loud) => ("old", sound.ToString(), title, "To compare how loud", Sounds.Make(sound).Select(v => v * loud).ToArray());
-
-        /// <summary>One channel, 16 bits.</summary>
-        private static byte[] Wav(float[] wave)
-        {
-            using var stream = new MemoryStream();
-            using var to = new BinaryWriter(stream, Encoding.ASCII);
-            to.Write(Encoding.ASCII.GetBytes("RIFF"));
-            to.Write(36 + wave.Length * 2);
-            to.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
-            to.Write(16);
-            to.Write((short)1);
-            to.Write((short)1);
-            to.Write(CueSounds.Rate);
-            to.Write(CueSounds.Rate * 2);
-            to.Write((short)2);
-            to.Write((short)16);
-            to.Write(Encoding.ASCII.GetBytes("data"));
-            to.Write(wave.Length * 2);
-            foreach (var v in wave) to.Write((short)Math.Round(Math.Clamp(v, -1, 1) * 32767));
-            to.Flush();
-            return stream.ToArray();
-        }
+        private static bool Exists(string file) => File.Exists(Path.Combine(ClientFolder.Path, "Assets", "Game", file));
     }
 }

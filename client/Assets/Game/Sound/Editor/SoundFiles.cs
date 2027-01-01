@@ -17,7 +17,7 @@ namespace Game.Audio.Editor
             {
                 settings.loadType = AudioClipLoadType.Streaming;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
-                settings.quality = .7f;
+                settings.quality = .7f; // as in tools/sounds/make.py, which says why
             }
             else if (assetPath.Contains("/Resources/Cues/"))
             {

@@ -47,6 +47,7 @@ Each gives back one picture and the time. It tells no name of a page and no list
 
 - **Dead end.** For 10 s of the game there is nothing that a finger reaches, and nothing goes on by itself: the app says so, on every page (`DeadEnd.cs`). Or the next step of the script does not come for 10 s, and each thing that a finger reaches was tapped without an answer.
   The report has the picture and the name of the page. When one of them does lead on it is no dead end: then the page or the script has changed, and the report says that.
+- **Frozen.** The app gives no sign of life for 90 real seconds: its game thread is stuck, as in the fight of 1 January 2027 (#374). The report names page, second and order, the film goes up to that moment, and `app-output.log` may say where each thread stood. An app that is only slow goes on.
 - **A fault in the log of the app**, a film whose sound and picture do not fit, or an app that ended by itself.
 - **Told, and not red:** cut words, things on each other, buttons outside or under something. The real pages are measured by the same code as the pictures of every run (`client/ci/places.py`). What is known of them stands in `PlacesTests`.
 
@@ -79,6 +80,9 @@ A file beside `first_session.py` with `play(p)`, and `--script <its name>`. `p.t
   [release list](https://services.api.unity.com/unity/editor/release/v1/releases?version=6000.3.31f1&platform=LINUX) offers only IL2CPP and the server kind as extra parts, and we take neither. So there are no new terms to accept.
 - **How it signs in:** by the scripts, the guard and the queue of `phone.yml`, word for word (`RobotJobTests`). A refused sign-in in one of the three jobs stops them all: `client/README.md`.
 - **The search for keys:** `check_game.py` reads every file with the search of `tools/phone/check_app.py` before anything is handed over. Only a file that is byte for byte one of Unity's own may hold what looks like a key. The login is looked for in those too.
+  In `.resS` and `.resource`, where Unity puts [only pictures, meshes, sound and films](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-content-output), the four rules that only guess (a word, a sign, then anything) do not stop the hand-over:
+  500 MB of random bytes had no such find, but the colors of our own public pictures have some (measured on 1 January 2027, `banner_c1_1.png`). The log names each one. All rules that know the form of a key, and the login in every form, count there as everywhere.
+- **A find** says what lies around it, so that one sees at once whether somebody wrote it there: text, names or texts of a program, or raw data, with the share of readable signs. Never its value.
 
 ## What is different from the app on a phone
 

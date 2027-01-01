@@ -126,11 +126,11 @@ namespace Game.UiKit
         /// <summary>The name of the color of a page, or "": nobody has given it one.</summary>
         public string HueOf(string page) => _tokens.TryGetValue("page." + page, out var token) ? Target((string)token["$value"]!).Substring("color.".Length) : "";
 
-        // What is painted as one even plate that words can stand on.
+        // What is painted as one even plate that words can stand on. Not band: it is clear at its ends, and a face shines through it.
         private static readonly HashSet<string> Plates = new HashSet<string>(StringComparer.Ordinal)
         {
             "button", "button_down", "button_flat", "main", "main_down", "main_flat", "back", "back_down", "back_flat", "tab", "tab_on", "title", "title_down", "flag", "flag_down",
-            "pill", "pill_down", "band", "band_points", "speech", "speech_down", "ribbon", "item", "call",
+            "pill", "pill_down", "band_points", "speech", "speech_down", "ribbon", "item", "call",
         };
 
         /// <summary>The color that words on a plate of this color stand against: the one nearest to the words, for a painted plate has more than one.</summary>
@@ -149,7 +149,11 @@ namespace Game.UiKit
             if (piece.Tint != "") return Color(piece.Tint);
             if (cut < 0) return null;
             var color = piece.Picture.Substring(cut + 1);
-            if (color.EndsWith("_down", StringComparison.Ordinal)) color = color.Substring(0, color.Length - 5);
+            if (color.EndsWith("_down", StringComparison.Ordinal))
+            {
+                if (HasColor("plate_" + color)) return Color("plate_" + color); // pressed gold is darker, and its letters are dark
+                color = color.Substring(0, color.Length - 5);
+            }
             return HasColor(color) ? Plate(color) : (Paint?)null;
         }
 

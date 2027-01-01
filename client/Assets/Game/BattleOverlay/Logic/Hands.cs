@@ -48,6 +48,9 @@ namespace Game.BattleOverlay
         /// <summary>For the ring of light under a finger.</summary>
         public event Action<TouchPlace, float, float>? Touched;
 
+        /// <summary>The Arts of this column is ordered: the finger has just left upwards.</summary>
+        public event Action<int>? Swiped;
+
         public bool IsSolo { get; }
 
         /// <summary>The text of this one is open.</summary>
@@ -118,6 +121,7 @@ namespace Game.BattleOverlay
                 Refused?.Invoke(new TouchPlace(PlaceKind.Card, column), RefusalOf(column, ActionSlot.Arts));
                 return;
             }
+            Swiped?.Invoke(column);
             c.Level = Math.Min(most, c.Level + 1);
             c.SinceFlick = 0;
             if (c.Level == most) CastArts(column); // nothing higher to wait for

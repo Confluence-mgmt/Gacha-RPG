@@ -80,6 +80,8 @@ namespace Game.Client.Tests
             ["Licences/stringtools"] = ("StringTools", "9aebac42398b50e6"),
             ["Licences/stringtools-parts"] = ("StringTools", "1b558b1506eff1c6"),
             ["Licences/pcg32"] = ("PCG random numbers", "585c8acfbe1aea78"),
+            ["Licences/sounds"] = ("Sounds and music", "8365e883dd785b04"),
+            ["Licences/cc0"] = ("Sounds and music", "a2010f343487d3f7"),
         };
 
         [Test]
@@ -128,6 +130,25 @@ namespace Game.Client.Tests
 
             static bool Covers(string covers, string place) => covers.StartsWith("file:", StringComparison.Ordinal) ? covers.Substring(5).TrimEnd('/').StartsWith(place, StringComparison.Ordinal)
                 : covers.StartsWith("font:", StringComparison.Ordinal) && (place.EndsWith("/" + covers.Substring(5), StringComparison.Ordinal) || File.Exists(Path.Combine(Repo, place, covers.Substring(5))));
+        }
+
+        /// <summary>Many recordings share two folders, so the folder alone does not say that each of them is named. Each one that make.py builds from stands on the page and in docs/BORROWED.md, with its maker and its address.</summary>
+        [Test]
+        public void EachRecordingIsNamed()
+        {
+            var page = LicenceFiles.Read("Licences/sounds").Replace("\r", "");
+            var borrowed = File.ReadAllText(Path.Combine(Repo, "docs/BORROWED.md"));
+            var sources = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Repo, "tools/sounds/sources.json"))).Properties().Select(p => p.Value).ToArray();
+            Assert.Greater(sources.Length, 20);
+            Assert.Multiple(() =>
+            {
+                foreach (var one in sources)
+                {
+                    StringAssert.Contains($"{one["title"]}\nby {one["maker"]}\n{one["page"]}\n", page);
+                    StringAssert.Contains($"| \"{one["title"]}\" (", borrowed);
+                    StringAssert.Contains($"{one["maker"]}, {one["page"]} |", borrowed);
+                }
+            });
         }
 
         /// <summary>The app has no library for Android that is not ours. When one comes in, its licence comes here.</summary>

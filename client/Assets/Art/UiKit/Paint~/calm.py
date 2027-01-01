@@ -14,19 +14,20 @@ def save(name,im,sl=None):
 from metal import *
 # Gold shines at one place of a page: where it says "press here", and round what is chosen. Everything else is steel, bronze or iron, and quiet.
 PLATE={}
-DARK=lambda c:[(0,mix(c,'#000000',.55)),(.5,mix(c,'#000000',.45)),(1,mix(c,'#000000',.30))]
+DARK=lambda c,k=1.0:[(0,mix(c,'#000000',.55*k)),(.5,mix(c,'#000000',.45*k)),(1,mix(c,'#000000',.30*k))]
+GILT=.43 # gold has dark letters on it: pressed it may not get darker than they can stand (4.5 to 1)
 def button(n,a,b_,c,rim,plate_=None,**k):
     """A painted surface without any cut across it, a bevelled rim, a shadow under it. Pressed: no shadow, darker, and it lies lower."""
-    st=[(0,a),(.5,b_),(1,c)];k={'width':4.4,'drop':5,'c':11,**k};sl=k.pop('sl',24);save(n,slab(96,96,st,rim,light_=.10,**k),sl)
-    d=slab(96,92,DARK(b_),rim,down=True,**{**k,'drop':0});o=Image.new('RGBA',(96,96));o.alpha_composite(d,(0,4));save(n+'_down',o,sl)
-GLASS=dict(button=('#37507C','#2A3E63','#1D2C4A'),danger=('#A83229','#85231D','#5E1613'),physical=('#A1421F','#7E3016','#57200F'),heal=('#1F7C59','#175F44','#0F422F'),support=('#37507C','#2A3E63','#1D2C4A'))
-for n,(a,b_,c) in GLASS.items(): button('button-'+n,a,b_,c,STEEL if n in('button','support') else BRONZE)
+    st=[(0,a),(.5,b_),(1,c)];k={'width':4.4,'drop':5,'c':11,**k};sl=k.pop('sl',24);dim=k.pop('dim',1.0);save(n,slab(96,96,st,rim,light_=.10,**k),sl)
+    d=slab(96,92,DARK(b_,dim),rim,down=True,**{**k,'drop':0});o=Image.new('RGBA',(96,96));o.alpha_composite(d,(0,4));save(n+'_down',o,sl)
+GLASS=dict(button=('#37507C','#2A3E63','#1D2C4A'),danger=('#A83229','#85231D','#5E1613'),physical=('#A1421F','#7E3016','#57200F'),heal=('#37507C','#2A3E63','#1D2C4A'),support=('#37507C','#2A3E63','#1D2C4A'))
+for n,(a,b_,c) in GLASS.items(): button('button-'+n,a,b_,c,STEEL if n in('button','support','heal') else BRONZE)
 button('button-chosen','#37507C','#2A3E63','#1D2C4A',GOLD)
-button('main-main','#FFDC78','#F5B544','#DC8E22',GOLD,width=5,grain=3,sheen=.05)
+button('main-main','#FFDC78','#F5B544','#DC8E22',GOLD,width=5,grain=3,sheen=.05,dim=GILT)
 # The one main call: the same metal goes on into two end pieces. They are its frame, so nothing reaches over its place.
 def ends(w,h): return [(25,0),(w-25,0),(w-9,h*.30),(w,h*.5),(w-9,h*.70),(w-25,h),(25,h),(9,h*.70),(0,h*.5),(9,h*.30)]
 def call(down):
-    w,h=240,132;drop=0 if down else 6;st=[(0,'#FFE08A'),(.45,'#F8BC4C'),(1,'#DA8A20')] if not down else DARK('#F0A838')
+    w,h=240,132;drop=0 if down else 6;st=[(0,'#FFE08A'),(.45,'#F8BC4C'),(1,'#DA8A20')] if not down else DARK('#F0A838',GILT)
     o=slab(w,h-(4 if down else 0),st,GOLD,width=6.5,drop=drop,poly=ends,grain=3,light_=.16,down=down,sheen=.05);hh=h-drop-(4 if down else 0);W,H=w*S,o.height*S;p=Image.new('RGBA',(W,H))
     for side in (0,1):
         X=(lambda x:x*S) if not side else (lambda x:(w-x)*S);inner=[(X(x),y*S) for x,y in ((31,9),(50,9),(58,hh*.5),(50,hh-9),(31,hh-9),(16,hh*.68),(9.5,hh*.5),(16,hh*.32))]
@@ -197,8 +198,9 @@ PLATE.update(row=max((brightest('row-'+n) for n in HUE),key=lum),panel_=brightes
 for n in HUE: PLATE[n]=brightest('title-'+n)
 PLATE['title']=max((brightest('title-title'),brightest('pill-title'),brightest('band_points-title')),key=lum)
 for n in ('button','danger','physical','heal','support','defense','magic','off'): PLATE[n]=max((brightest(p+'-'+n) for p in ('button','band_points','ribbon','pill') if os.path.exists(f'{OUT}/Pictures/{p}-{n}.png')),key=lum)
-def darkest(name): a=np.asarray(Image.open(f'{OUT}/Pictures/{name}.png').convert('RGB'));h,w=a.shape[:2];return min((hexs(v) for v in np.unique(a[h//8:h*7//8,w//3:w*2//3].reshape(-1,3),axis=0)),key=lum)
-PLATE['main']=min(darkest('main-main'),darkest('call-main'),key=lum)
+# A pressed one has the shadow of its rim in its upper quarter, and its letters begin below that.
+def darkest(name): a=np.asarray(Image.open(f'{OUT}/Pictures/{name}.png').convert('RGB'));h,w=a.shape[:2];return min((hexs(v) for v in np.unique(a[h//4 if name.endswith('_down') else h//8:h*7//8,w//3:w*2//3].reshape(-1,3),axis=0)),key=lum)
+for k in ('main','main_down'): PLATE[k]=min(darkest('main-'+k),darkest('call-'+k),key=lum)
 # ---- colors and letters
 F=OUT+'/look.json';L=json.load(open(F));C=L['color']
 def col(n,h,alpha=None):

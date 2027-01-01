@@ -127,7 +127,7 @@ namespace Game.Equip
                     else if (worn.Slots[slot].Item is { } item)
                     {
                         var card = ItemCards.Small(Desk, item.Item);
-                        (at.Icon, at.Tint, at.Text, at.Count, at.On) = (card.Icon, card.Tint, Things.Name(words, item.Item.Item), card.Count, card.On);
+                        (at.Art, at.Icon, at.Tint, at.Text, at.Count, at.On) = (card.Art, card.Icon, card.Tint, Things.Name(words, item.Item.Item), card.Count, card.On);
                     }
                     else
                     {

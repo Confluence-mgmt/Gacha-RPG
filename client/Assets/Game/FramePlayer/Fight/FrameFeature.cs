@@ -13,7 +13,9 @@ namespace Game.FramePlayer.InFight
 
         public void OnScene(SceneFrame frame)
         {
-            if (frame.SceneName == SceneNames.Battle) frame.gameObject.AddComponent<Leaving>();
+            if (frame.SceneName != SceneNames.Battle) return;
+            frame.gameObject.AddComponent<Leaving>();
+            (BattleLooks.Second as FrameLooks)?.Follow(frame.GetComponent<BattleScreen>());
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -26,7 +28,11 @@ namespace Game.FramePlayer.InFight
         /// <summary>Only the heroes of the running fight are in memory: they go with the scene.</summary>
         private sealed class Leaving : MonoBehaviour
         {
-            private void OnDestroy() => UnitLibrary.Clear();
+            private void OnDestroy()
+            {
+                UnitLibrary.Clear();
+                (BattleLooks.Second as FrameLooks)?.Follow(null);
+            }
         }
     }
 }

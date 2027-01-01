@@ -24,6 +24,13 @@ namespace Game.ShopScreens
         private int _version;
         private bool _over;
 
+        /// <summary>How high the notes are, and whether a number can be chosen: both only grow while the window stands.</summary>
+        private float _about;
+        private bool _several;
+
+        private const float MostAbout = 220;
+        private const int RefusalRows = 2;
+
         public BuyPopUp(OpenShops shops, ShopPageInfo shop, ShopLineInfo line) =>
             (_shops, _shop, _mostAtOnce, _closes, _line, _version) = (shops, shop.Shop.Id, shop.MostAtOnce, shop.Shop.ClosesAtMs, line, shops.Version);
 
@@ -44,10 +51,13 @@ namespace Game.ShopScreens
             var missing = Missing;
             var notes = Notes(missing);
             var most = Most;
-            // The window is as high as what is in it. Room for what would be missing at most is there from the beginning, or the buttons would jump under the finger.
+            // The window is as high as what is in it. Room for what would be missing at most, and for a refusal in its place, is there from the beginning, or the buttons would jump under the finger.
+            // It never gives back what it has: after a refusal there can be fewer pieces, or only one.
             var atMost = _line.Price.Select(p => new ItemCount { Item = p.Item, Count = p.Count * most - Desk.Player.Count(p.Item) }).Where(m => m.Count > 0).ToArray();
-            var about = Math.Min(220, 12 + 48 * Math.Max(Rows(notes), Rows(Notes(atMost))));
-            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (most > 1 ? 156 : 8), foot = price + 148, high = foot + 130 + 48, top = 1120 - high / 2;
+            _about = Math.Max(_about, Math.Min(MostAbout, 12 + 48 * Math.Max(Rows(notes), Math.Max(Rows(Notes(atMost)), Rows(About()) + RefusalRows))));
+            _several |= most > 1;
+            var about = _about;
+            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (_several ? 156 : 8), foot = price + 148, high = foot + 130 + 48, top = 1120 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = gives.Length > 0 ? ShopWords.Name(words, gives[0].Item) : null);
             for (var i = 0; i < gives.Length; i++)
             {
@@ -57,12 +67,12 @@ namespace Game.ShopScreens
             }
             yield return Make.Text("Notes", "middle", 130, top + list + 8, 820, about, string.Join("\n", notes), "quiet", "left", true);
 
-            if (most > 1)
+            if (_several)
             {
                 yield return Make.Part("Fewer", "icon-button", "middle", 170, top + pieces + 8, 124, 124, e => Dull(e, "minus", _count <= 1));
                 yield return Make.Part("Count", "name-plate", "middle", 314, top + pieces + 30, 256, 80, e => (e.Text, e.Role) = (Written.Number(_count), "numberBig"));
                 yield return Make.Part("MorePieces", "icon-button", "middle", 590, top + pieces + 8, 124, 124, e => Dull(e, "plus", _count >= most));
-                yield return Make.Part("Most", "second-button", "middle", 734, top + pieces + 8, 176, 124, e => e.Text = words.Text(TextIds.Most));
+                yield return Make.Part("Most", "second-button", "middle", 734, top + pieces + 8, 176, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Most), most > 1 ? null : "off"));
             }
             yield return Make.Text("Price", "middle", 110, top + price, 860, 64, words.Text(TextIds.Pay, ("things", ShopWords.All(words, _line.Price, _count))), "section", "center");
             yield return Make.Text("Held", "middle", 110, top + price + 68, 860, 56, words.Text(TextIds.Held, ("things", string.Join(", ", _line.Price.Select(p => Written.Number(Desk.Player.Count(p.Item)) + " " + ShopWords.Name(words, p.Item))))), "quiet", "center");
@@ -74,7 +84,17 @@ namespace Game.ShopScreens
             });
         }
 
+        /// <summary>What is known about it, and then the one thing that stops it: what the server says, or how much is missing.</summary>
         private List<string> Notes(ItemCount[] missing)
+        {
+            var notes = About();
+            // That it costs too much says what is missing better, for it says how much.
+            if (_line.Refused != null && (_line.Refused != WalletErrorCodes.NotEnough || missing.Length == 0)) notes.Add(ShopWords.Why(Desk.Words, _line.Refused));
+            else if (missing.Length > 0) notes.Add(Desk.Words.Text(TextIds.Missing, ("things", ShopWords.All(Desk.Words, missing))));
+            return notes;
+        }
+
+        private List<string> About()
         {
             var words = Desk.Words;
             var notes = new List<string>();
@@ -82,8 +102,6 @@ namespace Game.ShopScreens
             if (_line.Stock > 0 && _line.NewStockAtMs > 0) notes.Add(words.Text(TextIds.NewIn, ("time", Desk.Left(_line.NewStockAtMs))));
             if (_closes > 0) notes.Add(words.Text(TextIds.Ends, ("time", Desk.Left(_closes))));
             notes.AddRange(_line.Becomes.Select(b => words.Text(TextIds.Becomes, ("unit", ShopWords.Name(words, b.Unit)), ("things", ShopWords.Amount(words, b.Gives)))));
-            if (_line.Refused != null) notes.Add(ShopWords.Why(words, _line.Refused));
-            if (missing.Length > 0) notes.Add(words.Text(TextIds.Missing, ("things", ShopWords.All(words, missing))));
             return notes;
         }
 

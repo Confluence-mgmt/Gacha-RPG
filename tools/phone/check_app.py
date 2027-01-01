@@ -228,9 +228,10 @@ def about(find, login=False, known=False):
     return f"after {word or 'no word that can be told'}, {size}, {', '.join(kinds)}, " + ("no hash, because it could be guessed" if guess else f"sha256 {print_of(find)}")
 
 
-def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
+def keys(files, env, own, shipped=None, look_up=lambda texts: {}, near=None):
     """The places with a key in [(name, bytes)]. shipped: the pieces of text that Unity itself puts into a library of this name, for everybody.
     In its libunity.so gitleaks takes one for a key. The login is looked for in there all the same.
+    near(name, find): more words on a find, such as what lies around it. They must not show it.
     global-metadata.dat is read twice: each text alone, and as it lies there. A find of the second kind stops too, unless it is harmless(). look_up(texts) says which of its texts are public."""
     values = redact.known({**env, "UNITY_LICENSE": ""}, own)
     plain = [line.strip().encode(way) for value in [env.get(n, "") for n in redact.NAMES] + own for line in value.splitlines() if len(line.strip()) >= 8 for way in ("utf-8", "utf-16-le")]
@@ -254,7 +255,7 @@ def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
 
         def tell(where, find):
             seen.add((where, find["RuleID"], find["Secret"]))
-            return about(find, login)
+            return about(find, login) + (f"; {near(where, find)}" if near else "")
 
         def tell_across(where, find):
             if {(where, find["RuleID"], find["Secret"]), (where, find["RuleID"], find["Match"], "let through")} & seen: return None

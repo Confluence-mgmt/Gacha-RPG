@@ -43,6 +43,7 @@ namespace Game.UiKit.Tests
             CollectionAssert.IsEmpty(Jewels(Page("x", Part("Main", "main-button", 300, 1892, 480, 132, e => (e.Text, e.Tint) = ("Claim all", "off")))), "what does not go calls nobody");
             CollectionAssert.AreEqual(new[] { "Yes" }, Jewels(Page("x", main, Part("Shade", "scrim", 0, 0, 1080, 2340), Part("Yes", "main-button", 560, 1270, 410, 130, e => e.Text = "Buy"))), "under a box nothing calls");
             CollectionAssert.AreEqual(new[] { "Quests" }, Jewels(Page("x", main, Part("Quests", "main-button", 367, 1300, 346, 346, e => (e.Form, e.Icon, e.Text) = ("round", "map", "Quests")))), "the largest");
+            CollectionAssert.AreEqual(new[] { "Eleven" }, Jewels(Page("x", Part("One", "main-button", 30, 1760, 485, 129, e => e.Text = "1 summon"), Part("Eleven", "main-button", 575, 1760, 485, 129, e => e.Text = "11 summons"))), "of two alike the last one, where the thumb is");
             CollectionAssert.IsEmpty(Jewels(Page("x", Part("B", "second-button", 300, 1892, 480, 132, e => e.Text = "Close"), Part("T", "tab", 2, 2053, 176, 184, e => (e.Icon, e.State) = ("home", State.Selected)), Part("R", "icon-button", 2, 53, 176, 184, e => (e.Icon, e.Form) = ("star", "round")))));
         }
 
@@ -139,6 +140,54 @@ namespace Game.UiKit.Tests
                     Assert.IsTrue(Page("x", Part("B", part, 60, 500, 420, 112, e => (e.Text, e.State) = ("Go", state))).Where(p => p.Kind == PieceKind.Word).All(p => p.Bare), part + " " + state);
         }
 
+        /// <summary>A sign that lies under the letters is a picture too: a number on a star or on an orb, in one part or in two. Beside them it changes nothing.</summary>
+        [Test]
+        public void ANumberOnASignKeepsItsOutline()
+        {
+            Piece[] On(string art, float x) => Page("x", Part("Box", "panel", 60, 500, 960, 400), Part("Sign", "art", x, 600, 84, 84, e => (e.Art, e.Tint) = (art, "ready")), Part("Number", "text", 500, 616, 80, 52, e => (e.Text, e.Role, e.Align) = ("2", "number", "center")));
+            foreach (var art in new[] { "icon_star", "orb", "orb_on", "element_fire" })
+            {
+                Assert.IsFalse(On(art, 498).Single(p => p.Id == "Number").Bare, art);
+                Assert.IsTrue(On(art, 400).Single(p => p.Id == "Number").Bare, art + " beside it");
+            }
+            foreach (var part in new[] { "item-card" })
+            {
+                var card = Page("x", Part("Card", part, 60, 500, 220, 220, e => (e.Icon, e.Text, e.Count, e.Max) = ("blade", "Spear", 4, 5)));
+                Assert.IsFalse(card.Single(p => p.Id == "Card/Star/Count").Bare, part);
+            }
+        }
+
+        /// <summary>A plate that lets through what lies under it is none: a level stands on a face.</summary>
+        [Test]
+        public void ALevelOnAFaceKeepsItsOutline()
+        {
+            foreach (var form in new[] { "", "list", "team" })
+            {
+                var card = Page("x", Part("Card", "unit-card", 60, 500, 220, 400, e => (e.Form, e.Icon, e.Text, e.Count, e.Max) = (form, "light", "Lv 44", 1, 5)));
+                foreach (var word in card.Where(p => p.Kind == PieceKind.Word)) Assert.IsFalse(word.Bare, form + " " + word.Id);
+            }
+        }
+
+        /// <summary>The end pieces of the main call are its ornament. Its sign and its words begin after them, and its words end before them.</summary>
+        [Test]
+        public void NothingLiesOnTheEndPiecesOfTheMainCall()
+        {
+            foreach (var wide in new[] { 410f, 480, 485 })
+                foreach (var line in new[] { null, "500" })
+                    foreach (var state in new[] { State.Normal, State.Pressed })
+                    {
+                        var page = Page("x", Part("Main", "main-button", 60, 1760, wide, 129, e => (e.Text, e.Text2, e.Icon, e.State) = ("11 summons", line, "crystal", state)));
+                        var plate = page[0];
+                        Assert.IsTrue(Jewel.IsOne(plate.Picture));
+                        Assert.That(page.Single(p => p.Id == "Main/Label").Box.Width, Is.GreaterThanOrEqualTo(211), "11 summons is 211 wide");
+                        foreach (var p in page.Skip(1))
+                        {
+                            Assert.That(p.Box.X, Is.GreaterThanOrEqualTo(plate.Box.X + Ours.Slice(plate.Picture)), p.Id);
+                            Assert.That(p.Box.Right, Is.LessThanOrEqualTo(plate.Box.Right - Ours.Slice(plate.Picture)), p.Id);
+                        }
+                    }
+        }
+
         /// <summary>Without an outline the plate itself has to carry the words: 4.5 to 1 in every color that a part can have (WCAG 2.2, 1.4.3).</summary>
         [Test]
         public void EveryBareWordCanBeRead()
@@ -226,17 +275,17 @@ namespace Game.UiKit.Tests
         public void NoPlateIsBrighterThanItsColorSays()
         {
             var folder = Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures");
-            var names = Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k, "title-" + k }).Where(n => n != "title-panel").Concat(new[] { "row-heal", "row-title", "row-button", "row-bar", "row-off", "window", "bar_top-bar", "bar_bottom-bar", "call-main", "band_points-danger", "band_points-support", "ribbon-danger", "ribbon-heal", "pill-physical", "button-button", "button-danger", "button-heal", "button-support", "button-physical", "main-main", "tab-tab", "tab_on-chosen", "title-title", "popup-raised", "pill-well", "pill-title", "pill-chosen", "back-button", "card-waiting" });
+            var names = Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k, "title-" + k }).Where(n => n != "title-panel").Concat(new[] { "row-heal", "row-title", "row-button", "row-bar", "row-off", "window", "bar_top-bar", "bar_bottom-bar", "call-main", "main-main_down", "call-main_down", "button-button_down", "band_points-danger", "band_points-support", "ribbon-danger", "ribbon-heal", "pill-physical", "button-button", "button-danger", "button-heal", "button-support", "button-physical", "main-main", "tab-tab", "tab_on-chosen", "title-title", "popup-raised", "pill-well", "pill-title", "pill-chosen", "back-button", "card-waiting" });
             var faults = new List<string>();
             foreach (var name in names)
             {
                 var file = File.ReadAllBytes(Path.Combine(folder, name + ".png"));
                 if (!KitFiles.IsPicture(file)) Assert.Ignore("the pictures are not here, only their pointers (Git LFS)");
                 var (wide, step, rows) = ReadableWords.Rows(file);
-                var lights = rows.Take(rows.Length * 7 / 8).Skip(rows.Length / 8).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
+                var lights = rows.Take(rows.Length * 7 / 8).Skip(rows.Length / (name.EndsWith("_down", StringComparison.Ordinal) ? 4 : 8)).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
                 var c = Ours.PlateOf(new Piece("", PieceKind.Picture, default) { Picture = name })!.Value;
                 var says = Light(new[] { (byte)Math.Round(c.R * 255), (byte)Math.Round(c.G * 255), (byte)Math.Round(c.B * 255) }, 0);
-                if (name.EndsWith("-main", StringComparison.Ordinal) ? lights.Min() < says - .01f : lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);
+                if (name.Contains("-main") ? lights.Min() < says - .01f : lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);
             }
             CollectionAssert.IsEmpty(faults);
         }
