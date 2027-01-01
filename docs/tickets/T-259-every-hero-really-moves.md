@@ -2,7 +2,7 @@
 
 **User:** In the fight each hero has moves of his own: he gathers, crosses the field, leaps, hangs in the air and comes home, and every blow is another one
 
-**Lane:** parallel
+**Lane:** serial
 
 **Read:** This file, rulings R66, R75, R86, R87, R90, `docs/MOTION.md`, `docs/ABILITIES.md`, `docs/tickets/T-212-*.md`
 
