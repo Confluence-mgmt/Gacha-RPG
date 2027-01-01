@@ -301,8 +301,9 @@ namespace Game.BattleOverlay
             foreach (var n in _all)
             {
                 if (n == own || !n.IsOn || n.GaveWay || n.Target != own.Target || n.Kind == NumberKind.Total || !n.HasRow) continue;
-                var ends = n.Row + n.Ink.Height + RowAir;
-                if (n.Row < row + high && ends > row) return ends;
+                // Both casts are needed: in the middle of a sum Unity's floats are more exact than in a field, and the row that is compared here came out of a field.
+                var ends = (float)(n.Row + n.Ink.Height + RowAir);
+                if (n.Row < (float)(row + high) && ends > row) return ends;
             }
             return row;
         }
