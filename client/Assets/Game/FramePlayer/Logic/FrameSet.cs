@@ -134,8 +134,9 @@ namespace Game.FramePlayer
     {
         public const string FileName = "animation.json";
 
-        private FrameSet(string name, int fps, int width, int height, AtlasFile[] atlases, Dictionary<string, SetAction> actions, bool isPixels)
+        private FrameSet(string name, int fps, int width, int height, AtlasFile[] atlases, Dictionary<string, SetAction> actions, bool isPixels, Dictionary<string, PlaySheet> plays)
         {
+            Plays = plays;
             IsPixels = isPixels;
             Name = name;
             Fps = fps;
@@ -157,6 +158,15 @@ namespace Game.FramePlayer
         public int Height { get; }
         public IReadOnlyList<AtlasFile> Atlases { get; }
         public IReadOnlyDictionary<string, SetAction> Actions { get; }
+
+        /// <summary>The action whose pictures the lines of Plays name. Nobody plays it by itself.</summary>
+        public const string PlayAction = "play";
+
+        /// <summary>The action with the one picture of what flies from him to whom he strikes.</summary>
+        public const string BoltAction = "bolt";
+
+        /// <summary>For a hero who moves by code: what he shows when and where he goes, for each of his abilities. Empty for everybody else.</summary>
+        public IReadOnlyDictionary<string, PlaySheet> Plays { get; }
 
         /// <summary>Throws FormatException with the place and the reason. name: for these words, such as "u01".</summary>
         public static FrameSet Read(string json, string name)
@@ -204,7 +214,19 @@ namespace Game.FramePlayer
 
             var actions = file.Entries("actions").ToDictionary(a => a.Name, a => Action(a.Name, a.Value), StringComparer.Ordinal);
             if (actions.Count == 0) throw file.Fault("there is no action in it");
-            return new FrameSet(name, file.Whole("fps", 1, 120), size[0], size[1], atlases, actions, file.Has("pixels") && file.Flag("pixels"));
+            var plays = new Dictionary<string, PlaySheet>(StringComparer.Ordinal);
+            if (file.Has("plays"))
+            {
+                if (!actions.TryGetValue(PlayAction, out var poses)) throw file.Fault($"there are plays, but no action '{PlayAction}' with their pictures");
+                var shapes = Array.ConvertAll(file.List("shapes"), r => r.List("outline").SelectMany(p => p.Numbers(2)).Select(n => (float)n).ToArray());
+                if (shapes.Length != poses.Pictures.Count) throw file.Fault($"{poses.Pictures.Count} pictures of plays, but {shapes.Length} 'shapes'");
+                foreach (var (play, row) in file.Entries("plays"))
+                {
+                    plays[play] = PlaySheet.Read(row, poses.Pictures, shapes);
+                    if (plays[play].Bolts > 0 && !actions.ContainsKey(BoltAction)) throw row.Fault($"something flies, but there is no action '{BoltAction}' with its picture");
+                }
+            }
+            return new FrameSet(name, file.Whole("fps", 1, 120), size[0], size[1], atlases, actions, file.Has("pixels") && file.Flag("pixels"), plays);
         }
 
         /// <summary>A name in the same folder, not a way out of it.</summary>

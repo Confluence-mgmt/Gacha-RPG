@@ -1,6 +1,6 @@
 {
     "name": "Game.FramePlayer",
     "rootNamespace": "Game.FramePlayer",
-    "references": ["Game.App", "Game.BattleView", "Game.Sim", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit"],
+    "references": ["Game.App", "Game.BattleView", "Game.Comfort", "Game.Sim", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit"],
     "autoReferenced": true
 }
