@@ -590,6 +590,9 @@ namespace Game.BattleOverlay
             return false;
         }
 
+        /// <summary>So much nearer to the head a name may come.</summary>
+        private const float Nearer = 8;
+
         private void DrawPlate(int i, double time)
         {
             var (since, group) = (_plateSince[i], _plates[i]);
@@ -597,7 +600,8 @@ namespace Game.BattleOverlay
             // It comes out of its middle and goes back there, never larger than its place. Never half gone: nobody can read that.
             group.Scale = 1 - .25f * Math.Max(0, 1 - since / .12f) - .5f * Math.Max(0, 1 - (PlateSeconds - since) / .12f);
             var wants = new Box(place.X - group.Box.Width / 2, place.HeadY - 62, group.Box.Width, group.Box.Height);
-            if (_berths[i].Put(_board, wants, time) is { } box) (group.X, group.Y) = (box.X, box.Y);
+            // The name of an enemy often hangs a little into its place. Then it comes a little nearer to the head, before it goes aside (T-250).
+            if (_berths[i].Put(_board, wants, time, gap: Nearer) is { } box) (group.X, group.Y) = (box.X, box.Y);
             else group.On = false;
         }
 

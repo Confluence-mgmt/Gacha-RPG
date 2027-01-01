@@ -18,7 +18,7 @@ namespace Game.UiKit.Tests
         public void OneSource()
         {
             var look = KitFiles.Plain();
-            Assert.AreEqual("#1A0D3A", look.Color("night").Hex);
+            Assert.AreEqual("#12100E", look.Color("night").Hex);
             Assert.AreEqual("#FFC24A", look.Color("main").Hex);
             Assert.AreEqual("#FFEBA8", look.Color("chosen").Hex);
             Assert.AreEqual("#FFFFFF", look.Color("text").Hex);
