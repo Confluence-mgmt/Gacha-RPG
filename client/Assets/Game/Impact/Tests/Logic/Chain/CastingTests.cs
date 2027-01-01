@@ -91,6 +91,47 @@ namespace Game.Impact.Tests
             Assert.That(apart / (float)Math.Max(1, pairs), pairs == 0 ? Is.Zero : Is.GreaterThanOrEqualTo(WithWays), "before each other");
         }
 
+        /// <summary>
+        /// Three enemies are three figures and no heap (T-264): on a place in the sim a hound, a mage and a shield bearer lay upon each other, and the shield upon the hero before it. From the first picture on.
+        /// </summary>
+        [Test]
+        public void TheEnemiesStandApart([Values("fire_giant_advanced", "s2_2", "s3_4")] string place)
+        {
+            int pairs = 0, apart = 0, all = 0, whole = 0, near = 0, free = 0;
+            for (ulong seed = 1; seed <= 2; seed++)
+            {
+                var stage = new ArtsStage(place, seed, true, enemiesFall: true);
+                for (var picture = 0; picture < 60 * 25 && !stage.Fight.IsOver; picture++)
+                {
+                    stage.Next();
+                    if (IsCovered(stage) || stage.Fight.Moment.Kind != MomentKind.None) continue;
+                    var figures = stage.Fight.Figures;
+                    var them = Enumerable.Range(4, figures.Count - 4).Where(i => stage.IsThere(i) && figures[i].Unit.Alive && !figures[i].IsGiant).ToArray();
+                    foreach (var i in them)
+                    {
+                        all++;
+                        var on = stage.Fight.PlaceOnGlass(stage.Layout, figures[i]);
+                        if (on.X - (on.Width / 2) > -Spare && on.X + (on.Width / 2) < stage.Layout.Width + Spare) whole++;
+                        foreach (var other in them.Where(o => o > i))
+                        {
+                            pairs++;
+                            if (Math.Max(stage.HiddenShare(i, o => o == other), stage.HiddenShare(other, o => o == i)) <= InPassing) apart++;
+                        }
+                        foreach (var hero in Enumerable.Range(0, 4).Where(h => stage.IsThere(h) && !stage.Show.Casting.Casts(h) && stage.Bodies.Of(h) == null))
+                        {
+                            near++;
+                            if (Math.Max(stage.HiddenShare(i, o => o == hero), stage.HiddenShare(hero, o => o == i)) <= InPassing) free++;
+                        }
+                    }
+                }
+            }
+            TestContext.Out.WriteLine($"{all} enemies, {whole / (float)Math.Max(1, all):0.000} whole, {apart / (float)Math.Max(1, pairs):0.000} of {pairs} pairs apart, {free / (float)Math.Max(1, near):0.000} of {near} free of a hero who waits");
+            Assert.That(pairs, Is.GreaterThan(100));
+            Assert.That(whole / (float)all, Is.GreaterThanOrEqualTo(WithWays), "on the glass");
+            Assert.That(apart / (float)pairs, Is.GreaterThanOrEqualTo(WithWays), "before each other");
+            Assert.That(free / (float)near, Is.GreaterThanOrEqualTo(WithWays), "before a hero");
+        }
+
         private const float Spare = 12;
 
         /// <summary>It is a picture and no more: the same fight with the same flicks is the same one in the sim.</summary>

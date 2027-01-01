@@ -46,7 +46,7 @@ namespace Game.BattleOverlay
         private Group[] _columns = null!, _plates = null!;
         private readonly Group[] _rings = new Group[Rings];
         private readonly float[] _ringSince = new float[Rings];
-        private Group _dark = null!, _endDark = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
+        private Group _dark = null!, _endDark = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _menu = null!, _hand = null!;
         private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!, _wayGone = null!;
         private Mark[] _wayStops = null!;
         private Box _wayLine;
@@ -186,7 +186,7 @@ namespace Game.BattleOverlay
             Moments(sheet);
 
             sheet.NextLayer();
-            Put(sheet, "Menu");
+            _menu = Put(sheet, "Menu");
             _speed = Put(sheet, "Speed");
             _speed.On = Hands.IsSolo; // together nobody turns the time
             sheet.Add("Strip", At("Strip").Box).Add(At("Strip").Element, At("Strip").Box, Look);
@@ -311,7 +311,7 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>
-        /// While the painting of an ability stands the glass is his: the names and bars of the enemies and the numbers step back, and come again when it goes. The fight is held under it, so no
+        /// While the painting of an ability stands the glass is his: the names and bars of the enemies, the numbers and the three buttons step back, and come again when it goes. The fight is held under it, so no
         /// number loses its time. The band of a friend covers little, and they stay.
         /// </summary>
         private void StepBack(float seconds)
@@ -476,6 +476,8 @@ namespace Game.BattleOverlay
 
         private void Buttons()
         {
+            // One lay on the face of a hero. A finger finds them in their places all the same.
+            _menu.Alpha = _speed.Alpha = _auto.Alpha = _ahead;
             _speed["/Label"].Say(Fight.Clock.Speed, "", "x");
             // After the last blow they do nothing any more.
             _speed.On = Hands.IsSolo && End.Phase == EndPhase.Fighting;

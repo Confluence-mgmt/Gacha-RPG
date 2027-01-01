@@ -890,7 +890,7 @@ namespace Game.Impact
         /// So much of the dark of a score sheet is drawn, in every step of it alike. In the film it was a hole in the glass. The gate goes on counting the dark of the film
         /// (<see cref="LightPainter.LayDark"/>), so nothing beside it changes.
         /// </summary>
-        private const float SheetCovers = .9f;
+        internal const float SheetCovers = .9f;
 
         /// <summary>So much of the color of his element is in the black of a score sheet.</summary>
         private const float OfItsColor = .2f;
@@ -911,7 +911,7 @@ namespace Game.Impact
             var figure = _fight.Figures[who];
             var place = _fight.PlaceSeen(layout, figure);
             var tint = TintOf(figure.Unit.Config.Element);
-            HitShow.Put(ref glow, ImpactPicture.Glow, place.X, place.FeetY - (place.Height / 2), layout.Width * GlowWide, layout.Width * GlowWide * .8f, 0, _dark * Math.Min(GlowMost, GlowLight / LightOf(tint)), tint);
+            HitShow.Put(ref glow, ImpactPicture.Glow, place.X, place.FeetY - (place.Height / 2), layout.Width * GlowWide, layout.Width * GlowWide * .65f, 0, _dark * Math.Min(GlowMost, GlowLight / LightOf(tint)), tint);
         }
 
         /// <summary>The large painted fire of an Arts is on the glass, from just before its first blow to the end of it. Below 0: nobody's.</summary>
@@ -922,7 +922,7 @@ namespace Game.Impact
         }
 
         private const float BeforeItBurns = .2f;
-        private const float GlowWide = 1.1f, GlowMost = .4f, GlowLight = .045f;
+        private const float GlowWide = .85f, GlowMost = .4f, GlowLight = .045f;
 
         /// <summary>From no dark to all of it in so many seconds at least, also when it had to wait. And two that differ by less than that are one and the same for the eye.</summary>
         private const float SheetDarkIn = .05f, SameDark = .1f;

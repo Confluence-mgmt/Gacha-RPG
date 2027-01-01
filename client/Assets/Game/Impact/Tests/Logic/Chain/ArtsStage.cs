@@ -129,6 +129,11 @@ namespace Game.Impact.Tests
                 float half = PaintedGiant.Wide / 2 * .9f, high = PaintedGiant.Wide * PaintedGiant.PictureHigh / PaintedGiant.PictureWide * .95f;
                 return (new LightBox(place.X - half, place.FeetY - high, place.X + half, place.FeetY), place.Order);
             }
+            if (figure.IsEnemy)
+            {
+                var (left, right, tall) = Casting.Drawn(figure);
+                return (new LightBox(place.X - left, place.FeetY - tall, place.X + right, place.FeetY), place.Order);
+            }
             var up = _heroes[i] is { } hero && Bodies.Of(i) == null ? (float)hero.Frames.Feet.Y * FieldLayout.ArtPixel : 0;
             if (Bodies.Of(i) is { } shot) return (new LightBox(shot.X - (place.Width / 2), shot.Y - place.Height, shot.X + (place.Width / 2), shot.Y), place.Order + shot.Order);
             return (new LightBox(place.X - (place.Width / 2), place.HeadY - up, place.X + (place.Width / 2), place.FeetY - up), place.Order);

@@ -20,7 +20,8 @@ namespace Game.Impact
         internal const int CasterAt = 1;
 
         private const int FirstFloor = 2, MostFloors = 4, FirstBurst = FirstFloor + MostFloors, MostBursts = 6, FirstSpark = FirstBurst + MostBursts, MostSparks = 96;
-        private const int ScreenAt = FirstSpark + MostSparks, EdgeAt = ScreenAt + 1;
+        internal const int ScreenAt = FirstSpark + MostSparks;
+        private const int EdgeAt = ScreenAt + 1;
         private const float TickMs = 1000f / SimInfo.TicksPerSecond, PushTicks = 7, ShardSeconds = .5f;
         private const string Light = "sign";
 
@@ -118,7 +119,7 @@ namespace Game.Impact
         private const float GiantPush = 2;
 
         /// <summary>So far the light of a heavy blow reaches, in widths of the glass.</summary>
-        private const float Shines = 1.5f;
+        private const float Shines = .7f;
 
         private const float AnswerSeconds = .3f;
         private const int AnswerLines = 7;

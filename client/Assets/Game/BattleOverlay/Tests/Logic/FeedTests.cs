@@ -14,7 +14,7 @@ namespace Game.BattleOverlay.Tests
         private static IEnumerable<BattleEvent> Events(Fight fight) => Enumerable.Range(0, fight.Events.Count).Select(i => fight.Events[i]);
 
         /// <summary>
-        /// Each orb that the sim drops leaves the enemy as one gold ball, rests for a moment in the air and is at the card of the hero who gets it half a second to a second later. A red one goes to the
+        /// What one tick drops from one enemy for one hero leaves that enemy as one spark (one for each orb was a swarm over the fighters, T-264), rests for a moment in the air and is at the card of the hero who gets it half a second to a second later. A red one goes to the
         /// portrait of the boss when he has filled an orb. Followed from the event to the card, in a whole fight.
         /// </summary>
         [Test]
@@ -32,10 +32,12 @@ namespace Game.BattleOverlay.Tests
             {
                 // The overlay has read this tick already: the newest balls are those of these events, in their order.
                 var fresh = balls.Flying.Where(b => !born.ContainsKey(b.Order)).OrderBy(b => b.Order).ToList();
+                var joined = new HashSet<(int, int)>();
                 foreach (var e in Events(desk.Fight))
                 {
                     var isRed = e.Type == BattleEventType.BossOrbFilled && desk.Overlay.Bosses.Any(b => b.IsShown) && desk.Fight.Figures[e.Target].IsGiant;
                     if (e.Type != BattleEventType.EtherDropped && !isRed) continue;
+                    if (!isRed && !joined.Add((e.Source, e.Target))) continue;
                     if (isRed) filled++;
                     else dropped++;
                     if (fresh.Count == 0)
@@ -383,7 +385,11 @@ namespace Game.BattleOverlay.Tests
             Cover(.1f);
             Assert.IsTrue(desk.Overlay.Tags[0].Group.On);
             Assert.Greater(Number(), .7f);
+            var (group, box) = (desk.Group("Menu"), desk.BoxOf("Menu"));
+            Assert.AreEqual(1, group.Alpha);
             Cover(.9f);
+            Assert.AreEqual((0f, 0f, 0f), (group.Alpha, desk.Group("Speed").Alpha, desk.Group("Auto").Alpha), "no button lies on it");
+            Assert.AreEqual(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Menu), desk.Overlay.Under(box.MiddleX, box.MiddleY), "and the pause is where it was");
             Assert.IsFalse(desk.Overlay.Tags.Any(t => t.Group.On), "a name beside the painting");
             Assert.AreEqual(0, Number());
             Cover(0);
