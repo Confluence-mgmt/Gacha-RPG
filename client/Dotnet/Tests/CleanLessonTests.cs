@@ -86,6 +86,28 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>Each kind of thing says by itself that it flies. Numbers mostly outlast the fire, so the lesson alone would not show that the fire was forgotten.</summary>
+        [Test]
+        public void FireAloneIsSomethingThatFlies()
+        {
+            var scene = new Scene();
+            var alone = 0;
+            for (var i = 0; i < 30 * 25; i++)
+            {
+                scene.Pass();
+                if (scene.Desk.Lessons.Waits)
+                {
+                    if (scene.Desk.Lessons.Now == Lesson.Arts) scene.Desk.Overlay.Hands.Flicked(scene.Desk.Lessons.Column);
+                    else scene.Desk.Tap(scene.Desk.Lessons.Column);
+                }
+                var flies = scene.Flies().ToArray();
+                if (flies.Length == 0 || flies.Any(f => f.StartsWith("Hits/", StringComparison.Ordinal) || f.StartsWith("Used ", StringComparison.Ordinal) || f.StartsWith("Gift", StringComparison.Ordinal))) continue;
+                alone++;
+                Assert.IsTrue(scene.Desk.Fight.HasFlying, string.Join(", ", flies));
+            }
+            Assert.Greater(alone, 0, "there are pictures with light and no word");
+        }
+
         /// <summary>
         /// The lesson of the Arts half a second after the time stood still, and a later moment in which a cut-in holds the numbers: to look at, in client/Build/places (not in git), for
         /// Art/Places/Paint~/fights.mjs. FIGHT_PICTURES=1 writes them.

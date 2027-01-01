@@ -70,7 +70,7 @@ namespace Game.Client.Tests
             foreach (var order in walk.All.Opened)
             {
                 CollectionAssert.Contains(Stages, order.Stage);
-                Assert.IsTrue(order.Party.All(p => p.Auto.Modes.All(m => m == AutoMode.Off)), order.Stage + " began by itself");
+                Assert.IsTrue(order.Party.All(p => p.Auto.Modes.Length == AutoState.Slots && p.Auto.Modes.All(m => m == AutoMode.Off)) /* none said would mean: as he set them up, and that is on */, order.Stage + " began by itself");
             }
             CollectionAssert.DoesNotContain(choice, true, "Again is by hand too");
             Assert.AreEqual(1, explained, "once");

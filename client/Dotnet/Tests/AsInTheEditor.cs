@@ -91,7 +91,7 @@ namespace Game.Client.Tests
             OptionsPage.CutIns = new CutInChoice(() => cutIns);
             LicencesPage.Read = LicenceFiles.Read;
             Units.TeamStrip.Read(ClientFolder.Read("Assets/Game/Units/Resources/" + Units.TeamStrip.Figures + ".txt"));
-            RevealPopUp.Still = MenuDesk.Still = SessionPage.Still = HomePage.Still = Units.GrowPage.Still = Town.TownPage.Still = DropsPage.Still = () => comfort.ReducedShake;
+            RevealPopUp.Still = MenuDesk.Still = BattleView.StageCard.Still = SessionPage.Still = HomePage.Still = Units.GrowPage.Still = Town.TownPage.Still = DropsPage.Still = () => comfort.ReducedShake;
             RevealPopUp.Calm = DropsPage.Calm = () => comfort.ReducedFlashes;
         }
 
