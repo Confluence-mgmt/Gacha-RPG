@@ -155,6 +155,15 @@ namespace Game.UiKit
             if (_grip != null) _grip.raycastTarget = false;
         }
 
+        public void Vanish()
+        {
+            foreach (var node in _nodes.Values)
+            {
+                foreach (var g in node.Graphics) g.canvasRenderer.SetAlpha(0);
+                if (node.Ring != null) node.Ring.canvasRenderer.SetAlpha(0);
+            }
+        }
+
         public void Light(string part, Box place) => Lay(_nodes[part].Ring!.rectTransform, place, _nodes[part].Box, .5f, .5f);
 
         public void Pose(string part, Pose pose)
@@ -180,7 +189,12 @@ namespace Game.UiKit
             foreach (var word in _words.Values.SelectMany(w => w)) word.canvasRenderer.SetAlpha(on ? 1 : 0);
         }
 
-        public void Dispose() => UnityEngine.Object.Destroy(_root.gameObject);
+        public void Dispose()
+        {
+            if (_root == null) return; // the scene took it along
+            _root.gameObject.SetActive(false); // gone now: Unity destroys it only at the end of the frame, or of the next one when this one is asked from OnDestroy
+            UnityEngine.Object.Destroy(_root.gameObject);
+        }
 
         private Graphic Picture(Piece p, RectTransform parent, Box from)
         {

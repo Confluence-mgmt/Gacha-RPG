@@ -181,7 +181,7 @@ namespace Game.BattleOverlay
             _nearer = gap > 0 && (!IsPlaced || isAway || _nearer > 0) ? board.IntoGap(wants, gap, isAway ? 0 : _nearer) : 0;
             var air = _nearer > 0 ? Board.KeptAir : Board.Air / 2;
             var own = board.Inside(wants.Moved(0, _nearer));
-            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, air, _goesBack)) return Take(board, own);
+            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, air, _goesBack || _leavesFaces)) return Take(board, own);
             if (isAway && _goesBack)
             {
                 if (!board.IsFree(own, _nearer > 0 ? Board.TightAir : Board.Air, true)) _freeSince = now;
