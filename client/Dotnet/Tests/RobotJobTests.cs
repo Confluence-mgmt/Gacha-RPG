@@ -42,6 +42,11 @@ namespace Game.Client.Tests
             foreach (var line in Lines.Where(l => l.Contains("uses:"))) StringAssert.IsMatch(@"uses: actions/(checkout|cache/restore|upload-artifact)@[0-9a-f]{40}$", line);
         }
 
+        /// <summary>exec: when GitHub cuts the step off only the script itself hears it, and it has to end its Unity before the licence goes back.</summary>
+        [Test]
+        public void TheBuildHearsThatItIsCutOff() =>
+            Assert.AreEqual($"      - name: {Build}\n        id: build\n        timeout-minutes: 65\n        env:\n          NUMBER: ${{{{ github.run_number }}}}\n        run: exec bash client/ci/unity-tests.sh linux", Steps.Single(s => s.Contains("name: " + Build)));
+
         [Test]
         public void HandsOverOnlyWhatWasLookedThrough()
         {
