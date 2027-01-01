@@ -248,8 +248,10 @@ namespace Game.BattleOverlay.Tests
                 var n = numbers.Shown.SingleOrDefault();
                 if (n.Group == null) break;
                 var piece = desk.Overlay.Sheet.Painted().Single(p => p.Piece.Id.EndsWith("/Small", StringComparison.Ordinal)).Piece;
-                seen.Add((now, piece.Text, piece.Box.X - n.Group.X - n.Group.Box.MiddleX * 1f, n.Group.Scale));
-                Assert.AreEqual("left", piece.Align, "what is there does not move when the next one comes");
+                // The first digit, in the group: written in the middle of a box that is as wide as what is there.
+                var first = n.Group["/Small"].Box.MiddleX - Desk.Width(piece.Text, piece.Role) / 2;
+                seen.Add((now, piece.Text, first, n.Group.Scale));
+                Assert.AreEqual(seen[0].X, first, .01f, "what is there does not move when the next one comes");
             }
             CollectionAssert.AreEqual(new[] { "1", "12", "12,", "12,3", "12,34", "12,345" }, seen.Select(s => s.Text).Distinct());
             var all = seen.First(s => s.Text == "12,345").At / SimInfo.TicksPerSecond;

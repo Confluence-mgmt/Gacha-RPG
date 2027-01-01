@@ -33,10 +33,13 @@ namespace Game.BattleOverlay
         public const float LongestTicks = 30;
 
         private const float StaysTicks = 30, TotalTicks = 42, PopTicks = 5, GoesTicks = 4, Rises = 1.6f, Falls = 0.7f, Moves = 24, Pops = .34f, Lands = .12f, LandTicks = 2.5f;
-        private const float Wide = 460, High = 150, SignSize = 44, TotalOver = 150, OverHead = 8;
+        private const float Wide = 460, High = 150, SignSize = 44, TotalOver = 150, OverHead = 8, RowAir = 14, Step = 16;
 
         /// <summary>So far from its target a number still is his.</summary>
         private const float ReachAside = 210, ReachUp = 230, ReachDown = 210;
+
+        /// <summary>The middle of a number is at least so far from the sides of the glass, or the last digit would land against the edge.</summary>
+        private const float FromEdge = Wide / 2 - 90;
 
         /// <summary>How high capitals are, in parts of the size of their letters.</summary>
         private const float Capital = .74f;
@@ -170,6 +173,8 @@ namespace Game.BattleOverlay
                     : !figure.IsEnemy ? place.HeadY - high - OverHead
                     : place.HeadY + place.Height * (figure.IsGiant ? .45f : Overlay.HeadHigh);
                 y += n.Kind == NumberKind.Healed ? -Math.Min(Moves, Rises * life) : n.Kind == NumberKind.Total ? 0 : Math.Min(Moves, Falls * life);
+                if (!n.HasRow) (n.HasRow, n.Row) = (true, RowFor(n, figure.IsEnemy ? ReachDown : ReachUp));
+                y += figure.IsEnemy ? n.Row : -n.Row; // down his body, and up from our heads
                 n.Wants = new Box(place.X - wide / 2, y, wide, high);
             }
         }
@@ -193,6 +198,10 @@ namespace Game.BattleOverlay
                 if (!next.Berth.IsPlaced)
                     foreach (var n in _all)
                         if (n != next && n.IsOn && !n.GaveWay && n.Berth.IsPlaced) board.Spare(n.Seen);
+                var all = board.All;
+                var side = Math.Max(0, FromEdge - next.Wants.Width / 2 - all.X);
+                board.All = new Box(all.X + side, all.Y, all.Width - 2 * side, all.Height);
+                if (next.Kind != NumberKind.Total && !next.Berth.Stands(board, next.Wants)) Climb(next, board);
                 if (next.Berth.Put(board, next.Wants, now) is { } box)
                 {
                     next.Seen = box;
@@ -207,19 +216,66 @@ namespace Game.BattleOverlay
                 }
                 else (next.GaveWay, next.Group.Alpha) = (true, 0);
                 board.Spared = spared;
+                board.All = all;
             }
+        }
+
+        /// <summary>Something else stands in its row: then further along the column of its target, before it goes aside. A column is read at once as his, a crowd round him is not.</summary>
+        private void Climb(Number own, Board board)
+        {
+            // Up from our heads and down an enemy's body, and then the other way.
+            var first = _fight.Figures[own.Target].IsEnemy ? 1 : -1;
+            for (var way = first; ; way = -first)
+            {
+                var most = way > 0 ? ReachDown : ReachUp;
+                for (float far = 0; (way == first ? own.Row : 0) + far <= most; far += Step)
+                {
+                    var box = own.Wants.Moved(0, way * far);
+                    if (!board.IsFree(board.Inside(box), spares: true)) continue;
+                    (own.Row, own.Wants) = (own.Row + first * way * far, box);
+                    own.Berth.Leave(); // from now on this is its own place
+                    return;
+                }
+                if (way != first) return;
+            }
+        }
+
+        /// <summary>The first free row in the column of its target, so they stand over each other and not in a crowd. When the column is full it begins anew, and the board finds a place beside it.</summary>
+        private float RowFor(Number own, float most)
+        {
+            if (own.Kind == NumberKind.Total) return 0;
+            float row = 0, high = own.Ink.Height + RowAir;
+            for (var again = true; again && row <= most;)
+            {
+                again = false;
+                foreach (var n in _all)
+                {
+                    if (n == own || !n.IsOn || n.GaveWay || n.Target != own.Target || n.Kind == NumberKind.Total || !n.HasRow || n.Row >= row + high || n.Row + n.Ink.Height + RowAir <= row) continue;
+                    (row, again) = (n.Row + n.Ink.Height + RowAir, true);
+                }
+            }
+            return row <= most ? row : 0;
         }
 
         /// <summary>
         /// How much larger it is now. While the digits come, each one gives it a small push; the last one a great one, and so does a hit that goes into it later.
         /// </summary>
-        private static float Comes(Number n, float life, float age)
+        private float Comes(Number n, float life, float age)
         {
             var mark = n.Big.On ? n.Big : n.Small.On ? n.Small : n.Green.On ? n.Green : null;
             var count = mark?.Count ?? 1;
             float step = ComesTicks / count, last = step * (count - 1);
             var there = Math.Min(count, 1 + (int)Math.Floor(life / step + .001f));
-            if (mark != null) mark.Seen = there >= count ? int.MaxValue : Math.Max(1, there);
+            if (mark != null && n.There != there)
+            {
+                // Those that are there stand where they stay: the box ends behind the last of them.
+                n.There = there;
+                var letters = n.Letters;
+                for (var i = there; i < count; i++) letters -= WidthOf(n, mark.Letters[i]);
+                var rim = RimOf(mark.Role);
+                mark.Seen = there;
+                mark.Box = new Box((Wide - n.Letters) / 2 - rim, mark.Box.Y, letters + 2 * rim, mark.Box.Height);
+            }
             float since = there < count ? life - step * (there - 1) : Math.Min(age, life - last), most = there < count ? LandTicks : PopTicks;
             var push = Math.Min(1, Math.Max(0, 1 - since / most));
             return (there < count ? Lands : Pops) * push * push;
@@ -271,7 +327,7 @@ namespace Game.BattleOverlay
                 if (n == null) return;
                 n.Berth.Leave();
                 (n.IsOn, n.Kind, n.Target, n.Sum, n.Flags, n.Born, n.Order) = (true, kind, target, 0, HitFlags.None, now, ++_born);
-                (n.More, n.MoreFlags) = (0, HitFlags.None);
+                (n.More, n.MoreFlags, n.Row, n.HasRow) = (0, HitFlags.None, 0, false);
             }
             n.Sum += amount;
             n.Flags |= flags;
@@ -333,6 +389,7 @@ namespace Game.BattleOverlay
                 (n.Signs[i].Picture, n.Signs[i].Tint) = i < stars ? ("icon_star", "star") : isWeak ? ("icon_up", "sign_up") : ("icon_down", "sign_down");
             }
             if (n.Word.On) n.Word.Box = new Box(x + signs * SignSize + (signs > 0 ? 6 : 0), 4, _width(word, "label") + 4, SignSize);
+            n.There = -1;
             n.Ink = InkOf(n, signs > 0 || n.Word.On ? wide : 0);
         }
 
@@ -344,15 +401,18 @@ namespace Game.BattleOverlay
             if (mark != null)
             {
                 var letters = 0f;
-                for (var i = 0; i < mark.Count; i++) letters += n.Big.On ? _wide[mark.Letters[i]].Big : _wide[mark.Letters[i]].Small;
+                for (var i = 0; i < mark.Count; i++) letters += WidthOf(n, mark.Letters[i]);
                 var (rim, high) = (RimOf(mark.Role), _look.Role(mark.Role).Size * Capital / 2);
-                mark.Box = new Box((Wide - letters) / 2, 4 + SignSize, letters + 2 * rim, 2 * (high + rim)); // no larger than what is seen, right under its word. It is written from the left
+                mark.Box = new Box((Wide - letters) / 2 - rim, 4 + SignSize, letters + 2 * rim, 2 * (high + rim)); // no larger than what is seen, right under its word
+                n.Letters = letters;
                 wide = Math.Max(wide, letters + 2 * rim);
                 bottom = mark.Box.MiddleY + high + rim;
                 if (above <= 0) top = mark.Box.MiddleY - high - rim;
             }
             return new Box((Wide - wide) / 2, top, wide, bottom - top);
         }
+
+        private float WidthOf(Number n, char letter) => n.Big.On ? _wide[letter].Big : _wide[letter].Small;
 
         private float RimOf(string role) => _look.Role(role) is { Outline: { Length: > 0 } } it ? it.OutlineWidth : 0;
 
@@ -365,9 +425,9 @@ namespace Game.BattleOverlay
                 for (var i = 0; i < Signs.Length; i++) Signs[i] = group.Picture("/Sign " + (i + 1), new Box(0, 0, SignSize, SignSize), "icon_star", "star", "box");
                 Word = group.Word("/Word", new Box(0, 0, Wide, SignSize), "label", "left");
                 var at = new Box(0, SignSize, Wide, High - SignSize);
-                Big = group.Word("/Big", at, "hit", "left");
-                Small = group.Word("/Small", at, "hitSmall", "left");
-                Green = group.Word("/Healed", at, "healed", "left");
+                Big = group.Word("/Big", at, "hit");
+                Small = group.Word("/Small", at, "hitSmall");
+                Green = group.Word("/Healed", at, "healed");
             }
 
             public Group Group { get; private set; } = null!;
@@ -382,6 +442,14 @@ namespace Game.BattleOverlay
             public long Sum, More;
             public HitFlags Flags, MoreFlags;
             public double Born, Last;
+
+            /// <summary>How wide all its letters are, and how many of them are there. Under 0: that is to be found out.</summary>
+            public float Letters;
+            public int There;
+
+            /// <summary>So far from where the first one at this target stands: each new one takes the next free row of the column.</summary>
+            public float Row;
+            public bool HasRow;
 
             /// <summary>In its group, before that is made larger.</summary>
             public Box Ink;

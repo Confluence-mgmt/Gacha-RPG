@@ -26,6 +26,13 @@ namespace Game.BattleOverlay
         /// <param name="all">Nothing goes beyond this.</param>
         public void Clear(Box all) => (_all, _count, _sparedCount) = (all, 0, 0);
 
+        /// <summary>Nothing goes beyond this. Whoever needs more air at the sides makes it narrower for himself, and puts it back.</summary>
+        public Box All
+        {
+            get => _all;
+            set => _all = value;
+        }
+
         /// <summary>From now on nothing else comes here.</summary>
         public void Take(Box box)
         {
@@ -126,6 +133,9 @@ namespace Game.BattleOverlay
         public bool IsPlaced { get; private set; }
 
         public void Leave() => (_x, _y, IsPlaced) = (0, 0, false);
+
+        /// <summary>It has a place, and nobody took it.</summary>
+        public bool Stands(Board board, Box wants) => IsPlaced && board.IsFree(board.Inside(wants.Moved(_x, _y)));
 
         /// <summary>It is where it wants to be, or keeps its distance from there, or finds another place. Null: there is none, and it gives way.</summary>
         public Box? Put(Board board, Box wants, double now)

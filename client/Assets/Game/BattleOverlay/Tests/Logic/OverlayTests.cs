@@ -754,10 +754,11 @@ namespace Game.BattleOverlay.Tests
             var numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 100, HitFlags.None, 0);
             numbers.Show(NumberKind.Dealt, 4, 50, HitFlags.Critical, 9);
-            Assert.AreEqual((150L, HitFlags.Critical), numbers.Shown.Select(n => (n.Sum, n.Flags)).Single());
+            // Since T-221 each hit has a number of its own, and only the limit of eight joins them (R59). Before that these two were one.
+            CollectionAssert.AreEqual(new[] { (100L, HitFlags.None), (50L, HitFlags.Critical) }, numbers.Shown.Select(n => (n.Sum, n.Flags)));
             for (var i = 0; i < 9; i++) numbers.Show(i % 2 == 0 ? NumberKind.Dealt : NumberKind.Healed, 5, 5, HitFlags.None, 9 + i * 10);
-            Assert.AreEqual(3, numbers.Shown.Count(), "one sum for each kind at each target, however long the row of small hits (T-219)");
-            Assert.AreEqual(new[] { 5L, 10L }.OrderBy(x => x).ToArray(), numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum).OrderBy(x => x).ToArray(), "a sum that has grown for a second begins anew");
+            Assert.AreEqual(8, numbers.Shown.Count(), "six of them have room, then they are joined");
+            CollectionAssert.AreEqual(new[] { 5L, 5, 5, 5, 10, 5 }, numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum), "the seventh and the eighth go into the newest of their kind; the ninth finds that one a second old, and takes its place");
             numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 150, HitFlags.Critical, 9);
             numbers.Show(NumberKind.Dealt, 4, 7, HitFlags.None, 18.5);
