@@ -1,0 +1,4756 @@
+{
+ "about": "What tools/art/post/cutouts.py found in every picture that lies over others (ruling R120, T-265). Limits, exceptions and grounds are written by hand; pictures are written by the program.",
+ "limits": {
+  "edge": 0.05,
+  "rings": 0.1,
+  "halo": 0.16,
+  "rim": 0.13,
+  "seams": 0.07,
+  "line": 0.05
+ },
+ "most": {
+  "figure_u01": {
+   "line": 0.005
+  },
+  "figure_u03": {
+   "line": 0.004
+  },
+  "figure_u04": {
+   "line": 0.004
+  },
+  "figure_u05": {
+   "line": 0.01
+  },
+  "figure_u07": {
+   "line": 0.012
+  },
+  "figure_u08": {
+   "line": 0.006
+  },
+  "figure_u10": {
+   "line": 0.032
+  },
+  "figure_u14": {
+   "line": 0.01
+  },
+  "figure_u15": {
+   "line": 0.025
+  }
+ },
+ "fire": {
+  "figure_u01": {
+   "key": "art-src/units/u01/still/key_2b/level-0-1/generated.png",
+   "scale": 0.6030405405405406,
+   "at": [
+    -18,
+    213
+   ],
+   "zone": [
+    [
+     0,
+     0
+    ],
+    [
+     600,
+     0
+    ],
+    [
+     600,
+     800
+    ],
+    [
+     612,
+     878
+    ],
+    [
+     412,
+     952
+    ],
+    [
+     375,
+     985
+    ],
+    [
+     350,
+     1113
+    ],
+    [
+     0,
+     1113
+    ]
+   ],
+   "blade": [
+    [
+     143,
+     28
+    ],
+    [
+     230,
+     122
+    ],
+    [
+     296,
+     220
+    ],
+    [
+     344,
+     314
+    ],
+    [
+     400,
+     421
+    ],
+    [
+     461,
+     550
+    ],
+    [
+     540,
+     723
+    ],
+    [
+     610,
+     880
+    ],
+    [
+     415,
+     950
+    ],
+    [
+     372,
+     800
+    ],
+    [
+     312,
+     605
+    ],
+    [
+     266,
+     447
+    ],
+    [
+     214,
+     225
+    ],
+    [
+     152,
+     62
+    ]
+   ],
+   "least": {
+    "light": 189.6,
+    "warm": 121.7
+   },
+   "why": "measured in the picture that stood on main before T-265, on the same places"
+  }
+ },
+ "not_here": [
+  {
+   "pictures": "Art/UiKit/*",
+   "why": "the frames and signs of the kit: nine pieces that are stretched, and T-250 makes them anew"
+  },
+  {
+   "pictures": "Art/Effects/*",
+   "why": "the sheets of the painted effects: T-264 repairs and measures their cut edges"
+  },
+  {
+   "pictures": "Art/Enemies/*",
+   "why": "pixel figures without any light: tools/motion and EnemyFigureTests measure them"
+  },
+  {
+   "pictures": "Art/Units/*",
+   "why": "pixel figures without any light: tools/motion measures them"
+  },
+  {
+   "pictures": "Game/Units/*",
+   "why": "pieces of the team page that are joined to each other, and pixel figures"
+  },
+  {
+   "pictures": "Game/Menu/*",
+   "why": "edges that are stretched, and pixel figures"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/chain_*",
+   "why": "pieces of the fight panel that are joined to each other"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/gauge_*",
+   "why": "the frame round a card, in pieces"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/item_*",
+   "why": "items on buttons, T-244"
+  },
+  {
+   "pictures": "Game/BattleOverlay/*/victory_*",
+   "why": "rays that turn behind a word"
+  }
+ ],
+ "heroes_in": {
+  "Art/Heroes/*_nobody.png": false,
+  "Art/Heroes/*": true,
+  "Art/Banners/*/banner_u*": true,
+  "Game/Story/*/story_u*": true,
+  "Game/BattleOverlay/*/card_nobody.png": false,
+  "Game/BattleOverlay/*/card_u*": true
+ },
+ "grounds": {
+  "u01": [
+   205,
+   196,
+   192
+  ],
+  "u02": [
+   203,
+   197,
+   192
+  ],
+  "u03": [
+   218,
+   216,
+   215
+  ],
+  "u04": [
+   195,
+   185,
+   182
+  ],
+  "u05": [
+   231,
+   231,
+   230
+  ],
+  "u07": [
+   195,
+   189,
+   183
+  ],
+  "u08": [
+   226,
+   217,
+   210
+  ],
+  "u10": [
+   247,
+   247,
+   248
+  ],
+  "u14": [
+   186,
+   179,
+   176
+  ],
+  "u15": [
+   224,
+   223,
+   223
+  ]
+ },
+ "reasons": {
+  "u01": [
+   {
+    "in": [
+     470,
+     340,
+     690,
+     470
+    ],
+    "why": "eyes, teeth and light on the face"
+   },
+   {
+    "in": [
+     0,
+     0,
+     345,
+     760
+    ],
+    "why": "steel of the blade and pale faces of the stones"
+   },
+   {
+    "in": [
+     130,
+     760,
+     300,
+     1380
+    ],
+    "why": "pale heart of the painted fire"
+   },
+   {
+    "in": [
+     745,
+     540,
+     880,
+     920
+    ],
+    "why": "pale heart of the painted fire"
+   },
+   {
+    "in": [
+     230,
+     1200,
+     420,
+     1400
+    ],
+    "why": "pale heart of the painted fire"
+   },
+   {
+    "why": "white coat and its gold"
+   }
+  ],
+  "u02": [
+   {
+    "in": [
+     785,
+     150,
+     1050,
+     600
+    ],
+    "why": "lamp: glass, water and gold"
+   },
+   {
+    "in": [
+     425,
+     480,
+     560,
+     610
+    ],
+    "why": "eyes, ear and skin"
+   },
+   {
+    "in": [
+     690,
+     560,
+     800,
+     720
+    ],
+    "why": "fingers round the staff"
+   },
+   {
+    "in": [
+     195,
+     850,
+     320,
+     965
+    ],
+    "why": "open hand"
+   },
+   {
+    "in": [
+     180,
+     560,
+     360,
+     700
+    ],
+    "why": "light on the locks"
+   },
+   {
+    "in": [
+     640,
+     600,
+     850,
+     672
+    ],
+    "why": "light on the locks"
+   },
+   {
+    "in": [
+     0,
+     0,
+     730,
+     560
+    ],
+    "why": "painted water"
+   },
+   {
+    "in": [
+     0,
+     780,
+     135,
+     1250
+    ],
+    "why": "painted water"
+   },
+   {
+    "why": "light on violet cloth, gold hem, staff and boots"
+   }
+  ],
+  "u03": [
+   {
+    "in": [
+     375,
+     515,
+     475,
+     575
+    ],
+    "why": "eyes and skin"
+   },
+   {
+    "in": [
+     600,
+     0,
+     1050,
+     770
+    ],
+    "why": "steel of the great sword"
+   },
+   {
+    "why": "worn steel of armour, buckles and boots"
+   }
+  ],
+  "u04": [
+   {
+    "in": [
+     275,
+     500,
+     380,
+     610
+    ],
+    "why": "eyes and teeth"
+   },
+   {
+    "why": "polished gold and stone of fists and boots"
+   }
+  ],
+  "u05": [
+   {
+    "in": [
+     0,
+     0,
+     375,
+     470
+    ],
+    "why": "crystal, wings and staff"
+   },
+   {
+    "in": [
+     475,
+     330,
+     600,
+     475
+    ],
+    "why": "eyes and skin of the face"
+   },
+   {
+    "in": [
+     235,
+     480,
+     335,
+     650
+    ],
+    "why": "skin of the hands"
+   },
+   {
+    "in": [
+     690,
+     830,
+     800,
+     915
+    ],
+    "why": "skin of the hands"
+   },
+   {
+    "in": [
+     390,
+     480,
+     1050,
+     720
+    ],
+    "why": "light on the locks"
+   },
+   {
+    "why": "white dress, gold, chains and tassels"
+   }
+  ],
+  "u07": [
+   {
+    "in": [
+     0,
+     0,
+     500,
+     1700
+    ],
+    "why": "stone, rivets and light of the shield"
+   },
+   {
+    "in": [
+     530,
+     600,
+     830,
+     870
+    ],
+    "why": "hair, beard and teeth"
+   },
+   {
+    "why": "steel, fur and buckles"
+   }
+  ],
+  "u08": [
+   {
+    "in": [
+     470,
+     380,
+     530,
+     460
+    ],
+    "why": "eye and teeth"
+   },
+   {
+    "why": "light on chain, ball and boots"
+   }
+  ],
+  "u10": [
+   {
+    "in": [
+     620,
+     150,
+     1050,
+     620
+    ],
+    "why": "steel of the scythe"
+   },
+   {
+    "in": [
+     270,
+     730,
+     345,
+     830
+    ],
+    "why": "eye and teeth"
+   },
+   {
+    "in": [
+     0,
+     1330,
+     480,
+     1700
+    ],
+    "why": "painted water"
+   },
+   {
+    "why": "white fur, bones, steel and boots"
+   }
+  ],
+  "u14": [
+   {
+    "why": "white coat, pale hair, gloves and gold in the arch"
+   }
+  ],
+  "u15": [
+   {
+    "in": [
+     400,
+     380,
+     560,
+     485
+    ],
+    "why": "eyes and skin of the face"
+   },
+   {
+    "in": [
+     185,
+     500,
+     275,
+     620
+    ],
+    "why": "skin of the hands"
+   },
+   {
+    "in": [
+     690,
+     840,
+     760,
+     900
+    ],
+    "why": "skin of the hands"
+   },
+   {
+    "in": [
+     735,
+     250,
+     1050,
+     480
+    ],
+    "why": "steel of the scythe and its lamp"
+   },
+   {
+    "in": [
+     80,
+     400,
+     260,
+     760
+    ],
+    "why": "violet flames"
+   },
+   {
+    "why": "silver moon, buckles and boots"
+   }
+  ]
+ },
+ "excepted": [
+  {
+   "picture": "Art/Places/*",
+   "fault": "edge",
+   "why": "layers of a field, wider than the glass"
+  },
+  {
+   "picture": "Art/Banners/*/ground_fade.png",
+   "fault": "edge",
+   "why": "a strip that runs from nothing to the color of the page, over its whole width"
+  },
+  {
+   "picture": "Art/Banners/*/home_*",
+   "fault": "edge",
+   "why": "the floor and the console of Home run to both sides of the glass"
+  },
+  {
+   "picture": "Art/Banners/*/home_*",
+   "fault": "rings",
+   "why": "a floor of stone, no light"
+  },
+  {
+   "picture": "Art/Banners/*/banner_u*",
+   "fault": "edge",
+   "why": "head to waist: the foot stands on the edge of the banner"
+  },
+  {
+   "picture": "Art/Banners/*/banner_u*",
+   "fault": "halo",
+   "why": "cut out of figure_<unit>, which is measured, and made soft at both sides"
+  },
+  {
+   "picture": "Art/Heroes/*/head_*",
+   "fault": "edge",
+   "why": "a portrait with cut corners that fills its frame"
+  },
+  {
+   "picture": "Game/Story/*/story_u07.png",
+   "fault": "edge",
+   "why": "his shield and the rocks run into the box of words"
+  },
+  {
+   "picture": "Game/RaidScreens/*/raid_boss_*",
+   "fault": "edge",
+   "why": "a painting as wide as the glass; above and below it ends softly"
+  },
+  {
+   "picture": "Game/RaidScreens/*/raid_boss_*",
+   "fault": "halo",
+   "why": "the sky of the painting, no light round a body"
+  },
+  {
+   "picture": "Game/SummonScreens/*/arrow_*",
+   "fault": "edge",
+   "why": "an arrow drawn to the edge of its picture"
+  },
+  {
+   "picture": "Game/SummonScreens/*/portal_*",
+   "fault": "edge",
+   "why": "a round disc: its rim lies under the ring of stone"
+  },
+  {
+   "picture": "Game/SummonScreens/*/portal_light.png",
+   "fault": "halo",
+   "why": "the disc of the portal is itself the light"
+  },
+  {
+   "picture": "Game/SummonScreens/*/tear.png",
+   "fault": "edge",
+   "why": "the tear runs across the whole glass"
+  },
+  {
+   "picture": "Game/SummonScreens/*/tear.png",
+   "fault": "halo",
+   "why": "it is itself the light"
+  },
+  {
+   "picture": "Game/SummonScreens/*/burst.png",
+   "fault": "halo",
+   "why": "it is itself the light"
+  },
+  {
+   "picture": "Game/SummonScreens/*/light_ring.png",
+   "fault": "edge",
+   "why": "a ring of light that grows over the glass"
+  },
+  {
+   "picture": "Game/SummonScreens/*/light_ring.png",
+   "fault": "halo",
+   "why": "it is itself the light"
+  }
+ ],
+ "pictures": {
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_1.png": {
+   "sha256": "c667b5cc47c037e5562f602bf427382acbd89b7dc79ca527c81958ab5aef3b4a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_2.png": {
+   "sha256": "aa1d40229f9cb737023429388bfd3201ce851bfb0932f175dd56c8e3de1bc0aa"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_3.png": {
+   "sha256": "f3c6b0b11f7e3bfd0359eceaf7780d309aa53d42a13573f782114ed9438992b3"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_4.png": {
+   "sha256": "e367598f36099ce3e58ae922474f936c514a8c108c6ece905dc04564da674605"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c1_5.png": {
+   "sha256": "6f36726c77d778a547653d89485a5dd0ee9fcac8e616ef24948dd5b8b58ca159"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_1.png": {
+   "sha256": "2258da0086cb0f5e0eae34dd8c15afb8959ad75d1f127d8cc79c4aae2b6abe3e"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_2.png": {
+   "sha256": "b5b9c22b7a7617e13aac713bbf12f0b2d232469cfd515a2e06560cc72bdfb172"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_3.png": {
+   "sha256": "02c95341e6f2d978cb6c0e289d756082ddb0801436dcafc768a08a7a2d6f67bb"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_4.png": {
+   "sha256": "cff1eb67a29e05339cc479906ba9911fb029cb3875ce26f9b6e193ef7ea4983b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c2_5.png": {
+   "sha256": "834afbd21d4182fda050946cb8efcc038b8799aa387adb2120f465e456d028dd"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_1.png": {
+   "sha256": "9d4866a7999ad8feeadbf7e28bf84e299e8ceb6abfed9ae86fd32abfb74fa8b8"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_2.png": {
+   "sha256": "7bf04a244f0fb4aea5d149bf8121a50944477a6aafe6e2bf4d0a88c2c6061291"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_3.png": {
+   "sha256": "11e343a978860822f237dd2ee568c01a1a71357685cf7cd02de17e86497c121b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_4.png": {
+   "sha256": "08d541bd1abe8eee063833a04121de905f3854ac0ad5b941dfb2c8ac08900f75"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_c3_5.png": {
+   "sha256": "a54cf60ee4c22b6d2440f05c488e98b5ad19c8dcdff321ed008bb78deb1ab94d"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_choir.png": {
+   "sha256": "0b11b9a69236a2e473d87c935926efbd7f53a06b6822e8a4f5c0d7ed49323915"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_engines.png": {
+   "sha256": "807fdbc744fee759a05fefa2ea9256079173b15308ae04fb5a1934bb6fa4ce72"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_event.png": {
+   "sha256": "d0c5c17cccc0a103be38c4e9f40bba1e5e730980eae8eb7929c6619acc9ee6b0"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_ferry.png": {
+   "sha256": "2f0fa9bad46126b8ff448050f2635cad41434d5a812e585df539f956d32e61a5"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_flags.png": {
+   "sha256": "cf3f35b815ae35e10f8984f6651bfd254b6b055d3f0390392e03c2d044d743bf"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_forge.png": {
+   "sha256": "580b1788daa8703227b5460c1fc955494168de57e750f90561e01425c25ddff8"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_giant.png": {
+   "sha256": "6b1da64daec55ac8041b9f3dbfd279e7287851421d36fcec66bf35b702bb3a85"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_giant_fire.png": {
+   "sha256": "1fc69dce0b55a81e24c01ebbc8fc4a3ec2db2a61e756ba745b13bb33f17c714f"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_giant_iron.png": {
+   "sha256": "9e68abe2efc78c5d1e676e53a7fba89bf64fd9a6b7b1c0675e372ac6283540b2"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_gold.png": {
+   "sha256": "b24cd5b16fdbe4739fb2a0d7f754e2ba6c491654535ba38090255b6c70d7b82a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_join.png": {
+   "sha256": "1b64a13812cb00bee375686777b0af00cd018745f49fb88c6f05fff3a629f242"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_market.png": {
+   "sha256": "b8e651aa24cd235bcf7cef02aa4ce093c4653d30fe4cde1de36192736f6dbd60"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_missions.png": {
+   "sha256": "c41df645b112c55a93130ff52e8ca7f1019959c00ff3da0cfa71f8a9a73a928b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_roots.png": {
+   "sha256": "1e3a05d3360bbf6a7b630914eb94023c7fbcf47a33b35c88ffbf12279d4a774f"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_dark.png": {
+   "sha256": "2e08b97b2d23d432ece203904e17d3cbae798f48763153689b55b134ec851013"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_earth.png": {
+   "sha256": "04a868e19dda50290e64884ad340be2db92b3bca65ba4594bfa937b893a67dbd"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_fire.png": {
+   "sha256": "b600472e4e52e4d93b2f01721edf94aea9d23a66dc723d4390704396079bed64"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_light.png": {
+   "sha256": "f5a2c525b9bd8c846166f64d348879490ca295627ad0f055e605e425a3baa94b"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_shrine_water.png": {
+   "sha256": "22127cc2d509ef736057a64234449586f9229ee466969dcbdf787d15c265e00e"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_siege.png": {
+   "sha256": "b3b0a673e58cb1d24604b8b13ccb5b1218db071e5f9a5df247220c01206da905"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_sky.png": {
+   "sha256": "1d3048081d656234dacdb55ed4edd33e83b6f1c8907ff7e6b82cead536fccf5a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_tools.png": {
+   "sha256": "4a3a979c7aa722635da10d142e379f9cda83cdad91ae6e230f2427a1c22ac67f"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_town.png": {
+   "sha256": "aad75da989a57d227dc223341ccdac633a19b4048dd2da2a56a59dd3a4e178dc"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u01.png": {
+   "sha256": "a5d0f2c1036e6ceaabdee93c43fdb028918e07bc963b0bb0d7bf1e6130b0d875",
+   "edge": 0.454,
+   "rings": 0.002,
+   "halo": 0.282,
+   "rim": 0.022,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u01, where each group has its reason": [
+     "214,125,23",
+     "183,136,19",
+     "208,154,19",
+     "250,182,268",
+     "276,272,3745",
+     "293,208,15",
+     "216,244,717",
+     "150,240,182",
+     "363,267,35",
+     "223,304,1075",
+     "134,283,62",
+     "402,338,60",
+     "237,360,361",
+     "411,376,293",
+     "70,368,46",
+     "238,394,879",
+     "421,376,10",
+     "411,399,18",
+     "267,412,113"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u02.png": {
+   "sha256": "ae6d4fd1f4b2fcebb30a980f9e8d290f865eceb7a50a011cd0a316774d38900c",
+   "edge": 0.398,
+   "rings": 0.021,
+   "halo": 0.086,
+   "rim": 0.118,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u02, where each group has its reason": [
+     "406,78,10",
+     "199,84,29",
+     "222,86,72",
+     "249,87,26",
+     "161,94,69",
+     "393,92,14",
+     "170,92,17",
+     "258,96,14",
+     "388,95,14",
+     "264,110,115",
+     "75,108,24",
+     "362,116,21",
+     "419,125,73",
+     "406,114,9",
+     "249,118,17",
+     "256,118,14",
+     "353,124,56",
+     "380,119,21",
+     "345,126,19",
+     "426,123,22",
+     "357,139,19",
+     "350,146,14",
+     "348,145,10",
+     "418,151,11",
+     "143,192,1223",
+     "378,172,13",
+     "151,179,18",
+     "181,184,9",
+     "217,186,13",
+     "228,195,32",
+     "177,193,20",
+     "159,201,17",
+     "249,197,9",
+     "164,218,87",
+     "303,219,12",
+     "80,221,9",
+     "311,230,86",
+     "343,233,24",
+     "260,253,60",
+     "237,260,14",
+     "305,268,15",
+     "150,268,13",
+     "277,271,16",
+     "334,274,28",
+     "182,280,13",
+     "385,280,13",
+     "322,292,18",
+     "186,292,17",
+     "190,299,16",
+     "336,310,61",
+     "341,299,18",
+     "186,300,11",
+     "423,303,54",
+     "400,312,10",
+     "414,315,30",
+     "384,353,10",
+     "235,385,9",
+     "220,409,10",
+     "254,416,15"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u03.png": {
+   "sha256": "a315e44619b4abfc724d282de6bf1a2e5d51582aef9d93611f9c0014aecdf2aa",
+   "edge": 0.26,
+   "rings": 0.022,
+   "halo": 0.18,
+   "rim": 0.021,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u03, where each group has its reason": [
+     "431,39,13",
+     "374,126,59",
+     "87,246,42",
+     "90,261,14",
+     "100,278,11",
+     "265,287,29",
+     "167,324,9"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u04.png": {
+   "sha256": "c43295b374487f13bc82b250f38899fbc828b83ad6d22857e8e1bf52276108a9",
+   "edge": 0.27,
+   "rings": 0.008,
+   "halo": 0.149,
+   "rim": 0.001,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u04, where each group has its reason": [
+     "171,116,18",
+     "141,118,9",
+     "162,141,15",
+     "167,148,19",
+     "89,228,9",
+     "93,235,21"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u05.png": {
+   "sha256": "1de8c4f003c2426ea2213e6514eda86b2f67b9290cdb7c36a0ad7460ece52643",
+   "edge": 0.344,
+   "rings": 0.013,
+   "halo": 0.055,
+   "rim": 0.037,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u05, where each group has its reason": [
+     "92,50,280",
+     "189,42,37",
+     "111,54,78",
+     "160,69,16",
+     "109,82,317",
+     "127,78,31",
+     "149,83,34",
+     "87,84,10",
+     "89,96,18",
+     "71,100,23",
+     "97,106,31",
+     "286,102,42",
+     "103,106,28",
+     "273,112,176",
+     "296,116,19",
+     "264,118,16",
+     "275,123,27",
+     "263,131,13",
+     "271,132,14",
+     "278,147,257",
+     "300,134,23",
+     "261,139,23",
+     "309,139,25",
+     "272,139,11",
+     "306,153,43",
+     "294,162,37",
+     "303,173,22",
+     "137,204,14",
+     "128,212,49",
+     "120,216,20",
+     "123,222,58",
+     "275,220,11",
+     "146,230,64",
+     "261,269,2962",
+     "143,242,29",
+     "284,246,30",
+     "297,245,27",
+     "314,264,12",
+     "162,269,51",
+     "291,281,25",
+     "300,289,69",
+     "295,300,41",
+     "302,303,38",
+     "375,335,41",
+     "268,370,2385",
+     "371,382,184",
+     "250,400,360",
+     "427,381,25",
+     "365,383,9",
+     "291,402,237",
+     "289,394,14",
+     "428,397,70",
+     "242,409,33",
+     "274,409,38",
+     "300,414,279",
+     "407,405,15",
+     "415,411,42",
+     "416,417,47"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u07.png": {
+   "sha256": "92cdfd8c81ae04980e95cdc79fc3c856ec32508dff99c8fbad19fe9422462831",
+   "edge": 0.526,
+   "rings": 0.016,
+   "halo": 0.157,
+   "rim": 0.012,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u07, where each group has its reason": [
+     "117,21,36",
+     "99,16,9",
+     "103,26,12",
+     "76,33,25",
+     "101,31,18",
+     "229,37,17",
+     "233,37,11",
+     "116,43,15",
+     "246,43,37",
+     "118,64,60",
+     "104,60,13",
+     "89,72,9",
+     "328,70,17",
+     "230,79,13",
+     "225,80,16",
+     "118,105,38",
+     "106,99,10",
+     "429,104,26",
+     "253,104,22",
+     "167,106,29",
+     "402,109,10",
+     "419,116,34",
+     "75,117,27",
+     "154,116,19",
+     "114,120,14",
+     "165,126,21",
+     "412,128,52",
+     "121,146,65",
+     "194,129,9",
+     "406,142,18",
+     "110,148,12",
+     "181,155,11",
+     "118,165,11",
+     "121,181,19",
+     "388,183,21",
+     "79,190,55",
+     "124,196,45",
+     "372,190,11",
+     "74,204,89",
+     "113,199,9",
+     "127,236,72",
+     "116,253,11",
+     "129,281,35",
+     "78,345,10"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u08.png": {
+   "sha256": "3717ca4d25ded372a580322ad295fed26573d74bfb882ba40c426a0124ee9e5f",
+   "edge": 0.262,
+   "rings": 0.013,
+   "halo": 0.11,
+   "rim": 0.004,
+   "pale": {}
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u10.png": {
+   "sha256": "b7dd714b28a24ff85c590fbf37a2271a8358741d3ae1978e6a9dc1369833a931",
+   "edge": 0.359,
+   "rings": 0.012,
+   "halo": 0.122,
+   "rim": 0.041,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u10, where each group has its reason": [
+     "383,24,299",
+     "393,66,10",
+     "188,127,15",
+     "199,139,27",
+     "206,146,22",
+     "207,153,13",
+     "368,171,11",
+     "213,172,31",
+     "218,170,12",
+     "217,183,31",
+     "213,184,19",
+     "379,184,29",
+     "215,191,9",
+     "220,195,11",
+     "225,199,16",
+     "74,251,26",
+     "80,258,22",
+     "87,258,15",
+     "91,267,58",
+     "104,270,14",
+     "293,335,12",
+     "305,339,11",
+     "321,347,47"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_u15.png": {
+   "sha256": "2eef7e07c0822f6ca2f2f6a95d11368d3b0649e5f62a6105719f31e13ed1e177",
+   "edge": 0.244,
+   "rings": 0.013,
+   "halo": 0.027,
+   "rim": 0.048,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u15, where each group has its reason": [
+     "207,87,50",
+     "366,91,30",
+     "418,113,68",
+     "329,123,92",
+     "407,124,150",
+     "171,129,20",
+     "186,129,9",
+     "319,132,15",
+     "152,136,10",
+     "177,156,808",
+     "154,149,11",
+     "73,252,137",
+     "295,367,273",
+     "306,373,11",
+     "309,380,18"
+    ]
+   }
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/banner_yard.png": {
+   "sha256": "a6c38f98812a66f2d6523d1a60e944b07e008c24695eda04d9d4da9e9c76baa3"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_choir.png": {
+   "sha256": "dc57a398ae9491cc07232e3cde0e1a103ae11a7af353087bba29bfe28fba1e01"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_engines.png": {
+   "sha256": "a0b06757c261f3d455c69521e189db86ca9ff0d01ab0720b56f4fcaee87edfad"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_event.png": {
+   "sha256": "036f05510526ab35195f3c8270067550eed056416768a77db957d8ae37119eb4"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_ferry.png": {
+   "sha256": "1b84279fca23717718dfb9c372cea6bfd665470158f4ad1c0b520693340a81d9"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_flags.png": {
+   "sha256": "8c8053c74b7ff059c01a429f4f6eb1397f88e21f272b168114d4fad9b9c64e94"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_forge.png": {
+   "sha256": "96dcda4222d508aa7a57673187a86750ecbdc0e77a3c35f90773cfd5caa5708c"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_market.png": {
+   "sha256": "101bc54baafbe27e1b131376379e3695dc9ce9ba020a2f20dc6fd634babbb020"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_roots.png": {
+   "sha256": "8c5dfc763a04e63fb990fb93cb8b5ef705effd85e2ebafd7154c4cd5c2207d09"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/card_siege.png": {
+   "sha256": "b8028f3352d8709f8abe6a454dc76bc2bc0beb283ffac0d33448358609d64558"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_fade.png": {
+   "sha256": "24cead05a6bc9378f361b5cff81599a3fdffe2f1d0a7e3f6c131bdc75548620d",
+   "edge": 0.885,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/ground_quiet.png": {
+   "sha256": "5c6ab3914cf448ae30abb3f5c40736af6d5123fd830381f1632d773e33f7197a"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/home_console.png": {
+   "sha256": "d33114bf16648dc36f17a22a06d81608707790e9a0d5dea484e2d8079f6774cb",
+   "edge": 0.683,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/home_ground.png": {
+   "sha256": "87d9de7bc1bff967871fd7344124e8d8b6815d698c3db27702b3fd2ac1b30f8b",
+   "edge": 0.139,
+   "rings": 0.216,
+   "halo": -0.086
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_alchemist.png": {
+   "sha256": "00ba49217c1c39a968d47869d05be053ddd928112a5ee53c57287a86340d1c30",
+   "edge": 0.005,
+   "rings": 0.007,
+   "halo": 0.004
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_arena.png": {
+   "sha256": "036a37271cda9e7cfd24654dd4f46f6dce70f64bca147a54d60ba9536ae0b0d4",
+   "edge": 0.006,
+   "rings": 0.006,
+   "halo": 0.008
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_forge.png": {
+   "sha256": "93127095a6501de85ea174efaf09d2d6fc1f3f67592f6ba0e85d3f8a2b10392b",
+   "edge": 0.004,
+   "rings": 0.005,
+   "halo": 0.012
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_ground1.png": {
+   "sha256": "d5ed73fef1615d37d2018524165ac32f7fd4da7f4aaeb0251b3ea300369131f6"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_ground2.png": {
+   "sha256": "acfa4e9fa1d9a7d7d161cf14c443a5bd463150b87a089c052f18a36ea37e2dc0"
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_guild.png": {
+   "sha256": "2b783f1ddc4afe497f1ee915b2ff51c313496c2b2228526de941a874152cd636",
+   "edge": 0.005,
+   "rings": 0.007,
+   "halo": 0.012
+  },
+  "Art/Banners/Resources/Looks/Plain/Pictures/town_shrine.png": {
+   "sha256": "2b967cd8f223a93659e6063d6c787aa435e0c3729ecdc40bfbd038bfe5660655",
+   "edge": 0.005,
+   "rings": 0.008,
+   "halo": 0.0
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_nobody.png": {
+   "sha256": "007b788a0de9cc06ae0e6d82a3dbfa68438f09663b2542325044178ab25f5b9a"
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u01.png": {
+   "sha256": "be1a79d7fb48d5989ceced053d04ee3380da8948f6c99f7e0d1a49aa5a4e2abd",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u01, where each group has its reason": [
+     "126,231,13",
+     "240,244,57",
+     "192,262,46",
+     "233,288,74",
+     "297,333,643",
+     "112,331,21",
+     "285,351,11",
+     "392,358,10",
+     "296,401,1668",
+     "395,374,53",
+     "365,374,39",
+     "323,424,1197",
+     "247,419,1302",
+     "144,421,434",
+     "276,402,10",
+     "265,417,25",
+     "271,420,27",
+     "264,426,9",
+     "353,446,12"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u02.png": {
+   "sha256": "08e8c9728fa84fcb9520d367e0fff75469aaaa3eee4e12db84795476d84d5bad",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u02, where each group has its reason": [
+     "334,72,73",
+     "378,73,196",
+     "394,70,16",
+     "432,83,133",
+     "352,73,20",
+     "415,74,9",
+     "372,79,12",
+     "268,88,259",
+     "91,100,48",
+     "100,97,11",
+     "118,102,15",
+     "102,104,13",
+     "443,106,20",
+     "86,108,21",
+     "112,113,79",
+     "444,119,108",
+     "52,113,9",
+     "424,131,46",
+     "436,133,12",
+     "327,150,30",
+     "55,166,189",
+     "363,173,46",
+     "235,263,3966",
+     "208,238,34",
+     "239,232,11",
+     "249,240,57",
+     "296,240,9",
+     "308,249,19",
+     "373,244,10",
+     "303,249,27",
+     "366,251,48",
+     "291,254,31",
+     "299,253,13",
+     "61,268,119",
+     "391,262,18",
+     "295,264,80",
+     "39,265,34",
+     "51,264,17",
+     "1,269,11",
+     "425,277,65",
+     "263,280,55",
+     "388,273,12",
+     "384,275,23",
+     "274,281,10",
+     "289,282,11",
+     "438,285,27",
+     "72,284,20",
+     "270,288,22",
+     "56,292,10",
+     "275,299,14",
+     "271,310,296",
+     "118,309,41",
+     "412,356,10",
+     "433,361,16",
+     "443,364,9",
+     "434,369,62",
+     "445,371,40",
+     "419,378,28",
+     "426,381,11",
+     "433,383,10",
+     "403,386,9",
+     "246,397,27",
+     "416,414,12",
+     "304,421,41",
+     "418,421,23",
+     "158,424,10",
+     "128,425,10",
+     "428,428,9",
+     "310,441,24"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u03.png": {
+   "sha256": "41929e12f98628836e784c03b9e0320174bb0ce7df70e6794cfc872eded4df1b",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u03, where each group has its reason": [
+     "259,247,18",
+     "249,251,12",
+     "189,254,22",
+     "202,255,22",
+     "261,278,57",
+     "238,274,24",
+     "305,302,34",
+     "128,312,31",
+     "101,317,12",
+     "89,319,13",
+     "140,327,30",
+     "137,345,106",
+     "126,342,10",
+     "139,356,32",
+     "190,361,21",
+     "143,378,72",
+     "177,380,10",
+     "149,390,30",
+     "162,407,45",
+     "166,416,23",
+     "106,421,10"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u04.png": {
+   "sha256": "2aed48749ab6d56e767d8427f88ac1a31dcd710146d9c93f6664bda473e362ca",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u04, where each group has its reason": [
+     "236,249,41",
+     "191,252,23",
+     "241,281,19",
+     "217,286,9",
+     "219,295,15",
+     "227,298,11",
+     "201,308,11",
+     "112,415,21",
+     "197,417,14",
+     "132,421,9",
+     "119,424,43"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u05.png": {
+   "sha256": "c86e3b7c8a4a15cde4188764f11b434b248d1dac3b6531d1ab6f70cab72c14bc",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u05, where each group has its reason": [
+     "76,105,93",
+     "27,150,36",
+     "10,172,91",
+     "232,202,116",
+     "211,220,534",
+     "248,225,52",
+     "195,228,38",
+     "201,235,14",
+     "261,241,16",
+     "194,249,38",
+     "219,276,699",
+     "207,251,40",
+     "255,254,68",
+     "191,263,57",
+     "268,262,76",
+     "210,263,27",
+     "264,283,134",
+     "262,276,18",
+     "193,281,25",
+     "244,299,88",
+     "258,317,61",
+     "197,339,31",
+     "212,396,47",
+     "144,391,10",
+     "6,411,141",
+     "204,405,10",
+     "223,403,9",
+     "188,432,2099",
+     "217,407,9",
+     "271,412,12",
+     "261,417,13",
+     "228,434,96",
+     "249,432,92",
+     "1,428,50",
+     "140,445,9"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u07.png": {
+   "sha256": "ba44f80360d29cb800aa6c44ffba978d2a8b761b8bc9be29ce68613cb7753f13",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u07, where each group has its reason": [
+     "247,160,9",
+     "249,165,21",
+     "251,173,123",
+     "265,168,29",
+     "237,176,99",
+     "303,170,16",
+     "231,171,13",
+     "312,171,19",
+     "296,179,12",
+     "248,183,9",
+     "285,183,18",
+     "228,187,12",
+     "283,188,33",
+     "271,189,13",
+     "291,190,16",
+     "213,200,16",
+     "284,197,13",
+     "276,198,21",
+     "202,201,14",
+     "208,202,10",
+     "281,203,60",
+     "273,203,13",
+     "354,202,30",
+     "416,223,252",
+     "274,214,34",
+     "306,215,9",
+     "285,218,12",
+     "303,220,20",
+     "279,221,19",
+     "292,225,63",
+     "291,234,14",
+     "287,237,11",
+     "439,237,11",
+     "441,250,12",
+     "390,279,9",
+     "340,286,15",
+     "356,284,11",
+     "300,286,13",
+     "274,288,9",
+     "229,293,54",
+     "218,298,10",
+     "358,299,25",
+     "264,316,30",
+     "272,320,22",
+     "282,322,30",
+     "296,320,12",
+     "218,334,53",
+     "226,335,31",
+     "82,337,27",
+     "276,330,12",
+     "292,336,60",
+     "275,339,14",
+     "297,342,12",
+     "233,345,9",
+     "274,345,11",
+     "286,348,29",
+     "282,348,11",
+     "228,351,17",
+     "70,359,90",
+     "299,358,133",
+     "77,355,16",
+     "277,353,11",
+     "283,359,10",
+     "66,366,11",
+     "275,365,9",
+     "290,368,31",
+     "64,378,10",
+     "284,375,30",
+     "72,379,9",
+     "289,380,9",
+     "184,384,14",
+     "71,388,18",
+     "33,392,99",
+     "309,391,13",
+     "54,394,10",
+     "316,400,33",
+     "323,399,19",
+     "71,401,23",
+     "310,401,9",
+     "61,422,42",
+     "141,426,54",
+     "151,426,18",
+     "63,436,11",
+     "154,436,15"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u08.png": {
+   "sha256": "c6a9ae991a6242812f2972493ca087c48b035719b9e71e2a71416240653ef9e7",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u08, where each group has its reason": [
+     "239,241,13",
+     "244,286,36"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u10.png": {
+   "sha256": "38e06bac254183f3a1a6135b7f71ea3204c397f94cbcfe962ccb0167981c1083",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u10, where each group has its reason": [
+     "356,134,27",
+     "371,147,28",
+     "374,153,35",
+     "382,157,42",
+     "383,164,18",
+     "396,167,10",
+     "387,172,32",
+     "384,178,20",
+     "393,188,14",
+     "395,198,104",
+     "384,208,17",
+     "399,216,72",
+     "394,221,68",
+     "391,223,9",
+     "403,234,19",
+     "411,239,34",
+     "249,246,17",
+     "187,316,58",
+     "206,326,34",
+     "197,327,41",
+     "202,332,17",
+     "212,340,127",
+     "224,336,10",
+     "232,344,26",
+     "250,360,17"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u14.png": {
+   "sha256": "b7d65d99e0822e7ebe9b88718f9e958d13613469850399dbcd8d21bde467cdcf",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u14, where each group has its reason": [
+     "273,187,17",
+     "299,189,11",
+     "262,196,20",
+     "266,194,18",
+     "274,197,25",
+     "301,201,396",
+     "278,194,9",
+     "255,198,26",
+     "261,206,15",
+     "239,207,20",
+     "250,207,9",
+     "306,217,221",
+     "223,220,20",
+     "310,228,122",
+     "311,237,28",
+     "218,243,14",
+     "220,247,11",
+     "275,245,9",
+     "340,257,34",
+     "342,271,68",
+     "343,264,15",
+     "334,278,14",
+     "244,310,11",
+     "347,310,36",
+     "412,312,41",
+     "354,315,9",
+     "413,353,656",
+     "427,352,549",
+     "445,336,219",
+     "351,344,587",
+     "373,332,54",
+     "407,334,58",
+     "275,340,19",
+     "351,338,28",
+     "372,409,1839",
+     "393,336,26",
+     "397,367,324",
+     "384,360,118",
+     "435,364,61",
+     "189,400,743",
+     "175,397,65",
+     "170,428,101",
+     "297,410,12",
+     "292,412,9",
+     "163,442,57"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/bust_u15.png": {
+   "sha256": "edd0af091bba2b7b6c50dd18e9804414b8196d37f75c3c66cf742bc336011e4b",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u15, where each group has its reason": [
+     "290,147,228",
+     "301,170,24",
+     "222,225,82",
+     "249,225,38",
+     "232,232,39",
+     "187,238,39",
+     "232,274,2956",
+     "235,236,12",
+     "259,238,9",
+     "195,241,14",
+     "190,247,33",
+     "194,252,11",
+     "291,256,11",
+     "296,254,9",
+     "189,263,35",
+     "155,277,9",
+     "2,352,42",
+     "3,363,41",
+     "135,362,9",
+     "9,367,22",
+     "2,370,22",
+     "5,380,80",
+     "13,394,42",
+     "17,429,878",
+     "16,411,22"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_nobody.png": {
+   "sha256": "b04d79676aa15cb71d1e49ece27230b33bcfcf6a0f531b88cfd0ca03751aae85"
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u01.png": {
+   "sha256": "245d20d44af7c87f852ce410fdd4644c13a8be36b75b63f6044bc5d39a3c6989",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u01, where each group has its reason": [
+     "160,250,10",
+     "166,254,10",
+     "271,266,48",
+     "226,282,40",
+     "265,306,61",
+     "323,348,541",
+     "153,347,23",
+     "342,352,9",
+     "312,364,10",
+     "412,381,51",
+     "317,427,1910",
+     "384,381,10",
+     "385,386,23",
+     "293,390,64",
+     "365,470,3559",
+     "274,437,1510",
+     "312,408,9",
+     "179,432,430",
+     "304,411,9",
+     "294,424,24",
+     "298,427,13",
+     "293,433,16",
+     "295,497,675",
+     "155,489,118",
+     "257,490,9",
+     "4,492,19",
+     "318,493,10",
+     "264,506,32"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u02.png": {
+   "sha256": "9e3ee498bd8cb0bb0e02cea2e87ba37b0baa45a7441bfa204a6e1947481b5a02",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u02, where each group has its reason": [
+     "356,109,57",
+     "397,110,167",
+     "433,109,24",
+     "373,110,14",
+     "444,115,40",
+     "391,116,12",
+     "297,123,219",
+     "453,126,39",
+     "134,135,45",
+     "463,137,20",
+     "158,137,9",
+     "457,139,13",
+     "463,149,267",
+     "129,142,15",
+     "154,147,66",
+     "480,148,10",
+     "32,160,41",
+     "439,163,38",
+     "442,167,9",
+     "41,189,214",
+     "350,180,25",
+     "102,195,150",
+     "20,206,509",
+     "383,201,38",
+     "304,205,9",
+     "266,284,3305",
+     "1,232,17",
+     "270,255,12",
+     "4,269,117",
+     "241,261,25",
+     "278,263,47",
+     "320,265,16",
+     "333,270,15",
+     "328,271,25",
+     "386,273,42",
+     "324,274,12",
+     "317,276,28",
+     "108,289,100",
+     "15,280,19",
+     "408,282,11",
+     "28,292,395",
+     "23,283,12",
+     "321,285,62",
+     "45,284,14",
+     "82,284,20",
+     "97,286,26",
+     "406,291,23",
+     "438,292,17",
+     "291,300,45",
+     "402,295,24",
+     "444,299,27",
+     "117,302,16",
+     "298,306,18",
+     "452,305,13",
+     "302,317,13",
+     "299,327,245",
+     "158,326,31",
+     "448,373,11",
+     "456,376,9",
+     "448,380,53",
+     "462,385,93",
+     "434,389,24",
+     "440,391,9",
+     "469,393,13",
+     "436,396,10",
+     "443,394,11",
+     "15,403,16",
+     "276,406,26",
+     "491,417,42",
+     "482,416,15",
+     "467,422,15",
+     "433,421,9",
+     "329,428,34",
+     "432,428,14",
+     "195,431,11",
+     "169,432,15",
+     "443,434,10",
+     "493,436,13",
+     "335,446,18",
+     "343,458,24",
+     "336,461,29",
+     "114,506,12"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u03.png": {
+   "sha256": "cd1782d68ee4e566f12e3d70e9681c81dab909d9d5e4c5c8896b5f014560255b",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u03, where each group has its reason": [
+     "288,269,11",
+     "278,272,9",
+     "223,276,17",
+     "236,277,17",
+     "289,298,51",
+     "269,294,17",
+     "330,319,28",
+     "169,329,24",
+     "179,342,26",
+     "176,359,88",
+     "178,369,25",
+     "225,373,16",
+     "181,386,37",
+     "185,395,21",
+     "187,400,26",
+     "200,415,35",
+     "204,423,18",
+     "484,432,87",
+     "308,481,14",
+     "499,484,32",
+     "315,494,37",
+     "493,496,21",
+     "324,496,28",
+     "303,507,13"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u04.png": {
+   "sha256": "0dfb2240fb53ff4e5f09a774ce4a7e0b832dc82012ad3776aa1f85f545358a6e",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u04, where each group has its reason": [
+     "267,271,36",
+     "226,273,17",
+     "254,314,9",
+     "153,423,17",
+     "231,424,13",
+     "161,431,38"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u05.png": {
+   "sha256": "d4bc24795a63d1a2a5cee6a40b8344ddd1e06ef0932057dbbcc2e539ca762776",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u05, where each group has its reason": [
+     "120,140,78",
+     "6,158,165",
+     "7,200,459",
+     "76,180,33",
+     "29,193,64",
+     "61,201,77",
+     "263,228,95",
+     "244,244,442",
+     "277,249,42",
+     "230,252,32",
+     "237,259,19",
+     "290,263,12",
+     "229,271,34",
+     "251,296,583",
+     "240,273,32",
+     "284,275,57",
+     "226,285,45",
+     "296,282,63",
+     "243,283,21",
+     "293,302,111",
+     "227,299,21",
+     "291,296,14",
+     "18,306,11",
+     "275,317,74",
+     "287,333,54",
+     "232,353,22",
+     "34,379,21",
+     "44,381,12",
+     "31,390,107",
+     "19,395,33",
+     "24,404,133",
+     "247,401,19",
+     "180,402,10",
+     "57,418,121",
+     "242,410,20",
+     "238,414,10",
+     "225,466,5484",
+     "252,415,9",
+     "299,420,9",
+     "290,425,9",
+     "52,434,63",
+     "260,440,81",
+     "279,438,74",
+     "289,445,11",
+     "299,454,9",
+     "80,472,128",
+     "304,466,16",
+     "288,480,10",
+     "271,489,55",
+     "286,487,10",
+     "283,502,132",
+     "194,505,36",
+     "209,506,10"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u07.png": {
+   "sha256": "8ff339e42440f3ad952777059e906d14ac2b893682e6a73947eb50e5b8e635b8",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u07, where each group has its reason": [
+     "278,189,9",
+     "287,195,37",
+     "277,195,13",
+     "293,197,25",
+     "267,204,82",
+     "333,199,33",
+     "262,200,9",
+     "276,206,66",
+     "328,209,9",
+     "277,211,9",
+     "312,216,44",
+     "246,227,19",
+     "311,223,13",
+     "236,226,13",
+     "305,224,17",
+     "309,229,54",
+     "375,228,25",
+     "432,247,209",
+     "301,239,24",
+     "306,245,15",
+     "328,244,16",
+     "318,249,70",
+     "317,257,13",
+     "465,262,44",
+     "276,264,9",
+     "403,267,11",
+     "455,272,11",
+     "438,278,12",
+     "505,288,43",
+     "362,305,11",
+     "326,305,13",
+     "259,311,60",
+     "296,315,13",
+     "252,316,10",
+     "382,318,11",
+     "293,332,20",
+     "301,336,18",
+     "307,336,10",
+     "312,339,14",
+     "251,349,39",
+     "258,349,28",
+     "304,346,12",
+     "125,355,30",
+     "320,351,36",
+     "315,351,10",
+     "65,351,10",
+     "303,354,12",
+     "313,355,9",
+     "264,358,10",
+     "313,361,24",
+     "116,370,72",
+     "260,364,11",
+     "324,370,109",
+     "305,366,10",
+     "310,371,9",
+     "316,379,20",
+     "323,379,9",
+     "338,385,10",
+     "310,386,26",
+     "219,394,9",
+     "109,399,14",
+     "81,401,90",
+     "117,398,10",
+     "340,408,24",
+     "116,409,19",
+     "107,429,41",
+     "180,432,43",
+     "187,436,9",
+     "192,442,9",
+     "343,462,9",
+     "1,496,85",
+     "364,474,11",
+     "142,486,50",
+     "148,497,74",
+     "176,491,14",
+     "141,495,25",
+     "347,492,9",
+     "175,502,35",
+     "372,502,17",
+     "347,500,9",
+     "212,505,31"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u08.png": {
+   "sha256": "fca52ea69339b99eabf6d7c628d12629e681f05d831a5da541dab0d61f2c3bef",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u08, where each group has its reason": [
+     "270,264,11",
+     "275,305,33",
+     "316,460,20"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u10.png": {
+   "sha256": "3c1f17bd1142197dbe8c5d912a2f94f8a023d9ad57653fa77e51c33c5e83d581",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u10, where each group has its reason": [
+     "377,165,25",
+     "392,181,57",
+     "401,189,48",
+     "403,200,20",
+     "403,206,14",
+     "411,216,10",
+     "410,225,59",
+     "417,223,25",
+     "403,234,10",
+     "417,242,52",
+     "411,245,53",
+     "419,257,18",
+     "427,262,32",
+     "279,268,13",
+     "453,323,10",
+     "217,331,11",
+     "223,333,43",
+     "240,342,27",
+     "231,342,36",
+     "236,346,12",
+     "246,354,105",
+     "263,358,25",
+     "280,374,18"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u14.png": {
+   "sha256": "aa8a49d9eafaa6677a310c565f382ad91bdf47c25b299e7c33bf5665ff5576af",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u14, where each group has its reason": [
+     "376,216,10",
+     "346,220,15",
+     "353,223,20",
+     "377,227,337",
+     "335,224,26",
+     "344,226,11",
+     "322,232,16",
+     "341,232,11",
+     "383,241,186",
+     "306,244,15",
+     "386,252,110",
+     "387,260,23",
+     "354,267,9",
+     "413,278,27",
+     "415,291,56",
+     "416,284,14",
+     "420,325,35",
+     "479,329,31",
+     "480,366,548",
+     "493,365,454",
+     "509,350,178",
+     "424,357,500",
+     "443,347,49",
+     "475,349,47",
+     "354,354,17",
+     "435,458,4065",
+     "461,350,20",
+     "465,378,245",
+     "453,373,100",
+     "500,376,51",
+     "275,414,685",
+     "263,405,51",
+     "258,435,92",
+     "374,419,11",
+     "252,450,72",
+     "251,469,132",
+     "321,462,9",
+     "470,476,137",
+     "254,491,160",
+     "459,487,26"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/face_u15.png": {
+   "sha256": "db1ccd57d0504c38074cc566c9c80169e1147b5134b42c656ab34499f1f562a8",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u15, where each group has its reason": [
+     "316,176,156",
+     "315,194,33",
+     "327,199,19",
+     "254,248,64",
+     "279,249,32",
+     "509,254,41",
+     "264,255,31",
+     "222,261,32",
+     "263,294,2467",
+     "267,258,10",
+     "288,261,9",
+     "229,264,10",
+     "224,270,28",
+     "227,273,12",
+     "224,283,32",
+     "46,289,10",
+     "28,301,24",
+     "31,319,221",
+     "27,364,327",
+     "51,365,55",
+     "40,381,255",
+     "43,387,181",
+     "65,433,1507",
+     "60,396,9",
+     "63,403,34",
+     "66,418,17",
+     "358,448,9",
+     "91,478,9"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_nobody.png": {
+   "sha256": "2d9a0c80f9824376962bd1ebda46e5880d12ed658f5f35e29e02d256242a571b",
+   "edge": 0.0,
+   "rings": 0.019,
+   "halo": 0.059
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u01.png": {
+   "sha256": "653444e2fb2b18afe55c76c9774c0b48cfc8b89056c6a948f913e895c62b3f34",
+   "edge": 0.0,
+   "rings": 0.015,
+   "halo": 0.067,
+   "rim": 0.006,
+   "pale": {
+    "steel of the blade and pale faces of the stones": [
+     "78,253,22",
+     "105,288,621",
+     "149,348,541",
+     "179,404,59",
+     "187,417,14",
+     "190,430,19",
+     "83,433,34",
+     "207,460,245",
+     "217,489,10",
+     "240,533,251",
+     "256,567,70",
+     "269,607,11",
+     "284,630,31",
+     "316,699,539",
+     "331,739,111"
+    ],
+    "eyes, teeth and light on the face": [
+     "548,369,53",
+     "502,386,43",
+     "542,412,69",
+     "602,455,595"
+    ],
+    "white coat and its gold": [
+     "591,472,10",
+     "596,537,2172",
+     "667,490,10",
+     "668,495,27",
+     "656,610,6298",
+     "552,549,1666",
+     "452,544,465",
+     "582,521,9",
+     "572,534,26",
+     "578,538,15",
+     "561,639,2410",
+     "427,606,144",
+     "598,608,13",
+     "582,724,846",
+     "398,696,12",
+     "673,701,9",
+     "671,715,11",
+     "546,718,9",
+     "645,849,7123",
+     "580,748,136",
+     "629,803,285",
+     "639,804,10",
+     "749,929,1201",
+     "839,963,7540",
+     "365,921,15",
+     "866,935,10",
+     "864,939,12",
+     "859,945,27",
+     "762,958,9",
+     "910,962,9",
+     "905,965,24",
+     "911,970,15",
+     "929,976,10",
+     "909,977,9",
+     "921,989,141",
+     "934,985,12",
+     "938,998,11",
+     "924,1015,92",
+     "858,1017,22",
+     "911,1020,73",
+     "939,1142,10687",
+     "870,1031,39",
+     "932,1027,17",
+     "909,1043,15",
+     "971,1107,37",
+     "989,1119,80",
+     "981,1126,13",
+     "987,1202,18",
+     "992,1211,9",
+     "95,1225,87",
+     "1015,1247,14",
+     "1010,1255,50",
+     "993,1258,134",
+     "107,1273,193",
+     "99,1267,58",
+     "108,1298,159",
+     "87,1299,31",
+     "120,1305,71",
+     "81,1316,19",
+     "105,1341,53",
+     "470,1500,12"
+    ],
+    "pale heart of the painted fire": [
+     "768,576,9",
+     "772,585,100",
+     "765,594,15",
+     "785,603,27",
+     "832,691,154",
+     "845,750,711",
+     "840,780,19",
+     "854,802,18",
+     "224,807,15",
+     "851,843,56",
+     "243,857,18",
+     "235,875,212",
+     "224,876,10",
+     "758,902,123",
+     "845,906,24",
+     "181,918,12",
+     "178,1143,12843",
+     "186,979,23",
+     "200,981,17",
+     "193,992,102",
+     "189,1005,15",
+     "182,1022,276",
+     "155,1048,9",
+     "167,1073,219",
+     "182,1077,13",
+     "190,1079,21",
+     "240,1234,46",
+     "260,1236,21",
+     "265,1241,18",
+     "324,1322,69",
+     "339,1332,22",
+     "337,1335,15",
+     "347,1338,13",
+     "344,1342,25",
+     "356,1351,148",
+     "400,1360,660"
+    ]
+   },
+   "line": 0.0023,
+   "light": 189.8,
+   "warm": 121.8
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u02.png": {
+   "sha256": "3b53024bcd3ce4e91096c7ad681baff7d0b53dca165013f50ea2f5870d394ced",
+   "edge": 0.002,
+   "rings": 0.024,
+   "halo": 0.082,
+   "rim": 0.08,
+   "pale": {
+    "lamp: glass, water and gold": [
+     "933,341,10",
+     "902,367,10",
+     "913,368,13",
+     "888,368,13",
+     "879,370,11",
+     "928,371,9",
+     "903,373,44",
+     "880,376,12",
+     "920,375,9",
+     "868,382,12",
+     "943,382,11",
+     "833,400,19",
+     "878,402,14",
+     "852,411,48",
+     "856,405,12",
+     "947,412,62",
+     "921,406,9",
+     "932,407,22",
+     "886,415,31",
+     "827,415,11",
+     "840,421,80",
+     "866,415,20",
+     "968,422,54",
+     "823,419,15",
+     "883,418,19",
+     "959,421,11",
+     "941,418,9",
+     "849,426,23",
+     "955,428,52",
+     "821,430,34",
+     "959,438,50",
+     "836,433,47",
+     "843,451,51",
+     "831,461,46",
+     "827,464,19",
+     "833,480,9",
+     "951,486,11",
+     "836,487,11",
+     "838,494,10",
+     "946,498,14",
+     "893,509,11",
+     "882,510,23",
+     "903,511,25",
+     "891,527,20",
+     "888,550,15",
+     "868,573,10"
+    ],
+    "painted water": [
+     "632,350,10",
+     "559,354,82",
+     "656,364,150",
+     "601,357,276",
+     "620,352,10",
+     "578,356,17",
+     "629,356,24",
+     "494,370,294",
+     "323,380,16",
+     "349,380,10",
+     "314,384,47",
+     "677,386,29",
+     "326,386,11",
+     "677,398,317",
+     "669,391,13",
+     "310,391,20",
+     "337,396,81",
+     "276,395,9",
+     "695,398,15",
+     "203,410,53",
+     "651,414,53",
+     "663,414,18",
+     "190,418,14",
+     "213,443,262",
+     "553,433,37",
+     "189,461,622",
+     "279,450,219",
+     "267,448,10",
+     "589,456,47",
+     "168,491,31",
+     "166,523,339",
+     "165,502,14",
+     "587,532,10",
+     "248,532,11",
+     "592,534,13",
+     "593,539,10",
+     "286,552,123",
+     "184,544,22",
+     "192,546,13",
+     "617,546,17",
+     "197,556,484",
+     "216,548,20",
+     "263,548,35",
+     "276,549,26",
+     "614,556,14",
+     "610,559,20",
+     "49,815,11",
+     "84,888,35",
+     "102,913,384",
+     "102,902,9",
+     "78,905,14",
+     "77,1160,18",
+     "93,1159,9",
+     "85,1162,12",
+     "100,1168,38",
+     "105,1182,95",
+     "91,1177,80"
+    ],
+    "eyes, ear and skin": [
+     "459,496,420",
+     "460,553,3612",
+     "433,521,37",
+     "474,524,58",
+     "534,532,21",
+     "518,529,9",
+     "528,532,30",
+     "517,538,33",
+     "524,537,15",
+     "521,548,76",
+     "488,564,64",
+     "495,572,21",
+     "500,583,16",
+     "497,594,300"
+    ],
+    "light on violet cloth, gold hem, staff and boots": [
+     "654,562,66",
+     "668,570,10",
+     "633,669,11",
+     "627,672,10",
+     "471,682,27",
+     "803,695,86",
+     "859,694,11",
+     "882,694,11",
+     "876,702,43",
+     "898,697,25",
+     "681,699,17",
+     "858,699,35",
+     "644,699,15",
+     "530,705,43",
+     "895,704,22",
+     "660,703,14",
+     "645,705,28",
+     "383,708,9",
+     "354,709,20",
+     "655,712,9",
+     "742,724,16",
+     "780,725,28",
+     "536,725,22",
+     "544,739,30",
+     "816,740,85",
+     "536,740,26",
+     "794,743,18",
+     "832,742,10",
+     "969,749,242",
+     "808,761,132",
+     "960,751,11",
+     "857,755,10",
+     "924,762,31",
+     "908,763,25",
+     "949,768,104",
+     "923,767,32",
+     "916,769,14",
+     "995,783,92",
+     "734,781,9",
+     "998,788,24",
+     "294,791,12",
+     "252,798,67",
+     "971,802,12",
+     "730,817,16",
+     "537,823,20",
+     "544,832,11",
+     "892,837,55",
+     "877,838,14",
+     "720,869,11",
+     "719,876,17",
+     "594,880,11",
+     "624,891,15",
+     "617,914,9",
+     "626,922,38",
+     "608,940,17",
+     "1007,952,141",
+     "655,948,52",
+     "671,953,13",
+     "818,975,89",
+     "813,986,9",
+     "824,992,10",
+     "784,1035,110",
+     "468,1027,10",
+     "464,1029,20",
+     "730,1053,141",
+     "767,1055,153",
+     "859,1049,39",
+     "729,1067,24",
+     "918,1072,47",
+     "910,1075,40",
+     "897,1074,40",
+     "712,1074,13",
+     "883,1074,10",
+     "702,1079,26",
+     "887,1079,12",
+     "898,1080,12",
+     "910,1082,9",
+     "691,1086,47",
+     "895,1085,18",
+     "700,1086,16",
+     "821,1148,9",
+     "720,1178,16",
+     "715,1183,15",
+     "908,1189,66",
+     "726,1185,18",
+     "737,1194,9",
+     "731,1195,18",
+     "698,1201,11",
+     "666,1410,21",
+     "683,1422,29",
+     "705,1429,71"
+    ],
+    "light on the locks": [
+     "279,576,11",
+     "811,611,30",
+     "821,617,11",
+     "349,641,9",
+     "660,645,14",
+     "670,656,177",
+     "670,648,9",
+     "655,660,10",
+     "645,663,30",
+     "663,663,9",
+     "652,665,10",
+     "681,667,29",
+     "184,678,17"
+    ],
+    "fingers round the staff": [
+     "746,596,45",
+     "759,611,196",
+     "784,611,9",
+     "764,625,42",
+     "772,624,9",
+     "755,681,9",
+     "751,686,15",
+     "699,691,13",
+     "708,695,38",
+     "744,716,22",
+     "710,714,13"
+    ],
+    "open hand": [
+     "303,874,665",
+     "246,877,11",
+     "259,895,543",
+     "222,888,36",
+     "247,906,154",
+     "220,917,422",
+     "251,927,49",
+     "238,927,46",
+     "222,935,314"
+    ]
+   },
+   "line": 0.0427
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u03.png": {
+   "sha256": "cc829871d216c748937d07f0f58e917e50d80943b2d3578c5ee33fab72c03c1f",
+   "edge": 0.001,
+   "rings": 0.021,
+   "halo": 0.082,
+   "rim": 0.003,
+   "pale": {
+    "steel of the great sword": [
+     "992,231,456",
+     "871,408,239",
+     "669,706,92",
+     "685,762,26"
+    ],
+    "eyes and skin": [
+     "459,532,11",
+     "449,535,9",
+     "390,539,21",
+     "402,540,23",
+     "460,562,57",
+     "438,558,22"
+    ],
+    "worn steel of armour, buckles and boots": [
+     "293,603,9",
+     "342,611,33",
+     "339,631,134",
+     "391,643,20",
+     "344,656,42",
+     "378,661,9",
+     "348,667,22",
+     "350,673,33",
+     "364,689,42",
+     "389,690,11",
+     "368,697,23",
+     "309,702,9",
+     "480,760,15",
+     "487,773,29",
+     "497,774,30",
+     "679,774,26",
+     "475,786,13",
+     "672,794,20",
+     "555,811,22",
+     "572,820,37",
+     "583,822,25",
+     "596,828,24",
+     "628,841,9",
+     "500,854,27",
+     "503,884,38",
+     "554,892,9",
+     "368,1004,9",
+     "371,1019,15",
+     "536,1021,12",
+     "526,1038,12",
+     "520,1048,12",
+     "510,1061,30",
+     "460,1133,10",
+     "432,1139,45",
+     "431,1147,21",
+     "430,1158,23",
+     "425,1170,73",
+     "392,1172,21",
+     "443,1182,13",
+     "375,1194,20",
+     "397,1207,45",
+     "384,1232,85",
+     "409,1237,21",
+     "343,1249,9",
+     "388,1253,14",
+     "375,1258,9",
+     "366,1270,64",
+     "311,1287,11",
+     "273,1572,22"
+    ]
+   },
+   "line": 0.001
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u04.png": {
+   "sha256": "bb95fe8f7550f9e9810cd1b546f614bbe1b015b596fde5bfbd94febb87c1ceb5",
+   "edge": 0.0,
+   "rings": 0.019,
+   "halo": 0.067,
+   "rim": 0.0,
+   "pale": {
+    "polished gold and stone of fists and boots": [
+     "648,448,9",
+     "679,505,10",
+     "183,741,44",
+     "294,745,27",
+     "211,750,13",
+     "112,750,11",
+     "194,754,77",
+     "108,755,9",
+     "246,1234,21"
+    ],
+    "eyes and teeth": [
+     "363,521,9",
+     "344,528,74",
+     "286,531,37",
+     "352,568,30",
+     "322,576,18",
+     "354,580,9",
+     "326,588,37",
+     "342,590,9",
+     "299,601,9"
+    ]
+   },
+   "line": 0.0006
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u05.png": {
+   "sha256": "1a41ca9fdb13dbe4394b933f5c8fddf76970edd54a52c5920e568665a1c374d2",
+   "edge": 0.0,
+   "rings": 0.018,
+   "halo": 0.043,
+   "rim": 0.005,
+   "pale": {
+    "crystal, wings and staff": [
+     "198,244,824",
+     "364,229,117",
+     "230,251,237",
+     "233,265,12",
+     "227,299,943",
+     "313,277,45",
+     "258,292,93",
+     "70,286,85",
+     "294,301,101",
+     "191,319,81",
+     "122,308,10",
+     "157,327,108",
+     "205,339,96",
+     "216,340,88",
+     "178,371,17",
+     "245,423,13"
+    ],
+    "eyes and skin of the face": [
+     "530,333,130",
+     "508,352,603",
+     "547,357,63",
+     "526,358,11",
+     "492,361,44",
+     "496,367,10",
+     "503,371,11",
+     "562,375,17",
+     "498,384,95",
+     "517,412,803",
+     "555,388,77",
+     "487,399,64",
+     "570,396,78",
+     "507,397,30",
+     "565,419,149",
+     "563,411,11",
+     "489,417,31",
+     "544,437,102",
+     "559,455,77"
+    ],
+    "white dress, gold, chains and tassels": [
+     "494,479,32",
+     "784,720,65",
+     "555,728,15",
+     "478,731,25",
+     "684,732,124",
+     "497,793,6646",
+     "470,734,9",
+     "564,734,14",
+     "544,744,32",
+     "742,744,9",
+     "566,757,21",
+     "550,757,17",
+     "558,758,16",
+     "798,793,307",
+     "553,775,21",
+     "695,774,14",
+     "675,812,526",
+     "345,790,10",
+     "473,876,1609",
+     "527,830,595",
+     "547,801,15",
+     "821,808,46",
+     "441,808,15",
+     "563,812,16",
+     "475,844,316",
+     "667,816,22",
+     "519,821,32",
+     "530,1140,62544",
+     "566,825,17",
+     "563,831,34",
+     "536,833,49",
+     "510,839,14",
+     "465,923,1678",
+     "513,848,45",
+     "577,864,13",
+     "490,880,15",
+     "486,884,9",
+     "652,887,25",
+     "514,885,11",
+     "610,886,17",
+     "487,890,20",
+     "863,893,15",
+     "438,898,12",
+     "619,899,30",
+     "633,928,380",
+     "439,917,23",
+     "447,930,12",
+     "647,938,31",
+     "443,945,25",
+     "455,986,439",
+     "657,942,9",
+     "950,951,14",
+     "960,953,12",
+     "710,966,20",
+     "982,977,19",
+     "716,976,16",
+     "721,983,9",
+     "728,1000,13",
+     "740,1028,171",
+     "730,1018,13",
+     "601,1022,15",
+     "1005,1023,13",
+     "749,1033,12",
+     "760,1047,13",
+     "599,1051,20",
+     "597,1128,1494",
+     "862,1052,51",
+     "760,1057,24",
+     "861,1058,20",
+     "611,1060,12",
+     "883,1061,38",
+     "593,1061,13",
+     "614,1082,224",
+     "878,1068,56",
+     "588,1069,11",
+     "887,1070,11",
+     "622,1079,12",
+     "531,1089,17",
+     "620,1089,11",
+     "908,1088,12",
+     "533,1099,173",
+     "663,1124,33",
+     "618,1161,370",
+     "650,1141,15",
+     "576,1161,128",
+     "528,1164,9",
+     "673,1175,10",
+     "439,1190,14",
+     "597,1196,14",
+     "534,1199,16",
+     "603,1216,94",
+     "691,1204,65",
+     "628,1206,11",
+     "533,1208,13",
+     "928,1220,47",
+     "564,1238,48",
+     "614,1230,14",
+     "668,1259,473",
+     "951,1235,11",
+     "937,1238,12",
+     "928,1241,13",
+     "646,1248,11",
+     "741,1259,43",
+     "538,1269,11",
+     "836,1271,14",
+     "539,1272,9",
+     "704,1301,1011",
+     "590,1368,2300",
+     "696,1283,10",
+     "522,1320,720",
+     "705,1291,11",
+     "709,1294,10",
+     "701,1294,10",
+     "694,1297,22",
+     "730,1303,25",
+     "726,1305,17",
+     "599,1313,14",
+     "735,1328,316",
+     "763,1323,28",
+     "452,1342,2575",
+     "753,1323,17",
+     "593,1327,13",
+     "713,1330,10",
+     "759,1334,14",
+     "510,1338,12",
+     "740,1347,367",
+     "722,1358,56",
+     "677,1393,1449",
+     "606,1364,9",
+     "557,1382,749",
+     "445,1367,11",
+     "646,1389,108",
+     "436,1386,17",
+     "416,1392,16",
+     "447,1399,76",
+     "419,1396,9",
+     "440,1406,18",
+     "611,1426,167",
+     "570,1422,10",
+     "582,1431,142",
+     "540,1438,9",
+     "572,1438,19",
+     "332,1560,30",
+     "336,1573,53"
+    ],
+    "skin of the hands": [
+     "262,508,36",
+     "274,509,34",
+     "260,522,149",
+     "250,536,249",
+     "291,555,172",
+     "265,542,11",
+     "284,573,84",
+     "317,617,163",
+     "779,839,290",
+     "755,850,36",
+     "738,852,43",
+     "752,862,127",
+     "753,873,145",
+     "710,881,10",
+     "736,880,21",
+     "726,884,28",
+     "782,904,390",
+     "738,891,43",
+     "727,896,118",
+     "732,906,36"
+    ],
+    "light on the locks": [
+     "537,505,11",
+     "509,540,57",
+     "436,535,10",
+     "516,540,10",
+     "520,549,26",
+     "500,549,16",
+     "486,619,8663",
+     "572,557,14",
+     "562,563,11",
+     "552,565,9",
+     "527,579,115",
+     "549,578,99",
+     "561,586,16",
+     "573,596,16",
+     "578,610,26",
+     "427,614,10",
+     "584,613,9",
+     "537,615,9",
+     "560,626,12",
+     "540,637,73",
+     "558,635,11",
+     "554,654,211",
+     "565,653,9",
+     "482,664,23",
+     "535,667,20",
+     "546,672,129",
+     "534,676,29",
+     "558,678,114",
+     "492,698,11",
+     "497,702,16",
+     "478,706,23",
+     "492,708,37",
+     "504,709,25",
+     "793,711,50",
+     "479,717,18"
+    ]
+   },
+   "line": 0.0069
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u07.png": {
+   "sha256": "50cc0efebf180d704a2105f1258d59e5a0162c36733c48613db3873e94fe54a6",
+   "edge": 0.034,
+   "rings": 0.021,
+   "halo": 0.055,
+   "rim": 0.001,
+   "pale": {
+    "stone, rivets and light of the shield": [
+     "424,595,254",
+     "383,580,171",
+     "357,589,44",
+     "391,591,131",
+     "375,589,14",
+     "296,596,116",
+     "258,600,102",
+     "396,600,41",
+     "378,602,13",
+     "284,606,22",
+     "310,632,208",
+     "408,614,15",
+     "402,617,39",
+     "171,622,88",
+     "351,630,75",
+     "208,623,48",
+     "190,627,26",
+     "398,626,57",
+     "307,655,672",
+     "203,656,136",
+     "413,649,17",
+     "378,652,27",
+     "434,651,9",
+     "372,652,20",
+     "349,653,10",
+     "428,684,220",
+     "234,654,25",
+     "103,662,122",
+     "351,662,23",
+     "278,662,23",
+     "346,670,50",
+     "365,666,37",
+     "298,668,11",
+     "336,674,55",
+     "324,677,14",
+     "402,680,23",
+     "99,686,32",
+     "278,688,47",
+     "376,699,30",
+     "212,699,17",
+     "257,693,11",
+     "240,696,10",
+     "29,704,40",
+     "35,698,16",
+     "38,704,11",
+     "59,709,14",
+     "209,706,13",
+     "396,710,15",
+     "205,718,11",
+     "201,723,11",
+     "167,725,22",
+     "85,725,19",
+     "310,727,33",
+     "427,726,10",
+     "266,737,78",
+     "306,734,11",
+     "322,748,113",
+     "327,741,10",
+     "313,748,46",
+     "429,759,126",
+     "260,770,91",
+     "408,750,27",
+     "284,756,25",
+     "272,763,10",
+     "281,768,51",
+     "287,764,9",
+     "308,767,9",
+     "421,782,101",
+     "292,776,18",
+     "297,783,55",
+     "284,777,15",
+     "352,781,91",
+     "494,780,52",
+     "282,783,10",
+     "285,789,20",
+     "319,792,130",
+     "269,792,13",
+     "433,826,249",
+     "278,795,18",
+     "274,802,17",
+     "337,804,39",
+     "415,803,15",
+     "271,805,14",
+     "308,804,21",
+     "313,813,235",
+     "170,810,11",
+     "274,810,11",
+     "332,817,59",
+     "306,817,11",
+     "243,823,19",
+     "263,828,32",
+     "277,829,9",
+     "414,838,35",
+     "431,852,12",
+     "428,868,23",
+     "349,897,15",
+     "439,918,160",
+     "342,898,13",
+     "317,905,15",
+     "360,913,202",
+     "349,939,310",
+     "330,929,18",
+     "419,930,32",
+     "337,940,15",
+     "294,962,94",
+     "444,992,248",
+     "414,966,16",
+     "435,972,11",
+     "418,983,9",
+     "333,1021,14",
+     "324,1024,12",
+     "257,1028,9",
+     "425,1028,26",
+     "262,1036,10",
+     "177,1051,13",
+     "299,1054,27",
+     "284,1056,19",
+     "308,1062,18",
+     "312,1067,17",
+     "448,1084,133",
+     "326,1102,31",
+     "209,1109,47",
+     "452,1123,13",
+     "434,1134,18",
+     "455,1149,30",
+     "369,1153,26",
+     "390,1150,16",
+     "273,1163,41",
+     "316,1168,18",
+     "457,1191,37",
+     "356,1193,27",
+     "460,1227,19",
+     "441,1236,24",
+     "469,1278,15",
+     "466,1291,28",
+     "466,1343,204",
+     "451,1355,16",
+     "317,1380,152",
+     "448,1376,24",
+     "473,1385,18",
+     "320,1390,37",
+     "113,1442,17",
+     "395,1446,36",
+     "235,1476,40",
+     "249,1492,37",
+     "168,1497,12",
+     "259,1500,43",
+     "275,1515,28",
+     "327,1512,30",
+     "170,1518,10",
+     "237,1523,36",
+     "472,1527,82",
+     "492,1529,28",
+     "182,1569,192",
+     "181,1577,84",
+     "280,1583,295",
+     "260,1580,14",
+     "265,1586,10",
+     "144,1591,9",
+     "161,1595,37",
+     "271,1594,16"
+    ],
+    "hair, beard and teeth": [
+     "644,630,16",
+     "648,631,14",
+     "630,637,44",
+     "637,637,36",
+     "662,645,26",
+     "659,653,52",
+     "655,661,15",
+     "674,665,9",
+     "664,669,30",
+     "738,675,28",
+     "811,696,68",
+     "624,715,40",
+     "713,719,9",
+     "648,729,12",
+     "654,732,9",
+     "619,737,12",
+     "623,742,10",
+     "666,744,27",
+     "617,745,12",
+     "663,750,15",
+     "672,758,68",
+     "666,764,16",
+     "661,768,14",
+     "683,785,11",
+     "566,802,25",
+     "700,833,9",
+     "538,843,23",
+     "543,850,43",
+     "590,854,18",
+     "563,856,12",
+     "588,859,10"
+    ],
+    "steel, fur and buckles": [
+     "524,752,10",
+     "958,753,25",
+     "520,758,49",
+     "995,763,89",
+     "520,778,39",
+     "946,767,13",
+     "515,769,11",
+     "939,768,14",
+     "960,770,11",
+     "973,780,111",
+     "513,779,10",
+     "513,802,28",
+     "959,802,153",
+     "935,816,18",
+     "948,825,72",
+     "936,887,28",
+     "918,901,48",
+     "910,904,22",
+     "888,913,33",
+     "614,1025,10",
+     "845,1369,15",
+     "839,1374,53",
+     "815,1376,21",
+     "823,1384,126",
+     "797,1389,70",
+     "848,1388,30",
+     "815,1400,422",
+     "857,1391,10",
+     "845,1400,39",
+     "792,1407,14",
+     "797,1407,12",
+     "784,1408,9",
+     "842,1409,13",
+     "843,1415,11",
+     "790,1416,11",
+     "818,1423,20",
+     "822,1447,12",
+     "851,1458,14",
+     "835,1475,13",
+     "868,1480,9",
+     "837,1483,51",
+     "512,1513,14",
+     "507,1515,14",
+     "844,1528,11",
+     "846,1553,111",
+     "867,1550,19",
+     "862,1576,10",
+     "847,1578,10",
+     "853,1580,25",
+     "845,1586,9"
+    ]
+   },
+   "line": 0.0092
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u08.png": {
+   "sha256": "8ff7c857bf97608960d83d29cea3964977fe3e52781d1e76471d650a2f32f45f",
+   "edge": 0.0,
+   "rings": 0.02,
+   "halo": 0.055,
+   "rim": 0.002,
+   "pale": {
+    "eye and teeth": [
+     "504,398,11",
+     "508,439,29"
+    ],
+    "light on chain, ball and boots": [
+     "798,432,14",
+     "909,438,9",
+     "896,479,24",
+     "550,594,27",
+     "830,602,14",
+     "802,638,12",
+     "741,701,17",
+     "696,736,12",
+     "596,803,10",
+     "241,819,11",
+     "579,822,9",
+     "105,837,13",
+     "285,845,27",
+     "527,843,11",
+     "297,850,13",
+     "391,864,14",
+     "405,863,31",
+     "98,887,11",
+     "114,963,13",
+     "139,1070,25",
+     "218,1090,13",
+     "213,1097,15",
+     "160,1139,333",
+     "70,1146,16",
+     "408,1579,26"
+    ]
+   },
+   "line": 0.0022
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u10.png": {
+   "sha256": "62459e090d08049a22e6366812f9d4cdcfdfc4e0c541c331d1e69a862eeedace",
+   "edge": 0.003,
+   "rings": 0.022,
+   "halo": 0.086,
+   "rim": 0.045,
+   "pale": {
+    "steel of the scythe": [
+     "707,264,1896",
+     "664,241,21",
+     "636,241,44",
+     "647,246,25",
+     "664,252,34",
+     "641,318,10",
+     "814,388,1963",
+     "691,364,9",
+     "690,448,58",
+     "700,453,9",
+     "688,483,19",
+     "841,485,48",
+     "724,498,57",
+     "846,486,14",
+     "741,514,24",
+     "733,520,22",
+     "688,564,15",
+     "729,565,34",
+     "764,592,48",
+     "774,593,12"
+    ],
+    "white fur, bones, steel and boots": [
+     "428,599,12",
+     "442,605,53",
+     "461,624,37",
+     "466,631,63",
+     "477,639,104",
+     "720,639,11",
+     "837,645,15",
+     "711,644,10",
+     "734,648,27",
+     "493,649,13",
+     "480,655,41",
+     "492,656,12",
+     "481,662,19",
+     "478,666,12",
+     "491,677,26",
+     "793,688,50",
+     "492,690,176",
+     "787,690,9",
+     "494,704,17",
+     "480,704,21",
+     "491,721,146",
+     "500,715,100",
+     "814,713,104",
+     "511,710,13",
+     "510,724,16",
+     "504,737,40",
+     "514,745,65",
+     "502,761,13",
+     "553,829,9",
+     "219,845,113",
+     "251,873,264",
+     "233,859,74",
+     "240,866,33",
+     "268,871,15",
+     "278,883,58",
+     "303,905,32",
+     "270,908,10",
+     "679,997,14",
+     "703,1004,9",
+     "647,1008,46",
+     "711,1006,14",
+     "670,1016,51",
+     "701,1032,187",
+     "731,1048,28",
+     "902,1067,9",
+     "817,1076,10",
+     "926,1092,10",
+     "913,1105,10",
+     "999,1113,32",
+     "1019,1134,89",
+     "972,1164,15",
+     "83,1171,13",
+     "78,1177,21",
+     "65,1198,199",
+     "75,1190,40",
+     "686,1211,131",
+     "686,1223,11",
+     "56,1229,16",
+     "676,1226,11",
+     "667,1250,606",
+     "699,1242,17",
+     "656,1242,9",
+     "635,1263,96",
+     "621,1273,15",
+     "639,1276,10",
+     "623,1279,10",
+     "650,1279,10",
+     "635,1286,42",
+     "629,1298,17",
+     "748,1362,12",
+     "812,1540,28",
+     "729,1563,9",
+     "679,1571,13"
+    ],
+    "eye and teeth": [
+     "301,752,31",
+     "293,804,9",
+     "291,812,10"
+    ],
+    "painted water": [
+     "77,1356,527",
+     "98,1358,11",
+     "155,1376,345",
+     "95,1390,225",
+     "352,1382,12",
+     "438,1390,27",
+     "144,1390,11",
+     "107,1393,18",
+     "153,1394,51",
+     "118,1397,15",
+     "187,1400,81",
+     "158,1401,10",
+     "132,1414,391",
+     "409,1402,13",
+     "98,1409,21",
+     "364,1420,102",
+     "171,1418,25",
+     "77,1418,13",
+     "79,1422,21",
+     "159,1426,44",
+     "51,1426,15",
+     "343,1428,9",
+     "85,1439,204",
+     "357,1431,10",
+     "151,1437,89",
+     "381,1441,134",
+     "349,1436,12",
+     "365,1437,9",
+     "73,1444,9",
+     "139,1445,14"
+    ]
+   },
+   "line": 0.0243
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u14.png": {
+   "sha256": "1bcccc47b60f4b313d13a26769cf8e2a3f3016cf6a28e63387fd7d29f34a53ab",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "white coat, pale hair, gloves and gold in the arch": [
+     "652,377,37",
+     "629,380,170",
+     "698,398,329",
+     "663,386,35",
+     "613,391,37",
+     "578,391,10",
+     "653,394,23",
+     "623,396,14",
+     "599,403,102",
+     "616,408,90",
+     "658,413,969",
+     "552,402,36",
+     "581,405,17",
+     "620,402,22",
+     "585,408,63",
+     "562,409,15",
+     "564,416,17",
+     "714,418,22",
+     "636,418,11",
+     "594,422,40",
+     "578,422,27",
+     "560,423,59",
+     "667,438,548",
+     "604,431,9",
+     "729,434,10",
+     "534,444,55",
+     "657,445,70",
+     "760,485,684",
+     "674,456,260",
+     "526,473,46",
+     "658,458,10",
+     "672,464,39",
+     "673,471,81",
+     "530,484,28",
+     "673,478,25",
+     "616,482,28",
+     "673,484,12",
+     "767,513,339",
+     "719,501,77",
+     "722,522,175",
+     "566,504,9",
+     "725,512,44",
+     "536,542,222",
+     "538,520,14",
+     "782,535,124",
+     "539,532,28",
+     "710,535,42",
+     "810,558,9",
+     "555,578,135",
+     "732,573,13",
+     "727,575,10",
+     "731,585,97",
+     "567,586,37",
+     "882,582,9",
+     "834,589,102",
+     "741,592,31",
+     "834,656,1656",
+     "858,653,1370",
+     "885,627,503",
+     "556,605,40",
+     "738,639,1585",
+     "773,621,144",
+     "813,666,951",
+     "781,621,19",
+     "739,618,14",
+     "786,1028,42047",
+     "803,627,54",
+     "616,630,28",
+     "618,649,21",
+     "789,665,312",
+     "783,652,10",
+     "870,670,162",
+     "798,685,15",
+     "480,735,2064",
+     "464,689,44",
+     "551,703,16",
+     "793,711,11",
+     "458,723,162",
+     "450,774,283",
+     "653,744,22",
+     "646,745,12",
+     "644,748,11",
+     "742,772,11",
+     "441,801,220",
+     "846,804,238",
+     "431,819,104",
+     "441,838,292",
+     "421,827,56",
+     "819,844,421",
+     "811,840,28",
+     "848,843,49",
+     "846,851,130",
+     "882,850,94",
+     "444,871,497",
+     "807,854,10",
+     "800,865,82",
+     "434,861,26",
+     "886,873,84",
+     "418,872,12",
+     "782,911,17",
+     "556,916,10",
+     "463,972,577",
+     "423,929,19",
+     "422,941,378",
+     "405,1037,7117",
+     "450,962,11",
+     "405,968,157",
+     "449,967,41",
+     "414,986,9",
+     "367,995,62",
+     "465,1005,31",
+     "807,1003,11",
+     "817,1015,12",
+     "458,1038,184",
+     "442,1041,29",
+     "338,1068,17",
+     "441,1090,287",
+     "746,1079,14",
+     "826,1097,176",
+     "438,1120,23",
+     "427,1142,143",
+     "873,1170,401",
+     "297,1167,51",
+     "319,1169,33",
+     "285,1232,5955",
+     "339,1186,82",
+     "326,1183,61",
+     "324,1252,32",
+     "265,1255,15",
+     "314,1266,152",
+     "306,1276,46",
+     "279,1304,12",
+     "844,1304,10",
+     "282,1308,21"
+    ]
+   },
+   "line": 0.0
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/figure_u15.png": {
+   "sha256": "6cf2c9fb689632aac40b63208e157c8619006e7f92be3695c89eddb7563e113c",
+   "edge": 0.0,
+   "rings": 0.017,
+   "halo": 0.043,
+   "rim": 0.032,
+   "pale": {
+    "steel of the scythe and its lamp": [
+     "811,296,10",
+     "838,324,128",
+     "939,365,253",
+     "862,348,15",
+     "931,358,12",
+     "769,387,344",
+     "920,391,585",
+     "933,376,24",
+     "750,405,53",
+     "943,411,11"
+    ],
+    "silver moon, buckles and boots": [
+     "544,305,13",
+     "534,319,199",
+     "534,339,26",
+     "545,343,25",
+     "374,540,19",
+     "581,622,9",
+     "282,657,11",
+     "427,747,19",
+     "431,770,14",
+     "403,1575,30"
+    ],
+    "eyes and skin of the face": [
+     "464,399,82",
+     "492,400,39",
+     "475,406,43",
+     "428,413,44",
+     "475,450,3106",
+     "436,416,13",
+     "431,422,36",
+     "434,427,14",
+     "536,432,18",
+     "431,438,40",
+     "516,470,9"
+    ],
+    "violet flames": [
+     "232,444,19",
+     "211,458,34",
+     "215,478,275",
+     "135,709,169"
+    ],
+    "skin of the hands": [
+     "210,529,420",
+     "237,530,76",
+     "224,547,319",
+     "228,554,229",
+     "252,605,1903",
+     "249,571,32",
+     "253,579,11",
+     "254,589,20",
+     "703,858,1083",
+     "724,870,38",
+     "731,880,69",
+     "720,873,18"
+    ]
+   },
+   "line": 0.0214
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_nobody.png": {
+   "sha256": "0a2750a6d2d74595d5326e82ae0b12e186af4ef56f99c9ecb06113f8dedee34a",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u01.png": {
+   "sha256": "37bca7f00642fd39e45a69e9ba6673a2d69cc9b4c29bc4a4aefad3f1d828c346",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u01, where each group has its reason": [
+     "36,144,12",
+     "43,148,12",
+     "161,161,60",
+     "111,180,48",
+     "153,207,75",
+     "219,253,682",
+     "28,251,25",
+     "201,266,9",
+     "207,271,13",
+     "218,285,28",
+     "225,286,12"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u02.png": {
+   "sha256": "f6da1aee6b69a01c8b8ce1edd983cb1c44160619a84c7b715f5c855e06973a09",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.078,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u02, where each group has its reason": [
+     "188,3,177",
+     "40,10,9",
+     "29,27,80",
+     "250,64,32",
+     "284,86,24",
+     "154,129,440",
+     "155,187,3754",
+     "159,149,12",
+     "128,156,33",
+     "169,158,57",
+     "218,158,10",
+     "231,166,16",
+     "225,167,32",
+     "285,166,10",
+     "126,169,10",
+     "213,172,29",
+     "221,170,10",
+     "217,182,83",
+     "184,198,60",
+     "211,200,12",
+     "191,206,22",
+     "196,218,18",
+     "193,230,316",
+     "35,229,46",
+     "42,277,9"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u03.png": {
+   "sha256": "5ce6972f5637f28f742a848f3b84f74323d33312479687ab9f7b8c4bda7e3a50",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.003,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u03, where each group has its reason": [
+     "181,164,16",
+     "169,168,11",
+     "107,172,20",
+     "121,173,23",
+     "182,196,67",
+     "158,193,28",
+     "227,221,32",
+     "45,232,40",
+     "31,232,10",
+     "18,237,11",
+     "8,240,9",
+     "57,247,30",
+     "55,269,144",
+     "103,266,9",
+     "109,282,22",
+     "35,285,9"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u04.png": {
+   "sha256": "24d860a953fe13b9a19e56e9ba3581f43d5afb241cc92c1b4fb72c7faf3216a5",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u04, where each group has its reason": [
+     "156,167,49",
+     "110,169,21",
+     "162,199,19",
+     "141,204,9",
+     "139,214,16",
+     "146,217,10",
+     "120,226,13"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u05.png": {
+   "sha256": "9f4fbe8d96e78aadc41491331303c28a771e50c1b572c2cb66eae38eaeaaa281",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u05, where each group has its reason": [
+     "106,99,10",
+     "152,118,122",
+     "130,137,566",
+     "168,142,57",
+     "115,145,41",
+     "120,152,14",
+     "182,158,16",
+     "114,166,42",
+     "126,169,41",
+     "138,194,648",
+     "176,171,73",
+     "110,182,60",
+     "190,180,76",
+     "129,180,29",
+     "186,201,140",
+     "184,193,16",
+     "112,199,31",
+     "147,204,86",
+     "165,218,98",
+     "179,236,70",
+     "117,259,29"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u07.png": {
+   "sha256": "1d90272b5c3d61a7f7b80b65e5b8aeb96781455e5bda8123e95a37ba52273623",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u07, where each group has its reason": [
+     "170,80,25",
+     "180,81,50",
+     "196,81,12",
+     "186,83,28",
+     "157,92,104",
+     "225,85,18",
+     "234,86,22",
+     "151,87,11",
+     "167,93,80",
+     "224,97,14",
+     "168,100,13",
+     "148,104,10",
+     "207,105,49",
+     "193,105,14",
+     "192,112,10",
+     "121,116,16",
+     "132,117,18",
+     "206,113,14",
+     "198,114,22",
+     "128,118,10",
+     "204,119,54",
+     "195,118,9",
+     "278,119,35",
+     "196,130,37",
+     "228,131,12",
+     "209,135,17",
+     "224,136,18",
+     "201,138,19",
+     "214,142,72",
+     "268,144,10",
+     "214,151,14",
+     "209,154,13",
+     "263,206,12",
+     "223,205,17",
+     "196,207,10",
+     "146,212,84",
+     "189,218,12",
+     "282,219,17",
+     "194,231,10",
+     "186,235,29",
+     "212,235,11",
+     "194,240,24",
+     "219,239,14",
+     "204,242,33",
+     "140,246,18",
+     "146,255,32",
+     "180,250,13",
+     "198,251,13",
+     "215,257,48",
+     "138,258,32",
+     "210,256,14",
+     "196,260,15",
+     "219,263,15",
+     "208,261,9",
+     "208,268,32",
+     "204,268,12",
+     "148,272,15",
+     "221,279,154",
+     "200,274,11",
+     "205,280,10",
+     "196,285,10"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u08.png": {
+   "sha256": "10c4b53f2e0d202981573b31eac87ccd6807f95930156c859996fb1dc9ddae51",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u08, where each group has its reason": [
+     "159,159,13",
+     "166,205,45"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u10.png": {
+   "sha256": "5403292f097b33d13d3defd081a7ba6a75b90bd6aebfb7d6f1469ff756014640",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u10, where each group has its reason": [
+     "280,48,31",
+     "170,163,14",
+     "106,236,69",
+     "126,247,34",
+     "116,247,47",
+     "122,252,21",
+     "132,260,131",
+     "144,256,10",
+     "152,264,31",
+     "171,282,25"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u14.png": {
+   "sha256": "18705cf2d27cb0c18ee681cdc52e41ef18df1714db035f208b0c84a623ef7cf6",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.089,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u14, where each group has its reason": [
+     "179,105,9",
+     "154,111,29",
+     "144,111,43",
+     "182,117,413",
+     "158,110,11",
+     "134,115,31",
+     "141,122,15",
+     "118,123,21",
+     "188,134,242",
+     "102,136,27",
+     "192,144,124",
+     "192,155,32",
+     "96,160,14",
+     "192,159,9",
+     "155,162,9",
+     "222,174,31",
+     "224,189,72",
+     "226,182,16",
+     "216,197,10",
+     "230,228,44",
+     "124,228,12",
+     "234,264,618",
+     "257,252,65",
+     "262,252,15",
+     "257,273,193",
+     "234,257,29",
+     "276,256,25",
+     "156,262,23",
+     "267,273,33"
+    ]
+   }
+  },
+  "Art/Heroes/Resources/Looks/Plain/Pictures/head_u15.png": {
+   "sha256": "60d2aecd553a65af469dfee95786b8bd300fa373ff212410f567e507e9c7e3f4",
+   "edge": 0.792,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.0,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u15, where each group has its reason": [
+     "222,47,13",
+     "212,63,225",
+     "223,86,25",
+     "142,142,85",
+     "170,142,42",
+     "152,149,47",
+     "106,155,40",
+     "152,193,3136",
+     "180,155,11",
+     "114,159,11",
+     "109,165,34",
+     "112,170,15",
+     "213,174,12",
+     "109,181,40",
+     "73,195,10",
+     "194,212,10",
+     "53,282,15"
+    ]
+   }
+  },
+  "Art/Places/Resources/Places/day_far.png": {
+   "sha256": "bcd0b64c2497b63670f4831c2ee1d470faf404045020814428aebe5db1aa4fea"
+  },
+  "Art/Places/Resources/Places/day_ground.png": {
+   "sha256": "df16d0bb29817048938d6bf134f15801acb331a2366d99c0f54c808cc48975cf",
+   "edge": 0.695,
+   "rings": 0.0,
+   "halo": 0.0,
+   "seams": 0.023
+  },
+  "Art/Places/Resources/Places/day_middle.png": {
+   "sha256": "d5ae954f2a2cdb37fff05447727e608b15150b7ff3612f67d456b5e2d047d51d",
+   "edge": 0.571,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Places/Resources/Places/dusk_far.png": {
+   "sha256": "c035f40c0fb502af10ae4a13eca1de201caa93d51249327b29843d84fc2870b0"
+  },
+  "Art/Places/Resources/Places/dusk_ground.png": {
+   "sha256": "800ace2452c7312020da67ef3a97792b6cc0d955999bc314856472a574bacfd9",
+   "edge": 1.0,
+   "rings": 0.0,
+   "halo": 0.0,
+   "seams": 0.046
+  },
+  "Art/Places/Resources/Places/dusk_middle.png": {
+   "sha256": "8bf1e420bc1a7c8b2ed1ae81990bcad94c30950c22462411bed3a59772a9eba8",
+   "edge": 0.593,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Art/Places/Resources/Places/giant.png": {
+   "sha256": "6dd110e2f5d637e969f389739499e0e34b280de99f78285f67f60f7d5db1a9bb",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/ball_gold.png": {
+   "sha256": "10e8928a9e77490133eb9dfa0556744d1fe982433a7d8c817eee6e9b5226c2d2",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/ball_red.png": {
+   "sha256": "674af04e40c04deb7c945fd7d4ee60293cb71bd5312b254df6aae49c5e007a10",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_nobody.png": {
+   "sha256": "c138699c71e0d5be980f4461cbd82e9434755e1c313ff753069fcbfa87292be6"
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u01.png": {
+   "sha256": "83f76d5e9b4953340eb3dad4e8299194624d5740cdc99957fee6584aa0082bc0",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u01, where each group has its reason": [
+     "125,134,12",
+     "257,148,72",
+     "201,169,59",
+     "249,199,94",
+     "341,232,10",
+     "322,252,901",
+     "108,250,33",
+     "347,256,18",
+     "309,270,11",
+     "398,271,22",
+     "434,296,85",
+     "322,305,1304",
+     "400,297,54",
+     "278,320,122"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u02.png": {
+   "sha256": "0309aa1e991c935e0e7732fd69b7c9c4a8271cfe98386815def3ee7fc04fbe65",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u02, where each group has its reason": [
+     "474,10,16",
+     "345,33,54",
+     "395,64,85",
+     "273,69,9",
+     "219,188,7536",
+     "182,154,59",
+     "224,144,18",
+     "378,149,12",
+     "304,156,9",
+     "397,154,9",
+     "399,161,33",
+     "394,170,139",
+     "388,161,9",
+     "408,162,16",
+     "298,163,12",
+     "320,169,32",
+     "312,168,59",
+     "415,164,16",
+     "306,174,20",
+     "296,176,56",
+     "430,192,164",
+     "302,190,143",
+     "417,190,46",
+     "465,191,11",
+     "473,199,17",
+     "257,211,109",
+     "423,205,70",
+     "312,210,9",
+     "293,214,16",
+     "266,222,36",
+     "272,230,18",
+     "273,238,29",
+     "268,253,530",
+     "59,254,120",
+     "473,277,10",
+     "459,286,13",
+     "449,303,15",
+     "40,306,13",
+     "36,312,11",
+     "67,317,9",
+     "462,316,11"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u03.png": {
+   "sha256": "72b97c2a853dd0d3e74631e4b1afd401f68de4c2b58fab3344f53c8dd9700745",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u03, where each group has its reason": [
+     "279,155,12",
+     "266,159,11",
+     "197,164,20",
+     "213,165,23",
+     "279,193,87",
+     "254,187,30",
+     "331,219,39",
+     "128,230,39",
+     "112,230,9",
+     "98,236,20",
+     "141,248,37",
+     "138,271,172",
+     "192,269,9",
+     "199,286,25",
+     "146,306,89",
+     "184,307,11",
+     "155,319,25"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u04.png": {
+   "sha256": "641b4ffdeb88c529bea4c3609ad0a2ec5464201687cc471c7f9c0350a0761535",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u04, where each group has its reason": [
+     "239,161,61",
+     "189,163,28",
+     "245,195,24",
+     "236,197,9",
+     "224,202,40",
+     "231,213,63",
+     "199,225,21",
+     "279,300,13"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u05.png": {
+   "sha256": "a196a3fef493b56b3cd8031148208f7b38fa3413c682c9b6a87405dd8595e5fa",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u05, where each group has its reason": [
+     "161,62,20",
+     "225,89,229",
+     "195,115,1094",
+     "248,122,106",
+     "220,123,15",
+     "173,126,73",
+     "184,137,36",
+     "268,146,28",
+     "172,156,76",
+     "189,159,80",
+     "205,197,1506",
+     "258,164,127",
+     "167,178,85",
+     "278,174,146",
+     "194,175,58",
+     "272,205,269",
+     "268,196,49",
+     "243,229,184",
+     "263,254,119",
+     "176,286,49"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u07.png": {
+   "sha256": "909735cc4ae8f7098e6728644018ce223a90a161536ba3b7acda1d4dfea27e50",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u07, where each group has its reason": [
+     "238,21,9",
+     "242,27,43",
+     "257,29,101",
+     "264,32,61",
+     "282,28,12",
+     "224,45,210",
+     "327,35,77",
+     "216,38,19",
+     "238,48,227",
+     "315,50,48",
+     "294,54,42",
+     "328,54,11",
+     "278,54,12",
+     "211,60,20",
+     "277,61,38",
+     "226,59,24",
+     "290,64,197",
+     "307,66,9",
+     "289,79,258",
+     "191,79,38",
+     "174,78,25",
+     "183,81,14",
+     "393,82,52",
+     "305,88,10",
+     "279,97,92",
+     "323,99,19",
+     "294,104,20",
+     "301,104,9",
+     "301,113,205",
+     "320,106,33",
+     "460,123,232",
+     "379,117,16",
+     "303,126,29",
+     "297,131,21",
+     "237,139,24",
+     "224,143,14",
+     "437,143,21",
+     "415,151,10",
+     "252,183,16",
+     "239,188,21",
+     "445,192,11",
+     "464,196,12",
+     "373,202,21",
+     "395,198,12",
+     "316,202,25",
+     "239,201,15",
+     "27,204,16",
+     "228,203,11",
+     "268,204,9",
+     "277,204,11",
+     "217,205,13",
+     "212,213,243",
+     "22,209,14",
+     "16,214,20",
+     "269,219,27",
+     "401,222,30",
+     "9,223,9",
+     "5,230,21",
+     "266,227,9",
+     "317,233,9",
+     "276,238,18",
+     "264,244,54",
+     "301,244,20",
+     "276,250,39",
+     "286,250,25",
+     "308,248,10",
+     "293,256,33",
+     "198,268,95",
+     "267,257,12",
+     "209,272,50",
+     "255,264,17",
+     "3,272,42",
+     "281,265,23",
+     "304,274,113",
+     "280,279,29",
+     "296,280,19",
+     "311,282,24",
+     "219,285,15",
+     "274,284,9",
+     "295,290,60",
+     "290,290,24",
+     "212,295,24",
+     "314,306,337",
+     "285,298,19",
+     "291,306,16",
+     "281,316,24",
+     "301,318,51"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u08.png": {
+   "sha256": "ff9fcb8a9da7781affd9ac4871d4d006b64ac36beae3f6acb9db23d9391dba9c",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u08, where each group has its reason": [
+     "251,166,17",
+     "258,224,57",
+     "246,247,14"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u10.png": {
+   "sha256": "160408c361e515fe2f14acd51fd8a10c7aa10325f82eeeef85b553489b04aca5",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u10, where each group has its reason": [
+     "360,39,31",
+     "375,54,24",
+     "379,60,37",
+     "389,68,63",
+     "403,76,9",
+     "390,81,23",
+     "401,82,9",
+     "391,88,17",
+     "401,100,15",
+     "399,112,81",
+     "409,109,26",
+     "407,131,81",
+     "401,136,74",
+     "397,137,10",
+     "411,150,23",
+     "420,156,39",
+     "241,163,17",
+     "172,241,65",
+     "183,253,51",
+     "194,253,29",
+     "189,258,18",
+     "201,267,146",
+     "213,263,9",
+     "222,272,35",
+     "243,291,21"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u14.png": {
+   "sha256": "cd9f2732e0d5acaf26e0ca896bada991fde60d86271d0c24d9dce526e6b95ea6",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u14, where each group has its reason": [
+     "234,32,54",
+     "274,33,38",
+     "200,34,9",
+     "255,34,9",
+     "235,49,89",
+     "218,45,52",
+     "198,40,10",
+     "222,41,33",
+     "272,52,837",
+     "238,41,13",
+     "191,43,22",
+     "206,47,53",
+     "183,55,138",
+     "323,50,9",
+     "214,59,26",
+     "200,60,12",
+     "280,74,481",
+     "296,69,10",
+     "161,76,39",
+     "165,82,9",
+     "286,93,388",
+     "345,97,13",
+     "313,109,9",
+     "286,111,23",
+     "152,113,11",
+     "234,114,15",
+     "326,119,10",
+     "318,125,16",
+     "328,131,58",
+     "330,151,120",
+     "334,142,35",
+     "321,165,22",
+     "334,165,11",
+     "341,207,154",
+     "190,206,10",
+     "445,263,2383",
+     "432,211,80",
+     "349,254,1531",
+     "261,227,13",
+     "250,232,28",
+     "413,279,784",
+     "379,290,1139",
+     "475,244,24",
+     "235,256,46",
+     "404,245,50",
+     "392,280,252",
+     "465,286,99",
+     "132,312,585",
+     "412,318,9",
+     "96,320,12"
+    ]
+   }
+  },
+  "Game/BattleOverlay/Resources/Looks/Plain/Pictures/card_u15.png": {
+   "sha256": "b72401b5ea97ca7514eebdc5c11b41a8f0d25730a4c119324f009cb47c07e865",
+   "pale": {
+    "cut out of the same cleaned painting as figure_u15, where each group has its reason": [
+     "328,2,9",
+     "318,17,303",
+     "317,44,48",
+     "332,51,38",
+     "228,121,123",
+     "264,123,56",
+     "241,131,63",
+     "182,139,60",
+     "242,187,5028",
+     "246,137,18",
+     "277,139,13",
+     "192,144,17",
+     "186,152,50",
+     "191,157,13",
+     "319,164,11",
+     "185,171,55",
+     "113,302,10"
+    ]
+   }
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/glow.png": {
+   "sha256": "f0c474110adae18e80932316cc48ef748fa940e6458b183192df7cf7dae1402a",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/home_light.png": {
+   "sha256": "759b8f2b8951a5232b6f8b0a58fb5ffff20dee90d93835267ab054ff9871db5c",
+   "edge": 0.0,
+   "rings": 0.009,
+   "halo": 0.0
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/home_sparks_far.png": {
+   "sha256": "36052564ad817d131097f3f03669b419a685cd931cdf1b44a46d4544aff0d0d3",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Home/Resources/Looks/Plain/Pictures/home_sparks_near.png": {
+   "sha256": "36b2514819585d774c27711bafcf3d164331ff0648de11298b9bfecc730afe3b",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_boss_face.png": {
+   "sha256": "18acec16644fb7f036642c6198148a92a6529ebcb1b6d4082c2effdf471838c6",
+   "edge": 0.996,
+   "rings": 0.0,
+   "halo": 0.384
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_boss_fire.png": {
+   "sha256": "7323bb253dd5188bce44b67b3dbf2b27953d1839d48288a6aba217448104eedf",
+   "edge": 0.996,
+   "rings": 0.0,
+   "halo": 0.384
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_boss_iron.png": {
+   "sha256": "23b945fc332cad942741d409ad3650e0dcffc64ecbcb2a2b2ca64ebf890867b7",
+   "edge": 0.996,
+   "rings": 0.0,
+   "halo": 0.384
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_crown_1.png": {
+   "sha256": "6213e05cd86fd8632b2421cd2bcd72ec3f4ed9e20e59af0356c7a4fcc6e6e662",
+   "edge": 0.022,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_crown_2.png": {
+   "sha256": "648b8fbcb9af04ddeb73b31d05b1e1a64b2b9df97cc0865988f6057f10198be1",
+   "edge": 0.022,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_crown_3.png": {
+   "sha256": "c397730f1a64eef86b50172243e7fc3974adbba25850a7a4bc33f23570032f6b",
+   "edge": 0.022,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/RaidScreens/Resources/Looks/Plain/Pictures/raid_open.png": {
+   "sha256": "178067c4bf1ec0ca59d941c6681abaa2db8acf2d788163dad22d3407c78b6a52",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_closed.png": {
+   "sha256": "5c6656b914e1f830d40e31906dba4a39e6c21ad0ecd67ef072216006891f88bc",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_glow.png": {
+   "sha256": "9ef94b66570a038fecaa8c37739160508a1f2924d24ba88f33cb5550e82c82d6",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_rare.png": {
+   "sha256": "0f64b97aa888841b4e0a0c2a6f8f1a8b1871300785ae22ed646c2be45d2a2c73",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Results/Resources/Looks/Plain/Pictures/chest_rare_open.png": {
+   "sha256": "f76dd566762f917c29c770548bd00222f1e50ba2b6b6e4502aaa4bcf78502f2f",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_u01.png": {
+   "sha256": "5f2450a8945f5cd21393d017f00bb787843a66f7590c9552f82c9ab109313da0",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0,
+   "rim": 0.047,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u01, where each group has its reason": [
+     "459,119,44",
+     "418,134,34",
+     "453,157,50",
+     "508,196,480",
+     "543,318,6827",
+     "567,232,19",
+     "463,280,1325",
+     "373,275,367",
+     "481,267,20",
+     "487,270,17",
+     "480,276,12",
+     "351,330,131",
+     "471,361,1947",
+     "447,327,9",
+     "504,333,9",
+     "490,437,681",
+     "323,413,11",
+     "570,430,9",
+     "546,548,5840",
+     "532,508,230",
+     "640,621,971",
+     "648,597,103",
+     "721,652,6088",
+     "294,613,13",
+     "740,637,12",
+     "780,654,18",
+     "785,657,13",
+     "127,814,10353",
+     "794,675,115",
+     "797,699,75",
+     "737,700,11",
+     "786,703,58",
+     "810,812,8606",
+     "748,712,33",
+     "805,709,21",
+     "839,781,31",
+     "853,788,17",
+     "856,795,45",
+     "849,798,10",
+     "853,866,11",
+     "858,873,10",
+     "54,887,59",
+     "879,907,11",
+     "874,914,28",
+     "859,917,106",
+     "64,929,156",
+     "56,925,45",
+     "64,952,127",
+     "45,954,22",
+     "75,959,58",
+     "40,969,16",
+     "62,991,45",
+     "390,1134,9"
+    ]
+   }
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_u07.png": {
+   "sha256": "54bffec77cc20e42c5fa7eeac8d3aa59018be7095f1eaf77bc64ea70649e5e1c",
+   "edge": 0.179,
+   "rings": 0.009,
+   "halo": 0.0,
+   "rim": 0.033,
+   "pale": {
+    "cut out of the same cleaned painting as figure_u07, where each group has its reason": [
+     "513,49,360",
+     "459,33,304",
+     "474,44,185",
+     "483,38,11",
+     "467,39,10",
+     "459,40,11",
+     "455,42,19",
+     "362,46,109",
+     "318,55,148",
+     "480,54,55",
+     "365,54,9",
+     "349,63,34",
+     "459,58,13",
+     "367,63,19",
+     "374,89,233",
+     "489,74,73",
+     "427,89,95",
+     "239,72,13",
+     "213,81,109",
+     "257,81,77",
+     "482,84,75",
+     "789,82,14",
+     "752,85,21",
+     "237,89,24",
+     "770,89,26",
+     "755,96,70",
+     "777,91,22",
+     "358,108,212",
+     "809,93,15",
+     "761,99,45",
+     "404,101,45",
+     "516,97,10",
+     "727,99,23",
+     "254,121,189",
+     "791,103,9",
+     "380,122,718",
+     "792,107,34",
+     "463,108,9",
+     "495,109,10",
+     "422,110,9",
+     "455,115,54",
+     "499,113,20",
+     "524,118,18",
+     "518,150,293",
+     "787,115,21",
+     "425,117,14",
+     "789,118,32",
+     "289,118,33",
+     "460,119,14",
+     "857,117,17",
+     "136,127,173",
+     "430,122,12",
+     "467,121,9",
+     "342,127,27",
+     "445,127,11",
+     "428,128,26",
+     "468,127,9",
+     "783,127,20",
+     "420,136,68",
+     "444,132,45",
+     "411,133,13",
+     "805,131,12",
+     "793,135,48",
+     "365,135,16",
+     "429,134,12",
+     "409,141,81",
+     "883,141,38",
+     "797,142,10",
+     "875,142,12",
+     "487,148,40",
+     "921,147,16",
+     "379,148,13",
+     "131,156,35",
+     "993,154,17",
+     "358,154,9",
+     "341,158,66",
+     "923,158,63",
+     "983,159,13",
+     "456,171,39",
+     "968,166,93",
+     "264,171,30",
+     "297,167,16",
+     "49,176,62",
+     "55,170,15",
+     "60,176,11",
+     "85,181,23",
+     "260,179,16",
+     "997,181,14",
+     "503,182,16",
+     "480,184,24",
+     "462,186,12",
+     "1023,184,19",
+     "748,189,43",
+     "256,193,11",
+     "1038,194,14",
+     "851,194,11",
+     "252,198,10",
+     "212,201,29",
+     "115,201,27",
+     "378,204,47",
+     "516,204,19",
+     "30,206,11",
+     "328,215,103",
+     "775,206,15",
+     "782,210,13",
+     "374,211,15",
+     "741,215,15",
+     "393,228,155",
+     "519,218,13",
+     "745,221,19",
+     "398,219,19",
+     "798,223,25",
+     "739,224,15",
+     "232,223,9",
+     "382,226,46",
+     "518,239,155",
+     "794,223,9",
+     "1144,224,9",
+     "784,225,10",
+     "625,239,90",
+     "321,254,133",
+     "352,228,11",
+     "493,230,42",
+     "1178,229,9",
+     "358,230,11",
+     "793,231,17",
+     "1138,234,33",
+     "1169,230,11",
+     "349,237,34",
+     "803,240,87",
+     "1182,246,122",
+     "337,243,22",
+     "347,249,51",
+     "353,247,13",
+     "514,248,10",
+     "796,247,17",
+     "1120,251,42",
+     "375,250,9",
+     "1135,251,9",
+     "505,255,12",
+     "791,252,15",
+     "1141,254,19",
+     "345,259,54",
+     "362,256,10",
+     "1131,258,14",
+     "1156,266,153",
+     "509,269,133",
+     "625,265,31",
+     "357,261,23",
+     "428,267,134",
+     "363,262,18",
+     "595,266,67",
+     "335,266,9",
+     "346,269,12",
+     "363,272,59",
+     "816,271,17",
+     "822,272,11",
+     "1218,272,13",
+     "327,272,12",
+     "349,273,14",
+     "386,296,462",
+     "617,278,19",
+     "330,280,19",
+     "350,279,14",
+     "375,280,11",
+     "523,280,12",
+     "1138,291,193",
+     "522,320,333",
+     "342,283,21",
+     "1189,282,9",
+     "307,285,9",
+     "336,291,24",
+     "679,292,27",
+     "357,291,9",
+     "410,294,49",
+     "333,294,20",
+     "376,293,29",
+     "52,294,10",
+     "502,293,12",
+     "372,300,36",
+     "1158,297,16",
+     "617,301,13",
+     "337,300,11",
+     "404,310,90",
+     "1111,308,29",
+     "374,310,19",
+     "415,312,11",
+     "622,312,9",
+     "1127,319,102",
+     "300,316,26",
+     "310,317,9",
+     "323,321,47",
+     "346,323,13",
+     "501,334,45",
+     "1149,332,12",
+     "646,339,34",
+     "652,347,51",
+     "675,349,31",
+     "647,344,11",
+     "842,351,14",
+     "708,353,15",
+     "518,369,43",
+     "704,358,14",
+     "1108,365,9",
+     "695,366,17",
+     "1113,391,42",
+     "529,395,11",
+     "1089,408,105",
+     "531,428,213",
+     "416,403,17",
+     "425,403,16",
+     "404,405,13",
+     "387,412,26",
+     "1070,413,10",
+     "438,421,280",
+     "1057,421,49",
+     "375,422,9",
+     "424,452,424",
+     "484,438,18",
+     "402,440,26",
+     "507,441,43",
+     "412,453,19",
+     "407,459,9",
+     "797,468,12",
+     "360,479,131",
+     "536,515,351",
+     "500,483,23",
+     "525,491,16",
+     "506,504,14",
+     "407,548,14",
+     "396,551,17",
+     "514,556,40",
+     "734,553,10",
+     "316,557,14",
+     "747,557,9",
+     "323,566,10",
+     "538,569,15",
+     "537,578,9",
+     "870,581,9",
+     "223,583,20",
+     "365,587,35",
+     "349,590,23",
+     "377,596,22",
+     "381,602,22",
+     "541,625,196",
+     "416,632,24",
+     "397,644,43",
+     "411,644,10",
+     "506,645,9",
+     "260,651,70",
+     "401,664,9",
+     "524,681,27",
+     "549,698,44",
+     "472,700,20",
+     "448,703,34",
+     "335,715,62",
+     "386,720,25",
+     "551,747,52",
+     "432,750,36",
+     "431,758,9",
+     "554,790,22",
+     "532,800,34",
+     "565,853,20",
+     "548,850,11",
+     "561,864,37",
+     "550,912,91",
+     "567,913,49",
+     "529,912,10",
+     "568,941,132",
+     "532,923,10",
+     "544,940,22",
+     "1005,949,9",
+     "1022,951,14",
+     "389,969,220",
+     "1004,956,10",
+     "995,956,11",
+     "999,962,67",
+     "541,964,34",
+     "970,964,34",
+     "980,974,181",
+     "570,975,27",
+     "950,979,101",
+     "1010,978,45",
+     "379,981,53",
+     "971,992,566",
+     "1020,983,15",
+     "1006,992,59",
+     "899,988,10",
+     "944,1001,19",
+     "935,1001,14",
+     "949,1001,20",
+     "1002,1003,20",
+     "489,1006,10",
+     "923,1009,12",
+     "942,1012,17",
+     "998,1010,9",
+     "1003,1010,15",
+     "974,1020,24",
+     "1018,1038,10",
+     "148,1042,23",
+     "456,1042,12",
+     "479,1047,47",
+     "979,1048,13",
+     "1013,1057,27",
+     "291,1081,55",
+     "993,1083,11",
+     "997,1090,63",
+     "988,1094,17",
+     "307,1100,48",
+     "1000,1096,13",
+     "317,1108,53"
+    ]
+   }
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/arrow_before.png": {
+   "sha256": "79ff5e2ae0f50ab92e808b50d8ba7ec4d3e86657f31550ba3ebd7cde5faa0839",
+   "edge": 0.104,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/arrow_next.png": {
+   "sha256": "29dbc4a810e88d3100d4a583dd75ed3eb24d32432dfb346186d5e9b6b7b5281e",
+   "edge": 0.104,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/burst.png": {
+   "sha256": "2fbf30e86486ae0b106b1943ffc79e871981d95e0345235a4b706754267f13c6",
+   "edge": 0.035,
+   "rings": 0.014,
+   "halo": 0.384
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/light_ring.png": {
+   "sha256": "f4332171923bf789c01f1bc02694f997f03f13201567b719487fb88c095680ef",
+   "edge": 0.068,
+   "rings": 0.016,
+   "halo": 0.204
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_floor.png": {
+   "sha256": "6cbdab0c12e4680989519978f8afc10a526172dfdb4cd845bda6487c06af911f",
+   "edge": 0.06,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_key.png": {
+   "sha256": "8526711dc92112f458dda143e7cb42e819d3fdacfba8be1c6c8d3a96d220ca6b",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_light.png": {
+   "sha256": "7aef37ad83e59038df446013b1f8123056eaa2577191ec6d15c92cfc0264aeee",
+   "edge": 0.265,
+   "rings": 0.0,
+   "halo": 0.431
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_ring.png": {
+   "sha256": "32c7b17416e186dfd96d7fb8e781b8863adc21645b34c654efeaf8eda0a13b9f",
+   "edge": 0.02,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_shine.png": {
+   "sha256": "0094cc36cfecef4f85c4964b234822968a0d8719f81a4a63b57be361b279fe76",
+   "edge": 0.191,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/rune.png": {
+   "sha256": "33e213d8c3830dc20e9c7001246866fcff4de6da33d4ac15bc74eccebb166360",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_floor.png": {
+   "sha256": "86c0a4638150ab2a32c9d07ae235b361c495f1b365f29bcfe3f915f061646e78"
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_gate.png": {
+   "sha256": "3e1e574cd58762af87206d85be85fd2aefc808c48cbd56b8f89f735f88afc08b"
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/stage_poster.png": {
+   "sha256": "06b4874c285ade425cafd113746bc30cdb6d704df045716befbc226c60d5c68b"
+  },
+  "Game/SummonScreens/Resources/Looks/Plain/Pictures/tear.png": {
+   "sha256": "449888bd46740cf818bbcd1786124e15718cf59cf7e5128f60e5876233ce8e91",
+   "edge": 0.077,
+   "rings": 0.063,
+   "halo": 0.306
+  }
+ }
+}
