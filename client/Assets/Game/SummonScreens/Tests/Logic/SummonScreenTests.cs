@@ -404,7 +404,7 @@ namespace Game.SummonScreens.Tests
             words = Lines(menu).Select(l => l.Words).ToArray();
             CollectionAssert.Contains(words, "One of the 11 is Ascended for sure");
             CollectionAssert.Contains(words, "These hold again after your promised Kaeda Voss:");
-            CollectionAssert.DoesNotContain(words, "Number 11 of 11, if none before it was Ascended");
+            CollectionAssert.DoesNotContain(words, "The last of 11, if none of them was Ascended yet");
             info.Next.Sure = true;
             menu.Tap("Close");
             menu.Desk.Load(menu.Desk.Page!);
