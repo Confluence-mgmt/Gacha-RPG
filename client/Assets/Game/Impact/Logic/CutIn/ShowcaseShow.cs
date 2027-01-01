@@ -206,7 +206,9 @@ namespace Game.Impact
             var within = new LightBox(middle - half, 0, middle + half, foot);
             if (panel != null) HitShow.Put(ref over[PanelAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, 1, panel);
             // When she stands there whole, all else is night, and only she and the frame burn.
-            if (panel != null) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, isWide ? .8f : .85f, Dark);
+            if (panel != null) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, isWide ? .8f : .94f, Dark);
+            // The night of this element: darker than anybody who stands in it.
+            if (panel != null) over[BorderAt].Shade = ShadeOf(Between(hue.Ground, 0, .8f));
             // A fire behind her breast lights the night, as wide as the pane.
             if (panel != null && isWide)
             {

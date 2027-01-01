@@ -187,7 +187,8 @@ namespace Game.Impact
             var blow = (float)Math.Sin(Part((lands - LandsAt) / (1 - LandsAt)) * Math.PI);
             if (hasBand) HitShow.Put(ref over[ShineAt], ImpactPicture.Glow, middle, y, layout.Width * .9f * comes, BandHeight, 0, .42f * alpha, tint);
             for (var i = 0; i < 2; i++) HitShow.Put(ref over[LineAt + i], ImpactPicture.Square, middle, y + ((i - .5f) * BandHeight), layout.Width * comes, 4 + (8 * blow), 0, alpha, tint);
-            var large = level == ActionSlot.Arts ? .6f : 1.2f;
+            // So large that it weighs, and the longest one still begins on the glass.
+            const float large = .6f;
             // Each step says its name louder than the last.
             var rests = level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.14f : 1.28f;
             // It gets faster until it lands, and the bar gives way under it.

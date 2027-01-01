@@ -167,6 +167,7 @@ namespace Game.Impact.Tests
                     // In the band of the narrowest glass, in the frame of the Super Arts, and over the heads in a fight together.
                     var wide = Game.BattleOverlay.Tests.Desk.Width(name, "title");
                     Assert.Less(wide * 1.28f, 1080 - 100 - 40, name);
+                    Assert.Less(wide * 1.28f * 1.6f, 1080 * 1.02f, name + " when it falls");
                     Assert.Less(wide * .85f, 1080 * .64f, name);
                 }
             Assert.AreEqual(table.Name("arts"), CutInNames.Of("u06_arts", ActionSlot.Arts, table), "she has no names yet");
