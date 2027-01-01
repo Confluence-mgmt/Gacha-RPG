@@ -1,0 +1,98 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u05",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "point": {
+   "from": "art-src/units/u05/still/motion_point/level-0-1/generated.png",
+   "sha256": "c798dd7f1b81f04690f988e5acd366c10799fcb92cf28511ab9234f93476f2c4",
+   "file_sha256": "57e2d09a7cda0c2393fa558cf42fa5ad4ee8b4c30f18148cadc6e39e26cef565",
+   "cell": [
+    8.001,
+    7.998
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 142 px high from sole to the top of the head, the still 161. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "high": {
+   "from": "art-src/units/u05/still/motion_high/level-0-1/generated.png",
+   "sha256": "23a5c58b9c65d53a9b9f3f2f314664bcbf83a14d65d894e35a266783eb05c80a",
+   "file_sha256": "b2d82b36322b9008f53b9d842fb8ca61861facd95933754c286622987e135a95",
+   "cell": [
+    8.0,
+    7.98
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 120 px high from sole to the top of the head, the still 161. Does it crouch or bend, or did it grow or shrink?",
+    "3 more parts stick out than in the still. Count arms and legs",
+    "the feet were 19 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 14 between row 168 and 208"
+  },
+  "back": {
+   "from": "art-src/units/u05/still/motion_back/level-0-1/generated.png",
+   "sha256": "746b1fb812318f5b2a16bff8ee83942b175e9cbf3341ba8126b360a7bbcbf4b2",
+   "file_sha256": "f3c0b03ce7b8f0c3f90520f17a6a2199aa494d355328bd7a97d38ae6c4b91fcb",
+   "cell": [
+    8.0,
+    7.999
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 96 px high from sole to the top of the head, the still 161. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 21 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 13 between row 166 and 204"
+  },
+  "struck": {
+   "from": "art-src/units/u05/still/motion_struck/level-0-1/generated.png",
+   "sha256": "72965d7f96cd8b921ea3fd4df1bf777a3c6edc0667bcbf96eac0ba86d0c80639",
+   "file_sha256": "48581f7c7185b8ec272697f7897aa8470d93b3a3faba38508fe8d718deb78722",
+   "cell": [
+    8.0,
+    7.999
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 155 px high from sole to the top of the head, the still 161. Does it crouch or bend, or did it grow or shrink?",
+    "4 more parts stick out than in the still. Count arms and legs",
+    "the grid is weak: only 49% of the edges lie on it. Thin lines may be wrong, look at them closely",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "final": {
+   "from": "art-src/units/u05/still/motion_final/level-0-1/generated.png",
+   "sha256": "a3a6e52a56c93a342f0f99fa60094649e42629b414082a9586295d3df01177e5",
+   "file_sha256": "1f181af25f7cad16cb2adc28b770849f40ebd636db5a3aa87b36138a284a04ab",
+   "cell": [
+    8.001,
+    7.996
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the feet were 14 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 13 between row 164 and 204"
+  }
+ }
+}

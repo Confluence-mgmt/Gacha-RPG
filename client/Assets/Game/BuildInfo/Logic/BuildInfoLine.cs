@@ -15,9 +15,6 @@ namespace Game.BuildInfo
     /// </summary>
     public sealed class BuildInfoLine : IDisposable
     {
-        /// <summary>Where it stands, at the top: left, top, width, height.</summary>
-        public static float[] Strip => new float[] { 110, 137, 860, 38 };
-
         private readonly string _build;
         private readonly StartFlow _flow;
         private readonly GameConnection _server;

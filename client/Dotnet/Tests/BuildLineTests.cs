@@ -1,16 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Game.BuildInfo;
-using Game.Home;
-using Game.Menu;
-using Game.Menu.Tests;
-using Game.UiKit;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Game.MenuPages;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
 {
-    /// <summary>T-216: the number of the build is for testers. It is not in the build for the stores, and lies over no word of the menus.</summary>
+    /// <summary>T-216: the number of the build is for testers. It is not in the build for the stores, and only the page of the options shows it.</summary>
     public sealed class BuildLineTests
     {
         [Test]
@@ -21,28 +21,33 @@ namespace Game.Client.Tests
             Assert.IsTrue(from >= 0 && from < at && at < to, "nothing else makes it known");
         }
 
+        /// <summary>T-265: a number over every page said "not finished". Now the options show it, last, and only they do: every page of the last tab is walked with a build that has one. For all others: NothingElseDrawsIt.</summary>
         [Test]
-        public void ItLiesOverNoWord()
+        public async Task OnlyTheOptionsShowIt()
         {
-            var strip = new Element { Id = "strip", Part = "text", At = "top", Numbers = BuildInfoLine.Strip };
-            foreach (var (name, glass) in PaperMenu.Glasses)
-                foreach (var foot in new[] { MenuFoot.Tabs, MenuFoot.Quests })
-                {
-                    using var menu = new PaperMenu(glass, HomePlaces.All().Append(new MenuPlace("Other", () => new Titled(foot))).ToArray());
-                    menu.Start();
-                    menu.Desk.Go("Other");
-                    menu.Pass(1000);
-                    var box = new Placing(glass, new ScreenLayout("x", new[] { strip })).Rect(strip);
-                    foreach (var word in menu.Pieces.Where(p => p.Kind == PieceKind.Word)) Assert.IsTrue(word.Box.Y >= box.Bottom - 1 || word.Box.Bottom <= box.Y, name + " " + foot + ": " + word.Id + " " + word.Box + " and " + box);
-                }
+            const string number = "v9.8.7 · fedcba98 · #77";
+            var before = OptionsPage.Build;
+            var shown = new HashSet<string>();
+            try
+            {
+                OptionsPage.Build = () => number;
+                foreach (var test in EveryPage.Tests().Select(t => (MethodInfo)t.Arguments[0]!).Where(t => EveryPage.FeatureOf(t) == "MenuPages"))
+                    foreach (var page in (await EveryPage.Fresh(test)).Values)
+                        if (page.Pieces.Any(p => p.Text == number)) shown.Add(page.Name.Split(' ')[0]);
+            }
+            finally { OptionsPage.Build = before; }
+            CollectionAssert.AreEquivalent(new[] { "Menu-Options" }, shown);
         }
 
-        private sealed class Titled : MenuPage
+        /// <summary>Whoever asks for the line of the build gives it to the options or to the start screen of a test build, and draws it nowhere else.</summary>
+        [Test]
+        public void NothingElseDrawsIt()
         {
-            public Titled(MenuFoot foot) => Foot = foot;
-            public override MenuFoot Foot { get; }
-            public override string? Title => "A title";
-            public override System.Collections.Generic.IEnumerable<Element> Parts() => Enumerable.Empty<Element>();
+            var game = Path.Combine(ClientFolder.Path, "Assets/Game");
+            var users = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(game, f).Replace('\\', '/'))
+                .Where(f => !f.Contains("/Tests/") && Regex.IsMatch(File.ReadAllText(Path.Combine(game, f)), @"\b(BuildInfoLine|BuildLine|OptionsPage\.Build|ShownBuild)\b")).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "App/ShownBuild.cs", "BuildInfo/BuildInfoPanel.cs", "BuildInfo/BuildLine.cs", "BuildInfo/Logic/BuildInfoLine.cs", "MenuPages/MenuPagesFeature.cs", "TestBuild/TestBuildFeature.cs" }, users);
+            StringAssert.DoesNotContain("KitScreen", File.ReadAllText(Path.Combine(game, "BuildInfo/BuildInfoPanel.cs")));
         }
     }
 }

@@ -1,12 +1,18 @@
 {
-  "about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).",
+  "about": "One record for the folder (law 8). He moves by code, with drawings of his own in some poses (T-212, T-260).",
   "tool": "art-src/units/by_code.py u08",
-  "sources": "art-src/units/u08/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here",
+  "sources": "art-src/units/u08/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. The drawings: art-src/units/u08/poses, bought, with their papers in asset.json there",
   "still": "4fb0672444e7f57b5bc6797e6b940a45f7cac653799297205d39ffe8066f5eb2",
   "licence": "ours",
   "changed_by_a_person": "nothing",
-  "animation": "92e1882d49e12bb9b3269b44a1e27449e6a9e48fb3bbbb2b571755addfd2199e",
-  "atlas": "55ca07b10cf84bfcdc504aa1499767c59a2b3f87a45acb27030aec13bcead782",
+  "animation": "cad6c1218bcb9215e8e54242ef9483ab8202ce2c49df11bad6df1817192db9ed",
+  "atlas": "f30920379d7e53678c860d651b27ddcd552d0b3d2af2b0da135a3ad798312315",
+  "drawings": {
+    "gather": "5f9d19c9a81ba589da7591ed837fa9b061701d32287b7ca3d3298e1ab809d126",
+    "smash": "bd2c5569bfbe12f39994ed717d6a5fe454dfb87f4ecc6cfe41223b06b9ca068a",
+    "struck": "4bbab191edeb4c5843eeb8b053182f2cb99898bf4e4f9c28186819ee8d66e7de",
+    "throw": "2857cda64a0f0a2d179a96ae7ca265859b34d9e8cd664396f0c3cfb9cf57c0d2"
+  },
   "showcases": {
     "where": "Resources/Showcase/u08/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
     "tool": "client/Assets/Art/Heroes/Paint~/cut.py u08, then art-src/u01/showcase/heroes.py u08. No model paints here and nothing was bought",

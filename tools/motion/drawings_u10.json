@@ -1,0 +1,106 @@
+{
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Garrick. final: the last blow of the Super, seen nowhere else.",
+ "unit": "u10",
+ "person": "wild wiry fighter, a grown man, same face with a wide grin, same spiky teal hair, tan bare strong arms, pale fur collar, sleeveless dark blue coat with a pale fur edge, dark trousers, fur topped brown boots",
+ "manner": "fast, low and reckless, he throws his whole weight behind the blade",
+ "weapon": "the long glaive, one straight steel grey shaft longer than he is tall, a gold socket, one broad curved blade of pale blue ice with one small hook on its back, a plain round cap at the other end",
+ "references": [
+  "art-src/units/u10/still/battle/level-0-1/generated.png"
+ ],
+ "sheets": {
+  "motion_draw": [
+   {
+    "name": "draw",
+    "where": "THE DRAWING, faces left",
+    "shows": "He gathers for a thrust, shoulders turned away to the right, eyes fixed on the left, teeth clenched in a grin, the coat hangs heavy.",
+    "weapon": "Both closed fists hold the shaft drawn far back at his right hip, the blade is in front of his knees and points to the left.",
+    "stands": "Knees deeply bent, both soles on the ground, the weight on the back foot at the right.",
+    "serves": [
+     "sweep"
+    ]
+   }
+  ],
+  "motion_stab": [
+   {
+    "name": "stab",
+    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "shows": "He drives the glaive level to the left, shoulders behind it, mouth open in a shout, coat and hair stream to the right.",
+    "weapon": "Both closed fists hold the shaft level at the height of his chest, one arm stretched and one at his ribs, the blade points straight to the left.",
+    "stands": "One long step to the left, front knee bent over a flat foot, back leg straight.",
+    "shorter": [
+     [
+      192,
+      222,
+      9
+     ]
+    ]
+   }
+  ],
+  "motion_dive": [
+   {
+    "name": "dive",
+    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "shows": "He plunges out of the air and cuts down to the left, back bent forward, a wild grin, eyes on the blade, coat and hair stream to the upper right.",
+    "weapon": "Both closed fists swing the shaft down before him, it slants from the upper right to the lower left, the blade is lowest at the left.",
+    "stands": "Both knees are bent in the air, the soles point back to the right and touch nothing.",
+    "x": -14,
+    "serves": [
+     "air",
+     "tuck"
+    ]
+   }
+  ],
+  "motion_struck": [
+   {
+    "name": "struck",
+    "where": "THE DRAWING, faces left",
+    "shows": "He is struck hard from the left, head thrown back to the right, eyes squeezed shut, teeth clenched in pain, chest pushed back.",
+    "weapon": "One closed fist still holds the shaft in its middle, it slants across behind his back with the blade at the lower left, the other arm is flung forward to the left with an open hand.",
+    "stands": "One heel digs in at the left, the other foot has slipped back to the right."
+   }
+  ],
+  "motion_lunge": [
+   {
+    "name": "lunge",
+    "where": "THE DRAWING, faces left, his body in the right half of the picture so that the whole weapon has room at the left",
+    "shows": "He ends a wide blow from above, the body stretched low and far to the left, hair thrown forward, the coat still high behind him.",
+    "weapon": "Both closed fists hold the shaft low before him, it slants down to the left and the blade bites the ground at the left.",
+    "stands": "A very wide step, front knee deeply bent, back leg stretched to the right, both soles on the ground.",
+    "serves": [
+     "held"
+    ],
+    "x": -42,
+    "shorter": [
+     [
+      196,
+      222,
+      5
+     ]
+    ]
+   }
+  ]
+ },
+ "later": {
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left",
+    "shows": "He has thrown himself down from the sky and pinned the ground, head bowed over the shaft, a wild grin, hair and coat stream straight up.",
+    "weapon": "Both closed fists, one above the other, hold the shaft upright before his chest, the blade is at its lower end and its point stands on the ground at the left.",
+    "stands": "On one knee, the other foot flat on the ground in front, hips low over the heel."
+   }
+  ],
+  "motion_air": [
+   {
+    "name": "air",
+    "where": "THE DRAWING, faces left",
+    "shows": "He hangs in the air at the top of a leap like a drawn bow, chest open to the left, a fierce grin, the coat spreads behind him.",
+    "weapon": "Both closed fists hold the shaft high over his head, it lies level, the blade is behind him at the right.",
+    "stands": "Both knees are drawn up under him, the feet touch nothing.",
+    "serves": [
+     "tuck"
+    ]
+   }
+  ]
+ }
+}
