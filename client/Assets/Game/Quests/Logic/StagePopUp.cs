@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -42,8 +43,8 @@ namespace Game.Quests
             all.Add(Make.Part("Stars", "star-row", "list", Side + 10, y + 6, 40 * Stages.Stars(stage), 40, e => e.Count = e.Max = Stages.Stars(stage)));
             all.Add(Make.Text("Level", "list", 480, y, 540, 50, words.Text(TextIds.Level, ("level", stage.Level ?? 1)), "label", "right"));
             y += 70;
-            if (stage.Story?.Goals.Count > 0) Goals(all, stage.Story, ref y);
             Enemies(all, stage, ref y);
+            if (stage.Story?.Goals.Count > 0) Goals(all, stage.Story, ref y);
             Drops(all, ref y);
             all.Add(Make.Room("End", "list", y, 40));
             return all;
@@ -73,23 +74,61 @@ namespace Game.Quests
             }
         }
 
+        /// <summary>A box for each battle: everybody with his face, his name and how many. The last one shows the chief large, and says what hurts him.</summary>
         private void Enemies(List<Element> all, Stage stage, ref float y)
         {
             Section(all, "Enemies", TextIds.Enemies, ref y);
             for (var i = 0; i < stage.Waves.Count; i++)
             {
-                all.Add(Make.Text("Wave/" + i, "list", Side + 10, y + 14, 240, 48, Desk.Words.Text(TextIds.BattleNumber, ("number", i + 1)), "label"));
-                var x = 320f;
-                foreach (var spawn in stage.Waves[i].Enemies)
+                var isLast = i == stage.Waves.Count - 1;
+                var chief = isLast ? Foes.ChiefOf(Desk, stage) : null;
+                var others = Foes.Of(Desk, stage, i).Where(f => chief == null || f.NameId != chief.NameId).ToArray();
+                var weak = isLast ? Foes.WeakTo(Desk, stage) : Array.Empty<Config.Element>();
+                var id = "Wave/" + i;
+                var line = y + 62;
+                var (across, step) = others.Length < 3 ? (2, 462) : (3, 308); // two have room for a long name
+                var lines = (others.Length + across - 1) / across;
+                var high = (chief != null ? 250 : 66 + (weak.Length > 0 ? 84 : 0)) + 116 * lines;
+                all.Add(Make.Part(id, "panel", "list", Side, y, Width, high));
+                all.Add(Make.Text(id + "/Battle", "list", Side + 28, y + 12, 400, 46, Desk.Words.Text(TextIds.BattleNumber, ("number", i + 1)), "label"));
+                if (chief != null)
                 {
-                    var tables = Desk.Config.Tables;
-                    var enemy = tables.EnemyTable.FindById(spawn.Boss == null ? spawn.Enemy! : tables.BossTable.FindById(spawn.Boss).Enemy);
-                    var id = "Wave/" + i + "/" + (int)x;
-                    all.Add(Make.Part(id, "element-badge", "list", x, y, 76, 76, e => e.Icon = enemy.Element.ToString().ToLowerInvariant()));
-                    if (spawn.Boss != null) all.Add(Make.Text(id + "/Boss", "list", x + 90, y + 14, 160, 48, Desk.Words.Text(TextIds.Boss), "ready"));
-                    x += spawn.Boss != null ? 260 : 90;
+                    all.Add(Face(id + "/Face", chief, Side + 24, y + 56, 176));
+                    all.Add(Make.Text(id + "/Chief", "list", Side + 226, y + 62, 700, 70, Desk.Words.Name(chief.NameId), "section"));
+                    if (chief.IsBoss)
+                    {
+                        all.Add(Make.Part(id + "/Boss/Plate", "art", "list", Side + 756, y + 14, 180, 50, e => (e.Art, e.Tint, e.Form) = ("band_points", "danger", "plate")));
+                        all.Add(Make.Text(id + "/Boss", "list", Side + 766, y + 14, 160, 50, Desk.Words.Text(TextIds.Boss), "label", "center"));
+                    }
+                    if (weak.Length > 0) all.AddRange(WeakTo(Desk, weak, "list", Side + 226, y + 150));
+                    line = y + 246;
                 }
-                y += 92;
+                for (var n = 0; n < others.Length; n++)
+                {
+                    var (foe, x, at) = (others[n], Side + 20 + step * (n % across), line + 116 * (n / across));
+                    all.Add(Face(id + "/" + n + "/Face", foe, x, at, 88));
+                    all.Add(Make.Text(id + "/" + n + "/Name", "list", x + 90, at + 2, step - 92, 46, Desk.Words.Name(foe.NameId), "label"));
+                    all.Add(Make.Text(id + "/" + n + "/Count", "list", x + 90, at + 48, step - 92, 46, Desk.Words.Text(TextIds.FoeCount, ("count", foe.Count)), "quiet"));
+                }
+                if (chief == null && weak.Length > 0) all.AddRange(WeakTo(Desk, weak, "list", Side + 28, y + high - 84));
+                y += high + 12;
+            }
+        }
+
+        /// <summary>His picture, and before it the sign of his element. Who has none yet is only the sign, a little smaller.</summary>
+        private static Element Face(string id, Foe foe, float x, float y, float size) => Foes.Face(foe) is { } face
+            ? Make.Part(id, "art", "list", x, y, size, size, e => e.Art = face)
+            : Make.Part(id, "element-badge", "list", x + size * .06f, y + size * .06f, size * .88f, size * .88f, e => e.Icon = foe.Sign);
+
+        /// <summary>"Weak to", and the sign and the name of each element that hurts more.</summary>
+        internal static IEnumerable<Element> WeakTo(MenuDesk desk, IReadOnlyList<Config.Element> weak, string at, float x, float y)
+        {
+            yield return Make.Text("Weak/Word", at, x, y + 6, 140, 56, desk.Words.Text(TextIds.WeakTo), "number");
+            for (var i = 0; i < weak.Count; i++)
+            {
+                var (sign, left) = (Foes.SignOf(weak[i]), x + 146 + 220 * i);
+                yield return Make.Part("Weak/" + i, "element-badge", at, left, y, 68, 68, e => e.Icon = sign);
+                yield return Make.Text("Weak/" + i + "/Name", at, left + 78, y + 6, 136, 56, desk.Words.Name("element." + sign), "number");
             }
         }
 

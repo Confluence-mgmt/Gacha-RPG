@@ -171,7 +171,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual(2, _menu.Part("Stage/s1_3").Count);
             Assert.AreEqual("Complete", _menu.Part("Stage/s1_4").Flag);
             Assert.AreEqual(3, _menu.Part("Stage/s1_4").Count);
-            Assert.AreEqual("Battles 3\nEnergy 5", _menu.Part("Stage/s1_3").Text3);
+            Assert.AreEqual(("Battles 3", "5"), (_menu.Part("Battles/s1_3").Text, _menu.Part("Energy/s1_3").Text));
             Tap("Look/s1_3");
             Assert.AreEqual("Crystals x1", _menu.Part("Goal/three").Text2);
             Assert.AreEqual("Done and paid", _menu.Part("Goal/standing").Text2);
@@ -191,7 +191,7 @@ namespace Game.Quests.Tests
             _menu.Desk.Refresh();
             _menu.Pass(100);
             Go("Quests");
-            Assert.AreEqual("Battles 3\nEnergy 0", _menu.Part("Stage/s2_4").Text3);
+            Assert.AreEqual(("Battles 3", "0"), (_menu.Part("Battles/s2_4").Text, _menu.Part("Energy/s2_4").Text));
             Tap("Stage/s2_4");
             Assert.AreEqual("Energy cost: 0", _menu.Part("Cost").Text);
 
@@ -421,7 +421,7 @@ namespace Game.Quests.Tests
             Go("Exploring");
             Tap("Pages/giants");
             Tap("Giant/" + QuestCalls.Giant);
-            Assert.AreEqual("Battles 3\nEnergy 15", _menu.Part("Stage/" + QuestCalls.Giant).Text3);
+            Assert.AreEqual(("Battles 3", "15"), (_menu.Part("Battles/" + QuestCalls.Giant).Text, _menu.Part("Energy/" + QuestCalls.Giant).Text));
         }
 
         /// <summary>What a goal pays and when the main reward is sure are the words of the server.</summary>
@@ -727,10 +727,13 @@ namespace Game.Quests.Tests
                 var page = new AllStages();
                 Assert.IsTrue(menu.Desk.Go(page));
                 menu.Pass(1500);
-                var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith("Stage/", StringComparison.Ordinal)).ToArray();
+                var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word && new[] { "Stage/", "Number/", "Name/", "Battles/", "Energy/" }.Any(i => p.Id.StartsWith(i, StringComparison.Ordinal))).ToArray();
                 Assert.Greater(page.All.Count, 60);
-                foreach (var part in new[] { "/Name", "/Players", "/Words", "/Cost" })
+                foreach (var part in new[] { "/Players", "/Words" })
                     CollectionAssert.AreEquivalent(page.All.Select(s => "Stage/" + s.Id + part), words.Where(w => w.Id.EndsWith(part, StringComparison.Ordinal)).Select(w => w.Id), name);
+                foreach (var part in new[] { "Name/", "Battles/", "Energy/" })
+                    CollectionAssert.AreEquivalent(page.All.Select(s => part + s.Id), words.Where(w => w.Id.StartsWith(part, StringComparison.Ordinal)).Select(w => w.Id), name);
+                CollectionAssert.AreEquivalent(page.All.Where(s => s.Story != null).Select(s => "Number/" + s.Id), words.Where(w => w.Id.StartsWith("Number/", StringComparison.Ordinal)).Select(w => w.Id), name);
                 CollectionAssert.IsEmpty(words.Where(w => !Letters.Fit(w, menu.Look)).Select(w => $"{w.Id} on {name}: {w.Text}"));
             }
         }

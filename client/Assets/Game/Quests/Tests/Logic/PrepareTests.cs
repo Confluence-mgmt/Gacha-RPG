@@ -140,6 +140,40 @@ namespace Game.Quests.Tests
             CollectionAssert.AreEqual(new long[] { 105, 101 }, _calls.Started.Single().Units);
         }
 
+        /// <summary>T-246: who waits, what he is weak to, the level it is made for, and how strong this team is. Another team has another number, and it is asked for once, not for each team that one only passes.</summary>
+        [Test]
+        public void WhoWaitsAndHowStrongTheTeamIs()
+        {
+            int Asked() => _menu.Server.Calls.Count(c => c == "GetGrowth");
+            Tap("Stage/s2_4");
+            Assert.AreEqual(("Drowned Crusader", "earth"), (_menu.Part("Foe").Text, _menu.Part("Weak/0").Icon));
+            Assert.AreEqual("Made for level 25", _menu.Part("MadeFor").Text);
+            var strong = _menu.Part("Strength").Text;
+            StringAssert.StartsWith("Your team ", strong);
+            var before = Asked();
+            Assert.AreEqual(3, before, "one for each of them");
+            for (var i = 0; i < 2; i++)
+            {
+                _menu.Tap("Next");
+                _menu.Pass(50);
+            }
+            Assert.IsFalse(_menu.Has("Strength"), "nobody knows it yet, so nothing is claimed");
+            _menu.Pass(1000);
+            Assert.AreEqual(before + 1, Asked(), "team 3 has one, and team 2 was only passed");
+            Assert.AreNotEqual(strong, _menu.Part("Strength").Text);
+        }
+
+        /// <summary>The number is a help and no gate: without it the fight begins all the same.</summary>
+        [Test]
+        public void WithoutTheStrengthTheFightBegins()
+        {
+            _menu.Player.Growth = _ => throw FakeServer.Refused("growth_unit_unknown");
+            Tap("Stage/s2_4");
+            Assert.IsFalse(_menu.Has("Strength"));
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(1, _fights.Count);
+        }
+
         /// <summary>Without the tick nothing happens by itself. The tick and the team stay as they were for the next stage, also after a fight.</summary>
         [Test]
         public void Auto()
@@ -514,7 +548,7 @@ namespace Game.Quests.Tests
             _menu.Player.Energy.StoryFreeUntilMs = _menu.Desk.Now.ToUnixTimeMilliseconds() + 4000;
             _menu.Desk.Refresh();
             _menu.Pass(100);
-            Assert.AreEqual("Battles 3\nEnergy 0", _menu.Part("Stage/s2_4").Text3);
+            Assert.AreEqual(("Battles 3", "0"), (_menu.Part("Battles/s2_4").Text, _menu.Part("Energy/s2_4").Text));
             Tap("Stage/s2_4");
             Assert.AreEqual("Energy cost: 0", _menu.Part("Cost").Text);
             _menu.Pass(4000);
@@ -522,9 +556,9 @@ namespace Game.Quests.Tests
             _menu.Player.Energy.StoryFreeUntilMs = _menu.Desk.Now.ToUnixTimeMilliseconds() + 4000;
             _menu.Desk.Refresh();
             Tap("Back");
-            Assert.AreEqual("Battles 3\nEnergy 0", _menu.Part("Stage/s2_4").Text3);
+            Assert.AreEqual(("Battles 3", "0"), (_menu.Part("Battles/s2_4").Text, _menu.Part("Energy/s2_4").Text));
             _menu.Pass(4000);
-            Assert.AreEqual("Battles 3\nEnergy 7", _menu.Part("Stage/s2_4").Text3);
+            Assert.AreEqual(("Battles 3", "7"), (_menu.Part("Battles/s2_4").Text, _menu.Part("Energy/s2_4").Text));
         }
 
         /// <summary>The answer got lost: the same request again, and still one battle.</summary>

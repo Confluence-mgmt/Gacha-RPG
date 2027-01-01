@@ -20,6 +20,11 @@ namespace Game.Quests
         private readonly string _stage;
         private string? _config;
         private bool _free, _story;
+        private readonly TeamPower _power = new TeamPower();
+
+        /// <summary>So long a team has to stand there before the server is asked how strong it is, as on the page of the teams: whoever turns through ten of them asks once.</summary>
+        private const float Rests = 300;
+        private float? _since;
 
         public PreparePage(string stage) => _stage = stage;
 
@@ -45,6 +50,9 @@ namespace Game.Quests
         {
             _config = await QuestFight.BeforeAsync(Desk);
             Show();
+            if (!Desk.Player.Loaded) return;
+            try { await _power.AskAsync(Desk, Places(Number)); }
+            finally { Show(); }
         }
 
         public override IEnumerable<Element> Parts()
@@ -79,15 +87,35 @@ namespace Game.Quests
                 });
             if (MenuPlaces.Find(QuestPlaces.Units) != null)
                 yield return Make.Part("Change", "second-button", "top", 20, 1126, 340, 126, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.TeamChange)));
-            yield return Make.Part("Band", "panel", "bottom", 10, 1545, 1060, 220);
             if (stage != null)
             {
-                var cost = Stages.Cost(Desk, stage);
-                yield return Make.Text("Cost", "bottom", 560, 1580, 470, 60, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
-                if (ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "bottom", 40, 1590, 400, 124, e => (e.Icon, e.Text) = ("auto", words.Text(TextIds.KeepGoing)));
-                if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "bottom", 560, 1650, 470, 56, words.Text(TextIds.EnergyShort), "low", "right");
+                if (ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "top", 720, 1126, 340, 126, e => (e.Icon, e.Text) = ("auto", words.Text(TextIds.KeepGoing)));
+                foreach (var e in WhoWaits(stage, places)) yield return e;
             }
             yield return Make.Part("Auto", "tick-box", "over", 826, 1892, 132, 132, e => (e.Text, e.On) = (words.Text(TextIds.Auto), QuestPlaces.ChoiceOf(Desk).Auto));
+        }
+
+        /// <summary>
+        /// From the buttons of the team down to Battle, as high as the phone has room: the place, who waits there, what he is weak to, and how the team stands against it. The lines stand in the
+        /// field and come closer together on a low phone; the picture of a boss gets smaller with it.
+        /// </summary>
+        private IEnumerable<Element> WhoWaits(Config.Stage stage, UnitInfo?[] team)
+        {
+            var words = Desk.Words;
+            var (chief, last) = (Foes.ChiefOf(Desk, stage), Foes.Last(Desk, stage));
+            yield return Make.Part("Band/Place", "art", "tall", 20, 1296, 1040, 524, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover"));
+            yield return Make.Part("Band", "art", "tall", 10, 1286, 1060, 544, e => (e.Art, e.Tint, e.Form) = ("edge_metal", "edge", "plate"));
+            if (chief != null && Foes.Face(chief) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
+                 yield return Make.Part("Foe/Face", "art", "field", 600, 1300, 440, 440, e => e.Art = face);
+            if (chief != null) yield return Make.Text("Foe", "field", 48, 1322, 660, 66, words.Name(chief.NameId), "section");
+            else yield return Make.Text("Foe", "field", 48, 1330, 700, 50, string.Join(", ", last.Select(f => words.Name(f.NameId))), "label");
+            foreach (var e in StagePopUp.WeakTo(Desk, Foes.WeakTo(Desk, stage), "field", 48, 1441)) yield return e;
+            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1575, 420, 50, words.Text(TextIds.Level, ("level", level)), "label");
+            var strong = _power.Parts(Desk, team).FirstOrDefault()?.Text;
+            if (strong != null) yield return Make.Text("Strength", "field", 48, 1675, 420, 50, words.Text(TextIds.YourTeam, ("power", strong)), "full");
+            var cost = Stages.Cost(Desk, stage);
+            yield return Make.Text("Cost", "field", 560, 1669, 470, 62, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
+            if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "field", 560, 1572, 470, 56, words.Text(TextIds.EnergyShort), "low", "right");
         }
 
         /// <summary>The free week can end, and the story can come, while the page stands there.</summary>
@@ -95,6 +123,11 @@ namespace Game.Quests
         {
             QuestFight.TellOfTheOld(Desk, this);
             QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            if (_since != null && (_since += milliseconds) >= Rests)
+            {
+                _since = null;
+                Desk.Load(this);
+            }
             var now = (Stages.IsFree(Desk), QuestPlaces.ReadAgain?.Invoke(Desk, _stage) != null);
             if (now == (_free, _story)) return;
             (_free, _story) = now;
@@ -149,6 +182,7 @@ namespace Game.Quests
         {
             if (!Desk.Player.Loaded) return;
             QuestPlaces.ChoiceOf(Desk).Team = (Number - 1 + way + Most) % Most + 1;
+            _since = 0;
             Show();
         }
 
