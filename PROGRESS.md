@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T16:00Z | Notes: the kit and the lesson repair are merged; who does what now
+Heartbeat: 2027-01-01T16:24Z | T-268: no gap in the fast check; who reviews what
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,10 +21,11 @@ The person's playtest of 1 January leads (R117). Ticket files from T-254 on lie 
 | Work | Pull request | State |
 |---|---|---|
 | T-254 a robot plays the real app, film and sound | 389 (script for the first fight, round two) | builder ghTfmweVCHNvvoqCY. Three glasses played on aea7e432: no dead end, findings handed out. Next: robot run 53162479442 on c7291bd9, the Arts lesson three ways first; films only on `claude/T-254-first-play` |
-| T-266 what the first play found | 383 at 4ee08d70, own check green | second look by j99ZV9HCYV4Kf8Jgb, then merge |
+| T-266 what the first play found | 383, two faults left | builder gh2ckLd7XJti15bCB repairs, third look only at those points |
 | T-264 an Arts looks finished, and the line uses the stage | 385 | local worker. Everybody in the right third, flat violet ground, grey box, half dark field after a dropped Arts, 22 s standstill when somebody keeps swiping; goal 7 of 10, two rounds of judges left |
-| T-250 the kit is in main; now its pages | new pull request follows | builder jaGeXuWLAphtVBx7a: dead bar on Equipment first, What came, Enhance, portal keeps its shape, Menu, results |
-| T-267 what a new player can do with what opens | claude/T-267-new-player-finds-something at 537196ce | builder kQihoUxCe3rutLL3w joins main, then draft and review |
+| T-250 the pages after the kit | 393 at 505667c6 | review by konH5nsuMPmCFn9zS |
+| T-267 what a new player can do with what opens | 394 at fc7f78ea, holds 383 | review by kiRaBj12y7YwH5G3V; merges after T-266 |
+| T-268 no gap in the fast check | new | 20 picture tests are skipped there without a word; layout and list checks before a train |
 | T-145 (344), T-231 (346), T-232 (354) | | finished, no review yet, do not merge before the slice passes |
 | To write: T-261 painted item pictures in the style of horn and vial; T-262 a look of her own for Veska (u03: four blind judges' answers name a known character), shown to the person before it goes in; T-263 paintings for True and Super cut-ins and Halden's raised hand | | after T-260, one buys at a time |
 
@@ -43,7 +44,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-267 (T-260 to T-266 are given, see above) |
+| Ticket | T-269 (up to T-268 are given, see above) |
 | Ruling | R121 |
 | Migration | 0053 (0051 T-231, 0052 T-232, 0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
