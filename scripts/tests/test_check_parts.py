@@ -582,6 +582,20 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                 self.assertEqual(code, end, said)
                 if ends.get("tests") == red: self.assertIn("Failed MetaFilesComplete", said)
 
+    def test_only_remote_sh_starts_remote_yml(self):
+        """PR 396: a branch with "run-" in the middle of its name started it with every push, and without the file of remote.sh it is red: nobody could merge that branch."""
+        lines = (ROOT / "scripts/remote.sh").read_text().splitlines()
+        names = "\n".join(line for line in lines if line.startswith(("clean()", "branch=")))
+        made = subprocess.run(["bash", "-c", names + '\necho "$branch"'], env={"PATH": os.environ["PATH"], "script": "/a/some check.sh"}, cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        self.assertTrue(made.endswith("-some-check-sh"), made)
+        flow = (ROOT / ".github/workflows/remote.yml").read_text()
+        pattern, = re.findall(r"^    branches: \['([^']+)'\]", flow, re.M)
+        # As GitHub reads it: ** is anything, * anything but a slash. And "**/" is any beginning, also one that ends without a slash: "**/run-**" has
+        # started for claude/T-269-unity-run-whole (run 53184003222).
+        fits = re.compile("".join({"**/": ".*", "**": ".*", "*": "[^/]*"}.get(p, re.escape(p)) for p in re.split(r"(\*\*/|\*\*|\*)", pattern)))
+        self.assertTrue(fits.fullmatch(made), f"{made} does not start it")
+        for other in ("claude/T-269-unity-run-whole", "claude/T-1-run-x", "main", "claude/group-run-x"): self.assertFalse(fits.fullmatch(other), other)
+
     def test_an_unknown_part_is_red(self):
         run = subprocess.run(["bash", "scripts/check.sh", "client"], cwd=ROOT, capture_output=True)
         self.assertEqual(2, run.returncode)

@@ -93,6 +93,33 @@ namespace Game.Client.Tests
             Assert.AreEqual(0, Run(Fine).Code);
         }
 
+        /// <summary>The machine has four processors, and measuring is the last thing before the time of the job is up. Nothing is measured twice or not at all, and the order stays.</summary>
+        [Test]
+        public void ManyScreensAreMeasuredBesideEachOther()
+        {
+            var names = Enumerable.Range(10, 26).Select(i => "s" + i).ToArray();
+            foreach (var name in names) Screen(name, true);
+            var (code, text) = Run("echo call >> " + _root + "/calls; " + Fine);
+            Assert.AreEqual(0, code, text);
+            Assert.AreEqual(names.Select(n => n + ": ok"), text.Split('\n').Where(l => l.StartsWith("s", StringComparison.Ordinal)));
+            Assert.AreEqual(Math.Min(4, Math.Min(Environment.ProcessorCount, 26 / 8)), File.ReadAllLines(_root + "/calls").Length);
+            (code, text) = Run("for s in \"${@:2}\"; do case $s in *s35) echo \"$s: 1 faults\"; echo '  tall-normal  tap  Back: too small'; echo 'ui: FAILED'; exit 1;; *) echo \"$s: ok\";; esac; done");
+            Assert.AreEqual(1, code, "one of them is enough: " + text);
+            StringAssert.Contains("<li>tall-normal  tap  Back: too small</li>", File.ReadAllText(Captures + "index.html"));
+        }
+
+        /// <summary>The last word about a run is said here, so what the tests before did not finish stands here too.</summary>
+        [Test]
+        public void TheLastLinesSayWhatTheTestsLeft()
+        {
+            Screen("home", true);
+            Directory.CreateDirectory(_root + "/client/Library");
+            File.WriteAllText(_root + "/client/Library/suites.txt", "unity: 2 of 3 suites ran to their end, 4 of 74 tests passed\n");
+            var (code, text) = Run(Fine);
+            Assert.AreEqual(0, code, "that step is red already: " + text);
+            StringAssert.EndsWith("pictures: ok, 1 screens, 3 pictures\nunity: 2 of 3 suites ran to their end, 4 of 74 tests passed\n", text);
+        }
+
         /// <summary>Done when 5: no picture is ever taken into the repo by this.</summary>
         [Test]
         public void GitNeverSeesThem()
