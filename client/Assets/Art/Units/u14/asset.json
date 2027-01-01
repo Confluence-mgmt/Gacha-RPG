@@ -6,5 +6,17 @@
   "licence": "ours",
   "changed_by_a_person": "nothing",
   "animation": "a376d23b8c581dd822c6daba96ba7ee500b8e05ec3ca5e3d09364a743df46003",
-  "atlas": "932e59d319e2d8945dda6373f0d64910bf6917fceb12b538b0b711d017a08a46"
+  "atlas": "932e59d319e2d8945dda6373f0d64910bf6917fceb12b538b0b711d017a08a46",
+  "showcases": {
+    "where": "Resources/Showcase/u14/showcase_figure.png and showcase_aura.png, their lines in showcase.json. All three steps share them (T-217)",
+    "tool": "client/Assets/Art/Heroes/Paint~/cut.py u14, then art-src/u01/showcase/heroes.py u14. No model paints here and nothing was bought",
+    "sources": "art-src/units/u01/still/key_u14/level-0-1/generated.png, asset.json there: model, prompt, date, terms, cost. The same key picture as in the menus (T-215)",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "sha256": {
+      "showcase_figure": "62b592995d6933caec6cdc1d3c586a05eb17d9885229f30c5a93952b4627da83",
+      "showcase_aura": "151b49547b6ddc832304b23d71c8e583179f7046e0aa186421616a8365cee9f8"
+    },
+    "hidden": "his raised hand, which has five fingers and no thumb (T-215): gone under a star of light, by code"
+  }
 }
