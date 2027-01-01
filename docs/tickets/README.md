@@ -225,9 +225,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215, T-239 | merged |
 | T-218 | Figures on lit platforms | serial | T-212, T-215, T-235 | merged |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
-| T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | merged |
-| T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | merged |
-| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239 | todo |
+| T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217, T-257 | merged |
+| T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236, T-257 | merged |
+| T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239, T-257 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215, T-218, T-235 | merged |
@@ -262,4 +262,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-254 | The real app is played from the first tap, filmed and heard | serial | none | in flight |
 | T-255 | No dead end in the first session | serial | none | merged |
 | T-256 | The same work, without the waste | parallel | none | in flight |
+| T-257 | Real sound for the first ten minutes | serial | none | merged |
 | T-259 | Every hero really moves | serial | T-258 | in flight |

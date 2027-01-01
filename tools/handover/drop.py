@@ -200,7 +200,7 @@ def main():
         for path, data in [(repo / to, data) for to, data in taken] + books: write(repo, path, data)
         for to, _ in taken:
             # Another ending, or the folder of T-197, under the same name would be a second sound for the same place.
-            for home in {(repo / to).parent, repo / "client/Assets/Game/Sound/Resources" / Path(to).parent.name}:
+            for home in {(repo / to).parent, *(repo / f"client/Assets/Game/{of}/Resources" / Path(to).parent.name for of in ("Sound", "Impact"))}:
                 for other in home.glob(Path(to).stem + ".*") if home.is_dir() else []:
                     if other.suffix != ".meta" and other != repo / to: print(f"aside: {other.relative_to(repo)} lies there too. Take it out, or Unity may play that one")
     print(f"drop: {len(good)} files {'took their places' if asked.what == 'take' else 'are right'}" + (f", {len(notes)} set aside" if notes else ""))

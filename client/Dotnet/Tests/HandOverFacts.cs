@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Game.App;
 using Game.Audio;
+using Game.Audio.Tests;
 using Game.BattleOverlay.Tests;
 using Game.Impact;
 using Game.UiKit;
@@ -73,21 +74,34 @@ namespace Game.Client.Tests
 
         private static bool Lies(Box word, Box on) => word.MiddleX > on.X && word.MiddleX < on.Right && word.MiddleY > on.Y && word.MiddleY < on.Bottom;
 
-        /// <summary>The menus and the moments beside a blow. Each has a place for a file already.</summary>
-        private static IEnumerable<JObject> Cues() => ((Cue[])Enum.GetValues(typeof(Cue))).Select(c => Heard("cue", "Cue." + c, CueFiles.Of(c), CueSounds.Make(c), CueSounds.Rate));
+        /// <summary>The menus and the moments beside a blow: each file that is there, and a name for the first one where none is.</summary>
+        private static IEnumerable<JObject> Cues() => ((Cue[])Enum.GetValues(typeof(Cue))).SelectMany(c => Enumerable.Range(0, CueFiles.Most).Where(v => v == 0 || File.Exists(Meter.FileOf(c, v)))
+            .Select(v => Heard("cue", "Cue." + c + (v == 0 ? "" : " " + (v + 1)), CueFiles.Of(c, v), Meter.FileOf(c, v))));
 
-        /// <summary>A blow and the portal are made by code only: no file can take their place yet.</summary>
-        private static IEnumerable<JObject> Blows() => ((Sound[])Enum.GetValues(typeof(Sound))).Where(s => s != Sound.None).Select(s => Heard("blow", "Sound." + s, "", Sounds.Make(s), Sounds.Rate));
+        /// <summary>The blows, the portal, and what swells before an Arts: each file under the kind of blow that plays it.</summary>
+        private static IEnumerable<JObject> Blows() => BlowSounds.Families.SelectMany(f => Enumerable.Range(0, BlowSounds.CountOf(f)).Select(v =>
+            Heard("blow", KindOf(f) + " " + f.Replace('_', ' ') + " " + (v + 1), BlowSounds.FileOf(f, v), Meter.Folder("Impact", "Resources", BlowSounds.FileOf(f, v) + ".wav"))));
+
+        private static string KindOf(string family)
+        {
+            foreach (var sound in ((Sound[])Enum.GetValues(typeof(Sound))).Where(s => s != Sound.None))
+                foreach (var element in (Game.Sim.Element[])Enum.GetValues(typeof(Game.Sim.Element)))
+                    foreach (var touch in (Touch[])Enum.GetValues(typeof(Touch)))
+                        if (BlowSounds.FamilyOf(sound, element, touch) == family) return "Sound." + sound;
+            return "Sound.Rise";
+        }
 
         private static IEnumerable<JObject> Tracks() => ((Track[])Enum.GetValues(typeof(Track))).SelectMany(t => new[] { false, true }.Where(upper => !upper || t == Track.GiantBoss).Select(upper =>
             new JObject { ["kind"] = "music", ["id"] = "Track." + t + (upper ? " upper" : ""), ["file"] = MusicMix.FileOf(t, upper), ["loops"] = MusicMix.GoesRound(t) }));
 
-        private static JObject Heard(string kind, string id, string file, float[] wave, int rate)
+        /// <summary>A copy of ours to hear. In one channel, as the game wants a file from a person, so its level is the one that such a file must have.</summary>
+        private static JObject Heard(string kind, string id, string file, string ours)
         {
             Directory.CreateDirectory(Path.Combine(Folder, "stand-ins"));
-            var wav = "stand-ins/" + id.Replace('.', '_') + ".wav";
-            File.WriteAllBytes(Path.Combine(Folder, wav), Wav(wave, rate));
-            return new JObject { ["kind"] = kind, ["id"] = id, ["file"] = file, ["standIn"] = wav, ["seconds"] = Math.Round(wave.Length / (double)rate, 2) };
+            var wav = "stand-ins/" + id.Replace('.', '_').Replace(' ', '_') + ".wav";
+            var wave = Meter.Of(ours);
+            File.WriteAllBytes(Path.Combine(Folder, wav), Wav(wave.Left.Zip(wave.Right, (l, r) => (l + r) / 2).ToArray(), Wave.Rate));
+            return new JObject { ["kind"] = kind, ["id"] = id, ["file"] = file, ["standIn"] = wav, ["seconds"] = Math.Round(wave.Seconds, 2) };
         }
 
         /// <summary>One channel, 16 bits.</summary>
