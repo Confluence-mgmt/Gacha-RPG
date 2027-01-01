@@ -24,7 +24,7 @@ edge = ImageChops.subtract(m, mask(w, h, [(x, y + 9) for x, y in shape(25)], 2, 
 # seams between the upper and the lower button at both sides, and studs where the plates meet
 q = ImageDraw.Draw(o)
 for x0, x1 in ((34, 338), (722, 1046)):
-    y = 243 * S; q.line((x0 * S, y, x1 * S, y), fill=(9, 7, 6, 255), width=5); q.line((x0 * S, y + 4, x1 * S, y + 4), fill=(140, 104, 60, 150), width=2)
+    y = 243 * S; q.line((x0 * S, y, x1 * S, y), fill=(9, 7, 6, 255), width=5); q.line((x0 * S, y + 4, x1 * S, y + 4), fill=(98, 75, 47, 255), width=2) # solid: a clear line would let the place behind shine through
 for x in (340, 720):
     for y in (86, 243, 446):
         for r, c in ((9, (11, 9, 8, 255)), (7, (217, 148, 43, 255)), (4, (255, 230, 150, 255))): q.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=c)
