@@ -76,6 +76,14 @@ class CheckGame(unittest.TestCase):
             self.assertIn(name, out)
             for rule in guesses: self.assertRegex(said, rf"let through, a guess .*: {name}, line \d+: {rule}: .*around it raw data: 3\d% readable")
         for value in ("Lk~aZ", "Zq~4x", random.decode()): self.assertNotIn(value, said)
+        # A text does not become raw by its name, whether it has one byte or two for a letter.
+        for way in ("utf-8", "utf-16-le"):
+            with self.subTest("a text with the name of a raw file", way=way):
+                said, _ = self.look(game(**{"game_Data/level0.resS": ("some words of a note " * 60 + guesses["password-value"].decode() + "\nand more of it" * 60).encode(way)}))
+                self.assertIn("STOPPED", said); self.assertIn("password-value", said)
+        # But colors that look like a text near a find are still colors: one place in five of our own pictures is like that.
+        like_text = raw + bytes(97 + i % 20 for i in range(1500)) + b" " + guesses["password-value"] + b" " + bytes(97 + i % 20 for i in range(1500)) + raw * 20
+        said, _ = self.look(game(**{"game_Data/level0.resS": like_text})); self.assertIn("around it text", said); self.assertIn("ok, 9 files", said)
         # A real value beside them, in every form, and a guess in any file where Unity may put a text. Each alone in an app of its own.
         real = {"a key": KEY, "the address": MAIL.encode(), "two bytes each": MAIL.encode("utf-16-le"), "base64": base64.b64encode(MAIL.encode()), "the serial": test_phone.SERIAL.encode()}
         for name, (what, value) in zip(["game_Data/resources.assets.resS", "game_Data/sharedassets0.resource"] * 3, real.items()):
@@ -203,6 +211,31 @@ class Play(unittest.TestCase):
         self.assertRegex(report, r'FROZEN: the app stands still and answers nothing for 1 s\. Last known: page "Fight 1-1", second \d+\.\d of the game\. It was told: wait')
         self.assertIn("where each thread stands", (out / "app-output.log").read_text())
         self.assertGreater((out / "film.mp4").stat().st_size, 10_000, "the way to it is in the film")
+
+    def test_an_app_that_never_begins_is_told(self):
+        with unittest.mock.patch.object(sys.modules["player"], "FIRST", 1):
+            pages = first_days() | {"never begins": True}
+            begin = time.monotonic()
+            temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup); folder = Path(temp.name)
+            (folder / "pages.json").write_text(json.dumps(pages))
+            with contextlib.redirect_stdout(io.StringIO()):
+                green, out = play.one(folder, "108x192", folder / "out", "first_session", 30, True, command=[sys.executable, "-I", HERE / "pretend_app.py", folder / "pages.json"], server=False)
+            self.assertLess(time.monotonic() - begin, 20)
+        self.assertFalse(green); self.assertIn("FROZEN: the app started and made no first picture within 1 s", (out / "report.txt").read_text())
+
+    def test_by_hand_a_frozen_app_ends_the_run_with_its_report(self):
+        door, said = Path(tempfile.mkdtemp()) / "hand", []
+        self.addCleanup(door.parent.rmdir)
+        hand = (HERE / "hand.sh").read_text().replace("/tmp/gacha-rpg-robot/hand", str(door))
+        def player():
+            while not door.exists(): time.sleep(.05)
+            for words in (["wait", "1500"], ["tap", "50", "22"]): said.append(subprocess.run(["bash", "-c", hand, "hand", *words], capture_output=True, text=True).stdout)
+        pages = first_days(); pages["Month"] |= {"freezes": 1, "for ever": True}
+        thread = threading.Thread(target=player); thread.start()
+        with unittest.mock.patch.object(sys.modules["player"], "FROZEN", 1): green, report, _, out = self.play(pages, None, door=door, with_film=True)
+        thread.join()
+        self.assertFalse(green); self.assertIn('FROZEN: the app stands still', report); self.assertIn('page "Month"', report)
+        self.assertIn("ALARM: the game stands still for good", said[1]); self.assertTrue((out / "film.mp4").exists())
 
     def test_a_page_that_changed_is_red_in_other_words(self):
         pages = first_days(); pages["Starter"]["ways"] = {"Another": "Chosen"}

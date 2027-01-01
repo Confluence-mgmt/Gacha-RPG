@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PATIENCE = 10_000  # milliseconds of the game: the DeadEnd alarm in the app has the same (client/Assets/Game/Robot/Logic/DeadEnd.cs)
+FIRST = 240  # the same before its first word: it starts, and makes its first picture
 FROZEN = 90  # real seconds without a sign of life. The app gives one every 5 s (SignOfLife in RobotRunner.cs). One picture, drawn by the processor, takes less than a second, the first of a page a few
 LONGEST = 240_000  # a page that changes for ever leads nowhere either
 LOOK = ROOT / "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json"

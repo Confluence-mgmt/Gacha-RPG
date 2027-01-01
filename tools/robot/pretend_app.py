@@ -45,6 +45,7 @@ def one(white=False):
 def now(answer): return answer | {"picture": picture, "ms": round(picture * step * 1000), "page": page, "deadEnd": dead, "realMs": 0}
 
 
+if pages.get("never begins"): time.sleep(60)
 say({"width": width, "height": height, "pictures": 1 / step, "rate": rate, "channels": 2, "device": "pretend", "unity": "none"})
 for order in talk:
     kind, *rest = order.split()
