@@ -144,7 +144,7 @@ namespace Game.BattleView
             var painted = await painting;
             await read;
             if (this == null) return;
-            _stage = new BattleStage(frame, fight, new PlainPictures(painted), Place.Of(config, stage));
+            _stage = new BattleStage(frame, fight, new PlainPictures(painted), Place.Of(config, stage), EnemyFigures.HasCaptain(config, stage));
             _session.Bring(fight);
             Fit(true);
             Apply();

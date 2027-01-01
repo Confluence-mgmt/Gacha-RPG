@@ -33,6 +33,7 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
+        "Newtonsoft.Json.dll",
         "MasterMemory.dll",
         "nunit.framework.dll",
         "MessagePack.dll",

@@ -1,6 +1,6 @@
 {
   "story.skip": "Skip",
-  "story.skip_all": "Skip all story",
+  "story.skip_all": "Always skip story",
   "story.name.gorvane": "{name:enemy.en_bell_warden}",
   "story.name.maelis": "{name:enemy.en_tide_cantor}",
   "story.name.harrec": "{name:enemy.en_root_regent}",
