@@ -49,13 +49,14 @@ namespace Game.Effects
             switch (pen.Element)
             {
                 case Element.Fire:
-                    // A wheel of flame that turns on and opens.
-                    pen.Put(EffectCell.Swirl, at.ToX, at.ToY, full, full * .86f, ms * -.16f * at.Way, light, .5f);
+                    // Two walls of flame, one on each side of him. Behind him it stays dark: fire right behind somebody red, and nobody sees him any more (ruling R87).
+                    for (var i = 0; i < 2; i++)
+                        pen.Up(EffectCell.Tongue1 + (i * 2), at.ToX + ((i == 0 ? -.34f : .34f) * full), at.ToFeet + 20, 90 + ((i == 0 ? 12 : -12) * (1 + goes)), full * (.62f + (.2f * goes)), full * .42f, light, .5f, i == 0, .5f);
                     break;
                 case Element.Water:
-                    // Rings that run away from him, and one tall bow on the side that the blow goes to.
-                    pen.Put(EffectCell.Rings, at.ToX, at.ToY, full, full * .8f, 20 + (ms * .1f), light, .45f);
-                    pen.Put(EffectCell.Arc, at.ToX, at.ToY, full * .9f, full * .9f, at.Way > 0 ? 12 : 168, light * .8f, .6f);
+                    // Rings that run away from him over the ground, and one tall bow on the side that the blow goes to.
+                    pen.Put(EffectCell.Rings, at.ToX, at.ToFeet, full * 1.1f, full * .34f, 0, light, .45f);
+                    pen.Put(EffectCell.Arc, at.ToX + (at.Way * .16f * full), at.ToY, full * .9f, full * .9f, at.Way > 0 ? 12 : 168, light * .8f, .6f);
                     break;
                 case Element.Earth:
                     // Spikes as tall as the field leans away on both sides of him.
@@ -67,7 +68,8 @@ namespace Game.Effects
                     pen.Put(EffectCell.Ray, at.ToX, at.ToY, full * 1.05f, full * .2f * (1 - (.6f * goes)), at.Way * 42, light, .7f);
                     break;
                 case Element.Dark:
-                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Smear1 + i, at.ToX, at.ToY, full, full * .4f, (i * 180) + (at.Way * (30 + (22 * goes))), light, .5f, .6f, i > 0);
+                    // Two claws that close on him from above and from below.
+                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Smear1 + i, at.ToX, at.ToY + ((i == 0 ? -.3f : .3f) * full * (1 - (.25f * goes))), full, full * .36f, (i * 180) + (at.Way * (16 + (14 * goes))), light, .5f, .6f, i > 0);
                     break;
             }
             pen.IsUnder = false;
