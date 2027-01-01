@@ -34,7 +34,8 @@ namespace Game.Haptics
                 if (vibrator == null) return null;
                 var feels = (Feel[])Enum.GetValues(typeof(Feel));
                 var ids = Array.ConvertAll(feels, PhoneMotor.EffectOf);
-                var support = android >= Android11 ? vibrator.Call<int>("areAllEffectsSupported", ids) : PhoneMotor.Unknown;
+                // As one object: else C# takes Call<T>(string, T[]), which answers nothing.
+                var support = android >= Android11 ? vibrator.Call<int>("areAllEffectsSupported", (object)ids) : PhoneMotor.Unknown;
                 if (!PhoneMotor.CanFeel(vibrator.Call<bool>("hasVibrator"), vibrator.Call<bool>("hasAmplitudeControl"), support))
                 {
                     vibrator.Dispose();
