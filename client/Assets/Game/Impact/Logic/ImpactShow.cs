@@ -733,7 +733,8 @@ namespace Game.Impact
                 Ask(Sound.Tear, 0, .6f);
             }
             if (_ms < _length + (_holds && !_isFollowed ? _still : 0)) return;
-            _isOn = _isFollowed;
+            // Whom it waited for may have been dropped since: then nobody comes, and it would stand there for ever.
+            _isOn = _isFollowed && _waits > 0;
             if (_waits > 0) Begin();
             else LetGo();
         }
