@@ -59,6 +59,9 @@ namespace Game.UiKit
         /// <summary>The same letters, so many times as large, and their outline with them.</summary>
         public Role Sized(float scale) => scale == 1 ? this : new Role(SizeName, Size * scale, Family, Weight, Color, Outline, OutlineWidth * scale, ShadowDown * scale, Slant);
 
+        /// <summary>The same letters without outline and shadow: for words in a box (Piece.Bare).</summary>
+        public Role Plain() => Outline == "" ? this : new Role(SizeName, Size, Family, Weight, Color, "", 0, 0, Slant);
+
         /// <summary>The file beside the token file, without its ending: "Barlow Semi Condensed", 700 is BarlowSemiCondensed-700.</summary>
         public string FontFile => Family.Replace(" ", "") + "-" + Weight.ToString(CultureInfo.InvariantCulture);
     }
@@ -104,6 +107,66 @@ namespace Game.UiKit
             (other.LetterScale, other.Measure) = (scale, width);
             return other;
         }
+
+        /// <summary>The color of the rows and boxes of this page: each kind of page has one. What no page says anything about is calm.</summary>
+        public string Hue { get; private set; } = Calm;
+
+        private const string Calm = "panel";
+
+        /// <summary>The same look on the page of this name (ScreenLayout.Name). Its color stands under "page" in the token file.</summary>
+        public Look ForPage(string name)
+        {
+            var hue = HueOf(name) is { Length: > 0 } own ? own : Calm;
+            if (hue == Hue) return this;
+            var other = (Look)MemberwiseClone();
+            other.Hue = hue;
+            return other;
+        }
+
+        /// <summary>The name of the color of a page, or "": nobody has given it one.</summary>
+        public string HueOf(string page) => _tokens.TryGetValue("page." + page, out var token) ? Target((string)token["$value"]!).Substring("color.".Length) : "";
+
+        // What is painted as one even plate that words can stand on. Not band: it is clear at its ends, and a face shines through it.
+        private static readonly HashSet<string> Plates = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "button", "button_down", "button_flat", "main", "main_down", "main_flat", "back", "back_down", "back_flat", "tab", "tab_on", "title", "title_down", "flag", "flag_down",
+            "pill", "pill_down", "band_points", "speech", "speech_down", "ribbon", "item", "call",
+        };
+
+        /// <summary>The color that words on a plate of this color stand against: the one nearest to the words, for a painted plate has more than one.</summary>
+        public Paint Plate(string color) => Color(HasColor("plate_" + color) ? "plate_" + color : color);
+
+        /// <summary>The color behind words that lie on this picture, or null: it is a painting, or nobody knows.</summary>
+        public Paint? PlateOf(Piece piece)
+        {
+            if (piece.Cover) return null;
+            if (piece.Picture == "ground") return piece.Tint != "" && Color(piece.Tint).A >= 1 ? Color(piece.Tint) : (Paint?)null;
+            var cut = piece.Picture.IndexOf('-');
+            var plate = cut < 0 ? piece.Picture : piece.Picture.Substring(0, cut);
+            // These are dark inside whatever the color that they are named after: it is only their edge.
+            if (Dark.TryGetValue(plate, out var dark) && piece.Tint == "") return Plate(dark);
+            if (!Plates.Contains(plate)) return null;
+            if (piece.Tint != "") return Color(piece.Tint);
+            if (cut < 0) return null;
+            var color = piece.Picture.Substring(cut + 1);
+            if (color.EndsWith("_down", StringComparison.Ordinal))
+            {
+                if (HasColor("plate_" + color)) return Color("plate_" + color); // pressed gold is darker, and its letters are dark
+                color = color.Substring(0, color.Length - 5);
+            }
+            return HasColor(color) ? Plate(color) : (Paint?)null;
+        }
+
+        private static readonly Dictionary<string, string> Dark = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["card"] = "card",
+            ["row"] = "row",
+            ["panel"] = "panel_",
+            ["window"] = "window",
+            ["popup"] = "raised",
+            ["bar_top"] = "bar",
+            ["bar_bottom"] = "bar",
+        };
 
         public IReadOnlyCollection<string> Names => _tokens.Keys;
 
@@ -170,7 +233,7 @@ namespace Game.UiKit
         }
 
         /// <summary>The letters of a piece, as large as it draws them.</summary>
-        public Role Role(Piece piece) => Role(piece.Role).Sized(piece.Scale);
+        public Role Role(Piece piece) => (piece.Bare ? Role(piece.Role).Plain() : Role(piece.Role)).Sized(piece.Scale);
 
         public IEnumerable<string> Roles => _tokens.Keys.Where(k => k.StartsWith("role.", StringComparison.Ordinal)).Select(k => k.Substring(5));
 
