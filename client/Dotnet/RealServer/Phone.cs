@@ -373,7 +373,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         else _thread.CatchUp(IsQuick);
         See();
         Beside?.Invoke(seconds);
-        foreach (var screen in _screens.ToArray()) screen.Tick();
+        foreach (var screen in _screens.ToArray()) screen.Tick(seconds);
         _screens.RemoveAll(s => s.Gone);
         var ms = seconds * 1000;
         _purchases.Tick(SignIn.IsIn ? SignIn.Player : null);
@@ -458,7 +458,8 @@ public sealed class Phone : IMenuGlass, IDisposable
     {
         get
         {
-            var there = _screens.Where(s => !s.Gone && !s.Leaves).OrderByDescending(s => s.Layer).ToArray();
+            // Of two screens in one layer a finger reaches the newer one: what a tab took away leaves behind it (T-251).
+            var there = _screens.Where(s => !s.Gone && !s.Leaves).GroupBy(s => s.Layer).Select(layer => layer.Last()).OrderByDescending(s => s.Layer).ToArray();
             return Desk.PopUp == null ? there : there.Where(s => s.Layer >= PopUps && s.Layer != Flight).Take(1);
         }
     }
@@ -575,9 +576,12 @@ public sealed class Phone : IMenuGlass, IDisposable
         public void Close() => Leaves = true;
         public void Drop() => Gone = true;
 
-        public void Tick()
+        private float _leaves;
+
+        /// <summary>It takes as long to leave as on a phone: the next page asks the server meanwhile (T-251).</summary>
+        public void Tick(float seconds)
         {
-            if (!Leaves || Gone) return;
+            if (!Leaves || Gone || (_leaves += seconds) < .199f) return;
             Gone = true;
             Closed?.Invoke();
         }
