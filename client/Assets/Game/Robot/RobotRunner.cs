@@ -28,6 +28,9 @@ namespace Game.Robot
     {
         private const int WatchesEachSecond = 2, ClapPictures = 3;
 
+        /// <summary>After so many real seconds within one order it says that it lives. Only the thread of the game itself can, so whoever plays hears when that one is stuck: FROZEN in player.py.</summary>
+        private const double SignOfLife = 5;
+
         private readonly BlockingCollection<string> _heard = new BlockingCollection<string>();
         private readonly System.Diagnostics.Stopwatch _real = System.Diagnostics.Stopwatch.StartNew();
         private readonly DeadEnd _alarm = new DeadEnd();
@@ -38,7 +41,7 @@ namespace Game.Robot
         private Texture2D? _shot;
         private byte[] _bytes = Array.Empty<byte>();
         private long _picture, _samples;
-        private double _last;
+        private double _last, _said;
         private int _fingers, _white;
         private AudioSource _beep = null!;
 
@@ -102,6 +105,7 @@ namespace Game.Robot
 
         private void Say(JObject answer)
         {
+            _said = _real.Elapsed.TotalSeconds;
             var bytes = Encoding.UTF8.GetBytes(answer.ToString(Formatting.None) + "\n");
             try { _line.Write(bytes, 0, bytes.Length); }
             catch (IOException) { }
@@ -197,6 +201,7 @@ namespace Game.Robot
             var rest = _last + _step - _real.Elapsed.TotalSeconds;
             if (rest > 0) Thread.Sleep((int)(rest * 1000));
             _last = _real.Elapsed.TotalSeconds;
+            if (_last - _said >= SignOfLife) Say(new JObject { ["alive"] = _picture });
         }
 
         private static int Channels => AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;

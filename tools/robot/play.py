@@ -4,14 +4,14 @@
 
 Exit: 0 green, 1 red: the app did not do what it should, 2 the machine was not ready, which says nothing about the app.
 """
-import argparse, importlib, json, os, re, socket, sys, time
+import argparse, importlib, json, os, re, signal, socket, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import film as films, machine as machines
-from player import Player, Red
+from player import Frozen, Player, Red
 
 SIZES = ("1080x1920", "900x1600", "1080x2400", "1536x2048")  # the last one is a tablet
 DOOR = Path("/tmp/gacha-rpg-robot/hand")  # where hand.sh finds the run that is played step by step
@@ -46,6 +46,13 @@ def by_hand(player, door):
     if red: raise red
 
 
+def end_frozen(process):
+    """QUIT: Mono writes down where each of its threads stands. Then the end, so that the film of what was before gets whole."""
+    process.send_signal(signal.SIGQUIT)
+    try: process.wait(8)
+    except subprocess.TimeoutExpired: process.kill(); process.wait()
+
+
 def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None, command=None, server=True):
     """One run. Returns (green?, folder). commit, command and server are for the tests."""
     width, height = map(int, size.split("x"))
@@ -66,7 +73,9 @@ def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None,
             player.wait(500)
             if script: importlib.import_module(script).play(player)
             else: by_hand(player, DOOR)
-        except (Red, ValueError) as error: why = str(error)
+        except (Red, ValueError) as error:
+            why = str(error)
+            if isinstance(error, Frozen): end_frozen(process)
         finally:
             # Also of a red run: a last moment, the second clap, and then the film is whole.
             try:
@@ -75,7 +84,9 @@ def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None,
                     if made: player.ask("clap"); player.ask("wait 500")
                     player.stream.write("end\n"); player.stream.flush()
                     process.wait(60)
-            except (Red, OSError, ValueError) as error: why = why or f"the app is gone: {error}"
+            except (Red, OSError, ValueError, subprocess.TimeoutExpired) as error:
+                why = why or (str(error) if isinstance(error, Red) else f"the app did not end: {error}")
+                if process.poll() is None: end_frozen(process)
             if made:
                 try:
                     file, lengths = made.finish(), made.lengths()
