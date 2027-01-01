@@ -712,16 +712,17 @@ namespace Game.ArenaScreens.Tests
             Assert.AreEqual(4, sent.Count);
         }
 
-        /// <summary>Ticket T-200: a player who may not be shown and "no place yet" have signs that stand for nothing else in the game, and the pictures are there.</summary>
+        /// <summary>Ticket T-200: a player who may not be shown and "no place yet" have signs that stand for nothing else in the game, and the pictures are there. The raid's ranking (T-220) has the hood for the same people, and its own test says that nobody else there gets it.</summary>
         [Test]
         public void OwnSigns()
         {
             Assert.AreNotEqual(RankingRow.HiddenSign, RankingRow.NoPlaceSign);
             var game = Path.Combine(PaperMenu.Repo, "client/Assets/Game");
+            var raid = new[] { "/RaidScreens/Logic/RaidPage.cs", "/RaidScreens/Tests/Logic/RaidScreenTests.cs" };
             foreach (var sign in new[] { RankingRow.HiddenSign, RankingRow.NoPlaceSign })
             {
                 Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/icon_" + sign + ".png")), sign);
-                var others = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/ArenaScreens/") && File.ReadAllText(f) is var code && (code.Contains("\"" + sign + "\"") || code.Contains("icon_" + sign)));
+                var others = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/ArenaScreens/") && !(sign == RankingRow.HiddenSign && raid.Any(f.Replace('\\', '/').EndsWith)) && File.ReadAllText(f) is var code && (code.Contains("\"" + sign + "\"") || code.Contains("icon_" + sign)));
                 CollectionAssert.IsEmpty(others, sign + " means something else already");
             }
             foreach (var i in new[] { 1, 4, 42 }) Ranking.Now[i].IsHidden = true;
