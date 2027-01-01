@@ -44,6 +44,23 @@
     "the figure is 147 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
     "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
    ]
+  },
+  "deep": {
+   "from": "art-src/units/u15/still/motion_deep/level-0-1/generated.png",
+   "sha256": "6a0c66dd55c6249c18667a67114492d92521fb65406cad032bcde43169217b9b",
+   "file_sha256": "cec62cba88ee366de4701146490bf132d03c755b68d9b9d22104b595f9b961e1",
+   "cell": [
+    8.004,
+    8.17
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 129 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
+    "4 more parts stick out than in the still. Count arms and legs",
+    "the feet were 17 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "erased": "[[116, 70, 131, 86]], boxes in the drawing: the stump of the pole that stuck out above her hat"
   }
  }
 }

@@ -14,7 +14,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import by_code, poses
 ROOT = by_code.ROOT
-CELL_OFF = .06      # of a cell: another size of the cells is another size of him (docs/MOTION.md)
+CELL_OFF = .24      # three in a hundred of a square of 8, as far as both directions of a grid may differ (grid_apart in tools/art/post): at most three or four rows of him. More is another size (docs/MOTION.md)
 SURE = .08          # so near his hair has to come when the cells have another size
 
 
@@ -115,7 +115,9 @@ def main(words):
     if o.home: poses.HOME = Path(o.home)
     picture = Path(o.picture).resolve() if o.picture else last_try(o.unit, o.pose); tip = [int(v) for v in o.tip.split(",")] if o.tip else brief(o.unit, o.pose).get("tip")
     a, x, about = take(o.unit, o.pose, picture, 0, brief(o.unit, o.pose).get("x") if o.x is None else o.x)
-    steps = brief(o.unit, o.pose).get("shorter", [])
+    steps = brief(o.unit, o.pose).get("shorter", []); wiped = brief(o.unit, o.pose).get("erase", [])
+    for x0, y0, x1, y1 in wiped: a[y0:y1, x0:x1] = 0
+    if wiped: about["erased"] = f"{wiped}, boxes in the drawing: {brief(o.unit, o.pose)['erase_why']}"
     for step in steps: a = shorter(a, *step)
     if steps: about["mended"] = "he came out too long, so whole rows were taken out (shorter in take.py): " + ", ".join(f"{n} between row {y0} and {y1}" for y0, y1, n in steps)
     if o.look: side_by_side(o.unit, a, o.look)          # also of one that is refused below

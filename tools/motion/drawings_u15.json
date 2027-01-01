@@ -45,7 +45,17 @@
     "where": "THE DRAWING, faces left. The figure is never made smaller to make room for the weapon: the weapon comes close to the edge of the picture instead",
     "shows": "She pulls the scythe down through the enemy, body bent forward to the left, eyes wide open, hair and skirt stand up behind her.",
     "weapon": "Both closed hands press the pole down before her, the blade is at the lower left just above the height of her boots.",
-    "stands": "She floats, both knees drawn up behind her, the soles point to the right."
+    "stands": "She floats, both knees drawn up behind her, the soles point to the right.",
+    "x": 0,
+    "erase": [
+     [
+      116,
+      70,
+      131,
+      86
+     ]
+    ],
+    "erase_why": "the stump of the pole that stuck out above her hat"
    }
   ],
   "motion_struck": [
