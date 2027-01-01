@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T14:02Z | Notes: T-265 is merged, T-267 begins, what the long play found
+Heartbeat: 2027-01-01T14:13Z | Notes: T-265 stands as merged in the index
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

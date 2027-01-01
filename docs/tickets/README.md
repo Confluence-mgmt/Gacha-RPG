@@ -267,4 +267,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-259 | Every hero really moves | serial | T-258 | merged |
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
 | T-264 | An Arts looks finished | serial | T-258, T-259 | in flight |
-| T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | in flight |
+| T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |
