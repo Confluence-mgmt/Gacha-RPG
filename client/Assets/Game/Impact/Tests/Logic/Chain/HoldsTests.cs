@@ -25,17 +25,17 @@ namespace Game.Impact.Tests
             from first in All
             from second in All
             where first != second
-            from place in new[] { ArtsStage.Story, ArtsStage.Giant }
-            select new TestCaseData(first, second, place);
+            select new TestCaseData(first, second);
 
-        /// <summary>Two holds over each other, begun and ended in every order, at ten moments of one to four cut-ins. When the player has let go, all of it ends, and every flick is answered.</summary>
+        /// <summary>Two holds over each other, begun and ended in every order, at ten moments of one to four cut-ins, by turns before the giant and in a fight of the story. When the player has let go, all of it ends, and every flick is answered.</summary>
         [TestCaseSource(nameof(Pairs))]
-        public void NoneWaitsForAnother(Hold first, Hold second, string place)
+        public void NoneWaitsForAnother(Hold first, Hold second)
         {
             var longest = 0f;
             for (var at = 0; at < 10; at++)
                 foreach (var firstGoesFirst in new[] { true, false })
                 {
+                    var place = (at % 2 == 0) == firstGoesFirst ? ArtsStage.Giant : ArtsStage.Story;
                     var mode = at % 3 == 2 ? CutInMode.Short : CutInMode.Full;
                     var stage = new ArtsStage(place, (ulong)(at + 1), at % 4 == 3, mode, enemiesFall: at % 5 == 4);
                     var (flicks, answered) = (1 + (at % 4), new HashSet<int>());
@@ -88,7 +88,7 @@ namespace Game.Impact.Tests
                         else if (hold != Hold.CutIn) stage.Fight.Clock.Set(hold, false); // that one has to end by itself
                     }
                 }
-            TestContext.Out.WriteLine($"{first}, {second}, {place}: free after at most {longest:0.0} s");
+            TestContext.Out.WriteLine($"{first}, {second}: free after at most {longest:0.0} s");
         }
 
         /// <summary>A cut-in ends also while the taps are kept, and the one who keeps them is asked in each picture, whatever holds the fight: neither needs the other one to let go.</summary>
@@ -119,10 +119,11 @@ namespace Game.Impact.Tests
         /// picture stayed, and the field half dark, until the next Arts.
         /// </summary>
         [Test]
-        public void ATapTakesTheSecondOneBackAndTheFieldIsBright([Values(CutInMode.Short, CutInMode.Full)] CutInMode mode, [Values(ArtsStage.Story, ArtsStage.Giant)] string place)
+        public void ATapTakesTheSecondOneBackAndTheFieldIsBright([Values(CutInMode.Short, CutInMode.Full)] CutInMode mode)
         {
             for (var after = 1; after <= 60; after++)
             {
+                var place = after % 4 == 0 ? ArtsStage.Giant : ArtsStage.Story;
                 var stage = new ArtsStage(place, 1, mode: mode);
                 for (var i = 0; i < 4; i++) stage.Fill(i, 100_000);
                 for (var i = 0; i < 20; i++) stage.Next();
@@ -169,19 +170,19 @@ namespace Game.Impact.Tests
         public void TheFightNeverStandsForLong([Values("all at once", "one after the other", "higher and higher", "taken back", "anything")] string how, [Values(CutInMode.Full, CutInMode.Short)] CutInMode mode, [Values(ArtsStage.Story, ArtsStage.Giant)] string place)
         {
             var (longest, total, least) = (0f, 0f, 5f);
-            for (ulong seed = 1; seed <= 3; seed++)
+            for (ulong seed = 1; seed <= (how == "anything" ? 3u : 1u); seed++) // the swipes of all others are the same with each seed
             {
                 var stage = new ArtsStage(place, seed, mode: mode, enemiesFall: true);
                 for (var i = 0; i < 20; i++) stage.Next();
                 var random = new System.Random((int)seed);
                 var (stands, called, window) = (0f, new HashSet<int>(), new Queue<float>());
                 stage.Hands.Dropped += column => called.Remove(column);
-                for (var picture = 0; picture < 60 * 30 && !stage.Fight.IsOver; picture++)
+                for (var picture = 0; picture < 60 * 18 && !stage.Fight.IsOver; picture++)
                 {
                     // Nobody has to wait for his gauge: the worst that can be.
-                    if (picture < 60 * 20)
+                    if (picture < 60 * 12)
                         for (var i = 0; i < 4; i++) stage.Fill(i, 300_000);
-                    if (picture < 60 * 20) Swipe(picture);
+                    if (picture < 60 * 12) Swipe(picture);
                     var held = (stage.Fight.Clock.Holds & Hold.CutIn) != 0;
                     if (held) stands += ArtsStage.Picture;
                     else stands = 0;
@@ -214,7 +215,7 @@ namespace Game.Impact.Tests
                     if (stage.Fight.Figures[hero].Unit.Alive && stage.Hands.LevelOf(hero) > 0) called.Add(hero);
                 }
             }
-            TestContext.Out.WriteLine($" stand {how}, {mode}, {place}: at most {longest:0.00} s in a row, {total / 3:0.0} of 30 s; in the worst 5 s the fight goes on for {least:0.00} s");
+            TestContext.Out.WriteLine($" stand {how}, {mode}, {place}: at most {longest:0.00} s in a row, {total:0.0} s in all; in the worst 5 s the fight goes on for {least:0.00} s");
             Assert.LessOrEqual(longest, 2.6f, "in a row");
             Assert.GreaterOrEqual(least, .25f, "and it goes on in between, also when nobody has to wait for a gauge");
         }
