@@ -72,7 +72,13 @@
     "estimate_usd": 0.3452,
     "basis": "at most 1219 tokens text_in, 14000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "rejected",
+    "by": "reviewer",
+    "why": "Blind judge, enlarged, the same fault as try 1: the rear arm has no readable elbow and its forearm is stunted, the front forearm is too long. Also a patch like a bare navel under the buckle. Eyes, hands, sword and legs are sound (T-263, R95)",
+    "date": "2027-01-01T22:20:25Z",
+    "sha256": "3e0bfb0283b548f93f2f1b6f98718940139b7ecba84c94a71a7d97fd4b0b804d"
+  },
   "changes": [],
   "pretend": false,
   "seed": null,

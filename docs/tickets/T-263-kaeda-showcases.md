@@ -25,3 +25,13 @@
 **Must-hold:** 2
 
 **Notes:** Bought from one place only, and the ledger is pushed after each purchase. Two pull requests: first the opening of the tool, then the pictures. The words are made from the briefs; `art-src/u01/showcase/job.py` shows them. No Blender here, so the poses are cut from `tools/art/mannequin/pictures/kaeda.png`, the picture of the poses the person chose.
+
+**What was bought (1 January 2027):** three tries with Sunburst, 1.0340 dollars held of 2.
+
+| Picture | Verdict |
+|---|---|
+| `showcase_true_4/level-0-1` | Stands. One blind judge, enlarged: nothing serious in eyes, hands, joints. Small: the first judge saw the sword after hair and coat, two fresh ones on the red field both named it in the first second. Blade and coat are close in colour |
+| `showcase_super_10/level-0-1` | Refused: the rear arm has its elbow right at the cuff, its forearm is far too short |
+| `showcase_super_10/level-0-2` | Refused for the same fault, and for a patch like a bare navel under the buckle. So back to brief and pose: the third try is not spent on the same words |
+
+**Cause:** in the grey pose the rear forearm is seen at .73 of the upper arm, and the painted cuff hides most of it. With `hands.R.elbow` 40 instead of 74 in `u01_super.json` it is .88, and every check still holds.
