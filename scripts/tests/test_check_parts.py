@@ -28,13 +28,14 @@ LIST = ('<UnitTest name="A" id="1"><TestMethod className="Some.Tests" name="A" /
 SAYS_NOTHING = ["python3 -I tools/hygiene/hygiene.py check"]
 
 
-def pretend(part, command="", ends=PASSED, trx=LIST, **more):
+def pretend(part, command="", ends=PASSED, trx=LIST, skipped=None, **more):
     """Runs the real steps of a part on a copy, where every command that a step calls is a pretend one: those that begin like this one end
     like that, all others well. Gives the end of the part, what it said and each command, word by word. No test runs, so it takes no time."""
     with tempfile.TemporaryDirectory(prefix="check-parts-") as temp:
         root = pathlib.Path(temp)
         shutil.copytree(ROOT / "scripts", root / "scripts")
         (root / "scripts/lint_project.py").write_text("")  # it reads the whole project, and check.sh calls it without any guard: a red one ends it
+        if skipped is not None: (root / "scripts/check.d/skipped.txt").write_text(skipped)
         # /bin/bash: "env bash" would find the pretend one.
         asked = f"""#!/bin/bash
 [ "$1 $3" != "python3 scripts/slowest.py" ] || exec {sys.executable} "${{@:2}}"
@@ -410,6 +411,8 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
 
     # What the runs of tests say of one that is skipped, and how they say it when they give only the number.
     left_out = ("echo '  Skipped ThePicturesKeepTheTiers [1 ms]'; echo '     Skipped: 1'; ", """echo 'test_a (A.test_a) ... skipped "no tool"'; echo 'OK (skipped=1)'; """,
+                "echo '  Skipped Inconclusive [1 ms]'; echo '     Skipped: 0'; ",  # so the adapter of NUnit writes Assert.Inconclusive, Assume and Assert.Warn, and does not count them
+                "echo 'test_a (A.test_a) ... expected failure'; echo 'OK (expected failures=1)'; ", "echo 'OK (skipped=0, expected failures=1)'; ",
                 "echo 'OK (skipped=1)'; ", "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     2, Total:     5'; ")
 
     def test_a_skipped_test_is_red_on_github(self):
@@ -420,7 +423,7 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                     code, said, _ = pretend(part, command, left + FINE, GITHUB_ACTIONS="true")
                     self.assertEqual(1, code, said)
                     self.assertNotIn("check: PASSED", said)
-                    self.assertRegex(said, r"check: (skipped, and not on the list|\d tests were skipped)")
+                    self.assertRegex(said, r"check: (skipped, and not on the list|\d tests were skipped|a test that is expected to fail)")
                     self.assertEqual(0, pretend(part, command, left + FINE)[0])
 
     def test_only_what_is_on_the_list_may_be_skipped(self):
@@ -435,6 +438,25 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             for more, code in (("echo 'OK (skipped=1)'; ", 0), ("echo 'OK (skipped=2)'; ", 1), ("""echo 'B ... skipped "why"'; echo 'OK (skipped=2)'; """, 1)):
                 end, said, _ = pretend("art", "bash tools/art/mannequin/run.sh", named + more + FINE, GITHUB_ACTIONS="true")
                 self.assertEqual(code, end, said)
+
+    def test_no_line_of_the_list_lets_more_through_than_it_says(self):
+        """A line that is one letter, or the name of a tool, would fit every skipped test. So it counts only from its start, and only what says that it is on purpose."""
+        left = "echo '  Skipped ThePicturesKeepTheTiers [1 ms]'; echo '     Skipped: 1'; "
+        python = """echo 'test_a ... skipped "no tool: SKIPPED ON PURPOSE: it is large"'; echo 'OK (skipped=1)'; """
+        reason = " # a reason that is long enough to be one"
+        for line, ends in (("S" + reason, left), ("Skipped" + reason, left), ("ThePicturesKeepTheTiers" + reason, left), ("" + reason, left), ("SKIPPED ON PURPOSE:" + reason, python), ("SKIPPED ON PURPOSE: it is large", python),
+                           ("SKIPPED ON PURPOSE: it is large" + reason, python)):
+            with self.subTest(line=line):
+                code, said, _ = pretend("rules", "dotnet test shared/Game.Strings.Tests", ends + FINE, skipped=line + "\n", GITHUB_ACTIONS="true")
+                self.assertEqual(1, code, said)
+
+    def test_strangers_take_the_pictures_from_the_cache_too(self):
+        """Each of their runs would use up 146 MB of the month. They keep nothing: what a stranger's run saves is nobody's business here."""
+        ours, theirs = ((ROOT / f".github/workflows/{name}.yml").read_text() for name in ("check", "check-strangers"))
+        take = lambda text: [line.strip() for line in re.search(r"- name: Pictures that a run before has kept\n((?: {8}.*\n)+)", text).group(1).splitlines() if not line.strip().startswith(("if:", "id:"))]
+        self.assertEqual(take(ours), take(theirs))
+        self.assertNotIn("cache/save", theirs)
+        self.assertLess(theirs.index("cache/restore"), theirs.index("scripts/check.sh"))
 
     # Tests that speak of pictures that are not here, or of GitHub, and still need no picture where they run.
     fine = {"PhoneStorageTests": "asks for Java, which GitHub's machine has", "PlaceTests": "red without them, and only when somebody asks for a film",
@@ -532,6 +554,31 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             space, kind, test = re.fullmatch(r"(Game\.Client\.Tests)\.(\w+)\.(\w*)", name).groups()
             text = (ROOT / f"client/Dotnet/Tests/{kind}.cs").read_text(encoding="utf-8-sig")
             self.assertRegex(text, rf"(?s)namespace {re.escape(space)}\b.*class {kind}\b.*\[Test\]\s+public void {test or chr(92) + 'w+'}\(")
+
+    def early(self, **ends):
+        """Runs the real early.sh on a copy, where what it calls ends like that."""
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            shutil.copytree(ROOT / "scripts", root / "scripts")
+            files = {"scripts/setup.sh": "", "client/ci/prepare.sh": ends.get("prepare", "echo prepare: ok"), "dotnet/dotnet": ends.get("tests", PASSED),
+                     "dotnet/python3": f'case "$*" in *hygiene*) {ends.get("hygiene", "echo hygiene: ok")} ;; *) {ends.get("lint", "echo rules: ok")} ;; esac'}
+            for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(f"#!/bin/bash\n{text}\n")
+                (root / name).chmod(0o755)
+            run = subprocess.run(["/bin/bash", root / "scripts/early.sh"], env={**os.environ, "DOTNET_ROOT": f"{root}/dotnet", "TMPDIR": temp}, capture_output=True, text=True)
+            return run.returncode, run.stdout + run.stderr
+
+    def test_the_early_look_knows_red_from_could_not_run(self):
+        red, compiles_not = "echo '  Failed MetaFilesComplete [1 ms]'; exit 1", "echo 'A.cs(1,1): error CS0246: no such type'; exit 1"
+        no_net = "echo 'error NU1301: Unable to load the service index'; exit 1"
+        no_tool = "echo 'hygiene: FAILED, could not download https://github.com/gitleaks'; exit 1"
+        for ends, code in (({}, 0), ({"tests": red}, 1), ({"lint": red}, 1), ({"hygiene": "echo 'hygiene: FAILED, a key'; exit 1"}, 1), ({"prepare": compiles_not}, 1),
+                           ({"prepare": no_net}, 3), ({"prepare": "echo what; exit 1"}, 3), ({"hygiene": no_tool}, 3), ({"hygiene": no_tool, "tests": red}, 1), ({"prepare": no_net, "lint": red}, 1)):
+            with self.subTest(ends=ends):
+                end, said = self.early(**ends)
+                self.assertEqual(code, end, said)
+                if ends.get("tests") == red: self.assertIn("Failed MetaFilesComplete", said)
 
     def test_an_unknown_part_is_red(self):
         run = subprocess.run(["bash", "scripts/check.sh", "client"], cwd=ROOT, capture_output=True)

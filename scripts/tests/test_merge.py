@@ -632,6 +632,23 @@ class MergeTests(unittest.TestCase):
         self.assertIn("the train that wanted #92 is stopped. Not merged.", said)
         self.assertEqual((before, "closed"), (self.main(), self.memory()["pulls"]["92"].get("state")), said)
 
+    def test_a_train_that_is_killed_in_the_last_moment_merges_nothing(self):
+        """After the check is green its half still asks for main as it is now. Who kills the train just then is heard too."""
+        before = self.main()
+        real = shutil.which("git")
+        (self.home / "bin/git").write_text(f"""#!/bin/bash
+if [ "$1" = fetch ] && [ -n "${{KIT_OWN:-}}" ] && [ -e "{self.home}/green" ]; then kill -9 "$KIT_TRAIN"; sleep .3; fi
+exec {real} "$@"
+""")
+        (self.home / "bin/git").chmod(0o755)
+        train = self.waiting("one", "two")
+        (self.home / "green").touch()
+        self.remember_run(self.memory()["asked"][0], check())
+        train.wait(20)
+        self.until(lambda: not self.helpers())
+        said = (self.home / "said").read_text()
+        self.assertEqual((before, "closed"), (self.main(), self.memory()["pulls"]["92"].get("state")), said)
+
     def test_a_train_that_is_refused_leaves_no_pull_request(self):
         self.memory(sneaks=[["claude/group-t", "unreviewed.txt"], ["main", "other.txt"]])
         code, said = self.train("one", "two")

@@ -1,4 +1,4 @@
 # Tests that GitHub may leave out. Every other one that is skipped makes its part red there (scripts/check.d/lib.sh, T-268).
-# A line: what the log says of it, then " # " and the reason. Better than a line here: give the test what it needs.
+# A line: the beginning of what the test itself says, always "SKIPPED ON PURPOSE: " and its own words, then " # " and the reason. Any other line counts for nothing. Better than a line here: give the test what it needs.
 SKIPPED ON PURPOSE: Blender is 430 MB. # Nobody downloads 430 MB for one picture in each run. Whoever changes the mannequin runs it by hand: tools/art/mannequin/README.md
 SKIPPED ON PURPOSE: needs the body data, 40 MB. # Goes with the one above: the same hand run does both

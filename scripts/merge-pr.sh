@@ -49,6 +49,7 @@ for _ in 1 2 3 4; do
   fetch_all
   if [ -n "$(lacks "$head")" ]; then say "$MAIN moved during the check. Joining and checking again."; continue; fi
 
+  train_goes_on # once more: since the last look GitHub was asked twice, and that takes seconds
   # The title of the pull request stays out of the message: words in it could make GitHub leave out the check of main.
   merged=$(gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=merge -f "sha=$head" \
     -f "commit_title=Merge pull request #$n from $PR_BRANCH" -f "commit_message=Approved ${approved:0:9}, checked ${head:0:9}." --jq .sha) || die 3 "GitHub refused the merge of #$n. Read its message above."

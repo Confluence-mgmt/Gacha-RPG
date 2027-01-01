@@ -16,14 +16,18 @@ ran() {
   [ $code = 0 ] || { echo "check: FAILED ($*)"; exit 1; }
 }
 # none_skipped <log>: is there no test that was skipped, but for those on the list with their reasons? On GitHub a skipped one is red (T-268): 20 of them
-# looked green for days, because nobody reads the log of a green part.
+# looked green for days, because nobody reads the log of a green part. NUnit's Inconclusive, Assume and Warn are written as "Skipped" too.
+# A line of the list counts only whole and as the beginning of the test's own words: one letter would fit everything.
 none_skipped() {
-  local names unknown count
+  local names unknown count allowed
   names=$(grep -E '^ +Skipped [^:]|\.\.\. skipped ' "$1" || true)
-  unknown=$(grep -vF -f <(sed -nE '/^#/d; s/ # .*//p' scripts/check.d/skipped.txt) <<< "$names" || true)
+  allowed=$(sed -nE "s/^(SKIPPED ON PURPOSE: .{10,}) # .{20,}$/skipped '\1\nskipped \"\1/p" scripts/check.d/skipped.txt)
+  unknown=$names
+  [ -z "$allowed" ] || unknown=$(grep -vF -- "$allowed" <<< "$names" || true)
   if [ -n "$unknown" ]; then
     echo "check: skipped, and not on the list with a reason (scripts/check.d/skipped.txt):"; sed 's/^ */  /' <<< "$unknown"; return 1
   fi
+  if grep -qE 'expected failures=[1-9]|\.\.\. expected failure$' "$1"; then echo "check: a test that is expected to fail proves nothing. Repair what it tests, or take the mark off"; return 1; fi
   # Some ways to run tests say only how many.
   count=$(grep -oE 'Skipped: +[0-9]+|skipped=[0-9]+' "$1" | grep -oE '[0-9]+' | awk '{ n += $1 } END { print n + 0 }' || true)
   if [ "$count" -gt "$(grep -c . <<< "$names" || true)" ]; then echo "check: $count tests were skipped, and the log does not name them all. Nobody can say why"; return 1; fi
