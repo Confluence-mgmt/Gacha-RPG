@@ -9,7 +9,7 @@ namespace Game.Results
     /// <summary>A new rank: one short moment of its own when the numbers of the result stand (T-267). It says what the rank gave: full energy, and room for more of it. A tap anywhere goes on.</summary>
     public sealed class RankUpPopUp : MenuPopUp
     {
-        /// <summary>The crest comes down on its place, and then the gifts come in one after the other.</summary>
+        /// <summary>The emblem of the game comes down on its place, and then the gifts come in one after the other.</summary>
         private const float Falls = 260, GiftsFrom = 260, GiftEach = 140;
         private const float Middle = 540, Crest = 360;
 
@@ -59,7 +59,7 @@ namespace Game.Results
         {
             var share = Math.Min(1, _since / Falls);
             var size = Crest * (1.5f - .5f * Desk.Look.Ease("arrive").At(share));
-            return Make.Part("Crest", "art", "middle", Middle - size / 2, 780 - size / 2, size, size, e => e.Art = "icon_masters");
+            return Make.Part("Crest", "art", "middle", Middle - size / 2, 780 - size / 2, size, size, e => (e.Art, e.Tint) = ("icon_arena", "skill"));
         }
 
         public override void Tick(float milliseconds)

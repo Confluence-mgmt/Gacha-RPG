@@ -43,8 +43,8 @@ namespace Game.ShopScreens
             ("boost_atk", "potion", null, "state"),
             ("boost_def", "potion", null, "guard"),
             // What the events are paid with: none of them looks like gold, like an ember or like another one.
-            ("market_bell", "masters", null, null),
-            ("reed_lantern", "hooded", null, null),
+            ("market_bell", "shield", null, null),
+            ("reed_lantern", "map", null, null),
             ("choir_sheet", "news", null, null),
             ("tinker_button", "settings", "support", null),
             ("kite_ribbon", "horn", null, null),
