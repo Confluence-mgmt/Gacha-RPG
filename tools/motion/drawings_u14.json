@@ -69,7 +69,12 @@
     "where": "THE DRAWING, faces left",
     "shows": "He ends the battle with one sign, chest open, chin high, a cold hard look to the lower left, the coat spreads wide like wings. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
     "weapon": "One arm points straight down to the lower left with the palm open, the other closed hand lifts the spear upright high above his shoulder at the right.",
-    "stands": "He hovers like a cross, one knee raised, the other leg long with the toes down."
+    "stands": "He hovers like a cross, one knee raised, the other leg long with the toes down.",
+    "x": -27,
+    "tip": [
+     -94,
+     67
+    ]
    }
   ]
  },
