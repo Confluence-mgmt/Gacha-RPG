@@ -31,7 +31,7 @@ namespace Game.Impact
         private const int Rows = 200;
 
         /// <summary>He strikes from so far before the edge of the one he strikes, and the next column of places is so much further back.</summary>
-        private const float FromTheEdge = 30, Column = 150, Row = 20;
+        private const float Beyond = .7f, FromTheEdge = 30, Column = 150, Row = 20;
 
         /// <summary>A stroke carries the drawing so far towards the enemy, and back: that much of the lane is his as well.</summary>
         private const float Lunges = 75;
@@ -221,7 +221,7 @@ namespace Game.Impact
             }
             var his = _fight.Place(layout, foe);
             var side = foe.IsGiant || bare.X >= his.X ? 1 : -1;
-            var edge = his.X + (side * ((BodyShow.Edge * his.Width / 2) + FromTheEdge));
+            var edge = his.X + (side * Math.Max((BodyShow.Edge * his.Width / 2) + FromTheEdge, ((his.Width * Painted) + (bare.Width * Beyond)) / 2));
             var isClose = me.Unit.Config.Movement.Style is MovementStyle.Melee or MovementStyle.Dash;
             float best = float.PositiveInfinity, low = bare.Width / 2, high = layout.Width - (bare.Width / 2);
             for (var column = 0; column < 7; column++)
@@ -229,7 +229,7 @@ namespace Game.Impact
                 {
                     var x = Math.Min(high, Math.Max(low, edge + (side * column * Column / 2)));
                     var wanted = isClose ? edge : Math.Max(edge, bare.X);
-                    var costs = (Math.Abs(x - wanted) * (isClose ? 1 : .6f)) + (Math.Abs(y - bare.FeetY) * .5f) + (Crowds(at, x, y, bare, edge, his, foe.IsGiant, layout) * 20_000);
+                    var costs = (Math.Abs(x - wanted) * (isClose ? 1 : .6f)) + (Math.Abs(y - bare.FeetY) * .5f) + (Crowds(at, x, y, bare, edge, his, foe.IsGiant, layout) * 20_000) + (Covers(x, y, bare, his) * 6_000);
                     if (costs < best) (best, seat.X, seat.Y) = (costs, x, y);
                 }
         }
@@ -260,6 +260,13 @@ namespace Game.Impact
                 most = Math.Max(most, Math.Max(0, (across * Part((foot - top) / Math.Min(me.Height, high))) - Spare));
                 if ((between * between) + ((hisY - y) * (hisY - y)) < Apart * Apart) most = Math.Max(most, 1);
             }
+        }
+
+        /// <summary>How much of the one he strikes he would stand before: who is struck is half of the picture.</summary>
+        private static float Covers(float x, float y, in FigurePlace me, in FigurePlace foe)
+        {
+            var across = Part((((me.Width + foe.Width) / 2) - Math.Abs(x - foe.X)) / Math.Min(me.Width, foe.Width));
+            return Math.Max(0, (across * Part((Math.Min(y, foe.FeetY) - Math.Max(y - me.Height, foe.HeadY)) / Math.Min(me.Height, foe.Height))) - Hidden);
         }
 
         private Figure? TargetOf(Figure me, FieldLayout layout)

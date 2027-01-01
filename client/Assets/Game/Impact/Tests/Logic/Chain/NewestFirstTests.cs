@@ -78,7 +78,7 @@ namespace Game.Impact.Tests
             Assert.That(stage.Show.Field[0].Alpha, Is.Zero, "and it goes");
         }
 
-        internal static IEnumerable<EffectQuad> Great(ArtsStage stage) => stage.Effects.Over.Quads.Take(stage.Effects.Over.Count).Where(q => q.IsBetween && q.Painted.Page == 0 && q.Layer == EffectLayer.Impact && q.Width > stage.Layout.Width * .3f);
+        internal static IEnumerable<EffectQuad> Great(ArtsStage stage) => stage.Effects.Under.Quads.Take(stage.Effects.Under.Count).Where(q => q.Layer == EffectLayer.Great);
 
         private static ActionConfig? ActionOf(ArtsStage stage, int hero, ActionSlot slot) => stage.Fight.Figures[hero].Unit.Config.ActionIn(slot);
     }

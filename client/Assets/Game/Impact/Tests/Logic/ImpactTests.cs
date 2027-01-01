@@ -66,6 +66,7 @@ namespace Game.Impact.Tests
             Assert.AreEqual(1 + (row.ZoomBp / 10_000f), zoom, .002f);
             Assert.AreEqual(-row.PushSize, pushed, 2, "to the left, away from us");
             Assert.AreEqual(kind == StrikeKind.Break, shards > 0, "the bar shatters");
+            for (var t = 0f; t < 1.5f; t += Stage.Picture) stage.Next(); // a quarter faster and not twice as fast since T-258, so it takes longer
             Assert.AreEqual(0, them.Late, 1e-3, "it has caught up");
 
             var sounds = stage.Heard.Where(h => h.Sound != Sound.None).ToArray();

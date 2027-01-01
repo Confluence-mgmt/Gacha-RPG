@@ -37,45 +37,40 @@ namespace Game.Effects
 
         private const float GreatLight = .62f;
 
-        /// <summary>What an Arts throws over the field when it strikes: one shape that is as wide as it is meant to be, behind whoever strikes. Two or three pieces, for it is large.</summary>
+        /// <summary>What an Arts throws over the field when it strikes: one shape that is as wide as it is meant to be. It lies behind everybody, so the one who is struck stands out before it. One piece or two, for it is large.</summary>
         /// <param name="ms">How long it has been there.</param>
         /// <param name="wide">In units of the canvas.</param>
         public static void Great(EffectPen pen, float ms, float wide, in EffectPlace at)
         {
-            var grown = .55f + (.45f * Settle(ms / GreatGrows));
             var goes = Part((ms - GreatGrows - GreatStays) / GreatGoes);
             var light = GreatLight * (1 - (goes * goes));
-            var full = wide * (grown + (.06f * goes));
-            pen.IsBetween = true;
+            var full = wide * (.55f + (.45f * Settle(ms / GreatGrows)) + (.06f * goes));
+            pen.IsUnder = true;
             switch (pen.Element)
             {
                 case Element.Fire:
-                    // Two curls of flame round him, each the tail of the other.
-                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Arc, at.ToX, at.ToY, full, full * .8f, (i * 180) + (at.Way * (18 + (26 * goes))), light, .5f, 0, i > 0);
-                    pen.Put(EffectCell.Swirl, at.ToX, at.ToY, full * .74f, full * .6f, ms * -.2f * at.Way, light * .7f, .7f);
+                    // A wheel of flame that turns on and opens.
+                    pen.Put(EffectCell.Swirl, at.ToX, at.ToY, full, full * .86f, ms * -.16f * at.Way, light, .5f);
                     break;
                 case Element.Water:
-                    // One tall bow that goes through him, and rings that run away from it.
-                    pen.Put(EffectCell.Rings, at.ToX, at.ToY, full, full * .74f, 20 + (ms * .1f), light, .55f);
-                    pen.Put(EffectCell.Arc, at.ToX, at.ToY, full * .9f, full * .9f, at.Way > 0 ? 12 : 168, light * (1 - goes), .8f);
+                    // Rings that run away from him, and one tall bow on the side that the blow goes to.
+                    pen.Put(EffectCell.Rings, at.ToX, at.ToY, full, full * .8f, 20 + (ms * .1f), light, .45f);
+                    pen.Put(EffectCell.Arc, at.ToX, at.ToY, full * .9f, full * .9f, at.Way > 0 ? 12 : 168, light * .8f, .6f);
                     break;
                 case Element.Earth:
-                    // The ground is torn open on both sides of him.
-                    pen.Flat = .42f;
-                    for (var i = 0; i < 2; i++) pen.Along(EffectCell.Crack1 + i, at.ToX, at.ToFeet, (i * 180) + (at.Way * 8), full * .5f, full * .6f, light, .8f, .5f, i > 0);
-                    pen.Flat = 1;
-                    pen.Put(EffectCell.Halo, at.ToX, at.ToY + (at.ToHigh * .2f), full * .96f, full * .5f, 0, light * .7f, .3f);
+                    // Spikes as tall as the field leans away on both sides of him.
+                    for (var i = 0; i < 2; i++)
+                        pen.Up(EffectCell.Spike1 + i, at.ToX + ((i == 0 ? -.2f : .2f) * full), at.ToFeet + 10, 90 + (i == 0 ? 24 : -24), full * .62f * (1 - (.3f * goes)), full * .6f, light, .5f, i == 0, .5f);
                     break;
                 case Element.Light:
-                    pen.Put(EffectCell.Halo, at.ToX, at.ToY, full, full, ms * .05f, light, .7f);
-                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Ray, at.ToX, at.ToY, full * 1.05f, full * .2f * (1 - (.6f * goes)), (i * 90) + 42, light, .8f);
+                    pen.Put(EffectCell.Halo, at.ToX, at.ToY, full, full, ms * .05f, light, .6f);
+                    pen.Put(EffectCell.Ray, at.ToX, at.ToY, full * 1.05f, full * .2f * (1 - (.6f * goes)), at.Way * 42, light, .7f);
                     break;
                 case Element.Dark:
-                    pen.Put(EffectCell.Halo, at.ToX, at.ToY, full, full * .86f, ms * -.12f, light, .1f);
-                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Smear1 + i, at.ToX, at.ToY, full * .94f, full * .34f, (i * 180) + (at.Way * (30 + (22 * goes))), light * .8f, .5f, .6f, i > 0);
+                    for (var i = 0; i < 2; i++) pen.Put(EffectCell.Smear1 + i, at.ToX, at.ToY, full, full * .4f, (i * 180) + (at.Way * (30 + (22 * goes))), light, .5f, .6f, i > 0);
                     break;
             }
-            pen.IsBetween = false;
+            pen.IsUnder = false;
         }
 
         // ---- Fire curls

@@ -35,6 +35,7 @@ namespace Game.Effects
         private const float Lightest = .55f;
         private const float ImpactTicks = 12, GlowTicks = 26, FloorTicks = 24, SprayTicks = 9, GrowsIn = 4, Small = .7f;
 
+        private static readonly EffectCue[] Greats = Array.ConvertAll((Element[])Enum.GetValues(typeof(Element)), e => new EffectCue(EffectId.Spray(e).As(EffectLayer.Great), 0, 0, 0, -1, 0, 0, 0));
         private static readonly EffectCue[] Sprays = Array.ConvertAll((Element[])Enum.GetValues(typeof(Element)), e => new EffectCue(EffectId.Spray(e), 0, 0, 0, -1, 0, 0, 0));
 
         private readonly Fight _fight;
@@ -159,12 +160,13 @@ namespace Game.Effects
                 if (size < 1 && layer != EffectLayer.Impact && Burns(layer, source, target, at)) continue;
                 Start(cue, source, target, at, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most) * size * (isOutshone ? Small : 1));
             }
-            if (comes && isLarge && WidthOf(slot) is var wide && wide > 0) Spread(cues, HitOf(cues, hit), source, target, slot, weight >= 1 ? wide : wide * LightGreat, isLit);
+            // Its heaviest blow always has it. Without room for a light it comes with two fifths of it, and that is no flash: the last gate looks at it as at everything.
+            if (WidthOf(slot) is var wide && wide > 0 && (weight >= 1 || (comes && isLarge))) Spread(cues, HitOf(cues, hit), source, target, weight >= 1 ? wide : wide * LightGreat, isLit && comes && isLarge);
             return comes;
         }
 
         /// <summary>The large shape of an Arts, if there is room for it: a large part of the glass changes with it.</summary>
-        private void Spread(EffectCue[] cues, int hit, int source, int target, ActionSlot slot, float wide, bool isLit)
+        private void Spread(EffectCue[] cues, int hit, int source, int target, float wide, bool isLit)
         {
             var time = _fight.Clock.Time;
             foreach (ref readonly var run in _runs.AsSpan())
@@ -172,7 +174,7 @@ namespace Game.Effects
             foreach (var cue in cues)
             {
                 if (cue.Hit != hit || cue.Id.Layer != EffectLayer.Impact) continue;
-                Start(cue, source, target, time, (EffectMoves.GreatGrows + EffectMoves.GreatStays + EffectMoves.GreatGoes) * SimInfo.TicksPerSecond / 1000, isLit, 1);
+                Start(Greats[(int)cue.Id.Element], source, target, time, (EffectMoves.GreatGrows + EffectMoves.GreatStays + EffectMoves.GreatGoes) * SimInfo.TicksPerSecond / 1000, isLit, 1);
                 _runs[(_nextRun + _runs.Length - 1) % _runs.Length].Wide = wide;
                 return;
             }
@@ -370,20 +372,28 @@ namespace Game.Effects
             }
         }
 
-        /// <summary>How strong it is beside all of this layer that are newer: on the same target, or anywhere before the hit.</summary>
+        /// <summary>How strong it is beside all of this layer that are newer: on the same target, or anywhere before the hit. All of one moment are one, and share its light.</summary>
         private float ShareOf(int at, double time)
         {
             ref var run = ref _runs[at];
-            var newer = 0f;
+            var (newer, same) = (0f, 0);
             for (var i = 0; i < _runs.Length; i++)
             {
                 ref var other = ref _runs[i];
-                if (other.Lasts <= 0 || other.Seed <= run.Seed || other.At > time || (other.At == run.At && other.Source == run.Source)) continue;
-                if ((other.Target == run.Target || !run.Id.ComesWithTheHit) && other.Id.Layer == run.Id.Layer && other.Wide > 0 == run.Wide > 0) newer += Math.Min(1, (float)(time - other.At) / Yields);
+                if (other.Lasts <= 0 || other.At > time || other.At < run.At || other.Id.Layer != run.Id.Layer || (run.Id.ComesWithTheHit && other.Target != run.Target)) continue;
+                if (other.At == run.At) same++;
+                else if (IsFirstOfItsMoment(i, run)) newer += Math.Min(1, (float)(time - other.At) / Yields);
             }
-            if (newer >= ByAge.Length - 1) return ByAge[^1];
-            var whole = (int)newer;
-            return ByAge[whole] + ((ByAge[whole + 1] - ByAge[whole]) * (newer - whole));
+            var whole = Math.Min(ByAge.Length - 1, (int)newer);
+            var next = Math.Min(ByAge.Length - 1, whole + 1);
+            return (ByAge[whole] + ((ByAge[next] - ByAge[whole]) * (newer - (int)newer))) / Math.Max(1, same);
+        }
+
+        private bool IsFirstOfItsMoment(int at, in Run beside)
+        {
+            for (var i = 0; i < at; i++)
+                if (_runs[i].Lasts > 0 && _runs[i].At == _runs[at].At && _runs[i].Id.Layer == beside.Id.Layer && (!beside.Id.ComesWithTheHit || _runs[i].Target == beside.Target)) return false;
+            return true;
         }
 
         /// <summary>For tests: how strong each one of this layer is beside the others.</summary>

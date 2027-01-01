@@ -264,7 +264,7 @@ namespace Game.Impact
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
             // As long as the dark of a sheet is there, also when its ability is over: the rims go with it.
-            _shapes?.Draw(seconds, _red >= 0 && _camera is not { IsASkill: true } ? _dark : 0, ReducedFlashes);
+            _shapes?.Draw(seconds, _red >= 0 && !_isFlood && _camera is not { IsASkill: true } ? _dark : 0, ReducedFlashes);
             StayWeak(seconds);
             if (_effects is { Painted: { } })
             {
@@ -723,6 +723,7 @@ namespace Game.Impact
             // The way to the next battle gets dark by itself in a moment. A dark of ours that came now would only blink before it.
             if (_fight.Moment.Kind == MomentKind.Between) wanted = 0;
             if (ReducedFlashes) wanted = Math.Min(wanted, rules.ArtsBp); // no jump to black and back
+            if (IsFlooded) wanted = Math.Min(wanted, FloodCovers * 10_000);
             if (isSheet) DarkenByTheSheet(seconds);
             else
             {
@@ -731,7 +732,7 @@ namespace Game.Impact
                 var step = seconds * Ms / Math.Max(1, isFaster ? rules.InMs : rules.OutMs);
                 _dark = _aim > _dark ? Math.Min(_aim, _dark + step) : Math.Max(_aim, _dark - step);
                 Flood(seconds);
-                if (_dark == 0) (_red, _green, _blue) = (-1, 0, 0);
+                if (_dark == 0) (_red, _green, _blue, _isFlood) = (-1, 0, 0, false);
             }
             if (_dark > 0 && IsOnTheWay)
             {
@@ -780,6 +781,7 @@ namespace Game.Impact
             var step = seconds / SheetDarkIn;
             _dark = goal > _dark ? Math.Min(goal, _dark + step) : Math.Max(goal, _dark - step);
             var share = _red < 0 ? 1 : Math.Min(1, step);
+            if (veil.Alpha > 0) _isFlood = false;
             if (veil.Alpha > 0) (_red, _green, _blue) = (Mix(Math.Max(0, _red), veil.Red, share), Mix(_green, veil.Green, share), Mix(_blue, veil.Blue, share));
         }
 
