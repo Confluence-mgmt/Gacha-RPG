@@ -234,6 +234,9 @@ namespace Game.BattleOverlay
             }
         }
 
+        /// <summary>It is good for whoever has it.</summary>
+        internal static bool Helps(StatKind stat) => KindOf(stat) is var kind && kind != SignKind.None && kind != SignKind.Down && kind != SignKind.ResistDown;
+
         private static SignKind KindOf(StatusKind status)
         {
             switch (status)
