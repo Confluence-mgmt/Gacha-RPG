@@ -365,7 +365,10 @@ namespace Game.Units.Tests
             // Souls: giants, then the counters of Arena and guild.
             Assert.IsTrue(Ask("soul").Goes);
             Assert.AreEqual((true, true), (Ask("soul", Unlock.GiantBosses) is var other && other.Says.Contains("Found at: " + Shop("sh_arena")), other.Goes), "another place that is open comes first");
-            var none = Ask("soul", Unlock.GiantBosses, Unlock.Arena, Unlock.Guilds);
+            // Tokens buy souls too, and their counter needs nothing but the shop (T-145).
+            var counter = Ask("soul", Unlock.GiantBosses, Unlock.Arena, Unlock.Guilds);
+            Assert.IsTrue(counter.Goes && counter.Says.Contains("Found at: " + Shop("sh_tokens")));
+            var none = Ask("soul", Unlock.GiantBosses, Unlock.Arena, Unlock.Guilds, Unlock.Shop);
             Assert.IsFalse(none.Goes);
             StringAssert.Contains(giant + ": " + At10, none.Says);
             // A stone for equipment, on the first day: the shop is there, but nobody has a medal.

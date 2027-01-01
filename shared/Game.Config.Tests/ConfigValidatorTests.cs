@@ -149,7 +149,7 @@ public class ConfigValidatorTests
         Named("banners", "ba_limited_01", "promises Ascended", "banners", r => r["banners"]![0]!["ratesBp"] = JObject.Parse("""{ "ascended": 160, "star5": 540, "star4": 9300 }"""));
 
         // What only the closed step costs is of no use: the shop is what makes cores worth something at the launch.
-        Named("growth", "raid_core", "nobody can use it", "shop", r => r["shops"]!.Single(row => (string?)row["id"] == "sh_raid").Remove());
+        Named("growth", "raid_core", "nobody can use it", "shop", r => r["shops"]!.Single(row => (string?)row["id"] == "sh_weekly_raid").Remove());
 
         // And once the tier is open, no open banner may feature somebody of it.
         var other = Sample.Change(Sample.Ascension(Sample.Shipped), "banners", r => ((JArray)r["banners"]!).AddFirst(ConfigLoader.Parse(Sample.Shipped, "banners")["banners"]![0]!.DeepClone()));

@@ -21,7 +21,7 @@
     {
       "id": "sh_tokens",
       "lines": [
-        { "id": "tokens_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 20 }], "stock": { "count": 2, "per": "week" } },
+        { "id": "tokens_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 8 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 20 }], "stock": { "count": 2, "per": "week" } },
         { "id": "tokens_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 50 }] },
         { "id": "tokens_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 20 }] },
         { "id": "tokens_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "dupe_token", "count": 20 }] },
@@ -58,7 +58,7 @@
       ]
     },
     {
-      "id": "sh_raid",
+      "id": "sh_weekly_raid",
       "lines": [
         { "id": "raid_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 10 }], "stock": { "count": 2, "per": "month" } },
         { "id": "raid_clapper_spear", "gives": [{ "kind": "equipment", "id": "eq_clapper_spear", "count": 1 }], "price": [{ "kind": "material", "id": "raid_core", "count": 25 }], "stock": { "count": 1, "per": "month" } },

@@ -136,7 +136,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
     /// <summary>Rulings R63 and R64. Fair pairs, each team as attacker and as defender: few fights end by the time limit, and which team is worth less or more than the others is known.</summary>
     /// <remarks>
     /// Until T-070 every team won as attacker and lost as defender, so none was ever outside 20 to 80%, and this said nothing about a team. Now it does. With the ten heroes of T-134 the list is
-    /// less than half as long as it was. What was left was mostly Dorrin and Kaeda. Since T-237 a new unit gives its Arts at once, in the Arena too: now it is Sable, who is too strong there, and Oriel, who is too weak. The ones
+    /// less than half as long as it was. What was left was mostly Dorrin and Kaeda. Since T-237 a new unit gives its Arts at once, in the Arena too: now it is Sable, who is too strong there, and Oriel, who is too weak. With the level cap of 75 and 1.9% damage (T-145) six more were cured and none came. The ones
     /// that are outside stand here by name. A new one is a mistake; one that is cured has to go from here.
     /// </remarks>
     [Fact]
@@ -191,9 +191,9 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
 
     private static readonly string[] KnownAsOdd =
     [
-        "NewUnits house_01", "NewUnits house_05", "NewUnits house_06", "NewUnits house_15", "NewUnits house_19",
-        "ByHand house_01", "ByHand house_05", "ByHand house_07", "ByHand house_13", "ByHand house_15", "ByHand house_19",
-        "house_07 with u05", "house_07 with u10", "house_07 with u15", "house_14 with u05", "house_14 with u15", "house_21 with u02", "house_21 with u05", "house_21 with u15",
+        "NewUnits house_01", "NewUnits house_15", "NewUnits house_19",
+        "ByHand house_01", "ByHand house_07", "ByHand house_19",
+        "house_07 with u05", "house_07 with u15", "house_14 with u05", "house_14 with u15", "house_21 with u02", "house_21 with u05", "house_21 with u15",
     ];
 
     /// <summary>
@@ -290,7 +290,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         Assert.InRange(fair.Length, 3, 5);
         var weakest = fair.MinBy(one => one.Power)!;
         // The dice of a fair fight can fall either way. This is about what a win does, so the player is far stronger by now: as strong as anybody can be at the launch.
-        await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET tier = @awakened, level = 90, breaks = 5 WHERE player_id = @me", ("awakened", (short)Server.Growth.UnitTier.Awakened), ("me", player.Id));
+        await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET tier = @awakened, level = 75, breaks = 5 WHERE player_id = @me", ("awakened", (short)Server.Growth.UnitTier.Awakened), ("me", player.Id));
         var fight = await arena.StartArena(new() { RequestId = Guid.NewGuid(), OpponentId = weakest.Id, Units = [.. units.Values], SimVersion = Sim.SimInfo.Version, ConfigHash = server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString() });
         var done = await arena.FinishArena(ArenaPlay.ToTheEnd(fight, ("", TestConfig.QuietFolder)));
         Assert.Equal(ArenaResult.Won, done.Result);

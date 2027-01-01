@@ -42,6 +42,8 @@ public sealed partial class Player
     private readonly Dictionary<Feature, (ProgressState Progress, PlayerFacts Facts)> _closed = [];
     private readonly Dictionary<string, int> _withoutMain = new(StringComparer.Ordinal);
     private readonly List<Bought> _bought = [];
+    private readonly Dictionary<string, DateTimeOffset> _soldOutUntil = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateOnly> _lookedAt = new(StringComparer.Ordinal);
     private readonly Dictionary<(BannerKind, string?), SummonCounters> _pulls = [];
     private MetPlayers _met = new(1, new HashSet<long>(), 0);
     private long _strangers = 1;
@@ -382,14 +384,19 @@ public sealed partial class Player
             var kept = new Dictionary<string, long>(StringComparer.Ordinal);
             long Free(string item) => Spare(item) - kept.GetValueOrDefault(item);
             // Showing a page takes long. Places in the box are not bought: nobody here fills one.
+            // The counters that are always there are visited once a day, that of an event at every visit, because it is earned for all day. Showing a page takes the most time of all here.
+            if (events.All(page => page.Event.Shop != shop.Id) && _lookedAt.GetValueOrDefault(shop.Id) == time.Day) continue;
             bool Wants(IReadOnlyList<Server.Shops.ItemAmount> price, IReadOnlyList<Server.Shops.ItemAmount> gives) =>
                 price.All(cost => cost.Item != Crystals && Free(cost.Item) >= cost.Count) && gives.All(gain => _rules.IsThing(gain.Item) && Use(gain.Item) > 0);
-            if (!shop.Lines.Any(line => Wants(line.Price, line.Gives))) continue;
+            if (!shop.Lines.Any(line => Now >= _soldOutUntil.GetValueOrDefault(line.Id) && Wants(line.Price, line.Gives))) continue;
+            _lookedAt[shop.Id] = time.Day;
             foreach (var line in _rules.Shops.Shops.Show(shop.Id, _bought, _held, time)!.Lines.OrderBy(line => line.Stock == null).ThenByDescending(line => line.Gives.Any(gain => gain.Item == Crystals)))
             {
                 if (earning && line.Stock == null) continue;
                 var before = _bought.Count;
                 Buy(line);
+                // The page says when there is more.
+                if (line.Left is { } stock && stock == (_bought.Count > before ? _bought[^1].Count : 0)) _soldOutUntil[line.Id] = line.NewStock ?? DateTimeOffset.MaxValue;
                 if (earning && line.Left is { } left && line.Gives.Any(gain => gain.Item == Crystals))
                     foreach (var cost in line.Price) kept[cost.Item] = kept.GetValueOrDefault(cost.Item) + (cost.Count * (left - (_bought.Count > before ? _bought[^1].Count : 0)));
             }

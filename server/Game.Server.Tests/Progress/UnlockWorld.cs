@@ -104,7 +104,7 @@ public sealed class UnlockWorld(PostgresFixture postgres) : IAsyncLifetime
         [Feature.Ascension] = new(async player =>
         {
             // One level below: at its cap the unit is what opens the feature.
-            var unit = await player.UnitAsync(UnitTier.Awakened, 89);
+            var unit = await player.UnitAsync(UnitTier.Awakened, 74);
             await player.PayForNextTierAsync(unit);
             AscendRequest Step() => new() { RequestId = Guid.NewGuid(), UnitId = unit };
             return [new(async () =>
@@ -113,7 +113,7 @@ public sealed class UnlockWorld(PostgresFixture postgres) : IAsyncLifetime
                 step.Seen = (await player.Growth.GetAscendPreview(step)).Seen;
                 await player.Growth.Ascend(step);
             }, async () => (await player.Growth.GetAscendPreview(Step())).Refused)];
-        }, Open: player => ExecuteAsync(player.World.Server.Database, "UPDATE units SET level = 90 WHERE player_id = @me", ("me", player.Id))),
+        }, Open: player => ExecuteAsync(player.World.Server.Database, "UPDATE units SET level = 75 WHERE player_id = @me", ("me", player.Id))),
     };
 
     /// <summary>Which of these nobody asks for.</summary>

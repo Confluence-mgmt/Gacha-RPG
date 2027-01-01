@@ -101,7 +101,7 @@ public class ArenaConfigTests
     {
         var rules = Shipped.Rules;
         // 2% damage and not the 60% beside the 40 to 90 seconds of 12.1: ruling R63, held by ShippedArenaTests of the server.
-        Assert.Equal((4, 5, 30 * 60_000, 10, 200, 5_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
+        Assert.Equal((4, 5, 30 * 60_000, 10, 190, 5_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
         Assert.Equal(["h", "g", "f", "e", "d", "c", "b", "a", "s", "ss"], Shipped.Ranks.Select(rank => rank.Id));
         Assert.Equal((51, 26, 5_400, 736, 10_000), (Shipped.Expected.Count, Shipped.Expected[4].From, Shipped.Expected[4].WinsBp, Shipped.Expected[^1].From, Shipped.Expected[^1].WinsBp));
         Assert.Empty(Shipped.Wins.Weak);

@@ -17,13 +17,15 @@ What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and
 
     dotnet test server/Game.Server.Tests --filter "FullyQualifiedName~ShippedArenaTests" --logger "console;verbosity=detailed"
 
-It prints the seconds of each house team against itself and how often the attacker and each team win. Today, with 2.5% damage:
+It prints the seconds of each house team against itself and how often the attacker and each team win. Since T-145, with the level cap of 75 and 1.9% damage:
 
 | The attacker | Fair fights: he wins | Median | A team against itself, median (from, to) |
 |---|---|---|---|
-| On auto. On, "Boss only" and the settings of a new unit are the same here (ruling R64) | 53% of 234 | 58 s | 77 s (34 to 540) |
-| By hand (`CarefulPlayer` of the balance tool, made for bosses) | 31% | 60 s | 82 s (32 to 172) |
-| On auto, both sides with `arts`, `true_arts` or `super_arts` | 49%, 53%, 51% | 72, 58, 43 s | |
+| On auto. On, "Boss only" and the settings of a new unit are the same here (ruling R64) | 53% of 312 | 57 s | 77 s (33 to 175) |
+| By hand (`CarefulPlayer` of the balance tool, made for bosses) | 41% | 55 s | 65 s (29 to 239) |
+| On auto, both sides with `arts`, `true_arts` or `super_arts` | 53%, 48%, 51% | 57, 47, 40 s | |
+
+With 1.7% the median of a team against itself was 91 s, with 2% that of `super_arts` 35 s. What follows was measured with the kits and levels before.
 
 Since T-070 the defenders play by their own auto rules, and the side decides nothing. Before, the attacker won 99% on auto and 96% by hand, at any damage. The same 2.5% are still right for the length.
 

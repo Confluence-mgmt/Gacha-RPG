@@ -290,10 +290,10 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
 | `fire_giant_advanced` | surely 1 soul (2.6 on average before T-145: see "Growth that lasts"), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, `enhance_small`, seeds |
 | `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
-| `sh_tokens` | Bond Stone 50 tokens, whetstones 20 each, 5 souls for 20 (twice a week). No choice ticket: it needs 5-star units |
+| `sh_tokens` | Bond Stone 50 tokens, whetstones 20 each, 8 souls for 20 (twice a week). No choice ticket: it needs 5-star units |
 | `sh_arena` | 5 souls for 200 medals (10 times a month), whetstones 250 (one of each a month), large seeds 100 (5 of each a month) |
 | `sh_guild` | 5 souls for 100 marks (twice a week), whetstones 150 (one of each a week), 5 `enhance_large` for 50 (5 times a week) |
-| `sh_raid`, `sh_garden`, `sh_shrine` | below, "Growth that lasts" |
+| `sh_weekly_raid`, `sh_garden`, `sh_shrine` | below, "Growth that lasts" |
 | `sh_supplies` | 50 places for units or items for 3 crystals, at most 1,000 more of each |
 | the eight events and their shops | 14 days each, two a month without a gap, one of its currency for each point of energy. All lines with a stock cost 5,200 together, about 370 energy a day. The War Market also sells a Bond Stone, so there it is 6,000 and about 430. After the last one the crystals of a free player fall: `tools/economy/README.md` |
 | `leftoverGold`, last line | 50 gold for one left over, 100 gold for one in the shop |
@@ -327,16 +327,16 @@ what is left over buys something that helps. All measured with `tools/economy`. 
 | `awakened.levelCap` 75 | The table of `docs/POWER_PLAN.md`, part 1: 75 at the launch, 77, 78, 79, 80, 81, 82, 84, 86, 88 and 90 with the chapters. **Whoever brings a chapter raises it here.** The Arena house teams are at most as high, so they can follow |
 | `dr_giant_fire_soul` 1 | Spec 9.4 wants a soul for sure, so one is the least. 2.6 gave 1,470 a month, and all ten heroes together need about 1,500 once |
 | `dr_giant_fire_item`, `dr_giant_fire_luck` | 2 `enhance_large` and 6 `enhance_small` for 3 and 12, `enhance_small` in place of the soul: a daily player used one in ten |
-| `sh_raid`: Bond Stone 10 cores (2 a month), each best item 25 (1 a month) | Level 5 gives 39 cores a month: an item and a stone, or a choice between them. Twelve best items for four heroes are then ready on about day 200. Without the Yoke Hammer: only the Giant gives it |
+| `sh_weekly_raid`: Bond Stone 10 cores (2 a month), each best item 25 (1 a month) | Level 5 gives 39 cores a month: an item and a stone, or a choice between them. Twelve best items for four heroes are then ready on about day 200. Without the Yoke Hammer: only the Giant gives it |
 | `sh_garden`: 5 seeds for 10 souls and 50,000 gold, or 300 `xp_big` and 40,000 gold (1 a week of each kind) | 40,000 to 50,000 gold is about one run of the third gold stage (44,000). All seeds for ten heroes are about 3,900. With those of the events that is enough for nine months. Lines that take two things keep gold in use without a price that hurts whoever plays little |
 | a great seed for 10 fire fragments and 40,000 gold (1 a week of each kind) | 130 of the 280 fragments that a daily player finds in a month. The rest is for a hero who comes later |
 | three great seeds for a Bond Stone (2 a week) | For whoever has every break. A Bond Stone is worth far more while one is missing |
 | 20 `enhance_small` for 3 souls, 5 `enhance_large` for 5 (2 a week each) | What one or two runs of the item stage give: only for whoever is short of them |
-| `tokens_soul`: 5 souls for 20 tokens (2 a week) | Gives back to whoever plays now and then what the Giant gives less. He has his first awakened hero on about day 38, before on day 30 |
+| `tokens_soul`: 8 souls for 20 tokens (2 a week) | Gives back to whoever plays now and then what the Giant gives less: his first awakened hero comes on day 30, as before (31). With 5 souls it was day 37. With 15 the daily player has four heroes sooner |
 | `sh_shrine`: a whetstone for 5 heartstones, 10 prisms, 100 books of the element and 30,000 gold (3 a week) | About four runs of the third shrine stage. Each best item takes ten, so this lasts longest of all. Fire physical, Water heal, Earth defense, Light support, Dark magic: ours |
 | 6 `enhance_large` for 10 prisms, 12 `enhance_small` for 10 shards | A little over half of what the item stages give for the same energy, for whoever has some left. When heroes with 3 or 4 stars come, evolving is the better use |
 
-No line gives gold, so none can be a gold mine; items from `sh_raid` sell for 1,000 gold and cost 25 cores.
+No line gives gold, so none can be a gold mine; items from `sh_weekly_raid` sell for 1,000 gold and cost 25 cores.
 
 ## Every day, friends, rooms, Arena and raids
 
@@ -369,7 +369,7 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 | `rooms` | a seat is held for 60 s, an idle room closes after 15 minutes, 2 times leaving, 1 s delay, 5 taps a second and 10 at once |
 | `regions.privacy` | an export every 24 h, a device remembers a deleted account for 365 days |
 | `arena.rules` | a list of 5, new after 5 minutes, the same opponent once a day, fair is 80 to 125% of the power or 200 points of rating, 5 lost defenses a day, 5 wins for a reward, half of the distance to 1,500 stays after a season |
-| `arena.rules.damageBp` | 2% and not the 60% of the spec, so that a fight lasts 40 to 90 s (rulings R63, R64). Measured with defenders who play by their own auto rules (T-070), and again with the kits of T-134 (with `healingBp` 50%): the attacker wins 48% of fair fights on auto, see `server/Game.Server/Arena/README.md` |
+| `arena.rules.damageBp` | 1.9% and not the 60% of the spec, so that a fight lasts 40 to 90 s (rulings R63, R64). Measured with defenders who play by their own auto rules (T-070), and again with the kits of T-134 (with `healingBp` 50%): the attacker wins 53% of fair fights on auto. It was 2% until the level cap came down to 75 (T-145), see `server/Game.Server/Arena/README.md` |
 | `arena.rules.power` | health and defense once, attack twice |
 | Medals of the Arena | 4, 5 and 6 for a win as Beginner, Fighter and Master, none for a win that is too easy. 50 to 275 once for a new rank, 100 to 280 for a season by rank, 300 to 700 by place, 500 once for the first time as a Master |
 | Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |

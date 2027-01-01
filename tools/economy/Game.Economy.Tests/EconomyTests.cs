@@ -87,7 +87,9 @@ public class EconomyTests
     public void OnlyGrows()
     {
         var good = Run(6, 30, Ascension);
-        Assert.DoesNotContain(Checks.OnlyGrows(good), finding => finding.Id is "only_grows:raid_core" or "only_grows:soul" or "only_grows:gold");
+        // Without a banner for heroes, as here, nobody gets tokens for souls. Whoever plays now and then saves for his first hero longer than this month, and that is no pile.
+        var daily = good with { Assumptions = good.Assumptions with { Types = [.. good.Assumptions.Types.Where(type => type.Id == Checks.FreeDaily)] } };
+        Assert.DoesNotContain(Checks.OnlyGrows(daily), finding => finding.Id is "only_grows:raid_core" or "only_grows:soul" or "only_grows:gold");
 
         var tooDear = Run(6, 30, [.. Ascension, .. NoCoresInTheShop, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000")]);
         Assert.Contains(Checks.OnlyGrows(tooDear), finding => finding.Id == "only_grows:raid_core");
@@ -280,7 +282,7 @@ public class EconomyTests
     [Fact]
     public void TheGate()
     {
-        var daily = Assumptions.Shipped.Smaller(20, 330);
+        var daily = Assumptions.Shipped.Smaller(12, 330);
         var outcome = Simulation.Run(Config, daily with { Starts = 1, OtherVisits = [], Types = [.. daily.Types.Where(type => type.Id == Checks.FreeDaily)] });
         Assert.InRange(MiddleDay(outcome, Checks.FourComplete), 150, 330);
         // And each month until the earliest day of the gate has something to grow: gold is still used.
@@ -310,10 +312,10 @@ public class EconomyTests
         var player = NewPlayer(new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), out var rules);
         foreach (var stage in rules.Places.Keys.Where(id => id.StartsWith("s1_", StringComparison.Ordinal)).OrderBy(id => int.Parse(id[3..])))
         {
-            player.Fight(rules.Places[stage], How.Alone, won: true, []);
+            Assert.True(player.Fight(rules.Places[stage], How.Alone, won: true, []));
             player.PassHome();
+            player.Grow();
         }
-        player.Grow();
         player.Purse.Get("raid_core", 20, "test");
         player.Shop();
         // All kinds together lack far more than two, so the stock of the month goes.

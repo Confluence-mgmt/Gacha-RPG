@@ -6,7 +6,7 @@ This page is written by a program, `tools/economy`. It lets 1,000 invented playe
 
 - **Yes.** A free player who comes every day awakens a unit in the first week. 100% do by day 7, the middle one on day 3.
 - **Yes.** He wins a Weekly Raid within three weeks. 100% do by day 21, the middle one on day 15.
-- **Yes.** He gets about 600 free crystals in the first month, and 200 to 240 in each one after it. He gets 601 in month 1, 224 in month 2, 224 in month 3, on average over 7 start dates.
+- **Yes.** He gets about 600 free crystals in the first month, and 200 to 240 in each one after it. He gets 600 in month 1, 224 in month 2, 224 in month 3, on average over 7 start dates.
 - **Yes.** Everything that comes in is also good for something, still in the last month.
 - **Yes.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 80% won by hand and 76% on auto, fire giant first 100% won by hand and 100% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
 
@@ -22,15 +22,15 @@ Plays on 55 of 100 days, 20 minutes. Pays nothing.
 |---|---:|---:|---:|---:|
 | Player rank | 1 | 7 | 12 | 18 |
 | Story stages won | 1 | 38 | 60 | 60 |
-| Level of the team | 10 | 63 | 70 | 72 |
-| Awakened units | 0 | 0 | 0 | 2 |
+| Level of the team | 10 | 63 | 71 | 72 |
+| Awakened units | 0 | 0 | 1 | 2 |
 | Ascended units | 0 | 0 | 0 | 0 |
 | Units pulled | 0 | 0 | 55 | 110 |
 | Equipment pulled | 0 | 0 | 0 | 11 |
-| Free crystals so far | 4 | 73 | 284 | 555 |
-| Crystals in hand | 4 | 49 | 37 | 26 |
-| Gold in hand | 27,400 | 219,800 | 903,850 | 1,450,400 |
-| Souls in hand | 0 | 0 | 21 | 132 |
+| Free crystals so far | 4 | 73 | 285 | 556 |
+| Crystals in hand | 4 | 49 | 38 | 28 |
+| Gold in hand | 27,400 | 219,800 | 886,400 | 1,403,750 |
+| Souls in hand | 0 | 0 | 30 | 57 |
 
 ### Free, every day
 
@@ -47,8 +47,8 @@ Plays every day, 75 minutes. Pays nothing.
 | Equipment pulled | 0 | 0 | 0 | 11 |
 | Free crystals so far | 96 | 356 | 558 | 1,020 |
 | Crystals in hand | 52 | 6 | 8 | 20 |
-| Gold in hand | 240,400 | 2,438,650 | 4,625,600 | 12,103,450 |
-| Souls in hand | 0 | 66 | 53 | 437 |
+| Gold in hand | 240,400 | 2,438,650 | 4,612,850 | 12,063,300 |
+| Souls in hand | 0 | 71 | 77 | 487 |
 
 ### Buys the Monthly Card
 
@@ -65,8 +65,8 @@ Plays every day, 75 minutes. Pays for: Starter Pack, Monthly Card, at once, Mont
 | Equipment pulled | 0 | 0 | 0 | 11 |
 | Free crystals so far | 97 | 366 | 558 | 1,020 |
 | Crystals in hand | 80 | 2 | 21 | 46 |
-| Gold in hand | 240,700 | 2,308,550 | 5,340,100 | 15,590,250 |
-| Souls in hand | 0 | 82 | 15 | 789 |
+| Gold in hand | 240,700 | 2,308,550 | 5,330,300 | 15,479,000 |
+| Souls in hand | 0 | 87 | 36 | 839 |
 
 ### Big spender
 
@@ -83,14 +83,14 @@ Plays every day, 200 minutes. Pays for: Starter Pack, Monthly Card, at once, Mon
 | Equipment pulled | 0 | 0 | 0 | 66 |
 | Free crystals so far | 285 | 383 | 575 | 1,051 |
 | Crystals in hand | 68 | 24 | 23 | 32 |
-| Gold in hand | 731,100 | 6,943,950 | 15,516,850 | 43,190,650 |
-| Souls in hand | 8 | 154 | 169 | 2,766 |
+| Gold in hand | 731,100 | 6,943,950 | 15,526,300 | 43,027,850 |
+| Souls in hand | 8 | 158 | 193 | 2,840 |
 
 ## When something happens for the first time
 
 | Day of the middle player | Free, now and then | Free, every day | Buys the Monthly Card | Big spender |
 |---|---:|---:|---:|---:|
-| Awakens a unit | 31 | 3 | 3 | 1 |
+| Awakens a unit | 29 | 3 | 3 | 1 |
 | Can join a guild | 50 | 7 | 6 | 3 |
 | Wins a Weekly Raid | never | 15 | 13 | 6 |
 | Ascends a unit | never | never | never | never |
@@ -105,7 +105,7 @@ Of the free player who comes every day, on average over 7 start dates, 4 days ap
 | Weekly Raid | 22 | 30 | 30 |
 | first battle together | 100 | 0 | 0 |
 | login | 84 | 54 | 54 |
-| missions | 113 | 51 | 52 |
+| missions | 113 | 52 | 52 |
 | shops | 83 | 64 | 64 |
 | story goals | 180 | 0 | 0 |
 
@@ -115,7 +115,7 @@ The same free player who comes every day, with nothing changed but his visits. M
 
 |  | Awakens a unit on day | Wins a Weekly Raid on day | Has won one by day 21 |
 |---|---:|---:|---:|
-| One visit of 25 minutes | 8 | 34 | 0% |
+| One visit of 25 minutes | 7 | 34 | 0% |
 | Three visits of 10 minutes | 6 | 18 | 100% |
 | As above, three visits of 25 minutes | 3 | 15 | 100% |
 
