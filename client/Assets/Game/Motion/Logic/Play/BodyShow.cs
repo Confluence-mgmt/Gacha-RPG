@@ -504,7 +504,7 @@ namespace Game.Motion
             order = Math.Max(order, line is { Behind: true } ? order : BeforeTheBoss(seat));
             return new BodyShot(picture, footX, footY, FieldLayout.OnPixels(0, ground, _perUnit).Y, (line?.Mirror ?? false) != (seat.Away < 0), line?.Rot ?? 0, rows, columns, sway,
                 line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null ? 0 : ghosts, fromX, ground - fromUp,
-                BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Home.X, 0, _perUnit).X,
+                BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Row.X, seat.Row.FeetY, _perUnit),
                 BlowNeedsTheLight(seat) ? Faint : 1);
         }
 

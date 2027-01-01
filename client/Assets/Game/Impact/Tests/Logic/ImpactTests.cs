@@ -66,12 +66,14 @@ namespace Game.Impact.Tests
             Assert.AreEqual(1 + (row.ZoomBp / 10_000f), zoom, .002f);
             Assert.AreEqual(-row.PushSize, pushed, 2, "to the left, away from us");
             Assert.AreEqual(kind == StrikeKind.Break, shards > 0, "the bar shatters");
-            Assert.AreEqual(0, them.Late, 1e-3, "it has caught up");
 
             var sounds = stage.Heard.Where(h => h.Sound != Sound.None).ToArray();
             Assert.AreEqual(1, sounds.Length, "one sound");
             Assert.That(sounds[0].Pitch, Is.InRange(.92f, 1.08f));
             Lasts(row.QuietMs, (float)sounds[0].At, "silence before it");
+            // A quarter faster and not twice as fast since T-258, so it takes longer. Then the fight goes on, and with it the next pause.
+            for (var t = 0f; t < 6 && them.Late > 0; t += Stage.Picture) stage.Next();
+            Assert.AreEqual(0, them.Late, 1e-3, "it has caught up");
         }
 
         [Test]
@@ -269,7 +271,7 @@ namespace Game.Impact.Tests
             two.Until(() => two.Show.CutIn.Unit == 1, () => Assert.IsTrue(two.Fight.Clock.IsHeld && two.Show.Over.Any(p => p.Alpha > 0)));
             Assert.AreEqual(.45f, two.Held, .04f);
             two.Until(() => !two.Fight.Clock.IsHeld);
-            Assert.AreEqual(.45f + 1.2f + .3f, two.Held, .07f);
+            Assert.AreEqual(.45f + 1.2f + .4f, two.Held, .07f); // after a chain the field stands for .4 s, and not for the .3 s of a single one of this level: a breath with all of them poised (T-258)
 
             // The eleventh time it is half as long, and the player can have it otherwise.
             float Length(SeenCutIns seen)
@@ -731,7 +733,8 @@ namespace Game.Impact.Tests
                 else before = Math.Max(before, stage.Dark);
             });
             Assert.That(before, Is.InRange(.45f, .55f), "before the first hit");
-            Assert.Greater(after, .9f, "after it");
+            // .9 until T-258, when it was black. Now it is the deep color of the element, and a little of the place shows through: on film a full color was a wall.
+            Assert.Greater(after, .75f, "after it");
         }
 
         [Test]

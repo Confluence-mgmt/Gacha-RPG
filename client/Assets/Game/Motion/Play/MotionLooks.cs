@@ -140,21 +140,21 @@ namespace Game.Motion
             var stretch = new Vector2(Mathf.Abs(wideOf), highOf);
             var size = new Vector3(wideOf, highOf, 1);
             var glow = place.IsFire ? FireGlow : Vector4.zero;
-            Paint(_body, sprite, body == null ? Vector2.zero : new Vector2(place.X - place.HomeX, place.Ground - place.Y), 0, glow, 0, shot.Opacity);
+            Paint(_body, sprite, body == null ? (0, 0) : place.FromHolder(place.X, place.Y), 0, glow, 0, shot.Opacity);
             for (var i = 0; i < MostGhosts; i++)
             {
                 if (!_ghosts[i].enabled) continue;
                 var (x, y, alpha) = place.Ghost(i + 1, _looks.PerUnit);
-                Paint(_ghosts[i], sprite, new Vector2(x - place.HomeX, place.Ground - y), i + 1, GhostGlow, 1, alpha * shot.Opacity);
+                Paint(_ghosts[i], sprite, place.FromHolder(x, y), i + 1, GhostGlow, 1, alpha * shot.Opacity);
             }
 
             var wide = body == null ? BodyShot.ShadowWide : place.ShadowWidth;
-            _shadow.transform.localPosition = Under(new Vector2(body == null ? 0 : place.X - place.HomeX, 0), 0);
+            _shadow.transform.localPosition = Under(body == null ? (0, 0) : place.FromHolder(place.X, place.Ground), 0);
             _shadow.transform.localScale = new Vector3(wide, BodyShot.ShadowHigh, 1) / (_holder.localScale.y * 100);
             Fade(_shadow, BodyLight.Shadow(body == null ? BodyShot.ShadowStrong : place.ShadowAlpha) * shot.Opacity);
             _shadow.sortingOrder = UnderAll;
 
-            void Paint(SpriteRenderer drawn, Sprite what, Vector2 from, int behind, Vector4 color, float adds, float alpha)
+            void Paint(SpriteRenderer drawn, Sprite what, (float Right, float Up) from, int behind, Vector4 color, float adds, float alpha)
             {
                 drawn.sprite = what;
                 drawn.transform.localPosition = Under(from, behind);
@@ -180,8 +180,8 @@ namespace Game.Motion
         }
 
         /// <summary>Units of the canvas from the holder, up is more. Of two with one order the later unit lies in front, and an after-image behind its body.</summary>
-        private Vector3 Under(Vector2 from, int behind) =>
-            new Vector3(from.x / (_holder.localScale.x * 100), from.y / (_holder.localScale.y * 100), (behind * .001f) - (_figure.Unit.Index * .01f));
+        private Vector3 Under((float Right, float Up) from, int behind) =>
+            new Vector3(from.Right / (_holder.localScale.x * 100), from.Up / (_holder.localScale.y * 100), (behind * .001f) - (_figure.Unit.Index * .01f));
 
         /// <summary>BattleStage gives everything under the holder the material of the figures, after it was made. These here can do more.</summary>
         private void Dress()

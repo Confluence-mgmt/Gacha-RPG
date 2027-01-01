@@ -37,7 +37,7 @@ namespace Game.BattleOverlay
         void Pressed(TouchPlace place, float x, float y);
         void Tapped(TouchPlace place);
 
-        /// <summary>The card was pulled up far enough and let go.</summary>
+        /// <summary>The card was pulled up far enough. In that very moment, not when the finger lifts: whoever swipes waits for an answer (T-258).</summary>
         void Flicked(int column);
 
         /// <summary>A finger rests on it. The text stays until the finger goes.</summary>
@@ -59,8 +59,14 @@ namespace Game.BattleOverlay
         /// <summary>A finger that moves less is still tapping.</summary>
         public const float Slip = 20;
 
-        /// <summary>So far up a card has to be pulled. Let go before, and nothing happens. A quick flick of a thumb is 150 and more.</summary>
+        /// <summary>So far up a card has to be pulled, and it counts. Let go before, and nothing happens. A quick flick of a thumb is 150 and more.</summary>
         public const float FlickFrom = 64;
+
+        /// <summary>A finger on a card that went so far to the side without going up means something else. Before that a thumb may begin aslant.</summary>
+        public const float Aside = 110;
+
+        /// <summary>It goes up when it goes at least this part as far up as to the side: up to 59 degrees from straight up.</summary>
+        private const float Steep = .6f;
 
         /// <summary>So long a finger rests before the text opens.</summary>
         public const float HoldSeconds = 0.4f;
@@ -85,7 +91,11 @@ namespace Game.BattleOverlay
         {
             Free,
             Down,
+            /// <summary>Over a card, and it cannot be told yet where to: no tap any more, and no flick yet.</summary>
+            Wanders,
             Pull,
+            /// <summary>Its flick has counted. One finger is one flick, however far it goes on.</summary>
+            Done,
             Drag,
             Reading,
             /// <summary>It moved where it means nothing. It has to go and come again.</summary>
@@ -100,7 +110,7 @@ namespace Game.BattleOverlay
             for (var i = 0; i < Fingers; i++)
             {
                 if (_fingers[i].Way != Way.Free) continue;
-                _fingers[i] = new Finger { Way = Way.Down, Id = finger, Place = place, FromX = x, FromY = y, X = x, Y = y };
+                _fingers[i] = new Finger { Way = Way.Down, Id = finger, Place = place, FromX = x, FromY = y, LowX = x, LowY = y, X = x, Y = y };
                 _touched.Pressed(place, x, y);
                 return;
             }
@@ -113,16 +123,39 @@ namespace Game.BattleOverlay
             ref var f = ref _fingers[i];
             f.X = x;
             f.Y = y;
+            if (f.Place.Kind == PlaceKind.Card)
+            {
+                Swipe(ref f);
+                return;
+            }
             float side = x - f.FromX, up = f.FromY - y;
             if (f.Way != Way.Down || side * side + up * up < Slip * Slip) return;
-            if (f.Place.Kind == PlaceKind.Card) f.Way = up > Math.Abs(side) * .6f ? Way.Pull : Way.Lost;
-            else if (f.Place.Kind == PlaceKind.Item && Has(Way.Drag)) f.Way = Way.Lost; // one item at a time, or nobody knows which columns light up
+            if (f.Place.Kind == PlaceKind.Item && Has(Way.Drag)) f.Way = Way.Lost; // one item at a time, or nobody knows which columns light up
             else if (f.Place.Kind == PlaceKind.Item)
             {
                 f.Way = Way.Drag;
                 _touched.DragBegan(f.Place);
             }
             else if (!_under(x, y).Equals(f.Place)) f.Way = Way.Lost;
+        }
+
+        /// <summary>
+        /// Up from a card. A thumb begins aslant, or sinks a little before it goes up: all of that is still a swipe, and none may be lost (T-258).
+        /// A hand with a mouse presses, rests and only then pulls: the text has opened by then, and it is a swipe all the same. It closes, and the Arts comes (played in the real app on 1 January 2027).
+        /// </summary>
+        private void Swipe(ref Finger f)
+        {
+            if (f.Way is not (Way.Down or Way.Wanders or Way.Pull or Way.Reading)) return;
+            if (f.Y >= f.LowY) (f.LowX, f.LowY) = (f.X, f.Y); // the way up counts from the lowest place
+            float aside = f.X - f.FromX, down = f.LowY - f.FromY, up = f.Pull;
+            if (f.Way == Way.Down && aside * aside + (f.Y - f.FromY) * (f.Y - f.FromY) >= Slip * Slip) f.Way = Way.Wanders;
+            if (f.Way == Way.Wanders && (Math.Abs(aside) > Aside || down > Aside) && up < Slip) f.Way = Way.Lost;
+            if (f.Way == Way.Wanders && up >= Slip && up > Math.Abs(f.X - f.LowX) * Steep) f.Way = Way.Pull;
+            var reads = f.Way == Way.Reading && up > Math.Abs(f.X - f.LowX) * Steep;
+            if ((f.Way != Way.Pull && !reads) || up < FlickFrom) return;
+            f.Way = Way.Done;
+            if (reads) _touched.ReadIt();
+            _touched.Flicked(f.Place.Column);
         }
 
         public void Up(int finger, float x, float y)
@@ -136,9 +169,6 @@ namespace Game.BattleOverlay
             {
                 case Way.Down:
                     _touched.Tapped(f.Place);
-                    break;
-                case Way.Pull when f.Pull >= FlickFrom:
-                    _touched.Flicked(f.Place.Column);
                     break;
                 case Way.Drag:
                     _touched.DragEnded(f.Place, _columnAt(x, y));
@@ -175,7 +205,7 @@ namespace Game.BattleOverlay
                 _fingers[i].Rests += seconds;
                 // One text at a time: a second finger that rests does not open another one.
                 if (_fingers[i].Rests < HoldSeconds || Has(Way.Reading)) continue;
-                _fingers[i].Way = Way.Reading;
+                (_fingers[i].Way, _fingers[i].LowX, _fingers[i].LowY) = (Way.Reading, _fingers[i].X, _fingers[i].Y);
                 _touched.Reads(_fingers[i].Place);
             }
         }
@@ -183,7 +213,7 @@ namespace Game.BattleOverlay
         public bool IsDown(TouchPlace place)
         {
             for (var i = 0; i < Fingers; i++)
-                if (_fingers[i].Way != Way.Free && _fingers[i].Way != Way.Lost && _fingers[i].Place.Equals(place)) return true;
+                if (_fingers[i].Way != Way.Free && _fingers[i].Way != Way.Lost && _fingers[i].Way != Way.Done && _fingers[i].Place.Equals(place)) return true;
             return false;
         }
 
@@ -228,9 +258,9 @@ namespace Game.BattleOverlay
             public Way Way;
             public int Id;
             public TouchPlace Place;
-            public float FromX, FromY, X, Y, Rests;
+            public float FromX, FromY, LowX, LowY, X, Y, Rests;
 
-            public readonly float Pull => FromY - Y;
+            public readonly float Pull => LowY - Y;
         }
     }
 }

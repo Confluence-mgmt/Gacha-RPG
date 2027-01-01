@@ -84,6 +84,26 @@ namespace Game.BattleView
         public float AsideX { get; set; }
         public float AsideY { get; set; }
 
+        /// <summary>
+        /// And so far to the right of there and below it he stands while he works on an Arts, or so that a boss does not hide him, in units of the canvas (Impact.Casting, T-258). Fight.Place has it in it.
+        /// </summary>
+        public float StageX { get; set; }
+        public float StageY { get; set; }
+
+        /// <summary>Above 0: this is his order in the picture, whatever his row (FigurePlace.Order).</summary>
+        public int Front { get; set; }
+
+        /// <summary>He gathers his strength for this, as far as so many ticks of it, and holds it until the sim begins. Null: he does what the sim says.</summary>
+        public (Pose Pose, float Ticks)? Poised { get; set; }
+
+        /// <summary>What he shows, and since how many ticks.</summary>
+        /// <param name="time">On <see cref="FightClock.Time"/>, less what he is late.</param>
+        public (Pose Pose, float Ticks) ShownAt(double time)
+        {
+            var ticks = (float)Math.Max(0, time - PoseSince);
+            return Poised is not { } held ? (Pose, ticks) : Pose == held.Pose ? (Pose, Math.Max(ticks, held.Ticks)) : held;
+        }
+
         /// <summary>Whoever draws the hits shows him as a dark shape now. So a stand-in does not flash white, as it does else when it is struck.</summary>
         public bool IsDark { get; set; }
 

@@ -11,6 +11,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import film as films, machine as machines
+import player as players
 from player import Frozen, Player, Red
 
 SIZES = ("1080x1920", "900x1600", "1080x2400", "1536x2048")  # the last one is a tablet
@@ -38,6 +39,9 @@ def by_hand(player, door):
                             player.do(order)
                             if word != "wait": player.wait(300)
                     except ValueError as error: answer["refused"] = str(error)
+                    except Frozen:  # it answers nothing any more, so there is no picture of it either
+                        line.write(json.dumps({"alarm": "the game stands still for good. This run ends here"}) + "\n"); line.flush()
+                        raise
                     except Red as error: red = red or error; answer["alarm"] = "for ten seconds nothing here leads on or back"
                     if word != "end": answer |= {"picture": str(player.picture(word)[0]), "seconds": round(player.ms / 1000, 2)}
                     line.write(json.dumps(answer) + "\n"); line.flush()
@@ -53,6 +57,17 @@ def end_frozen(process):
     except subprocess.TimeoutExpired: process.kill(); process.wait()
 
 
+def first_word(line, process, out):
+    """What the app says of itself with its first picture, or in words why there is none."""
+    line.settimeout(players.FIRST)
+    try:
+        with line.makefile("r", encoding="utf-8") as first: said = first.readline()
+    except TimeoutError:
+        end_frozen(process)
+        return f"FROZEN: the app started and made no first picture within {players.FIRST} s. Where it is stuck: the end of app.log and app-output.log"
+    return json.loads(said) if said else "the app ended before its first picture: app.log says why"
+
+
 def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None, command=None, server=True):
     """One run. Returns (green?, folder). commit, command and server are for the tests."""
     width, height = map(int, size.split("x"))
@@ -63,8 +78,10 @@ def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None,
         if command is None: machine.screen(); machine.sound()
         if server: machine.server(commit or machines.commit_of(game))
         process, lines = machine.app(command or [game / "game.x86_64"], pictures, with_film)
-        with lines[0].makefile("r", encoding="utf-8") as first: hello = json.loads(first.readline() or "{}")
-        if not hello: raise machines.Broken("the app ended before its first picture: app.log")
+        hello = first_word(lines[0], process, out)
+        if isinstance(hello, str):
+            for line in lines: line.close()
+            return report(out, size, script, hand, hello, began), out
         if (hello["width"], hello["height"]) != (width, height): raise machines.Broken(f"the window has {hello['width']}x{hello['height']}, and not {size}")
         made = films.Film(out, hello, *lines[1:]) if with_film else None
         player = Player(lines[0], out, hello, hand)
@@ -95,15 +112,22 @@ def one(game, size, out, script, pictures, with_film, hand="thumb", commit=None,
                 except films.NoFilm as error: why = why or str(error)
             player.close()
             for line in lines: line.close()
+    return report(out, size, script, hand, why, began, player, hello, shown, file), out
+
+
+def report(out, size, script, hand, why, began, player=None, hello=None, shown=(), film=None):
+    """Writes report.txt, and says whether the run is green."""
     log = (out / "app.log").read_text(errors="replace") if (out / "app.log").exists() else ""
     faults = list(dict.fromkeys(FAULT.findall(log)))
     if faults and not why: why = f"the app reported {len(faults)} faults, the first: {faults[0][:200]}"
-    report = [f"{'RED' if why else 'GREEN'}  {size}  {script or 'by hand'}, with a {hand}", *([why] if why else []), "",
-              f"{player.ms / 1000:.1f} s of the game in {time.monotonic() - began:.0f} s, drawn by {hello.get('device')}", *shown, *(["Film: film.mp4"] if file else []), "Pictures: pictures/, each tap: taps.txt, the app's log: app.log", "",
-              f"Faults in the log: {len(faults)}", *("  " + fault[:300] for fault in faults[:40]), "", f"What the kit tells of the pages: {len(player.finds)}", *("  " + find for find in player.finds)]
-    (out / "report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
-    print("\n".join(report[:12]) + f"\nrobot: {out}/report.txt", flush=True)
-    return not why, out
+    finds = player.finds if player else []
+    lines = [f"{'RED' if why else 'GREEN'}  {size}  {script or 'by hand'}, with a {hand}", *([why] if why else []), "",
+             *([f"{player.ms / 1000:.1f} s of the game in {time.monotonic() - began:.0f} s, drawn by {hello.get('device')}"] if player else []), *shown, *(["Film: film.mp4"] if film else []),
+             "Pictures: pictures/, each tap: taps.txt, the app's log: app.log", "",
+             f"Faults in the log: {len(faults)}", *("  " + fault[:300] for fault in faults[:40]), "", f"What the kit tells of the pages: {len(finds)}", *("  " + find for find in finds)]
+    (out / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines[:12]) + f"\nrobot: {out}/report.txt", flush=True)
+    return not why
 
 
 def main():
