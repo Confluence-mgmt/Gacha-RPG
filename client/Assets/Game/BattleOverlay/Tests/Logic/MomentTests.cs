@@ -304,6 +304,32 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(1.2f, stands, .1f);
         }
 
+        /// <summary>Both are red and both say something, so the word waits for a cut-in: one that runs when it is due, and one that comes before anybody could read it. Who has read it does not see it twice.</summary>
+        [Test]
+        public void TheLastBattleWaitsForACutIn([Values(-.2f, .3f, 1.2f)] float comes)
+        {
+            var desk = new Desk(Fights.Start(1));
+            desk.Until(() => desk.Fight.Moment.LeadsToTheLast);
+            var due = desk.Fight.Moment.Since + 78 + comes * 30;
+            desk.Until(() => desk.Fight.Clock.Time >= due);
+            Assert.AreEqual(comes > 0, desk.Group("Last/1").On);
+            desk.Fight.Clock.Set(Hold.CutIn, true);
+            for (var i = 0; i < 90; i++)
+            {
+                desk.Picture();
+                Assert.IsFalse(desk.Overlay.Sheet.Groups.Any(g => g.On && g.Id.StartsWith("Last/", StringComparison.Ordinal)), "nothing of it over the cut-in");
+            }
+            desk.Fight.Clock.Set(Hold.CutIn, false);
+            var stood = 0f;
+            for (var i = 0; i < 60 * 3; i++)
+            {
+                desk.Picture();
+                if (desk.Group("Last/1").On) stood += Fights.Picture;
+            }
+            if (comes < 1) Assert.That(stood, Is.InRange(1.25f, 1.6f), "all of it, from the beginning");
+            else Assert.AreEqual(0, stood, "he has read it");
+        }
+
         /// <summary>T-274: it goes out in rays that grow, and the last gate of light knows each of them.</summary>
         [Test]
         public void TheLastBattleBursts()

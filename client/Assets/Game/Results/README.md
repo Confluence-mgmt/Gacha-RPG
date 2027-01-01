@@ -57,6 +57,8 @@ is made while it runs. Only a number or a word that is new goes through the page
 
 - No chest opens later than before (`NothingWaitsLonger`), and OK, Again and Details work all the time. One tap above the foot, or a window, and everything is there at once.
 - Every light goes through the `LightGate` of the fight (R85, `ChestLight`). `TheLightHolds` looks at the show with an eye that does not know the gate, `TheGateHoldsLightAtItsWorst` at light made up to get past it. Fewer flashes: no flash and no rays. Less shaking: nothing trembles, hops or swells.
+- What a win brings beside the drops (`Drops.Beside`: for the first win of a stage and for its goals) has no chest and stands in a row of its own over "Total". The first page counts it into "Gold earned". The robot read 2,500 there and 1,000
+  here after 1-5: the purse had got 2,500, 1,000 from the chest and 1,500 for the first win. `GoldOfAWinTests` compares both pages with the purse at the real server, for a first and a second win.
 - The goods of an event come from no list of drops. `Drops.OfEvents` finds them in what was received, for both pages and the one between two fights.
 - The closed and the rare chest are made out of our own painted one: `Preview~/chests.py`. To look at the film: `CHEST_FILM=1 dotnet test client/Dotnet/Tests --filter Name~ChestFilm`, then `Preview~/film.mjs`.
 

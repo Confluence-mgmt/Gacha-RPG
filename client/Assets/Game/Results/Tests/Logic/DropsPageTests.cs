@@ -33,6 +33,77 @@ namespace Game.Results.Tests
             }
         }
 
+        /// <summary>
+        /// T-274: what came for the first win and the goals is no drop, and the first page counts it: so the second names it. Both together are what the server gave, on every glass, for a first win and a
+        /// second. The same against the real server and its purse: GoldOfAWinTests.
+        /// </summary>
+        [Test]
+        public void BothPagesSayTheSameGold([Values(0, 1, 2)] int size, [Values] bool isFirst, [Values] bool withGoals)
+        {
+            var (name, glass) = PaperMenu.Glasses[size];
+            using var at = new ChestTests.Stand(glass);
+            at.Calls.Own = new[] { Thing("gold", 1000, DropKind.Currency), Thing("xp_small", 2) };
+            at.Calls.Luck = new[] { Thing("gold", 200, DropKind.Currency) };
+            at.Calls.Also = reply =>
+            {
+                var gets = reply.Received.Lines.Where(l => l.Id != "crystals");
+                if (isFirst) gets = gets.Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "gold", Count = 1500 }).Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "enhance_small", Count = 3 });
+                if (withGoals) gets = gets.Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "crystals", Count = 2 });
+                reply.Received.Lines = gets.ToArray();
+            };
+            at.Fight();
+            at.Menu.Tap(AfterPage.Anywhere); // the numbers stand
+            Assert.AreEqual(isFirst ? "2,700" : "1,200", at.Menu.Part("Gold").Text);
+            at.Menu.Tap(AfterPage.Anywhere);
+            for (var i = 0; i < 60 && !at.Menu.Has("Total/Band"); i++) at.Menu.Pass(PaperMenu.Picture);
+            at.Menu.Pass(6000);
+            EverythingIsOnTheGlass(at.Menu, glass, "on " + name);
+            Assert.AreEqual(isFirst || withGoals, at.Menu.Has("More"));
+            long Of(string row) => Enumerable.Range(0, 5).Where(i => at.Menu.Has(row + i)).Sum(i =>
+            {
+                Assert.IsTrue(at.Menu.Tap(row + i), row + i);
+                at.Menu.Pass(500);
+                var (title, count) = (at.Menu.Part("Box").Text, at.Menu.Part(row + i + "/Count").Text!);
+                at.Menu.Tap("Close");
+                at.Menu.Pass(500);
+                return title == Menu.Things.Name(PaperMenu.Words, "gold") ? long.Parse(count.Substring(1), System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            });
+            Assert.AreEqual(1200, Of("Drop/") + Of("Luck/"));
+            Assert.AreEqual(isFirst ? 1500 : 0, Of("More/"));
+        }
+
+        /// <summary>The page as it stands after the first win of 1-5: 1,000 gold dropped, 1,500 for the first win.</summary>
+        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        public void TheFirstWinIsNamed(int size)
+        {
+            var (name, glass) = PaperMenu.Glasses[size];
+            using var at = new ChestTests.Stand(glass);
+            at.Calls.Own = new[] { Thing("xp_small", 3), Thing("gold", 1000, DropKind.Currency), Thing("eq_worn_storm_glass", 1, DropKind.Equipment) };
+            at.Calls.Luck = Array.Empty<DropThing>();
+            at.Calls.Also = reply => reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "gold", Count = 1500 }).Append(new ReceivedLine { As = ReceivedAs.Goods, Id = "enhance_small", Count = 3 }).ToArray();
+            at.ToTheDrops();
+            at.Menu.Pass(6000);
+            Assert.AreEqual("x1,000", at.Menu.Part("Drop/1/Count").Text);
+            CollectionAssert.Contains(at.Menu.Pieces.Select(p => p.Text), "x1,500");
+            Assert.Less(at.Menu.Place("Name/2").Bottom, at.Menu.Place("More/Band").Y, "over it on " + name);
+            at.Menu.WritePieces("Results-first-win", name);
+        }
+
+        /// <summary>The name "First win" is a guess from what came. It is right as long as no goals of a stage give as much as its first win.</summary>
+        [Test]
+        public void NoGoalLooksLikeAFirstWin()
+        {
+            var seen = 0;
+            foreach (var stage in PaperMenu.Config.Tables.StageTable.All.Where(s => s.Story is { First: { Count: > 0 } }))
+            {
+                var goals = stage.Story!.Goals.SelectMany(g => g.Gets).GroupBy(r => r.Id).Select(g => Thing(g.Key!, g.Sum(r => r.Count))).ToArray();
+                Assert.IsFalse(Drops.HasFirst(goals, PaperMenu.Config, stage.Id), stage.Id);
+                Assert.IsTrue(Drops.HasFirst(stage.Story.First.Select(r => Thing(r.Id!, r.Count)).ToArray(), PaperMenu.Config, stage.Id), stage.Id);
+                seen++;
+            }
+            Assert.Greater(seen, 0);
+        }
+
         [Test, TestCase(0), TestCase(1), TestCase(2)]
         public void TheFirstFindsAreLargeAndOnTheGlass(int size)
         {

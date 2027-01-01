@@ -24,6 +24,7 @@ namespace Game.Client.Tests
 
         [TestCase(nameof(ResultPlaceTests.Places), typeof(ResultPlaceTests), "Results-one", "Results-two", "Results-lost")]
         [TestCase(nameof(DropsPageTests.TheFirstFindsAreLargeAndOnTheGlass), typeof(DropsPageTests), "Results-first-finds", "Results-first-start")]
+        [TestCase(nameof(DropsPageTests.TheFirstWinIsNamed), typeof(DropsPageTests), "Results-first-win")]
         public async Task LittleIsFlatAndDark(string test, Type of, params string[] screens)
         {
             var pages = await EveryPage.Fresh(of.GetMethod(test)!);

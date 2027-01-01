@@ -9,6 +9,9 @@ Before: main `69823055`. After: this branch. **None of these pictures comes from
 | [2](2-wave.jpg), film [wave](wave.mp4) | Two small lines on a flat red bar | One line, 84 % wide, over a painted band, and it bursts into rays | `MomentTests` |
 | [3](3-pages.jpg) | Result about 70 % flat and dark, drops 84 % | The hero half of the glass high on the place he won. Three sizes: 1080 x 2340, 1080 x 1920, 1440 x 1920 | `ResultPlaceTests`, `FilledPagesTests` |
 
+The last three pages of picture 3 are the first win of 1-5: 1,000 gold from a chest and 1,500 for the first win, together the 2,500 of the page before. Without that row the two pages said two numbers
+(`GoldOfAWinTests` asks the purse at the real server). "Last battle" waits for a cut-in (`MomentTests`). Both came after the judges had looked, as did the row "Goals".
+
 ## What only Unity can prove
 
 How the two lights of the word, the rays and the breathing look on a phone, and that the larger pictures cost no frames.

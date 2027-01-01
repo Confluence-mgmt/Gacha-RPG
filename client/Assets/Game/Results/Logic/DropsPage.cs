@@ -40,7 +40,7 @@ namespace Game.Results
         private (int Row, float Size, float Apart, bool Names) _fit = Sizes[Sizes.Length - 1];
         private float _ownAt = CardsAt, _luckAt;
         private bool _isLarge;
-        private DropThing[] _own = Array.Empty<DropThing>(), _luck = Array.Empty<DropThing>();
+        private DropThing[] _own = Array.Empty<DropThing>(), _luck = Array.Empty<DropThing>(), _beside = Array.Empty<DropThing>();
         private (string Id, long Came)[] _counted = Array.Empty<(string, long)>();
         private string[] _counts = Array.Empty<string>();
         private bool[] _isShown = Array.Empty<bool>();
@@ -63,12 +63,13 @@ namespace Game.Results
             _known = true;
             _own = Fit(Drops.Own(_reply, Desk.Config), 3);
             _luck = Fit(_reply.Loot?.Luck ?? Array.Empty<DropThing>(), 2);
+            _beside = Drops.Beside(_reply, Desk.Config).Take(4).ToArray();
             // Of everything that came, also of what had no chest of its own.
             _counted = Drops.Own(_reply, Desk.Config).Concat(_reply.Loot?.Luck ?? Array.Empty<DropThing>()).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5)
                 .Select(g => (g.Key, g.Sum(t => (long)t.Count))).ToArray();
             _open = _own.Length + _luck.Length == 0;
             _high = Desk.GlassHigh;
-            FitIn((_high > 0 ? _high - 2100 : 0) + 1893 - 30);
+            FitIn((_high > 0 ? _high - 2100 : 0) + 1893 - 30 - (_beside.Length > 0 ? BesideHigh : 0));
             if (_open) return;
             // The foot of the page hangs at the foot of the glass, and the show is measured from the top.
             var down = _high > 0 ? _high - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow) : 0;
@@ -113,6 +114,7 @@ namespace Game.Results
             if (!_open) yield return Make.Part(Anywhere + "/Up", "art", "top", 0, 600, 1, 1, e => (e.Art, e.HitNumbers) = ("line", new[] { 0f, 500, 1080, 1050 }));
             if (_isLarge)
                 for (var i = 0; i < _counts.Length; i++) yield return NameUnder(i);
+            foreach (var e in Besides()) yield return e;
             foreach (var e in Totals()) yield return e;
             foreach (var e in Buttons()) yield return e;
             if (_open) yield break;
@@ -236,6 +238,7 @@ namespace Game.Results
             else if (id == "Keep") AskToKeepGoing(Fight.Stage, Fight.Team);
             else if (id.StartsWith("Drop/", StringComparison.Ordinal)) Tell(_own, id);
             else if (id.StartsWith("Luck/", StringComparison.Ordinal)) Tell(_luck, id);
+            else if (id.StartsWith("More/", StringComparison.Ordinal)) Tell(_beside, id);
             else base.Tapped(id);
         }
 
@@ -330,6 +333,25 @@ namespace Game.Results
                     foreach (var e in Card(id + "/" + i, things[i], CardAt(y, i, things.Length))) yield return e;
                     if (Drops.IsRare(things[i], Desk.Config)) yield return EdgeOf(id == "Drop" ? i : i + _own.Length);
                 }
+        }
+
+        private const float BesideHigh = 150, BesideAt = 1730;
+
+        /// <summary>What came for the first win and for the goals. It is no drop and has no chest, but it is his all the same, and the page before has counted it.</summary>
+        private IEnumerable<Element> Besides()
+        {
+            if (_beside.Length == 0) yield break;
+            var isFirst = Drops.HasFirst(_beside, Desk.Config, Fight.Stage);
+            var hasMore = isFirst && Desk.Config.Tables.StageTable.FindById(Fight.Stage).Story!.First is var first && _beside.Any(b => b.Count > first.Where(r => r.Id == b.Id).Sum(r => r.Count));
+            yield return Make.Part("More/Band", "panel", "bottom", 10, BesideAt, 1060, 104);
+            yield return Make.Text("More", "bottom", 40, BesideAt + 8, 220, 88, Desk.Words.Text(!isFirst ? TextIds.BesideGoals : hasMore ? TextIds.BesideBoth : TextIds.Beside), "body", "left", isFirst && hasMore);
+            for (var i = 0; i < _beside.Length; i++)
+            {
+                var (thing, x) = (_beside[i], 270 + 198f * i);
+                yield return Make.Part("More/" + i, "art", "bottom", x, BesideAt + 16, 72, 72, e =>
+                    (e.Art, e.Tint, e.HitNumbers) = ("icon_" + Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), new[] { x, BesideAt, 196, 104 }));
+                yield return Make.Text("More/" + i + "/Count", "bottom", x + 78, BesideAt + 20, 118, 64, Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count, 100_000))), "number");
+            }
         }
 
         /// <summary>What the player holds of each thing that is counted: before it has flown down without what is in the chests.</summary>
