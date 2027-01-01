@@ -57,7 +57,10 @@ namespace Game.ShopScreens
             _about = Math.Max(_about, Math.Min(MostAbout, 12 + 48 * Math.Max(Rows(notes), Math.Max(Rows(Notes(atMost)), Rows(About()) + RefusalRows))));
             _several |= most > 1;
             var about = _about;
-            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (_several ? 156 : 8), foot = price + 148, high = foot + 130 + 48, top = 1120 - high / 2;
+            // A price of several things breaks into lines (T-145): about two things stand in each.
+            var lines = _line.Price.Length < 2 ? 1 : 1 + _line.Price.Length / 2;
+            float pay = lines == 1 ? 64 : 66 * lines, have = 56 * lines;
+            float list = 144 + step * gives.Length, pieces = list + 8 + about, price = pieces + (_several ? 156 : 8), foot = price + pay + have + 28, high = foot + 130 + 48, top = 1120 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = gives.Length > 0 ? ShopWords.Name(words, gives[0].Item) : null);
             for (var i = 0; i < gives.Length; i++)
             {
@@ -74,8 +77,8 @@ namespace Game.ShopScreens
                 yield return Make.Part("MorePieces", "icon-button", "middle", 590, top + pieces + 8, 124, 124, e => Dull(e, "plus", _count >= most));
                 yield return Make.Part("Most", "second-button", "middle", 734, top + pieces + 8, 176, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Most), most > 1 ? null : "off"));
             }
-            yield return Make.Text("Price", "middle", 110, top + price, 860, 64, words.Text(TextIds.Pay, ("things", ShopWords.All(words, _line.Price, _count))), "section", "center");
-            yield return Make.Text("Held", "middle", 110, top + price + 68, 860, 56, words.Text(TextIds.Held, ("things", string.Join(", ", _line.Price.Select(p => Written.Number(Desk.Player.Count(p.Item)) + " " + ShopWords.Name(words, p.Item))))), "quiet", "center");
+            yield return Make.Text("Price", "middle", 110, top + price, 860, pay, words.Text(TextIds.Pay, ("things", ShopWords.All(words, _line.Price, _count))), "section", "center", lines > 1);
+            yield return Make.Text("Held", "middle", 110, top + price + pay + 4, 860, have, words.Text(TextIds.Held, ("things", string.Join(", ", _line.Price.Select(p => Written.Number(Desk.Player.Count(p.Item)) + " " + ShopWords.Name(words, p.Item))))), "quiet", "center", lines > 1);
             yield return Make.Part("Close", "second-button", "middle", 110, top + foot, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Buy", "main-button", "middle", 560, top + foot, 410, 130, e =>
             {
@@ -98,7 +101,7 @@ namespace Game.ShopScreens
         {
             var words = Desk.Words;
             var notes = new List<string>();
-            if (_line.Gives.Length == 1 && ShopWords.About(words, _line.Gives[0].Item) is { } about) notes.Add(about);
+            if (ShopWords.About(words, _line.Gives) is { } about) notes.Add(about);
             if (ShopWords.Stock(words, _line) is { } stock) notes.Add(stock);
             if (_line.Stock > 0 && _line.NewStockAtMs > 0) notes.Add(words.Text(TextIds.NewIn, ("time", Desk.Left(_line.NewStockAtMs))));
             if (_closes > 0) notes.Add(words.Text(TextIds.Ends, ("time", Desk.Left(_closes))));

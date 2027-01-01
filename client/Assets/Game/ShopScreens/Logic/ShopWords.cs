@@ -28,8 +28,16 @@ namespace Game.ShopScreens
         /// <summary>What it is good for, in a sentence: the one of the page Items. Null: room in the box says it by its name.</summary>
         public static string? About(StringTable words, string id) => id == ShopsItems.UnitPlaces || id == ShopsItems.ItemPlaces ? null : Things.Words(words, TextIds.About, id);
 
+        /// <summary>The same for all that one line gives. Several things say it only when they are of one kind, such as three kinds of seeds: the words of that kind.</summary>
+        public static string? About(StringTable words, ItemCount[] gives)
+        {
+            if (gives.Length == 1) return About(words, gives[0].Item);
+            var kinds = gives.Select(g => g.Item.Split('_')[0]).Distinct().ToArray();
+            return kinds.Length == 1 ? About(words, kinds[0]) : null;
+        }
+
         /// <summary>Where a currency comes from, when that is a place which opens later.</summary>
-        private static readonly (string Item, Unlock From, string Place)[] Later = { ("arena_medal", Unlock.Arena, TextIds.PlaceArena), ("guild_mark", Unlock.Guilds, TextIds.PlaceGuild) };
+        private static readonly (string Item, Unlock From, string Place)[] Later = { ("arena_medal", Unlock.Arena, TextIds.PlaceArena), ("guild_mark", Unlock.Guilds, TextIds.PlaceGuild), ("raid_core", Unlock.WeeklyRaid, TextIds.PlaceRaid) };
 
         /// <summary>Nobody can have what this costs yet: what has to open first, and when, such as "Arena: from rank 10". Null: nothing stands in the way.</summary>
         public static string? Needs(MenuDesk desk, ShopLineInfo line)
@@ -40,6 +48,8 @@ namespace Game.ShopScreens
                 // Whoever has some already, as a gift, can pay with it.
                 if (desk.Player.Count(item) > 0 || line.Price.All(p => p.Item != item) || !(desk.Player.Progress.Unlocks.FirstOrDefault(u => u.What == from) is { Open: false } needs)) continue;
                 var name = ("place", (object?)desk.Words.Text(place));
+                // The raid needs a rank and an awakened unit (T-145). Who has the rank reads what is left.
+                if (needs.Unit == UnlockUnit.Awakened && desk.Player.Rank.Rank >= needs.Rank) return desk.Words.Text(TextIds.NeedsAwakened, name);
                 if (needs.Rank > 0) return desk.Words.Text(TextIds.NeedsRank, name, ("rank", needs.Rank));
                 if (needs.Chapter > 0) return desk.Words.Text(TextIds.NeedsChapter, name, ("chapter", needs.Chapter));
                 if (needs.Stage != null && desk.Words.HasName("stage." + needs.Stage)) return desk.Words.Text(TextIds.NeedsStage, name, ("stage", desk.Words.Name("stage." + needs.Stage)));

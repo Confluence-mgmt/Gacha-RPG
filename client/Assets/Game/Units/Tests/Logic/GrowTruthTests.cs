@@ -485,18 +485,23 @@ namespace Game.Units.Tests
 
         /// <summary>
         /// The list of materials says of each thing whether it has a use. The words are held against the config: as soon as some hero starts with fewer stars, or ascending opens,
-        /// this fails, and they are written anew.
+        /// this fails, and they are written anew. A shop that is always there and takes it is a use, too, and then the words lead there (T-145).
         /// </summary>
         [Test]
         public void WhatHasNoUseYetSaysSo()
         {
             var config = PaperMenu.Config;
+            var traded = config.Tables.ShopRowTable.All.Where(s => config.Tables.GameEventTable.All.All(e => e.Shop != s.Id)).SelectMany(s => s.Lines).SelectMany(l => l.Price).Select(p => p.Id).ToHashSet();
             var least = config.Tables.UnitTable.All.Min(u => u.Stars);
             foreach (var step in config.Tables.GrowthStepTable.All.Where(s => s.From != null))
             {
                 var canBeTaken = (int)step.From!.Value >= least - 3 && config.Tables.UnitTable.All.Any(u => u.Tier > step.From);
                 foreach (var item in new[] { step.Costs }.Concat(step.OrCosts).SelectMany(c => c).SelectMany(c => c.ByElement != null ? new[] { "small_fire", "medium_fire", "large_fire" }.Where(c.ByElement.All().Values.Contains) : new[] { c.Id }).Where(i => i != "" && i != "gold" && i != "soul").Distinct())
-                    Assert.AreEqual(!canBeTaken, Things.Words(PaperMenu.Words, "home.about.", item)!.Contains("no use yet"), step.Id + ": " + item);
+                {
+                    var says = Things.Words(PaperMenu.Words, "home.about.", item)!;
+                    Assert.AreEqual(!canBeTaken && !traded.Contains(item), says.Contains("no use yet"), step.Id + ": " + item);
+                    if (!canBeTaken && traded.Contains(item)) StringAssert.Contains("Trade it in the shop", says, step.Id + ": " + item);
+                }
             }
         }
 
