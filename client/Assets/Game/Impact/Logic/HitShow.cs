@@ -95,7 +95,7 @@ namespace Game.Impact
                     Y = place.FeetY - (place.Height * _dice.Between(.1f, .5f)),
                     At = now,
                     Way = (float)Math.PI / 2,
-                    Tint = i % 2 == 0 ? Light : tint,
+                    Tint = i % 3 == 1 ? Light : tint,
                     Far = place.Height * _dice.Between(.6f, .9f),
                     Long = _dice.Between(90, 170),
                     Lasts = AnswerSeconds * _dice.Between(.7f, 1),

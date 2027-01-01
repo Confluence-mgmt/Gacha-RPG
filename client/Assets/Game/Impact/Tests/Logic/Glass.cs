@@ -57,6 +57,9 @@ namespace Game.Impact.Tests
         /// <summary>The place of the fight and its painted giant (T-214). Null: the plain ground, which is what all limits were measured on first.</summary>
         public IPaintedGlass? Painted { get; set; }
 
+        /// <summary>The painted effects and the lights for them, as the shader reads them. Null: none is drawn.</summary>
+        internal PaintedPages? Pages { get; set; }
+
         /// <summary>Whoever strikes stands before whom he strikes, as in the app (BodyShot.Order). For pictures to look at: what is measured keeps the rows alone.</summary>
         public bool HasOrderOfBlows { get; set; }
 
@@ -100,18 +103,25 @@ namespace Game.Impact.Tests
             for (var i = ImpactShow.BehindTheFigures; i < ImpactShow.UnderTheFigures; i++) Put(show.Field[i]);
             if (effects != null && !without) Put(effects.Under);
             for (var i = 0; i < Who.Length; i++) Who[i] = -1;
+            var isLaid = Pages == null || effects == null || without;
             foreach (var figure in figures)
             {
                 _who = figure.Unit.Index;
+                if (!isLaid && _fight.Place(_layout, figure).Order + (bodies?.Of(_who)?.Order ?? 0) >= effects!.Between)
+                {
+                    Put(effects.Over, true);
+                    isLaid = true;
+                }
                 var look = isBare ? default : show.LookOf(_who);
                 if (look.Halo > 0) PutHalo(figure, look.Halo);
                 for (var i = 0; i < StruckShow.RimCopies && look.Rim > 0; i++) Put(figure, time, (StruckShow.RimAt(i), StruckShow.RimShade, StruckShow.RimOf(look.Rim)));
                 Put(figure, time);
                 if (look.Dark > 0) Put(figure, time, ((0, 0), StruckShow.DarkShade, look.Dark));
             }
+            if (!isLaid) Put(effects!.Over, true);
             _who = -1;
             if (without) return;
-            if (effects != null) Put(effects.Over);
+            if (effects != null) Put(effects.Over, Pages == null ? (bool?)null : false);
             for (var i = ImpactShow.UnderTheFigures; i < show.Field.Length; i++) Put(show.Field[i]);
         }
 
@@ -321,13 +331,19 @@ namespace Game.Impact.Tests
         private int From(float pixel) => (Math.Max(0, (int)pixel) + Every - 1) / Every * Every;
 
         /// <summary>From the very corners that the graphics card gets, with what the shader does.</summary>
-        private void Put(EffectSheet sheet)
+        private void Put(EffectSheet sheet, bool? between = null)
         {
-            sheet.Write(_corners, Colors, _layout);
+            var count = sheet.Write(_corners, Colors, _layout, between);
             var atlas = Attacks.Atlas;
-            for (var i = 0; i < sheet.Count * 4; i += 4)
+            for (var i = 0; i < count * 4; i += 4)
             {
                 EffectCorner a = _corners[i], b = _corners[i + 1], d = _corners[i + 3];
+                if (Pages != null && a.Page > 0)
+                {
+                    Triangle(a, b, _corners[i + 2]);
+                    Triangle(a, _corners[i + 2], d);
+                    continue;
+                }
                 float ax = X(a), ay = Y(a), upX = X(b) - ax, upY = Y(b) - ay, wayX = X(d) - ax, wayY = Y(d) - ay;
                 var size = (wayX * upY) - (wayY * upX);
                 if (Math.Abs(size) < 1e-3f) continue;
@@ -346,6 +362,26 @@ namespace Game.Impact.Tests
                         Light[at] = (Light[at] * stays) + (a.Red * a.Light * there) + ((a.Red + ((1 - a.Red) * .65f)) * a.Core * hot);
                         Light[at + 1] = (Light[at + 1] * stays) + (a.Green * a.Light * there) + ((a.Green + ((1 - a.Green) * .65f)) * a.Core * hot);
                         Light[at + 2] = (Light[at + 2] * stays) + (a.Blue * a.Light * there) + ((a.Blue + ((1 - a.Blue) * .65f)) * a.Core * hot);
+                    }
+            }
+
+            // A painted one is no even box: its two triangles, as the card draws them.
+            void Triangle(in EffectCorner a, in EffectCorner b, in EffectCorner c)
+            {
+                float ax = X(a), ay = Y(a), bx = X(b) - ax, by = Y(b) - ay, cx = X(c) - ax, cy = Y(c) - ay, size = (bx * cy) - (by * cx);
+                if (Math.Abs(size) < 1e-6f) return;
+                float bottom = Math.Min(Height, ay + Math.Max(0, Math.Max(by, cy))), right = Math.Min(Width, ax + Math.Max(0, Math.Max(bx, cx)));
+                for (var row = From(ay + Math.Min(0, Math.Min(by, cy))); row < bottom; row += Every)
+                    for (var column = From(ax + Math.Min(0, Math.Min(bx, cx))); column < right; column += Every)
+                    {
+                        float x = column + .5f - ax, y = row + .5f - ay, ofB = ((x * cy) - (y * cx)) / size, ofC = ((bx * y) - (by * x)) / size, ofA = 1 - ofB - ofC;
+                        // A pixel on the line between two belongs to one of them.
+                        if (ofB < 0 || ofC < 0 || ofA <= 0) continue;
+                        var one = Pages!.Read(a, (a.U * ofA) + (b.U * ofB) + (c.U * ofC), (a.V * ofA) + (b.V * ofB) + (c.V * ofC), (a.Core * ofA) + (b.Core * ofB) + (c.Core * ofC), (a.Cover * ofA) + (b.Cover * ofB) + (c.Cover * ofC));
+                        var at = ((row * Width) + column) * 3;
+                        Light[at] = (Light[at] * (1 - one.Alpha)) + one.Red;
+                        Light[at + 1] = (Light[at + 1] * (1 - one.Alpha)) + one.Green;
+                        Light[at + 2] = (Light[at + 2] * (1 - one.Alpha)) + one.Blue;
                     }
             }
 

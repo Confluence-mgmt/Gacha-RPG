@@ -114,7 +114,7 @@ namespace Game.Impact
             var open = at.Ms < 0 ? 0 : (at.IsOpen ? 1 : Settle(at.Ms / 70)) * (1 - Ease((at.Leaves - ArtsGoes) / (1 - ArtsGoes)));
             float half = (bottom - top) / 2 * open, center = (top + bottom) / 2;
             var out_ = Ease(at.Leaves);
-            Streaks(over, layout, at, top + 130, bottom - 20, panel == null ? .25f : at.Ms < at.Entry ? .8f : .35f, 1.2f, open, false, HueOf(tint).Warm);
+            Streaks(over, layout, at, top + 130, bottom - 20, panel == null ? 0 : at.Ms < 0 ? .5f * Part((at.Ms + 80) / 60) : at.Ms < at.Entry ? .8f : .35f, 1.2f, open, false, HueOf(tint).Warm);
             if (at.Ms < 0) return;
             if (panel != null)
             {
@@ -137,7 +137,8 @@ namespace Game.Impact
                 over[FrameAt].Shade = ShadeOf(HueOf(tint).Warm);
             }
             if (!hasFigure) return;
-            var comes = at.IsStill ? 1 : Settle(at.Ms / at.Entry);
+            // In the place of another one he is there at once: on his way the gate would hold him, half beside the glass.
+            var comes = at.IsOpen ? 1 : Settle(at.Ms / at.Entry);
             var within = new LightBox(0, 0, layout.Width, at.Leaves > 0 ? center + half : bottom);
             // She tears away toward the enemy, drawn out behind, and is gone before the band closes. Farther in so short a time, and too many places would change their light.
             var there = 1 - Part(at.Leaves / ArtsGoes);
@@ -462,8 +463,8 @@ namespace Game.Impact
                 float share = Fraction(i * .618f), run = Fraction((i * .37f) + ((at.Ms + 1000) / 1000 * speed * (.7f + (.6f * share)))), longer = 260 + (420 * Fraction(i * .29f)), at_ = Mix(from, to, share);
                 if (isRising) HitShow.Put(ref over[StreakAt + i], ImpactPicture.Shard, at_ + (22 * (float)Math.Sin((run * 9) + i)), layout.FieldHeight + 60 - (run * (layout.FieldHeight + 120)), 12 + (longer * .035f), 12 + (longer * .035f), run * 500, alpha * solid, "gold");
                 else HitShow.Put(ref over[StreakAt + i], ImpactPicture.Spark, layout.Width + longer - (run * (layout.Width + (2 * longer))), at_, longer, 8 + (10 * share), 180, alpha * solid, Bright);
-                // White while they rush in, then in the color of the element.
-                if (isRising || at.Ms >= at.Entry) over[StreakAt + i].Shade = ShadeOf(shade);
+                // White ones over a field and its figures look like an error in the drawing.
+                over[StreakAt + i].Shade = ShadeOf(shade);
             }
         }
 

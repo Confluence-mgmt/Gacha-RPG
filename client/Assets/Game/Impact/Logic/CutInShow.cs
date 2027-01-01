@@ -80,7 +80,7 @@ namespace Game.Impact
                 // In the panel of an Arts they keep under its slope.
                 var from = top + (isWide ? 40 : 130);
                 HitShow.Put(ref over[StreakAt + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, bottom - 20, share), long_, 8 + (10 * share), 180,
-                    (panel == null && ms >= steps.StrikeMs ? .25f : ms < stands ? .9f : .45f) * Part(ms / 30) * (1 - leaves), Bright);
+                    (panel == null && ms >= steps.StrikeMs ? 0 : ms < steps.StrikeMs ? .5f : ms < stands ? .9f : .45f) * Part(ms / 30) * (1 - leaves), tint);
             }
             if (ms >= steps.StrikeMs && hasFigure) Figure(over, ms, comes, stays, leaves, steps, isWide, isSuper, isStill, tint, layout);
 
@@ -184,11 +184,11 @@ namespace Game.Impact
             var comes = Settle((ms - steps.StrikeMs) / Math.Max(1, steps.NameMs - steps.StrikeMs));
             var alpha = Part((ms - (steps.StrikeMs / 2f)) / 60) * solid;
             if (alpha <= 0) return;
-            if (hasBand) HitShow.Put(ref over[BandAt], ImpactPicture.Square, middle, y, layout.Width, BandHeight, 0, .94f * alpha, Dark);
+            if (hasBand) HitShow.Put(ref over[BandAt], ImpactPicture.Bar, middle, y, layout.Width, BandHeight, 0, .96f * alpha, Dark);
             var lands = (ms - steps.StrikeMs) / Math.Max(1, steps.NameMs - steps.StrikeMs);
             var blow = (float)Math.Sin(Part((lands - LandsAt) / (1 - LandsAt)) * Math.PI);
             if (hasBand) HitShow.Put(ref over[ShineAt], ImpactPicture.Glow, middle, y, layout.Width * .9f * comes, BandHeight, 0, .42f * alpha, tint);
-            for (var i = 0; i < 2; i++) HitShow.Put(ref over[LineAt + i], ImpactPicture.Square, middle, y + ((i - .5f) * BandHeight), layout.Width * comes, 4 + (8 * blow), 0, alpha, tint);
+            for (var i = 0; i < 2; i++) HitShow.Put(ref over[LineAt + i], ImpactPicture.Glow, middle, y + ((i - .5f) * BandHeight), layout.Width * 1.3f * comes, 12 + (16 * blow), 0, alpha, tint);
             // So large that it weighs, and the longest one still begins on the glass.
             const float large = .42f;
             // Each step says its name louder than the last.
@@ -198,8 +198,8 @@ namespace Game.Impact
             var slides = level == ActionSlot.Arts ? 420 : 0;
             (name.X, name.Y, name.Scale, name.Alpha) = (middle - (slides * (1 - comes)), y, rests * (1 + (large * (1 - (falls * falls))) - (Gives * blow)), alpha);
             (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - (Plate / 2) + 1, level == ActionSlot.Arts ? 1 : level == ActionSlot.TrueArts ? 1.2f : 1.4f, alpha * Part((comes - .8f) / .2f));
-            // The small word stands on a plate that sits on the bar: on belts and buttons nobody reads it.
-            if (hasBand) HitShow.Put(ref over[PlateAt], ImpactPicture.Square, middle, levelWord.Y, level == ActionSlot.Arts ? 130 : level == ActionSlot.TrueArts ? 230 : 300, Plate, 0, .94f * levelWord.Alpha, Dark);
+            // Behind the small word it is dark, and soft to its sides: on belts and buttons nobody reads it, and a plate with edges looks like a piece that was cut out of the hero.
+            if (hasBand) HitShow.Put(ref over[PlateAt], ImpactPicture.Glow, middle, levelWord.Y + (Plate * .3f), (level == ActionSlot.Arts ? 130 : level == ActionSlot.TrueArts ? 230 : 300) * 2.6f, Plate * 3, 0, .94f * levelWord.Alpha, Dark);
         }
 
         internal static float Fraction(float value) => value - (float)Math.Floor(value);

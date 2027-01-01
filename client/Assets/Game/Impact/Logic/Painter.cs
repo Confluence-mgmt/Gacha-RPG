@@ -40,6 +40,7 @@ namespace Game.Impact
             ImpactPicture.Rush => (32, RushRows),
             ImpactPicture.PanelLines => (128, 512),
             ImpactPicture.Rays => (512, 512),
+            ImpactPicture.Bar => (256, 64),
             _ => (384, 384),
         };
 
@@ -52,9 +53,11 @@ namespace Game.Impact
                 case ImpactPicture.Glow: return (1, Smooth(1 - far));
                 case ImpactPicture.Disc: return (1, Soft(.94f - far, .05f));
                 case ImpactPicture.Spark:
-                    // A thin drop, its head on the right.
-                    var thick = .9f * (float)Math.Sqrt(Part((x + 1) / 1.7f)) * (x > .7f ? (float)Math.Sqrt(Part((.95f - x) / .25f)) : 1);
-                    return (1, Part((x + 1) / 1.2f) * Soft(thick - Math.Abs(y) - .06f, .25f));
+                    // A line of light, its head on the right: thin at both ends, and soft to its sides, or a long one looks like a bar that was forgotten there.
+                    var thick = .95f * (float)Math.Sqrt(Part((x + 1) / 1.5f)) * (x > .5f ? (float)Math.Sqrt(Part((.97f - x) / .47f)) : 1);
+                    var aside = thick <= 0 ? 1 : Part(Math.Abs(y) / thick);
+                    var tail = Part((x + 1) / 1.5f);
+                    return (1, tail * tail * (1 - (aside * aside)) * (1 - (aside * aside)));
                 case ImpactPicture.Shard: return (.75f + (.25f * y), Soft(Math.Min(Math.Min(.8f - x - (.5f * y), .85f + x - (.2f * y)), Math.Min(.8f - y + (.2f * x), .8f + y)), .08f));
                 case ImpactPicture.Burst:
                     // Nine points of three lengths round a full middle.
@@ -73,6 +76,7 @@ namespace Game.Impact
                 case ImpactPicture.Rush: return (Lines(x, y), 1);
                 case ImpactPicture.PanelLines: return (1, LinesOfPanel(x, y));
                 case ImpactPicture.Rays: return (1, Ray(x, y, far));
+                case ImpactPicture.Bar: return (1, Bar(x, y));
                 case ImpactPicture.FigureBody: return Body(x, y);
                 default: return Front(x, y);
             }
@@ -117,6 +121,15 @@ namespace Game.Impact
                 }
             }
             return rows;
+        }
+
+        private static float Bar(float x, float y)
+        {
+            const int strokes = 16;
+            var line = Math.Min(strokes - 1, (int)((y + 1) / 2 * strokes));
+            // Each stroke of the brush ends somewhere else, and toward the ends the field comes through between them.
+            float far = Math.Abs(x), ends = .7f + (.3f * Chance(line, x < 0 ? 5 : 6)), runs = 1 - (Smooth((far - ends + .35f) / .35f) * .75f);
+            return runs * (1 - (.12f * Chance(line, 7)));
         }
 
         private static float Lines(float x, float y)
