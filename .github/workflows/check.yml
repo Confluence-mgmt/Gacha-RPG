@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 60
+          fetch-depth: 300 # with the commit of the last daily run
           filter: blob:none
       - id: need
         env:

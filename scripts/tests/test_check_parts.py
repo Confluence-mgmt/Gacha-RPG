@@ -334,6 +334,8 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             self.assertNotIn(word, workflow)
         part, last = self.jobs()["part"], self.jobs()["check"]
         self.assertEqual(["bash scripts/check.sh ${{ matrix.part }}"], re.findall(r"run: (.*check\.sh.*)", part))
+        # Without this step a part could read notes that main does not check again (T-256).
+        self.assertEqual(["bash scripts/setup.sh; fi", "python3 -I scripts/proof.py hide ${{ matrix.part }}", "bash scripts/check.sh ${{ matrix.part }}"], [one.split("then ")[-1] for one in re.findall(r"run: (.*)", part)])
         self.assertEqual(1, len(re.findall(r"(?m)^ *(- )?if:", part)), "the one that test_only_a_plan_that_ended_well_can_leave_parts_out works out")
         self.assertIn("    needs: [plan, part, notes]\n    if: always()\n", last)
         self.assertEqual(1, len(re.findall(r"run:", last)))

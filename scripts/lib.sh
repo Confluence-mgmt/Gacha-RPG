@@ -104,21 +104,32 @@ guard_pr() {
   fi
 }
 
-# check_state <commit> [--main]: green | red <job:id ...> | pending <how far> | none. What counts as green: scripts/proof.py.
+# check_state <commit> [--main]: green | red <job:id ...> | pending <how far> | lost | none. What counts as green: scripts/proof.py.
 check_state() {
   if [ "$CHECK" = check ]; then python3 -I "$LIB/proof.py" state "$REPO" "$@"
   else python3 -I "$LIB/proof.py" state "$REPO" "$1" --job "$CHECK"; fi
 }
-# ask_check <commit> <branch>: starts the full check of the newest commit of a branch, once (T-256). A push starts it only on main.
+# ask_check <commit> <branch>: starts the full check of the newest commit of a branch, once (T-256), and once more when GitHub lost the first.
+# A push starts it only on main.
 ask_check() {
   local flow runs tip
   flow=$(git show "$1:.github/workflows/check.yml" 2>/dev/null) || return 0
   grep '^  workflow_dispatch:' <<< "$flow" >/dev/null || return 0 # a branch from before T-256: its push has started it
   runs=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?head_sha=$1&per_page=1" --jq .total_count) || die 3 "GitHub does not say whether ${1:0:9} has a check."
-  [ "$runs" = 0 ] || return 0
+  if [ "$runs" != 0 ]; then
+    [ "$runs" = 1 ] && [ "$(check_state "$1" 2>/dev/null)" = lost ] || return 0
+    say "the check of ${1:0:9} was cancelled or lost. That says nothing about the change, so it is asked for once more"
+  fi
   tip=$(git ls-remote origin "refs/heads/$2" | cut -f1)
   [ "$tip" = "$1" ] || die 2 "$2 is not at ${1:0:9} any more. Somebody pushed just now."
   gh api -X POST "repos/$REPO/actions/workflows/check.yml/dispatches" -f "ref=$2" >/dev/null || die 3 "GitHub did not start the check of ${1:0:9}."
+}
+# full_check <commit> <branch>: asks for it and waits. 0 green, 1 red, 3 no answer.
+full_check() {
+  local code=0
+  ask_check "$1" "$2"; wait_check "$1" || code=$?
+  if [ $code = 3 ] && [ "$STATE" = lost ]; then code=0; ask_check "$1" "$2"; wait_check "$1" || code=$?; fi
+  return $code
 }
 # GitHub starts no check for a push whose newest commit says one of these. Main must never have one.
 # https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs
@@ -127,11 +138,13 @@ no_skip_words() {
 }
 # wait_check <commit> [--main]: 0 green, 1 red, 3 no answer. STATE holds the last word. What stands in GitHub's queue is waited for.
 wait_check() {
-  local i told=''
+  local i told='' lost=0
   STATE=none
   for ((i = 0; i < FAR; i++)); do
     STATE=$(check_state "$@" 2>/dev/null) || STATE=unreachable
-    case "$STATE" in green) return 0 ;; red*) return 1 ;; pending*) ;; *) [ "$i" -lt "$TRIES" ] || return 3 ;; esac
+    case "$STATE" in green) return 0 ;; red*) return 1 ;; pending*) ;;
+      lost) lost=$((lost + 1)); [ $lost -lt 5 ] || return 3 ;; # a new run needs a moment until GitHub shows it
+      *) [ "$i" -lt "$TRIES" ] || return 3 ;; esac
     if [ "$STATE" != "$told" ] && [ $((i % 40)) = 39 ]; then say "${1:0:9}: $STATE"; told=$STATE; fi # seldom: each line is read
     sleep "$POLL"
   done
@@ -141,6 +154,7 @@ wait_check() {
 no_answer() {
   case "$STATE" in
     pending*) die 3 "${1:0:9} is still in the queue: ${STATE#pending }. Nothing is wrong, GitHub has no free machine. Run this again, it goes on waiting." ;;
+    lost) die 3 "the check of ${1:0:9} was cancelled or lost, more than once or by a newer one. It is neither red nor green. Look at GitHub, then run this again." ;;
     *) die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?" ;;
   esac
 }

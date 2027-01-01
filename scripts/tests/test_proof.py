@@ -1,5 +1,5 @@
 """Main repeats nothing that is proved for the same files, and everything else (T-256). Each planted fault must lead to the full check."""
-import importlib.util, io, contextlib, os, re, subprocess, sys, tempfile, unittest
+import datetime, importlib.util, io, contextlib, os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +27,7 @@ class ProofTests(unittest.TestCase):
         self.write(**{"code.txt": "two\n"})
         self.head = self.commit("change")
         self.run_of(self.head)
+        self.daily = self.run_of(self.first, branch="main", event="schedule")
         self.git("switch", "-q", "main")
         self.git("merge", "-q", "--no-ff", "-m", "merge", "change")
         self.merged = self.git("rev-parse", "HEAD").strip()
@@ -45,12 +46,14 @@ class ProofTests(unittest.TestCase):
         self.git("add", "-A"); self.git("commit", "-q", "--allow-empty", "-m", said)
         return self.git("rev-parse", "HEAD").strip()
 
-    def run_of(self, commit, jobs=None, branch="change", **other):
-        id = len(self.runs) + 1
-        self.runs.append({"id": id, "head_sha": commit, "head_branch": branch, "path": ".github/workflows/check.yml", "event": "workflow_dispatch", "run_attempt": 1,
+    def run_of(self, commit, jobs=None, branch="change", hours=0, **other):
+        self.made = getattr(self, "made", 0) + 1  # each is a second younger than the one before
+        id = self.made
+        created = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours, seconds=1000 - id)
+        self.runs.append({"id": id, "head_sha": commit, "head_branch": branch, "path": ".github/workflows/check.yml", "event": "workflow_dispatch", "run_attempt": 1, "created_at": created.strftime("%Y-%m-%dT%H:%M:%SZ"),
                           "status": "completed", "conclusion": "success", "repository": {"full_name": REPO}, "head_repository": {"full_name": REPO}, **other})
         ends = {**dict.fromkeys(PARTS, "success"), **(jobs or {})}
-        self.jobs[id] = [{"id": n, "name": name, "head_sha": commit, "status": "completed" if end else "queued", "conclusion": end}
+        self.jobs[id] = [{"id": n, "name": name, "head_sha": commit, "status": "completed" if end else "queued", "conclusion": end, "details_url": f"https://github.com/x/actions/runs/{id}/job/1"}
                          for n, (name, end) in enumerate({**ends, "check": "success"}.items()) if end != "missing"]
         return self.runs[-1]
 
@@ -136,15 +139,15 @@ class ProofTests(unittest.TestCase):
         self.assertEqual("need=nothing\n", self.need(), self.why)
         for how, fault in faults.items():
             with self.subTest(how=how):
-                self.runs, self.jobs = [], {}
+                self.runs, self.jobs = [self.daily], {self.daily["id"]: self.jobs[self.daily["id"]]}
                 run = self.run_of(self.head, **fault)
                 if how == "of another commit": self.jobs[run["id"]] = [{**job, "head_sha": "0" * 40} for job in self.jobs[run["id"]]]
                 real = self.api
-                self.proof.api = lambda path: {"workflow_runs": list(self.runs)} if "head_sha=" in path else real(path)  # even if GitHub gave too much
+                self.proof.api = lambda path: {"workflow_runs": [run]} if "head_sha=" in path else real(path)  # even if GitHub gave too much
                 self.assertEqual("need=all\n", self.need(), self.why)
 
     def test_parts_of_two_runs_are_no_whole(self):
-        self.runs, self.jobs = [], {}
+        self.runs = [self.daily]
         self.run_of(self.head, {"part art": "failure"}, conclusion=None, status="in_progress")
         self.run_of(self.head, {"part rules": "failure"}, conclusion=None, status="in_progress")
         self.assertEqual("need=all\n", self.need())
@@ -165,17 +168,43 @@ class ProofTests(unittest.TestCase):
         for env in ({"GITHUB_EVENT_NAME": "schedule"}, {"GITHUB_EVENT_NAME": "workflow_dispatch"}, {"GITHUB_REF": "refs/heads/change"}, {"GITHUB_SHA": "0" * 40}):
             self.assertEqual("need=all\n", self.need(**env), env)
 
-    def test_after_a_red_full_run_of_main_nothing_is_taken_over(self):
-        """The daily run is there to find a gap in this very logic."""
-        for event in ("schedule", "workflow_dispatch"):
-            self.run_of(self.first, branch="main", event=event, conclusion="failure")
+    def test_after_a_red_run_of_main_nothing_is_taken_over(self):
+        """The daily run is there to find a gap in this very logic. Only a later green run of all parts ends it, whoever started that."""
+        for event in ("schedule", "workflow_dispatch", "push"):
+            self.run_of(self.first, {"part art": "failure"}, branch="main", event=event, conclusion="failure")
             self.assertEqual("need=all\n", self.need())
-            self.run_of(self.first, branch="main", event=event, conclusion="cancelled")
+            self.assertIn("was red", self.why)
+            self.run_of(self.first, {"part art": "cancelled"}, branch="main", event=event, conclusion="cancelled")
             self.assertEqual("need=all\n", self.need(), "a cancelled one says nothing")
-            self.run_of(self.first, branch="main", event=event)
-            self.assertEqual("need=nothing\n", self.need())
-            self.run_of(self.first, branch="main", event=event, conclusion="cancelled")
+            self.run_of(self.first, {one: "missing" for one in PARTS}, branch="main", event="push")
+            self.assertEqual("need=all\n", self.need(), "one that leaned on a proof says nothing either")
+            self.run_of(self.first, branch="main", event="push")
+            self.assertEqual("need=nothing\n", self.need(), self.why)
+            self.run_of(self.first, {"part art": "cancelled"}, branch="main", event=event, conclusion="cancelled")
             self.assertEqual("need=nothing\n", self.need(), "nor does it take anything away")
+
+    def test_a_cancelled_run_with_a_red_part_is_red(self):
+        self.run_of(self.first, {"part art": "failure", "part rules": "cancelled"}, branch="main", event="push", conclusion="cancelled")
+        self.assertEqual("need=all\n", self.need())
+
+    def test_a_red_run_beside_a_green_one_of_the_same_commit(self):
+        for order in (1, -1):
+            self.runs = [self.daily, *[self.run_of(self.head), self.run_of(self.head, {"part art": "failure"}, conclusion="failure")][::order]]
+            self.assertEqual("need=all\n", self.need())
+            self.assertRegex(self.proof.state(REPO, self.head), "^red part-art:")
+
+    def test_without_a_young_run_of_all_parts_everything_runs(self):
+        """GitHub leaves out a daily run now and then, and stops them all in a repo that is quiet for long."""
+        for hours, answer in ((49, "nothing"), (51, "all")):
+            self.runs = [self.runs[0]]
+            self.run_of(self.first, branch="main", event="schedule", hours=hours)
+            self.assertEqual(f"need={answer}\n", self.need(), self.why)
+        self.run_of(self.first, {one: "missing" for one in PARTS}, branch="main", event="push")
+        self.assertEqual("need=all\n", self.need(), "a run that leaned on a proof renews nothing")
+        self.runs = [self.runs[0]]
+        self.assertEqual("need=all\n", self.need(), "never one at all")
+        self.run_of(self.first, branch="main", event="push", run_attempt=2)
+        self.assertEqual("need=all\n", self.need(), "green only when it ran again")
 
     def test_a_full_run_of_main_is_a_proof_too(self):
         self.runs, self.jobs = [], {}
@@ -183,8 +212,15 @@ class ProofTests(unittest.TestCase):
         self.write(**{"PROGRESS.md": "x"}); self.commit("notes")
         self.assertEqual("need=notes\n", self.need(), self.why)
 
+    def test_lost_is_neither_red_nor_green(self):
+        for fault, word in ((dict(jobs={"part art": "cancelled", "check": "failure"}, conclusion="cancelled"), "lost"), (dict(jobs={"part art": "cancelled", "part rules": "failure"}, conclusion="failure"), "red part-rules"),
+                            (dict(jobs={"part art": "timed_out"}, conclusion="failure"), "red part-art"), (dict(conclusion="startup_failure"), "red check:0")):
+            self.runs = []
+            self.run_of(self.head, **fault)
+            self.assertRegex(self.proof.state(REPO, self.head), "^" + word)
+
     def test_it_does_not_ask_for_ever(self):
-        self.runs, self.jobs = [], {}
+        self.runs = [self.daily]
         for i in range(50): self.write(**{"PROGRESS.md": str(i)}); self.commit("notes")
         self.asked.clear()
         self.assertEqual("need=all\n", self.need())
@@ -195,14 +231,14 @@ class ProofTests(unittest.TestCase):
     def test_main_is_green_by_what_it_took_over_and_a_branch_is_not(self):
         self.run_of(self.merged, {one: "missing" for one in PARTS}, branch="main", event="push")
         self.assertEqual("green", self.proof.state(REPO, self.merged, main=True))
-        self.assertEqual("none", self.proof.state(REPO, self.merged))
+        self.assertEqual("lost", self.proof.state(REPO, self.merged), "it says nothing about the parts")
 
     def test_a_job_of_another_workflow(self):
         other = [{"id": 1, "name": name, "status": "completed", "conclusion": "success"} for name in [*PARTS, "check"]]
-        self.checks[self.first] = other
-        self.assertEqual(["none", "none"], [self.proof.state(REPO, self.first, main=one) for one in (False, True)])
-        self.checks[self.first] = [{"id": 1, "name": "remote", "status": "completed", "conclusion": "success"}]
-        self.assertEqual(["green", "none"], [self.proof.state(REPO, self.first, job=one) for one in ("remote", "check")])
+        self.checks[self.merged] = other
+        self.assertEqual(["none", "none"], [self.proof.state(REPO, self.merged, main=one) for one in (False, True)])
+        self.checks[self.merged] = [{"id": 1, "name": "remote", "status": "completed", "conclusion": "success"}]
+        self.assertEqual(["green", "none"], [self.proof.state(REPO, self.merged, job=one) for one in ("remote", "check")])
 
     def test_hidden_notes(self):
         self.proof.os = type("os", (), {"environ": {"GITHUB_ACTIONS": "true"}, "remove": lambda name: (self.work / name).unlink()})

@@ -4,7 +4,7 @@
 # They go in from left to right. GitHub then marks each of them as merged. No work folder is touched.
 # Red? It says which parts, and which changes touch them, and tries each half alone under a new name, until the guilty one is out. The good ones
 # go in. What was red once is never checked again in the hope of green. This can take hours: run it in the background.
-# Exit: 0 all are on main, 1 at least one was left out because it is red, 2 refused, 3 no answer.
+# Exit: 0 all are on main, 1 at least one was left out because it is red, 2 refused, 3 no answer, 4 main itself is not green: the train stops.
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -19,8 +19,8 @@ landed=''; guilty=''; reds=''
 trap '[ -z "$landed$guilty" ] || say "so far on $MAIN:${landed:- none}. Left out as red:${guilty:- none}"' EXIT
 
 # A fault here costs players their things or breaks every later check, so such a change has a green full check of its own before its review.
-RISKY='^server/Game\.Server/(Wallet|Summon|DirectPulls|Account|Link|LoginDesk|Privacy|Purchase|Refunds|Store|Packs|Shops|Migrations|Data)|^(shared|sim|scripts|\.github)/'
-files_of() { git diff --name-only "origin/$MAIN...$1"; } # of one change
+RISKY='^server/Game\.Server/(Wallet|Summon|DirectPulls|Account|Link|LoginDesk|Privacy|Purchase|Refunds|Selling|Store|Packs|Shops|Migrations|Data)|^(shared|sim|scripts|\.github)/'
+files_of() { git diff --no-renames --name-only "origin/$MAIN...$1"; } # of one change
 seen=' '
 for item in "$@"; do
   [[ "$item" =~ ^[0-9]+:[0-9a-f]{7,40}$ ]] || die 2 "'$item' is not <number>:<approved commit>."
@@ -85,7 +85,7 @@ land() {
   if known_red "$GROUP"; then say "$name:${LIST%,}: the same files were red before, so they are not checked again"; code=1
   elif [ $# = 1 ]; then
     n=${1%%:*}; bash "$here/merge-pr.sh" "$n" "${1#*:}" || code=$?
-    [ $code -le 1 ] || exit $code
+    case $code in 0 | 1 | 4) ;; *) exit $code ;; esac
     if [ $code = 1 ]; then read_pr "$n"; fetch_all; reds="$reds $PR_HEAD"; fi
   else
     branch="${KIT_PREFIX:-claude/}group-$name"
@@ -96,19 +96,20 @@ land() {
       || die 3 "could not open the pull request for $branch."
     say "the group is #$pr:${LIST%,}"
     bash "$here/merge-pr.sh" "$pr" "$GROUP" || code=$?
-    [ $code -le 1 ] || exit $code
+    case $code in 0 | 1 | 4) ;; *) exit $code ;; esac
     if [ $code = 1 ]; then
       read_pr "$pr"; fetch_all; reds="$reds $PR_HEAD"
       if STATE=$(check_state "$PR_HEAD"); then who_touches "$STATE" "$@"; fi
       gh api -X PATCH "repos/$REPO/pulls/$pr" -f state=closed --jq .state >/dev/null || say "#$pr could not be closed. It is red and of no more use."
     fi
   fi
-  if [ $code = 0 ]; then
+  if [ $code = 0 ] || [ $code = 4 ]; then
     fetch_all
     for item in $HEADS; do
       git merge-base --is-ancestor "${item#*:}" "origin/$MAIN" || die 3 "#${item%%:*} is NOT on $MAIN. Look before you go on."
       landed="$landed #${item%%:*}"
     done
+    [ $code = 0 ] || die 4 "the train stops: $MAIN is not green with$landed on it. Repairing $MAIN is the first job now."
     return 0
   fi
   if [ $# = 1 ]; then guilty="$guilty #${1%%:*}"; return 1; fi
