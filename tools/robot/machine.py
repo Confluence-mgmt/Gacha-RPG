@@ -106,6 +106,8 @@ class Machine:
     def app(self, game, pictures, film):
         """Starts it, and gives its lines: the one for orders, and for a film the one for pictures and the one for sound."""
         self.home.mkdir()
+        # Mono names these folders and does not make them, and then the app has nowhere to keep its key.
+        for place in ("config", "data", "cache", ".local/share", ".config"): (self.home / place).mkdir(parents=True)
         env = {**self.env, "HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home / "config"), "XDG_DATA_HOME": str(self.home / "data"), "XDG_CACHE_HOME": str(self.home / "cache")}
         with socket.create_server(("127.0.0.1", 0)) as door:
             door.settimeout(0.5)
