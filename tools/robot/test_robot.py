@@ -64,6 +64,17 @@ class CheckGame(unittest.TestCase):
         mail = PROGRAM + MAIL.encode()
         self.assertIn("STOPPED", self.look(game(**{"UnityPlayer.so": mail}), unity={"a/UnityPlayer.so": mail})[0], "the login never is")
 
+    def test_points_of_a_picture_are_no_password(self):
+        """That rule is content with any four signs behind its word, and among so many colors they come up by themselves. Everything else still counts there."""
+        chance = b"\1\2p" + b"Wd" + b"=" + b"Lk~aZ\1\2"
+        for name in ("game_Data/resources.assets.resS", "game_Data/sharedassets0.resource"):
+            with self.subTest(name):
+                said, out = self.look(game(**{name: chance}))
+                self.assertIn("let through, only points", said); self.assertIn(name, out); self.assertNotIn("Lk~aZ", said)
+                for what in (KEY, MAIL.encode(), test_phone.SERIAL.encode()): self.assertIn("STOPPED", self.look(game(**{name: chance + what + b"\0"}))[0])
+        for name in ("game_Data/resources.assets", "game_Data/level0", "game_Data/Managed/Game.Boot.dll", "game_Data/StreamingAssets/a.resS.json"):
+            with self.subTest(name): self.assertIn("STOPPED", self.look(game(**{name: chance}))[0])
+
     def test_it_has_to_be_the_app(self):
         for gone in game():
             with self.subTest(gone):

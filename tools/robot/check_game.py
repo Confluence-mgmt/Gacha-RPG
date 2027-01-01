@@ -15,6 +15,10 @@ GAME, DATA = "game.x86_64", "game_Data"
 NATIVE = "libCysharp.Net.Http.YetAnotherHttpHandler.Native.so"  # without it the app talks to nobody
 # Unity itself says so in their names: what Burst and the symbols leave beside the app is for whoever builds it.
 LEFT = re.compile(r"DoNotShip|ButDontShipItWithYourGame")
+# Here Unity puts the points of pictures and the sound, and never a text: those lie in the .assets files beside them. Among hundreds of MB of colors the three letters, the sign and four more that
+# make a find for it come up by themselves: the first real app was stopped for that (run 53118222194), and the points of our public picture banner_c1_1.png are such a place. So this one rule, which is
+# content with any four signs, says nothing there. All the others, which know the form of a key, still count, and so does the login, which is looked for byte by byte.
+POINTS = re.compile(r"^[^ ]+\.(?:resS|resource), line \d+: password-value: ")
 X86_64 = 62  # e_machine of ELF
 
 
@@ -62,7 +66,10 @@ def main(folder, target, env):
         files = read(folder)
         inside = [one for name, data in files for one in check_app.contents(name, data)]
         # What is unknown about a find is said like in the other check. Nothing is let through here but Unity's own files.
-        found = list(faults(files)) + check_app.keys(inside, env, own, unitys(files, Path(env["UNITY_ROOT"]) / "Editor/Data/PlaybackEngines/LinuxStandaloneSupport"))
+        said = check_app.keys(inside, env, own, unitys(files, Path(env["UNITY_ROOT"]) / "Editor/Data/PlaybackEngines/LinuxStandaloneSupport"))
+        for one in said:
+            if POINTS.match(one): say(f"let through, only points of pictures or sound: {one}")
+        found = list(faults(files)) + [one for one in said if not POINTS.match(one)]
     except check_app.Fault as fault: files, found = [], [str(fault)]
     for fault in found[:40]: say(fault)
     if len(found) > 40: say(f"{len(found) - 40} more")

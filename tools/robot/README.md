@@ -79,6 +79,7 @@ A file beside `first_session.py` with `play(p)`, and `--script <its name>`. `p.t
   [release list](https://services.api.unity.com/unity/editor/release/v1/releases?version=6000.3.31f1&platform=LINUX) offers only IL2CPP and the server kind as extra parts, and we take neither. So there are no new terms to accept.
 - **How it signs in:** by the scripts, the guard and the queue of `phone.yml`, word for word (`RobotJobTests`). A refused sign-in in one of the three jobs stops them all: `client/README.md`.
 - **The search for keys:** `check_game.py` reads every file with the search of `tools/phone/check_app.py` before anything is handed over. Only a file that is byte for byte one of Unity's own may hold what looks like a key. The login is looked for in those too.
+  In the files with the points of pictures and the sound (`.resS`, `.resource`) the rule `password-value` says nothing: it is content with any four signs behind its word, and among hundreds of MB of colors that comes up by itself (the points of `banner_c1_1.png` are such a place). The log names each such find.
 
 ## What is different from the app on a phone
 
