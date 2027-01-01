@@ -265,4 +265,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-257 | Real sound for the first ten minutes | serial | none | merged |
 | T-258 | An Arts answers at once and owns the glass | serial | T-217, T-221 | in flight |
 | T-259 | Every hero really moves | serial | T-258 | merged |
+| T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | in flight |
 | T-266 | The first ten minutes without what a player trips over | serial | T-254 | in flight |

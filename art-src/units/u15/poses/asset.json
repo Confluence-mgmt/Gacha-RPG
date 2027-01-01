@@ -1,0 +1,82 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u15",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "back": {
+   "from": "art-src/units/u15/still/motion_back/level-0-2/generated.png",
+   "sha256": "b7eab2eacd7139c03404949959318a822197053d85c7493259ea35d1a3e576fe",
+   "file_sha256": "d0db4f83c35443237eeddf1d40cc9f80c96d9f12a73d9c187ac86a15f81cebe4",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 198 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 11 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 10 between row 174 and 212"
+  },
+  "wide": {
+   "from": "art-src/units/u15/still/motion_wide/level-0-1/generated.png",
+   "sha256": "4dfbc8e61ff17d55ac8e7efcdd61289cfed5a5310ba3a73ad08f0b4946fdaf17",
+   "file_sha256": "cd932451f3eca23cd806343c12d550c385f30636844fd16b6703260963b5612c",
+   "cell": [
+    8.001,
+    8.016
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 147 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "deep": {
+   "from": "art-src/units/u15/still/motion_deep/level-0-1/generated.png",
+   "sha256": "6a0c66dd55c6249c18667a67114492d92521fb65406cad032bcde43169217b9b",
+   "file_sha256": "cec62cba88ee366de4701146490bf132d03c755b68d9b9d22104b595f9b961e1",
+   "cell": [
+    8.004,
+    8.17
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 129 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
+    "4 more parts stick out than in the still. Count arms and legs",
+    "the feet were 17 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "erased": "[[116, 70, 131, 86]], boxes in the drawing: the stump of the pole that stuck out above her hat"
+  },
+  "struck": {
+   "from": "art-src/units/u15/still/motion_struck/level-0-1/generated.png",
+   "sha256": "8c5e4b92b24aafda0e5a09ee1750388aeae5c5810cbda676c7561d2831537aa5",
+   "file_sha256": "240e53771545cd4b52b174c171dc43e94beacad473876cbe093d0ad0c169b86b",
+   "cell": [
+    8.533,
+    8.534
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 150 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
+    "the picture has 240 x 240 cells, the still was sent with 256 x 256. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still"
+   ],
+   "size": "Six in a hundred smaller than the still, held side by side: the lantern is 14.5 squares wide and not 15.5. It is seen for four pictures of a blow she takes, and a smaller fault than the 12 in a hundred that docs/MOTION.md took for a fall."
+  }
+ }
+}
