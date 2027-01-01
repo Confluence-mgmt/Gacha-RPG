@@ -11,3 +11,5 @@ done
 SOUND_MUSIC="$out/music" SOUND_OUT="$out" dotnet test "$here/../../client/Dotnet/Tests" --nologo -v q --filter "FullyQualifiedName~FightMixTests.TheFightGoesToItsEnd"
 python3 "$here/menus.py" "$out"
 ffmpeg -hide_banner -nostats -i "$out/fight.wav" -af ebur128=peak=true -f null - 2>&1 | grep -E "^ +(I|LRA|Peak):"
+# CI measures the mix without the music, which it cannot unpack. Here it is measured with it.
+SOUND_MUSIC="$out/music" dotnet test "$here/../../client/Dotnet/Tests" --nologo --no-build -v q --filter "FullyQualifiedName~FightMixTests"

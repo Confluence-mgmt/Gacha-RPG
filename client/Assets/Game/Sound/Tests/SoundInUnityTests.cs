@@ -16,7 +16,8 @@ namespace Game.Audio.Tests
             var keeper = Object.FindAnyObjectByType<SoundKeeper>();
             Assert.IsNotNull(keeper, "it is there from the start of the app");
             Assert.IsNotNull(keeper.GetComponent<AudioListener>());
-            bool Has() => keeper.GetComponents<AudioSource>().Any(s => s.clip != null && s.clip.name.StartsWith("claim", System.StringComparison.Ordinal)); // one of its versions
+            Assert.IsEmpty(keeper.GetComponents<AudioSource>(), "a voice beside the limiter has one of its own");
+            bool Has() => keeper.GetComponentsInChildren<AudioSource>().Any(s => s.clip != null && s.clip.name.StartsWith("claim", System.StringComparison.Ordinal)); // one of its versions
             var end = Time.realtimeSinceStartup + 20;
             while (!Has() && Time.realtimeSinceStartup < end)
             {
@@ -41,8 +42,8 @@ namespace Game.Audio.Tests
             Cues.Play(Track.Home);
             var keeper = Object.FindAnyObjectByType<SoundKeeper>();
             var end = Time.realtimeSinceStartup + 20;
-            while (!keeper.GetComponents<AudioSource>().Any(s => s.clip != null && s.clip.name == "home") && Time.realtimeSinceStartup < end) yield return null;
-            Assert.IsTrue(keeper.GetComponents<AudioSource>().Any(s => s.clip != null && s.clip.name == "home"));
+            while (!keeper.GetComponentsInChildren<AudioSource>().Any(s => s.clip != null && s.clip.name == "home") && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsTrue(keeper.GetComponentsInChildren<AudioSource>().Any(s => s.clip != null && s.clip.name == "home"));
             for (var i = 0; i < 30; i++) yield return null;
         }
     }

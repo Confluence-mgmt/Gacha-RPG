@@ -92,6 +92,77 @@ namespace Game.Audio.Tests
         public static float Peak(IEnumerable<float> wave) => wave.Max(Math.Abs);
         public static float Peak(Wave wave) => Math.Max(Peak(wave.Left), Peak(wave.Right));
 
+        /// <summary>The highest place of the wave between its numbers too (ITU-R BS.1770-4, annex 2), which is where a phone really goes: four places for each number. 1 is full.</summary>
+        public static float TruePeak(float[] wave)
+        {
+            const int reach = 12;
+            var steps = new double[3][];
+            for (var q = 1; q < 4; q++)
+            {
+                steps[q - 1] = new double[2 * reach];
+                for (var i = 0; i < 2 * reach; i++)
+                {
+                    var away = Math.PI * (i - reach + 1 - (q / 4.0));
+                    steps[q - 1][i] = Math.Sin(away) / away * (.5 + (.5 * Math.Cos(away / reach)));
+                }
+            }
+            double most = Peak(wave);
+            // Between two soft numbers it goes nowhere near.
+            var counts = most * .6;
+            for (var n = reach; n + reach < wave.Length; n++)
+            {
+                if (Math.Abs(wave[n]) < counts && Math.Abs(wave[n + 1]) < counts) continue;
+                foreach (var step in steps)
+                {
+                    double sum = 0;
+                    for (var i = 0; i < 2 * reach; i++) sum += step[i] * wave[n - reach + 1 + i];
+                    most = Math.Max(most, Math.Abs(sum));
+                }
+            }
+            return (float)most;
+        }
+
+        /// <summary>
+        /// How much of a sound is a bell, 0 to 1: what sounds on in eight fixed heights at most, in the 340 ms that begin 60 ms after its loudest moment, against all of it. Without what lies under 600 Hz:
+        /// a deep blow is one wave too, and no bell. Bells of .6 to 2 seconds have .25 to .6; a splash, a sword, a coin in a hand less than .1.
+        /// </summary>
+        public static double Rings(float[] wave)
+        {
+            const int window = 16_384, line = 4;
+            var high = Above(wave, 600);
+            var sums = new double[high.Length + 1];
+            for (var i = 0; i < high.Length; i++) sums[i + 1] = sums[i] + (high[i] * high[i]);
+            var (at, most) = (0, 0.0);
+            for (var i = 0; i + (Wave.Rate / 20) < sums.Length; i++)
+                if (sums[i + (Wave.Rate / 20)] - sums[i] > most) (at, most) = (i, sums[i + (Wave.Rate / 20)] - sums[i]);
+            at += Wave.Rate * 6 / 100;
+            if (at >= high.Length || sums[high.Length] <= 0) return 0;
+            var part = new float[window];
+            for (var i = 0; i < window && at + i < high.Length; i++) part[i] = (float)(high[at + i] * (.5 - (.5 * Math.Cos(2 * Math.PI * i / (window - 1)))));
+            var power = Power(part, out _);
+            double all = power.Sum(), lines = 0;
+            if (all <= 0) return 0;
+            for (var n = 0; n < 8; n++)
+            {
+                var top = Array.IndexOf(power, power.Max());
+                for (var i = Math.Max(0, top - line); i <= Math.Min(power.Length - 1, top + line); i++) (lines, power[i]) = (lines + power[i], 0);
+            }
+            return lines / all * (sums[Math.Min(high.Length, at + window)] - sums[at]) / sums[high.Length];
+        }
+
+        private static double[] Above(float[] wave, double hertz)
+        {
+            var size = 1;
+            while (size < wave.Length) size *= 2;
+            double[] re = new double[size], im = new double[size];
+            for (var i = 0; i < wave.Length; i++) re[i] = wave[i];
+            Turn(re, im);
+            for (var i = 0; i < size; i++)
+                if (Math.Min(i, size - i) * (double)Wave.Rate / size < hertz) (re[i], im[i]) = (0, 0);
+            Turn(im, re); // the way back: the same with both parts changed over
+            return Enumerable.Range(0, wave.Length).Select(i => re[i] / size).ToArray();
+        }
+
         /// <summary>LUFS of the loudest 400 ms, with the silence before and after it.</summary>
         public static float Momentary(Wave wave) => Momentary(wave.Left, wave.Right);
 

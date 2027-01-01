@@ -31,6 +31,7 @@ namespace Game.Client.Tests
             ("first", Cue.Warning, "Warning", "The boss raises his fist"),
             ("rest", Cue.Back, "Back", "One page back, or a box closes"),
             ("rest", Cue.Count, "Counting up", "One step of a number that runs, sixteen in a second at most"),
+            ("rest", Cue.GoldBall, "Gold ball", "It arrives at the card of a hero and feeds his Arts. Some hundred in a fight"),
             ("rest", Cue.Chest, "Chest lands", "One after the other, before they open"),
             ("rest", Cue.Grow, "Growing", "The lights run from the material to the hero"),
             ("rest", Cue.Flash, "Flash", "They arrive"),

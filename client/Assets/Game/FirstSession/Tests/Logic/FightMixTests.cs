@@ -59,7 +59,7 @@ namespace Game.FirstSession.Tests
         [Test]
         public void LoudEnoughAndNeverTooLoud()
         {
-            Assert.LessOrEqual(Math.Max(Meter.Peak(Fight.Left), Meter.Peak(Fight.Right)), .8901f, "one decibel is left");
+            Assert.LessOrEqual(Math.Max(Meter.TruePeak(Fight.Left), Meter.TruePeak(Fight.Right)), .8913f, "one decibel is left, also between two numbers");
             Assert.That(Meter.Whole(Fight.Left, Fight.Right), Is.InRange(-20f, -14f));
             Assert.Greater(Fight.MostTurnedDown, .5f, "the limiter helps, it does not do the work: less than 6 dB");
         }
@@ -108,6 +108,7 @@ namespace Game.FirstSession.Tests
         {
             Assert.IsTrue(Fight.Menu.Any(m => m.Cue == Cue.Swipe));
             Assert.IsTrue(Fight.Menu.Any(m => m.Cue == Cue.ArtsReady));
+            Assert.Greater(Fight.Menu.Count(m => m.Cue == Cue.GoldBall), 10);
             Assert.IsTrue(Fight.Menu.Any(m => m.Cue == Cue.Roar) || Fight.Menu.Any(m => m.Cue == Cue.SkillCalled));
         }
     }

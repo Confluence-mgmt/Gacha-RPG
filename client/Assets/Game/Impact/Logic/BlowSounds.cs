@@ -111,6 +111,7 @@ namespace Game.Impact
         private readonly Func<string, int, float> _lasts;
         private readonly (float Loud, Bus Bus)[] _plays = new (float, Bus)[Voices];
         private double _now;
+        private float _volume;
         private bool _isQuiet;
 
         /// <param name="lasts">How long this version is, in seconds. 0: it is not there (yet).</param>
@@ -120,15 +121,17 @@ namespace Game.Impact
         public bool StopsAll { get; private set; }
 
         /// <summary>Once for each picture, before the sounds of it are taken.</summary>
-        public void Begin(ImpactShow show, float seconds)
+        /// <param name="volume">What the player has set, 0 to 1. At 0 nothing plays, so nobody makes room for it.</param>
+        public void Begin(ImpactShow show, float seconds, float volume)
         {
+            _volume = volume;
             _now += Math.Max(0, seconds) * 1000;
             StopsAll = _isQuiet; // one picture after they went to zero
             if (_isQuiet) _pool.Empty();
             _isQuiet = show.IsQuiet;
             if (_isQuiet)
                 for (var i = 0; i < Voices; i++) _plays[i].Loud = 0;
-            if (show.Rise.IsHush) _mix.Make(Room.Hush);
+            if (show.Rise.IsHush && _volume > 0) _mix.Make(Room.Hush);
         }
 
         /// <summary>The next one that is played, and by which voice. False: that was all.</summary>
@@ -137,6 +140,7 @@ namespace Game.Impact
             voice = -1;
             while (show.TakeSound(out ask))
             {
+                if (!(_volume > 0)) continue;
                 var lasts = _lasts(ask.Family, ask.Version);
                 if (!(lasts > 0)) continue;
                 voice = _pool.Take(BlowSounds.Matters(ask.Sound), BlowSounds.NumberOf(ask.Family), _now, lasts / ask.Pitch * 1000);
@@ -148,9 +152,9 @@ namespace Game.Impact
             return false;
         }
 
-        /// <summary>0 to 1, without what the player has set.</summary>
-        public float Loud(int voice) => _plays[voice].Loud * _mix.Loud(_plays[voice].Bus);
+        /// <summary>0 to 1, with what the player has set.</summary>
+        public float Loud(int voice) => _plays[voice].Loud * _mix.Loud(_plays[voice].Bus) * _volume;
 
-        public float LoudOfTheRise(ImpactShow show) => _isQuiet ? 0 : show.Rise.Loud * _mix.Loud(Bus.Arts);
+        public float LoudOfTheRise(ImpactShow show) => _isQuiet ? 0 : show.Rise.Loud * _mix.Loud(Bus.Arts) * _volume;
     }
 }

@@ -35,8 +35,10 @@ namespace Game.BattleOverlay
         }
 
         /// <param name="hands">The cards, items and buttons, which are no parts of the kit. Null: nobody plays here.</param>
-        public void Begin(Hands? hands = null)
+        /// <param name="balls">What flies to the cards.</param>
+        public void Begin(Hands? hands = null, Balls? balls = null)
         {
+            if (balls != null) balls.Arrived += () => Cues.Say(Cue.GoldBall);
             _fight.Ticked += Read;
             _fight.Skipped += Skip;
             _fight.Passed += Roar;

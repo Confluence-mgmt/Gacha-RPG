@@ -179,18 +179,6 @@
    }
   ]
  },
- "cure-magic": {
-  "title": "Cure Magic",
-  "maker": "Someoneman",
-  "page": "https://opengameart.org/content/cure-magic",
-  "licence": "CC0",
-  "files": [
-   {
-    "url": "https://opengameart.org/sites/default/files/curemagic.zip",
-    "sha256": "5a0d60a13444d719d05bb496aceac3d749a925259297f1828a51563ee2e465d8"
-   }
-  ]
- },
  "magic-spell-sfx": {
   "title": "Magic Spell SFX",
   "maker": "JaggedStone",

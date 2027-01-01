@@ -8,8 +8,8 @@ namespace Game.Audio
     /// </summary>
     public sealed class Limiter
     {
-        /// <summary>One decibel under full is what the makers of phones and consoles ask for; between two numbers the wave goes half a decibel higher.</summary>
-        public const float Ceiling = .84f;
+        /// <summary>One decibel under full is what the makers of phones and consoles ask for; between two numbers the wave goes nearly a decibel higher (Meter.TruePeak, with the whole first fight).</summary>
+        public const float Ceiling = .8f;
         private const float BackSeconds = .12f;
 
         private float _gain = 1;

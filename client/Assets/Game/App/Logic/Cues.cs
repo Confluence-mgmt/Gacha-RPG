@@ -10,6 +10,9 @@ namespace Game.App
     {
         /// <summary>One step of a number that runs up.</summary>
         Count,
+
+        /// <summary>A gold ball is in the card of its hero, and feeds his Arts.</summary>
+        GoldBall,
         Tap,
 
         /// <summary>One page back, or a box that closes.</summary>

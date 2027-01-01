@@ -95,6 +95,26 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(fight.State.Outcome == BattleOutcome.Victory ? Track.Victory : Track.Defeat, ear.Music);
         }
 
+        /// <summary>The ball is heard when it is at the card, and not when it leaves the enemy. A red one, for the boss, is not heard. Many at once are not a rattle.</summary>
+        [Test]
+        public void AGoldBallIsHeardWhereItArrives()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            using var ear = new Ear();
+            new FightCues(desk.Fight, Words, null).Begin(desk.Overlay.Hands, desk.Overlay.Balls);
+            var giant = desk.Fight.Figures.Last(f => f.IsEnemy).Unit.Index;
+            desk.Fight.Clock.Set(Hold.CutIn, true); // nobody hits, and what flies goes on
+            ear.Hear(_ => desk.Overlay.Draw(Fights.Picture), 200);
+            desk.Overlay.Balls.Drop(giant, 0, false);
+            var first = ear.Hear(_ => desk.Overlay.Draw(Fights.Picture), BallWay.Seconds * 1000 - 50);
+            CollectionAssert.DoesNotContain(first, Cue.GoldBall);
+            CollectionAssert.AreEqual(new[] { Cue.GoldBall }, ear.Hear(_ => desk.Overlay.Draw(Fights.Picture), 200));
+            desk.Overlay.Balls.Drop(giant, giant, true);
+            CollectionAssert.DoesNotContain(ear.Hear(_ => desk.Overlay.Draw(Fights.Picture), 1500), Cue.GoldBall);
+            for (var i = 0; i < Balls.Most; i++) desk.Overlay.Balls.Drop(giant, i % 4, false);
+            Assert.That(ear.Hear(_ => desk.Overlay.Draw(Fights.Picture), 1500).Count(c => c == Cue.GoldBall), Is.InRange(3, 11));
+        }
+
         [Test]
         public void CardsAreTouchedToo()
         {

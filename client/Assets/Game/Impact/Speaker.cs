@@ -29,17 +29,17 @@ namespace Game.Impact
         /// <param name="volume">What the player has set, 0 to 1.</param>
         public void Play(ImpactShow show, float volume)
         {
-            _desk.Begin(show, Time.unscaledDeltaTime);
+            _desk.Begin(show, Time.unscaledDeltaTime, volume);
             for (var i = 0; i < _voices.Length && _desk.StopsAll; i++) _voices[i].Stop();
             while (_desk.Take(show, out var ask, out var at))
             {
                 var voice = _voices[at];
                 voice.clip = BlowClips.Of(ask.Family, ask.Version);
-                (voice.pitch, voice.panStereo, voice.volume) = (ask.Pitch, ask.Side, _desk.Loud(at) * volume);
-                if (volume > 0) voice.Play();
+                (voice.pitch, voice.panStereo, voice.volume) = (ask.Pitch, ask.Side, _desk.Loud(at));
+                voice.Play();
             }
-            for (var i = 0; i < _voices.Length; i++) _voices[i].volume = _desk.Loud(i) * volume;
-            Swell(show.Rise, _desk.LoudOfTheRise(show) * volume);
+            for (var i = 0; i < _voices.Length; i++) _voices[i].volume = _desk.Loud(i);
+            Swell(show.Rise, _desk.LoudOfTheRise(show));
         }
 
         private void Swell(Rise rise, float loud)
@@ -69,7 +69,7 @@ namespace Game.Impact
         }
     }
 
-    /// <summary>The files of all blows and of the portal, read once beside the game and kept: some ten MB. What is not there yet is silent.</summary>
+    /// <summary>The files of all blows and of the portal, read once beside the game and kept unpacked, so that none of them begins late: eleven MB. What is not there yet is silent.</summary>
     public static class BlowClips
     {
         private static readonly Dictionary<string, ResourceRequest[]> Files = new Dictionary<string, ResourceRequest[]>();

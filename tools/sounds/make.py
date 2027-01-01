@@ -15,10 +15,10 @@ BLOWS, CUES, MUSIC = GAME / "Impact/Resources/Blows", GAME / "Sound/Resources/Cu
 
 # Short names of the packs.
 S = json.loads((HERE / "sources.json").read_text())
-RPG, CC2, BREAKS, BANG, WATER, BEAST, BEAST2, SCIFI, UI, OLD, KEN, TINY, JINGLE, ICE, EARTH, CURE, MAGIC, METAL = (
+RPG, CC2, BREAKS, BANG, WATER, BEAST, BEAST2, SCIFI, UI, OLD, KEN, TINY, JINGLE, ICE, EARTH, MAGIC, METAL = (
     "80-cc0-rpg-sfx", "100-cc0-sfx-2", "75-cc0-breaking-falling-hit-sfx", "25-cc0-bang-firework-sfx", "40-cc0-water-splash-slime-sfx", "80-cc0-creature-sfx",
     "80-cc0-creture-sfx-2", "sci-fi-sounds", "interface-sounds", "rpg-sound-pack", "50-rpg-sound-effects", "fantasy-sound-effects-tinysized-sfx",
-    "85-short-music-jingles", "ice-spells", "earth-element-magic-spell", "cure-magic", "magic-spell-sfx", "metal-impact-sounds")
+    "85-short-music-jingles", "ice-spells", "earth-element-magic-spell", "magic-spell-sfx", "metal-impact-sounds")
 
 
 def one(names, i): return names[i % len(names)]
@@ -131,21 +131,22 @@ def open_(i): return lay(.36, L(one([f"{KEN}/bookFlip2", f"{RPG}/book_02", f"{KE
 def page(i): return lay(.3, L(one([f"{KEN}/bookFlip3", f"{RPG}/book_03", f"{KEN}/bookFlip2", f"{TINY}/book-page-02"], i), 0, first=0 if i % 2 == 0 else .2, lasts=.28, dies=.5), L(f"{KEN}/bookPlace3", -8, .02, dies=.1))
 def refused(i): return lay(.26, *[L(one([f"{BREAKS}/wood_hit_01", f"{CC2}/wood_hit_02", f"{METAL}/thud3", f"{BREAKS}/wood_hit_03"], i), -2 * n, .1 * n, dies=.12, low=420, pitch=1.15 - .15 * n) for n in (0, 1)], *[L(f"{RPG}/wood_0{2 + i % 2}", -7 - 2 * n, .1 * n, low=500, dies=.06, pitch=.8 - .1 * n) for n in (0, 1)])
 def count(i): return cut(lay(.05, L(f"{UI}/tick_00{[1, 2, 4, 1][i]}", 0, dies=.05, pitch=1 if i < 3 else 1.2), L(one([f"{RPG}/item_gem_02", f"{RPG}/item_gem_01", f"{RPG}/item_gem_03", f"{RPG}/item_gem_02"], i), 0, dies=.05, pitch=[.9, 1, 1.1, 1.2][i])), 600)
+def gold_ball(i): return lay(.17, L(f"{CC2}/air_0{[1, 2, 3, 2][i]}", -2, 0, low=900, high=9000, comes=.035, dies=.16, pitch=1.3 + .1 * i), L(one([f"{KEN}/dropLeather", f"{KEN}/cloth2", f"{KEN}/bookPlace2", f"{KEN}/cloth4"], i), 0, .03, low=250, dies=.1, pitch=1.4), L(one([f"{WATER}/slime_10", f"{WATER}/slime_11", f"{WATER}/slime_16", f"{WATER}/slime_12"], i), -4, .03, high=5000, dies=.1, pitch=1.2))
 def coin(i): return lay(.45, L(one([f"{RPG}/item_coins_01", f"{RPG}/item_coins_03", f"{RPG}/item_coins_02", f"{RPG}/item_coins_04"], i), 0, dies=.5), L(one([f"{RPG}/item_gem_03", f"{RPG}/item_gem_01"], i), -7, .03, dies=.2))
 def chest(i): return glue(lay(.3, L(one([f"{KEN}/doorClose_4", f"{CC2}/wood_hit_02", f"{BREAKS}/wood_hit_03", f"{CC2}/wood_hit_03"], i), 0, dies=.3, pitch=.9), L(one([f"{KEN}/metalLatch", f"{RPG}/lock_02"], i), -8, .015, dies=.15), deep(db=-5, from_=130, to=62, dies=.15)), 1.5)
 def claim(i): return room(lay(.95, L(one([f"{KEN}/handleCoins2", f"{KEN}/handleCoins", f"{RPG}/item_coins_04", f"{RPG}/item_coins_02"], i), 0, dies=.7), L(f"{RPG}/item_gem_04", -7, .08, dies=.6), L(f"{JINGLE}/HIT{[12, 16, '00', 13][i]}", -1, .02, dies=.9), L(f"{CC2}/air_02", -12, .05, low=3000, dies=.9)), .7, -13, seed=70 + i)
 def chest_open(i): return room(lay(1.5, L(f"{RPG}/lock_0{1 + i % 3}", -4, 0, dies=.3), L(f"{KEN}/creak{3 - i % 3}", -7, .05, lasts=.3, pitch=.9), L(f"{KEN}/doorOpen_1", -4, .06, dies=.5), deep(.2, 130, 55, .4, -2), L(f"{CC2}/air_01", -5, .2, low=1500, dies=1.3), L(f"{JINGLE}/HIT{['10', '03', '11', '05'][i]}", 0, .2, dies=1.5), L(f"{RPG}/item_coins_04", -6, .3, dies=1.1)), 1., -12, seed=75 + i)
-def heal(i): return room(lay(1.3, L(f"{CURE}/Cure{[6, 1, 5, 8][i]}", 0, 0, dies=1.5, high=7000, pitch=.75), L(f"{WATER}/bubble_03", -10, .02, dies=.6), L(f"{CC2}/air_01", -11, 0, low=2500, comes=.3, dies=1.6)), .9, -11, seed=80 + i)
-def strengthen(i): return room(glue(lay(1., L(f"{MAGIC}/magical_{[5, 6, 5, 6][i]}", 0, .02, dies=1.2, pitch=.8 + .06 * i), L(f"{OLD}/sword-unsheathe{[5, 2, 3, 4][i]}", -6, 0, low=1500, dies=.6), L(one(DULL, i), -1, .06, dies=.3), deep(.06, 140, 60, .35, 0)), 1.5), .7, -14, seed=85 + i)
+def heal(i): return room(lay(1.35, L(f"{WATER}/splash_{['06', '08', '05', '11'][i]}", 0, 0, back=True, lasts=.24, comes=.2, high=4500, pitch=.85), L(f"{WATER}/loop_water_0{[1, 2, 3, 1][i]}", 0, .12, low=250, high=5000, comes=.1, lasts=1., dies=1.1, pitch=.9 + .07 * i), L(f"{CC2}/air_0{[1, 2, 1, 2][i]}", -3, .02, low=500, high=5000, comes=.2, dies=1.5), L(f"{KEN}/cloth{1 + i}", -8, .3, low=1000, dies=.6)), .9, -11, seed=80 + i)
+def strengthen(i): return room(glue(lay(1., L(f"{RPG}/spell_fire_0{[6, 2, 5, 4][i]}", 0, .03, comes=.05, dies=1., pitch=.85), L(f"{OLD}/sword-unsheathe{[5, 2, 3, 4][i]}", -4, 0, low=1500, dies=.5), L(one(DULL, i), 0, .06, dies=.3), L(f"{KEN}/{['beltHandle1', 'clothBelt', 'beltHandle2', 'clothBelt2'][i]}", -5, .05, dies=.4), deep(.06, 140, 60, .35, 0)), 1.5), .7, -14, seed=85 + i)
 def skill_called(i): return lay(.42, L(f"{CC2}/air_0{3 - i % 2}", 0, comes=.14, back=i % 2 == 0, lasts=.3, pitch=.85 + .06 * i), L(f"{OLD}/swing{['', 2, 3, ''][i]}", -2, .08, pitch=.9 + .05 * i), L(one(BODY, i), -4, .14, dies=.2), deep(.14, 150, 70, .2, -4))
 def arts_ready(i): return room(lay(1.1, L(f"{CC2}/air_01", -3, 0, low=1200, comes=.12, dies=1.1, pitch=1.1), L(f"{RPG}/spell_fire_01", -4, .02, dies=.7), L(f"{MAGIC}/magical_3", 1, .03, first=.1, dies=1.1, pitch=1.2 + .05 * i), L(f"{JINGLE}/HIT{['01', '06', '04', '02'][i]}", -3, .12, dies=.8, pitch=1.2), deep(.12, 170, 70, .3, -3)), .8, -13, seed=90 + i)
-def enemy_falls(i): return room(glue(lay(.95, L(one([f"{BEAST2}/die_03", f"{RPG}/creature_hurt_01", f"{BEAST2}/monster_12", f"{RPG}/creature_hurt_02"], i), 0, pitch=.75), L(one([f"{KEN}/dropLeather", f"{METAL}/thud2", f"{BEAST2}/stomp_01", f"{METAL}/thud3"], i), -1, .28, dies=.4), L(one(DUST, i), -9, .3, dies=.5), L(f"{RPG}/spell_fire_07", -6, .05, dies=.7)), 1.6), .5, -15, seed=95 + i)
+def enemy_falls(i): return room(glue(lay(.95, L(one([f"{BEAST2}/die_02", f"{RPG}/creature_hurt_01", f"{BEAST2}/monster_12", f"{RPG}/creature_hurt_02"], i), 0, pitch=.75), L(one([f"{KEN}/dropLeather", f"{METAL}/thud2", f"{BEAST2}/stomp_01", f"{METAL}/thud3"], i), -1, .28, dies=.4), L(one(DUST, i), -9, .3, dies=.5), L(f"{RPG}/spell_fire_07", -6, .05, dies=.7)), 1.6), .5, -15, seed=95 + i)
 def hero_falls(i): return room(glue(lay(1.1, L(one([f"{OLD}/cloth-heavy", f"{KEN}/cloth2", f"{KEN}/cloth1", f"{KEN}/cloth4"], i), -3, 0), L(f"{BREAKS}/metal_falling_0{1 + i % 2}", -3, .12, dies=.9, pitch=.8), L(f"{METAL}/thud2", 0, .2, dies=.4, pitch=.75), deep(.2, 110, 42, .6, 2)), 1.7), .9, -12, seed=100 + i)
 def swipe(i): return lay(.4, L(one([f"{KEN}/knifeSlice2", f"{KEN}/knifeSlice"], i), 0, low=700, lasts=.32, pitch=1.15 + .07 * i), L(f"{OLD}/swing{['', 2, 3, ''][i]}", 1, .0, pitch=.8 + .05 * i), L(f"{CC2}/air_02", -5, .02, low=1500, dies=.4, pitch=1.2), L(f"{RPG}/spell_fire_07", -4, .05, dies=.3, pitch=1.3))
 def grow(i): return room(lay(1.15, L(f"{CC2}/air_01", 0, 0, back=True, lasts=1.05, comes=1., low=800), L(f"{MAGIC}/magical_5", 0, 0, back=True, lasts=1.05, comes=.95), L(f"{RPG}/item_gem_04", -9, .1, pitch=.9), L(f"{RPG}/item_gem_04", -7, .5, pitch=1.1)), .5, -16, seed=105)
 def flash(i): return room(glue(lay(.95, L(f"{CC2}/air_02", 0, 0, low=500, dies=.9, pitch=.8), L(f"{BANG}/shot_01", -3, 0, dies=.25, pitch=.8), L(f"{ICE}/ice", -9, 0, dies=.7), deep(0, 180, 60, .5, 1)), 1.7), .9, -12, seed=106)
 def grow_word(i): return room(glue(lay(1.6, L(f"{JINGLE}/HIT15", 2, 0), L(f"{CC2}/metal_hit_01", -5, 0, dies=.7), L(f"{BANG}/cannon_03", -4, 0, dies=.6), L(f"{CC2}/air_01", -8, .02, low=1800, dies=1.4), deep(0, 150, 55, .6, 0)), 1.6), 1.2, -11, seed=107)
-def level_up(i): return room(lay(.9, L(f"{JINGLE}/HIT07", 2, 0, pitch=1), L(f"{RPG}/item_gem_03", -4, 0, dies=.3), L(f"{CC2}/air_02", -7, 0, low=2000, dies=.7), L(f"{KEN}/metalLatch", -7, 0, dies=.15), deep(0, 160, 75, .25, -3)), .8, -12, seed=108)
+def level_up(i): return room(lay(.9, L(f"{JINGLE}/HIT07", -2, 0, pitch=1), L(f"{RPG}/spell_fire_02", -3, .01, dies=.6, pitch=1.3), L(f"{RPG}/item_gem_03", -4, 0, dies=.3), L(f"{CC2}/air_02", -7, 0, low=2000, dies=.7), L(f"{KEN}/metalLatch", -7, 0, dies=.15), deep(0, 160, 75, .25, -3)), .8, -12, seed=108)
 def defeat(i): return room(glue(lay(1.95, L(f"{SCIFI}/explosionCrunch_003", 0, 0, high=1200, dies=1.8, pitch=.7), L(f"{KEN}/metalPot1", -6, 0, high=2500, dies=1.2, pitch=.45), L(f"{BREAKS}/bfh1_falling_05", -9, .25, dies=1.4, pitch=.6), deep(0, 120, 36, 1.3, 3), L(f"{METAL}/thud2", -1, .55, dies=.6, pitch=.6), L(f"{CC2}/air_01", -11, .1, high=2500, dies=1.7, pitch=.5)), 1.9), 1.6, -11, seed=109)
 def warning(i): return room(glue(lay(1.35, L(f"{OLD}/giant{[2, 1][i]}", 2, 0, pitch=.62, first=.02), L(f"{BEAST2}/roar_0{[5, 6][i]}", 0, 0, pitch=.8), L(f"{RPG}/spell_fire_03", -6, .1, low=900, comes=.6, lasts=1.1, pitch=.7), L(f"{EARTH}/Earth", -3, 0, lasts=1.3, pitch=.9), L(f"{BREAKS}/metal_hit_04", -3, 0, dies=.4, pitch=.6), deep(0, 110, 52, .9, 0)), 2.2), .8, -14, seed=110 + i)
 def roar(i): return room(glue(lay(1.95, L(f"{OLD}/giant{[1, 3][i]}", 1, 0, pitch=.5), L(f"{OLD}/giant{[2, 5][i]}", 1, .25, pitch=.55), L(f"{BEAST2}/roar_0{[6, 5][i]}", 1, .05, pitch=.65 - .05 * i), L(f"{BEAST}/monster_01", -7, .1, pitch=.55), L(f"{SCIFI}/explosionCrunch_002", -6, .1, dies=1.8, pitch=.7), L(f"{BEAST2}/stomp_01", -1, 0, pitch=.8), deep(0, 90, 38, 1.2, 0)), 2.2), 1.5, -12, seed=115 + i)
@@ -155,13 +156,13 @@ ELEMENTS = ["neutral", "fire", "water", "earth", "light", "dark"]
 # name: (how it is made, how many versions, LUFS of its loudest 400 ms, two channels)
 BLOW_LIST = {
     "hit_steel": (hit_steel, 6, -25, False), "hit_magic": (hit_magic, 6, -25, False), "hit_body": (hit_body, 4, -26, False), "critical": (critical, 4, -18.5, False),
-    **{f"skill_{e}": (lambda i, e=e: skill(e, i), 4, -22, False) for e in ELEMENTS}, **{f"arts_{e}": (lambda i, e=e: arts(e, i), 2, -10.6, True) for e in ELEMENTS},
+    **{f"skill_{e}": (lambda i, e=e: skill(e, i), 4, -22.6, False) for e in ELEMENTS}, **{f"arts_{e}": (lambda i, e=e: arts(e, i), 2, -10.6, True) for e in ELEMENTS},
     **{f"rise_{e}": (lambda i, e=e: rise(e), 1, -17, False) for e in ELEMENTS},
     "break": (break_, 2, -8.5, True), "last": (last, 1, -9, True), "cutin": (cutin, 4, -17, True), "slam": (slam, 4, -19, False), "tear": (tear, 4, -24, False), "portal": (portal, 1, -13, True), "portal_short": (portal_short, 4, -17, True),
 }
 CUE_LIST = {
-    "count": (count, 4, -40), "tap": (taps, 4, -29), "back": (back, 4, -28), "open": (open_, 4, -27), "page": (page, 4, -28), "refused": (refused, 4, -26.5), "coin": (coin, 4, -26), "chest": (chest, 4, -24), "claim": (claim, 4, -22),
-    "chest_open": (chest_open, 4, -19.5), "heal": (heal, 4, -21.5), "strengthen": (strengthen, 4, -22), "skill_called": (skill_called, 4, -23), "arts_ready": (arts_ready, 4, -21), "enemy_falls": (enemy_falls, 4, -20), "hero_falls": (hero_falls, 4, -19.5),
+    "count": (count, 4, -40), "gold_ball": (gold_ball, 4, -31), "tap": (taps, 4, -29), "back": (back, 4, -28), "open": (open_, 4, -27), "page": (page, 4, -28), "refused": (refused, 4, -26.5), "coin": (coin, 4, -26), "chest": (chest, 4, -24), "claim": (claim, 4, -22),
+    "chest_open": (chest_open, 4, -19.5), "heal": (heal, 4, -21.5), "strengthen": (strengthen, 4, -21.5), "skill_called": (skill_called, 4, -23), "arts_ready": (arts_ready, 4, -21), "enemy_falls": (enemy_falls, 4, -20), "hero_falls": (hero_falls, 4, -19.5),
     "swipe": (swipe, 4, -20), "grow": (grow, 1, -22), "flash": (flash, 1, -20), "grow_word": (grow_word, 1, -18), "level_up": (level_up, 1, -19.5), "defeat": (defeat, 1, -20), "warning": (warning, 2, -13), "roar": (roar, 2, -16.5),
 }
 # name: (source, from and to in seconds, seconds of crossfade for what goes round and has a seam, LUFS of all of it). None as an end: to its own end.
@@ -213,7 +214,8 @@ AudioImporter:
 
 
 def metas():
-    """What Unity needs to know of each file: short ones lie ready in memory (ADPCM: no work when they begin), music is read while it plays."""
+    """What Unity needs to know of each file. Short ones are unpacked when they are read and lie in memory as they lie here, two bytes for each number: no work when they begin. ADPCM makes them small only in the app. Music is read while it plays. Sound/Editor/SoundFiles.cs says the same for what a person adds.
+    Music at .7: packed a second time at .5, between .3 and 3.2 % of all pieces (21 ms, one of 25 bands) had more noise than the music next to it hides, at .7 in no track more than .8 %."""
     for folder in (BLOWS, CUES, MUSIC):
         for d in (folder.parent, folder):
             m = d.with_name(d.name + ".meta")
@@ -221,7 +223,7 @@ def metas():
         for f in sorted(folder.glob("*.*")):
             if f.suffix == ".meta": continue
             long = f.suffix == ".ogg"
-            f.with_name(f.name + ".meta").write_text(META.format(guid=guid(f), load=2 if long else 0, format=1 if long else 2, quality=.5 if long else 1, preload=0 if long else 1, back=1 if long else 0))
+            f.with_name(f.name + ".meta").write_text(META.format(guid=guid(f), load=2 if long else 0, format=1 if long else 2, quality=.7 if long else 1, preload=0 if long else 1, back=1 if long else 0))
 
 
 def guid(path): return uuid.uuid5(uuid.NAMESPACE_URL, "fragments/" + path.relative_to(GAME).as_posix()).hex

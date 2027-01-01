@@ -2,6 +2,7 @@
   "about": "What nobody can read out of the code: when a sound is heard in words for a sound designer, and how often. A sound that is not here yet gets the sentence above it in the code, and the places that say it.",
   "sounds": {
     "Cue.Count": ["One step of a number that runs up: gold, experience", "very often: up to 16 times in a second while a number runs"],
+    "Cue.GoldBall": ["A gold ball, which a hit knocks out of an enemy, arrives at the card of a hero and feeds his Arts. Small and soft, no chime", "very often: some hundred in a fight, up to ten in a second. It must never annoy"],
     "Cue.Tap": ["A finger on any button", "the most of all: some 500 times in an hour. It must never annoy"],
     "Cue.Back": ["One page back, or a box closes", "about 100 times in an hour"],
     "Cue.Open": ["A box opens over the page", "about 50 times in an hour"],

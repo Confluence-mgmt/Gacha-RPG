@@ -45,8 +45,11 @@ namespace Game.Audio
             _rate = AudioSettings.outputSampleRate;
             _board = new SoundBoard(() => Levels.Effects(GameComfort.Settings), cue => _clips[(int)cue].Length > 0);
             _music = new MusicMix(() => Levels.Music(GameComfort.Settings));
-            for (var i = 0; i < Voices; i++) _voices[i] = NewSource(gameObject, 80);
-            for (var i = 0; i < _places.Length; i++) _places[i] = new MusicPlace(gameObject);
+            // Not beside the ear: there Unity would run the limiter for each voice by itself and not for all of them together.
+            var voices = new GameObject("Voices");
+            voices.transform.SetParent(transform, false);
+            for (var i = 0; i < Voices; i++) _voices[i] = NewSource(voices, 80);
+            for (var i = 0; i < _places.Length; i++) _places[i] = new MusicPlace(voices);
             Cues.Listener = _board.Say;
             Cues.MusicListener = _music.Want;
             AudioSettings.OnAudioConfigurationChanged += Anew;
@@ -86,7 +89,7 @@ namespace Game.Audio
             AudioListener.volume = _board.IsMute ? 0 : 1;
         }
 
-        /// <summary>It sits beside the ear of the game, so all that is heard goes through here. On the thread of the sound.</summary>
+        /// <summary>It sits beside the ear of the game and beside no voice, so all that is heard goes through here. On the thread of the sound.</summary>
         private void OnAudioFilterRead(float[] data, int channels) => _limiter.Run(data, channels, _rate);
 
         private void Play(SoundNow sound)

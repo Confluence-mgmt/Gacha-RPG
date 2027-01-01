@@ -42,6 +42,33 @@ namespace Game.Audio.Tests
             CollectionAssert.IsEmpty(makes);
         }
 
+        /// <summary>Ruling R74: no bells and no chimes, in no version of any cue. What was in the game at first rang, and a file that rings would be red here whoever puts it there.</summary>
+        [Test]
+        public void NothingRings()
+        {
+            const double most = .22; // a beast's voice has .2, the softest bell of the test below .25
+            foreach (var cue in All)
+                for (var i = 0; i < Meter.Of(cue).Length; i++)
+                    Assert.Less(Meter.Rings(Meter.Of(cue)[i].Left), most, $"{cue} {i + 1} rings like a bell");
+
+            // That it would be found: bells with the heights of a real one, and a chime, high and low, short and long.
+            foreach (var note in new[] { 660, 880, 1320, 2640 })
+                foreach (var seconds in new[] { .6, 1, 2 })
+                    foreach (var parts in new[] { new[] { (1, 1), (2.01, .6), (2.4, .5), (3.02, .4), (4.1, .3) }, new[] { (1, 1), (2.76, .4) } })
+                    {
+                        var bell = Enumerable.Range(0, (int)(1.2 * Wave.Rate)).Select(i => (float)(.2 * parts.Sum(p => p.Item2 * Math.Sin(2 * Math.PI * note * p.Item1 * i / Wave.Rate)) * Math.Pow(10, -3 * i / (seconds * Wave.Rate)))).ToArray();
+                        Assert.Greater(Meter.Rings(bell), most, $"a bell at {note} Hz, {seconds} s");
+                        // And hidden in a real cue, as loud as it.
+                        foreach (var cue in new[] { Cue.Claim, Cue.ArtsReady })
+                        {
+                            var with = Of(cue).ToArray();
+                            var loud = (float)Math.Pow(10, (Meter.Momentary(with, with) - Meter.Momentary(bell, bell)) / 20);
+                            for (var i = 0; i < Math.Min(with.Length, bell.Length); i++) with[i] += loud * bell[i];
+                            if (seconds >= 1) Assert.Greater(Meter.Rings(with), most, $"a bell at {note} Hz, {seconds} s, under {cue}");
+                        }
+                    }
+        }
+
         /// <summary>A person who makes a better one puts it there under the same name, and it is heard.</summary>
         [Test]
         public void ARealFileTakesThePlace()
@@ -157,6 +184,16 @@ namespace Game.Audio.Tests
             var keeper = File.ReadAllText(Path.Combine(game, "Sound", "SoundKeeper.cs"));
             StringAssert.Contains("Levels.Effects(GameComfort.Settings)", keeper);
             StringAssert.Contains("Levels.Music(GameComfort.Settings)", keeper);
+            // Each asks the mix too, and the music of both places and layers, or nobody makes room for anybody.
+            foreach (var line in new[] { "_loud[i] * Mix.Now.Loud(Bus.Menu)", "var room = Mix.Now.Loud(Bus.Music);", "_music.Loud(i) * room, _music.UpperLoud(i) * room" }) StringAssert.Contains(line, keeper);
+            // The limiter is behind all voices and not in each of them: none sits beside the ear.
+            StringAssert.Contains("voices.transform.SetParent(transform, false);", keeper);
+            StringAssert.DoesNotContain("NewSource(gameObject", keeper);
+            StringAssert.DoesNotContain("MusicPlace(gameObject", keeper);
+            // What BlowDesk says is what the voices do (BlowTests): the slider, left and right, the stop before a Break.
+            var speaker = File.ReadAllText(Path.Combine(game, "Impact", "Speaker.cs"));
+            foreach (var line in new[] { "_desk.Begin(show, Time.unscaledDeltaTime, volume);", "_desk.StopsAll; i++) _voices[i].Stop();", "(voice.pitch, voice.panStereo, voice.volume) = (ask.Pitch, ask.Side, _desk.Loud(at));", "_voices[i].volume = _desk.Loud(i);", "Swell(show.Rise, _desk.LoudOfTheRise(show));" })
+                StringAssert.Contains(line, speaker);
             // SoundInUnityTests hears the same in Unity.
             StringAssert.Contains("_board.IsMute = _isAway || Phone.Hushes;", keeper);
             StringAssert.Contains("AudioListener.volume = _board.IsMute ? 0 : 1;", keeper);
@@ -232,14 +269,26 @@ namespace Game.Audio.Tests
         }
 
         /// <summary>
-        /// Of the 900 MB of a fight. It was one and a half for 18 short beeps; now there are 24 kinds, most in four versions, in 48,000 numbers a second. As files six, in the memory a quarter of it
-        /// (ADPCM, set in their .meta). Music is read while it plays and takes none.
+        /// Of the 900 MB of a fight. It was one and a half for 18 short beeps; now there are 25 kinds, most in four versions, in 48,000 numbers a second. Short ones lie unpacked in the memory, so that none begins
+        /// late, and take there what they take here. Music, and whatever is long, is read while it plays and takes none.
         /// </summary>
         [Test]
         public void TheyAreSmall()
         {
             Assert.Less(Directory.GetFiles(Meter.Folder("Sound", "Resources", "Cues"), "*.wav").Sum(f => new FileInfo(f).Length), 7_000_000);
-            foreach (var meta in Directory.GetFiles(Meter.Folder("Sound", "Resources", "Music"), "*.ogg.meta")) StringAssert.Contains("loadType: 2", File.ReadAllText(meta), "a track that is not streamed takes some 40 MB");
+            var importer = File.ReadAllText(Meter.Folder("Sound", "Editor", "SoundFiles.cs")).Replace("\r", "");
+            StringAssert.Contains("settings.loadType = AudioClipLoadType.Streaming;\n                settings.compressionFormat = AudioCompressionFormat.Vorbis;\n                settings.quality = .7f;", importer);
+            foreach (var meta in Directory.GetFiles(Meter.Folder("Sound", "Resources", "Music"), "*.ogg.meta").Select(File.ReadAllText))
+            {
+                StringAssert.Contains("loadType: 2", meta, "a track that is not streamed takes some 40 MB");
+                StringAssert.Contains("compressionFormat: 1", meta);
+                StringAssert.Contains("quality: 0.7", meta, "as the importer has it, or the same file sounds otherwise on the next machine");
+            }
+            foreach (var wav in new[] { Meter.Folder("Sound", "Resources", "Cues"), Meter.Folder("Impact", "Resources", "Blows") }.SelectMany(f => Directory.GetFiles(f, "*.wav")))
+            {
+                Assert.Less(Meter.Of(wav).Seconds, 5, wav + " is long: stream it");
+                StringAssert.Contains("loadType: 0", File.ReadAllText(wav + ".meta"), wav);
+            }
         }
 
         /// <summary>It acts at once and never lets anything over the ceiling, and what is soft goes through as it is.</summary>

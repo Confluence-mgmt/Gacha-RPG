@@ -68,7 +68,7 @@ namespace Game.FirstSession.Tests
             (Cues.Listener, Cues.MusicListener) = (board.Say, track.Want);
             try
             {
-                new FightCues(desk.Fight, new FightWords(PaperMenu.Words, config), null).Begin(desk.Overlay.Hands);
+                new FightCues(desk.Fight, new FightWords(PaperMenu.Words, config), null).Begin(desk.Overlay.Hands, desk.Overlay.Balls);
                 double waits = 0;
                 var (rests, shook) = (3.0, false);
                 while (Seconds < 300 && rests > 0)
@@ -84,7 +84,7 @@ namespace Game.FirstSession.Tests
                     show.Draw(Picture);
 
                     // As Speaker.Play.
-                    blows.Begin(show, Picture);
+                    blows.Begin(show, Picture, 1);
                     if (blows.StopsAll) foreach (var voice in _blows) voice.Stop();
                     while (blows.Take(show, out var ask, out var at))
                     {

@@ -519,7 +519,7 @@ namespace Game.Impact
             var away = _rules.Sound.PitchBp / 10_000f;
             var family = BlowSounds.FamilyOf(sound, element, touch);
             var version = _versions.Next(BlowSounds.NumberOf(family), BlowSounds.CountOf(family), _dice.Next());
-            _sounds[_asked++] = (new SoundAsk(sound, family, version, pitch * _dice.Between(1 - away, 1 + away), loud * (1 - (Softer * _dice.Next())) * _rules.Sound.LoudBp / 10_000f, side), _time + after);
+            _sounds[_asked++] = (new SoundAsk(sound, family, version, pitch * _dice.Between(1 - away, 1 + away), loud * (1 - (Softer * _dice.Next() * (sound is Sound.Arts or Sound.Break ? 0 : 1))) * _rules.Sound.LoudBp / 10_000f, side), _time + after);
         }
 
         /// <summary>A little to where it happens.</summary>
@@ -552,10 +552,11 @@ namespace Game.Impact
                 return;
             }
             var near = Math.Max(0, 1 - (left / BlowSounds.RiseSeconds));
-            if (near > 0) _rises = BlowSounds.RiseOf(element);
-            var wanted = near > 0 && !_fight.Clock.IsHeld ? near * near : 0;
+            // Another hero is nearer now: what swelled for the first one goes down, and only then his begins.
+            var its = near > 0 ? BlowSounds.RiseOf(element) : null;
+            if (_risen <= 0) _rises = its;
+            var wanted = _rises == its && !_fight.Clock.IsHeld ? near * near : 0;
             _risen = wanted > _risen ? Math.Min(wanted, _risen + (seconds / SwellsIn)) : Math.Max(wanted, _risen - (seconds / SwellsIn));
-            if (_risen <= 0 && near <= 0) _rises = null;
             Rise = new Rise(_rises!, _risen * _rules.Sound.LoudBp / 10_000f, .8f + (.5f * near), false);
         }
 

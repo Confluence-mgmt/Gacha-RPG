@@ -80,7 +80,7 @@ namespace Game.Client.Tests
             ["Licences/stringtools"] = ("StringTools", "9aebac42398b50e6"),
             ["Licences/stringtools-parts"] = ("StringTools", "1b558b1506eff1c6"),
             ["Licences/pcg32"] = ("PCG random numbers", "585c8acfbe1aea78"),
-            ["Licences/sounds"] = ("Sounds and music", "5c128ee3c7b2a428"),
+            ["Licences/sounds"] = ("Sounds and music", "8365e883dd785b04"),
             ["Licences/cc0"] = ("Sounds and music", "a2010f343487d3f7"),
         };
 

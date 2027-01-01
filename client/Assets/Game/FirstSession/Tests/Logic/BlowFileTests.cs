@@ -122,7 +122,7 @@ namespace Game.FirstSession.Tests
             Assert.Greater(Meter.Rich(after).Heights, 300, "no note, no bell");
         }
 
-        /// <summary>11 MB for all. They lie in the memory packed as ADPCM, about a quarter of that.</summary>
+        /// <summary>11 MB for all, and as much in the memory: they lie there unpacked (T-257: of the 900 MB of a fight).</summary>
         [Test]
         public void TheyAreSmall() => Assert.Less(Directory.GetFiles(Meter.Folder("Impact", "Resources", "Blows"), "*.wav").Sum(f => new FileInfo(f).Length), 12_000_000);
     }
