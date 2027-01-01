@@ -11,8 +11,12 @@ namespace Game.BattleView
         Element,
         /// <summary>The after-images of whoever leaps (Motion).</summary>
         Bodies,
+        /// <summary>The after-images of whoever moves by code (FramePlayer).</summary>
+        Afterimages,
         /// <summary>The dark shape and the rim of whoever is struck.</summary>
         Struck,
+        /// <summary>What flies from somebody to whom he strikes (FramePlayer).</summary>
+        Bolts,
         /// <summary>All that burns on the ones who are hit.</summary>
         Target,
         /// <summary>White over the field, or round its edge.</summary>

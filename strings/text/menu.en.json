@@ -45,5 +45,6 @@
   "refused.daily_mission_claimed": "You have that already.",
   "refused.daily_mission_not_finished": "That one is not done yet.",
   "refused.daily_nothing_to_claim": "There is nothing to take right now.",
-  "refused.not_found": "It is not there any more. You see now how it is."
+  "refused.not_found": "It is not there any more. You see now how it is.",
+  "menu.nameless_thing": "Event goods"
 }

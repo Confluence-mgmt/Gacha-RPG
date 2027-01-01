@@ -74,7 +74,7 @@ namespace Game.Town
             if (line.Gives.Length > 0) e.Text = ShopWords.Amount(words, line.Gives[0]);
             if (line.Gives.Length > 1) e.Text = words.Text(TextIds.AndMore, ("things", e.Text), ("count", line.Gives.Length - 1));
             if (Things.IsUnit(first)) e.Art = Things.Face(first);
-            else e.Icon = ShopWords.Icon(first);
+            else (e.Art, e.Icon) = (Things.OwnPicture(first), ShopWords.Icon(first));
             if (line.Refused != null) e.Tint = "off"; // it still answers: a tap says why
             return e;
         }
