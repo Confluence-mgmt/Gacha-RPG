@@ -107,7 +107,7 @@ namespace Game.Results.Tests
                         for (var i = 0; i < show.Chests; i++) Assert.IsTrue(show.IsShown(i), what + ": chest " + i);
                         if (rare == 0)
                             for (var f = 0; f < show.FlightCount; f++) Assert.LessOrEqual(show.FliesAt(f) + ChestShow.FlyMs, by, what);
-                        show.Advance(1500);
+                        show.Advance(2500);
                         Assert.IsTrue(show.Over, what + " has an end");
                     }
         }
@@ -121,11 +121,14 @@ namespace Game.Results.Tests
             Assert.GreaterOrEqual(show.OpensAt(0) - last, 400, "its moment is its own");
             ChestSpot rays = SpotOf(show, "Drop/0/Rays"), glow = SpotOf(show, "Drop/0/Glow"), common = SpotOf(show, "Drop/1/Glow");
             var trembles = new HashSet<float>();
-            var (shines, other, before) = (0f, 0f, 0f);
+            var (shines, other, before, largest) = (0f, 0f, 0f, 0f);
+            var card = SpotOf(show, "Drop/0");
             while (!show.Over)
             {
                 show.Advance(5);
                 if (glow.Alpha > .1f) shines += 5;
+                if (show.Now > show.OpensAt(0) + 400) largest = Math.Max(largest, card.Box.Width);
+                if (show.Now < show.OpensAt(0)) Assert.IsTrue(Enumerable.Range(0, show.FlightCount).All(f => show.FliesAt(f) + ChestShow.FlyMs < show.OpensAt(0)), "what is common has been collected");
                 if (SpotOf(show, "Drop/1/Flash").Alpha > .1f) other += 5;
                 if (show.Now < show.OpensAt(0) && show.Now > show.OpensAt(0) - 400) trembles.Add(Math.Sign(SpotOf(show, "Drop/0/Chest").Turn));
                 if (show.Now < show.OpensAt(0)) before = Math.Max(before, glow.Alpha);
@@ -133,6 +136,9 @@ namespace Game.Results.Tests
             }
             Assert.Greater(before, .3f, "it glows before it opens");
             Assert.AreEqual(2, trembles.Count(t => t != 0), "to both sides");
+            Assert.Greater(largest, 1.6f * 168, "it stands large before all others");
+            Assert.AreEqual(168, card.Box.Width, .1f, "and then in its place");
+            Assert.AreEqual(0, SpotOf(show, "Dim").Alpha, .01f);
             Assert.Greater(shines, 2.5f * other);
             Assert.AreEqual(0, rays.Alpha, .01f);
         }
@@ -214,7 +220,7 @@ namespace Game.Results.Tests
                 show.Advance(One);
                 foreach (var s in show.Spots)
                 {
-                    if (s.IsLight) Assert.LessOrEqual(s.Alpha, .3f, s.Id);
+                    if (s.IsLight && s.Id != "Dim") Assert.LessOrEqual(s.Alpha, .3f, s.Id);
                     Assert.AreEqual(0, s.Turn);
                     if (s.Id.EndsWith("/Chest", StringComparison.Ordinal) && s.Alpha > 0) Assert.AreEqual(s.Box.Width, s.Box.Height, .01f);
                 }
@@ -256,7 +262,7 @@ namespace Game.Results.Tests
                 if (page.Now == null) break;
                 seen.Add(Total());
                 Assert.AreEqual(built, at.Menu.Opened.Count, "nothing is built anew while it runs");
-                if (page.Now.IsShown(0)) Assert.AreEqual("x800", at.Menu.Part("Count/Drop/0").Text);
+                if (page.Now.IsInPlace(0)) Assert.AreEqual("x800", at.Menu.Part("Count/Drop/0").Text);
             }
             Assert.Greater(seen.Count, 2, "it counts up from " + start + ": " + string.Join(", ", seen));
             Assert.AreEqual("x39", Total());
@@ -425,6 +431,11 @@ namespace Game.Results.Tests
                     float x = (i / 3 % Columns + .5f) * Cell, y = (i / 3 / Columns + .5f) * Cell, light = Grounds[i % 3];
                     foreach (var s in lights)
                     {
+                        if (s.Id == "Dim")
+                        {
+                            if (y < s.Box.Bottom) light *= 1 - s.Alpha;
+                            continue;
+                        }
                         var far = Math.Sqrt(Math.Pow(x - s.Box.MiddleX, 2) + Math.Pow(y - s.Box.MiddleY, 2)) / (s.Box.Width / 2);
                         if (far >= 1) continue;
                         var alpha = s.Alpha * (float)Math.Pow(1 - far, 1.8);

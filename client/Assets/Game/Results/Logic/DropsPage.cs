@@ -81,6 +81,9 @@ namespace Game.Results
             yield return Make.Part(Scene, "art", "top", 0, 600, 1, 1, e => e.Art = "line");
             // Over the cards that spring up, where a card has its own words later: so nothing moves when it takes their place.
             for (var i = 0; i < _counts.Length; i++) yield return CountPart(i);
+            for (var i = 0; i < _counted.Length; i++) yield return CamePart(i);
+            for (var i = 0; i < _counts.Length; i++)
+                if (_show!.IsRare(i)) yield return NamePart(i);
         }
 
         public override void Tick(float milliseconds)
@@ -104,7 +107,7 @@ namespace Game.Results
             _canvas?.Draw(Scene, 600, _show.Spots);
             for (var i = 0; i < _isShown.Length; i++)
             {
-                if (_isShown[i] || !_show.IsShown(i)) continue;
+                if (_isShown[i] || !_show.IsInPlace(i)) continue;
                 _isShown[i] = true;
                 Change(CountPart(i));
             }
@@ -114,17 +117,29 @@ namespace Game.Results
                 _arrived[i] = _show.Arrived(i);
                 Cues.Say(Cue.Count);
                 Change(TotalPart(i));
+                Change(CamePart(i));
             }
+            if (_show.Large == _large) return;
+            var before = _large;
+            _large = _show.Large;
+            if (before >= 0) Change(NamePart(before));
+            if (_large >= 0) Change(NamePart(_large));
         }
 
         private readonly long[] _arrived = new long[5];
+        private int _large = -1;
 
+        /// <summary>The common chests open as one wave, which is heard once, and the rare ones after them once more.</summary>
         private int Opened()
         {
-            var opened = 0;
+            bool common = false, rare = false;
             for (var i = 0; i < _show!.Chests; i++)
-                if (_show.Now >= _show.OpensAt(i)) opened++;
-            return opened;
+            {
+                if (_show.Now < _show.OpensAt(i)) continue;
+                if (_show.IsRare(i)) rare = true;
+                else common = true;
+            }
+            return (common ? 1 : 0) + (rare ? 1 : 0);
         }
 
         /// <summary>Everything is there at once.</summary>
@@ -177,6 +192,18 @@ namespace Game.Results
             var card = CardAt(y, at);
             return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] ? _counts[i] : "", "small", "center");
         }
+
+        /// <summary>A rare thing says its name while it stands there large.</summary>
+        private Element NamePart(int i)
+        {
+            var isOwn = i < _own.Length;
+            var card = isOwn ? CardAt(OwnAt, i) : CardAt(LuckAt, i - _own.Length);
+            var thing = isOwn ? _own[i] : _luck[i - _own.Length];
+            return Make.Text("Rare/" + i, "top", Math.Min(1060 - 560, Math.Max(20, card.MiddleX - 280)), card.MiddleY + 40 + 168, 560, 70, _large == i ? Game.Menu.Things.Name(Desk.Words, thing.Id) : "", "section", "center");
+        }
+
+        /// <summary>How much has come down to a counter, over it: of a large number nobody sees that it grows.</summary>
+        private Element CamePart(int i) => Make.Text("Came/" + _counted[i].Id, "bottom", 290 + 154 * i, 1842, 152, 50, _arrived[i] > 0 ? Desk.Words.Text(TextIds.More, ("count", Written.Number(_arrived[i], 100_000))) : "", "number", "center");
 
         private IEnumerable<Element> Things(string id, string title, string none, float y, DropThing[] things)
         {
