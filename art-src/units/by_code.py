@@ -534,9 +534,10 @@ def pack(h, all_of_it, out):
     number = {n: i + 1 for i, n in enumerate(used(h))}; doc["plays"] = {name: plays.words(p, number, lambda pose: h.tip(plays.HEROES[h.unit].all_poses()[pose])) for name, p in plays.plays(h.unit, SKILLS).items()}
     doc["shapes"] = [{"outline": outline(a)} for a, _, _ in all_of_it[PLAY]]
     text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"").replace('"plays":{', '"plays":{\n') + "\n")
-    (out / "asset.json").write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
+    record = out / "asset.json"; paintings = {k: v for k, v in json.loads(record.read_text()).items() if k == "showcases"} if record.exists() else {} # of art-src/u01/showcase/heroes.py: they stay
+    record.write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
         "sources": f"art-src/units/{h.unit}/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here", "still": summed(ROOT / f"art-src/units/{h.unit}/still/pixels/pixels.png"),
-        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}, indent=2) + "\n")
+        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png"), **paintings}, indent=2) + "\n")
     return len(cuts), sheet.shape
 
 
