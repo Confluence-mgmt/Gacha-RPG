@@ -528,7 +528,12 @@ namespace Game.UiKit
             {
                 var size = b.Height - 32;
                 if (e.Art != null) p.Picture("/Face", b.Part(16, 16, size, size), e.Art, "", "art");
-                else p.Icon("/Icon", b.Part(16, 16, size, size), e.Icon!, "buttonIcon");
+                else
+                {
+                    // The thing lies in a cell of its own, like everything that can be owned.
+                    if (p.State != State.Loading) p.Picture("/Cell", b.Part(18, 16, size, size), "card", "", "art");
+                    p.Icon("/Icon", b.Part(18, 16, size, size).Grown(-size * .06f), e.Icon!, "buttonIcon");
+                }
                 left = size + 36;
             }
             // form words: at the right end stands a sentence, in up to two lines.

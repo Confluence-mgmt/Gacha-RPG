@@ -155,7 +155,13 @@ namespace Game.UiKit
 
         private static readonly Dictionary<string, string> Dark = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["card"] = "card", ["row"] = "row", ["panel"] = "panel_", ["window"] = "window", ["popup"] = "raised", ["bar_top"] = "bar", ["bar_bottom"] = "bar",
+            ["card"] = "card",
+            ["row"] = "row",
+            ["panel"] = "panel_",
+            ["window"] = "window",
+            ["popup"] = "raised",
+            ["bar_top"] = "bar",
+            ["bar_bottom"] = "bar",
         };
 
         public IReadOnlyCollection<string> Names => _tokens.Keys;

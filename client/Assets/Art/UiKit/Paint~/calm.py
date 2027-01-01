@@ -37,21 +37,21 @@ save('call-main',call(False),(62,0));save('call-main_down',call(True),(62,0))
 # gray ones, for a color of another look and for what is off
 SIL=[(0,'#2A2A2E'),(.4,'#6A6A72'),(.7,'#A6A6AE'),(1,'#E4E4EA')]
 for n in ('button','main'):
-    button(n,'#B8B8B8','#A2A2A2','#868686',SIL);save(n+'_flat',slab(96,96,[(0,'#A0A0A0'),(1,'#8C8C8C')],SIL,width=2.4,grain=1,well=.2),24)
+    button(n,'#B8B8B8','#A2A2A2','#868686',SIL,sl=20);save(n+'_flat',slab(96,96,[(0,'#A0A0A0'),(1,'#8C8C8C')],SIL,width=2.4,grain=1,well=.2),20)
 # ---- rows, boxes, tabs. One dark and slightly warm plate for all pages: the color of a page is the strip at the left end of a row, and its title
 HUE=dict(panel='#7E879C',hue_units='#1F93A3',hue_equip='#5A9C4A',hue_shop='#BC4C8C',hue_summon='#8B5CE6',hue_quests='#4A78E0',hue_fight='#CC4036',hue_people='#35AC94')
-ROW=[(0,'#443B34'),(.5,'#342D28'),(1,'#26201C')]
+ROW=[(0,'#3F3733'),(.5,'#2F2926'),(1,'#1F1B18')]
 def row(strip,dim=1.0):
     def between(b):
         if strip is None: return
         W,H=b.size;c=toned(strip,min(lum(strip),.30)*dim);b.alpha_composite(grad(round(11.5*S),H,[(0,mix(c,'#FFFFFF',.22)),(.5,c),(1,mix(c,'#000000',.42))]));b.alpha_composite(solid(round(1.2*S),H,'#0B0908'),(round(11.5*S),0))
-        g=np.zeros((H,round(46*S),4),'u1');g[...,:3]=rgb(c);g[...,3]=(np.linspace(1,0,g.shape[1])**2*46)[None];b.alpha_composite(Image.fromarray(g),(round(12.7*S),0))
-    return slab(192,160,[(s,mix(c,'#000000',1-dim if dim<1 else 0)) for s,c in ROW],IRON,width=2.2,c=9,between=between,grain=3,light_=.05,well=.42)
+        g=np.zeros((H,W,4),'u1');g[...,:3]=rgb(c);x=np.linspace(0,1,W)[None];g[...,3]=78*np.clip(1-x*1.7,0,1)**1.8*dim;b.alpha_composite(Image.fromarray(g),(0,0));b.alpha_composite(grad(round(11.5*S),H,[(0,mix(c,'#FFFFFF',.22)),(.5,c),(1,mix(c,'#000000',.42))]))
+    return slab(192,160,[(s,mix(c,'#000000',1-dim if dim<1 else 0)) for s,c in ROW],IRON,width=2.2,c=9,between=between,grain=.7,light_=.10,well=.42,sheen=.16)
 STRIPS=dict(heal='#2FB47E',title='#7E879C',button='#4A78E0',danger='#E0463A',support='#E8A62E',chosen='#FFD460')
 for n,c in {**HUE,**STRIPS}.items(): save('row-'+n,row(c),24)
 save('row',row(HUE['panel']),24);save('row-bar',row(None),24);save('row-off',row('#5C5F68',.72),24)
 WELL=[(0,'#211D1A'),(1,'#161311')]
-pane=slab(128,128,WELL,IRON,width=2.2,c=10,grain=2,well=.7)
+pane=slab(128,128,WELL,IRON,width=2.2,c=10,grain=.7,well=.7)
 for n in ('panel','panel-bar',*['panel-'+k for k in HUE],*['panel-'+k for k in STRIPS]): save(n,pane,24)
 # The frame of a window and of a large panel: two bars of gold with engraved iron between them.
 def window(w,h,a_=4.6,b_=7,c_=2.6):
@@ -70,7 +70,9 @@ TAB=[(0,'#333D50'),(.5,'#28303F'),(1,'#1D2330')]
 for n in ('tab','tab-tab'): save(n,slab(96,96,TAB,STEEL,width=2.4,c=9,drop=3,grain=2),24)
 save('tab-tab_down',slab(96,96,DARK('#28303F'),STEEL,width=2.4,c=9,down=True,grain=2),24)
 LIT=[(0,'#38568B'),(.5,'#2F4A77'),(1,'#243C66')]
-for n in ('tab_on','tab_on-chosen'): save(n,slab(96,96,LIT,STEEL,width=1.6,c=9,grain=2.4,light_=.2),24)
+def lit_(b): # the rim of gold shines into it, strongest along the edge
+    W,H=b.size;y,x=np.mgrid[0:H,0:W];e=np.minimum(np.minimum(x,W-x),np.minimum(y,H-y))/(S*17);a=np.zeros((H,W,4),'u1');a[...,:3]=rgb('#FFC24A');a[...,3]=np.clip(1-e,0,1)**1.5*150;b.alpha_composite(Image.fromarray(a))
+for n in ('tab_on','tab_on-chosen'): save(n,slab(96,96,LIT,GOLD,width=2.2,c=9,grain=1,light_=.2,between=lit_),30)
 EL=dict(fire='#FF5A36',water='#3FA0FF',earth='#3CCB6C',light='#FFCF4A',dark='#AE66FF')
 def tint(c): return [(0,mix(c,'#000000',.86)),(.35,mix(c,'#000000',.52)),(.6,c),(.85,mix(c,'#FFFFFF',.45)),(1,mix(c,'#FFFFFF',.8))]
 CELL=[(0,'#2C2623'),(1,'#151210')]
@@ -107,14 +109,22 @@ for n,st,rim in (('_main',('#37507C','#2A3E63','#1D2C4A'),STEEL),('',('#37507C',
     st=[(0,st[0]),(.5,st[1]),(1,st[2])];w_=4.4 if n!='_quiet' else 2.4;save('button-console'+n,slab(140,120,st,rim,width=w_,drop=5,light_=.1),30);d=slab(140,116,DARK(st[1][1]),rim,width=w_,down=True);o=Image.new('RGBA',(140,120));o.alpha_composite(d,(0,4));save('button-console'+n+'_down',o,30)
 # ---- round buttons
 circle=lambda w,h:[(w/2+w/2*math.cos(a*math.pi/90),h/2+h/2*math.sin(a*math.pi/90)) for a in range(180)]
+def ring2(o,k,drop,rim,down=False):
+    """Round the iron a bar of brighter metal, and a thin one of bronze inside, with four rivets: a ring that holds a glass."""
+    S_=3;W,H=k*S_,o.height*S_;p=Image.new('RGBA',(W,H));m=mask(W,H,circle(W,H-drop*S_),ss=1);bevel(p,m,2.4*S_,k/46*S_,rim,down=down);bevel(p,m,(2.4+k/46+k/17-.5)*S_,k/78*S_,BRONZE if rim is not SIL else SIL,down=down)
+    r=k/2-2.4-k/46-k/34;q=ImageDraw.Draw(p)
+    for a in (45,135,225,315):
+        x,y=(k/2+r*math.cos(math.radians(a)))*S_,((o.height-drop)/2+r*math.sin(math.radians(a)))*S_;z=k/62*S_
+        for f,c in ((1.25,'#0B0908'),(1,rim[2][1]),(.55,rim[3][1])): q.ellipse((x-z*f,y-z*f-(1-f)*z*.5,x+z*f,y+z*f-(1-f)*z*.5),fill=c)
+    o.alpha_composite(p.resize((k,o.height),Image.LANCZOS));return o
 def disc(name,size,body,rim=STEEL,down=True):
     k=round(size*.92)
     def put_(i,y=0): o=Image.new('RGBA',(size,size));o.alpha_composite(i,((size-k)//2,(size-k)//2+y));return o
     global S
     import metal;keep=metal.S;metal.S=2
     try:
-        save(name,put_(slab(k,k,None,rim,width=k/26,drop=round(k/40),poly=circle,body=body,out=2.4,well=.6)),0)
-        if down: save(name+'_down',put_(slab(k,k-round(k/40),None,rim,width=k/26,poly=circle,body=shade(body,.5),out=2.4,down=True),round(k/40)),0)
+        save(name,put_(ring2(slab(k,k,None,IRON,width=k/17,drop=round(k/40),poly=circle,body=body,out=2.4+k/46,well=.75),k,round(k/40),rim)),0)
+        if down: save(name+'_down',put_(ring2(slab(k,k-round(k/40),None,IRON,width=k/17,poly=circle,body=shade(body,.5),out=2.4+k/46,down=True),k,0,rim,True),round(k/40)),0)
     finally: metal.S=keep
 def orb(a,b_,c): w=400;o=stuff(w,w,[(0,a),(.5,b_),(1,c)],2.5,9);o.alpha_composite(light(w,w,.5,.36,.5,.42,mix(a,'#FFFFFF',.3),.42));return o
 for k in ('button','support','heal','main'): disc('disc-'+k,400,orb(*(GLASS[k] if k!='main' else ('#FFDC78','#F5B544','#DC8E22'))),STEEL if k!='main' else GOLD)
@@ -161,9 +171,9 @@ for n,s,c in (('home','house','#2F8F78'),('units','helmet','#3E7EA8'),('equip','
 tab('tab_on-target_all','house','#2F8F78',True)
 # ---- the bars at the top and the foot: nearly black, one line of gold
 sky=raw('home_heroes')
-def still(im,k): a=np.asarray(im.convert('RGB')).astype('f4');g=a@np.array([.3,.59,.11],'f4');a=g[...,None]*.6+a*.4;return Image.fromarray(np.clip(a*k+np.array([5,3,2]),0,255).astype('u1')).convert('RGBA')
+def still(im,k): a=np.asarray(im.convert('RGB')).astype('f4');g=a@np.array([.3,.59,.11],'f4');a=g[...,None]*.35+a*.65;return Image.fromarray(np.clip(a*k+np.array([5,3,2]),0,255).astype('u1')).convert('RGBA')
 def bartop(name,E,lines):
-    W,H=2160,730;o=grad(W,H,[(0,'#0E0C0B'),(.6,'#1D1916'),(1,'#2A2420')]);t=still(cover(sky.crop((0,0,1536,620)),W,H),.8);t.putalpha(95);o.alpha_composite(t)
+    W,H=2160,730;o=grad(W,H,[(0,'#0E0C0B'),(.6,'#1D1916'),(1,'#2A2420')]);t=still(cover(sky.crop((0,0,1536,620)),W,H),.8);t.putalpha(125);o.alpha_composite(t)
     a=np.zeros((H,W,4),'u1');a[...,:3]=(7,8,13);a[...,3]=np.clip(1-np.linspace(0,1,H)[:,None]*2.0,0,1)*190;o.alpha_composite(Image.fromarray(a));o.alpha_composite(light(W,H,.5,.72,.2,.42,'#C8803A',.30))
     out=Image.new('RGBA',(W,H));low=lambda i:[(-9,-9),(W+9,-9),(W+9,E-i),(1400+i*.4,E-i),(1310+i*.2,730-i),(850-i*.2,730-i),(760-i*.4,E-i),(-9,E-i)]
     for i,g in ((0,[(0,INK),(1,INK)]),(3,[(0,'#F2C865'),(.94,'#F2C865'),(1,'#A06E28')]),(8.5,[(0,INK),(1,INK)])): lay(out,grad(W,H,g),mask(W,H,low(i),2))

@@ -915,11 +915,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.251,
-     0.3804,
-     0.6078
+     0.302,
+     0.4039,
+     0.5725
     ],
-    "hex": "#40619B"
+    "hex": "#4D6792"
    }
   },
   "plate_magic": {
@@ -1080,33 +1080,33 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.4431,
-     0.3686,
-     0.298
+     0.4667,
+     0.4471,
+     0.4353
     ],
-    "hex": "#715E4C"
+    "hex": "#77726F"
    }
   },
   "plate_row": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.298,
+     0.2667,
      0.2627,
-     0.2314
+     0.2392
     ],
-    "hex": "#4C433B"
+    "hex": "#44433D"
    }
   },
   "plate_panel_": {
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.149,
-     0.1294,
-     0.1176
+     0.1412,
+     0.1216,
+     0.1098
     ],
-    "hex": "#26211E"
+    "hex": "#241F1C"
    }
   },
   "plate_window": {
@@ -1308,19 +1308,19 @@
   },
   "main": {
    "$value": {
-    "value": 24,
+    "value": 20,
     "unit": "px"
    }
   },
   "main_down": {
    "$value": {
-    "value": 24,
+    "value": 20,
     "unit": "px"
    }
   },
   "main_flat": {
    "$value": {
-    "value": 24,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1398,19 +1398,19 @@
   },
   "button": {
    "$value": {
-    "value": 24,
+    "value": 20,
     "unit": "px"
    }
   },
   "button_down": {
    "$value": {
-    "value": 24,
+    "value": 20,
     "unit": "px"
    }
   },
   "button_flat": {
    "$value": {
-    "value": 24,
+    "value": 20,
     "unit": "px"
    }
   },
@@ -1440,7 +1440,7 @@
   },
   "tab_on": {
    "$value": {
-    "value": 24,
+    "value": 30,
     "unit": "px"
    }
   },
@@ -2010,7 +2010,7 @@
   },
   "tab_on-chosen": {
    "$value": {
-    "value": 24,
+    "value": 30,
     "unit": "px"
    }
   },
