@@ -297,7 +297,7 @@ namespace Game.UiKit.Tests
         public void NoPlateIsBrighterThanItsColorSays()
         {
             var folder = Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures");
-            var names = Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k, "title-" + k }).Where(n => n != "title-panel").Concat(new[] { "row-heal", "row-title", "row-button", "row-bar", "row-off", "window", "bar_top-bar", "bar_bottom-bar", "call-main", "main-main_down", "call-main_down", "button-button_down", "band_points-danger", "band_points-support", "ribbon-danger", "ribbon-heal", "pill-physical", "button-button", "button-danger", "button-heal", "button-support", "button-physical", "main-main", "tab-tab", "tab_on-chosen", "title-title", "popup-raised", "pill-well", "pill-title", "pill-chosen", "back-button", "card-waiting" });
+            var names = Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k, "title-" + k }).Where(n => n != "title-panel").Concat(new[] { "row-heal", "row-title", "row-button", "row-bar", "row-off", "window", "bar_top-bar", "bar_bottom-bar", "call-main", "main-main_down", "call-main_down", "button-button_down", "band_points-danger", "band_points-support", "ribbon-danger", "ribbon-heal", "pill-physical", "button-button", "button-danger", "button-heal", "button-support", "button-physical", "main-main", "tab-tab", "tab_on-chosen", "title-title", "popup-raised", "panel-well", "panel-off", "pill-well", "pill-title", "pill-chosen", "back-button", "card-waiting" });
             var faults = new List<string>();
             foreach (var name in names)
             {

@@ -94,7 +94,7 @@ def measure(folder, size, tokens, excused):
     texts = [e for e in all_e if e.kind == "text"]
     n, at = M.changed_outside(pic, bare, [px((s[0] - near(e), s[1] - near(e), s[2] + near(e), s[3] + near(e))) for e in texts for s in e.seen])
     if n > 60 * scale * scale: faults.append(Fault("picture", "bare.png", f"picture.png and bare.png differ where no text is listed, somewhere in {at} (left, top, right, bottom, in pixels): a text is missing in layout.json, or the two were not taken at the same moment"))
-    all_lines = [px(r) for e in texts for r in e.seen]
+    all_lines = [(px(r), e.raw["size"] * scale) for e in texts for r in e.seen]
     for e in live:
         if e.kind != "text" or e.id in unreadable or not e.seen: continue
         f = contrast_fault(e, pic, bare, scale)
@@ -127,7 +127,7 @@ def ink_faults(e, pic, bare, scale, all_lines):
         line = e.visible(whole)
         if not there(line) or min(line[2] - line[0], line[3] - line[1]) < min(size * .3, whole[3] - whole[1]): continue
         px = tuple(v * scale for v in line)
-        found = M.ink(pic, bare, px, [o for o in all_lines if o != px], size * scale, L.rgb(e.raw["color"]), slack * scale)
+        found = M.ink(pic, bare, px, [o for o in all_lines if o[0] != px], size * scale, L.rgb(e.raw["color"]), slack * scale)
         if not found: continue
         r, more = [v / scale for v in found[0]], found[1] / scale
         out = [line[0] - r[0], line[1] - r[1], r[2] - line[2], r[3] - line[3]]       # how far the letters go over the line, on each side
@@ -165,7 +165,11 @@ def box_faults(live, bare, scale, tokens):
         over = [px(o.seen[0]) for o in later if o not in veil]
         up = [by_id.get(e.id[:i]) for i, c in enumerate(e.id) if c == "/"]
         color = L.rgb(e.raw["color"]) if "color" in e.raw else None
-        wrong = M.surface(bare, px(e.seen[0]), over, [L.rgb(o.raw["color"]) for o in up if o and "color" in o.raw and o.kind != "text"], color, colors - {color}, M.OFF if veil else M.NEAR)
+        # the last bit of a row at the end of its list: what is painted on it lies further down, and the player pushes it in. With a third of it there, it has to look painted
+        if color is None and e.scroll and area(e.seen[0]) < .3 * area(e.shapes[0]): continue
+        # art that reaches out over the edge of the plate may be a light or a shadow. A picture on a card lies within it, or is its own
+        soft = [px(o.seen[0]) for o in later if o.kind == "art" and o not in veil and not above(e.id, o.id) and not inside(o.seen[0], e.seen[0])]
+        wrong = M.surface(bare, px(e.seen[0]), over, [L.rgb(o.raw["color"]) for o in up if o and "color" in o.raw and o.kind != "text"], color, colors - {color}, M.OFF if veil else M.NEAR, soft)
         if wrong: out.append(Fault("token", e.id, f"{e.name} {wrong}"))
     return out
 
