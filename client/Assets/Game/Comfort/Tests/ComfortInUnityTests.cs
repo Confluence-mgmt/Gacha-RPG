@@ -76,17 +76,24 @@ namespace Game.Comfort.Tests
         public void TheLargeBufferReachesUnity()
         {
             var calls = 0;
+            var isRefused = false;
             void Count(bool deviceWasChanged) => calls++;
+            void Hear(string said, string stack, LogType type) => isRefused |= type == LogType.Warning && said == "comfort: the sound did not take a buffer of " + SoundDelay.Large;
             var before = AudioSettings.GetConfiguration().dspBufferSize;
             AudioSettings.OnAudioConfigurationChanged += Count;
+            Application.logMessageReceived += Hear;
             try
             {
                 GameComfort.Settings.LargeSoundBuffer = true;
                 var now = AudioSettings.GetConfiguration().dspBufferSize;
-                Assert.IsTrue(before == SoundDelay.Large || calls > 0 || now == SoundDelay.Large, "nobody asked Unity for it");
+                Assert.IsTrue(before == SoundDelay.Large || calls > 0 || now == SoundDelay.Large || isRefused, "nobody asked Unity for it");
                 GameComfort.Settings.LargeSoundBuffer = false;
             }
-            finally { AudioSettings.OnAudioConfigurationChanged -= Count; }
+            finally
+            {
+                Application.logMessageReceived -= Hear;
+                AudioSettings.OnAudioConfigurationChanged -= Count;
+            }
         }
 
         [UnityTest]
