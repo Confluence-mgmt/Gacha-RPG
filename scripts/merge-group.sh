@@ -127,10 +127,10 @@ land() {
     branch="${KIT_PREFIX:-claude/}group-$name"
     if git rev-parse -q --verify "origin/$branch" >/dev/null; then die 2 "the branch $branch is there already. Choose another name."; fi
     git push -q origin "$GROUP:refs/heads/$branch" || die 3 "could not push $branch."
-    pr=$(gh api -X POST "repos/$REPO/pulls" -f "title=Group $name:${LIST%,}" -f "head=$branch" -f "base=$MAIN" \
+    own=$(gh api -X POST "repos/$REPO/pulls" -f "title=Group $name:${LIST%,}" -f "head=$branch" -f "base=$MAIN" \
       -f "body=Several changes, each approved at the commit named in the title, joined without a clash and checked together." --jq .number) \
       || die 3 "could not open the pull request for $branch."
-    own=$pr
+    pr=$own # straight into "own": who stops the train just now is heard right after this line
     say "the group is #$pr:${LIST%,}"
     run env KIT_TRAIN=$$ KIT_OWN="$pr" bash "$here/merge-pr.sh" "$pr" "$GROUP" || code=$?
     case $code in 0 | 4) own='' ;; 1) ;; *) exit $code ;; esac

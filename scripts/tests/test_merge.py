@@ -1,5 +1,5 @@
 """Saving starts no check, and nobody can merge unchecked (T-256). The real scripts on a made-up origin, with a pretend GitHub."""
-import json, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
+import fcntl, json, os, re, shutil, signal, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,8 +19,9 @@ def check(ends="success", parts=PARTS, last="success", run="success", **but):
 # The pretend GitHub. Its memory is a file: pulls, runs (one for each commit), asked, and how a check ends that is asked for: "red_with" names
 # files, and a commit that holds all of them is red. "late" is how many looks the last job of a run stays in the queue.
 GH = r'''#!%s -IS
-import json, os, re, subprocess, sys
+import fcntl, json, os, re, subprocess, sys, time
 home, args = os.environ["HOME_OF_TEST"], sys.argv[1:]
+alone = open(home + "/github.lock", "w"); fcntl.flock(alone, fcntl.LOCK_EX) # until it ends: a test may look or write while a train runs
 mem = json.load(open(home + "/github.json"))
 git = lambda *a: subprocess.run(["git", "-C", home + "/origin", *a], check=True, capture_output=True, text=True).stdout.strip()
 way, fields, path, jq = "GET", {}, "", ""
@@ -68,6 +69,7 @@ def answer():
         mem["pulls"][m[1]] |= fields
         return pull(m[1])
     if path == "pulls":
+        if mem.get("slow"): open(home + "/opening", "w").close(); time.sleep(1)
         n = str(90 + len(mem["pulls"])); mem["pulls"][n] = {"branch": fields["head"], "title": fields["title"]}; return pull(n)
     if m := re.match(r"commits/(\w+)/check-runs", path):
         mem["looks"] = mem.get("looks", 0) + 1
@@ -90,7 +92,8 @@ def answer():
         print("  Failed Some.Tests.Three [3 ms]\n   Expected: 4"); [print("more", i) for i in range(200)]; print("the log of the job"); sys.exit()
     sys.exit("the pretend GitHub does not know " + way + " " + path)
 said = answer()
-json.dump(mem, open(home + "/github.json", "w"))
+with open(home + "/github.new", "w") as new: json.dump(mem, new)
+os.replace(home + "/github.new", home + "/github.json") # in one step: a train that is stopped kills this too
 if said is not None: sys.stdout.write(subprocess.run(["jq", "-r", jq or "."], input=json.dumps(said), check=True, capture_output=True, text=True).stdout)
 ''' % (sys.executable, NAME)
 
@@ -122,9 +125,23 @@ class MergeTests(unittest.TestCase):
 
     def memory(self, **new):
         file = self.home / "github.json"
-        mem = json.loads(file.read_text()) if file.exists() else {}
-        file.write_text(json.dumps({**mem, **new}))
-        return {**mem, **new}
+        with open(self.home / "github.lock", "w") as alone:
+            fcntl.flock(alone, fcntl.LOCK_EX)
+            mem = {**(json.loads(file.read_text()) if file.exists() else {}), **new}
+            if new: self.put(mem)
+            return mem
+
+    def remember_run(self, sha, run):
+        """Adds to what is there now, while a train runs."""
+        with open(self.home / "github.lock", "w") as alone:
+            fcntl.flock(alone, fcntl.LOCK_EX)
+            mem = json.loads((self.home / "github.json").read_text())
+            mem["runs"][sha] = run
+            self.put(mem)
+
+    def put(self, mem):
+        (self.home / "github.new").write_text(json.dumps(mem))
+        os.replace(self.home / "github.new", self.home / "github.json")
 
     def write(self, name, text):
         (self.work / name).parent.mkdir(parents=True, exist_ok=True)
@@ -156,7 +173,7 @@ class MergeTests(unittest.TestCase):
         self.git("add", "-A"); self.git("commit", "-q", "-m", "main moves"); self.git("push", "-q", "origin", "main")
 
     def runs(self, sha, run):
-        self.memory(runs={**self.memory()["runs"], sha: run})
+        self.remember_run(sha, run)
 
     def on_main(self, *names):
         self.git("fetch", "-q")
@@ -590,6 +607,18 @@ class MergeTests(unittest.TestCase):
         self.assertEqual({"1": None, "2": None, "92": "closed"}, {n: one.get("state") for n, one in pulls.items()}, "those of the builders stay open")
         self.assertEqual([], self.helpers(), "nobody waits for the check any more")
         self.assertEqual(before, self.main())
+
+    def test_a_train_that_is_stopped_while_it_opens_its_pull_request(self):
+        self.memory(slow=True)
+        items = [f"{i}:{self.branch(one, i)}" for i, one in enumerate(("one", "two"), 1)]
+        with open(self.home / "said", "w") as said:
+            train = subprocess.Popen(["bash", ROOT / "scripts/merge-group.sh", "t", *items], cwd=self.work, env=self.env, stdout=said, stderr=said)
+        self.addCleanup(train.kill)
+        self.until((self.home / "opening").exists)
+        train.send_signal(signal.SIGTERM)
+        said = (self.home / "said").read_text
+        self.assertEqual(143, train.wait(20), said())
+        self.assertEqual(("closed", []), (self.memory()["pulls"]["92"].get("state"), self.memory()["asked"]), said())
 
     def test_the_half_of_a_train_that_was_killed_merges_nothing(self):
         """A hard kill is heard by nobody. Then the half sees it itself, before it merges."""
