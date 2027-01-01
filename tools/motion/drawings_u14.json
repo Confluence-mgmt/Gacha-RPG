@@ -1,0 +1,176 @@
+{
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too. Leaps too are laid on the ground line: the height comes from the play. Halden. tip of throw, down and high: the open palm, there the light leaves him. final: the last blow of the Super, seen nowhere else.",
+ "unit": "u14",
+ "person": "slim proud commander, a grown man, same narrow face, same long pale hair, long white coat with gold edges and gold shoulder pieces, dark blue uniform with gold cords, white gloves, dark blue boots",
+ "manner": "calm, strict and upright, he commands the light and never hurries",
+ "weapon": "the long gold spear, one straight thin gold shaft far longer than he is tall, one large leaf shaped gold head",
+ "references": [
+  "art-src/units/u14/still/battle/level-0-1/generated.png"
+ ],
+ "sheets": {
+  "motion_throw": [
+   {
+    "name": "throw",
+    "where": "THE DRAWING, faces left",
+    "shows": "He throws his arm forward in command, shoulders turned into it, chin up, stern eyes to the left, coat and hair stream to the right. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "One arm is stretched level to the left with an open palm, the other closed hand holds the spear upright behind him at the right.",
+    "stands": "He hovers, one leg stretched back to the right and one knee a little bent, the toes point down.",
+    "x": -27,
+    "tip": [
+     -96,
+     102
+    ],
+    "turn": {
+     "shaft": [
+      191,
+      33,
+      201,
+      234
+     ],
+     "head": [
+      178,
+      33,
+      214,
+      88
+     ],
+     "fist": [
+      186,
+      140,
+      202,
+      155
+     ],
+     "hand": [
+      196,
+      147
+     ],
+     "degrees": 16
+    }
+   }
+  ],
+  "motion_high": [
+   {
+    "name": "high",
+    "where": "THE DRAWING, faces left",
+    "shows": "He calls the light from the sky, body stretched tall, head lifted, the coat spreads wide on both sides. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "One arm is stretched straight up with an open palm, the other closed hand lifts the spear upright beside him at the right.",
+    "stands": "He hovers upright, legs long and close together, the toes point down.",
+    "x": -27,
+    "tip": [
+     -60,
+     125
+    ],
+    "turn": {
+     "shaft": [
+      191,
+      33,
+      201,
+      234
+     ],
+     "head": [
+      178,
+      33,
+      214,
+      88
+     ],
+     "fist": [
+      186,
+      166,
+      202,
+      181
+     ],
+     "hand": [
+      196,
+      173
+     ],
+     "degrees": -9
+    }
+   }
+  ],
+  "motion_aim": [
+   {
+    "name": "aim",
+    "where": "THE DRAWING, faces left",
+    "shows": "He gathers the light before he throws it, chest turned away to the right, eyes narrow over his shoulder to the left, the coat wraps round him. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "One hand with the palm open is drawn back beside his cheek, the other closed hand holds the spear upright at the right.",
+    "stands": "He hovers, both knees softly bent, the toes point down.",
+    "serves": [
+     "draw"
+    ],
+    "x": -27,
+    "tip": [
+     -60,
+     82
+    ],
+    "turn": {
+     "shaft": [
+      191,
+      33,
+      201,
+      234
+     ],
+     "head": [
+      178,
+      33,
+      214,
+      88
+     ],
+     "fist": [
+      186,
+      166,
+      203,
+      181
+     ],
+     "hand": [
+      196,
+      173
+     ],
+     "degrees": -16
+    }
+   }
+  ],
+  "motion_struck": [
+   {
+    "name": "struck",
+    "where": "THE DRAWING, faces left",
+    "shows": "He is struck hard from the left, head thrown back to the right, eyes shut, mouth tight with pain, hair flies to the left. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "One arm is flung up before his face with an open hand, the other closed hand still holds the spear, which leans back to the right.",
+    "stands": "One heel digs into the ground at the left, the other foot has slipped back to the right.",
+    "x": -24
+   }
+  ],
+  "motion_final": [
+   {
+    "name": "final",
+    "where": "THE DRAWING, faces left",
+    "shows": "He ends the battle with one sign, chest open, chin high, a cold hard look to the lower left, the coat spreads wide like wings. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "One arm points straight down to the lower left with the palm open, the other closed hand lifts the spear upright high above his shoulder at the right.",
+    "stands": "He hovers like a cross, one knee raised, the other leg long with the toes down.",
+    "x": -27,
+    "tip": [
+     -94,
+     67
+    ]
+   }
+  ]
+ },
+ "later": {
+  "motion_down": [
+   {
+    "name": "down",
+    "where": "THE DRAWING, faces left",
+    "shows": "He brings his arm down like a judge, body bent forward to the left, eyes on the ground before him, coat and hair stand up behind him. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "One arm is stretched down to the lower left with an open palm, the other closed hand holds the spear upright behind him at the right.",
+    "stands": "He hovers, both knees bent, the toes point down."
+   }
+  ],
+  "motion_raised": [
+   {
+    "name": "raised",
+    "where": "THE DRAWING, faces left",
+    "shows": "He floats calm and upright, eyes half closed, the coat and the long hair lift softly. The plain gold ring floats upright behind his shoulders as in picture 1, one closed circle with short marks.",
+    "weapon": "Both arms are a little spread, one palm open at the left, the other closed hand holds the spear upright at the right.",
+    "stands": "He hovers upright, one knee slightly bent, the toes point down near the ground."
+   }
+  ]
+ }
+}

@@ -1,0 +1,83 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u10",
+  "name": "motion_draw",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "478954fe40743ea69bb060fff47f6e99929754e69d89dd773e6238f1f0a1b0e9",
+    "bytes": 2986084
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "a20fbd38978f9c5a2ef454c204193ea52be551707d13bf64d0bdfee12d438e21"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "drawings": [
+    {
+      "name": "draw",
+      "shows": "He gathers for a thrust, shoulders turned away to the right, eyes fixed on the left, teeth clenched in a grin, the coat hangs heavy.",
+      "weapon": "Both closed fists hold the shaft drawn far back at his right hip, the blade is in front of his knees and points to the left.",
+      "stands": "Knees deeply bent, both soles on the ground, the weight on the back foot at the right."
+    }
+  ],
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw ONE drawing of this one figure alone on the picture, exactly as large as in picture 1, the soles at the same height as there. The build is that of picture 1: a large head, a compact trunk and short legs, the head as large against the body as there, trunk and legs never longer than there. With empty background all around it.\nIt is one key drawing of an attack animation and shows exactly the same person at exactly the same size: the same wild wiry fighter, a grown man, same face with a wide grin, same spiky teal hair, tan bare strong arms, pale fur collar, sleeveless dark blue coat with a pale fur edge, dark trousers, fur topped brown boots.\nThe weapon here is the same one: the long glaive, one straight steel grey shaft longer than he is tall, a gold socket, one broad curved blade of pale blue ice with one small hook on its back, a plain round cap at the other end. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.\nTHE DRAWING, faces left: He gathers for a thrust, shoulders turned away to the right, eyes fixed on the left, teeth clenched in a grin, the coat hangs heavy. Both closed fists hold the shaft drawn far back at his right hip, the blade is in front of his knees and points to the left. Knees deeply bent, both soles on the ground, the weight on the back foot at the right.\nThe figure is seen from the side, strong clear silhouette, big readable pose, fast, low and reckless, he throws his whole weight behind the blade.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain color as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2027-01-01T09:01:24Z",
+  "terms": {
+    "read_on": "2027-01-01",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2027-01-01/provider-20886d9d64dd.txt",
+        "sha256": "20886d9d64dd3b9630f13a15ac1759d1ea9562e11cf9b0a1279e904146c73b33"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2027-01-01/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2027-01-01/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u10/still/battle/level-0-1/generated.png",
+      "sha256": "39dffcdad5ad78e474692136b9ec6ac63f5cebacac268e756a902bd1bf567dba"
+    }
+  ],
+  "request_id": "01a2d07b-81ab-7df2-8d7f-dc6c5e20f2c1",
+  "reservation": "d63e2304c9c443efa0de99fbea87f79d",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.068167146,
+    "state": "reported",
+    "estimate_usd": 0.643,
+    "basis": "at most 1955 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "seed": null,
+  "seed_note": "fal.ai returned no seed"
+}

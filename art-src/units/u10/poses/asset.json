@@ -1,0 +1,94 @@
+{
+ "schema": "asset.v1",
+ "kind": "drawings",
+ "unit": "u10",
+ "name": "poses",
+ "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.",
+ "tool": {
+  "name": "art-src/units/take.py and tools/art/post grid, our own"
+ },
+ "prompt": "that of each large picture, in the asset.json beside it",
+ "licence": "ours, under the terms named in the asset.json of each large picture",
+ "cost": {
+  "usd": 0,
+  "state": "part of the large pictures"
+ },
+ "drawings": {
+  "draw": {
+   "from": "art-src/units/u10/still/motion_draw/level-0-1/generated.png",
+   "sha256": "478954fe40743ea69bb060fff47f6e99929754e69d89dd773e6238f1f0a1b0e9",
+   "file_sha256": "0da12a75f099ac71c37f9dabe011abfc1f5b0685050a3dc540c11879ae0d2d2a",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "stab": {
+   "from": "art-src/units/u10/still/motion_stab/level-0-1/generated.png",
+   "sha256": "a4b172966da3d30426748d17374c4f82f243202fcc6dada7511a2ae3508dd365",
+   "file_sha256": "fbf99217e48aa92aaa7c8a13533a6e08fd6f9766a3c48df172b7b7ba55cf9326",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 131 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 9 between row 192 and 222"
+  },
+  "dive": {
+   "from": "art-src/units/u10/still/motion_dive/level-0-2/generated.png",
+   "sha256": "6ece9096acbbd3276a85574387185d411f947aaa40e840c0d15af7ec42282956",
+   "file_sha256": "398f159d1be75e78b344ee67969e0ff57749a11996dd3fc93e294ffe4577c5fe",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 106 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 30 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "struck": {
+   "from": "art-src/units/u10/still/motion_struck/level-0-1/generated.png",
+   "sha256": "85158f5f76ab91f904e53395838743fbcdcd35156c4806f65c5fe2cf89892184",
+   "file_sha256": "bee0bcfa017adf87871cb61eff875052940d8bd61eb833f4c6cdd1981b073d1d",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 116 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "lunge": {
+   "from": "art-src/units/u10/still/motion_lunge/level-0-1/generated.png",
+   "sha256": "8f6dd57b4b0c6fa22b7605abebd500b071dccf34d8ba128887c0bc277dbc1e3a",
+   "file_sha256": "4496449fa5f24dde99b7f719efe785955156bc6dd4a47b1d1daf2b84bfb3d734",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 120 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 5 between row 196 and 222"
+  }
+ }
+}
