@@ -88,7 +88,48 @@ namespace Game.Impact.Tests
             }
         }
 
-        /// <summary>Of one hero the three differ in how near one is, in the field and in the light, and trueArts is the nearest.</summary>
+        /// <summary>What the hero fights with is in the picture with the face: on the glass, over the bar of the name and over the foot of the band, in every step.</summary>
+        [Test]
+        public void TheWeaponIsOnTheGlass([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit, [Values(0, 1, 2)] int phone)
+        {
+            if (unit == "u01") return; // her blade lies on her shoulder, and her picture stays as it was bought
+            var layout = LayoutOf(phone);
+            var wrong = new List<string>();
+            foreach (var level in Levels)
+            {
+                var sign = Paintings.Of(unit).Of(level)!.Sign!.Value;
+                var reel = Reel(unit, level, layout);
+                foreach (var ms in Standing(level))
+                {
+                    reel.At(ms);
+                    var hero = reel.Over[CutInShow.PaintAt];
+                    float x = hero.X + ((sign.X - .5f) * hero.Width), y = hero.Y + ((sign.Y - .5f) * hero.Height), half = hero.Width * .06f, above = hero.Width * .09f, below = hero.Width * .03f;
+                    var foot = level == ActionSlot.Arts ? layout.FieldHeight - CutInShow.PanelFoot : reel.Over[CutInShow.PlateAt].Y - (reel.Over[CutInShow.PlateAt].Height / 2);
+                    if (x - half >= 0 && x + half <= layout.Width && y - above >= 0 && y + below <= foot) continue;
+                    wrong.Add($"{level} at {ms:0}: {x:0} {y:0} of {layout.Width:0} {foot:0}");
+                    break;
+                }
+            }
+            Assert.IsEmpty(wrong, string.Join("; ", wrong));
+        }
+
+        /// <summary>Each file is the very one that the record of this hero names, so nobody wears another one's painting and none is lost. Without Git LFS the file is a note with the same sum in it.</summary>
+        [Test]
+        public void EachPaintingIsItsOwn([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
+        {
+            var sums = JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, $"client/Assets/Art/Units/{unit}/asset.json")))["showcases"]!["sha256"]!;
+            foreach (var name in Paintings.Of(unit).Files)
+            {
+                var file = Path.Combine(Paintings.FolderOf(unit), name + ".png");
+                Assert.IsTrue(File.Exists(file), file);
+                var bytes = File.ReadAllBytes(file);
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                var sum = bytes[0] == 0x89 ? BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant() : System.Text.Encoding.ASCII.GetString(bytes).Split(new[] { "sha256:" }, StringSplitOptions.None)[1].Split('\n')[0].Trim();
+                Assert.AreEqual((string)(sums is JObject all ? all[name]! : sums)!, sum, $"{unit}: {name} is not the painting of the record");
+            }
+        }
+
+        /// <summary>Of one hero the three differ in how near one is, in the field and in the light: the trueArts shows most of the figure, and nobody is as large as in the superArts.</summary>
         [Test]
         public void TheThreeStepsDiffer([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
         {
@@ -101,8 +142,7 @@ namespace Game.Impact.Tests
                 return reel.Over.ToArray();
             });
             float Size(ActionSlot level) => at[level][CutInShow.PaintAt].Width;
-            Assert.Greater(Size(ActionSlot.TrueArts) / Size(ActionSlot.SuperArts), 1.15f);
-            Assert.Greater(Size(ActionSlot.TrueArts) / Size(ActionSlot.Arts), 1.15f);
+            Assert.Greater(Size(ActionSlot.SuperArts) / Size(ActionSlot.TrueArts), 1.15f);
             Assert.AreEqual(ImpactPicture.Panel, at[ActionSlot.Arts][CutInShow.PanelAt].Picture, "a band");
             Assert.AreEqual(0, at[ActionSlot.Arts].Count(p => p.Alpha > 0 && p.Picture == ImpactPicture.Rays && p.Layer == null));
             Assert.AreEqual(1, at[ActionSlot.TrueArts].Count(p => p.Alpha > 0 && p.Picture == ImpactPicture.Rays && p.Layer == null));

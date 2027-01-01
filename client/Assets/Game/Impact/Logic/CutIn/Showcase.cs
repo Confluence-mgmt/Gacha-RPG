@@ -37,8 +37,8 @@ namespace Game.Impact
     {
         public const int MostLayers = 4;
 
-        internal Showcase(float faceX, float faceY, ShowcaseLayer[] layers, float near = 1, (float X, float Y)? sign = null, ShowcaseLayer? aura = null) =>
-            (FaceX, FaceY, Layers, Near, Sign, Aura) = (faceX, faceY, layers, near, sign, aura);
+        internal Showcase(float faceX, float faceY, ShowcaseLayer[] layers, float near = 1, (float X, float Y)? sign = null, ShowcaseLayer? aura = null, (float X, float Y)? look = null) =>
+            (FaceX, FaceY, Layers, Near, Sign, Aura, Look) = (faceX, faceY, layers, near, sign, aura, look);
 
         /// <summary>The middle of the face, from the top left of the painting, 0 to 1. The look goes there.</summary>
         public float FaceX { get; }
@@ -48,8 +48,11 @@ namespace Game.Impact
         /// <summary>So many times as large as it would be by itself in this step. 1 when the file says nothing.</summary>
         public float Near { get; }
 
-        /// <summary>What the close look of the superArts begins at, as a place of the painting: the lantern, the blade, the fist. Null: beside the breast, where Kaeda has her grip.</summary>
+        /// <summary>What the hero fights with, as a place of the painting: the lantern, the blade, the fist. It is on the glass with the face in every step. Null: framed by the face alone, as for Kaeda.</summary>
         public (float X, float Y)? Sign { get; }
+
+        /// <summary>Where the close look of the superArts begins. Null: at the sign, and without one beside the breast, where Kaeda has her grip.</summary>
+        public (float X, float Y)? Look { get; }
 
         /// <summary>The hero as a soft white shape, to shine behind in the color of the element. Null: copies of the figure do it, as for Kaeda, whose coat is light enough.</summary>
         public ShowcaseLayer? Aura { get; }
@@ -109,13 +112,12 @@ namespace Game.Impact
             {
                 if (!(all[word] is { } step)) continue;
                 var where = $"{file}, {word}";
-                Knows(step, where, "face", "near", "sign", "aura", "layers");
+                Knows(step, where, "face", "near", "sign", "look", "aura", "layers");
                 if (!(step["face"] is JArray { Count: 2 } face)) throw new FormatException($"{where}: 'face' must be two numbers");
                 if (!(step["layers"] is JArray { Count: > 0 } layers) || layers.Count > Showcase.MostLayers) throw new FormatException($"{where}: 'layers' must be 1 to {Showcase.MostLayers}");
-                (float, float)? sign = null;
-                if (step["sign"] is { } at) sign = at is JArray { Count: 2 } two ? (Number(two[0], 0, 1, where + ", sign"), Number(two[1], 0, 1, where + ", sign")) : throw new FormatException($"{where}: 'sign' must be two numbers");
+                (float, float)? Place(string key) => !(step[key] is { } at) ? ((float, float)?)null : at is JArray { Count: 2 } two ? (Number(two[0], 0, 1, where + ", " + key), Number(two[1], 0, 1, where + ", " + key)) : throw new FormatException($"{where}: '{key}' must be two numbers");
                 var near = step["near"] is { } times ? Number(times, LeastNear, MostNear, where + ", near") : 1;
-                paintings.Add(level, new Showcase(Number(face[0], 0, 1, where + ", face"), Number(face[1], 0, 1, where + ", face"), layers.Select((l, i) => ReadLayer(l, $"{where}, layer {i + 1}")).ToArray(), near, sign, step["aura"] is { } aura ? ReadLayer(aura, where + ", aura") : null));
+                paintings.Add(level, new Showcase(Number(face[0], 0, 1, where + ", face"), Number(face[1], 0, 1, where + ", face"), layers.Select((l, i) => ReadLayer(l, $"{where}, layer {i + 1}")).ToArray(), near, Place("sign"), step["aura"] is { } aura ? ReadLayer(aura, where + ", aura") : null, Place("look")));
             }
             return new ShowcaseBook(paintings);
         }

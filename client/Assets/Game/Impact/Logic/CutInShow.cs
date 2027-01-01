@@ -28,7 +28,8 @@ namespace Game.Impact
         internal const float BandMiddle = 227, BandHeight = 116;
         private const float ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
         internal const float Solid = .9f;
-        private const float LandsAt = .6f, Gives = .07f, Plate = 48;
+        private const float LandsAt = .6f, Gives = .07f;
+        internal const float Plate = 48;
 
         // How much of its picture the figure fills.
         private const float FigureWide = .5f;

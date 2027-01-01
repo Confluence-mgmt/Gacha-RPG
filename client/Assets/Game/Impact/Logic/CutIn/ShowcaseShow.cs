@@ -100,6 +100,9 @@ namespace Game.Impact
             return new LightBox(0, 0, layout.Width, layout.FieldHeight);
         }
 
+        /// <summary>Where the plate over the bar begins: what shall be seen stands over it.</summary>
+        private static float PlateTop(float foot) => foot - BandMiddle - (BandHeight / 2) - Plate - 4;
+
         private static float FootOf(float clear) => clear < LeastBand ? 0 : Math.Min(MostBand, clear);
 
         // ---- Arts: this is me
@@ -138,10 +141,11 @@ namespace Game.Impact
             var within = new LightBox(0, 0, layout.Width, at.Leaves > 0 ? center + half : bottom);
             // She tears away toward the enemy, drawn out behind, and is gone before the band closes. Farther in so short a time, and too many places would change their light.
             var there = 1 - Part(at.Leaves / ArtsGoes);
-            // The heads of all of them are at one height. Whoever holds something large far to one side stands a little to the other, so that the two together are in the middle.
-            var x = (layout.Width * .5f) - (.02f * layout.Width * at.Stays) + (painting.Sign == null ? 0 : (painting.FaceX - .5f) * ArtsSize * .5f);
-            var size = ArtsSize * painting.Near * (1 + (.02f * at.Stays));
-            var from = new Spot(x + (ComesFrom * (1 - comes)) - (500 * out_), foot - ArtsFace, size, painting);
+            // The heads of all of them are at one height: the face is what an Arts is about.
+            var drift = .02f * layout.Width;
+            var spot = painting.Sign == null ? new Spot(layout.Width * .5f, foot - ArtsFace, ArtsSize * painting.Near, painting)
+                : Framed(painting, ArtsSize * painting.Near, foot - ArtsFace, layout.Width - (2 * drift), bottom - Plate, bottom, 1.03f).Aside(drift, 0);
+            var from = spot.Nearer(1 + (.02f * at.Stays)).Aside((ComesFrom * (1 - comes)) - (drift * at.Stays) - (500 * out_), 0);
             // Her own colors drawn out behind her: red, green and blue shadows look like an error on a painting.
             var fast = (1 - comes) + (at.Leaves > 0 ? .5f : 0);
             Painting(over, from, painting, at.Stays, White, there, within);
@@ -177,22 +181,23 @@ namespace Game.Impact
             if (edge > 0 && edge < 1)
             {
                 // A thin blade of light on the very line where the picture ends, and its glow round it. The glow is no brighter than the field: it runs over all of it.
-                HitShow.Put(ref over[FrameAt], ImpactPicture.Glow, within.Right, foot / 2, 170, foot * 1.5f, 0, .95f, tint);
+                HitShow.Put(ref over[FrameAt], ImpactPicture.Glow, within.Right, foot / 2, 170, foot * 1.5f, 0, painting.Sign == null ? .95f : .7f, tint);
                 HitShow.Put(ref over[BladeAt], ImpactPicture.Spark, within.Right, foot * .46f, foot * 1.35f, 64, 90, 1, Bright);
                 over[BladeAt].Shade = ShadeOf(hue.Warm);
             }
             if (!hasFigure) return;
             // It comes far too large and in one color, and snaps to its place. Then it goes on growing: nothing in it stands.
             var comes = at.IsStill ? 1 : Settle(at.Ms / at.Colored);
-            var near = 1 + (.6f * (1 - comes)) + (.06f * at.Stays) + (.25f * Ease(at.Leaves));
-            var spot = Whole(painting, 0, wide, foot).Nearer(near);
+            var near = 1 + ((painting.Sign == null ? .6f : .4f) * (1 - comes)) + ((painting.Sign == null ? .06f : .03f) * at.Stays) + ((painting.Sign == null ? .25f : 0) * Ease(at.Leaves));
+            // The whole figure with all he has, and round it the brightest field of the three.
+            var spot = (painting.Sign == null ? Whole(painting, 0, wide, foot) : Framed(painting, Over * Math.Min(Math.Max(wide, foot * .8f), foot * 1.05f) * painting.Near, foot * .3f, wide, PlateTop(foot), foot, 1.045f)).Nearer(near);
             // The lines behind are slower than the hero and the sparks before are faster: so there is depth. They come when the edge has uncovered the field.
-            if (panel == tint) Field(over, spot, hue, at, foot, edge < 1 ? 0 : Smooth((at.Ms - OpensIn) / 120), at.IsShort ? 0 : .7f, at.IsShort ? .35f : .6f);
+            if (panel == tint) Field(over, spot, hue, at, foot, edge < 1 ? 0 : Smooth((at.Ms - OpensIn) / 120), at.IsShort ? 0 : .5f, at.IsShort ? .35f : .7f);
             Rim(over, spot, painting, hue.Aura, .7f * comes, within);
             Painting(over, spot, painting, at.Stays, at.IsStill || at.IsShort ? White : Burning(hue, comes), 1, within);
             if (!(painting.Figure is { } figure)) return;
             // The aura: her own shape in the color of her element, again and again a little larger.
-            Aura(over, spot, painting.Aura ?? figure, hue.Aura, 1200, .12f, .5f * comes, within, at.Ms);
+            Aura(over, spot, painting.Aura ?? figure, hue.Aura, 1200, painting.Aura == null ? .12f : .08f, (painting.Aura == null ? .5f : .35f) * comes, within, at.Ms);
         }
 
         /// <summary>Two copies behind her that grow and go, one in the middle of the way of the other: together they are always as strong, so nothing blinks.</summary>
@@ -234,12 +239,12 @@ namespace Game.Impact
                 HitShow.Put(ref beside, ImpactPicture.Square, i == 0 ? (middle - half) / 2 : layout.Width - ((middle - half) / 2), foot / 2, middle - half, foot, 0, .7f * gone, Dark);
                 beside.Shade = over[BorderAt].Shade;
             }
-            // A fire behind her breast lights the night, as wide as the pane.
+            // A fire behind her breast lights the night, as wide as the pane. For one who breaks out it burns at his feet and its light goes up: he towers over it.
             if (panel != null && isWide)
             {
-                HitShow.Put(ref over[BackAt], ImpactPicture.Glow, middle, foot * .45f, half * 1.6f, foot * .95f, 0, .42f * gone, "gold");
+                HitShow.Put(ref over[BackAt], ImpactPicture.Glow, middle, foot * (breaksOut ? .95f : .45f), half * (breaksOut ? 2 : 1.6f), foot * (breaksOut ? 1.3f : .95f), 0, (breaksOut ? .7f : .42f) * gone, "gold");
                 // As wide as the pane and no wider, for nothing cuts them off.
-                HitShow.Put(ref over[BackAt + 1], ImpactPicture.Rays, middle, foot * .42f, half * 2, foot * (1.5f + (.12f * at.Stays)), 0, .4f * gone, "gold");
+                HitShow.Put(ref over[BackAt + 1], ImpactPicture.Rays, middle, foot * (breaksOut ? 1 : .42f), half * 2, foot * ((breaksOut ? 2.2f : 1.5f) + (.12f * at.Stays)), 0, .4f * gone, "gold");
                 (over[BackAt].Shade, over[BackAt + 1].Shade) = (ShadeOf(panel == tint ? hue.Shine : hue.Ground), ShadeOf(panel == tint ? hue.Shine : hue.Ground));
             }
             if (isWide) Streaks(over, layout, at, middle - half + 30, middle + half - 30, .85f, .8f, gone, true, hue.Warm);
@@ -262,7 +267,7 @@ namespace Game.Impact
             over[BorderAt].Alpha *= gone;
             name.Scale *= 1 + (.4f * Ease(at.Leaves));
             if (!hasFigure) return;
-            var whole = painting.Sign == null ? Whole(painting, middle - half, middle + half, foot) : WithSign(painting, middle, middle - SuperEdge, foot);
+            var whole = painting.Sign == null ? Whole(painting, middle - half, middle + half, foot) : Framed(painting, Over * Math.Min(Math.Max(layout.Width, foot * .8f), foot * 1.05f) * painting.Near, foot * .24f, layout.Width, PlateTop(foot), foot, 1.035f);
             var seen = at.Colored * .26f; // who it is, at once: the whole painting stands still
             if (isWide)
             {
@@ -297,10 +302,10 @@ namespace Game.Impact
             {
                 // From the grip past the shoulder to the face, as places of the painting.
                 float x, y;
-                if (painting.Sign is { } sign) (x, y) = (Mix(sign.X - painting.FaceX, 0, along), Mix(sign.Y - painting.FaceY, .02f, along));
+                if ((painting.Look ?? painting.Sign) is { } at_) (x, y) = (Mix(at_.X - painting.FaceX, 0, along), Mix(at_.Y - painting.FaceY, .02f, along));
                 else if (along < .5f) (x, y) = (Mix(-.27f, -.16f, along * 2), Mix(.2f, .1f, along * 2));
                 else (x, y) = (Mix(-.16f, 0, (along * 2) - 1), Mix(.1f, .02f, (along * 2) - 1));
-                var size = whole.Size * Mix(2.3f, 2.1f, along);
+                var size = (painting.Sign == null ? whole.Size : Math.Min(whole.Size, foot * 1.2f)) * Mix(2.3f, 2.1f, along);
                 return new Spot(middle - (x * size), (foot * .46f) - (y * size), size, painting);
             }
         }
@@ -383,12 +388,27 @@ namespace Game.Impact
             static float Between(float wanted, float least, float most) => Math.Min(most, Math.Max(least, wanted));
         }
 
-        /// <summary>The hero with all that he holds, down to the foot of the field. It may be lower than the field: above it is only light, and the sides of these paintings are clear.</summary>
-        private static Spot WithSign(Showcase painting, float middle, float half, float foot)
+        // Round the middle of a face and of what he fights with, so much of the painting belongs to it.
+        private const float FaceHalf = .075f, SignHalf = .07f, SignAbove = .1f, SignBelow = .04f;
+
+        /// <summary>
+        /// The hero with his face and with what he fights with (Showcase.Sign) in one picture, as large as asked if both have room: on the glass, over <paramref name="low"/>, and the cut of
+        /// the body not above <paramref name="foot"/>. Above the painting is only light, and its sides are clear, so it may be smaller than its place.
+        /// </summary>
+        /// <param name="grows">So many times as large he gets while he stands there, round his face.</param>
+        private static Spot Framed(Showcase painting, float size, float faceY, float wide, float low, float foot, float grows)
         {
-            var size = Over * Math.Max(half * 2, foot * .8f) * painting.Near;
-            size = Math.Min(size, foot * 1.35f); // a tablet is wide and low: there he would be all face
-            return new Spot(middle + ((painting.FaceX - .5f) * size), Math.Max(foot * .3f, foot - ((1 - painting.FaceY) * size)), size, painting);
+            var (signX, signY) = painting.Sign!.Value;
+            float dx = signX - painting.FaceX, dy = signY - painting.FaceY;
+            float left = Math.Max(FaceHalf, SignHalf - dx) * grows, right = Math.Max(FaceHalf, dx + SignHalf) * grows, up = Math.Max(FaceHalf, SignAbove - dy) * grows, down = Math.Max(FaceHalf, dy + SignBelow) * grows;
+            var under = 1 - painting.FaceY;
+            // A fist below the face comes over the bar only when he is large enough, for his cut must stay at the foot.
+            if (under > down) size = Math.Max(size, (foot - low) / (under - down));
+            size = Math.Min(size, Math.Min(wide / (left + right), low / (up + down)));
+            // The two together in the middle.
+            var x = (wide / 2) - ((right - left) / 2 * size);
+            var y = Math.Min(low - (down * size), Math.Max(up * size, Math.Max(faceY, foot - (under * size))));
+            return new Spot(x, y, size, painting);
         }
 
         /// <summary>Each layer goes a little farther than the one behind it, within what its drawing bears.</summary>

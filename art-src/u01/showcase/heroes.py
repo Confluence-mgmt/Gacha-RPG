@@ -15,19 +15,20 @@ WORK = Path(os.environ["HERO_WORK"]) if __name__ == "__main__" else None
 # All in thousandths of the width of the key picture, found by eye.
 #   square: left, foot, side. The foot is where the body is cut: the middle of the thigh, or the hip for who crouches, never a joint (R95)
 #   face: its middle. head: from the hair to the chin, so that all heads are about as large as each other
-#   sign: what the close look of the superArts begins at: the lantern, the blade, the fist
+#   sign: what the hero fights with: the lantern, the blade, the fist. It is on the glass with the face in every step, and may be another thing in each
+#   look: where the close look of the superArts begins, if not at the sign
 HEROES = dict(
-    u02=dict(key="key_u02", square=(25, 790, 930), face=(440, 310), head=180, sign=(850, 245)),
+    u02=dict(key="key_u02", square=(0, 790, 1000), face=(440, 310), head=180, sign=(850, 245)),
     u03=dict(key="key_u03", square=(125, 800, 850), face=(400, 335), head=170, sign=(740, 360)),
-    u04=dict(key="key_u04d", square=(120, 755, 830), face=(367, 367), head=225, sign=(215, 565), true=1.3, super=1.08),
-    u05=dict(key="key_u05b", square=(45, 800, 880), face=(487, 206), head=165, sign=(225, 130), true=1.79),
-    u07=dict(key="key_b4b", square=(60, 640, 890), face=(597, 180), head=160, sign=(895, 320)),
-    u08=dict(key="key_u08c", square=(110, 750, 740), face=(456, 234), head=170, sign=(755, 150)),
-    u10=dict(key="key_u10", square=(50, 870, 930), face=(312, 540), head=190, sign=(690, 120), super=1.26),  # he crouches: nearer, or his chin comes down to the band
-    u14=dict(key="key_u14", square=(115, 820, 880), face=(469, 250), head=140, sign=(545, 430), super=1.16),
+    u04=dict(key="key_u04d", square=(120, 755, 830), face=(367, 367), head=225, sign=(218, 545), super=2),
+    u05=dict(key="key_u05b", square=(45, 800, 880), face=(487, 206), head=165, sign=(225, 130)),
+    u07=dict(key="key_b4b", square=(60, 640, 890), face=(597, 180), head=160, sign=dict(arts=(360, 300), true=(895, 320), super=(360, 300))),
+    u08=dict(key="key_u08c", square=(110, 750, 790), face=(456, 234), head=170, sign=(755, 150), super=1.42),
+    u10=dict(key="key_u10", square=(50, 870, 930), face=(312, 540), head=190, sign=(655, 205)),
+    u14=dict(key="key_u14", square=(115, 820, 880), face=(469, 250), head=140, sign=(700, 150), look=(545, 430), true=1.04),
     u15=dict(key="key_u15c", square=(90, 800, 865), face=(472, 269), head=150, sign=(735, 225)))
 # How large a head is, as a share of the painting when that just fills its place. The step decides how near one is.
-HEAD = {"arts": .253, "true": .31, "super": .25}
+HEAD = {"arts": .31, "true": .2, "super": .3}
 
 
 def star(pic, k):
@@ -80,7 +81,7 @@ def make(unit):
     Image.fromarray(done, "RGBA").save(home / "showcase_figure.png", optimize=True)
     glow = aura(done); Image.fromarray(glow, "RGBA").save(home / "showcase_aura.png", optimize=True)
     line = {"file": "showcase_figure", "from": f"art-src/units/u01/still/{one['key']}/level-0-1/generated.png", "light": light(done.astype(float))}
-    book = {s: {"face": place(one["face"]), "near": one.get(s) or round(min(max({"arts": .8, "true": 1, "super": 1.15}[s], HEAD[s] * side / one["head"]), {"arts": 2, "true": 2.2, "super": 1.28}[s]), 2), "sign": place(one["sign"]), "aura": {"file": "showcase_aura", "from": line["from"], "light": light(glow.astype(float))}, "layers": [line]} for s in ("arts", "true", "super")}
+    book = {s: {"face": place(one["face"]), "near": one.get(s) or round(min(max({"arts": .9, "true": 1, "super": 1.35}[s], HEAD[s] * side / one["head"]), {"arts": 1.9, "true": 1.15, "super": 1.6}[s]), 2), "sign": place(one["sign"][s] if isinstance(one["sign"], dict) else one["sign"]), **({"look": place(one["look"])} if "look" in one else {}), "aura": {"file": "showcase_aura", "from": line["from"], "light": light(glow.astype(float))}, "layers": [line]} for s in ("arts", "true", "super")}
     write(home / "showcase.json", unit, book)
     for file in (home.parent.parent, home.parent, home, home / "showcase_figure.png", home / "showcase_aura.png", home / "showcase.json"):
         meta = file.parent / (file.name + ".meta")
