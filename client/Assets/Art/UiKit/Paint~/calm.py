@@ -85,6 +85,9 @@ for n,c in dict(GLASS,magic='#8A4BE0',defense='#2F7FD6').items():
 save('item',plate(96,96,[(0,'#33405F'),(1,'#1A2133')],edge=line('#46547A'),thick=2,c=9,top=.2),20)
 save('edge_chosen',(lambda o:o)(plate(112,112,[(0,'#000000'),(1,'#000000')],edge=[(0,'#FFFBE0'),(.5,'#FFD75E'),(1,'#F0B53C')],thick=2.8,c=15,top=0)),26)
 e=np.asarray(Image.open(f'{OUT}/Pictures/edge_chosen.png')).copy();hole=np.asarray(mask(112,112,shape(112,112,5,15)));e[...,3]=np.minimum(e[...,3],255-hole);save('edge_chosen',Image.fromarray(e),26)
+# ---- the buttons of the team page (T-218 drew them with gems: Units/Preview~/team.mjs). Three kinds: what one does most, what one does, where one only looks
+for n,b,b2,e_ in (('_main',glass('#4468D2'),pressed('#4468D2'),GOLD),('',glass('#4468D2',.085,.045),pressed('#33509E'),GOLD),('_quiet',[(0,'#3A4256'),(.495,'#323A4C'),(.505,'#262C3A'),(1,'#1F2430')],[(0,'#14171F'),(1,'#20242F')],line('#39415A'))):
+    save('button-console'+n,plate(140,120,b,edge=e_,foot=.3,top=.4),30);save('button-console'+n+'_down',plate(140,120,b2,edge=DIM,down=True),30)
 # ---- names, titles, flags
 arrow=lambda i:[(46+i*.5,i),(156-i,i),(156-i,110-i),(46+i*.5,110-i),(i*1.45,55)]
 for n in ('back','back-button'):
@@ -179,7 +182,7 @@ def col(n,h,alpha=None):
     alpha=alpha if alpha is not None else (C.get(n,{}).get('$value') or {}).get('alpha') if isinstance(C.get(n,{}).get('$value'),dict) else alpha
     C[n]={'$value':{'colorSpace':'srgb','components':[round(float(x),4) for x in hexc(h)/255],'hex':h,**({'alpha':alpha} if alpha is not None else {})}}
 for n,h in dict(HUE,night='#0F1118',well='#12141C',bar_ground='#13161E',raised='#2B303D',title='#3A4154',tab='#3A4256',button='#4468D2',edge='#8B90A2',off='#6E717D',offText='#D9DBE3',quiet='#CDD1DC',bone='#565B6C',faded='#B4B8C6',
-    outline='#0B0A12',shade='#0B0A12',onMain='#2A1405',onChosen='#0B0D12',gain='#7DF0A8',hp='#8BE79A',atk='#FF9A86',**{'def':'#8CC6FF'},plate_card='#262A36',**{'plate_'+k:v for k,v in PLATE.items()}).items(): col(n,h)
+    outline='#0B0A12',shade='#0B0A12',onMain='#2A1405',onChosen='#FFE9A8',gain='#7DF0A8',hp='#8BE79A',atk='#FF9A86',**{'def':'#8CC6FF'},plate_card='#262A36',**{'plate_'+k:v for k,v in PLATE.items()}).items(): col(n,h)
 col('scrim','#07080D',.78)
 PAGE=dict(units='UnitsPage UnitListPage GridPage GrowPage UnitGrowPage UnitPage EnhancePage EvolvePage BreakPage MaterialPage AutoSettingsPage ColumnPage AutoSellPage',
  equip='EquipPage ColumnsPage ItemPage ItemGridPage ItemListPage ItemGrowPage ItemEnhancePage ItemBreakPage SellPage WearPage ForgePage ExchangePage TownPage ItemsPage',
