@@ -55,7 +55,9 @@ def take(unit, pose, picture, lift=0, x=None):
     file = ROOT / f"art-src/units/{unit}/still/pixels/pixels.png"; still = np.asarray(Image.open(file).convert("RGBA")).copy(); still[still[..., 3] < 128] = 0
     with tempfile.TemporaryDirectory() as t:
         out = Path(t) / "new" / f"{pose}.png"
-        ran = subprocess.run([ROOT / "tools/art/post/run.sh", "grid", picture, "--still", file, "--lift", str(lift), "--out", out], capture_output=True, text=True)
+        for up in (lift, 30, 60):      # a blade that hangs far below his boots would fall off the canvas: read higher up, then on_the_line lays it down
+            ran = subprocess.run([ROOT / "tools/art/post/run.sh", "grid", picture, "--still", file, "--lift", str(up), "--out", out], capture_output=True, text=True)
+            if "does not fit" not in ran.stderr + ran.stdout: break
         if ran.returncode: raise SystemExit(f"{unit} {pose}: {(ran.stderr or ran.stdout).strip()[-700:]}")
         a = np.asarray(Image.open(out).convert("RGBA")).copy()
     said = re.search(r"cells of ([\d.]+) x ([\d.]+) px", ran.stdout); cell, want = [float(v) for v in said.groups()], 2048 / still.shape[0]

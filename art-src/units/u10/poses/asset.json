@@ -43,6 +43,36 @@
     "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
    ],
    "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 9 between row 192 and 222"
+  },
+  "dive": {
+   "from": "art-src/units/u10/still/motion_dive/level-0-2/generated.png",
+   "sha256": "6ece9096acbbd3276a85574387185d411f947aaa40e840c0d15af7ec42282956",
+   "file_sha256": "398f159d1be75e78b344ee67969e0ff57749a11996dd3fc93e294ffe4577c5fe",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 106 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 12 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "struck": {
+   "from": "art-src/units/u10/still/motion_struck/level-0-1/generated.png",
+   "sha256": "85158f5f76ab91f904e53395838743fbcdcd35156c4806f65c5fe2cf89892184",
+   "file_sha256": "bee0bcfa017adf87871cb61eff875052940d8bd61eb833f4c6cdd1981b073d1d",
+   "cell": [
+    8.0,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 116 px high from sole to the top of the head, the still 112. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
   }
  }
 }
