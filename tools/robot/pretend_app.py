@@ -1,7 +1,7 @@
-"""For test_robot.py: speaks as the real app does (client/Assets/Game/Robot/RobotRunner.cs), draws a small grey picture and hums. pages: {name: {"covered": [ids under something], "dull": [ids that only say why not], "ways": {id: next page or None}, "wait": next page by itself after a second}}.
+"""For test_robot.py: speaks as the real app does (client/Assets/Game/Robot/RobotRunner.cs), draws a small grey picture and hums. pages: {name: {"covered": [ids under something], "dull": [ids that only say why not], "ways": {id: next page or None}, "wait": next page by itself after a second, "late": [seconds without a word, before each sign of life], "freezes": for ever, at the next order that takes time}}.
   python3 pretend_app.py <pages.json> -screen-width 108 ... -robot <port> -robot-pictures 30 [-robot-film]
 """
-import array, json, math, socket, sys, time
+import array, json, math, os, signal, socket, sys, time
 
 pages = json.load(open(sys.argv[1], encoding="utf-8"))
 word = lambda name: sys.argv[sys.argv.index(name) + 1]
@@ -45,7 +45,14 @@ def one(white=False):
 def now(answer): return answer | {"picture": picture, "ms": round(picture * step * 1000), "page": page, "deadEnd": dead, "realMs": 0}
 
 
-if pages.get("never begins"): time.sleep(60)
+def quit(*_):
+    """As Mono does when it is asked with SIGQUIT. It goes on afterwards, unless the test says that it ends."""
+    print("where each thread stands", flush=True)
+    if pages.get("ends when asked"): os._exit(1)
+
+
+signal.signal(signal.SIGQUIT, quit)  # at once: a loaded machine may ask before the freeze has begun
+if pages.get("never begins"): time.sleep(600)
 say({"width": width, "height": height, "pictures": 1 / step, "rate": rate, "channels": 2, "device": "pretend", "unity": "none"})
 for order in talk:
     kind, *rest = order.split()
@@ -58,11 +65,8 @@ for order in talk:
     numbers = list(map(float, rest))
     if kind in ("tap", "swipe", "drag") and not (0 <= numbers[0] < width and 0 <= numbers[1] < height): say({"refused": "beside the glass"}); continue
     if kind == "clap": beeps.append(picture * step + late * step)
-    if "freezes" in pages[page]:
-        for _ in range(pages[page]["freezes"]): time.sleep(0.5); say({"alive": picture})  # slow, and alive
-        if pages[page].get("for ever"):
-            import signal; signal.signal(signal.SIGQUIT, lambda *_: print("where each thread stands", flush=True))
-            time.sleep(60)
+    for silent in pages[page].pop("late", []): time.sleep(silent); say({"alive": picture})  # slow, once, and alive
+    if "freezes" in pages[page]: time.sleep(600)
     for i in range({"wait": lambda: math.ceil(numbers[0] / 1000 / step - .001), "clap": lambda: 3}.get(kind, lambda: 4)()): one(kind == "clap")
     if kind == "tap":
         for i, id in enumerate(ways()):
