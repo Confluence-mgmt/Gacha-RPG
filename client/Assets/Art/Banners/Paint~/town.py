@@ -56,11 +56,20 @@ def cut(im, poly):
 TOWN = town()
 HOUSE = SIGNS4[1]                       # the red roof with the blue flag, on its rock
 
+def wood():
+    """The island of the wood, off its pink ground."""
+    whole = np.asarray(raw('land_3')); p = np.asarray(pink(raw('land_3'))).copy()
+    # where the rock is nearly as pink as the ground, pink() had eaten holes into it. What is closed in by rock is rock, in its own color with less pink
+    there = p[..., 3] > 128; hole = nd.binary_fill_holes(nd.binary_closing(there, iterations=7)) & ~nd.binary_erosion(there, iterations=1); c = whole.astype('f4'); g = c[..., 1]
+    hole &= (np.minimum(c[..., 0], c[..., 2]) - g) < 130
+    p[hole] = np.dstack([np.minimum(c[..., 0], g + 50), g, np.minimum(c[..., 2], g + 105), np.full(g.shape, 255)])[hole].clip(0, 255).astype('u1')
+    return Image.fromarray(p)
+
 def rock(wide, turned=False):
     """A corner of the island of the wood: grass, a path, violet rock below. One hand painted it and the houses."""
-    k = 1.5; r = cut(pink(raw('land_3')), [(x * k, y * k) for x, y in ((575, 850), (640, 792), (740, 768), (840, 762), (960, 772), (1060, 800), (1130, 850), (1080, 925), (1010, 1060), (900, 1082), (838, 1138), (780, 1092), (690, 1062), (610, 950))])
-    # a wisp of mist hung on the far corner: what is pale and blue there goes
-    a = np.asarray(r).copy(); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w]; c = a.astype(int); a[(x > w * .72) & (y < h * .30) & (c[..., 2] > c[..., 1] + 4) & (c[..., 2] > 60), 3] = 0; r = Image.fromarray(a)
+    k = 1.5; p = wood()
+    # the far right corner goes along the grass: behind it hung a wisp of mist
+    r = cut(p, [(x * k, y * k) for x, y in ((575, 850), (640, 792), (740, 768), (840, 762), (930, 770), (985, 826), (1060, 834), (1130, 856), (1080, 925), (1010, 1060), (900, 1082), (838, 1138), (780, 1092), (690, 1062), (610, 950))])
     r = r.transpose(0) if turned else r
     return premul(r, (wide, round(r.height * wide / r.width)))
 
@@ -101,7 +110,7 @@ def isle(house, wide, sinks, lamp, up=1.25, door=None, bushes=True, left=(116, .
     if door is not None: fall.append(light(w, h, door, (foot + 30) / h, .17, 62 / h, LAMP, .55))
     onto(o, r, (w - r.width) / 2, foot - sinks, *fall); put(o, house, (w - house.width) / 2, 80)
     if bushes:
-        for box, bw, x, y in (((1215, 180, 1330, 260), *left), ((90, 160, 250, 260), 124, .74, 22)):
+        for box, bw, x, y in (((92, 160, 250, 260), *left), ((90, 160, 250, 260), 124, .74, 22)):
             i = shade(bush(box, bw), 1.2); px, py = w * x - bw / 2, foot + y - i.height; s = fallen(w, h, w * x + 4, foot + y - 4, bw * .56, 20, .7); t = Image.new('RGBA', o.size); t.alpha_composite(s); t.putalpha(ImageChops.multiply(t.getchannel('A'), o.getchannel('A'))); o.alpha_composite(t); put(o, i, px, py)
     return o
 
@@ -116,11 +125,11 @@ HALL = [(566, 316), (590, 298), (612, 262), (628, 214), (626, 190), (634, 183), 
 
 def houses():
     save('town_forge', isle(bigger(cut(TOWN, GABLE), 1.75), 440, 70, '#FF7A1E', door=.47))
-    save('town_alchemist', isle(bigger(cut(TOWN, LONG), 1.32), 500, 128, '#B44BFF', 1.5, door=.60, left=(190, .30, 2)))
+    save('town_alchemist', isle(bigger(cut(TOWN, LONG), 1.32), 500, 128, '#B44BFF', 1.5, door=.60, left=(170, .29, 4)))
     r = cut(pink(raw('land_2')).crop((840, 730, 1580, 1270)), [(x * 1.5 - 840, y * 1.5 - 730) for x, y in RING]); r = premul(r, (400, round(r.height * 400 / r.width)))
     save('town_arena', isle(evening(r, 1.5), 490, 140, '#FF4A3A', up=1, bushes=False))
     save('town_guild', isle(bigger(cut(TOWN, HALL), 1.65), 470, 72, '#FFC04A', door=.40))
-    t = trim(pink(raw('land_3'))); t = premul(t, (640, round(t.height * 640 / t.width))); w, h = 760, t.height + 100; o = behind(w, h, '#FF9A6A', .36); put(o, evening(t, 1.6), 60, 50); save('town_shrine', o)
+    t = trim(wood()); t = premul(t, (640, round(t.height * 640 / t.width))); w, h = 760, t.height + 100; o = behind(w, h, '#FF9A6A', .36); put(o, evening(t, 1.6), 60, 50); save('town_shrine', o)
 
 def save(n, i):
     # the light fades out by itself at three sides; below, the picture ends with the rock

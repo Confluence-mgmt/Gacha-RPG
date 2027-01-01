@@ -446,19 +446,19 @@
    "halo": -0.086
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_alchemist.png": {
-   "sha256": "eda4c2bb1161492e3dfe1b993e1138aac792ee5feb90e1b2273517e28d396b1e",
-   "edge": 0.005,
+   "sha256": "0c3539dee6bfa06553b0c0df07ac6192805b5e00567cbad415014ffd0bb63a3c",
+   "edge": 0.006,
    "rings": 0.006,
    "halo": 0.004
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_arena.png": {
-   "sha256": "1e38cbd776bab34d4a29345e62dc8a7939021a3547f90cdf0745a0d41897e728",
+   "sha256": "4550ec927918fb74aaabdede05c0f9f92a5d14828ea1ff1e89fa7057b36139b8",
    "edge": 0.005,
    "rings": 0.009,
    "halo": 0.008
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_forge.png": {
-   "sha256": "4d6a57010873a1f0feed8d2684ee3af9c6e2f646dab46c7fcd6378177e352cb2",
+   "sha256": "29a8ea18f91e60b2e02189f7fa55c58b8b245be7bbff909a335b35b56afedb45",
    "edge": 0.005,
    "rings": 0.006,
    "halo": 0.012
@@ -470,13 +470,13 @@
    "sha256": "acfa4e9fa1d9a7d7d161cf14c443a5bd463150b87a089c052f18a36ea37e2dc0"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_guild.png": {
-   "sha256": "819af18e519f946856aba681c5de84e8d7dc18b156e36376615895e7b59ef237",
+   "sha256": "4fc8606515f9bc2ad597fd67c4b9d0c27b2eb87928a47a473dee2ddeeb1a0bbf",
    "edge": 0.005,
    "rings": 0.007,
    "halo": 0.012
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_shrine.png": {
-   "sha256": "e24b94489ee935da256063541d2cba11dbdff7c0a400fcc9074088d0ea860969",
+   "sha256": "2b967cd8f223a93659e6063d6c787aa435e0c3729ecdc40bfbd038bfe5660655",
    "edge": 0.005,
    "rings": 0.008,
    "halo": 0.0
