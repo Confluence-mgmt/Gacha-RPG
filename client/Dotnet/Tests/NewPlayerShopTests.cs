@@ -19,7 +19,7 @@ namespace Game.Client.Tests
     [NonParallelizable]
     public sealed class NewPlayerShopTests
     {
-        internal static PaperMenu Menu(Glass glass, long gold = 6_000)
+        internal static PaperMenu Menu(Glass glass, long gold = 6_000, long tokens = 10)
         {
             var menu = new PaperMenu(glass, ShopPlaces.Shop());
             var calls = menu.Player.WithShops();
@@ -41,7 +41,7 @@ namespace Game.Client.Tests
                     }).ToArray(),
                 });
             foreach (var mine in menu.Player.Wallet.Keys.ToArray()) menu.Player.Wallet.Remove(mine);
-            (menu.Player.Wallet["gold"], menu.Player.Wallet["dupe_token"]) = (gold, 10);
+            (menu.Player.Wallet["gold"], menu.Player.Wallet["dupe_token"]) = (gold, tokens);
             var rest = menu.Player.Progress.Unlocks.Where(u => u.What != Unlock.Arena && u.What != Unlock.Guilds && u.What != Unlock.Shop);
             menu.Player.Progress.Unlocks = rest.Concat(new[] { new UnlockInfo { What = Unlock.Shop, Open = true }, new UnlockInfo { What = Unlock.Arena, Rank = 10 }, new UnlockInfo { What = Unlock.Guilds, Rank = 15 } }).ToArray();
             menu.Start();
@@ -55,14 +55,14 @@ namespace Game.Client.Tests
         [Test]
         public void WhatHeCanPayStandsFirst()
         {
-            using var menu = Menu(PaperMenu.Glasses[0].Glass, gold: 3_000);
+            using var menu = Menu(PaperMenu.Glasses[0].Glass, gold: 3_000, tokens: 50);
             CollectionAssert.AreEqual(new[] { "sh_smith", "sh_tokens", "sh_arena", "sh_guild" }, Groups(menu));
             Assert.AreEqual("button", menu.Part("Offer/sh_smith/smith_enhance_small/Price").Tint, "he can buy the very first thing he sees");
             Assert.AreEqual("Arena: from rank 10", menu.Part("Offer/sh_arena/arena_break_stone/Stock").Text);
             menu.Tap("After/sh_guild");
             menu.Pass(1000);
             Assert.AreEqual("Guild: from rank 15", menu.Part("Offer/sh_guild/guild_stone_physical/Stock").Text);
-            // He buys until the gold is gone, and nothing moves under his finger.
+            // With 50 Echo Tokens the next counter could be paid when the gold is gone, and would come first if the page were sorted again. He buys until the gold is gone, and nothing moves under his finger.
             for (var i = 0; i < 2; i++)
             {
                 menu.Tap("Offer/sh_smith/smith_enhance_small");

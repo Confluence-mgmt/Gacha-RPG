@@ -55,9 +55,13 @@ GOLD, IRON, WOOD = (214, 150, 40), (150, 158, 176), (150, 92, 48)
 coin, sheet = load('gold'), load('news')
 
 
+def swords():
+    b = load('blade'); return over(rim(b.transpose(Image.FLIP_LEFT_RIGHT), 3), rim(b, 3))
+
+
 def medal():
     ribbon = [shape(poly((44, 6), (84, 6), (112, 84), (78, 92)), (176, 34, 44)), shape(poly((148, 6), (108, 6), (80, 84), (114, 92)), (208, 52, 56))]
-    return over(*ribbon, rim(scaled(paint(coin, (70, 80, 110), (226, 234, 248)), 138, 96, 120)), rim(scaled(load('arena'), 96, 96, 120), 2))
+    return over(*ribbon, rim(scaled(paint(coin, (70, 80, 110), (226, 234, 248)), 138, 96, 120)), scaled(swords(), 92, 96, 120))
 
 
 def mark():
@@ -90,10 +94,14 @@ def ribbon():
 
 
 def rope():
+    """Light hemp: it lies on dark pages. The turns of the strands are thin and without an outline of their own."""
     coil = []
     for r, y in ((78, 122), (74, 98), (70, 74)):
-        coil.append(shape(lambda d, k, r=r, y=y: d.ellipse([(96 - r) * k, (y - 34) * k, (96 + r) * k, (y + 34) * k], outline=255, width=24 * k), (196, 154, 92), (255, 236, 186)))
-        coil += [shape(line(4, (96 + (r - 21) * math.cos(t), y + 15 * math.sin(t)), (96 + (r - 3) * math.cos(t + .16), y + 31 * math.sin(t + .16))), (112, 74, 36)) for t in (i * math.pi / 9 + .1 for i in range(18))]
+        coil.append(shape(lambda d, k, r=r, y=y: d.ellipse([(96 - r) * k, (y - 34) * k, (96 + r) * k, (y + 34) * k], outline=255, width=24 * k), (236, 200, 138), (255, 246, 214)))
+        big = Image.new('RGBA', (N * K, N * K)); d = ImageDraw.Draw(big)
+        for t in (i * math.pi / 7 + .1 for i in range(14)):
+            d.line([(x * K, v * K) for x, v in ((96 + (r - 20) * math.cos(t), y + 13 * math.sin(t)), (96 + (r - 4) * math.cos(t + .16), y + 29 * math.sin(t + .16)))], fill=(150, 102, 54, 255), width=3 * K)
+        coil.append(big.resize((N, N), Image.LANCZOS))
     return over(*coil)
 
 
@@ -124,11 +132,32 @@ def whetstone(color, sign, turn=0):
     return over(slab, rim(scaled(load(sign), 122, 100, 68, turn), 2))
 
 
-def seed(color, light, king):
+def seed(color, light, king, mark):
+    """HP, ATK and DEF differ in color and in the mark on them: a cross, a sword, a shield."""
     body = shape(poly((96, 34), (126, 62), (146, 104), (142, 146), (120, 174), (96, 184), (72, 174), (50, 146), (46, 104), (66, 62)), color, light, .7)
-    all_ = [body, shape(line(6, (96, 70), (90, 110), (96, 156)), tuple(c // 2 for c in color)), shape(poly((98, 40), (112, 14), (146, 10), (134, 36)), (70, 156, 64), (210, 255, 170))]
-    if king: all_ = [scaled(over(*all_[:2]), 164, 96, 110), shape(poly((48, 62), (40, 12), (70, 34), (96, 4), (122, 34), (152, 12), (144, 62)), GOLD, (255, 246, 190), .7), *[shape(round_(x - 7, 42, x + 7, 56), (206, 40, 60), (255, 200, 210), .8) for x in (70, 96, 122)]]
+    all_ = [body, shape(poly((98, 40), (112, 14), (146, 10), (134, 36)), (70, 156, 64), (210, 255, 170))]
+    if mark == 'cross': on = shape(poly((82, 74), (110, 74), (110, 98), (134, 98), (134, 126), (110, 126), (110, 150), (82, 150), (82, 126), (58, 126), (58, 98), (82, 98)), (255, 255, 255))
+    else: on = rim(scaled(load(mark), 104, 96, 112), 3)
+    all_.append(on)
+    if king: all_ = [scaled(over(body, on), 164, 96, 110), shape(poly((48, 62), (40, 12), (70, 34), (96, 4), (122, 34), (152, 12), (144, 62)), GOLD, (255, 246, 190), .7), *[shape(round_(x - 7, 42, x + 7, 56), (206, 40, 60), (255, 200, 210), .8) for x in (70, 96, 122)]]
     return over(*all_)
+
+
+def arena():
+    """Two swords against each other in a wreath. The sword and the shield of before are Equipment's alone."""
+    leaves = []
+    for side in (-1, 1):
+        for i in range(9):
+            t = math.pi / 2 + side * (.16 + i * .29); x, y = 96 + 70 * math.cos(t), 98 + 70 * math.sin(t); u = t + side * math.pi / 2
+            for v in (u + .62, u - .62):
+                c, d = math.cos(v), math.sin(v); leaves.append(poly((x, y), (x + 14 * c - 9 * d, y + 14 * d + 9 * c), (x + 34 * c, y + 34 * d), (x + 14 * c + 9 * d, y + 14 * d - 9 * c)))
+    wreath = shape(lambda d, k: [leaf(d, k) for leaf in leaves], (244, 184, 60), (255, 250, 200), .7)
+    return over(scaled(wreath, 184, 96, 98), scaled(swords(), 136, 96, 92))
+
+
+def shop():
+    """The chest of the tab at the foot, and before it the coins that are paid. The chest alone is the prize of a fight."""
+    return over(scaled(load('chest'), 166, 86, 84), rim(scaled(coin, 78, 104, 148), 2), rim(scaled(coin, 88, 146, 138), 2))
 
 
 def books():
@@ -154,9 +183,9 @@ ALL = {
     'medal_arena': medal, 'mark_guild': mark, 'coin_war': war_coin, 'lantern_black': black_lantern, 'hymn': hymn, 'gear_brass': gear, 'ribbon': ribbon, 'rope': rope, 'nails': nails, 'acorn': acorn,
     'powder': powder, 'ingots': ingots, 'stone_physical': lambda: whetstone((150, 74, 62), 'blade'), 'stone_magic': lambda: whetstone((104, 78, 158), 'staff'), 'stone_defense': lambda: whetstone((78, 104, 150), 'shield'),
     'stone_heal': lambda: whetstone((82, 138, 88), 'potion'), 'stone_support': lambda: whetstone((170, 128, 62), 'horn'),
-    'seed_hp': lambda: seed((64, 164, 74), (226, 255, 190), False), 'seed_atk': lambda: seed((206, 62, 48), (255, 214, 170), False), 'seed_def': lambda: seed((58, 110, 200), (200, 236, 255), False),
-    'seed_hp_king': lambda: seed((64, 164, 74), (226, 255, 190), True), 'seed_atk_king': lambda: seed((206, 62, 48), (255, 214, 170), True), 'seed_def_king': lambda: seed((58, 110, 200), (200, 236, 255), True),
-    'books': books, 'gem_small': lambda: gem(96, 100, 62), 'gem_medium': lambda: over(gem(62, 84, 68), gem(126, 112, 72)), 'gem_large': lambda: over(gem(50, 104, 62), gem(142, 104, 62), gem(96, 96, 88)), 'shard': shard, 'core': core,
+    'seed_hp': lambda: seed((64, 164, 74), (226, 255, 190), False, 'cross'), 'seed_atk': lambda: seed((206, 62, 48), (255, 214, 170), False, 'blade'), 'seed_def': lambda: seed((58, 110, 200), (200, 236, 255), False, 'shield'),
+    'seed_hp_king': lambda: seed((64, 164, 74), (226, 255, 190), True, 'cross'), 'seed_atk_king': lambda: seed((206, 62, 48), (255, 214, 170), True, 'blade'), 'seed_def_king': lambda: seed((58, 110, 200), (200, 236, 255), True, 'shield'),
+    'arena': arena, 'shop': shop, 'books': books, 'gem_small': lambda: gem(96, 100, 62), 'gem_medium': lambda: over(gem(62, 84, 68), gem(126, 112, 72)), 'gem_large': lambda: over(gem(50, 104, 62), gem(142, 104, 62), gem(96, 96, 88)), 'shard': shard, 'core': core,
 }
 if __name__ == '__main__':
     for name, make in ALL.items(): make().save(P + name + '.png', optimize=True)
