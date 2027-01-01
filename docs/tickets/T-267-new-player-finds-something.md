@@ -28,3 +28,12 @@
 **Must-hold:** 1, 4, 5
 
 **Notes:** Found by the robot that played the real app for 15 minutes on 1 January 2027.
+
+**Decided while building:**
+- The gift is a new field `first` at a stage of the story (its first win, paid in the same change as the goals). No migration: "won" is saved already, so it cannot be paid twice. An account that had won 1-5 before this does not get it.
+- Two new things that a mission can count: `item_worn` and `item_grown`. Rewards are gold, books and powder, never crystals, which are counted out for the first month.
+- The shop had nothing for gold, so there is a small counter of its own, `sh_smith`, "Camp Store". The economy simulator finds nothing new with it.
+- Team first, then story, then the fight: it breaks no lesson, because the first session has its own page for its scene. The scene opens with the tap on Battle and its end leads into the fight. Nothing is paid before that.
+- Three equal enemies are too small side by side on a low screen: the first stands there large, the names say the rest.
+- Not done: the giants in the story stay larger than the glass, and Oriel (chapter 2) is not whole when she stands at the left. Kaeda still smiles in a grave scene: there is no other painting of her.
+- **With T-250:** both touch `BuyPopUp`. Whoever joins second puts the two lines "what it does" and "from which rank" into its `About()`.

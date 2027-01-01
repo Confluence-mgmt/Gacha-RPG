@@ -81,12 +81,12 @@ namespace Game.Client.Tests
             }
         }
 
-        /// <summary>1-4 ends with three of them, 1-5 with the captain.</summary>
+        /// <summary>1-4 ends with the knight, 1-5 with the captain, and the daily stage with three, of whom the first stands there.</summary>
         [Test]
         public void BeforeTheFight()
         {
             foreach (var (name, glass) in Glasses)
-                foreach (var stage in new[] { "s1_4", "s1_5" })
+                foreach (var stage in new[] { "s1_4", "s1_5", "d_gear_1" })
                 {
                     var (menu, _) = Early(glass, stage);
                     using (menu)
