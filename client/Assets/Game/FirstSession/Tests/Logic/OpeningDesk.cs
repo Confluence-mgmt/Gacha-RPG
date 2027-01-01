@@ -16,7 +16,9 @@ namespace Game.FirstSession.Tests
 
         public static readonly Look Look = Look.Parse(Look.Plain, System.IO.File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
 
-        public OpeningDesk(int glass = 0)
+        public OpeningDesk(int glass = 0) : this(PaperMenu.Glasses[glass].Glass) { }
+
+        public OpeningDesk(Glass glass)
         {
             File = OpeningFile.Parse(System.IO.File.ReadAllText(Path.Combine(PaperMenu.Repo, OpeningFile.Path)));
             Order = Opening.Make(PaperMenu.Config, File);
@@ -24,7 +26,7 @@ namespace Game.FirstSession.Tests
             var words = new FightWords(PaperMenu.Words, PaperMenu.Config);
             var layout = ScreenLayout.Parse(System.IO.File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/BattleOverlay/Resources/BattleOverlay/fight.layout.json")), words.Say);
             Overlay = new Overlay(Fight, words, layout, Look, (t, r) => t.Length * 20, "Giant");
-            Glass = PaperMenu.Glasses[glass].Glass;
+            Glass = glass;
             Field = new FieldLayout(Glass.Width, Glass.Height, Glass.Below, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
             Overlay.Fit(Glass, Field);
             Lessons = new OpeningLessons(Overlay, File, PaperMenu.Words);

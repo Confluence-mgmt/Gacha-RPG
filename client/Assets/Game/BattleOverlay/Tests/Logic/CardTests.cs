@@ -421,17 +421,20 @@ namespace Game.BattleOverlay.Tests
             var rule = System.Text.RegularExpressions.Regex.Match(Source("UiKit/Editor/LookPictures.cs"), "IsMatch\\(assetPath, \"([^\"]+)\"\\)\\) Pack\\(importer\\);");
             Assert.IsTrue(rule.Success);
             var packed = new System.Text.RegularExpressions.Regex(rule.Groups[1].Value.Replace("\\\\", "\\"));
-            long bytes = 0;
+            long bytes = 0, plain = 0;
             foreach (var picture in List["pictures"]!)
             {
                 var (name, wide, high) = ((string)picture["name"]!, (int)picture["size"]![0]!, (int)picture["size"]![1]!);
-                if (name.StartsWith("chain_", StringComparison.Ordinal)) continue;
+                // Of T-221: no rule of the kit packs them, so they are small.
+                if (name.StartsWith("ball_", StringComparison.Ordinal) || name.StartsWith("victory_", StringComparison.Ordinal)) plain += wide * high * 4L;
+                if (new[] { "chain_", "ball_", "victory_" }.Any(n => name.StartsWith(n, StringComparison.Ordinal))) continue;
                 var isPacked = packed.IsMatch("Assets/Game/BattleOverlay/Resources/Looks/Plain/Pictures/" + name + ".png");
                 Assert.AreEqual(!GaugeFrame.Pieces.Contains(name), isPacked, name);
                 Assert.AreEqual(!isPacked, readable.IsMatch("Assets/Game/BattleOverlay/Resources/Looks/Plain/Pictures/" + name + ".png"), name + " is copied, so it has to be read, and nothing else: that takes its memory twice");
                 bytes += isPacked ? (wide + 5) / 6 * ((high + 5) / 6) * 16L : wide * high * 4L;
             }
             Assert.Less(bytes, 3_000_000);
+            Assert.IsTrue(plain > 0 && plain < 1_300_000, plain.ToString());
             Assert.IsFalse(packed.IsMatch("Assets/Art/UiKit/Resources/Looks/Plain/Pictures/card_ready.png"), "those of the kit are sharp");
             CollectionAssert.IsSubsetOf(GaugeFrame.Pieces, List["pictures"]!.Select(p => (string)p["name"]!));
             Assert.IsFalse(GaugeFrame.Pieces.Any(p => Desk.Look.Slice(p) > 0), "a sheet knows no slices");

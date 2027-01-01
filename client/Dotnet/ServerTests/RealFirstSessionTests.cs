@@ -285,7 +285,7 @@ public sealed class RealFirstSessionTests(PostgresFixture postgres, ITestOutputH
             }
         }
 
-        private Screen? Of(string id) => _screens.Where(s => !s.Gone && !s.Leaves && s.Ids.Contains(id)).OrderBy(s => s.Layer).LastOrDefault();
+        private Screen? Of(string id) => _screens.Where(s => !s.Gone && !s.Leaves).GroupBy(s => s.Layer).Select(layer => layer.Last()).Where(s => s.Ids.Contains(id)).OrderBy(s => s.Layer).LastOrDefault(); // the newer one of a layer (T-251)
         private bool Has(string id) => Of(id) != null;
         private bool TryTap(string id) => Of(id)?.Tap(id) == true;
 

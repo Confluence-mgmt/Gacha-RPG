@@ -21,5 +21,5 @@ and everything on a `GrowPage`. A page that counts by itself says `Cue.Count` wi
 
 **Silent when**: a slider is at zero, the app is in the back, an iPhone is switched to silent, an Android phone is set to silent (not to vibrate), it rings, or somebody is on the phone. Talking over the internet is no reason.
 
-**Music**: put `Resources/Music/[name].ogg` here, names in `MusicMix.FileOf`: `title`, `home`, `story_calm`, `story_tense`, `battle_1` to `battle_3`, `giant_boss`, `weekly_raid`, `summon`, `victory`, `defeat`. The
-second layer of a giant is `giant_boss_upper`, as long as the first. Set each file to Load Type Streaming, or a track takes some 40 MB. Nobody plays `story_tense` yet: the scenes do not say how tense they are.
+**Music**: put `Resources/Music/[name].wav` into `Art/Sound`, or let `tools/handover/drop.py` do it, names in `MusicMix.FileOf`: `title`, `home`, `story_calm`, `story_tense`, `battle_1` to `battle_3`, `giant_boss`, `weekly_raid`, `summon`, `victory`, `defeat`. The
+second layer of a giant is `giant_boss_upper`, as long as the first. `Editor/SoundFiles.cs` sets each file to Load Type Streaming, or a track would take some 40 MB. Nobody plays `story_tense` yet: the scenes do not say how tense they are.

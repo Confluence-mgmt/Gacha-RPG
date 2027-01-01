@@ -33,12 +33,17 @@ namespace Game.FirstSession.Tests
                 all.Menu.ComeBack();
                 all.Menu.Pass(2000);
                 Look(all, "giant-again");
+                all.Tap("WayOut");
+                Look(all, "way-out-skip");
             }
             using (var all = new SessionCalls(glass, SessionStep.Starter))
             {
                 all.Menu.Start();
                 all.Menu.Pass(1000);
                 Look(all, "starter");
+                all.Tap("WayOut");
+                Look(all, "way-out");
+                all.Tap("WayOut/Close");
                 all.Tap("Hero/u10");
                 Look(all, "starter-u10");
                 all.Tap("Hero/u08");
@@ -100,6 +105,15 @@ namespace Game.FirstSession.Tests
                 desk.Until(() => desk.Lessons.Waits, lesson.ToString());
                 for (var i = 0; i < 12; i++) desk.Pass();
                 Write(desk, "First-lesson-" + lesson.ToString().ToLowerInvariant(), name, glass);
+                if (lesson == Lesson.Arts)
+                {
+                    // A pull that was too short: from now on a tap will do, and the card says so.
+                    var card = desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (desk.Lessons.Column + 1)).Box;
+                    desk.Overlay.Gestures.Down(1, card.MiddleX, card.MiddleY);
+                    desk.Overlay.Gestures.Up(1, card.MiddleX, card.MiddleY - 50);
+                    for (var i = 0; i < 20; i++) desk.Pass();
+                    Write(desk, "First-lesson-arts-help", name, glass);
+                }
                 if (lesson == Lesson.Arts) desk.Overlay.Hands.Flicked(desk.Lessons.Column);
                 else desk.Tap(desk.Lessons.Column);
                 desk.Pass();
@@ -133,7 +147,7 @@ namespace Game.FirstSession.Tests
             foreach (var (id, _, box) in parts)
             {
                 Assert.IsTrue(box.X >= 0 && box.Right <= glass.Width && box.Y >= glass.Above && box.Bottom <= glass.Height - glass.Below + 1, page + ": " + id + " " + box.X + " " + box.Y + " " + box.Right + " " + box.Bottom);
-                foreach (var (other, _, its) in parts.Where(p => string.CompareOrdinal(p.Id, id) > 0 && menu.Desk.PopUp == null))
+                foreach (var (other, _, its) in parts.Where(p => string.CompareOrdinal(p.Id, id) > 0 && menu.Desk.PopUp == null && !menu.Has("WayOut/Box")))
                     Assert.IsFalse(box.X < its.Right - 1 && its.X < box.Right - 1 && box.Y < its.Bottom - 1 && its.Y < box.Bottom - 1, page + ": " + id + " and " + other);
             }
         }

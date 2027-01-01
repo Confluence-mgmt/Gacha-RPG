@@ -531,7 +531,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         {
             var name = type.GetProperty("Name")!;
             Assert.Equal((type, key), (type, name.GetCustomAttribute<KeyAttribute>()!.IntKey));
-            var last = type == typeof(AccountCard) ? 13 : key; // the ticket of T-183 came after the name
+            var last = type == typeof(AccountCard) ? 13 : type == typeof(WeeklyRaidPlace) ? 6 : key; // the ticket of T-183 and the leading hero of T-220 came after the name
             Assert.Equal(last, type.GetProperties().Select(one => one.GetCustomAttribute<KeyAttribute>()?.IntKey).Max());
             var all = MessagePackSerializer.Deserialize<object?[]>(MessagePackSerializer.Serialize(type, Activator.CreateInstance(type), Wire.Options));
             Assert.Equal((last + 1, ""), (all!.Length, all[key]));

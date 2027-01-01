@@ -33,7 +33,7 @@ namespace Game.Client.Tests
             ("^First-lesson-", "  overlap  Say.* lies on Item ", "the words of a lesson cover the items that cannot be used now"),
             ("^First-lesson-", "  overlap  Tap lies on Card ", "the word over the card that is to be tapped"),
             ("^First-lesson-", "  overlap  Tap/Name .* lies on Card ./Word/Text ", "it covers the word of the card, because the tap is what counts"),
-            ("^First-lesson-", "  cut-off  Hits/./Big ", "a number of the fight that flies up and has no box to stay in"),
+            ("^First-lesson-", "  cut-off  Hits/./(Big|Small) ", "a number of the fight that flies up and has no box to stay in"),
             ("^First-lesson-", "  overlap  Card ./Skill/Ready lies on Card ./SkillBar", "the sign stands at the end of its own bar"),
             ("^Unit-word$", "Word \"LEVEL UP\" lies on", "the word flies over the values"),
             ("^Home-values$", " lies on Continue", "the sheet with the values opens over the buttons"),

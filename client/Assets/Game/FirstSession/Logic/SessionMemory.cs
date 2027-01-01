@@ -54,6 +54,9 @@ namespace Game.FirstSession
         /// <summary>It was opened since the app runs. Not kept: who closed the app in it finds it begin again.</summary>
         public bool OpeningHasBegun { get; set; }
 
+        /// <summary>He has asked to go to his first hero at once: then the scene before it does not come either. Not kept.</summary>
+        public bool SkipsStory { get; set; }
+
         /// <summary>FreeSummonInfo.Roll of the last draw that was seen to its end. 0: none.</summary>
         public int SeenRoll => (int)Last(Roll);
 

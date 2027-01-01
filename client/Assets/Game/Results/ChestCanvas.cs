@@ -3,6 +3,7 @@ using Game.App;
 using Game.UiKit;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Box = Game.UiKit.Box;
 
 namespace Game.Results
 {

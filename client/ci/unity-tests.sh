@@ -5,10 +5,11 @@
 #                                        of the UiKit. They go to client/Build/captures, for ci/pictures.py and ci/handover.py
 #   client/ci/unity-tests.sh phone       the settings, then game.apk and game.aab for tests, into client/Build/phone: .github/workflows/phone.yml.
 #                                        NUMBER is the number of the build, SERVER the address of the server, empty for none
+#   client/ci/unity-tests.sh linux       the settings, then the same test build for Linux, into client/Build/linux: .github/workflows/robot.yml. NUMBER as above
 # The reports stay in client/Build/tests, for ci/handover.py. The logs do not: they are not public.
 set -euo pipefail
 what=${1:-tests}
-case $what in tests | pictures) ;; phone) : "${NUMBER:?unity: which build is it}" ;; *) echo "unity: tests, pictures or phone, not $what"; exit 2 ;; esac
+case $what in tests | pictures) ;; phone | linux) : "${NUMBER:?unity: which build is it}" ;; *) echo "unity: tests, pictures, phone or linux, not $what"; exit 2 ;; esac
 cd "$(dirname "$0")/.."
 . ci/versions.sh
 log=$(mktemp -d)
@@ -257,6 +258,15 @@ if [ "$what" = phone ]; then
     [ -s "Build/phone/game.$file" ] || { echo "unity: RED, Unity ended well and there is no game.$file"; exit 1; }
     echo "unity: game.$file is there after $SECONDS s, $(du -h "Build/phone/game.$file" | cut -f1)"
   done
+  exit 0
+fi
+if [ "$what" = linux ]; then
+  # Unity's editor for Linux has all it needs for this target: nothing is installed for it.
+  run settings 1200 -quit -buildTarget StandaloneLinux64 -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
+  run linux 2400 -quit -buildTarget StandaloneLinux64 -executeMethod Game.Editor.ClientBuild.Linux -out "$PWD/Build/linux" -kind test -as linux -number "$NUMBER" \
+    || { echo "unity: the end of its log:"; tail -n 200 "$log/linux.shown"; echo "unity: RED, no game for Linux"; exit 1; }
+  [ -s Build/linux/game.x86_64 ] || { echo "unity: RED, Unity ended well and there is no game.x86_64"; exit 1; }
+  echo "unity: the game for Linux is there after $SECONDS s, $(du -sh Build/linux | cut -f1)"
   exit 0
 fi
 run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1

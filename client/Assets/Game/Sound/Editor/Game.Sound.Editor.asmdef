@@ -1,0 +1,7 @@
+{
+    "name": "Game.Sound.Editor",
+    "rootNamespace": "Game.Audio.Editor",
+    "includePlatforms": ["Editor"],
+    "references": [],
+    "autoReferenced": false
+}
