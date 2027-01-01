@@ -28,6 +28,7 @@ namespace Game.BattleView
         private KitScreen? _card;
         private Func<float, System.Collections.Generic.IEnumerable<Game.UiKit.Element>>? _moves;
         private float _cardSince;
+        private readonly SecondTap _second = new SecondTap();
         private Action? _whenReady;
         private bool _plain = true, _plainHits = true, _leaving;
         private (float Width, float Height, float Bottom, float Top) _size;
@@ -48,6 +49,9 @@ namespace Game.BattleView
         /// <summary>The same with a fight to look at: FightOrder.Test. Only the editor and a test build know it.</summary>
         public static bool OpenTest() => Load(null);
 #endif
+
+        /// <summary>A tap that comes now only repeats the one that let the card go. For whoever brings the real controls: it spends nothing.</summary>
+        public bool IsSecondTap => _second.IsOn;
 
         /// <summary>At once, if it is loaded already. Never, if the fight cannot start.</summary>
         public void WhenReady(Action then)
@@ -139,7 +143,11 @@ namespace Game.BattleView
             _card = KitScreen.Open(frame, StageCard.Make(config, texts, stage, 0), KitSystem.Battle, Way.Fade);
             (_moves, _cardSince) = (seconds => StageCard.All(config, texts, stage, seconds, StageCard.Still()), 0);
             var tapped = new TaskCompletionSource<bool>();
-            _card.Tapped += _ => tapped.TrySetResult(true);
+            _card.Tapped += _ =>
+            {
+                _second.Tapped();
+                tapped.TrySetResult(true);
+            };
             Apply();
             // As long as somebody reads it, or until he taps.
             var read = Task.WhenAny(GameTime.Wait(StageCard.SecondsFor(order)), tapped.Task);
@@ -162,13 +170,18 @@ namespace Game.BattleView
         private void TakeTheCard()
         {
             // Softly, over the field that stands behind it now, and the first finger belongs to that field already (T-270). It takes itself away.
-            if (_card != null) _card.Close(letsThrough: true);
+            if (_card != null)
+            {
+                _card.Close(letsThrough: true);
+                _second.Goes();
+            }
             _card = null;
             Apply();
         }
 
         private void Update()
         {
+            _second.Pass(GameTime.Delta);
             Fit(false);
             if (_card != null && _card.Ready && _moves != null)
             {
