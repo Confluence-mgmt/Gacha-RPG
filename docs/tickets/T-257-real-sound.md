@@ -2,7 +2,7 @@
 
 **User:** From the title to the third fight there is music under everything, every tap and reward is heard, a blow sounds like steel and stone, and an Arts is the loudest and longest thing in a fight
 
-**Lane:** parallel
+**Lane:** serial
 
 **Read:** This file, `client/Assets/Game/Sound/README.md`, `client/Assets/Game/Impact/README.md` ("Sounds"), `docs/BORROWED.md`, R74 (no bells), R112 (no made-up voices), T-197
 
