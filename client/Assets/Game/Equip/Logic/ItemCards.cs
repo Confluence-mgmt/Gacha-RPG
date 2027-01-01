@@ -8,7 +8,7 @@ using Element = Game.UiKit.Element;
 
 namespace Game.Equip
 {
-    /// <summary>What every page says about a piece of equipment in the same way.</summary>
+    /// <summary>What every page says about a piece of equipment in the same way. A worn and a polished one look like the real one: its stars tell them apart.</summary>
     public static class ItemCards
     {
         public static Element Small(MenuDesk desk, ItemInfo item, string? flag = null)
@@ -17,11 +17,13 @@ namespace Game.Equip
             return new Element
             {
                 Part = "item-card",
+                Art = Things.OwnPicture(item.Item),
                 Icon = UnitPage.ItemIcon(type),
                 Tint = Word(type),
                 Text = desk.Words.Text(Units.TextIds.Level, ("level", item.Level)),
                 Count = item.Breaks,
                 On = item.Locked,
+                Icons = Enumerable.Repeat("star", Stars(desk, item.Item)).ToArray(),
                 Flag = flag,
             };
         }
@@ -31,6 +33,9 @@ namespace Game.Equip
         /// <summary>One that this app does not know yet has no stars and looks like a blade.</summary>
         public static int Stars(MenuDesk desk, string item) => Row(desk, item)?.Stars ?? 0;
         public static ItemType TypeOf(MenuDesk desk, string item) => Row(desk, item) is { } row ? (ItemType)row.Type : ItemType.Physical;
+
+        /// <summary>Itself. One that is not painted: the sign of its kind in the color of that, as on its card.</summary>
+        public static (string Art, string? Tint) Picture(MenuDesk desk, string item) => Things.OwnPicture(item) is { } own ? (own, (string?)null) : ("icon_" + UnitPage.ItemIcon(TypeOf(desk, item)), Word(TypeOf(desk, item)));
 
         /// <summary>As the ids of the words and the names of the look have it.</summary>
         public static string Word(ItemType type) => type.ToString().ToLowerInvariant();
