@@ -222,13 +222,18 @@ namespace Game.BattleOverlay
                 if (!next.Berth.IsPlaced)
                     foreach (var n in _all)
                         if (n != next && n.IsOn && !n.GaveWay && n.Berth.IsPlaced) board.Spare(n.Seen);
-                // What an enemy loses leaves our own bodies free, and not only the faces.
+                // What an enemy loses leaves our own bodies free, and not only the faces. Where that cannot be, at least the faces.
+                var faces = board.Spared;
                 if (next.Kind == NumberKind.Dealt)
                     for (var i = 0; i < _bodyCount; i++) board.Spare(_bodies[i]);
                 var all = board.All;
                 var side = Math.Max(0, FromEdge - next.Wants.Width / 2 - all.X);
                 board.All = new Box(all.X + side, all.Y, all.Width - 2 * side, all.Height);
-                if (next.Kind != NumberKind.Total && !next.Berth.Stands(board, next.Wants)) Climb(next, board);
+                if (next.Kind != NumberKind.Total && !next.Berth.Stands(board, next.Wants) && !Climb(next, board) && board.Spared > faces && !HasRoomAside(next, board))
+                {
+                    board.Spared = faces;
+                    Climb(next, board);
+                }
                 if (next.Berth.Put(board, next.Wants, now, next.Longer) is { } box)
                 {
                     next.Seen = box;
@@ -248,7 +253,7 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>Something else stands in its row: then further along the column of its target, before it goes aside. A column is read at once as his, a crowd round him is not.</summary>
-        private void Climb(Number own, Board board)
+        private bool Climb(Number own, Board board)
         {
             // Up from our heads and down an enemy's body, and then the other way.
             var first = _fight.Figures[own.Target].IsEnemy ? 1 : -1;
@@ -261,10 +266,17 @@ namespace Game.BattleOverlay
                     if (!board.IsFree(board.Inside(box), spares: true)) continue;
                     (own.Row, own.Wants) = (own.Row + first * way * far, box);
                     own.Berth.Leave(); // from now on this is its own place
-                    return;
+                    return true;
                 }
-                if (way != first) return;
+                if (way != first) return false;
             }
+        }
+
+        /// <summary>Beside its column there is a place that is free of bodies and faces: its berth will find it.</summary>
+        private static bool HasRoomAside(Number own, Board board)
+        {
+            float aside = ReachAside + own.Longer, x = own.Wants.MiddleX, y = own.Wants.MiddleY;
+            return board.Find(own.Wants, new Box(x - aside, y - ReachUp, 2 * aside, ReachUp + ReachDown), out _, out _, true);
         }
 
         /// <summary>The first free row in the column of its target, so they stand over each other and not in a crowd. When the column is full it begins anew, and the board finds a place beside it.</summary>
