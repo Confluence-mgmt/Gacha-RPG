@@ -66,7 +66,8 @@ namespace Game.Robot
 
         private static MenuDesk? Desk => Object.FindAnyObjectByType<MenuRoot>() is { } root ? root.Desk : null;
 
-        private static Overlay? Overlay => Object.FindAnyObjectByType<OverlayScreen>() is { } screen ? screen.Overlay : null;
+        /// <summary>Null also for the moment in which it is there and not yet laid out: then nothing in it has a place.</summary>
+        private static Overlay? Overlay => Object.FindAnyObjectByType<OverlayScreen>() is { Overlay: { Sheet: not null } overlay } ? overlay : null;
 
         private static BattleView.Fight? Fight => Overlay?.Fight;
 

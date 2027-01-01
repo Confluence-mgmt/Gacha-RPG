@@ -138,9 +138,19 @@ namespace Game.Robot
                 if (order.Kind == OrderKind.End) break;
                 if (order.Kind == OrderKind.Look)
                 {
-                    var look = RobotEyes.Look();
-                    if (order.File != "") Shoot(order.File);
-                    Say(Now(look));
+                    JObject answer;
+                    try
+                    {
+                        answer = Now(RobotEyes.Look());
+                        if (order.File != "") Shoot(order.File);
+                    }
+                    catch (Exception e)
+                    {
+                        // Our own fault, and it must not look as if the game stood still.
+                        Debug.LogError("robot: could not look: " + e);
+                        answer = new JObject { ["refused"] = "the robot itself could not look: " + e.Message };
+                    }
+                    Say(answer);
                     continue;
                 }
                 var finger = order.Finger(_step);

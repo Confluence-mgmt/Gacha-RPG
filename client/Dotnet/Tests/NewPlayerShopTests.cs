@@ -55,7 +55,7 @@ namespace Game.Client.Tests
         [Test]
         public void WhatHeCanPayStandsFirst()
         {
-            using var menu = Menu(PaperMenu.Glasses[0].Glass);
+            using var menu = Menu(PaperMenu.Glasses[0].Glass, gold: 3_000);
             CollectionAssert.AreEqual(new[] { "sh_smith", "sh_tokens", "sh_arena", "sh_guild" }, Groups(menu));
             Assert.AreEqual("button", menu.Part("Offer/sh_smith/smith_enhance_small/Price").Tint, "he can buy the very first thing he sees");
             Assert.AreEqual("Arena: from rank 10", menu.Part("Offer/sh_arena/arena_break_stone/Stock").Text);
@@ -71,7 +71,11 @@ namespace Game.Client.Tests
                 menu.Tap("Buy");
                 menu.Pass(1000);
             }
-            Assert.AreEqual(9, menu.Player.Wallet["enhance_small"]);
+            Assert.AreEqual((9L, 0L), (menu.Player.Wallet["enhance_small"], menu.Player.Wallet["gold"]));
+            CollectionAssert.AreEqual(new[] { "sh_smith", "sh_tokens", "sh_arena", "sh_guild" }, Groups(menu), "and nothing moves when the gold is gone");
+            menu.Tap("After/sh_smith");
+            menu.Pass(1000);
+            Assert.AreNotEqual("button", menu.Part("Offer/sh_smith/smith_xp_small/Price").Tint, "nothing here can be paid any more");
             CollectionAssert.AreEqual(new[] { "sh_smith", "sh_tokens", "sh_arena", "sh_guild" }, Groups(menu));
         }
 

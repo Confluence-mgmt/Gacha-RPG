@@ -37,7 +37,7 @@ namespace Game.FirstSession
         /// <summary>In ticks. From the tap of the last lesson until he is free, so that he sees the giant break.</summary>
         private const int SeesItBreak = 60;
 
-        /// <summary>In seconds. All that flies has gone before that; if something ever stayed, the lesson still comes.</summary>
+        /// <summary>In seconds. All that flies has gone before that; if something ever stayed, the lesson still comes. Counted while the display runs: as long as he reads a card or a cut-in holds the time, nothing can fly away.</summary>
         internal const float LongestClear = 3;
 
         /// <summary>In milliseconds of the fight. The longest way from one lesson to the next is about a third of it.</summary>
@@ -67,7 +67,11 @@ namespace Game.FirstSession
         public Lesson Now { get; private set; }
 
         /// <summary>The fight stands still until he has done it.</summary>
-        public bool Waits { get; private set; }
+        public bool Waits
+        {
+            get => _overlay.Hands.IsTaught;
+            private set => _overlay.Hands.IsTaught = value;
+        }
 
         /// <summary>Another one: what Layout says has other parts now.</summary>
         public (Lesson, bool, bool, bool) Shown => (Now, Waits, Helps, IsPaused);
@@ -110,7 +114,6 @@ namespace Game.FirstSession
                 else if (!CanBeDone()) Waits = false; // it comes again as soon as it can be: a fight that stands still for something that no touch can do would stand for ever
                 else
                 {
-                    Fight.Clock.Set(Hold.Reading, true); // again: who has read the text of a card has let go of it
                     Assist();
                 }
                 if (!Waits) Fight.Clock.Set(Hold.Reading, _overlay.Hands.Reading.Kind != PlaceKind.None);
@@ -133,7 +136,7 @@ namespace Game.FirstSession
             // At least one picture goes by: what the last tick brought is on the glass only then.
             if (!Fight.IsOver && (isNew || (Fight.HasFlying && _clears < LongestClear)))
             {
-                if ((Fight.Clock.Holds & Hold.Player) == 0) _clears += Math.Max(.001f, seconds);
+                if (!Fight.Clock.IsHeld) _clears += Math.Max(.001f, seconds);
                 Fight.Clock.RunsOut = true;
                 return;
             }

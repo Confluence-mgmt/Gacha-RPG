@@ -13,7 +13,16 @@ namespace Game.UiKit
         /// <summary>Over the menus and under the pages of the start (StartView).</summary>
         public const int Layer = 90;
 
-        public const string Ground = "place";
+        public const string Ground = "place", Retry = "Bridge/Retry";
+
+        /// <summary>Over the portal, which goes on turning: what could not be read, and the button that tries again.</summary>
+        public static ScreenLayout Asks(string title, string body, string retry) => new ScreenLayout("bridge-asks", new List<Element>
+        {
+            new Element { Id = "Bridge/Shade", Part = "scrim", At = "fill", Numbers = new float[] { 0, 0, 1080, 2340 } },
+            new Element { Id = "Bridge/Box", Part = "pop-up", At = "middle", Numbers = new float[] { 60, 830, 960, 680 }, Text = title },
+            new Element { Id = "Bridge/Body", Part = "text", At = "middle", Numbers = new float[] { 120, 980, 840, 320 }, Text = body, Role = "body", Align = "center", On = true },
+            new Element { Id = Retry, Part = "main-button", At = "middle", Numbers = new float[] { 150, 1336, 780, 132 }, Text = retry },
+        });
 
         /// <summary>In degrees a second. The light turns against the ring.</summary>
         private const float Ring = 14, Light = -46;

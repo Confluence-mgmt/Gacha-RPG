@@ -119,7 +119,7 @@ namespace Game.Quests
             if (chief != null) yield return Make.Text("Foe", "field", 48, 1345, 660, 66, words.Name(chief.NameId), "section");
             else yield return Make.Text("Foe", "field", 48, 1353, 700, 50, string.Join(", ", last.Select(f => words.Name(f.NameId))), "label");
             foreach (var e in StagePopUp.WeakTo(Desk, Foes.WeakTo(Desk, stage), "field", 48, 1468)) yield return e;
-            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1599, 660, 50, team.Any(u => u != null)
+            if (stage.Level is { } level) yield return Make.Text("MadeFor", "field", 48, 1599, 460, 50, team.Any(u => u != null)
                 ? words.Text(TextIds.LevelTeam, ("level", level), ("team", (int)Math.Round(team.Where(u => u != null).Average(u => u!.Level)))) : words.Text(TextIds.Level, ("level", level)), "label");
             var strong = _power.Parts(Desk, team).FirstOrDefault()?.Text;
             if (strong != null) yield return Make.Text("Strength", "field", 48, 1711, 420, 50, words.Text(TextIds.Strength, ("power", strong)), "full");

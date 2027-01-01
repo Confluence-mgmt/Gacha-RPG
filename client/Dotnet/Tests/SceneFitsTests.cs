@@ -18,7 +18,9 @@ namespace Game.Client.Tests
             "u02" => (.40f, .29f, .50f, .37f),
             "u05" => (.46f, .20f, .56f, .28f),
             "u07" => (.57f, .08f, .65f, .20f),
-            "gorvane" or "maelis" or "harrec" => (.32f, .14f, .43f, .25f),
+            "gorvane" => (.32f, .14f, .43f, .25f),
+            "maelis" => (.37f, .05f, .52f, .17f),
+            "harrec" => (.24f, .12f, .37f, .29f),
             _ => throw new ArgumentOutOfRangeException(nameof(who), who, "say where the face is"),
         };
 

@@ -52,7 +52,7 @@ namespace Game.Story.Tests
                         Assert.IsTrue(line.X >= words.X + 28 && line.Right <= words.Right - 28 && line.Y >= words.Y + 28 && line.Bottom <= words.Bottom - 28, "the words stay in the box on " + name);
                         Assert.LessOrEqual(words.Bottom, glass.Height - glass.Below, name);
                         if (plain) continue;
-                        // Since T-267 everybody lies whole on the glass: Dorrin is as wide as it with his shield, and Kaeda stands behind that (SceneFitsTests). Before, both were 1,300 high and cut.
+                        // Everybody lies whole on the glass: Dorrin is as wide as it with his shield, and Kaeda stands behind that (SceneFitsTests). Before, both were 1,300 high and cut.
                         Assert.GreaterOrEqual(menu.Place("Right").Width, 1040, "he fills the glass on " + name);
                         Assert.GreaterOrEqual(menu.Place("Left").Height, 900, "she is large on " + name);
                         menu.Tap("Anywhere");

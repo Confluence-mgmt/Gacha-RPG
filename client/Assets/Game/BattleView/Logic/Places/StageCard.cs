@@ -48,6 +48,11 @@ namespace Game.BattleView
         /// <summary>Where they stand, in a drawing 2340 high, and how large their pictures are shown.</summary>
         private const float Feet = 1330, FoeSize = .56f, GiantSize = .93f;
 
+        /// <summary>So wide their row is at most, and so much lies between two of them.</summary>
+        private const float Row = 1000, Between = 24;
+
+        private const float Quiet = 12;
+
         /// <summary>In seconds: how long a shape and the words take to come, and when the words begin.</summary>
         private const float Comes = .5f, WordsFrom = .25f, StarEach = .07f;
 
@@ -118,15 +123,21 @@ namespace Game.BattleView
             // The place drifts to one side and comes nearer, and never comes to an end: to and fro in twenty seconds.
             var drift = isStill ? 0 : (float)Math.Sin(seconds * Math.PI * 2 / 20);
             var near = isStill ? 1 : 1 + .05f * (1 - (float)Math.Cos(Math.Min(seconds, 10) * Math.PI / 10)) / 2;
-            yield return Part("Place", "art", 540 - Wide * near / 2 + 60 * drift, 1170 - High * near / 2, Wide * near, High * near, e => e.Art = "card_place_" + Place.Of(config, stage).Id);
+            // Whoever wants less movement gets a quiet one: the place alone goes round slowly, 24 wide in 15 seconds. Nothing at all would look broken while a fight loads long.
+            var (aslant, down) = isStill ? (Quiet * (float)Math.Cos(seconds * Math.PI * 2 / 15), Quiet * (float)Math.Sin(seconds * Math.PI * 2 / 15)) : (60 * drift, 0);
+            yield return Part("Place", "art", 540 - Wide * near / 2 + aslant, 1170 - High * near / 2 + down, Wide * near, High * near, e => e.Art = "card_place_" + Place.Of(config, stage).Id);
             var foes = FoesOf(config, stage);
+            // Beside each other, and each to be seen: together they are as wide as the glass at most.
+            var room = Math.Min(FoeSize, (Row - Between * (foes.Length - 1)) / foes.Sum(f => Foes[f].Wide));
+            var left = 540 - (foes.Sum(f => Foes[f].Wide) * room + Between * (foes.Length - 1)) / 2;
             for (var i = 0; i < foes.Length; i++)
             {
-                var (size, (wide, high)) = (foes[i] == "card_foe_giant" ? GiantSize : FoeSize, Foes[foes[i]]);
+                var (size, (wide, high)) = (foes[i] == "card_foe_giant" ? GiantSize : room, Foes[foes[i]]);
                 // They step in from the left, one after the other, and breathe. The place moves behind them, the other way.
                 var came = isStill ? 1 : Ease((seconds - .07f * i) / Comes);
                 var breath = isStill ? 0 : (float)Math.Sin((seconds + i * .7f) * Math.PI * 2 / 2.6);
-                var middle = (foes.Length == 1 ? 520 : 540 + 300 * (i - (foes.Length - 1) / 2f)) - 25 * drift - 420 * (1 - came);
+                var middle = (foes.Length == 1 ? 520 : left + wide * size / 2) - 25 * drift - 420 * (1 - came);
+                left += wide * size + Between;
                 var tall = high * size * (1 + .012f * breath);
                 yield return Part("Foe/" + (i + 1), "art", middle - wide * size / 2, Feet - tall, wide * size, tall, e => e.Art = foes[i]);
             }

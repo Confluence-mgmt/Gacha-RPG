@@ -123,7 +123,7 @@ def grouped(name, found, book):
     unit = Path(name).stem.rsplit("_", 1)[-1]; groups = {}
     for s in found:
         x, y, _ = map(int, s.split(",")); why = "cut out of the same cleaned painting as figure_" + unit + ", where each group has its reason"
-        if Path(name).stem.startswith("figure_"): why = next(r["why"] for r in book["reasons"][unit] if "in" not in r or r["in"][0] <= x < r["in"][2] and r["in"][1] <= y < r["in"][3])
+        if Path(name).stem.startswith(("figure_", "whole_")): why = next(r["why"] for r in book["reasons"].get(Path(name).stem, book["reasons"][unit]) if "in" not in r or r["in"][0] <= x < r["in"][2] and r["in"][1] <= y < r["in"][3])
         groups.setdefault(why, []).append(s)
     return groups
 
@@ -133,7 +133,7 @@ def skipped(name, book): return any(fnmatch.fnmatch(name, o["pictures"]) for o i
 
 def ground_of(name, book):
     for pattern, hero in book["heroes_in"].items():
-        if fnmatch.fnmatch(name, pattern): return book["grounds"].get(Path(name).stem.rsplit("_", 1)[-1]) if hero else None
+        if fnmatch.fnmatch(name, pattern): return book["grounds"].get(Path(name).stem, book["grounds"].get(Path(name).stem.rsplit("_", 1)[-1])) if hero else None  # one cut out of another key picture has a ground of its own
     return None
 
 
@@ -144,7 +144,7 @@ def measure(name, picture, book):
     ground = ground_of(name, book)
     if ground: got.update({"rim": round(rim(a), 3)} if a[..., 3].min() < 255 else {}, pale=spots(a, ground))
     stem = Path(name).stem
-    if ground and stem.startswith("figure_"): got["line"] = round(line(a), 4)
+    if ground and stem.startswith(("figure_", "whole_")): got["line"] = round(line(a), 4)
     if stem in book.get("fire", {}): got["light"], got["warm"] = (round(v, 1) for v in flames(a, flames_in(book["fire"][stem], picture.size)))
     return got
 

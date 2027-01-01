@@ -213,10 +213,16 @@ namespace Game.BattleOverlay
             if (IsSolo) _fight.Clock.Set(Hold.Reading, true);
         }
 
+        /// <summary>
+        /// A lesson holds the time with the same hold as a text: whoever lets go of the card he read must not let the fight go on behind it, not for a single tick. A blow in that tick would stand on the
+        /// glass as long as the lesson does.
+        /// </summary>
+        public bool IsTaught { get; set; }
+
         public void ReadIt()
         {
             Reading = default;
-            if (IsSolo) _fight.Clock.Set(Hold.Reading, false);
+            if (IsSolo) _fight.Clock.Set(Hold.Reading, IsTaught);
         }
 
         public void DragBegan(TouchPlace item)

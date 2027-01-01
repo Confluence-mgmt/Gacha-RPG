@@ -41,6 +41,51 @@ namespace Game.Client.Tests
             Assert.GreaterOrEqual(worn.Count, 7);
         }
 
+        /// <summary>Another name on the same picture is no other picture, and neither is another color on it: each has an outline of his own, also turned round.</summary>
+        [Test]
+        public void NobodyIsSomebodyElseInAnotherColor()
+        {
+            if (!PaintedGlass.IsFetched) Assert.Ignore("needs the pictures: git lfs pull");
+            var file = Real;
+            var shapes = file.Scenes.SelectMany(s => s.Lines.Select(l => l.Who)).Distinct().Select(who => file.Who(who).Picture!.Id).ToDictionary(id => id, id => Shape(PaintedGlass.Image.OfFile(Pictures.Value[id])));
+            foreach (var (a, mine) in shapes)
+                foreach (var (b, other) in shapes)
+                {
+                    if (string.CompareOrdinal(a, b) >= 0) continue;
+                    var most = Math.Max(Same(mine, other, false), Same(mine, other, true));
+                    Assert.Less(most, .8f, $"{a} and {b} have one outline");
+                }
+            var giant = Shape(PaintedGlass.Image.OfFile(Pictures.Value["story_gorvane"]));
+            Assert.AreEqual(1, Same(giant, giant, false), "a picture is itself");
+
+            // Where somebody is, in 64 x 64 parts of the box round him.
+            static bool[,] Shape(PaintedGlass.Image image)
+            {
+                bool There(int x, int y) => image.Pixel(x, y).Alpha > .5f;
+                var (left, top, right, bottom) = (image.Wide, image.High, 0, 0);
+                for (var y = 0; y < image.High; y += 2)
+                    for (var x = 0; x < image.Wide; x += 2)
+                        if (There(x, y)) (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x), Math.Max(bottom, y));
+                var shape = new bool[64, 64];
+                for (var y = 0; y < 64; y++)
+                    for (var x = 0; x < 64; x++) shape[x, y] = There(left + (((2 * x) + 1) * (right - left) / 128), top + (((2 * y) + 1) * (bottom - top) / 128));
+                return shape;
+            }
+
+            static float Same(bool[,] a, bool[,] b, bool turned)
+            {
+                var (both, one) = (0, 0);
+                for (var y = 0; y < 64; y++)
+                    for (var x = 0; x < 64; x++)
+                    {
+                        var (p, q) = (a[x, y], b[turned ? 63 - x : x, y]);
+                        both += p && q ? 1 : 0;
+                        one += p || q ? 1 : 0;
+                    }
+                return both / (float)one;
+            }
+        }
+
         /// <summary>In each scene of the story, at the first line and after each tap: two people, and no sign in place of one.</summary>
         [Test]
         public void NoSceneHasAGem([Values(0, 1, 2)] int glass)

@@ -286,6 +286,7 @@ public sealed class ProgressStartTests(PostgresFixture postgres)
     [InlineData("event", "v_fair cannot be of the story")]
     [InlineData("raid", "r_king cannot be of the story")]
     [InlineData("reward", "gives \"ghost\", which is no currency or material")]
+    [InlineData("first", "t_x: the first win gives \"ghost\", which is no currency or material")]
     [InlineData("need", "nothing says when the goal one is met")]
     [InlineData("order", "does not come before it in the list")]
     [InlineData("broken_and_missing", "the starter w_ghost is no unit")]
