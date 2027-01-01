@@ -60,6 +60,12 @@ namespace Game.BattleView
             }
         }
 
+        /// <summary>
+        /// The display goes on and the fight waits, as between two battles: what flies lands, what burns goes out, a number is read. Whoever wants the field clean before he stops the time turns it on
+        /// and waits until <see cref="Fight.HasFlying"/> says no. Only alone: the time of a server waits for nobody.
+        /// </summary>
+        public bool RunsOut { get; set; }
+
         public void NextSpeed() => _speed = (_speed + 1) % _speeds.Count;
 
         public void Set(Hold why, bool on)
@@ -73,13 +79,13 @@ namespace Game.BattleView
             // Also for a time that is no number: nothing passes.
             if (IsHeld || !(seconds > 0)) return;
             var passed = (double)Math.Min(seconds, LongestFrame) * ticksPerSecond * Speed;
-            if (!TicksWait) _waiting += passed;
+            if (!TicksWait && !RunsOut) _waiting += passed;
             Time += passed;
         }
 
         internal bool TakeTick()
         {
-            if (IsHeld || TicksWait || _waiting < 1) return false;
+            if (IsHeld || TicksWait || RunsOut || _waiting < 1) return false;
             _over = false;
             _waiting--;
             return true;

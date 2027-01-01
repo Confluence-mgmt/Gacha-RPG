@@ -104,6 +104,7 @@ namespace Game.BattleOverlay
             // It can tick before the first Fit: a fight of the server waits for no picture. So whatever Read writes to exists by now.
             fight.Ticked += Read;
             fight.Skipped += Miss;
+            fight.Flies += () => Numbers.Any || Gifts.Any || _plateSince.Any(since => since < PlateSeconds);
         }
 
         public Fight Fight { get; }

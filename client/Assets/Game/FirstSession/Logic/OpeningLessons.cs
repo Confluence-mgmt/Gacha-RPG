@@ -37,6 +37,9 @@ namespace Game.FirstSession
         /// <summary>In ticks. From the tap of the last lesson until he is free, so that he sees the giant break.</summary>
         private const int SeesItBreak = 60;
 
+        /// <summary>In seconds. All that flies has gone before that; if something ever stayed, the lesson still comes.</summary>
+        internal const float LongestClear = 3;
+
         /// <summary>In milliseconds of the fight. The longest way from one lesson to the next is about a third of it.</summary>
         private const int LongestBetween = 30_000;
 
@@ -48,6 +51,7 @@ namespace Game.FirstSession
         private float _since;
         private int _freeFrom = -1, _lastTap, _heard, _inVain, _between;
         private bool _touches;
+        private float _clears; // so long already the field is being cleared for the next lesson. 0: it is not
 
         public OpeningLessons(Overlay overlay, OpeningFile file, StringTable words)
         {
@@ -88,6 +92,11 @@ namespace Game.FirstSession
         {
             _since += seconds;
             if (Fight.IsOver) Go(Lesson.Free);
+            if (_clears > 0)
+            {
+                Clear(seconds);
+                return;
+            }
             if (Now == Lesson.Free)
             {
                 Help();
@@ -110,11 +119,27 @@ namespace Game.FirstSession
                 if (Fight.State.Tick >= _freeFrom) Go(Lesson.Free);
             }
             else if (Fight.State.Tick - _between > Ticks(LongestBetween)) Go(Lesson.Free); // its moment does not come any more, and the cards are dark as long as he waits for it
-            else if (IsTime())
+            else if (IsTime()) Clear(seconds);
+        }
+
+        /// <summary>
+        /// First no tick comes any more and all that flies ends by itself: the fire of the blow before, its numbers, the words over our heads. Only then the time stands, for he shall see whom he strikes
+        /// as long as he reads. Before, the fire of the skill stood over the giant through the whole lesson.
+        /// </summary>
+        private void Clear(float seconds)
+        {
+            var isNew = _clears == 0;
+            // At least one picture goes by: what the last tick brought is on the glass only then.
+            if (!Fight.IsOver && (isNew || (Fight.HasFlying && _clears < LongestClear)))
             {
-                (Waits, _since, _inVain, _touches) = (true, 0, 0, false);
-                Fight.Clock.Set(Hold.Reading, true);
+                if ((Fight.Clock.Holds & Hold.Player) == 0) _clears += Math.Max(.001f, seconds);
+                Fight.Clock.RunsOut = true;
+                return;
             }
+            (_clears, Fight.Clock.RunsOut) = (0, false);
+            if (Fight.IsOver) return;
+            (Waits, _since, _inVain, _touches) = (true, 0, 0, false);
+            Fight.Clock.Set(Hold.Reading, true);
         }
 
         /// <summary>Its skill or its Arts: either of them ends the lesson.</summary>
@@ -137,12 +162,14 @@ namespace Game.FirstSession
         private bool IsTime()
         {
             if (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None || _overlay.Hands.RefusalOf(Column, Slot) != ActionRefusal.None) return false;
+            // An ability of somebody that still has a blow to come would stand in its middle, with all its fire.
+            if (!_overlay.Mine.All(f => f.Unit.Action.Phase == ActionPhase.None || f.Unit.Action.Slot == ActionSlot.Basic)) return false;
             return Now switch
             {
                 Lesson.Skill => Fight.State.Tick >= Ticks(_file.FirstLessonMs),
                 Lesson.Arts => true, // the gauge is full
                 // It is about to strike, and the blow before has landed: now one skill breaks it.
-                _ => _giant.Unit.Break.Orbs >= Fight.Rules.Break.OrbsToCast && _overlay.Mine.All(f => f.Unit.Action.Phase == ActionPhase.None || f.Unit.Action.Slot == ActionSlot.Basic),
+                _ => _giant.Unit.Break.Orbs >= Fight.Rules.Break.OrbsToCast,
             };
         }
 

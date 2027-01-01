@@ -145,6 +145,21 @@ namespace Game.BattleView
         /// <summary>Once for each picture, when its time has passed and nothing is drawn yet. Also while the clock is held.</summary>
         public event Action? Passed;
 
+        /// <summary>Whoever lays light or words over the field says here whether some of it is still there.</summary>
+        public event Func<bool>? Flies;
+
+        /// <summary>Something shines or is written over the field now. Asked only while <see cref="FightClock.RunsOut"/> is on.</summary>
+        public bool HasFlying
+        {
+            get
+            {
+                if (Flies == null) return false;
+                foreach (Func<bool> one in Flies.GetInvocationList())
+                    if (one()) return true;
+                return false;
+            }
+        }
+
         /// <summary>After each tick, when Events and Figures are those of this tick. At 2x often twice in one picture.</summary>
         public event Action? Ticked;
 
