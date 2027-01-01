@@ -259,6 +259,23 @@ namespace Game.Quests.Tests
             Assert.AreEqual(State.Selected, _menu.Part("Pages/events").State, "an event is what ends first");
         }
 
+        /// <summary>He is faster than the answer: the tab under his finger stays, also when it is the one that was open already and turns out empty.</summary>
+        [Test]
+        public void ATabTappedBeforeTheEventsStays([Values("events", "giants")] string tab)
+        {
+            _calls.Events.Clear();
+            _menu.Start();
+            _menu.Hold = true;
+            Go("Exploring");
+            Assert.IsTrue(_menu.Has("Coming 0"), "the events are not there yet");
+            Tap("Pages/" + tab);
+            _menu.Hold = false;
+            _menu.Pass(1000);
+            Assert.IsFalse(_menu.Has("Coming 0"));
+            Assert.AreEqual(State.Selected, _menu.Part("Pages/" + tab).State);
+            Assert.AreEqual(tab == "events", _menu.Has("None"));
+        }
+
         [Test]
         public void OffAndLocked()
         {

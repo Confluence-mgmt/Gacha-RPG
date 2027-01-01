@@ -15,6 +15,8 @@ namespace Game.UiKit
         private readonly RectTransform _root;
         private readonly Dictionary<string, Node> _nodes = new Dictionary<string, Node>();
         private readonly Dictionary<string, List<TextMeshProUGUI>> _words = new Dictionary<string, List<TextMeshProUGUI>>();
+        private readonly List<GameObject> _hands = new List<GameObject>();
+        private Image? _grip;
         private RectTransform? _list;
         private Box _window;
         private bool _wordsShown = true;
@@ -47,7 +49,8 @@ namespace Game.UiKit
             Lay(view, window, default, 0, 1);
             view.gameObject.AddComponent<RectMask2D>();
             // Something to grab between the rows.
-            view.gameObject.AddComponent<Image>().color = UnityEngine.Color.clear;
+            _grip = view.gameObject.AddComponent<Image>();
+            _grip.color = UnityEngine.Color.clear;
             _list = Rect("Rows", view);
             Lay(_list, new Box(window.X, window.Y, window.Width, height), window, 0, 1);
             _listTop = _list.anchoredPosition.y;
@@ -129,6 +132,7 @@ namespace Game.UiKit
             light.canvasRenderer.SetAlpha(0);
             var hand = Rect("Touch", node.Holder);
             Lay(hand, place, node.Box, .5f, .5f);
+            _hands.Add(hand.gameObject);
             hand.gameObject.AddComponent<Image>().color = UnityEngine.Color.clear;
             var finger = hand.gameObject.AddComponent<Finger>();
             finger.Hand = touch;
@@ -138,6 +142,17 @@ namespace Game.UiKit
                 finger.Corner = new Vector2(_window.X, _window.Y);
                 finger.Scroll = _list!.parent.GetComponent<ScrollRect>();
             }
+        }
+
+        public void LetThrough()
+        {
+            foreach (var hand in _hands)
+            {
+                hand.SetActive(false); // gone now, although Unity destroys it only at the end of the frame
+                UnityEngine.Object.Destroy(hand);
+            }
+            _hands.Clear();
+            if (_grip != null) _grip.raycastTarget = false;
         }
 
         public void Light(string part, Box place) => Lay(_nodes[part].Ring!.rectTransform, place, _nodes[part].Box, .5f, .5f);

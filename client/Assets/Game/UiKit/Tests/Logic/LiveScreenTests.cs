@@ -203,6 +203,30 @@ namespace Game.UiKit.Tests
             Assert.IsTrue(said);
         }
 
+        /// <summary>What lies behind it is played already: a finger that comes while it fades goes there. Also when it is built anew on its way out, on a turned tablet. Any other screen swallows a second tap.</summary>
+        [Test]
+        public void ItLetsFingersThroughOnItsWayOutWhereItIsTold([Values(false, true)] bool letsThrough)
+        {
+            var paper = new Paper();
+            var live = Open(KitFiles.Layout("home"), paper, Way.Fade);
+            live.Now = 1000;
+            Assert.IsNotEmpty(paper.Taps);
+            live.Close(letsThrough);
+            Assert.AreEqual(letsThrough, paper.Taps.Count == 0);
+            live.Now = 1050;
+            var anew = new Paper();
+            live.Build(anew, KitFiles.Tiny(), Small);
+            Assert.AreEqual(letsThrough, anew.Taps.Count == 0);
+            Assert.IsNotEmpty(anew.Order, "it is still seen");
+
+            // Before there was a picture of it.
+            var early = new LiveScreen(KitFiles.Layout("home"), Way.Fade);
+            early.Close(letsThrough);
+            var late = new Paper();
+            early.Build(late, KitFiles.Plain(), Tall);
+            Assert.AreEqual(letsThrough, late.Taps.Count == 0);
+        }
+
         [Test]
         public void TheFigureOfHomeTakesATapAndASwipe()
         {
@@ -426,6 +450,11 @@ namespace Game.UiKit.Tests
                 Taps.Add(part, place);
             }
             public void Pose(string part, Pose pose) => Poses[part] = pose;
+            public void LetThrough()
+            {
+                Hands.Clear();
+                Taps.Clear();
+            }
             public void Light(string part, Box place) => Lights[part] = place;
             public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
             public void ShowWords(bool on) { }
