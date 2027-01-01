@@ -176,6 +176,23 @@ namespace Game.Client.Tests
         [Test]
         public void NoTestIsAsLongAsTheQuietTime() => Assert.AreEqual(100, Number(Script, @"quiet=\$\{UNITY_QUIET:-(\d+)\}"));
 
+        /// <summary>A call that several suites share is one line, and nobody knows by heart who is in it.</summary>
+        [Test]
+        public void TheLastLinesNameWhoSharesACall()
+        {
+            const string five = "Game.Menu.Tests, Game.Net.Tests, Game.PlayerNameScreen.Tests, Game.Robot.Tests, Game.SignIn.Tests";
+            var whole = Run("none", Good, 0, assets: true);
+            Assert.AreEqual(0, whole.Code, whole.Text);
+            StringAssert.IsMatch(@"unity: (\d+) of \1 suites ran to their end, \d+ of \d+ tests passed\nunity: PlayMode-Together is " + five.Replace(".", "\\.") + "\n$", whole.Text);
+            var crashed = Run("PlayMode-" + five.Replace(", ", ";"), null, 139, assets: true, log: "test begins: Game.Net.Tests.ATests.One");
+            StringAssert.IsMatch(@"suites ran to their end, \d+ of \d+ tests passed\nunity: PlayMode-Together is " + five.Replace(".", "\\.") + @"\nunity: NOT to its end: PlayMode-Together, crashed at Game\.Net\.Tests\.ATests\.One\. 1 of its 2 tests began\nunity: RED\n$", crashed.Text);
+            // The calls of the pictures: only whoever did not finish, the others would be six lines of names.
+            StringAssert.Contains("pictures: PlayMode-Pictures-1 is Game.", Last(Run("none", Good, 0, assets: true, screen: "no server").Text));
+            StringAssert.DoesNotContain(" is Game.", Last(Run("none", Good, 0, assets: true, screen: "").Text));
+
+            static string Last(string text) => text[text.LastIndexOf("suites ran to their end", StringComparison.Ordinal)..];
+        }
+
         /// <summary>Two that hung were left out of the last start, and it was asked for the two others only. All four count.</summary>
         [Test]
         public void WhoWasLeftOutIsNotMissedTwice()
@@ -822,15 +839,15 @@ echo ""$mode${{assembly:+ $assembly}}${{without:+ $without}}"" >> {temp}/calls
 [ ""$way"" = -nographics ] && echo ""$way, ${{DISPLAY:-no screen}}"" >> {temp}/ways || echo ""$way, $DISPLAY $LIBGL_ALWAYS_SOFTWARE $GALLIUM_DRIVER $GAME_PICTURES"" >> {temp}/ways
 echo ""$name"" >> {temp}/starts
 # It hangs before any test, the first times that this assembly starts.
-if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
-if [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {breaks} ]; then sleep {slow}; cat {temp}/says > ""$log""; ! grep -q 'a report' {temp}/says || cat {temp}/bad.xml > ""$xml""; exit 1; fi
+if [ $mode = PlayMode ] && [ $name = '{mode}' ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
+if [ $name = '{mode}' ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {breaks} ]; then sleep {slow}; cat {temp}/says > ""$log""; ! grep -q 'a report' {temp}/says || cat {temp}/bad.xml > ""$xml""; exit 1; fi
 # As Assets/Editor/Tests/SaysWhichTest.cs. The one that the test is about says what the test wants.
-count=2; if [ $name = {mode} ] || [ $mode = {mode} ]; then count={asked}; fi
+count=2; if [ $name = '{mode}' ] || [ $mode = '{mode}' ]; then count={asked}; fi
 cat {temp}/log > ""$log""
 if [ $mode != settings ] && [ $count != -1 ] && ! grep -q '^tests there are' ""$log""; then echo ""tests there are: $count"" >> ""$log""; fi
 [ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home, way 4.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: page 8.00 s, shop, way 5.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: fight 12.50 s, impact-arts, way 9.00, tall 1.50, small 1.00, tablet 1.00' >> ""$log""
 if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
-if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
+if [ $name != '{mode}' ] && [ $mode != '{mode}' ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 [ {slow} = 0 ] || [ $mode = settings ] || {{ echo ""test begins: Game.A.Slow"" >> ""$log""; sleep {slow}; }}
 if {(busy ? "true" : "false")} && [ $mode != settings ]; then echo 'tests there are: 70' >> ""$log""; for _ in $(seq 300); do echo 'test begins: Game.A.Busy' >> ""$log""; sleep 0.1; done; fi
 for test in {hangs}; do
