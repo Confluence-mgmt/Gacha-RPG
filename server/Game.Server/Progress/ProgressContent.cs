@@ -35,6 +35,7 @@ public sealed class ProgressContent
         foreach (var stage in terms.Story ?? [])
         {
             NeedStage(stage.Id);
+            foreach (var line in stage.First ?? []) Need(WalletItems.IsKnown(config, line.Item), $"{stage.Id}: the first win gives \"{line.Item}\", which is no currency or material");
             foreach (var goal in stage.Goals)
             {
                 Need(goal.Need is { Most: >= 0 } need && Enum.IsDefined(need.Count), $"{stage.Id}: nothing says when the goal {goal.Id} is met");

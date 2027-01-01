@@ -25,6 +25,7 @@ namespace Game.ShopScreens
         private readonly OpenShops _shops = new OpenShops();
         private readonly Dictionary<string, int> _stands = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly SideWay _side = new SideWay();
+        private readonly Dictionary<string, int> _ranks = new Dictionary<string, int>(StringComparer.Ordinal);
         private string _turned = "";
         private string? _gone;
 
@@ -158,7 +159,16 @@ namespace Game.ShopScreens
         private int Standing(ShopPageInfo shop) => _stands.TryGetValue(shop.Shop.Id, out var at) ? Math.Min(at, shop.Lines.Length - 1) : 0;
 
         /// <summary>A shop that sells only room in the box is behind the button at the top instead. The one that somebody was led to stands first.</summary>
-        private IReadOnlyList<ShopPageInfo> Groups => _shops.At(Desk.Now).Where(s => !s.Lines.All(ShopWords.OnlyPlaces)).OrderBy(s => s.Shop.Id == With as string ? 0 : 1).ToArray();
+        private IReadOnlyList<ShopPageInfo> Groups => _shops.At(Desk.Now).Where(s => !s.Lines.All(ShopWords.OnlyPlaces)).OrderBy(s => s.Shop.Id == With as string ? 0 : 1).ThenBy(Rank).ToArray();
+
+        /// <summary>First what can be paid now, then what can be earned, and at the end what is not open yet. As it was when he came: nothing moves away under a finger that has just bought something.</summary>
+        private int Rank(ShopPageInfo shop)
+        {
+            if (!Desk.Player.Loaded) return 0;
+            if (!_ranks.TryGetValue(shop.Shop.Id, out var rank))
+                _ranks[shop.Shop.Id] = rank = shop.Lines.All(l => ShopWords.Needs(Desk, l) != null) ? 2 : shop.Lines.Any(l => !ShopWords.SoldOut(l) && l.Price.All(p => Desk.Player.Count(p.Item) >= p.Count)) ? 0 : 1;
+            return rank;
+        }
         private IEnumerable<ShopPageInfo> Rooms => _shops.At(Desk.Now).Where(s => s.Lines.All(ShopWords.OnlyPlaces));
     }
 }

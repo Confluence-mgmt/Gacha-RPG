@@ -109,8 +109,18 @@ namespace Game.Quests
             yield return Make.Room("Foot", "bottom", 1829); // the field ends with the band
             yield return Make.Part("Band/Place", "art", "tall", 20, 1296, 1040, 524, e => (e.Art, e.Form) = (Stages.Picture(Desk, stage), "cover"));
             yield return Make.Part("Band", "art", "tall", 10, 1286, 1060, 544, e => (e.Art, e.Tint, e.Form) = ("edge_metal", "gold", "plate"));
-            if (chief != null && Foes.Face(chief) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
+            if (chief != null && Foes.Face(Desk, stage, chief) is { } face && !Stages.IsGiant(Desk, stage)) // a giant is on his own picture already
                 yield return Make.Part("Foe/Face", "art", "field", 600, 1300, 440, 440, e => e.Art = face);
+            // Without a chief all of them stand there, side by side on one ground.
+            if (chief == null)
+            {
+                var all = last.Select(f => Foes.Face(Desk, stage, f)).Where(f => f != null).Take(MostFoes).ToArray();
+                for (var i = 0; i < all.Length; i++)
+                {
+                    var picture = all[i];
+                    yield return Make.Part("Foe/Face/" + i, "art", "field", 1044 - FoeWide - FoeStep * (all.Length - 1 - i), 1700 - FoeWide, FoeWide, FoeWide, e => e.Art = picture);
+                }
+            }
             if (chief != null) yield return Make.Text("Foe", "field", 48, 1345, 660, 66, words.Name(chief.NameId), "section");
             else yield return Make.Text("Foe", "field", 48, 1353, 700, 50, string.Join(", ", last.Select(f => words.Name(f.NameId))), "label");
             foreach (var e in StagePopUp.WeakTo(Desk, Foes.WeakTo(Desk, stage), "field", 48, 1468)) yield return e;
@@ -122,6 +132,9 @@ namespace Game.Quests
             yield return Make.Text("Cost", "field", 560, 1706, 470, 62, words.Text(TextIds.EnergyCost, ("energy", cost)), "section", "right");
             if (Desk.Player.Loaded && Desk.Player.EnergyAt(Desk.Now).Points < cost) yield return Make.Text("Short", "field", 720, 1590, 310, 56, words.Text(TextIds.EnergyShort), "low", "right");
         }
+
+        private const int MostFoes = 3;
+        private const float FoeWide = 200, FoeStep = 170;
 
         private string LevelWords(int level) => Desk.Words.Text(TextIds.StageLevel, ("level", level));
 

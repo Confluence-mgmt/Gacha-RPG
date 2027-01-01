@@ -68,6 +68,9 @@ namespace Game.ShopScreens
                 yield return It(Make.Part(id + "/Gives/" + row, "art", "list", x + 48, y + from + step * row + 3, 40, 40, e => (e.Art, e.Tint) = Things.IsUnit(thing.Item) ? (Things.Face(thing.Item), null) : ("icon_" + ShopWords.Icon(thing.Item), ShopArt.Tint(thing.Item))));
                 yield return Words("/Gives/" + row + "/Name", 102, from + step * row, 496, 46, ShopWords.Amount(words, thing), "label");
             }
+            // One thing alone has room for what it is good for. What is in a pack says it in the question after the tap.
+            if (line.Gives.Length == 1 && ShopWords.About(words, first) is { } about)
+                yield return It(Make.Text(id + "/About", "list", x + 48, y + from + step, 440, high - Foot - 10 - from - step, about, "quiet", "left", true));
             if (rows < line.Gives.Length) yield return Words("/More", 102, from + step * rows, 496, 46, words.Text(TextIds.AndMore, ("count", line.Gives.Length - rows)), "label");
             // Between the end in the corner and the price.
             var size = Math.Min(260, high - Foot - 72);
@@ -96,14 +99,16 @@ namespace Game.ShopScreens
             }
             // Beside the price: how many are left, and what the player has of what is asked for. Where that does not fit beside two or three prices, the question after the tap says it.
             var room = end - x - 60;
-            var stock = ShopWords.Stock(words, line);
+            // What cannot be paid yet says when instead of how many: nobody counts what he cannot have.
+            var needs = ShopWords.Needs(desk, line);
+            var stock = needs ?? ShopWords.Stock(words, line);
             var stockWide = stock == null ? 0 : 20 + 17f * stock.Length;
             if (room >= stockWide)
             {
                 if (stock != null) yield return Words("/Stock", 48, high - Foot - 4, stockWide, 80, stock, "label");
                 string Held(bool named) => words.Text(TextIds.Held, ("things", string.Join(" / ", line.Price.Select(p => Written.Number(desk.Player.Count(p.Item), 100_000) + (named ? " " + ShopWords.Name(words, p.Item) : "")))));
                 // With the name of the thing where there is room for it, else the number alone: the sign stands on the price.
-                var held = count == 0 ? null : new[] { Held(true), Held(false) }.FirstOrDefault(h => room >= stockWide + 20 + 17f * h.Length);
+                var held = count == 0 || needs != null ? null : new[] { Held(true), Held(false) }.FirstOrDefault(h => room >= stockWide + 20 + 17f * h.Length);
                 if (held != null) yield return Words("/Held", 48 + stockWide, high - Foot - 4, 20 + 17f * held.Length, 80, held, "label");
             }
             else if (stock != null) yield return It(Make.Part(id + "/Stock", "name-plate", "list", x + Width - 30 - 300, y + high - Foot - 58, 300, 48, e => (e.Text, e.Role) = (stock, "small")));

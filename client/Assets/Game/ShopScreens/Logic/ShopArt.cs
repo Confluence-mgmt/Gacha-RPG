@@ -19,6 +19,7 @@ namespace Game.ShopScreens
             ["sh_arena"] = BannerArt.Arena,
             ["sh_guild"] = BannerArt.Join,
             ["sh_supplies"] = "banner_tools",
+            ["sh_smith"] = "banner_gold",
         };
 
         /// <summary>For groups that this app does not know yet, in turn, so that neighbors differ.</summary>
@@ -36,15 +37,20 @@ namespace Game.ShopScreens
             ("stone_defense", "shield", null, "up"),
             ("stone_heal", "potion", "gain", "up"),
             ("stone_support", "guild", null, "up"),
+            ("enhance_large", "equip", null, "star"),
             ("enhance_", "equip", null, "up"),
             ("boost_hp", "potion", null, "heal"),
             ("boost_atk", "potion", null, "state"),
             ("boost_def", "potion", null, "guard"),
-            ("market_bell", "gold", "bronze", null),
-            ("reed_lantern", "lantern", "crystal", null),
+            // What the events are paid with: none of them looks like gold, like an ember or like another one.
+            ("market_bell", "masters", null, null),
+            ("reed_lantern", "hooded", null, null),
             ("choir_sheet", "news", null, null),
             ("tinker_button", "settings", "support", null),
-            ("kite_ribbon", "guild", null, null),
+            ("kite_ribbon", "horn", null, null),
+            ("rope_strand", "ring_item", null, null),
+            ("forge_nail", "boots", null, null),
+            ("root_acorn", "gift", null, null),
         };
 
         /// <summary>One picture for each group, in their order: no two alike as long as there are enough.</summary>

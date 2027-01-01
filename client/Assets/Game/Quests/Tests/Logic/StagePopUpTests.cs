@@ -38,7 +38,7 @@ namespace Game.Quests.Tests
             CollectionAssert.AreEqual(new[] { "Drowned Hound", "Reef Shield", "Veiled Ghost" }, Enumerable.Range(0, 3).Select(i => _menu.Part("Wave/0/" + i + "/Name").Text));
             Assert.IsFalse(_menu.Has("Wave/0/0/Count"), "one is one: only several are counted");
             Assert.AreEqual("banner_c2_2", _menu.Part("Wave/2/Place").Art, "the last one stands where the stage is");
-            Assert.AreEqual("water", _menu.Part("Wave/0/0/Face").Icon, "no face yet: the sign of his element");
+            Assert.AreEqual("foe_hound_water", _menu.Part("Wave/0/0/Face").Art, "as he stands in the fight (T-267), and no sign of his element");
             Assert.AreEqual("Drowned Crusader", _menu.Part("Wave/2/Chief").Text);
             Assert.IsFalse(_menu.Has("Wave/2/Boss"), "strong, and no boss");
             Assert.AreEqual(("Weak to", "Earth", "earth"), (_menu.Part("Weak/Word").Text, _menu.Part("Weak/0/Name").Text, _menu.Part("Weak/0").Icon));

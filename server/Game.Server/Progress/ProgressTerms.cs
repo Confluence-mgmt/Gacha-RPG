@@ -58,7 +58,9 @@ public sealed record ProgressTerms
     }
 
     private static StoryStage PlaceOf(string id, StoryPlace place) => new(id, place.Chapter, place.HardOf, place.After, [.. place.Goals.Select(goal => new StageGoal(
-        goal.Id, [.. goal.Gets.Select(gets => new ItemAmount(gets.Id ?? "", gets.Count))], new(CountOf(goal.Count), goal.Most)))]);
+        goal.Id, Amounts(goal.Gets), new(CountOf(goal.Count), goal.Most)))], Amounts(place.First));
+
+    private static ItemAmount[] Amounts(IReadOnlyList<Reward> gets) => [.. gets.Select(one => new ItemAmount(one.Id ?? "", one.Count))];
 
     private static GoalCount CountOf(BonusCount kind) => kind switch
     {

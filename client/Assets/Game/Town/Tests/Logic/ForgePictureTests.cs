@@ -43,7 +43,7 @@ namespace Game.Town.Tests
                 Assert.AreEqual((recipe.Stars, 5), (menu.Part("Stars").Count, menu.Part("Stars").Max));
                 var values = new[] { ("HP", recipe.Numbers.Hp), ("ATK", recipe.Numbers.Atk), ("DEF", recipe.Numbers.Def) };
                 for (var v = 0; v < 3; v++) Assert.AreEqual((values[v].Item1, Written.Number(values[v].Item2)), (menu.Part("Value/" + v + "/Name").Text, menu.Part("Value/" + v).Text));
-                Assert.AreEqual(("icon_settings", "icon_gold"), (menu.Part("Need/0").Art, menu.Part("Need/1").Art), "powder, then gold");
+                Assert.AreEqual(("icon_equip", "icon_gold"), (menu.Part("Need/0").Art, menu.Part("Need/1").Art), "powder, then gold");
                 menu.Tap("Close");
                 menu.Pass(500);
             }

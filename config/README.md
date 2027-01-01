@@ -290,6 +290,7 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
 | `fire_giant_advanced` | surely 2 or 4 souls (2.6 on average), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, a soul, seeds |
 | `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
+| `sh_smith` | For gold, from the first visit on (T-267): 3 Smith's Powder or 10 Training Notes for 1,000, each three times a day |
 | `sh_tokens` | Bond Stone 50 tokens, whetstones 20 each. No choice ticket: it needs 5-star units |
 | `sh_arena` | 5 souls for 200 medals (10 times a month), whetstones 250 (one of each a month), large seeds 100 (5 of each a month) |
 | `sh_guild` | 5 souls for 100 marks (twice a week), whetstones 150 (one of each a week), 5 `enhance_large` for 50 (5 times a week) |
@@ -307,6 +308,11 @@ on the standard banner 100%. The hero of a limited banner has the chance, the ri
 
 **Closed for now:** the Water and Dark Giants do not exist, so their fragments have no source. The 5-star choice ticket for the mission list of day 1 (spec 5.3) is not there, so the four missions of the first two days
 (`first_stages`, `first_summon`, `first_growth`, `first_return`) have no list with a prize yet.
+
+**The first steps (T-267):** the missions that are there once and count something a player does are the page "Starter missions". Each gives a little gold, books or powder, never crystals: the crystals of the first month
+are counted out (`tools/economy`). `first_second_summon` wants 12, because the free summon of the first session counts 11. Days of play (`first_return` and the two of weeks) stand under Missions alone.
+
+**`first` at a stage** is for its first win, whatever goals it met, once for each player. Only 1-5 has one: it opens "Enhance equipment", and gives what the first step costs for a piece of five stars, the dearest.
 
 ## Every day, friends, rooms, Arena and raids
 
