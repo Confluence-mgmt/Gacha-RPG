@@ -23,6 +23,13 @@ namespace Game.Quests
         private bool _large;
         private int _aside;
 
+        /// <summary>A swipe lets it glide there, as the map of the recording does in every direction.</summary>
+        private const float Glide = 300;
+        private float _from, _gone = Glide;
+
+        /// <summary>How far aside it is now: quick at first, and with a soft end.</summary>
+        private float Aside => _aside + (_from - _aside) * (float)Math.Pow(1 - _gone / Glide, 3);
+
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
@@ -39,7 +46,7 @@ namespace Game.Quests
             yield return Make.Part("Water", "art", "list", 0, 0, 1080, height, e => (e.Art, e.HitNumbers, e.Swipe) = ("clear", new[] { 0f, 0, 1080, height }, Moved));
             Box At(int i, float x, float y, float width, float high)
             {
-                var middle = (Across[i % Across.Length] + x) * scale - (scale - 1) * 540 + (_large ? -270 * _aside : 0);
+                var middle = (Across[i % Across.Length] + x) * scale - (scale - 1) * 540 + (_large ? -270 * Aside : 0);
                 var down = (Top + Step * (chapters.Length - 1 - i) + y) * scale;
                 return new Box(middle - width * scale / 2, down - high * scale / 2, width * scale, high * scale);
             }
@@ -78,15 +85,24 @@ namespace Game.Quests
         public override void Swiped(string name, int way)
         {
             if (!_large) return;
-            _aside = Math.Max(-1, Math.Min(1, _aside + way));
-            Show();
+            var to = Math.Max(-1, Math.Min(1, _aside + way));
+            if (to == _aside) return;
+            (_from, _aside, _gone) = (Aside, to, 0); // from where it is, also in the middle of the way
+        }
+
+        /// <summary>Only what lies on the water moves, and nothing is built for it.</summary>
+        public override void Tick(float milliseconds)
+        {
+            if (_gone >= Glide) return;
+            _gone = Math.Min(Glide, _gone + milliseconds);
+            foreach (var part in Parts().Where(p => p.At == Placing.List)) Change(part);
         }
 
         public override void Tapped(string id)
         {
             if (id == "Larger" || id == "Smaller")
             {
-                (_large, _aside) = (id == "Larger", 0);
+                (_large, _aside, _gone) = (id == "Larger", 0, Glide);
                 Show();
             }
             if (!id.StartsWith(Emblem, StringComparison.Ordinal) || !Desk.Player.Loaded) return;
