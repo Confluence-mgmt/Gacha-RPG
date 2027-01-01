@@ -17,6 +17,7 @@ namespace Game.Equip
             return new Element
             {
                 Part = "item-card",
+                Art = Things.OwnPicture(item.Item),
                 Icon = UnitPage.ItemIcon(type),
                 Tint = Word(type),
                 Text = desk.Words.Text(Units.TextIds.Level, ("level", item.Level)),

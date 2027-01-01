@@ -64,6 +64,43 @@ namespace Game.Equip.Tests
                 }
         }
 
+        /// <summary>Lists, the columns, choosing and selling: each card its own thing, and the sign of its kind small beside it.</summary>
+        [Test]
+        public void EachCardOfAListShowsItsThing()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass, p =>
+                {
+                    p.Items.AddRange(PaperMenu.Config.Tables.EquipmentTable.All.Select((e, i) => new Game.Contracts.ItemInfo { Id = 900 + i, Item = e.Id, Level = 2 }));
+                    p.Wears(101, 0, 301);
+                });
+                void Look(string where, int least)
+                {
+                    var cards = menu.Pieces.Where(p => p.Id.EndsWith("/Icon") && p.Picture.StartsWith("item_")).ToArray();
+                    Assert.GreaterOrEqual(cards.Length, least, name + " " + where);
+                    foreach (var card in cards)
+                    {
+                        var kind = menu.Pieces.Single(p => p.Id == card.Id.Replace("/Icon", "/Kind"));
+                        StringAssert.StartsWith("icon_", kind.Picture);
+                        Assert.Less(kind.Box.Width, card.Box.Width / 2, name + " " + card.Id);
+                    }
+                }
+                foreach (var place in new[] { EquipPlaces.List, EquipPlaces.Enhance, EquipPlaces.Break, EquipPlaces.Sell })
+                {
+                    menu.Desk.Go(place);
+                    menu.Pass(1000);
+                    Look(place, 20);
+                    Assert.AreEqual(Things.Painted.Count, menu.Pieces.Where(p => p.Id.EndsWith("/Icon") && p.Picture.StartsWith("item_")).Select(p => p.Picture).Distinct().Count(), "no more pictures than things, however many cards");
+                }
+                menu.Desk.Go(UnitPlaces.Columns, 1);
+                menu.Pass(1000);
+                Look("columns", 1);
+                Go(menu, new WearPage(101, 0, (_, __, ___) => { }));
+                Look("wear", 3);
+            }
+        }
+
         /// <summary>240 pixels at a side: more than about twice that is mud.</summary>
         [Test]
         public void ItIsLargeAndNotBlurred()

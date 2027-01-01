@@ -36,7 +36,8 @@ namespace Game.Menu.Tests
         {
             var all = Named().Distinct().ToArray();
             CollectionAssert.IsSubsetOf(new[] { "gold", "rope_strand", "raid_core", "eq_storm_glass", "enhance_small", "stone_heal", "u01" }, all, "the search finds all kinds");
-            CollectionAssert.IsEmpty(all.Where(id => Things.Name(PaperMenu.Words, id) == id), "a player would read the id");
+            CollectionAssert.IsEmpty(all.Where(id => !PaperMenu.Words.HasName("item." + id) && !PaperMenu.Words.HasName("unit." + id)), "a player would not know what he gets");
+            Assert.AreEqual("Event goods", Things.Name(PaperMenu.Words, "event_shell"), "of a newer config, and still no id");
         }
 
         /// <summary>Its own picture, or the sign of its kind in the color of that: whoever draws it asks no more.</summary>

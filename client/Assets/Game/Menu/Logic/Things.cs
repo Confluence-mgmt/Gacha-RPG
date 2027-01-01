@@ -60,9 +60,11 @@ namespace Game.Menu
             return Known.Contains(name) ? "item_" + name : null;
         }
 
-        /// <summary>The name of an item, a unit or a piece of equipment. One that the words do not know yet shows its id.</summary>
+        /// <summary>The name of an item, a unit or a piece of equipment. One that the words do not know yet, as the goods of an event that is newer than this app, has words for all of these: nobody reads an id.</summary>
         public static string Name(StringTable words, string id) =>
-            words.HasName("item." + id) ? words.Name("item." + id) : words.HasName("unit." + id) ? words.Name("unit." + id) : id;
+            words.HasName("item." + id) ? words.Name("item." + id) : words.HasName("unit." + id) ? words.Name("unit." + id) : words.Text(Nameless);
+
+        private const string Nameless = "menu.nameless_thing";
 
         /// <summary>
         /// The words for an id out of the config, or for the kind it is of: "about.xp_fire", else "about.xp". So new things need no new
