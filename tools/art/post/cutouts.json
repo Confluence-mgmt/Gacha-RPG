@@ -4201,6 +4201,48 @@
     ]
    }
   },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_giant.png": {
+   "sha256": "8a351154750b305d0e3b5bbf8a560fe07063a4d734a4b3b7ae290ee4b37dfedd",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_hound.png": {
+   "sha256": "ca692a79fabc65a2906339d8f3e825d64bd98ce0bba1da610e26f0da79322b24",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_knight.png": {
+   "sha256": "b27f9c90f875b0baaaf57a01def0f2c23bccd36c322998238e12959ed5e74626",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_mage.png": {
+   "sha256": "7c4202cf9e0f788621e3cca6502775276af1bb3c7546b4741d996646866c5e0c",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_foe_shield.png": {
+   "sha256": "623955428eb142c54bac77319727220f28ef0cc75d51a8ca396decb6f0e2884a",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_place_day.png": {
+   "sha256": "3601c4734329ddfe750f30e50f437a88fcd72a80d5b2a49f5480bb3175c5609c"
+  },
+  "Game/BattleView/Resources/Looks/Plain/Pictures/card_place_dusk.png": {
+   "sha256": "54e6b70f2f71a356cdb886d8597a50d63f4f66edb6abaff4eaf226f94f4aa01d"
+  },
+  "Game/FirstSession/Resources/Looks/Plain/Pictures/whole_u14.png": {
+   "sha256": "d1160dc6e989ea7dbe5a1f7c6349d51e1ad66168da663e5e4a287261addd5ec6",
+   "edge": 0.0,
+   "rings": 0.003,
+   "halo": 0.0
+  },
   "Game/Home/Resources/Looks/Plain/Pictures/glow.png": {
    "sha256": "f0c474110adae18e80932316cc48ef748fa940e6458b183192df7cf7dae1402a",
    "edge": 0.0,
@@ -4287,6 +4329,24 @@
   },
   "Game/Results/Resources/Looks/Plain/Pictures/chest_rare_open.png": {
    "sha256": "f76dd566762f917c29c770548bd00222f1e50ba2b6b6e4502aaa4bcf78502f2f",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_gorvane.png": {
+   "sha256": "b14251d842387014719e4f0061785da11ad850aa2aab4e7097800d0e24c54232",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_harrec.png": {
+   "sha256": "05707f45efe95a7711f157477b7c9edfcf2e2a6c7a573af1004221aaf08c107d",
+   "edge": 0.0,
+   "rings": 0.0,
+   "halo": 0.0
+  },
+  "Game/Story/Resources/Looks/Plain/Pictures/story_maelis.png": {
+   "sha256": "759460c2b12d4d273ca4dd6004ad0fdd528ae57efd78f5e1e44b7b7f1c8d0207",
    "edge": 0.0,
    "rings": 0.0,
    "halo": 0.0

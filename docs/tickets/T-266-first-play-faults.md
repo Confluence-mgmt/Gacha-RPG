@@ -12,7 +12,7 @@
 
 **Stays out of:** the swipe itself and the box "Nothing works on this unit now" (T-258), names, bars and buttons during a painting and the look of an Arts (T-264), frames, colours and buttons of the kit (T-250), the pictures themselves (T-265), the balance of every stage after 1-3
 
-**Blocked by:** T-254
+**Blocked by:** T-254, T-265
 
 **Done when:**
 1. A lesson waits with a clean field: first everything that flies ends, then the time stands, and nothing bright and no number lies over the giant -> `CleanLessonTests`
