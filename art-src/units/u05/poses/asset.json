@@ -28,6 +28,37 @@
     "the figure is 142 px high from sole to the top of the head, the still 161. Does it crouch or bend, or did it grow or shrink?",
     "the feet were 1 px above the ground line and were moved onto it. For a leap: --lift"
    ]
+  },
+  "high": {
+   "from": "art-src/units/u05/still/motion_high/level-0-1/generated.png",
+   "sha256": "23a5c58b9c65d53a9b9f3f2f314664bcbf83a14d65d894e35a266783eb05c80a",
+   "file_sha256": "08d7813ec712f3516ccd41c83b1c3164a7c38870c67154abcc8b38cba59796a6",
+   "cell": [
+    8.0,
+    7.98
+   ],
+   "crumbs": 0,
+   "aside": "said in the brief",
+   "grid": [
+    "the figure is 120 px high from sole to the top of the head, the still 161. Does it crouch or bend, or did it grow or shrink?",
+    "3 more parts stick out than in the still. Count arms and legs",
+    "the feet were 19 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "back": {
+   "from": "art-src/units/u05/still/motion_back/level-0-1/generated.png",
+   "sha256": "746b1fb812318f5b2a16bff8ee83942b175e9cbf3341ba8126b360a7bbcbf4b2",
+   "file_sha256": "1632372f1119895fb7191c0605a67cabf27180939e787e421f0483c7e9735334",
+   "cell": [
+    8.0,
+    7.999
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 96 px high from sole to the top of the head, the still 161. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 21 px above the ground line and were moved onto it. For a leap: --lift"
+   ]
   }
  }
 }

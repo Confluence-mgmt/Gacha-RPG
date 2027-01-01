@@ -55,7 +55,7 @@ def take(unit, pose, picture, lift=0, x=None):
     file = ROOT / f"art-src/units/{unit}/still/pixels/pixels.png"; still = np.asarray(Image.open(file).convert("RGBA")).copy(); still[still[..., 3] < 128] = 0
     with tempfile.TemporaryDirectory() as t:
         out = Path(t) / "new" / f"{pose}.png"
-        for up in (lift, 30, 60):      # a blade that hangs far below his boots would fall off the canvas: read higher up, then on_the_line lays it down
+        for up in (lift, *range(12, 145, 12)):      # a blade that hangs far below his boots would fall off the canvas: read higher up, then on_the_line lays it down
             ran = subprocess.run([ROOT / "tools/art/post/run.sh", "grid", picture, "--still", file, "--lift", str(up), "--out", out], capture_output=True, text=True)
             if "does not fit" not in ran.stderr + ran.stdout: break
         if ran.returncode: raise SystemExit(f"{unit} {pose}: {(ran.stderr or ran.stdout).strip()[-700:]}")

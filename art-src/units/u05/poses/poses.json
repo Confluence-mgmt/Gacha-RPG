@@ -1,4 +1,18 @@
 {
+ "back": {
+  "serves": [
+   "half",
+   "over",
+   "lean"
+  ],
+  "x": -2
+ },
+ "high": {
+  "serves": [
+   "raised"
+  ],
+  "x": 2
+ },
  "point": {
   "serves": [
    "far"
