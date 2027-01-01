@@ -54,7 +54,8 @@
     "where": "THE DRAWING, faces left",
     "shows": "He is struck hard from the left, head thrown back to the right, eyes squeezed shut, teeth clenched, hair flies to the left.",
     "weapon": "One hand still holds the handle up at the right, the chain hangs in a curve to the ball, which lies on the ground at the left, the other hand is flung forward with open fingers.",
-    "stands": "One heel digs in at the left, the other foot has slipped back to the right."
+    "stands": "One heel digs in at the left, the other foot has slipped back to the right.",
+    "x": 30
    }
   ],
   "motion_hook": [
