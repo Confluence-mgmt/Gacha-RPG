@@ -19,9 +19,6 @@ namespace Game.Results.Tests
         private static readonly (string Page, string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
         {
             ("one", "Head", 284, 796, 260, 344, false),
-            ("one", "Gold/Strip", 150, 930, 1170, 1242, false),
-            ("one", "Xp/Strip", 150, 930, 1270, 1342, false),
-            ("one", "Rank", 216, 864, 1370, 1448, false),
             ("one", "Next", 700, 950, 1761, 1833, true),
             ("two", "Drop/0", 88, 256, 468, 636, false),
             ("two", "Drop/1", 272, 440, 468, 636, false),
@@ -143,6 +140,24 @@ namespace Game.Results.Tests
             }
         }
 
+        /// <summary>
+        /// Find 18 of the second round (the orchestrator, 1 January): gold, XP and rank stood where the recording has them on its low glass, and a tall phone was empty below. So they follow the glass now: large numbers
+        /// beside the hero who did the most, the rank below both, and nothing touches what comes after it.
+        /// </summary>
+        private static void FillsTheGlass(PaperMenu menu, string name)
+        {
+            Box gold = menu.Place("Gold"), xp = menu.Place("Xp"), rank = menu.Place("Rank"), hero = menu.Place("Hero"), notes = menu.Place("Notes"), next = menu.Place("Next");
+            Assert.AreEqual("numberBig", menu.Part("Gold").Role);
+            Assert.Less(menu.Place("All").Bottom, gold.Y, name);
+            Assert.Greater(xp.Y - gold.Y, 100, name);
+            Assert.Less(hero.Right, gold.X, name);
+            Assert.GreaterOrEqual(hero.Height, 300, name);
+            Assert.Less(Math.Max(hero.Bottom, xp.Bottom), rank.Y + 12, name);
+            Assert.Less(rank.Bottom, notes.Y, name);
+            Assert.Less(notes.Bottom, next.Y + 8, name);
+            Assert.Less(next.Y - rank.Bottom, 240, name + ": no empty end");
+        }
+
         private static void Draw(string name, Glass glass, bool wins)
         {
             using var menu = new PaperMenu(glass, Game.Quests.Tests.ScreenshotTests.Everything());
@@ -204,6 +219,7 @@ namespace Game.Results.Tests
                 return;
             }
             Look("one");
+            FillsTheGlass(menu, name);
             Tap(EndPage.Anywhere, 350 + ChestShow.FirstMs + 240);
             Look("chests");
             menu.Pass(4000);
