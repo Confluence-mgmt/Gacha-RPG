@@ -2,7 +2,8 @@
 #   python3 client/Assets/Art/UiKit/Paint~/things.py        from the root of the repo; needs pillow and numpy
 # Two ways, both ours: put together out of the painted signs of the kit (coin, swords, banner, lantern, scroll, book, blade, staff, shield, potion, horn), or drawn here by code
 # in the same light, from the upper left, with the same dark outline. No model was asked, nothing was fetched, nothing is bought.
-# The gray ones (gem_small, gem_medium, gem_large, shard) get the color of their element from the look, as the book does.
+# gem_small, gem_medium, gem_large and shard are gray: for an element that this app does not know yet. Each element has files of its own beside them, and the book too, in the color that look.json
+# gives it and with its badge: a page that forgets the color shows five kinds of stones as one (T-272).
 import math
 import sys
 import numpy as np
@@ -179,14 +180,33 @@ def core():
     return over(shape(round_(22, 22, 170, 170), (94, 34, 160), (230, 170, 255), .9), shape(round_(62, 62, 130, 130), (222, 120, 255), (255, 250, 255), .9), ring, *[shape(poly((96 + 92 * math.cos(t), 96 + 92 * math.sin(t)), (96 + 66 * math.cos(t + .16), 96 + 66 * math.sin(t + .16)), (96 + 66 * math.cos(t - .16), 96 + 66 * math.sin(t - .16))), (255, 210, 110)) for t in (0, 1.57, 3.14, 4.71)])
 
 
+def of(element, sign):
+    """The same thing of one element: its color, and its badge at the foot, so that nobody has to tell them apart by color alone."""
+    import json
+    c = np.array(json.load(open('client/Assets/Art/UiKit/Resources/Looks/Plain/look.json'))['color']['element_' + element]['$value']['components'], 'f4')
+    a = np.asarray(sign).astype('f4'); a[..., :3] = (a[..., :3] * (.18 + .95 * c)).clip(0, 255)
+    return over(scaled(Image.fromarray(a.astype('u1')), 180, 90, 88), rim(scaled(Image.open(P.replace('icon_', 'element_') + element + '-element_' + element + '.png').convert('RGBA').resize((N, N), Image.LANCZOS), 84, 148, 148), 3))
+
+
+def limit():
+    """A chain that gives way, for breaking a limit: the portal is Summon's alone."""
+    link = lambda x, y, turn: scaled(shape(lambda d, k: d.rounded_rectangle([20 * k, 60 * k, 172 * k, 132 * k], radius=36 * k, outline=255, width=30 * k), (184, 192, 212), (255, 255, 255), .9), 116, x, y, turn)
+    spark = shape(poly(*[(96 + (r := 50 if i % 2 == 0 else 20) * math.cos(i * math.pi / 8), 96 + r * math.sin(i * math.pi / 8)) for i in range(16)]), (255, 196, 60), (255, 255, 220), .9)
+    return over(link(46, 146, 45), link(146, 46, 45), spark)
+
+
+ELEMENTS = ('fire', 'water', 'earth', 'light', 'dark')
 ALL = {
     'medal_arena': medal, 'mark_guild': mark, 'coin_war': war_coin, 'lantern_black': black_lantern, 'hymn': hymn, 'gear_brass': gear, 'ribbon': ribbon, 'rope': rope, 'nails': nails, 'acorn': acorn,
     'powder': powder, 'ingots': ingots, 'stone_physical': lambda: whetstone((150, 74, 62), 'blade'), 'stone_magic': lambda: whetstone((104, 78, 158), 'staff'), 'stone_defense': lambda: whetstone((78, 104, 150), 'shield'),
     'stone_heal': lambda: whetstone((82, 138, 88), 'potion'), 'stone_support': lambda: whetstone((170, 128, 62), 'horn'),
     'seed_hp': lambda: seed((64, 164, 74), (226, 255, 190), False, 'cross'), 'seed_atk': lambda: seed((206, 62, 48), (255, 214, 170), False, 'blade'), 'seed_def': lambda: seed((58, 110, 200), (200, 236, 255), False, 'shield'),
     'seed_hp_king': lambda: seed((64, 164, 74), (226, 255, 190), True, 'cross'), 'seed_atk_king': lambda: seed((206, 62, 48), (255, 214, 170), True, 'blade'), 'seed_def_king': lambda: seed((58, 110, 200), (200, 236, 255), True, 'shield'),
-    'arena': arena, 'shop': shop, 'books': books, 'gem_small': lambda: gem(96, 100, 62), 'gem_medium': lambda: over(gem(62, 84, 68), gem(126, 112, 72)), 'gem_large': lambda: over(gem(50, 104, 62), gem(142, 104, 62), gem(96, 96, 88)), 'shard': shard, 'core': core,
+    'limit': limit, 'arena': arena, 'shop': shop, 'books': books, 'gem_small': lambda: gem(96, 100, 62), 'gem_medium': lambda: over(gem(62, 84, 68), gem(126, 112, 72)), 'gem_large': lambda: over(gem(50, 104, 62), gem(142, 104, 62), gem(96, 96, 88)), 'shard': shard, 'core': core,
 }
+for _e in ELEMENTS:
+    for _n in ('gem_small', 'gem_medium', 'gem_large', 'shard'): ALL[_n + '_' + _e] = lambda e=_e, n=_n: of(e, ALL[n]())
+    ALL['book_' + _e] = lambda e=_e: of(e, load('book'))
 if __name__ == '__main__':
     for name, make in ALL.items(): make().save(P + name + '.png', optimize=True)
     print(len(ALL), 'signs')

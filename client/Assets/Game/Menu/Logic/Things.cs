@@ -14,7 +14,7 @@ namespace Game.Menu
     {
         /// <summary>
         /// Each thing has a sign of its own on every page, in the shop too: no two things share a picture, not even under two names of one file (ThingsTests, ruling R120). Those that are not among
-        /// the painted ones of the kit come out of UiKit/Paint~/things.py. The same sign in the colors of the elements is a family: books, stones, fragments. What this app does not know yet has the sign of its kind.
+        /// the painted ones of the kit come out of UiKit/Paint~/things.py. Books, stones and fragments have one file for each element, in its color and with its badge: whoever draws the sign cannot forget that (T-272). What this app does not know yet has the sign of its kind.
         /// </summary>
         public static string Icon(string id) => id switch
         {
@@ -39,28 +39,34 @@ namespace Game.Menu
             "stone_physical" or "stone_magic" or "stone_defense" or "stone_heal" or "stone_support" => id,
             "boost_hp" or "boost_atk" or "boost_def" or "boost_hp_king" or "boost_atk_king" or "boost_def_king" => "seed_" + id.Substring(6),
             "raid_core" => "core",
-            _ when Begins(id, "xp_") => "book",
+            _ when Begins(id, "xp_") => "book" + Of(id),
             _ when Begins(id, "boost_") => "potion",
             _ when Begins(id, "eq_") => "blade",
             _ when Begins(id, "enhance_") || Begins(id, "stone_") => "settings",
-            _ when Begins(id, "giant_") => "shard",
+            _ when Begins(id, "giant_") => "shard" + Of(id),
             _ when id.EndsWith("_token", StringComparison.Ordinal) || id.EndsWith("_medal", StringComparison.Ordinal) || id.EndsWith("_mark", StringComparison.Ordinal) => "star",
             _ when IsUnit(id) => "units",
-            _ when Begins(id, "small_") => "gem_small",
-            _ when Begins(id, "medium_") => "gem_medium",
-            _ when Begins(id, "large_") => "gem_large",
+            _ when Begins(id, "small_") => "gem_small" + Of(id),
+            _ when Begins(id, "medium_") => "gem_medium" + Of(id),
+            _ when Begins(id, "large_") => "gem_large" + Of(id),
             _ => "chest",
         };
 
-        /// <summary>A name of the look, or "sign".</summary>
-        public static string Tint(string id)
+        private static readonly string[] Elements = { "fire", "water", "earth", "light", "dark" };
+
+        /// <summary>"_fire" for what is of fire. Nothing for what is of no element, or of one that this app has no pictures for.</summary>
+        private static string Of(string id)
         {
-            var icon = Icon(id);
-            if (icon == "gold" || icon == "crystal") return icon;
-            foreach (var element in new[] { "fire", "water", "earth", "light", "dark" })
-                if (id.EndsWith("_" + element, StringComparison.Ordinal) || id.Contains("_" + element + "_")) return "element_" + element;
-            return "sign";
+            foreach (var element in Elements)
+                if (id.EndsWith("_" + element, StringComparison.Ordinal) || id.Contains("_" + element + "_")) return "_" + element;
+            return "";
         }
+
+        /// <summary>For the sign itself: a name of the look, or "sign", as it is painted.</summary>
+        public static string Tint(string id) => Icon(id) is "gold" or "crystal" ? Icon(id) : "sign";
+
+        /// <summary>For the card behind the sign: what is of an element has its color there too.</summary>
+        public static string Card(string id) => Of(id) is { Length: > 0 } element ? "element" + element : Tint(id);
 
         /// <summary>
         /// The things to wear that are painted: item_[name].png, which the fight and the menus share (BattleOverlay/Resources). A closed list, as that of HeroArt: a new thing that this app does

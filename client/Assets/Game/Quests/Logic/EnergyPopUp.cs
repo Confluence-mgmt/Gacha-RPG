@@ -57,7 +57,7 @@ namespace Game.Quests
             {
                 var price = energy.RefillPrice[0].Item;
                 yield return Make.Part("Row/refill", "list-row", "top", 70, 430, 955, 236, e =>
-                    (e.Form, e.Icon, e.Text3) = ("button", "potion", words.Text(TextIds.Held, ("thing", Things.Name(words, price)), ("count", Written.Number(Desk.Player.Count(price))))));
+                    (e.Form, e.Icon, e.Text3) = ("button", "energy", words.Text(TextIds.Held, ("thing", Things.Name(words, price)), ("count", Written.Number(Desk.Player.Count(price))))));
                 yield return Make.Text("Name", "top", 310, 442, 420, 54, words.Text(TextIds.Refill));
                 yield return Make.Text("About", "top", 310, 504, 460, 150, words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), "quiet", "left", true);
                 yield return Make.Part(Use, "main-button", "top", 790, 520, 210, 124, e =>

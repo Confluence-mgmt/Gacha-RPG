@@ -54,6 +54,10 @@ save('row',row(HUE['panel']),24);save('row-bar',row(None),24);save('row-off',row
 WELL=[(0,'#211D1A'),(1,'#161311')]
 pane=slab(128,128,WELL,IRON,width=2.2,c=10,grain=.7,well=.7)
 for n in ('panel','panel-bar',*['panel-'+k for k in HUE],*['panel-'+k for k in STRIPS]): save(n,pane,24)
+# In these two colors it is another plate and no tint (T-272): a tint on a plate that is dark already leaves plain black. Sunk in, for the drawer of a room, and dull, for what cannot be used.
+DULL=[(0,'#15161A'),(.4,'#33363D'),(.7,'#5A5E68'),(1,'#7E838E')]
+save('panel-well',slab(128,128,[(0,'#0C0A09'),(.45,'#181411'),(1,'#201B18')],IRON,width=2.2,c=10,grain=1.6,well=.9,sheen=0,light_=.10),24)
+save('panel-off',slab(128,128,[(0,'#202227'),(1,'#1A1C20')],DULL,width=2.2,c=10,grain=.7,well=.5),24)
 # The frame of a window and of a large panel: two bars of gold with engraved iron between them.
 def window(w,h,a_=4.6,b_=7,c_=2.6):
     """a_, b_, c_: how wide the outer gold, the iron and the inner gold are."""
