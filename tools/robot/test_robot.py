@@ -157,8 +157,8 @@ class Play(unittest.TestCase):
 
     def test_the_long_script_skips_no_hero_and_then_hands_over(self):
         pages = first_days()
-        pages["Opens"] = {"ways": {"Close": "Skipped"}, "wait": "All eleven"}  # "Close" at the top is Skip
-        pages["All eleven"] = {"ways": {"Hero 1": None, "Hero 2": None, "Hero 3": None, "Close": "Keep"}}  # at the bottom it is Done
+        pages["Opens / RevealPopUp"] = {"ways": {"Close": "Skipped"}, "wait": "Keep"}
+        pages["Closed portal"] = {"ways": {"Open": "Opens / RevealPopUp"}}
         with unittest.mock.patch.object(play, "by_hand") as handed: green, report, taps, _ = self.play(pages, script="long_session")
         self.assertTrue(green, report)
         self.assertEqual(1, handed.call_count)

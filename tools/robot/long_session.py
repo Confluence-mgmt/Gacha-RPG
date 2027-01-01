@@ -33,16 +33,13 @@ class Reader:
 
 
 def portal(p):
-    """Opens it and only watches. While heroes come, "Close" stands at the top and says Skip, in the end at the bottom and says Done."""
+    """Opens it and only watches. While heroes come, "Close" stands at the top and says Skip. The free summon then goes on by itself to all eleven."""
     p.tap("Open")
     begin = p.ms
-    while True:
+    while "RevealPopUp" in p.look()["page"] or not p.ways(p.look(), "Go"):
         p.picture("portal")
-        close = p.ways(p.look(), "Close")
-        if close and close[0]["at"][1] > p.hello["height"] / 2: break
         if p.ms - begin > PORTAL: p.stuck("end of the portal")
         p.wait(700)
-    p.tap("Close")
 
 
 def play(player):
