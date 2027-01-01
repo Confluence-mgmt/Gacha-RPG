@@ -5,6 +5,7 @@ using System.Linq;
 using Game.App;
 using Game.Audio.Tests;
 using Game.Impact;
+using Game.Menu.Tests;
 using NUnit.Framework;
 
 namespace Game.FirstSession.Tests
@@ -70,13 +71,13 @@ namespace Game.FirstSession.Tests
         {
             var heavy = Fight.Blows.Where(b => b.Ask.Sound == Sound.Arts).ToArray();
             Assert.IsNotEmpty(heavy);
-            foreach (var blow in heavy)
-            {
-                // When the field was still shaking from the blow before, there is no new start to see.
-                var still = Fight.Shakes.Any(s => s.From < blow.At - .034 && s.To >= blow.At - .034);
-                if (!still) Assert.LessOrEqual(Fight.Shakes.Min(s => Math.Abs(s.From - blow.At)), .034, $"the Arts at {blow.At:0.00}");
-            }
-            Assert.Greater(heavy.Count(b => Fight.Shakes.Any(s => Math.Abs(s.From - b.At) <= .034)), heavy.Length / 2);
+            // Blows of a team stand close together, and a Break slows the time: then the field still shakes from the one before. What is asked of each is the whole push, not its beginning.
+            var whole = PaperMenu.Config.Impact!.Strikes.Arts.ShakeSize;
+            foreach (var blow in heavy) Assert.GreaterOrEqual(Fight.Shakes.Where(s => Math.Abs(s.At - blow.At) <= .034).Max(s => s.Size), whole * .9, $"the Arts at {blow.At:0.00}");
+            // A push is whole for 67 ms, so that alone would let a late sound pass. Where no blow was heard just before, the field stood still, and the push begins with the sound.
+            var alone = heavy.Where(b => Fight.Blows.All(o => o.Ask.Sound is Sound.Basic or Sound.CutIn or Sound.Rush || o.At >= b.At || o.At < b.At - .5)).ToArray();
+            Assert.IsNotEmpty(alone);
+            foreach (var blow in alone) Assert.AreEqual(0, Fight.Shakes.Where(s => s.At < blow.At - .034 && s.At > blow.At - .2).Max(s => s.Size), $"the Arts at {blow.At:0.00} is late");
         }
 
         /// <summary>What swells before an Arts ends at the blow, with a short hush between them, whatever pauses and cut-ins came between.</summary>

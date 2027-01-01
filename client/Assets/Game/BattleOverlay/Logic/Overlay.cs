@@ -104,6 +104,7 @@ namespace Game.BattleOverlay
             // It can tick before the first Fit: a fight of the server waits for no picture. So whatever Read writes to exists by now.
             fight.Ticked += Read;
             fight.Skipped += Miss;
+            fight.Flies += () => Numbers.Any || Gifts.Any || _plateSince.Any(since => since < PlateSeconds);
         }
 
         public Fight Fight { get; }
@@ -207,7 +208,11 @@ namespace Game.BattleOverlay
             for (var i = 0; i < _items.Length; i++)
             {
                 var (column, row) = (i % _mine.Length, i / _mine.Length);
-                if (_mine[column].Unit.Config.ActionIn(ActionSlot.Equip1 + row) == null) continue;
+                if (_mine[column].Unit.Config.ActionIn(ActionSlot.Equip1 + row) == null)
+                {
+                    EmptyPlace(sheet, i, At("Item " + (row * 4 + column + 1)).Box, _mine[column].Id, row);
+                    continue;
+                }
                 var (element, box) = At("Item " + (row * 4 + column + 1));
                 _items[i] = new ItemPanel(sheet, element, box, _mine[column], ActionSlot.Equip1 + row, Fight.Rules.Flow, Words, _width);
             }
@@ -502,6 +507,17 @@ namespace Game.BattleOverlay
             group.Picture("/Tick", new Box(box.MiddleX - 36, card.Y + 70, 72, 72), "icon_plus", "chosen");
             group.On = false;
             return group;
+        }
+
+        /// <summary>Nothing is worn there. A quiet plate says what belongs there, or the lower third of the first battles is a bare ground (T-266). No finger does anything with it.</summary>
+        private void EmptyPlace(Sheet sheet, int i, Box box, string unit, int row)
+        {
+            if (!(Words.PlaceOf(unit, row) is { } place)) return;
+            var group = sheet.Add("Empty " + (i + 1), box);
+            group.Picture("", box, "card-waiting", "");
+            group.Picture("/Sign", new Box(box.MiddleX - 34, box.Y + 16, 68, 68), "icon_" + place.Icon, "faded");
+            group.Word("/Name", new Box(box.X + 10, box.Bottom - 48, box.Width - 20, 40), "smallQuiet", "center", place.Name);
+            group.Alpha = .6f;
         }
 
         private Group Plate(Sheet sheet, Figure figure, int column, int row)

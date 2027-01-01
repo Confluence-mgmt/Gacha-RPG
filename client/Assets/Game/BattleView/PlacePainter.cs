@@ -15,7 +15,7 @@ namespace Game.BattleView
         private static readonly int[] Corners = { 0, 1, 2, 0, 2, 3 };
 
         private readonly Layer?[] _layers = new Layer?[3];
-        private readonly StageBlack _goes = new StageBlack();
+        private readonly StageBlack _goes = new StageBlack(true); // BattleScreen has its card before it
         private Transform _field = null!;
         private SpriteRenderer _black = null!;
         private Fight _fight = null!;

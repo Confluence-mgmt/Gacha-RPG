@@ -49,6 +49,18 @@ namespace Game.Story
         [JsonProperty("width", Required = Required.Always)] public float Width { get; private set; }
         [JsonProperty("height", Required = Required.Always)] public float Height { get; private set; }
         [JsonProperty("middle", Required = Required.Always)] public float Middle { get; private set; }
+
+        /// <summary>Where he begins and ends above the waist. Null: he may leave the glass, as the giants do, who are larger than it.</summary>
+        [JsonProperty("from")] public float? From { get; private set; }
+        [JsonProperty("to")] public float? To { get; private set; }
+    }
+
+    /// <summary>Who stands at the left is farther away: smaller, higher, and the other one is drawn over him.</summary>
+    [JsonObject(MemberSerialization.OptIn)]
+    public sealed class Behind
+    {
+        [JsonProperty("percent", Required = Required.Always)] public float Percent { get; private set; }
+        [JsonProperty("up", Required = Required.Always)] public float Up { get; private set; }
     }
 
     [JsonObject(MemberSerialization.OptIn)]
@@ -62,6 +74,9 @@ namespace Game.Story
         /// <summary>Who stands there. Null: nobody.</summary>
         [JsonProperty("left")] public string? Left { get; private set; }
         [JsonProperty("right")] public string? Right { get; private set; }
+        /// <summary>Beside a giant, whose face needs the room: he keeps his place, though something of him leaves the glass.</summary>
+        [JsonProperty("leftMayLeave")] public bool LeftMayLeave { get; private set; }
+        [JsonProperty("leftBehind")] public Behind? LeftBehind { get; private set; }
         [JsonProperty("lines", Required = Required.Always)] public IReadOnlyList<Line> Lines { get; private set; } = Array.Empty<Line>();
 
         /// <summary>What the phone remembers it by.</summary>

@@ -43,6 +43,9 @@ namespace Game.Boot
             Over(1);
         }
 
+        /// <summary>Drawn, and not only asked for.</summary>
+        public bool IsThere => _screen != null && _screen.Ready;
+
         public void Hide()
         {
             Drop(_old);

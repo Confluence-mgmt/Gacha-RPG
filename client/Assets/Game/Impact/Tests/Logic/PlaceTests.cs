@@ -246,11 +246,11 @@ namespace Game.Impact.Tests
             Write(file, desk.Glass, new JArray(desk.Overlay.Sheet.Painted().Select(p => Json(p.Item1, p.Item2, p.Item3, p.Item4))));
         }
 
-        private static void Write(string file, Game.UiKit.Glass glass, JArray pieces) =>
+        internal static void Write(string file, Game.UiKit.Glass glass, JArray pieces) =>
             File.WriteAllText(file + ".json", new JObject { ["canvas"] = new JArray(glass.Width, glass.Height), ["pieces"] = pieces }.ToString(Formatting.None));
 
         /// <summary>As BattleOverlay's ScreenshotTests write them for UiKit/Preview~/paint.js.</summary>
-        private static JObject Json(Game.UiKit.Piece p, float alpha, float dark, float scale)
+        internal static JObject Json(Game.UiKit.Piece p, float alpha, float dark, float scale)
         {
             var look = Desk.Look;
             var role = p.Kind == PieceKind.Word ? look.Role(p.Role) : null;
