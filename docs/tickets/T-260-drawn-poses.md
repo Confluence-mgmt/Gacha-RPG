@@ -8,7 +8,7 @@
 
 **Borrows:** The way of Maren's drawings (`docs/MOTION.md`, "Buying") and the door for drawings in `by_code.py` from T-259
 
-**Owns:** `art-src/units/poses.py`, `art-src/units/tests/`, `art-src/units/u04/poses/` and the same folder of u05, u07, u08, u10, u14, u15, `tools/motion/drawings_u04.json` and those of the other six, `scripts/check.d/69-poses.sh`
+**Owns:** `art-src/units/poses.py`, `art-src/units/take.py`, `art-src/units/strip.py`, `art-src/units/film.sh`, `art-src/units/tests/`, `art-src/units/u04/poses/` and the same folder of u05, u07, u08, u10, u14, u15, `tools/motion/drawings_u04.json` and those of the other six, `scripts/check.d/69-poses.sh`
 
 **Stays out of:** Kaeda, Maren, Veska (u03: a new look comes first, in another ticket), `client/Assets/Game/Effects/`, `client/Assets/Game/Impact/`, `client/Assets/Game/BattleView/`, the numbers and ticks of the rules
 
@@ -27,4 +27,14 @@
 
 - **Nothing is bought yet.** The picture tool knows only the units in the purses of `tools/art/jobs/north_star.json`, and only as `main` has them. R116: another unit is opened by a change of its own that somebody else reviews, before anything is bought. That change waits on the branch `claude/T-260-purse`.
 - **One drawing on a picture, not four.** None of the seven fits a quarter of a sheet at cells of 8.0, even standing. A picture costs .082 on average (17 of ours, .070 to .101), so six drawings are about .49 and hardly leave room for a second try. Five drawings leave room for one.
-- `drawings_u04.json` holds the words for Rusk: coil, jab, air, struck, up, deep, in the order in which they are to be bought.
+- **40 jobs are ready**, `tools/motion/drawings_<unit>.json`, in the order in which they are to be bought: u04, u10, u07, u14, u08 six each, u05 and u15 five. They passed every check of the picture tool but the one that it is the tool on main.
+- **One drawing serves several poses.** T-259 changes between 8 and 18 poses for a hero. `serves` in the briefs says which of them show the same drawing, so that a drawing does not flicker against a moved still. Two blows in a row never show the same one: `poses.py` refuses it, because the test of the app compares only the names.
+- Still moved by code on purpose: the hop, the landing, Pell's whirl (the ball goes round him in five places), Dorrin's second step and his way home.
+
+**From a picture into the fight**, one after the other:
+1. `python3 tools/motion/drawings.py tools/motion/drawings_u04.json motion_coil > job.json`, then `tools/art/jobs/run.sh check` and `run --send`
+2. `tools/motion/run.sh ../../art-src/units/take.py u04 coil --look look.png` (Halden and Oriel: `--tip`), look at it at full size
+3. `python3 -I art-src/units/by_code.py u04`, then the tests of `PlayTests`
+4. `art-src/units/strip.py` for the judges, `art-src/units/film.sh` for the film. The film from before has to be made before the files change
+
+Tried on six of Maren's drawings, outside the project: cells of 8.0, on the ground line, in the moves of T-259. What it taught: the number of pixels says little about his size (her approved drawings have .47 to .96 of the still, a shorter staff counts too), the hair does (.87 to 1.02); and a drawing that stands on the ground is not turned as well, or one foot hangs in the air.

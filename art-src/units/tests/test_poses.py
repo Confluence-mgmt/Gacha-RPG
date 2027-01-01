@@ -18,7 +18,7 @@ def moved(a, up): return np.roll(a, -up, 0)
 class Poses(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory(); self.addCleanup(self.dir.cleanup); self.home = Path(self.dir.name)
-        was = by_code.POSES; by_code.POSES = self.home; self.addCleanup(setattr, by_code, "POSES", was)
+        was = poses.HOME; poses.HOME = self.home; self.addCleanup(setattr, poses, "HOME", was)
 
     def put(self, unit, pose, a=None):
         folder = self.home / unit / "poses"; folder.mkdir(parents=True, exist_ok=True)
@@ -30,7 +30,7 @@ class Poses(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, words): poses.check(by_code.HEROES[unit](unit))
 
     def test_what_is_in_the_project_is_sound(self):
-        by_code.POSES = UNITS
+        poses.HOME = UNITS
         for unit, hero in by_code.HEROES.items(): poses.check(hero(unit))
 
     def test_a_still_is_a_sound_drawing(self):
@@ -69,10 +69,53 @@ class Poses(unittest.TestCase):
         a = still("u04"); a[a[..., 3] > 0, 2] = 77; self.put("u04", "jab", a); h = by_code.HEROES["u04"]("u04"); rows = by_code.frames(h)["play"]
         self.assertEqual([n for n, (p, _, _) in zip(by_code.used(h), rows) if (p == h.drawing("jab")).all()], ["jab"])
 
+    def say(self, unit, **said): (self.home / unit / "poses/poses.json").write_text(json.dumps(said))
+
+    def test_one_drawing_serves_several_poses_and_may_stand_beside_the_middle(self):
+        a = still("u04"); a[a[..., 3] > 0, 2] = 77; self.put("u04", "coil", a); self.say("u04", coil=dict(serves=["wind", "rush"], x=-7)); h = by_code.HEROES["u04"]("u04"); self.assertEqual(poses.check(h), ["coil"])
+        rows = dict(zip(by_code.used(h), (p for p, _, _ in by_code.frames(h)["play"]))); want = np.zeros_like(rows["coil"]); by_code.put(want, a, h.by[0] - 7, h.by[1])
+        for pose in rows: self.assertEqual((rows[pose] == want).all(), pose in ("coil", "wind", "rush"), pose)
+
+    def test_a_drawing_is_not_turned_where_he_stands(self):
+        rot = lambda h: [(k["pose"], k["rot"]) for p in h.plays().values() for k in p.keys if not k["up"] and k["arc"] < poses.LEAP]
+        h = by_code.HEROES["u04"]("u04"); before = rot(h); self.put("u04", "deep"); after = rot(h)
+        self.assertTrue(any(r for p, r in before if p == "deep")); self.assertEqual(after, [(p, 0 if p == "deep" else r) for p, r in before])
+
+    def test_the_strip_shows_what_lies_in_the_files(self):
+        """Two folders with the same files give the same pictures, another drawing another one."""
+        import strip
+        home = self.home / "one"; h = by_code.HEROES["u04"]("u04"); by_code.pack(h, by_code.frames(h), home / "u04"); usual = by_code.ROOT / "client/Assets/Art/Units"
+        self.assertEqual(strip.strip("u04", home).tobytes(), strip.strip("u04", usual).tobytes())
+        a = still("u04"); a[a[..., 3] > 0, 2] = 77; self.put("u04", "jab", a); by_code.pack(h, by_code.frames(h), home / "u04"); self.assertNotEqual(strip.strip("u04", home).tobytes(), strip.strip("u04", usual).tobytes())
+
+    def test_wrong_words_about_drawings_are_refused(self):
+        for words, unit, said in (("no drawing up.png", "u04", dict(up={})), ("nobody knows the word y", "u04", dict(jab=dict(y=3))), ("serves dance", "u04", dict(jab=dict(serves=["dance"]))), ("two drawings want", "u04", dict(jab=dict(serves=["coil"]), coil=dict(serves=[]))),
+                                  ("two drawings want", "u04", dict(jab=dict(serves=["wind"]), coil=dict(serves=["wind"]))), ("two blows in a row", "u08", dict(throw=dict(serves=["smash"]))), ("has no tip", "u05", dict(point={}))):
+            for name in said:
+                if name != "up": self.put(unit, name)
+            if unit == "u04": self.put(unit, "jab")
+            self.say(unit, **said)
+            with self.subTest(words), self.assertRaisesRegex(SystemExit, words): poses.check(by_code.HEROES[unit](unit))
+
+    def test_what_she_throws_leaves_the_drawn_staff(self):
+        h = by_code.HEROES["u05"]("u05"); usual = h.bolt_from("point"); self.assertEqual(usual, h.tip(plays.HEROES["u05"].poses["point"]))
+        self.put("u05", "point"); self.say("u05", point=dict(tip=[-60, 90], serves=["far"])); poses.check(h); self.assertEqual([h.bolt_from(p) for p in ("point", "far")], [(-60, 90)] * 2); self.assertEqual(h.bolt_from("half"), h.tip(plays.HEROES["u05"].poses["half"]))
+
+    def test_the_briefs_fit_the_plays(self):
+        """Every drawing that is to be bought has a place, and all of them together would pass."""
+        for file in sorted((by_code.ROOT / "tools/motion").glob("drawings_u*.json")):
+            doc = json.loads(file.read_text()); unit = doc["unit"]
+            if unit in ("u01", "u02"): continue       # they have score sheets
+            said = {}
+            for one in (d for sheet in doc["sheets"].values() for d in sheet):
+                self.put(unit, one["name"]); said[one["name"]] = {"serves": one.get("serves", []), **({"tip": [0, 60]} if plays.HEROES[unit].throws else {})}
+            self.say(unit, **said)
+            with self.subTest(unit): self.assertIn("struck", poses.check(by_code.HEROES[unit](unit))); self.assertLessEqual(len(said), 6)
+
     def test_without_drawings_nothing_changes(self):
         """The files in the app are those this tool writes, and with six drawings more they stay in the budget."""
         for unit in ("u04", "u07"):
-            out = self.home / "out" / unit; h = by_code.HEROES[unit](unit); by_code.POSES = UNITS; by_code.pack(h, by_code.frames(h), out); by_code.POSES = self.home
+            out = self.home / "out" / unit; h = by_code.HEROES[unit](unit); poses.HOME = UNITS; by_code.pack(h, by_code.frames(h), out); poses.HOME = self.home
             for name in ("animation.json", "atlas_0.png"): self.assertEqual((out / name).read_bytes(), (by_code.ROOT / "client/Assets/Art/Units" / unit / name).read_bytes(), name)
             for i, pose in enumerate(["struck", *[n for n in by_code.used(h) if n != "still"][:5]]):
                 a = still(unit); a[a[..., 3] > 0, 2] = i; self.put(unit, pose, a)

@@ -1,0 +1,104 @@
+"""From a bought picture into the fight (T-260): read into pixels, laid on his feet, cleaned, checked, and written down. Costs nothing. One drawing at a time: they share a file.
+    tools/motion/run.sh ../../art-src/units/take.py u04 jab [--picture <file>] [--x 6] [--tip -60,90] [--home <folder in place of art-src/units>] [--look <file.png>]
+Then: python3 -I art-src/units/by_code.py u04
+
+picture   usual: the last try of art-src/units/<unit>/still/motion_<pose>/
+x         so many pixels he goes aside. Usual: his boots come where those of the still are
+tip       where a bolt leaves him, from his soles, left is below 0. Needed for a blow of who throws light (Halden, Oriel)
+look      the still and the drawing side by side, large. Look at it before the next is bought: who he is, hands, weapon, side of the light"""
+import argparse, hashlib, json, re, subprocess, sys, tempfile
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import by_code, poses
+ROOT = by_code.ROOT
+CELL_OFF = .06      # of a cell: another size of the cells is another size of him (docs/MOTION.md)
+FACE = 6            # pixels round the face of by_code.py, for face.py
+
+
+HEADS = dict(u07=(150, 149, 215, 200))      # where by_code.py names no head
+
+
+def summed(file): return hashlib.sha256(Path(file).read_bytes()).hexdigest()
+
+
+def boots(a, still):
+    """The middle of his boots, by the colors that in the still only they have."""
+    solid = still[..., 3] > 0; ys = np.nonzero(solid)[0]; low = np.zeros_like(solid); low[ys.max() - np.ptp(ys) // 8:] = True
+    own = [c for c in np.unique(still[solid & low][:, :3], axis=0) if (k := (still[..., :3] == c).all(-1) & solid).sum() >= 3 and (k & low).sum() >= .6 * k.sum()]
+    def middle(b):
+        k = np.zeros(b.shape[:2], bool)
+        for c in own: k |= (b[..., :3] == c).all(-1) & (b[..., 3] > 0)
+        k &= k.sum(0) >= 2      # one pixel alone is none
+        xs = np.nonzero(k)[1]; return None if len(xs) < 20 else (np.percentile(xs, 3) + np.percentile(xs, 97)) / 2
+    was, now = middle(still), middle(a); return None if was is None or now is None else round(was - now)
+
+
+def without_crumbs(a):
+    big = by_code.clear(); big[:a.shape[0], :a.shape[1]] = a; return by_code.without_crumbs(big, poses.CRUMB)[:a.shape[0], :a.shape[1]]
+
+
+def take(unit, pose, picture, lift=0, x=None):
+    """The drawing on the canvas of the still, how far aside it goes, and what was found."""
+    file = ROOT / f"art-src/units/{unit}/still/pixels/pixels.png"; still = np.asarray(Image.open(file).convert("RGBA")).copy(); still[still[..., 3] < 128] = 0
+    with tempfile.TemporaryDirectory() as t:
+        out = Path(t) / "new" / f"{pose}.png"
+        ran = subprocess.run([ROOT / "tools/art/post/run.sh", "grid", picture, "--still", file, "--lift", str(lift), "--out", out], capture_output=True, text=True)
+        if ran.returncode: raise SystemExit(f"{unit} {pose}: {(ran.stderr or ran.stdout).strip()[-700:]}")
+        a = np.asarray(Image.open(out).convert("RGBA")).copy()
+    said = re.search(r"cells of ([\d.]+) x ([\d.]+) px", ran.stdout); cell, want = [float(v) for v in said.groups()], 2048 / still.shape[0]
+    if max(abs(c - want) for c in cell) > CELL_OFF: raise SystemExit(f"{unit} {pose}: cells of {cell[0]} x {cell[1]}, not {want}. He was drawn in another size: throw it away")
+    clean = without_crumbs(a); gone = int((a[..., 3] > 0).sum() - (clean[..., 3] > 0).sum())
+    if x is None: x = boots(clean, still) or 0
+    return clean, x, dict(cell=cell, crumbs=gone, grid=[l.partition("look here: ")[2] for l in ran.stdout.splitlines() if "look here: " in l])
+
+
+def last_try(unit, pose):
+    tries = sorted((ROOT / f"art-src/units/{unit}/still/motion_{pose}").glob("level-*/generated.png"))
+    if not tries: raise SystemExit(f"{unit} {pose}: no picture yet")
+    return tries[-1]
+
+
+def brief(unit, pose):
+    file = ROOT / f"tools/motion/drawings_{unit}.json"
+    return next((d for sheet in json.loads(file.read_text())["sheets"].values() for d in sheet if isinstance(d, dict) and d["name"] == pose), {}) if file.exists() else {}
+
+
+def side_by_side(unit, a, out):
+    still = Image.open(ROOT / f"art-src/units/{unit}/still/pixels/pixels.png").convert("RGBA"); k = 4; w, h = still.size; im = Image.new("RGBA", (w * k * 2, h * k), (118, 122, 130, 255))
+    for i, b in enumerate((still, Image.fromarray(a))): b = b.resize((w * k, h * k), Image.NEAREST); im.alpha_composite(b, (i * w * k, 0))
+    im.convert("RGB").save(out)
+
+
+def keep(unit, pose, a, x, tip, about, picture):
+    """The drawing, its line in poses.json, and its papers."""
+    folder = poses.HOME / unit / "poses"; folder.mkdir(parents=True, exist_ok=True)
+    def doc(name, usual): return json.loads((folder / name).read_text()) if (folder / name).exists() else usual
+    Image.fromarray(a).save(folder / f"{pose}.png", optimize=True)
+    said = doc("poses.json", {}); said[pose] = {**({"serves": s} if (s := brief(unit, pose).get("serves")) else {}), **({"x": x} if x else {}), **({"tip": tip} if tip else {})}
+    (folder / "poses.json").write_text(json.dumps(dict(sorted(said.items())), indent=1) + "\n")
+    papers = doc("asset.json", {"schema": "asset.v1", "kind": "drawings", "unit": unit, "name": "poses", "about": "Drawings of his own for poses of his plays (T-260). Read into pixels by art-src/units/take.py.", "tool": {"name": "art-src/units/take.py and tools/art/post grid, our own"},
+                                "prompt": "that of each large picture, in the asset.json beside it", "licence": "ours, under the terms named in the asset.json of each large picture", "cost": {"usd": 0, "state": "part of the large pictures"}, "drawings": {}})
+    near = Path(picture).resolve(); near = near.relative_to(ROOT).as_posix() if near.is_relative_to(ROOT) else near.name
+    papers["drawings"][pose] = {"from": near, "sha256": summed(picture), "file_sha256": summed(folder / f"{pose}.png"), **about}
+    (folder / "asset.json").write_text(json.dumps(papers, indent=1) + "\n")
+
+
+def main(words):
+    p = argparse.ArgumentParser(usage=__doc__); p.add_argument("unit"); p.add_argument("pose"); p.add_argument("--picture"); p.add_argument("--x", type=int); p.add_argument("--tip"); p.add_argument("--home"); p.add_argument("--look"); p.add_argument("--lift", type=int); o = p.parse_args(words)
+    if o.home: poses.HOME = Path(o.home)
+    picture = Path(o.picture).resolve() if o.picture else last_try(o.unit, o.pose); tip = [int(v) for v in o.tip.split(",")] if o.tip else None
+    a, x, about = take(o.unit, o.pose, picture, brief(o.unit, o.pose).get("lift", 0) if o.lift is None else o.lift, o.x)
+    if o.look: side_by_side(o.unit, a, o.look)          # also of one that is refused below
+    h = by_code.HEROES[o.unit](o.unit); still = np.asarray(Image.open(ROOT / f"art-src/units/{o.unit}/still/pixels/pixels.png").convert("RGBA"))
+    if why := poses.fault(h, o.pose, a, still): raise SystemExit(f"{o.unit} {o.pose}: {why}")
+    keep(o.unit, o.pose, a, x, tip, about, picture)
+    box = h.head or HEADS.get(o.unit); size = poses.hair(a, np.where(still[..., 3:] > 127, still, 0), box) if box else None
+    if size is None: print("his head has too few colors of its own: hold its size against the still by eye, and by tools/motion/face.py")
+    elif not poses.HEAD[0] <= size <= poses.HEAD[1]: print(f"LOOK: his hair is {size} of that in the still, usual is {poses.HEAD[0]} to {poses.HEAD[1]}. Is he drawn in another size?")
+    solid = a[..., 3] > 0; print(f"{o.unit} {o.pose}: cells {about['cell'][0]}, {solid.sum() / (still[..., 3] > 127).sum():.2f} of the pixels of the still, {x} aside, {about['crumbs']} crumbs gone", *about["grid"], sep="\n  ")
+
+
+if __name__ == "__main__": main(sys.argv[1:])

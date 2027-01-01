@@ -1,0 +1,71 @@
+{
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Oriel. tip of point, high: the crystal, there the light leaves her.",
+ "unit": "u05",
+ "person": "gentle healer, a grown woman of thirty four with a calm grown face, same long blond hair with a braid, deep blue cape with gold edges, long white dress closed to the neck with a gold belt, blue sleeves, brown boots",
+ "manner": "soft, light and sure, she never strikes, the light obeys her staff",
+ "weapon": "the tall staff, one straight brown wooden shaft, at its top two gold wings and between them one large pale gold crystal",
+ "references": [
+  "art-src/units/u05/still/battle_2/level-0-1/generated.png"
+ ],
+ "sheets": {
+  "motion_point": [
+   {
+    "name": "point",
+    "where": "THE DRAWING, faces left",
+    "shows": "She sends the light forward, leaning softly to the left, arms stretched, clear eyes, hair and cape stream to the right.",
+    "weapon": "Both closed hands hold the staff, it slants forward to the left and the crystal is at the upper left before her.",
+    "stands": "She floats, one leg stretched back to the right under the long dress, the toes point down.",
+    "serves": [
+     "far"
+    ],
+    "lift": 2
+   }
+  ],
+  "motion_high": [
+   {
+    "name": "high",
+    "where": "THE DRAWING, faces left",
+    "shows": "She lifts the light up to the sky, body stretched tall, face lifted with a soft smile, the cape spreads on both sides.",
+    "weapon": "One closed hand lifts the staff straight up, the crystal is high above her head, the other arm is raised at the left with an open palm.",
+    "stands": "She floats upright, legs close together under the long dress, the toes point down.",
+    "serves": [
+     "raised"
+    ],
+    "lift": 2
+   }
+  ],
+  "motion_back": [
+   {
+    "name": "back",
+    "where": "THE DRAWING, faces left",
+    "shows": "She gathers the light, turned away to the right, head bowed, eyes half closed, the cape wraps round her.",
+    "weapon": "Both closed hands hold the staff close at her right side, it leans back and the crystal is at the upper right behind her.",
+    "stands": "She floats, both knees softly bent under the long dress, the toes point down.",
+    "serves": [
+     "half",
+     "over",
+     "lean"
+    ],
+    "lift": 2
+   }
+  ],
+  "motion_struck": [
+   {
+    "name": "struck",
+    "where": "THE DRAWING, faces left",
+    "shows": "She is struck hard from the left, head thrown back to the right, eyes squeezed shut, hair and cape fly to the left.",
+    "weapon": "One closed hand still holds the staff, which leans back to the right, the other arm is flung forward to the left with an open hand.",
+    "stands": "One heel is on the ground at the left, the other foot has slipped back to the right, knees bent under the long dress."
+   }
+  ],
+  "motion_float": [
+   {
+    "name": "float",
+    "where": "THE DRAWING, faces left",
+    "shows": "She floats at rest, eyes closed, a calm smile, hair and cape lift softly.",
+    "weapon": "One closed hand holds the staff upright at the right, the other hand lies open over her heart.",
+    "stands": "She floats upright, one foot a little behind the other, the toes point down near the ground."
+   }
+  ]
+ }
+}

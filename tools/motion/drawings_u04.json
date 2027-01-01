@@ -1,12 +1,13 @@
 {
- "about": "T-260. One drawing on a picture: in his still he is 177 x 139 pixels of the art and a quarter of a sheet holds 128 x 128. Bought in this order, each looked at enlarged before the next.",
+ "about": "T-260. One drawing on a picture, bought in this order, each looked at enlarged before the next. serves: the poses of art-src/units/plays.py that show this drawing too; lift: so many pixels the soles are over the ground. Rusk.",
  "unit": "u04",
  "person": "huge grown man with a lion's mane, same broad face, same wild red mane with two small golden lion ears, tan skin, bronze breastplate and one bronze shoulder plate at the left, red coat tails with a gold edge, broad gold belt, dark trousers, bronze boots, one tail with a red tuft",
  "manner": "wild, heavy and joyful, the force comes from hips and shoulders",
- "weapon": "his own two fists in the same two gauntlets of cracked dark stone with bronze bands and thin orange cracks, one on each hand, never larger than in picture 1. He holds nothing",
+ "weapon": "his own two fists",
  "references": [
   "art-src/units/u04/still/battle_4/level-0-1/generated.png"
  ],
+ "holds": "He fights with his own two fists and holds nothing, no weapon anywhere. Both hands wear the same gauntlets of cracked dark stone with bronze bands and thin orange cracks, one on each hand, never larger than in picture 1, and each joins its forearm at the wrist. Exactly two arms, two hands and two legs.",
  "sheets": {
   "motion_coil": [
    {
@@ -14,7 +15,12 @@
     "where": "THE DRAWING, faces left",
     "shows": "He winds up for a huge punch like a spring, chest and shoulders turned away to the right, chin low, eyes fixed on the left, teeth clenched, mane and coat tails hang heavy.",
     "weapon": "The arm at the right is drawn far back behind his hip with a closed fist, the other fist is closed in front of his chin.",
-    "stands": "Feet wide apart and flat on the ground, knees deeply bent, hips low and over the back foot at the right."
+    "stands": "Feet wide apart and flat on the ground, knees deeply bent, hips low and over the back foot at the right.",
+    "serves": [
+     "wind",
+     "rush",
+     "roar"
+    ]
    }
   ],
   "motion_jab": [
@@ -32,7 +38,11 @@
     "where": "THE DRAWING, faces left",
     "shows": "He hangs in the air at the top of a leap and bends back like a bow, chest open, roaring, eyes down to the left, mane and coat tails float up.",
     "weapon": "Both arms are lifted above his head, the two closed fists side by side, ready to come down.",
-    "stands": "Both knees are drawn up under him, the soles point down to the right and touch nothing."
+    "stands": "Both knees are drawn up under him, the soles point down to the right and touch nothing.",
+    "serves": [
+     "dive"
+    ],
+    "lift": 10
    }
   ],
   "motion_struck": [
@@ -59,7 +69,10 @@
     "where": "THE DRAWING, faces left",
     "shows": "He has smashed both fists down, back round, shoulders above the blow, eyes on his fists at the left, mane thrown forward, coat tails still high behind him.",
     "weapon": "Both arms reach down in front of him to the left, the two closed fists rest side by side on the ground.",
-    "stands": "Feet very wide apart and flat on the ground, front knee bent deeply, hips low."
+    "stands": "Feet very wide apart and flat on the ground, front knee bent deeply, hips low.",
+    "serves": [
+     "low"
+    ]
    }
   ]
  }
