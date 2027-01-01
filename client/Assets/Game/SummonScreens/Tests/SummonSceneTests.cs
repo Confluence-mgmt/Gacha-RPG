@@ -80,33 +80,29 @@ namespace Game.SummonScreens.Tests
             yield return Until(() => Directory.GetFiles(_folder).Length == 0, At("the pull was seen"));
         }
 
-        /// <summary>A hero with score sheets plays his own moves on the stage, drawn by a camera of its own, and leaves nothing behind.</summary>
-        [UnityTest]
-        public IEnumerator AHeroWithSheetsPlaysHisOwnMoves() => WhereNothingDraws(HePlaysHisOwnMoves());
-
         /// <summary>
-        /// Without a graphics device the camera of the stage has no glass to draw on, and Unity says so as an error with each picture, which would fail the test. That one sentence may come there, and no other error.
+        /// A hero with score sheets plays his own moves on the stage, drawn by a camera of its own, and leaves nothing behind. It needs a graphics device, so it runs in the step that makes
+        /// the pictures: without one Unity itself breaks off as soon as that camera draws (runs 53144817603 and 53160447976).
         /// </summary>
-        private static IEnumerator WhereNothingDraws(IEnumerator all)
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator AHeroWithSheetsPlaysHisOwnMoves()
         {
-            if (TestGlass.CanDraw)
-            {
-                yield return all;
-                yield break;
-            }
-            var others = new List<string>();
-            void Hear(string text, string stack, LogType type)
-            {
-                if (type is LogType.Error or LogType.Exception or LogType.Assert && !text.StartsWith("RenderTexture.Create failed", StringComparison.Ordinal)) others.Add(text);
-            }
-            Application.logMessageReceived += Hear;
-            LogAssert.ignoreFailingMessages = true;
-            yield return Steps.WithEnd(all, () =>
-            {
-                LogAssert.ignoreFailingMessages = false;
-                Application.logMessageReceived -= Hear;
-                CollectionAssert.IsEmpty(others, "errors that have nothing to do with the missing device");
-            });
+            Captures.MustDrawWhereAsked();
+            if (TestGlass.CanDraw) yield return HePlaysHisOwnMoves();
+        }
+
+        /// <summary>Where nothing can draw he stands there as his painting, and no camera is asked.</summary>
+        [UnityTest]
+        public IEnumerator WhereNothingCanDrawHeIsHisPainting()
+        {
+            if (TestGlass.CanDraw) yield break; // AHeroWithSheetsPlaysHisOwnMoves
+            Assert.IsNotNull(Resources.Load<TextAsset>("Motion/u01/motion"), "he has sheets");
+            Assert.IsFalse(StageFigures.Has("u01"));
+            yield return OpenBanner();
+            yield return Go("Next", () => Finger.Part("Stage/Move")?.Text != null);
+            for (var i = 0; i < 30; i++) yield return null;
+            Assert.IsNull(GameObject.Find("Eye of the stage"));
+            StringAssert.Contains("u01", Finger.Part("Stage/Figure")!.Art);
         }
 
         private static IEnumerator HePlaysHisOwnMoves()

@@ -160,7 +160,7 @@ namespace Game.UiKit.Tests
             .OrderBy(s => s.DrawnBy == KitSystem.Menu).ThenBy(s => s.Layer).ThenBy(s => s.transform.GetSiblingIndex()).ToArray();
 
         /// <summary>Before the first picture of a test. The job says that this machine draws. If Unity thinks otherwise, a green test without a picture would hide it.</summary>
-        internal static void MustDrawWhereAsked()
+        public static void MustDrawWhereAsked()
         {
             _look ??= KitArt.All.Rent(Look.Plain);
             if (Environment.GetEnvironmentVariable("GAME_PICTURES") == "1") Assert.IsTrue(TestGlass.CanDraw, "Unity started without a graphics device: no picture can be made");

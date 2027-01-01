@@ -212,6 +212,25 @@ namespace Game.SummonScreens.Tests
             CollectionAssert.IsEmpty(menu.Faults);
         }
 
+        /// <summary>A phone without room for the picture of the stage: he is dropped in the middle of a move, at its last picture too, and his painting stands there.</summary>
+        [Test]
+        public void WhoBreaksWhileHeIsDrawnIsHisPainting([Values(1, 20)] int pictures)
+        {
+            var (menu, _) = Open(_folder);
+            using var _1 = menu;
+            var he = new Player(null) { IsReady = true, BreaksAt = pictures };
+            using var _2 = new Lent(he, null);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Next");
+            menu.Pass(500);
+            for (var i = 0; i < 30; i++) menu.Pass(50);
+            Assert.IsFalse(StageFigures.Has("u01"), "he broke");
+            Assert.IsTrue(he.IsHidden);
+            Assert.AreEqual("figure_u01", menu.Part("Stage/Figure").Art);
+            CollectionAssert.IsEmpty(menu.Faults);
+        }
+
         /// <summary>
         /// What Unity tells the stage once, at the start of the app, is still there after these tests: the scene tests come after them in the same app, and without it nobody plays there (run 53124614302).
         /// </summary>
@@ -259,9 +278,13 @@ namespace Game.SummonScreens.Tests
             public bool IsHidden { get; private set; }
             public List<string> Played { get; } = new List<string>();
 
+            /// <summary>The picture at which it goes wrong. 0: never.</summary>
+            public int BreaksAt { get; set; }
+            private int _drawn;
 
             public bool Play(string action)
             {
+                if (_drawn > 0 && _drawn == BreaksAt) return false;
                 _since = 0;
                 Played.Add(action);
                 return true;
@@ -277,6 +300,7 @@ namespace Game.SummonScreens.Tests
             {
                 Assert.AreEqual("Stage/Ground", ground);
                 IsHidden = false;
+                if (++_drawn == BreaksAt) StageFigures.Has = _ => false;
             }
 
             public void Hide() => IsHidden = true;
