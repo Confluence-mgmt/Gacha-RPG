@@ -3,7 +3,7 @@
 name: remote
 on:
   push:
-    branches: ['**/run-**']
+    branches: ['claude/run-**'] # only the names that scripts/remote.sh makes
 permissions:
   contents: read
 jobs:
