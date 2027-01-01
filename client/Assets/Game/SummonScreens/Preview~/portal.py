@@ -29,6 +29,8 @@ save(ring,'portal_ring')
 inside=int(half*INNER*1.06); lit=px[half-inside:half+inside,half-inside:half+inside]
 soft=disc(2*inside,inside-3,16)
 light=Image.fromarray(np.dstack([lit,soft*255]).clip(0,255).round().astype('uint8'),'RGBA').resize((520,520),Image.LANCZOS); save(light,'portal_light')
+# Both in one, for the page of a banner: there the glass decides how large it is, and two pictures would not shrink alike.
+whole=Image.new('RGBA',(760,760)); g=light.resize((528,528),Image.LANCZOS); whole.alpha_composite(g,(116,116)); whole.alpha_composite(ring); save(whole,'portal_lit')
 lum=(lit@np.array([.35,.4,.25]))/255; n=2*inside; y,x=np.mgrid[:n,:n]; d=np.hypot(x-inside,y-inside)/inside
 # Its shine lies over it: only the arms are lit, and the dark between them stays dark, so that it never becomes one bright disc (R87).
 shine=np.clip((lum-.16)/.62,0,1)**.8
@@ -66,15 +68,16 @@ tear=tear.resize((W,H),Image.LANCZOS); core=np.asarray(tear)/255.
 glow=sum(np.asarray(tear.filter(ImageFilter.GaussianBlur(s)))/255.*k for s,k in((6,.5),(24,.8)))
 save(gray(np.clip(core+glow,0,1)*np.clip(np.minimum(np.arange(H),H-1-np.arange(H))/40,0,1)[:,None]),'tear')
 
-# The stage of a banner: the dusk over the islands with the portal in it, once in the middle and once at the side for the list.
+# The stage of a banner: the dusk over the islands. Alone for the page, which hangs the portal into it in its own shape on every glass, and with the portal at the side for the list.
 sky=still('field_a_far2')
 def stage(name,size,at,big,crop):
     im=sky.crop(crop).resize(size,Image.LANCZOS).convert('RGBA'); shade=Image.new('RGBA',size,(18,8,44,96)); im.alpha_composite(shade)
+    if not big: save(im.convert('RGB'),name); return
     halo=np.asarray(gray(np.exp(-(np.hypot(x-255.5,y-255.5)/256/.55)**2)*.75*np.clip((1-d)*3,0,1)).resize((int(big*1.9),)*2,Image.LANCZOS)).astype(float); halo[...,:3]*=np.array([.62,.40,1.])
     paste=lambda p:im.alpha_composite(p,(max(0,int(at[0]-p.width/2)),max(0,int(at[1]-p.height/2))),(max(0,int(p.width/2-at[0])),max(0,int(p.height/2-at[1]))))
     paste(Image.fromarray(halo.astype('uint8'),'RGBA')); paste(light.resize((int(big*INNER*1.06),)*2,Image.LANCZOS)); paste(ring.resize((big,big),Image.LANCZOS))
     save(im.convert('RGB'),name)
-stage('stage_poster',(1080,738),(540,300),520,(0,900,1776,2113))
+stage('stage_poster',(1080,738),None,0,(0,900,1776,2113))
 stage('stage_gate',(1080,738),(850,369),420,(0,900,1776,2113))
 field=Image.open(f'{ROOT}/client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/place_field.png').convert('RGB')
 save(field.crop((0,420,1080,1158)),'stage_floor')

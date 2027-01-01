@@ -37,7 +37,6 @@ namespace Game.Equip
         private static readonly TeamStrip Strip = TeamStrip.At(480, 770, 351);
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
-        public override MenuFoot Foot => MenuFoot.Dark;
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
 

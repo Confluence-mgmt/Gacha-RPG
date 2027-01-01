@@ -402,6 +402,24 @@ namespace Game.SummonScreens.Tests
             static bool Lies(Box a, Box b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
         }
 
+        /// <summary>The portal keeps its shape: on a tablet it was half as wide again as high, and the words lay over its rim (the play on the tablet, 1 January 2027).</summary>
+        [Test]
+        public void ThePortalIsRoundOnEveryGlass()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var banner in new[] { "ba_lim", "ba_std", "ba_gear" })
+                {
+                    using var menu = Open(Path.Combine(_folder, name + banner + "round"), glass).Menu;
+                    menu.Start();
+                    ToBanner(menu, banner);
+                    var (ring, ground) = (menu.Place("Stage/Portal"), menu.Place("Stage/Ground"));
+                    Assert.AreEqual(ring.Width, ring.Height, .1f, name + banner);
+                    Assert.AreEqual(glass.Width / 2, ring.MiddleX, 1, name + banner);
+                    Assert.That(ring.Y, Is.GreaterThan(ground.Y), name + banner);
+                    Assert.That(ring.Bottom, Is.LessThanOrEqualTo(menu.Place("Stage/Band/Words").Y), name + banner + ": no words on its rim");
+                }
+        }
+
         /// <summary>Where the letters themselves stand in their room.</summary>
         private static Box Said(PaperMenu menu, Piece word)
         {

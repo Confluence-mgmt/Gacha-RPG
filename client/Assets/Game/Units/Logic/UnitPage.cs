@@ -69,10 +69,11 @@ namespace Game.Units
             var growth = _growth?.Unit.Id == unit.Id ? _growth : null;
             var worn = _slots?.UnitId == unit.Id ? _slots : null;
             // The lit ground under the feet; it stays when the next unit comes in.
-            yield return Make.Part("Ground", "art", "top", 415, 360, 669, 1080, e => (e.Art, e.Held) = ("home_ground", true));
+            yield return Make.Part("Ground", "art", "between", 415, 360, 669, 1080, e => (e.Art, e.Held) = ("home_ground", true));
+            // As high as the glass leaves room: on a short one he is smaller, and the boxes lie less over his legs.
             // A picture for each unit, so that the next one comes in and does not only change.
             var (left, top, wide, high) = HeroArt.Stand(unit.Unit, 415, 360, 669, 1080);
-            yield return Make.Part("Picture/" + unit.Id, "art", "top", left, top, wide, high, e => // in the shape of the paintings, and right of the values
+            yield return Make.Part("Picture/" + unit.Id, "art", "between", left, top, wide, high, e => // in the shape of the paintings, and right of the values
             {
                 (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit");
                 // Between the arrows, and clear of everything else that a finger may mean.

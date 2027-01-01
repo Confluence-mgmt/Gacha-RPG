@@ -92,6 +92,26 @@ namespace Game.Equip.Tests
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
         }
 
+        /// <summary>The bar at the foot leads on from here as from every page, and what was put on stays on: it is with the server already. It was dull and dead without a word (the play with a slow thumb, 1 January 2027).</summary>
+        [Test]
+        public void TheBarAtTheFootLeadsOn()
+        {
+            using var menu = Open();
+            menu.Desk.Go(UnitPlaces.Columns);
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            foreach (var tab in MenuFrame.Tabs.Where(t => menu.Has("Tabs/" + t))) Assert.AreNotEqual("off", menu.Part("Tabs/" + tab).Tint, tab);
+            menu.Tap("Auto");
+            menu.Pass(3000);
+            var worn = Count(menu, "Equip");
+            Assert.That(worn, Is.GreaterThan(0));
+            Assert.IsTrue(menu.Tap("Tabs/Units"));
+            menu.Pass(1000);
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+            Assert.AreEqual(worn, Count(menu, "Equip"), "nothing is taken back");
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>A scythe is higher than the strip: title, team and power lie over it and not under it (the long play of 1 January 2027).</summary>
         [Test]
         public void NoWeaponLiesOverTheTitle()

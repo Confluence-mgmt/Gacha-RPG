@@ -335,9 +335,13 @@ namespace Game.SummonScreens
 
             yield return Make.Part(slot + "Ground", "art", "tall", aside - (Wide - 1080) / 2, Top, Wide, Bottom - Top, e =>
             {
-                e.Art = moves != null ? "stage_floor" : values != null ? "stage_gate" : "stage_poster"; // beside the values the portal stands at the right, behind the figure
+                e.Art = moves != null ? "stage_floor" : "stage_poster";
                 if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, Bottom - Top });
             });
+
+            // The portal behind the figure, beside the values at the right. It is round on every glass, and ends over the words: painted into the ground it was pressed flat on a tablet.
+            var (middleX, middleY, ring) = values != null ? (893f, 1010f, 560f) : (540f, 876f, 650f);
+            yield return Make.Part(slot + "Portal", "art", "between", (moves == null ? middleX - ring / 2 : 3000) + aside, middleY - ring / 2, ring, ring, e => e.Art = "portal_lit");
 
             // Poster and values: the whole figure, as high as the stage. On the poster the words lie over his boots.
             var large = moves == null && about != null;
