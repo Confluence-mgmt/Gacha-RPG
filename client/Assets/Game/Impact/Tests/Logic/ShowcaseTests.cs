@@ -356,7 +356,10 @@ namespace Game.Impact.Tests
 
         // ---- What is not there, and what is wrong
 
-        /// <summary>A step without a painting, and a hero without any, has the very cut-in of today, picture by picture.</summary>
+        /// <summary>
+        /// A hero without any painting has the very cut-in of before there were some. A step without its own had that too until T-264: the gray stand-in, which nobody may meet any more (R120).
+        /// Now it has the picture of the Arts.
+        /// </summary>
         [Test]
         public void WhereNoPaintingIsAllStaysAsItWas()
         {
@@ -372,15 +375,17 @@ namespace Game.Impact.Tests
                     stage.Rest(1);
                     stage.Show.Call(0, level);
                 }
-                var isSame = true;
+                var (isSame, painted) = (true, 0);
                 for (var i = 0; i < 150; i++)
                 {
                     with.Next();
                     without.Next();
                     Assert.IsFalse(without.Show.Over.Any(p => p.Layer != null && p.Alpha > 0));
                     isSame &= with.Show.Over.SequenceEqual(without.Show.Over);
+                    painted += with.Show.Over.Any(p => p.Layer != null && p.Alpha > .5f) ? 1 : 0;
                 }
-                Assert.AreEqual(!hasOne, isSame, level.ToString());
+                Assert.IsFalse(isSame, level.ToString());
+                Assert.Greater(painted, 20, level.ToString());
             }
         }
 

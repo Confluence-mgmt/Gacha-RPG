@@ -20,7 +20,7 @@ namespace Game.Impact.Tests
         private static readonly (int Wide, int High)[] Glasses = { (1080, 2400), (1080, 2340), (1080, 1920), (1440, 1920) };
 
         [Test]
-        public void TheStageIsUsed([Values("s1_4", "s1_5")] string place, [Values(1, 2)] int seed, [Values(1, 2, 3, 4)] int glass)
+        public void TheStageIsUsed([Values("s1_1", "s1_4", "s1_5")] string place, [Values(1, 2)] int seed, [Values(1, 2, 3, 4)] int glass)
         {
             int all = 0, whole = 0, near = 0, free = 0, pairs = 0, apart = 0, pictures = 0, gone = 0;
             float darkest = 0, widest = 0;
@@ -68,12 +68,13 @@ namespace Game.Impact.Tests
 
         /// <summary>The light round the rim at the last blow: round and soft, in the color of the blow, and past the glass on every side however the camera shakes.</summary>
         [Test]
-        public void TheLastBlowLeavesNoBox([Values("s1_4", "s1_5")] string place)
+        public void TheLastBlowLeavesNoBox([Values("s1_1", "s1_4", "s1_5")] string place, [Values] bool isByAnArts)
         {
             var seen = 0;
             var view = 0f;
             Play(place, 1, 1, stage =>
             {
+                CoversAllOrNothing(stage);
                 var rim = stage.Show.Field[HitShow.LastFlash];
                 if (!(rim.Alpha > 0)) return;
                 seen++;
@@ -83,7 +84,7 @@ namespace Game.Impact.Tests
                 var (right, low) = camera.OnGlass(rim.X + (rim.Width / 2), rim.Y + (rim.Height / 2));
                 view = Math.Max(view, Math.Max(Math.Max(left, top), Math.Max(stage.Layout.Width - right, stage.Layout.FieldHeight - low)));
                 Assert.That(Math.Abs(stage.Show.ShakeX) + Math.Abs(stage.Show.ShakeY), Is.LessThan(stage.Layout.Width * (HitShow.EdgeLarge - 1) / 2), "no strip is free while it shakes");
-            });
+            }, isByAnArts);
             Assert.That(seen, Is.GreaterThan(5));
             Assert.That(view, Is.LessThanOrEqualTo(0), "over the whole glass");
 
@@ -95,11 +96,27 @@ namespace Game.Impact.Tests
             for (var x = 1; x < wide; x++) Assert.That(Math.Abs(At(x, high / 2) - At(x - 1, high / 2)), Is.LessThan(.05f), "soft");
         }
 
-        private static void Play(string place, int seed, int glass, Action<ArtsStage> look)
+        /// <summary>Whatever is as wide as the place and has a straight edge reaches past the glass on both sides, wherever the camera is: else the edge is seen.</summary>
+        private static void CoversAllOrNothing(ArtsStage stage)
+        {
+            var (camera, shake) = (stage.Fight.Gate.View, Math.Abs(stage.Show.ShakeX));
+            for (var i = 0; i < stage.Show.Field.Length; i++)
+            {
+                var piece = stage.Show.Field[i];
+                if (!(piece.Alpha > .01f) || piece.Picture is not (ImpactPicture.Square or ImpactPicture.Edge or ImpactPicture.Rush) || piece.Width < stage.Layout.Width * .7f || piece.Height < stage.Layout.FieldHeight * .3f) continue;
+                float left = camera.OnGlass(piece.X - (piece.Width / 2), 0).X, right = camera.OnGlass(piece.X + (piece.Width / 2), 0).X;
+                Assert.That(left + shake, Is.LessThanOrEqualTo(0), $"{stage.Now:0.00}: {piece.Picture} {i} leaves a strip at the left");
+                Assert.That(right - shake, Is.GreaterThanOrEqualTo(stage.Layout.Width), $"{stage.Now:0.00}: {piece.Picture} {i} leaves a strip at the right");
+            }
+        }
+
+        /// <param name="isByAnArts">All have their Arts at every moment, so one of them strikes the last blow too.</param>
+        private static void Play(string place, int seed, int glass, Action<ArtsStage> look, bool isByAnArts = false)
         {
             var stage = new ArtsStage(place, (ulong)seed, true, party: Party, enemiesFall: true, height: Glasses[glass - 1].High, width: Glasses[glass - 1].Wide);
             for (var k = 0; k < 60 * 70 && !stage.Fight.IsOver; k++)
             {
+                for (var i = 0; i < 4 && isByAnArts; i++) stage.Fill(i, 100_000);
                 stage.Next();
                 look(stage);
             }

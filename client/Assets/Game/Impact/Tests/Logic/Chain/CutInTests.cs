@@ -88,7 +88,7 @@ namespace Game.Impact.Tests
             foreach (var file in book.Files.Where(f => !f.StartsWith("showcase_arts", StringComparison.Ordinal)).ToArray()) book.Without(file);
             var her = stage.Fight.Figures.First(f => f.Id == "u01").Unit.Index;
             stage.Show.Hang("u01", book);
-            stage.Show.Swipe(her, level, false);
+            stage.Show.Call(her, level);
             var painted = 0;
             for (var k = 0; k < 90; k++)
             {
