@@ -19,7 +19,8 @@ namespace Game.Menu.Tests
             foreach (var file in Directory.GetFiles(Path.Combine(PaperMenu.Repo, "config"), "*.json"))
                 foreach (var row in ((JContainer)JToken.Parse(File.ReadAllText(file))).DescendantsAndSelf().OfType<JObject>())
                 {
-                    if (Kinds.Contains(Text(row, "kind")) && Text(row, "id") is { } id) yield return id;
+                    // With a count it is a gift or a price. Without one it is an ability or a banner of that kind.
+                    if (Kinds.Contains(Text(row, "kind")) && row["count"] != null && Text(row, "id") is { } id) yield return id;
                     if (Text(row, "currency") is { } pays) yield return pays;
                     if (Text(row, "makes") is { } makes) yield return makes;
                 }

@@ -60,6 +60,7 @@ namespace Game.Equip
             yield return Make.Part("Smithy", "art", "tall", -1444, 345, 3100, 1079, e => (e.Art, e.Tint, e.Form) = ("banner_forge", "off", "cover"));
             yield return Make.Part("Smithy/Top", "art", "tall", 0, 345, 1080, 560, e => (e.Art, e.Tint, e.Wide) = ("edge_top", "shade", true));
             yield return Make.Part("Smithy/Foot", "art", "tall", 0, 920, 1080, 506, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "shade", true));
+            yield return Make.Part("Smithy/Under", "art", "bottom", 0, 1424, 1080, 320, e => (e.Art, e.Tint, e.Wide) = ("edge_top", "shade", true));
             yield return Make.Part("Glow", "art", "field", 180, 580, 720, 720, e => (e.Art, e.Tint) = ("grow_glow", "lost"));
             yield return Make.Part("Platform", "art", "field", 540 - 250, 1170 - Game.UiKit.Parts.PlatformFeet * 5 / 3, 500, 667, e => e.Art = "platform_plain");
             yield return Make.Part("Picture", "art", "field", 540 - 235, 708, 470, 470, e => (e.Art, e.Tint) = ItemCards.Picture(Desk, item.Item));
@@ -146,9 +147,9 @@ namespace Game.Equip
                 yield return Make.Text("Next/None", "bottom", 72, 1892, 936, 108, Top ? Refusals.Long(Desk, EquipmentErrorCodes.MaxLevel) : Desk.WhyNot(Enhance) is { } shut ? shut.Text : null, "body", "center", true);
                 yield break;
             }
-            yield return Make.Text("Next/From", "bottom", 72, 1852, 130, 64, words.Text(Units.TextIds.Level, ("level", item.Level)), "section");
-            yield return Make.Part("Next/Arrow", "art", "bottom", 212, 1864, 40, 40, e => (e.Art, e.Tint) = ("icon_next", "gain"));
-            yield return Make.Text("Next/Level", "bottom", 262, 1852, 200, 64, words.Text(Units.TextIds.Level, ("level", item.Level + 1)), "section");
+            yield return Make.Text("Next/From", "bottom", 72, 1852, 120, 64, words.Text(Units.TextIds.Level, ("level", item.Level)), "section");
+            yield return Make.Part("Next/Arrow", "art", "bottom", 192, 1864, 40, 40, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+            yield return Make.Text("Next/Level", "bottom", 246, 1852, 200, 64, words.Text(Units.TextIds.Level, ("level", item.Level + 1)), "section");
             yield return Make.Text("Next/ToGo", "bottom", 560, 1860, 448, 48, words.Text(Units.TextIds.LevelsToGo, ("count", _look!.MaxLevel - item.Level)), "label", "right");
             yield return Make.Part("Next/Line", "art", "bottom", 64, 1930, 952, 4, e => (e.Art, e.Tint) = ("line", "edge"));
             var (now, then) = (Of(look.Numbers), Of(_next.Numbers));
