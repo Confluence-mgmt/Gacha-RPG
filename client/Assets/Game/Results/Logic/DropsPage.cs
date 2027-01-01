@@ -239,14 +239,11 @@ namespace Game.Results
             else base.Tapped(id);
         }
 
-        /// <summary>What a thing is for: this and its id. They are the words of the page Items (Home).</summary>
-        private const string About = "home.about.";
-
         /// <summary>Pictures alone do not say what a thing is, and its name does not say what it is for: that is said as on the page Items.</summary>
         private void Tell(DropThing[] things, string id)
         {
             var thing = things[int.Parse(id.Substring(5))];
-            Desk.Open(new MessagePopUp(Game.Menu.Things.Name(Desk.Words, thing.Id), Game.Menu.Things.Words(Desk.Words, About, thing.Id) is { } about ? CountOf(thing) + "\n" + about : CountOf(thing), Desk.Words.Text(Menu.TextIds.Close)));
+            Desk.Open(new MessagePopUp(Game.Menu.Things.Name(Desk.Words, thing.Id), Game.Menu.Things.About(Desk.Words, Desk.Config, thing.Id) is { } about ? CountOf(thing) + "\n" + about : CountOf(thing), Desk.Words.Text(Menu.TextIds.Close)));
         }
 
         private string CountOf(DropThing thing) => Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count)));
