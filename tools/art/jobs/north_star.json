@@ -3,7 +3,7 @@
  "main": "(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
  "main_why": "The project whose main says yes, at github.com and nowhere else. A cloud session reaches it through its proxy settings, the address stays the same. GitHub's API is asked for the same commit.",
  "own_way": ["still"],
- "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty from R97 to R116, which opens \"still\" for sheets of pixel drawings alone: sheets.py holds what stands under \"sheets\". A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
+ "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty from R97 to R116, which opens \"still\" for sheets of pixel drawings alone: sheets.py holds what stands under \"sheets\", and showcases.py the two pictures under \"showcases\" (T-263). A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
  "sheets": {
   "ruling": "R116",
   "about": "What is bought by docs/MOTION.md and not by the north star. A unit that is in no purse buys nothing here. All units of a purse share its sum. Counted is what went through this door, not the older stills of the same unit.",
@@ -22,6 +22,19 @@
   "measure": ["art-src/units/u01/still/battle/level-0-4/generated.png"],
   "measure_why": "The figure whose finish is the measure for every hero, enemy and boss (R75). It may go along to a body that has no picture of its own yet.",
   "closed": ["showcase", "key art", "key visual", "portrait", "banner", "splash", "poster", "cut in", "wallpaper", "illustration", "bust shot", "close up", "cover art", "headshot", "portraiture", "splashart"]
+ },
+ "showcases": {
+  "ruling": "R116",
+  "about": "T-263. The one opening for a step of the north star by the kind \"still\": these two pictures of this hero, under these names, out of this sum. showcases.py holds it. The pictures that go along are named with their fingerprints, and the words are made from the brief, so a job cannot bring any of its own.",
+  "opened_by": "R116: opened by a change of its own that somebody else reviews, before anything is bought. Money: R115. The poses: chosen by the person on 27 December 2026 (docs/tickets/T-171-the-mannequin.md). The finished pictures are shown to the person.",
+  "unit": "u01",
+  "usd": 2,
+  "tries": 3,
+  "models": {"openai/gpt-image-2.6/sunburst/edit": ["2K"], "google/nano-banana-3/edit": ["2K"]},
+  "pictures": {
+   "showcase_true_4": {"step": "true_arts", "along": {"art-src/units/u01/still/pose_true/pose_true.png": "0537aa803219f0a694503abbedf9faf53c4faac9e04b0ba63fc2c1fa68a92d0b", "art-src/units/u01/still/showcase_arts_2/level-0-1/generated.png": "e5e7d4de1f602ea1ef98059b68fcad06ddeb462a5be1c0ebfba0e3da5b81f306"}},
+   "showcase_super_10": {"step": "super_arts", "along": {"art-src/units/u01/still/pose_super/pose_super.png": "888520cad8384711341ab05138618ffff2acc36c24529cb6e6c38a32a18c3cc0", "art-src/units/u01/still/showcase_arts_2/level-0-1/generated.png": "e5e7d4de1f602ea1ef98059b68fcad06ddeb462a5be1c0ebfba0e3da5b81f306"}}
+  }
  },
  "figures": "u\\d\\d|e\\d\\d|boss(_[a-z0-9]+)*",
  "things": ["menu", "effects", "items"],
