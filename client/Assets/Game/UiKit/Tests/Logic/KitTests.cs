@@ -153,38 +153,45 @@ namespace Game.UiKit.Tests
                 Assert.That(Lightness(Ours.Color(ground)), Is.LessThanOrEqualTo(12), ground);
                 Assert.That(Chroma(Ours.Color(ground)), Is.LessThanOrEqualTo(8), ground);
             }
-            foreach (var row in Kinds()) Assert.That(Lightness(Ours.Color(row)), Is.InRange(18, 28), row);
-            foreach (var button in new[] { "button", "danger", "heal", "support", "main" }) Assert.That(Lightness(Ours.Plate(button)), Is.GreaterThanOrEqualTo(35), button);
+            double row = Lightness(Ours.Plate("row"));
+            Assert.That(row, Is.InRange(18, 32), "a row");
+            foreach (var button in new[] { "button", "danger", "heal" }) Assert.That(Lightness(Ours.Plate(button)), Is.GreaterThan(row + 3), button);
+            Assert.That(Lightness(Ours.Plate("main")), Is.GreaterThan(Lightness(Ours.Plate("button")) + 20), "gold is the only thing that shines");
         }
 
-        /// <summary>The pictures themselves, where they are there and not only their pointers: one thin edge, no gem, a hard band of light on buttons, and another picture for a finger on them.</summary>
+        /// <summary>
+        /// The pictures themselves, where they are there and not only their pointers. A painted surface without a cut across it, a bevelled rim, a shadow under it, and another picture for a finger on it.
+        /// The first finish had a hard band of light, and six blind judges did not like it (1 January 2027).
+        /// </summary>
         [Test]
         public void ThePicturesKeepTheTiers()
         {
             var folder = Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures");
             byte[] File_(string name) => File.ReadAllBytes(Path.Combine(folder, name + ".png"));
             if (!KitFiles.IsPicture(File_("button"))) Assert.Ignore("the pictures are not here, only their pointers (Git LFS)");
-            foreach (var color in new[] { "button", "danger", "physical", "heal", "support", "main" })
+            foreach (var name in new[] { "button-button", "button-danger", "button-physical", "button-heal", "button-support", "main-main", "call-main" })
             {
-                var name = (color == "main" ? "main-" : "button-") + color;
                 var (wide, step, rows) = ReadableWords.Rows(File_(name));
-                float At(int x, int y) => Light(rows[y], x * step);
-                int x0 = wide / 2, half = rows.Length / 2;
-                var jump = Enumerable.Range(half - 6, 12).Max(y => At(x0, y) / Math.Max(.001f, At(x0, y + 2)));
-                Assert.That(jump, Is.GreaterThan(1.25f), name + ": the band of light ends hard");
-                Assert.That(At(x0, rows.Length - 12), Is.LessThan(At(x0, 14)), name + ": the foot is darker");
+                float Row(byte[] r, int s) => Enumerable.Range(wide / 2 - 8, 16).Average(x => Light(r, x * s));
+                var body = rows.Select(r => Row(r, step)).ToArray();
+                for (var y = rows.Length / 4; y < rows.Length * 3 / 4; y++) Assert.That(Math.Max(body[y], body[y + 1]) / Math.Min(body[y], body[y + 1]), Is.LessThan(1.12f), name + ": a cut at " + y);
+                Assert.That(body[rows.Length * 3 / 4], Is.LessThan(body[rows.Length / 4]), name + ": the light comes from above");
+                Assert.That(Enumerable.Range(1, 6).Max(y => Light(rows[y], wide / 2 * step)), Is.GreaterThan(body[rows.Length / 4] * 1.1f), name + ": the upper rim catches it");
+                Assert.That(rows[rows.Length - 2][wide / 2 * step + 3], Is.InRange(1, 250), name + ": it throws a shadow");
                 var (_, down, pressed) = ReadableWords.Rows(File_(name + "_down"));
-                Assert.That(Light(pressed[14], x0 * down), Is.LessThan(At(x0, 14) * .75f), name + "_down");
+                Assert.That(Row(pressed[rows.Length / 3], down), Is.LessThan(body[rows.Length / 3] * .6f), name + "_down");
             }
-            foreach (var name in Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k }).Concat(new[] { "tab-tab", "button-button", "button-danger", "popup-raised", "tab_on-chosen" }))
+            // Cells, rows and plain boxes have one thin edge; a window has the rich one.
+            int Metal(string name)
             {
-                // From the left edge inwards, in the middle of its height: how wide the bright metal is.
                 var (wide, step, rows) = ReadableWords.Rows(File_(name));
                 var row = rows[rows.Length / 4];
-                var inside = Light(row, wide / 2 * step);
-                var metal = Enumerable.Range(0, 20).Count(x => (step < 4 || row[x * step + 3] > 128) && Light(row, x * step) > inside * 1.6f + .02f);
-                Assert.That(metal, Is.LessThanOrEqualTo(4), name + ": one thin edge");
+                var inside = Light(row, wide * 2 / 3 * step);
+                return Enumerable.Range(wide - 24, 24).Count(x => row[x * step + 3] > 128 && Light(row, x * step) > inside * 1.6f + .02f);
             }
+            foreach (var name in Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k }).Concat(new[] { "tab-tab" })) Assert.That(Metal(name), Is.LessThanOrEqualTo(4), name + ": one thin edge");
+            Assert.That(Metal("popup-raised"), Is.GreaterThan(4));
+            Assert.That(Metal("window"), Is.GreaterThan(4), "a large panel has it too, narrower");
         }
 
         /// <summary>The contrast of a bare word is reckoned with the color that the look gives for a plate. So no picture may be brighter under its words than that color says, or darker where the letters are dark.</summary>
@@ -192,7 +199,7 @@ namespace Game.UiKit.Tests
         public void NoPlateIsBrighterThanItsColorSays()
         {
             var folder = Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures");
-            var names = Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k }).Concat(new[] { "button-button", "button-danger", "button-heal", "button-support", "button-physical", "button-chosen", "main-main", "tab-tab", "tab_on-chosen", "title-title", "popup-raised", "pill-well", "pill-title", "pill-chosen", "back-button", "card-waiting" });
+            var names = Kinds().SelectMany(k => new[] { "row-" + k, "panel-" + k, "title-" + k }).Where(n => n != "title-panel").Concat(new[] { "row-heal", "row-title", "row-button", "row-bar", "row-off", "window", "bar_top-bar", "bar_bottom-bar", "call-main", "band_points-danger", "band_points-support", "ribbon-danger", "ribbon-heal", "pill-physical", "button-button", "button-danger", "button-heal", "button-support", "button-physical", "main-main", "tab-tab", "tab_on-chosen", "title-title", "popup-raised", "pill-well", "pill-title", "pill-chosen", "back-button", "card-waiting" });
             var faults = new List<string>();
             foreach (var name in names)
             {
@@ -200,9 +207,9 @@ namespace Game.UiKit.Tests
                 if (!KitFiles.IsPicture(file)) Assert.Ignore("the pictures are not here, only their pointers (Git LFS)");
                 var (wide, step, rows) = ReadableWords.Rows(file);
                 var lights = rows.Take(rows.Length * 7 / 8).Skip(rows.Length / 8).SelectMany(r => Enumerable.Range(wide / 3, wide / 3).Select(x => Light(r, x * step))).ToArray();
-                var c = Ours.Plate(name.StartsWith("card", StringComparison.Ordinal) ? "card" : name.Substring(name.IndexOf('-') + 1));
+                var c = Ours.PlateOf(new Piece("", PieceKind.Picture, default) { Picture = name })!.Value;
                 var says = Light(new[] { (byte)Math.Round(c.R * 255), (byte)Math.Round(c.G * 255), (byte)Math.Round(c.B * 255) }, 0);
-                if (name == "main-main" ? lights.Min() < says - .01f : lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);
+                if (name.EndsWith("-main", StringComparison.Ordinal) ? lights.Min() < says - .01f : lights.Max() > says + .006f) faults.Add(name + ": " + lights.Min() + " to " + lights.Max() + ", says " + says);
             }
             CollectionAssert.IsEmpty(faults);
         }

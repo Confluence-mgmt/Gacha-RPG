@@ -61,12 +61,10 @@ namespace Game.UiKit.Tests
             var light = 1f;
             foreach (var p in below.Where(p => p.Kind == PieceKind.Picture))
             {
-                var token = p.Tint != "" ? p.Tint : p.Picture.Contains('-') ? p.Picture.Substring(p.Picture.LastIndexOf('-') + 1).Replace("_down", "") : ""; // panel-panel is painted in that color
-                if (p.Picture.Split('-')[0] == "card") token = "card"; // dark inside, whatever its edge says. KitTests holds these colors against the pictures
-                var plate = p.Counts == "box" || p.Picture == "ground" || look.PlateOf(p) != null;
-                if (!plate && p.Tint != "") continue; // a line, a sign or a fade is not all of the ground
-                if (!plate || !look.HasColor(token) && !look.HasColor("plate_" + token)) light = 1;
-                else light += (Light(p.Tint == "" || token == "card" ? look.Plate(token) : look.Color(token)) - light) * look.Plate(token).A;
+                // What a plate is called after and how bright it is: KitTests.NoPlateIsBrighterThanItsColorSays holds that against the pictures.
+                if (look.PlateOf(p) is { } plate) light += (Light(plate) - light) * plate.A;
+                else if (p.Picture == "ground" && p.Tint != "") light += (Light(look.Color(p.Tint)) - light) * look.Color(p.Tint).A; // a veil
+                else if (p.Counts == "box" || p.Tint == "") light = 1; // a line, a sign or a fade is not all of the ground
             }
             return light;
         }

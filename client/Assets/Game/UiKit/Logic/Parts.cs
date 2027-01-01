@@ -110,6 +110,7 @@ namespace Game.UiKit
             var e = p.E;
             var b = p.Box;
             if (p.Dull) (tint, role) = ("off", "button");
+            if (tint == "chosen") tint = "button"; // only what is chosen has the rim of gold, and a button is no choice
             if (e.Form == "round")
             {
                 if (!p.Plate("disc", tint)) p.Icon("/Icon", b.Part(b.Width * .27f, b.Height * .12f, b.Width * .46f, b.Height * .46f), e.Icon ?? "map", role + "Icon");
@@ -127,15 +128,8 @@ namespace Game.UiKit
                 return;
             }
             var back = e.Form == "back";
-            var painted = p.Plate(back ? "back" : plate, tint);
-            if (p.Calls)
-            {
-                // Over the corners of the plate, as clasps that hold it, and a stone on its upper edge.
-                float high = b.Height * 1.1f, wide = high * .62f, stone = b.Height * .46f;
-                p.Ornament("/Wing left", b.Part(-wide * .42f, -b.Height * .1f, wide, high), Jewel.Left, 1);
-                p.Ornament("/Wing right", b.Part(b.Width - wide * .58f, -b.Height * .1f, wide, high), Jewel.Right, 1);
-                p.Ornament("/Wing stone", b.Part((b.Width - stone * .75f) / 2, -stone * .55f, stone * .75f, stone), Jewel.Stone, 1);
-            }
+            // The one main call has end pieces of the same metal. They are in its plate, so it never reaches over its place.
+            var painted = p.Plate(back ? "back" : p.Calls && p.Ready ? Jewel.Call : plate, tint);
             var ink = !painted && tint == "main" ? "onMain" : ""; // dark letters on gold
             var sink = p.State == State.Pressed ? 4 : 0;
             float left = back ? 44 : 14, right = p.E.Text2 != null ? 28 : 14;
@@ -196,7 +190,9 @@ namespace Game.UiKit
 
         private static void Panel(Pen p)
         {
-            p.Plate("panel", p.Hue);
+            // A large one is the frame of its page, one in it or beside it is plain.
+            if (p.E.Rect.Width >= 900 && p.E.Rect.Height >= 640 && p.E.At != Placing.List) p.Plate("window", "");
+            else p.Plate("panel", p.Hue);
             var top = 20f;
             if (p.E.Text != null)
             {
@@ -211,6 +207,7 @@ namespace Game.UiKit
         {
             var b = p.Box;
             p.Plate("popup", "raised");
+            if (p.State != State.Loading) p.Picture("/Stone", b.Part(b.Width / 2 - 30, -38, 60, 80), Jewel.Stone, "", "art");
             p.Picture("/Pill", b.Part(b.Width * .05f, 36, b.Width * .9f, 84), "band_points", "title", "box");
             p.Word("/Pill/Title", b.Part(b.Width * .05f + 28, 40, b.Width * .9f - 56, 76), p.E.Text, p.E.Role ?? "section");
             p.Word("/Words", b.Part(48, 148, b.Width - 96, b.Height - 180), p.E.Text2, "body", "center", lines: true);
@@ -219,7 +216,7 @@ namespace Game.UiKit
         /// <summary>The name of a screen, on a plate cut at an angle, as every screen of the reference has it.</summary>
         private static void TitlePlate(Pen p)
         {
-            p.Plate("title", "title");
+            p.Plate("title", p.E.Tint ?? "title");
             p.Word("/Title", p.Box.Part(48, 6, p.Box.Width * (p.E.Text2 == null ? 1 : .62f) - (p.E.Text2 == null ? 110 : 48), p.Box.Height - 12), p.E.Text, "section", "left");
             if (p.E.Text2 != null) p.Word("/Count", p.Box.Part(p.Box.Width * .62f, 6, p.Box.Width * .38f - 72, p.Box.Height - 12), p.E.Text2, "label", "right");
         }
@@ -417,10 +414,19 @@ namespace Game.UiKit
             else p.Word("/Number", b.Part(b.Width * .2f, b.Height * .34f, b.Width * .6f, b.Height * .32f), p.E.Text ?? Percent(p.E.Value), "number");
         }
 
+        /// <summary>12 points of a phone 375 wide.</summary>
+        private const float Edge = 35;
+
         private static void ProgressBar(Pen p)
         {
             var b = p.Box;
             var words = p.E.Text != null;
+            if (words && p.State != State.Loading)
+            {
+                // Nothing to read within 12 points of the edge of the glass. Its place, which the top bar measures, stays.
+                float left = Math.Max(0, Edge - p.E.Rect.X), right = Math.Max(0, p.E.Rect.Right - (Placing.DrawnWidth - Edge));
+                b = b.Part(left, 0, b.Width - left - right, b.Height);
+            }
             p.Bar("", words ? b.Part(0, b.Height - 30, b.Width, 30) : b, p.State == State.Loading ? 0 : p.E.Value, p.E.Tint ?? "progress", p.E.Lost, "box");
             for (var i = 1; i < p.E.Max; i++) p.Picture("/Step " + i, new Box(b.X + b.Width * i / p.E.Max - 3, b.Bottom - Math.Min(30, b.Height), 6, Math.Min(30, b.Height)), "line", "shade", "art");
             if (!words) return;
@@ -672,6 +678,9 @@ namespace Game.UiKit
             /// <summary>It is the one main call of its page.</summary>
             public bool Calls { get; set; }
 
+            /// <summary>It can be used now.</summary>
+            public bool Ready => State != State.Disabled && State != State.Loading && !Dull;
+
             /// <summary>The color of a row or a box: that of its page, if it says none of its own.</summary>
             public string Hue => E.Tint is null or "panel" ? _look.Hue : E.Tint;
             public Element E { get; }
@@ -728,7 +737,7 @@ namespace Game.UiKit
             /// <summary>Gold round the plate. Only on a part that can be used: what is dull or still loads calls nobody.</summary>
             public void Ornament(string name, Box box, string picture, int layer)
             {
-                if (State == State.Disabled || State == State.Loading || Dull) return;
+                if (!Ready) return;
                 _pieces.Insert(layer == 0 ? 0 : _pieces.Count, new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture });
             }
 

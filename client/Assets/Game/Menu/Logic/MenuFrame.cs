@@ -141,7 +141,7 @@ namespace Game.Menu
 
         private static bool HasStillPlate(MenuPage page) => page.Title != null && page.Foot != MenuFoot.Quests && page.Way == Way.Page;
 
-        private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2) = (page.Title, page.TitleCount));
+        private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2, e.Tint) = (page.Title, page.TitleCount, page.On?.Look.HueOf(page.GetType().Name) is { Length: > 0 } hue ? hue : null));
 
         /// <summary>A pop-up lies over a dark sheet, which takes every tap beside it. Nobody is ever locked in: it always has a Close.</summary>
         internal static ScreenLayout PopUp(MenuDesk desk, MenuPopUp popUp)

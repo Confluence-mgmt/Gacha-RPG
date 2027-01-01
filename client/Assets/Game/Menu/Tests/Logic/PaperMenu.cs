@@ -234,6 +234,7 @@ namespace Game.Menu.Tests
                             Scale = p.Scale,
                             Role = p.Role,
                             WordColor = p.WordColor,
+                            Bare = p.Bare,
                             Align = p.Align,
                             Lines = p.Lines,
                             Counts = p.Counts,

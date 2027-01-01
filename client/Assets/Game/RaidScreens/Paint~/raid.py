@@ -5,7 +5,6 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/../../../Art/UiKit/Paint~')
 from kit import *
 OUT = HERE + '/../Resources/Looks/Plain/Pictures/'
-GOLD = [(0, '#FFF6C4'), (.18, '#FFD766'), (.45, '#D9942B'), (.6, '#8E4F16'), (.8, '#E3A33A'), (1, '#FFE79A')]; IRON = [(0, '#4A4260'), (.3, '#241C38'), (1, '#120C20')]; INK = '#0A0512'
 
 # ---- the crown of our own badge. The grip of its sword, which lies over the band, gives way to the band beside it
 badge = trim(key(raw('emblem_hero'))); a = np.asarray(badge.crop((int(badge.width * .28), 0, int(badge.width * .72), int(badge.height * .33)))).copy()
@@ -41,15 +40,13 @@ moved = Image.composite(moved, behind(20, .9), Image.fromarray((np.clip((m - .5)
 for name, im in (('raid_boss_face', moved), ('raid_boss_iron', stands('boss_giant', 1150, 410, -10, '#FF6A2A')), ('raid_boss_fire', stands('boss_giant2', 1000, 400, 0, '#FF5A1E'))):
     soft(im).save(OUT + name + '.png', optimize=True)
 
-# ---- the button that opens a raid, in the frame of the painted ones (../../../Art/UiKit/Paint~/look.py), twice as large as it stands there
+# ---- the button that opens a raid, in the frame of the painted ones (../../../Art/UiKit/Paint~/metal.py), twice as large as it stands there
 w, h = 472 * 2, 173 * 2 # and 5 free at each side, as the one beside it
-def frame(body, c=36, t=2.5, gem=76):
-    o = Image.new('RGBA', (w, h)); poly = lambda i: cutc(w, h, i, max(1, c - i * .59))
-    for i, g in ((0, [(0, INK), (1, INK)]), (1.6, GOLD), (4.2, IRON), (7.6, GOLD[::-1]), (9.4, [(0, INK), (1, INK)])): lay(o, grad(w, h, g), mask(w, h, poly(i * t)))
-    m = mask(w, h, poly(10.4 * t)); lay(o, body, m); lay(o, Image.new('RGBA', (w, h), (8, 2, 20, 255)), ImageChops.subtract(m, mask(w, h, [(px, py + 12) for px, py in poly(13.4 * t)], blur=10)).point(lambda v: int(v * .7)))
-    f = trim(key(raw('frame_a_heavy'))); q = int(f.height * .31); k = premul(f.crop((0, 0, q, q)), (gem, gem))
-    for p, px, py in ((k, 0, 0), (k.transpose(0), w - gem, 0), (k.transpose(1), 0, h - gem), (k.transpose(0).transpose(1), w - gem, h - gem)): o.alpha_composite(p, (px, py))
-    return o
+import metal; from metal import slab, BRONZE
+def frame(body):
+    keep, metal.S = metal.S, 2
+    try: return slab(w, h, None, BRONZE, width=8.4, c=20, out=2.4, drop=8, well=.7, body=body)
+    finally: metal.S = keep
 b = shade(cover(raw('scene_raid'), w, h, .1, .2, 1.1).filter(ImageFilter.GaussianBlur(7)).convert('RGBA'), 1.15); b.alpha_composite(light(w, h, .62, .5, .5, .9, '#FF7A22', .8))
 four = key(raw('giant_fight')); one = trim(four.crop((0, 0, 1024, 1024))); z = 860; one = premul(one, (round(one.width * z / one.height), z)); b.alpha_composite(one.crop((0, 0, min(one.width, w - 330), h)), (330, 20))
-b.alpha_composite(light(w, h, .42, .80, .60, .42, '#0A0418', .72)); o = Image.new('RGBA', (w + 20, h + 20)); o.alpha_composite(frame(b), (10, 10)); o.save(OUT + 'raid_open.png', optimize=True)
+b.alpha_composite(light(w, h, .42, .80, .60, .42, '#0C0908', .72)); o = Image.new('RGBA', (w + 20, h + 20)); o.alpha_composite(frame(b), (10, 10)); o.save(OUT + 'raid_open.png', optimize=True)

@@ -4,14 +4,15 @@ using System.Collections.Generic;
 namespace Game.UiKit
 {
     /// <summary>
-    /// The top tier of frames: golden wings at the ends of a button, or a ring with gems round a round one. At most one part of a page wears it, so the eye finds the one thing the page is for.
+    /// The top tier of frames: a button whose metal goes on into two end pieces, or a ring with gems round a round one. At most one part of a page wears it, so the eye finds the one thing the page is for.
     /// No page says who: it is the largest main button that is not one of many in a list. Everything else has one thin edge.
     /// </summary>
     public static class Jewel
     {
-        public const string Left = "wing_left", Right = "wing_right", Round = "jewel_round", Stone = "jewel_stone";
+        /// <summary>Call: the plate of the one main call. Round: the ring on a round one. Stone: at the top of a window, which is not a call.</summary>
+        public const string Call = "call", Round = "jewel_round", Stone = "jewel_stone";
 
-        public static bool IsOne(string picture) => picture == Left || picture == Right || picture == Round || picture == Stone;
+        public static bool IsOne(string picture) => picture == Round || picture.StartsWith(Call + "-", StringComparison.Ordinal);
 
         /// <summary>The id of the part that may wear it, or null. Parts.Build leaves it out as long as that one cannot be used. What lies under a dark sheet calls nobody.</summary>
         public static string? Of(IEnumerable<Element> elements)
@@ -36,9 +37,6 @@ namespace Game.UiKit
     internal static class Under
     {
         private const float Readable = 4.5f;
-
-        /// <summary>The same for a whole page that lies there as one list, from the back to the front.</summary>
-        public static void Mark(IReadOnlyList<Piece> page, Look look) => Mark(page, look, null);
 
         /// <summary>For the words of one part: on its own plates first, and where it has none there on what the page has drawn before it.</summary>
         /// <param name="before">What lies below this part, from the back to the front.</param>
@@ -85,7 +83,7 @@ namespace Game.UiKit
         // Small things that stand beside words, and lines: they are not the ground.
         private static bool IsSign(string picture) =>
             picture.StartsWith("icon_", StringComparison.Ordinal) || picture.StartsWith("element_", StringComparison.Ordinal) || picture.StartsWith("orb", StringComparison.Ordinal) || picture.StartsWith("edge_", StringComparison.Ordinal)
-            || picture == "line" || picture == "knob" || picture == "clear" || picture == "bone" || Jewel.IsOne(picture);
+            || picture == "line" || picture == "knob" || picture == "clear" || picture == "bone" || picture == Jewel.Round || picture == Jewel.Stone;
 
         private static bool Meets(Box a, Box b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
         private static bool Holds(Box a, Box b) => a.X <= b.X + .5f && a.Right >= b.Right - .5f && a.Y <= b.Y + .5f && a.Bottom >= b.Bottom - .5f;
