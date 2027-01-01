@@ -60,7 +60,7 @@
     {"fits": "*/Pictures/strip_*.png", "who": "skin", "what": "the stage behind the four heroes of a team"},
     {"fits": "*/Pictures/platform_*.png", "who": "skin", "what": "the lit platform under a hero of the team"}
   ],
-  "first": {"about": "The pages of the test task. What is seen there is drawn first.", "pages": ["Home/Home", "Units/Units-team", "BattleOverlay/Fight"]},
+  "first": {"about": "The three screens that decide how the game looks. What is seen there is drawn first, after the few parts that test-task.md names.", "pages": ["Home/Home", "Units/Units-team", "BattleOverlay/Fight"]},
   "wanted": [
     {"name": "logo", "what": "the name of the game as a drawn word, for the first page and the stores. The name can still change, so this comes last", "size": "about 1600 x 800, and as vectors", "safe": "all of it", "where": "first page, stores", "note": "ask before you begin: nothing in the game shows it yet"},
     {"name": "app_icon", "what": "the icon of the app on the phone of an iPhone user. No transparency, no round corners: the phone cuts them", "size": "1024 x 1024", "safe": "the middle 80%", "where": "home screen of the phone, App Store", "note": "there is none yet"},

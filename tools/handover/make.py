@@ -74,21 +74,21 @@ def picture_lines(repo):
         said = repo.said.get(name, {}) if in_look else {}
         rule = next((r for r in repo.rules["rules"] if fnmatch.fnmatchcase(path, r["fits"]) and r.get("in", "") in path), {"who": "skin" if in_look else "us"})
         pages = use.get("pages", [])
-        what = said.get("what") or rule.get("what") or "a piece of the pages of " + files.short(path).split("/")[0]
+        what = said.get("what") or rule.get("what") or ("a piece that many pages use" if "/Art/UiKit/" in path else "a piece of the pages of " + files.short(path).split("/")[0]) + ": look at it in ours/"
         for hero, data in repo.heroes.items():
             if re.search(rf"(^|[_/]){hero}($|[_/.])", files.short(path)) and data["name"] not in what: what = f"{what.replace(hero, data['name'])}" if hero in what else f"{what} ({data['name']})"
         lines.append({
             "name": name,
             "what it is": what,
-            "draw it in round": "never" if rule["who"] == "us" else "1, the test task" if first & set(pages) else "2" if pages or "where" in rule or said else "ask first",
+            "draw it in round": "never" if rule["who"] == "us" else "1, the three screens" if first & set(pages) else "2" if pages or "where" in rule or said else "ask first",
             "state": next((words for end, words in STATES if re.search(end, name)), "normal"),
             "who makes it": repo.rules["who"][rule["who"]],
             "size in pixels": say(width, height),
             "how large on the glass (1080 wide)": drawn(use),
             "safe area": safe(said.get("safe"), use.get("seen"), width, height),
-            "corners that stretch": corners(repo, name) if in_look else "none, it is never stretched",
+            "corners that stretch": corners(repo, name, use) if in_look else "none, it is never stretched",
             "color": color(repo, use),
-            "words stand on it": "yes, keep it calm there" if use.get("words") and use["most"][0] >= 200 and not name.startswith(("icon_", "element_", "edge_")) else "no",
+            "words stand on it": "yes, keep its middle calm (or empty, as ours)" if use.get("words") and use["most"][0] >= 200 and not name.startswith(("icon_", "element_", "edge_")) else "no",
             "pages": str(len(pages)),
             "where it is seen": where(repo, name, path, pages, rule, said),
             "belongs to": ", ".join(sorted(n for n in names if n != name and stem(n) == stem(name))[:12]),
@@ -96,6 +96,8 @@ def picture_lines(repo):
             "file": path,
         })
     relatives(lines)
+    for line in lines:
+        if line["name"] in asked_first(repo): line["draw it in round"] = "0, the test task"
     for more in repo.rules["wanted"]:
         if more["name"] in names: continue
         lines.append({**dict.fromkeys(lines[0], ""), "name": more["name"], "what it is": more["what"], "draw it in round": "3, nothing is there yet", "who makes it": repo.rules["who"]["skin"], "size in pixels": more["size"],
@@ -106,6 +108,13 @@ def picture_lines(repo):
 
 # At the end of a name, or before the sign that is painted in: tab_on-home.
 STATES = ((r"_down$", "pressed: a finger is on it"), (r"_flat$", "cannot be used now"), (r"_on(-|$)", "chosen, or lit"), (r"_off$", "not lit"))
+
+
+def asked_first(repo):
+    """The parts that the test task names."""
+    page = repo.root / "docs/handover/test-task.md"
+    rows = [r.split("|")[2] for r in page.read_text(encoding="utf-8").splitlines() if r.startswith("| **")] if page.is_file() else []
+    return {n for r in rows for n in re.findall("`([^`]+)`", r)}
 
 
 def stem(name):
@@ -123,7 +132,7 @@ def relatives(lines):
     seen = [l for l in lines if l["draw it in round"][0] in "12"]
     for line in lines:
         # All states of one thing are drawn together, whoever said something about one of them.
-        if line["draw it in round"] == "2" and any(l["draw it in round"][0] == "1" and stem(l["name"]) == stem(line["name"]) for l in seen): line["draw it in round"] = "1, the test task"
+        if line["draw it in round"] == "2" and any(l["draw it in round"][0] == "1" and stem(l["name"]) == stem(line["name"]) for l in seen): line["draw it in round"] = "1, the three screens"
         if line["draw it in round"] != "ask first": continue
         for same, words in ((stem, "the same thing as"), (family, "one of a family with")):
             near = [l for l in seen if same(l["name"]) == same(line["name"]) and Path(l["file"]).parent == Path(line["file"]).parent]
@@ -151,18 +160,24 @@ def safe(said, seen, width, height):
     return f"{w} x {h}, from {x} left and {y} top"
 
 
-def corners(repo, name):
+def corners(repo, name, use):
     side, down = repo.pixels("slice", name) or 0, repo.pixels("sliceDown", name)
     down = side if down is None else down
+    if not side and use.get("pulled", 0) > .25: return "none: the whole picture is pulled to its place, so nothing round and no grain on it"
+    if not side and use.get("pulled", 0) > .03: return f"none: the whole picture is pulled a little, up to {use['pulled']:.0%}"
     if not side: return "none, it is never stretched"
     return f"{side} px left and right" + (f", {down} px top and bottom: they keep their shape" if down else " keep their shape. Never made taller")
 
 
 def color(repo, use):
-    if not use: return "in full color"
+    if not use: return "like ours: look at it in ours/"
     hexes = [f"{t} {repo.token('color', t)['hex']}" for t in use["tints"] if repo.token("color", t)]
+    white = [t for t in use["tints"] if (repo.token("color", t) or {}).get("hex") == "#FFFFFF"]
+    if use["plain"] or white:
+        more = [h for h in hexes if not h.endswith("#FFFFFF")]
+        return "in full color, as it will be seen" + (". At times the game lays a color over it: " + ", ".join(more[:8]) if more else "")
     gray = "gray, the game colors it: " + ", ".join(hexes[:8]) + (f" and {len(hexes) - 8} more" if len(hexes) > 8 else "")
-    return gray + ". Also shown as it is" if hexes and use["plain"] else gray if hexes else "in full color"
+    return gray if hexes else "in full color, as it will be seen"
 
 
 def where(repo, name, path, pages, rule, said):
@@ -269,7 +284,7 @@ def style(repo, lines, screens):
         "TABS": shown(("tab-home", "tab-units", "tab-equip", "tab-shop", "tab-summon", "tab-book")),
         "SIGNS": shown(("icon_gold", "icon_crystal", "icon_energy", "icon_gift", "icon_shield", "icon_heal", "icon_lock", "icon_target_foe", "element_fire-element_fire", "element_water-element_water", "element_earth-element_earth", "element_light-element_light", "element_dark-element_dark")),
         "SCREENS": esc(f"Drawn by the game itself on {screens['date']}, commit {screens['commit'][:9]}."),
-        "FIRST": str(sum(l["draw it in round"].startswith("1") for l in person)), "ALL": str(len(person)), "ASK": str(sum(l["draw it in round"] == "ask first" for l in person)),
+        "FIRST": str(sum(l["draw it in round"][0] in "01" for l in person)), "ALL": str(len(person)), "ASK": str(sum(l["draw it in round"] == "ask first" for l in person)),
         "STEPS": ", ".join(str(repo.pixels("space", n)) for n in repo.look["space"] if not n.startswith("$")), "TAP": str(repo.pixels("size", "tap")), "SMALLEST": str(repo.pixels("size", "smallest")),
     }
     page = (repo.root / "docs/handover/style.html").read_text(encoding="utf-8")
@@ -286,7 +301,7 @@ def main():
     if asked.out.exists() and any(asked.out.iterdir()): sys.exit(f"handover: {asked.out} is not empty. Name a new folder: nothing is ever written over")
     repo = Repo(asked.repo.resolve(), facts)
     lines, sounds, voices = picture_lines(repo), sound_lines(repo), voice_lines(repo)
-    lines.sort(key=lambda l: (not l["draw it in round"].startswith("1"), l["draw it in round"], l["give it back as"]))
+    lines.sort(key=lambda l: (l["draw it in round"], l["give it back as"]))
     for name, rows in (("pictures", lines), ("pages", page_lines(repo)), ("sounds", sounds), ("voices", voices)): write(asked.out / "lists" / f"{name}.csv", rows)
     if not asked.lists_only:
         source = repo.root / "docs/handover"

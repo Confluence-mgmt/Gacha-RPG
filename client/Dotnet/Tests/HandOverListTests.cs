@@ -71,6 +71,9 @@ namespace Game.Client.Tests
             }
             StringAssert.Contains("20", lines.Single(l => l["name"] == "main")["corners that stretch"]);
             Assert.AreEqual("none, it is never stretched", lines.Single(l => l["name"] == "tab-home")["corners that stretch"]);
+            StringAssert.StartsWith("in full color", lines.Single(l => l["name"] == "item_storm_glass_cut")["color"], "gray only where it cannot be used");
+            StringAssert.StartsWith("gray", lines.Single(l => l["name"] == "button")["color"]);
+            StringAssert.StartsWith("none: the whole picture is pulled", lines.Single(l => l["name"] == "bar_above")["corners that stretch"]);
             // No page shows a button under a finger, and it is wanted all the same.
             StringAssert.StartsWith("pressed", lines.Single(l => l["name"] == "main_down")["state"]);
             Assert.AreEqual(lines.Single(l => l["name"] == "main")["draw it in round"], lines.Single(l => l["name"] == "main_down")["draw it in round"]);
@@ -158,7 +161,7 @@ namespace Game.Client.Tests
             foreach (var file in new[] { "README.md", "brief-pictures.md", "brief-sounds.md", "brief-voices.md", "test-task.md", "rights.md", "sources.md" }) FileAssert.Exists(_out + "/folder/" + file);
         }
 
-        /// <summary>The test task is written by hand, and a picture can get another name. Each part it asks for is in the list, in the first round.</summary>
+        /// <summary>The test task is written by hand, and a picture can get another name. Each part it asks for is in the list and stands at its top.</summary>
         [Test]
         public void TheTestTaskAsksForWhatIsThere()
         {
@@ -170,7 +173,7 @@ namespace Game.Client.Tests
                 {
                     var line = lines[name.Groups[1].Value].SingleOrDefault();
                     Assert.IsNotNull(line, name.Value + " is not in the list");
-                    StringAssert.StartsWith("1", line!["draw it in round"], name.Value);
+                    Assert.AreEqual("0, the test task", line!["draw it in round"], name.Value);
                 }
         }
 

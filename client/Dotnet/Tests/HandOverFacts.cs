@@ -118,7 +118,8 @@ namespace Game.Client.Tests
             private readonly SortedSet<string> _pages = new(StringComparer.Ordinal), _tints = new(StringComparer.Ordinal);
             private (float W, float H) _least = (float.MaxValue, 0), _most;
             private float _left, _top, _right = 1, _bottom = 1;
-            private bool _isPlain, _hasWords, _isTurned;
+            private bool _isPlain, _hasWords, _isTurned, _isCut;
+            private float _pulled;
 
             public void Take(string page, Piece piece, Glass glass, bool words)
             {
@@ -131,6 +132,8 @@ namespace Game.Client.Tests
                 if (w * h < _least.W * _least.H || _least.H == 0) _least = (w, h);
                 if (w * h > _most.W * _most.H) _most = (w, h);
                 if (piece.Cover) Cut(piece.Picture, w, h);
+                else if (Size(piece.Picture) is { } size) _pulled = Math.Max(_pulled, Math.Abs((float)Math.Log(w / h * size.H / size.W)));
+                _isCut |= piece.Cover;
                 // A ground behind everything: the notch and the bar at the foot lie on it.
                 if (h >= glass.Height * .9f && w >= glass.Width * .9f)
                 {
@@ -155,6 +158,8 @@ namespace Game.Client.Tests
                 ["plain"] = _isPlain,
                 ["words"] = _hasWords,
                 ["turned"] = _isTurned,
+                ["cut"] = _isCut,
+                ["pulled"] = Math.Round(Math.Exp(_pulled) - 1, 3), // how far its place is from its own shape: .1 is a tenth
                 ["least"] = new JArray(Math.Round(_least.W), Math.Round(_least.H)),
                 ["most"] = new JArray(Math.Round(_most.W), Math.Round(_most.H)),
                 ["seen"] = new JArray(new[] { _left, _top, _right, _bottom }.Select(v => Math.Round(v, 4))),
