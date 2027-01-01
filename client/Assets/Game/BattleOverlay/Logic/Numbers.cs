@@ -320,7 +320,8 @@ namespace Game.BattleOverlay
             var count = mark?.Count ?? 1;
             float step = ComesTicks / count, last = step * (count - 1);
             // A cut-in, a lesson or the pause stops the time in the middle of a number. Half a number would be read as another one, so the rest of it is there at once, and stays.
-            n.IsWhole |= _fight.Clock.IsHeld && life < last;
+            // So does a Break, which lets the time go at a tenth of its pace: the digits would come at that pace too (T-270).
+            n.IsWhole |= (_fight.Clock.IsHeld || _fight.Pace < 1) && life < last;
             var there = n.IsWhole ? count : Math.Min(count, 1 + (int)Math.Floor(life / step + .001f));
             if (mark != null && there < count && mark.Letters[there - 1] == ',') there++; // a comma at the end would look like a broken number: it comes with the next digit
             if (mark != null && n.There != there)

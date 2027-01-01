@@ -714,7 +714,8 @@ namespace Game.BattleOverlay
         /// <summary>The text of an item or of what works on a unit, over the field as long as the finger rests.</summary>
         private void Reading()
         {
-            var place = Hands.Reading;
+            // A lesson says what to do with this card. What works on him, or that nothing does, would lie over the giant and say something else (T-270).
+            var place = Hands.IsTaught && Hands.Reading.Kind == PlaceKind.Card ? default : Hands.Reading;
             if (place.Equals(_read) && (_reading != null || place.Kind == PlaceKind.None)) return;
             if (_reading != null) Sheet.Remove(_reading);
             _reading = null;
