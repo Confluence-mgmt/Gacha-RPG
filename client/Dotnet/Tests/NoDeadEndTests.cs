@@ -18,6 +18,9 @@ namespace Game.Client.Tests
     /// </summary>
     public sealed class NoDeadEndTests
     {
+        /// <summary>So long an answer takes, in milliseconds.</summary>
+        private const float Line = 90;
+
         private static readonly Dictionary<string, Func<NewPlayerWalk, Action?>> Troubles = new Dictionary<string, Func<NewPlayerWalk, Action?>>
         {
             ["no answer, and he closes it"] = w => Offline(w, "Close", "Yes"),
@@ -44,7 +47,18 @@ namespace Game.Client.Tests
             ["refused"] = w => Accidents(w, Accident.BadRequest, 1),
             ["refused again and again"] = w => Accidents(w, Accident.BadRequest, 12),
             ["a fault of the server"] = w => Accidents(w, Accident.Fault, 1),
-            ["the session is over"] = w => Accidents(w, Accident.SessionOver, 1),
+            ["the session is over"] = w =>
+            {
+                // At once: several questions that wait together for one new login would go on beside this thread (SemaphoreSlim), and the clock of a test runs away from them. That they do wait is for
+                // the tests of Net.
+                w.All.Menu.Late = 0;
+                var then = Accidents(w, Accident.SessionOver, 1)!;
+                return () =>
+                {
+                    then();
+                    w.All.Menu.Late = Line;
+                };
+            },
             ["nobody knows whether it was done"] = w => Once(w, FakeServer.Refused(ErrorCodes.RequestIdReused)),
             ["a slow answer"] = w =>
             {
@@ -118,7 +132,7 @@ namespace Game.Client.Tests
             },
         };
 
-        public static IEnumerable<TestCaseData> Each() => Troubles.Keys.Where((k, i) => !int.TryParse(Environment.GetEnvironmentVariable("WALK"), out var w) || i % 4 == w).Select(name => new TestCaseData(name).SetArgDisplayNames(name));
+        public static IEnumerable<TestCaseData> Each() => Troubles.Keys.Select(name => new TestCaseData(name).SetArgDisplayNames(name));
 
         /// <summary>The next answer is this fault, after its time on the line.</summary>
         private static Action Once(NewPlayerWalk walk, Exception fault)
@@ -205,11 +219,10 @@ namespace Game.Client.Tests
             {
                 var walk = new NewPlayerWalk(NewPlayerWalk.Glasses[0].Glass);
                 var what = "";
-                if (Environment.GetEnvironmentVariable("WALKLOG") is { } lo) System.IO.File.AppendAllText(lo, trouble + " " + at + "\n");
                 try
                 {
                     walk.All.Menu.Start();
-                    walk.All.Menu.Late = 90;
+                    walk.All.Menu.Late = Line;
                     var stuck = walk.Stuck((n, id) =>
                     {
                         if (n != at) return null;
