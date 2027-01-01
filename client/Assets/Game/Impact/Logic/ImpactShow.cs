@@ -839,7 +839,7 @@ namespace Game.Impact
         {
             // His cut-in is on its way: the dark comes together with its panel, for one change is enough.
             var waits = _isOn && _now.Unit == _camera!.Leader && !_hasRushed;
-            var most = _rules.Dark.ArtsBp / 10_000f;
+            var most = (float)(_rules.Dark.ArtsBp / 10_000f); // the cast is needed: below it is compared with a field, and Unity keeps the quotient more exact than a field
             var (stays, red, green, blue) = _camera!.Veil(true);
             var planned = FilmColor.Over(stays, red, green, blue).Alpha;
             if (ReducedFlashes) planned = Math.Min(planned, most);
