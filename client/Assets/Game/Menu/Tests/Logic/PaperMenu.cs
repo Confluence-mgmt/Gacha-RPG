@@ -194,6 +194,14 @@ namespace Game.Menu.Tests
 
         public Pose Pose(string id) => Find(id)!.Paint.Poses[id];
 
+        /// <summary>How far beside its place a part is seen, and how much of it. Two screens may have it for a moment, and then only one of them shows it.</summary>
+        public (float Side, float Move, float Alpha) Shown(string id)
+        {
+            var seen = _screens.Where(s => s.Layout.Elements.Any(e => e.Id == id)).Select(s => s.Paint.Poses[id]).Where(p => p.Alpha > 0).ToArray();
+            if (seen.Length != 1) throw new AssertionException(id + " is seen " + seen.Length + " times");
+            return (seen[0].Side, seen[0].Move, seen[0].Alpha);
+        }
+
         public IEnumerable<string> Ids => _screens.OrderBy(s => s.Layer).SelectMany(s => s.Layout.Elements).Select(e => e.Id);
 
         /// <summary>Everything that is drawn, from the back to the front: for a preview, and to check that nothing lies over another.</summary>

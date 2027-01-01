@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Game.App;
 using Game.Contracts;
@@ -35,7 +36,7 @@ namespace Game.Menu
         private readonly MenuCorner? _corner;
         private readonly TopBar _top;
         private readonly RewardFlight _flight;
-        private readonly List<(MenuPopUp PopUp, Layer Layer)> _popUps = new List<(MenuPopUp, Layer)>();
+        private readonly List<(MenuPopUp PopUp, Layer Layer, MenuPage? Over)> _popUps = new List<(MenuPopUp, Layer, MenuPage?)>();
 
         /// <summary>Messages that wait until the one in front is closed.</summary>
         private readonly List<MessagePopUp> _next = new List<MessagePopUp>();
@@ -44,6 +45,19 @@ namespace Game.Menu
         private MenuPage? _shown;
         private float? _busy;
         private bool _over;
+
+        /// <summary>The page that is about to come, while the one before leaves: still to be asked for, or asked for already.</summary>
+        private MenuPage? _toAsk, _asked;
+
+        /// <summary>The last step was one back: another one has to wait until the page is there.</summary>
+        private bool _back;
+        private Turn _turn;
+
+        /// <summary>
+        /// For which page the code speaks that runs now: its LoadAsync, with all that follows an answer there, or a tap on a window over it. Nobody but the page that is
+        /// about to come may lead somewhere else while the one before still leaves. It goes along with every await by itself (ExecutionContext).
+        /// </summary>
+        private readonly AsyncLocal<MenuPage?> _speaks = new AsyncLocal<MenuPage?>();
 
         /// <param name="config">The shipped one, for what never changes about a unit or a thing. What counts, the server says.</param>
         /// <param name="now">The clock of the server.</param>
@@ -64,12 +78,12 @@ namespace Game.Menu
                 if (_popUps.Count > 0) return;
                 if (id == MenuFrame.Back) Back();
                 else if (id == MenuFrame.Main && _shown!.AsksAgain) _ = LoadAsync(_shown);
-                else _shown!.Tapped(id);
+                else Turns(id == "Before" ? -1 : id == "Next" ? 1 : 0, IsTab(id) ? id : null, () => _shown!.Tapped(id));
             };
             _page.Slid += (id, value) => _shown!.Slid(id, value);
             _page.Swiped += (name, step) =>
             {
-                if (_popUps.Count == 0) _shown!.Swiped(name, step);
+                if (_popUps.Count == 0) Turns(step, null, () => _shown!.Swiped(name, step));
             };
             _page.Closed += Enter;
             _plate = new Layer(glass, PlateLayer);
@@ -103,6 +117,9 @@ namespace Game.Menu
 
         /// <summary>The tables of /config as the app was shipped with them: the element of a unit, the slots it has.</summary>
         public GameConfig Config { get; }
+
+        /// <summary>A player who wants less movement: what a tab or a swipe changes is simply there, and the bars at the top do not run.</summary>
+        public static Func<bool>? Still { get; set; }
 
         public MenuWay Way { get; }
 
@@ -151,7 +168,8 @@ namespace Game.Menu
             if (_over) return;
             _ = LoadPlayerAsync();
             if (_shown != null && !_page.Leaving) _ = LoadAsync(_shown);
-            foreach (var (popUp, _) in _popUps.ToArray()) _ = LoadAsync(popUp);
+            else if (_asked != null) _ = LoadAsync(_asked); // it was asked before, and that may be hours ago
+            foreach (var (popUp, _, _) in _popUps.ToArray()) _ = LoadAsync(popUp);
         }
 
         /// <summary>Another scene comes. The way stays.</summary>
@@ -162,8 +180,15 @@ namespace Game.Menu
             Player.Changed -= PlayerChanged;
             MenuPlaces.MarksChanged -= PlayerChanged;
             if (!_page.Leaving) _shown?.Covered();
+            if (_asked is { } coming)
+            {
+                // It never came, but it has begun.
+                Uncover();
+                if (coming != _shown) coming.Left();
+            }
+            _toAsk = null;
             _shown?.Left();
-            foreach (var (popUp, layer) in _popUps)
+            foreach (var (popUp, layer, _) in _popUps)
             {
                 popUp.Left();
                 layer.Drop();
@@ -179,20 +204,22 @@ namespace Game.Menu
         {
             if (_over) return;
             _shown?.Tick(milliseconds);
+            if (_over) return;
             if (_shown != null) MenuFrame.Tick(this, _shown);
-            foreach (var (popUp, layer) in _popUps.ToArray())
+            AskEarly();
+            foreach (var (popUp, layer, _) in _popUps.ToArray())
             {
                 popUp.Tick(milliseconds);
                 MenuFrame.Tick(this, popUp);
-                layer.Tick();
+                layer.Tick(milliseconds);
             }
-            _page.Tick();
-            _plate.Tick();
-            _frame.Tick();
-            _top.Tick();
+            _page.Tick(milliseconds);
+            _plate.Tick(milliseconds);
+            _frame.Tick(milliseconds);
+            _top.Tick(milliseconds);
             _flight.Tick(milliseconds);
             if (_corner?.Tick(milliseconds) == true) DrawCorner();
-            _cornerLayer.Tick();
+            _cornerLayer.Tick(milliseconds);
             Clock(Now.ToUnixTimeMilliseconds());
             if (_busy == null) return;
             _busy += milliseconds;
@@ -224,7 +251,7 @@ namespace Game.Menu
 
         /// <summary>
         /// To a place, by its id. Back leads here again, also from a place that has a tab. Home is always a new beginning. It says why when it is switched off or not open yet. False: nothing happened, also on a second tap
-        /// while the page is leaving already.
+        /// while the page is leaving already. Only the page that is about to come may lead on then, as one that was led to one thing of its list.
         /// </summary>
         public bool Go(string place, object? with = null) => Go(place, with, place == MenuFrame.Home);
 
@@ -238,7 +265,7 @@ namespace Game.Menu
                 Refuse(new MessagePopUp(why.Title, why.Text, Words.Text(TextIds.Close)));
                 return false;
             }
-            if (!anew && _page.Leaving) return false;
+            if (!anew && _page.Leaving && !ComingSpeaks) return false;
             if (it.Go == null && Held()) return false;
             if (it.Go != null)
             {
@@ -248,21 +275,27 @@ namespace Game.Menu
             if (anew)
             {
                 if (Way.Tab == place && Way.Place == place && Way.Depth == (place == MenuFrame.Home ? 1 : 2)) return false; // we are there
+                Uncover();
                 Way.Start(place, MakePage(it, with));
             }
-            else Way.Push(place, MakePage(it, with));
+            else
+            {
+                Uncover();
+                Way.Push(place, MakePage(it, with));
+            }
             Cues.Say(Cue.Page);
-            Leave();
+            Leave(false);
             return true;
         }
 
         /// <summary>To another page of the same feature, such as one unit out of a list.</summary>
         public bool Go(MenuPage page)
         {
-            if (_page.Leaving || _over || Held()) return false;
+            if (_page.Leaving && !ComingSpeaks || _over || Held()) return false;
+            Uncover();
             Way.Push(Way.Place, page);
             Cues.Say(Cue.Page);
-            Leave();
+            Leave(false);
             return true;
         }
 
@@ -272,11 +305,25 @@ namespace Game.Menu
         /// <summary>One step back. False: this is Home, or the page holds back.</summary>
         public bool Back()
         {
-            if (_over || _page.Leaving || Held() || !Way.Pop()) return false;
+            if (_over || _page.Leaving && !ComingSpeaks || Held()) return false;
+            return StepBack();
+        }
+
+        private bool StepBack()
+        {
+            if (Way.Depth < 2) return false;
+            Uncover();
+            Way.Pop();
             Cues.Say(Cue.Back);
-            Leave();
+            Leave(true);
             return true;
         }
+
+        /// <summary>
+        /// The player turns round while the next page is still on its way: it never comes, and its answer is dropped. Once: two quick gestures are one step. A page without the Back of the
+        /// frame has its own way out, and that is there only when the page is.
+        /// </summary>
+        private bool TurnRound() => !_back && Way.Now is { HasBack: true } coming && coming.MayLeave() && StepBack();
 
         /// <summary>The back gesture of the phone: the pop-up first, then the page. False: there is nothing to go back from.</summary>
         public bool BackPressed()
@@ -287,10 +334,11 @@ namespace Game.Menu
             if (PopUp is { } front)
             {
                 if (front.FrameCloses) Close(front);
-                else if (_popUps[_popUps.Count - 1].Layer.Has(MenuFrame.Close)) front.Tapped(MenuFrame.Close);
+                else if (_popUps[_popUps.Count - 1].Layer.Has(MenuFrame.Close)) Tap(front, _popUps[_popUps.Count - 1].Over, MenuFrame.Close);
                 return true;
             }
-            return !_page.Leaving && _shown?.GoesBack() == true || Back();
+            if (_page.Leaving) return TurnRound();
+            return _shown?.GoesBack() == true || Back();
         }
 
         /// <summary>
@@ -324,12 +372,13 @@ namespace Game.Menu
         {
             var layer = new Layer(_glass, PopUpLayer + _popUps.Count);
             popUp.On = this;
-            _popUps.Add((popUp, layer));
+            var over = Way.Now;
+            _popUps.Add((popUp, layer, over));
             layer.Tapped += id =>
             {
                 if (PopUp != popUp || layer.Leaving || id == "Shade") return;
                 if (id == MenuFrame.Close && popUp.FrameCloses) Close(popUp);
-                else popUp.Tapped(id);
+                else Tap(popUp, over, id);
             };
             layer.Slid += (id, value) => popUp.Slid(id, value);
             layer.Swiped += (name, step) => popUp.Swiped(name, step);
@@ -337,6 +386,15 @@ namespace Game.Menu
             Cues.Say(Cue.Open);
             Hear();
             _ = LoadAsync(popUp);
+        }
+
+        /// <summary>A tap on a window speaks for the page that it was opened over: that one may be still on its way.</summary>
+        private void Tap(MenuPopUp popUp, MenuPage? over, string id)
+        {
+            var before = _speaks.Value;
+            _speaks.Value = over;
+            try { popUp.Tapped(id); }
+            finally { _speaks.Value = before; }
         }
 
         /// <summary>It counts as gone from now on, also while one still sees it go.</summary>
@@ -509,9 +567,10 @@ namespace Game.Menu
         /// <summary>The list of this page begins at its top again, because it is another one now.</summary>
         public void ToTop(MenuPage page)
         {
-            foreach (var (popUp, layer) in _popUps)
-                if (popUp == page) layer.ListAt = 0;
-            if (page == _shown && !_page.Leaving) _page.ListAt = 0;
+            foreach (var (popUp, layer, _) in _popUps)
+                if (popUp == page) layer.ToTop();
+            if (page == _shown && !_page.Leaving) _page.ToTop();
+            else if (page == Way.Now) page.ListAt = 0;
         }
 
         internal float Pushed(MenuPage page) => LayerOf(page)?.ListAt ?? page.ListAt;
@@ -521,7 +580,7 @@ namespace Game.Menu
         /// <summary>Where a page stands, unless it is leaving.</summary>
         private Layer? LayerOf(MenuPage page)
         {
-            foreach (var (popUp, layer) in _popUps)
+            foreach (var (popUp, layer, _) in _popUps)
                 if (popUp == page) return layer;
             return page == _shown && _page.IsOpen && !_page.Leaving ? _page : null;
         }
@@ -531,12 +590,12 @@ namespace Game.Menu
             if (_over) return;
             if (page is MenuPopUp)
             {
-                foreach (var (popUp, layer) in _popUps)
+                foreach (var (popUp, layer, _) in _popUps)
                     if (popUp == page) layer.Show(MenuFrame.PopUp(this, popUp), Game.UiKit.Way.PopUp);
                 return;
             }
             if (page != _shown || !_page.IsOpen || _page.Leaving) return;
-            _page.Show(MenuFrame.Page(this, page), page.Way);
+            _page.Show(MenuFrame.Page(this, page), page.Way, 0, _turn);
             Plate();
         }
 
@@ -547,29 +606,71 @@ namespace Game.Menu
             return page;
         }
 
-        private void Leave()
+        private void Leave(bool back)
         {
+            _back = back;
             Frame();
-            if (_page.Leaving) return; // it opens what the way says when it has left
             if (!_page.IsOpen)
             {
                 Enter();
                 return;
             }
-            _shown!.ListAt = _page.ListAt;
-            _page.Leave();
-            _shown.Covered();
+            if (!_page.Leaving) // else it opens what the way says when it has left
+            {
+                _shown!.ListAt = _page.ListAt;
+                _page.Leave();
+                _shown.Covered();
+            }
+            _toAsk = Way.Now;
         }
+
+        /// <summary>
+        /// The next page asks the server with the first picture after the tap, so the old one leaves while the server works. Not in the tap itself: whoever calls Go or Back may hand the page
+        /// something right after it. Not while a change is on its way: an answer could be from before it, and what the page itself has to send would not go out. And not before the player is
+        /// known. Then it asks when it is there.
+        /// </summary>
+        private void AskEarly()
+        {
+            if (_toAsk == null || Busy || !Player.Loaded) return;
+            var page = _asked = _toAsk;
+            _toAsk = null;
+            page.On = this;
+            _ = MenuFrame.Page(this, page).Elements.Count; // as always it is looked at before it asks: some pages choose there what they ask for
+            _ = LoadAsync(page);
+        }
+
+        /// <summary>The page that is about to come will not. What it has begun with its question ends, as when one goes from it.</summary>
+        private void Uncover()
+        {
+            var page = _asked;
+            (_asked, _toAsk) = (null, null);
+            page?.Covered();
+        }
+
+        /// <summary>It is the page that is about to come that wants to go on or back.</summary>
+        private bool ComingSpeaks => _page.Leaving && _speaks.Value != null && _speaks.Value == Way.Now;
+
+        /// <summary>What is shown anew while the page answers this tap or swipe goes to the side and comes from there.</summary>
+        private void Turns(int side, string? tab, Action answer)
+        {
+            _turn = new Turn(side, tab, Still?.Invoke() == true);
+            try { answer(); }
+            finally { _turn = default; }
+        }
+
+        private bool IsTab(string id) => _page.Has(id) && _page.Part(id) is { Part: "tab" } tab && tab.At != Placing.List;
 
         private void Enter()
         {
             if (_over) return;
             var page = _shown = Way.Now!;
+            var knows = _asked == page;
+            _toAsk = _asked = null;
             page.On = this;
             Frame();
             _page.Show(MenuFrame.Page(this, page), page.Way, page.ListAt);
             Hear();
-            _ = LoadAsync(page);
+            if (!knows) _ = LoadAsync(page);
         }
 
         private void Frame()
@@ -599,7 +700,7 @@ namespace Game.Menu
         {
             Frame();
             if (_shown != null) ShowAgain(_shown);
-            foreach (var (popUp, _) in _popUps.ToArray()) ShowAgain(popUp);
+            foreach (var (popUp, _, _) in _popUps.ToArray()) ShowAgain(popUp);
         }
 
         private Task LoadPlayerAsync() => AskAsync(Player.LoadAsync, () => !_over);
@@ -609,6 +710,7 @@ namespace Game.Menu
         /// <summary>Keeps in mind whether the page has its answer: see MenuPage.Unanswered.</summary>
         private async Task AnsweredAsync(MenuPage page)
         {
+            _speaks.Value = page is MenuPopUp ? Way.Now : page; // only in here, and for what follows: the caller keeps his own
             var asked = ++page.TimesAsked;
             void Is(bool unanswered)
             {
