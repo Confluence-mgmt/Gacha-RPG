@@ -642,6 +642,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
                 new[]
                 {
                     "EffectsTests.OneGuardForAllLight", "ImpactTests.OneLimitForTheWholeScreen", "ImpactTests.OneLimitWithLessLight", "LightLimitsTests.TheBossStandsOutAtTheWorstMoment",
+                    "EffectsTests.TheHeaviestBlowsHaveTheLightOverTheField", "ShowcaseTests.RightAfterAnotherOne", "ShowcaseTests.ARefusedPaintingKeepsItsParts", "LightLimitsTests.InEverySheetTheBossStandsOut",
                     "CameraPictures.OfEachAbility", "ShowcaseFilm.OfEachStep", "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
                     "PlaceTests.EverybodyStandsOut", "PlaceTests.TheGiantStandsOutBehindTheEffects", "PlaceTests.TheCardAgreesWithTheFightAndTheLists", "PlaceTests.PicturesOfRealFights", "PlaceTests.StripOfAnEnemy", "LabelPictures.PicturesOfFullMoments", "LabelPictures.PicturesOfMoments",
                 }.Select(t => "Game.Impact.Tests." + t).Concat(new[] { "SidesTests.TheHoundStaysBeforeTheHeroItBites", "SidesTests.NoHitChangesSides", "SidesTests.NobodyIsDrawnFasterThanHeWalks", "SidesTests.TheSimNeverHearsOfIt",

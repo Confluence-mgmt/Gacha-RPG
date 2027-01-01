@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
+using Game.Net;
 using Game.UiKit;
 using Grpc.Core;
 
@@ -30,7 +31,10 @@ namespace Game.Units
             return (team.Sum(s => One(s.Hp, s.Atk, s.Def)) + worn.SelectMany(w => w.Slots).Where(s => s.Item != null).Sum(s => One(s.Item!.Numbers.Hp, s.Item.Numbers.Atk, s.Item.Numbers.Def))) / 10_000;
         }
 
-        /// <summary>Asks for it. Without an answer the page does not say it: the number of before may be wrong by now, and nothing else needs it.</summary>
+        /// <summary>
+        /// Asks for it. Without an answer the page does not say it: the number of before may be wrong by now. When the line is gone the desk has to hear of it, or its Retry would not ask for this
+        /// again (T-242). A refusal is only a number less.
+        /// </summary>
         public async Task AskAsync(MenuDesk desk, IEnumerable<UnitInfo?> team)
         {
             var asked = ++_asked;
@@ -46,9 +50,11 @@ namespace Game.Units
                 await Task.WhenAll(stats.Cast<Task>().Concat(worn));
                 if (asked == _asked) _is = Of(desk.Config, stats.Select(s => s.Result.Stats), worn.Select(w => w.Result.Unit));
             }
-            catch (RpcException)
+            catch (RpcException fault)
             {
-                if (asked == _asked) _is = null;
+                if (asked != _asked) return;
+                _is = null;
+                if (ServerFaults.Of(fault) == ServerFault.NoAnswer) throw;
             }
         }
 

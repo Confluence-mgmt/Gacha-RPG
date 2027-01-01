@@ -202,7 +202,7 @@ public static class Hand
             phone.FromHome("Continue");
             phone.ReadScenes();
             phone.Settle();
-            phone.ThroughTheBooks();
+            phone.UpToTheFight();
             if (phone.Desk.Page is not PreparePage) return $"{next.Stage}: Continue leads to {phone.Where}";
             phone.Tap(MenuFrame.Main);
             if (!phone.HasFight) return $"{next.Stage}: no fight. {phone.Where}";
@@ -315,9 +315,19 @@ public static class Hand
         phone.Settle();
     }
 
-    /// <summary>After a defeat the glowing button leads to the books first. Here too he only taps the main button, up to the page with Battle.</summary>
-    public static void ThroughTheBooks(this Phone phone)
+    /// <summary>After a defeat the glowing button leads to the books first, and before a hard fight to Auto equip. Here too he only taps the main button, up to the page with Battle.</summary>
+    public static void UpToTheFight(this Phone phone)
     {
+        if (phone.Desk.Page is Equip.ColumnsPage)
+        {
+            string Main() => phone.Own.Single(e => e.Id is "Auto" or "Finish" && e.Part == "main-button").Id;
+            Assert.Equal("Auto", Main()); // whatever this phone thought: the server says too that it does something
+            phone.Tap("Auto");
+            phone.Until(() => Main() == "Finish", "everything is put on");
+            phone.Tap("Finish");
+            phone.ReadScenes();
+            phone.Settle();
+        }
         for (var i = 0; i < 6 && phone.Desk.Page is Units.EnhancePage; i++)
         {
             phone.Tap(MenuFrame.Main);
@@ -341,7 +351,7 @@ public static class Hand
             phone.FromHome("Continue");
             phone.ReadScenes();
             phone.Settle();
-            phone.ThroughTheBooks();
+            phone.UpToTheFight();
             if (phone.Desk.Page is not PreparePage) break;
             var won = phone.Battle() == BattleOutcome.Victory;
             if (phone.Fought == stage) ends.Add(won); // the way there may lead by the Practice Yard
