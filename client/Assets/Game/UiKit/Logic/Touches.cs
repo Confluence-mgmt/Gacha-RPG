@@ -43,7 +43,8 @@ namespace Game.UiKit
                             else if (start >= to - Edge) after = Math.Min(after, Math.Max(0, start - to) * part);
                         }
                         for (var j = 0; j < grown.Length; j++)
-                            if (j != i && places[j].InList == places[i].InList)
+                            if (places[i].InList && !places[j].InList && !across && grown[j].Bottom <= from + Edge) Beside(grown[j], 1); // at rest the first row stands right under it
+                            else if (j != i && places[j].InList == places[i].InList)
                             {
                                 if (share < 1) Beside(places[j].Box, share); // the middle of what was free as drawn, whoever comes first
                                 Beside(grown[j], 1);

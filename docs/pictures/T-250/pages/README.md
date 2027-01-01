@@ -3,3 +3,5 @@
 Drawn by `UiKit/Preview~/preview.mjs`, not by Unity. `equip-columns`, `raid-page` and `menu-options` on a tall phone, the others on a small one.
 
 Three blind judges, five pairs each (Items, Unit, Unit-enhance, fight-results, Equip-columns; small phone, order changed per judge): after 14, before 1. The one vote for before is the Unit page, where all three call the two nearly equal: the star boxes became wider and cover more of the figure. Faults all three still name: the arrow under a list is small, with an empty gap below it; the unit on Enhance is a dark silhouette in these drawings; Fury Seed shows a potion and Bond Stone the chest of the Shop.
+
+`short-*`: short lists before (left) and after, on a tall phone. Three blind judges chose after 15 of 15 times on five pages. But all three called "Choose an item" less clear with it, so that page has no banner; the arrow on the banners and the picture of the Alchemist came after the judges. All three still name the empty room below as the largest fault.

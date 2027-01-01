@@ -82,6 +82,35 @@ namespace Game.Menu.Tests
         }
 
         /// <summary>At rest no line of letters is cut, and an arrow says that more follows. Under a finger the dark closes the row that is cut (ruling of 1 January 2027).</summary>
+        /// <summary>No page ends in a dark half: under a short list a banner leads on, and only to what is open.</summary>
+        [Test]
+        public void AShortListLeadsOn()
+        {
+            foreach (var (rows, open, there) in new[] { (2, true, true), (6, true, false), (2, false, false), (0, true, false) })
+            {
+                using var menu = new PaperMenu(new MenuPlace("Units", () => new Short(rows)), open ? new MenuPlace("Missions", () => new Short(1)) : new MenuPlace("Other", () => new Short(1)));
+                menu.Start();
+                menu.Tap("Tabs/Units");
+                menu.Pass(1000);
+                Assert.AreEqual(there, menu.Has("Lead"), rows + " rows, " + open);
+                if (!there) continue;
+                Assert.That(menu.Place("Lead").Y, Is.GreaterThan(menu.Place("Row " + (rows - 1)).Bottom + 20));
+                Assert.That(menu.Place("Lead").Bottom, Is.LessThan(menu.Place("Back").Y));
+                Assert.IsTrue(menu.Tap("Lead"));
+                menu.Pass(1000);
+                Assert.AreEqual(1, ((Short)menu.Desk.Page!).Rows);
+            }
+        }
+
+        private sealed class Short : MenuPage
+        {
+            public Short(int rows) => Rows = rows;
+            public int Rows { get; }
+            public override string Title => "Short";
+            public override string LeadsTo => "Missions";
+            public override IEnumerable<Element> Parts() => Enumerable.Range(0, Rows).Select(i => Make.Part("Row " + i, "list-row", "list", 60, 512 + 200 * i, 960, 180, e => e.Text = "row"));
+        }
+
         [Test]
         public void AtRestItEndsWithAWholeRowAndAnArrow([Values(0, 1, 2)] int glass)
         {

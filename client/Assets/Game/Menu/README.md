@@ -42,6 +42,7 @@ public sealed class ShopPage : MenuPage
 - **Tabs and swipes** need no call: show other parts when a part `tab` outside the list was tapped and is `Selected` now, or in `Swiped`, or after a tap on `Before` or `Next`. What is gone leaves, what is new comes
   from the side of the finger (for a swipe both have the same `Swipe`), and parts with the same id stand. What a page moves itself is `Still`. `MenuDesk.Still`: a player who wants less movement.
 - **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back. With a main button it ends above that one: `SocialPage.EndOfList`.
+- **Short lists**: `LeadsTo => "Missions"` puts a banner under rows that fill less than half of their room. The places it can lead to, with their pictures: `MenuFrame.Leads`.
 - **Long lists**, five units a row and more than a screen: `LongList`, with an example in its file. Its cards walk while a finger moves
   the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
 - **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.

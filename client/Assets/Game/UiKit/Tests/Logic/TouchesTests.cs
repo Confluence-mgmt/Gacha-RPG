@@ -59,7 +59,7 @@ namespace Game.UiKit.Tests
             ("Fill", 124, "between the materials and the main button"),
             ("NewCode", 142, "between the tabs and the list"),
             ("Ranking|Find", 127, "the head of the board, as the table of R59 has it"),
-            ("(Row|Around|Coming)/.*|Near/.*|Me/Row|More", 130, "a row as wide as the page: as many as the table of R59 has"),
+            ("(Row|Around|Coming)/.*|Near/.*|Me/Row|More", 127, "a row as wide as the page: as many as the table of R59 has"),
             ("Met/.*", 124, "four in a box"),
             ("Back|Add|Second/.*|Search|Favourites|Filter|Settings", 126, "two rows of small buttons close to each other"),
             ("More/.*", 133, "five cards beside each other"),

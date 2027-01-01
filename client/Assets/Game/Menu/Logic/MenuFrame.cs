@@ -11,7 +11,7 @@ namespace Game.Menu
     /// </summary>
     public static class MenuFrame
     {
-        public const string Home = "Home", TabPrefix = "Tabs/", PlacePrefix = "Places/", Back = "Back", Main = "Main", Title = "Title", Close = "Close";
+        public const string Home = "Home", TabPrefix = "Tabs/", PlacePrefix = "Places/", Back = "Back", Main = "Main", Title = "Title", Close = "Close", Lead = "Lead";
 
         /// <summary>From the left. Their place in the row stays free as long as nobody brings the place.</summary>
         public static readonly string[] Tabs = { Home, "Units", "Equip", "Shop", "Summon", "Menu" };
@@ -67,6 +67,12 @@ namespace Game.Menu
             {
                 parts.Add(Make.Room("Foot", "bottom", page.HasBack || page.Main != null ? AboveBack : page.Foot != MenuFoot.Nothing ? Foot : Placing.DrawnHeight - Placing.DrawnBelow));
             }
+            if (LeadOf(desk, page, parts) is { } lead)
+            {
+                parts.Add(lead);
+                // A banner could be only a picture. The arrow of a row says that it leads somewhere.
+                parts.Add(Make.Part(Lead + "/Go", "art", Placing.List, lead.Rect.Right - 82, lead.Rect.MiddleY - 28, 56, 56, e => (e.Art, e.Tint) = ("icon_next", lead.Tint == "off" ? "off" : "ready")));
+            }
             Soften(desk, page, parts);
             if (page.HasBack) parts.Add(Make.Part(Back, "second-button", "over", 16, 1909, 212, 112, e => (e.Text, e.Form) = (desk.Words.Text(TextIds.Back), "back")));
             if (page.Main != null) parts.Add(Make.Part(Main, "main-button", "over", 300, 1892, 480, 132, e =>
@@ -75,6 +81,37 @@ namespace Game.Menu
                 if (!page.MainReady && !page.AsksAgain) e.Tint = "off";
             }));
             return new ScreenLayout(page.GetType().Name, parts);
+        }
+
+        /// <summary>What a short list can lead to, and the picture of it.</summary>
+        public static readonly IReadOnlyDictionary<string, string> Leads = new Dictionary<string, string>
+        {
+            ["Raid"] = BannerArt.Raid,
+            ["Missions"] = BannerArt.Missions,
+            ["Alchemist"] = "banner_gold",
+            ["Join"] = BannerArt.Join,
+        };
+
+        private const float LeadHigh = 234, LeadAir = 40;
+
+        /// <summary>The banner under a short list. Null: the list is long enough, still on its way, or nothing is open there.</summary>
+        private static Element? LeadOf(MenuDesk desk, MenuPage page, List<Element> parts)
+        {
+            if (page.LeadsTo is not { } to || !desk.Player.Loaded || MenuPlaces.FindThere(to) is not { } place || desk.WhyNot(place) != null) return null;
+            var rows = parts.Where(e => e.At == Placing.List && e.Rect.Width > 1).ToArray();
+            if (rows.Length == 0 || rows.Any(e => e.State == State.Loading)) return null;
+            var end = parts.Where(e => e.At == "bottom").Select(e => e.Rect.Y).Min();
+            float first = rows.Min(e => e.Rect.Y), last = rows.Max(e => e.Rect.Bottom);
+            if (last - first >= (end - first) / 2 || last + LeadAir + LeadHigh > end) return null;
+            var word = TextIds.Lead + to.ToLowerInvariant();
+            // As wide as the rows, and under cards as wide as a row would be.
+            var wide = rows.OrderByDescending(e => e.Rect.Width).First().Rect;
+            var (left, width) = wide.Width > 900 ? (wide.X, wide.Width) : (54, 972);
+            return Make.Part(Lead, "banner-card", Placing.List, left, last + LeadAir, width, LeadHigh, e =>
+            {
+                (e.Form, e.Art, e.Text, e.Text3) = ("place", Leads[to], desk.Words.Text(word), desk.Words.Text(word + ".about"));
+                desk.Sign(e, place);
+            });
         }
 
         /// <summary>

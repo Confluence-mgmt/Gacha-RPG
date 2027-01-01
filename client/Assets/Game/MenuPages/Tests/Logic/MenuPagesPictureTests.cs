@@ -140,7 +140,7 @@ namespace Game.MenuPages.Tests
 
         private static PaperMenu Open(Glass glass, out MenuCalls calls, out SocialCalls social)
         {
-            var menu = new PaperMenu(glass, MenuPagesPlaces.All().ToArray());
+            var menu = new PaperMenu(glass, MenuPagesPlaces.All().Append(new MenuPlace("Join", _ => { })).ToArray());
             calls = menu.Player.WithMenuPages();
             social = menu.Player.WithSocial();
             menu.Start();

@@ -77,6 +77,7 @@ namespace Game.Menu
             {
                 if (_popUps.Count > 0) return;
                 if (id == MenuFrame.Back) Back();
+                else if (id == MenuFrame.Lead && _shown!.LeadsTo is { } lead) Go(lead);
                 else if (id == MenuFrame.Main && _shown!.AsksAgain) _ = LoadAsync(_shown);
                 else Turns(id == "Before" ? -1 : id == "Next" ? 1 : 0, IsTab(id) ? id : null, () => _shown!.Tapped(id));
             };

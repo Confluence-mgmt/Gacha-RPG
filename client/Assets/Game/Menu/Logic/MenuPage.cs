@@ -89,6 +89,12 @@ namespace Game.Menu
         /// <summary>The picture behind it. Null: the page brings one itself, as its first part.</summary>
         public virtual string? Ground => QuietGround;
 
+        /// <summary>
+        /// The place that a banner under a short list leads to, so that no page ends in a dark half: one of MenuFrame.Leads. It comes only while the rows fill less than half of their room,
+        /// and only to a place that is open. Null: none.
+        /// </summary>
+        public virtual string? LeadsTo => null;
+
         /// <summary>Way.Fade between the menus and the quest places.</summary>
         public virtual Way Way => Way.Page;
 
