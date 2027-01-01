@@ -136,7 +136,7 @@ namespace Game.UiKit
             float left = back ? 44 : calls ? p.Ends : 14, right = calls ? p.Ends : e.Text2 != null ? 28 : 14;
             if (e.Icon != null && !painted)
             {
-                var size = Math.Min(84, Math.Min(b.Height - 32, b.Width * .27f));
+                var size = Math.Min(84, Math.Min(b.Height - 32, calls ? (b.Width - 2 * left) * .19f : b.Width * .27f)); // between the end pieces the words need the room
                 p.Icon("/Icon", b.Part(left + 4, (b.Height - size) / 2 + sink, size, size), e.Icon, role + "Icon");
                 left += size + 12;
             }

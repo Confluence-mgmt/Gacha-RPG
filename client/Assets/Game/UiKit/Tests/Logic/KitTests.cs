@@ -152,6 +152,7 @@ namespace Game.UiKit.Tests
                         var page = Page("x", Part("Main", "main-button", 60, 1760, wide, 129, e => (e.Text, e.Text2, e.Icon, e.State) = ("11 summons", line, "crystal", state)));
                         var plate = page[0];
                         Assert.IsTrue(Jewel.IsOne(plate.Picture));
+                        Assert.That(page.Single(p => p.Id == "Main/Label").Box.Width, Is.GreaterThanOrEqualTo(211), "11 summons is 211 wide");
                         foreach (var p in page.Skip(1))
                         {
                             Assert.That(p.Box.X, Is.GreaterThanOrEqualTo(plate.Box.X + Ours.Slice(plate.Picture)), p.Id);
