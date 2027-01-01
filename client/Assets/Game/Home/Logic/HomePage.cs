@@ -152,7 +152,7 @@ namespace Game.Home
                     yield return Button(spot, place);
                     // Inside of its frame, before the word.
                     if (spot.Id == Next && StageOf(place.Line?.Invoke(Desk)) is { } number)
-                        yield return Make.Part(NextStage, "name-plate", spot.At, spot.X + 24, spot.Y + 17, 92, 50, e => (e.Text, e.Role, e.Tint) = (number, "label", "title"));
+                        yield return Make.Part(NextStage, "name-plate", spot.At, spot.X + 16, spot.Y + 17, 90, 50, e => (e.Text, e.Role, e.Tint) = (number, "label", "title"));
                 }
             if (_band == null || Team.Count == 0) yield break;
             foreach (var e in Band(Chosen)) yield return e;
