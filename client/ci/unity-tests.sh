@@ -19,14 +19,14 @@ mkdir -p Build/tests Library
 said=Library/suites.txt
 [ "$what" != tests ] || rm -f "$said"
 plan=() told=
-declare -A end_of=() words_of=() out_of=() last_log=()
+declare -A end_of=() words_of=() out_of=() last_log=() holds=() # holds: the assemblies of a call that several share
 # ended <suite> <kind> [words] [tests that were left out]. whole: it ran to its end, also when tests are red. without: all but some. short: its report does not hold all. open: what began is counted. cut, none: no more is known.
 ended() { end_of[$1]=$2 words_of[$1]=${3:-} out_of[$1]=${4:-0}; }
 tell() {
   [ -z "$told" ] && [ "${#plan[@]}" -gt 0 ] || return 0
   told=yes
   local name
-  for name in "${plan[@]}"; do printf '%s\t%s\t%s\t%s\t%s\n' "$name" "${end_of[$name]:-none}" "${words_of[$name]:-had no turn}" "${out_of[$name]:-0}" "$log/${last_log[$name]:-none}"; done > "$log/suites"
+  for name in "${plan[@]}"; do printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "${end_of[$name]:-none}" "${words_of[$name]:-had no turn}" "${out_of[$name]:-0}" "$log/${last_log[$name]:-none}" "${holds[$name]:-}"; done > "$log/suites"
   if [ "$what" = pictures ]; then
     [ -f "$said" ] || echo "unity: NOTHING is known of the tests before the pictures" > "$said"
     cat "$said"
@@ -34,9 +34,11 @@ tell() {
   python3 -I - "$log/suites" "$([ "$what" = pictures ] && echo pictures || echo unity)" <<'P' 2>&1 | python3 -I ci/redact.py > "$log/told" || red=1
 import re, sys, xml.etree.ElementTree as ET
 whole = passed = there = 0
-more, missing = False, []
+more, missing, shared = False, [], []
 rows = [line.rstrip("\n").split("\t") for line in open(sys.argv[1], encoding="utf-8")]
-for name, kind, words, out, log in rows:
+for name, kind, words, out, log, holds in rows:
+    # Of the calls for the pictures only those that did not finish: the others would be many lines of names.
+    if ";" in holds and (kind != "whole" or sys.argv[2] == "unity"): shared.append(f"{sys.argv[2]}: {name} is {holds.replace(';', ', ')}")
     if kind in ("whole", "without", "short"):
         try:
             root = ET.parse(log + ".xml").getroot()
@@ -54,7 +56,7 @@ for name, kind, words, out, log in rows:
         more = more or not known
         if kind == "open": words += f" {began} of its {known[-1] if known else 'unknown number of'} tests began"
     missing.append(f"{sys.argv[2]}: NOT to its end: {name}, {words}")
-print(f"{sys.argv[2]}: {whole} of {len(rows)} suites ran to their end, {passed} of {'more than ' if more else ''}{there} tests passed", *missing, sep="\n")
+print(f"{sys.argv[2]}: {whole} of {len(rows)} suites ran to their end, {passed} of {'more than ' if more else ''}{there} tests passed", *shared, *missing, sep="\n")
 P
   cat "$log/told"
   cat "$log/told" >> "$said"
@@ -309,7 +311,7 @@ if [ "$what" = pictures ]; then
     assembly=$(basename "$file" .asmdef)
     if [ "${#calls[@]}" = 0 ] || [ $((full + draws)) -gt 20 ]; then calls+=("$assembly") full=$draws; else calls[-1]+=";$assembly" full=$((full + draws)); fi
   done 3< "$log/assemblies"
-  for call in "${calls[@]}"; do plan+=("PlayMode-Pictures-$((${#plan[@]} + 1))"); done
+  for call in "${calls[@]}"; do name=PlayMode-Pictures-$((${#plan[@]} + 1)); plan+=("$name"); holds[$name]=$call; done
   screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   for call in "${calls[@]}"; do
     if late; then unmade+=(${call//;/ }); continue; fi
@@ -363,7 +365,7 @@ if [ "$what" = tests ]; then
     if [[ " $together " = *" $assembly "* ]]; then shared+="${shared:+;}$assembly"; else calls+=("$assembly"); fi
   done 3< "$log/assemblies"
   plan=(EditMode "${calls[@]/#/PlayMode-}")
-  [ -z "$shared" ] || { calls+=("$shared"); plan+=(PlayMode-Together); }
+  [ -z "$shared" ] || { calls+=("$shared"); plan+=(PlayMode-Together); holds[PlayMode-Together]=$shared; }
 fi
 # Unity takes in a pointer of Git LFS without a loud word, and then no screen has a picture.
 pointers=$(grep -rlaE --include='*.png' '^version https://git-lfs' Assets || true)

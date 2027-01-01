@@ -16,7 +16,7 @@ namespace Game.RoomScreens.Tests
     /// <summary>Who comes along when nobody chooses, on several phones that all decide for themselves.</summary>
     public sealed class RoomOfferTests
     {
-        private const string Attacker = "u01", Supporter = "u02", Breaker = "u04", Healer = "u05", Second = "u06";
+        private const string Attacker = "u01", Supporter = "u02", Breaker = "u04", Healer = "u05", Second = "u08";
 
         /// <summary>The items of the party that the balance is measured with (tools/balance).</summary>
         private static readonly Dictionary<string, string[]> Items = new Dictionary<string, string[]>
