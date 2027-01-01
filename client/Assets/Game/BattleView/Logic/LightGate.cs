@@ -80,7 +80,7 @@ namespace Game.BattleView
 
         public LightGate()
         {
-            for (var i = 0; i < Sheets; i++) (_shown[i], _wanted[i]) = (new LightMap(), new LightMap());
+            for (var i = 0; i < Sheets; i++) (_shown[i], _wanted[i]) = (new LightMap { HasShares = true }, new LightMap { HasShares = true });
         }
 
         /// <summary>How often somebody was held back since the beginning.</summary>
@@ -319,7 +319,10 @@ namespace Game.BattleView
         public float[] Adds { get; } = new float[LightGate.Places];
         public float[] Stays { get; } = new float[LightGate.Places];
 
-        /// <summary>The same with all light at its real share, also of what lies between the middles of the places.</summary>
+        /// <summary>Somebody asks for the real shares below. Only the gate does, and to find them is by far the most work, so whoever lays thin things leaves them out where this is not said.</summary>
+        public bool HasShares { get; set; }
+
+        /// <summary>The same with all light at its real share, also of what lies between the middles of the places. Only where <see cref="HasShares"/> is said.</summary>
         public float[] AllAdds { get; } = new float[LightGate.Places];
         public float[] AllStays { get; } = new float[LightGate.Places];
         internal bool IsEmpty { get; private set; }
