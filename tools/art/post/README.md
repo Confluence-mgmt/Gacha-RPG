@@ -11,6 +11,7 @@ tools/art/post/run.sh run <unit folder> --out <folder> --partial        pack alt
 tools/art/post/run.sh grid <large picture> --out <new folder>/still.png     read a large picture back into its pixels
 tools/art/post/run.sh compare --way "A=<pack>" --way "B=<pack>" --action skill --out <folder>     several ways beside each other
 tools/art/post/run.sh motion u01 --out <folder> [--parts <home of tools/motion>]                  the score sheets for the app, and their pictures
+tools/art/post/run.sh --cutouts [--write | --looked <name>]             nothing looks cut out and glued on (below)
 tools/art/post/run.sh --test                                            the tests
 ```
 
@@ -222,3 +223,14 @@ They were set with drawn clips only, `strike_right` (1%), `strike_least` and `tu
 5. `checks.py`, `sheet.py`, `review.py`, and `pack.py`: frames in rows, the highest first, each row as high as its first frame.
 
 A boss in 2 or 3 parts is 2 or 3 unit folders, each packed by itself, and one `parts.json` (ruling R21).
+
+## Nothing looks cut out and glued on (ruling R120, T-265)
+
+`cutouts.py` measures every picture the app can load, but for the folders named in `cutouts.json` with a reason: a light cut off straight, a light in steps, a line of light round a body, glowing seams in a fight
+ground, and in pictures of heroes solid places in the color of the old ground. After you changed or added a picture:
+
+1. Look at it on plain green, enlarged four times.
+2. `git lfs pull`, then `run.sh --cutouts --write`. It refuses to write down a fault.
+3. It names pale places of a hero that nobody has looked at? If each is an eye, metal or cloth: `run.sh --cutouts --looked figure_u01`. If not, repair the picture.
+
+`CutOutTests` in `client/Dotnet/Tests` is red as long as a picture is not in the book as it is now. It needs no Git LFS.

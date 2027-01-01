@@ -54,20 +54,17 @@ def graded(a, light=1., flat=0., around=.2, gray=0., tint=(1, 1, 1)):
     return a
 
 
-SEAMS, DARKS, WIDE = .33, .85, 14  # so much is left of what is lighter and of what is darker than the stone round it, and how far "round it" reaches, in pixels
+GRAIN, SEAMS, WIDE = .03, .22, 14  # the grain of the stone stays as it is; of what is lighter than that only so much is left; and how far "the stone round it" reaches, in pixels
 
 
 def quiet(a):
-    """The stones stay, the lines between them no longer glow: what stands out from its surroundings is pulled toward them (T-265). Figures are small and full of detail, so the field behind them is calm."""
+    """The stones stay sharp, the lines between them no longer glow (T-265). Figures are small and full of detail, so the field behind them is calm."""
     rest = soft(a, WIDE)
-    # without the glow itself, or its surroundings would keep the light of it
-    rest = soft(np.minimum(a, rest), WIDE)
+    rest = soft(np.minimum(a, rest), WIDE)  # once more without the glow itself, or its surroundings would keep the light of it
     d = a - rest
-    lum = (d * np.array([.2126, .7152, .0722], "f4")).sum(-1, keepdims=True)
-    warm = d[..., :1] - d[..., 2:]
-    share = np.where((lum > 0) | (warm > .05), SEAMS, DARKS)
-    share = floats(image(np.repeat(share.astype("f4"), 3, -1)).filter(ImageFilter.GaussianBlur(1)))
-    return np.clip(rest + d * share, 0, 1)
+    high = d.max(-1, keepdims=True)  # the strongest color decides for all three, so that gold stays gold
+    less = np.where(high > GRAIN, (GRAIN + (high - GRAIN) * SEAMS) / np.maximum(high, 1e-4), 1)
+    return np.clip(rest + np.where(d > 0, d * less, d), 0, 1)
 
 
 def over(below, above, x, y):

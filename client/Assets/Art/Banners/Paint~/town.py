@@ -59,6 +59,8 @@ HOUSE = SIGNS4[1]                       # the red roof with the blue flag, on it
 def rock(wide, turned=False):
     """A corner of the island of the wood: grass, a path, violet rock below. One hand painted it and the houses."""
     k = 1.5; r = cut(pink(raw('land_3')), [(x * k, y * k) for x, y in ((575, 850), (640, 792), (740, 768), (840, 762), (960, 772), (1060, 800), (1130, 850), (1080, 925), (1010, 1060), (900, 1082), (838, 1138), (780, 1092), (690, 1062), (610, 950))])
+    # a wisp of mist hung on the far corner: what is pale and blue there goes
+    a = np.asarray(r).copy(); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w]; c = a.astype(int); a[(x > w * .72) & (y < h * .30) & (c[..., 2] > c[..., 1] + 4) & (c[..., 2] > 60), 3] = 0; r = Image.fromarray(a)
     r = r.transpose(0) if turned else r
     return premul(r, (wide, round(r.height * wide / r.width)))
 
@@ -91,15 +93,15 @@ def onto(o, r, x, y, *what):
     for i in what: t.alpha_composite(i)
     t.putalpha(m); o.alpha_composite(t)
 
-def isle(house, wide, sinks, lamp, up=1.25, door=None, bushes=True):
+def isle(house, wide, sinks, lamp, up=1.25, door=None, bushes=True, left=(116, .27, 20)):
     """A house on a rock of its own. Nobody and nothing is pasted before it (T-265): its name says what it is. door: where the light of its window falls, as a share of the width."""
-    r = evening(rock(wide), 1.25); house = shade(house, up)
+    r = evening(rock(wide), 1.6); house = shade(house, up)
     w, h = max(wide, house.width) + 160, house.height + r.height + 160 - sinks; o = behind(w, h, lamp, .42); foot = 80 + house.height
     dark = fallen(w, h, w / 2, foot + 2, house.width * .56, 62, .95); fall = [dark]
     if door is not None: fall.append(light(w, h, door, (foot + 30) / h, .17, 62 / h, LAMP, .55))
     onto(o, r, (w - r.width) / 2, foot - sinks, *fall); put(o, house, (w - house.width) / 2, 80)
     if bushes:
-        for box, bw, x, y in (((1215, 180, 1330, 260), 116, .27, 20), ((90, 160, 250, 260), 124, .74, 22)):
+        for box, bw, x, y in (((1215, 180, 1330, 260), *left), ((90, 160, 250, 260), 124, .74, 22)):
             i = shade(bush(box, bw), 1.2); px, py = w * x - bw / 2, foot + y - i.height; s = fallen(w, h, w * x + 4, foot + y - 4, bw * .56, 20, .7); t = Image.new('RGBA', o.size); t.alpha_composite(s); t.putalpha(ImageChops.multiply(t.getchannel('A'), o.getchannel('A'))); o.alpha_composite(t); put(o, i, px, py)
     return o
 
@@ -114,11 +116,11 @@ HALL = [(566, 316), (590, 298), (612, 262), (628, 214), (626, 190), (634, 183), 
 
 def houses():
     save('town_forge', isle(bigger(cut(TOWN, GABLE), 1.75), 440, 70, '#FF7A1E', door=.47))
-    save('town_alchemist', isle(bigger(cut(TOWN, LONG), 1.45), 440, 78, '#B44BFF', 1.5, door=.60))
+    save('town_alchemist', isle(bigger(cut(TOWN, LONG), 1.32), 500, 128, '#B44BFF', 1.5, door=.60, left=(190, .30, 2)))
     r = cut(pink(raw('land_2')).crop((840, 730, 1580, 1270)), [(x * 1.5 - 840, y * 1.5 - 730) for x, y in RING]); r = premul(r, (400, round(r.height * 400 / r.width)))
-    save('town_arena', isle(evening(r, 1.35), 560, 150, '#FF4A3A', up=1, bushes=False))
+    save('town_arena', isle(evening(r, 1.5), 490, 140, '#FF4A3A', up=1, bushes=False))
     save('town_guild', isle(bigger(cut(TOWN, HALL), 1.65), 470, 72, '#FFC04A', door=.40))
-    t = trim(pink(raw('land_3'))); t = premul(t, (640, round(t.height * 640 / t.width))); w, h = 760, t.height + 100; o = behind(w, h, '#FF9A6A', .36); put(o, evening(t, 1.45), 60, 50); save('town_shrine', o)
+    t = trim(pink(raw('land_3'))); t = premul(t, (640, round(t.height * 640 / t.width))); w, h = 760, t.height + 100; o = behind(w, h, '#FF9A6A', .36); put(o, evening(t, 1.6), 60, 50); save('town_shrine', o)
 
 def save(n, i):
     # the light fades out by itself at three sides; below, the picture ends with the rock

@@ -53,13 +53,13 @@
       "shown": "whole"
     }
   },
-  "tool": "Paint~/cut.py takes the ground away, Paint~/frame.py puts all into the same frames; u01 is cut by client/Assets/Art/UiKit/Paint~/cut2b.py. No model paints here: a pixel only becomes clearer, or loses the light of the ground it stood on",
+  "tool": "Paint~/cut.py and, for u01, client/Assets/Art/UiKit/Paint~/cut2b.py took the ground away (T-215). Paint~/mend.py took out what was left of it between locks, in links and in torn cloth, and keeps the result in Paint~/alpha (T-265). Paint~/frame.py puts all into the same frames. No model paints here: a pixel only becomes clearer, or loses the light of the ground it stood on",
   "cut_out_with": [
     "isnet-anime of github.com/SkyTNT/anime-segmentation, Apache License 2.0, in the file that github.com/danielgatis/rembg (MIT) offers",
     "PyMatting 1.1.16 of github.com/pymatting/pymatting, MIT"
   ],
   "fire_of_u01": "art-src/units/menu/still/aura_fire, our own painted sheet with its own record",
-  "light_behind_the_others": "by code, in the color of the element",
+  "light_behind_the_others": "by code, one quiet light for each in the color of the element, with grain (T-265)",
   "nobody": "the four pictures of a hero who is not painted yet: a shadow, drawn by code, Paint~/nobody.py",
   "date": "2026-12-28",
   "cost_usd": 0,

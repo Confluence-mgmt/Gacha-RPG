@@ -446,19 +446,19 @@
    "halo": -0.086
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_alchemist.png": {
-   "sha256": "385089e5b65f1f626545ff762655e67063d398347971557ebbcba1e1d13c01ba",
+   "sha256": "eda4c2bb1161492e3dfe1b993e1138aac792ee5feb90e1b2273517e28d396b1e",
    "edge": 0.005,
    "rings": 0.006,
    "halo": 0.004
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_arena.png": {
-   "sha256": "04035288524e6572eed7db54ba69ea5b15c81590ba81cce38091288716cca0e0",
+   "sha256": "1e38cbd776bab34d4a29345e62dc8a7939021a3547f90cdf0745a0d41897e728",
    "edge": 0.005,
-   "rings": 0.01,
+   "rings": 0.009,
    "halo": 0.008
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_forge.png": {
-   "sha256": "0a1023c840e3bbb6c334804b68cd4a9526c9b63afb8cc8b50d701ea018bc9b33",
+   "sha256": "4d6a57010873a1f0feed8d2684ee3af9c6e2f646dab46c7fcd6378177e352cb2",
    "edge": 0.005,
    "rings": 0.006,
    "halo": 0.012
@@ -470,13 +470,13 @@
    "sha256": "acfa4e9fa1d9a7d7d161cf14c443a5bd463150b87a089c052f18a36ea37e2dc0"
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_guild.png": {
-   "sha256": "1102f70b7e88dc9728e2dba15af6c52bb44be90826f8ceab24c42c8e6a80ef58",
+   "sha256": "819af18e519f946856aba681c5de84e8d7dc18b156e36376615895e7b59ef237",
    "edge": 0.005,
    "rings": 0.007,
    "halo": 0.012
   },
   "Art/Banners/Resources/Looks/Plain/Pictures/town_shrine.png": {
-   "sha256": "867333fc7ac34091f1e5e5c9195a8d892daed2a25af62505ca600303ccf0b2c4",
+   "sha256": "e24b94489ee935da256063541d2cba11dbdff7c0a400fcc9074088d0ea860969",
    "edge": 0.005,
    "rings": 0.008,
    "halo": 0.0
@@ -753,11 +753,11 @@
    "sha256": "bcd0b64c2497b63670f4831c2ee1d470faf404045020814428aebe5db1aa4fea"
   },
   "Art/Places/Resources/Places/day_ground.png": {
-   "sha256": "23bede2269ec0fe6009915a83c78e50ab37a5334aac178c77db18dcedd9ca030",
+   "sha256": "df16d0bb29817048938d6bf134f15801acb331a2366d99c0f54c808cc48975cf",
    "edge": 0.695,
    "rings": 0.0,
    "halo": 0.0,
-   "seams": 0.021
+   "seams": 0.023
   },
   "Art/Places/Resources/Places/day_middle.png": {
    "sha256": "d5ae954f2a2cdb37fff05447727e608b15150b7ff3612f67d456b5e2d047d51d",
@@ -769,11 +769,11 @@
    "sha256": "c035f40c0fb502af10ae4a13eca1de201caa93d51249327b29843d84fc2870b0"
   },
   "Art/Places/Resources/Places/dusk_ground.png": {
-   "sha256": "024c690c86a58c2e5224d0d00f3bd983e5471ce6d9e6c237a08fb5dfaafc86a7",
+   "sha256": "800ace2452c7312020da67ef3a97792b6cc0d955999bc314856472a574bacfd9",
    "edge": 1.0,
    "rings": 0.0,
    "halo": 0.0,
-   "seams": 0.057
+   "seams": 0.046
   },
   "Art/Places/Resources/Places/dusk_middle.png": {
    "sha256": "8bf1e420bc1a7c8b2ed1ae81990bcad94c30950c22462411bed3a59772a9eba8",
