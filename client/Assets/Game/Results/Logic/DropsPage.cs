@@ -19,7 +19,7 @@ namespace Game.Results
         public static Func<bool>? Calm { get; set; }
         public static Func<bool>? Still { get; set; }
 
-        private const int Row = 5;
+        internal const int Row = 5;
         private const float Step = 184, Tile = 168, OwnAt = 520, LuckAt = 1168;
         private const string Scene = "Show";
 

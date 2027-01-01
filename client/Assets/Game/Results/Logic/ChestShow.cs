@@ -55,7 +55,7 @@ namespace Game.Results
         /// <summary>One thing flies so long after the other, and so long it flies.</summary>
         public const float FlyEachMs = 50, FlyMs = 400;
 
-        private const float Fall = 250, ChestSize = 136;
+        private const float Fall = 250, FallLower = 110, ChestSize = 136;
         private const float RestMs = 180, WaveMs = 40, WaveMost = 280; // from the last landing to the first lid, from lid to lid
         private const float DuckMs = 170, TrembleMs = 520, RareMs = 620, RareEachMs = 120;
         private const float ShownMs = 190, RareShownMs = 300, RollMs = 200, LightMs = 340, RareLightMs = 900;
@@ -209,7 +209,7 @@ namespace Game.Results
             if (since < FallMs)
             {
                 var way = since / FallMs; // as everything falls: slow, then fast
-                up = Fall * (1 - way * way);
+                up = c.Fall * (1 - way * way);
                 if (!_still) (wide, tall) = (1 - .08f * way, 1 + .13f * way);
             }
             else if (!_still) Land(since - FallMs, ref wide, ref tall, ref up);
@@ -240,8 +240,8 @@ namespace Game.Results
             float size = ChestSize * (1 - .35f * goes), foot = c.Stands.Bottom - 12;
             c.Body.Box = new Box(c.Stands.MiddleX + side - size * wide / 2, foot - up - size * tall, size * wide, size * tall);
             c.Body.Turn = turn;
-            c.Body.Alpha = Share(since, 50) * (1 - goes);
-            var near = 1 - .75f * up / Fall;
+            c.Body.Alpha = Share(since, c.Fall < Fall ? 90 : 50) * (1 - goes);
+            var near = 1 - .75f * up / c.Fall;
             c.Shadow.Box = new Box(c.Stands.MiddleX - 66 * near * wide, foot - 22, 132 * near * wide, 30);
             c.Shadow.Alpha = .75f * near * near * (1 - goes);
             Show(c, open - (c.IsRare ? 130 : 30));
@@ -277,7 +277,7 @@ namespace Game.Results
             {
                 float x = c.Stands.MiddleX, y = c.Stands.MiddleY;
                 spot.Box = new Box(x + (box.X - x) * size, y + (box.Y - y) * size + (isThing ? rises : 0), box.Width * size, box.Height * size);
-                spot.Alpha = Share(since, 70);
+                spot.Alpha = Share(since, 30);
             }
         }
 
@@ -348,6 +348,7 @@ namespace Game.Results
             {
                 (Id, Place, Thing, Stands, IsRare) = (id, place, what.Thing, what.Card, what.IsRare);
                 FallsAt = FirstMs + place * EachMs;
+                Fall = place < DropsPage.Row ? ChestShow.Fall : FallLower; // not through those that stand above it
                 ChestSpot New(string name, string picture, string tint, bool isLight = false) => new ChestSpot(id + name, picture, tint) { IsLight = isLight };
                 Shadow = New("/Shadow", "chest_glow", "shade");
                 Rays = New("/Rays", "burst", "chosen", true);
@@ -366,6 +367,7 @@ namespace Game.Results
             public Box Stands { get; }
             public bool IsRare { get; }
             public float FallsAt { get; }
+            public float Fall { get; }
             public float OpensAt { get; set; }
             public ChestSpot Shadow { get; }
             public ChestSpot Rays { get; }
