@@ -40,6 +40,7 @@ namespace Game.MenuPages
         {
             ("flashes", s => s.ReducedFlashes, (s, v) => s.ReducedFlashes = v),
             ("shake", s => s.ReducedShake, (s, v) => s.ReducedShake = v),
+            ("vibration", s => s.Vibration, (s, v) => s.Vibration = v),
             ("shapes", s => s.ElementShapes, (s, v) => s.ElementShapes = v),
             ("battery", s => s.BatterySaver, (s, v) => s.BatterySaver = v),
         };

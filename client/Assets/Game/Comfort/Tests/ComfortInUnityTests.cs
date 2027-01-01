@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.IO;
+using Game.App;
+using Game.Comfort.InFight;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -46,6 +48,46 @@ namespace Game.Comfort.Tests
             var end = Time.realtimeSinceStartup + 10;
             while (!File.Exists(_file) && Time.realtimeSinceStartup < end) yield return null;
             Assert.IsTrue(new ComfortSettings(_file, Debug.LogWarning).ReducedShake);
+        }
+
+        /// <summary>What dotnet cannot see: whether Unity has each shader by the name in the list, and turns each word on.</summary>
+        [Test]
+        public void EveryShaderOfTheListIsThere()
+        {
+            foreach (var item in WarmUpList.All)
+            {
+                var shader = WarmUp.ShaderOf(item);
+                Assert.IsTrue(shader != null, item.Shader);
+                var material = new Material(shader);
+                try
+                {
+                    foreach (var word in item.Words)
+                    {
+                        material.EnableKeyword(word);
+                        Assert.IsTrue(material.IsKeywordEnabled(word), item.Shader + " " + word);
+                    }
+                }
+                finally { UnityEngine.Object.Destroy(material); }
+            }
+        }
+
+        /// <summary>All of it is drawn, one in each picture, and nothing of it stays behind.</summary>
+        [UnityTest]
+        public IEnumerator WarmsUpAndClearsAway()
+        {
+            var frame = new GameObject("Frame").AddComponent<SceneFrame>();
+            try
+            {
+                yield return null;
+                var warm = frame.gameObject.AddComponent<WarmUp>();
+                warm.Begin(frame, new[] { "nobody" });
+                for (var i = 0; i < WarmUpList.All.Count + 5 && !warm.IsDone; i++) yield return null;
+                Assert.IsTrue(warm.IsDone);
+                Assert.AreEqual(WarmUpList.All.Count, warm.Drawn);
+                yield return null;
+                foreach (var left in frame.GetComponentsInChildren<Transform>(true)) Assert.AreNotEqual("Warm up", left.name);
+            }
+            finally { UnityEngine.Object.Destroy(frame.gameObject); }
         }
     }
 }

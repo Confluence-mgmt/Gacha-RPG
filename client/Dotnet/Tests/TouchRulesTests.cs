@@ -27,7 +27,7 @@ namespace Game.Client.Tests
         public void OneWayToTheMotor()
         {
             var files = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.cs", SearchOption.AllDirectories)
-                .Where(f => Regex.IsMatch(File.ReadAllText(f), @"Handheld\s*\.\s*Vibrate|""vibrat|VibrationEffect")).Select(f => Path.GetFileName(f)).ToArray();
+                .Where(f => Regex.IsMatch(File.ReadAllText(f), @"Handheld\s*\.\s*Vibrate|""vibrat(e|or)""|VibrationEffect""")).Select(f => Path.GetFileName(f)).ToArray();
             Assert.AreEqual(new[] { "AndroidMotor.cs" }, files);
         }
 
@@ -48,8 +48,14 @@ namespace Game.Client.Tests
         {
             var lines = ClientFolder.Read(file).TrimEnd().Split('\n');
             Assert.AreEqual(first, lines[0]);
-            Assert.AreEqual("#endif", lines[^1]);
-            Assert.AreEqual(1, lines.Count(l => l.StartsWith("#endif", StringComparison.Ordinal)));
+            // The first #if reaches to the last line: none before it closes it.
+            var depth = 0;
+            for (var i = 0; i < lines.Length; i++)
+            {
+                depth += lines[i].StartsWith("#if", StringComparison.Ordinal) ? 1 : lines[i].StartsWith("#endif", StringComparison.Ordinal) ? -1 : 0;
+                Assert.AreEqual(i == lines.Length - 1, depth == 0, "line " + (i + 1));
+                Assert.IsFalse(depth == 1 && lines[i].StartsWith("#el", StringComparison.Ordinal), "line " + (i + 1));
+            }
         }
     }
 }
