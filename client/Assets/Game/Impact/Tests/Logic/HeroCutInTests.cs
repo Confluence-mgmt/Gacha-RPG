@@ -21,7 +21,7 @@ namespace Game.Impact.Tests
         public void EveryHeroHasACutIn([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
         {
             var book = Paintings.Of(unit);
-            foreach (var level in Levels) Assert.AreEqual(unit != "u01" || level == ActionSlot.Arts, book.Of(level) != null, $"{unit} {level}");
+            foreach (var level in Levels) Assert.AreEqual(unit != "u01" || level != ActionSlot.SuperArts, book.Of(level) != null, $"{unit} {level}");
             var record = JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, $"client/Assets/Art/Units/{unit}/asset.json")));
             Assert.IsNotNull(record["showcases"], "law 8: where it comes from");
             foreach (var file in book.Files) StringAssert.Contains(file, record["showcases"]!["where"]!.ToString());
@@ -232,7 +232,7 @@ namespace Game.Impact.Tests
             var hers = Paintings.Of("u01").Of(ActionSlot.Arts)!;
             Assert.AreEqual((1f, .485f, .19f), (hers.Near, hers.FaceX, hers.FaceY));
             Assert.IsTrue(hers.Sign == null && hers.Aura == null);
-            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, Paintings.Of("u01").Files);
+            CollectionAssert.AreEqual(new[] { "showcase_arts_figure" }, hers.All.Select(l => l.File));
         }
 
         [TestCase("\"near\":9", "from 0.5 to 2.5")]
