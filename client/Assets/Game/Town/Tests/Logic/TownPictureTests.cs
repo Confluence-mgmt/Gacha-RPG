@@ -18,11 +18,11 @@ namespace Game.Town.Tests
         /// <summary>The middle of the house and of its name, left to right and as a share of the height in thousandths.</summary>
         internal static readonly (string Place, int Part, float X, int Y, float NameX, int NameY)[] Table =
         {
-            ("Forge", 0, 390, 285, 390, 418),
-            ("Alchemist", 0, 290, 605, 290, 747),
-            ("Arena", 0, 866, 355, 866, 455),
-            ("Guild", 0, 745, 796, 745, 947),
-            ("Shrine", 1, 600, 375, 600, 545),
+            ("Forge", 0, 390, 278, 390, 440),
+            ("Alchemist", 0, 290, 592, 290, 738),
+            ("Arena", 0, 866, 347, 866, 445),
+            ("Guild", 0, 745, 776, 745, 936),
+            ("Shrine", 1, 540, 452, 540, 635),
         };
 
         [Test]
@@ -123,7 +123,7 @@ namespace Game.Town.Tests
                 using var menu = Open(glass);
                 foreach (var part in new[] { 0, 1 })
                 {
-                    Assert.AreEqual("off", menu.Pieces.First().Tint, name + ": the painted town is scenery and darker");
+                    Assert.AreEqual(part == 0 ? "off" : "faded", menu.Pieces.First().Tint, name + ": the painted town is scenery and darker");
                     foreach (var row in Table.Where(r => r.Part == part))
                     {
                         var (house, plate) = (menu.Place("House/" + row.Place), menu.Place("Name/" + row.Place));

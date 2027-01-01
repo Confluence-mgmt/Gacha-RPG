@@ -35,11 +35,11 @@ namespace Game.Town
         /// </summary>
         private static readonly House[] Houses =
         {
-            new House(TownPlaces.Forge, TextIds.Forge, "town_forge", 0, 390, 690, 620, 530, 390, 1000),
-            new House(TownPlaces.Alchemist, TextIds.Alchemist, "town_alchemist", 0, 290, 1295, 590, 467, 290, 1574),
-            new House("Arena", TextIds.Arena, "town_arena", 0, 866, 820, 430, 290, 866, 1010),
-            new House("Guild", TextIds.GuildHouse, "town_guild", 0, 745, 1640, 620, 522, 745, 1946),
-            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 600, 860, 740, 566, 600, 1188),
+            new House(TownPlaces.Forge, TextIds.Forge, "town_forge", 0, 390, 670, 620, 530, 390, 978),
+            new House(TownPlaces.Alchemist, TextIds.Alchemist, "town_alchemist", 0, 290, 1268, 590, 467, 290, 1545),
+            new House("Arena", TextIds.Arena, "town_arena", 0, 866, 800, 430, 290, 866, 988),
+            new House("Guild", TextIds.GuildHouse, "town_guild", 0, 745, 1618, 620, 522, 745, 1922),
+            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 540, 1000, 800, 612, 540, 1350),
         };
 
         private const float NameWide = 320, NameHigh = 70;
@@ -52,7 +52,7 @@ namespace Game.Town
         private float _time;
 
         /// <summary>Where the picture of the town begins and where the tabs do, as drawn.</summary>
-        private const float Top = Placing.DrawnAbove, End = 2044, ArrowY = 1200;
+        private const float Top = Placing.DrawnAbove, End = 2044, ArrowY = 1180;
 
         private readonly TownWaits _waits;
         private readonly SideWay _side = new SideWay();
@@ -92,9 +92,9 @@ namespace Game.Town
 
         private IEnumerable<Element> Part(int part, float aside, bool walks)
         {
-            // Scenery: high up and half as bright, so that the houses before it are what one sees first.
+            // Scenery: high up and half as bright, so that the houses before it are what one sees first. The second part has hardly any houses in it, and stays brighter.
             // Wider than the glass, so that a tablet sees more of it and no edge shows while the parts slide.
-            yield return Make.Part("Ground/" + part, "art", "tall", -270 + aside, GroundAt, 1620, 2140 - GroundAt, e => (e.Art, e.Form, e.Tint, e.Held) = (part == 0 ? "town_ground1" : "town_ground2", "cover", "off", true));
+            yield return Make.Part("Ground/" + part, "art", "tall", -270 + aside, GroundAt, 1620, 2140 - GroundAt, e => (e.Art, e.Form, e.Tint, e.Held) = (part == 0 ? "town_ground1" : "town_ground2", "cover", part == 0 ? "off" : "faded", true));
             foreach (var house in Houses.Where(h => h.Part == part))
             {
                 if (!(MenuPlaces.Find(house.Place) is { } place)) continue;
@@ -122,7 +122,7 @@ namespace Game.Town
                 (e.Form, e.Art, e.Value, e.Swipe, e.Still) = ("picture", house.Art, Hangs, Side, walks);
                 // The air round it takes no tap, and its name does.
                 var (left, right) = (Math.Min(-wide * .34f, house.NameX - house.X - NameWide / 2), Math.Max(wide * .34f, house.NameX - house.X + NameWide / 2));
-                var foot = (house.NameY - house.Y) * Share + NameHigh / 2 + Far;
+                var foot = (house.NameY - house.Y) * Share + NameHigh / 2 + 3 * Far;
                 e.HitNumbers = new[] { house.X + aside + left, e.Numbers[1] + high * .2f, right - left, foot + high * .3f };
                 Desk.Sign(e, place);
                 e.Mark = null; // it stands on the name

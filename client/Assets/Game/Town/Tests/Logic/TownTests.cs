@@ -80,7 +80,7 @@ namespace Game.Town.Tests
             Assert.IsTrue(menu.Tap("After"));
             menu.Pass(60);
             Assert.That(menu.Place("House/Forge").X, Is.LessThan(forgeAt), "it goes out at the left");
-            Assert.That(menu.Place("House/Shrine").X, Is.GreaterThan(815), "and the next one comes from the right");
+            Assert.That(menu.Place("House/Shrine").X, Is.GreaterThan(250), "its place is 140, and the next one comes from the right");
             menu.Pass(1000);
             Assert.IsFalse(menu.Has("House/Forge"));
             Assert.IsFalse(menu.Has("After"));
