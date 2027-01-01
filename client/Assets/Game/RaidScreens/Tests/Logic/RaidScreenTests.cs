@@ -155,11 +155,14 @@ namespace Game.RaidScreens.Tests
         {
             Go();
             Tap("Start");
-            Assert.AreEqual(PaperMenu.Words.Text("raid.dear", ("energy", 12)), _menu.Part("Level/4/Dear").Text);
+            Assert.AreEqual(PaperMenu.Words.Text("raid.dear", ("energy", 12), ("cost", 20)), _menu.Part("Level/4/Dear").Text);
             Assert.AreEqual("off", _menu.Part("Go/4").Tint);
             Assert.AreEqual(PaperMenu.Words.Text("raid.hardest"), _menu.Part("Level/4").Flag);
             Assert.AreEqual("4,000", _menu.Part("Level/4/Count/0").Text);
             Assert.AreEqual("5", _menu.Part("Level/4/Count/1").Text);
+            Tap("Join");
+            Assert.IsInstanceOf<JoinPage>(_menu.Desk.Page, "nobody stands before a closed door: to join costs nothing");
+            Tap("Back");
             Tap("Go/4");
             Assert.AreEqual("raid_" + _raid.Info.Levels[4].Raid, _menu.Desk.Page!.With);
         }
@@ -255,7 +258,7 @@ namespace Game.RaidScreens.Tests
                 Assert.IsTrue(PaperMenu.Words.HasText("raid.rule." + rule), "no words for " + rule);
                 Assert.AreNotEqual(rule, _menu.Part("Rule/" + rule).Text);
             }
-            StringAssert.Contains(Stages.Cost(_menu.Desk, Stages.Row(_menu.Desk, "raid_" + _raid.Info.Levels[4].Raid)!).ToString(), _menu.Part("Level/4").Text3);
+            StringAssert.Contains(Stages.Cost(_menu.Desk, Stages.Row(_menu.Desk, "raid_" + _raid.Info.Levels[4].Raid)!).ToString(), _menu.Part("Level/4/Dear").Text);
             Tap("Level/4");
             Assert.IsInstanceOf<OpenPage>(_menu.Desk.Page);
             Assert.AreEqual("raid_" + _raid.Info.Levels[4].Raid, _menu.Desk.Page!.With);

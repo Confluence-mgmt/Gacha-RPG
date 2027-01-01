@@ -63,7 +63,7 @@ namespace Game.RaidScreens
                 {
                     var stage = Stages.Row(Desk, RoomPlaces.StageOf(Desk, level.Raid));
                     (e.Form, e.Text, e.Tag, e.Max) = ("no-goals", words.Text(TextIds.Level, ("level", number)), "", number);
-                    e.Text3 = stage == null ? "" : words.Text(TextIds.Energy, ("energy", Stages.Cost(Desk, stage)));
+                    e.Text3 = stage == null || Stages.Cost(Desk, stage) > Desk.Player.EnergyAt(Desk.Now).Points ? "" : words.Text(TextIds.Energy, ("energy", Stages.Cost(Desk, stage)));
                     if (number == _info.Levels.Length) (e.Tint, e.Flag, e.FlagTint) = ("danger", words.Text(TextIds.Hardest), "danger");
                     if (stage == null) e.Tint = "off";
                 });
@@ -79,15 +79,24 @@ namespace Game.RaidScreens
                 var dear = row != null && Stages.Cost(Desk, row) > Desk.Player.EnergyAt(Desk.Now).Points;
                 yield return Make.Part("Go/" + i, "icon-button", "list", 912, y + 22, 126, 124, e =>
                 {
-                    (e.Icon, e.Text, e.Tint) = ("raid", words.Text(TextIds.Go), row == null || dear ? "off" : number == _info.Levels.Length ? "danger" : "support");
+                    (e.Icon, e.Text, e.Tint) = ("blade", words.Text(TextIds.Go), row == null || dear ? "off" : number == _info.Levels.Length ? "danger" : "support");
                 });
-                if (dear) yield return Make.Text(Level + i + "/Dear", "list", 690, y + 96, 208, 48, words.Text(TextIds.Dear, ("energy", Desk.Player.EnergyAt(Desk.Now).Points)), "low", "right");
+                if (dear) yield return Make.Text(Level + i + "/Dear", "list", 650, y + 168, 386, 48, words.Text(TextIds.Dear, ("energy", Desk.Player.EnergyAt(Desk.Now).Points), ("cost", Stages.Cost(Desk, row!))), "low", "right");
             }
+            // Whoever has too little for the easiest one is not at an end: to join somebody costs nothing.
+            if (_info.Levels.Select(l => Stages.Row(Desk, RoomPlaces.StageOf(Desk, l.Raid))).Any(s => s != null && Stages.Cost(Desk, s) > Desk.Player.EnergyAt(Desk.Now).Points))
+                yield return Make.Part("Join", "second-button", "over", 553, 1878, 482, 149, e => (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.Join), words.Text(TextIds.JoinAbout)));
             yield return Make.Room("End", "list", y, 180); // the last one clears Back
         }
 
         public override void Tapped(string id)
         {
+            if (id == "Join" && _info.Refused == null)
+            {
+                Desk.Go(RoomPlaces.Join);
+                return;
+            }
+            if (id == "Join") id = Level + "0"; // the same no as for a level
             if (!id.StartsWith(Level, StringComparison.Ordinal) && !id.StartsWith("Go/", StringComparison.Ordinal)) return;
             if (_info.Refused is { } why)
             {

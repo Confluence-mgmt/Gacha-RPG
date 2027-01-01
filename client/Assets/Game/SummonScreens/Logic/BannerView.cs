@@ -91,9 +91,9 @@ namespace Game.SummonScreens
                 ("count", Written.Number(things ? player.Items.Count : player.Units.Count)), ("places", Written.Number(things ? player.Box.ItemPlaces : player.Box.UnitPlaces))), "label");
             yield return Make.Text("Held", "bottom", 650, 1514, 400, 54, words.Text(TextIds.Held, ("count", Written.Number(player.Crystals))), "label", "right");
 
-            // One tray for all that is counted here. At its left the same pulls for money have their place, when there are some.
+            // One tray for all that is counted here. At its left the same pulls for money have their place. Without any the way to the sure one is there, as a bar.
             var offers = Ready && Beside is { } beside ? beside.Parts(Desk, _page!).ToArray() : Array.Empty<Element>();
-            yield return Make.Part("Tray", "art", "bottom", offers.Length > 0 ? 16 : 530, 1578, offers.Length > 0 ? 1048 : 534, 168, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", "well"));
+            yield return Make.Part("Tray", "art", "bottom", 16, 1578, 1048, 168, e => (e.Art, e.Form, e.Tint) = ("pill", "plate", "well"));
             // The counter to the sure one, at the place of the counter for the exchange. With a free choice it is that one.
             var choice = _info.Choice;
             var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
@@ -103,6 +103,7 @@ namespace Game.SummonScreens
                     (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choice : TextIds.Counter, ("count", end)), "number");
                     if (choice.Ready) (e.Tint, e.Mark) = ("heal", "!");
                 });
+            if (end > 0 && offers.Length == 0) yield return Make.Part("Counter/Bar", "progress-bar", "bottom", 48, 1644, 472, 36, e => (e.Value, e.Tint) = (Math.Min(1, (float)now / end), choice.Ready ? "heal" : "gold"));
             yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
             yield return Make.Text("Free", "bottom", 800, 1662, 250, 50, words.Text(TextIds.Free, ("count", Written.Number(player.CrystalsFree))), "label", "right");
 
@@ -392,9 +393,10 @@ namespace Game.SummonScreens
             var lines = poster && there ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
             // It rises softly out of the page, so nothing cuts him.
             yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1090, Wide, Bottom - 1090, e => e.Art = "ground_fade");
+            yield return Make.Part(slot + "Band/Words", "art", "bottom", (poster ? 40 : 3000) + aside, 1216, 1000, 84 + 48 * Math.Max(1, lines.Length) + 14, e => (e.Art, e.Tint) = ("band", "shade"));
             yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) : null, "title", "center");
             for (var i = 0; i < 4; i++)
-                yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");
+                yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, "label", "center");
             // Who plays is as in the fight, so nothing has to be said. A painting says what it is.
             yield return Make.Text(slot + "Note", "top", 40 + aside, 680, 620, 44, moves != null && there && !StageFigures.Has(moves.Unit.Id) ? words.Text(TextIds.Note) : null, "small");
         }

@@ -4,7 +4,7 @@
   "raid.cores": "Raid Cores {count}",
   "raid.crystals": "Crystals this week {count}/{most}",
   "raid.crystals_about": "They come with full wins, at every level.",
-  "raid.dear": "You have {energy}",
+  "raid.dear": "Energy {energy}/{cost}",
   "raid.damage": "Highest damage",
   "raid.ends": "{left} full wins left. Next boss in {time}",
   "raid.energy": "Energy {energy}",

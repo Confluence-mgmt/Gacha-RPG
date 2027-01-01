@@ -53,7 +53,7 @@
   "summon.chances": "Chances",
   "summon.pulls": "Your summons",
   "summon.next_one": "Your next summon, number {count}",
-  "summon.last_of_many": "Number {count} of {count}, if none before it was {tier}",
+  "summon.last_of_many": "The last of {count}, if none of them was {tier} yet",
   "summon.from_pull": "Everybody, from summon {count} on",
   "summon.from_pull_last": "The same as the last of {count}",
   "summon.after_promise": "These hold again after your promised {name}:",
