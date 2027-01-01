@@ -23,10 +23,25 @@
     8.001
    ],
    "crumbs": 0,
-   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "aside": "said in the brief",
    "grid": [
     "the figure is 112 px high from sole to the top of the head, the still 103. Does it crouch or bend, or did it grow or shrink?",
     "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
+   ]
+  },
+  "throw": {
+   "from": "art-src/units/u08/still/motion_throw/level-0-1/generated.png",
+   "sha256": "3ef1de97bb41a6d52c2d5a30dad0ff6bedfba02d516038ecc3661e30b53fa126",
+   "file_sha256": "946f2c396103c5fed3263c06037d78682dfd4cd2d9d95b475784ca8eee790f28",
+   "cell": [
+    8.004,
+    8.0
+   ],
+   "crumbs": 0,
+   "aside": "by what touches the ground: LOOK, a weapon on the ground counts too, then say x in the brief",
+   "grid": [
+    "the figure is 134 px high from sole to the top of the head, the still 103. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 3 px below the ground line and were moved onto it. For a leap: --lift"
    ]
   }
  }
