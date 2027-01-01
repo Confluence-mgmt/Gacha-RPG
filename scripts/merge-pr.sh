@@ -8,7 +8,7 @@ set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
 [ $# = 2 ] || die 2 "usage: scripts/merge-pr.sh <number> <approved commit>"
-n=$1; need git gh; need_new_git
+n=$1; need git gh python3; need_new_git
 cd "$(git rev-parse --show-toplevel)"
 find_repo; fetch_all; approved=$(approved_commit "$2")
 
@@ -48,7 +48,7 @@ for _ in 1 2 3 4; do
   git merge-base --is-ancestor "$merged" "origin/$MAIN" 2>/dev/null || die 3 "GitHub says merged, but ${merged:0:9} is not on $MAIN. Look before you go on."
   if [ -n "$(git diff --name-only "$head" "$merged" | grep -vE "$NOTES" || true)" ]; then
     say "something else reached $MAIN in the last second. Waiting for the check of $MAIN itself."
-    wait_check "$merged" || die 1 "#$n is on $MAIN, but the check of $MAIN is not green ($STATE). Repairing $MAIN is the first job now."
+    wait_check "$merged" --main || die 1 "#$n is on $MAIN, but the check of $MAIN is not green ($STATE). Repairing $MAIN is the first job now."
   fi
   say "done. #$n is on $MAIN as ${merged:0:9}. Its files:"
   git diff --name-only "$merged^1" "$merged" | sed 's/^/  /'

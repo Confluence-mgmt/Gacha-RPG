@@ -8,7 +8,7 @@ One orchestrator plans, has reviewed and merges. You have one ticket. This page 
 
 **Builders**
 - Only your branch, from the newest `origin/main`; join main again before the last push. Test first, red, then the smallest code. Never weaken, skip or quarantine a test. At least 10 breaks of your own.
-- A draft pull request against main (`gh api`, REST only). `bash scripts/ci.sh` at the end, until green on the final commit: a save starts no check. Do not merge.
+- A draft pull request against main (`gh api`, REST only). The tests near the change are green on the final commit. Risky work (the list in `AGENTS.md`) also `bash scripts/ci.sh` until green: a save starts no check. Do not merge.
 - In `client/`: no NUnit attribute newer than Unity's NUnit 3.5; check each Unity call against the version in `client/ProjectSettings/ProjectVersion.txt`.
 - Commits end with the two lines from your brief, the pull request with its footer. No name of a model anywhere.
 - Report, at most 12 lines: full commit, link, each "Done when" with its test, breaks, what you decided, files outside "Owns", what the next ticket must know, what is open, what only Unity or a phone can show.

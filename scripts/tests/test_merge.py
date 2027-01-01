@@ -7,8 +7,18 @@ NEW = (ROOT / ".github/workflows/check.yml").read_text()
 OLD = "on:\n  push:\n    branches: ['**']\n"  # what branches had before T-256: each push starts a check by itself
 NAME = "check"
 
-# The pretend GitHub. Its memory is a file: pulls, runs (one list for each commit), asked, and how a check ends that is asked for.
-GH = r'''#!%s
+PARTS = ["part " + one for one in re.search(r"        part: \[(.+)\]", NEW).group(1).split(", ")]
+
+
+def check(ends="success", parts=PARTS, last="success", run="success", **but):
+    """A run of check.yml: how its parts end, all but those that are named, and how the last job and the whole run ended. None: not yet."""
+    but = {name.replace("_", "-"): end for name, end in but.items()}
+    return {"run": run, "jobs": [[name, but.get(name[5:], ends)] for name in parts] + [[NAME, last]]}
+
+
+# The pretend GitHub. Its memory is a file: pulls, runs (one for each commit), asked, and how a check ends that is asked for: "red_with" names
+# files, and a commit that holds all of them is red. "late" is how many looks the last job of a run stays in the queue.
+GH = r'''#!%s -IS
 import json, os, re, subprocess, sys
 home, args = os.environ["HOME_OF_TEST"], sys.argv[1:]
 mem = json.load(open(home + "/github.json"))
@@ -22,10 +32,18 @@ while at:
     elif one == "--jq": jq = at.pop(0)
     elif one != "--paginate": path = one
 path = path.replace("repos/nobody/nothing/", "")
-def run(ends, name="%s"): return {"id": 7, "name": name, "status": "completed" if ends else "queued", "conclusion": ends or None}
+def has(sha, file): return subprocess.run(["git", "-C", home + "/origin", "cat-file", "-e", sha + ":" + file], capture_output=True).returncode == 0
+def jobs(sha):
+    return [{"id": 100 + i, "name": name, "head_sha": sha, "status": "completed" if end else "queued", "conclusion": end}
+            for i, (name, end) in enumerate(mem["runs"].get(sha, {"jobs": []})["jobs"])]
+def run(sha):
+    it = mem["runs"].get(sha)
+    if not it: return []
+    return [{"id": sha, "head_sha": sha, "path": ".github/workflows/check.yml", "event": "workflow_dispatch", "run_attempt": 1, "conclusion": it["run"],
+             "status": "completed" if it["run"] else "in_progress", "repository": {"full_name": "nobody/nothing"}, "head_repository": {"full_name": "nobody/nothing"}}]
 def pull(n):
     p = mem["pulls"][n]
-    return {"state": "open", "merged": False, "draft": p.get("draft", False), "number": int(n), "base": {"ref": "main"},
+    return {"state": p.get("state", "open"), "merged": False, "draft": p.get("draft", False), "number": int(n), "base": {"ref": "main"},
             "head": {"ref": p["branch"], "sha": git("rev-parse", p["branch"]), "repo": {"full_name": "nobody/nothing"}}}
 def answer():
     if m := re.fullmatch(r"pulls/(\d+)/merge", path):
@@ -36,17 +54,26 @@ def answer():
         said = fields.get("commit_title", "Merge pull request #" + m[1]) + "\n\n" + (fields.get("commit_message") or p["title"])
         new = git("commit-tree", tree, "-p", "main", "-p", fields["sha"], "-m", said)
         git("update-ref", "refs/heads/main", new)
-        mem["runs"][new] = [run("success")]
+        mem["runs"][new] = {"run": "success", "jobs": [["%s", "success"]]}
         return {"sha": new}
-    if m := re.fullmatch(r"pulls/(\d+)", path): return pull(m[1])
+    if m := re.fullmatch(r"pulls/(\d+)", path):
+        mem["pulls"][m[1]] |= fields
+        return pull(m[1])
     if path == "pulls":
         n = str(90 + len(mem["pulls"])); mem["pulls"][n] = {"branch": fields["head"], "title": fields["title"]}; return pull(n)
-    if m := re.match(r"commits/(\w+)/check-runs", path): return {"check_runs": mem["runs"].get(m[1], [])}
-    if m := re.fullmatch(r"actions/workflows/check\.yml/runs\?head_sha=(\w+)(&per_page=1)?", path): return {"total_count": len(mem["runs"].get(m[1], []))}
+    if m := re.match(r"commits/(\w+)/check-runs", path):
+        mem["looks"] = mem.get("looks", 0) + 1
+        if mem["looks"] == mem.get("ends_after"): mem["runs"][m[1]] = mem["ends_as"]
+        return {"check_runs": jobs(m[1]) + mem.get("others", [])}
+    if m := re.match(r"actions/workflows/check\.yml/runs\?head_sha=(\w+)", path): return {"total_count": len(run(m[1])), "workflow_runs": run(m[1])}
+    if m := re.match(r"actions/runs/(\w+)/jobs", path): return {"jobs": jobs(m[1])}
     if path == "actions/workflows/check.yml/dispatches" and way == "POST":
         if mem.get("refuses"): sys.exit("HTTP 403")
         sha = git("rev-parse", fields["ref"])
-        mem["asked"].append(sha); mem["runs"].setdefault(sha, []).extend(run(**one) for one in mem["next"])
+        if "workflow_dispatch:" not in git("show", sha + ":.github/workflows/check.yml"): sys.exit("Workflow does not have 'workflow_dispatch' trigger (HTTP 422)")
+        mem["asked"].append(sha)
+        red = any(all(has(sha, one) for one in files) for files in mem.get("red_with", []))
+        if it := mem["red" if red else "next"]: mem["runs"][sha] = it
         return None
     if path.startswith("actions/jobs/"): 
         for i in range(500): print(f"2027-01-01T00:00:00.0000000Z   built file {i}")
@@ -68,14 +95,14 @@ class MergeTests(unittest.TestCase):
         (self.home / "bin/gh").write_text(GH)
         (self.home / "bin/gh").chmod(0o755)
         self.env = {**{k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "KIT_"))}, "PATH": f"{self.home}/bin:{os.environ['PATH']}",
-                    "HOME_OF_TEST": str(self.home), "KIT_REPO": "nobody/nothing", "KIT_POLL": "0", "KIT_TRIES": "3", "TMPDIR": str(self.home),
+                    "HOME_OF_TEST": str(self.home), "KIT_REPO": "nobody/nothing", "KIT_POLL": "0", "KIT_TRIES": "3", "KIT_FAR": "9", "TMPDIR": str(self.home),
                     "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
         for who in ("AUTHOR", "COMMITTER"):
             self.env |= {f"GIT_{who}_NAME": "test", f"GIT_{who}_EMAIL": "test@example.invalid"}
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", self.home / "origin"], check=True, env=self.env)
         subprocess.run(["git", "init", "-q", "-b", "main", self.work], check=True, env=self.env)
         self.git("remote", "add", "origin", str(self.home / "origin"))
-        self.memory(pulls={}, runs={}, asked=[], next=[{"ends": "success"}])
+        self.memory(pulls={}, runs={}, asked=[], next=check(), red=check(rules="failure", last="failure", run="failure"))
         self.write("scripts/lint_project.py", "")
         self.write("PROGRESS.md", "Heartbeat: never\n")
         self.write("docs/note.md", "a note\n")
@@ -117,10 +144,13 @@ class MergeTests(unittest.TestCase):
         self.write("moved.txt", "x\n")
         self.git("add", "-A"); self.git("commit", "-q", "-m", "main moves"); self.git("push", "-q", "origin", "main")
 
-    def runs(self, sha, *ends, name=NAME):
-        mem = self.memory()
-        mem["runs"][sha] = [{"id": 5, "name": name, "status": "completed" if one else "queued", "conclusion": one} for one in ends]
-        self.memory(runs=mem["runs"])
+    def runs(self, sha, run):
+        self.memory(runs={**self.memory()["runs"], sha: run})
+
+    def on_main(self, *names):
+        self.git("fetch", "-q")
+        files = self.git("ls-tree", "--name-only", "origin/main").split()
+        return [name for name in names if f"{name}.txt" in files]
 
     # Saving
 
@@ -146,13 +176,16 @@ class MergeTests(unittest.TestCase):
 
     def test_a_check_that_runs_already_is_not_asked_for_again(self):
         sha = self.branch("one")
-        self.runs(sha, None)
+        self.runs(sha, check(None, last=None, run=None))
         code, said = self.run_it("ci")
         self.assertEqual((3, []), (code, self.memory()["asked"]), said)
 
     def test_a_branch_from_before_is_checked_by_its_own_push(self):
         sha = self.branch("one", flow=OLD)
-        self.runs(sha, "success")
+        code, said = self.run_it("ci")
+        self.assertEqual(3, code)
+        self.assertNotIn("did not start", said)
+        self.runs(sha, check(parts=[]))
         self.assertEqual(0, self.run_it("ci")[0])
         self.assertEqual([], self.memory()["asked"])
 
@@ -160,12 +193,14 @@ class MergeTests(unittest.TestCase):
         sha = self.branch("one", 1)
         self.memory(refuses=True)
         before = self.main()
-        self.assertEqual(3, self.run_it("ci")[0])
+        code, said = self.run_it("ci")
+        self.assertEqual(3, code)
+        self.assertIn("did not start the check", said)
         self.assertEqual((3, before), (self.run_it("merge-pr", "1", sha)[0], self.main()))
 
     def test_a_red_check_is_shown(self):
         self.branch("one")
-        self.memory(next=[{"ends": "failure"}])
+        self.memory(next=self.memory()["red"])
         code, said = self.run_it("ci")
         self.assertEqual(1, code)
         self.assertIn("the log of the job", said)
@@ -187,31 +222,76 @@ class MergeTests(unittest.TestCase):
     def test_the_joined_state_is_what_is_checked(self):
         """The green check of the branch alone is not enough when main has moved."""
         sha = self.branch("one", 1)
-        self.runs(sha, "success")
+        self.runs(sha, check())
         self.main_moves()
         before = self.main()
-        self.memory(next=[{"ends": "failure"}])
+        self.memory(next=self.memory()["red"])
         self.assertEqual((1, before), (self.run_it("merge-pr", "1", sha)[0], self.main()))
         joined = self.memory()["asked"]
         self.assertEqual(1, len(joined))
         self.assertNotEqual(sha, joined[0])
 
     def test_nobody_can_merge_unchecked(self):
-        """Whatever the check of a commit says, only its own green full check opens the way, for one change and for a group."""
-        cases = {"red": [{"ends": "failure"}], "cancelled": [{"ends": "cancelled"}], "left out": [{"ends": "skipped"}], "not ended": [{"ends": ""}],
-                 "never begun": [], "only a smaller check": [{"ends": "success", "name": "near"}],
-                 "one part is red": [{"ends": "success"}, {"ends": "failure", "name": "part rules"}],
-                 "one part still runs": [{"ends": "success"}, {"ends": "", "name": "part rules"}]}
+        """Whatever the check of a commit says, only its own green full check opens the way."""
+        self.try_unchecked(lambda i, one, two: ("merge-pr", "1", one))
+
+    def test_no_group_can_merge_unchecked(self):
+        self.try_unchecked(lambda i, one, two: ("merge-group", f"g-{i}", f"1:{one}", f"2:{two}"))
+
+    def try_unchecked(self, call):
+        cases = {"red": check("failure", last="failure", run="failure"), "cancelled": check("cancelled", last="cancelled", run="cancelled"),
+                 "left out": check("skipped"), "not ended": check(None, last=None, run=None), "never begun": None, "only a smaller check": check(parts=["near"]),
+                 "one part is red": check(rules="failure"), "one part was cancelled": check(server_3="cancelled"), "one part still runs": check(art=None, last=None, run=None),
+                 "one part is missing": check(parts=PARTS[1:]), "one part was left out": check(client_2="skipped"), "the whole run was cancelled": check(run="cancelled"),
+                 "one part stands there twice": check(parts=PARTS + PARTS[:1])}
         one, two = self.branch("one", 1), self.branch("two", 2)
         before = self.main()
-        for i, (how, runs) in enumerate(cases.items()):
+        for i, (how, run) in enumerate(cases.items()):
             with self.subTest(how=how):
-                self.memory(next=runs, runs={})
-                for args in (("merge-pr", "1", one), ("merge-group", f"g-{i}", f"1:{one}", f"2:{two}")):
-                    code, said = self.run_it(*args)
-                    self.assertIn(code, (1, 3), said)
-                    self.assertNotIn(" done", said)
-                    self.assertEqual(before, self.main())
+                self.memory(next=run, runs={})
+                code, said = self.run_it(*call(i, one, two))
+                self.assertIn(code, (1, 3), said)
+                self.assertNotIn(": done", said)
+                self.assertEqual(before, self.main())
+
+    def test_a_red_run_of_something_else_stops_the_merge_too(self):
+        sha = self.branch("one", 1)
+        self.memory(others=[{"id": 3, "name": "playtest", "status": "completed", "conclusion": "failure"}])
+        before = self.main()
+        self.assertEqual((1, before), (self.run_it("merge-pr", "1", sha)[0], self.main()))
+
+    # Waiting (#356): all parts were green, the last job stood in the queue, and the script gave up
+
+    def test_nobody_waits_for_the_last_job(self):
+        sha = self.branch("one", 1)
+        self.memory(next=check(last=None, run=None))
+        code, said = self.run_it("merge-pr", "1", sha)
+        self.assertEqual(0, code, said)
+
+    def test_a_run_in_the_queue_is_waited_for(self):
+        """Longer than for one that never comes: KIT_TRIES looks are for that, KIT_FAR for this."""
+        sha = self.branch("one", 1)
+        self.memory(next=check(art=None, last=None, run=None), ends_after=7, ends_as=check())
+        code, said = self.run_it("merge-pr", "1", sha)
+        self.assertEqual(0, code, said)
+
+    def test_a_queue_without_an_end_is_called_a_queue(self):
+        self.branch("one")
+        for jobs in (check(art=None, last=None, run=None), {"run": None, "jobs": []}):  # the second: GitHub has not even made the jobs
+            self.memory(next=jobs, runs={})
+            code, said = self.run_it("ci")
+            self.assertEqual(3, code)
+            self.assertIn(f"still in the queue: {19 if jobs['jobs'] else 0} of 20 parts are green", said)
+            self.assertNotIn("Is .github/workflows/check.yml", said)
+
+    def test_only_the_newest_commit_of_a_branch_is_checked(self):
+        """GitHub checks the end of a branch, whatever commit is meant."""
+        sha = self.branch("one")
+        self.write("later", "x"); self.run_it("save-work", "later")
+        ran = subprocess.run(["bash", "-euc", f". {ROOT}/scripts/lib.sh; REPO=nobody/nothing; ask_check {sha} one"], cwd=self.work, env=self.env, capture_output=True, text=True)
+        self.assertEqual((2, []), (ran.returncode, self.memory()["asked"]), ran.stderr)
+
+    # The merge train
 
     def test_a_group_is_checked_as_one(self):
         one, two = self.branch("one", 1), self.branch("two", 2)
@@ -220,11 +300,68 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(1, len(self.memory()["asked"]))
         self.assertNotIn(self.memory()["asked"][0], (one, two))
 
+    def train(self, *names, red=(), name="t"):
+        items = [f"{i}:{self.branch(one, i)}" for i, one in enumerate(names, 1)]
+        self.memory(red_with=[[f"{one}.txt" for one in files] for files in red])
+        return self.run_it("merge-group", name, *items)
+
+    def test_the_guilty_one_is_left_out_and_the_others_go_in(self):
+        code, said = self.train("one", "two", "three", "four", red=[["three"]])
+        self.assertEqual(1, code, said)
+        self.assertEqual(["one", "two", "four"], self.on_main("one", "two", "three", "four"))
+        self.assertIn("on main: #1 #2 #4.", said)
+        self.assertRegex(said, r"Left out.*: #3\.")
+        self.assertRegex(said, r"red: part-rules\. Changes that touch what it reads: #1 #2 #3 #4")
+        # All, one and two, three and four: the same files as all, so nobody asks; three alone; four alone.
+        self.assertEqual(4, len(self.memory()["asked"]), said)
+        self.assertEqual("closed", self.memory()["pulls"]["94"]["state"])
+
+    def test_two_that_are_only_red_together(self):
+        code, said = self.train("one", "two", "three", red=[["one", "three"]])
+        self.assertEqual(1, code, said)
+        self.assertEqual(["one", "two"], self.on_main("one", "two", "three"))
+        # The third with the first two is what was red at the beginning: it is not tried again in the hope of green.
+        self.assertIn("not checked again", said)
+        self.assertEqual(2, len(self.memory()["asked"]), said)
+
+    def test_a_train_that_is_red_to_the_last(self):
+        before = self.main()
+        code, said = self.train("one", "two", red=[["one"], ["two"]])
+        self.assertEqual((1, before), (code, self.main()), said)
+        self.assertRegex(said, r"on main: none\. .*: #1 #2\.")
+
+    def test_no_answer_is_no_red(self):
+        """A queue, or a GitHub that does not answer, makes nobody guilty."""
+        self.memory(next=None)
+        before = self.main()
+        code, said = self.train("one", "two")
+        self.assertEqual((3, before, 1), (code, self.main(), len(self.memory()["asked"])), said)
+
+    def test_a_risky_change_needs_its_own_check_first(self):
+        for i, file in enumerate(("server/Game.Server/Wallet/A.cs", "shared/A.cs", ".github/workflows/x.yml", "scripts/check.d/1.sh")):
+            with self.subTest(file=file):
+                self.git("switch", "-q", "main")
+                two = self.branch(f"two{i}", 2)
+                self.git("switch", "-q", "-c", f"risky{i}", "main")
+                self.write(file, "x"); self.run_it("save-work", "risky")
+                sha = self.git("rev-parse", "HEAD")
+                self.memory(pulls={**self.memory()["pulls"], "1": {"branch": f"risky{i}", "title": "x"}}, asked=[])
+                code, said = self.run_it("merge-group", f"r{i}", f"2:{two}", f"1:{sha}")
+                self.assertEqual((2, []), (code, self.memory()["asked"]), said)
+                self.assertIn(file, said)
+        self.runs(sha, check())
+        self.assertEqual(0, self.run_it("merge-group", "fine", f"2:{two}", f"1:{sha}")[0])
+
+    def test_a_train_has_a_size(self):
+        sha = self.branch("one", 1)
+        self.assertEqual(2, self.run_it("merge-group", "x", *[f"{n}:{sha}" for n in range(1, 8)])[0])
+        self.assertEqual(2, self.run_it("merge-group", "x", f"1:{sha}", f"1:{sha}")[0])
+
     def test_a_save_after_the_approval_is_not_merged(self):
         sha = self.branch("one", 1)
         self.write("later", "x")
         self.run_it("save-work", "later")
-        self.runs(self.git("rev-parse", "HEAD"), "success")
+        self.runs(self.git("rev-parse", "HEAD"), check())
         before = self.main()
         self.assertEqual((2, before), (self.run_it("merge-pr", "1", sha)[0], self.main()))
 
@@ -260,4 +397,6 @@ class MergeTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import together
+    together.main()

@@ -4,15 +4,18 @@
 #   KIT_REPO=owner/name   if it cannot be read from the address of "origin"
 #   KIT_MAIN=main         the name of the main branch
 #   KIT_CHECK=check       the name of the GitHub job that must be green
+LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=scripts/short.sh
-. "$(dirname "${BASH_SOURCE[0]}")/short.sh"
+. "$LIB/short.sh"
 ME=$(basename "$0" .sh)
 MAIN=${KIT_MAIN:-main}
 CHECK=${KIT_CHECK:-check}
-POLL=${KIT_POLL:-8}      # seconds between two looks
-TRIES=${KIT_TRIES:-225}  # looks before giving up: 30 minutes
-# The orchestrator's own notes. If only these moved on main, nothing has to be checked again.
-NOTES='^(PROGRESS|QUESTIONS)\.md$|^docs/(LESSONS|RULINGS|VISION)\.md$|^docs/(tickets|archive)/'
+POLL=${KIT_POLL:-15}     # seconds between two looks
+TRIES=${KIT_TRIES:-120}  # looks before giving up when there is no run at all: 30 minutes
+FAR=${KIT_FAR:-480}      # looks while a run stands in the queue or runs: 2 hours
+# The orchestrator's own notes. If only these moved on main, nothing has to be checked again. Read by scripts/proof.py too.
+# docs/tickets/first-ten.md is none: tests read it.
+NOTES='^(PROGRESS|QUESTIONS)\.md$|^docs/(LESSONS|RULINGS|VISION)\.md$|^docs/archive/|^docs/tickets/(README|T-[0-9]+[^/]*|_TEMPLATE|cloud-machines|picture-list|round-2-[a-z]+|test-loop)\.md$'
 
 say() { echo "$ME: $*"; }
 # die <exit code> <words>    1 = the check is red, 2 = refused, nothing was changed by this step, 3 = no answer
@@ -103,15 +106,10 @@ guard_pr() {
   fi
 }
 
-# Prints: green | red <job:id ...> | pending | none
+# check_state <commit> [--main]: green | red <job:id ...> | pending <how far> | none. What counts as green: scripts/proof.py.
 check_state() {
-  gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq '
-    .check_runs as $all
-    | ($all | map(select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral"))) as $bad
-    | if ($bad | length) > 0 then "red " + ($bad | map("\(.name):\(.id)") | join(" "))
-      elif ($all | map(select(.status != "completed")) | length) > 0 then "pending"
-      elif ($all | map(select(.name == "'"$CHECK"'" and .conclusion == "success")) | length) > 0 then "green"
-      else "none" end'
+  if [ "$CHECK" = check ]; then python3 -I "$LIB/proof.py" state "$REPO" "$@"
+  else python3 -I "$LIB/proof.py" state "$REPO" "$1" --job "$CHECK"; fi
 }
 # ask_check <commit> <branch>: starts the full check of the newest commit of a branch, once (T-256). A push starts it only on main.
 ask_check() {
@@ -129,19 +127,25 @@ ask_check() {
 no_skip_words() {
   ! grep -iE '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|skip-checks' <<< "$1" >/dev/null || die 2 "with these words GitHub would leave out the check of $MAIN: $1"
 }
-# wait_check <commit>: 0 green, 1 red, 3 no answer. STATE holds the last word.
+# wait_check <commit> [--main]: 0 green, 1 red, 3 no answer. STATE holds the last word. What stands in GitHub's queue is waited for.
 wait_check() {
-  local i
+  local i told=''
   STATE=none
-  for ((i = 0; i < TRIES; i++)); do
-    STATE=$(check_state "$1" 2>/dev/null) || STATE=unreachable
-    case "$STATE" in green) return 0 ;; red*) return 1 ;; esac
+  for ((i = 0; i < FAR; i++)); do
+    STATE=$(check_state "$@" 2>/dev/null) || STATE=unreachable
+    case "$STATE" in green) return 0 ;; red*) return 1 ;; pending*) ;; *) [ "$i" -lt "$TRIES" ] || return 3 ;; esac
+    if [ "$STATE" != "$told" ] && [ $((i % 40)) = 39 ]; then say "${1:0:9}: $STATE"; told=$STATE; fi # seldom: each line is read
     sleep "$POLL"
   done
   return 3
 }
 # no_answer <commit>: says why there may be none.
-no_answer() { die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?"; }
+no_answer() {
+  case "$STATE" in
+    pending*) die 3 "${1:0:9} is still in the queue: ${STATE#pending }. Nothing is wrong, GitHub has no free machine. Run this again, it goes on waiting." ;;
+    *) die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?" ;;
+  esac
+}
 # show_log <red ...>: the telling lines of each red job, and where its whole log is.
 show_log() {
   local job log

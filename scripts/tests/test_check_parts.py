@@ -153,20 +153,51 @@ class CheckParts(unittest.TestCase):
     def test_the_limits_stay(self):
         """More time or more rights would hide what this is for: a part that grows is cut (T-209)."""
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
-        part, last = workflow.split("\n  check:\n")
-        self.assertEqual(["15"], re.findall(r"timeout-minutes: *(.*)", part))
-        self.assertEqual(["5"], re.findall(r"timeout-minutes: *(.*)", last))
-        self.assertEqual(["\npermissions:\n  contents: read\n"], re.findall(r"\n *permissions:.*\n(?: +.*\n)*", workflow))
+        jobs = self.jobs()
+        self.assertEqual({"part": ["15"], "notes": ["15"], "check": ["5"], "plan": ["5"]}, {name: re.findall(r"timeout-minutes: *(.*)", job) for name, job in jobs.items()})
+        # Reading only. "plan" may also read how other runs ended (T-256).
+        self.assertEqual(["\npermissions:\n  contents: read\n"], re.findall(r"\npermissions:.*\n(?: +.*\n)*", workflow))
+        self.assertEqual({"plan": ["    permissions:\n      contents: read\n      actions: read"]},
+                         {name: found for name, job in jobs.items() if (found := [re.sub(r" *#.*", "", one).rstrip() for one in re.findall(r"    permissions:.*\n(?:      .*\n)*", job)])})
         self.assertEqual({"actions/checkout@v4"}, set(re.findall(r"uses: *(.*)", workflow)))
         self.assertNotIn("secrets", workflow)
-        self.assertIn("          persist-credentials: false\n", part)
+        for name, job in jobs.items():
+            self.assertEqual(job.count("uses:"), job.count("          persist-credentials: false\n"), name)
+
+    def jobs(self):
+        """The text of each job, by its name."""
+        text = (ROOT / ".github/workflows/check.yml").read_text().split("\njobs:\n")[1]
+        found = re.split(r"(?m)^  (\w+):\n", re.sub(r"(?m)^  #.*\n", "", text))
+        return dict(zip(found[1::2], found[2::2]))
 
     def test_main_is_checked_after_every_push_and_a_branch_when_asked(self):
         """T-256. Nothing else may stand here: a list of paths, a kind of push or a smaller check that is asked for would let something onto main unchecked."""
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
-        self.assertEqual("  push:\n    branches: [main]\n  workflow_dispatch:\n", re.search(r"\non:\n(.*?)(?=^\S)", workflow, re.S | re.M).group(1))
-        for word in ("inputs", "commits", "event", "skip"):
+        self.assertEqual("  push:\n    branches: [main]\n  workflow_dispatch:\n  schedule:\n    - cron: '23 2 * * *'\n", re.search(r"\non:\n(.*?)(?=^\S)", workflow, re.S | re.M).group(1))
+        for word in ("inputs", "commits", "github.event.", "message"):
             self.assertNotIn(word, re.sub(r"#.*", "", workflow))
+        # Two kinds of runs never stop each other, and none on main is stopped at all: else notes would end the daily run.
+        self.assertIn("  group: check-${{ github.ref }}-${{ github.event_name }}\n  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} ", workflow)
+
+    def test_only_a_plan_that_ended_well_can_leave_parts_out(self):
+        """The real conditions, worked out for every way in which "plan" can end (T-256)."""
+        jobs = self.jobs()
+        asked = re.search(r"\n?    needs: plan\n(?:    #.*\n)?    if: \$\{\{ (.*) \}\}\n", jobs["part"]).group(1)
+        for word, by in (("!cancelled()", "True"), ("&&", "and"), ("||", "or"), ("!(", "not ("), ("needs.plan.result", "result"), ("needs.plan.outputs.need", "need")):
+            self.assertIn(word, asked)
+            asked = asked.replace(word, by)
+        for result in ("success", "failure", "cancelled", "skipped", ""):
+            for need in ("all", "notes", "nothing", "", "NOTHING", "nothing "):
+                leaves_out = result == "success" and need in ("notes", "nothing")
+                self.assertEqual(not leaves_out, eval(asked, {"result": result, "need": need}), (result, need))
+        self.assertIn("    needs: plan\n    if: needs.plan.outputs.need == 'notes'\n", jobs["notes"])
+        self.assertTrue(jobs["plan"].startswith("    if: github.event_name == 'push'\n"))
+        for name, job in jobs.items():
+            self.assertEqual(1, len(re.findall(r"(?m)^ *(?:- )?if:", job)), name)
+        self.assertIn("        run: python3 -I scripts/proof.py need\n", jobs["plan"])
+        reads = re.search(r'READ_NOTES = \((.*?)\)', (ROOT / "scripts/proof.py").read_text()).group(1).replace('"', "")
+        self.assertIn(f"        reads: [{reads}]\n", jobs["notes"])
+        self.assertEqual(["bash scripts/setup.sh", "bash scripts/check.sh ${{ matrix.reads }}"], re.findall(r"run: (.*)", jobs["notes"]))
 
     def test_a_fetch_that_stands_still_is_tried_again(self):
         """On 28 December GitHub sent the code at 50 to 90 kB a second to two parts, for 518 and 286 seconds in place of 3 (jobs 162001873508 and
@@ -299,14 +330,13 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
                     rest = rest[:at]
                 self.assertEqual(2 * len(loggers), len(rest), "and nothing else, no second filter: " + str(rest))
         workflow = (ROOT / ".github/workflows/check.yml").read_text()
-        for word in ("exclude", "include:", "--list", "continue-on-error"):
+        for word in ("exclude", "include:", "--list", "continue-on-error", "|| true"):
             self.assertNotIn(word, workflow)
-        part, last = re.search(r"\n  part:\n(.*?)(?:\n  #.*)?\n  check:\n(.*)", workflow, re.S).groups()
+        part, last = self.jobs()["part"], self.jobs()["check"]
         self.assertEqual(["bash scripts/check.sh ${{ matrix.part }}"], re.findall(r"run: (.*check\.sh.*)", part))
-        self.assertNotRegex(part, r"(?m)^ *(- )?if:")
-        self.assertIn("\n    if: always()\n", last)
-        self.assertRegex(last, r"^    needs: part\n")
-        self.assertEqual(["'[ \"${{ needs.part.result }}\" = success ]'"], re.findall(r"run: (.*)", last))
+        self.assertEqual(1, len(re.findall(r"(?m)^ *(- )?if:", part)), "the one that test_only_a_plan_that_ended_well_can_leave_parts_out works out")
+        self.assertIn("    needs: [plan, part, notes]\n    if: always()\n", last)
+        self.assertEqual(1, len(re.findall(r"run:", last)))
 
     def test_a_test_that_hangs_is_named(self):
         """T-236: a part said nothing for 15 minutes and was stopped by GitHub. dotnet ends a test that hangs, long before that, and says its name."""
@@ -402,10 +432,21 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
             self.assertEqual(1, code, said)
 
     def test_the_last_job_is_red_with_any_part(self):
-        """GitHub gives it one word for all parts together, and only this one is good: the others are failure, cancelled and skipped."""
-        last = re.search(r"run: '(.*)'", (ROOT / ".github/workflows/check.yml").read_text().split("\n  check:\n")[1]).group(1)
-        for word, code in (("success", 0), ("failure", 1), ("cancelled", 1), ("skipped", 1), ("", 1)):
-            self.assertEqual(code, subprocess.run(["bash", "-ec", last.replace("${{ needs.part.result }}", word)]).returncode, word)
+        """GitHub gives it one word for each job it waits for. Green is: all parts, or what "plan" left out and nothing else."""
+        script = re.sub(r"(?m)^ {10}", "", self.jobs()["check"].split("        run: |\n")[1])
+        words = ("success", "failure", "cancelled", "skipped", "")
+        good = {("success", "nothing", "skipped", "skipped"), ("success", "notes", "skipped", "success")}
+        cases = [(plan, need, part, notes) for plan in words for need in ("all", "notes", "nothing", "") for part in words for notes in words]
+        good |= {case for case in cases if case[2:] == ("success", "skipped")}
+
+        def ends(case):
+            text = script
+            for name, word in zip(("needs.plan.result", "needs.plan.outputs.need", "needs.part.result", "needs.notes.result"), case):
+                text = text.replace("${{ " + name + " }}", word)
+            return subprocess.run(["bash", "-ec", text]).returncode
+        with concurrent.futures.ThreadPoolExecutor() as many:
+            for case, code in zip(cases, many.map(ends, cases)):
+                self.assertEqual(0 if case in good else 1, code, case)
 
     def test_an_unknown_part_is_red(self):
         run = subprocess.run(["bash", "scripts/check.sh", "client"], cwd=ROOT, capture_output=True)
@@ -413,4 +454,6 @@ while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; don
 
 
 if __name__ == "__main__":
-    unittest.main()
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import together
+    together.main()

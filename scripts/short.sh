@@ -11,9 +11,8 @@ log_file() {
 }
 # short_green <pattern> <file> <name>: the line that proves that tests ran, and whatever was left out.
 short_green() {
-  echo "ok: $3: $(grep -E "$1" "$2" | tail -n 1 | sed 's/^ *//' | cut -c1-200)"
+  echo "ok: $3: $(grep -E "$1" "$2" | tail -n 1 | sed 's/^ *//' | cut -c1-200) | all of it: $2"
   grep -iE '^ *Failed [^:]|^ +Skipped [^:]|skipped=[1-9]|Skipped: +[1-9]|left out' "$2" | head -n 10 || true
-  echo "  all of it: $2"
 }
 # short_red <file>: the lines that name a fault with what stands below them, then the end, which shows a fault of an unknown kind.
 short_red() {
