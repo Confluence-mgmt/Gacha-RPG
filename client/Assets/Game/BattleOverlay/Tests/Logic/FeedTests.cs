@@ -442,5 +442,26 @@ namespace Game.BattleOverlay.Tests
             }
             Assert.Greater(seen, 100);
         }
+
+        /// <summary>No number is ever cut off at the side of the glass, large or small, resting or landing: all of its ink is on it. The meter of places cannot say that of a number that grows and shrinks.</summary>
+        [Test]
+        public void NoNumberIsCutOffAtTheEdge([Values(0, 1, 2)] int glass)
+        {
+            var seen = 0;
+            foreach (var kind in new[] { LabelTests.Kind.Arena, LabelTests.Kind.LongWords })
+            {
+                var desk = new Desk(LabelTests.Of(kind, 1), glass);
+                for (var i = 0; i < 60 * 40 && !desk.Fight.IsOver; i++)
+                {
+                    desk.Picture();
+                    foreach (var (_, id, box) in LabelTests.Seen(desk).Where(p => p.Id.StartsWith("Hits/", StringComparison.Ordinal)))
+                    {
+                        seen++;
+                        if (box.X < 0 || box.Right > desk.Glass.Width || box.Y < 0) Assert.Fail($"{kind}, tick {desk.Fight.State.Tick}: {id} {box}");
+                    }
+                }
+            }
+            Assert.Greater(seen, 1000);
+        }
     }
 }
