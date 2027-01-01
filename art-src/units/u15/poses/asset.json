@@ -17,16 +17,32 @@
   "back": {
    "from": "art-src/units/u15/still/motion_back/level-0-2/generated.png",
    "sha256": "b7eab2eacd7139c03404949959318a822197053d85c7493259ea35d1a3e576fe",
-   "file_sha256": "2f328b41a0740fb66043f2b1c271d41686a8763deb904518db864a66fcf90e4f",
+   "file_sha256": "d0db4f83c35443237eeddf1d40cc9f80c96d9f12a73d9c187ac86a15f81cebe4",
    "cell": [
     8.0,
     8.0
    ],
    "crumbs": 0,
-   "aside": "by the colors of his boots",
+   "aside": "said in the brief",
    "grid": [
     "the figure is 198 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
     "the feet were 11 px above the ground line and were moved onto it. For a leap: --lift"
+   ],
+   "mended": "he came out too long, so whole rows were taken out (shorter in take.py): 10 between row 174 and 212"
+  },
+  "wide": {
+   "from": "art-src/units/u15/still/motion_wide/level-0-1/generated.png",
+   "sha256": "4dfbc8e61ff17d55ac8e7efcdd61289cfed5a5310ba3a73ad08f0b4946fdaf17",
+   "file_sha256": "cd932451f3eca23cd806343c12d550c385f30636844fd16b6703260963b5612c",
+   "cell": [
+    8.001,
+    8.016
+   ],
+   "crumbs": 0,
+   "aside": "by the colors of his boots",
+   "grid": [
+    "the figure is 147 px high from sole to the top of the head, the still 162. Does it crouch or bend, or did it grow or shrink?",
+    "the feet were 1 px below the ground line and were moved onto it. For a leap: --lift"
    ]
   }
  }

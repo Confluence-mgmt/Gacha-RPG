@@ -1,5 +1,9 @@
 {
  "dive": {
+  "serves": [
+   "air",
+   "tuck"
+  ],
   "x": -14
  },
  "draw": {
