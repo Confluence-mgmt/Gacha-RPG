@@ -19,7 +19,7 @@ namespace Game.ShopScreens.Tests
             {
                 Shop("sh_tokens", 0,
                     Line("tokens_break", 0, StockEvery.Ever, new[] { ("break_stone", 1L) }, ("dupe_token", 2)),
-                    Line("tokens_unit", 1, StockEvery.Month, new[] { ("u06", 1L) }, ("dupe_token", 900))),
+                    Line("tokens_unit", 1, StockEvery.Month, new[] { ("u08", 1L) }, ("dupe_token", 900))),
                 Shop("sh_market", player.Server.TimeMs + 2 * 86_400_000 + 600_000,
                     Line("market_pack", 5, StockEvery.Event, new[] { ("soul", 5L), ("gold", 20_000L), ("xp_big", 3L), ("break_stone", 1L), ("enhance_small", 50L) }, ("market_bell", 40)),
                     Line("market_gold", 0, StockEvery.Ever, new[] { ("gold", 1_000L) }, ("market_bell", 1)),

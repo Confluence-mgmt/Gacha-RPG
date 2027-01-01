@@ -218,7 +218,7 @@ namespace Game.Home.Tests
             menu.Pass(500);
             Assert.AreEqual("Nothing waits for you right now.", menu.Part("None").Text);
             Assert.IsFalse(menu.Tap("All"), "nothing to claim");
-            Assert.IsTrue(menu.Desk.Player.Units.Any(u => u.Unit == "u06"));
+            Assert.IsTrue(menu.Desk.Player.Units.Any(u => u.Unit == "u08"));
             menu.Tap("Close");
             menu.Pass(300);
             Assert.IsNull(menu.Part("Gifts").Mark);

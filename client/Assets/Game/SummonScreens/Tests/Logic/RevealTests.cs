@@ -88,9 +88,9 @@ namespace Game.SummonScreens.Tests
                 if (menu.Place("Best/Ring").X < 2000) ring = Math.Max(ring, menu.Place("Best/Ring").Width);
             }
             Assert.AreEqual(10, last);
-            Assert.That(largest, Is.InRange(225, 242));
-            Assert.AreEqual(210, menu.Place("Card/1").Width, .5f);
-            Assert.That(ring, Is.InRange(350, 441));
+            Assert.That(largest, Is.InRange(268, 288));
+            Assert.AreEqual(250, menu.Place("Card/1").Width, .5f);
+            Assert.That(ring, Is.InRange(390, 481));
             Assert.That(menu.Place("Best/Ring").X, Is.GreaterThan(2000), "once");
             menu.Built();
             menu.Pass(1000);
@@ -275,6 +275,13 @@ namespace Game.SummonScreens.Tests
             Assert.That(sign.Y, Is.GreaterThan(hero.Y + hero.Height * .6f), "at his feet");
             while (popUp.Now.Beat != Beat.All) menu.Pass(50);
             menu.Pass(1500);
+            if (count > 1)
+            {
+                // The sign of the first row does not run into the headline, and eleven fill the page down to what stands under them.
+                Assert.That(menu.Pieces.Single(p => p.Id == "Card/1/Flag").Box.Y, Is.GreaterThan(menu.Place("Head").Bottom));
+                Assert.That(menu.Place("Left").Y - menu.Place("Name/11").Bottom, Is.InRange(0, 90));
+                Assert.That(menu.Desk.GlassHigh - menu.Place("Close").Bottom, Is.LessThan(180));
+            }
             for (var i = 0; i < count; i++)
             {
                 var card = "Card/" + (i + 1);
@@ -585,7 +592,7 @@ namespace Game.SummonScreens.Tests
         {
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
-            foreach (var (tier, id) in new[] { (SummonTier.Star4, "u02"), (SummonTier.Star3, "u01"), (SummonTier.Ascended, "u06"), (SummonTier.Star4, "u02") }) summon.Next.Enqueue(FakeSummon.One(id, tier));
+            foreach (var (tier, id) in new[] { (SummonTier.Star4, "u02"), (SummonTier.Star3, "u01"), (SummonTier.Ascended, "u08"), (SummonTier.Star4, "u02") }) summon.Next.Enqueue(FakeSummon.One(id, tier));
             summon.Banners[0].Info.MultiCount = 4;
             summon.How["u01"] = ReceivedAs.UnitInMail;
             menu.Start();
@@ -605,7 +612,7 @@ namespace Game.SummonScreens.Tests
             menu.Pass(1000); // they come one after the other, and until the last one stands a tap only shows all
             Assert.AreEqual("What came", menu.Part("Head").Text);
             Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Card/", StringComparison.Ordinal)));
-            Assert.AreEqual("Tamsin Reyk", menu.Part("Name/1").Text, "the best one first");
+            Assert.AreEqual("Pell Quickwick", menu.Part("Name/1").Text, "the best one first");
             Assert.AreEqual(("New", (string?)null), (menu.Part("Card/1").Flag, menu.Part("Card/2").Flag));
             Assert.AreEqual("1 did not fit in your box and wait in your gifts", menu.Part("Left").Text);
             Assert.AreEqual("16/73", menu.Part("Guarantee").Text2, "as the server counts now");
@@ -696,7 +703,7 @@ namespace Game.SummonScreens.Tests
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using (menu)
             {
-                summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
+                summon.Next.Enqueue(FakeSummon.One("u08", SummonTier.Ascended));
                 menu.Start();
                 SummonScreenTests.ToBanner(menu, "ba_lim");
                 menu.Tap("Single");
@@ -717,14 +724,14 @@ namespace Game.SummonScreens.Tests
             using (again)
             {
                 var kept = summon.Done.Single();
-                CopyOf(again, two, kept, FakeSummon.One("u06", SummonTier.Ascended));
+                CopyOf(again, two, kept, FakeSummon.One("u08", SummonTier.Ascended));
                 again.Start();
                 Assert.AreEqual("!", again.Part("Tabs/Summon").Mark);
                 var crystals = again.Player.Wallet["crystals"];
                 again.Tap("Tabs/Summon");
                 again.Pass(700);
                 var portal = (RevealPopUp)again.Desk.PopUp!;
-                Assert.AreEqual("u06", portal.Now.Cards.Single().Id);
+                Assert.AreEqual("u08", portal.Now.Cards.Single().Id);
                 Assert.IsTrue(portal.Now.Cards.Single().IsNew, "it lies in the box already, and is new all the same");
                 Assert.AreEqual(crystals, again.Player.Wallet["crystals"], "nothing is paid a second time");
                 Assert.AreEqual(1, two.Done.Count);
@@ -751,7 +758,7 @@ namespace Game.SummonScreens.Tests
         {
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
-            Lose(menu, summon, "u06");
+            Lose(menu, summon, "u08");
             Assert.AreEqual(1, summon.Done.Count);
             menu.Server.TimeMs += by;
             menu.Tap("Yes"); // Retry
@@ -763,7 +770,7 @@ namespace Game.SummonScreens.Tests
                 menu.Tap("Close");
                 menu.Pass(300);
             }
-            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual("u08", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
             Assert.AreEqual(1, summon.Done.Count);
             Assert.AreEqual(1453, menu.Player.Wallet["crystals"], "paid once");
         }
@@ -796,11 +803,11 @@ namespace Game.SummonScreens.Tests
             var request = new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "ba_lim-v3", SeenPulls = 31 };
             var (menu, summon) = SummonScreenTests.Open(Kept(request, 5.9));
             using var _1 = menu;
-            CopyOf(menu, summon, request, FakeSummon.One("u06", SummonTier.Ascended));
+            CopyOf(menu, summon, request, FakeSummon.One("u08", SummonTier.Ascended));
             summon.Banners.RemoveAt(0);
             menu.Tap("Tabs/Summon");
             menu.Pass(1000);
-            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual("u08", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
         }
 
         /// <summary>After six days a repeat might count as a new pull, so it is not sent any more, whatever the server would say.</summary>
@@ -828,7 +835,7 @@ namespace Game.SummonScreens.Tests
         {
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
-            summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
+            summon.Next.Enqueue(FakeSummon.One("u08", SummonTier.Ascended));
             summon.Next.Enqueue(FakeSummon.One("u02", SummonTier.Star4));
             Lose(menu, summon);
             menu.Desk.Close(menu.Desk.PopUp!); // as if the app had been closed
@@ -849,7 +856,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(2, summon.Done.Count);
             Assert.AreEqual("u02", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
             ToTheEnd(menu);
-            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual("u08", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
             ToTheEnd(menu);
             Assert.IsNull(menu.Desk.PopUp);
             Assert.IsEmpty(Directory.GetFiles(_folder));
@@ -861,7 +868,7 @@ namespace Game.SummonScreens.Tests
         {
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
-            Lose(menu, summon, "u06");
+            Lose(menu, summon, "u08");
             menu.Desk.Close(menu.Desk.PopUp!);
             menu.Pass(300);
             menu.Hold = true;
@@ -876,7 +883,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual("!", menu.Part("Tabs/Summon").Mark);
             menu.Tap("Tabs/Summon");
             menu.Pass(700);
-            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual("u08", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
         }
 
         /// <summary>T-101: he has gone on before the answer to his pull is there. The portal waits for him at the tab, and opens when he is back.</summary>
@@ -885,7 +892,7 @@ namespace Game.SummonScreens.Tests
         {
             var (menu, summon) = SummonScreenTests.Open(_folder, null, new MenuPlace("Units", () => new Elsewhere()));
             using var _1 = menu;
-            summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
+            summon.Next.Enqueue(FakeSummon.One("u08", SummonTier.Ascended));
             menu.Start();
             SummonScreenTests.ToBanner(menu, "ba_lim");
             var had = menu.Desk.Player.Crystals;
@@ -904,7 +911,7 @@ namespace Game.SummonScreens.Tests
             if (way == "home") menu.Tap("Tabs/Summon");
             else menu.Desk.Back();
             menu.Pass(1500);
-            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual("u08", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
             Assert.AreEqual(units, menu.Player.Units.Count, "the same one");
             ToTheEnd(menu);
             Assert.IsEmpty(Directory.GetFiles(_folder));
@@ -927,12 +934,12 @@ namespace Game.SummonScreens.Tests
             disk.Keep(new KeptPull(Guid.Empty, new FakeServer().TimeMs - 86_400_000, two));
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
-            CopyOf(menu, summon, one, FakeSummon.One("u06", SummonTier.Ascended));
+            CopyOf(menu, summon, one, FakeSummon.One("u08", SummonTier.Ascended));
             summon.Next.Enqueue(FakeSummon.One("u05", SummonTier.Star5));
             menu.Desk.Server.Service<ISummonService>().Pull(two).ResponseAsync.GetAwaiter().GetResult();
             menu.Tap("Tabs/Summon");
             menu.Pass(700);
-            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual("u08", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
             ToTheEnd(menu);
             Assert.AreEqual("u05", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
             ToTheEnd(menu);

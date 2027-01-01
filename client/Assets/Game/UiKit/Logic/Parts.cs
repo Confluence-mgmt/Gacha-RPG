@@ -872,7 +872,8 @@ namespace Game.UiKit
                     // Over a tab it is as wide as the tab. Over anything else it starts beside the sign for new.
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
                     var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
-                    if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = E.FlagRole == null ? Box.Part(30, -14, Box.Width - 40, 40) : Box.Part(20, -26, Box.Width - 40, 54);
+                    if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
+                    if (E.FlagRole != null) flag = Box.Part(20, -26, Box.Width - 40, 54);
                     flag = E.Flag == null ? NoRoom : FlagAt ?? flag;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
                     _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = E.FlagRole ?? "small", Counts = "text" });
