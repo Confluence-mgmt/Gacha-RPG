@@ -22,12 +22,12 @@ namespace Game.BattleView.Tests
         /// So the end of a third flash is printed too, but it is no limit: random edges between its places can make it a little larger.
         /// </summary>
         [Test, Combinatorial]
-        public void NothingGetsPastIt([Values] Foe foe, [Values("steady", "stutters", "long pictures")] string how)
+        public void NothingGetsPastIt([Values] Foe foe, [Values("steady", "stutters", "long pictures")] string how, [Values(0, 2)] int spare)
         {
             var (held, shown, worse) = (0, 0, 0);
             for (var seed = 1; seed <= 40; seed++)
             {
-                var (wanted, came, no, yes) = Play(foe, how, seed);
+                var (wanted, came, no, yes) = Play(foe, how, seed, spare);
                 (held, shown) = (held + no, shown + yes);
                 var what = $"{foe}, {how}, seed {seed}: wanted {wanted.Largest(7) / 1000:0}k, came {came.Largest(7) / 1000:0}k, a third flash {came.Largest(6) / 1000:0}k";
                 TestContext.Out.WriteLine(what);
@@ -41,7 +41,7 @@ namespace Game.BattleView.Tests
         }
 
         /// <returns>What was wanted and what came, both as an eye sees them, and how often the gate said no and yes.</returns>
-        private static (Meter Wanted, Meter Came, int No, int Yes) Play(Foe foe, string how, int seed)
+        private static (Meter Wanted, Meter Came, int No, int Yes) Play(Foe foe, string how, int seed, int spare)
         {
             var random = new Random(seed);
             var gate = new LightGate();
@@ -61,7 +61,7 @@ namespace Game.BattleView.Tests
                 {
                     var last = Math.Min(Sheets, i + 1 + random.Next(3));
                     for (var k = i; k < last; k++) gate.Paint((LightSheet)k).Lay(wants[k].Box, wants[k].Light, wants[k].Alpha);
-                    if (gate.Shows())
+                    if (gate.Shows(spare: i % 2 == 0 ? spare : 0))
                     {
                         Array.Copy(wants, i, shown, i, last - i);
                         yes++;
@@ -76,6 +76,38 @@ namespace Game.BattleView.Tests
                 now += seconds;
             }
             return (wanted, came, no, yes);
+        }
+
+        /// <summary>Whoever asks for more room than he needs is held sooner, and never gets what the rule itself forbids.</summary>
+        [Test]
+        public void ASpareChangeIsAskedOnTopOfTheRule()
+        {
+            var (sooner, both) = (0, 0);
+            for (var seed = 1; seed <= 30; seed++)
+            {
+                var random = new Random(seed);
+                LightGate one = new LightGate(), other = new LightGate();
+                for (var i = 0; i < 200; i++)
+                {
+                    // Both have seen the same, for what only one of them lets through is taken from neither.
+                    var at = LightBox.Around(random.Next(1080), random.Next(1500), 300 + random.Next(900), 300 + random.Next(900));
+                    var light = (float)random.NextDouble();
+                    one.Paint(LightSheet.Target).Lay(at, light, 1);
+                    other.Paint(LightSheet.Target).Lay(at, light, 1);
+                    bool plain = one.Shows(), more = other.Shows(spare: 2);
+                    Assert.IsTrue(plain || !more, $"seed {seed}, picture {i}");
+                    if (plain && more) both++;
+                    if (plain != more)
+                    {
+                        sooner++;
+                        break; // from here on their glasses differ
+                    }
+                    one.Pass(1 / 60f);
+                    other.Pass(1 / 60f);
+                }
+            }
+            Assert.Greater(sooner, 5);
+            Assert.Greater(both, 30);
         }
 
         /// <summary>What is held goes when there is room, and not before.</summary>

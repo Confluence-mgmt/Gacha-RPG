@@ -41,6 +41,10 @@ namespace Game.BattleView
         /// <summary>Who stands nearer is drawn later.</summary>
         public int Order { get; }
 
+        /// <summary>The same one so much lower, and drawn in this order: Figure.StageY and Front.</summary>
+        internal FigurePlace On(float lower, int front) =>
+            lower == 0 && front == 0 ? this : new FigurePlace(X, FeetY + lower, Scale, PlainScale, Height, Width, Flipped, front > 0 ? front : Order);
+
         /// <summary>For SpriteRenderer.sortingOrder. What lies on the ground is below <see cref="FirstSorting"/>. Whoever draws between two figures counts from here too.</summary>
         public int Sorting => FirstSorting + Order;
         public const int FirstSorting = 10;

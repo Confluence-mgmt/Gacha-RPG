@@ -63,6 +63,19 @@ namespace Game.BattleOverlay
         /// <param name="spares">Nothing that is spared either.</param>
         public bool IsFree(Box box, float air = Air / 2, bool spares = false) => FreeOf(box, air, spares ? _sparedCount : 0);
 
+        /// <summary>So much air is enough over and under what stands in a gap.</summary>
+        internal const float TightAir = 4;
+
+        /// <summary>Something hangs a little into this place from above, and under it is a gap that is hardly higher than what goes in there. Then that is its place, with less air. Else it stays as it was.</summary>
+        /// <param name="most">So far down it may go.</param>
+        public (Box Wants, float Air) IntoGap(Box wants, float most)
+        {
+            if (!IsFree(Inside(wants), spares: true))
+                for (var down = 1; down <= most; down++)
+                    if (IsFree(Inside(wants.Moved(0, down)), TightAir, true)) return (wants.Moved(0, down), TightAir);
+            return (wants, Air / 2);
+        }
+
         /// <summary>The nearest free place, for whoever cannot stay where he wants to be. False: there is none.</summary>
         /// <param name="near">Its middle stays in here, or nobody knows any more whose it is.</param>
         /// <param name="mustSpare">Rather no place than one over something that is spared.</param>
@@ -150,14 +163,15 @@ namespace Game.BattleOverlay
         /// <summary>It is where it wants to be, or keeps its distance from there, or finds another place. Null: there is none, and it gives way.</summary>
         /// <param name="longer">So much further aside it may be, because he to whom it belongs is longer than usual.</param>
         /// <param name="lower">So much further down it may go to leave a face.</param>
-        public Box? Put(Board board, Box wants, double now, float longer = 0, float lower = 0)
+        /// <param name="air">So much is enough round its own place. Less than usual where it stands in a gap that is only a little higher than it is.</param>
+        public Box? Put(Board board, Box wants, double now, float longer = 0, float lower = 0, float air = Board.Air / 2)
         {
             var own = board.Inside(wants);
             var isAway = _x != 0 || _y != 0;
-            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, spares: _goesBack)) return Take(board, own);
+            if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, air, _goesBack)) return Take(board, own);
             if (isAway && _goesBack)
             {
-                if (!board.IsFree(own, Board.Air, true)) _freeSince = now;
+                if (!board.IsFree(own, Math.Min(2 * air, Board.Air), true)) _freeSince = now;
                 else if (now - _freeSince > WaitsTicks)
                 {
                     (_x, _y) = (0, 0);

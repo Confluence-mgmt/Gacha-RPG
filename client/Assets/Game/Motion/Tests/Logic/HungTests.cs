@@ -83,7 +83,9 @@ namespace Game.Motion.Tests
                         var there = fight.Gate.View.OnGlass(bodies.Of(one.Unit.Index)?.X ?? fight.Place(desk.Field, one).X, 0).X;
                         foreach (var plate in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith($"Used {one.Unit.Slot + 1}.", StringComparison.Ordinal)))
                         {
-                            var off = plate.X + (plate.Box.Width / 2) - there;
+                            // Whoever stands at the edge of the glass has his name as near as the glass lets it be.
+                            var nearest = Math.Max(9 + (plate.Box.Width / 2), Math.Min(wide - 9 - (plate.Box.Width / 2), there));
+                            var off = plate.X + (plate.Box.Width / 2) - nearest;
                             if (Math.Abs(off) > Beside && plate.X > 9 && plate.X < wide - plate.Box.Width - 9) wrong.Add($"a plate {off:0} beside {one.Id}, {where}");
                             if (!moves) continue;
                             if (IsTaken(desk, one, plate)) gives++;

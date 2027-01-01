@@ -107,6 +107,26 @@ namespace Game.BattleOverlay.Tests
             Assert.IsTrue(quarter > 30 && scratches > 10 && unsaid <= said / 20);
         }
 
+        /// <summary>
+        /// The name of an enemy hangs two units into the place over a head: then the name of the item comes a little nearer to the head, and does not step aside by half its width. With the calmer letters that
+        /// happened in half of all pictures (T-250). Where the gap is too low, or nothing is in the way, nothing changes.
+        /// </summary>
+        [TestCase(0, 0)]
+        [TestCase(14, 6)]
+        [TestCase(20, 0)]
+        public void ANameSettlesIntoTheGapOverTheHead(float tall, float down)
+        {
+            var (board, berth, wants) = (new Board(), new Berth(210, 220, 230, true), new Box(630, 569, 312, 50));
+            board.Clear(new Box(8, 8, 1064, 1200));
+            if (tall > 0) board.Take(new Box(468, 557, 235, tall));
+            board.Spare(new Box(700, 631, 100, 90)); // the face
+            var (own, air) = board.IntoGap(wants, 8);
+            Assert.AreEqual(wants.Moved(0, down), own);
+            var box = berth.Put(board, own, 0, air: air)!.Value;
+            if (tall < 20) Assert.AreEqual(own, box, "it stands over its hero");
+            else Assert.AreNotEqual(own, box, "no room: it goes to the nearest free place");
+        }
+
         /// <summary>A name that had to go aside comes back over its own head as soon as that place is free for a while. A number stays where it is read.</summary>
         [Test]
         public void ADisplacedNameGoesBack([Values(true, false)] bool isName)
