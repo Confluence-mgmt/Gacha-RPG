@@ -42,7 +42,10 @@ namespace Game.Impact
         private const float FromTheRight = 105, BetweenColumns = 165, NearColumns = 62, InAColumn = 6, InAWedge = 42, HalfARow = 105, LowestRow = 12, NearFrom = 1.15f, NearTo = 1.35f, HigherAtMost = 75, GlidesDown = 200;
 
         /// <summary>Three in front of her are no column but a wedge, in parts of the way between two columns: a totem pole, a judge said of them.</summary>
-        private static readonly float[] Wedge = { .58f, 1.42f, .79f };
+        private static readonly float[] Wedge = { .48f, 1.42f, .98f };
+
+        /// <summary>While one of them is at the enemy, his place is free, and who stands nearest to him goes a step back.</summary>
+        private const float StepsBack = 1.12f;
 
         /// <summary>So much of the glass is the party's and the room for the one who strikes.</summary>
         private const float OfTheParty = 535;
@@ -272,7 +275,14 @@ namespace Game.Impact
         {
             var right = Math.Min(layout.Width, _right) - FromTheRight;
             var y = Math.Min(layout.BandBottom - LowestRow - _higher, _low - 8) - seat.Up;
-            return seat.IsBack ? (right, y - HalfARow) : (right - (Columns(layout) * (seat.Rows > 2 ? Wedge[seat.Row % Wedge.Length] : 1)), y);
+            return seat.IsBack ? (right, y - HalfARow) : (right - (Columns(layout) * WayOf(seat)), y);
+        }
+
+        private float WayOf(in Seat seat)
+        {
+            if (seat.Rows <= 2) return 1;
+            var way = Wedge[seat.Row % Wedge.Length];
+            return way > 1 && Lead >= 0 && !_seats[Lead].IsBack && IsClose(_fight.Figures[Lead]) ? StepsBack : way;
         }
 
         private float Columns(FieldLayout layout) => Mix(BetweenColumns, NearColumns, Part(((layout.Width / Math.Max(1, _right - _left)) - NearFrom) / (NearTo - NearFrom)));
