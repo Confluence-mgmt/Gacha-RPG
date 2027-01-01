@@ -13,6 +13,7 @@ using Game.CutInOptions;
 using Game.Equip;
 using Game.FirstSession;
 using Game.HandOver;
+using Game.Expedition;
 using Game.Home;
 using Game.Impact;
 using Game.Menu;
@@ -87,6 +88,7 @@ public sealed class Phone : IMenuGlass, IDisposable
     private readonly GrpcChannel _channel;
     private readonly List<Screen> _screens = [];
     private readonly NewsWatch _news;
+    private readonly ExpeditionWatch _expedition = new();
     private readonly LinkWatch _links;
     private readonly PurchaseFlow _purchases;
     private readonly FileHandOver _files;
@@ -146,7 +148,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         PersonalDataPage.HandOver = () => _files;
         _comfort = new(In("comfort.json"), Report);
         OptionsPage.Settings = () => _comfort;
-        HomePage.Still = Units.GrowPage.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
+        ExpeditionPage.Still = ChestPopUp.Still = HomePage.Still = Units.GrowPage.Still = TownPage.Still = SessionPage.Still = RevealPopUp.Still = () => _comfort.ReducedShake;
         RevealPopUp.Calm = () => _comfort.ReducedFlashes;
         LicencesPage.Read = Resource;
         SupportPage.Copy = RoomPlaces.Copy = text => Clipboard = text;
@@ -162,6 +164,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         _links = new(() => account, new(In("move-account"), Report));
         _news = new(new(In("news"), Report), () => .5f);
         NewsPlaces.Bring(_news);
+        MenuPlaces.Add(ExpeditionPlaces.Map(_expedition));
         _fights = new(new(In("taps"), Report), "1.0", work => Task.FromResult(work()));
         QuestFight.GoOn = (desk, battle, order) => _fights.GoOnAsync(desk, battle, order);
         QuestFight.Over = _fights.Over;
@@ -386,6 +389,7 @@ public sealed class Phone : IMenuGlass, IDisposable
             _money.Tick(ms, Desk);
             _links.Tick(ms, Desk);
             _news.Tick(ms, Desk);
+            _expedition.Tick(ms, Desk);
         }
         Owe(seconds);
         if (_owed >= 5) Flush();

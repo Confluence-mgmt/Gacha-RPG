@@ -17,6 +17,7 @@ equip-item
 equip-list
 equip-sell
 equip-wear
+expedition
 exploring
 forge
 friends

@@ -310,6 +310,8 @@ on the standard banner 100%. The hero of a limited banner has the chance, the ri
 
 ## Every day, friends, rooms, Arena and raids
 
+- `expedition.places`: where heroes can be sent, in the order of the map. Gold and material only: the validator refuses crystals. The start values are ours. `ExpeditionTests.InsideTheBudget` holds them to a tenth of what the energy of a day gives,
+  and who was sent before a change gets what was promised then. **The id of a place is never used again for another one.**
 - `missions.rules`: when a day and a week begin. The Arena season, the goal of guilds and the Weekly Raid use the same hour, nothing says it twice.
 - `missions.missions`: `counts` is what the server reports, `rewards` go to whoever takes them. **The id of a mission is never used again for something else.**
 - `energy.rules`: one point each `regenMs`, the cap by rank, and what a refill costs.

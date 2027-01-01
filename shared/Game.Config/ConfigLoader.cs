@@ -64,6 +64,7 @@ namespace Game.Config
             builder.Append(OneIfThere<ShopNumbers>(files, "shop", "rules"));
             builder.Append(HasKey(files, "shop", "shops") ? Rows<ShopRow>(files, "shop", "shops") : new List<ShopRow>());
             builder.Append(WholeIfNew<DailyContent>(files, "missions", "rules"));
+            builder.Append(files.Text("expedition") == null ? new ExpeditionContent[0] : WholeIfNew<ExpeditionContent>(files, "expedition", "places"));
             builder.Append(OneIfThere<EventNumbers>(files, "events", "rules"));
             builder.Append(Rows<GameEvent>(files, "events", "events"));
             builder.Append(WholeIfNew<ArenaContent>(files, "arena", "rules"));

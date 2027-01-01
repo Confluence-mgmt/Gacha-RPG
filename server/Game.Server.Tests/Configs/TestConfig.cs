@@ -32,6 +32,8 @@ public static class TestConfig
         if (changes.Any(change => change.File == "shop")) start = start.With("units", """{ "units": [] }""");
         // And for what is sold and pulled: all of it is made of units, items and goods of /config.
         if (changes.Any(change => change.File is "units" or "equipment" or "skills" or "growth" or "shop")) start = WithoutGoods(start);
+        // An expedition opens with a stage of the story and brings goods of /config.
+        if (changes.Any(change => change.File is "units" or "skills" or "enemies" or "bosses" or "equipment" or "shop" or "drops" or "stages" or "growth")) start = start.With("expedition", """{ "places": [] }""");
         return ("Game:ConfigFolder", Write(Complete(changes.Aggregate(start, (all, change) => all.With(change.File, change.Text)))));
     }
 

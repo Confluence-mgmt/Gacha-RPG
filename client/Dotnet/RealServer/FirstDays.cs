@@ -146,6 +146,11 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
         if (_everything != null) return _everything;
         await RobotDays.GrownAsync(postgres, output, (world, phone, box) =>
         {
+            // Somebody goes away now, so that a chest waits by then (T-232).
+            phone.FromHome("Expedition");
+            phone.Tap("Send/0");
+            phone.Tap(Game.Menu.MenuFrame.Main);
+            Assert.NotNull(phone.Own.SingleOrDefault(part => part.Id == "Bar/0"));
             using var then = RobotDays.ADayWithAnEvent(world, phone, box);
             _everything = Walk(then, careful: true);
         });

@@ -34,6 +34,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Box"] = "Mailbox, locks and teams",
         ["Daily"] = "Energy, login rewards and missions",
         ["Equipment"] = "Changing and crafting equipment",
+        ["Expedition"] = "Sending heroes away. Chests that are due can be opened once it is on again",
         ["Growth"] = "Making units stronger",
         ["Guilds"] = "Guilds",
         ["Linking"] = "Linking an account to Apple or Google. Signing in on a new phone and locking out a lost one stay open",
