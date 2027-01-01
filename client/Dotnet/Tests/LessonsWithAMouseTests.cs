@@ -169,6 +169,36 @@ namespace Game.Client.Tests
             Assert.AreEqual(Lesson.Free, player.Desk.Lessons.Now);
         }
 
+        /// <summary>The lesson says what to do with this card. A finger that rests on it opened a box that said "Nothing works on this unit now." for half a second, over the very giant he shall strike.</summary>
+        [Test]
+        public void NoBoxContradictsTheLesson([Values(Lesson.Skill, Lesson.Arts, Lesson.Break)] Lesson at)
+        {
+            var player = new Player(NewPlayerWalk.Glasses[0].Glass, 1f / 30);
+            while (player.Desk.Lessons.Now != at || !player.Desk.Lessons.Waits)
+            {
+                if (player.Desk.Lessons.Waits) player.Pull(.05f, player.Desk.Lessons.Now == Lesson.Arts ? 200 : 0, .2f);
+                else player.Pass(.1f);
+            }
+            var (overlay, place) = (player.Desk.Overlay, new TouchPlace(PlaceKind.Card, player.Desk.Lessons.Column));
+            overlay.Hands.Reads(place);
+            for (var i = 0; i < 20; i++)
+            {
+                player.Pass(.03f);
+                Assert.IsEmpty(overlay.Sheet.Groups.Where(g => g.Id == "Reading"), "picture " + i);
+            }
+            overlay.Hands.ReadIt();
+
+            // Once he is free the same finger reads as ever.
+            for (var i = 0; i < 400 && player.Desk.Lessons.Now != Lesson.Free; i++)
+            {
+                if (player.Desk.Lessons.Waits) player.Pull(.05f, player.Desk.Lessons.Now == Lesson.Arts ? 200 : 0, .2f);
+                player.Pass(.25f);
+            }
+            overlay.Hands.Reads(place);
+            player.Pass(.05f);
+            Assert.AreEqual(1, overlay.Sheet.Groups.Count(g => g.Id == "Reading"));
+        }
+
         /// <summary>The page behind Menu is never under the dark of a lesson, also when the window gets another size while it stands there: then each screen is built anew, and nobody says which one comes last.</summary>
         [Test]
         public void NothingLiesOverThePause()

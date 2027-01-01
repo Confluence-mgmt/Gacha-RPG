@@ -67,6 +67,15 @@ namespace Game.Menu.Tests
             CollectionAssert.IsEmpty(families.Where(g => g.Select(Family).Distinct().Count() > 1).Select(g => string.Join(" = ", g)), "one picture for two kinds of things");
         }
 
+        /// <summary>All signs of the kit, not only those of things: "Now open for you" shows the Arena and Enhance equipment one after the other.</summary>
+        [Test]
+        public void NoTwoSignsAreOneFile()
+        {
+            var signs = Directory.GetFiles(KitFiles.Assets, "icon_*.png", SearchOption.AllDirectories).Where(f => f.Replace('\\', '/').Contains("/Resources/Looks/Plain/Pictures/")).Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
+            CollectionAssert.IsSubsetOf(new[] { "icon_arena", "icon_equip", "icon_shop", "icon_chest", "icon_guild", "icon_raid", "icon_units" }, signs);
+            CollectionAssert.IsEmpty(signs.GroupBy(Inside).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g)));
+        }
+
         /// <summary>What a line of the shop gives looks like nothing that it costs, and like nothing else it gives.</summary>
         [Test]
         public void NoOfferLooksLikeItsPrice()
