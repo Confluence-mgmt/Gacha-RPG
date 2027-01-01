@@ -40,5 +40,5 @@ CHECK=remote; code=0; wait_check "$sha" || code=$?
 job=$(gh api "repos/$REPO/commits/$sha/check-runs" --jq '[.check_runs[] | select(.name == "remote")][0].id')
 log=$(mktemp "${TMPDIR:-/tmp}/remote-log.XXXXXX")
 gh api "repos/$REPO/actions/jobs/$job/logs" 2>/dev/null | LC_ALL=C sed -E 's/^[0-9TZ:.-]+ //' | LC_ALL=C sed -n '/^REMOTE-BEGIN/,/^REMOTE-END/p' > "$log" || say "the log could not be read"
-tail -n 400 "$log"; say "the whole log: $log"
+tail -n "${KIT_LOG_LINES:-100}" "$log"; say "the whole log: $log"
 exit $code

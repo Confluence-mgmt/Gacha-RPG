@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pushes the current branch and waits for GitHub's check of exactly this commit. Costs this machine nothing.
+# Pushes the current branch, asks for the full check and waits for GitHub's check of exactly this commit. Costs this machine nothing.
 #   scripts/ci.sh        commit first
 # Exit: 0 green, 1 red (with the end of the log), 2 refused, 3 no answer.
 set -euo pipefail
@@ -15,7 +15,7 @@ branch=$(git branch --show-current); sha=$(git rev-parse HEAD)
 python3 -I scripts/lint_project.py || die 1 "the project rules are broken, see above."
 git push -q -u origin "HEAD:refs/heads/$branch" || die 2 "the push was refused. Is there newer work on origin/$branch? Join it first, never force."
 say "waiting for the check of ${sha:0:9} on $branch"
-code=0; wait_check "$sha" || code=$?
+code=0; full_check "$sha" "$branch" || code=$?
 if [ $code = 1 ]; then show_log "$STATE"; die 1 "FAILED ${sha:0:9}"; fi
 [ $code = 0 ] || no_answer "$sha"
 say "PASSED $sha"
