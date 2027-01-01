@@ -261,4 +261,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-253 | Maren fights with her own moves in the app | serial | T-240, T-241 | todo |
 | T-254 | The real app is played from the first tap, filmed and heard | serial | none | in flight |
 | T-255 | No dead end in the first session | serial | none | merged |
+| T-256 | The same work, without the waste | parallel | none | in flight |
 | T-259 | Every hero really moves | serial | T-258 | in flight |

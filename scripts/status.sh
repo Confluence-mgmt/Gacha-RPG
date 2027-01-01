@@ -16,7 +16,7 @@ else say "there is no remote: all work is only on this machine"; fi
 echo "== $MAIN"
 if git rev-parse -q --verify "origin/$MAIN" >/dev/null; then
   at=$(git rev-parse "origin/$MAIN"); word='not asked'
-  [ -z "$github" ] || word=$(check_state "$at" 2>/dev/null) || word='GitHub gives no answer'
+  [ -z "$github" ] || word=$(check_state "$at" --main 2>/dev/null) || word='GitHub gives no answer'
   echo "  ${at:0:9} $(git log -1 --format=%s "$at") | check: $word"
 elif git rev-parse -q --verify "$MAIN" >/dev/null; then echo "  $(git log -1 --format='%h %s' "$MAIN") | only here"
 else echo "  there is no $MAIN yet"; fi

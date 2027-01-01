@@ -1,3 +1,4 @@
+using Game.App;
 using Game.Comfort;
 using UnityEngine;
 
@@ -27,7 +28,7 @@ namespace Game.Haptics
 
         private void LateUpdate()
         {
-            if (_gate.Take(Time.unscaledDeltaTime, out var feel)) _motor?.Shake(feel);
+            if (_gate.Take(GameTime.Delta, out var feel)) _motor?.Shake(feel);
         }
 
         /// <summary>Null: it has none that is good enough, or nobody has written its part yet, as for the iPhone.</summary>

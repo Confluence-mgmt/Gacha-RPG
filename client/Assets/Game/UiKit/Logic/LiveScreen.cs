@@ -157,6 +157,32 @@ namespace Game.UiKit
 
         public void Dispose() => _surface?.Dispose();
 
+#if GAME_ROBOT || UNITY_EDITOR || !UNITY_5_3_OR_NEWER
+        public string Name => _layout.Name;
+
+        /// <summary>
+        /// For the robot (T-254): each part that answers a finger, and where that finger has to go down now. A row that is pushed out of the window of its list is not there.
+        /// IsDull: it only says why it does not go. Nothing while the screen leaves.
+        /// </summary>
+        public IEnumerable<(string Id, Box At, bool IsDull)> Ways()
+        {
+            if (_surface == null || _closedAt != null) yield break;
+            foreach (var id in Composer.Order(_layout.Elements).Select(e => e.Id))
+            {
+                var e = _elements[id];
+                if (!Parts.Answers(e)) continue;
+                var at = _drawn[id].FirstOrDefault(p => p.Hit != null)?.Hit ?? _placing.Rect(e);
+                if (e.At == Placing.List)
+                {
+                    var window = _placing.Window;
+                    var top = Math.Max(window.Y, at.Y - _surface.ListAt);
+                    at = new Box(at.X, top, at.Width, Math.Min(window.Bottom, at.Bottom - _surface.ListAt) - top);
+                }
+                if (at.Width > 0 && at.Height > 0) yield return (id, at, e.Tint == "off" && !e.Leads);
+            }
+        }
+#endif
+
         private Hand HandFor(Element e)
         {
             var id = e.Id;
