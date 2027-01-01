@@ -147,20 +147,21 @@ namespace Game.SummonScreens
 
         /// <summary>
         /// A unit of the canvas is one pixel: the art has two for each of its own. A taller phone sees more sky, a tablet more to both sides.
-        /// False: this device could not make the picture, and no camera may draw into it.
+        /// Asked before each picture: a phone can lose it while the app is in the background. False: it is not there and cannot be made, and no camera may draw into it.
         /// </summary>
         private bool Fit(int width, int height)
         {
-            if (_glass != null && _glass.width == width && _glass.height == height) return true;
-            DropGlass();
-            _glass = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stage of a banner", antiAliasing = 1 };
-            if (!_glass.Create()) return false;
-            var layout = _fight!.Layout;
-            _eye!.targetTexture = _glass;
-            _eye.orthographicSize = height / 2f / StagePainter.PixelsPerUnit;
-            _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
-            _picture.style.backgroundImage = Background.FromRenderTexture(_glass);
-            return true;
+            if (_glass == null || _glass.width != width || _glass.height != height)
+            {
+                DropGlass();
+                _glass = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Stage of a banner", antiAliasing = 1 };
+                var layout = _fight!.Layout;
+                _eye!.targetTexture = _glass;
+                _eye.orthographicSize = height / 2f / StagePainter.PixelsPerUnit;
+                _eye.transform.localPosition = new Vector3(0, ((layout.Height / 2) - layout.FieldHeight + (height / 2f)) / StagePainter.PixelsPerUnit, -10);
+                _picture.style.backgroundImage = Background.FromRenderTexture(_glass);
+            }
+            return _glass.IsCreated() || _glass.Create();
         }
 
         private void DropGlass()

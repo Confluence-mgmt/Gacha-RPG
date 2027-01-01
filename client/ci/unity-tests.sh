@@ -27,7 +27,10 @@ tell() {
   told=yes
   local name
   for name in "${plan[@]}"; do printf '%s\t%s\t%s\t%s\t%s\n' "$name" "${end_of[$name]:-none}" "${words_of[$name]:-had no turn}" "${out_of[$name]:-0}" "$log/${last_log[$name]:-none}"; done > "$log/suites"
-  [ ! -f "$said" ] || cat "$said"
+  if [ "$what" = pictures ]; then
+    [ -f "$said" ] || echo "unity: NOTHING is known of the tests before the pictures" > "$said"
+    cat "$said"
+  fi
   python3 -I - "$log/suites" "$([ "$what" = pictures ] && echo pictures || echo unity)" <<'P' 2>&1 | python3 -I ci/redact.py > "$log/told" || red=1
 import re, sys, xml.etree.ElementTree as ET
 whole = passed = there = 0
@@ -89,8 +92,8 @@ trap 'exit 143' TERM
 # Unity itself can hang on its way to the first test, which comes after about 15 s (run 52031110486: its main thread opens the empty scene of the
 # test runner and never comes back). That is seen after two minutes and not only at the limit. Then $early is yes.
 early=
-# A call that still begins tests when its time is up is slow and does not hang. Then $at_work is yes. No test takes $quiet seconds.
-at_work= quiet=${UNITY_QUIET:-60}
+# A call that still begins tests when its time is up is slow and does not hang. Then $at_work is yes. No test takes $quiet seconds: the longest took 63.
+at_work= quiet=${UNITY_QUIET:-100}
 begun() { grep -c '^test begins: ' "$log/$1" 2> /dev/null || true; }
 run() {
   local name=$1 limit=${UNITY_LIMIT:-$2} code=0 hung= pid; shift 2
@@ -294,7 +297,6 @@ screen() {
 grep -rlF UNITY_INCLUDE_TESTS --include='*.asmdef' Assets | xargs -r grep -LE '"includePlatforms": *\[ *"Editor" *\]' | sort > "$log/assemblies"
 [ -s "$log/assemblies" ] || { echo "unity: no test assemblies found"; exit 1; }
 if [ "$what" = pictures ]; then
-  screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
   draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-1620} unmade=()
   export GAME_PICTURES=1
@@ -308,6 +310,7 @@ if [ "$what" = pictures ]; then
     if [ "${#calls[@]}" = 0 ] || [ $((full + draws)) -gt 20 ]; then calls+=("$assembly") full=$draws; else calls[-1]+=";$assembly" full=$((full + draws)); fi
   done 3< "$log/assemblies"
   for call in "${calls[@]}"; do plan+=("PlayMode-Pictures-$((${#plan[@]} + 1))"); done
+  screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   for call in "${calls[@]}"; do
     if late; then unmade+=(${call//;/ }); continue; fi
     number=$((number + 1))
@@ -349,6 +352,19 @@ P
   [ "$red" = 0 ] || { echo "pictures: RED. The other tests ended before, in their own step"; exit 1; }
   exit 0
 fi
+# Made before anything can go wrong: whatever ends this step early, the last lines name what had no turn.
+if [ "$what" = tests ]; then
+  # Each start of Unity costs about 18 s beside its tests. These need no scene and nothing of Unity's own, and share one: without Unity all of them run in
+  # one process too. Whoever gets a test that needs a scene leaves this list: UnityTestsScriptTests.OnlySuitesWithoutAnySceneShareACall.
+  together="Game.Menu.Tests Game.Net.Tests Game.PlayerNameScreen.Tests Game.Robot.Tests Game.SignIn.Tests" shared=
+  calls=()
+  while read -r file <&3; do
+    assembly=$(basename "$file" .asmdef)
+    if [[ " $together " = *" $assembly "* ]]; then shared+="${shared:+;}$assembly"; else calls+=("$assembly"); fi
+  done 3< "$log/assemblies"
+  plan=(EditMode "${calls[@]/#/PlayMode-}")
+  [ -z "$shared" ] || { calls+=("$shared"); plan+=(PlayMode-Together); }
+fi
 # Unity takes in a pointer of Git LFS without a loud word, and then no screen has a picture.
 pointers=$(grep -rlaE --include='*.png' '^version https://git-lfs' Assets || true)
 [ -z "$pointers" ] || { head -n 5 <<< "$pointers"; echo "unity: RED, $(wc -l <<< "$pointers") pictures are only pointers. Git LFS did not bring them"; exit 1; }
@@ -377,16 +393,6 @@ if [ "$what" = linux ]; then
   exit 0
 fi
 run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
-# Each start of Unity costs about 18 s beside its tests. These need no scene and nothing of Unity's own, and share one: without Unity all of them run in
-# one process too. Whoever gets a test that needs a scene leaves this list: UnityTestsScriptTests.OnlySuitesWithoutAnySceneShareACall.
-together="Game.Menu.Tests Game.Net.Tests Game.PlayerNameScreen.Tests Game.Robot.Tests Game.SignIn.Tests" shared=
-calls=()
-while read -r file <&3; do
-  assembly=$(basename "$file" .asmdef)
-  if [[ " $together " = *" $assembly "* ]]; then shared+="${shared:+;}$assembly"; else calls+=("$assembly"); fi
-done 3< "$log/assemblies"
-plan=(EditMode "${calls[@]/#/PlayMode-}")
-[ -z "$shared" ] || { calls+=("$shared"); plan+=(PlayMode-Together); }
 tests EditMode -testPlatform EditMode
 for call in "${calls[@]}"; do
   name=PlayMode-$call

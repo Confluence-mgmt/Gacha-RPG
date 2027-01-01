@@ -153,6 +153,29 @@ namespace Game.Client.Tests
             if (asked == 70) StringAssert.Contains("unity: 2 of 3 suites ran to their end, 6 of 74 tests passed\n", Run("PlayMode-Game.A.Tests", Good, 0, asked: asked).Text);
         }
 
+        /// <summary>Whatever ends the step before its first test: no suite had a turn, and that is said, by the step for the pictures too.</summary>
+        [Test]
+        public void WhoStopsEarlySaysThatNothingRan()
+        {
+            const string none = "unity: 0 of 3 suites ran to their end, 0 of more than 0 tests passed\nunity: NOT to its end: EditMode, had no turn\nunity: NOT to its end: PlayMode-Game.A.Tests, had no turn\nunity: NOT to its end: PlayMode-Game.B.Tests, had no turn\n";
+            var settings = Run("settings", Good, 2);
+            var pointers = Run("none", Good, 0, picture: Encoding.UTF8.GetBytes("version https://git-lfs.github.com/spec/v1\n"));
+            foreach (var run in new[] { settings, pointers })
+            {
+                Assert.AreEqual(1, run.Code, run.Text);
+                StringAssert.EndsWith(none, run.Text);
+            }
+            var screen = Run("none", Good, 0, screen: "no server", before: none);
+            Assert.AreEqual(1, screen.Code, screen.Text);
+            StringAssert.Contains(none + "pictures: 0 of 1 suites ran to their end, 0 of more than 0 tests passed\npictures: NOT to its end: PlayMode-Pictures-1, had no turn\n", screen.Text);
+            // The step before was killed, or never ran: silence would read as if all were well.
+            StringAssert.Contains("unity: NOTHING is known of the tests before the pictures\n", Run("none", Good, 0, screen: "").Text);
+        }
+
+        /// <summary>A test that takes longer than this would count as one that hangs, and its suite would start up to four times. The longest one so far took 63 s, on a slow machine: Gallery(0), run 53160447976.</summary>
+        [Test]
+        public void NoTestIsAsLongAsTheQuietTime() => Assert.AreEqual(100, Number(Script, @"quiet=\$\{UNITY_QUIET:-(\d+)\}"));
+
         /// <summary>Two that hung were left out of the last start, and it was asked for the two others only. All four count.</summary>
         [Test]
         public void WhoWasLeftOutIsNotMissedTwice()
