@@ -296,6 +296,93 @@ namespace Game.SummonScreens.Tests
             foreach (var picture in pictures.Where(p => p != "stage_gate")) CollectionAssert.Contains(BannerArt.All, picture);
         }
 
+        /// <summary>The card in the list says the chance of the best that the next summon can bring, in the very digits of the server, also after they changed.</summary>
+        [Test]
+        public void TheCardSaysTheChanceOfTheServer()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            menu.Tap("Tabs/Summon");
+            menu.Pass(1000);
+            string? Card(string id) => menu.Part("Banner/" + id).Text3;
+            void Again()
+            {
+                menu.Desk.Load(menu.Desk.Page!);
+                menu.Pass(100);
+            }
+            Assert.AreEqual(3, summon.Banners.Count);
+            foreach (var info in summon.Banners.Select(b => b.Info))
+            {
+                var best = info.Next.Tiers[0];
+                Assert.IsFalse(best.OfBanner);
+                Assert.AreEqual($"Your next summon: {(info.Kind == SummonKind.Equipment ? "5 stars" : "Ascended")} {best.Percent} %", Card(info.Id), info.Id);
+            }
+            Assert.AreEqual("Your next summon: Ascended 1.63 %", Card("ba_lim"), "neither the one of each of them, nor of the last of 11");
+
+            var limited = summon.Banners[0].Info;
+            limited.Next.Tiers[0].Percent = "17.05";
+            Again();
+            Assert.AreEqual("Your next summon: Ascended 17.05 %", Card("ba_lim"));
+            // With a line of his own it is his chance, wherever the line stands, and never that of his tier.
+            limited.Next.Tiers = new[]
+            {
+                new TierChance { Tier = SummonTier.Ascended, Percent = "4.44", Items = Array.Empty<ItemChance>() },
+                new TierChance { Tier = SummonTier.Star5, OfBanner = true, Percent = "1.03", Items = new[] { new ItemChance { Id = "u01", Featured = true, Percent = "1.0300" } } },
+            };
+            Again();
+            Assert.AreEqual("This hero, next summon: 1.03 %", Card("ba_lim"));
+            limited.Next.Sure = true;
+            Again();
+            Assert.IsFalse(Card("ba_lim")!.Contains('%'), "what is sure has no chance beside it");
+            StringAssert.StartsWith("Next, for sure: ", Card("ba_lim"));
+            limited.Next = new NextPull { Pull = 13, Tiers = Array.Empty<TierChance>() };
+            Again();
+            Assert.That(Card("ba_lim"), Is.Null.Or.Empty, "no number of our own");
+        }
+
+        /// <summary>On every page of a stage and on every glass no word lies under something that can be tapped: the arrows stand in the middle of the glass, and the words of a small one come down to them.</summary>
+        [Test]
+        public void NothingToTapLiesOverTheWordsOfTheStage()
+        {
+            var found = new List<string>();
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var banner in new[] { "ba_lim", "ba_std", "ba_gear" })
+                {
+                    using var menu = Open(Path.Combine(_folder, name + banner), glass).Menu;
+                    menu.Start();
+                    ToBanner(menu, banner);
+                    var (pages, seen) = (menu.Part("Dots").Max, 0);
+                    for (var page = 0; page < pages; page++)
+                    {
+                        // Of the stage itself a finger drags the whole page, and that is no button.
+                        var taps = menu.Pieces.Where(p => p.Hit != null && !p.Id.StartsWith("Stage/", StringComparison.Ordinal)).ToArray();
+                        foreach (var arrow in new[] { "Previous", "Next" }) Assert.IsTrue(taps.Any(p => p.Id.StartsWith(arrow, StringComparison.Ordinal)), arrow);
+                        foreach (var word in menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "" && p.Id.StartsWith("Stage/", StringComparison.Ordinal)))
+                        {
+                            seen++;
+                            var said = Said(menu, word);
+                            foreach (var tap in taps.Where(t => Lies(t.Hit!.Value, said) || Lies(t.Box, said))) found.Add($"{name} {banner} page {page}: {tap.Id} over {word.Id} '{word.Text}'");
+                        }
+                        menu.Tap("Next");
+                        menu.Pass(500);
+                    }
+                    Assert.Greater(seen, 5, name + " " + banner);
+                }
+            Assert.IsEmpty(found);
+
+            static bool Lies(Box a, Box b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
+        }
+
+        /// <summary>Where the letters themselves stand in their room.</summary>
+        private static Box Said(PaperMenu menu, Piece word)
+        {
+            var size = menu.Desk.Look.Role(word).Size;
+            var wide = Math.Min(word.Box.Width, PlayerNames.Wide(word.Text) * size);
+            var x = word.Align == "center" ? word.Box.MiddleX - wide / 2 : word.Align == "right" ? word.Box.Right - wide : word.Box.X;
+            return new Box(x, word.Box.MiddleY - size * .4f, wide, size * .8f);
+        }
+
         /// <summary>Equipment has no moves. A banner about nobody shows the best it has, and counts to its free choice.</summary>
         [Test]
         public void OtherBanners()

@@ -379,13 +379,14 @@ namespace Game.SummonScreens
                 yield return Make.Part(slot + "Star/" + (i + 1), "art", "top", x + aside, 545, 54, 54, e => (e.Art, e.Tint) = ("icon_star", "star"));
             }
             yield return Make.Text(slot + "Level", "top", 40 + aside, 692, 440, 50, there && values?.Unit != null ? words.Text(TextIds.Level90) : null, "body");
+            // Right of the arrow, which stands at their height on a small glass.
             var rows = new[] { (TextIds.Hp, "heal", stats?.Hp), (TextIds.Atk, "physical", stats?.Atk), (TextIds.Def, "defense", stats?.Def) };
             for (var i = 0; i < rows.Length; i++)
             {
                 var (word, tint, value) = rows[i];
-                yield return Make.Part(slot + "Value/" + i, "art", "top", (stats != null ? 40 : 3000) + aside, 746 + 58 * i, 110, 52, e => (e.Art, e.Tint) = ("pill", tint));
-                yield return Make.Text(slot + "Value/" + i + "/Word", "top", 40 + aside, 746 + 58 * i, 110, 52, there && stats != null ? words.Text(word) : null, "label", "center");
-                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 172 + aside, 746 + 58 * i, 240, 52, !there || value == null ? null : Written.Number((long)value), "number");
+                yield return Make.Part(slot + "Value/" + i, "art", "top", (stats != null ? 92 : 3000) + aside, 746 + 58 * i, 110, 52, e => (e.Art, e.Tint) = ("pill", tint));
+                yield return Make.Text(slot + "Value/" + i + "/Word", "top", 92 + aside, 746 + 58 * i, 110, 52, there && stats != null ? words.Text(word) : null, "label", "center");
+                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 224 + aside, 746 + 58 * i, 240, 52, !there || value == null ? null : Written.Number((long)value), "number");
             }
 
             // The words at the foot of the poster, as the reference has them: what is sure, and when.
