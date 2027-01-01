@@ -212,11 +212,39 @@ namespace Game.SummonScreens.Tests
             CollectionAssert.IsEmpty(menu.Faults);
         }
 
+        /// <summary>
+        /// What Unity tells the stage once, at the start of the app, is still there after these tests: the scene tests come after them in the same app, and without it nobody plays there (run 53124614302).
+        /// </summary>
+        [Test]
+        public void WhatUnityToldTheStageStays()
+        {
+            Func<string, bool> has = _ => true;
+            Func<string, IStageFigure?> of = _ => null;
+            IStageCutIn? cutIn = new Before();
+            var real = (StageFigures.Has, StageFigures.Of, StageFigures.CutIn);
+            try
+            {
+                (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = (has, of, cutIn);
+                var (here, pieces) = (new SummonScreenTests(), new ScreenshotTests());
+                foreach (var (before, test, after) in new (Action, Action, Action)[] { (here.NewPhone, here.TheBannerPlaysTheHero, here.ThrowAway), (pieces.NewPhone, pieces.PiecesForThePreviewOfWhoPlays, pieces.ThrowAway) })
+                {
+                    before();
+                    try { test(); }
+                    finally { after(); }
+                    Assert.AreEqual((has, of, cutIn), (StageFigures.Has, StageFigures.Of, StageFigures.CutIn));
+                }
+            }
+            finally { (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = real; }
+        }
+
+        /// <summary>In Unity SummonFeature says who plays once for the whole app: afterwards as it was, not empty.</summary>
         internal sealed class Lent : IDisposable
         {
+            private readonly (Func<string, bool> Has, Func<string, IStageFigure?> Of, IStageCutIn? CutIn) _unity = (StageFigures.Has, StageFigures.Of, StageFigures.CutIn);
+
             public Lent(IStageFigure he, IStageCutIn? cutIn) => (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = (u => u == "u01", _ => he, cutIn);
 
-            public void Dispose() => (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = (_ => false, _ => null, null);
+            public void Dispose() => (StageFigures.Has, StageFigures.Of, StageFigures.CutIn) = _unity;
         }
 
         /// <summary>Each of his moves takes a second.</summary>
