@@ -1,17 +1,25 @@
-# Runs scripts/check.sh on every pushed branch, main included, in twenty parts side by side (T-072, T-151, T-167, T-205, T-209, T-229).
+# Runs scripts/check.sh in twenty parts side by side (T-072, T-151, T-167, T-205, T-209, T-229): on main after every push, on a branch when
+# scripts/ci.sh or scripts/merge-pr.sh asks for it. A save alone starts nothing (T-256).
+# On main it repeats nothing that is proved already for the very same files: scripts/proof.py. Once a day it runs everything, whatever was proved.
 # scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
 # If the project needs tools that GitHub's machine does not have, write scripts/setup.sh. It is run when it exists.
 name: check
 on:
   push:
-    branches: ['**', '!**/run-**']
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 2 * * *'
 permissions:
   contents: read
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # notes come often, and would stop each run on main
 jobs:
   part:
+    needs: plan
+    # Left out only when "plan" ended well and said so. Whatever else happens to it, everything runs.
+    if: ${{ !cancelled() && !(needs.plan.result == 'success' && (needs.plan.outputs.need == 'nothing' || needs.plan.outputs.need == 'notes')) }}
     strategy:
       fail-fast: false # so that one run shows everything that is red
       matrix:
@@ -28,14 +36,60 @@ jobs:
           GIT_HTTP_LOW_SPEED_TIME: 30
       - name: Set up
         run: if [ -f scripts/setup.sh ]; then bash scripts/setup.sh; fi
+      - name: Take the notes away from the parts that do not read them
+        run: python3 -I scripts/proof.py hide ${{ matrix.part }}
       - name: Run this part of the project check
         run: bash scripts/check.sh ${{ matrix.part }}
   # The one that counts for scripts/lib.sh and for GitHub's own rules. It runs always: a job that is left out counts as good there.
   check:
-    needs: part
+    needs: [plan, part, notes]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every part is green
-        run: '[ "${{ needs.part.result }}" = success ]'
+      - name: Every part is green, or was before for the same files
+        run: |
+          case "${{ needs.plan.result }} ${{ needs.plan.outputs.need }} ${{ needs.part.result }} ${{ needs.notes.result }}" in
+            'success nothing skipped skipped' | 'success notes skipped success') ;;
+            *' success skipped') ;;
+            *) exit 1 ;;
+          esac
+  # After a push to main: what of it is proved already?
+  plan:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # how the run of another commit ended
+    outputs:
+      need: ${{ steps.need.outputs.need }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 300 # with the commit of the last daily run
+          filter: blob:none
+      - id: need
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/proof.py need
+  # Only notes are new: the parts that read them.
+  notes:
+    needs: plan
+    if: needs.plan.outputs.need == 'notes'
+    strategy:
+      fail-fast: false
+      matrix:
+        reads: [rules, art]
+    name: notes ${{ matrix.reads }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up
+        run: bash scripts/setup.sh
+      - name: Run this part of the project check
+        run: bash scripts/check.sh ${{ matrix.reads }}

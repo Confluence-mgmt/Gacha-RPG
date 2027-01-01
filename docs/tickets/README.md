@@ -222,11 +222,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-214 | A place in every fight | parallel | none | merged |
 | T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | merged |
-| T-217 | Cut-ins with our heroes | serial | T-179, T-215, T-239 | todo |
+| T-217 | Cut-ins with our heroes | serial | T-179, T-215, T-239 | merged |
 | T-218 | Figures on lit platforms | serial | T-212, T-215, T-235 | merged |
 | T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | merged |
-| T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
-| T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | todo |
+| T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | merged |
+| T-221 | I see that my hits feed the Arts | serial | T-219, T-230, T-236 | merged |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217, T-239 | todo |
 | T-223 | Chests that open | serial | T-206, T-235 | merged |
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
@@ -238,7 +238,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-230 | The cards, the gauge and the item buttons of the fight | serial | T-219 | merged |
 | T-231 | The pass | serial | T-216, T-226 | todo |
 | T-232 | Expedition | serial | T-216, T-226 | todo |
-| T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | todo |
+| T-233 | Everything an artist, a sound designer and a voice studio need | serial | T-218, T-230 | merged |
 | T-234 | What the robot found in the first days | serial | none | merged |
 | T-235 | After a defeat the game shows how to grow | serial | T-219, T-234 | merged |
 | T-236 | Two tests that fail by themselves | serial | none | merged |
@@ -248,7 +248,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-240 | The second hero moves and burns like Kaeda: the test that decides the way | serial | T-239 | merged |
 | T-241 | The enemies are drawn: no more orange stand-ins | serial | T-163 | merged |
 | T-242 | After a lost line the team's power comes back | serial | T-206, T-218, T-225, T-238 | merged |
-| T-243 | The game answers at once and never stutters the first time | parallel | none | in flight |
+| T-243 | The game answers at once and never stutters the first time | parallel | none | merged |
 | T-244 | Items look like themselves | serial | none | in flight |
 | T-245 | The page of a hero tells who the hero is | serial | T-244 | todo |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
@@ -256,8 +256,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-248 | Other players have a face | serial | none | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | T-244, T-245, T-246, T-247, T-248, T-249, T-251 | todo |
-| T-251 | Menus answer sooner and move in one piece | serial | none | in flight |
+| T-251 | Menus answer sooner and move in one piece | serial | none | merged |
 | T-252 | A boss arrives, an enemy bursts, a wave rolls in | serial | T-241, T-221, T-223, T-253 | todo |
 | T-253 | Maren fights with her own moves in the app | serial | T-240, T-241 | todo |
 | T-254 | The real app is played from the first tap, filmed and heard | serial | none | in flight |
-| T-255 | No dead end in the first session | serial | none | in flight |
+| T-255 | No dead end in the first session | serial | none | merged |
+| T-256 | The same work, without the waste | parallel | none | in flight |
