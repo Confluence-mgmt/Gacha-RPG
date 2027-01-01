@@ -10,18 +10,19 @@ namespace Game.Town.Tests
 {
     /// <summary>
     /// Where the houses stand, against README.md in ShopScreens: as shares of the picture between the upper edge and the tabs, because
-    /// our glasses are higher than that of the reference.
+    /// our glasses are higher than that of the reference. Order and sides are those of the reference. Since T-249 the houses are so much larger
+    /// that they stand further apart than there.
     /// </summary>
     public sealed class TownPictureTests
     {
         /// <summary>The middle of the house and of its name, left to right and as a share of the height in thousandths.</summary>
         internal static readonly (string Place, int Part, float X, int Y, float NameX, int NameY)[] Table =
         {
-            ("Forge", 0, 491, 453, 491, 550),
-            ("Alchemist", 0, 172, 612, 174, 733),
-            ("Arena", 0, 900, 430, 897, 475),
-            ("Guild", 0, 661, 739, 674, 840),
-            ("Shrine", 1, 915, 286, 915, 402),
+            ("Forge", 0, 390, 278, 390, 440),
+            ("Alchemist", 0, 290, 592, 290, 738),
+            ("Arena", 0, 866, 347, 866, 445),
+            ("Guild", 0, 745, 776, 745, 936),
+            ("Shrine", 1, 540, 452, 540, 635),
         };
 
         [Test]
@@ -111,6 +112,30 @@ namespace Game.Town.Tests
                 Assert.AreEqual(before, town.Place("House/Guild").Y, "less movement");
             }
             finally { TownPage.Still = null; }
+        }
+
+        /// <summary>T-249, find 15: what can be tapped is large and bright, and its name can be read; the painted town behind is neither.</summary>
+        [Test]
+        public void TheHousesToTapAreTheLargeOnes()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                foreach (var part in new[] { 0, 1 })
+                {
+                    Assert.AreEqual("faded", menu.Pieces.First().Tint, name + ": the painted town is scenery and darker");
+                    foreach (var row in Table.Where(r => r.Part == part))
+                    {
+                        var (house, plate) = (menu.Place("House/" + row.Place), menu.Place("Name/" + row.Place));
+                        Assert.GreaterOrEqual(house.Width, 340, name + " " + row.Place);
+                        Assert.AreEqual((320f, 70f), (plate.Width, plate.Height), name + " " + row.Place);
+                        Assert.AreEqual("button", menu.Part("Name/" + row.Place).Role);
+                        Assert.IsNull(menu.Part("House/" + row.Place).Tint, name + " " + row.Place);
+                    }
+                    menu.Tap("After");
+                    menu.Pass(1000);
+                }
+            }
         }
 
         [Test]
