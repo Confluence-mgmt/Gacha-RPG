@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2027-01-01T04:06Z | Round 2, Feel: the finds, T-251 and T-252
+Heartbeat: 2027-01-01T04:08Z | fal.ai works again: 35.61 dollars
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -65,4 +65,4 @@ Only the orchestrator hands these out.
 
 ## For the person's report
 
-The key for fal.ai is refused since 1 January (401), so nothing can be drawn until the person saves it again under Network secrets.
+fal.ai: the person saved the key again on 1 January, and it works: 35.61 dollars of credit read. One branch buys at a time.
