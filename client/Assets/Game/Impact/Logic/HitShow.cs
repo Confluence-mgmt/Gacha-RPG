@@ -73,13 +73,47 @@ namespace Game.Impact
             var place = _fight.PlaceSeen(layout, figure);
             var middle = place.FeetY - (place.Height / 2);
             (FocusX, FocusY) = (place.X, middle);
-            if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time + (row.FreezeMs / TickMs));
+            if (row.PushSize > 0) (_push[target], _pushedAt[target]) = ((figure.IsEnemy ? -row.PushSize : row.PushSize) * (figure.IsGiant ? GiantPush : 1), time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
             if (floor && row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
             if (sparks) Throw(row, target, element, layout);
 
             float Left(double since) => row.ShakeMs == 0 ? 0 : 1 - Part((float)(time - since) * TickMs / Math.Max(1, _shake.ShakeMs));
         }
+
+        /// <summary>
+        /// A flick: light at his feet, and lines that shoot up from him. Small, so it is no flash, and it is there in the picture of the flick. On a real clock: that of the fight may stand.
+        /// </summary>
+        public void Answer(int source, string tint, double now, FieldLayout layout)
+        {
+            var place = _fight.PlaceSeen(layout, _fight.Figures[source]);
+            Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.4f, At = now, Lasts = AnswerSeconds, Tint = tint, IsReal = true };
+            for (var i = 0; i < AnswerLines; i++)
+                Next(_sparks, ref _nextSpark) = new Spark
+                {
+                    X = place.X + (place.Width * ((i + .5f) / AnswerLines - .5f) * 1.2f),
+                    Y = place.FeetY - (place.Height * _dice.Between(.1f, .5f)),
+                    At = now,
+                    Way = (float)Math.PI / 2,
+                    Tint = i % 2 == 0 ? Light : tint,
+                    Far = place.Height * _dice.Between(.6f, .9f),
+                    Long = _dice.Between(90, 170),
+                    Lasts = AnswerSeconds * _dice.Between(.7f, 1),
+                    IsReal = true,
+                };
+        }
+
+        /// <summary>Whoever stood for a hit is late, and runs so much faster until he is not. Twice as fast was a jerk for everybody to see (T-258).</summary>
+        private const float CatchesUp = .25f;
+
+        /// <summary>Whose film was made with his pauses: he is as quickly back in it as it was planned, or he would be behind his own fire (ruling R98).</summary>
+        public Func<int, bool>? Hurries { get; set; }
+
+        /// <summary>A giant is three times as tall as the others: the same step back would not be seen on him.</summary>
+        private const float GiantPush = 2;
+
+        private const float AnswerSeconds = .3f;
+        private const int AnswerLines = 7;
 
         /// <summary>The plain sparks of a hit.</summary>
         public void Throw(StrikeRules row, int target, Element element, FieldLayout layout)
@@ -116,7 +150,7 @@ namespace Game.Impact
                 _stop[i] -= stands;
                 var late = figures[i].Late + (stands * (1 - _speed[i]));
                 if (_speed[i] == 0) late = Math.Min(late, Math.Max(figures[i].Late, _rules.LatestMs / TickMs));
-                figures[i].Late = Math.Max(0, late - (passed - stands)); // it runs twice as fast until it is there
+                figures[i].Late = Math.Max(0, late - ((passed - stands) * (Hurries?.Invoke(i) == true ? 1 : CatchesUp))); // it runs a little faster until it is there
                 if (_push[i] == 0) continue;
                 var back = 1 - Part((float)(time - _pushedAt[i]) / PushTicks);
                 figures[i].AsideX = _push[i] * back * back;
@@ -134,7 +168,7 @@ namespace Game.Impact
                 ref var lit = ref _floors[i];
                 ref var piece = ref field[FirstFloor + i];
                 piece.Alpha = 0;
-                if (lit.Lasts == 0 || Age(time, lit.At, lit.Lasts) is var age && age >= 1) continue;
+                if (lit.Lasts == 0 || Age(lit.IsReal ? now : time, lit.At, lit.Lasts) is var age && age >= 1) continue;
                 Put(ref piece, ImpactPicture.Glow, lit.X, lit.Y, lit.Size, lit.Size * .3f, 0, .8f * (1 - age) * Math.Max(.5f, calmFlash), lit.Tint);
             }
             for (var i = 0; i < MostBursts; i++)
@@ -151,7 +185,7 @@ namespace Game.Impact
                 ref var spark = ref _sparks[i];
                 ref var piece = ref field[FirstSpark + i];
                 piece.Alpha = 0;
-                if (spark.Lasts == 0 || Age(time, spark.At, spark.Lasts) is var age && age >= 1) continue;
+                if (spark.Lasts == 0 || Age(spark.IsReal ? now : time, spark.At, spark.Lasts) is var age && age >= 1) continue;
                 var gone = spark.Far * (.25f + (.75f * Settle(age)));
                 Put(ref piece, ImpactPicture.Spark, spark.X + ((float)Math.Cos(spark.Way) * gone), spark.Y - ((float)Math.Sin(spark.Way) * gone),
                     spark.Long * (1 - (.6f * age)), 14 * (1 - (.5f * age)), spark.Way * 180 / (float)Math.PI, 1 - (age * age), spark.Tint);
@@ -271,6 +305,7 @@ namespace Game.Impact
             public float X, Y, Way, Far, Long, Lasts;
             public double At;
             public string Tint;
+            public bool IsReal;
         }
 
         private struct Lit
@@ -278,6 +313,7 @@ namespace Game.Impact
             public float X, Y, Size, Lasts, Turn;
             public double At;
             public string Tint;
+            public bool IsReal;
         }
 
         private struct Shard

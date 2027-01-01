@@ -140,6 +140,7 @@ namespace Game.Impact.Tests
         public void WithoutASheet()
         {
             SheetStage with = new SheetStage("u02 u05"), without = new SheetStage("u02 u05", hasSheets: false);
+            var isAnswered = false; // whoever is struck is dark for a moment, whoever it was of us (T-258)
             for (var picture = 0; picture < 60 * 12; picture++)
             {
                 foreach (var stage in new[] { with, without })
@@ -150,8 +151,9 @@ namespace Game.Impact.Tests
                 }
                 CollectionAssert.AreEqual(without.Show.Field, with.Show.Field, "picture " + picture);
                 Assert.IsTrue(without.Fight.Gate.View.Is(with.Fight.Gate.View));
-                Assert.IsTrue(with.Show.LookOf(with.Enemy.Unit.Index).IsNothing);
+                isAnswered |= !with.Show.LookOf(with.Enemy.Unit.Index).IsNothing;
             }
+            Assert.IsTrue(isAnswered);
         }
 
         /// <summary>When a line of the sheet stands, the glass has what it says: so near, around that place, so dark.</summary>

@@ -181,6 +181,9 @@ namespace Game.BattleView
             if (counts) _pressed.Add(input);
         }
 
+        /// <summary>So fast the next picture goes, 1 at most: whoever draws the hits keeps two climaxes apart with it (Impact, T-258). A fight together has the time of the server and no other.</summary>
+        public float Pace { get; set; } = 1;
+
         /// <summary>Call it once for each picture.</summary>
         /// <param name="seconds">Since the last one, on a real clock.</param>
         public void Pass(float seconds)
@@ -194,7 +197,7 @@ namespace Game.BattleView
                 Passed?.Invoke();
                 return;
             }
-            Clock.Add(seconds, SimInfo.TicksPerSecond);
+            Clock.Add(seconds * Pace, SimInfo.TicksPerSecond);
             if (Moment.Kind != MomentKind.None && Clock.Time - Moment.Since >= Moment.Ticks) SkipMoment();
             while (GoesOn && Clock.TakeTick()) Step();
             if (!GoesOn) Clock.StayAtTheLastTick();
@@ -211,11 +214,11 @@ namespace Game.BattleView
         }
 
         public FigurePlace Place(FieldLayout layout, Figure figure) => layout.Place(
-            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp);
+            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp + figure.StageX).On(figure.StageY, figure.Front);
 
         /// <summary>Where he is seen: for whatever hangs on him or comes from him, such as numbers, light and effects. On the ground, also when he leaps.</summary>
         public FigurePlace PlaceSeen(FieldLayout layout, Figure figure) => layout.Place(
-            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp + figure.Drawn);
+            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp + figure.StageX + figure.Drawn).On(figure.StageY, figure.Front);
 
         /// <summary>Where this figure is seen, when the camera is near: for whatever lies over the field and belongs to somebody in it.</summary>
         public FigurePlace PlaceOnGlass(FieldLayout layout, Figure figure) => Gate.View.OnGlass(PlaceSeen(layout, figure));
