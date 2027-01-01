@@ -3,6 +3,7 @@ using System.Linq;
 using Game.BattleView;
 using Game.Sim;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.BattleOverlay.Tests
@@ -102,10 +103,9 @@ namespace Game.BattleOverlay.Tests
             // L A S T  and  B A T T L E
             var letters = desk.Overlay.Sheet.Groups.Where(g => g.Id.StartsWith("Last/") && g.On && g.Marks[0].Kind == PieceKind.Word).ToArray();
             Assert.AreEqual("LASTBATTLE", string.Concat(letters.Select(l => l[""].Text)).ToUpperInvariant());
-            var rows = letters.GroupBy(l => l.Box.Y).OrderBy(g => g.Key).ToArray();
-            CollectionAssert.AreEqual(new[] { 4, 6 }, rows.Select(r => r.Count()));
-            Assert.GreaterOrEqual(rows[1].Key - rows[0].Key, 120);
-            foreach (var row in rows) Assert.AreEqual(desk.Glass.Width / 2, (row.Min(l => l.Box.X) + row.Max(l => l.Box.Right)) / 2, 2, "each line in the middle");
+            // One line, as wide as in the recording (T-274): two small lines on a flat bar were the weakest moment of the change.
+            Assert.AreEqual(1, letters.Select(l => l.Box.Y).Distinct().Count());
+            IsAsWideAsItShould(desk, letters);
         }
 
         /// <summary>Violet for more than 7 seconds at the higher level, red at the first, and a cut-in of somebody else does not end it.</summary>
@@ -260,6 +260,74 @@ namespace Game.BattleOverlay.Tests
             var desk = new Desk(Fights.Start(1));
             Assert.AreEqual(497, desk.Group("Boss")["/Sign 1"].Box.X, 8);
             Assert.GreaterOrEqual(desk.Group("Boss")["/Sign 1"].Box.X, desk.Group("Boss")["/Name"].Box.Right);
+        }
+
+        /// <summary>80 to 85 % of a phone across, in the middle. On a tablet, which is wider than high, as large as on a wide phone.</summary>
+        private static void IsAsWideAsItShould(Desk desk, Group[] letters)
+        {
+            float left = letters.Min(l => l.Box.X), right = letters.Max(l => l.Box.Right);
+            Assert.AreEqual(desk.Glass.Width / 2, (left + right) / 2, 2, "in the middle");
+            if (desk.Glass.Width <= 1080) Assert.That((right - left) / desk.Glass.Width, Is.InRange(.8f, .85f));
+            else Assert.AreEqual(1180, right - left, 2);
+            // And the letters are drawn as large as the room they have.
+            var first = letters[0];
+            Assert.AreEqual(first.Box.Width, Letters.Width(first[""].Text, Desk.Look.Role(first[""].Role)) * first.Scale, first.Box.Width * .03f);
+        }
+
+        /// <summary>T-274: all letters stand within .6 s, as large as in the recording, without a bar behind them, for 1.2 s.</summary>
+        [Test]
+        public void VictoryFillsTheGlass([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(Fights.Start(1), glass);
+            desk.Until(() => desk.Overlay.End.Phase == EndPhase.Word);
+            var letters = Enumerable.Range(1, 7).Select(i => desk.Group("Victory/" + i)).ToArray();
+            var comes = 0f;
+            var early = 0;
+            while (letters.Any(l => l.Alpha < 1 || l.X != 0))
+            {
+                Assert.Less(comes, 1);
+                desk.Picture();
+                comes += Fights.Picture;
+                if (letters[0].X == 0 && letters[6].Alpha == 0) early++;
+            }
+            Assert.LessOrEqual(comes, .65f);
+            Assert.Greater(early, 0, "one by one");
+            desk.Rest(1);
+            IsAsWideAsItShould(desk, letters);
+            Assert.AreEqual(0, desk.Group("Victory/Band").Alpha);
+            var stands = 1f;
+            while (letters[0].Alpha == 1)
+            {
+                desk.Picture();
+                stands += Fights.Picture;
+            }
+            Assert.AreEqual(1.2f, stands, .1f);
+        }
+
+        /// <summary>T-274: it goes out in rays that grow, and the last gate of light knows each of them.</summary>
+        [Test]
+        public void TheLastBattleBursts()
+        {
+            var desk = new Desk(Fights.Start(1));
+            desk.Until(() => desk.Group("Last/1").On);
+            var rays = Enumerable.Range(1, 10).Select(i => desk.Group("Last/Ray " + i)).ToArray();
+            var (stood, shone, largest, held) = (0f, 0f, 0f, desk.Fight.Gate.Held);
+            while (desk.Group("Last/1").On)
+            {
+                if (rays[0].On)
+                {
+                    shone += Fights.Picture;
+                    Assert.GreaterOrEqual(rays[0].Scale, largest);
+                    largest = rays[0].Scale;
+                }
+                stood += Fights.Picture;
+                desk.Picture();
+            }
+            Assert.That(stood, Is.InRange(1.25f, 1.6f));
+            Assert.That(shone, Is.InRange(.25f, .4f));
+            var stays = 0f;
+            for (; rays.Any(r => r.On) && stays < 2; stays += Fights.Picture) desk.Picture();
+            Assert.LessOrEqual(stays, .05f, "the rays are gone with the word");
         }
 
         /// <summary>Letter after letter, and the last one is gone 0.65 s after the first began.</summary>
