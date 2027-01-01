@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.BattleView;
 using Game.UiKit;
 using TMPro;
 using UnityEngine;
