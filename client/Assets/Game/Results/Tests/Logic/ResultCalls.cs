@@ -53,6 +53,10 @@ namespace Game.Results.Tests
             fight.SkipMoment();
             // One tap of the player, so that there is something to send.
             fight.Press(new BattleInput(0, 0, 0, InputAction.Skill));
+            // The first battles are led by hand (T-266), and nobody does here: then Auto helps, as FirstFightHints does. Without it each of them goes on with plain blows for minutes.
+            foreach (var figure in fight.Figures.Where(f => !f.IsEnemy && f.Unit.Setup.PlayerSlot == 0))
+                foreach (var slot in new[] { AutoSlot.Skill, AutoSlot.Arts })
+                    if (figure.Unit.Auto[slot] == AutoMode.Off) fight.Press(BattleInput.SetAuto(0, 0, figure.Unit.Setup.UnitSlot, slot, AutoMode.On));
             for (var i = 0; i < 100_000 && !fight.IsOver; i++) fight.Pass(.1f);
             foreach (var phase in new[] { EndPhase.Standing, EndPhase.Word, EndPhase.Darkening, EndPhase.Results }) ended(order, fight, tally, phase);
             return fight;

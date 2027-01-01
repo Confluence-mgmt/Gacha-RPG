@@ -267,4 +267,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-259 | Every hero really moves | serial | T-258 | merged |
 | T-260 | Seven heroes get drawn poses | serial | T-240, T-259 | merged |
 | T-265 | Clean cut-outs | serial | T-218, T-230, T-246, T-247, T-249 | merged |
+| T-266 | The first ten minutes without what a player trips over | serial | T-254, T-265 | in flight |
 | T-268 | No gap in the fast check | serial | none | in flight |
+| T-269 | Unity's run is whole again and quick | serial | none | in flight |

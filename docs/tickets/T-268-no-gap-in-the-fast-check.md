@@ -8,9 +8,9 @@
 
 **Borrows:** Our own scripts. A skipped test that counts as red in CI, and checks before the long check, are the usual practice
 
-**Owns:** `scripts/check.d/`, `scripts/merge-group.sh`, `scripts/merge-pr.sh` and their tests, `scripts/lint_project.py` and its tests, `client/Dotnet/Tests/UnityJobTests.cs`
+**Owns:** `scripts/check.d/`, `scripts/merge-group.sh`, `scripts/merge-pr.sh` and their tests, `scripts/lint_project.py` and its tests
 
-**Stays out of:** what the game shows, every limit of a test, `client.yml`, `phone.yml`, `robot.yml`
+**Stays out of:** `client/Dotnet/Tests/UnityJobTests.cs` (only run here, T-269 changes it), what the game shows, every limit of a test, `client.yml`, `phone.yml`, `robot.yml`
 
 **Blocked by:** none
 
