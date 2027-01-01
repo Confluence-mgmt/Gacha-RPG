@@ -103,7 +103,7 @@ namespace Game.ShopScreens.Tests
                 .Select(g => g.Kind == Game.Config.RewardKind.UnitPlaces ? Contracts.ShopsItems.UnitPlaces : g.Kind == Game.Config.RewardKind.ItemPlaces ? Contracts.ShopsItems.ItemPlaces : g.Id!).Distinct().ToArray();
             Assert.IsNotEmpty(sold);
             foreach (var thing in sold) Assert.AreNotEqual("chest", ShopArt.Icon(thing), thing + ": a chest says nothing about what is in it");
-            CollectionAssert.IsEmpty(sold.GroupBy(Seen).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g)).Where(g => !g.Contains("_king")), "two things look the same");
+            CollectionAssert.IsEmpty(sold.GroupBy(Seen).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g)), "two things look the same");
         }
 
         private static string Seen(string id) => string.Join("+", ShopArt.Parts("It", "list", 0, 0, 100, id).Select(e => e.Art + "/" + e.Tint));

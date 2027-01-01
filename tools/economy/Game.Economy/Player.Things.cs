@@ -74,7 +74,9 @@ public sealed partial class Player
 
     private void Save(OwnedItem item, ItemState after)
     {
-        Count(MissionKinds.UnitGrown, Math.Max(0, after.Level - item.State.Level) + Math.Max(0, after.Breaks - item.State.Breaks));
+        var steps = Math.Max(0, after.Level - item.State.Level) + Math.Max(0, after.Breaks - item.State.Breaks);
+        Count(MissionKinds.UnitGrown, steps);
+        Count(MissionKinds.ItemGrown, steps);
         _items[_items.FindIndex(one => one.Id == item.Id)] = item with { State = after };
         _strength = null;
     }
@@ -243,6 +245,7 @@ public sealed partial class Player
                 {
                     if (workshop.Equip(wearer, slot, item, _items).Change is not { } put) continue;
                     foreach (var move in put.Moves) _items[_items.FindIndex(one => one.Id == move.Item)] = _items.Single(one => one.Id == move.Item) with { Worn = move.To };
+                    Count(MissionKinds.ItemWorn, 1);
                     changed = true;
                     break;
                 }

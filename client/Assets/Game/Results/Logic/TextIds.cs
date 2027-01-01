@@ -25,6 +25,9 @@ namespace Game.Results
         public const string Send = "results.send";
         public const string Later = "results.later";
         public const string Time = "results.time";
+        public const string RankFrom = "results.rank_from";
+        public const string RankEnergyFull = "results.rank_energy_full";
+        public const string RankEnergyRoom = "results.rank_energy_room";
         public const string AllGoals = "results.all_goals";
         public const string Gold = "results.gold";
         public const string Xp = "results.xp";

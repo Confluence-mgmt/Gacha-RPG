@@ -17,7 +17,8 @@ namespace Game.Equip
         /// False: it did not happen, and why was told. Without an answer this waits as long as the player does: Retry sends the same step again,
         /// and whoever has more steps to make goes on after it.
         /// </summary>
-        public static async Task<bool> SendAsync(MenuDesk desk, EquipRequest request, string seen, Action<EquipStep> done)
+        /// <param name="lost">Nobody can say any more what became of it. Called before this is false.</param>
+        public static async Task<bool> SendAsync(MenuDesk desk, EquipRequest request, string seen, Action<EquipStep> done, Action? lost = null)
         {
             var (worn, sent) = (new TaskCompletionSource<bool>(), false);
             async UnaryResult<EquipStep> Call(GameConnection server, EquipRequest r)
@@ -26,6 +27,7 @@ namespace Game.Equip
                 try { return await server.Service<IEquipmentService>().Equip(r); }
                 catch (Exception e)
                 {
+                    if (e is RpcException gone && ServerFaults.CodeOf(gone) == ErrorCodes.RequestIdReused) lost?.Invoke();
                     if (!(e is RpcException fault && ServerFaults.Of(fault) == ServerFault.NoAnswer)) worn.TrySetResult(false);
                     throw;
                 }

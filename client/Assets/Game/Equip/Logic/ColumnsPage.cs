@@ -358,10 +358,17 @@ namespace Game.Equip
                 {
                     no = ServerFaults.CodeOf(e); // it is not there any more
                 }
-                if (no == Stopped) return;
+                if (no == Stopped)
+                {
+                    // Something of it is not back, and he was told why: he stays and sees it. Only when nobody can say any more what became of a step it lets him go.
+                    if (GoesOn(work) && !work.Lost) work.Leaves = false;
+                    return;
+                }
                 if (no != EquipmentErrorCodes.AlreadyThere && no != EquipmentErrorCodes.SlotEmpty) why ??= no; // done already: a step that was on its way when the scene ended may have come through
             }
-            if (why != null && GoesOn(work)) Desk.Say(why);
+            if (why == null || !GoesOn(work)) return;
+            work.Leaves = false;
+            Desk.Say(why);
         }
 
         /// <summary>One tap on Auto equip or Reset, until its last step.</summary>
@@ -376,6 +383,9 @@ namespace Game.Equip
 
             /// <summary>It ended, and the player knows why already: nothing is asked behind that message.</summary>
             public bool Told { get; set; }
+
+            /// <summary>Nobody can say any more what became of a step.</summary>
+            public bool Lost { get; set; }
 
             /// <summary>Without the net: its message stands there, and Retry goes on.</summary>
             public bool Waits { get; set; }
@@ -396,7 +406,7 @@ namespace Game.Equip
                 Know(step.Unit);
                 if (step.TakenFrom != null) Know(step.TakenFrom);
                 Show();
-            });
+            }, () => work.Lost = true);
             return done ? null : Stopped;
         }
     }

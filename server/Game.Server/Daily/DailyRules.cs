@@ -57,6 +57,8 @@ public sealed record DailyRules
         MissionCount.ArenaPlayed => MissionKinds.ArenaPlayed,
         MissionCount.Summoned => MissionKinds.Summoned,
         MissionCount.UnitGrown => MissionKinds.UnitGrown,
+        MissionCount.ItemWorn => MissionKinds.ItemWorn,
+        MissionCount.ItemGrown => MissionKinds.ItemGrown,
         _ => throw new InvalidOperationException($"missions.json counts {counts}, and the server does not know it"),
     };
 

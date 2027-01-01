@@ -52,7 +52,7 @@ namespace Game.Equip.Tests
             for (var i = 1; i < 4; i++) Assert.Less(menu.Place(i == 2 ? "Free/2" : "Member/" + i).X, 270f * i + 20);
             Assert.Less(menu.Place("Member/0").X, menu.Place("Member/1").X);
             Assert.Less(menu.Place("Member/1").X, menu.Place("Member/3").X);
-            Assert.AreEqual("Worn Breach Spear", menu.Part("Slot/0/0").Text);
+            Assert.AreEqual("Old Breach Spear", menu.Part("Slot/0/0").Text);
             Assert.AreEqual("Up to 4 stars", menu.Part("Slot/0/1").Text);
             Assert.AreEqual("horn", menu.Part("Slot/0/1").Icon, "what goes in is a picture, not only a color");
             Assert.AreEqual("+24", menu.Part("Value/0/1/Worn").Text, "ATK of what it wears");
@@ -664,11 +664,12 @@ namespace Game.Equip.Tests
                 menu.Pass(300);
                 for (var i = 0; i < at; i++) menu.LetOneCome();
                 Assert.AreEqual(State.Loading, menu.Part(work).State, "call " + at);
+                // First another place: the last one counts. Finish itself shows that it waits, so it is the first one there.
+                if (tap != "Finish" && (work == "Reset" || menu.Desk.Busy)) menu.Tap(tap == "Tabs/Home" ? "Tabs/Equip" : "Tabs/Home");
                 menu.Tap(tap);
                 if (menu.Part("Finish").State == State.Loading)
                 {
                     held++;
-                    if (tap != "Finish") foreach (var last in new[] { "Tabs/Home", tap }) menu.Tap(last); // Finish itself shows that it waits, and hears nothing
                 }
                 else Assert.AreEqual("Auto", work, "nothing of Reset runs behind another page");
                 menu.Hold = false;
@@ -791,6 +792,8 @@ namespace Game.Equip.Tests
                     menu.Tap(menu.Has("Close") ? "Close" : "Yes");
                     menu.Pass(300);
                 }
+                menu.Pass(1000);
+                if (Worn(menu) != Before) Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page, "call " + at + ": something is not back, so he stays and sees it");
                 if (menu.Desk.Page is ColumnsPage)
                 {
                     Assert.AreEqual(State.Normal, menu.Part("Reset").State, "call " + at);

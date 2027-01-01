@@ -146,7 +146,7 @@ namespace Game.Equip
             var blow = Desk.Config.Tables.SkillTable.TryFindById(row.Skill, out var skill) ? skill.BreakValue : 0;
             yield return Make.Part("Skill/Clock", "art", "bottom", 72, 1606, 48, 48, e => (e.Art, e.Tint) = ("icon_clock", "sign"));
             yield return Make.Text("Skill/Time", "bottom", 130, 1602, 200, 56, words.Text(Units.TextIds.Cooldown, ("seconds", KitWords.Tenths(look.Numbers.CooldownMs))), "number");
-            if (blow > 0) yield return Make.Text("Skill/Break", "bottom", 350, 1602, 400, 56, words.Text(Units.TextIds.BreakOf, ("value", blow)), "number");
+            if (blow > 0) yield return Make.Text("Skill/Break", "bottom", 350, 1602, 640, 56, words.Text(Units.TextIds.BreakOf, ("value", Written.Number(blow))), "number");
             yield return Make.Text("Skill/Words", "bottom", 72, 1672, 936, 116, ItemCards.Ability(Desk, look), "body", "left", true);
         }
 

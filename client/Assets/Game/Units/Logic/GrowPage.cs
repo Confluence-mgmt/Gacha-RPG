@@ -423,7 +423,15 @@ namespace Game.Units
         }
 
         /// <summary>What was done, letter by letter at the feet of the figure, beside the values that it changed. A letter stays where it came.</summary>
-        private Element Word() => Make.Text("Word", "amid", 606, 1143, 466, 180, Letters(_word, _since - Flash, WordComes), "mainBig");
+        private Element Word()
+        {
+            // A long one is smaller, from its first letter on, and each stands in the middle under him, as far as the glass and the values leave it room.
+            const float From = 566, Room = 506;
+            var role = PlayerNames.Role(Desk.Look, _word, Room, "mainBig", "title", "section");
+            var wide = PlayerNames.Wide(_word) * Desk.Look.Role(role).Size;
+            var left = Math.Max(0, Math.Min(Room - wide, TeamStrip.GrowMiddle - From - wide / 2));
+            return Make.Text("Word", "amid", From + left, 1143, Room - left, 180, Letters(_word, _since - Flash, WordComes), role);
+        }
 
         private static string Letters(string word, float age, float all) => word.Substring(0, Math.Max(1, Math.Min(word.Length, 1 + (int)(age / all * word.Length))));
 

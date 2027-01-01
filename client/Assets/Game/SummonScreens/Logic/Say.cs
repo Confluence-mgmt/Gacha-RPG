@@ -69,6 +69,14 @@ namespace Game.SummonScreens
             if (!(Best(info) is { } best)) yield break;
             var tier = Best(desk, info, best);
             var name = info.Featured == null ? "" : Things.Name(words, info.Featured);
+            // Where the next one is always sure, as now while every hero has five stars, there is nothing to count: one line says all of it.
+            if (info.SureAt == 1)
+            {
+                yield return words.Text(TextIds.SureEach, ("tier", tier));
+                if (info.Featured != null && !best.OfBanner && info.FeaturedWithin > 0 && !info.Next.FeaturedSure) yield return words.Text(TextIds.FeaturedWithin, ("name", name), ("count", info.FeaturedWithin));
+                if (info.Featured != null && !best.OfBanner && info.Next.FeaturedSure) yield return words.Text(TextIds.FeaturedNext, ("tier", tier), ("name", name));
+                yield break;
+            }
             yield return info.Next.Sure ? words.Text(TextIds.SureNow, ("tier", tier)) : words.Text(TextIds.ChanceNow, ("tier", tier), ("percent", best.Percent));
             if (info.SureAt > 1) yield return words.Text(TextIds.SureAt, ("tier", tier), ("count", info.SureAt));
             if (info.Featured == null || best.OfBanner) yield break; // that is the featured one already
