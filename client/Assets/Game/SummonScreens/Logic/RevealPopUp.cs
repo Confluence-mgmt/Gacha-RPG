@@ -84,7 +84,7 @@ namespace Game.SummonScreens
 
         public override void Tapped(string id)
         {
-            if (_all && _came < ComesAt(0) + Lands)
+            if (_all && !AllStand)
             {
                 // A tap shows all, and does nothing else: no finger that was still hurrying goes or pulls again.
                 Stand();
@@ -305,6 +305,9 @@ namespace Game.SummonScreens
             if (_again != null) yield return Make.Part("Again", "second-button", "bottom", 64, 1893, 330, 124, e => e.Text = words.Text(TextIds.Again));
             yield return Make.Part("Close", "main-button", "bottom", 536, 1893, 480, 132, e => e.Text = words.Text(TextIds.Done));
         }
+
+        /// <summary>The last one has landed: from now on the buttons do what they say. Before that a tap only shows all.</summary>
+        public bool AllStand => _all && _came >= ComesAt(0) + Lands;
 
         private bool IsComing => _came < float.PositiveInfinity;
 
