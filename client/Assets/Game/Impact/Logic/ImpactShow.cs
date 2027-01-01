@@ -1309,14 +1309,14 @@ namespace Game.Impact
             DrawPainting(true);
         }
 
-        private const float UnderTheFeet = 140;
+        private const float UnderTheFeet = 165;
 
         private void Show(bool isSeen)
         {
             ShowcaseShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _painting!, _now.Tint, _hasPanel && isSeen ? _panel : null, _hasFigure && isSeen, _hasBand, _isFollowed, _isStill, _from > 0, _share, _holds ? (float?)null : _clear, _layout!);
             // The bar belongs to the painting. Alone it would cut the figures of the fight at their legs.
-            if (!_holds || IsLeaving || (_hasPanel && isSeen) || _from > 0) return;
-            if (_hasRushed)
+            if (!_holds || CutInShow.HasPanel(_over) || _from > 0) return;
+            if (_hasRushed && !IsLeaving)
             {
                 // She waits for her light: her name says meanwhile whose Arts holds the fight, under the feet of them all.
                 CutInShow.LowerName(_over, UnderTheFeet);

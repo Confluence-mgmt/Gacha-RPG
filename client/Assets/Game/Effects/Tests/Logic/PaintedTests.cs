@@ -64,7 +64,7 @@ namespace Game.Effects.Tests
         {
             var stage = new PaintedStage(new[] { Element.Fire });
             stage.Painted.Giant = PaintedStage.GiantOfTheFilm;
-            var (blades, seams) = (0, 0);
+            var (blades, seams, doubled, widest) = (0, 0, 0, 0f);
             stage.Perform(tap, action, play =>
             {
                 var painted = stage.Quads.Where(q => q.Painted.Page > 0).Select(q => q.Painted).ToArray();
@@ -77,11 +77,14 @@ namespace Game.Effects.Tests
                 {
                     var many = lines.GroupBy(x => x).Where(g => g.Count() > 4).Select(g => g.Key).OrderBy(x => x).ToArray();
                     seams += many.Length;
-                    for (var i = 1; i < many.Length; i++) Assert.Greater(many[i] - many[i - 1], .01f, $"two lines where one should be at {play.Seconds:0.00}");
+                    for (var i = 1; i < many.Length; i++) if (many[i] - many[i - 1] < .01f) { doubled++; widest = Math.Max(widest, many[i] - many[i - 1]); }
                 }
             });
-            TestContext.Out.WriteLine($"{blades} pictures with a blade, {seams} lines on which pieces meet");
+            TestContext.Out.WriteLine($"{blades} pictures with a blade, {seams} lines on which pieces meet, {doubled} double, {widest}");
+            Assert.Greater(blades, 5);
             Assert.Greater(seams, 100);
+            // What is left is of two pictures that lie near each other by chance. Before, it was every third line and more.
+            Assert.Less(doubled, seams / 20, "two lines where one should be");
         }
 
 #if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere

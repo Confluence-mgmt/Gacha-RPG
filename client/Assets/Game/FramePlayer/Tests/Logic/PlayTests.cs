@@ -163,12 +163,16 @@ namespace Game.FramePlayer.Tests
                         gifts++;
                         float most = 0;
                         for (var i = 0; i < sheet.Bolts; i++)
+                        {
+                            var from = float.NaN;
                             for (var ticks = 0f; ticks < lasts; ticks += .5f)
                                 if (sheet.BoltAt(i, ticks, hits, lasts, room, false) is { } bolt)
                                 {
+                                    if (float.IsNaN(from)) from = bolt.Up;
                                     most = Math.Max(most, bolt.There);
-                                    if (bolt.Up > room.Over * .6f) Assert.Zero(bolt.There, $"{unit} {blow} at {ticks}: {bolt.Up:0} up");
+                                    if (bolt.Up - from > 80) Assert.Zero(bolt.There, $"{unit} {blow} at {ticks}: {bolt.Up - from:0} over the staff");
                                 }
+                        }
                         Assert.Greater(most, .8f, $"{unit} {blow}: it was seen");
                     }
             Assert.Greater(gifts, 0);

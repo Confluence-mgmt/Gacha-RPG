@@ -161,9 +161,11 @@ namespace Game.Effects
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
+            var glows = 0;
             for (var i = 0; i < _count; i++)
             {
                 if (!Has(i, out var quad) || (quad.Cell == EffectCell.Leaf && !HasItsFire(_wanted[i].Blow))) continue;
+                if (quad.Cell == EffectCell.Shine && quad.Width * quad.Height > layout.Width * layout.FieldHeight / 2 && ++glows > MostGlows) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
                 if (quad.Painted.Page == 0) continue; // sparks never stay
@@ -280,7 +282,7 @@ namespace Game.Effects
                 var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
                 if (late > 0) age = Math.Max(Math.Min(age, Math.Max(IsACut(line) ? Drawn : 0, (float)(play.Sheet.Hits[line.Hit] - line.At) + Struck)), age - late);
-                _blow = (figure * LinesAtMost) + Array.IndexOf(effects, line);
+                _blow = (figure * LinesAtMost) + line.Hit;
                 _glow = line.What == "comet" ? 1 - (CometCools * Part((age - (float)line.Lasts) / Fades * 2)) : 1;
                 Draw(play, him, line, AgeOf(line, age, stays));
                 _glow = 1;
@@ -1250,6 +1252,9 @@ namespace Game.Effects
         /// <summary>The white of the blade belongs to its fire. Where the last gate holds that back, a pale blade would hang over him alone (T-264).</summary>
         private const float BurnsWithACut = .25f;
 
+        /// <summary>Glows as large as half of the field. A phone pays for each of them as for all the fire, and where one goes and the next one comes the fourth is not missed.</summary>
+        private const int MostGlows = 3;
+
         private bool HasItsFire(int blow)
         {
             for (var i = 0; i < _count; i++)
@@ -1325,7 +1330,7 @@ namespace Game.Effects
             /// <summary>Of a painted piece: from which it is cut.</summary>
             public PaintedPicture Picture;
 
-            /// <summary>Of whom and of which line of his sheet it is.</summary>
+            /// <summary>Of whom and of which of his hits it is.</summary>
             public int Blow;
 
             public EffectQuad Quad;

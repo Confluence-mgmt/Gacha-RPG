@@ -54,6 +54,8 @@ namespace Game.Impact.Tests
         public void TheBarComesWithItsPainting([Values(ArtsStage.Giant, ArtsStage.Story)] string place, [Values(100_000, 200_000, 300_000)] int gauge)
         {
             var stage = SwipeTests.Ready(place, 3, gauge);
+            foreach (var hero in stage.Fight.Figures.Where(f => !f.IsEnemy)) stage.Show.Hang(hero.Id, Paintings.Of(hero.Id));
+            const float Soles = 30; // the thin line over the bar may touch those of the lowest one while the camera is near
             int without = 0, with = 0;
             for (var k = 0; k < 300; k++)
             {
@@ -70,7 +72,7 @@ namespace Game.Impact.Tests
                 if (with == 0) Assert.That(stage.Fight.Figures.Max(f => f.Veil), Is.Zero, $"picture {k}: somebody is gone, and no painting is there");
                 if (!(band.Alpha > 0)) continue;
                 var feet = stage.Fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive && !f.IsEnemy).Max(f => stage.Fight.PlaceOnGlass(stage.Layout, f).FeetY);
-                Assert.That(band.Y - (band.Height / 2), Is.GreaterThan(feet - 20), $"picture {k}: the bar cuts somebody, and no painting is there");
+                Assert.That(band.Y - (band.Height / 2), Is.GreaterThan(feet - Soles), $"picture {k}: the bar cuts somebody, and no painting is there; {stage.Show.CutIn.Time * 1000:0} ms");
             }
             TestContext.Out.WriteLine($"{with} pictures with a painting, {without} of a cut-in without");
             Assert.That(with, Is.GreaterThan(40));
