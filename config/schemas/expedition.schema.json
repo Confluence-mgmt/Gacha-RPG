@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "expedition.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["places"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "places": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "In the order of the map, the nearest first. The map has room for three",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "after", "heroes", "awayMs", "rewards"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Never used again for another place" },
+          "after": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Opens when this stage of the story is won" },
+          "heroes": { "type": "integer", "minimum": 1, "maximum": 3, "description": "So many go, no fewer" },
+          "awayMs": { "type": "integer", "minimum": 600000, "maximum": 86400000, "multipleOf": 60000 },
+          "rewards": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "id", "count"],
+              "properties": {
+                "kind": { "type": "string", "enum": ["material", "currency"] },
+                "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                "count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

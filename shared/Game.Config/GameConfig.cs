@@ -23,6 +23,7 @@ namespace Game.Config
             Shops = tables.ShopNumbersTable.TryFindById(ShopNumbers.OnlyId, out var shops) ? shops : null;
             Events = tables.EventNumbersTable.TryFindById(EventNumbers.OnlyId, out var events) ? events : null;
             Daily = tables.DailyContentTable.TryFindById(DailyContent.OnlyId, out var daily) ? daily : null;
+            Expedition = tables.ExpeditionContentTable.TryFindById(ExpeditionContent.OnlyId, out var expedition) ? expedition : null;
             Social = tables.SocialNumbersTable.TryFindById(SocialNumbers.OnlyId, out var social) ? social : null;
             Rooms = tables.RoomNumbersTable.TryFindById(RoomNumbers.OnlyId, out var rooms) ? rooms : null;
             Matching = tables.MatchNumbersTable.TryFindById(MatchNumbers.OnlyId, out var matching) ? matching : null;
@@ -58,6 +59,9 @@ namespace Game.Config
         public EquipmentRules? Equipment { get; }
         public StoryRules? Story { get; }
         public DailyContent? Daily { get; }
+
+        /// <summary>Null only in versions from before expedition.json: then nobody can be sent away. The validator wants it.</summary>
+        public ExpeditionContent? Expedition { get; }
         public SocialNumbers? Social { get; }
         public RoomNumbers? Rooms { get; }
         public MatchNumbers? Matching { get; }

@@ -467,6 +467,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         // The free summon of the first session. What has no chance is refused in its own check.
         foreach (var id in config.Story?.FirstSession.FreeSummon.Pool ?? []) sources.Add((RewardKind.Unit, id));
         Give(DailyRewards.Where(line => !line.Retired).SelectMany(line => line.Rewards));
+        Give(config.Expedition!.Places.SelectMany(place => place.Rewards));
         var social = config.Social!;
         Give(social.Guilds.GoalSteps.SelectMany(step => step.Gives).Append(social.Friends.FirstBattle).Select(cost => new Reward { Kind = cost.Kind, Id = cost.Id, Count = cost.Count }));
         // While it runs, every win gives it.
