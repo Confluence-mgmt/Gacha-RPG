@@ -123,6 +123,7 @@ public sealed class ExpeditionTests(PostgresFixture postgres) : IAsyncLifetime
         await me.SendAsync(gate);
         var away = me.Free(gate)[0].Id;
 
+        await me.Phone.GiveAsync(Gift.Goods("gold", 100)); // what a fight costs in these tests: Battles/Doubles.cs
         // In a fight, which ends neither the journey nor the fight.
         var hash = (await me.Phone.Player.GetConfigVersion()).ContentHash;
         var fight = await me.Phone.Service<IBattleService>().StartBattle(new() { RequestId = Guid.NewGuid(), Stage = "s1_1", Units = [away], ConfigHash = hash, SimVersion = Game.Sim.SimInfo.Version });
@@ -147,16 +148,17 @@ public sealed class ExpeditionTests(PostgresFixture postgres) : IAsyncLifetime
         for (var open = 1; open <= Places.Length; open++)
         {
             var stage = config.Tables.StageTable.FindById(Places[open - 1].After);
-            foreach (var (item, most) in new[] { ("gold", .10m), ("xp", .10m) })
+            foreach (var (item, most) in new[] { ("gold", .10m), ("xp", .10m), ("enhance_small", .10m) })
             {
                 var day = Places.Take(open).Sum(place => 86_400_000m / place.AwayMs * place.Rewards.Sum(reward => Worth(reward, item)));
                 var played = energy / stage.Energy * stage.Drops.Sum(id => config.Tables.DropTable.FindById(id).Entries.Sum(entry => entry.ChanceBp / 10_000m * Worth(entry.Reward, item)));
-                Assert.InRange(day, 1, played * most);
+                Assert.InRange(day, item == "enhance_small" ? 0 : 1, played * most);
             }
         }
-        Assert.DoesNotContain(Places.SelectMany(place => place.Rewards), reward => reward.Id!.StartsWith("crystals", StringComparison.Ordinal) || reward.Kind is not (RewardKind.Currency or RewardKind.Material));
+        // Whatever else a chest may hold one day needs its own line above.
+        Assert.Subset(new HashSet<string> { "gold", "xp_small", "xp_big", "enhance_small" }, Places.SelectMany(place => place.Rewards).Select(reward => reward.Id!).ToHashSet());
 
-        static decimal Worth(Reward reward, string item) => (item, reward.Id) switch { ("gold", "gold") => reward.Count, ("xp", "xp_small") => reward.Count * 100m, ("xp", "xp_big") => reward.Count * 1_000m, _ => 0 };
+        static decimal Worth(Reward reward, string item) => (item, reward.Id) switch { ("gold", "gold") => reward.Count, ("xp", "xp_small") => reward.Count * 100m, ("xp", "xp_big") => reward.Count * 1_000m, ("enhance_small", "enhance_small") => reward.Count, _ => 0 };
     }
 
     /// <summary>Who may go: my own, each once, as many as it takes, nowhere else just now, and only to an open place.</summary>

@@ -188,6 +188,7 @@ internal static class Sample
                     { "id": "mi_01", "period": "once", "counts": "login", "goal": 1, "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] },
                     { "id": "mi_02", "members": ["mi_01"], "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }
                 """)
+            .With("expedition", """{ "places": [{ "id": "pl_01", "after": "st_01", "heroes": 1, "awayMs": 600000, "rewards": [{ "kind": "material", "id": "ma_01", "count": 1 }] }] }""")
             .With("events", Change(Shipped, "events", e => e["events"] = JArray.Parse("""[{ "id": "ev_01", "closed": "a sample", "stages": [{ "stage": "st_01" }] }]""")).Text("events"))
             .With("arena", Change(Shipped, "arena", a => a["house"] = new JArray(Enumerable.Range(1, 5).Select(i => JToken.Parse(
                 $$"""{ "id": "ho_0{{i}}", "units": [{ "unit": "u_gen", "tier": "star5", "level": 1, "breaks": 0, "items": [null, null, null] }] }""")))).Text("arena"))
