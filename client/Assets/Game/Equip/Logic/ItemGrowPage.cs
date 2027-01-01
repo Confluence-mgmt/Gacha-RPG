@@ -70,11 +70,12 @@ namespace Game.Equip
             GrowValue Value(string name, Func<ItemNumbersInfo, long> of, Func<long, string>? write = null) => new GrowValue(words.Text(name), of(item.Numbers), then == null ? (long?)null : of(then.Numbers), false, write);
             var values = new List<GrowValue> { Value(Units.TextIds.Hp, n => n.Hp), Value(Units.TextIds.Atk, n => n.Atk), Value(Units.TextIds.Def, n => n.Def) };
             values.Add(Value(TextIds.Cooldown, n => n.CooldownMs, ms => words.Text(Units.TextIds.Cooldown, ("seconds", KitWords.Tenths((int)ms)))));
+            var (picture, tint) = ItemCards.Picture(Desk, item.Item.Item);
             return new GrowSheet
             {
                 Name = Things.Name(words, item.Item.Item),
-                Picture = "icon_" + UnitPage.ItemIcon(item.Type),
-                PictureTint = ItemCards.Word(item.Type),
+                Picture = picture,
+                PictureTint = tint,
                 Star = new GrowValue("", item.Item.Breaks, then?.Item.Breaks),
                 Level = new GrowValue("", item.Item.Level, null, false, l => words.Text(Units.TextIds.Level, ("level", l))),
                 ValuesTitle = words.Text(Units.TextIds.Values),

@@ -32,6 +32,9 @@ namespace Game.Equip
         public static int Stars(MenuDesk desk, string item) => Row(desk, item)?.Stars ?? 0;
         public static ItemType TypeOf(MenuDesk desk, string item) => Row(desk, item) is { } row ? (ItemType)row.Type : ItemType.Physical;
 
+        /// <summary>Itself. One that is not painted: the sign of its kind in the color of that, as on its card.</summary>
+        public static (string Art, string? Tint) Picture(MenuDesk desk, string item) => Things.OwnPicture(item) is { } own ? (own, (string?)null) : ("icon_" + UnitPage.ItemIcon(TypeOf(desk, item)), Word(TypeOf(desk, item)));
+
         /// <summary>As the ids of the words and the names of the look have it.</summary>
         public static string Word(ItemType type) => type.ToString().ToLowerInvariant();
 

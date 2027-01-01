@@ -37,6 +37,7 @@ namespace Game.Town
             {
                 Part = "list-row",
                 Form = "words",
+                Art = Things.OwnPicture(recipe.Makes),
                 Icon = Things.Icon(recipe.Makes),
                 Text = Things.Name(words, recipe.Makes),
                 Text2 = words.Text(TextIds.Stars, ("stars", recipe.Stars)),
@@ -84,7 +85,7 @@ namespace Game.Town
             var words = Desk.Words;
             var numbers = _recipe.Numbers;
             yield return Make.Part("Box", "pop-up", "middle", 60, 560, 960, 1120, e => e.Text = Things.Name(words, _recipe.Makes));
-            yield return Make.Part("Thing", "art", "middle", 130, 710, 180, 180, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(_recipe.Makes), Things.Tint(_recipe.Makes)));
+            yield return Make.Part("Thing", "art", "middle", 118, 692, 210, 210, e => (e.Art, e.Tint) = Things.Picture(_recipe.Makes));
             yield return Make.Text("Stars", "middle", 350, 724, 600, 60, words.Text(TextIds.Stars, ("stars", _recipe.Stars)), "section");
             yield return Make.Text("Values", "middle", 350, 790, 600, 100, words.Text(TextIds.Values, ("hp", Written.Number(numbers.Hp)), ("atk", Written.Number(numbers.Atk)), ("def", Written.Number(numbers.Def))), "label", "left", true);
             var price = _preview?.Step?.Price ?? _recipe.Price;
@@ -92,7 +93,7 @@ namespace Game.Town
             for (var i = 0; i < price.Length; i++)
             {
                 var (row, need) = (i, price[i]);
-                yield return Make.Part("Need/" + row, "art", "middle", 130, 924 + step * row, step - 12, step - 12, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(need.Item), Things.Tint(need.Item)));
+                yield return Make.Part("Need/" + row, "art", "middle", 130, 924 + step * row, step - 12, step - 12, e => (e.Art, e.Tint) = Things.Picture(need.Item));
                 yield return Make.Text("Need/" + row + "/Words", "middle", 130 + step, 924 + step * row + (step - 12) / 2 - 28, 760, 56, words.Text(TextIds.NeedLine, ("name", Things.Name(words, need.Item)), ("have", Written.Number(need.Have)), ("need", Written.Number(need.Count))), need.Missing > 0 ? "quiet" : "body");
             }
             if (_recipe.Most > 1)

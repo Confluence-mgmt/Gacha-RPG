@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.BattleOverlay;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.UiKit;
+using Game.UiKit.Tests;
+using Game.Units;
+using Game.Units.Tests;
+using NUnit.Framework;
+
+namespace Game.Equip.Tests
+{
+    /// <summary>T-244: a thing looks the same wherever it is shown, and as in the fight.</summary>
+    public sealed class ItemPictureTests
+    {
+        private static string Plainly(string item) => item.Replace("eq_", "").Replace("worn_", "").Replace("polished_", "");
+
+        [Test]
+        public void EveryItemHasItsOwn()
+        {
+            var pictures = new Dictionary<string, string>();
+            foreach (var item in PaperMenu.Config.Tables.EquipmentTable.All)
+            {
+                var (art, tint) = Things.Picture(item.Id);
+                Assert.AreEqual(FightWords.PictureOf(item.Id), art, item.Id + ": the same as in the fight");
+                Assert.IsNull(tint, "it has its own colors");
+                Assert.IsTrue(File.Exists(Path.Combine(KitFiles.Assets, "Game/BattleOverlay/Resources/Looks/Plain/Pictures", art + ".png")), item.Id + " needs " + art);
+                // A worn or polished one is the same thing. Nothing else shares.
+                if (pictures.TryGetValue(art, out var other)) Assert.AreEqual(other, Plainly(item.Id), art);
+                pictures[art] = Plainly(item.Id);
+            }
+            CollectionAssert.AreEquivalent(Things.Painted.Select(p => "item_" + p), pictures.Keys, "so many are held at once at most, and no picture without a thing");
+        }
+
+        private static PaperMenu Open(Glass glass, Action<FakePlayer>? with = null)
+        {
+            var menu = new PaperMenu(glass, UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            with?.Invoke(menu.Player);
+            menu.Start();
+            return menu;
+        }
+
+        private static void Go(PaperMenu menu, MenuPage page)
+        {
+            menu.Desk.Go(page);
+            menu.Pass(1000);
+        }
+
+        [Test]
+        public void ThePagesOfAnItemShowIt()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass);
+            foreach (var item in menu.Player.Items.GroupBy(i => i.Item).Select(g => g.First()).ToArray())
+                foreach (var page in new MenuPage[] { new ItemPage(item.Id), new ItemEnhancePage(item.Id), new ItemBreakPage(item.Id) })
+                {
+                    Go(menu, page);
+                    var shown = menu.Pieces.Single(p => p.Id == "Picture");
+                    Assert.AreEqual((FightWords.PictureOf(item.Item), ""), (shown.Picture, shown.Tint), page.GetType().Name + " " + item.Item);
+                }
+        }
+
+        /// <summary>240 pixels at a side: more than about twice that is mud.</summary>
+        [Test]
+        public void ItIsLargeAndNotBlurred()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                Go(menu, new ItemPage(301));
+                var box = menu.Place("Picture");
+                Assert.IsTrue(box.Width >= 270 && box.Width <= 480, name + " " + box);
+                Assert.AreEqual(box.Width, box.Height, .5f, name);
+                Assert.LessOrEqual(box.Bottom, menu.Place("Values").Y + 1, name + ": the values hide nothing of it");
+                Assert.GreaterOrEqual(box.Y, menu.Place("Title").Bottom, name);
+            }
+        }
+
+        /// <summary>Time and Break side by side, and what the next level brings with the way to it.</summary>
+        [Test]
+        public void ThePageSaysWhatItDoesAndWhatComesNext()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass);
+            Go(menu, new ItemPage(301));
+            var skill = PaperMenu.Config.Tables.SkillTable.FindById(PaperMenu.Config.Tables.EquipmentTable.FindById("eq_clapper_spear").Skill);
+            Assert.AreEqual(skill.BreakValue > 0, menu.Has("Skill/Break"));
+            StringAssert.EndsWith("s", menu.Part("Skill/Time").Text);
+            var item = menu.Player.Items.Single(i => i.Id == 301);
+            Assert.AreEqual("Lv " + (item.Level + 1), menu.Part("Next/Level").Text);
+            Assert.IsNotNull(menu.Part("Next/1/Then").Text, "ATK grows");
+            Assert.IsFalse(menu.Server.Calls.Contains("Enhance"), "looking costs nothing");
+            menu.Tap("Enhance");
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ItemEnhancePage>(menu.Desk.Page);
+        }
+
+        [Test]
+        public void AtTheTopNothingComesNextAndTheButtonSaysSo()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass, p => p.Items.Single(i => i.Id == 301).Level = 10);
+            Go(menu, new ItemPage(301));
+            Assert.IsFalse(menu.Has("Next/1/Then"));
+            Assert.AreEqual("off", menu.Part("Enhance").Tint);
+            menu.Tap("Enhance");
+            menu.Pass(300);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            Assert.IsInstanceOf<ItemPage>(menu.Desk.Page);
+        }
+
+        [Test]
+        public void TheWordsOfThePageFit()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                foreach (var item in menu.Player.Items.GroupBy(i => i.Item).Select(g => g.First()).ToArray())
+                {
+                    Go(menu, new ItemPage(item.Id));
+                    CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Kind == PieceKind.Word && !Letters.Fit(p, menu.Look)).Select(p => $"{p.Id} \"{p.Text}\""), name + " " + item.Item);
+                }
+            }
+        }
+    }
+}
