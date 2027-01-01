@@ -216,20 +216,23 @@ def tones(pixels, least):
 def alike(pixels, tone, off): return np.abs(pixels - tone).max(axis=1) <= off
 
 
-def surface(bare, box, over, behind, color, others, near):
+def surface(bare, box, over, behind, color, others, near, soft=()):
     """What is wrong with the color of a box, or None. bare: the picture without letters. box, over: (left, top, right, bottom)
     in pixels, over: what is drawn on the box later. behind: colors that may show through it. color: the one the file names, None: painted.
     others: every other color token, so that a wrong one is not taken for a see-through right one.
-    near: how far a pixel may be from the color."""
+    near: how far a pixel may be from the color. soft: those of over that may be a light or a shadow, and cover what is under them only a little."""
     x0, y0, x1, y1 = max(0, int(np.ceil(box[0]))), max(0, int(np.ceil(box[1]))), min(bare.width, int(box[2])), min(bare.height, int(box[3]))
     if x1 - x0 < 3 or y1 - y0 < 3: return None
     w, h = x1 - x0, y1 - y0; less = max(1, (w * h / 10000) ** .5); nx, ny = max(3, int(w / less)), max(3, int(h / less))      # 10,000 pixels say enough
     free = np.ones((y1 - y0, x1 - x0), dtype=bool)
-    for o in over: free[max(0, int(o[1]) - y0):max(0, int(np.ceil(o[3])) - y0), max(0, int(o[0]) - x0):max(0, int(np.ceil(o[2])) - x0)] = False
+    def cover(boxes):
+        for o in boxes: free[max(0, int(o[1]) - y0):max(0, int(np.ceil(o[3])) - y0), max(0, int(o[0]) - x0):max(0, int(np.ceil(o[2])) - x0)] = False
+    cover([o for o in over if o not in soft]); firm = free.mean(); cover(soft)
     whole = bare.crop((x0, y0, x1, y1)); at = np.ix_(((np.arange(ny) + .5) * h / ny).astype(int), ((np.arange(nx) + .5) * w / nx).astype(int))       # the pixels NEAREST takes
     free_at = free[at]; p = np.asarray(whole.resize((nx, ny), Image.Resampling.NEAREST), dtype=np.int64)[free_at]
-    # as good as all of it lies under other things. What has to look painted needs more: of a plate under a soft light only a hair of its rim was left, and that is one color on every plate
-    if len(p) < max(1, (.125 if color is None else .02) * nx * ny): return None
+    if len(p) < max(1, .02 * nx * ny): return None                   # as good as all of it lies under other things
+    # A light or a shadow leaves only a hair of the rim of a plate, and that is one color on every plate. Only what lies under such a one is let go: a board full of rows is measured between them
+    if color is None and free.mean() < .125 <= firm: return None
     # the ground: what lies around the box shows at round corners, beside an icon and through a glass
     a, b, c, d = max(0, x0 - 4), max(0, y0 - 4), min(bare.width, x1 + 4), min(bare.height, y1 + 4)
     ring = [np.asarray(bare.crop(r), dtype=np.int64) for r in ((a, b, c, y0 - 1), (a, y1 + 1, c, d), (a, y0, x0 - 1, y1), (x1 + 1, y0, c, y1)) if r[2] > r[0] and r[3] > r[1]]

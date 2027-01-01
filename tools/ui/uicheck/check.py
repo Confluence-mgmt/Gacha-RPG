@@ -165,9 +165,11 @@ def box_faults(live, bare, scale, tokens):
         over = [px(o.seen[0]) for o in later if o not in veil]
         up = [by_id.get(e.id[:i]) for i, c in enumerate(e.id) if c == "/"]
         color = L.rgb(e.raw["color"]) if "color" in e.raw else None
-        # the last bit of a row at the end of its list: what is painted on it lies further down, and the player pushes it in. With half of it there, it has to look painted
-        if color is None and e.scroll and area(e.seen[0]) < .5 * area(e.shapes[0]): continue
-        wrong = M.surface(bare, px(e.seen[0]), over, [L.rgb(o.raw["color"]) for o in up if o and "color" in o.raw and o.kind != "text"], color, colors - {color}, M.OFF if veil else M.NEAR)
+        # the last bit of a row at the end of its list: what is painted on it lies further down, and the player pushes it in. With a third of it there, it has to look painted
+        if color is None and e.scroll and area(e.seen[0]) < .3 * area(e.shapes[0]): continue
+        # art that reaches out over the edge of the plate may be a light or a shadow. A picture on a card lies within it, or is its own
+        soft = [px(o.seen[0]) for o in later if o.kind == "art" and o not in veil and not above(e.id, o.id) and not inside(o.seen[0], e.seen[0])]
+        wrong = M.surface(bare, px(e.seen[0]), over, [L.rgb(o.raw["color"]) for o in up if o and "color" in o.raw and o.kind != "text"], color, colors - {color}, M.OFF if veil else M.NEAR, soft)
         if wrong: out.append(Fault("token", e.id, f"{e.name} {wrong}"))
     return out
 

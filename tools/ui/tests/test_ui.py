@@ -306,16 +306,27 @@ class Faults(Base):
         s = Shot(); s.box("P", 100, 400, 500, 130); s.box("P/Icon", 300, 420, 80, 80, "mist"); s.text("P/T", 120, 440, "A long label", "body", "chalk", alpha=1); self.only("overlap", s, ids=["P/Icon"])
     def test_mark_on_a_text(self): s = Shot(); s.box("P", 100, 400, 500, 130); s.text("P/T", 120, 440, "Label"); s.box("P/New", 180, 420, 60, 60, "alarm", kind="mark"); self.only("overlap", s, ids=["P/T"])
     def test_a_row_at_the_end_of_its_list(self):
-        """Its last bit says nothing about the whole: my-purchases and options were red for it (T-272). Half of it does, and so does a list that nobody can push"""
+        """Its last bit says nothing about the whole: my-purchases and options were red for it (T-272). A third of it does, and so does a list that nobody can push"""
         def shot(seen, **more):
             s = Shot(); s.box("B", 100, 900, 200, 200); s.add("L/R", "box", (100, 600 - seen, 800, 140), painted=True, clip=[0, 400, 1080, 200], **more); s.paint(100, 600 - seen, 800, seen, "#FF80C0"); return s
-        self.good(shot(40, scroll="y")); self.good(shot(68, scroll="y"))
-        for s in (shot(72, scroll="y"), shot(140, scroll="y"), shot(40)): self.only("token", s, "one flat color", ["L/R"])
+        self.good(shot(20, scroll="y")); self.good(shot(40, scroll="y"))
+        for s in (shot(44, scroll="y"), shot(140, scroll="y"), shot(40)): self.only("token", s, "one flat color", ["L/R"])
 
     def test_a_plate_under_a_soft_light(self):
         """first-starter: the light round the hero lies over all but the upper rim of the plate with the title. With a fifth of it free a flat one is still found"""
         def shot(free): s = Shot(); s.box("B", 100, 1200, 200, 200); s.add("P", "box", (100, 400, 800, 200), painted=True); s.paint(100, 400, 800, 200, "#FF80C0"); s.add("Glow", "art", (0, 400 + free, 1000, 300)); return s
         self.good(shot(8)); self.good(shot(20)); self.only("token", shot(40), "one flat color", ["P"])
+
+    def test_a_plate_full_of_things(self):
+        """A board with its rows, and a card with its picture: a tenth of each is left, and flat is flat (review of T-272)"""
+        def shot(*on):
+            s = Shot(); s.box("B", 100, 1200, 200, 200); s.add("P", "box", (100, 400, 800, 600), painted=True); s.paint(100, 400, 800, 600, "#FF80C0")
+            for i, (kind, x, y, w, h) in enumerate(on): s.box(f"P/{i}", x, y, w, h, "mist") if kind == "box" else (s.add(f"P/{i}", kind, (x, y, w, h)), photo(s, x, y, w, h, ["#40586C", "#50687C"], 20))
+            return s
+        self.only("token", shot(*[("box", 110, 410 + 146 * i, 780, 136) for i in range(4)]), "one flat color", ["P"])
+        self.only("token", shot(("art", 120, 415, 760, 568)), "one flat color", ["P"])
+        self.only("token", shot(("art", 90, 415, 800, 568)), "one flat color", ["P"])        # the hero of a card, whose sword reaches over its edge
+        self.only("token", shot(("art", 120, 415, 760, 568), ("art", 120, 1020, 900, 60)), "one flat color", ["P"])     # a light beside it changes nothing
 
     def test_badge_beside_a_word(self):
         """A light word in a badge has an outline as dark as the letters of the word beside it (home, "2-4" and "Continue"). It is not theirs, and what lies on them is still seen"""

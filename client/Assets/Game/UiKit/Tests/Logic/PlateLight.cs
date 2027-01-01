@@ -268,6 +268,10 @@ namespace Game.UiKit.Tests
             CollectionAssert.IsEmpty(wrong, "write these lines into the list above");
         }
 
+        /// <summary>A plate can also be painted as a hole. What is one even field by itself is meant so when it is not dark, such as a band; what can be seen through everywhere has no points here.</summary>
+        [Test]
+        public void NoPlateIsPaintedAsAHole() => CollectionAssert.IsEmpty(Plates.Where(p => !(p.Key is "bone" or "edge_down") && p.Value.Bright - p.Value.Dark < Least && p.Value.Middle < Least).Select(p => p.Key));
+
         [Test]
         public void ADarkPlateInADarkColorIsFound()
         {

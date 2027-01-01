@@ -43,7 +43,7 @@
 | equip-item, also the Forge and growth | A light that ends in an edge | It fades out in a curve |
 | result-lost | The foot of the hero on the buttons. The page is right on a low phone, but it had been built for another glass and did not hear of the new one. A phone that is unfolded would show the same | `MenuDesk` asks the page again |
 
-**What the tool said wrongly:** "Continue" on Home (the outline of "2-4" has the color of its letters), the last bit of a row at the end of a list (my-purchases, options), and a plate of which a soft light leaves only a hair (first-starter, my-purchases). On the pictures of that run it is red now for the drawer, the dull panel and the "10", and for nothing else.
+**What the tool said wrongly:** "Continue" on Home (the outline of "2-4" has the color of its letters), the last bit of a row at the end of a list (my-purchases, options), and a plate of which a soft light leaves only a hair (first-starter, my-purchases). On the pictures of that run it is red now for the drawer, the dull panel and the "10", and for nothing else. A plate is let go only when a light or a shadow that reaches over its edge lies on it, or when less than 30% of a row is left at the end of its list: of the 3,129 painted boxes on the small phone that were judged before, 14. A board full of rows and a card with its picture are judged as before.
 
 **Left, for whoever decides:**
 - Heroes who are not painted yet (Tamsin Reyk and others) are still a dark shape in the Arena, the exchange and the list of heroes: R120 calls that a stand-in. It needs paintings.
