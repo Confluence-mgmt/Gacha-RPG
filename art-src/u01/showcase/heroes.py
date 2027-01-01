@@ -37,7 +37,7 @@ def star(pic, k):
     hand = (x > 645) & (x < 745) & (y > 95) & (y < 232)  # down into the sleeve; the ring goes on behind it
     a[..., 3] *= 1 - np.clip((96 - far) / 14, 0, 1) * hand
     beams = sum(w * np.clip(1 - np.abs(np.sin(turn - at)) * far / thick, 0, 1) * np.clip(1 - far / reach, 0, 1) ** 1.4 for at, thick, reach, w in ((0, 9, 190, 1), (np.pi / 2, 9, 190, 1), (.8, 6, 120, .8), (2.36, 6, 120, .8)))
-    there = np.clip(np.clip((104 - far) / 34, 0, 1) ** .8 + beams + .5 * np.clip(1 - far / 190, 0, 1) ** 2, 0, 1)
+    there = np.clip(np.clip((104 - far) / 34, 0, 1) ** .8 + beams + .4 * np.clip(1 - far / 140, 0, 1) ** 2, 0, 1)
     hot = np.clip((92 - far) / 70, 0, 1)[..., None] + np.clip(beams, 0, 1)[..., None] * .6; hot = np.clip(hot, 0, 1)
     color = np.array([255, 190, 60], "f4") * (1 - hot) + np.array([255, 248, 214], "f4") * hot
     under = a[..., 3] / 255; all_ = there + under * (1 - there)
