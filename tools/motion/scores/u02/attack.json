@@ -1,0 +1,134 @@
+{
+ "ability": "Attack",
+ "length": 1.6,
+ "body": [
+  {
+   "at": 0,
+   "pose": "hip",
+   "x": 0.8,
+   "go": 0.05,
+   "look": "plain"
+  },
+  {
+   "at": 0.17,
+   "pose": "thrust",
+   "x": 0.775,
+   "go": 0.05,
+   "flash": 1,
+   "look": "plain"
+  },
+  {
+   "at": 0.98,
+   "pose": "recoil",
+   "x": 0.79,
+   "go": 0.07,
+   "look": "plain"
+  },
+  {
+   "at": 1.2,
+   "pose": "idle",
+   "x": 0.8,
+   "go": 0.08,
+   "look": "plain"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.02,
+   "what": "gather",
+   "w": 0.13,
+   "reach": 0.22,
+   "n": 26,
+   "x": 0.936,
+   "y": 0.034,
+   "for": 0.15,
+   "from": "hero"
+  },
+  {
+   "at": 0.18,
+   "what": "cone",
+   "w": 0.66,
+   "rot": 14,
+   "tall": 0.6,
+   "hot": 0.12,
+   "thin": 0,
+   "layer": "mid",
+   "x": 0.605,
+   "y": 0.056,
+   "for": 0.42,
+   "from": "hero"
+  },
+  {
+   "at": 0.257,
+   "what": "burst",
+   "x": 0.36,
+   "y": 0.22,
+   "w": 0.62,
+   "layer": "mid",
+   "thin": 0.6,
+   "for": 0.42,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.28700000000000003,
+   "what": "ring",
+   "x": 0.36,
+   "y": 0.22,
+   "w": 0.4,
+   "thick": 12,
+   "for": 0.26,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.267,
+   "what": "rocks",
+   "x": 0.36,
+   "y": 0.22,
+   "n": 7,
+   "reach": 0.5,
+   "size": 34,
+   "seed": 3,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.267,
+   "what": "embers",
+   "x": 0.36,
+   "y": 0.22,
+   "n": 26,
+   "reach": 0.4,
+   "seed": 7,
+   "for": 0.5,
+   "from": "enemy",
+   "hit": 0
+  }
+ ],
+ "hits": [
+  {
+   "at": 0.267,
+   "push": 0.03,
+   "numbers": [
+    2214
+   ],
+   "row": 0,
+   "cut": 4
+  }
+ ],
+ "freeze": [
+  {
+   "at": 0.28700000000000003,
+   "for": 0.05
+  }
+ ],
+ "shake": [
+  {
+   "at": 0.267,
+   "much": 0.007,
+   "for": 0.05
+  }
+ ],
+ "rules": "see rules.json"
+}

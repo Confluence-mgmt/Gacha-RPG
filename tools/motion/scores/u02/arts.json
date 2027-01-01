@@ -1,0 +1,607 @@
+{
+ "ability": "Arts",
+ "name": "The Harbor Lamp",
+ "length": 3.6,
+ "body": [
+  {
+   "at": 0,
+   "pose": "raise",
+   "x": 0.8,
+   "go": 0.06,
+   "look": "tense"
+  },
+  {
+   "at": 0.46,
+   "pose": "hip",
+   "x": 0.82,
+   "go": 0.06,
+   "look": "tense"
+  },
+  {
+   "at": 0.71,
+   "pose": "thrust",
+   "x": 0.775,
+   "go": 0.05,
+   "flash": 1,
+   "look": ""
+  },
+  {
+   "at": 0.9,
+   "pose": "thrust",
+   "x": 0.78,
+   "look": "tense"
+  },
+  {
+   "at": 1.89,
+   "pose": "recoil",
+   "x": 0.8,
+   "go": 0.05,
+   "look": "tense"
+  },
+  {
+   "at": 2.05,
+   "pose": "thrust",
+   "x": 0.745,
+   "go": 0.05,
+   "flash": 1,
+   "look": ""
+  },
+  {
+   "at": 2.98,
+   "pose": "recoil",
+   "x": 0.79,
+   "go": 0.06,
+   "look": "plain"
+  },
+  {
+   "at": 3.2,
+   "pose": "idle",
+   "x": 0.8,
+   "go": 0.09,
+   "look": "plain"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.04,
+   "what": "aura",
+   "x": 0.8,
+   "w": 0.4,
+   "layer": "mid",
+   "for": 0.62,
+   "from": "hero"
+  },
+  {
+   "at": 0.04,
+   "what": "gather",
+   "w": 0.3,
+   "reach": 0.52,
+   "n": 80,
+   "x": 0.714,
+   "y": 0.235,
+   "for": 0.44,
+   "from": "hero"
+  },
+  {
+   "at": 0.5,
+   "what": "ring",
+   "x": 0.81,
+   "y": 0.0,
+   "w": 0.7,
+   "flat": 0.24,
+   "thick": 20,
+   "for": 0.24,
+   "from": "hero"
+  },
+  {
+   "at": 0.56,
+   "what": "glint",
+   "w": 0.6,
+   "x": 0.956,
+   "y": 0.034,
+   "for": 0.14,
+   "from": "weapon"
+  },
+  {
+   "at": 0.73,
+   "what": "cone",
+   "w": 1.02,
+   "rot": 14,
+   "tall": 0.72,
+   "hot": 0.16,
+   "thin": 0,
+   "layer": "mid",
+   "x": 0.605,
+   "y": 0.056,
+   "for": 0.8,
+   "from": "hero"
+  },
+  {
+   "at": 0.8,
+   "what": "burst",
+   "x": 0.37,
+   "y": 0.2,
+   "w": 0.34,
+   "layer": "mid",
+   "thin": 0.62,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.8,
+   "what": "rocks",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 6,
+   "reach": 0.6,
+   "size": 46,
+   "seed": 30,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 0.8,
+   "what": "embers",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 32,
+   "reach": 0.6,
+   "seed": 20,
+   "for": 0.55,
+   "from": "enemy",
+   "hit": 0
+  },
+  {
+   "at": 1.03,
+   "what": "cone",
+   "w": 1.07,
+   "rot": 16,
+   "tall": 0.78,
+   "hot": 0.16,
+   "thin": 0,
+   "layer": "mid",
+   "x": 0.61,
+   "y": 0.056,
+   "for": 0.8,
+   "from": "hero"
+  },
+  {
+   "at": 1.1,
+   "what": "burst",
+   "x": 0.38,
+   "y": 0.26,
+   "w": 0.38,
+   "layer": "mid",
+   "thin": 0.62,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.1,
+   "what": "rocks",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 6,
+   "reach": 0.6,
+   "size": 46,
+   "seed": 31,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.1,
+   "what": "embers",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 32,
+   "reach": 0.6,
+   "seed": 21,
+   "for": 0.55,
+   "from": "enemy",
+   "hit": 1
+  },
+  {
+   "at": 1.3299999999999998,
+   "what": "cone",
+   "w": 1.12,
+   "rot": 12,
+   "tall": 0.84,
+   "hot": 0.16,
+   "thin": 0,
+   "layer": "mid",
+   "x": 0.61,
+   "y": 0.056,
+   "for": 0.56,
+   "from": "hero"
+  },
+  {
+   "at": 1.4,
+   "what": "burst",
+   "x": 0.37,
+   "y": 0.17,
+   "w": 0.42000000000000004,
+   "layer": "mid",
+   "thin": 0.62,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.4,
+   "what": "rocks",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 6,
+   "reach": 0.6,
+   "size": 46,
+   "seed": 32,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.4,
+   "what": "embers",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 32,
+   "reach": 0.6,
+   "seed": 22,
+   "for": 0.55,
+   "from": "enemy",
+   "hit": 2
+  },
+  {
+   "at": 1.63,
+   "what": "cone",
+   "w": 1.17,
+   "rot": 15,
+   "tall": 0.8999999999999999,
+   "hot": 0.16,
+   "thin": 0,
+   "layer": "mid",
+   "x": 0.61,
+   "y": 0.056,
+   "for": 0.26,
+   "from": "hero"
+  },
+  {
+   "at": 1.7,
+   "what": "burst",
+   "x": 0.38,
+   "y": 0.24,
+   "w": 0.46,
+   "layer": "mid",
+   "thin": 0.62,
+   "for": 0.34,
+   "from": "enemy",
+   "hit": 3
+  },
+  {
+   "at": 1.7,
+   "what": "rocks",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 6,
+   "reach": 0.6,
+   "size": 46,
+   "seed": 33,
+   "from": "enemy",
+   "hit": 3
+  },
+  {
+   "at": 1.7,
+   "what": "embers",
+   "x": 0.36,
+   "y": 0.2,
+   "n": 32,
+   "reach": 0.6,
+   "seed": 23,
+   "for": 0.55,
+   "from": "enemy",
+   "hit": 3
+  },
+  {
+   "at": 1.9,
+   "what": "gather",
+   "w": 0.26,
+   "reach": 0.42,
+   "n": 60,
+   "seed": 9,
+   "x": 0.656,
+   "y": 0.026,
+   "for": 0.16,
+   "from": "hero"
+  },
+  {
+   "at": 1.94,
+   "what": "glint",
+   "w": 0.6,
+   "x": 0.656,
+   "y": 0.026,
+   "for": 0.11,
+   "from": "weapon"
+  },
+  {
+   "at": 2.083,
+   "what": "cone",
+   "x": 0.575,
+   "y": 0.056,
+   "w": 1.42,
+   "rot": 14,
+   "tall": 1.45,
+   "hot": 0.18,
+   "layer": "under",
+   "for": 0.9,
+   "from": "hero",
+   "hit": 4
+  },
+  {
+   "at": 2.083,
+   "what": "cone",
+   "x": 0.575,
+   "y": 0.056,
+   "w": 1.3,
+   "rot": 14,
+   "tall": 0.75,
+   "hot": 0.14,
+   "thin": 0,
+   "layer": "mid",
+   "for": 0.8,
+   "from": "hero",
+   "hit": 4
+  },
+  {
+   "at": 2.083,
+   "what": "cone",
+   "x": 0.575,
+   "y": 0.056,
+   "w": 1.3,
+   "rot": 23,
+   "tall": 0.62,
+   "hot": 0.1,
+   "layer": "under",
+   "for": 0.85,
+   "from": "hero",
+   "hit": 4
+  },
+  {
+   "at": 2.083,
+   "what": "cone",
+   "x": 0.575,
+   "y": 0.056,
+   "w": 1.3,
+   "rot": 6,
+   "tall": 0.62,
+   "hot": 0.1,
+   "layer": "under",
+   "for": 0.85,
+   "from": "hero",
+   "hit": 4
+  },
+  {
+   "at": 2.133,
+   "what": "burst",
+   "x": 0.3,
+   "y": 0.22,
+   "w": 0.95,
+   "layer": "under",
+   "for": 0.6,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.133,
+   "what": "crack",
+   "x": 0.34,
+   "w": 1.2,
+   "layer": "floor",
+   "for": 1.2,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.153,
+   "what": "ring",
+   "x": 0.36,
+   "y": 0.2,
+   "w": 1.0,
+   "thick": 26,
+   "for": 0.35,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.133,
+   "what": "dust",
+   "x": 0.7,
+   "w": 0.5,
+   "for": 0.5,
+   "from": "hero",
+   "hit": 4
+  },
+  {
+   "at": 2.133,
+   "what": "rocks",
+   "x": 0.28,
+   "y": 0.2,
+   "n": 18,
+   "reach": 1.0,
+   "size": 70,
+   "seed": 35,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.133,
+   "what": "embers",
+   "x": 0.45,
+   "y": 0.16,
+   "n": 120,
+   "reach": 1.2,
+   "seed": 31,
+   "for": 1.1,
+   "up": 0.05,
+   "spread": 1.1,
+   "ang": 3.0,
+   "from": "enemy",
+   "hit": 4
+  },
+  {
+   "at": 2.333,
+   "what": "embers",
+   "x": 0.3,
+   "y": 0.2,
+   "n": 60,
+   "reach": 0.7,
+   "seed": 32,
+   "for": 1.3,
+   "up": 0.2,
+   "spread": 1.6,
+   "ang": 2.7,
+   "from": "enemy",
+   "hit": 4
+  }
+ ],
+ "hits": [
+  {
+   "at": 0.8,
+   "push": 0.02,
+   "numbers": [
+    8160
+   ],
+   "row": 0,
+   "flash": 1,
+   "cut": 4,
+   "y": 0.34,
+   "life": 0.42
+  },
+  {
+   "at": 1.1,
+   "push": -0.02,
+   "numbers": [
+    8840
+   ],
+   "row": 1,
+   "flash": 0,
+   "cut": -6,
+   "y": 0.39,
+   "life": 0.42
+  },
+  {
+   "at": 1.4,
+   "push": 0.02,
+   "numbers": [
+    10200
+   ],
+   "row": 2,
+   "flash": 1,
+   "cut": 8,
+   "y": 0.44000000000000006,
+   "life": 0.42
+  },
+  {
+   "at": 1.7,
+   "push": -0.02,
+   "numbers": [
+    12240
+   ],
+   "row": 0,
+   "flash": 0,
+   "cut": -3,
+   "y": 0.34,
+   "life": 0.42
+  },
+  {
+   "at": 2.133,
+   "push": 0.1,
+   "big": 1,
+   "numbers": [
+    88400
+   ],
+   "ny": 0.72,
+   "cut": 2
+  }
+ ],
+ "freeze": [
+  {
+   "at": 2.153,
+   "for": 0.13
+  }
+ ],
+ "dark": [
+  {
+   "at": 0.0,
+   "much": 0.8,
+   "color": "#04102a",
+   "for": 2.12,
+   "in": 0.15,
+   "out": 0.03
+  },
+  {
+   "at": 2.123,
+   "much": 0.68,
+   "color": "#061c40",
+   "for": 0.7,
+   "in": 0.02,
+   "out": 0.45,
+   "hit": 4
+  }
+ ],
+ "camera": [
+  {
+   "at": 0.02,
+   "zoom": 1.16,
+   "x": 0.78,
+   "y": 0.2,
+   "go": 0.3,
+   "back": 0.1,
+   "for": 0.62,
+   "from": "hero"
+  },
+  {
+   "at": 1.8,
+   "zoom": 1.08,
+   "x": 0.5,
+   "y": 0.26,
+   "go": 0.22,
+   "back": 0.1,
+   "for": 0.28,
+   "from": "enemy"
+  }
+ ],
+ "shake": [
+  {
+   "at": 0.8,
+   "much": 0.007,
+   "for": 1.0
+  },
+  {
+   "at": 2.123,
+   "much": 0.03,
+   "for": 0.38
+  }
+ ],
+ "giant": [
+  {
+   "at": 0.8,
+   "pose": "hurt",
+   "hit": 0
+  },
+  {
+   "at": 2.95,
+   "pose": "stand"
+  }
+ ],
+ "stagger": [
+  {
+   "at": 2.153,
+   "rot": -5,
+   "x": -0.03,
+   "sink": 0.03,
+   "for": 0.6
+  }
+ ],
+ "rules": "see rules.json"
+}
