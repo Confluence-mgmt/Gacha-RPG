@@ -51,7 +51,7 @@ namespace Game.Impact.Tests
                 if (Enumerable.Range(HitShow.CasterAt + 1, HitShow.ScreenAt - HitShow.CasterAt - 1).Any(i => stage.Show.Field[i].Picture == ImpactPicture.Glow && stage.Show.Field[i].Alpha > 0)) floor = t + Stage.Picture;
                 if (stage.ScreenLight > 0) screen = t + Stage.Picture;
                 if (stage.Count(ImpactPicture.Edge) > 0) edge = t + Stage.Picture;
-                if (stage.Dark > .9f) dark = t + Stage.Picture;
+                if (stage.Dark > .9f * ImpactShow.PlainCovers) dark = t + Stage.Picture;
             }
             void Lasts(int ms, float seconds, string what) => Assert.AreEqual(ms / 1000f, seconds, 2.1f * Stage.Picture, what);
             Assert.That(sparks, Is.InRange(row.SparksMin, row.SparksMax));
@@ -965,7 +965,7 @@ namespace Game.Impact.Tests
                 var bytes = Painter.Paint(picture);
                 Assert.AreEqual(width * height * 4, bytes.Length, picture.ToString());
                 Assert.Greater(bytes.Where((_, i) => i % 4 == 3).Max(), 200, picture.ToString());
-                if (picture is ImpactPicture.Square or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush or ImpactPicture.Rays) continue; // these reach over the whole field, or to its edge
+                if (picture is ImpactPicture.Square or ImpactPicture.Bar or ImpactPicture.Panel or ImpactPicture.Edge or ImpactPicture.Rush or ImpactPicture.Rays) continue; // these reach over the whole field, or to its edge
                 for (var x = 0; x < width; x++) Assert.AreEqual((0, 0), ((int)bytes[(x * 4) + 3], (int)bytes[((height - 1) * width + x) * 4 + 3]), picture + " is cut off");
             }
         }

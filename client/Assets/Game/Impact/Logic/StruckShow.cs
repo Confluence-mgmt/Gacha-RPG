@@ -50,16 +50,16 @@ namespace Game.Impact
         public const float DarkRed = .05f, DarkGreen = .03f, DarkBlue = .10f, RimRed = .42f, RimGreen = .67f, RimBlue = .62f, HaloRed = .10f, HaloGreen = .01f, HaloBlue = .02f;
 
         /// <summary>How far the rim reaches beyond him, and how large the soft dark is beside his box.</summary>
-        public const float RimWide = 6, HaloLarge = 1.5f;
+        public const float RimWide = 6, RimAside = 2, HaloLarge = 1.5f;
 
         /// <summary>So often his shape is laid behind him, each a little aside.</summary>
-        public const int RimCopies = 5;
+        public const int RimCopies = 8;
 
         /// <summary>
-        /// Where the copy with this number lies, in units of the canvas, up is more. Only toward the party and above him: an even line all round him is the sign for "chosen", and light comes from
-        /// where the fire is (the judges of T-264).
+        /// Where the copy with this number lies, in units of the canvas, up is more. Wide toward the party and above him, and a hair on the other side: an even line all round him is the sign for
+        /// "chosen", and light comes from where the fire is (the judges of T-264).
         /// </summary>
-        public static (float Right, float Up) RimAt(int copy) => ((float)Math.Cos((copy - .7) * Math.PI / 5) * RimWide, (float)Math.Sin((copy - .7) * Math.PI / 5) * RimWide);
+        public static (float Right, float Up) RimAt(int copy) => (RimAside + ((float)Math.Cos(copy * Math.PI / 4) * (RimWide - RimAside)), RimAside + ((float)Math.Sin(copy * Math.PI / 4) * (RimWide - RimAside)));
 
         /// <summary>How strong each copy is, when about three lie over each other beside him.</summary>
         public static float RimOf(float all) => 1 - (float)Math.Pow(1 - Part(all), 1 / 3.0);

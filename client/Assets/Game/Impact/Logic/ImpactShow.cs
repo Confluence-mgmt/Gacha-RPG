@@ -314,15 +314,20 @@ namespace Game.Impact
         private void ClearTheStage(float seconds)
         {
             var isClear = _holds && _isOn && _now.IsWhole;
+            var was = _hush;
             _hush = isClear ? Math.Min(1, _hush + (seconds / GoesIn)) : Math.Max(0, _hush - (seconds / ComesIn));
-            _hits.Hush = _hush;
-            if (_effects != null) _effects.Hush = _hush;
+            // What was there goes for good, also behind one that was very short, and what comes after it comes whole: half of it and then all would be two lights.
+            var gone = isClear ? _hush : was > 0 && _wasClear ? 1 : 0;
+            _wasClear = isClear;
+            _hits.Hush = gone;
+            if (_effects != null) _effects.Hush = gone;
             for (var i = 0; i < _fight.Figures.Count; i++) _fight.Figures[i].Veil = _hush;
         }
 
         // In seconds on a real clock.
         private const float GoesIn = .07f, ComesIn = .1f;
         private float _hush;
+        private bool _wasClear;
 
         // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
         /// <summary>What lies on the glass behind the painted fire and before it, as the last gate has it.</summary>
@@ -1294,7 +1299,7 @@ namespace Game.Impact
                 fits = _fight.Gate.Shows() || ((!_staysFor || _ms > _rules.CutIns.Of(_now.Level).StrikeMs + StaysForMs) && ComesCalmer());
             }
             _isStill = was;
-            if (!fits) HeldBack[(int)LightSheet.CutIn]++;
+            if (!fits || _calm < 1) HeldBack[(int)LightSheet.CutIn]++;
             if (fits || !_staysFor) DrawPainting(fits);
             else LeaveTheOneBefore();
         }
@@ -1327,6 +1332,9 @@ namespace Game.Impact
             if (IsLeaving)
             {
                 CutInShow.Clear(_over, ref _name, ref _levelWord);
+                if (_isGone = MayShow()) return true;
+                // The solid bar is light too. Where it has no room to go now, the painting goes without it, and the bar follows in its own time.
+                DrawPainting(false);
                 return _isGone = MayShow();
             }
             if (!_isStill)

@@ -12,7 +12,7 @@ namespace Game.Impact.Tests
     /// <summary>
     /// A played fight as the glass shows it, with everything that is drawn: place, figures, effects, cut-ins with their paintings. For people and the judges, in client/Build/effects/arts (not in git).
     /// ARTS_MS is a list of moments, or from-to-step, after the first finger; without it nothing is drawn. ARTS_STAGE, ARTS_AUTO=1, ARTS_SCALE, ARTS_ORDER (the heroes in the order of the fingers),
-    /// ARTS_EACH (pictures from one finger to the next), ARTS_PARTY (u02,u05,…), ARTS_OUT (the folder).
+    /// ARTS_EACH (pictures from one finger to the next), ARTS_PARTY (u02,u05,…), ARTS_HEIGHT (of the glass, 1920), ARTS_OUT (the folder).
     /// </summary>
     public sealed class ArtsPictures
     {
@@ -25,7 +25,7 @@ namespace Game.Impact.Tests
             var order = Get("ARTS_ORDER", "3,1,2,0").Split(',').Select(Whole).ToArray();
             var party = Get("ARTS_PARTY", "") is { Length: > 0 } ids ? ids.Split(',') : null;
             var (scale, each, folder) = (float.Parse(Get("ARTS_SCALE", ".5"), CultureInfo.InvariantCulture), Whole(Get("ARTS_EACH", "15")), Get("ARTS_OUT", Attacks.Picture("arts")));
-            var stage = new ArtsStage(place, 2, isAuto, party: party);
+            var stage = new ArtsStage(place, 2, isAuto, party: party, height: Whole(Get("ARTS_HEIGHT", "1920")));
             var paintings = new Dictionary<string, Dictionary<string, (byte[], int)>>();
             foreach (var unit in stage.Fight.Figures.Where(f => !f.IsEnemy).Select(f => f.Id).Distinct().Where(Paintings.Heroes.Contains))
             {

@@ -203,6 +203,9 @@ namespace Game.BattleView
         /// <summary>So much of him is away while a large picture stands before the field, 0 to 1 (Impact, a cut-in): else legs show under it. Who he is and where he stands does not change.</summary>
         public float Veil { get; set; }
 
+        /// <summary>So far ahead of his place nobody else of the party stands (Impact.Casting), on the canvas. His score sheet may begin and end its ways so much nearer to the enemy.</summary>
+        public float RoomAhead { get; set; } = float.PositiveInfinity;
+
         /// <summary>0: not to be seen.</summary>
         public float OpacityAt(double time)
         {

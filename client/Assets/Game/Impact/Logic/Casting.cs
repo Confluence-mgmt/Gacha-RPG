@@ -54,7 +54,7 @@ namespace Game.Impact
         private const float Little = .12f;
 
         /// <summary>He strikes from so far before the edge of the one he strikes, in parts of his own width, and so far before his feet.</summary>
-        private const float Stands = .5f, ABlow = 60, BeforeHisFeet = 6, RoomForOne = .8f, Beyond = .7f, FromTheEdge = 50;
+        private const float Stands = .5f, ABlow = 60, BeforeHisFeet = 6, RoomForOne = .8f, Beyond = .7f, FromTheEdge = 50, HeroWide = 130;
 
         /// <summary>He whose climax comes within so many seconds may send another one home, and who has struck stays so long: one sees that it was he.</summary>
         private const float Comes = .3f, Stays = .1f;
@@ -191,7 +191,9 @@ namespace Game.Impact
                 var figure = figures[i];
                 var hasWays = Bodies?.Of(i) != null;
                 var isClose = IsClose(figure);
-                seat.Goes = Part(seat.Goes + (i == Lead && (isClose || hasWays) ? seconds / Dash : -seconds / Home));
+                // Her film holds her at the enemy to its last blow, also when the heaviest one was before it (R98), unless another one comes.
+                var isHeld = hasWays && Lead < 0 && seat.Goes >= 1 && figure.Unit.Action.Phase == ActionPhase.Performing && figure.Unit.RunningAction is { } runs && figure.Unit.Action.NextHit < runs.Hits.Length;
+                seat.Goes = Part(seat.Goes + (isHeld || (i == Lead && (isClose || hasWays)) ? seconds / Dash : -seconds / Home));
                 seat.Shade = Part(seat.Shade + ((isShaded && i != Lead ? seconds : -seconds) / Shades));
                 // Her film begins with her first step, and nobody was there before her: nothing of it is cut short (R98).
                 if (hasWays && i == Lead && seat.LeadsAlone) seat.Goes = 1;
@@ -200,6 +202,8 @@ namespace Game.Impact
                 seat.Hops = Math.Min(1, Math.Max(Little, seat.Hops + ((i == Lead ? seconds : -seconds) / Dash)));
                 figure.Hops = seat.Hops;
                 if (figure.Unit.Present) Stand(ref seat, figure, hasWays, seconds, layout);
+                // It glides: when the one before her falls, she does not jump.
+                if (hasWays) figure.RoomAhead = float.IsPositiveInfinity(figure.RoomAhead) ? RoomAhead(i, layout) : figure.RoomAhead + Within(RoomAhead(i, layout) - figure.RoomAhead, Glides * seconds);
                 var ground = hasWays ? Bodies!.Of(i)!.Value.Ground : _fight.Place(layout, figure).FeetY;
                 seat.Order = FirstOrder + ((int)(Part((ground - layout.BandTop) / (layout.BandBottom + Before - layout.BandTop)) * Rows) * 10) + i;
                 // Among themselves whoever stands lower is nearer, as everywhere on the field. He who leads is before them all.
@@ -207,6 +211,15 @@ namespace Game.Impact
                 if (seat.Casts && (Lowest < 0 || figure.Front < Lowest)) Lowest = figure.Front;
                 if (!hasWays) Pose(ref seat, figure);
             }
+        }
+
+        /// <summary>From his place to where the next one stands who is nearer to the enemy, without the width of a hero.</summary>
+        private float RoomAhead(int at, FieldLayout layout)
+        {
+            var room = layout.Width;
+            for (var i = 0; i < _seats.Length; i++)
+                if (i != at && !_fight.Figures[i].IsEnemy && _fight.Figures[i].Unit.Present && _seats[i].HasPlace && _seats[i].X < _seats[at].X) room = Math.Min(room, _seats[at].X - _seats[i].X - HeroWide);
+            return Math.Max(0, room);
         }
 
         /// <summary>Home he has his own place, whatever the sim walks him to. From there he goes to the one he strikes, as far as he leads.</summary>

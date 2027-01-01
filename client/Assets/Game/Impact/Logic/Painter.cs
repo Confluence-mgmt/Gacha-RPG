@@ -66,7 +66,7 @@ namespace Game.Impact
                     var length = .62f + (.33f * (((int)Math.Round(turn) + 9) * 4 % 9 / 8f));
                     var reach = .2f + ((length - .2f) * (float)Math.Pow(1 - point, 2.2));
                     return (1, Soft(reach - far, .08f));
-                case ImpactPicture.Edge: return (1, .7f * Smooth(((float)Math.Pow((x * x * x * x) + (y * y * y * y), .25) - .45f) / .75f)); // round in its corners and soft all the way: with four straight sides it was a box
+                case ImpactPicture.Edge: return (1, Smooth(((float)Math.Pow((x * x * x * x) + (y * y * y * y), .25) - .45f) / .75f)); // round in its corners and soft all the way: with four straight sides it was a box
                 case ImpactPicture.Panel:
                     // Measured: at the left it begins at 296, at the right at 414, and ends at 783. So the slope is 118 of 487.
                     var top = 1 - (PanelSlope * (x + 1));

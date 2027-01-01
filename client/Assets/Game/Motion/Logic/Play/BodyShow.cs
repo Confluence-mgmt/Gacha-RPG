@@ -395,8 +395,10 @@ namespace Game.Motion
             var ahead = -seat.Away;
             if (seat.Sheet!.Ability == null) return seat.Home.X + (ahead * Reach * line.Way);
             // On the way home he goes to where the sim has him by now.
-            var home = line.At >= seat.Sheet.Tail - Early && line.Way < .75f ? seat.Home.X : seat.Stands;
             var (edge, wide) = seat.Meets;
+            // Her place may be farther from a boss than in the film (T-264). Inside an ability she goes back as far as the film does, or what burns there would be beside the glass. But not into another one.
+            var start = seat.IsFoeDrawn ? seat.Stands : seat.Stands + (ahead * Math.Min(seat.Figure.RoomAhead, Math.Max(0, ((edge - seat.Stands) * ahead) - Reach)) * seat.Figure.Goes);
+            var home = line.At >= seat.Sheet.Tail - Early && line.Way < .75f ? seat.Home.X : start;
             if (line.Way <= 1) return home + ((edge - home) * line.Way);
             var beyond = line.Way - 1;
             if (!seat.IsFoeDrawn) return edge + (ahead * wide * beyond); // the film's own way, to the last bit (R98)

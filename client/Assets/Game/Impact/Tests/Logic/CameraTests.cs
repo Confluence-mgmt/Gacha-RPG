@@ -457,7 +457,7 @@ namespace Game.Impact.Tests
             stage.Next();
             Assert.AreEqual(zoom, stage.Show.Zoom, .01f);
             Assert.AreEqual(stage.Bodies.Of(0)!.Value.X, stage.Show.FocusX, 30, "she stands elsewhere");
-            Assert.Greater(Math.Abs(focus - stage.Show.FocusX), 100);
+            Assert.Greater(Math.Abs(focus - stage.Show.FocusX), 60); // 86: on both she stands nearer to the enemy since T-264
         }
 
         /// <summary>A pause, a cut-in and an open text hold the camera too.</summary>

@@ -203,7 +203,7 @@ namespace Game.Impact
             var left = calmFlash < 1 ? 0 : 1 - Age(now, _screenAt, Math.Max(1, _screen.FlashMs) / 1000f);
             // Light belongs to the blow, in its color: a white sheet over the whole field took the colors out of everything (T-264).
             Put(ref field[ScreenAt], ImpactPicture.Glow, _shines.X, _shines.Y, layout.Width * Shines, layout.Width * Shines, 0, _screen.ScreenBp / 10_000f * left, _shines.Tint);
-            Put(ref field[EdgeAt], ImpactPicture.Edge, layout.Width / 2, layout.FieldHeight / 2, layout.Width * EdgeLarge, layout.FieldHeight * EdgeLarge, 0, _screen.EdgeBp / 10_000f * left, _shines.Tint);
+            Put(ref field[EdgeAt], ImpactPicture.Edge, layout.Width / 2, layout.FieldHeight / 2, layout.Width * EdgeLarge, layout.FieldHeight * EdgeLarge, 0, _screen.EdgeBp / 10_000f * EdgeMost * left, _shines.Tint);
             for (var i = 0; i < Shards; i++)
             {
                 ref var piece = ref over[shards + i];
@@ -239,7 +239,7 @@ namespace Game.Impact
         }
 
         /// <summary>The light round the rim reaches past the glass on every side: the camera shakes and comes near, and no strip stays free (T-264).</summary>
-        internal const float EdgeLarge = 1.16f;
+        internal const float EdgeLarge = 1.16f, EdgeMost = .7f;
 
         /// <summary>So much of what flies and shines after a hit is away, 0 to 1: a large picture comes before it. At 1 it is over for good.</summary>
         public float Hush { private get; set; }
