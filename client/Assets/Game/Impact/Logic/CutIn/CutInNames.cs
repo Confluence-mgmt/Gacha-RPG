@@ -9,7 +9,7 @@ namespace Game.Impact
     /// <summary>What stands in the band of a cut-in: how the ability is called, and not who does it (T-217).</summary>
     public static class CutInNames
     {
-        /// <summary>The ability of this figure. One without a name of its own is called by its step: Arts, True Arts, Super Arts.</summary>
+        /// <summary>The ability of this figure. One without a name of its own is called by its step: Arts, trueArts, superArts.</summary>
         public static string Of(Figure figure, ActionSlot level, GameConfig config, StringTable table)
         {
             // The sim counts the skills of the config from 1.

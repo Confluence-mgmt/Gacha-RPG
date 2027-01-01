@@ -51,7 +51,7 @@ namespace Game.Impact
 
         internal FightWords Words => _words;
 
-        /// <summary>What the band says for this figure, in the order Arts, True Arts, Super Arts.</summary>
+        /// <summary>What the band says for this figure, in the order Arts, trueArts, superArts.</summary>
         internal string[] NamesOf(int figure) => _names[figure];
 
         /// <summary>For the test of a start that fails.</summary>

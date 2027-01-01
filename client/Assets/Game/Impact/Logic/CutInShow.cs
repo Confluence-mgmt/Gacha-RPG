@@ -18,7 +18,7 @@ namespace Game.Impact
         public const int RimAt = FirstLayer + Layers;
         // Of a painting (ShowcaseShow): what shines behind it, its layers, and the light round it.
         public const int EchoAt = RimAt + 1, PaintAt = EchoAt + Showcase.MostLayers, FrameAt = PaintAt + Showcase.MostLayers, FrameCount = 6;
-        /// <summary>The blade of light on the line where the picture of a True Arts ends.</summary>
+        /// <summary>The blade of light on the line where the picture of a trueArts ends.</summary>
         public const int BladeAt = FrameAt + FrameCount;
         public const int WhiteAt = BladeAt + 1;
         /// <summary>In the band, behind the name.</summary>

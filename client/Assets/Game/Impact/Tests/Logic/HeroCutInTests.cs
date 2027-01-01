@@ -88,7 +88,7 @@ namespace Game.Impact.Tests
             }
         }
 
-        /// <summary>Of one hero the three differ in how near one is, in the field and in the light, and True Arts is the nearest.</summary>
+        /// <summary>Of one hero the three differ in how near one is, in the field and in the light, and trueArts is the nearest.</summary>
         [Test]
         public void TheThreeStepsDiffer([ValueSource(typeof(Paintings), nameof(Paintings.Heroes))] string unit)
         {
@@ -164,7 +164,7 @@ namespace Game.Impact.Tests
                     var name = CutInNames.Of(skill, level, table);
                     Assert.AreEqual(table.Name("skill." + skill), name);
                     Assert.AreNotEqual(table.Name("unit." + unit.Id), name);
-                    // In the band of the narrowest glass, in the frame of the Super Arts, and over the heads in a fight together.
+                    // In the band of the narrowest glass, in the frame of the superArts, and over the heads in a fight together.
                     var wide = Game.BattleOverlay.Tests.Desk.Width(name, "title");
                     Assert.Less(wide * 1.45f, 1080 - 100 - 40, name);
                     Assert.Less(wide * 1.45f * 1.42f, 1080 * 1.02f, name + " when it falls");

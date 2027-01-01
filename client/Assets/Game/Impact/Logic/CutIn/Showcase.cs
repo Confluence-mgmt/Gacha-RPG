@@ -48,7 +48,7 @@ namespace Game.Impact
         /// <summary>So many times as large as it would be by itself in this step. 1 when the file says nothing.</summary>
         public float Near { get; }
 
-        /// <summary>What the close look of the Super Arts begins at, as a place of the painting: the lantern, the blade, the fist. Null: beside the breast, where Kaeda has her grip.</summary>
+        /// <summary>What the close look of the superArts begins at, as a place of the painting: the lantern, the blade, the fist. Null: beside the breast, where Kaeda has her grip.</summary>
         public (float X, float Y)? Sign { get; }
 
         /// <summary>The hero as a soft white shape, to shine behind in the color of the element. Null: copies of the figure do it, as for Kaeda, whose coat is light enough.</summary>

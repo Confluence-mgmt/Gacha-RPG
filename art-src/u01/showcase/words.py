@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[3]; LOOK = ROOT / "client/Assets/Art/UiKit/Resources/Looks/Plain"
-NAMES = json.loads((ROOT / "strings/names/units.en.json").read_text()); LEVELS = {"Arts": "Arts", "TrueArts": "True Arts", "SuperArts": "Super Arts"}
+NAMES = json.loads((ROOT / "strings/names/units.en.json").read_text()); TERMS = json.loads((ROOT / "strings/names.en.json").read_text()); LEVELS = {"Arts": TERMS["arts"], "TrueArts": TERMS["true_arts"], "SuperArts": TERMS["super_arts"]}
 
 
 def put(pic, text, font, size, x, y, scale, alpha, k, edge):

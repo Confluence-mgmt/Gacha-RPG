@@ -15,7 +15,7 @@ WORK = Path(os.environ["HERO_WORK"]) if __name__ == "__main__" else None
 # All in thousandths of the width of the key picture, found by eye.
 #   square: left, foot, side. The foot is where the body is cut: the middle of the thigh, or the hip for who crouches, never a joint (R95)
 #   face: its middle. head: from the hair to the chin, so that all heads are about as large as each other
-#   sign: what the close look of the Super Arts begins at: the lantern, the blade, the fist
+#   sign: what the close look of the superArts begins at: the lantern, the blade, the fist
 HEROES = dict(
     u02=dict(key="key_u02", square=(25, 790, 930), face=(440, 310), head=180, sign=(850, 245)),
     u03=dict(key="key_u03", square=(125, 800, 850), face=(400, 335), head=170, sign=(740, 360)),

@@ -42,7 +42,7 @@ namespace Game.Impact
         {
             public readonly int First, Deep, Aura, Warm, Ground, Shine;
 
-            /// <param name="first">What comes first in the True Arts, before the own colors.</param>
+            /// <param name="first">What comes first in the trueArts, before the own colors.</param>
             /// <param name="deep">All of the close look.</param>
             /// <param name="aura">The shape behind the hero.</param>
             /// <param name="warm">The moment in which the own colors come.</param>
