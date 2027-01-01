@@ -217,6 +217,7 @@ namespace Game.Impact
             var hue = HueOf(tint);
             var within = new LightBox(middle - half, 0, middle + half, foot);
             if (panel != null) HitShow.Put(ref over[PanelAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, 1, panel);
+            if (panel != null && panel == tint) over[PanelAt].Shade = ShadeOf(hue.Ground);
             // When she stands there whole, all else is night, beside the pane too, and only she and the frame burn.
             if (panel != null) HitShow.Put(ref over[BorderAt], ImpactPicture.Square, middle, foot / 2, half * 2, foot, 0, isWide ? .8f : .94f, Dark);
             // The night of this element: darker than anybody who stands in it.
@@ -235,7 +236,6 @@ namespace Game.Impact
                 // As wide as the pane and no wider, for nothing cuts them off.
                 HitShow.Put(ref over[BackAt + 1], ImpactPicture.Rays, middle, foot * .42f, half * 2, foot * (1.5f + (.12f * at.Stays)), 0, .4f * gone, "gold");
                 (over[BackAt].Shade, over[BackAt + 1].Shade) = (ShadeOf(panel == tint ? hue.Shine : hue.Ground), ShadeOf(panel == tint ? hue.Shine : hue.Ground));
-                if (panel == tint) over[PanelAt].Shade = ShadeOf(hue.Ground);
             }
             if (isWide) Streaks(over, layout, at, middle - half + 30, middle + half - 30, .85f, .8f, gone, true, hue.Warm);
             // It flickers less than what counts as a change of light: twice a second for so long would be too many.
