@@ -37,6 +37,21 @@ namespace Game.BattleOverlay.Tests
             return new Box(s[0], s[1], s[2], s[3]);
         }
 
+        /// <summary>The finger is still down: in the picture in which the flick counts his card jumps, and a moment later it lies as before (T-258).</summary>
+        [Test]
+        public void AFlickIsSeenOnTheCardAtOnce()
+        {
+            var (desk, unit, _, g) = First();
+            unit.Gauge.Milli = 300_000;
+            desk.Overlay.Draw(.02f);
+            Assert.AreEqual(1, g.Scale);
+            desk.Overlay.Hands.Flicked(0);
+            desk.Overlay.Draw(.016f);
+            Assert.Greater(g.Scale, 1.05f);
+            for (var i = 0; i < 15; i++) desk.Overlay.Draw(.016f);
+            Assert.AreEqual(1, g.Scale);
+        }
+
         private static (Desk Desk, UnitState Unit, CardPanel Card, Group G) First()
         {
             var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));

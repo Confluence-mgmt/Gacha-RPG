@@ -114,6 +114,17 @@ namespace Game.Motion.Tests
             StringAssert.Contains("_block.SetFloat(Adds, adds);", looks);
         }
 
+        /// <summary>MotionLooks needs Unity. Where a body, an after-image and a shadow hang says BodyShot, which WayTests compares with the stage, and nothing there counts for itself.</summary>
+        [Test]
+        public void TheLooksHangEverythingOnTheHolder()
+        {
+            var looks = Regex.Replace(File.ReadAllText(Scene.InRepo("client/Assets/Game/Motion/Play/MotionLooks.cs")), @"\s+", " ");
+            StringAssert.Contains("Paint(_body, sprite, body == null ? (0, 0) : place.FromHolder(place.X, place.Y), 0,", looks);
+            StringAssert.Contains("Paint(_ghosts[i], sprite, place.FromHolder(x, y), i + 1,", looks);
+            StringAssert.Contains("_shadow.transform.localPosition = Under(body == null ? (0, 0) : place.FromHolder(place.X, place.Ground), 0);", looks);
+            StringAssert.DoesNotContain("place.Home", looks);
+        }
+
         private static float[] Numbers(string pattern)
         {
             var found = Regex.Match(Film, pattern);

@@ -76,6 +76,14 @@ class CheckGame(unittest.TestCase):
             self.assertIn(name, out)
             for rule in guesses: self.assertRegex(said, rf"let through, a guess .*: {name}, line \d+: {rule}: .*around it raw data: 3\d% readable")
         for value in ("Lk~aZ", "Zq~4x", random.decode()): self.assertNotIn(value, said)
+        # A text does not become raw by its name, whether it has one byte or two for a letter.
+        for way in ("utf-8", "utf-16-le"):
+            with self.subTest("a text with the name of a raw file", way=way):
+                said, _ = self.look(game(**{"game_Data/level0.resS": ("some words of a note " * 60 + guesses["password-value"].decode() + "\nand more of it" * 60).encode(way)}))
+                self.assertIn("STOPPED", said); self.assertIn("password-value", said)
+        # But colors that look like a text near a find are still colors: one place in five of our own pictures is like that.
+        like_text = raw + bytes(97 + i % 20 for i in range(1500)) + b" " + guesses["password-value"] + b" " + bytes(97 + i % 20 for i in range(1500)) + raw * 20
+        said, _ = self.look(game(**{"game_Data/level0.resS": like_text})); self.assertIn("around it text", said); self.assertIn("ok, 9 files", said)
         # A real value beside them, in every form, and a guess in any file where Unity may put a text. Each alone in an app of its own.
         real = {"a key": KEY, "the address": MAIL.encode(), "two bytes each": MAIL.encode("utf-16-le"), "base64": base64.b64encode(MAIL.encode()), "the serial": test_phone.SERIAL.encode()}
         for name, (what, value) in zip(["game_Data/resources.assets.resS", "game_Data/sharedassets0.resource"] * 3, real.items()):
@@ -131,7 +139,16 @@ class Play(unittest.TestCase):
         (folder / "pages.json").write_text(json.dumps(pages))
         with contextlib.redirect_stdout(io.StringIO()), unittest.mock.patch.object(play, "DOOR", door or folder / "hand"):
             green, out = play.one(folder, "108x192", folder / "out", script, 30, with_film, hand, command=[sys.executable, "-I", HERE / "pretend_app.py", folder / "pages.json"], server=False)
-        return green, (out / "report.txt").read_text(), (out / "taps.txt").read_text(), out
+        return green, (out / "report.txt").read_text(), taps.read_text() if (taps := out / "taps.txt").exists() else "", out
+
+    @contextlib.contextmanager
+    def limit(self, page, seconds):
+        """Who plays waits so long for an answer on this page, and as long as in a real run everywhere else. So a machine that is only loaded is never called frozen, and the tests are quick all the same."""
+        real, ask = play.players.FROZEN, play.Player.ask
+        def asks(player, order):
+            play.players.FROZEN = seconds if player.page == page and not order.startswith("look") else real
+            return ask(player, order)
+        with unittest.mock.patch.object(play.players, "FROZEN", real), unittest.mock.patch.object(play.Player, "ask", asks): yield
 
     def script(self, steps):
         """A script of our own for one test."""
@@ -190,19 +207,41 @@ class Play(unittest.TestCase):
         self.assertLess(len(calls), 11); self.assertGreater(len(calls), 7)
         self.assertTrue(list((out / "pictures").glob("*DEAD-END.png")))
 
-    def test_an_app_that_stands_still_is_told_from_a_slow_one(self):
+    def test_a_slow_app_goes_on_as_long_as_it_says_that_it_lives(self):
+        """Once 3 s late, and after that slower in all than the limit."""
+        pages = first_days(); pages["Opening"]["late"] = [3] + [1] * 8
+        begin = time.monotonic()
+        with self.limit("Opening", 10): green, report, *_ = self.play(pages)
+        self.assertGreater(time.monotonic() - begin, 10)
+        self.assertTrue(green, report)
+
+    def test_a_frozen_app_ends_the_run_with_its_report(self):
         """As the fight did on 1 January 2027 as soon as two numbers stacked up (#374): the thread of the game never came back, and the robot would have waited for ever."""
-        with unittest.mock.patch.object(sys.modules["player"], "FROZEN", 1):
-            pages = first_days(); pages["Opening"]["freezes"] = 5
-            self.assertTrue(self.play(pages)[0], "slow, but it lives")
-            pages = first_days(); pages["Fight 1-1"] |= {"freezes": 1, "for ever": True}
-            begin = time.monotonic()
-            green, report, _, out = self.play(pages, with_film=True)
-            self.assertLess(time.monotonic() - begin, 40)
+        pages = first_days(); pages["Fight 1-1"]["freezes"] = True
+        with self.limit("Fight 1-1", 1): green, report, _, out = self.play(pages, with_film=True)
         self.assertFalse(green)
         self.assertRegex(report, r'FROZEN: the app stands still and answers nothing for 1 s\. Last known: page "Fight 1-1", second \d+\.\d of the game\. It was told: wait')
         self.assertIn("where each thread stands", (out / "app-output.log").read_text())
         self.assertGreater((out / "film.mp4").stat().st_size, 10_000, "the way to it is in the film")
+
+    def test_an_app_that_never_begins_is_told(self):
+        """It says nothing in any case, so a short limit cannot be reached by accident here."""
+        with unittest.mock.patch.object(play.players, "FIRST", 1): green, report, *_ = self.play({"first": "none", "never begins": True, "ends when asked": True}, with_film=True)
+        self.assertFalse(green); self.assertIn("FROZEN: the app started and made no first picture within 1 s", report)
+
+    def test_by_hand_a_frozen_app_ends_the_run_with_its_report(self):
+        door, said = Path(tempfile.mkdtemp()) / "hand", []
+        self.addCleanup(door.parent.rmdir)
+        hand = (HERE / "hand.sh").read_text().replace("/tmp/gacha-rpg-robot/hand", str(door))
+        def player():
+            while not door.exists(): time.sleep(.05)
+            for words in (["wait", "1500"], ["tap", "50", "22"]): said.append(subprocess.run(["bash", "-c", hand, "hand", *words], capture_output=True, text=True).stdout)
+        pages = first_days(); pages["ends when asked"] = pages["Month"]["freezes"] = True
+        thread = threading.Thread(target=player); thread.start()
+        with self.limit("Month", 1): green, report, _, out = self.play(pages, None, door=door, with_film=True)
+        thread.join()
+        self.assertFalse(green); self.assertIn('FROZEN: the app stands still', report); self.assertIn('page "Month"', report)
+        self.assertIn("ALARM: the game stands still for good", said[1]); self.assertTrue((out / "film.mp4").exists())
 
     def test_a_page_that_changed_is_red_in_other_words(self):
         pages = first_days(); pages["Starter"]["ways"] = {"Another": "Chosen"}
@@ -251,6 +290,16 @@ class Machine(unittest.TestCase):
             file = Path(temp, "game_Data/StreamingAssets/build-info/commit.txt"); file.parent.mkdir(parents=True)
             with self.assertRaises(machine.Broken): machine.commit_of(temp)
             file.write_text("a" * 40 + "\n"); self.assertEqual("a" * 40, machine.commit_of(temp))
+
+    def test_the_app_finds_the_folders_in_which_it_keeps_its_key(self):
+        app = """import os, socket, sys
+home = os.environ["HOME"]
+if all(map(os.path.isdir, (os.environ["XDG_CONFIG_HOME"], os.environ["XDG_DATA_HOME"], os.environ["XDG_CACHE_HOME"], home + "/.local/share", home + "/.config"))):
+    socket.create_connection(("127.0.0.1", int(sys.argv[sys.argv.index("-robot") + 1]))).recv(1)
+"""
+        with tempfile.TemporaryDirectory() as temp, machine.Machine(temp, 1080, 1920) as here:
+            _, lines = here.app([sys.executable, "-c", app], temp, False)
+            self.assertEqual(1, len(lines)); lines[0].close()
 
     def test_it_speaks_as_the_app_does(self):
         """The same words on both sides: a wrong one shows only when the real app runs."""

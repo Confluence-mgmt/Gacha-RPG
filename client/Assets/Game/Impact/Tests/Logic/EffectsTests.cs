@@ -63,7 +63,7 @@ namespace Game.Impact.Tests
         public void SixLayers(Element element)
         {
             var whole = Watch(element, Attacks.StandIn(element));
-            CollectionAssert.AreEquivalent(new[] { EffectLayer.Charge, EffectLayer.Travel, EffectLayer.Impact, EffectLayer.Glow, EffectLayer.Floor, EffectLayer.Screen }, whole.Keys);
+            CollectionAssert.AreEquivalent(new[] { EffectLayer.Charge, EffectLayer.Travel, EffectLayer.Impact, EffectLayer.Glow, EffectLayer.Floor, EffectLayer.Great, EffectLayer.Screen }, whole.Keys, "and since T-258 the large shape of an Arts");
             // Pictures 2, 9, 14 and 18 of 24 in a second; the ticks of the fight are 30.
             Assert.AreEqual(whole[EffectLayer.Charge] + (7 / 24f), whole[EffectLayer.Travel], .06f, "it leaves after it was gathered");
             Assert.Less(whole[EffectLayer.Travel], 0, "and before it hits");
@@ -178,10 +178,11 @@ namespace Game.Impact.Tests
         {
             var (heavy, lit, core) = Heaviest(Element.Light, 2, 1);
             TestContext.Out.WriteLine($"{lit} of {heavy}, white {core:0.0000}");
-            Assert.AreEqual(19, heavy, "the fight is the same to the last hit");
+            // Since T-258 two of these blows never fall together: the fight waits for the second one a moment, and so there are 17 in the 25 seconds and not 19, and each has more of the light.
+            Assert.AreEqual(17, heavy, "the fight is the same to the last hit");
             // The light is worked out in fractions, and Unity rounds them in its own way: one light more or less may have room.
-            Assert.AreEqual(13, lit, 1);
-            Assert.AreEqual(19.99f, core, 1);
+            Assert.AreEqual(12, lit, 1);
+            Assert.AreEqual(21.58f, core, 1); // 22.66 before the places of T-259
         }
 
         /// <summary>25 seconds: how many heaviest blows came, how many had the light over the field, and how much white core was just after them.</summary>
