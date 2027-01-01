@@ -1,0 +1,42 @@
+{
+ "schema": "brief.v1",
+ "unit": "u01",
+ "who": "A grown woman of 27, tall and slim, with a fine grown face, freckles, strong brows and long copper red curls",
+ "gaze": "us",
+ "eye_colour": "clear green eyes",
+ "eye_hue": 94,
+ "hands_look": "young, slim, smooth hands, each with four tapered fingers and a thumb",
+ "legs": "thigh",
+ "light": "left",
+ "background": "bright blue #0047FF",
+ "one_side": {
+  "plate": {
+   "name": "the shoulder plate",
+   "side": "right"
+  }
+ },
+ "step": "super_arts",
+ "announces": "her third and strongest ability",
+ "action": "Wind tears hair and coat to the right. One straight unbroken blade runs up to the upper right corner. Her shoulders are twisted against her hips. She draws the greatsword back over her head with both hands, about to strike",
+ "feeling": "merciless",
+ "hands": {
+  "left": "grips the black handle right beside the gold pommel",
+  "right": "grips the same black handle right beside the gold guard"
+ },
+ "camera": {
+  "height": "a little below",
+  "tilt": 9
+ },
+ "diagonal": "weapon",
+ "transformed": {
+  "blade": "the clay shell is gone, the bare steel glows white gold with edges of orange fire",
+  "hair": "the ends of the curls turn into bright flames",
+  "coat": "the torn hems burn and trail long tongues of flame"
+ },
+ "told_apart": {
+  "pose": "sword drawn back over the head, body twisted",
+  "face": "fierce, teeth set, brows low",
+  "aura": "hair, hems and blade burn",
+  "field": "near black with white gold"
+ }
+}

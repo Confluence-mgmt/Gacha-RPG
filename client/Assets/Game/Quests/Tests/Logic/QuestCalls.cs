@@ -36,7 +36,7 @@ namespace Game.Quests.Tests
                 new EventInfo { Id = "ev_market_01", Kind = EventKind.Collection, Earning = true, EndsAtMs = player.Server.TimeMs + 13 * 86_400_000L + 60_000, ShopClosesAtMs = player.Server.TimeMs + 20 * 86_400_000L, Shop = "sh_market", Currency = "market_bell", Held = 140, CurrencyPerEnergy = 1 },
                 new EventInfo
                 {
-                    Id = "ev_test", Kind = EventKind.Unit, Earning = true, EndsAtMs = player.Server.TimeMs + 6 * 86_400_000L + 60_000, ShopClosesAtMs = player.Server.TimeMs + 9 * 86_400_000L + 60_000, Shop = "sh_market", Currency = "market_bell", Unit = "u06",
+                    Id = "ev_test", Kind = EventKind.Unit, Earning = true, EndsAtMs = player.Server.TimeMs + 6 * 86_400_000L + 60_000, ShopClosesAtMs = player.Server.TimeMs + 9 * 86_400_000L + 60_000, Shop = "sh_market", Currency = "market_bell", Unit = "u08",
                     Stages = new[] { new EventStageInfo { Stage = "d_xp_1", Currency = 5 }, new EventStageInfo { Stage = Giant, Currency = 40, CoopBoss = true } },
                 },
             };

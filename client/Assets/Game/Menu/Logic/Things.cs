@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Config;
 using Game.Strings;
 
@@ -107,6 +108,12 @@ namespace Game.Menu
                 if (words.HasText(prefix + at)) return words.Text(prefix + at, values);
             return null;
         }
+
+        /// <summary>The event that has this as its coin. Null: it is none.</summary>
+        public static GameEvent? EventOf(GameConfig config, string id) => config.Tables.GameEventTable.All.FirstOrDefault(e => e.Currency == id);
+
+        /// <summary>What a thing is for, in a sentence. Null: nobody has written one yet.</summary>
+        public static string? About(StringTable words, GameConfig config, string id) => Words(words, "home.about.", EventOf(config, id) != null ? "event" : id);
 
         /// <summary>fire, water, earth, light or dark, as the look calls them. A unit that this app does not know yet: neutral.</summary>
         public static string ElementOf(GameConfig config, string unit) =>

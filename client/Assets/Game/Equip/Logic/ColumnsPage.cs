@@ -89,9 +89,9 @@ namespace Game.Equip
         {
             var words = Desk.Words;
             var team = Team;
-            // One dark ground for all four columns, down to the tabs: no landscape between them.
-            yield return Make.Part("Under", "art", "tall", 0, 1020, 1080, 1029, e => e.Art = "columns_ground");
             foreach (var e in Strip.Ground(Desk, team)) yield return e;
+            // One dark ground for all four columns, down to the tabs and from where they begin: no landscape and no foot of the stage looks out between them.
+            yield return Make.Part("Under", "art", "tall", 0, 862, 1080, 1187, e => e.Art = "columns_ground");
             for (var i = 0; i < team.Length; i++)
             {
                 var x = 11 + 267 * i;

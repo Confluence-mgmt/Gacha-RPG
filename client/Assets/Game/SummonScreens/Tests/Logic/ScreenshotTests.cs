@@ -121,7 +121,7 @@ namespace Game.SummonScreens.Tests
                 menu.Pass(300);
                 foreach (var one in new[]
                 {
-                    FakeSummon.One("u02", SummonTier.Star4), FakeSummon.One("u04", SummonTier.Star3), FakeSummon.One("u06", SummonTier.Ascended), FakeSummon.One("u05", SummonTier.Star5),
+                    FakeSummon.One("u02", SummonTier.Star4), FakeSummon.One("u04", SummonTier.Star3), FakeSummon.One("u07", SummonTier.Ascended), FakeSummon.One("u05", SummonTier.Star5),
                     FakeSummon.One("u02", SummonTier.Star3), FakeSummon.One("u02", SummonTier.Star4), FakeSummon.One("u04", SummonTier.Star4), FakeSummon.One("eq_storm_glass", SummonTier.Star5),
                     FakeSummon.One("u05", SummonTier.Star3), FakeSummon.One("u04", SummonTier.Star4), FakeSummon.One("u05", SummonTier.Star4),
                 }) summon.Next.Enqueue(one);
