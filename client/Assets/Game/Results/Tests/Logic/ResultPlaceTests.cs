@@ -20,8 +20,6 @@ namespace Game.Results.Tests
         {
             ("one", "Head", 284, 796, 260, 344, false),
             ("one", "Next", 700, 950, 1761, 1833, true),
-            ("two", "Drop/0", 88, 256, 468, 636, false),
-            ("two", "Drop/1", 272, 440, 468, 636, false),
             ("two", "Again", 44, 264, 1734, 1838, true),
             ("two", "Ok", 400, 686, 1734, 1838, true),
             ("two", "Details", 750, 1036, 1734, 1838, true),
@@ -177,21 +175,52 @@ namespace Game.Results.Tests
         }
 
         /// <summary>
-        /// Find 18 of the second round (the orchestrator, 1 January): gold, XP and rank stood where the recording has them on its low glass, and a tall phone was empty below. So they follow the glass now: large numbers
-        /// beside the hero who did the most, the rank below both, and nothing touches what comes after it.
+        /// Find 18 of the second round, and T-274: gold, XP and rank stood where the recording has them on its low glass, a tall phone was empty below, and the one who won it was as small as a stamp. Now all of it
+        /// stands on the foot of the glass, and the hero has nearly half of it. Nothing lies over his face.
         /// </summary>
-        private static void FillsTheGlass(PaperMenu menu, string name)
+        private static void FillsTheGlass(PaperMenu menu, string name, Glass glass)
         {
             Box gold = menu.Place("Gold"), xp = menu.Place("Xp"), rank = menu.Place("Rank"), hero = menu.Place("Hero"), notes = menu.Place("Notes"), next = menu.Place("Next");
             Assert.AreEqual("numberBig", menu.Part("Gold").Role);
             Assert.Less(menu.Place("All").Bottom, gold.Y, name);
-            Assert.Greater(xp.Y - gold.Y, 100, name);
-            Assert.Less(hero.Right, gold.X, name);
-            Assert.GreaterOrEqual(hero.Height, 300, name);
-            Assert.Less(Math.Max(hero.Bottom, xp.Bottom), rank.Y + 12, name);
+            Assert.Greater(xp.X, gold.Right, name);
+            Assert.GreaterOrEqual(hero.Height / glass.Height, .45f, name);
+            Assert.Less(gold.Bottom, rank.Y + 12, name);
             Assert.Less(rank.Bottom, notes.Y, name);
             Assert.Less(notes.Bottom, next.Y + 8, name);
             Assert.Less(next.Y - rank.Bottom, 240, name + ": no empty end");
+            // The upper half of him is free: what is written there stands beside him, or over his head.
+            var upper = new Box(hero.X + hero.Width * .25f, hero.Y + hero.Height * .04f, hero.Width * .5f, hero.Height * .46f);
+            foreach (var id in menu.Ids.Where(i => i != "Hero" && i != "Hero/Light" && i != EndPage.Anywhere && !i.StartsWith("Air/", StringComparison.Ordinal) && !i.StartsWith("Top", StringComparison.Ordinal)))
+                Assert.IsNull(menu.Place(id).Within(upper), id + " lies over him on " + name);
+        }
+
+        /// <summary>When everything stands he breathes, with his feet where they are, and sparks rise. Who wants less movement has a still page.</summary>
+        [Test]
+        public void SomethingLivesAtRest([Values(true, false)] bool isStill)
+        {
+            var still = DropsPage.Still;
+            try
+            {
+                DropsPage.Still = () => isStill;
+                using var at = new ChestTests.Stand();
+                at.Fight();
+                foreach (var what in new[] { "Hero", "Light" })
+                {
+                    at.Menu.Pass(6000);
+                    if (what == "Light") Assert.IsNull(((DropsPage)at.Menu.Desk.Page!).Now);
+                    var built = at.Menu.Opened.Count;
+                    Box from = at.Menu.Place(what), spark = at.Menu.Place("Air/0");
+                    at.Menu.Pass(1900);
+                    Box to = at.Menu.Place(what), later = at.Menu.Place("Air/0");
+                    Assert.AreEqual(isStill, from.Equals(to), what);
+                    Assert.AreEqual(isStill, spark.Equals(later), what);
+                    if (what == "Hero") Assert.AreEqual(from.Bottom, to.Bottom, .1f, "his feet");
+                    Assert.AreEqual(built, at.Menu.Opened.Count, "nothing is built anew for it");
+                    if (what == "Hero") at.Menu.Tap(EndPage.Anywhere);
+                }
+            }
+            finally { DropsPage.Still = still; }
         }
 
         private static void Draw(string name, Glass glass, bool wins)
@@ -255,7 +284,7 @@ namespace Game.Results.Tests
                 return;
             }
             Look("one");
-            FillsTheGlass(menu, name);
+            FillsTheGlass(menu, name, glass);
             Tap(EndPage.Anywhere, 350 + ChestShow.FirstMs + 240);
             Look("chests");
             menu.Pass(4000);

@@ -99,7 +99,7 @@ namespace Game.Results
         {
             (_calm, _still, _foot, _way) = (calm, still, foot, look.Ease("leave"));
             _counters = counters.Select(c => new Counter(c.Thing, c.Picture)).ToArray();
-            var all = own.Select((t, i) => new Chest("Drop/" + i, i, t, look)).Concat(luck.Select((t, i) => new Chest("Luck/" + i, i, t, look))).ToArray();
+            var all = own.Select((t, i) => new Chest("Drop/" + i, i, t, look, t.Card.Y > own[0].Card.Y + 1)).Concat(luck.Select((t, i) => new Chest("Luck/" + i, i, t, look, t.Card.Y > luck[0].Card.Y + 1))).ToArray();
             _chests = all;
             var longest = Math.Max(own.Length, luck.Length);
             LastLandsAt = FirstMs + Math.Max(0, longest - 1) * EachMs + FallMs;
@@ -386,11 +386,11 @@ namespace Game.Results
         {
             public const string Open = "icon_chest", RareOpen = "chest_rare_open";
 
-            public Chest(string id, int place, (DropThing Thing, Box Card, bool IsRare) what, Look look)
+            public Chest(string id, int place, (DropThing Thing, Box Card, bool IsRare) what, Look look, bool isLower)
             {
                 (Id, Place, Thing, Stands, Light, IsRare) = (id, place, what.Thing, what.Card, what.Card, what.IsRare);
                 FallsAt = FirstMs + place * EachMs;
-                Fall = place < DropsPage.Row ? ChestShow.Fall : FallLower; // not through those that stand above it
+                Fall = isLower ? FallLower : ChestShow.Fall; // not through those that stand above it
                 ChestSpot New(string name, string picture, string tint, bool isLight = false) => new ChestSpot(id + name, picture, tint) { IsLight = isLight };
                 Shadow = New("/Shadow", "chest_glow", "shade");
                 Rays = New("/Rays", "burst", "chosen", true);

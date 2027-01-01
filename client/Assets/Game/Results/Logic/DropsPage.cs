@@ -19,16 +19,26 @@ namespace Game.Results
         public static Func<bool>? Calm { get; set; }
         public static Func<bool>? Still { get; set; }
 
-        internal const int Row = 5;
+        private const int Row = 5;
 
         /// <summary>What is rare has an edge of gold, in the show and after it.</summary>
         internal const string RareEdge = "edge_chosen", RareTint = "star";
-        private const float Step = 184, Tile = 168, OwnAt = 520, LuckAt = 1168;
+        private const float OwnAt = 520, CardsAt = 606, LuckHead = 104;
         private const string Scene = "Show";
 
         private readonly FinishBattleReply _reply;
-        /// <summary>A few things and no luck: then they have the whole page, large and with their names. Those are the first finds, and every small battle after them.</summary>
-        private const int MostLarge = 6;
+
+        /// <summary>
+        /// As large as there is room for (T-274): so many beside each other, how large each one is, and whether its name stands under it. The first that fits between the heading and the foot is taken, so a
+        /// few things fill the page and fifteen still find room.
+        /// </summary>
+        private static readonly (int Row, float Size, float Apart, bool Names)[] Sizes =
+        {
+            (1, 380, 0, true), (2, 360, 460, true), (3, 290, 335, true), (3, 290, 335, false), (4, 224, 252, true), (4, 224, 252, false), (Row, 176, 198, true), (Row, 176, 196, false), (Row, 168, 184, false),
+        };
+
+        private (int Row, float Size, float Apart, bool Names) _fit = Sizes[Sizes.Length - 1];
+        private float _ownAt = CardsAt, _luckAt;
         private bool _isLarge;
         private DropThing[] _own = Array.Empty<DropThing>(), _luck = Array.Empty<DropThing>();
         private (string Id, long Came)[] _counted = Array.Empty<(string, long)>();
@@ -57,34 +67,53 @@ namespace Game.Results
             _counted = Drops.Own(_reply, Desk.Config).Concat(_reply.Loot?.Luck ?? Array.Empty<DropThing>()).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5)
                 .Select(g => (g.Key, g.Sum(t => (long)t.Count))).ToArray();
             _open = _own.Length + _luck.Length == 0;
-            _isLarge = _luck.Length == 0 && _own.Length <= MostLarge;
-            if (_open) return;
             _high = Desk.GlassHigh;
+            FitIn((_high > 0 ? _high - 2100 : 0) + 1893 - 30);
+            if (_open) return;
             // The foot of the page hangs at the foot of the glass, and the show is measured from the top.
             var down = _high > 0 ? _high - (Placing.DrawnHeight - Placing.DrawnAbove - Placing.DrawnBelow) : 0;
-            (DropThing, Box, bool)[] Row(DropThing[] things, float y) => things.Select((t, i) => (t, CardAt(y, i, things.Length), Drops.IsRare(t, Desk.Config))).ToArray();
-            _show = new ChestShow(Desk.Look, Row(_own, OwnAt), Row(_luck, LuckAt), _counted.Select((c, i) => (c.Id, IconAt(i).Moved(0, down))).ToArray(), Calm?.Invoke() == true, Still?.Invoke() == true, 1893 + down);
+            (DropThing, Box, bool)[] InRow(DropThing[] things, float y) => things.Select((t, i) => (t, CardAt(y, i, things.Length), Drops.IsRare(t, Desk.Config))).ToArray();
+            _show = new ChestShow(Desk.Look, InRow(_own, _ownAt), InRow(_luck, _luckAt), _counted.Select((c, i) => (c.Id, IconAt(i).Moved(0, down))).ToArray(), Calm?.Invoke() == true, Still?.Invoke() == true, 1893 + down);
             _counts = _own.Concat(_luck).Select(CountOf).ToArray();
             _isShown = new bool[_counts.Length];
             _canvas = Canvas?.Invoke();
+        }
+
+        /// <param name="foot">Where the cards have to end.</param>
+        private void FitIn(float foot)
+        {
+            if (_own.Length + _luck.Length == 0) return;
+            int Rows(int many, int row) => (many + row - 1) / row;
+            float High((int Row, float Size, float Apart, bool Names) s) => s.Size + (s.Names ? 104 : Math.Max(16, s.Apart - s.Size));
+            float All((int Row, float Size, float Apart, bool Names) s) => (Rows(_own.Length, s.Row) + Rows(_luck.Length, s.Row)) * High(s) + (_luck.Length > 0 ? LuckHead : 0);
+            // Not wider than there are things: two stand as two, and not at the left of three.
+            _fit = Sizes.Where(s => All(s) <= foot - CardsAt).DefaultIfEmpty(Sizes[Sizes.Length - 1]).First();
+            _isLarge = _fit.Names;
+            // What is left over goes above and below, a little more below: the eye takes that for the middle.
+            _ownAt = CardsAt + Math.Max(0, (foot - CardsAt - All(_fit)) * .4f);
+            _luckAt = _ownAt + Rows(_own.Length, _fit.Row) * High(_fit) + LuckHead;
         }
 
         public override IEnumerable<Element> Parts()
         {
             Know();
             var words = Desk.Words;
-            yield return Place(false);
+            var ground = Place(false);
+            Scenery.Lay(ground);
+            yield return ground;
+            foreach (var e in Scenery.Air()) yield return e;
+            if (_own.Length + _luck.Length > 0) yield return Shine();
             // The name makes room for the button that goes on with this stage or the next.
             var keeps = Desk.Player.Loaded && Quests.ByItself.IsOffered(Desk);
             foreach (var e in Strip("Stage", 392, 60, Quests.Stages.Name(Desk, Fight.Stage), x: keeps ? 10 : 150)) yield return e;
             if (keeps) yield return Make.Part("Keep", "second-button", "top", 744, 374, 320, 96, e => (e.Icon, e.Text) = ("auto", words.Text(Quests.TextIds.KeepGoing)));
-            foreach (var e in Things("Drop", TextIds.Drops, TextIds.DropsNone, OwnAt, _own)) yield return e;
+            foreach (var e in Things("Drop", TextIds.Drops, TextIds.DropsNone, OwnAt, _ownAt, _own)) yield return e;
             // What he did not get is no news: no heading over nothing.
-            if (_luck.Length > 0) foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, LuckAt, _luck)) yield return e;
+            if (_luck.Length > 0) foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, _luckAt - LuckHead + 8, _luckAt, _luck)) yield return e;
             // A tap up here ends the show. The buttons at the foot work all the time.
             if (!_open) yield return Make.Part(Anywhere + "/Up", "art", "top", 0, 600, 1, 1, e => (e.Art, e.HitNumbers) = ("line", new[] { 0f, 500, 1080, 1050 }));
             if (_isLarge)
-                for (var i = 0; i < _own.Length; i++) yield return NameUnder(i);
+                for (var i = 0; i < _counts.Length; i++) yield return NameUnder(i);
             foreach (var e in Totals()) yield return e;
             foreach (var e in Buttons()) yield return e;
             if (_open) yield break;
@@ -96,8 +125,23 @@ namespace Game.Results
                 if (_show!.IsRare(i)) yield return NamePart(i);
         }
 
+        private WonGround? _ground;
+        private WonGround Scenery => _ground ??= new WonGround(Desk.Config, Fight.Stage);
+
+        /// <summary>A slow light behind what he brought.</summary>
+        private Element Shine()
+        {
+            var size = 1000 + 40 * (float)Math.Sin(Scenery.Here * Math.PI * 2 / 5300);
+            return Make.Part("Light", "art", "top", 540 - size / 2, 1060 - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("burst", "title", Scenery.Here * .004f));
+        }
+
         public override void Tick(float milliseconds)
         {
+            if (Scenery.Passes(milliseconds))
+            {
+                for (var i = 0; i < WonGround.Count; i++) Change(Scenery.Spark(i));
+                if (_own.Length + _luck.Length > 0) Change(Shine());
+            }
             if (_open || _show == null) return;
             // Nothing goes on behind a window, and on another glass everything stands elsewhere.
             if (Desk.PopUp != null || !Desk.GlassHigh.Equals(_high))
@@ -204,21 +248,23 @@ namespace Game.Results
 
         private string CountOf(DropThing thing) => Desk.Words.Text(TextIds.Count, ("count", Written.Number(thing.Count)));
 
+        /// <param name="y">Where the first row begins.</param>
         private Box CardAt(float y, int i, int count)
         {
-            if (!_isLarge) return new Box(88 + Step * (i % Row), y + 88 + Step * (i / Row), Tile, Tile);
-            // One or two beside each other, four as two and two, five and six in threes; the last row stands in the middle.
-            var row = count <= 2 ? count : count == 4 ? 2 : 3;
-            var (size, wide, high) = row == 3 ? (270f, 330f, 430f) : (330f, 440f, 500f);
-            var here = Math.Min(row, count - i / row * row);
-            return new Box(540 + wide * (i % row - (here - 1) / 2f) - size / 2, y + 100 + high * (i / row), size, size);
+            var row = Math.Min(_fit.Row, count);
+            var here = Math.Min(row, count - i / row * row); // the last row stands in the middle
+            return new Box(540 + _fit.Apart * (i % row - (here - 1) / 2f) - _fit.Size / 2, y + (_fit.Size + (_fit.Names ? 104 : Math.Max(16, _fit.Apart - _fit.Size))) * (i / row), _fit.Size, _fit.Size);
         }
+
+        private Box CardOf(int i) => i < _own.Length ? CardAt(_ownAt, i, _own.Length) : CardAt(_luckAt, i - _own.Length, _luck.Length);
 
         /// <summary>What it is, in words under it: a player who sees a thing for the first time knows no picture yet.</summary>
         private Element NameUnder(int i)
         {
-            var card = CardAt(OwnAt, i, _own.Length);
-            return Make.Text("Name/" + i, "top", card.MiddleX - 160, card.Bottom + 10, 320, 96, _open || (_isShown[i] && !_covers) ? Game.Menu.Things.Name(Desk.Words, _own[i].Id) : "", "label", "center", true);
+            var card = CardOf(i);
+            var wide = Math.Min(320, Math.Max(_fit.Size, _fit.Apart - 12));
+            var thing = i < _own.Length ? _own[i] : _luck[i - _own.Length];
+            return Make.Text("Name/" + i, "top", card.MiddleX - wide / 2, card.Bottom + 8, wide, 88, _open || (_isShown[i] && !_covers) ? Game.Menu.Things.Name(Desk.Words, thing.Id) : "", _fit.Size < 250 ? "small" : "label", "center", true);
         }
 
         /// <summary>The name of the piece that shows the thing itself: it rises out of the chest, and flies.</summary>
@@ -259,8 +305,8 @@ namespace Game.Results
         /// <summary>Words lie over everything that moves, so they are gone while a rare thing stands before them.</summary>
         private Element CountPart(int i)
         {
-            var (row, y, at) = i < _own.Length ? ("Drop", OwnAt, i) : ("Luck", LuckAt, i - _own.Length);
-            var card = CardAt(y, at, i < _own.Length ? _own.Length : _luck.Length);
+            var (row, at) = i < _own.Length ? ("Drop", i) : ("Luck", i - _own.Length);
+            var card = CardOf(i);
             return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] && !_covers ? _counts[i] : "", "small", "center");
         }
 
@@ -274,9 +320,9 @@ namespace Game.Results
         /// <summary>How much has come down to a counter, over it: of a large number nobody sees that it grows.</summary>
         private Element CamePart(int i) => Make.Text("Came/" + _counted[i].Id, "bottom", 290 + 154 * i, 1842, 152, 50, _arrived[i] > 0 ? Desk.Words.Text(TextIds.More, ("count", Written.Number(_arrived[i], 100_000))) : "", "number", "center");
 
-        private IEnumerable<Element> Things(string id, string title, string none, float y, DropThing[] things)
+        private IEnumerable<Element> Things(string id, string title, string none, float head, float y, DropThing[] things)
         {
-            foreach (var e in Strip(id, y, 68, Desk.Words.Text(title), "section")) yield return e;
+            foreach (var e in Strip(id, head, 68, Desk.Words.Text(title), "section")) yield return e;
             if (things.Length == 0) yield return Make.Text(id + "/None", "top", 90, y + 100, 900, 60, Desk.Words.Text(none), "quiet", "center");
             if (_open)
                 for (var i = 0; i < things.Length; i++)
