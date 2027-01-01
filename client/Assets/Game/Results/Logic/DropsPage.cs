@@ -122,16 +122,21 @@ namespace Game.Results
                 Change(TotalPart(i));
                 Change(CamePart(i));
             }
+            if (_show.Covers != _covers)
+            {
+                _covers = _show.Covers;
+                for (var i = 0; i < _counts.Length; i++) Change(CountPart(i));
+            }
             if (_show.Large == _large) return;
             var before = _large;
             _large = _show.Large;
             if (before >= 0) Change(NamePart(before));
-            for (var i = 0; i < _counts.Length; i++) Change(CountPart(i));
             if (_large >= 0) Change(NamePart(_large));
         }
 
         private readonly long[] _arrived = new long[5];
         private int _large = -1;
+        private bool _covers;
 
         /// <summary>The common chests open as one wave, which is heard once, and the rare ones after them once more.</summary>
         private int Opened()
@@ -186,25 +191,54 @@ namespace Game.Results
 
         private static Box CardAt(float y, int i) => new Box(88 + Step * (i % Row), y + 88 + Step * (i / Row), Tile, Tile);
 
-        /// <summary>The card of a thing, here and in the show.</summary>
-        internal static Element Card(string id, DropThing thing, string count, Box at) => Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e =>
+        /// <summary>The name of the piece that shows the thing itself: it rises out of the chest, and flies.</summary>
+        internal const string ThingEnd = "/Icon";
+
+        private static Element Plain(string id, DropThing thing, string count, Box at) => Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e =>
             (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), count));
+
+        /// <summary>
+        /// The pictures of a card, here and in the show. Equipment is painted one by one for the buttons of the fight, and the plain sign for all of it is a sword: a hammer would stand there as one.
+        /// </summary>
+        internal static Piece[] Pictures(string id, DropThing thing, Box at, Look look)
+        {
+            var all = UiKit.Parts.Build(Plain(id, thing, "", at), at, look).Where(p => p.Kind == PieceKind.Picture).ToArray();
+            if (thing.Kind != DropKind.Equipment) return all;
+            return all.Select(p => p.Id != id + ThingEnd ? p : new Piece(p.Id, p.Kind, PaintedAt(at)) { Picture = BattleOverlay.FightWords.PictureOf(thing.Id) }).ToArray();
+        }
+
+        private static Box PaintedAt(Box card) => new Box(card.MiddleX - 54, card.Y + 12, 108, 108);
+
+        private IEnumerable<Element> Card(string id, DropThing thing, Box at)
+        {
+            if (thing.Kind != DropKind.Equipment)
+            {
+                yield return Plain(id, thing, CountOf(thing), at);
+                yield break;
+            }
+            // The card of the kit knows only signs, so this one is laid together from its plate, the painting and the words.
+            foreach (var p in Pictures(id, thing, at, Desk.Look))
+                yield return Make.Part(p.Id, "art", "top", p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height, e =>
+                {
+                    (e.Art, e.Tint) = (p.Picture, p.Tint == "" ? null : p.Tint);
+                    if (p.Id == id) e.HitNumbers = new[] { at.X, at.Y, at.Width, at.Height };
+                });
+            yield return Make.Text(id + "/Count", "top", at.X + 8, at.Bottom - 50, at.Width - 16, 42, CountOf(thing), "small", "center");
+        }
 
         /// <summary>Words lie over everything that moves, so they are gone while a rare thing stands before them.</summary>
         private Element CountPart(int i)
         {
             var (row, y, at) = i < _own.Length ? ("Drop", OwnAt, i) : ("Luck", LuckAt, i - _own.Length);
             var card = CardAt(y, at);
-            return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] && _large < 0 ? _counts[i] : "", "small", "center");
+            return Make.Text("Count/" + row + "/" + at, "top", card.X + 8, card.Bottom - 50, card.Width - 16, 42, _isShown[i] && !_covers ? _counts[i] : "", "small", "center");
         }
 
         /// <summary>A rare thing says its name while it stands there large.</summary>
         private Element NamePart(int i)
         {
-            var isOwn = i < _own.Length;
-            var card = isOwn ? CardAt(OwnAt, i) : CardAt(LuckAt, i - _own.Length);
-            var thing = isOwn ? _own[i] : _luck[i - _own.Length];
-            return Make.Text("Rare/" + i, "top", Math.Min(1080 - ChestShow.Inward, Math.Max(ChestShow.Inward, card.MiddleX)) - 280, card.MiddleY + 40 + 168, 560, 70, _large == i ? Game.Menu.Things.Name(Desk.Words, thing.Id) : "", "section", "center");
+            var thing = i < _own.Length ? _own[i] : _luck[i - _own.Length];
+            return Make.Text("Rare/" + i, "top", 90, ChestShow.NameY, 900, 70, _large == i ? Game.Menu.Things.Name(Desk.Words, thing.Id) : "", "section", "center");
         }
 
         /// <summary>How much has come down to a counter, over it: of a large number nobody sees that it grows.</summary>
@@ -217,7 +251,7 @@ namespace Game.Results
             if (_open)
                 for (var i = 0; i < things.Length; i++)
                 {
-                    yield return Card(id + "/" + i, things[i], CountOf(things[i]), CardAt(y, i));
+                    foreach (var e in Card(id + "/" + i, things[i], CardAt(y, i))) yield return e;
                     if (!Drops.IsRare(things[i], Desk.Config)) continue;
                     var edge = CardAt(y, i).Grown(8);
                     yield return Make.Part(id + "/" + i + "/Edge", "art", "top", edge.X, edge.Y, edge.Width, edge.Height, e => (e.Art, e.Tint) = (RareEdge, RareTint));

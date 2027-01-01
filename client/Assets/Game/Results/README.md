@@ -47,7 +47,7 @@ is made while it runs. Only a number or a word that is new goes through the page
 | .35 s | the chests fall .1 s apart, each .24 s, land flat, hop once |
 | .18 s after the last landing | the common ones duck and open in a wave, each with a flash as large as its card |
 | .19 s later | what is counted flies .05 s apart, .4 s each, in a bow to its counter at the foot. That lights up, stays lit until its last one is there, and counts; over it stands how much came |
-| .95 s after the last common one, when all that is collected | the rare ones (`Drops.IsRare`: a hero, crystals, equipment with the most stars): the rest goes dark, the chest trembles, glows and opens with rays. A single rare thing stands large with its name for .8 s, and then goes to its place |
+| .95 s after the last common one, when all that is collected | the rare ones (`Drops.IsRare`: a hero, crystals, equipment with the most stars): the rest goes dark, the chest trembles, glows and opens with rays. A single rare thing stands large in the middle with its name for .9 s, and then goes back and knocks into its place |
 
 - No chest opens later than before (`NothingWaitsLonger`), and OK, Again and Details work all the time. One tap above the foot, or a window, and everything is there at once.
 - Every light goes through the `LightGate` of the fight (R85). `TheLightHolds` looks at it with an eye that does not know the gate. Fewer flashes: no flash and no rays. Less shaking: nothing trembles, hops or swells.

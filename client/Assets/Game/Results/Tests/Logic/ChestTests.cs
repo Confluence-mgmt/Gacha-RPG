@@ -121,13 +121,14 @@ namespace Game.Results.Tests
             Assert.GreaterOrEqual(show.OpensAt(0) - last, 400, "its moment is its own");
             ChestSpot rays = SpotOf(show, "Drop/0/Rays"), glow = SpotOf(show, "Drop/0/Glow"), common = SpotOf(show, "Drop/1/Glow");
             var trembles = new HashSet<float>();
-            var (shines, other, before, largest) = (0f, 0f, 0f, 0f);
+            var (shines, other, before, largest, middle) = (0f, 0f, 0f, 0f, 0f);
             var card = SpotOf(show, "Drop/0");
             while (!show.Over)
             {
                 show.Advance(5);
                 if (glow.Alpha > .1f) shines += 5;
-                if (show.Now > show.OpensAt(0) + 400) largest = Math.Max(largest, card.Box.Width);
+                largest = Math.Max(largest, show.Now > show.OpensAt(0) ? card.Box.Width : 0);
+                if (show.Now > show.OpensAt(0) + 600 && middle == 0) middle = card.Box.MiddleX;
                 if (show.Now < show.OpensAt(0)) Assert.IsTrue(Enumerable.Range(0, show.FlightCount).All(f => show.FliesAt(f) + ChestShow.FlyMs < show.OpensAt(0)), "what is common has been collected");
                 if (SpotOf(show, "Drop/1/Flash").Alpha > .1f) other += 5;
                 if (show.Now < show.OpensAt(0) && show.Now > show.OpensAt(0) - 400) trembles.Add(Math.Sign(SpotOf(show, "Drop/0/Chest").Turn));
@@ -137,6 +138,7 @@ namespace Game.Results.Tests
             Assert.Greater(before, .3f, "it glows before it opens");
             Assert.AreEqual(2, trembles.Count(t => t != 0), "to both sides");
             Assert.Greater(largest, 1.6f * 168, "it stands large before all others");
+            Assert.AreEqual(540, middle, 1, "in the middle");
             Assert.AreEqual(168, card.Box.Width, .1f, "and then in its place");
             Assert.AreEqual(0, SpotOf(show, "Dim").Alpha, .01f);
             Assert.Greater(shines, 2.5f * other);
@@ -262,7 +264,7 @@ namespace Game.Results.Tests
                 if (page.Now == null) break;
                 seen.Add(Total());
                 Assert.AreEqual(built, at.Menu.Opened.Count, "nothing is built anew while it runs");
-                if (page.Now.IsInPlace(0)) Assert.AreEqual("x800", at.Menu.Part("Count/Drop/0").Text);
+                if (page.Now.IsInPlace(0) && !page.Now.Covers) Assert.AreEqual("x800", at.Menu.Part("Count/Drop/0").Text);
             }
             Assert.Greater(seen.Count, 2, "it counts up from " + start + ": " + string.Join(", ", seen));
             Assert.AreEqual("x39", Total());
@@ -287,7 +289,12 @@ namespace Game.Results.Tests
                 Assert.AreEqual("", at.Menu.Part("Count/Drop/0").Text);
             }
             Assert.Greater(said * One, 500, "long enough to read it");
-            Assert.AreEqual("x1", at.Menu.Part("Drop/2").Text);
+            Assert.AreEqual("x1", at.Menu.Part("Drop/2/Count").Text);
+            Assert.AreEqual("item_yoke_hammer", at.Menu.Part("Drop/2/Icon").Art, "a hammer, and no sword");
+            at.Menu.Pass(300);
+            Assert.IsTrue(at.Menu.Tap("Drop/2"));
+            at.Menu.Pass(300);
+            Assert.AreEqual(PaperMenu.Words.Name("item.eq_yoke_hammer"), at.Menu.Part("Box").Text);
             Assert.IsTrue(at.Menu.Has("Drop/2/Edge"));
         }
 
@@ -457,7 +464,9 @@ namespace Game.Results.Tests
                             if (y < s.Box.Bottom) light *= 1 - s.Alpha;
                             continue;
                         }
-                        var far = Math.Sqrt(Math.Pow(x - s.Box.MiddleX, 2) + Math.Pow(y - s.Box.MiddleY, 2)) / (s.Box.Width / 2);
+                        float half = s.Box.Width / 2, aside = Math.Abs(x - s.Box.MiddleX), off = Math.Abs(y - s.Box.MiddleY);
+                        if (aside >= half || off >= half) continue;
+                        var far = Math.Sqrt(aside * aside + off * off) / half;
                         if (far >= 1) continue;
                         var alpha = s.Alpha * (float)Math.Pow(1 - far, 1.8);
                         light = light * (1 - alpha) + .9f * alpha;
@@ -468,7 +477,7 @@ namespace Game.Results.Tests
                     {
                         (place.Way, place.Far) = (light > place.Far ? 1 : -1, light);
                         place.Turns.Add(now);
-                        _worst[i / 3] = Math.Max(_worst[i / 3], place.Turns.Count(t => t > now - 1000));
+                        _worst[i / 3] = Math.Max(_worst[i / 3], place.Turns.Count(t => t > now - 1000)); // only here it can become more
                     }
                     else if ((light - place.Far) * place.Way > 0) place.Far = light;
                 }
