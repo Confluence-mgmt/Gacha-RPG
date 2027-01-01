@@ -228,7 +228,8 @@ def surface(bare, box, over, behind, color, others, near):
     for o in over: free[max(0, int(o[1]) - y0):max(0, int(np.ceil(o[3])) - y0), max(0, int(o[0]) - x0):max(0, int(np.ceil(o[2])) - x0)] = False
     whole = bare.crop((x0, y0, x1, y1)); at = np.ix_(((np.arange(ny) + .5) * h / ny).astype(int), ((np.arange(nx) + .5) * w / nx).astype(int))       # the pixels NEAREST takes
     free_at = free[at]; p = np.asarray(whole.resize((nx, ny), Image.Resampling.NEAREST), dtype=np.int64)[free_at]
-    if len(p) < max(1, .02 * nx * ny): return None                   # as good as all of it lies under other things
+    # as good as all of it lies under other things. What has to look painted needs more: of a plate under a soft light only a hair of its rim was left, and that is one color on every plate
+    if len(p) < max(1, (.125 if color is None else .02) * nx * ny): return None
     # the ground: what lies around the box shows at round corners, beside an icon and through a glass
     a, b, c, d = max(0, x0 - 4), max(0, y0 - 4), min(bare.width, x1 + 4), min(bare.height, y1 + 4)
     ring = [np.asarray(bare.crop(r), dtype=np.int64) for r in ((a, b, c, y0 - 1), (a, y1 + 1, c, d), (a, y0, x0 - 1, y1), (x1 + 1, y0, c, y1)) if r[2] > r[0] and r[3] > r[1]]

@@ -225,7 +225,7 @@ namespace Game.Results
         internal const string ThingEnd = "/Icon";
 
         private static Element Plain(string id, DropThing thing, string count, Box at) => Make.Part(id, "item-card", "top", at.X, at.Y, at.Width, at.Height, e =>
-            (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Tint(thing.Id), count));
+            (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(thing.Id), Game.Menu.Things.Card(thing.Id), count));
 
         /// <summary>
         /// The pictures of a card, here and in the show. Equipment is painted one by one for the buttons of the fight, and the plain sign for all of it is a sword: a hammer would stand there as one.

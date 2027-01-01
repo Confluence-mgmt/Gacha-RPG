@@ -253,7 +253,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-245 | The page of a hero tells who the hero is | serial | T-244, T-265, T-267 | todo |
 | T-246 | The way to a fight looks like an adventure | serial | none | merged |
 | T-247 | Home and the first sight invite me in | serial | none | merged |
-| T-248 | Other players have a face | serial | T-265 | todo |
+| T-248 | Other players have a face | serial | T-265, T-272 | todo |
 | T-249 | The town and the shop are places | serial | none | merged |
 | T-250 | A calmer kit: what matters stands out | serial | none | merged |
 | T-251 | Menus answer sooner and move in one piece | serial | none | merged |

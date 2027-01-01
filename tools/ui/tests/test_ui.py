@@ -312,6 +312,11 @@ class Faults(Base):
         self.good(shot(40, scroll="y")); self.good(shot(68, scroll="y"))
         for s in (shot(72, scroll="y"), shot(140, scroll="y"), shot(40)): self.only("token", s, "one flat color", ["L/R"])
 
+    def test_a_plate_under_a_soft_light(self):
+        """first-starter: the light round the hero lies over all but the upper rim of the plate with the title. With a fifth of it free a flat one is still found"""
+        def shot(free): s = Shot(); s.box("B", 100, 1200, 200, 200); s.add("P", "box", (100, 400, 800, 200), painted=True); s.paint(100, 400, 800, 200, "#FF80C0"); s.add("Glow", "art", (0, 400 + free, 1000, 300)); return s
+        self.good(shot(8)); self.good(shot(20)); self.only("token", shot(40), "one flat color", ["P"])
+
     def test_badge_beside_a_word(self):
         """A light word in a badge has an outline as dark as the letters of the word beside it (home, "2-4" and "Continue"). It is not theirs, and what lies on them is still seen"""
         def shot(moved=0):

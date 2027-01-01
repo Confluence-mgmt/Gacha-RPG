@@ -125,7 +125,7 @@ namespace Game.RoomScreens
                 {
                     var (id, count) = things[i];
                     yield return Make.Part("Drop/" + i, "item-card", "middle", 540 - 93 * Math.Min(Row, things.Length - i / Row * Row) + 9 + 186 * (i % Row), y + 180 * (i / Row), 168, 168, e =>
-                        (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(id), Game.Menu.Things.Tint(id), words.Text(TextIds.Count, ("count", Written.Number(count, 100_000)))));
+                        (e.Icon, e.Tint, e.Text) = (Game.Menu.Things.Icon(id), Game.Menu.Things.Card(id), words.Text(TextIds.Count, ("count", Written.Number(count, 100_000)))));
                 }
                 y += 180 * ((things.Length + Row - 1) / Row) + 6 + gap * .75f;
                 if (reward.Rank is { } rank)

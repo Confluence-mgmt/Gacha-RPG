@@ -223,9 +223,9 @@ namespace Game.RoomScreens
             if (room.Stage == RoomStage.Fighting && _session.Line != RoomLine.Lost && _drawer == null) yield return Make.Text("Fight/Clock", "bottom", 700, 1700, 296, 80, Clock(), "title", "right");
             if (room.Stage == RoomStage.Countdown)
             {
-                yield return Make.Part("Count/Strip", "art", "middle", 0, 1010, 1080, 320, e => (e.Art, e.Tint) = ("band", "shade"));
-                yield return Make.Text("Count/Words", "middle", 90, 1018, 900, 70, words.Text(TextIds.StartsIn), "section", "center");
-                yield return Make.Text("Count", "middle", 340, 1072, 400, 200, Seconds().ToString(), "battle", "center");
+                yield return Make.Part("Count/Strip", "art", "middle", 0, 1060, 1080, 320, e => (e.Art, e.Tint) = ("band", "shade"));
+                yield return Make.Text("Count/Words", "middle", 90, 1078, 900, 70, words.Text(TextIds.StartsIn), "section", "center");
+                yield return Make.Text("Count", "middle", 340, 1132, 400, 200, Seconds().ToString(), "battle", "center");
             }
             else if (room.Stage == RoomStage.Starting) yield return Make.Text("Count/Words", "middle", 90, 1090, 900, 100, words.Text(TextIds.Starting), "title", "center");
         }
