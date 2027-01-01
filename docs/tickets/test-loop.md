@@ -26,6 +26,7 @@ The person's order of 28 December 2026: "create an internal test flow where u ca
 
 | Round | Commit | State | Finds: blocks, annoys, small | Tickets |
 |---|---|---|---|---|
+| 2 | `a5891a12`, run 52506875908 | Look done: 6.4 on the pages with a partner (round 1: 5.5); Feel running | Look: 1, 16, 8 | T-244 to T-250 |
 | 1 | `5c842b94` on, pictures of run 52335204487 | running since 28 December, 19:00 | | |
 
 ## What the orchestrator saw first, on 20 pages beside the recording
