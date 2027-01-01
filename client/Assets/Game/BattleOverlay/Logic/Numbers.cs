@@ -94,6 +94,9 @@ namespace Game.BattleOverlay
             }
         }
 
+        /// <summary>One of them can be read now.</summary>
+        internal bool Any => Array.Exists(_all, n => n.IsOn);
+
         /// <summary>After each tick of the sim.</summary>
         internal void Read(double now)
         {
@@ -316,7 +319,9 @@ namespace Game.BattleOverlay
             var mark = n.Big.On ? n.Big : n.Small.On ? n.Small : n.Green.On ? n.Green : null;
             var count = mark?.Count ?? 1;
             float step = ComesTicks / count, last = step * (count - 1);
-            var there = Math.Min(count, 1 + (int)Math.Floor(life / step + .001f));
+            // A cut-in, a lesson or the pause stops the time in the middle of a number. Half a number would be read as another one, so the rest of it is there at once, and stays.
+            n.IsWhole |= _fight.Clock.IsHeld && life < last;
+            var there = n.IsWhole ? count : Math.Min(count, 1 + (int)Math.Floor(life / step + .001f));
             if (mark != null && there < count && mark.Letters[there - 1] == ',') there++; // a comma at the end would look like a broken number: it comes with the next digit
             if (mark != null && n.There != there)
             {
@@ -328,6 +333,7 @@ namespace Game.BattleOverlay
                 mark.Seen = there;
                 mark.Box = new Box(n.Start - rim, mark.Box.Y, letters + 2 * rim, mark.Box.Height);
             }
+            if (n.IsWhole && age < last + PopTicks) return 0; // it came without a push, and has none later
             float since = there < count ? life - step * (there - 1) : Math.Min(age, life - last), most = there < count ? LandTicks : PopTicks;
             var push = Math.Min(1, Math.Max(0, 1 - since / most));
             return (there < count ? Lands : Pops) * push * push;
@@ -386,7 +392,7 @@ namespace Game.BattleOverlay
                 if (n == null) return;
                 n.Berth.Leave();
                 (n.IsOn, n.Kind, n.Target, n.Sum, n.Flags, n.Born, n.Order) = (true, kind, target, 0, HitFlags.None, now, ++_born);
-                (n.More, n.MoreFlags, n.Row, n.HasRow) = (0, HitFlags.None, 0, false);
+                (n.More, n.MoreFlags, n.Row, n.HasRow, n.IsWhole) = (0, HitFlags.None, 0, false, false);
             }
             n.Sum += amount;
             n.Flags |= flags;
@@ -514,7 +520,7 @@ namespace Game.BattleOverlay
 
             /// <summary>So far from where the first one at this target stands: each new one takes the next free row of the column.</summary>
             public float Row;
-            public bool HasRow, IsShort;
+            public bool HasRow, IsShort, IsWhole;
 
             /// <summary>In its group, before that is made larger.</summary>
             public Box Ink;

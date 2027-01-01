@@ -67,7 +67,7 @@ namespace Game.FirstSession
                 SessionStep.FirstStages => typeof(TeamView),
                 SessionStep.LaterStages => typeof(TeamView),
                 SessionStep.Grow => Session.LeveledUp ? typeof(WearView) : typeof(LevelView),
-                SessionStep.Finished => typeof(WaitView),
+                SessionStep.Finished => Mine.KnowsAuto ? typeof(WaitView) : typeof(AutoView),
                 _ => typeof(PassView), // also a step that this app does not know yet
             };
             if (_view?.GetType() == type) return _view;
@@ -115,7 +115,7 @@ namespace Game.FirstSession
         public override void Tick(float milliseconds)
         {
             _since += milliseconds;
-            if (Desk.Player.Loaded && !IsOld && Session.Step == SessionStep.Finished && _view is not { Holds: true })
+            if (Desk.Player.Loaded && !IsOld && Session.Step == SessionStep.Finished && Mine.KnowsAuto && _view is not { Holds: true })
             {
                 Mine.IsOver();
                 // With each picture: it does nothing while this page is going already. Home lies behind it. Should it ever not, he goes there all the same.

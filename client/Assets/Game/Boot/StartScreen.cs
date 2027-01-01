@@ -5,6 +5,7 @@ using Game.App;
 using Game.Contracts;
 using Game.Net;
 using Game.Strings;
+using Game.UiKit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -19,7 +20,7 @@ namespace Game.Boot
     {
         private StartFlow _flow = null!;
         private StringTable _texts = null!;
-        private StartView _start = null!;
+        private StartView? _start;
         private bool _atHome, _waits;
         private bool _away;
         private bool _leaving;
@@ -29,6 +30,8 @@ namespace Game.Boot
             try
             {
                 _flow = BootFeature.Flow;
+                // The words are read from files first. Until then the gate stands there, and no black glass.
+                if (frame.SceneName == SceneNames.Boot) Bridge.Open(frame, () => _start != null && _start.IsThere);
                 _texts = await Words.LoadAsync();
                 if (this == null) return; // the scene is gone already
                 _atHome = frame.SceneName == SceneNames.Home;
@@ -67,8 +70,8 @@ namespace Game.Boot
             _waits = false;
             var ready = _flow.Step == StartStep.Ready;
             var title = _texts.Text(TextIds.Title);
-            if (ready && _atHome) _start.Hide();
-            else _start.Show(_flow.Step == StartStep.AgeQuestion ? StartLayout.For(title, _flow.Age, _texts) : StartLayout.For(title, StartPage.For(_flow, _texts, GameNet.Settings.Store.Length > 0)));
+            if (ready && _atHome) _start!.Hide();
+            else _start!.Show(_flow.Step == StartStep.AgeQuestion ? StartLayout.For(title, _flow.Age, _texts) : StartLayout.For(title, StartPage.For(_flow, _texts, GameNet.Settings.Store.Length > 0)));
             if (!ready || _atHome || _leaving) return;
             _leaving = true;
             SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);

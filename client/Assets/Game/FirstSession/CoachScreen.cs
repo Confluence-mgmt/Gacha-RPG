@@ -17,6 +17,9 @@ namespace Game.FirstSession
     {
         private SceneFrame _frame = null!;
         private OverlayScreen _overlay = null!;
+        private bool _isOpening;
+        private FirstFightHints? _hints;
+        private (int, bool) _hinted;
         private StringTable? _words;
         private KitScreen? _screen;
         private Sheet? _faces;
@@ -31,10 +34,16 @@ namespace Game.FirstSession
             {
                 _frame = frame;
                 _overlay = frame.GetComponent<OverlayScreen>();
-                if (!(Opening.Now is { } now) || !ReferenceEquals(frame.GetComponent<BattleScreen>().Order, now.Order))
+                var order = frame.GetComponent<BattleScreen>().Order;
+                _isOpening = Opening.Now is { } now && ReferenceEquals(order, now.Order);
+                if (!_isOpening)
                 {
-                    enabled = false;
-                    return;
+                    var rules = order == null ? null : (await GameConfigText.LoadAsync()).Story?.FirstSession;
+                    if (rules == null || !FirstFightHints.IsFor(order!, SessionPlaces.Memory.Mine(), rules.FirstStages.Concat(rules.LaterStages)))
+                    {
+                        if (this != null) enabled = false;
+                        return;
+                    }
                 }
                 _words = await Words.LoadAsync();
             }
@@ -44,6 +53,11 @@ namespace Game.FirstSession
         private void Update()
         {
             if (_words == null || _overlay == null || !(_overlay.Overlay is { Sheet: { } sheet } overlay)) return;
+            if (!_isOpening)
+            {
+                Hint(overlay);
+                return;
+            }
             Lessons ??= new OpeningLessons(overlay, Opening.Now!.Value.File, _words) { Still = GameComfort.Settings.ReducedShake };
             if (!ReferenceEquals(sheet, _faces))
             {
@@ -61,6 +75,23 @@ namespace Game.FirstSession
             }
             if (!Lessons.Waits || !_screen.Ready) return;
             foreach (var light in Lessons.Lights()) _screen.Change(light.Id, e => (e.Numbers, e.Tint) = (light.Numbers, light.Tint));
+        }
+
+        /// <summary>The same light in the next three fights, for whoever does not know what to do.</summary>
+        private void Hint(Overlay overlay)
+        {
+            _hints ??= new FirstFightHints(overlay, _words!) { Still = GameComfort.Settings.ReducedShake };
+            _hints.Pass(GameTime.Delta);
+            var layout = _hints.Layout();
+            if (layout == null || _screen == null || _hints.Shown != _hinted)
+            {
+                if (_screen != null) Destroy(_screen.gameObject);
+                _screen = layout == null ? null : KitScreen.Open(_frame, layout, KitSystem.Battle, Way.PopUp);
+                _hinted = _hints.Shown;
+                return;
+            }
+            if (!_screen.Ready) return;
+            foreach (var light in _hints.Lights()) _screen.Change(light.Id, e => (e.Numbers, e.Tint) = (light.Numbers, light.Tint));
         }
     }
 }

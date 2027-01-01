@@ -150,14 +150,24 @@ public sealed class RealFirstSessionTests(PostgresFixture postgres, ITestOutputH
                     var fight = order.Start(config);
                     var opening = order.Stage == "fire_giant_advanced";
                     var tally = new Tally(fight);
-                    // Alone only the basic attack hits the giant: there the button of OpeningLessons helps. OpeningFightTests measures that fight, with its lessons: 78 to 100 s.
-                    for (var i = 0; i < 6000 && !fight.IsOver && !opening; i++) { fight.Pass(.1f); _seconds += .1f; }
+                    // Alone only the basic attack hits the giant: there the button of OpeningLessons helps. OpeningFightTests measures that fight, with its lessons: 35 to 65 s.
+                    // The first three are led by hand (T-266): every half second he taps the next card. Whatever cannot be done the sim leaves.
+                    for (var i = 0; i < 6000 && !fight.IsOver && !opening; i++)
+                    {
+                        if (i % 5 == 0)
+                        {
+                            var unit = fight.Figures[i / 5 % order.Party.Count].Unit;
+                            fight.Press(new Sim.BattleInput(0, unit.Setup.PlayerSlot, unit.Setup.UnitSlot, Readiness.ArtsLevel(unit) > 0 ? Sim.InputAction.Arts : Sim.InputAction.Skill));
+                        }
+                        fight.Pass(.1f);
+                        _seconds += .1f;
+                    }
                     // Here it took a moment, and the server takes no end that comes sooner than the fight can have lasted: as if it had begun a minute earlier.
                     if (!opening) Wait(PostgresFixture.ExecuteAsync(database, "ALTER TABLE battles DISABLE TRIGGER guard_battle; UPDATE battles SET started_at = started_at - interval '60 seconds' WHERE ended_at IS NULL; ALTER TABLE battles ENABLE ALWAYS TRIGGER guard_battle"));
-                    Assert.True(opening || fight.State.Outcome == Sim.BattleOutcome.Victory, step + " is lost on auto");
+                    Assert.True(opening || fight.State.Outcome == Sim.BattleOutcome.Victory, step + " is lost");
                     foreach (var phase in new[] { EndPhase.Standing, EndPhase.Results })
                         if (!Opening.Ended(order, fight, phase)) AfterTheFight.Ended(order, fight, tally, phase);
-                    _seconds += (opening ? 90 : 0) + 7; // the last blow, the word, the dark: EndFlow
+                    _seconds += (opening ? 45 : 0) + 7; // the last blow, the word, the dark: EndFlow
                     Desk().Start();
                     Until(() => _desk.Player.Loaded, "back from " + step);
                 }
@@ -210,6 +220,8 @@ public sealed class RealFirstSessionTests(PostgresFixture postgres, ITestOutputH
                 Took("One item");
                 Battle("s1_2");
                 Battle("s1_3");
+                Until(() => _desk.Page is SessionPage && Has("Says"), "what Auto does");
+                Tap("Go", Reads);
                 Until(() => _desk.Page is HomePage && Has("Continue"), "Home");
                 Assert.Equal(SessionStep.Finished, _desk.Player.Progress.Session.Step);
                 Assert.Equal(NextKind.Story, _desk.Player.Progress.Next.Kind);

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Game.BattleView;
 using Game.Effects;
+using Game.Impact;
 using Game.Impact.Tests;
 using Game.Menu.Tests;
 using Game.Motion;
@@ -48,7 +49,7 @@ namespace Game.Client.Tests
         /// Glass knows only the small shapes. So the painted pieces are taken out of the sheets while it draws, and laid with the formula of Effects.shader where they belong: under the figures, between
         /// the giant and the hero, and over all.
         /// </summary>
-        private sealed class WithFire : Glass.IPaintedGlass
+        internal sealed class WithFire : Glass.IPaintedGlass
         {
             private static readonly PaintedGlass.Image[] Pages = Enumerable.Range(0, 4).Select(i => Path.Combine(PaperMenu.Repo, $"client/Assets/Art/Effects/Resources/PaintedEffects/fire/painted_{i}.png"))
                 .Select(f => File.ReadAllBytes(f)[0] == 0x89 ? PaintedGlass.Image.OfFile(f) : null!).ToArray();
@@ -56,24 +57,31 @@ namespace Game.Client.Tests
             private static readonly byte[] Lights = PaintedBook.Read(File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Art/Effects/Resources/PaintedEffects/fire/painted.json"))).PaintLights();
 
             private readonly PaintedGlass _place;
-            private readonly StageFight _stage;
+            private readonly ImpactShow _show;
+            private readonly BodyShow _bodies;
+            private readonly Figure _hero;
             private bool _isUnder;
 
             private readonly Drawings? _hers;
 
-            public WithFire(PaintedGlass place, StageFight stage, Drawings? hers) => (_place, _stage, _hers) = (place, stage, hers);
+            public WithFire(PaintedGlass place, StageFight stage, Drawings? hers) : this(place, stage.Show, stage.Effects, stage.Bodies, stage.Hero, hers) { }
+
+            /// <param name="hero">The one who has sheets. With hers the others of the party are not drawn by her drawings, but by the place.</param>
+            public WithFire(PaintedGlass place, ImpactShow show, EffectShow effects, BodyShow bodies, Figure hero, Drawings? hers) => (_place, _show, _effects, _bodies, _hero, _hers) = (place, show, effects, bodies, hero, hers);
+
+            private readonly EffectShow _effects;
 
             public void Draw(Glass glass)
             {
                 _isUnder = false;
-                var (under, over) = (_stage.Effects.Under, _stage.Effects.Over);
+                var (under, over) = (_effects.Under, _effects.Over);
                 var kept = new[] { under, over }.Select(s => s.Quads.Take(s.Count).ToArray()).ToArray();
                 foreach (var sheet in new[] { under, over })
                     for (var i = 0; i < sheet.Count; i++)
                         if (sheet.Quads[i].Painted.Page > 0) sheet.Quads[i].Painted = new PaintedQuad { Page = 1 }; // all corners in one point: Glass leaves it out
                 (_under, _over) = (kept[0], kept[1]);
-                glass.Draw(_stage.Show, _stage.Effects, bodies: _stage.Bodies);
-                if (_hers != null && _stage.Bodies.Of(0) is { } shot) _hers.Put(glass, _stage.Hero, shot); // in front of the giant: BodyShot.Order, which Glass does not know
+                glass.Draw(_show, _effects, bodies: _bodies);
+                if (_hers != null && _bodies.Of(_hero.Unit.Index) is { } shot) _hers.Put(glass, _hero, shot); // in front of the giant: BodyShot.Order, which Glass does not know
                 Lay(glass, _over.Where(q => !q.IsBetween));
                 Array.Copy(kept[0], under.Quads, kept[0].Length);
                 Array.Copy(kept[1], over.Quads, kept[1].Length);
@@ -87,7 +95,7 @@ namespace Game.Client.Tests
             {
                 if (!_isUnder) Lay(glass, _under);
                 _isUnder = true;
-                if (!figure.IsEnemy && _hers != null) return true; // she comes after him
+                if (figure == _hero && _hers != null) return true; // she comes after him
                 var isThere = _place.Put(glass, figure, place, time, flat);
                 if (flat == null) Lay(glass, _over.Where(q => q.IsBetween));
                 return isThere;

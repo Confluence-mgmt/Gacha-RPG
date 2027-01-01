@@ -134,6 +134,8 @@ namespace Game.FirstSession.Tests
                 var desk = new OpeningDesk();
                 if (kind == "fast") desk.Fight.Clock.NextSpeed();
                 desk.Learn();
+                desk.Until(() => desk.Lessons.Now == Lesson.Free, "he is free");
+                var free = desk.Seconds;
                 var random = new Random(dice);
                 for (var i = 0; !desk.Fight.IsOver; i++)
                 {
@@ -154,7 +156,10 @@ namespace Game.FirstSession.Tests
                 Assert.IsTrue(desk.Fight.State.Units.Take(4).All(u => u.Targetable), kind + ": somebody fell");
                 Assert.Greater(desk.Lowest, .3f, kind);
                 TestContext.WriteLine(kind + ": " + desk.Seconds.ToString("0") + " s, lowest " + desk.Lowest.ToString("0.00"));
-                if (kind != "fast") Assert.That(desk.Seconds, Is.InRange(70f, 110f), kind + ": about 90 seconds, with two seconds of reading for each lesson");
+                // T-266: it was made for about 90 seconds, and the film of the real app showed almost a minute after the lessons in which there is only to watch. The ticket asks for about 20 s of play.
+                if (kind != "fast") Assert.That(desk.Seconds, Is.InRange(35f, 65f), kind + ": with two seconds of reading for each lesson");
+                if (kind == "plays" || kind == "watches" || kind == "heals") Assert.That(desk.Seconds - free, Is.InRange(12f, 22f), kind + ": about 20 seconds of play after the lessons");
+                Assert.Less(desk.Seconds - free, 36, kind + ": and never long, however badly somebody taps");
             }
         }
 

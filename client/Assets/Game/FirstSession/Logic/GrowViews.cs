@@ -107,7 +107,10 @@ namespace Game.FirstSession
             if (HasNone) base.Tapped(id);
             else if (!HasThing) Asks(id);
             else if (id == "Go" && _done == null) Do();
+            else TappedElse(id);
         }
+
+        protected virtual void TappedElse(string id) { }
 
         public sealed override void Tick(float milliseconds)
         {
@@ -259,10 +262,29 @@ namespace Game.FirstSession
             var item = _item!;
             yield return Make.Part("Panel", "panel", "bottom", 60, 1420, 960, 414);
             // A name of its own: the card has a part Name too, and the meter of the pictures takes no name twice.
-            yield return Make.Part("Card", "item-card", "bottom", 92, 1462, 230, 192, e => (e.Icon, e.Tint, e.Text) = (UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level))));
+            yield return Make.Part("Card", "item-card", "bottom", 92, 1462, 230, 192, e =>
+            {
+                // The same picture as in the loot and in the fight. Its level stands on it, and a finger on it tells the exact numbers.
+                (e.Art, e.Icon, e.Tint, e.Text) = (Things.OwnPicture(item.Item.Item), UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level)));
+            });
             yield return Make.Text("Item/Name", "bottom", 350, 1450, 644, 64, Things.Name(Desk.Words, item.Item.Item), "section");
             yield return Make.Part("Item/Stars", "star-row", "bottom", 350, 1520, 38 * item.Stars, 38, e => e.Count = e.Max = item.Stars);
-            yield return Make.Text("Item/Does", "bottom", 350, 1568, 644, 120, ItemCards.Ability(Desk, item), "label", "left", true);
+            yield return Make.Text("Item/Does", "bottom", 350, 1568, 470, 120, Plain(item), "label", "left", true);
+            yield return Make.Part(Exact, "icon-button", "bottom", 888, 1574, 100, 100, e => e.Icon = "info");
+        }
+
+        private const string Exact = "Exact";
+
+        /// <summary>What it does for him, for somebody who has never seen an item. One that has no such line yet says what its ability does.</summary>
+        private string Plain(ItemLook item)
+        {
+            var id = TextIds.ItemDoes + (Things.OwnPicture(item.Item.Item) ?? "").Replace("item_", "");
+            return Desk.Words.HasText(id) ? Text(id, ("hero", First.Split(' ')[0])) : ItemCards.Ability(Desk, item);
+        }
+
+        protected override void TappedElse(string id)
+        {
+            if ((id == Exact || id == "Card") && _item is { } item && !IsDone) Desk.Open(new MessagePopUp(Things.Name(Desk.Words, item.Item.Item), ItemCards.Ability(Desk, item), Desk.Words.Text(Menu.TextIds.Close)));
         }
 
         protected override IEnumerable<Element> Numbers()

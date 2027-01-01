@@ -21,7 +21,15 @@ fi
 # Files that main has and the branch lacks, notes left out. Without --no-renames git says only the new name of a file that moved, and that may be a note.
 lacks() { git diff --no-renames --name-only "$1...origin/$MAIN" | grep -vE "$NOTES" || true; }
 
+# merge-group.sh says which train asks (T-268). Is that one gone, even by a hard kill that it could not hear, then nobody wants this merge any more.
+train_goes_on() {
+  [ -n "${KIT_TRAIN:-}" ] && ! kill -0 "$KIT_TRAIN" 2>/dev/null || return 0
+  [ "${KIT_OWN:-}" != "$n" ] || gh api -X PATCH "repos/$REPO/pulls/$n" -f state=closed --jq .state >/dev/null || true
+  die 2 "the train that wanted #$n is stopped. Not merged."
+}
+
 for _ in 1 2 3 4; do
+  train_goes_on
   read_pr "$n"; fetch_all; guard_pr "$n" "$approved"
   head=$PR_HEAD
   if [ -n "$(lacks "$head")" ]; then
@@ -37,9 +45,11 @@ for _ in 1 2 3 4; do
   code=0; full_check "$head" "$PR_BRANCH" || code=$?
   if [ $code = 1 ]; then show_log "$STATE"; die 1 "#$n is red at ${head:0:9}. Not merged."; fi
   [ $code = 0 ] || no_answer "$head"
+  train_goes_on
   fetch_all
   if [ -n "$(lacks "$head")" ]; then say "$MAIN moved during the check. Joining and checking again."; continue; fi
 
+  train_goes_on # once more: since the last look GitHub was asked twice, and that takes seconds
   # The title of the pull request stays out of the message: words in it could make GitHub leave out the check of main.
   merged=$(gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=merge -f "sha=$head" \
     -f "commit_title=Merge pull request #$n from $PR_BRANCH" -f "commit_message=Approved ${approved:0:9}, checked ${head:0:9}." --jq .sha) || die 3 "GitHub refused the merge of #$n. Read its message above."
